@@ -47,6 +47,13 @@ const adapt = clothesWords({
             ku: "هەمان قەبارەی پارچەیەک هەڵبژێرە کە لێت دێت. بۆ زانینی ئەوەی تا کوێت دەگات، لە پەڕەی سەرەکی درێژییەکە تاقی بکەرەوە.",
         },
     },
+    shelves: [
+        ["dresses", "نفانيف", "Dresses"],
+        ["evening", "سهرة", "Evening"],
+        ["skirts", "تنورات", "Skirts"],
+        ["tops", "بلايز وقمصان", "Blouses and shirts"],
+        ["outfits", "أطقم", "Sets"],
+    ],
 });
 const pack = adapt(fashionPack);
 
@@ -94,7 +101,7 @@ export const nafnufTemplate: StoreTemplate = {
                 whatsapp_message_i18n: { ar: "مرحبا، أحتاج مساعدة أختار نفنوف", en: "Hi, I need help choosing a dress", ku: "سڵاو، یارمەتیم دەوێت کراسێک هەڵبژێرم" },
             }),
         ],
-        category: lookCategory(s, NAFNUF_ID),
+        category: lookCategory(s, NAFNUF_ID, SHELF_SUB),
         product: sceneProduct(s, pack, { lookId: NAFNUF_ID, scene: "dress", more_i18n: MORE, between: [s("hem_length")] }),
         ...lookCommerce(s, NAFNUF_ID, pack),
         search: lookSearch(s, NAFNUF_ID),

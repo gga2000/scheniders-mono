@@ -17,7 +17,7 @@ import { PEAK, tickling, type Tickling } from "./tickling";
 // `--bear` is how tall he stands. His shadow falls on the wall to his right,
 // where the sun in the photo throws it, and moves away from him as he jumps.
 const CSS = `
-.bear-room{--tall:clamp(33rem,calc(100svh - 2.25rem),58rem);--bear:min(calc(var(--tall)*.62),calc(94vw*1870/1360));height:var(--tall)}
+.bear-room{--tall:clamp(33rem,calc(100svh - var(--above,2.25rem)),58rem);--bear:min(calc(var(--tall)*.62),calc(94vw*1870/1360));height:var(--tall)}
 .bear{height:var(--bear);aspect-ratio:${BEAR_SHAPE};transform-origin:${FEET};will-change:transform}
 .bear-spot{left:50%;bottom:calc(var(--tall)*.115);transform:translateX(-49.4%)}
 .bear-word{inset:4.6rem 5vw auto;height:calc(var(--tall) - 4.6rem - var(--bear)*.985 - var(--tall)*.115);--wide:90vw;--high:max(5rem,calc(var(--tall) - 4.6rem - var(--bear)*.93 - var(--tall)*.115))}
@@ -28,7 +28,7 @@ ${BLINKS}
 @keyframes bear-tag{0%{transform:scale(.7)}55%{transform:scale(1.08)}100%{transform:none}}
 .bear-tag{animation:bear-tag .4s ease-out}
 @media (min-width:1024px){
-.bear-room{--tall:clamp(34rem,calc(100svh - 2.25rem),66rem);--bear:min(calc(var(--tall)*.8),calc(44vw*1870/1360))}
+.bear-room{--tall:clamp(34rem,calc(100svh - var(--above,2.25rem)),66rem);--bear:min(calc(var(--tall)*.8),calc(44vw*1870/1360))}
 .bear-spot{left:31%;bottom:calc(var(--tall)*.07)}
 .bear-word{inset:0 5vw auto 48vw;height:calc(var(--tall)*.8);--wide:46vw;--high:calc(var(--tall)*.5)}
 }

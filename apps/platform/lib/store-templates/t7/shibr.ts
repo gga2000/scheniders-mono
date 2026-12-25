@@ -48,6 +48,14 @@ const adapt = clothesWords({
             ku: "لە پەڕەی سەرەکی باڵای بە بست بپێوە و تەمەنی جلەکە دەردەکەوێت. دڵنیا نیت؟ تەمەن و باڵاکەیمان بۆ بنووسە.",
         },
     },
+    shelves: [
+        ["boys", "ولادي", "Boys"],
+        ["girls", "بناتي", "Girls"],
+        ["winter", "للشتا", "Winter"],
+        ["sleepwear", "للنوم", "Sleepwear"],
+        ["shoes", "أحذية", "Shoes"],
+    ],
+    kids: true,
 });
 const pack = adapt(fashionPack);
 
@@ -95,7 +103,7 @@ export const shibrTemplate: StoreTemplate = {
                 whatsapp_message_i18n: { ar: "مرحبا، أريد لبس لطفل", en: "Hi, I am looking for children's clothes", ku: "سڵاو، جلی منداڵم دەوێت" },
             }),
         ],
-        category: lookCategory(s, SHIBR_ID),
+        category: lookCategory(s, SHIBR_ID, SHELF_SUB),
         product: sceneProduct(s, pack, { lookId: SHIBR_ID, scene: "bear", more_i18n: MORE, between: [s("hand_spans")] }),
         ...lookCommerce(s, SHIBR_ID, pack),
         search: lookSearch(s, SHIBR_ID),

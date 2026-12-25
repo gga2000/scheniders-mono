@@ -24,7 +24,7 @@ import { VIEW, turningDress, type TurningDress } from "./spinning";
 const TALL = AT_REST[3] - AT_REST[1];
 const part = (n: number) => (n / TALL).toFixed(4);
 const CSS = `
-.dress-spin{--tall:clamp(33rem,calc(100svh - 2.25rem),58rem);--foot:7.4rem;--big:min(calc(90vw / var(--wide)),calc(var(--tall)*.225));--dress:min(114vw,calc(var(--tall) - 4rem - var(--foot) - var(--big)),36rem);--gap:calc(var(--open,0)*.9em);height:var(--tall);margin-bottom:-1.3rem;overflow-x:clip;color:${CREAM}}
+.dress-spin{--tall:clamp(33rem,calc(100svh - var(--above,2.25rem)),58rem);--foot:7.4rem;--big:min(calc(90vw / var(--wide)),calc(var(--tall)*.225));--dress:min(114vw,calc(var(--tall) - 4rem - var(--foot) - var(--big)),36rem);--gap:calc(var(--open,0)*.9em);height:var(--tall);margin-bottom:-1.3rem;overflow-x:clip;color:${CREAM}}
 .dress-room{${hemMask("6.5rem", "1.5rem")}}
 .dress-canvas,.dress-still{position:absolute;left:50%;bottom:var(--foot)}
 .dress-canvas{width:calc(var(--dress)*${part(VIEW.w)});height:calc(var(--dress)*${part(VIEW.h)});margin-left:calc(var(--dress)*-${part((AT_REST[0] + AT_REST[2]) / 2 - VIEW.left)});margin-bottom:calc(var(--dress)*-${part(VIEW.top + VIEW.h - AT_REST[3])})}
@@ -32,7 +32,7 @@ const CSS = `
 .dress-word{position:absolute;inset-inline:0;bottom:calc(var(--foot) + var(--dress) - .29em);display:flex;justify-content:center;font-size:var(--big);line-height:1.3;white-space:nowrap;transform:scale(calc(var(--wide)/(var(--wide) + var(--open,0)*.9)));transform-origin:50% 87%}
 .dress-line{width:calc(var(--gap) + .06em);margin-inline:-.03em;overflow:hidden}
 @media (min-width:1024px){
-.dress-spin{--tall:clamp(36rem,calc(100svh - 2.25rem),64rem);--foot:4.5rem;--dress:min(74svh,44vw,46rem);--big:min(calc((45vw - var(--dress)*.24) / var(--side)),36svh);--gap:auto}
+.dress-spin{--tall:clamp(36rem,calc(100svh - var(--above,2.25rem)),64rem);--foot:4.5rem;--dress:min(74svh,44vw,46rem);--big:min(calc((45vw - var(--dress)*.24) / var(--side)),36svh);--gap:auto}
 .dress-word{justify-content:space-between;padding-inline:calc(5.5vw - var(--open,0)*2.5vw);bottom:calc(var(--foot) + min(var(--dress)*.62,var(--tall) - var(--foot) - 6.5rem - 1em) - .425em);transform:none}
 .dress-line{flex:1;margin-inline:-.03em}
 }

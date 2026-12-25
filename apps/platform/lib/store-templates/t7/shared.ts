@@ -3,7 +3,9 @@
 
 import type { I18nString } from "@scheniders/shared";
 import { fashionPack } from "../content-packs/fashion";
+import { generalPack } from "../content-packs/general";
 import { kidsPack } from "../content-packs/kids";
+import { packShelves, type Shelves } from "../content-packs/shelves";
 import type { ContentPack, PackFaqItem } from "../content-packs/types";
 import { plainPack } from "../t1/shared";
 import { shopWords } from "../t6/shared";
@@ -19,21 +21,28 @@ export interface ClothesWords {
     see: I18nString;
     /** What shoppers ask first here, answered with the look's own tool. */
     first: PackFaqItem;
+    /** The categories a clothes shop opens with here. */
+    shelves: Shelves;
+    /** It dresses children: a shop on the kids' pack opens with them too. */
+    kids?: true;
 }
 
-/** The trades that sell clothes. The kids' one also sells toys: its own
- *  questions are about those, and about a filter by age that is not here. */
-const CLOTHES = [fashionPack.id, kidsPack.id];
+/** A shop of clothes, or of no trade in particular. */
+const CLOTHES = [fashionPack.id, generalPack.id];
 
 export const clothesWords = (words: ClothesWords) => {
     const own = shopWords(words);
     return (pack: ContentPack): ContentPack => {
         const plain = plainPack(pack);
+        const kids = pack.id === kidsPack.id;
+        const clothes = CLOTHES.includes(pack.id);
         return {
             ...own(plain),
             trust: plain.trust,
             hero: { ...plain.hero, cta_label_i18n: words.see },
-            faq: CLOTHES.includes(pack.id) ? [words.first, ...fashionPack.faq.slice(1)] : plain.faq,
+            // The kids' pack answers for toys and for a filter by age that is not here.
+            faq: clothes || kids ? [words.first, ...fashionPack.faq.slice(1)] : plain.faq,
+            ...(clothes || (kids && words.kids) ? packShelves(words.shelves) : {}),
         };
     };
 };

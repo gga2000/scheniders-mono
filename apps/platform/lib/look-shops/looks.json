@@ -1,5 +1,109 @@
 [
  {
+  "id": "t7_nafnuf",
+  "name_i18n": {
+   "en": "Nafnuf",
+   "ar": "نفنوف"
+  },
+  "made_for_i18n": {
+   "ar": "لبس نسائي",
+   "en": "Women's wear"
+  },
+  "description_i18n": {
+   "en": "For women's dresses: a dress hangs in a red room, the shopper swipes it and it really turns, its skirt opens and it comes round in another colour. Then she pulls the hem to see where a length reaches on her.",
+   "ar": "للنفانيف واللبس النسائي: نفنوف بغرفة حمرة، الزبونة تسحبه ويفتر صدك وتنفتح تنورته ويرجع بلون ثاني. وبعدها تسحب الذيل وتعرف الطول وين يوصل عليها."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#b80d16",
+   "#8c0b10",
+   "#ffb59e"
+  ],
+  "product_path": "/products/nafnuf-pleated"
+ },
+ {
+  "id": "t7_qamsala",
+  "name_i18n": {
+   "en": "Qamsala",
+   "ar": "قمصلة"
+  },
+  "made_for_i18n": {
+   "ar": "لبس شباب",
+   "en": "Men's wear"
+  },
+  "description_i18n": {
+   "en": "For men's and youth clothes: the screen is a leather jacket. The shopper pulls the zip, it falls open on a blue lining and the shop is inside. Then he sets his weight on a scale and reads his size.",
+   "ar": "للبس الشباب: الشاشة كلها قمصلة جلد. الزبون يسحب السحّاب وتنفتح على بطانة زرگة والمتجر جوّاها. وبعدها يفتر الميزان على وزنه ويعرف مقاسه."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#0a3cff",
+   "#0a2fd6",
+   "#9db4ff"
+  ],
+  "product_path": "/products/qamsala-leather"
+ },
+ {
+  "id": "t7_shal",
+  "name_i18n": {
+   "en": "Shal",
+   "ar": "شال"
+  },
+  "made_for_i18n": {
+   "ar": "شالات ولبس محتشم",
+   "en": "Scarves and modest wear"
+  },
+  "description_i18n": {
+   "en": "For scarves and modest wear: the screen is silk that moves under the finger and takes your colours. Then the shopper draws each cloth over a hand and sees whether it shows through.",
+   "ar": "للشالات واللبس المحتشم: الشاشة حرير يتحرك جوه الإصبع ويصبغ بألوانك. وبعدها الزبونة تسحب القماش فوگ الإيد وتشوف يشف لو لا."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#52179a",
+   "#2b0c4d",
+   "#c7a6ee"
+  ],
+  "product_path": "/products/shal-silk"
+ },
+ {
+  "id": "t7_lakta",
+  "name_i18n": {
+   "en": "Lakta",
+   "ar": "لكطة"
+  },
+  "made_for_i18n": {
+   "ar": "بالة وأوتليت",
+   "en": "Bale and outlet"
+  },
+  "description_i18n": {
+   "en": "For bale and outlet shops: the screen is a heap of clothes the shopper digs through until a piece comes up with its price tag. Then he says how much he has on him and the basket throws up what that buys.",
+   "ar": "للبالات والأوتليت: الشاشة كومة ملابس ينبّش بيها الزبون لحد ما تطلع قطعة وعليها سعرها. وبعدها يگول شكد وياه والسلّة تطلّعله اللي يناسب فلوسه."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#d8125f",
+   "#0a5228",
+   "#8fe0a6"
+  ],
+  "product_path": "/products/lakta-hoodie"
+ },
+ {
   "id": "t1_outfit",
   "name_i18n": {
    "en": "Outfit",
@@ -647,6 +751,33 @@
    "#f9e4e6"
   ],
   "product_path": "/products/gifts-1"
+ },
+ {
+  "id": "t7_shibr",
+  "name_i18n": {
+   "en": "Shibr",
+   "ar": "شبر ونص"
+  },
+  "made_for_i18n": {
+   "ar": "لبس أطفال",
+   "en": "Children's clothes"
+  },
+  "description_i18n": {
+   "en": "For children's clothes: a teddy bear in the sun. Tickle him and he laughs, leaps and lands in other clothes. Then a mother measures her child in hand spans and gets his size.",
+   "ar": "للبس الأطفال: دب بالشمس. تدغدغه يضحك ويطفر وينزل بلبسة ثانية. وبعدها الأم تقيس طفلها بالشبر ويطلعلها مقاسه."
+  },
+  "group": "kids",
+  "suits": [
+   "clothing",
+   "toys"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#d8141c",
+   "#4a1c00",
+   "#ffc21a"
+  ],
+  "product_path": "/products/shibr-dungarees"
  },
  {
   "id": "t3_quilt",

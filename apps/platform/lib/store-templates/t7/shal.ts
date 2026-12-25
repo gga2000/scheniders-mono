@@ -48,6 +48,14 @@ const adapt = clothesWords({
             ku: "لە پەڕەی سەرەکی قوماشەکە بەسەر دەستەکەدا ڕابکێشە و ببینە چەندی لێوە دیارە. دڵنیا نیت؟ ڕەنگی جلەکەتمان بۆ بنووسە.",
         },
     },
+    shelves: [
+        ["satin-silk", "ستان وحرير", "Satin and silk"],
+        ["chiffon", "شيفون", "Chiffon"],
+        ["jersey", "جيرسي وقطن", "Jersey and cotton"],
+        ["winter", "صوف للشتا", "Winter wool"],
+        ["modest-wear", "تونيك وعبايات", "Tunics and abayas"],
+        ["pins", "دنابيس", "Pins"],
+    ],
 });
 const pack = adapt(fashionPack);
 
@@ -95,7 +103,7 @@ export const shalTemplate: StoreTemplate = {
                 whatsapp_message_i18n: { ar: "مرحبا، أريد شال يلوگ على هاي اللبسة", en: "Hi, I am looking for a scarf that goes with this outfit", ku: "سڵاو، شاڵێکم دەوێت لەگەڵ ئەم جلە بگونجێت" },
             }),
         ],
-        category: lookCategory(s, SHAL_ID),
+        category: lookCategory(s, SHAL_ID, SHELF_SUB),
         product: sceneProduct(s, pack, { lookId: SHAL_ID, scene: "silk", more_i18n: MORE, between: [s("fabric_sheer")] }),
         ...lookCommerce(s, SHAL_ID, pack),
         search: lookSearch(s, SHAL_ID),

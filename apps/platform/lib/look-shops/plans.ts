@@ -71,6 +71,52 @@ const PERFUME_SHELVES: LookPlan["shelves"] = {
 };
 
 export const LOOK_PLANS: Record<string, LookPlan> = {
+    t7_nafnuf: {
+        made_for_i18n: { ar: "لبس نسائي", en: "Women's wear" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "نفنوف",
+        shelves: {
+            dresses: goods("t7_nafnuf", "nafnuf-pleated", "nafnuf-poppy", "nafnuf-black", "nafnuf-sequin"),
+            evening: goods("t7_nafnuf", "nafnuf-sequin", "nafnuf-pleated", "nafnuf-black"),
+            skirts: goods("t7_nafnuf", "nafnuf-skirt"),
+            tops: goods("t7_nafnuf", "nafnuf-blouse"),
+            outfits: goods("t7_nafnuf", "nafnuf-linen", "nafnuf-tweed"),
+        },
+    },
+    t7_qamsala: {
+        made_for_i18n: { ar: "لبس شباب", en: "Men's wear" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "قمصلة",
+        shelves: exampleShelves("t7_qamsala"),
+    },
+    t7_shal: {
+        made_for_i18n: { ar: "شالات ولبس محتشم", en: "Scarves and modest wear" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "شال",
+        shelves: exampleShelves("t7_shal"),
+    },
+    t7_lakta: {
+        made_for_i18n: { ar: "بالة وأوتليت", en: "Bale and outlet" },
+        group: "fashion",
+        suits: ["clothing"],
+        pack: "fashion",
+        shop_name: "لكطة",
+        shelves: exampleShelves("t7_lakta"),
+    },
+    t7_shibr: {
+        made_for_i18n: { ar: "لبس أطفال", en: "Children's clothes" },
+        group: "kids",
+        suits: ["clothing", "toys"],
+        pack: "fashion",
+        shop_name: "شبر ونص",
+        shelves: exampleShelves("t7_shibr"),
+    },
     t6_sangeen: {
         made_for_i18n: { ar: "چاي وگهوة", en: "Tea and coffee" },
         group: "food",

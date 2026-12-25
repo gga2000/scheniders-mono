@@ -48,6 +48,13 @@ const adapt = clothesWords({
             ku: "هەمان قەبارەی پارچەیەک هەڵبژێرە کە لێت دێت. دڵنیا نیت؟ پێش داواکردن نامەمان بۆ بنێرە.",
         },
     },
+    shelves: [
+        ["tops", "بلايز وقمصان", "Tops"],
+        ["jackets", "قماصل وجواكيت", "Jackets"],
+        ["dresses", "نفانيف", "Dresses"],
+        ["shoes", "أحذية", "Shoes"],
+        ["bags", "جنط", "Bags"],
+    ],
 });
 const pack = adapt(fashionPack);
 
@@ -95,7 +102,7 @@ export const laktaTemplate: StoreTemplate = {
                 whatsapp_message_i18n: { ar: "مرحبا، أدوّر على هاي القطعة", en: "Hi, I am looking for a piece like this", ku: "سڵاو، بەدوای ئەم پارچەیەدا دەگەڕێم" },
             }),
         ],
-        category: lookCategory(s, LAKTA_ID),
+        category: lookCategory(s, LAKTA_ID, SHELF_SUB),
         product: sceneProduct(s, pack, { lookId: LAKTA_ID, scene: "bale", more_i18n: MORE }),
         ...lookCommerce(s, LAKTA_ID, pack),
         search: lookSearch(s, LAKTA_ID),

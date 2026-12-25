@@ -30,12 +30,12 @@ const PIECES: { name: string; w: number; h: number; phone: [number, number, numb
 
 const place = ([x, y, w, r]: [number, number, number, number], on: "" | "l") => ({ [`--${on}x`]: x, [`--${on}y`]: y, [`--${on}w`]: w, [`--${on}r`]: r });
 const CSS = `
-.dig{--mid:50%;--tall:clamp(33rem,calc(100svh - 2.25rem),60rem);height:var(--tall);--u:min(100vw,calc(var(--tall)*.56));--word-wide:88vw;--word-high:calc(var(--tall)*.4)}
+.dig{--mid:50%;--tall:clamp(33rem,calc(100svh - var(--above,2.25rem)),60rem);height:var(--tall);--u:min(100vw,calc(var(--tall)*.56));--word-wide:88vw;--word-high:calc(var(--tall)*.4)}
 .dig-piece{--turn:var(--r);--left:var(--x);--down:var(--y);--size:var(--w);width:calc(var(--size)*var(--u));left:calc(var(--mid) + (var(--left) - var(--size)/2)*var(--u));top:calc(50% + var(--down)*var(--u));rotate:calc(var(--turn)*1deg);filter:drop-shadow(.3rem .4rem .35rem rgb(2 30 12/.5))}
 .dig-place{left:var(--mid);top:calc(50% + .14*var(--u));width:calc(var(--u)*.84)}
 .dig-place[data-framed]{top:calc(50% + .27*var(--u));height:calc(var(--tall)*.45)}
 .dig-word{top:2.6rem;height:var(--word-high)}
-@media (min-width:1024px){.dig{--tall:clamp(35rem,calc(100svh - 2.25rem),62rem);--u:min(48vw,calc(var(--tall)*.86));--word-wide:42vw;--word-high:calc(var(--tall)*.5)}
+@media (min-width:1024px){.dig{--tall:clamp(35rem,calc(100svh - var(--above,2.25rem)),62rem);--u:min(48vw,calc(var(--tall)*.86));--word-wide:42vw;--word-high:calc(var(--tall)*.5)}
 .dig-rtl{--mid:32%}.dig-ltr{--mid:68%}
 .dig-word{top:calc(var(--tall)*.17)}
 .dig-piece{--turn:var(--lr);--left:var(--lx);--down:var(--ly);--size:var(--lw)}

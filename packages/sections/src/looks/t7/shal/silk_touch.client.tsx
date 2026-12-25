@@ -18,10 +18,10 @@ const ENDS: End[] = ["left", "right"];
 /** A sample cut with pinking shears, teeth above and below. */
 const PINKED = "conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/8px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/8px 51% repeat-x";
 const CSS = `
-.silk-room{--tall:clamp(33rem,calc(100svh - 2.25rem),62rem);height:var(--tall)}
+.silk-room{--tall:clamp(33rem,calc(100svh - var(--above,2.25rem)),62rem);height:var(--tall)}
 .silk-word{--wide:88vw;--high:calc(var(--tall)*.3)}
 .sample{-webkit-mask:${PINKED};mask:${PINKED};background-image:url(${PHOTOS}/swatch.webp);background-size:cover;background-blend-mode:multiply}
-@media (min-width:1024px){.silk-room{--tall:clamp(34rem,calc(100svh - 2.25rem),66rem)}.silk-word{--wide:60vw;--high:calc(var(--tall)*.52)}}
+@media (min-width:1024px){.silk-room{--tall:clamp(34rem,calc(100svh - var(--above,2.25rem)),66rem)}.silk-word{--wide:60vw;--high:calc(var(--tall)*.52)}}
 `;
 
 interface Colour {

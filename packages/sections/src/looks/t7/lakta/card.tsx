@@ -10,6 +10,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { unitsLeft } from "../../../helpers/stock";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { shelfTitles } from "../shelf-title";
 import { tell } from "../tell";
 import { PriceTag } from "./tag";
 
@@ -46,18 +47,15 @@ function LaktaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
   );
 }
 
-function LaktaHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-7 lg:mb-12", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[5rem] font-normal leading-[1.15] lg:text-[9.5rem]">{heading}</h2>
-      {subheading && <p className="text-lg lg:mt-1 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const laktaGrid: LookGrid = {
   Card: LaktaCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-9 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-16 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
   boxClassName: "mx-auto max-w-[92rem]",
-  Heading: LaktaHeading,
+  ...shelfTitles({
+    box: "mb-7 [--title:5rem] lg:mb-12 lg:[--title:9.5rem]",
+    title: "font-normal leading-[1.15]",
+    leading: 1.15,
+    stretch: [0.77, 0.91],
+    sub: "text-lg lg:mt-1 lg:text-2xl",
+  }),
 };

@@ -12,6 +12,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { shelfTitles } from "../shelf-title";
 import { sizeRow } from "../size-row";
 import { tell } from "../tell";
 
@@ -69,18 +70,15 @@ function QamsalaCard({ product, locale, priority, lowStockThreshold }: LookCardP
   );
 }
 
-function QamsalaHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-7 lg:mb-14", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[4.4rem] font-black leading-[1.2] lg:text-[8.5rem]">{heading}</h2>
-      {subheading && <p className="text-lg lg:mt-2 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const qamsalaGrid: LookGrid = {
   Card: QamsalaCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-10 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-16 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
   boxClassName: "mx-auto max-w-[92rem]",
-  Heading: QamsalaHeading,
+  ...shelfTitles({
+    box: "mb-7 [--title:4.4rem] lg:mb-14 lg:[--title:8.5rem]",
+    title: "font-black leading-[1.2]",
+    leading: 1.2,
+    stretch: [0.98, 1.18],
+    sub: "text-lg lg:mt-2 lg:text-2xl",
+  }),
 };

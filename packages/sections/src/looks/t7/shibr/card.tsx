@@ -11,6 +11,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { shelfTitles } from "../shelf-title";
 import { sizeRow } from "../size-row";
 import { tell } from "../tell";
 import { PHOTOS } from "./bear";
@@ -69,18 +70,15 @@ function ShibrCard({ product, locale, priority, lowStockThreshold }: LookCardPro
   );
 }
 
-function ShibrHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-14 lg:mb-24", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[4.2rem] font-black leading-[1.25] lg:text-[8rem]">{heading}</h2>
-      {subheading && <p className="text-lg font-medium lg:mt-2 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const shibrGrid: LookGrid = {
   Card: ShibrCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-14 pt-8 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-24 lg:pt-12 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
   boxClassName: "mx-auto max-w-[92rem]",
-  Heading: ShibrHeading,
+  ...shelfTitles({
+    box: "mb-14 [--title:4.2rem] lg:mb-24 lg:[--title:8rem]",
+    title: "font-black leading-[1.25]",
+    leading: 1.25,
+    stretch: [1, 1.08],
+    sub: "text-lg font-medium lg:mt-2 lg:text-2xl",
+  }),
 };

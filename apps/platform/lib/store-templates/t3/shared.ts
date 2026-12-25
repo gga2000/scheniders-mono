@@ -22,9 +22,10 @@ export function lookGrid(s: SectionFactory, lookId: string, overrides: Record<st
     });
 }
 
-/** A category keeps its whole catalogue with sort and filters. */
-export const lookCategory = (s: SectionFactory, lookId: string) => [
-    lookGrid(s, lookId, { heading_i18n: undefined, catalog_toolbar: true }),
+/** A category keeps its whole catalogue with sort and filters. The page of
+ *  every product is made from it, so a line under its title goes here. */
+export const lookCategory = (s: SectionFactory, lookId: string, subheading_i18n?: I18nString) => [
+    lookGrid(s, lookId, { heading_i18n: undefined, ...(subheading_i18n ? { subheading_i18n } : {}), catalog_toolbar: true }),
 ];
 
 /** Search lands on the look's own cards, with its field and its count. */

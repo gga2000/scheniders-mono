@@ -18,8 +18,8 @@ import { MEET, PHOTOS, SLIDER } from "./zip";
 // `--one` is a pixel of the leather photo as it lies on the page: the zip in
 // the photo, its slider and the word that steps aside for it all follow it.
 const CSS = `
-.jacket-zip{--tall:clamp(33rem,calc(100svh - 2.25rem),60rem);--one:max(calc(100vw / 1536),calc(var(--tall) / 2736));height:var(--tall)}
-@media (min-width:1024px){.jacket-zip{--tall:clamp(36rem,calc(100svh - 2.25rem),68rem);--one:max(calc(100vw / 2736),calc(var(--tall) / 1536))}}
+.jacket-zip{--tall:clamp(33rem,calc(100svh - var(--above,2.25rem)),60rem);--one:max(calc(100vw / 1536),calc(var(--tall) / 2736));height:var(--tall)}
+@media (min-width:1024px){.jacket-zip{--tall:clamp(36rem,calc(100svh - var(--above,2.25rem)),68rem);--one:max(calc(100vw / 2736),calc(var(--tall) / 1536))}}
 .zip-slider{width:calc(var(--one)*${SLIDER.wide});height:calc(var(--one)*${((SLIDER.wide * SLIDER.tab) / SLIDER.w).toFixed(1)});transform:translate3d(-50%,-150%,0)}
 .zip-slider:focus-visible{outline:none}
 .zip-slider:focus-visible img{filter:drop-shadow(0 0 6px #fff)}

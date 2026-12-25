@@ -10,6 +10,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { shelfTitles } from "../shelf-title";
 import { tell } from "../tell";
 
 const MOST = 5;
@@ -55,18 +56,15 @@ function ShalCard({ product, locale, priority, lowStockThreshold }: LookCardProp
   );
 }
 
-function ShalHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-8 lg:mb-14", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[3.6rem] font-bold leading-[1.45] lg:text-[7rem]">{heading}</h2>
-      {subheading && <p className="text-lg lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const shalGrid: LookGrid = {
   Card: ShalCard,
   gridClassName: "grid grid-cols-2 gap-x-3.5 gap-y-10 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-20 lg:[&:not(:has(>:nth-child(4)))]:grid-cols-3",
   boxClassName: "mx-auto max-w-[92rem]",
-  Heading: ShalHeading,
+  ...shelfTitles({
+    box: "mb-8 [--title:3.6rem] lg:mb-14 lg:[--title:7rem]",
+    title: "font-bold leading-[1.45]",
+    leading: 1.45,
+    stretch: [1.33, 1.29],
+    sub: "text-lg lg:text-2xl",
+  }),
 };

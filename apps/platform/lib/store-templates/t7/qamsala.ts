@@ -25,7 +25,7 @@ export const QAMSALA_ID = "t7_qamsala";
 
 const s = makeSectionFactory(QAMSALA_ID);
 const SHELF = { ar: "البس", en: "Wear", ku: "لەبەری بکە" };
-const SHELF_SUB = { ar: "قماصل وهوديات وبناطير.", en: "Jackets, hoodies and trousers.", ku: "چاکەت و هودی و پانتۆڵ." };
+const SHELF_SUB = { ar: "قماصل وهوديات وبناطيل.", en: "Jackets, hoodies and trousers.", ku: "چاکەت و هودی و پانتۆڵ." };
 const MORE = { ar: "كمّل اللبسة", en: "Finish the outfit", ku: "جلەکە تەواو بکە" };
 
 const adapt = clothesWords({
@@ -47,6 +47,13 @@ const adapt = clothesWords({
             ku: "لە پەڕەی سەرەکی تەرازووەکە بگەڕێنە بۆ کێشت، قەبارەکەت بە نزیکەیی دەردەکەوێت. دڵنیا نیت؟ باڵا و کێشتمان بۆ بنووسە.",
         },
     },
+    shelves: [
+        ["jackets", "قماصل", "Jackets"],
+        ["tees", "تيشيرتات وهوديات", "Tees and hoodies"],
+        ["shirts", "قمصان", "Shirts"],
+        ["knitwear", "بلايز شتوية", "Jumpers"],
+        ["trousers", "بناطيل", "Trousers"],
+    ],
 });
 const pack = adapt(fashionPack);
 
@@ -94,7 +101,7 @@ export const qamsalaTemplate: StoreTemplate = {
                 whatsapp_message_i18n: { ar: "مرحبا، أريد أكمّل لبسة", en: "Hi, I want to finish an outfit", ku: "سڵاو، دەمەوێت جلێک تەواو بکەم" },
             }),
         ],
-        category: lookCategory(s, QAMSALA_ID),
+        category: lookCategory(s, QAMSALA_ID, SHELF_SUB),
         product: sceneProduct(s, pack, { lookId: QAMSALA_ID, scene: "jacket", more_i18n: MORE, between: [s("weight_size")] }),
         ...lookCommerce(s, QAMSALA_ID, pack),
         search: lookSearch(s, QAMSALA_ID),
