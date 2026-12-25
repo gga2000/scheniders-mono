@@ -2,8 +2,7 @@
 -- touches: till_create_sale, create_order_atomic, and the order triggers for
 -- the delivered-order fee, the trial cap, the completion day and the cost.
 -- Tables carry only what the functions read. The functions are the newest
--- repo definitions; the test then applies the in-place patches live carries
--- and the migration under test, in order.
+-- repo definitions.
 -- NEVER run this against Supabase: it creates roles and an auth stub.
 
 DO $r$ BEGIN

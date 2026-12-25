@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import type { Order, OrderStatus } from '@/lib/supabase';
 import type { OrderFilters } from '@/types/order';
 import { ArrowUp, ArrowDown, Filter as FilterIcon, Check } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
 import { EmptyState } from '@/components/ui/empty-states';
 import { OrderContextMenu } from '@/components/orders/table/context-menu';
 import { useOrdersContext } from '@/components/providers/orders-provider';
@@ -100,11 +99,10 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
     const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Store state
-    // WF-4: `updateOrder` and `deleteOrder` used to be optional props that the
-    // one place rendering this table never passed, so inline edit, the colour
-    // tag, drag-to-reorder and the context menu's Delete were all dead. Taking
-    // them from the shared orders context leaves no prop to forget.
-    const { updateOrder, deleteOrder } = useOrdersContext();
+    // WF-4: `deleteOrder` used to be an optional prop nobody passed, so the
+    // context menu's Delete was dead. Taking it from the shared orders context
+    // leaves no prop to forget.
+    const { deleteOrder } = useOrdersContext();
     const { can } = usePermission();
     const density = useOrderStore((s) => s.tableDensity);
     const editingCell = useOrderStore((s) => s.editingCell);
@@ -159,18 +157,6 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
             return next;
         });
     }, []);
-
-    const handleRowDrop = useCallback((e: React.DragEvent, targetOrderId: string) => {
-        e.preventDefault();
-        const sourceId = e.dataTransfer.getData('text/plain');
-        if (!sourceId || sourceId === targetOrderId) return;
-        // Find the target's sequence number and assign it to the source
-        const targetOrder = displayedOrders.find(o => o.id === targetOrderId);
-        if (targetOrder?.sequence_number) {
-            updateOrder(sourceId, { sequence_number: targetOrder.sequence_number });
-            toast.success(t("orders.toast.rowReordered"));
-        }
-    }, [updateOrder, displayedOrders, t]);
 
     const handleStatusChanged = useCallback((orderId: string) => {
         setFlashingOrderId(orderId);
@@ -629,7 +615,6 @@ export const VirtualizedOrderTable = memo(function VirtualizedOrderTable({
                                     gridTemplate={gridTemplate}
                                     onMouseEnter={handleRowMouseEnter}
                                     onMouseLeave={handleRowMouseLeave}
-                                    onRowDrop={!sortConfig && sortConfigs.length === 0 ? handleRowDrop : undefined}
                                 />
                             );
                         })}

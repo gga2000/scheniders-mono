@@ -284,3 +284,57 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- Round 3 L3 and L4: a corrected number, and the shop's basket offer.
+-- ---------------------------------------------------------------------------
+DELETE FROM public.abandoned_carts;
+DELETE FROM public.orders;
+CREATE FUNCTION pg_temp.visit(p_phone text, p_visitor text, p_discount int DEFAULT 0, p_tenant uuid DEFAULT '10000000-0000-4000-8000-00000000000a') RETURNS boolean LANGUAGE sql AS $$
+  SELECT public.capture_storefront_cart(p_tenant, p_phone,
+    '[{"product_id": "a0000000-0000-4000-8000-000000000002", "quantity": 1, "price": 50000}]', 50000 - p_discount, 3600,
+    _discount_iqd => p_discount, _visitor_key => p_visitor)
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.visit(text, text, int, uuid) TO service_role;
+DO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO service_role', (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema())); END $$;
+
+SELECT pg_temp.visit('07701000004', 'v1', 5000);
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT price = 45000 AND discount_amount = 5000 FROM public.orders WHERE phone = '07701000004'), 'L4: the card costs what the shopper saw');
+ALTER TABLE public.orders DISABLE TRIGGER trg_orders_updated_at;
+UPDATE public.orders SET updated_at = now() - interval '30 minutes';
+ALTER TABLE public.orders ENABLE TRIGGER trg_orders_updated_at;
+SELECT pg_temp.visit('07701000004', 'v1', 0);
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+SELECT pg_temp.check((SELECT price = 50000 AND discount_amount = 0 FROM public.orders WHERE phone = '07701000004'), 'L4: and follows an offer that ended');
+
+-- Other shoppers, another shop, and the same browser hours ago are left alone.
+SELECT pg_temp.visit('07701000007', 'v2');
+SELECT pg_temp.visit('07701000008', NULL);
+SELECT pg_temp.visit('07701000009', 'v1', 0, '10000000-0000-4000-8000-00000000000b');
+SELECT pg_temp.visit('07701000010', 'v3');
+UPDATE public.abandoned_carts SET updated_at = now() - interval '2 hours' WHERE phone = '07701000010';
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.visit('07701000005', 'v1');
+SELECT pg_temp.visit('07701000011', 'v3');
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', NULL, '07701000005');
+COMMIT;
+SELECT pg_temp.check((SELECT string_agg(right(phone, 2), ' ' ORDER BY phone) = '05 07 08 09 10 11' FROM public.abandoned_carts), 'L3: only the first number of this visit is let go');
+SELECT pg_temp.check((SELECT deleted_at IS NOT NULL AND abandoned_cart_outcome = 'junk_phone' FROM public.orders WHERE phone = '07701000004'), 'L3: and its card is trashed as a wrong number');
+
+-- The order comes under a number that was never captured; the card staff called stays.
+SELECT pg_temp.idle();
+SELECT public.promote_abandoned_carts(5);
+UPDATE public.orders SET contact_count = 1 WHERE phone = '07701000007';
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', 'v1', '07701000006');
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', 'v2', '07701000006');
+SELECT public.drop_visit_carts('10000000-0000-4000-8000-00000000000a', 'v3', '+964 770 100 0011');
+COMMIT;
+SELECT pg_temp.check((SELECT deleted_at IS NOT NULL FROM public.orders WHERE phone = '07701000005'), 'L3: an order under a third number lets the lead go');
+SELECT pg_temp.check((SELECT deleted_at IS NULL FROM public.orders WHERE phone = '07701000007'), 'L3: a card staff called is theirs');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.abandoned_carts WHERE phone = '07701000011'), 'L3: the same number in another spelling is kept');

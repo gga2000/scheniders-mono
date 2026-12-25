@@ -117,8 +117,19 @@ describe("one question", () => {
         const { events, result, cards } = await ask("شلون الشغل؟");
         expect(events.at(-1)).toEqual({ type: "text", text: "عندك 2 طلب." });
         expect(cards[0]).toMatchObject({ kind: "numbers", now: { orders: 2, delivered: 1, rejected: 1, rate: 50, revenue: 30000 } });
-        expect(result).toEqual({ outcome: "answered", tools: ["shop_numbers"], tokens: { input: 200, output: 100, cacheWrite: 0, cacheRead: 4000 }, costMicroUsd: 400 + 1000 + 400 });
+        expect(result).toEqual({ outcome: "answered", tools: ["shop_numbers"], tokens: { input: 200, output: 100, cacheWrite: 0, cacheRead: 4000 }, costMicroUsd: 400 + 1000 + 400, nothing: false });
         expect(sent[0].model).toBe("claude-sonnet-5-6");
+    });
+
+    it("says when he looked and it was not there, unless a card came after all", async () => {
+        const empty: Turn = { stop: "tool_use", blocks: [{ tool: "find_orders", input: { status: "cancelled" } }] };
+        const words: Turn = { stop: "end_turn", blocks: [{ text: "ماكو." }] };
+        turns = [empty, words];
+        expect((await ask("وين الطلبات الملغية؟")).result.nothing).toBe(true);
+        turns = [empty, { stop: "tool_use", blocks: [{ tool: "find_orders", input: { status: "rejected" } }] }, words];
+        const { result, cards } = await ask("وين الطلبات اللي ما وصلت؟");
+        expect(cards).toHaveLength(1);
+        expect(result.nothing).toBe(false);
     });
 
     it("sends no phone number out, and still finds the order by it", async () => {

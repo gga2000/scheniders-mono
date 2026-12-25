@@ -81,18 +81,24 @@ describe("orders coming in", () => {
 
 describe("store pages", () => {
   it("is red only when every try fails or passes 5 seconds", () => {
-    expect(judgeStore([{ status: 500, ms: 300 }, { status: null, ms: 7000 }])).toMatchObject({ state: "down", detail: { code: "store_failed", status: null } });
-    expect(judgeStore([{ status: 200, ms: 6000 }, { status: 200, ms: 6100 }]).state).toBe("down");
-    expect(judgeStore([{ status: 503, ms: 200 }, { status: 200, ms: 900 }])).toMatchObject({ state: "ok", detail: { ms: 900 } });
+    expect(judgeStore([{ status: 500, ms: 300 }, { status: null, ms: 7000 }], null)).toMatchObject({ state: "down", detail: { code: "store_failed", status: null } });
+    expect(judgeStore([{ status: 200, ms: 6000 }, { status: 200, ms: 6100 }], null).state).toBe("down");
+    expect(judgeStore([{ status: 503, ms: 200 }, { status: 200, ms: 900 }], null)).toMatchObject({ state: "ok", detail: { ms: 900 } });
   });
 
   it("needs a look past 2.5 seconds", () => {
-    expect(judgeStore([{ status: 200, ms: 2600 }]).state).toBe("warn");
-    expect(judgeStore([{ status: 200, ms: 2400 }]).state).toBe("ok");
+    expect(judgeStore([{ status: 200, ms: 2600 }], null).state).toBe("warn");
+    expect(judgeStore([{ status: 200, ms: 2400 }], null).state).toBe("ok");
+  });
+
+  it("is red at any hour when the store opens but takes no order", () => {
+    const judged = judgeStore([{ status: 200, ms: 400 }], "P0001 boom");
+    expect(judged).toMatchObject({ state: "down", detail: { code: "store_no_checkout" } });
+    expect(factLine(judged.detail, "en")).toBe("opens but takes no order: P0001 boom");
   });
 
   it("has nothing to check with no demo store", () => {
-    expect(judgeStore(null).state).toBe("unknown");
+    expect(judgeStore(null, null).state).toBe("unknown");
   });
 });
 
