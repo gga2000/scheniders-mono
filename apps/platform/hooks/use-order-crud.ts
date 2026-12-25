@@ -55,7 +55,6 @@ import { freshAccessToken } from "@/lib/authed-fetch";
 interface UndoEntry {
     orderId: string;
     previousState: Partial<Order>;
-    action: string;
     timestamp: Date;
     /**
      * The status this action set. Undo only applies while the order is still
@@ -218,7 +217,6 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     rejection_reason: previousOrder.rejection_reason,
                     reason_id: previousOrder.reason_id,
                 },
-                action: `Changed status to ${status}`,
                 timestamp: new Date(),
                 expectedStatus: status,
             }, ...prev.slice(0, MAX_UNDO_STACK - 1)]);
@@ -1098,10 +1096,9 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     // UNDO FUNCTIONALITY
     // =============================================
 
-    async function undoLastAction(): Promise<{ success: boolean; error?: string; undoneAction?: string }> {
-        if (undoStack.length === 0) {
-            return { success: false, error: "Nothing to undo" };
-        }
+    /** `error` is ready to show; without one there was simply nothing to undo. */
+    async function undoLastAction(): Promise<{ success: boolean; error?: string }> {
+        if (undoStack.length === 0) return { success: false };
 
         const lastAction = undoStack[0];
 
@@ -1127,10 +1124,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 // this user. Drop the entry so the stack does not keep offering
                 // an undo that can never apply.
                 setUndoStack(prev => prev.slice(1));
-                return {
-                    success: false,
-                    error: "This order has changed since then, so it was not reverted.",
-                };
+                return { success: false, error: tRef.current("orders.toast.undoOutdated") };
             }
 
             // Update React Query cache
@@ -1144,16 +1138,10 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
 
             setUndoStack(prev => prev.slice(1));
 
-            return {
-                success: true,
-                undoneAction: lastAction.action
-            };
+            return { success: true };
         } catch (err) {
             console.error("Error undoing action:", err);
-            return {
-                success: false,
-                error: err instanceof Error ? err.message : "Failed to undo",
-            };
+            return { success: false, error: tRef.current("orders.toast.undoFailed") };
         }
     }
 

@@ -49,7 +49,7 @@ import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { orderListTotal } from "@/lib/order-money";
-import { expectMove, forgetMove } from "@/components/orders/flight/order-flight";
+import { expectMove } from "@/components/orders/flight/order-flight";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import type { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
 
@@ -134,6 +134,7 @@ export function useOrdersPageModel() {
         getCustomerArchivedCount,
         // Undo
         undoLastAction,
+        getLastUndoAction,
         canUndo,
         // Check order ID
         // Duplicate management
@@ -813,23 +814,30 @@ export function useOrdersPageModel() {
         [],
     );
 
+    /** Writes one order's status, and lets its card fly to the new status's chip, or home from it. */
+    const writeStatus = async (order: Order | undefined, orderId: string, status: Order["status"], reason?: string, reasonId?: string) => {
+        const land = order && expectMove(order, resolveStatusForOrder(order, status));
+        const result = await updateOrderStatus(orderId, status, reason, reasonId);
+        land?.(result === undefined || result.success);
+        return result;
+    };
+
     const runStatusUpdate = async (orderId: string, status: Order["status"], reason?: string, reasonId?: string, announce = true) => {
         setLoadingId(orderId);
         // The status before the change, so the success toast can undo it (a
         // swipe on mobile commits with no other acknowledgement).
         const order = orders.find((o) => o.id === orderId);
         const previousStatus = order?.status;
-        if (order) expectMove(order, resolveStatusForOrder(order, status));
         try {
             // updateOrderStatus tells staff about its own failures; only the
             // success is announced here, so a failure is one message.
-            const result = await updateOrderStatus(orderId, status, reason, reasonId);
-            if (result && !result.success) forgetMove(orderId);
+            const result = await writeStatus(order, orderId, status, reason, reasonId);
             if (announce && (result?.success || result === undefined)) {
+                const moved = order && { ...order, status: resolveStatusForOrder(order, status) };
                 toast.success(t("toast.statusUpdated"), {
                     description: t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${status}`)),
                     action: previousStatus && previousStatus !== status
-                        ? { label: t("toast.undo"), onClick: () => { void updateOrderStatus(orderId, previousStatus); } }
+                        ? { label: t("toast.undo"), onClick: () => { void writeStatus(moved, orderId, previousStatus); } }
                         : undefined,
                 });
             }
@@ -917,12 +925,20 @@ export function useOrdersPageModel() {
         status: Order["status"],
         reason?: string,
     ): Promise<{ success: boolean; error?: string }> => {
-        if (holdStatusChange(orderId, status, () => { void updateOrderStatus(orderId, status, reason); })) {
-            return { success: false };
-        }
-        const order = orders.find((o) => o.id === orderId);
-        if (order) expectMove(order, resolveStatusForOrder(order, status));
-        return updateOrderStatus(orderId, status, reason);
+        const write = () => writeStatus(orders.find((o) => o.id === orderId), orderId, status, reason);
+        if (holdStatusChange(orderId, status, () => { void write(); })) return { success: false };
+        return write();
+    };
+
+    /** The toolbar's undo: the order goes home as it does from the notice's. `status`: what it is again. */
+    const undoLastMove = async () => {
+        const last = getLastUndoAction();
+        const status = last?.previousState.status;
+        const order = last && orders.find((o) => o.id === last.orderId);
+        const land = order && status && expectMove(order, status);
+        const result = await undoLastAction();
+        if (land) land(result.success);
+        return { ...result, status };
     };
 
     // Archiving, deleting and postponing many orders at once is Team's
@@ -1181,7 +1197,7 @@ export function useOrdersPageModel() {
         archivedOrders,
         fetchArchivedOrders,
         getCustomerArchivedCount,
-        undoLastAction,
+        undoLastMove,
         canUndo,
         statusCounts,
         attentionCounts,

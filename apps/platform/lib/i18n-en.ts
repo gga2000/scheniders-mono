@@ -919,6 +919,8 @@ export const en: Record<string, string> = {
     "orders.toast.notFoundDesc": "This order may have been deleted.",
     "orders.toast.undone": "Undone",
     "orders.toast.nothingUndone": "Nothing was undone",
+    "orders.toast.undoOutdated": "This order changed after that, so it was left as it is.",
+    "orders.toast.undoFailed": "Could not undo. Try again.",
     "orders.ctx.phone": "phone",
     "orders.ctx.order": "order",
     "orders.ctx.orderId": "order ID",
