@@ -7,7 +7,8 @@
  * re-checked with the Arabic entries 2026-10-20; every Arabic entry also
  * ships an `arabic` subset. Beiruti checked 2026-12-24;
  * Alyamama, Marhey and Playpen Sans Arabic checked 2026-12-25 (Marhey stops at 700,
- * Playpen Sans Arabic at 800).
+ * Playpen Sans Arabic at 800), and so were Vazirmatn, Mada and Handjet
+ * (Handjet's Arabic has no Kurdish letters: only for figures and codes).
  *
  * The storefront fetches most families through the multi-weight css2 URL
  * that buildBrandKitFontsUrl (packages/shared) builds. Because that request
@@ -33,6 +34,7 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     // Latin
     "Bricolage Grotesque",
     "DM Sans",
+    "Handjet",
     "Inter Tight",
     "Jost",
     "Manrope",
@@ -49,6 +51,7 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "El Messiri",
     "Estedad",
     "IBM Plex Sans Arabic",
+    "Mada",
     "Marhey",
     "Noto Kufi Arabic",
     "Noto Naskh Arabic",
@@ -56,6 +59,7 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Playpen Sans Arabic",
     "Readex Pro",
     "Rubik",
+    "Vazirmatn",
 ]);
 
 /**

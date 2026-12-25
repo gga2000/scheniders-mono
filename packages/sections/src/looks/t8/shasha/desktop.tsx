@@ -1,0 +1,109 @@
+"use client";
+
+// What is on the laptop's screen: a line, the folders, and the window a
+// folder opens. Everything is sized by the screen it stands on.
+
+import { useState } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { MaterialIcon } from "../../../helpers/primitives";
+import { readsRtl } from "../../../helpers/reading";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
+import { FillPhoto, LookPrice, say, type SlimProduct } from "../../t3/shared";
+import { clock, useNow } from "../clock";
+import type { Folder, FolderKind } from "./folders";
+
+export const DESKTOP_CSS = `
+.desk-folder{animation:desk-pop 460ms cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(1900ms + var(--i)*90ms)}
+.desk-folder .desk-shape{transition:translate 220ms cubic-bezier(.2,1.4,.4,1),filter 220ms}
+.desk-folder:is([data-under],:hover,:focus-visible) .desk-shape{translate:0 -6%;filter:brightness(1.16)}
+.desk-window{animation:desk-window 340ms cubic-bezier(.2,.9,.25,1) both}
+[data-under].desk-key,.desk-key:hover{background:rgb(10 31 176/.14)}
+.desk-item .desk-photo{transition:scale 260ms cubic-bezier(.2,.9,.25,1)}
+.desk-item:is([data-under],:hover) .desk-photo{scale:1.04}
+@keyframes desk-pop{from{opacity:0;scale:.6}}
+@keyframes desk-window{from{opacity:0;scale:.7;translate:0 14%}}
+@media (prefers-reduced-motion:reduce){.desk-folder,.desk-window{animation:none}}
+`;
+
+const ICONS: Record<FolderKind, string> = { study: "menu_book", work: "work", design: "brush", games: "sports_esports", other: "laptop_mac" };
+
+export function Desktop({ shop, line, folders, locale }: { shop: string; line: string; folders: Folder[]; locale: LocaleCode }) {
+  const [open, setOpen] = useState<Folder | null>(null);
+  const now = useNow();
+  const rtl = readsRtl(locale);
+  return (
+    <div className={cn("absolute inset-0 bg-[linear-gradient(165deg,#ffffff,#d5e0ff)] text-[#0a1a8c]", rtl && "[direction:rtl]")}>
+      <div className="flex h-[7.4cqw] items-center justify-between bg-white/70 px-[2.6cqw] text-[3.3cqw] font-semibold leading-none">
+        <span translate="no" className="truncate font-bold">{shop}</span>
+        <span className="flex items-center gap-[2cqw] [direction:ltr]">
+          <span aria-hidden="true" className="relative h-[2.7cqw] w-[5.2cqw] rounded-[.7cqw] border-[.35cqw] border-current p-[.35cqw]">
+            <span className="block h-full w-3/4 rounded-[.25cqw] bg-current" />
+          </span>
+          <span className="tabular-nums">{clock(now)}</span>
+        </span>
+      </div>
+      <div inert={open !== null} className="flex h-[calc(100%-7.4cqw)] flex-col items-center justify-center gap-[4.6cqw] pb-[2cqw]">
+        <p className="font-bk-display text-[7.6cqw] font-black leading-none lg:text-[6.4cqw]">{line}</p>
+        <ul className="flex justify-center gap-[2.4cqw]">
+          {folders.map((f, i) => (
+            <li key={f.label}>
+              <button type="button" onClick={() => setOpen(f)} className="desk-folder flex w-[20cqw] flex-col items-center gap-[1.6cqw]" style={{ "--i": i } as React.CSSProperties}>
+                <span aria-hidden="true" className="desk-shape relative block h-[12.6cqw] w-[16.5cqw]">
+                  <span className="absolute left-0 top-0 h-1/2 w-[46%] rounded-t-[1.6cqw] bg-[#1a35d8]" />
+                  <span className="absolute inset-x-0 bottom-0 top-[13%] flex items-center justify-center rounded-[1.9cqw] rounded-tl-none bg-[linear-gradient(170deg,#3a5bff,#1228c4)] text-white shadow-[0_1.4cqw_3cqw_-1.2cqw_rgb(10_26_140/.7)]">
+                    <MaterialIcon name={ICONS[f.kind]} className="!text-[7cqw]" />
+                  </span>
+                </span>
+                <span className="max-w-full truncate text-[4.5cqw] font-bold leading-tight lg:text-[4cqw]">{f.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {open && <Window key={open.label} folder={open} onClose={() => setOpen(null)} locale={locale} />}
+    </div>
+  );
+}
+
+function Window({ folder, onClose, locale }: { folder: Folder; onClose: () => void; locale: LocaleCode }) {
+  return (
+    <div role="dialog" aria-label={folder.label} className="desk-window absolute inset-x-[2.2cqw] bottom-[2.2cqw] top-[5.2cqw] flex flex-col overflow-hidden rounded-[2.6cqw] bg-white shadow-[0_3cqw_9cqw_-2cqw_rgb(6_18_110/.65)]">
+      <div className="flex min-h-[9.4cqw] items-center gap-[1cqw] border-b border-[#0a1fb0]/15 ps-[3.4cqw]">
+        <span className="min-w-0 flex-1 truncate font-bk-display text-[5.2cqw] font-black leading-none lg:text-[4.2cqw]">{folder.label}</span>
+        <button type="button" onClick={onClose} aria-label={say(locale, "سد النافذة", "Close the window")} className="desk-key flex min-h-[9.4cqw] w-[13cqw] items-center justify-center">
+          <MaterialIcon name="close" className="!text-[5.6cqw] lg:!text-[4.4cqw]" />
+        </button>
+      </div>
+      {folder.products.length === 1 ? (
+        <Alone product={folder.products[0]} locale={locale} />
+      ) : (
+        <ul data-row="" className={cn("hide-scrollbar flex flex-1 items-center gap-[2.6cqw] overflow-x-auto px-[3cqw]", folder.products.length === 2 && "justify-center")}>
+          {folder.products.map((p) => (
+            <li key={p.id} className="w-[28.5cqw] shrink-0">
+              <StoreLink href={p.href} className="desk-item block text-start">
+                <span className="desk-photo relative block aspect-[4/3] overflow-hidden rounded-[1.8cqw] bg-[#dbe4ff]">{p.image && <FillPhoto src={p.image} sizes="(min-width:1024px) 180px, 110px" />}</span>
+                <span className="mt-[1.2cqw] block truncate text-[3.7cqw] font-semibold leading-tight lg:text-[3cqw]">{p.name}</span>
+                <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[4.8cqw] font-black leading-tight lg:text-[3.9cqw]" />
+              </StoreLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The only one in its folder takes the whole window. */
+function Alone({ product: p, locale }: { product: SlimProduct; locale: LocaleCode }) {
+  return (
+    <StoreLink href={p.href} className="desk-item flex min-h-0 flex-1 items-stretch gap-[4cqw] p-[3cqw] text-start">
+      <span className="desk-photo relative block w-[42cqw] shrink-0 overflow-hidden rounded-[1.8cqw] bg-[#dbe4ff]">{p.image && <FillPhoto src={p.image} sizes="(min-width:1024px) 260px, 150px" />}</span>
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-[1cqw]">
+        <span className="line-clamp-2 text-[4.7cqw] font-bold leading-tight lg:text-[4cqw]">{p.name}</span>
+        <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[7.4cqw] font-black leading-tight lg:text-[6.4cqw]" />
+        <span className="mt-[1cqw] flex min-h-[9cqw] w-fit items-center rounded-full bg-[#0b21b8] px-[5cqw] text-[4cqw] font-bold text-white lg:text-[3.2cqw]">{say(locale, "شوفه", "See it")}</span>
+      </span>
+    </StoreLink>
+  );
+}

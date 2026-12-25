@@ -95,4 +95,56 @@ export const T8_EXAMPLES: Record<string, LookExample[]> = {
       features: [["مغناطيس قوي", "ويا الكفرات الممغنطة", "Strong magnet", "For magnetic covers"], ["تنفتح وتنسد", "ستاند ومسكة", "Opens and closes", "A stand and a grip"]],
     },
   ]),
+
+  // Laptops, and what stands on the desk with them.
+  t8_shasha: set("t8_shasha", [
+    {
+      slug: "slim", photo: "slim", more: ["slim-near", "slim-close"], ar: "لابتوب نحيف للشغل 14 إنج", en: "Slim work laptop 14 inch", price: 1050000,
+      descAr: "نحيف ومعدن، و16 رام للشغل اليومي. يفتح بثواني وما يطلع صوت.",
+      descEn: "Slim, metal, with 16 GB of memory for everyday work. Opens in seconds and stays quiet.",
+      features: [["16 رام و512 SSD", "تفتح عشرين صفحة وما يعلّگ", "16 GB memory, 512 GB SSD", "Twenty tabs open and no lag"], ["كيلو و300 غرام", "ما تحس بيه بالجنطة", "1.3 kg", "You forget it is in the bag"]],
+    },
+    {
+      slug: "gaming", photo: "gaming", ar: "لابتوب ألعاب 15.6 إنج", en: "Gaming laptop 15.6 inch", price: 1850000,
+      descAr: "كارت شاشة RTX وشاشة 144 هيرتز. يشغّل ألعاب اليوم على إعدادات عالية.",
+      descEn: "RTX graphics and a 144 Hz screen. Runs today's games on high settings.",
+      features: [["كارت RTX", "للألعاب وللمونتاج الثگيل", "RTX graphics", "For games and heavy editing"], ["تبريد بمروحتين", "يبقى سريع بعد ساعات لعب", "Two fans", "Stays fast after hours of play"]],
+    },
+    {
+      slug: "light", photo: "light", ar: "لابتوب للطلاب 13 إنج", en: "Student laptop 13 inch", price: 620000,
+      descAr: "خفيف للجامعة، وبطاريته تكفي يوم دوام. يفتح أوفيس والمحاضرات بسهولة.",
+      descEn: "Light enough for campus, with a battery for a day of classes. Opens Office and lectures with ease.",
+      features: [["بطارية ليوم دوام", "الشاحن يبقى بالبيت", "A battery for the day", "Leave the charger at home"], ["8 رام و256 SSD", "للأوفيس والمحاضرات والأفلام", "8 GB memory, 256 GB SSD", "For Office, lectures and films"]],
+    },
+    {
+      slug: "monitor", photo: "monitor", ar: "شاشة للتصميم 27 إنج", en: "Design monitor 27 inch", price: 320000,
+      descAr: "ألوانها مضبوطة ودقتها 2K. توصلها باللابتوب بكيبل واحد.",
+      descEn: "True colours in 2K. One cable connects it to your laptop.",
+      features: [["دقة 2K", "الخط واضح والصورة صافية", "2K", "Sharp text and clean pictures"], ["كيبل تايب سي", "صورة وشحن سوه", "USB-C", "Picture and power in one cable"]],
+    },
+    {
+      slug: "mouse", photo: "mouse", ar: "ماوس بلوتوث أبيض", en: "White Bluetooth mouse", price: 18000,
+      descAr: "كليك هادي وشحن بالكيبل. يشتغل على أي لابتوب.",
+      descEn: "A quiet click, charged by cable. Works with any laptop.",
+      features: [["كليك هادي", "ما يزعج اللي يمّك", "Quiet click", "Nobody next to you hears it"], ["ينشحن", "بلا بطاريات", "Rechargeable", "No batteries"]],
+    },
+    {
+      slug: "keyboard", photo: "keyboard", ar: "كيبورد ميكانيكي أبيض", en: "White mechanical keyboard", price: 65000,
+      descAr: "أزرار مدوّرة وصوتها حلو. عربي وإنگليزي.",
+      descEn: "Round keys with a good sound. Arabic and English.",
+      features: [["عربي وإنگليزي", "الحروف محفورة ما تنمسح", "Arabic and English", "Printed for good"], ["بلوتوث وكيبل", "على اللابتوب والموبايل", "Bluetooth and cable", "For laptop and phone"]],
+    },
+    {
+      slug: "drive", photo: "drive", ar: "هارد خارجي 1 تيرا", en: "External drive 1 TB", price: 125000,
+      descAr: "SSD صغير بگد الجيب. ينقل فلم كامل بثواني.",
+      descEn: "A pocket-sized SSD. Moves a whole film in seconds.",
+      features: [["سعة 1 تيرا", "لصورك وملفاتك كلها", "1 TB", "Room for every photo and file"], ["ما بيه شي يدور", "يتحمّل الوكعة", "No moving parts", "Survives a drop"]],
+    },
+    {
+      slug: "sleeve", photo: "sleeve", ar: "جنطة لابتوب منفوخة 14 إنج", en: "Puffy laptop sleeve 14 inch", price: 28000,
+      descAr: "قطن من جوه يحمي اللابتوب من الضربات. سحّابها ناعم وما يخدش.",
+      descEn: "Padded inside against knocks. A soft zip that does not scratch.",
+      features: [["مبطّنة", "تحمي من الضربات", "Padded", "Against knocks"], ["لحد 14 إنج", "قيس لابتوبك قبل ما تطلب", "Up to 14 inch", "Measure yours before you order"]],
+    },
+  ]),
 };

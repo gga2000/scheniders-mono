@@ -9,6 +9,7 @@ import { cn, PRESSABLE } from "../../../helpers/utils";
 import { emWidth } from "../../t3/mist/letters";
 import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
 import { useAddProducts } from "../../t3/use-add";
+import { clock, useNow } from "../clock";
 import { DEEP, glow, RIM, TALL } from "./phone-body";
 import { around, makeSpin, type Spin } from "./spin";
 import { TONE_CSS, useWorn, type Tone } from "./tones";
@@ -229,20 +230,13 @@ function TurnMark({ label }: { label: string }) {
 
 /** What the phone shows when it faces the shopper: the hour, and the shop. */
 function LockScreen({ shop, locale }: { shop: string; locale: LocaleCode }) {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const read = () => setNow(new Date());
-    read();
-    const every = window.setInterval(read, 20_000);
-    return () => clearInterval(every);
-  }, []);
-  const time = now ? `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}` : "";
+  const now = useNow();
   const day = now ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(now) : "";
   return (
     <span className="absolute inset-[3.4cqw] flex flex-col items-center overflow-hidden rounded-[15.6cqw] bg-[linear-gradient(165deg,var(--tk-light),var(--tk-deep)_78%)] text-white ring-[2.6cqw] ring-inset ring-[#0d0a0c]">
       <span className="mt-[7cqw] h-[7.4cqw] w-[26cqw] rounded-full bg-[#0d0a0c]" />
       <span className="mt-[13cqw] text-[6.4cqw] font-semibold leading-none">{day}</span>
-      <span className="font-bk-display text-[29cqw] font-extrabold leading-[1.1] tabular-nums [direction:ltr]">{time}</span>
+      <span className="font-bk-display text-[29cqw] font-extrabold leading-[1.1] tabular-nums [direction:ltr]">{clock(now)}</span>
       <span translate="no" dir="auto" className="mb-[20cqw] mt-auto max-w-[78cqw] truncate rounded-full bg-white/25 px-[7cqw] py-[3.4cqw] font-bk-display text-[8.5cqw] font-bold leading-[1.3]">{shop}</span>
       <span className="absolute bottom-[6.5cqw] h-[1.8cqw] w-[36cqw] rounded-full bg-white/90" />
     </span>

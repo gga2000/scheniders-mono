@@ -1,0 +1,56 @@
+"use client";
+
+// Shasha's header and footer. On the home page the bar lies on the dark wall
+// over the laptop; everywhere else it is a line on the same blue.
+
+import { cn } from "../../../helpers/utils";
+import type { LookFooterProps, LookHeaderProps } from "../../types";
+import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
+import { say } from "../../t3/shared";
+import { findingCss } from "../../t6/finding";
+import { ShopName } from "../../t6/shop-name";
+import { skinOf } from "../skin";
+
+/** On a phone the first laptop of a shelf stands across the page, with its
+ *  line, and so does the last one when it would be left alone. */
+const FIRST = "[data-store-root] .shasha-grid>:first-child";
+const ALONE = "[data-store-root] .shasha-grid>:last-child:nth-child(even)";
+const across = (at: string) => `${at}{grid-column:1/-1}${at} .shasha-photo{aspect-ratio:4/3}${at} .shasha-line{display:block}`;
+
+const SKIN = `${skinOf("999px", 900)}${findingCss({ photo: "1/1", corner: ".7rem", weight: 900, box: "1rem" })}
+[data-store-root]{--bk-on-primary:#0b21b8!important}
+@media (max-width:1023px){${across(FIRST)}${across(ALONE)}}
+`;
+
+export function ShashaHeader(p: LookHeaderProps) {
+  const h = useLookHeader(p);
+  return (
+    <header data-look-header="shasha" className={cn("z-40 w-full text-bk-ink", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
+      <style href="bk-t8_shasha" precedence="bk-sections">{SKIN}</style>
+      <div className={cn("relative z-20 mx-auto grid h-16 max-w-[90rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-12", h.rtl && "[direction:rtl]")}>
+        <div className="flex items-center">
+          <MenuButton h={h} className="lg:hidden" />
+          <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
+        </div>
+        <ShopName h={h} className="text-[1.75rem] font-black lg:text-[2.4rem]" />
+        <div className="flex items-center justify-end">
+          {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
+          {p.props.show_cart && <CartButton locale={h.locale} />}
+        </div>
+      </div>
+      {h.drawer}
+    </header>
+  );
+}
+
+export function ShashaFooter(p: LookFooterProps) {
+  return (
+    <LookFooterFrame
+      p={p}
+      className="bg-bk-secondary text-bk-on-secondary"
+      nameClassName="text-7xl font-black leading-[1.15] lg:text-9xl lg:leading-[1.15]"
+      buttonClassName="bg-white text-[#0b21b8]"
+      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
+    />
+  );
+}
