@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useId } from "react";
+import { colorHex } from "@/lib/color-names";
 import {
     DndContext,
     closestCenter,
@@ -700,7 +701,7 @@ export function VariantOptionsBuilder({
 
             const optionType = option.option_type || "custom";
             const newMeta: OptionValueMetadata = { label: value };
-            if (optionType === "color") newMeta.hex = "#cccccc";
+            if (optionType === "color") newMeta.hex = colorHex(value) ?? "#cccccc";
 
             const updated = options.map((opt, i) =>
                 i === optionIndex

@@ -217,7 +217,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 {/* Name on its own (two lines), then price · margin. Sharing one row
                     with the price cut names to about ten characters. */}
                 <div className="space-y-1.5">
-                    <h3 dir="auto" className="text-[15px] font-semibold text-foreground leading-snug line-clamp-2 min-h-[2.5em] text-start">
+                    <h3 dir="auto" onClick={() => onViewDetails(product)} className="cursor-pointer text-[15px] font-semibold text-foreground leading-snug line-clamp-2 min-h-[2.5em] text-start">
                         <bdi>{product.name}</bdi>
                         <FillerBadge isFiller={product.is_filler} className="align-middle mr-1.5" />
                         {/* A draft is not on the store even when its eye says visible. */}

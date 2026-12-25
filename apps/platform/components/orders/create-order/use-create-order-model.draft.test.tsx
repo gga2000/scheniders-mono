@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GovernorateShippingConfig } from "@scheniders/shared";
 import type { CreateOrderInput, CreateOrderResult } from "@/types/order";
 import { createOrderDraftKey, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
 import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
@@ -20,6 +21,8 @@ vi.mock("@/components/auth/auth-provider", () => ({
     useAuth: () => ({ session: null, tenantId: "tenant-1", user: { id: "user-1" } }),
 }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
+const prices = vi.hoisted(() => ({ shipping: null as GovernorateShippingConfig | null }));
+vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: prices.shipping }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key, language: "ar" }) }));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ allowed: true })) }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
@@ -41,6 +44,7 @@ beforeEach(() => {
     toasts.success.mockReset();
     toasts.warning.mockReset();
     useOrderStore.setState({ isCreateModalOpen: false, draftToOpen: null });
+    prices.shipping = null;
 });
 
 const KEY = createOrderDraftKey("tenant-1", "user-1");
@@ -242,6 +246,27 @@ describe("order drafts in the New order dialog", () => {
         expect(h.result.current.formData.customer_name).toBe("زينب");
         act(() => h.result.current.handleClose());
         await settle();
+        expect(drafts.save).not.toHaveBeenCalled();
+    });
+
+    it("puts back a typed delivery fee, and lets one that followed the shop's price follow it as it is now", async () => {
+        prices.shipping = { default_rate: { fee_iqd: 7000 } };
+        const opened = async (delivery: Partial<CreateOrderDraft>) => {
+            act(() => useOrderStore.getState().openSavedOrderDraft(savedRow({ ...draftOf("زينب"), includeDeliveryFee: true, ...delivery, draftId: crypto.randomUUID() })));
+            const h = dialog();
+            h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+            const fee = h.result.current.deliveryFee;
+            act(() => h.result.current.handleClose());
+            await settle();
+            h.unmount();
+            window.localStorage.clear();
+            return fee;
+        };
+        expect(await opened({ deliveryFee: 5000, deliveryFeeTyped: false })).toBe(7000);
+        expect(await opened({ deliveryFee: 3000, deliveryFeeTyped: true })).toBe(3000);
+        // Saved before the form knew the difference: a fee that was on is kept.
+        expect(await opened({ deliveryFee: 5000 })).toBe(5000);
+        // The shop's new price is no change the merchant made.
         expect(drafts.save).not.toHaveBeenCalled();
     });
 

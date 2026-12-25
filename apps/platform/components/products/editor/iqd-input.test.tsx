@@ -36,6 +36,17 @@ describe("IqdInput", () => {
         expect(onChange).toHaveBeenCalledWith(0);
     });
 
+    it("takes the number out of a price pasted with words, never a guess between two", () => {
+        const onChange = vi.fn();
+        render(<IqdInput value={0} onChange={onChange} aria-label="price" />);
+        const paste = (text: string) => fireEvent.paste(screen.getByLabelText("price"), { clipboardData: { getData: () => text } });
+        paste("25,000 د.ع");
+        paste("السعر ٢٥.٠٠٠ دينار");
+        expect(onChange.mock.calls).toEqual([[25000], [25000]]);
+        paste("بدل 30,000 صار 25,000");
+        expect(onChange).toHaveBeenCalledTimes(2);
+    });
+
     it("reads Arabic digits and pasted separators as a number", () => {
         const onChange = vi.fn();
         render(<IqdInput value={0} onChange={onChange} aria-label="price" />);
