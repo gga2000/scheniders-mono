@@ -100,8 +100,8 @@ describe("restoreOrderRows", () => {
 describe("executeVaultRestore", () => {
     it("sends orders to the server without the margin columns", async () => {
         const vault: VaultData = {
-            metadata: { version: "1", timestamp: "2026-10-01T00:00:00.000Z", counts: { orders: 1, products: 0, customers: 0, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0 } },
-            data: { orders: [legacyOrderRow("o1")], products: [], customers: [], categories: [], expenses: [], customer_tags: [], customer_tag_assignments: [], customer_notes: [] },
+            metadata: { version: "1", timestamp: "2026-10-01T00:00:00.000Z", counts: { orders: 1, products: 0, customers: 0, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0, product_options: 0, product_variants: 0, product_images: 0, product_categories: 0, product_attribute_values: 0 } },
+            data: { orders: [legacyOrderRow("o1")], products: [], customers: [], categories: [], expenses: [], customer_tags: [], customer_tag_assignments: [], customer_notes: [], product_options: [], product_variants: [], product_images: [], product_categories: [], product_attribute_values: [] },
         };
 
         await executeVaultRestore(vault);
@@ -115,8 +115,8 @@ describe("executeVaultRestore", () => {
 
     it("sends nothing for a table the person unticked", async () => {
         const vault: VaultData = {
-            metadata: { version: "1", timestamp: "2026-10-01T00:00:00.000Z", counts: { orders: 1, products: 0, customers: 0, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0 } },
-            data: { orders: [legacyOrderRow("o1")], products: [], customers: [], categories: [], expenses: [], customer_tags: [], customer_tag_assignments: [], customer_notes: [] },
+            metadata: { version: "1", timestamp: "2026-10-01T00:00:00.000Z", counts: { orders: 1, products: 0, customers: 0, categories: 0, expenses: 0, customer_tags: 0, customer_tag_assignments: 0, customer_notes: 0, product_options: 0, product_variants: 0, product_images: 0, product_categories: 0, product_attribute_values: 0 } },
+            data: { orders: [legacyOrderRow("o1")], products: [], customers: [], categories: [], expenses: [], customer_tags: [], customer_tag_assignments: [], customer_notes: [], product_options: [], product_variants: [], product_images: [], product_categories: [], product_attribute_values: [] },
         };
 
         await executeVaultRestore(vault, undefined, { ...FULL_RESTORE_SCOPE, orders: false });

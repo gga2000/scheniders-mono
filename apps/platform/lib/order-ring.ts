@@ -14,8 +14,8 @@ export async function readRings(tenantId: string, userId: string): Promise<boole
     return (browsers.count ?? 0) + (phones.count ?? 0) > 0;
 }
 
-/** A shopper's own order, not a test and not the guide's practice. */
-async function hasStoreOrder(client: SupabaseClient, tenantId: string): Promise<boolean> {
+/** A shopper's own order still waiting on Orders, not a test and not the guide's practice. */
+export async function hasStoreOrder(client: SupabaseClient, tenantId: string): Promise<boolean> {
     const { data, error } = await client
         .from("orders")
         .select("id")
@@ -44,3 +44,4 @@ export async function readRingState(tenantId: string, userId: string): Promise<R
 }
 
 export const ringStateKey = (tenantId: string | null, userId: string | undefined) => ["order-ring", tenantId, userId] as const;
+export const storeOrderKey = (tenantId: string) => ["store-order-waiting", tenantId] as const;

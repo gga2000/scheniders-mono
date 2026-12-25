@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2, lookExamplesFor } from "@scheniders/shared";
 import type { PageId } from "@scheniders/shared";
 import { getManifestEntry } from "@/lib/sections-manifest";
-import { WEIGHT_COMPLETE_FONTS } from "@/lib/weight-complete-fonts";
+import { TITLE_ONLY_FONTS, WEIGHT_COMPLETE_FONTS } from "@/lib/weight-complete-fonts";
 import {
     LEGACY_TEMPLATE_ALIAS,
     LOOK_TEMPLATES,
@@ -91,10 +91,11 @@ describe("store templates", () => {
     it("only uses fonts that ship every weight the storefront renders", () => {
         for (const tpl of STORE_TEMPLATES) {
             const { display, body, display_ar, body_ar } = tpl.brand_kit.typography;
-            for (const family of [display, body, display_ar, body_ar]) {
+            for (const family of [body, body_ar, display, display_ar]) {
                 if (!family) continue;
+                const title = family !== body && family !== body_ar;
                 expect(
-                    WEIGHT_COMPLETE_FONTS.has(family),
+                    WEIGHT_COMPLETE_FONTS.has(family) || (title && TITLE_ONLY_FONTS.has(family)),
                     `${tpl.id}: "${family}" is not a verified weight-complete family`,
                 ).toBe(true);
             }

@@ -64,6 +64,19 @@ describe("provider mock: provider answers", () => {
         expect(JSON.parse(candidates[0].content.parts[0].text)).toMatchObject({ phone: "07700000000" });
     });
 
+    it("answers a call for a picture with a PNG: Gemini when asked for one, the Vercel AI Gateway always", async () => {
+        const isPng = (base64: unknown) => Buffer.from(String(base64), "base64").subarray(1, 4).toString() === "PNG";
+
+        const gemini = await post("/v1beta/models/gemini-nano-banana-3:generateContent", { contents: [], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } });
+        const candidates = gemini.json.candidates as Array<{ content: { parts: Array<{ inlineData: { mimeType: string; data: string } }> } }>;
+        expect(candidates[0].content.parts[0].inlineData.mimeType).toBe("image/png");
+        expect(isPng(candidates[0].content.parts[0].inlineData.data)).toBe(true);
+
+        const gateway = await post("/v1/images/edits", { model: "meta/muse-image-2.0", prompt: "x", images: [] });
+        expect(isPng((gateway.json.data as Array<{ b64_json: string }>)[0].b64_json)).toBe(true);
+        expect(mock.calls().map((c) => c.provider)).toEqual(["gemini", "aigateway"]);
+    });
+
     it("answers Anthropic with text that satisfies the requested JSON schema", async () => {
         const schema = {
             type: "object",

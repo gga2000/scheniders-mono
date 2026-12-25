@@ -397,6 +397,7 @@ describe("BillingSettings", () => {
             tx({ description: "WhatsApp confirmation 4372", amount_iqd: -30 }),
             tx({ description: "WhatsApp offer 4373", amount_iqd: -80 }),
             tx({ description: "Monthly subscription - starter plan", amount_iqd: -9000 }),
+            tx({ description: "AI product photo", amount_iqd: -100 }),
             tx({ type: "topup", amount_iqd: 25_000, payment_method: "zain_cash", description: "Top-up by Zain Cash" }),
         ];
         show();
@@ -405,6 +406,7 @@ describe("BillingSettings", () => {
         expect(screen.getByText("واتساب تأكيد، طلب #4372")).toBeTruthy();
         expect(screen.getByText("واتساب تذكير أو عرض، طلب #4373")).toBeTruthy();
         expect(screen.getByText("الاشتراك الشهري")).toBeTruthy();
+        expect(screen.getByText("صورة منتج احترافية")).toBeTruthy();
         expect(screen.getByText("شحن · زين كاش")).toBeTruthy();
     });
 

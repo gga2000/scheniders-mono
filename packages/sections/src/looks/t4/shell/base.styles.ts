@@ -37,6 +37,11 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // in one line, and a step still to come is an empty ring.
 // The green of these looks is deep, and the shop's dark ink can't be read on
 // it, so a label there takes the ink only while it reads.
+// Whatever the store says above the header (an order on its way, a late road,
+// a code that is on, the shop's own bar) stays above a colour that a page
+// runs up behind the header.
+// The order buttons' words may take two lines on a small phone: the marks over
+// and under Arabic letters need the room between them.
 // The small things a browser would otherwise draw its own way, in the
 // shop's colours, and lists that hold only links: without isolation such a
 // line has no letter of its own to take its side from and goes left.
@@ -46,6 +51,7 @@ ${T4_ROOT}{--t4-side:left;text-align:var(--t4-side)}
 ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
+${T4_ROOT}>:has(~[data-section-type=site_header]){position:relative;z-index:1}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
 ${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
@@ -71,13 +77,16 @@ ${T4_ROOT} ${STEP}>.z-10:has(+.text-bk-ink-faint){color:transparent!important;bo
 ${T4_ROOT} ${ON_GREEN}{color:var(--bk-ink-on-success)!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
 @media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}
+${T4_ROOT} .bg-bk-primary>span>.leading-tight{line-height:1.35}
 @media (max-width:359px){
+${T4_ROOT} .bg-bk-primary:has(>span>.leading-tight){padding:.55rem .85rem}
+${T4_ROOT} .bg-bk-primary>span>.leading-tight>.font-bk-display{font-size:17px}
 ${T4_ROOT} ${CART_LINE}{flex-wrap:wrap}
 ${T4_ROOT} ${CART_LINE}>div:has(>[data-cart-line-name]){flex:1 1 55%}
 ${T4_ROOT} ${CART_LINE}>div:last-child{flex:1 0 100%;flex-direction:row;align-items:center;justify-content:space-between}
 ${T4_ROOT}${RTL} ${CART_LINE}>div:last-child{flex-direction:row-reverse}
 }
-${T4_ROOT} [data-t4-price] bdi{white-space:nowrap}
+${T4_ROOT} :is([data-t4-price] bdi,[data-self-confirm] dl>div>dt+dd>bdi){white-space:nowrap}
 .t4-bar-name,.t4-foot-name{unicode-bidi:plaintext}
 .t4-bar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding-block:.15em;font-size:min(1em,max(1rem,calc((100vw - var(--t4-bar))/(var(--ems)*var(--t4-face,1)))))}
 .t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}

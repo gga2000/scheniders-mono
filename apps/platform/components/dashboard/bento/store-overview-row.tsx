@@ -7,29 +7,18 @@ import { useFirstTextWasShown } from "@/hooks/use-first-text";
 import { useStoreOverview } from "@/hooks/use-store-overview";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { WidgetLoadError, WidgetPending } from "@/components/dashboard/widget-query-state";
-import { storeLogStart, storeOverviewMetrics, type OverviewMetric, type OverviewMetricKey } from "@/lib/analytics/store-overview";
+import { OVERVIEW_FORMAT, OVERVIEW_MONEY, storeLogStart, storeOverviewMetrics, type OverviewMetric } from "@/lib/analytics/store-overview";
 import { formatChartDayMonth, type DateRangeKey } from "@/lib/analytics/dashboard-calculations";
-import { FINANCIAL_MASK, formatIQD } from "@/lib/utils";
+import { FINANCIAL_MASK } from "@/lib/utils";
 import { BentoCard } from "./bento-card";
 import { Delta } from "./delta";
 import { smoothPath, type Pt } from "./chart-geometry";
 
-const MONEY: ReadonlySet<OverviewMetricKey> = new Set(["sales", "aov", "epc"]);
-const GRID = "grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6";
+export const OVERVIEW_GRID = "grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6";
 /** Visitors, orders, sales, conversion, AOV, EPC. */
 const CARD_COUNT = 6;
 /** A card with its sparkline is 126 px; one with the money hidden is shorter, so all take this floor. */
-const CARD_HEIGHT = "min-h-[126px]";
-const whole = (n: number) => Math.round(n).toLocaleString("en-US");
-const percent = (n: number) => `${n.toFixed(2)}%`;
-const FORMAT: Record<OverviewMetricKey, (n: number) => string> = {
-    visitors: whole,
-    orders: whole,
-    sales: formatIQD,
-    conversion: percent,
-    aov: formatIQD,
-    epc: formatIQD,
-};
+export const OVERVIEW_CARD_HEIGHT = "min-h-[126px]";
 
 const W = 120;
 const H = 44;
@@ -81,10 +70,10 @@ const PERIOD: Record<Exclude<DateRangeKey, "all">, string> = {
 
 function MetricCard({ metric, moneyOn, range, period, alreadyRead }: { metric: OverviewMetric; moneyOn: boolean; range: DateRangeKey; period: string; alreadyRead: boolean }) {
     const { t } = useLanguage();
-    const hidden = MONEY.has(metric.key) && !moneyOn;
+    const hidden = OVERVIEW_MONEY.has(metric.key) && !moneyOn;
     const label = t(`dashboard.overview.${metric.key}`);
     return (
-        <BentoCard label={label} className={`flex flex-col justify-between gap-3 !p-5 ${CARD_HEIGHT}`}>
+        <BentoCard label={label} still={alreadyRead} className={`flex flex-col justify-between gap-3 !p-5 ${OVERVIEW_CARD_HEIGHT}`}>
             {/* Each card names what it counts (the storefront's own log, not every order)
                 and the period: the header's, or for «الكل» the day the log began. Its
                 hover says, in plain Arabic, what this one card counts. */}
@@ -94,7 +83,7 @@ function MetricCard({ metric, moneyOn, range, period, alreadyRead }: { metric: O
             <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
                     <p className="m-0 -mb-1.5 truncate pb-1.5 text-[28px] font-semibold leading-none tracking-[-0.03em] text-foreground">
-                        {hidden ? FINANCIAL_MASK : <RollingNumber from={alreadyRead ? undefined : 0} value={metric.value} format={FORMAT[metric.key]} />}
+                        {hidden ? FINANCIAL_MASK : <RollingNumber from={alreadyRead ? undefined : 0} value={metric.value} format={OVERVIEW_FORMAT[metric.key]} />}
                     </p>
                     {/* A money delta would leak the hidden figure, so it hides with it (COR-D7). */}
                     <p className="m-0 mt-2 flex min-h-[18px] items-center gap-1.5 text-[12px] text-[var(--foreground-muted)]">
@@ -133,16 +122,16 @@ export function StoreOverviewRow({ range }: { range: DateRangeKey }) {
     // moves when the numbers arrive (one 120 px block became 257 px: CLS 0.05).
     if (!metrics) {
         return (
-            <section aria-busy="true" className={GRID}>
+            <section aria-busy="true" className={OVERVIEW_GRID}>
                 {Array.from({ length: CARD_COUNT }, (_, i) => (
-                    <WidgetPending key={i} className={CARD_HEIGHT} />
+                    <WidgetPending key={i} className={OVERVIEW_CARD_HEIGHT} />
                 ))}
             </section>
         );
     }
 
     return (
-        <section aria-label={t("dashboard.overview.title")} className={GRID}>
+        <section aria-label={t("dashboard.overview.title")} className={OVERVIEW_GRID}>
             {metrics.map((metric) => (
                 <MetricCard key={metric.key} metric={metric} moneyOn={revealed && canReveal} range={range} period={period} alreadyRead={alreadyRead} />
             ))}

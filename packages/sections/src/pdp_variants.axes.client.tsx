@@ -141,7 +141,7 @@ export function VariantAxes({
             </div>
           </div>
         ))}
-        <p data-axes-stock aria-live="polite" className="min-h-5 font-bk-body text-sm" style={{ color: "var(--bk-danger, #9a3b1e)" }}>
+        <p data-axes-stock aria-live="polite" className="min-h-5 font-bk-body text-sm" style={{ color: "var(--bk-danger-text, #9a3b1e)" }}>
           {chosen && chosenLeft > 0 && chosenLeft <= lowStockThreshold
             ? boutiqueString("left_in_size", locale, { count: chosenLeft })
             : null}

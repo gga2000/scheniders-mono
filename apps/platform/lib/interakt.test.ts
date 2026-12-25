@@ -232,6 +232,13 @@ describe("storeContactFrom", () => {
         })).toEqual({ name: "عطور الكرادة", whatsapp: "07801234567" });
     });
 
+    it("gives the number the store's own buttons open, and never a placeholder left there", () => {
+        const account = { business_name: "متجر", contact_phone: "07701111111", store_config: { contact: { whatsapp_number: "07801234567" } } };
+        expect(storeContactFrom({ ...account, store_whatsapp: "0781 222 3344" })?.whatsapp).toBe("07812223344");
+        expect(storeContactFrom({ ...account, store_whatsapp: "" })?.whatsapp).toBe("07801234567");
+        expect(storeContactFrom({ ...account, store_whatsapp: "07700000000" })?.whatsapp).toBe("07801234567");
+    });
+
     it("names the store as its live store does, not by its sign-up name", () => {
         expect(storeContactFrom({
             business_name: "lm",

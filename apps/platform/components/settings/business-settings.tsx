@@ -33,6 +33,7 @@ import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/
 import { StorefrontPreview } from "@/components/settings/storefront-preview";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
 import { saveShopIdentity, ShopIdentitySaveError, type SavedShopIdentity, type ShopIdentityChange } from "@/lib/shop-identity";
+import { saveStoreWhatsapp, shownShopWhatsapp } from "@/lib/shop-whatsapp";
 
 /** Where the store's colours are edited: the store editor's brand screen, the one the storefront reads. */
 export const STORE_COLORS_EDIT_HREF = "/store/edit?screen=brand_kit";
@@ -58,12 +59,13 @@ interface TenantData {
     } | null;
 }
 
-/** The parts of a store config this screen reads: the colours, and the shop's name and logo. */
+/** The parts of a store config this screen reads: the colours, the shop's name and logo, and its WhatsApp number. */
 interface StoreConfigSlice {
     brand_kit?: {
         colors?: { primary?: string; secondary?: string; accent?: string } | null;
         identity?: { name?: string; logo_url?: string } | null;
     } | null;
+    commerce?: { whatsapp_number?: string | null } | null;
 }
 
 async function fetchTenantData(tenantId: string): Promise<TenantData> {
@@ -182,9 +184,11 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
     const [businessName, setBusinessName] = useState(savedIdentity.name);
     const [contactEmail, setContactEmail] = useState(tenant.contact_email || "");
     const [contactPhone, setContactPhone] = useState(tenant.contact_phone || "");
-    const [whatsappNumber, setWhatsappNumber] = useState(
-        tenant.store_config?.contact?.whatsapp_number || "",
+    // The number the store's buttons open, then as each save saved it.
+    const [savedWhatsapp, setSavedWhatsapp] = useState(() =>
+        shownShopWhatsapp(tenant.store_config_v2?.commerce?.whatsapp_number, tenant.store_config?.contact?.whatsapp_number),
     );
+    const [whatsappNumber, setWhatsappNumber] = useState(savedWhatsapp);
     const [city, setCity] = useState(tenant.city || "");
     const [address, setAddress] = useState(tenant.address || "");
     const [logoUrl, setLogoUrl] = useState(savedIdentity.logoUrl);
@@ -214,19 +218,21 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
 
     const saveMutation = useMutation({
         mutationFn: async () => {
+            const number = whatsappNumber.trim();
             const { error } = await supabase
                 .from("tenants")
                 .update({
                     contact_email: contactEmail.trim() || null,
                     contact_phone: contactPhone.trim() || null,
-                    // Universal storefront WhatsApp number — every WhatsApp CTA
-                    // resolves through store_config.contact.whatsapp_number
-                    // (per-button overrides live in the store builder).
+                    // The account's copy of the store's WhatsApp number: the
+                    // messages to customers go out with it. The live store has
+                    // its own copy, saved below (per-button overrides live in
+                    // the store builder).
                     store_config: {
                         ...(tenant.store_config ?? {}),
                         contact: {
                             ...((tenant.store_config?.contact as Record<string, unknown> | null) ?? {}),
-                            whatsapp_number: whatsappNumber.trim() || null,
+                            whatsapp_number: number || null,
                         },
                     },
                     city: city.trim() || null,
@@ -235,6 +241,10 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                 })
                 .eq("id", tenantId);
             if (error) throw error;
+            if (number !== savedWhatsapp) {
+                await saveStoreWhatsapp(tenantId, number);
+                setSavedWhatsapp(number);
+            }
             // The name and logo go through the one identity save, so the live
             // store, the editor's draft and the tenant row change together
             // (the colours stay in the store editor, STORE_COLORS_EDIT_HREF).

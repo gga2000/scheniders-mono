@@ -93,7 +93,7 @@ export function SchneidersPolicyPage({
               rel="noreferrer"
               className="bento-card bg-white text-bk-ink font-display font-black text-base px-5 py-3 inline-flex items-center gap-2 hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none transition-all rounded-xl uppercase tracking-tight"
             >
-              <WhatsAppIcon className="w-5 h-5 text-bk-success" />
+              <WhatsAppIcon className="w-5 h-5 text-bk-success-mark" />
               Chat with us
             </a>
           ) : (

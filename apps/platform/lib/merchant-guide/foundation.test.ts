@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoreConfigV2 } from "@scheniders/shared";
-import { canRevisit, cardBefore, foundationDoneCount, foundationStatus, hasShopDetails, nextFoundationStep } from "./foundation";
+import { canRevisit, cardBefore, foundationDoneCount, foundationStatus, hasShopDetails, nextFoundationStep, withProductKept } from "./foundation";
 
 function config(parts: {
     name?: string;
@@ -73,6 +73,26 @@ describe("foundationStatus", () => {
         expect(nextFoundationStep(none, true)).toBe("product");
         expect(nextFoundationStep({ ...none, product: true }, true)).toBe("shop");
         expect(nextFoundationStep({ shop: true, product: true, open: false }, true)).toBe("open");
+    });
+});
+
+describe("withProductKept: the product step, once done, stays done (audit, 25 Dec)", () => {
+    it("keeps the step done when the only product is hidden or sold out later", () => {
+        const now = foundationStatus({ working: complete, published: null, readyProducts: 0 });
+        const kept = withProductKept(now, true);
+        expect(kept).toEqual({ shop: true, product: true, open: false });
+        expect(nextFoundationStep(kept)).toBe("open");
+    });
+
+    it("reads the shop as it is until a product was ready once", () => {
+        const now = foundationStatus({ working: complete, published: null, readyProducts: 0 });
+        expect(withProductKept(now, false)).toBe(now);
+        expect(nextFoundationStep(withProductKept(now, false))).toBe("product");
+    });
+
+    it("keeps reading the other steps from the shop", () => {
+        const now = foundationStatus({ working: null, published: null, readyProducts: 0 });
+        expect(withProductKept(now, true)).toEqual({ shop: false, product: true, open: false });
     });
 });
 

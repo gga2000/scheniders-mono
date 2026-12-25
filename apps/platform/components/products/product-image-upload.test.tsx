@@ -37,6 +37,15 @@ describe("ProductImageUpload photos first", () => {
         expect(onMoreFiles.mock.calls[0][0]).toHaveLength(2);
     });
 
+    it("says in the shop's words when a photo cannot be opened, whatever its size", async () => {
+        vi.stubGlobal("createImageBitmap", () => Promise.reject(new Error("no decoder")));
+        const { container, findByText } = render(<ProductImageUpload value="" onChange={vi.fn()} hero />);
+        pick(container, [new File(["x"], "IMG_1.HEIC", { type: "" })]);
+        expect(await findByText("products.image.unreadable")).toBeTruthy();
+        expect(upload).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
+
     it("without a strip, takes one photo", async () => {
         const onChange = vi.fn();
         const { container } = render(<ProductImageUpload value="" onChange={onChange} hero />);

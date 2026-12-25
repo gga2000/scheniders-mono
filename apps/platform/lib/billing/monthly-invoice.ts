@@ -16,7 +16,7 @@ export interface InvoiceTransaction {
     created_at: string;
 }
 
-export type InvoiceLineKind = "monthly" | "planChange" | "delivered" | "whatsappConfirm" | "whatsappOffer" | "whatsapp" | "whatsappCustom" | "orderCharge" | "other";
+export type InvoiceLineKind = "monthly" | "planChange" | "delivered" | "whatsappConfirm" | "whatsappOffer" | "whatsapp" | "whatsappCustom" | "photoEdit" | "orderCharge" | "other";
 
 export interface InvoiceLine {
     kind: InvoiceLineKind;
@@ -93,6 +93,7 @@ export function chargeKind(description: string | null): InvoiceLineKind {
     if (d.startsWith("WhatsApp offer")) return "whatsappOffer";
     if (d.startsWith("WhatsApp message")) return "whatsapp";
     if (d.startsWith("Custom WhatsApp message")) return "whatsappCustom";
+    if (d === "AI product photo") return "photoEdit";
     if (d === "Order charge") return "orderCharge";
     return "other";
 }
@@ -122,7 +123,7 @@ export function openingBalanceFrom(rows: readonly BalanceRow[], complete: boolea
 /** The note charge_delivered_order writes when it gives a delivery's fee back. */
 const DELIVERY_UNDONE = /^Delivered order \S+ undone$/;
 
-const LINE_ORDER: InvoiceLineKind[] = ["monthly", "planChange", "delivered", "whatsappConfirm", "whatsappOffer", "whatsapp", "whatsappCustom", "orderCharge", "other"];
+const LINE_ORDER: InvoiceLineKind[] = ["monthly", "planChange", "delivered", "whatsappConfirm", "whatsappOffer", "whatsapp", "whatsappCustom", "photoEdit", "orderCharge", "other"];
 
 /**
  * Sums one month of wallet rows. `openingBalance` is the shop's balance when
@@ -220,6 +221,8 @@ function lineLabel(line: InvoiceLine): string {
             return `رسائل واتساب (${n})`;
         case "whatsappCustom":
             return `رسائل واتساب خاصة بالمتجر (${n})`;
+        case "photoEdit":
+            return `صور منتجات احترافية (${n})`;
         case "orderCharge":
             return `رسوم طلبات (${n})`;
         case "other":
