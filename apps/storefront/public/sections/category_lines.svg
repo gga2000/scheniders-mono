@@ -1,7 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Departments in big words section preview">
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Departments with photos section preview">
   <rect width="320" height="200" fill="#f0c4c6"/>
-  <path d="M0 0h96v67H0z" fill="#6d0f2c"/>
-  <path d="M0 67h96v66H0z" fill="#d92b14"/>
-  <path d="M0 133h96v67H0z" fill="#b46a78"/>
-  <path d="M140 26h160v14H140zM176 93h124v14H176zM204 160h96v14h-96z" fill="#6d0f2c"/>
+  <path d="M107 0h106v146H107z" fill="#eab3b8"/>
+  <path d="M34 0h40l4 84H60l-6-60-6 60H30z" fill="#2c2330"/>
+  <path d="M26 84h26v14H26zM56 84h26v14H56z" fill="#fbf4f3"/>
+  <path d="M34 98h40v34H34z" fill="#6d0f2c"/>
+  <path d="M136 0h36l30 74c-26 14-60 16-84 8z" fill="#d92b14"/>
+  <path d="M140 84h10l4 40h-8zM168 84h10l4 34h-8z" fill="#2c2330"/>
+  <path d="M136 124h22v6h-22zM170 118h22v6h-22z" fill="#6d0f2c"/>
+  <circle cx="267" cy="14" r="12" fill="#c98f7f"/>
+  <path d="M242 30h50l12 62h-74z" fill="#6d0f2c"/>
+  <path d="M244 92h46l4 54h-54z" fill="#2c2330"/>
+  <path d="M0 146h107v54H0z" fill="#6d0f2c"/>
+  <path d="M107 146h106v54H107z" fill="#d92b14"/>
+  <path d="M213 146h107v54H213z" fill="#fbeceb"/>
+  <path d="M24 162h72v20H24z" fill="#f0c4c6"/>
+  <path d="M138 158h64v12h-64zM152 176h50v12h-50z" fill="#fbeceb"/>
+  <path d="M248 158h62v12h-62zM238 176h72v12h-72z" fill="#d92b14"/>
 </svg>

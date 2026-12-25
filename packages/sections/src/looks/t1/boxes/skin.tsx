@@ -18,7 +18,7 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { catalogCss } from "../catalog.css";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { board, card, FRAME, PAPER, room, wall } from "./cardboard";
+import { board, box, card, FRAME, PAPER, room, wall } from "./cardboard";
 
 const ROOT = "[data-store-root]";
 
@@ -128,6 +128,11 @@ const STACK = `
 [data-box-stack="1"]{grid-template-columns:minmax(0,1fr)}
 [data-box-stack="1"] .t1b-stage{grid-area:1/1}
 }
+@media (min-width:1024px) and (max-height:760px){
+.t1b-pair:not([data-cut])>span{height:calc(100% - var(--h) * .07 + .125rem)}
+.t1b-open{padding:.75rem}
+.t1b-label{gap:.5rem 1.25rem;padding:.5rem 1.5rem .875rem}
+}
 @media (min-width:1024px) and (hover:hover){
 .t1b-box:hover .t1b-lid{transform:translateY(-14%) rotate(-1.8deg)}
 }
@@ -147,16 +152,49 @@ const STACK = `
 @keyframes t1b-drop{from{transform:translateY(-60svh)}}
 `;
 
+/** Our own example photos: the piece alone, with no background. */
+const CUT_OUT = ':is([src*="t1_boxes%2Fp"],[src*="t1_boxes/p"])';
+
 /** The wall of shelves: how many boxes stand on a shelf, and the board under
  *  them. A place left empty at the end keeps its board. */
 const PLANK = `content:"";position:absolute;inset:auto 0 0;height:var(--plank);background:linear-gradient(#fff,var(--bk-surface-alt) 24%,color-mix(in srgb,var(--bk-surface-alt) 80%,var(--bk-ink)));box-shadow:0 .75rem 1rem -.5rem color-mix(in srgb,var(--bk-ink) 42%,transparent)`;
 const SHELF = "[data-layer=cards].t1b-shelves";
+
+/** What an empty search offers instead: each piece on its own closed box. */
+const NEAR_ROW = ".t1b-wall [data-search-wish]>div:not(:last-child) ul";
+const NEAR = `${NEAR_ROW}>li`;
+const NEAR_BOXES = `
+${NEAR}:nth-child(n){position:relative;display:flex;background:none;padding:.75rem .3125rem var(--plank)}
+${NEAR}::after{${PLANK}}
+${NEAR}>a{flex:1;justify-content:flex-end;overflow:visible}
+${NEAR}>a>div:first-child{z-index:1;flex:1 0 auto;width:auto;aspect-ratio:1/1.02;margin:0 7% -1px;overflow:hidden;border:.25rem solid var(--bk-surface-alt);border-bottom:0;background:var(--bk-surface-alt)!important;box-shadow:0 0 .5rem rgb(0 0 0/.28)}
+${NEAR}>a>div:has(img${CUT_OUT}){aspect-ratio:1/.8;margin:0 0 -3%;overflow:visible;border:0;background:none!important;box-shadow:none}
+${NEAR} img${CUT_OUT}{object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 3.4%)}
+${NEAR}>a>span{--lid:.875rem;--face:var(--bk-accent);position:relative;isolation:isolate;flex:none;min-height:6.75rem;padding:calc(var(--lid) + .6875rem) .75rem .6875rem}
+${NEAR}:nth-child(even)>a>span{--face:var(--bk-primary)}
+${NEAR}>a>span::before{content:"";position:absolute;inset:0;z-index:-2;${box()}}
+${NEAR}>a>span::after{content:"";position:absolute;inset:calc(var(--lid) + .4375rem) .5625rem .3125rem;z-index:-1;${PAPER}}
+${NEAR}>a>span>span:first-child{font-size:.8125rem;font-weight:600;line-height:1.5}
+@media (min-width:1024px){
+${NEAR_ROW}{padding-inline:1rem}
+${NEAR}:nth-child(n){padding:1rem max(.5rem,3%) var(--plank)}
+${NEAR}>a>div:has(img${CUT_OUT}){aspect-ratio:auto}
+${NEAR}>a>span{--lid:2.25rem;--proud:.4375rem;min-height:9.5rem;padding:calc(var(--lid) + 1.375rem) 2rem 1.375rem}
+${NEAR}>a>span::after{inset:calc(var(--lid) + .8125rem) 1.25rem .75rem}
+${NEAR}>a>span>span:first-child{font-size:1.125rem}
+}
+@media (hover:hover){
+${NEAR}>a>div:first-child{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+${NEAR}>a:hover>div:first-child{transform:translateY(-2%)}
+}
+`;
 
 const WALL = `
 section:has(>.t1b-wall){padding-inline:0;padding-bottom:0}
 .t1b-wall{--t1-tab:color-mix(in srgb,var(--bk-ink) 72%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);--plank:.625rem}
 .t1b-wall [data-catalog-grid]>:not(.t1b-shelves){padding-inline:1rem}
 ${catalogCss(".t1b-wall")}
+${NEAR_BOXES}
 .t1b-head{padding:0 1rem 1rem}
 .t1b-big{font-size:clamp(2.375rem,11.6vw,3.5rem);font-weight:800;line-height:1.25;text-wrap:balance}
 .t1b-sub{max-width:34rem;text-wrap:balance;font-size:1rem;font-weight:500;line-height:1.6}
@@ -226,6 +264,12 @@ ${SHELF}:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 ${SHELF}:has(>:last-child:nth-child(-n+3)){grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))}
 ${SHELF}:has(>:last-child:nth-child(-n+3))::after{content:none}
 ${SHELF}:has(>:last-child:nth-child(-n+3)) .t1b-card{padding-inline:max(.75rem,calc((100% - 26rem) / 2))}
+${SHELF}:has(>:last-child:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+${SHELF}:has(>:last-child:nth-child(6))::after{content:none}
+}
+@media (min-width:1280px){
+${SHELF}:has(>:last-child:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+${SHELF}:has(>:last-child:nth-child(5))::after{content:none}
 }
 @media (min-width:1024px){
 .t1b-card .t1b-front{padding:.75rem .75rem .625rem}

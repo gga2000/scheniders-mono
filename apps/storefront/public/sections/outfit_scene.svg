@@ -1,9 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The outfit worn section preview">
-  <rect width="320" height="200" fill="#6d0f2c"/>
-  <path d="M0 0h188v200H0z" fill="#e59ca9"/>
-  <circle cx="94" cy="34" r="13" fill="#6d0f2c"/>
-  <path d="M72 52h44l6 46H66z" fill="#2b4aa0"/>
-  <path d="M70 98h48l18 64H52z" fill="#d92b14"/>
-  <path d="M78 162h8v26h-14zM102 162h8l6 26h-14z" fill="#6d0f2c"/>
-  <path d="M208 24h92v14h-92zM240 48h60v14h-60zM208 104h92v2h-92zM208 134h92v2h-92zM188 164h132v36H188z" fill="#f0c4c6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The outfits worn section preview">
+  <rect width="320" height="200" fill="#f0a9b3"/>
+  <path d="M0 158h320v42H0z" fill="#f5bfc5"/>
+  <g fill="#c98f7f"><circle cx="46" cy="32" r="10"/><circle cx="108" cy="36" r="10"/><circle cx="168" cy="32" r="10"/></g>
+  <path d="M30 46h32l10 44H22z" fill="#2446b8"/>
+  <path d="M30 90h34l16 58H16z" fill="#d92b14"/>
+  <path d="M34 148h8l-2 24h-8zM56 148h8l4 24h-8z" fill="#2c2330"/>
+  <path d="M94 50h30l8 42H86z" fill="#f3d376"/>
+  <path d="M90 92h36l8 66H84z" fill="#4a2416"/>
+  <path d="M92 158h7v14h-7zM116 158h7v14h-7z" fill="#c98f7f"/>
+  <path d="M154 46h30l8 44h-46z" fill="#6d0f2c"/>
+  <path d="M152 90h34l12 80h-16l-13-58-13 58h-16z" fill="#2c2330"/>
+  <path d="M138 170h20v5h-20zM182 170h20v5h-20z" fill="#fbf4f3"/>
+  <path d="M220 36h84v52h-84zM220 102h84v52h-84z" fill="#d92b14"/>
 </svg>
