@@ -1,5 +1,5 @@
 -- A size or product that an open or shipped order names cannot be deleted by
--- staff (20261225124500): its line would move no stock and nobody is told.
+-- staff (20261225124104): its line would move no stock and nobody is told.
 -- And a job in which every row failed says so.
 \set ON_ERROR_STOP 1
 CREATE TRIGGER trg_variant_delete_reserved BEFORE DELETE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.guard_variant_delete_reserved();
