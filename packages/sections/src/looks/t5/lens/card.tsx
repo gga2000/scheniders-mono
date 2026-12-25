@@ -12,7 +12,7 @@ const photo = photosOf("t5_lens");
 const ROUND = "20% 20% 46% 46%/22% 22% 54% 54%";
 const RIM = `border-radius:${ROUND}`;
 const BRIDGE = encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 26" preserveAspectRatio="none"><path d="M0 7C9 1 14 0 22 0s13 1 22 7v19c-5-9-11-15-22-15S5 17 0 26z" fill="#15130f"/><path d="M4 7C11 2.6 15 2 22 2s11 .6 18 5" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.6"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 26" preserveAspectRatio="none"><path d="M0 7C9 1 14 0 22 0s13 1 22 7v19c-5-9-11-15-22-15S5 17 0 26z" fill="#15130f"/><path d="M4 7C11 2.6 15 2 22 2s11 .6 18 5" fill="none" stroke="rgb(255 255 255/.32)" stroke-width="1.6"/></svg>`,
 );
 const CSS = `
 .bk-g5-lens{--shot-one:1/.88;--row5:2.75rem;--col5:2.1rem;--row5-wide:3.75rem;--col5-wide:2.6rem;--gap5:var(--col5);padding-top:.6rem}
