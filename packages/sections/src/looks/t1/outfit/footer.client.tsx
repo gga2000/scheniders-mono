@@ -1,11 +1,10 @@
 "use client";
 
 // The outfit look's footer: a flat burgundy end to the page with the
-// shop's name as wide as the screen, the ways to reach a person, and the
-// pages people look for. Every line shows only when the shop filled it in.
+// shop's name as large as its side allows, the ways to reach a person, and
+// the pages people look for. Every line shows only when the shop filled it in.
 
 import { formatIraqiPhoneDisplay, resolveI18n } from "@scheniders/shared";
-import type { CSSProperties } from "react";
 import { WhatsAppIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -14,8 +13,12 @@ import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../..
 import { InfoPanelNewsletterForm, SOCIAL_PLATFORMS, addressLinesFor } from "../../../site_footer.parts";
 import { chromeString } from "../../../helpers/chrome-strings";
 import type { LookFooterProps } from "../../types";
+import { Fit, posterLines } from "../fit";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
+
+/** Letters in one line of the shop's name. */
+const NAME_LINE = 9;
 
 export function OutfitFooter({ props, ctx }: LookFooterProps) {
   const locale = ctx.runtime.locale;
@@ -29,19 +32,19 @@ export function OutfitFooter({ props, ctx }: LookFooterProps) {
   const columns = props.columns.filter((c) => c.links.length > 0);
   const rights = resolveI18n(props.rights_i18n, locale) || `© ${new Date().getFullYear()} ${name}`;
   const news = props.newsletter;
-  // The name fills the line whatever its length: fewer letters, larger.
-  const size = Math.min(34, 172 / Math.max(4, name.length));
 
   return (
     <footer data-footer-layout="t1_outfit" className={cn("t1o-footer font-bk-body", rtl && "[direction:rtl]")}>
       <OutfitStyle />
-      <p translate="no" className="t1o-footer-word font-bk-display" style={{ "--size": `${size}vw` } as CSSProperties}>
-        {name}
-      </p>
-      <div className="t1o-footer-cols" style={{ "--cols": columns.length } as CSSProperties}>
+      <div className="t1o-footer-main">
+        <p translate="no" className="t1o-footer-word font-bk-display">
+          {posterLines(name, NAME_LINE, 2).map((line) => (
+            <Fit key={line} text={line} />
+          ))}
+        </p>
         <div className="t1o-footer-reach">
           {tagline && (
-            <p data-i18n-field="tagline_i18n" className="mb-3 max-w-sm leading-relaxed">
+            <p data-i18n-field="tagline_i18n" className="mb-2 max-w-sm leading-relaxed">
               {tagline}
             </p>
           )}
@@ -64,27 +67,31 @@ export function OutfitFooter({ props, ctx }: LookFooterProps) {
             </p>
           )}
           {socials.length > 0 && (
-            <p className="mt-2 flex flex-wrap gap-x-5">
+            <p className="t1o-footer-social">
               {socials.map(({ key, label }) => (
-                <a key={key} href={props.social_links?.[key]} target="_blank" rel="noopener noreferrer" style={{ fontSize: "1rem" }}>
+                <a key={key} href={props.social_links?.[key]} target="_blank" rel="noopener noreferrer">
                   {label}
                 </a>
               ))}
             </p>
           )}
         </div>
-        {columns.map((c, i) => (
-          <nav key={i} aria-label={resolveI18n(c.heading_i18n, locale)}>
-            <h2 className="mb-1">{resolveI18n(c.heading_i18n, locale)}</h2>
-            <ul>
-              {c.links.map((l) => (
-                <li key={`${l.href}-${resolveI18n(l.label_i18n, "en")}`}>
-                  <StoreLink href={l.href}>{resolveI18n(l.label_i18n, locale)}</StoreLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+        {columns.length > 0 && (
+          <div className="t1o-footer-cols">
+            {columns.map((c, i) => (
+              <nav key={i} aria-label={resolveI18n(c.heading_i18n, locale)}>
+                <h2>{resolveI18n(c.heading_i18n, locale)}</h2>
+                <ul>
+                  {c.links.map((l) => (
+                    <li key={`${l.href}-${resolveI18n(l.label_i18n, "en")}`}>
+                      <StoreLink href={l.href}>{resolveI18n(l.label_i18n, locale)}</StoreLink>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        )}
       </div>
       {news?.enabled && (
         <div className="px-4 pb-8 lg:px-8">

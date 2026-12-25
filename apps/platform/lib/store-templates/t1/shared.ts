@@ -7,6 +7,9 @@ import { generalPack } from "../content-packs/general";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
 
+/** A line these looks leave out where the store would fill in its own. */
+export const NO_WORDS = { ar: "", en: "", ku: "" };
+
 /** Promises every store here keeps on its first day. */
 export const PLAIN_TRUST: ContentPack["trust"] = [
     { ar: "الدفع عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی وەرگرتن" },

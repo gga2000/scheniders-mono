@@ -1,11 +1,12 @@
 // =====================================================================
 // Section — outfit_scene
 // =====================================================================
-// One big photo of the whole outfit worn, beside a flat colour field with
-// a very large line. The merchant names the products worn in the photo and
-// they are listed with their prices and their sum; until then the field
-// holds the line and one plain link, so nothing claims to be in the photo
-// that is not. No photo, no section.
+// One photo across the whole screen and a very large line. Once the merchant
+// says where the people stand in it, a computer sets the line on the empty
+// side; without that, and on a phone, it stands over the lower edge, half on
+// the photo and half on the page, so it reads over any picture. The products
+// worn are listed with their prices and their sum when the merchant names
+// them; until then nothing claims to be in the photo. No photo, no section.
 // =====================================================================
 
 import Image from "next/image";
@@ -23,11 +24,16 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import type { Product } from "../../../types";
+import { isCutOut } from "../cutout";
+import { Fit, posterLines } from "../fit";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
 
 const schema = z.object({
   image_url: z.string().describe("image"),
+  /** Where the people stand in the photo, left to right, in percent: what a
+   *  phone keeps of a wide picture. */
+  focus_x: z.number().int().min(0).max(100).optional(),
   heading_i18n: i18nStringOptional,
   /** The products worn in the photo, top to bottom. */
   worn_product_ids: z.array(z.string()).max(4),
@@ -45,41 +51,62 @@ const defaultProps: Props = {
   link_href: "/products",
 };
 
+/** Letters in one line of the title: along the photo's edge, and stacked
+ *  beside the people. */
+const LINE = 9;
+const STACK_LINE = 7;
+
 function OutfitSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const image = props.image_url.trim();
   if (!image) return null;
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
   const heading = resolveI18n(props.heading_i18n, locale);
+  const lines = posterLines(heading, LINE, 2);
+  const beside = props.focus_x !== undefined;
+  const stack = beside ? posterLines(heading, heading.length > 2 * STACK_LINE ? STACK_LINE : 1, heading.length > 3 * STACK_LINE ? 3 : 2) : [];
   const link = resolveI18n(props.link_label_i18n, locale);
   const byId = new Map(ctx.products.map((p) => [p.id, p]));
   const worn = props.worn_product_ids.map((id) => byId.get(id)).filter((p): p is Product => p !== undefined && !p.is_archived);
   return (
-    <section data-outfit-scene={worn.length} className={cn("t1o-scene", rtl && "[direction:rtl]")} style={{ "--len": Math.max(4, heading.length) } as CSSProperties}>
+    <section
+      data-outfit-scene={worn.length}
+      data-side={beside ? (Number(props.focus_x) < 50 ? "right" : "left") : undefined}
+      className={cn("t1o-scene font-bk-body", rtl && "[direction:rtl]")}
+      style={beside ? ({ "--focus": `${props.focus_x}%`, "--stack": stack.length } as CSSProperties) : undefined}
+    >
       <OutfitStyle />
       <div className="t1o-scene-photo">
-        <Image
-          src={image}
-          alt={heading}
-          fill
-          sizes="(min-width: 1024px) 59vw, 100vw"
-          unoptimized={!isOptimizableImageHost(image)}
-          className="object-cover"
-          style={{ objectPosition: "50% 22%" }}
-        />
-      </div>
-      <div className="t1o-scene-text">
-        {heading && (
-          <h2 data-i18n-field="heading_i18n" className="t1o-big font-bk-display">
-            {heading}
-          </h2>
+        <Image src={image} alt="" fill sizes="(max-width: 1023px) 180vw, 100vw" unoptimized={!isOptimizableImageHost(image)} className="object-cover" />
+        {stack.length > 0 && (
+          <div className="t1o-scene-stack font-bk-display">
+            {stack.map((line) => (
+              <Fit key={line} text={line} ghost />
+            ))}
+          </div>
         )}
-        <div className="font-bk-body">
+      </div>
+      {lines.length > 0 && (
+        <h2 className="t1o-scene-title font-bk-display">
+          {lines.map((line) => (
+            <Fit key={line} text={line} field={lines.length === 1 ? "heading_i18n" : undefined} />
+          ))}
+        </h2>
+      )}
+      {worn.length > 0 && (
+        <div className="t1o-scene-worn">
           {worn.map((p) => (
             <StoreLink key={p.id} href={`/products/${encodeURIComponent(p.slug ?? p.id)}`} className="t1o-scene-row">
-              <span className="relative block size-14 shrink-0">
+              <span className="t1o-scene-pic">
                 {p.image_url && (
-                  <Image src={p.image_url} alt="" fill sizes="56px" unoptimized={!isOptimizableImageHost(p.image_url)} className="object-cover" />
+                  <Image
+                    src={p.image_url}
+                    alt=""
+                    fill
+                    sizes="56px"
+                    unoptimized={!isOptimizableImageHost(p.image_url)}
+                    className={isCutOut(p.image_url) ? "object-contain" : "object-cover"}
+                  />
                 )}
               </span>
               <span data-i18n-field className="min-w-0 flex-1 truncate">
@@ -89,19 +116,19 @@ function OutfitSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
             </StoreLink>
           ))}
           {worn.length > 1 && (
-            <p className="t1o-scene-row justify-between">
+            <p className="t1o-scene-row t1o-scene-sum justify-between">
               <span>{outfitString("total", locale)}</span>
               <bdi className="tabular-nums">{formatPrice(worn.reduce((sum, p) => sum + p.price, 0), locale)}</bdi>
             </p>
           )}
-          {link && (
-            <StoreLink href={props.link_href || "/products"} className="t1o-scene-go">
-              <span data-i18n-field="link_label_i18n">{link}</span>
-              <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-2xl" />
-            </StoreLink>
-          )}
         </div>
-      </div>
+      )}
+      {link && (
+        <StoreLink href={props.link_href || "/products"} className="t1o-scene-go">
+          <span data-i18n-field="link_label_i18n">{link}</span>
+          <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-3xl" />
+        </StoreLink>
+      )}
     </section>
   );
 }

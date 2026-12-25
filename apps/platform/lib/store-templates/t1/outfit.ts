@@ -4,13 +4,13 @@
 // For clothing shops: the shop opens as an outfit the shopper dresses.
 // Three strips (top, bottom, shoes) swipe on their own until the pieces
 // line up into one body, with one total and one button for the lot. The
-// idea carries on: departments as big words with a column of plates, a
-// grid whose photos touch, one photo of an outfit worn, and the builder
-// again on the product page, opened on the piece being viewed.
+// idea carries on: departments as photos with their names as posters, a
+// grid whose tiles touch and add from the card, one campaign photo, and the
+// builder again on the product page, opened on the piece being viewed.
 //
-// One pink field, burgundy for words and actions, one tomato square.
-// Readex Pro, very large and light against small and medium. No rounded
-// corner, no shadow.
+// Two pinks, burgundy, and tomato for the large words and the button.
+// Rubik at its heaviest, as wide as the box it stands in. No rounded
+// corner.
 //
 // Honesty: strips, sizes, colours and totals come from the shop's own
 // products; the worn outfit lists pieces only once the merchant names
@@ -21,11 +21,11 @@ import type { SectionInstance } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
-import { PLAIN_TRUST, calmOrders, plainPack } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack } from "./shared";
 
 const ID = "t1_outfit";
 const SCENE =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_outfit/scene.webp";
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_outfit/campaign.webp";
 
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
@@ -56,6 +56,7 @@ const catalogue = (overrides: Record<string, unknown> = {}) =>
         query: { sort: "newest", limit: 48, sold_out_last: true },
         catalog_controls: true,
         catalog_page_size: 16,
+        subheading_i18n: NO_WORDS,
         ...overrides,
     });
 
@@ -99,11 +100,13 @@ const outfit: StoreTemplate = {
             s("outfit_builder"),
             s("category_lines", { show_count: false }),
             grid({
+                query: { sort: "newest", limit: 10, sold_out_last: true },
                 heading_i18n: { ar: "قطعة قطعة", en: "Piece by piece", ku: "پارچە بە پارچە" },
                 see_all_href: "/products",
                 see_all_label_i18n: { ar: "شوف كل القطع", en: "See every piece", ku: "هەموو پارچەکان ببینە" },
             }),
-            s("outfit_scene", { image_url: SCENE }),
+            // The bar under the grid already leads to every piece.
+            s("outfit_scene", { image_url: SCENE, focus_x: 17, link_label_i18n: undefined }),
         ],
         category: [catalogue()],
         product: [

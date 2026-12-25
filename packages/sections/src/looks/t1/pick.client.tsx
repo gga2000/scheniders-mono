@@ -1,0 +1,348 @@
+"use client";
+
+// Adding pieces to the bag, shared by the five looks. A piece without options
+// goes straight in. One with a colour or a size is never added blind: its real
+// choices open in a sheet, and where the size is the only question the answer
+// adds it. Each look sets the colours and the corners (`--t1-go` and friends).
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
+import { SheetDialog } from "../../helpers/bottom-sheet";
+import { useCart } from "../../helpers/cart-store";
+import { chromeString } from "../../helpers/chrome-strings";
+import { formatPriceParts } from "../../helpers/format";
+import { isOptimizableImageHost } from "../../helpers/image";
+import { chosenVariant, valueAvailable } from "../../helpers/kids-items";
+import { trackPixel } from "../../helpers/pixels";
+import { MaterialIcon } from "../../helpers/primitives";
+import { readsRtl } from "../../helpers/reading";
+import { StoreLink } from "../../helpers/store-context";
+import { useEarlyTap } from "../../helpers/use-early-tap";
+import { cn } from "../../helpers/utils";
+import { isCutOut } from "./cutout";
+import type { Piece } from "./piece";
+import { kitWord } from "./words";
+
+const PICK_CSS = `
+.t1-plus{z-index:2;flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:var(--t1-r,0);background:var(--t1-plus,transparent);color:var(--t1-on-plus,currentColor);transition:background-color .2s,color .2s,scale .2s}
+.t1-plus:active{scale:.92}
+.t1-plus[data-done]{background:var(--t1-go);color:var(--t1-on-go)}
+.t1-swift{display:none}
+.t1-sheet{border-radius:var(--t1-r-sheet,0) var(--t1-r-sheet,0) 0 0!important;background:var(--t1-sheet,var(--bk-surface))!important}
+.t1-sheet>div{direction:ltr;padding:0;min-height:100%;display:flex;flex-direction:column}
+.t1-sheet>div>:first-child{padding:.625rem .5rem .375rem 1.125rem}
+.t1-sheet>div>.flex-row-reverse:first-child{padding:.625rem 1.125rem .375rem .5rem}
+.t1-sheet h2{font-size:1.5rem!important;font-weight:var(--t1-title-weight,800);line-height:1.35}
+.t1-sheet>div>:last-child{flex:1;margin:0;display:flex;flex-direction:column}
+.t1-pieces{flex:1;padding-inline:1.125rem}
+.t1-piece{display:grid;grid-template-columns:5.75rem minmax(0,1fr);gap:.25rem 1rem;padding-block:1rem;align-content:start}
+.t1-piece+.t1-piece{border-top:1px solid var(--bk-divider)}
+.t1-piece-photo{position:relative;grid-row:span 3;aspect-ratio:3/4;align-self:start;overflow:hidden;border-radius:var(--t1-r-photo,0);background:var(--t1-photo,var(--bk-surface-alt))}
+.t1-piece p{unicode-bidi:isolate}
+.t1-piece-name{font-size:1rem;font-weight:600;line-height:1.45}
+.t1-piece-price{font-size:1.25rem;font-weight:800;line-height:1.5}
+.t1-piece-link{display:inline-flex;align-items:center;min-height:2.75rem;font-size:.9375rem;text-decoration:underline;text-underline-offset:.3em}
+.t1-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.5rem,1fr));gap:.375rem;margin-top:.5rem}
+.t1-opts[data-wide]{grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr))}
+.t1-opts[data-want]{outline:3px solid var(--t1-go);outline-offset:4px;border-radius:var(--t1-r,0)}
+.t1-opt{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding-inline:.5rem;border-radius:var(--t1-r,0);background:var(--t1-opt,var(--bk-surface-alt));font-size:1rem;font-weight:700;line-height:1.3;transition:background-color .15s,color .15s}
+.t1-opt i{flex:none;width:1.125rem;height:1.125rem;border-radius:var(--t1-r-dot,0);box-shadow:inset 0 0 0 1px rgb(0 0 0/.18)}
+.t1-opt[aria-pressed=true]{background:var(--t1-on,var(--bk-ink));color:var(--t1-on-text,var(--bk-surface))}
+.t1-opt:disabled{color:var(--bk-ink-faint);font-weight:500;text-decoration:line-through}
+.t1-opt:focus-visible,.t1-plus:focus-visible{outline:3px solid var(--t1-focus,var(--bk-ink));outline-offset:2px}
+.t1-piece[data-alone]{grid-template-columns:8.5rem minmax(0,1fr)}
+.t1-piece[data-alone] .t1-piece-photo{grid-row:span 2}
+.t1-piece[data-alone] .t1-piece-name{align-self:end;font-size:1.125rem}
+.t1-piece[data-alone] .t1-piece-price{align-self:start;font-size:1.5rem}
+.t1-piece[data-alone] .t1-piece-asks{grid-column:1/-1;margin-top:.75rem}
+.t1-piece[data-alone] .t1-opts{grid-template-columns:repeat(auto-fit,minmax(4rem,1fr))}
+.t1-piece[data-alone] .t1-opts[data-wide]{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}
+.t1-piece[data-alone] .t1-opt{min-height:3.5rem;font-size:1.125rem}
+.t1-asks-name{padding-top:.5rem;font-size:.875rem;font-weight:500}
+.t1-piece-chosen{font-size:.9375rem;font-weight:500}
+.t1-cod{display:flex;align-items:center;gap:.5rem;padding:.25rem 1.125rem 1rem;font-size:.875rem}
+.t1-go{display:flex;width:100%;min-height:4.25rem;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 1.25rem calc(.5rem + env(safe-area-inset-bottom,0px));background:var(--t1-go);color:var(--t1-on-go);font-size:1.125rem;font-weight:800;line-height:1.3;text-align:start;transition:background-color .15s}
+.t1-go:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
+.t1-go:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
+.t1-go bdi{font-size:1.5rem;font-weight:900}
+@media (prefers-reduced-motion:no-preference){
+.t1-plus[data-done] span{animation:t1-done .4s cubic-bezier(.3,1.6,.5,1)}
+}
+@keyframes t1-done{from{transform:scale(.3)}}
+@media (min-width:1024px){
+.t1-sheet{margin:0 0 0 auto;width:28rem;height:100dvh;max-height:none;border-radius:0!important}
+.t1-sheet[data-rtl],.t1-sheet:has([data-rtl]){margin:0 auto 0 0}
+.t1-sheet>div>:first-child,.t1-sheet>div>.flex-row-reverse:first-child{padding:1.5rem 2rem .75rem}
+.t1-pieces,.t1-cod{padding-inline:2rem}
+.t1-go{min-height:5rem;padding-inline:2rem}
+.t1-piece[data-alone]{grid-template-columns:11rem minmax(0,1fr)}
+}
+@media (min-width:1024px) and (hover:hover){
+.t1-swift{position:absolute;inset:auto 0 var(--t1-swift-at,0);z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--t1-sheet,var(--bk-surface));opacity:0;translate:0 .75rem;transition:opacity .2s,translate .35s cubic-bezier(.2,.7,.2,1)}
+.t1-swift button{height:3.25rem;font-size:.9375rem;font-weight:700;transition:background-color .15s,color .15s}
+.t1-swift button:hover{background:var(--t1-on,var(--bk-ink));color:var(--t1-on-text,var(--bk-surface))}
+.t1-swift button:disabled{background:none;color:var(--bk-ink-faint);font-weight:500;text-decoration:line-through;cursor:not-allowed}
+.t1-swift [data-done],.t1-swift [data-done]:hover{background:var(--t1-go);color:var(--t1-on-go)}
+:hover>.t1-swift{opacity:1;translate:none}
+}
+`.replace(/\n/g, "");
+
+export function PickStyle() {
+  return (
+    <style href="bk-t1-pick" precedence="bk-sections">
+      {PICK_CSS}
+    </style>
+  );
+}
+
+export function Money({ amount, locale, className }: { amount: number; locale: LocaleCode; className?: string }) {
+  const p = formatPriceParts(amount, locale);
+  return (
+    <bdi className={cn("whitespace-nowrap tabular-nums", className)}>
+      {p.amount}
+      <small className="ms-1 text-[0.62em]">{p.currency}</small>
+    </bdi>
+  );
+}
+
+type Choice = Record<string, string>;
+
+/** An option with one value is no question; every other starts empty. */
+const startChoice = (p: Piece): Choice =>
+  Object.fromEntries(p.options.flatMap((o) => (o.values.length === 1 ? [[o.name, o.values[0]]] : [])));
+
+/** The choices for one or more pieces, and putting them in the bag. */
+export function usePicks(pieces: Piece[]) {
+  const addItem = useCart((s) => s.addItem);
+  const [choices, setChoices] = useState<Choice[]>(() => pieces.map(startChoice));
+  const [nudge, setNudge] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  // A piece that sells on its own page is not added here.
+  const here = pieces.flatMap((p, i) => (p.onPage ? [] : [{ p, i }]));
+  const questions = here.flatMap(({ p, i }) => p.options.filter((o) => o.values.length > 1).map((o) => ({ p, i, o })));
+  const gap = questions.find(({ i, o }) => !choices[i]?.[o.name]);
+  const priceOf = (p: Piece, i: number) => chosenVariant(p, choices[i] ?? {})?.price ?? p.price;
+
+  const add = (now: Choice[] = choices) => {
+    const lines = here.map(({ p, i }) => {
+      const variant = p.options.length > 0 ? chosenVariant(p, now[i] ?? {}) : null;
+      const price = variant?.price ?? p.price;
+      return {
+        product_id: p.id,
+        variant_id: variant?.id ?? null,
+        name: p.name,
+        variant_name: variant?.name ?? null,
+        price,
+        quantity: 1,
+        image_url: p.image || null,
+        base_price: price,
+        ...(p.priceTiers ? { price_tiers: p.priceTiers } : {}),
+      };
+    });
+    if (lines.length === 0) return;
+    lines.forEach(addItem);
+    trackPixel("AddToCart", pixelContentsFromItems(lines));
+    setAdded(true);
+  };
+
+  return {
+    choices,
+    gap,
+    added,
+    /** The question the shopper skipped, once they tried to add without it. */
+    wanted: nudge ? gap : undefined,
+    asks: questions.length > 0 || here.length < pieces.length,
+    canAdd: here.length > 0,
+    priceOf,
+    total: pieces.reduce((sum, p, i) => sum + priceOf(p, i), 0),
+    addable: here.reduce((sum, { p, i }) => sum + priceOf(p, i), 0),
+    choose: (i: number, option: string, value: string) => {
+      const next = choices.map((c, k) => (k === i ? { ...c, [option]: value } : c));
+      setChoices(next);
+      // One piece with one question: the answer adds it.
+      if (pieces.length === 1 && questions.length === 1) add(next);
+    },
+    confirm: () => (gap ? setNudge(true) : add()),
+    add,
+    again: () => {
+      setAdded(false);
+      setNudge(false);
+    },
+  };
+}
+export type Picks = ReturnType<typeof usePicks>;
+
+/** What stands in the sheet: each piece with its real choices, then the button. */
+export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Picks; locale: LocaleCode }) {
+  const alone = pieces.length === 1;
+  const { added, gap, wanted } = picks;
+  return (
+    <div data-pick-sheet data-rtl={readsRtl(locale) || undefined} className={cn("font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}>
+      <PickStyle />
+      <div className="t1-pieces">
+        {pieces.map((p, i) => (
+          <div key={p.id} data-sheet-piece={p.id} data-alone={alone || undefined} className="t1-piece">
+            <span className="t1-piece-photo">
+              {p.image && (
+                <Image src={p.image} alt="" fill sizes="180px" unoptimized={!isOptimizableImageHost(p.image)} className={isCutOut(p.image) ? "object-contain" : "object-cover"} />
+              )}
+            </span>
+            <p data-i18n-field className="t1-piece-name">
+              {p.name}
+            </p>
+            <p className="t1-piece-price">
+              <Money amount={picks.priceOf(p, i)} locale={locale} />
+            </p>
+            <div className="t1-piece-asks">
+              {p.onPage && (
+                <StoreLink href={p.href} className="t1-piece-link">
+                  {kitWord("on_page", locale)}
+                </StoreLink>
+              )}
+              {added && !p.onPage && <p className="t1-piece-chosen">{Object.values(picks.choices[i] ?? {}).join("، ")}</p>}
+              {!added &&
+                !p.onPage &&
+                p.options
+                  .filter((o) => o.values.length > 1)
+                  .map((o) => (
+                    <div key={o.name}>
+                      {alone && <p className="t1-asks-name">{o.name}</p>}
+                      <div
+                        role="group"
+                        aria-label={`${o.name}: ${p.name}`}
+                        className="t1-opts"
+                        data-wide={!o.isSize || undefined}
+                        data-want={(wanted?.i === i && wanted.o.name === o.name) || undefined}
+                      >
+                        {o.values.map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            aria-pressed={picks.choices[i]?.[o.name] === v}
+                            disabled={!valueAvailable(p, picks.choices[i] ?? {}, o.name, v)}
+                            data-value={v}
+                            onClick={() => picks.choose(i, o.name, v)}
+                            className="t1-opt"
+                          >
+                            {p.hexes[v] && !o.isSize && <i aria-hidden="true" style={{ backgroundColor: p.hexes[v] }} />}
+                            <bdi>{v}</bdi>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="t1-cod">
+        <MaterialIcon name="payments" className="text-xl" />
+        {kitWord("cod", locale)}
+      </p>
+      {added ? (
+        <StoreLink href="/cart" data-pick-added className="t1-go">
+          <span role="status">{kitWord("to_cart", locale)}</span>
+          <Money amount={picks.addable} locale={locale} />
+        </StoreLink>
+      ) : (
+        picks.canAdd && (
+          <button type="button" data-pick-confirm onClick={picks.confirm} className="t1-go">
+            <span>
+              {gap
+                ? alone
+                  ? kitWord("pick", locale, { option: gap.o.name })
+                  : kitWord("missing", locale, { option: gap.o.name, name: gap.p.name })
+                : kitWord(alone ? "add_one" : "add_all", locale)}
+            </span>
+            <Money amount={picks.addable} locale={locale} />
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
+/** How long a card says "it is in". */
+const DONE_MS = 1600;
+
+/** The + on a product card. With a mouse, a piece that only asks for a size
+ *  shows its sizes over the photo and one click adds it. */
+export function QuickAdd({ piece, locale, className }: { piece: Piece; locale: LocaleCode; className?: string }) {
+  const picks = usePicks([piece]);
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const plus = useRef<HTMLButtonElement>(null);
+  const questions = piece.options.filter((o) => o.values.length > 1);
+  const swift = questions.length === 1 && questions[0].isSize && !piece.onPage ? questions[0] : null;
+
+  useEffect(() => {
+    if (done === null) return;
+    const id = window.setTimeout(() => setDone(null), DONE_MS);
+    return () => window.clearTimeout(id);
+  }, [done]);
+
+  const press = () => {
+    picks.again();
+    if (picks.asks) return setOpen(true);
+    picks.add();
+    setDone("");
+  };
+  const earlyTap = useEarlyTap(press);
+
+  return (
+    <>
+      <PickStyle />
+      {swift && (
+        // The mouse's shortcut only: the button beside it does the same for
+        // everyone else, so a keyboard and a screen reader meet one control.
+        <span aria-hidden="true" className="t1-swift font-bk-body">
+          {swift.values.map((v) => (
+            <button
+              key={v}
+              type="button"
+              tabIndex={-1}
+              disabled={!valueAvailable(piece, picks.choices[0] ?? {}, swift.name, v)}
+              data-done={done === v || undefined}
+              onClick={() => {
+                picks.choose(0, swift.name, v);
+                setDone(v);
+              }}
+            >
+              {done === v ? <MaterialIcon name="check" className="text-xl" /> : <bdi>{v}</bdi>}
+            </button>
+          ))}
+        </span>
+      )}
+      <button
+        ref={plus}
+        type="button"
+        data-quick-add={piece.id}
+        data-done={done !== null || undefined}
+        {...earlyTap}
+        onClick={press}
+        aria-label={kitWord("add_named", locale, { name: piece.name })}
+        aria-haspopup={picks.asks ? "dialog" : undefined}
+        className={cn("t1-plus", className)}
+      >
+        <MaterialIcon name={done !== null ? "check" : "add"} className="text-[28px]" />
+      </button>
+      {open && (
+        <SheetDialog
+          open
+          onClose={() => {
+            setOpen(false);
+            plus.current?.focus();
+          }}
+          title={kitWord(picks.added ? "added" : "add_one", locale)}
+          closeLabel={chromeString("close", locale)}
+          locale={locale}
+          className="t1-sheet"
+        >
+          <PickBody pieces={[piece]} picks={picks} locale={locale} />
+        </SheetDialog>
+      )}
+    </>
+  );
+}

@@ -110,10 +110,9 @@ export function OutfitHeader({ props, ctx, categories }: LookHeaderProps) {
           )}
         </div>
       </div>
-      {hasMenu && (
+      {open && (
         <LookMenu
           id={sheetId}
-          open={open}
           onClose={close}
           sheetRef={sheetRef}
           departments={categories}

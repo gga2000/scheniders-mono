@@ -63,4 +63,5 @@ export const LAPIS_EXAMPLES: LookExample[] = ROWS.map(([slug, ar, en, price, des
   description_i18n: { ar: descAr, en: descEn },
   features: features.map(([at, ab, et, eb]) => ({ title_i18n: { ar: at, en: et }, body_i18n: { ar: ab, en: eb } })),
   image_url: lookExampleImage("t1_lapis", `p${i + 1}`),
+  gallery_urls: [lookExampleImage("t1_lapis", `w${i + 1}`)],
 }));

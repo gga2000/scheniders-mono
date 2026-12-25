@@ -10,8 +10,9 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { isCutOut } from "../cutout";
 import { Fit, posterLines } from "../fit";
-import { Money, OutfitAdd } from "./outfit_add.client";
-import type { Piece } from "./pieces";
+import { Money } from "../pick.client";
+import type { Piece } from "../piece";
+import { OutfitAdd } from "./outfit_add.client";
 import { outfitString } from "./strings";
 
 /** Cut-out pieces are drawn as one dressed figure: each row's height in
@@ -24,6 +25,18 @@ const PHONE_LINE = 13;
 const WIDE_LINE = 5;
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The piece under a strip's middle line, or -1 while the strip is folded
+ *  away (a hidden editor frame) and has no middle. */
+function middleOf(strip: HTMLElement): number {
+  const box = strip.getBoundingClientRect();
+  if (box.width === 0) return -1;
+  const mid = box.left + box.width / 2;
+  return [...strip.querySelectorAll("[data-plate]")].findIndex((el) => {
+    const r = el.getBoundingClientRect();
+    return r.left <= mid && r.right >= mid;
+  });
+}
 
 /** An underdamped spring from 0 to 1: quick, a small overshoot, settles. */
 function spring(t: number): number {
@@ -93,17 +106,15 @@ export function OutfitBuilderClient({
     return () => window.clearTimeout(id);
   }, []);
 
-  // The piece crossing a strip's middle line is the chosen one.
+  // The piece on a strip's middle line is the chosen one. The observer only
+  // says that something crossed the line; which one is read off the strip.
   useEffect(() => {
     const watchers = scrollers.current.map((root, row) => {
       if (!root) return null;
       const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (!e.isIntersecting || !(e.target instanceof HTMLElement)) continue;
-            const at = Number(e.target.dataset.plate);
-            setPicks((p) => (p[row] === at ? p : p.map((v, i) => (i === row ? at : v))));
-          }
+        () => {
+          const at = middleOf(root);
+          if (at >= 0) setPicks((p) => (p[row] === at ? p : p.map((v, i) => (i === row ? at : v))));
         },
         { root, rootMargin: "0px -49.5% 0px -49.5%" },
       );

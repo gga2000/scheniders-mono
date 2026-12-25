@@ -1,11 +1,11 @@
 // =====================================================================
 // The outfit look's product card and the headings over its grid
 // =====================================================================
-// A photo plate that touches its neighbours on every side, then the name
-// and the price on one line, then the sizes that exist (one that is gone
-// is struck through) and the colours as small squares. Tall and short
-// plates alternate; the grid sets the heights (skin.tsx), so both columns
-// end level. Server components: nothing here needs the browser.
+// Flat tiles that touch on every side, in two pinks by turns: the piece
+// large, its name, its price in heavy numbers and a + that adds it. Under
+// a mouse the piece is seen worn (its second photo) and its sizes come up
+// over the photo. The grid's shape is in skin.tsx: on the home page the
+// odd tiles out become big photos, so no row ends with a hole.
 // =====================================================================
 
 import Image from "next/image";
@@ -22,70 +22,86 @@ import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import type { LookCardProps, LookGrid } from "../../types";
 import { isCutOut } from "../cutout";
+import { Fit, posterLines } from "../fit";
+import { secondPhoto } from "../photos";
+import { toPiece } from "../piece";
+import { QuickAdd } from "../pick.lazy";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
 
-const MAX_SIZES = 6;
 const MAX_COLOURS = 4;
+/** Letters in one line of a name that stands in for a missing photo. */
+const BLANK_LINE = 7;
+/** The tiles skin.tsx may draw big on the home page, by position. */
+const BIG = new Set([0, 7]);
 
-function OutfitCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
+function OutfitCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const name = cardName(product);
-  const { colour, size } = productAxes(product);
+  const { colour } = productAxes(product);
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
   const low = !soldOut && lowStockThreshold != null && left <= lowStockThreshold;
   const price = formatPriceParts(product.price, locale);
-  const sizes = size?.values.slice(0, MAX_SIZES) ?? [];
   const colours = colour?.values.slice(0, MAX_COLOURS) ?? [];
+  const worn = secondPhoto(product);
+  const piece = toPiece(product);
+  const sizes = BIG.has(index) ? "(max-width: 767px) 100vw, 50vw" : "(max-width: 767px) 50vw, 25vw";
   return (
-    <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} data-outfit-card={product.id} className="t1o-card">
-      <span className="t1o-card-photo" data-cut={isCutOut(product.image_url) || undefined}>
-        {product.image_url && (
+    <article data-outfit-card={product.id} className="t1o-card">
+      <div className="t1o-card-photo" data-cut={isCutOut(product.image_url) || undefined}>
+        {product.image_url ? (
           <Image
             src={product.image_url}
             alt={name}
             fill
             priority={priority}
-            sizes="(max-width: 767px) 50vw, 25vw"
+            sizes={sizes}
             unoptimized={!isOptimizableImageHost(product.image_url)}
             className={cn("object-cover", soldOut && "opacity-50")}
           />
+        ) : (
+          // Saved without a photo: its name is the picture.
+          <span className="t1o-card-blank font-bk-display">
+            {posterLines(name, BLANK_LINE, 3).map((line) => (
+              <Fit key={line} text={line} ghost />
+            ))}
+          </span>
         )}
         <CardClip product={product} locale={locale} />
-      </span>
-      <span className="t1o-card-text font-bk-body">
-        <span className="t1o-card-line">
-          <span data-i18n-field className="line-clamp-2 min-w-0">
-            {name}
-          </span>
-          <bdi className="whitespace-nowrap tabular-nums">
+        {worn && !soldOut && (
+          <Image src={worn} alt="" fill sizes={sizes} unoptimized={!isOptimizableImageHost(worn)} className="t1o-card-worn object-cover" />
+        )}
+      </div>
+      <div className="t1o-card-text font-bk-body">
+        <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} data-i18n-field className="t1o-card-name">
+          {name}
+        </StoreLink>
+        <p className="t1o-card-line">
+          <bdi className="t1o-card-price tabular-nums">
             {price.amount}
-            <small className="ms-1 text-[0.75em]">{price.currency}</small>
+            <small>{price.currency}</small>
           </bdi>
-        </span>
-        <span className="t1o-card-meta">
           {soldOut ? (
-            <b data-stock-tag="sold_out" className="t1o-out font-medium">
-              {outfitString("sold_out", locale)}
-            </b>
+            <b data-stock-tag="sold_out">{outfitString("sold_out", locale)}</b>
           ) : (
-            <span data-card-sizes className="flex flex-wrap gap-x-2">
-              {sizes.map((s) => (s.available ? <bdi key={s.label}>{s.label}</bdi> : <s key={s.label}>{s.label}</s>))}
-              {low && <b className="font-bold">{outfitString("low", locale, { count: left })}</b>}
-            </span>
+            low && <b>{outfitString("low", locale, { count: left })}</b>
           )}
-          {colours.length > 0 && (
-            <span data-card-colours aria-hidden="true" className="flex shrink-0">
+          {colours.length > 1 && (
+            <span data-card-colours aria-hidden="true" className="flex">
               {colours.map((c) => (
-                <i key={c.label} className="block size-3" style={{ backgroundColor: c.hex }} />
+                <i key={c.label} className="block size-3.5" style={{ backgroundColor: c.hex }} />
               ))}
             </span>
           )}
-        </span>
-      </span>
-    </StoreLink>
+        </p>
+      </div>
+      {piece && <QuickAdd piece={piece} locale={locale} className="t1o-card-plus" />}
+    </article>
   );
 }
+
+/** Letters in one line of a page's poster title on a phone. */
+const TITLE_LINE = 13;
 
 function OutfitHeading({ heading, subheading, locale }: { heading: string; subheading: string; locale: LocaleCode }) {
   return (
@@ -97,7 +113,7 @@ function OutfitHeading({ heading, subheading, locale }: { heading: string; subhe
         </h2>
       )}
       {subheading && (
-        <p data-i18n-field="subheading_i18n" className="max-w-sm font-bk-body text-[15px] font-medium leading-relaxed">
+        <p data-i18n-field="subheading_i18n" className="t1o-sub font-bk-body">
           {subheading}
         </p>
       )}
@@ -108,14 +124,16 @@ function OutfitHeading({ heading, subheading, locale }: { heading: string; subhe
 function OutfitCategoryHead({ ctx }: { ctx: SectionRenderContext; count: number }) {
   const { category } = ctx;
   if (!category) return null;
-  const locale = ctx.runtime.locale;
+  const lines = posterLines(category.name, TITLE_LINE, 2);
   return (
-    <div className={cn("t1o-head text-bk-ink", readsRtl(locale) && "[direction:rtl]")}>
+    <div className={cn("t1o-title text-bk-ink", readsRtl(ctx.runtime.locale) && "[direction:rtl]")}>
       <OutfitStyle />
-      <h1 className="t1o-big font-bk-display">{category.name}</h1>
-      {category.description && (
-        <p className="max-w-sm font-bk-body text-[15px] font-medium leading-relaxed">{category.description}</p>
-      )}
+      <h1 className="font-bk-display">
+        {lines.map((line) => (
+          <Fit key={line} text={line} />
+        ))}
+      </h1>
+      {category.description && <p className="t1o-sub font-bk-body">{category.description}</p>}
     </div>
   );
 }
@@ -124,6 +142,7 @@ export const outfitGrid: LookGrid = {
   Card: OutfitCard,
   gridClassName: "t1o-grid",
   boxClassName: "t1o-box",
+  moreClassName: "t1o-more font-bk-body",
   Heading: OutfitHeading,
   CategoryHead: OutfitCategoryHead,
 };

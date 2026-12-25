@@ -11,21 +11,10 @@
 // =====================================================================
 
 import type { Category, Product } from "../../../types";
-import { productAxes } from "../../../helpers/variant-axes";
-import { toKidsItem, type KidsItem } from "../../../helpers/kids-items";
+import { toPiece, type Piece } from "../piece";
 
 export const MAX_STRIPS = 3;
 const MAX_PIECES = 10;
-
-export interface Piece extends KidsItem {
-  image: string;
-  /** Sizes that can be bought, for the line beside the piece. */
-  sizes: string[];
-  /** Swatch per colour name, for the picker. */
-  hexes: Record<string, string>;
-  /** Its variants did not come with the listing: chosen on its own page. */
-  onPage: boolean;
-}
 
 export interface StripChoice {
   category_slug?: string;
@@ -36,21 +25,6 @@ const NAMES: readonly RegExp[] = [
   /بنطل|بناطيل|تنور|تنانير|جينز|سفلي|trouser|pant|skirt|jean|bottom|پانتۆڵ|تەنوورە/i,
   /حذاء|أحذية|احذية|جزم|بوت|shoe|sneaker|boot|heel|پێڵاو/i,
 ];
-
-export function toPiece(p: Product): Piece | null {
-  if (!p.image_url || p.is_archived || p.box_slots) return null;
-  const item = toKidsItem(p);
-  const onPage = p.sold_by_variant === true && item.variants.length === 0;
-  const { colour, size } = productAxes(p);
-  if (onPage ? (size ?? colour)?.values.every((v) => !v.available) : item.soldOut) return null;
-  return {
-    ...item,
-    image: p.image_url,
-    sizes: (size?.values ?? []).filter((s) => s.available).map((s) => s.label),
-    hexes: Object.fromEntries((colour?.values ?? []).map((c) => [c.label, c.hex])),
-    onPage,
-  };
-}
 
 /** Contiguous runs, the longer ones first: 12 over 3 is 1-4, 5-8, 9-12. */
 function shareOut<T>(list: readonly T[], parts: number): T[][] {
@@ -85,7 +59,7 @@ export function resolveStrips(
 ): Piece[][] {
   const ordered = [...data.products].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
   const pool = data.first ? [data.first, ...ordered.filter((p) => p.id !== data.first?.id)] : ordered;
-  const pieces = pool.map(toPiece).filter((p): p is Piece => p !== null);
+  const pieces = pool.filter((p) => p.image_url).map(toPiece).filter((p): p is Piece => p !== null);
   const inCategory = (c: Category) =>
     pieces.filter((p) => p.categoryIds.includes(c.id) || data.membership?.[c.id]?.includes(p.id) === true);
 

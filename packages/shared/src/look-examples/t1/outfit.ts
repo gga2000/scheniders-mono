@@ -20,6 +20,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "قصّة واسعة", en: "Loose cut" }, body_i18n: { ar: "ياخذ راحته على الچتف والردن.", en: "Room at the shoulder and sleeve." } },
     ],
     image_url: lookExampleImage(ID, "p1"),
+    gallery_urls: [lookExampleImage(ID, "w1")],
     colours: [
       { label_i18n: { ar: "أبيض", en: "White" }, hex: "#f6f3ef" },
       { label_i18n: { ar: "سمائي", en: "Sky blue" }, hex: "#a9c3dc" },
@@ -39,6 +40,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "ردن طويل", en: "Long sleeves" }, body_i18n: { ar: "توصل للرسغ.", en: "Reach the wrist." } },
     ],
     image_url: lookExampleImage(ID, "p2"),
+    gallery_urls: [lookExampleImage(ID, "w2")],
     sizes: CLOTHES,
   },
   {
@@ -54,8 +56,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "مبطّن", en: "Lined" }, body_i18n: { ar: "ينلبس بسهولة فوق القميص.", en: "Slides on over a shirt." } },
     ],
     image_url: lookExampleImage(ID, "p3"),
-    // The scene photo wears this piece.
-    gallery_urls: [lookExampleImage(ID, "scene")],
+    gallery_urls: [lookExampleImage(ID, "w3")],
     colours: [
       { label_i18n: { ar: "أزرق", en: "Blue" }, hex: "#1c3f9c" },
       { label_i18n: { ar: "أسود", en: "Black" }, hex: "#1b1c1e" },
@@ -75,6 +76,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "كم واسع", en: "Full sleeve" }, body_i18n: { ar: "ينلم عند الرسغ بزر.", en: "Gathers at a buttoned cuff." } },
     ],
     image_url: lookExampleImage(ID, "p4"),
+    gallery_urls: [lookExampleImage(ID, "w4")],
     sizes: CLOTHES,
   },
   {
@@ -90,6 +92,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "رجل واسعة", en: "Wide leg" }, body_i18n: { ar: "تنزل مستقيمة على الحذاء.", en: "Falls straight over the shoe." } },
     ],
     image_url: lookExampleImage(ID, "p5"),
+    gallery_urls: [lookExampleImage(ID, "w5")],
     sizes: CLOTHES,
   },
   {
@@ -105,8 +108,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "طول ميدي", en: "Midi length" }, body_i18n: { ar: "توصل لنص الساق.", en: "Falls to mid calf." } },
     ],
     image_url: lookExampleImage(ID, "p6"),
-    // The scene photo wears this piece.
-    gallery_urls: [lookExampleImage(ID, "scene")],
+    gallery_urls: [lookExampleImage(ID, "w6")],
     sizes: CLOTHES,
   },
   {
@@ -122,6 +124,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "جيوب جانبية", en: "Side pockets" }, body_i18n: { ar: "عميقة وتشيل الموبايل.", en: "Deep enough for a phone." } },
     ],
     image_url: lookExampleImage(ID, "p7"),
+    gallery_urls: [lookExampleImage(ID, "w7")],
     colours: [
       { label_i18n: { ar: "أسود", en: "Black" }, hex: "#232427" },
       { label_i18n: { ar: "بيج", en: "Beige" }, hex: "#c9a77c" },
@@ -141,6 +144,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "لمعة هادئة", en: "Quiet shine" }, body_i18n: { ar: "للنهار وللسهرة.", en: "For day and evening." } },
     ],
     image_url: lookExampleImage(ID, "p8"),
+    gallery_urls: [lookExampleImage(ID, "w8")],
     sizes: CLOTHES,
   },
   {
@@ -156,6 +160,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "كعب مسطّح", en: "Flat heel" }, body_i18n: { ar: "للمشي الطويل.", en: "Good for long walks." } },
     ],
     image_url: lookExampleImage(ID, "p9"),
+    gallery_urls: [lookExampleImage(ID, "w9")],
     sizes: SHOES,
   },
   {
@@ -171,6 +176,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "سهل التنظيف", en: "Easy to clean" }, body_i18n: { ar: "ينمسح بقطعة مبللة.", en: "Wipes with a damp cloth." } },
     ],
     image_url: lookExampleImage(ID, "p10"),
+    gallery_urls: [lookExampleImage(ID, "w10")],
     colours: [
       { label_i18n: { ar: "أبيض", en: "White" }, hex: "#f6f3ef" },
       { label_i18n: { ar: "أسود", en: "Black" }, hex: "#1b1c1e" },
@@ -190,6 +196,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "حزام يتعدّل", en: "Adjustable strap" }, body_i18n: { ar: "ثلاث درجات للقياس.", en: "Three positions." } },
     ],
     image_url: lookExampleImage(ID, "p11"),
+    gallery_urls: [lookExampleImage(ID, "w11")],
     sizes: SHOES,
   },
   {
@@ -205,6 +212,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
       { title_i18n: { ar: "كعب عريض", en: "Block heel" }, body_i18n: { ar: "ثابت على الدرج والشارع.", en: "Steady on stairs and streets." } },
     ],
     image_url: lookExampleImage(ID, "p12"),
+    gallery_urls: [lookExampleImage(ID, "w12")],
     sizes: SHOES,
   },
 ];

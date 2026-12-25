@@ -6,6 +6,7 @@ export const OUTFIT_LABELS: LookLabels = {
         strips: { en: "Rows, top to bottom", ar: "الصفوف من فوق ليجوّه", ku: "ڕیزەکان لە سەرەوە بۆ خوارەوە" },
         show_shuffle: { en: "Show the shuffle button", ar: "إظهار زر الطقم العشوائي", ku: "دوگمەی جلی هەڕەمەکی پیشان بدە" },
         show_count: { en: "Show the number of pieces", ar: "إظهار عدد القطع", ku: "ژمارەی پارچەکان پیشان بدە" },
+        focus_x: { en: "Where the people stand in the photo (0 left, 100 right)", ar: "مكان الأشخاص بالصورة (0 يسار، 100 يمين)", ku: "شوێنی کەسەکان لە وێنەکەدا (0 چەپ، 100 ڕاست)" },
         worn_product_ids: { en: "Products worn in the photo", ar: "القطع الملبوسة بالصورة", ku: "پارچە لەبەرکراوەکانی وێنەکە" },
     },
     options: {},
