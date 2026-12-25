@@ -16,7 +16,8 @@ import { BATCH_MAX, CODE_PATTERN, cleanCode, codeLink, giveDraft, giveOk, random
 import { offerSaveRefusal } from "@/lib/offers/offers-view";
 import { cn } from "@/lib/utils";
 import { LossDialog } from "../offer-dialogs";
-import { FIELD, PRIMARY_BTN, ProductThumb, QUIET_BTN } from "../offers-ui";
+import { SOLID_BTN } from "../offers-subpage";
+import { FIELD, ProductThumb, QUIET_BTN } from "../offers-ui";
 import { ProductSearch } from "../product-search";
 import { ChoiceTile, CodeField, GiveFields, Labelled, NumberField, Part } from "./code-fields";
 import { CopyButton } from "./copy-button";
@@ -58,6 +59,7 @@ export function NewCodeDialog({ offers, codes, storeUrl, offerId, onClose }: Pro
     const [askLoss, setAskLoss] = useState(false);
     const [refused, setRefused] = useState<string | null>(null);
     const [made, setMade] = useState<string[] | null>(null);
+    const [today] = useState(() => baghdadDay(Date.now()));
 
     const keyOffers = useMemo(() => offers.filter((o) => o.access === "key"), [offers]);
     const old = useStoreEditorCodes();
@@ -66,7 +68,6 @@ export function NewCodeDialog({ offers, codes, storeUrl, offerId, onClose }: Pro
     const picked = give.kind === "offer" ? keyOffers.find((o) => o.id === give.offerId) : undefined;
     const draft = picked ? draftFromRow(picked) : giveDraft(give);
     const landingProduct = products.find((p) => p.id === landing);
-    const today = baghdadDay(Date.now());
     const ready =
         giveOk(give) &&
         (kind !== "code" || (CODE_PATTERN.test(code) && !taken)) &&
@@ -253,13 +254,13 @@ export function NewCodeDialog({ offers, codes, storeUrl, offerId, onClose }: Pro
                         <aside className="rounded-[24px] bg-[var(--background-soft)] p-4 md:self-start">{coupon}</aside>
                     </div>
                 )}
-                <DialogFooter className="sticky bottom-0 z-10 mt-4 gap-2 bg-[var(--card-bg)]">
+                <DialogFooter className="sticky bottom-0 z-10 mt-4 gap-2 bg-[var(--card-bg)] dark:bg-[#1A1A1A]">
                     {made ? (
                         <>
                             <button type="button" onClick={another} className={QUIET_BTN}>
                                 {t("offers.cd.n.another")}
                             </button>
-                            <button type="button" onClick={onClose} className={PRIMARY_BTN} data-testid="offer-code-close">
+                            <button type="button" onClick={onClose} className={SOLID_BTN} data-testid="offer-code-close">
                                 {t("offers.cd.n.close")}
                             </button>
                         </>
@@ -268,7 +269,7 @@ export function NewCodeDialog({ offers, codes, storeUrl, offerId, onClose }: Pro
                             <button type="button" onClick={onClose} className={QUIET_BTN}>
                                 {t("offers.cd.n.cancel")}
                             </button>
-                            <button type="button" onClick={() => save(false)} disabled={!ready || create.isPending} className={PRIMARY_BTN} data-testid="offer-code-save">
+                            <button type="button" onClick={() => save(false)} disabled={!ready || create.isPending} className={SOLID_BTN} data-testid="offer-code-save">
                                 {kind === "batch" ? t("offers.cd.n.saveMany", { n: count ?? 0 }) : t("offers.cd.n.save")}
                             </button>
                         </>

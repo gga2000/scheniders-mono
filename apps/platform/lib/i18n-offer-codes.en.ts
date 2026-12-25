@@ -12,7 +12,6 @@ export const en: Record<string, string> = {
     "offers.cd.taken": "That code already exists. Write another.",
     "offers.cd.costMissing": "Some products have no cost. Add it first.",
     "offers.cd.f.orders": "Orders with a code",
-    "offers.cd.f.delivered": "Delivered",
     "offers.cd.f.sales": "Sales delivered",
     "offers.cd.f.visits": "Opened a link",
     "offers.cd.tab.all": "All",

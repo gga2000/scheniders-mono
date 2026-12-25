@@ -6,7 +6,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { codeLink, type Balance, type CodeRow, type Partner } from "@/lib/offers/offer-codes";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "../codes/copy-button";
-import { CARD, ICON_BTN, PRIMARY_BTN, QUIET_BTN } from "../offers-ui";
+import { SOLID_BTN, WINE_SOFT } from "../offers-subpage";
+import { CARD, ICON_BTN, QUIET_BTN } from "../offers-ui";
 import { MoneyFigure } from "../results/money-figure";
 import { OutcomeBar } from "../results/outcome-bar";
 import { PartnerFace } from "./platform-mark";
@@ -18,7 +19,7 @@ export function PartnerCard({ partner, balance, codes, storeUrl, canEdit, onPay,
     const orders = balance.delivered + balance.open + balance.returned + balance.cancelled;
     const code = codes[0];
     return (
-        <article className={cn(CARD, "grid grid-cols-1 items-center gap-6 p-5 lg:grid-cols-[minmax(220px,1.1fr)_minmax(180px,0.9fr)_minmax(420px,2fr)_auto]")} data-testid={`offer-partner-${partner.id}`}>
+        <article className={cn(CARD, "grid grid-cols-1 items-center gap-6 p-5 @[720px]:grid-cols-[minmax(0,1fr)_minmax(180px,1fr)_auto] @[1120px]:grid-cols-[minmax(220px,1.1fr)_minmax(180px,0.9fr)_minmax(420px,2fr)_auto]")} data-testid={`offer-partner-${partner.id}`}>
             <div className="flex min-w-0 items-center gap-4">
                 <PartnerFace name={partner.name} platform={partner.platform} lit={codes.some((c) => c.is_active)} />
                 <div className="flex min-w-0 flex-col gap-0.5">
@@ -44,7 +45,7 @@ export function PartnerCard({ partner, balance, codes, storeUrl, canEdit, onPay,
                 )}
                 {orders > 0 && <OutcomeBar counts={{ ...balance, orders }} />}
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 @[720px]:order-last @[720px]:col-span-3 @[1120px]:order-none @[1120px]:col-span-1">
                 <dl className="grid grid-cols-[0.6fr_1fr_1fr_1.25fr] gap-3">
                     <Figure label={t("offers.pt.delivered")}>{balance.delivered.toLocaleString("en-US")}</Figure>
                     <Figure label={t("offers.pt.earned")}>
@@ -64,9 +65,9 @@ export function PartnerCard({ partner, balance, codes, storeUrl, canEdit, onPay,
                     </p>
                 )}
             </div>
-            <div className="flex gap-2 lg:flex-col">
+            <div className="flex gap-2 whitespace-nowrap @[1120px]:flex-col">
                 {canEdit && (
-                    <button type="button" onClick={onPay} className={cn(PRIMARY_BTN, "h-10")} data-testid="offer-partner-pay">
+                    <button type="button" onClick={onPay} className={cn(SOLID_BTN, "h-10")} data-testid="offer-partner-pay">
                         <Wallet className="h-4 w-4" aria-hidden="true" />
                         {t("offers.pt.pay")}
                     </button>
@@ -82,8 +83,8 @@ export function PartnerCard({ partner, balance, codes, storeUrl, canEdit, onPay,
 
 function Figure({ label, lit = false, children }: { label: string; lit?: boolean; children: ReactNode }) {
     return (
-        <div className={cn("flex flex-col gap-1", lit && "-my-2 rounded-2xl bg-[#EFFF00] px-3 py-2 text-[#121212]")}>
-            <dt className={cn("text-left text-xs font-semibold", lit ? "text-[#121212]/70" : "text-muted")}>{label}</dt>
+        <div className={cn("flex flex-col gap-1", lit && cn("-my-2 rounded-2xl px-3 py-2", WINE_SOFT))}>
+            <dt className={cn("text-left text-xs font-semibold", !lit && "text-muted")}>{label}</dt>
             <dd className="text-left text-lg font-black tabular-nums min-[1400px]:text-xl">{children}</dd>
         </div>
     );

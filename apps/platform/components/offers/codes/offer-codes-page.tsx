@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, PackageCheck, Plus, ShoppingBag, Ticket, Wallet } from "lucide-react";
+import { Plus, Ticket } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { useBuilderOffers } from "@/hooks/use-offer-builder";
@@ -13,13 +13,14 @@ import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { codeLines, type CodeLine } from "@/lib/offers/offer-codes";
 import { PERMISSIONS } from "@/lib/permissions";
-import { PRIMARY_BTN } from "../offers-ui";
-import { EmptyCard, FigureTile, LoadFailed, OffersSubpage, PageSkeleton } from "../offers-subpage";
-import { MoneyFigure } from "../results/money-figure";
+import { EmptyCard, LoadFailed, OffersSubpage, PageSkeleton, SOLID_BTN } from "../offers-subpage";
+import { CodesSummary, type CodesTotal } from "./codes-summary";
 import { CodesTable } from "./codes-table";
 import { MisuseStrip } from "./misuse-strip";
 import { NewCodeDialog } from "./new-code-dialog";
 import { OldCodes } from "./old-codes";
+
+const TOTALS = ["orders", "delivered", "open", "returned", "cancelled", "sales", "visits"] as const;
 
 /**
  * Codes and links («الأكواد والروابط», /offers/codes): every code that opens
@@ -48,12 +49,16 @@ export function OfferCodesPage() {
 
     const parts = [codes, stats, offers];
     const lines = useMemo(() => (codes.data && stats.data ? codeLines(codes.data, stats.data, now) : null), [codes.data, stats.data, now]);
-    const total = useMemo(() => (stats.data ?? []).reduce((s, x) => ({ orders: s.orders + x.orders, delivered: s.delivered + x.delivered, sales: s.sales + x.sales, visits: s.visits + x.visits }), { orders: 0, delivered: 0, sales: 0, visits: 0 }), [stats.data]);
+    const total = useMemo(() => {
+        const sum: CodesTotal = { orders: 0, delivered: 0, open: 0, returned: 0, cancelled: 0, sales: 0, visits: 0 };
+        for (const row of stats.data ?? []) for (const key of TOTALS) sum[key] += row[key];
+        return sum;
+    }, [stats.data]);
 
     const failed = () => toast({ title: t("offers.cd.saveFailed"), variant: "error" });
     const target = (line: CodeLine) => ({ batchId: line.first.batch_id, id: line.first.id });
     const newButton = canEdit && (
-        <button type="button" onClick={() => setMaking(true)} disabled={!codes.data || !offers.data} className={PRIMARY_BTN} data-testid="offer-code-new">
+        <button type="button" onClick={() => setMaking(true)} disabled={!codes.data || !offers.data} className={SOLID_BTN} data-testid="offer-code-new">
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("offers.cd.new")}
         </button>
@@ -71,6 +76,7 @@ export function OfferCodesPage() {
                 </EmptyCard>
             ) : (
                 <>
+                    <CodesSummary total={total} />
                     <MisuseStrip
                         flags={flags.data ?? []}
                         codes={codes.data}
@@ -79,20 +85,6 @@ export function OfferCodesPage() {
                         busy={setActive.isPending}
                         onPause={(code) => setActive.mutate({ line: { batchId: null, id: code.id }, active: false }, { onSuccess: () => toast({ title: t("offers.cd.w.paused"), variant: "success" }), onError: failed })}
                     />
-                    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-                        <FigureTile icon={Wallet} label={t("offers.cd.f.sales")} lit>
-                            <MoneyFigure amount={total.sales} plain />
-                        </FigureTile>
-                        <FigureTile icon={ShoppingBag} label={t("offers.cd.f.orders")}>
-                            {total.orders.toLocaleString("en-US")}
-                        </FigureTile>
-                        <FigureTile icon={PackageCheck} label={t("offers.cd.f.delivered")}>
-                            {total.delivered.toLocaleString("en-US")}
-                        </FigureTile>
-                        <FigureTile icon={Eye} label={t("offers.cd.f.visits")}>
-                            {total.visits.toLocaleString("en-US")}
-                        </FigureTile>
-                    </div>
                     <CodesTable
                         lines={lines}
                         offers={offers.data}

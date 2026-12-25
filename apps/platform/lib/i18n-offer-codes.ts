@@ -14,7 +14,6 @@ export const ar: Record<string, string> = {
     "offers.cd.taken": "هذا الكود موجود. اكتب غيره.",
     "offers.cd.costMissing": "أكو منتجات بلا كلفة. ضيفها أول.",
     "offers.cd.f.orders": "طلبات بكود",
-    "offers.cd.f.delivered": "وصلت",
     "offers.cd.f.sales": "مبيعات وصلت",
     "offers.cd.f.visits": "فتحوا رابط",
     "offers.cd.tab.all": "الكل",

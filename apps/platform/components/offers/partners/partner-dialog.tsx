@@ -20,7 +20,8 @@ import { CodeField, ChoiceTile, GiveFields, Labelled, NumberField, Part } from "
 import { CopyButton } from "../codes/copy-button";
 import { Coupon, useGiveFace } from "../codes/coupon";
 import { LossDialog } from "../offer-dialogs";
-import { FIELD, PRIMARY_BTN, QUIET_BTN } from "../offers-ui";
+import { SOLID_BTN, WINE, WINE_SOFT } from "../offers-subpage";
+import { FIELD, QUIET_BTN } from "../offers-ui";
 import { MoneyFigure } from "../results/money-figure";
 import { PLATFORM_ICONS } from "./platform-mark";
 
@@ -159,7 +160,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                                                 type="button"
                                                 aria-pressed={platform === p}
                                                 onClick={() => setPlatform(p)}
-                                                className={cn("inline-flex h-10 items-center gap-1 rounded-full border px-2 text-[13px] font-bold", platform === p ? "border-[#121212] bg-[#EFFF00] text-[#121212]" : "border-[var(--card-border)] text-foreground hover:border-[var(--ink)]/50")}
+                                                className={cn("inline-flex h-10 items-center gap-1 rounded-full border px-2 text-[13px] font-bold", platform === p ? cn("border-current", WINE_SOFT) : "border-[var(--card-border)] text-foreground hover:border-[var(--ink)]/50")}
                                                 data-testid={`offer-partner-platform-${p}`}
                                             >
                                                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -229,7 +230,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                                                 <MoneyFigure amount={figures.partnerGets} className="text-xl font-black" />
                                             </dd>
                                         </div>
-                                        <div className={cn("col-span-2 flex flex-col gap-2 rounded-2xl p-4", figures.kept < 0 ? "bg-[#E5243B]/10" : "bg-[#EFFF00] text-[#121212]")}>
+                                        <div className={cn("col-span-2 flex flex-col gap-2 rounded-2xl p-4", figures.kept < 0 ? "bg-[#E5243B]/10" : WINE)}>
                                             <dt className="text-left text-sm font-bold">{t("offers.pt.n.kept")}</dt>
                                             <dd>
                                                 <MoneyFigure amount={figures.kept} className="text-[30px] font-black leading-none" />
@@ -254,9 +255,9 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                         </aside>
                     </div>
                 )}
-                <DialogFooter className="sticky bottom-0 z-10 mt-4 gap-2 bg-[var(--card-bg)]">
+                <DialogFooter className="sticky bottom-0 z-10 mt-4 gap-2 bg-[var(--card-bg)] dark:bg-[#1A1A1A]">
                     {made ? (
-                        <button type="button" onClick={onClose} className={PRIMARY_BTN}>
+                        <button type="button" onClick={onClose} className={SOLID_BTN}>
                             {t("offers.cd.n.close")}
                         </button>
                     ) : (
@@ -264,7 +265,7 @@ export function PartnerDialog({ partner, offers, codes, storeUrl, onClose }: Pro
                             <button type="button" onClick={onClose} className={QUIET_BTN}>
                                 {t("offers.cd.n.cancel")}
                             </button>
-                            <button type="button" onClick={() => save(false)} disabled={!ready || busy} className={PRIMARY_BTN} data-testid="offer-partner-save">
+                            <button type="button" onClick={() => save(false)} disabled={!ready || busy} className={SOLID_BTN} data-testid="offer-partner-save">
                                 {t(partner ? "offers.pt.n.update" : "offers.pt.n.save")}
                             </button>
                         </>

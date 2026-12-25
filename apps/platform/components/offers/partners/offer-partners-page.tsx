@@ -11,8 +11,7 @@ import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useTenant } from "@/hooks/use-tenant";
 import { partnerTotals, sortPartners, type Balance, type Partner } from "@/lib/offers/offer-codes";
 import { PERMISSIONS } from "@/lib/permissions";
-import { PRIMARY_BTN } from "../offers-ui";
-import { EmptyCard, FigureTile, LoadFailed, OffersSubpage, PageSkeleton } from "../offers-subpage";
+import { EmptyCard, FigureTile, LoadFailed, OffersSubpage, PageSkeleton, SOLID_BTN } from "../offers-subpage";
 import { MoneyFigure } from "../results/money-figure";
 import { PartnerCard } from "./partner-card";
 import { PartnerDialog } from "./partner-dialog";
@@ -47,7 +46,7 @@ export function OfferPartnersPage() {
     const chosen: { partner: Partner; balance: Balance } | undefined = open && "id" in open ? rows?.find((r) => r.partner.id === open.id) : undefined;
     const close = () => setOpen(null);
     const newButton = canMake && (
-        <button type="button" onClick={() => setOpen({ what: "new" })} disabled={!codes.data || !offers.data} className={PRIMARY_BTN} data-testid="offer-partner-new">
+        <button type="button" onClick={() => setOpen({ what: "new" })} disabled={!codes.data || !offers.data} className={SOLID_BTN} data-testid="offer-partner-new">
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("offers.pt.new")}
         </button>
@@ -69,7 +68,7 @@ export function OfferPartnersPage() {
                 </EmptyCard>
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-4 @[900px]:grid-cols-4">
                         <FigureTile icon={Wallet} label={t("offers.pt.f.owed")} lit testId="offer-partners-owed">
                             <MoneyFigure amount={total.owed} plain />
                         </FigureTile>

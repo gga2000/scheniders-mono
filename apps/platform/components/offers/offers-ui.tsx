@@ -6,8 +6,9 @@ import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const CARD = "rounded-[24px] border border-[var(--card-border)] bg-[var(--card-bg)]";
+/** Its darker border is its focus mark, so the app's own ring (globals.css) stays off. */
 export const FIELD =
-    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-sm text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#EFFF00]";
+    "h-12 w-full rounded-2xl border border-[var(--card-border)] bg-transparent px-4 text-left text-sm text-foreground outline-none selection:bg-[var(--card-border)]! selection:text-foreground! focus:border-foreground focus-visible:rounded-2xl! focus-visible:outline-none!";
 export const PRIMARY_BTN =
     "inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 dark:bg-[#EFFF00] dark:text-[#121212]";
 export const QUIET_BTN =

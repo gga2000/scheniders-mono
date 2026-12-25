@@ -11,7 +11,7 @@ import { statementText, type Balance, type Partner, type PartnerPayment } from "
 import { cn, formatIQD } from "@/lib/utils";
 import { CopyButton } from "../codes/copy-button";
 import { CARD, DANGER_BTN, ICON_BTN, Pill, QUIET_BTN } from "../offers-ui";
-import { LoadFailed } from "../offers-subpage";
+import { LoadFailed, WINE } from "../offers-subpage";
 import { MoneyFigure } from "../results/money-figure";
 import { OUTCOME_LOOK } from "../results/outcome-look";
 import { PartnerFace } from "./platform-mark";
@@ -47,19 +47,19 @@ export function StatementDrawer({ partner, balance, canEdit, onPay, onClose }: {
                     </button>
                 </header>
                 <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
-                    <div className="flex flex-col gap-5 rounded-[24px] bg-[#EFFF00] p-5 text-[#121212]">
+                    <div className={cn("flex flex-col gap-5 rounded-[24px] p-5", WINE)}>
                         <div className="flex items-end justify-between gap-4">
                             <span className="flex flex-col gap-2">
                                 <span className="text-left text-sm font-bold">{t(balance.owed < 0 ? "offers.pt.ahead" : "offers.pt.owed")}</span>
                                 <MoneyFigure amount={Math.abs(balance.owed)} plain className="text-[36px] font-black leading-none tracking-[-0.03em]" />
                             </span>
                             {canEdit && (
-                                <button type="button" onClick={onPay} className="h-11 rounded-2xl bg-[#121212] px-4 text-sm font-bold text-white">
+                                <button type="button" onClick={onPay} className="h-11 rounded-2xl bg-white px-4 text-sm font-bold text-[#6A2A35]">
                                     {t("offers.pt.pay")}
                                 </button>
                             )}
                         </div>
-                        <dl className="grid grid-cols-3 gap-3 border-t border-[#121212]/15 pt-4 text-sm">
+                        <dl className="grid grid-cols-3 gap-3 border-t border-white/25 pt-4 text-sm">
                             {(
                                 [
                                     ["earned", balance.earned],
@@ -68,7 +68,7 @@ export function StatementDrawer({ partner, balance, canEdit, onPay, onClose }: {
                                 ] as const
                             ).map(([key, n]) => (
                                 <div key={key} className="flex flex-col gap-1">
-                                    <dt className="text-left text-xs font-semibold text-[#121212]/70">{t(`offers.pt.${key}`)}</dt>
+                                    <dt className="text-left text-xs font-semibold text-white/80">{t(`offers.pt.${key}`)}</dt>
                                     <dd>
                                         <MoneyFigure amount={n} plain className="text-lg font-black" />
                                     </dd>
