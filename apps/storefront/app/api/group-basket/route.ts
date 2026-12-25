@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { basketCodeSchema } from "@scheniders/shared/basket-link";
-import { groupName, groupPartSchema } from "@scheniders/shared/group-basket";
+import { groupName } from "@scheniders/shared/group-basket";
+import { groupPartSchema } from "@scheniders/shared/group-parts";
 import { groupMember, joinGroup, leaveGroup, memberCookie, readGroupVersion, savePart, startGroup, type GroupChange } from "@/lib/group-basket";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
 

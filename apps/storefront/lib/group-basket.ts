@@ -17,17 +17,8 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { cartLineKey, checkBoxLine, giftWrapPrice, governorateLabel, priceOrderLines, type GovernorateCode } from "@scheniders/shared";
 import { basketCodeSchema, makeBasketCode } from "@scheniders/shared/basket-link";
-import {
-  GROUP_BASKET_DAYS,
-  GROUP_BASKET_PEOPLE,
-  groupMark,
-  groupOrderKey,
-  groupPartSchema,
-  mergeParts,
-  shareOut,
-  type GroupLine,
-  type GroupSummary,
-} from "@scheniders/shared/group-basket";
+import { GROUP_BASKET_PEOPLE, type GroupLine, type GroupState, type GroupSummary } from "@scheniders/shared/group-basket";
+import { groupMark, groupOrderKey, groupPartSchema, mergeParts, shareOut } from "@scheniders/shared/group-parts";
 import { submitCheckout, type SubmitCheckoutResult } from "@/app/actions/checkout";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { readBoxPieces } from "./box-pieces";
@@ -41,6 +32,8 @@ type Svc = ReturnType<typeof createSupabaseServiceClient>;
 /* ── The cookie ─────────────────────────────────────────────────────── */
 
 const COOKIE = "fm_group";
+/** Longer than a basket lives: others may keep adding to it, and a phone that says nothing meanwhile stays in it. */
+const COOKIE_DAYS = 30;
 const SECRET = /^[0-9a-f]{32}$/;
 const hashOf = (secret: string) => createHash("sha256").update(secret).digest("hex");
 
@@ -55,7 +48,7 @@ export function memberCookie(tenantId: string, member: GroupMember | null) {
   return {
     name: COOKIE,
     value: member ? `${tenantId}.${member.code}.${member.secret}` : "",
-    maxAge: member ? GROUP_BASKET_DAYS * 24 * 60 * 60 : 0,
+    maxAge: member ? COOKIE_DAYS * 24 * 60 * 60 : 0,
     path: "/",
     sameSite: "lax",
     httpOnly: true,
@@ -70,7 +63,6 @@ export async function groupMember(tenantId: string): Promise<GroupMember | null>
 
 /* ── Reading it ─────────────────────────────────────────────────────── */
 
-export type GroupState = "open" | "ordered" | "ended";
 interface GroupPersonRow {
   id: string;
   name: string;
@@ -141,6 +133,7 @@ const summaryOf = (basket: GroupBasketRow): GroupSummary => ({
   owner: basket.owner,
   names: basket.people.map((p) => p.name),
   pieces: basket.people.reduce((sum, p) => sum + piecesOf(p.part), 0),
+  version: basket.version,
 });
 
 /** The basket this phone is in, for the store's pages; a closed one until the phone has put its own cart back (useGroupSync). */
@@ -333,6 +326,12 @@ async function closedNow(svc: Svc, tenantId: string, code: string): Promise<Grou
 
 const newMember = (code: string): GroupMember => ({ code, secret: randomBytes(16).toString("hex") });
 
+/** What a phone is told after its change, with whatever the others did meanwhile. */
+async function inNow(svc: Svc, tenantId: string, member: GroupMember): Promise<GroupChange> {
+  const basket = await readBasket(svc, tenantId, member.code);
+  return basket && personOf(basket, member) ? { kind: "in", member, group: summaryOf(basket) } : { kind: "closed", why: "ended" };
+}
+
 /** This phone's cart becomes a basket others can add to. */
 export async function startGroup(tenantId: string, name: string, part: GroupLine[], at: number): Promise<GroupChange> {
   const svc = createSupabaseServiceClient();
@@ -343,7 +342,7 @@ export async function startGroup(tenantId: string, name: string, part: GroupLine
   if (made.error) throw new Error(`Group basket not made: ${made.error.message}`);
   const first = await svc.from("group_basket_people").insert({ basket_id: id, key_hash: hashOf(member.secret), name, items: part, items_at: at });
   if (first.error) throw new Error(`Group basket's first person not saved: ${first.error.message}`);
-  return { kind: "in", member, group: { code: member.code, owner: name, names: [name], pieces: piecesOf(part) } };
+  return inNow(svc, tenantId, member);
 }
 
 /** This phone comes into somebody's basket, with nothing in it yet. */
@@ -361,8 +360,7 @@ export async function joinGroup(tenantId: string, code: string, name: string): P
   if (error?.hint === FULL_HINT) return { kind: "full" };
   if (error?.hint === CLOSED_HINT) return closedNow(svc, tenantId, code);
   if (error) throw new Error(`Group basket not joined: ${error.message}`);
-  const group = summaryOf(basket);
-  return { kind: "in", member, group: { ...group, names: [...group.names, name] } };
+  return inNow(svc, tenantId, member);
 }
 
 /**
@@ -379,7 +377,7 @@ export async function savePart(tenantId: string, code: string, part: GroupLine[]
   const { error } = await svc.from("group_basket_people").update({ items: part, items_at: at }).eq("id", me.id).lt("items_at", at);
   if (error?.hint === CLOSED_HINT) return closedNow(svc, tenantId, code);
   if (error) throw new Error(`Group basket part not saved: ${error.message}`);
-  return { kind: "in", member, group: summaryOf({ ...basket, people: basket.people.map((p) => (p === me ? { ...p, part } : p)) }) };
+  return inNow(svc, tenantId, member);
 }
 
 /** This phone goes its own way, and its pieces with it: out of the basket `code`, or of whichever it is in. A closed basket stays as it was ordered. */

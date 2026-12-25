@@ -24,6 +24,7 @@
     "./private-link": "./src/private-link.ts",
     "./basket-link": "./src/basket-link.ts",
     "./group-basket": "./src/group-basket.ts",
+    "./group-parts": "./src/group-parts.ts",
     "./greeting-name": "./src/greeting-name.ts",
     "./address-text": "./src/address-text.ts",
     "./analytics-url": "./src/analytics-url.ts",

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { groupOrderKey, type GroupLine } from "@scheniders/shared/group-basket";
+import type { GroupLine } from "@scheniders/shared/group-basket";
+import { groupOrderKey } from "@scheniders/shared/group-parts";
 import { createFakeSupabase, type FakeSupabase, type Row } from "./testing/fake-supabase";
 
 const M = vi.hoisted(() => ({ client: null as unknown, cookie: "", submitCheckout: vi.fn() }));
@@ -116,9 +117,9 @@ function phone() {
 describe("coming into a basket", () => {
   it("starts with the cart of the one who makes it, and the others join by its link", async () => {
     const [ali, noor] = [phone(), phone()];
-    expect(await ali.start("علي حسن", [line(A, 2)])).toEqual({ status: 200, body: { group: { code: basket().code, owner: "علي", names: ["علي"], pieces: 2 } } });
-    expect(await noor.join("نور")).toEqual({ status: 200, body: { group: { code: basket().code, owner: "علي", names: ["علي", "نور"], pieces: 2 } } });
-    expect(await noor.part([line(B)])).toMatchObject({ status: 200, body: { group: { pieces: 3 } } });
+    expect(await ali.start("علي حسن", [line(A, 2)])).toEqual({ status: 200, body: { group: { code: basket().code, owner: "علي", names: ["علي"], pieces: 2, version: 1 } } });
+    expect(await noor.join("نور")).toEqual({ status: 200, body: { group: { code: basket().code, owner: "علي", names: ["علي", "نور"], pieces: 2, version: 2 } } });
+    expect(await noor.part([line(B)])).toMatchObject({ status: 200, body: { group: { pieces: 3, version: 3 } } });
     // The database holds no secret of theirs, only its hash.
     expect(JSON.stringify(people())).not.toContain(ali.cookie().split(".")[2]);
     expect(people().map((p) => p.items)).toEqual([[line(A, 2)], [line(B)]]);
@@ -144,7 +145,7 @@ describe("coming into a basket", () => {
     expect(await phone().send({ action: "join", tenant_id: OTHER_SHOP, code: basket().code, name: "نور" })).toEqual({ status: 409, body: { closed: "ended" } });
     M.cookie = ali.cookie();
     expect(await memberBasket(OTHER_SHOP)).toBeNull();
-    expect(await memberBasket(TENANT)).toEqual({ state: "open", group: { code: basket().code, owner: "علي", names: ["علي"], pieces: 1 } });
+    expect(await memberBasket(TENANT)).toEqual({ state: "open", group: { code: basket().code, owner: "علي", names: ["علي"], pieces: 1, version: 1 } });
   });
 
   it("changes a part for the phone that holds it only, and never back to an older cart", async () => {

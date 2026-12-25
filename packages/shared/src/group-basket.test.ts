@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupMark, groupMessage, groupName, groupPreview, mergeParts, shareOut, type GroupLine } from "./group-basket";
+import { groupMessage, groupName, groupPreview, type GroupLine } from "./group-basket";
+import { groupMark, mergeParts, shareOut } from "./group-parts";
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const line = (n: number, quantity = 1, more: Partial<GroupLine> = {}): GroupLine => ({ product_id: ID(n), variant_id: null, quantity, ...more });

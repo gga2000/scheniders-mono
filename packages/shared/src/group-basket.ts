@@ -10,13 +10,13 @@
 // phone sends that cart to the store as it changes, products and quantities
 // only. The page and the order price everybody's parts together, so a
 // quantity price counts what all of them took.
+//
+// The names and words here travel to the phone; how parts are read and added
+// up is the server's (group-parts.ts).
 // =====================================================================
 
-import { z } from "zod";
-import { cartLineKey, MAX_BOX_SLOTS } from "./box-fill";
 import { greetingName } from "./greeting-name";
 import type { LocaleCode } from "./types/store-config-v2";
-import { hashToBucket } from "./types/store-config-v2-resolver";
 
 /** How long a basket stays from the last change to it. */
 export const GROUP_BASKET_DAYS = 3;
@@ -27,20 +27,16 @@ export const GROUP_BASKET_PEOPLE = 12;
 export const groupBasketPath = (code: string) => `/g/${code}`;
 /** The link preview's picture; its address changes with the basket, because WhatsApp and the CDN keep what they fetched. */
 export const groupPicturePath = (code: string, mark: string) => `/share-picture/group/${code}/${mark}`;
-/** The key of the order a person makes of a basket as it stood at `version`: once the basket was ordered or changed, the database stops the order. */
-export const groupOrderKey = (basketId: string, personId: string, version: number) => `group:${basketId}:${personId}:${version}`;
 
-export const groupLineSchema = z.object({
-  product_id: z.guid(),
-  variant_id: z.guid().nullable(),
-  quantity: z.number().int().min(1).max(100),
+/** One line of somebody's part: what is in their cart, without a price. */
+export type GroupLine = {
+  product_id: string;
+  variant_id: string | null;
+  quantity: number;
   /** A box the person filled: its pieces in slot order. */
-  box_pieces: z.array(z.guid()).min(1).max(MAX_BOX_SLOTS).optional(),
-  gift_wrap: z.literal(true).optional(),
-});
-export type GroupLine = z.infer<typeof groupLineSchema>;
-/** One person's part: what is in their cart. */
-export const groupPartSchema = z.array(groupLineSchema).max(50);
+  box_pieces?: string[];
+  gift_wrap?: true;
+};
 
 /** What a phone in the basket is told about it. */
 export interface GroupSummary {
@@ -50,43 +46,17 @@ export interface GroupSummary {
   /** Everybody in it, the longest there first. */
   names: string[];
   pieces: number;
+  /** One more with every change to it: of two summaries, the later has the higher number. */
+  version: number;
 }
+
+/** Where a basket stands: it takes pieces, somebody ordered it, or its time is over. */
+export type GroupState = "open" | "ordered" | "ended";
 
 /** What somebody goes by in the basket: their first name, else what they wrote. "" when that is no name. */
 export function groupName(written: string): string {
   // U+FE0F comes along with an emoji and counts as a mark.
   return (greetingName(written) || written.replace(/[^\p{L}\p{M}\p{N} ]|\ufe0f/gu, " ").replace(/ +/g, " ")).trim().slice(0, 40).trim();
-}
-
-const lineId = (line: GroupLine) => `${line.product_id}:${line.variant_id ?? ""}:${cartLineKey(line) ?? ""}`;
-
-/** Everybody's parts as one order: what several of them took is one line. */
-export function mergeParts(parts: readonly (readonly GroupLine[])[]): GroupLine[] {
-  const merged = new Map<string, GroupLine>();
-  for (const line of parts.flat()) {
-    const id = lineId(line);
-    merged.set(id, { ...line, quantity: line.quantity + (merged.get(id)?.quantity ?? 0) });
-  }
-  return [...merged.values()];
-}
-
-/** What each person gets of an order that may take less than they asked for: whoever joined first is served first. `taken` runs alongside `mergeParts`. */
-export function shareOut(parts: readonly (readonly GroupLine[])[], merged: readonly GroupLine[], taken: readonly number[]): { at: number; asked: number; quantity: number }[][] {
-  const at = new Map(merged.map((line, i) => [lineId(line), i]));
-  const left = [...taken];
-  return parts.map((part) =>
-    part.map((line) => {
-      const i = at.get(lineId(line)) ?? -1;
-      const quantity = Math.min(line.quantity, left[i] ?? 0);
-      left[i] -= quantity;
-      return { at: i, asked: line.quantity, quantity };
-    }),
-  );
-}
-
-/** A short mark of what the order would take: another one as soon as a piece, a quantity or a price changes. */
-export function groupMark(merged: readonly GroupLine[], taken: readonly number[], prices: readonly number[]): string {
-  return hashToBucket(JSON.stringify(merged.map((line, i) => [lineId(line), taken[i], prices[i]])), 0x7fffffff).toString(36);
 }
 
 const WORDS: Record<LocaleCode, { title: (name: string) => string; add: string; one: string; comma: string; share: string }> = {
