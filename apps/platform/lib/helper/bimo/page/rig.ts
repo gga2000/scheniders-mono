@@ -476,4 +476,4 @@ export function bow(x: number, y: number, half: number, rise: number, r: number)
     return { x, y: y - rise / 2, w: round * 2 * atan2(abs(rise), half), r, bend: sign(rise) / round };
 }
 /** A thin ring. */
-export const ring = (x: number, y: number, round: number, r: number): Piece => ({ x, y, w: round * 3.2, r, bend: 1 / round });
+export const ring = (x: number, y: number, round: number, r: number): Piece => ({ x, y, w: round * 3.2, r, bend: 1 / max(0.1, round) });

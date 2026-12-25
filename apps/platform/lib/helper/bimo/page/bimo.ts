@@ -134,7 +134,7 @@ export class PageBimo {
             if (abs(carried) > 0.2) rig.tall.speed += clamp(carried * 6, -80, 80);
             rig.y = this.ledge.top;
             // Under something low he gets flat before he is there.
-            const ahead = rig.way * (abs(this.pace) > 4 ? clamp(abs(this.pace) * 0.2, 14, 38) : 0);
+            const ahead = rig.way * (abs(this.pace) > 4 ? clamp(abs(this.pace) * 0.25, 18, 44) : 0);
             rig.roof = headroom(this.world, this.ledge, rig.x - 16 + min(0, ahead), rig.x + 16 + max(0, ahead), 90);
         } else rig.roof = Infinity;
         // He starts and his head stays behind; he stops and it goes on.

@@ -33,9 +33,10 @@ function* plants(b: PageBimo): Doing {
     rig.legs.to(1);
     face.lookAt(0.2 * way, -0.1, 0.5);
     yield* b.crouch(0.45);
-    const up = clamp(roomOver(b) - 48, 3, 16);
+    const room = roomOver(b);
+    const [up, high] = [clamp(room - 48, 3, 16), clamp(room - 46, 1, 14)];
     yield* springs(b, up, (part) => {
-        const lifts = 14 * ease(part * 2.2) * (1 - ease((part - 0.6) / 0.4));
+        const lifts = high * ease(part * 2.2) * (1 - ease((part - 0.6) / 0.4));
         flag(lifts, 20 + 23 * ease(part * 1.8), 0.4);
         rig.reach(side, at - way * 1.5, foot - lifts - 22, 0.01);
     });
@@ -121,6 +122,7 @@ function* sends(b: PageBimo): Doing {
         b.lookTo(start, rig.y - 10, 0.3);
     });
     face.wear(GLADLY);
+    const reach = clamp(roomOver(b) - 31, 14, 24);
     // And there it goes, smaller and smaller.
     yield* b.over(1.25, (part, t) => {
         const x = start + way * far * part ** 1.9;
@@ -128,7 +130,7 @@ function* sends(b: PageBimo): Doing {
         if (part < 0.7 && floor(t * 9) !== floor((t - 1 / 60) * 9)) rig.splash(1, 34, 0.3, { x: x - way * 15, y: rig.y - 3 });
         b.lookTo(x, rig.y - 10, 0.3);
         rig.lean.to(-way * 0.03);
-        b.hold(side ? 0 : 1, 17 + 6 * sin(t * 15), 24, 0.03);
+        b.hold(side ? 0 : 1, 17 + 6 * sin(t * 15), reach, 0.03);
         rig.hop.to(-2 * abs(sin(t * 7.5)), 34, 0.7);
     });
     for (const i of [0, 1, 2, 3]) rig.prop(i, { r: 0 }, 1);
@@ -339,12 +341,13 @@ function* finishes(b: PageBimo): Doing {
     const { rig, face } = b;
     const x = rig.x;
     const beat = 0.3;
+    const reach = clamp(roomOver(b) - 29, 16, 24);
     face.wear(STARRY);
     rig.legs.to(1);
     rig.lift.to(1);
     yield* b.crouch(0.5);
     yield* springs(b, clamp(roomOver(b) - 48, 4, 34), () => {
-        for (const side of [0, 1] as const) b.hold(side, 18, 24, 0.02);
+        for (const side of [0, 1] as const) b.hold(side, 18, reach, 0.02);
     });
     rig.splash(6, 330, b.luck());
     face.wear(GLADLY);
@@ -361,7 +364,7 @@ function* finishes(b: PageBimo): Doing {
         // Both arms up, this way and that way, and every fourth beat a turn of his hands.
         const up = floor(count / 4) % 2 === 0;
         for (const side of [0, 1] as const) {
-            if (up) b.hold(side, 16 + 5 * way * (side ? 1 : -1), 24, 0.03);
+            if (up) b.hold(side, 16 + 5 * way * (side ? 1 : -1), reach, 0.03);
             else b.hold(side, 20 + 4 * cos(t * 16 + side * PI), 8 + 6 * sin(t * 16 + side * PI), 0.02);
         }
     });
@@ -375,7 +378,7 @@ function* finishes(b: PageBimo): Doing {
     rig.splash(6, 380, b.luck());
     rig.lift.to(1);
     yield* b.over(0.9, (part) => {
-        for (const side of [0, 1] as const) b.hold(side, 19, 22 * (1 - ease((part - 0.75) / 0.25)), 0.03);
+        for (const side of [0, 1] as const) b.hold(side, 19, reach * (1 - ease((part - 0.75) / 0.25)), 0.03);
     });
 }
 
@@ -386,7 +389,7 @@ export const ANSWERS = {
     sends: { play: sends, needs: [60, 60, 48, 0] },
     collects: { play: collects, needs: [28, 28, 50, 0] },
     mourns: { play: mourns, needs: [34, 34, 48, 0] },
-    phones: { play: phones, needs: [34, 34, 48, 0] },
+    phones: { play: phones, needs: [40, 40, 48, 0] },
     shrugs: { play: shrugs, needs: [30, 30, 48, 0] },
     waits: { play: waits, needs: [38, 38, 48, 0] },
     searches: { play: searches, needs: [54, 54, 48, 0] },

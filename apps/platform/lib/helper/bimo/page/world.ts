@@ -5,7 +5,7 @@
  * downwards, so scrolling changes nothing but the view.
  */
 
-const { min, max } = Math;
+const { abs, min, max } = Math;
 
 export type Box = { left: number; top: number; right: number; bottom: number };
 export type Ledge = Box & {
@@ -72,7 +72,7 @@ export function spots(world: World, ledge: Ledge, tall = STANDS, half = HALF): [
 export type Room = readonly [left: number, right: number, over: number, under: number] | "end";
 
 /** Where he stands at the end of an edge, and what he takes there: back over the edge, out of it, and up. */
-const BRINK = { off: 11, back: 32, out: 38, over: 54 };
+const BRINK = { off: 11, back: 48, out: 42, over: 54 };
 function brinks(world: World, { left, right, top }: Ledge): [number, number][] {
     const { view } = world;
     if (top - BRINK.over < view.top || top + 8 > view.bottom) return [];
@@ -99,8 +99,10 @@ export function rooms(world: World, ledge: Ledge, needs: Room): [number, number]
 /** Whether this point is in one of these stretches. */
 export const isIn = (stretches: readonly [number, number][], x: number) => stretches.some(([from, to]) => x >= from - 0.5 && x <= to + 0.5);
 
+/** Half of what he takes on his way down or up: he gets wide when he lands. */
+const FALLS = 25;
 /** Where he can come down (or go up) in front of everything between two heights without covering a thing. */
-export function shafts(world: World, { left, right, top, bottom }: Box, half = HALF): [number, number][] {
+export function shafts(world: World, { left, right, top, bottom }: Box, half = FALLS): [number, number][] {
     return gaps(world, { left, right, top, bottom }, half);
 }
 
@@ -133,6 +135,14 @@ export function ledgeUnder({ ledges }: World, x: number, y: number): Ledge | nul
     return under;
 }
 
+/** Between two boxes there is never more than this. */
+const GAP = 30;
+/** Where the box right over this edge ends, when there is just a gap between them that he can seep into. */
+export function gapOver({ ledges }: World, { top }: Ledge, x: number): number | null {
+    const over = max(...ledges.filter((box) => box.bottom < top && box.left < x && box.right > x).map(({ bottom }) => bottom));
+    return top - over < GAP ? over : null;
+}
+
 /** Whether all of him would show there. */
 export const isInView = ({ view }: World, ledge: Box, tall = STANDS) => ledge.top - tall >= view.top && ledge.top <= view.bottom - 8;
 
@@ -159,17 +169,35 @@ export function hopBetween(world: World, from: Ledge, to: Ledge, x: number): Hop
     }
     const [upper, lower] = from.top <= to.top ? [from, to] : [to, from];
     if (upper.top === lower.top) return null;
-    // Nothing between them, or it is not one step.
-    const between = world.ledges.some((other) => other !== upper && other !== lower && other.top > upper.top && other.top < lower.top && other.left < Math.min(upper.right, lower.right) && other.right > Math.max(upper.left, lower.left));
-    if (between) return null;
+    // Nothing between them where he could stand, or it is not one step.
+    const passes = world.ledges.filter((other) => other !== upper && other !== lower && other.top > upper.top && other.top < lower.top && other.left < min(upper.right, lower.right) && other.right > max(upper.left, lower.left));
+    if (passes.some((other) => spots(world, other).length > 0)) return null;
     const box = { left: Math.max(upper.left, lower.left) + CORNER, right: Math.min(upper.right, lower.right) - CORNER, top: upper.top - STANDS, bottom: lower.top };
-    const open = closest(shafts(world, box), x);
+    const open = passes.length > 0 ? null : closest(shafts(world, box), x);
     if (open !== null) return { how: from === upper ? "down" : "up", from: open, to: { ledge: to, x: open } };
-    // No free way in front of it. A card is a box with a back: he goes behind it.
-    if (upper.kind !== "card") return null;
+    const [on, off] = beside(world, upper, lower, x) ?? [];
+    if (on !== undefined && off !== undefined) return { how: "hop", from: from === upper ? on : off, to: { ledge: to, x: from === upper ? off : on } };
+    // No free way in front of it. It is a box with a back: he goes behind it.
     const leaves = closest(spots(world, from), x);
     const lands = leaves === null ? null : closest(spots(world, to), leaves);
     return leaves === null || lands === null ? null : { how: "behind", from: leaves, to: { ledge: to, x: lands } };
+}
+
+/** From an end of the upper edge he can get past it, where the lower one goes on: his place on the upper one, and on the lower one. The nearest to `x`. */
+function beside(world: World, upper: Ledge, lower: Ledge, x: number): [number, number] | null {
+    const stays = spots(world, upper);
+    const ways = [
+        [upper.left, max(lower.left + CORNER, upper.left - HOP), upper.left],
+        [upper.right, upper.right, min(lower.right - CORNER, upper.right + HOP)],
+    ].flatMap(([end, left, right]): [number, number][] => {
+        // As far as the next box in the row.
+        const walls = world.ledges.filter((other) => other !== upper && other !== lower && other.top < lower.top && other.bottom > upper.top && other.right > left && other.left < right);
+        const [from, to] = [max(left, ...walls.map((wall) => (wall.right <= end ? wall.right : left))), min(right, ...walls.map((wall) => (wall.left >= end ? wall.left : right)))];
+        const off = closest(shafts(world, { left: from, right: to, top: upper.top - STANDS, bottom: lower.top }), end);
+        const on = closest(stays, end);
+        return on === null || off === null || abs(on - off) > HOP ? [] : [[on, off]];
+    });
+    return ways.sort((one, other) => abs(one[0] - x) - abs(other[0] - x))[0] ?? null;
 }
 
 /** The way with the fewest steps to this edge. Null when there is none. */

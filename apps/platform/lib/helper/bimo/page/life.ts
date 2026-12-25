@@ -11,7 +11,7 @@ import { GLADLY } from "./looks";
 import { ANSWERS, searches, shrugs, stamps, type AnswerName } from "./orders";
 import { PLAYS, sleeps, waves, type Play, type PlayName } from "./plays";
 import { comesOut, comesUp, goes, leaves, rolls, skates } from "./ways";
-import { closest, HALF, headroom, isClear, isIn, isInView, ledgeUnder, rooms, routeTo, somewhere, STANDS, type Hop, type Ledge, type Place, type Room } from "./world";
+import { closest, gapOver, HALF, headroom, isClear, isIn, isInView, ledgeUnder, rooms, routeTo, somewhere, STANDS, type Hop, type Ledge, type Place, type Room } from "./world";
 
 const { abs, floor, hypot, max, min, sign } = Math;
 
@@ -38,8 +38,8 @@ const FOLLOWS_AFTER = 0.7;
 const SERIES = 14;
 /** How far he runs for a place with enough room to answer. */
 const RUNS_FOR = 240;
-/** Between two cards there is never more. */
-const GAP = 24;
+/** How much he likes to be there. */
+const LIKES = { card: 4, panel: 2, bar: 1 } as const satisfies Record<Ledge["kind"], number>;
 /** What he needs to stand anywhere. */
 const STANDING: Room = [HALF + 2, HALF + 2, STANDS + 1, 0];
 /** And to lie down, with what he dreams over his head. */
@@ -360,9 +360,7 @@ export class Life {
             this.hasLeft = false;
             return;
         }
-        // Under a card there is a gap he can come out of.
-        const above = world.ledges.find(({ kind, bottom, left, right }) => kind === "card" && bottom < place.ledge.top && place.ledge.top - bottom < GAP && left < place.x && right > place.x);
-        const gap = above && bimo.luck() < 0.35 ? above.bottom : null;
+        const gap = bimo.luck() < 0.35 ? gapOver(world, place.ledge, place.x) : null;
         bimo.seize(() => this.then(comesUp(bimo, place, gap), hello));
     }
     private *then(first: Doing, hello: boolean): Doing {
@@ -397,10 +395,14 @@ export class Life {
         if (!route || lands === undefined || route.length > steps) return null;
         return { route, place: { ledge, x: closest(free, lands) ?? lands } };
     }
-    /** The other edges in view, in an order of their own each time. */
+    /** The other edges in view, in an order of their own each time. Mostly the orders come first: that is where the merchant looks. */
     private get others(): Ledge[] {
         const { ledge, world } = this.bimo;
-        return shuffled(world.ledges.filter((other) => other.id !== ledge?.id && isInView(world, other)), () => this.bimo.luck());
+        return world.ledges
+            .filter((other) => other.id !== ledge?.id && isInView(world, other))
+            .map((other) => ({ other, turn: this.bimo.luck() ** (1 / LIKES[other.kind]) }))
+            .sort((one, two) => two.turn - one.turn)
+            .map(({ other }) => other);
     }
 
     /** A game he has not played for a while, here or where there is room for it. */

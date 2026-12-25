@@ -10,6 +10,8 @@ const LINES = ".w-px";
 const POLE = 60;
 /** One thing each, whatever is inside. */
 const WHOLE = "button, a, input, textarea, select, img, svg, canvas, video, [role=button], [role=checkbox], [role=switch]";
+/** What is his on the page: he does not stand in his own way. */
+const HIS = "[data-bimo]";
 /** Smaller than this is a line or something hidden, not a thing to keep free. */
 const SPECK = 3;
 /** A painted box up to this size, like a badge or the tray under the buttons, is a thing too. A bigger one is ground. */
@@ -42,7 +44,7 @@ function thingsIn(part: Element, corner: Offset, not?: string): Box[] {
     const walker = document.createTreeWalker(part, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) => {
         if (node instanceof Text) return node.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
         const element = node as Element;
-        if (not && element.matches(not)) return NodeFilter.FILTER_REJECT;
+        if (element.matches(HIS) || (not && element.matches(not))) return NodeFilter.FILTER_REJECT;
         const rect = element.getBoundingClientRect();
         const isBadge = () => rect.width <= BADGE.width && rect.height <= BADGE.height && rect.width >= SPECK && rect.height >= SPECK && !element.matches(BARS) && isPainted(element);
         if (!element.matches(WHOLE) && !isBadge()) return NodeFilter.FILTER_SKIP;
@@ -76,8 +78,10 @@ export class PageReader {
         private readonly onChange: () => void,
     ) {
         this.watch = new MutationObserver((changes) => {
-            for (const { target } of changes) this.forget(target);
-            this.stir();
+            // He moves all the time, and nothing else does because of it.
+            const others = changes.filter(({ target }) => !(target instanceof Element && target.matches(HIS)));
+            for (const { target } of others) this.forget(target);
+            if (others.length > 0) this.stir();
         });
         this.watch.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden", "data-rows-shifting"] });
         this.sizes = new ResizeObserver(this.stir);

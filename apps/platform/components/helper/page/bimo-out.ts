@@ -4,7 +4,7 @@ import { Life, type News } from "@/lib/helper/bimo/page/life";
 import { pageBrushFor } from "./paint-on-page";
 import { PageReader } from "./read-page";
 
-/** The place he is drawn on, and the area on him that can be pressed and pulled: both lie in the corner of the page and go where he goes. */
+/** The place he is drawn on, and the area on him that can be pressed and pulled: both lie in the corner of the page, are marked `data-bimo`, and go where he goes. */
 type Parts = { root: HTMLElement; canvas: HTMLCanvasElement; touch: HTMLElement; home: () => Element | null };
 type Told = {
     /** Pressed. */
@@ -22,6 +22,8 @@ export type BimoOut = {
     leaves: () => void;
     /** Out of his button again, in so many seconds. */
     comes: (after: number) => void;
+    /** Whether anything of him is about to move. */
+    readonly isBusy: boolean;
     end: () => void;
 };
 
@@ -47,11 +49,11 @@ const isCovered = () => document.body.hasAttribute("data-scroll-locked") && docu
  * timer waits, and while nobody can see him nothing runs. Null where the browser
  * can't draw him.
  */
-export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHome, onAway }: Told, { greets = false, after = 1.2 } = {}): BimoOut | null {
+export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHome, onAway }: Told, { fromHome = true, greets = false, after = 1.2 } = {}): BimoOut | null {
     const brush = pageBrushFor(canvas);
     if (!brush) return null;
     const bimo = new PageBimo(document.documentElement.lang === "ar");
-    const life = new Life(bimo, true, greets);
+    const life = new Life(bimo, fromHome, greets);
     let [frame, timer, last, readAt, away] = [0, 0, 0, -Infinity, false];
     /** Where the corner of `root` is on the whole page. */
     let corner = { x: 0, y: 0 };
@@ -205,10 +207,13 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
     covers.observe(document.body, { attributes: true, attributeFilter: ["data-scroll-locked"] });
     covers.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-    life.comes(after);
+    life.comes(after, fromHome);
     wake();
     return {
         life,
+        get isBusy() {
+            return frame !== 0;
+        },
         hears(news) {
             now();
             life.hears(news);

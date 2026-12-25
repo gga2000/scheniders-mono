@@ -2,7 +2,7 @@
 import { arch, clamp, ease } from "../stage";
 import type { Doing, PageBimo } from "./bimo";
 import { stroke, TALL } from "./rig";
-import { closest, headroom, isClear, ledgeUnder, spots, type Hop, type Ledge, type Place } from "./world";
+import { closest, gapOver, headroom, isClear, ledgeUnder, spots, type Hop, type Ledge, type Place } from "./world";
 
 const { sin, cos, PI, abs, min, max, sqrt } = Math;
 
@@ -13,7 +13,6 @@ const AROUND = 23;
 const DOWN = {
     drips: [30, 30, 46],
     drops: [28, 28, 66],
-    slides: [46, 46, 56],
     floatsDown: [34, 50, 92],
 } as const;
 const UP = {
@@ -121,18 +120,22 @@ function* pours(b: PageBimo, to: Place): Doing {
     yield* b.wait(0.7);
 }
 
-/** Both hands on the line between two columns, and down along it, round and round. */
-export function* slides(b: PageBimo, to: Place, pole = b.rig.x): Doing {
+/** A line from the top of a card to its bottom. `side`: where there is room for him beside it, 0 all around it. */
+export type Pole = { x: number; side: -1 | 0 | 1 };
+
+/** Both hands on the line between two columns, and down along it: round and round, or on its free side. */
+export function* slides(b: PageBimo, to: Place, { x: pole, side: only }: Pole = { x: b.rig.x, side: 0 }): Doing {
     const { rig, face } = b;
     const [top, bottom] = [rig.y, to.ledge.top];
     // Beside it, on the side he came from.
-    const side = rig.way > 0 ? -1 : 1;
-    if (b.ledge) yield* b.walk(clamp(pole + side * AROUND, b.ledge.left + 24, b.ledge.right - 24));
+    const side = only || (rig.x < pole ? -1 : 1);
+    yield* b.walk(pole + side * AROUND);
     const holds = (low = 0) => {
         for (const hand of [0, 1] as const) rig.reach(hand, pole, rig.y - 33 + hand * 9 + low, 0.02);
     };
     face.lookAt(-side * 0.5, 0.36, 0.6);
     yield* b.over(0.3, () => holds());
+    const hop = b.ledge ? over(b, { ledge: b.ledge, x: rig.x }, 13) - 4 : 9;
     yield* b.crouch(0.35);
     b.leaveGround();
     rig.legs.to(1);
@@ -141,15 +144,15 @@ export function* slides(b: PageBimo, to: Place, pole = b.rig.x): Doing {
     yield* b.over(0.42 + far / 230, (part, t) => {
         // A small hop onto it, then down, slower at the end.
         const down = clamp((part - 0.1) / 0.9);
-        rig.y = top - 9 * arch(part * 3.4) + far * (down < 0.8 ? 0.88 * (down / 0.8) ** 1.45 : 0.88 + 0.12 * ease((down - 0.8) / 0.2));
-        turn += (0.05 + 0.13 * arch(part * 0.9)) * 1.05;
-        const out = cos(turn);
+        rig.y = top - hop * arch(part * 3.4) + far * (down < 0.8 ? 0.88 * (down / 0.8) ** 1.45 : 0.88 + 0.12 * ease((down - 0.8) / 0.2));
+        turn += only ? 0 : (0.05 + 0.13 * arch(part * 0.9)) * 1.05;
+        const out = cos(turn) * (only ? 1 - 0.12 * arch(part * 2) : 1);
         rig.x = pole + AROUND * out;
         rig.lift.to(0.7);
         rig.tall.to(TALL * 1.08, 22, 0.6);
         rig.lean.to(0.2 * out, 24, 0.8);
-        // He looks where the turn takes him.
-        face.lookAt(-0.62 * sin(turn + 0.6), 0.16, 0.2);
+        // He looks where the turn takes him, or down.
+        face.lookAt(only ? 0.3 * out : -0.62 * sin(turn + 0.6), only ? 0.4 : 0.16, 0.2);
         rig.dangle = (foot) => ({ x: foot * 3.4 + 6 * out, y: 1 + foot * 2 + 1.6 * sin(t * 13 + foot) });
         holds();
     });
@@ -222,6 +225,70 @@ export function* jumps(b: PageBimo, to: Place): Doing {
     rig.splash(4, 190, b.luck());
     yield* b.leap(to, over(b, to, 26));
     yield* b.wait(0.36);
+}
+
+/** Up the line between two columns, pull by pull. Halfway he slips, and holds on. */
+export function* climbs(b: PageBimo, to: Place, { x: pole, side }: Pole): Doing {
+    const { rig, face } = b;
+    const at = side || (rig.x < pole ? -1 : 1);
+    yield* b.walk(pole + at * AROUND);
+    const [x, bottom, edge] = [rig.x, rig.y, to.ledge.top];
+    face.lookAt(-0.35 * at, -0.45, 0.8);
+    yield* b.wait(0.2);
+    // One hand over the other, one foot against the line.
+    const grips = [bottom - 36, bottom - 23];
+    const holds = () => {
+        for (const hand of [0, 1] as const) rig.reach(hand, pole, grips[hand], 0.02);
+        rig.dangle = (foot) => (foot === at ? { x: at * 5, y: 4 } : { x: -at * 17, y: -1 });
+        rig.legs.to(1);
+    };
+    yield* b.crouch(0.3);
+    b.leaveGround();
+    const high = bottom - (edge + 26);
+    const pulls = max(3, Math.round(high / 27));
+    const slips = Math.floor(pulls / 2);
+    for (let i = 0; i < pulls; i++) {
+        const [low, next] = [rig.y, bottom - (high * (i + 1)) / pulls];
+        // He gets long and takes hold higher up, and then the rest of him comes after.
+        yield* b.over(0.17, (part) => {
+            grips[i % 2] = low - 23 - 34 * ease(part);
+            holds();
+            rig.tall.to(TALL * 1.16, 24, 0.6);
+            rig.lift.to(0.5);
+            rig.lean.to(-at * 0.06);
+        });
+        yield* b.over(0.2, (part) => {
+            grips[1 - (i % 2)] = low - 36 - 14 * ease(part);
+            rig.y = low + (next - low) * ease(part);
+            holds();
+            rig.tall.to(TALL * 0.88, 24, 0.5);
+            face.lookAt(-0.3 * at, -0.42, 0.3);
+        });
+        if (i !== slips) continue;
+        face.do("startle");
+        const slid = grips.map((grip) => grip + 16);
+        yield* b.over(0.3, (part) => {
+            rig.y = next + 16 * ease(part * 1.3);
+            for (const hand of [0, 1]) grips[hand] = slid[hand] - 16 * (1 - ease(part * 1.3));
+            holds();
+            rig.tall.to(TALL * 1.12, 26, 0.5);
+        });
+        yield* b.over(0.32, holds);
+    }
+    rig.dangle = null;
+    rig.x = x;
+    rig.vy = -150;
+    const up = over(b, to, 10) / 2;
+    rig.tall.speed += 40 * up;
+    const from = rig.y;
+    yield* b.over(0.16, (part) => {
+        rig.y = from + (edge - up - from) * part;
+        b.fly();
+    });
+    yield* b.leap(to, up);
+    face.lookAt(0, 0.1, 0.8);
+    // That was a lot of line.
+    yield* b.over(0.8, (part, t) => rig.tall.to(TALL * (0.9 + 0.07 * sin(t * 15) * (1 - part)), 24, 0.6));
 }
 
 /** A sticky hand flies up to the edge, he gets longer and longer, and lets go of the ground. */
@@ -367,13 +434,13 @@ function* rises(b: PageBimo, to: Place, peeks: boolean): Doing {
     yield* b.leap(to, min(5, up / 3));
     yield* b.wait(0.25);
 }
-/** From nowhere: up from behind an edge, his eyes first, or as a puddle out of the `gap` under the card above it. */
-export function* comesUp(b: PageBimo, to: Place, gap: number | null = null): Doing {
+/** From nowhere: up from behind an edge, his eyes first when he `peeks`, or as a puddle out of the `gap` under the box above it. */
+export function* comesUp(b: PageBimo, to: Place, gap: number | null = null, peeks = true): Doing {
     if (gap !== null) return yield* wells(b, to, gap);
     b.appear(to.x, to.ledge.top + 44);
-    yield* rises(b, to, true);
+    yield* rises(b, to, peeks);
 }
-/** Out of the gap under a card as a puddle, and up out of the puddle. */
+/** Out of the gap under a box as a puddle, and up out of the puddle. */
 function* wells(b: PageBimo, to: Place, gap: number): Doing {
     const { rig, face } = b;
     b.stand(to);
@@ -384,6 +451,7 @@ function* wells(b: PageBimo, to: Place, gap: number): Doing {
     yield* b.over(0.42, (part) => {
         rig.size.to(0.1 + 0.9 * ease(part), 30, 0.9);
         rig.tall.to(8, 20, 0.9);
+        runs(b, gap, 0, ease(part * 4), 3.4 * (1 - part));
     });
     rig.from = -Infinity;
     rig.hidden.to(0);
@@ -392,7 +460,7 @@ function* wells(b: PageBimo, to: Place, gap: number): Doing {
     b.onTheWay = false;
     yield* b.wait(0.5);
 }
-/** Flat into the gap under the card above him, and in. */
+/** Flat into the gap under the box above him, and in. */
 function* seeps(b: PageBimo, gap: number): Doing {
     const { rig } = b;
     rig.legs.to(0, 18, 0.9);
@@ -402,22 +470,28 @@ function* seeps(b: PageBimo, gap: number): Doing {
     yield* b.wait(0.4);
     b.onTheWay = true;
     rig.from = gap;
-    yield* b.over(0.3, (part) => rig.size.to(1 - 0.94 * ease(part), 34, 0.9));
+    yield* b.over(0.3, (part) => {
+        rig.size.to(1 - 0.94 * ease(part), 34, 0.9);
+        runs(b, gap, 1 - ease(part * 4), 1, 3.4 * ease(part * 2));
+    });
     b.leaveGround();
 }
+/** In a wide gap: what runs from the box down into the puddle, or up again. `from` and `to`: parts of the way down. */
+function runs({ rig }: PageBimo, gap: number, from: number, to: number, thick: number): void {
+    const far = rig.y - 3 - gap;
+    if (far > 13) rig.prop(0, stroke(rig.x, gap + far * from, rig.x, gap + far * to, thick), 2);
+}
 
-/** Behind the cards: he sinks behind the edge he is on, or into the gap under the card above, and comes out where he wants to be. */
+/** Behind the boxes: he sinks behind the edge he is on, or seeps into the gap over it, and comes out where he wants to be. */
 export function* behind(b: PageBimo, to: Place): Doing {
     const from = b.ledge;
     if (!from) return;
     const goesDown = to.ledge.top > from.top;
-    const upper = goesDown ? from : to.ledge;
-    yield* goesDown ? sinks(b) : seeps(b, upper.bottom);
+    const gap = goesDown ? null : gapOver(b.world, from, b.rig.x);
+    yield* gap === null ? sinks(b) : seeps(b, gap);
     b.out = false;
     yield* b.wait(0.3 + 0.2 * b.luck());
-    b.out = true;
-    if (goesDown) yield* wells(b, to, upper.bottom);
-    else yield* rises(b, to, b.luck() < 0.6);
+    yield* comesUp(b, to, goesDown ? gapOver(b.world, to.ledge, to.x) : null, b.luck() < 0.6);
 }
 
 /** Up from behind the card he is on, without having gone anywhere: he hides, and looks who is there. */
@@ -564,16 +638,33 @@ export function* goes(b: PageBimo, way: readonly Hop[], x: number | null, hurry 
     if (x !== null && b.ledge) yield* b.walk(closest(spots(b.world, b.ledge), x) ?? b.rig.x, { speed: hurry ? 190 : 58 });
 }
 
+/** What he goes to a line between two columns for, and how much more he likes it than the other ways. */
+const POLE = { near: 260, room: [46, 46, 50], likes: 0.5 } as const;
+/** The nearest line on the upper card that he can slide down, or climb. */
+function poleNear(b: PageBimo, upper: Ledge, lower: Ledge): Pole | null {
+    const [left, right, over] = POLE.room;
+    const poles = (upper.poles ?? [])
+        .filter((x) => abs(x - b.rig.x) < POLE.near)
+        .sort((one, other) => abs(one - b.rig.x) - abs(other - b.rig.x))
+        .flatMap((x): Pole[] => {
+            const [onLeft, onRight] = [fits(b, x, upper, lower, [left, -1, over]), fits(b, x, upper, lower, [-1, right, over])];
+            return onLeft && onRight ? [{ x, side: 0 }] : onLeft ? [{ x, side: -1 }] : onRight ? [{ x, side: 1 }] : [];
+        });
+    return poles[0] ?? null;
+}
+
 /** Up or down in front of everything: one of the ways that fit there. */
 function* vertical(b: PageBimo, to: Place, how: "down" | "up", hurry: boolean): Doing {
     const from = b.ledge;
     if (!from) return;
+    const pole = hurry || b.luck() > POLE.likes ? null : poleNear(b, ...(how === "down" ? ([from, to.ledge] as const) : ([to.ledge, from] as const)));
+    if (pole) {
+        yield* how === "down" ? slides(b, to, pole) : climbs(b, { ledge: to.ledge, x: pole.x + (pole.side || (b.rig.x < pole.x ? -1 : 1)) * AROUND }, pole);
+        return;
+    }
     if (how === "down") {
-        const can = (Object.keys(DOWN) as (keyof typeof DOWN)[]).filter((way) => fits(b, b.rig.x, from, to.ledge, DOWN[way]));
-        const pole = [...(from.poles ?? []), ...(to.ledge.poles ?? [])].find((at) => abs(at - b.rig.x) < 40);
-        const picks = hurry ? "drops" : one(b, can.filter((way) => way !== "slides" || pole !== undefined));
-        if (picks === "slides") yield* slides(b, to, pole);
-        else if (picks === "floatsDown") yield* floatsDown(b, to);
+        const picks = hurry ? "drops" : one(b, (Object.keys(DOWN) as (keyof typeof DOWN)[]).filter((way) => fits(b, b.rig.x, from, to.ledge, DOWN[way])));
+        if (picks === "floatsDown") yield* floatsDown(b, to);
         else if (picks === "drips") yield* drips(b, to);
         else yield* drops(b, to);
         return;
