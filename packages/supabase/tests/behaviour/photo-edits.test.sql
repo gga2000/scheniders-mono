@@ -189,7 +189,7 @@ END $$;
 -- rights, and the parts that only those call are refused to it.
 DO $$
 DECLARE
-    v_shop constant uuid := pg_temp.shop();
+    v_shop constant uuid := pg_temp.shop(2000);
     v_product constant uuid := pg_temp.product(v_shop, 's-main', ARRAY['s-side']);
     v_kept constant uuid := gen_random_uuid();
     v_left constant uuid := gen_random_uuid();
@@ -207,9 +207,11 @@ BEGIN
     v_said := v_said || public.start_photo_edit(v_shop, NULL, v_left, v_product, 's-side', 'white');
     v_said := v_said || public.finish_photo_edit(v_left, 'server-ai-2', NULL);
     v_said := v_said || public.dismiss_photo_edit(v_shop, v_left);
+    v_said := v_said || public.buy_photo_pack(v_shop, NULL, gen_random_uuid(), 10);
     FOREACH v_sql IN ARRAY ARRAY[
         format('SELECT public.photo_edit_rules(%L)', v_shop),
         format('SELECT public.photo_edit_shop_paid(%L)', v_shop),
+        format('SELECT public.photo_edit_left(%L)', v_shop),
         format('SELECT public.product_has_photo(%L, ''s-main'')', v_product),
         format('SELECT public.replace_product_photo(%L, ARRAY[''s-main''], ''x'')', v_product),
         format('SELECT public.clear_photo_edits(%L, %L, ''s-main'', NULL)', v_shop, v_product)] LOOP
@@ -223,10 +225,10 @@ BEGIN
     RESET ROLE;
 
     PERFORM pg_temp.check(v_free = 5, 'the service role reads what a new shop has left');
-    PERFORM pg_temp.check((SELECT count(*) FROM unnest(v_said) AS a(answer) WHERE (a.answer ->> 'ok')::boolean) = 7,
-        'the service role starts, finishes, uses, puts back and drops a photo, said ' || v_said::text);
+    PERFORM pg_temp.check((SELECT count(*) FROM unnest(v_said) AS a(answer) WHERE (a.answer ->> 'ok')::boolean) = 8,
+        'the service role starts, finishes, uses, puts back and drops a photo and buys a pack, said ' || v_said::text);
     PERFORM pg_temp.check(pg_temp.photos(v_product) = 's-main s-side', 'the photos are back as they were, found ' || pg_temp.photos(v_product));
-    PERFORM pg_temp.check(v_codes = array_fill('42501'::text, ARRAY[5]), 'the inner functions are refused to the service role, said ' || v_codes::text);
+    PERFORM pg_temp.check(v_codes = array_fill('42501'::text, ARRAY[6]), 'the inner functions are refused to the service role, said ' || v_codes::text);
 END $$;
 
 -- -----------------------------------------------------------------------------
