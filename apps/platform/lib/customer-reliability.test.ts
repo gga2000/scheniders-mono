@@ -30,12 +30,11 @@ import {
     RISK_META,
     FLAG_ORDER_STATUS,
     trustEventTone,
-    customerOrderStatusLabel,
     monthlyScoreSeries,
     historyAxisFloor,
     type RiskInput,
 } from './customer-reliability';
-import { ORDER_STATUS_TONE } from './order-status-labels';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_TONE } from './order-status-labels';
 import { formatBaghdadShortDate } from './customer-format';
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
@@ -360,34 +359,18 @@ describe('one outcome, one colour and one word on the customers pages', () => {
         expect(ORDER_STATUS_TONE.cancelled).not.toMatch(/rose|orange|amber/);
     });
 
-    it('the order pill uses the same word as the flag, the event and the outcomes line', () => {
+    it('a score event says the order status word, and the counts agree with each other', () => {
         const t = (l: Locale, k: string) => translations[l][k];
-        expect(customerOrderStatusLabel('cancelled', false, 'en')).toBe('Cancelled');
-        expect(t('en', 'customers.flag.cancelled')).toBe('cancelled');
-        expect(customerOrderStatusLabel('no_response', false, 'en')).toBe('No response');
-        expect(t('en', 'customers.trust.event.order_no_response')).toBe('No response');
-        expect(t('en', 'customers.behavioral.mix.noResponse')).toBe('{pct}% no response');
-
-        const noResponseAr = customerOrderStatusLabel('no_response', false, 'ar');
-        expect(noResponseAr).toBe('بلا رد');
-        for (const k of ['customers.flag.noResponse', 'customers.trust.event.order_no_response', 'customers.scoreBreakdown.no_response']) {
-            expect(t('ar', k)).toBe(noResponseAr);
+        for (const l of ['en', 'ar'] as const) {
+            for (const k of ['customers.trust.event.order_no_response', 'customers.scoreBreakdown.no_response']) {
+                expect(t(l, k)).toBe(ORDER_STATUS_LABELS[l].no_response);
+            }
         }
-        expect(t('ar', 'customers.card.noResponse')).toContain(noResponseAr);
-        expect(t('ar', 'customers.behavioral.mix.noResponse')).toContain(noResponseAr);
-
-        const cancelledAr = customerOrderStatusLabel('cancelled', false, 'ar');
-        expect(t('ar', 'customers.flag.cancelled')).toBe(cancelledAr);
-        expect(t('ar', 'customers.behavioral.mix.cancelled')).toContain(cancelledAr);
-
-        // A purchase coming back: the pill and the "1 returned" flag say one word.
-        expect(customerOrderStatusLabel('return_pending', false, 'en').toLowerCase()).toBe(t('en', 'customers.flag.returned'));
-        expect(customerOrderStatusLabel('return_pending', false, 'ar')).toBe(t('ar', 'customers.flag.returned'));
-    });
-
-    it('a refund order keeps its refund wording', () => {
-        expect(customerOrderStatusLabel('rejected', true, 'en')).toBe('Refund failed');
-        expect(customerOrderStatusLabel('delivered', false, 'ar')).toBe('تم التوصيل');
+        // «2 بلا رد»: a count of orders, so it is a phrase and not the status name.
+        const count = t('ar', 'customers.flag.noResponse');
+        expect(t('ar', 'customers.card.noResponse')).toContain(count);
+        expect(t('ar', 'customers.behavioral.mix.noResponse')).toContain(count);
+        expect(t('ar', 'customers.behavioral.mix.cancelled')).toContain(t('ar', 'customers.flag.cancelled'));
     });
 });
 

@@ -1,77 +1,23 @@
+import { ORDER_STATUSES, ORDER_STATUS_WORDS, type OrderStatusKey } from "@scheniders/shared/order-status-words";
 import { REFUND_ORDER_WORDS } from "@scheniders/shared/refund-words";
 import type { Locale } from "@/lib/i18n";
 
 /**
- * The single source of truth for how an order status is written for a human.
+ * How an order status is written for a human in the merchant app.
  *
- * ARCH-4: this table used to exist three times — `getStatusLabel` in lib/utils
- * carried a hardcoded Arabic copy, and lib/i18n carried two more under
- * `orders.status.*`, once camelCased and once snake_cased. They had already
- * drifted: `completed` read "طلب تام" on an order card and "مكتمل" on the filter
- * chip above it, `pending_checkout` read "سلة" / "متروكة" / "قيد الدفع" in three
- * places, and `refund_delivered` was simply missing from `getStatusLabel`, so 74
- * live orders rendered a raw snake_case string in an Arabic UI.
+ * The words themselves are in @scheniders/shared/order-status-words, which the
+ * staff console reads too. ARCH-4: this app used to hold three copies of them,
+ * in lib/utils and twice in lib/i18n, which had drifted: `completed` read
+ * "طلب تام" on an order card and "مكتمل" on the filter chip above it, and
+ * `refund_delivered` was missing, so 74 live orders showed a raw code.
  *
- * Everything now derives from here: `getStatusLabel`, and the `orders.status.*`
- * translation keys, which are generated from this table rather than typed out.
- * Where the three copies disagreed the i18n wording won, because these keys are
- * what the filter chips are labelled with and what a merchant filters by.
+ * Everything derives from that one list: `getStatusLabel`, and the
+ * `orders.status.*` translation keys, which are generated from it. A screen
+ * that names a status uses those keys instead of a key of its own.
  */
-export const ORDER_STATUSES = [
-    "new",
-    "contacted",
-    "confirmed",
-    "cancelled",
-    "in_transit",
-    "rejected",
-    "delivered",
-    "completed",
-    "no_response",
-    "return_pending",
-    "suspended",
-    "pending_checkout",
-    "refund_delivered",
-    "refund_failed",
-] as const;
+export { ORDER_STATUSES, type OrderStatusKey };
 
-export type OrderStatusKey = (typeof ORDER_STATUSES)[number];
-
-export const ORDER_STATUS_LABELS: Record<Locale, Record<OrderStatusKey, string>> = {
-    en: {
-        new: "New",
-        contacted: "Contacted",
-        confirmed: "Confirmed",
-        cancelled: "Canceled",
-        in_transit: "In transit",
-        rejected: "Rejected",
-        delivered: "Delivered",
-        completed: "Completed",
-        no_response: "No response",
-        return_pending: "Return pending",
-        suspended: "Suspended",
-        // `pending_checkout` is an abandoned cart, not a checkout in progress —
-        // one of the two English spellings said the opposite of the other.
-        pending_checkout: "Abandoned",
-        refund_delivered: "Refund delivered",
-        refund_failed: "Refund failed",
-    },
-    ar: {
-        new: "جديد",
-        contacted: "تم الاتصال",
-        confirmed: "مؤكد",
-        cancelled: "ملغي",
-        in_transit: "قيد التوصيل",
-        rejected: "مرفوض",
-        delivered: "تم التوصيل",
-        completed: "مكتمل",
-        no_response: "لم يرد",
-        return_pending: "قيد الاسترجاع",
-        suspended: "معلق",
-        pending_checkout: "متروكة",
-        refund_delivered: "تم الاسترجاع",
-        refund_failed: "فشل الاسترجاع",
-    },
-};
+export const ORDER_STATUS_LABELS: Readonly<Record<Locale, Readonly<Record<OrderStatusKey, string>>>> = ORDER_STATUS_WORDS;
 
 const NEUTRAL_TONE = "bg-zinc-100 text-zinc-700 dark:bg-white/10 dark:text-zinc-300";
 

@@ -262,10 +262,11 @@ export function LeadConvertDialog({ isOpen, onClose, lead }: LeadConvertDialogPr
 
                       {/* Notes */}
                       <div>
-                        <label className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
+                        <label htmlFor="convert-notes" className="block text-xs font-semibold text-[var(--muted)] mb-1.5">
                           Notes (optional)
                         </label>
                         <textarea
+                          id="convert-notes"
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
                           rows={3}

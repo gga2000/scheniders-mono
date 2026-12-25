@@ -9,8 +9,10 @@ import { useMerchantDetail, type MerchantDetail } from "@/hooks/use-merchant-det
 import { useDeskShop } from "@/hooks/use-desk-shop";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { hasPermission } from "@/lib/admin-permissions";
+import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
 import { keptRequestIds } from "@/lib/request-ids";
 import { freeDaysKind, isSubscriptionRunning, moreActions, shopActionKey, type MoreAction, type ShopFacts } from "@/lib/shop-actions";
+import { askState } from "@/lib/subscription-desk";
 import { shopStatusLine } from "@/lib/shop-status";
 import { loadFailureKind } from "@/lib/load-failure";
 import type { AdminAction, TenantRestrictions } from "@/types/admin";
@@ -30,17 +32,18 @@ import { cn } from "@/lib/utils";
 import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
 import { ShopWindowHeader } from "./shop-window-header";
 import { ShopWindowVerdict } from "./shop-window-verdict";
-import { nextShortCharge, ShopWindowOverview } from "./shop-window-overview";
+import { nextShortCharge, ShopWindowOverview, windowStop } from "./shop-window-overview";
 import { shopInLists, ShopWindowSkeleton } from "./shop-window-skeleton";
 import { OwnerCard, PinnedNoteCard, ShopFactsCard } from "./shop-window-rail";
 import { ShopWindowForm, type RailForm } from "./shop-window-forms";
+import { ShopWindowRound } from "./shop-window-round";
 import { ShopWindowFooter } from "./shop-window-footer";
 import { SectionTitle } from "./section-title";
 import { verdictTone } from "./shop-verdict";
 import { ShopWindowFacts, useNow, type FactsRead } from "./shop-window-facts";
 import { TakeBackStrip } from "./take-back";
 import { useWindowFacts } from "@/hooks/use-window-facts";
-import { SW_CARD } from "./ui";
+import { SW_BTN, SW_CARD } from "./ui";
 
 const TABS = ["Overview", "Orders", "Timeline", "Usage", "Team", "Setup"] as const;
 type Tab = (typeof TABS)[number];
@@ -72,7 +75,7 @@ function useRoomForColumn(): boolean {
 const FRAME =
   "outline-none inset-x-0 top-[clamp(12px,4.4dvh,40px)] mx-auto h-[min(880px,calc(100dvh-clamp(12px,4.4dvh,40px)-16px))] w-[min(1180px,calc(100vw-32px))] rounded-[24px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]";
 const FRAME_FULL = "outline-none inset-3 rounded-[20px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]";
-const OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none";
+const OVERLAY = "bg-[rgba(24,22,18,0.46)] backdrop-blur-none md:backdrop-blur-none";
 
 /**
  * The shop window: one shop over the Merchants list, built for going through
@@ -135,6 +138,8 @@ function ShopWindowBody({
   const read = useMerchantDetail(shopId);
   const { data, isLoading, isError, error, refetch, isFetching } = read;
   const close = useShopWindow((s) => s.close);
+  const round = useShopWindow((s) => s.round);
+  const nextInRound = useShopWindow((s) => s.nextInRound);
   const t = useT();
   const queryClient = useQueryClient();
 
@@ -142,10 +147,17 @@ function ShopWindowBody({
   if (!data) {
     return (
       <WindowMessage onClose={close} title={t("This shop", "هذا المتجر")}>
+        {round && <div className="w-full max-w-[420px]"><ShopWindowRound round={round} shopId={shopId} /></div>}
         {loadFailureKind(error) === "missing" ? (
           <p className="text-[15px] font-semibold text-foreground">{t("Merchant not found", "ما لكينا هذا المتجر")}</p>
         ) : (
           <LoadError what={t("this shop", "هذا المتجر")} shows="page" error={error} onRetry={() => refetch()} retrying={isFetching} />
+        )}
+        {/* A shop that cannot be read does not hold up the round. */}
+        {round && !round.finished && (
+          <button type="button" onClick={() => nextInRound(shopId)} className={cn(SW_BTN, "h-[42px] px-4")}>
+            {t("Skip this shop", "اعبر هذا المتجر")}
+          </button>
         )}
       </WindowMessage>
     );
@@ -170,7 +182,7 @@ function WindowMessage({ title, onClose, children }: { title: string; onClose: (
           <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      <div className="flex flex-1 items-center justify-center px-6 pb-10">{children}</div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 pb-10">{children}</div>
     </div>
   );
 }
@@ -196,6 +208,8 @@ function ShopWindowLoaded({
   const startForm = useShopWindow((s) => s.startForm);
   const open = useShopWindow((s) => s.open);
   const close = useShopWindow((s) => s.close);
+  const round = useShopWindow((s) => s.round);
+  const { startRound, countCall, nextInRound, endRound } = useShopWindow.getState();
   const rereadShop = useRereadShop(shopId);
   const desk = useDeskShop(shopId, getMerchantCode(tenant)).data ?? null;
   const factsQuery = useWindowFacts(shopId);
@@ -215,6 +229,8 @@ function ShopWindowLoaded({
   const [tab, setTab] = useState<Tab>("Overview");
   const [focusNote, setFocusNote] = useState(false);
   const [form, setForm] = useState<RailForm | null>(startForm);
+  // The call form holds a pick or words: moving on would lose them.
+  const [callTouched, setCallTouched] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // Above the forms, so a form closed after a lost answer and opened again sends the same ask with the same id.
   const [requestIds] = useState(() => ({
@@ -229,6 +245,9 @@ function ShopWindowLoaded({
     return () => onBusy(false);
   }, [busy, onBusy]);
 
+  // In a round the call form opens by itself on every shop, so an untouched one does not hold the pager.
+  const pagerWaits = busy && !(form === "call" && round !== null && !callTouched && !writing);
+
   const facts: ShopFacts = {
     status: tenant.status,
     locked: !!data.billingLock?.locked,
@@ -240,20 +259,36 @@ function ShopWindowLoaded({
   };
   const daysKind = freeDaysKind(facts, can);
   const more = moreActions(facts, can);
-  const line = shopStatusLine(data, new Date(), lang);
-  const pager = queuePlace(queue, shopId);
+  // One day the shop stops: the band, the first tile, the money card and the message all say this one.
+  const stop = windowStop(data, desk, now);
+  const line = shopStatusLine(data, new Date(), lang, stop);
+  const pager = queuePlace(round?.order ?? queue, shopId);
   const activeTeam = team.filter((member) => member.status === "active").length;
 
   const showNotes = (typing: boolean) => {
     setFocusNote(typing);
     setTab("Timeline");
   };
-  const openForm = (next: RailForm) => {
-    if (!writing) setForm((current) => (current === next ? null : next));
+  const showForm = (next: RailForm | null) => {
+    if (writing) return;
+    if (next === "call") startRound();
+    // A round nobody was called in yet, and whose form is put away, never was one.
+    else if (round?.called.length === 0 && round.order[round.start] === shopId) endRound();
+    setForm(next);
   };
+  const openForm = (next: RailForm) => showForm(form === next ? null : next);
   const done = () => {
     rereadShop();
     setForm(null);
+  };
+  const callSaved = (next: boolean) => {
+    countCall(shopId);
+    done();
+    if (next) nextInRound(shopId);
+  };
+  const skip = () => {
+    setForm(null);
+    nextInRound(shopId);
   };
   const pick = (action: MoreAction) => {
     if (action === "delete") return setDeleting(true);
@@ -291,7 +326,7 @@ function ShopWindowLoaded({
         line={line}
         state={desk?.state ?? null}
         pager={pager}
-        pagerWaits={busy}
+        pagerWaits={pagerWaits}
         onGo={(id) => open(id)}
         canViewAsMerchant={can("handle_support")}
         full={full}
@@ -300,7 +335,7 @@ function ShopWindowLoaded({
       />
       <ShopWindowVerdict
         line={line}
-        tone={verdictTone(line, desk?.state ?? null)}
+        tone={verdictTone(line, desk ? askState(desk, now) : null)}
         desk={desk}
         phone={tenant.contact_phone}
         shopName={tenant.business_name}
@@ -318,7 +353,7 @@ function ShopWindowLoaded({
       >
         {/* The four facts, across the window under the band: they stay in view while the tabs scroll. */}
         <section className="col-span-full" aria-label={t("Four facts", "أربع معلومات")}>
-          <ShopWindowFacts read={factsRead} now={now} shortCharge={nextShortCharge(data, now)} />
+          <ShopWindowFacts read={factsRead} now={now} stop={stop} shortCharge={nextShortCharge(data, now)} />
         </section>
 
         {/* Left: the shop's cards, under tabs. */}
@@ -377,7 +412,12 @@ function ShopWindowLoaded({
                   }}
                 />
               )}
-              <ShopWindowOverview data={data} desk={desk} onRenewal={() => openForm("renewal")} waiting={writing} />
+              <ShopWindowOverview
+                data={data}
+                desk={desk}
+                stop={stop}
+                feesOnlyDays={windowFacts?.wallet.days_left ?? null}
+                onRenewal={() => openForm("renewal")} waiting={writing} />
               <RecentOrdersSection merchantId={shopId} limit={3} />
             </>
           )}
@@ -401,6 +441,7 @@ function ShopWindowLoaded({
 
         {/* Side: the open form first, then who to call and what to know. */}
         <aside className="-m-1 flex min-h-0 flex-col gap-3 p-1 min-[1140px]:overflow-y-auto" data-testid="shop-window-rail">
+          {round && (round.finished || form === "call" || round.called.length > 0) && <ShopWindowRound round={round} shopId={shopId} />}
           {form && (form !== "money" || can("top_up_wallet")) && (
             <ShopWindowForm
               form={form}
@@ -410,8 +451,16 @@ function ShopWindowLoaded({
               writing={writing}
               facts={windowFacts}
               now={now}
+              call={{
+                round:
+                  round && !round.finished && pager
+                    ? { last: pager.next === null, noPhone: ownerWhatsAppNumber(tenant.contact_phone) === null, onSkip: skip }
+                    : null,
+                onTouched: setCallTouched,
+                onSaved: callSaved,
+              }}
               onDone={done}
-              onClose={() => !writing && setForm(null)}
+              onClose={() => showForm(null)}
             />
           )}
           <OwnerCard
@@ -457,7 +506,7 @@ function ShopWindowLoaded({
         onGiveDays={() => openForm("days")}
         onAddNote={() => showNotes(true)}
         pager={pager}
-        pagerWaits={busy}
+        pagerWaits={pagerWaits}
         onGo={(id) => open(id)}
       />
 

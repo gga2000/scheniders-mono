@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { EXAMPLE_PRODUCT_ID_PREFIX, EXAMPLE_PRODUCT_KINDS, exampleProductsFor } from "@scheniders/shared";
+import { EXAMPLE_PRODUCT_ID_PREFIX, EXAMPLE_PRODUCT_KINDS, LOOK_EXAMPLES, exampleProductsFor } from "@scheniders/shared";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -25,6 +25,21 @@ const TEMPLATE = {
 const PUBLIC = join(__dirname, "..", "public");
 
 describe("example products", () => {
+  it("shows a look's own set, each with its photos on disk", () => {
+    for (const [id, list] of Object.entries(LOOK_EXAMPLES)) {
+      expect(new Set(list.map((e) => e.slug)).size, id).toBe(list.length);
+      expect(list.length, id).toBeGreaterThanOrEqual(EXAMPLE_TOP_UP);
+      for (const e of list) {
+        for (const url of [e.image_url, ...(e.gallery_urls ?? [])]) expect(existsSync(join(PUBLIC, url)), url).toBe(true);
+        expect(Number.isInteger(e.price), e.slug).toBe(true);
+        expect(e.name_i18n.ar && e.name_i18n.en && e.description_i18n.ar && e.description_i18n.en, e.slug).toBeTruthy();
+      }
+      const cfg = { template: { ...TEMPLATE.template, direction_id: id } };
+      expect(examplesToShow(cfg, 0, "t1", "ar", { live: true }).map((p) => p.slug)).toEqual(list.map((e) => e.slug));
+      expect(examplesToShow(cfg, EXAMPLE_TOP_UP, "t1", "ar", { live: true })).toEqual([]);
+    }
+  });
+
   it("gives every kind of shop four products, each with its five photos on disk", () => {
     for (const kind of EXAMPLE_PRODUCT_KINDS) {
       const list = exampleProductsFor(kind);

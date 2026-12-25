@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-05-18. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Production & Tenant Readiness Report
 
 **Run:** 2026-05-18T (audit completed in-session)

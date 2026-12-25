@@ -1,5 +1,6 @@
 import type { createAdminClient } from "@/lib/admin-supabase";
-import { TRIAL_ENDING_DAYS, dayNumber, trialClock } from "@/lib/baghdad-day";
+import { TRIAL_ENDING_DAYS, trialClock } from "@/lib/baghdad-day";
+import { trialDay } from "@/lib/trial-day";
 import { everyRow } from "@/lib/every-row";
 import { CUSTOMER_SHOP } from "@/lib/customer-shops";
 import { ON_TRIAL_FILTER, isPausedTrial } from "@/lib/effective-status";
@@ -14,10 +15,9 @@ import { ON_TRIAL_FILTER, isPausedTrial } from "@/lib/effective-status";
  * paused. Days are on the Baghdad calendar: a trial that ends at 06:21
  * tomorrow has 1 day left, whatever the hour now; once its end has passed it
  * is expired, days_remaining 0 on the end day and below 0 after. The shop's
- * own day is on the same calendar, counted as the support plan counts its
- * first-week calls (lib/support.ts): Day 0 on the day it signed up, Day 1 the
- * day its store-check call falls due, Day 3 its first-order call (audit
- * round 22: Trials said "Day 1" on the plan's Day 0).
+ * own day is on the same calendar, counted as the 7-day track counts it: Day 1
+ * on the day it signed up (lib/trial-day, board idea 15: the list was one day
+ * behind the track).
  */
 export async function readTrialShops(supabase: ReturnType<typeof createAdminClient>, now: Date) {
   const rows = await everyRow((from, to) =>
@@ -41,7 +41,7 @@ export async function readTrialShops(supabase: ReturnType<typeof createAdminClie
       balance_iqd: w?.balance_iqd ?? 0,
       days_remaining: clock.days,
       is_expired: clock.ended,
-      trial_day: dayNumber(t.created_at, now) - 1,
+      trial_day: trialDay(t.created_at, now),
     };
   });
 }

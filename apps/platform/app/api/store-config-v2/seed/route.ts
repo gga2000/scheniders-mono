@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
 import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/business-types";
+import { CATEGORIES_UPSERT } from "@/lib/starter-store";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";
 
@@ -146,7 +147,7 @@ async function handlePOST(request: Request): Promise<NextResponse> {
                 .from("categories")
                 .upsert(
                     categories.map((c) => ({ ...c, tenant_id, is_visible: true })),
-                    { onConflict: "tenant_id,slug", ignoreDuplicates: true },
+                    CATEGORIES_UPSERT,
                 )
                 .select("id");
             if (catErr) {

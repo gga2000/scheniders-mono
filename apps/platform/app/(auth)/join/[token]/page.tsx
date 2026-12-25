@@ -12,7 +12,7 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { AuthCardHeading, AuthCardShell } from "@/components/auth/auth-card-shell";
 import { GoogleMark } from "@scheniders/ui/google-mark";
-import { isInviteRefusal, type InviteRefusal } from "@/lib/team-invites";
+import { isInviteRefusal, type InviteRefusal } from "@/lib/team-invite-refusal";
 
 type Preview =
     | { state: "loading" }

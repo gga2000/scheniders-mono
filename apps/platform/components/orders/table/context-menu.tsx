@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef } from "react";
-import { cn } from "@/lib/utils";
+import { cn, generateWhatsAppLink } from "@/lib/utils";
 import { Copy, MessageCircle, ExternalLink, ChevronRight, Archive, Trash2, Phone } from "lucide-react";
 import type { Order, OrderStatus } from "@/lib/supabase";
 import { toast } from "@/hooks/use-toast";
@@ -105,7 +105,7 @@ export const OrderContextMenu = memo(function OrderContextMenu({
             )}
             <button
                 onClick={() => {
-                    window.open(`https://wa.me/964${order.phone?.replace(/^0/, "")}?text=${encodeURIComponent(`مرحباً ${order.customer_name}`)}`, "_blank");
+                    window.open(generateWhatsAppLink(order.phone ?? "", `مرحباً ${order.customer_name}`), "_blank");
                     onClose();
                 }}
                 className="w-full px-3 py-2 text-xs flex items-center gap-2.5 hover:bg-gray-50 transition-colors text-green-600"

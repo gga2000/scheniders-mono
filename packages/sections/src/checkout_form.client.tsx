@@ -22,7 +22,7 @@
 
 "use client";
 
-import { offerBasket, offerDiscount } from "./helpers/offer-basket";
+import { codeOfferOn, liveOffersOf, offerBasket, offerDiscount, offersChanged, offersShown } from "./helpers/offer-basket";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   resolveI18n,
@@ -135,6 +135,7 @@ const STRINGS = {
   cod: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
   /** Same words as the express form's balance line. */
   youHavePoints: { en: "You have {points}", ar: "عندك {points}", ku: "{points}ت هەیە" },
+  pointsToUse: { en: "Points to use", ar: "شكد نقطة تستعمل", ku: "چەند خاڵ بەکاردەهێنیت" },
   useAll: { en: "Use all", ar: "استعمل الكل", ku: "هەمووی بەکاربهێنە" },
   earnOnDelivery: { en: "Earn {points} when it is delivered", ar: "تكسب {points} لما يوصلك الطلب", ku: "{points} بەدەست دەهێنیت کاتێک داواکارییەکەت دەگاتە دەستت" },
   pointsOrderLabel: { en: "Have points? Enter a previous order number", ar: "عندك نقاط؟ اكتب رقم طلب سابق", ku: "خاڵت هەیە؟ ژمارەی داواکارییەکی پێشووت بنووسە" },
@@ -183,6 +184,11 @@ const STRINGS = {
   /** The store's database refused the applied discount code (once per phone,
    *  or its total cap is reached): the form takes the code off the cart, so
    *  the next tap places the order at full price. */
+  errOffersChanged: {
+    en: "That offer is over, so the price is back to normal. Check the total and confirm again.",
+    ar: "العرض خلص ورجع السعر العادي. راجع المجموع وأكّد الطلب.",
+    ku: "ئۆفەرەکە تەواو بوو و نرخەکە گەڕایەوە ئاسایی. کۆی گشتی ببینە و دووبارە پشتڕاستی بکەرەوە.",
+  },
   errCouponUsedByPhone: {
     en: "This discount code was already used with this phone number, so we removed it from your cart. Confirm again to place the order without the discount.",
     ar: "هذا الكود انستعمل قبل بهذا الرقم، وشلناه من سلتك. أكّد الطلب مرة ثانية حتى يكمل بدون خصم.",
@@ -279,8 +285,11 @@ export function CheckoutFormRender({
   const needsDelivery = deliveryOptions !== null && deliveryOptions.length > 0;
   const [deliveryMissing, setDeliveryMissing] = useState(false);
   const deliveryHeadingId = useId();
-  const couponCode = useCart((st) => st.couponCode);
-  const coupon = useCart((st) => st.coupon);
+  const storedCoupon = useCart((st) => st.coupon);
+  // While the offer the shopper's own code opens is on, an older typed code
+  // steps aside: the two never add up, and the checkout holds the same rule.
+  const coupon = codeOfferOn(ctx.tenant) ? null : storedCoupon;
+  const couponCode = coupon?.code ?? null;
   const setCoupon = useCart((st) => st.setCoupon);
   const base = useStoreBase();
   const phoneErrorId = useId();
@@ -616,7 +625,10 @@ export function CheckoutFormRender({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (items.length === 0 || status === "submitting") return;
-    if (!validatePhone()) return;
+    if (!validatePhone()) {
+      e.currentTarget.querySelector<HTMLInputElement>('input[name="phone"]')?.focus();
+      return;
+    }
     const badField = form.customer_name.trim() === "" ? "customer_name" : form.notes.length > NOTES_MAX_LENGTH ? "notes" : null;
     if (badField) {
       setErrorLines([orderFieldMessage(badField, locale)]);
@@ -669,6 +681,7 @@ export function CheckoutFormRender({
         locale,
         idempotency_key: orderKey.key,
         event_id: orderKey.eventId,
+        ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
         ab_test_arms: ctx.runtime.ab_test_arms,
       }),
     );
@@ -695,6 +708,15 @@ export function CheckoutFormRender({
         setCoupon(null);
         keepOrderKey(null);
         setErrorLines([s(couponRefused === "used_by_phone" ? "errCouponUsedByPhone" : "errCouponUsedUp")]);
+        setStatus("error");
+        return;
+      }
+      // An offer or a code this page counted no longer holds. Nothing was
+      // placed: the page takes the prices that hold now, and the next tap is
+      // a fresh order at the total then shown.
+      if (offersChanged(outcome.data)) {
+        keepOrderKey(null);
+        setErrorLines([(t && refusal.error) || s("errOffersChanged")]);
         setStatus("error");
         return;
       }
@@ -1443,6 +1465,7 @@ export function CheckoutFormRender({
                     inputMode="numeric"
                     value={redeemPoints || ""}
                     placeholder="0"
+                    aria-label={s("pointsToUse")}
                     onChange={(e) => {
                       const n = Math.max(
                         0,

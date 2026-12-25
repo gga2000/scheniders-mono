@@ -1,6 +1,5 @@
 "use client";
 
-import { StoreLink } from "@/lib/store-context";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { MaterialIcon, WhatsAppIcon } from "./primitives";
@@ -73,23 +72,5 @@ export function StickyBottomBar({
         </div>
       </div>
     </div>
-  );
-}
-
-/** Convenience CTA used inside a bottom bar (e.g. checkout "PLACE ORDER" button) */
-export function BottomBarCta({
-  children,
-  href,
-}: {
-  children: ReactNode;
-  href: string;
-}) {
-  return (
-    <StoreLink
-      href={href}
-      className="bento-card bg-white text-bk-ink font-display font-black text-base px-5 py-3 inline-flex items-center gap-2 hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none active:translate-y-[2px] active:translate-x-[2px] transition-all rounded-xl uppercase tracking-tight"
-    >
-      {children}
-    </StoreLink>
   );
 }

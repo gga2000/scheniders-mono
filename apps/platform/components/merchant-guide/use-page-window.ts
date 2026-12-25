@@ -85,3 +85,10 @@ export function usePageWindowOpen(target: string | null): boolean {
     const read = useCallback(() => coversTarget(openWindows ?? findPageWindows(), target), [target]);
     return useSyncExternalStore(subscribe, read, () => false);
 }
+
+const readGuide = (): boolean => document.querySelector(GUIDE_OWN) !== null;
+
+/** True while one of the guide's own cards, notes or lists is on screen: the merchant is in the middle of something with it. */
+export function useGuideOnScreen(): boolean {
+    return useSyncExternalStore(subscribe, readGuide, () => false);
+}

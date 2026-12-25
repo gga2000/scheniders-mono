@@ -17,7 +17,7 @@ function send<T>(url: string, method: "POST" | "PATCH" | "DELETE", body?: SavedR
   return sendStep<T>(url, body, method, SAVED_REPLY_UNSURE);
 }
 
-/** The team's saved replies, in the order they show above the reply box. */
+/** The team's saved replies, in the order the Replies menu shows them. */
 export function useSavedReplies() {
   return useQuery<SupportSavedReply[]>({
     queryKey: KEY,

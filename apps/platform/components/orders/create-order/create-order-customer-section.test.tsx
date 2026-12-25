@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
 
 vi.mock("@tanstack/react-query", async (orig) => ({
@@ -45,6 +45,8 @@ function Form() {
             >
                 a number in the +964 form, refused on create
             </button>
+            <button type="button" onClick={() => m.handleOrderTypeChange("delivery")}>delivery</button>
+            <button type="button" onClick={() => void m.handleCreate()}>create</button>
             <CreateOrderCustomerSection m={m} />
         </>
     );
@@ -91,5 +93,24 @@ describe("New Order phone fields on leaving them", () => {
         fireEvent.blur(phone);
         expect(screen.queryByText("orders.create.errPhoneInvalid")).toBeNull();
         expect((phone as HTMLInputElement).value).toBe("0770 000 0003");
+    });
+});
+
+/** Audit A-03: the errors were only red text, tied to nothing. */
+describe("New Order refused with the customer's details empty", () => {
+    it("says what is wrong on each field and puts the cursor in the first one", async () => {
+        Element.prototype.scrollIntoView = () => {};
+        render(<Form />);
+        fireEvent.click(screen.getByRole("button", { name: "delivery" }));
+        fireEvent.click(screen.getByRole("button", { name: "create" }));
+
+        const name = screen.getByRole("textbox", { name: /orders\.create\.customerName/ });
+        for (const field of [name, phoneFields()[0]]) {
+            expect(field.getAttribute("aria-invalid")).toBe("true");
+            const told = document.getElementById(field.getAttribute("aria-describedby") ?? "");
+            expect(told?.getAttribute("role")).toBe("alert");
+            expect(told?.textContent).toContain("orders.create.err");
+        }
+        await waitFor(() => expect(document.activeElement).toBe(name));
     });
 });

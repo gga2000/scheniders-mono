@@ -16,7 +16,7 @@ export interface GiftCardInput {
     recipientName: string | null | undefined;
     senderName: string | null | undefined;
     anonymous: boolean;
-    /** The store's display font (brand kit), e.g. "Reem Kufi". */
+    /** The store's display font (brand kit), e.g. "Beiruti". */
     displayFont?: string | null;
 }
 
@@ -34,7 +34,7 @@ export function giftCardSignature(input: Pick<GiftCardInput, "anonymous" | "send
 
 /** The whole printable document. */
 export function buildGiftCardHtml(input: GiftCardInput): string {
-    const font = safeFont(input.displayFont) ?? "Reem Kufi";
+    const font = safeFont(input.displayFont) ?? "Beiruti";
     const message = normalizeGiftMessage(input.message ?? "");
     const to = (input.recipientName ?? "").trim();
     const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@500;700&display=swap`;

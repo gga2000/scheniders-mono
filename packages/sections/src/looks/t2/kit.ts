@@ -1,0 +1,151 @@
+// Shared by the five t2 looks (phones, gaming, appliances, car, tools): the
+// short shopper lines, stock and price reading, and the starter photo rule.
+// Server-safe: no hooks, no "use client".
+
+import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n, type LocaleCode } from "@scheniders/shared";
+import type { Product } from "../../types";
+import { editorialUnitsLeft } from "../../helpers/editorial-card";
+import { discountPercent } from "../../helpers/format";
+import { attributeValueText } from "../../helpers/key-spec";
+import { cardName } from "../../helpers/product-name";
+import { readsRtl } from "../../helpers/reading";
+import { productAxes, type ColourChoice } from "../../helpers/variant-axes";
+
+const STRINGS = {
+  add: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
+  add_short: { ar: "ضيف", en: "Add", ku: "زیادکە" },
+  add_named: { ar: "ضيف {name} للسلة", en: "Add {name} to cart", ku: "{name} بخە ناو سەبەتە" },
+  options: { ar: "اختار", en: "Choose", ku: "هەڵبژێرە" },
+  open: { ar: "شوفه", en: "View", ku: "ببینە" },
+  more: { ar: "زيد", en: "More", ku: "زیاتر" },
+  less: { ar: "نقّص", en: "Less", ku: "کەمتر" },
+  sold_out: { ar: "خلص", en: "Sold out", ku: "نەماوە" },
+  left: { ar: "باقي {n}", en: "{n} left", ku: "{n} ماوە" },
+  cart: { ar: "السلة", en: "Cart", ku: "سەبەتە" },
+  menu: { ar: "القائمة", en: "Menu", ku: "مێنیو" },
+  close: { ar: "سدّ", en: "Close", ku: "دابخە" },
+  search: { ar: "دوّر", en: "Search", ku: "بگەڕێ" },
+  sections: { ar: "الأقسام", en: "Sections", ku: "بەشەکان" },
+  all: { ar: "كل المنتجات", en: "All products", ku: "هەموو بەرهەمەکان" },
+  home: { ar: "الرئيسية", en: "Home", ku: "سەرەکی" },
+  whatsapp: { ar: "واتساب", en: "WhatsApp", ku: "واتسئاپ" },
+  call: { ar: "اتصل بينا", en: "Call us", ku: "پەیوەندیمان پێوە بکە" },
+  cod: { ar: "الدفع كاش عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی گەیاندن" },
+  next: { ar: "التالي", en: "Next", ku: "دواتر" },
+  previous: { ar: "السابق", en: "Previous", ku: "پێشوو" },
+  slide: { ar: "الصورة {n}", en: "Photo {n}", ku: "وێنەی {n}" },
+} as const;
+
+export type T2StringKey = keyof typeof STRINGS;
+
+export function t2String(key: T2StringKey, locale: LocaleCode, vars: Record<string, string | number> = {}): string {
+  let s: string = resolveI18n(STRINGS[key], locale);
+  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  return s;
+}
+
+/** Arabic and Kurdish sections lay themselves out from the right; the
+ *  document itself stays LTR (a class, never `dir`). */
+export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]");
+
+export const productHref = (p: Pick<Product, "slug" | "id">): string =>
+  `/products/${encodeURIComponent(p.slug ?? p.id)}`;
+
+export interface CardFacts {
+  name: string;
+  href: string;
+  left: number;
+  soldOut: boolean;
+  low: boolean;
+  /** Real saving as a whole percent, or null. */
+  off: number | null;
+  /** Sold in options: the card opens the product instead of adding it. */
+  needsChoice: boolean;
+  colours: ColourChoice[];
+}
+
+export function cardFacts(product: Product, lowAt?: number): CardFacts {
+  const left = editorialUnitsLeft(product);
+  const soldOut = left <= 0;
+  return {
+    name: cardName(product),
+    href: productHref(product),
+    left,
+    soldOut,
+    low: !soldOut && lowAt != null && left <= lowAt,
+    off: discountPercent(product.price, product.compare_at_price),
+    needsChoice: product.sold_by_variant === true || (product.box_slots ?? 0) > 0 || product.booking_enabled === true,
+    colours: productAxes(product).colour?.values.slice(0, 4) ?? [],
+  };
+}
+
+/** What the browser half of an add button needs of a product, and no more. */
+export interface AddItem {
+  id: string;
+  name: string;
+  price: number;
+  image_url: string | null;
+  price_tiers?: Product["price_tiers"];
+  max: number;
+}
+
+export const toAddItem = (p: Product): AddItem => ({
+  id: p.id,
+  name: p.name,
+  price: p.price,
+  image_url: p.image_url ?? null,
+  ...(p.price_tiers ? { price_tiers: p.price_tiers } : {}),
+  max: editorialUnitsLeft(p),
+});
+
+export interface Spec {
+  key: string;
+  label: string;
+  value: string;
+}
+
+/** Latin digits, whatever keyboard they were typed on. */
+export const latinDigits = (s: string): string =>
+  s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+
+/** «5000 ملي أمبير» → 5000 and its unit; null when it is not one amount. */
+export function writtenAmount(value: string): { number: number; unit: string } | null {
+  const m = /^(\d[\d,]*(?:\.\d+)?)\s*([^\d]*)$/.exec(latinDigits(value).trim());
+  const number = m ? Number(m[1].replace(/,/g, "")) : NaN;
+  return m && number > 0 ? { number, unit: m[2].trim() } : null;
+}
+
+/** A product's facts: its own attributes, else its short highlight cards
+ *  («البطارية: 5000»), which are written as a label and a value. */
+export function productSpecs(p: Product, locale: LocaleCode): Spec[] {
+  const own = (p.attributes ?? []).flatMap((a): Spec[] => {
+    const value = attributeValueText(a, locale);
+    const label = resolveI18n(a.def.name_i18n, locale).trim();
+    if (!value || !label || a.kind === "group_list") return [];
+    return [{ key: a.def.key, label, value: a.kind === "boolean" ? "✓" : value }];
+  });
+  if (own.length > 0) return own;
+  return (p.feature_cards ?? [])
+    .filter((f) => f.title.trim() && f.body.trim() && f.body.length <= 40)
+    .map((f) => ({ key: f.title.trim(), label: f.title.trim(), value: f.body.trim() }));
+}
+
+const starts = (p: Product) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX);
+
+/** The look's own opening photo, only while the shop still shows example
+ *  products: the day it sells its own, its own products open the page. */
+export function starterPhoto(products: readonly Product[], templateId: string, name = "hero"): string {
+  return products.length > 0 && products.every(starts) ? `/example-products/looks/${templateId}/${name}.webp` : "";
+}
+
+/** Orderable products with a photo, best first as the page gives them. */
+export const showable = (products: readonly Product[]): Product[] =>
+  products.filter((p) => p.image_url && editorialUnitsLeft(p) > 0);
+
+/** A long shop name takes two smaller lines in the header instead of being
+ *  cut: `short` is the look's own size, `long` the smaller one. */
+export const nameFit = (name: string, short: string, long: string): string =>
+  name.length > 15 ? `line-clamp-2 whitespace-normal !leading-[1.3] ${long}` : `truncate ${short}`;
+
+/** On a computer the look's grids run wider than the shared content box. */
+export const WIDE_BOX = "lg:relative lg:left-1/2 lg:w-[min(92rem,calc(100vw_-_2rem))] lg:-translate-x-1/2";
