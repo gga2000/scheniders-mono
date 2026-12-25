@@ -36,7 +36,7 @@ const dateInput =
 const iconButton =
     "inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted hover:bg-[var(--background)] hover:text-foreground transition-colors";
 
-/** /salaries top row, kept on top while the page scrolls: which period is paid, how orders are counted, and the page actions. */
+/** /salaries top row, kept on top while the page scrolls (not on a phone, where it is several lines tall): which period is paid, how orders are counted, and the page actions. */
 export function SalariesCommandBar({
     periodMode,
     onPeriodModeChange,
@@ -56,7 +56,7 @@ export function SalariesCommandBar({
     const textDir = useTextDir();
 
     return (
-        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3 shadow-sm md:sticky md:top-2 md:z-20">
             <div className={segment} role="group" aria-label={t("payroll.period.label")}>
                 <button type="button" aria-pressed={periodMode === "since_last"} onClick={() => onPeriodModeChange("since_last")} className={segmentButton(periodMode === "since_last")}>
                     {t("payroll.period.sinceLast")}

@@ -344,9 +344,12 @@ function SalariesTool() {
         [user, t, effectiveEmployeeData, runPayroll, handleRefreshAll]
     );
 
-    // Who gets paid now, then everyone else folded to a line each.
+    // Who gets paid now, then everyone else folded to a line each. A member whose
+    // period was just changed by hand keeps the card, so it does not vanish mid-edit.
     const payable = effectiveEmployeeData.filter(isPayable);
-    const nothingDue = effectiveEmployeeData.filter((d) => !isPayable(d));
+    const hasCard = (d: EmployeePayrollData) => isPayable(d) || periodOverrides.has(d.employee.id);
+    const cards = effectiveEmployeeData.filter(hasCard);
+    const folded = effectiveEmployeeData.filter((d) => !hasCard(d));
 
     const cardOf = (data: EmployeePayrollData, index: number) => (
         <EmployeePayrollCard
@@ -464,15 +467,16 @@ function SalariesTool() {
                         </div>
                     ) : (
                         <>
-                            {payable.length === 0 ? (
+                            {payable.length === 0 && (
                                 <p className="flex items-center gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-5 py-4 text-sm text-muted">
                                     <CheckCircle className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                                     <bdi>{t("payroll.nobodyDue")}</bdi>
                                 </p>
-                            ) : (
-                                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{payable.map(cardOf)}</div>
                             )}
-                            {nothingDue.length > 0 && <QuietMembers members={nothingDue} renderCard={cardOf} />}
+                            {cards.length > 0 && (
+                                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map(cardOf)}</div>
+                            )}
+                            {folded.length > 0 && <QuietMembers members={folded} renderCard={cardOf} />}
                             {/* Unhide chips — shown when showHidden is on */}
                             {showHidden && hiddenEmployeeIds.size > 0 && (
                                 <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--card-border)]">

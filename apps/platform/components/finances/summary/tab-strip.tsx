@@ -34,7 +34,7 @@ interface TabStripProps {
     /** A button at the end of the strip. */
     action?: ReactNode;
     /** How many cells there are, so they share the row evenly. */
-    cells: 3 | 4;
+    cells: 2 | 3 | 4;
     testId: string;
 }
 
@@ -60,7 +60,7 @@ export function TabStrip({ name, label, hint, figure, note, children, action, ce
             <div
                 className={cn(
                     "grid min-w-0 flex-1 items-center max-xl:gap-x-6 max-xl:gap-y-4 max-xl:border-t max-xl:border-white/10 max-xl:pt-4 max-md:grid-cols-2",
-                    cells === 4 ? "grid-cols-4" : "grid-cols-3",
+                    cells === 4 ? "grid-cols-4" : cells === 3 ? "grid-cols-3" : "grid-cols-2",
                 )}
             >
                 {children}

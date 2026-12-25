@@ -63,7 +63,8 @@ export function TeamAccessSettings() {
     const [pendingInvites, setPendingInvites] = useState(0);
     const [logs, setLogs] = useState<ActivityLogEntry[]>([]);
     const [loadingLogs, setLoadingLogs] = useState(true);
-    const [actionsToday, setActionsToday] = useState(0);
+    /** Null until read: a 0 would claim a quiet day. */
+    const [actionsToday, setActionsToday] = useState<number | null>(null);
 
     const loadLogs = useCallback(async () => {
         if (!isAdmin || !tenantId) return;
@@ -102,6 +103,8 @@ export function TeamAccessSettings() {
 
     const online = members.filter((m) => isUserOnline(m.last_login_at)).length;
     const paused = members.filter((m) => !m.is_active).length;
+    // Every shop has its owner, so an empty list means it was not read (yet): a dash, not "0 members".
+    const count = (n: number) => (members.length === 0 ? "—" : <NumberTicker value={n} />);
 
     const addButton = (
         <button
@@ -121,14 +124,15 @@ export function TeamAccessSettings() {
                 name={t("team.settings.title")}
                 label={t("team.stat.total")}
                 hint={t("team.settings.subtitle")}
-                figure={<NumberTicker value={members.length} />}
-                cells={3}
+                figure={count(members.length)}
+                cells={isAdmin ? 3 : 2}
                 action={addButton}
                 testId="team-strip"
             >
-                <StripCell order={0} testId="online" label={t("team.stat.online")} hint={t("team.stat.onlineHint")} value={<NumberTicker value={online} />} />
-                <StripCell order={1} testId="paused" label={t("team.stat.paused")} hint={t("team.stat.pausedHint")} value={<NumberTicker value={paused} />} />
-                <StripCell order={2} testId="actions" label={t("team.stat.actions")} hint={t("team.stat.actionsHint")} value={<NumberTicker value={actionsToday} />} />
+                <StripCell order={0} testId="online" label={t("team.stat.online")} hint={t("team.stat.onlineHint")} value={count(online)} />
+                <StripCell order={1} testId="paused" label={t("team.stat.paused")} hint={t("team.stat.pausedHint")} value={count(paused)} />
+                {/* Only an admin may read the log, so nobody else is shown a count of it. */}
+                {isAdmin && <StripCell order={2} testId="actions" label={t("team.stat.actions")} hint={t("team.stat.actionsHint")} value={actionsToday === null ? "—" : <NumberTicker value={actionsToday} />} />}
             </TabStrip>
 
             <div role="tablist" className="flex flex-wrap items-center gap-1.5">
