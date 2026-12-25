@@ -20,6 +20,13 @@ const change = (cfg: StoreConfigV2, look: string, options?: SwitchOptions, facts
     if (!out) throw new Error(`no look ${look}`);
     return out;
 };
+/** As the database hands it back: the fields of every part, shortest name first. */
+const fromDatabase = (cfg: StoreConfigV2): StoreConfigV2 =>
+    JSON.parse(JSON.stringify(cfg), (_, value: unknown) =>
+        typeof value === "object" && value !== null && !Array.isArray(value)
+            ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)))
+            : value,
+    );
 const on = (cfg: StoreConfigV2, id: PageId): SectionInstance[] => cfg.pages.find((p) => p.page_id === id)?.sections ?? [];
 const part = (cfg: StoreConfigV2, id: PageId, type: string): SectionInstance => {
     const found = on(cfg, id).find((s) => s.type === type);
@@ -74,6 +81,10 @@ describe("the opening", () => {
         const asked = change(shop, "t2_livery", { parts: { [leftovers[0].id]: true } });
         expect(part(asked.config, "home", "hero_card_float").enabled).toBe(true);
         expect(asked.leftovers[0].on).toBe(true);
+    });
+
+    it("is called by its title in the list of what is left, not by the line under it", () => {
+        expect(change(fromDatabase(shop), "t2_livery").leftovers.map((l) => l.words)).toEqual([words("مكابات، كل شي لطفلك")]);
     });
 
     it("goes to another look and comes back with its words", () => {

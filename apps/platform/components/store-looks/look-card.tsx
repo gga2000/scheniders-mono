@@ -66,7 +66,7 @@ export function LookCard({ look, tag, locked, onOpen }: {
             <span className={cn(FERMI_DISPLAY, "mt-3 block text-[23px] font-bold leading-tight")}>
                 <bdi>{name}</bdi>
             </span>
-            <span className="block text-[15px] text-(--looks-soft)">
+            <span className="mt-1 block text-[15px] text-(--looks-soft)">
                 <bdi>{trade}</bdi>
             </span>
         </button>

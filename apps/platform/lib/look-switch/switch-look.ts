@@ -338,12 +338,12 @@ function keepAtEnd(s: Switching, pageId: PageId, part: Part, next: readonly Sect
     const kept: SectionInstance = { ...deepCloneJson(section), enabled: on, base: like ? withCardOf(section.base, like.base) : deepCloneJson(section.base) };
     if (section.enabled) {
         const photo = [...own.content].flatMap((f) => atomsOf(section.base[f], f)).find((a) => a.kind === "photo");
-        const quoted = [...own.content].map((f) => firstWords(section.base[f])).find((w) => w !== null);
+        const theirs = Object.fromEntries([...own.content].map((field) => [field, section.base[field]]));
         s.leftovers.push({
             id: section.id,
             page_id: pageId,
             type: section.type,
-            words: quoted ?? firstWords(section.base),
+            words: firstWords(theirs) ?? firstWords(section.base),
             photo: photo?.value ?? null,
             on,
         });

@@ -37,7 +37,7 @@ export function CurrentLook({ shop, shopName, frameUrl, visitUrl, goingBack, onB
             <div>
                 <p className="text-[15px] text-white/80">{t("looks.now")}</p>
                 <p className={cn(FERMI_DISPLAY, "text-[32px] font-extrabold leading-[1.35] lg:text-[38px]")}><bdi>{nameOf(look)}</bdi></p>
-                {!open && <p dir={dir} className="text-left text-[15px] text-white/80">{t("looks.now.closed")}</p>}
+                {!open && <p dir={dir} className="mt-1 text-left text-[15px] text-white/80 lg:mt-2">{t("looks.now.closed")}</p>}
             </div>
             {open ? <NowPhone url={frameUrl} name={shopName} title={t("looks.now.frame")} /> : <ClosedShopPhone look={now} name={shopName} />}
             {open && visitUrl && (

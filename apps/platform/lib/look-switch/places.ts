@@ -251,13 +251,23 @@ function asSlide(said: Sayings, item: Partial<Record<Slot, string>>): Base[] | n
     return [slide];
 }
 
-/** The first words inside a value: what a list of parts quotes. */
+/** Fields that name a part or a row in it. */
+const NAMING = /(?:^|_)(?:title|heading|headline)_i18n$|^(?:label|name|q)_i18n$/;
+
+/** The first words inside a value, its title before the rest: what a list of
+ *  parts quotes. The order of the fields says nothing about that: the database
+ *  hands them back shortest name first. */
 export function firstWords(value: unknown): I18nString | null {
     if (isWords(value)) return isEmptyValue(value) ? null : value;
-    const inside = Array.isArray(value) ? value : isBase(value) ? Object.values(value) : [];
+    const inside = Array.isArray(value) ? value : isBase(value) ? titleFirst(value) : [];
     for (const v of inside) {
         const words = firstWords(v);
         if (words) return words;
     }
     return null;
+}
+
+function titleFirst(base: Base): unknown[] {
+    const names = Object.keys(base);
+    return [...names.filter((n) => NAMING.test(n)), ...names.filter((n) => !NAMING.test(n))].map((n) => base[n]);
 }

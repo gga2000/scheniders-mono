@@ -19,7 +19,7 @@ export function LeftoverList({ parts, onSwitch }: { parts: readonly LeftoverRepl
         <div>
             <p dir={dir} className="text-left font-semibold">{t("looks.left")}</p>
             <p dir={dir} className="mt-0.5 text-left text-[15px] text-(--looks-soft)">{t("looks.left.hint")}</p>
-            <ul className="mt-3 grid gap-3">
+            <ul className="mt-3 grid grid-cols-1 gap-3">
                 {parts.map((part) => (
                     <li key={part.id}>
                         <label className="flex cursor-pointer items-center gap-3">
