@@ -36,8 +36,9 @@ const MERCHANT_APP = new Set([
   "win_back_today", "win_back_mark", "win_back_undo", "win_back_save_message",
   // Called by a signed-in member; tried in product-tools, store-publish and store-sync-rev.test.sql.
   "cost_rises", "keep_prices_after_cost_rise", "product_report", "save_product_sheet", "set_product_prices", "swap_product_main_photo", "publish_store_config_v2",
-  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql).
-  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed",
+  // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats and win-back-desk.test.sql;
+  // admin-daily-work and shop-window.test.sql for the last two).
+  "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "staff_task_ring", "support_call_answer",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;

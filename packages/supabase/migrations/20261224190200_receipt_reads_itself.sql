@@ -11,9 +11,16 @@
 --           the super admin who turned this on.
 --
 -- Added by itself only when ALL of this holds, or a person decides:
---   the five checks pass; the amount is at most 100,000 IQD; nobody on the
---   team is checking it; the shop has no earlier one still waiting for its
---   second look, and none that was ever taken back.
+--   the five checks pass, and the reader wrote no doubt;
+--   the amount is at most 100,000 IQD, and nobody on the team is checking it;
+--   the shop has no earlier one still waiting for its second look, and none
+--   that was ever taken back; fewer than 20 wait for theirs in all;
+--   nothing says the same transfer may be in already: the shop got the same
+--   amount by hand in the last 3 days, or a receipt of those days has no known
+--   number and is the shop's own, or was approved for the same app and amount.
+-- A transfer counts only when made that day or the evening before, so 3 days
+-- cover every receipt that can show it. Receipts staff decided without typing
+-- the number are read too, so their numbers are known.
 -- decide_wallet_topup_request still does the crediting, with its own rules.
 --
 -- Taking back writes a minus line 'take_back:<line>' (as admin_take_back_topup),
@@ -21,7 +28,7 @@
 -- one with the reason the shop reads, and may leave the wallet below zero when
 -- the shop spent it: that is what the shop then owes.
 --
--- Service role only. Rollback: drop the five functions and the table, and
+-- Service role only. Rollback: drop the six functions and the table, and
 -- delete the 'receipt_reader' setting.
 
 CREATE TABLE public.wallet_topup_reads (
@@ -57,8 +64,20 @@ GRANT SELECT ON public.wallet_topup_reads TO service_role;
 COMMENT ON TABLE public.wallet_topup_reads IS
     'What Claude read off a top-up receipt, our checks on it, and the second person''s look. Service role only: RLS on, no policies.';
 
--- The next receipt to read, marked as being read, or null. At most 200 a day,
--- three tries each; a read that never came back is tried again after 5 minutes.
+-- Twenty wait for a second look: nothing more is added by itself until some are done.
+CREATE FUNCTION public.receipt_reader_full()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+    SELECT count(*) >= 20 FROM public.wallet_topup_reads d WHERE d.credited_at IS NOT NULL AND d.second_at IS NULL;
+$function$;
+
+-- The next receipt to read, marked as being read, or null: one of the last 3
+-- days that waits, or that was decided with no number known. At most 200 a
+-- day, three tries each; a read that never came back is tried again after 5 minutes.
 CREATE FUNCTION public.receipt_read_next()
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -80,8 +99,9 @@ BEGIN
     SELECT r.* INTO v_req
       FROM public.wallet_topup_requests r
       LEFT JOIN public.wallet_topup_reads d ON d.request_id = r.id
-     WHERE r.decided_at IS NULL
-       AND r.created_at > now() - interval '2 days'
+     WHERE r.created_at > now() - interval '3 days'
+       AND (r.decided_at IS NULL OR NOT EXISTS (SELECT 1 FROM public.wallet_topup_checks c
+                                                 WHERE c.request_id = r.id AND c.transfer_no IS NOT NULL))
        AND (d.request_id IS NULL
             OR (d.state <> 'read' AND d.tries < 3 AND d.started_at < now() - interval '5 minutes'))
      ORDER BY r.created_at
@@ -108,7 +128,6 @@ DECLARE
     v_req public.wallet_topup_requests;
     v_setting jsonb;
     v_by uuid;
-    v_email text;
     v_no text;
     v_amount bigint;
     v_paid date;
@@ -131,8 +150,9 @@ BEGIN
         RAISE EXCEPTION 'file hash required' USING ERRCODE = '22023';
     END IF;
 
-    -- The receipt first, as every other step on it: a person deciding it now is waited for.
-    SELECT * INTO v_req FROM public.wallet_topup_requests r WHERE r.id = p_request_id FOR UPDATE;
+    -- The receipt first, as every other step on it: a person deciding it now is
+    -- waited for. NO KEY UPDATE, so the sweep's new checks rows are never blocked by it.
+    SELECT * INTO v_req FROM public.wallet_topup_requests r WHERE r.id = p_request_id FOR NO KEY UPDATE;
     IF NOT FOUND OR NOT EXISTS (SELECT 1 FROM public.wallet_topup_reads d WHERE d.request_id = p_request_id AND d.state = 'reading') THEN
         RETURN jsonb_build_object('credited', false, 'go_ahead', false);
     END IF;
@@ -164,7 +184,8 @@ BEGIN
         'day', coalesce(v_paid BETWEEN v_sent - 1 AND v_sent, false),
         'account', coalesce(v_n >= 4 AND right(v_ours, v_n) = right(v_theirs, v_n), false),
         'real', coalesce((p_read ->> 'looks_real')::boolean AND (p_read ->> 'went_through')::boolean
-                         AND p_read ->> 'app' = v_req.method, false));
+                         AND p_read ->> 'app' = v_req.method
+                         AND nullif(btrim(coalesce(p_read ->> 'doubt', '')), '') IS NULL, false));
     v_go := NOT EXISTS (SELECT 1 FROM jsonb_each_text(v_checks) c WHERE c.value <> 'true');
 
     UPDATE public.wallet_topup_reads
@@ -185,13 +206,27 @@ BEGIN
     END IF;
 
     SELECT s.value INTO v_setting FROM public.admin_settings s WHERE s.key = 'receipt_reader';
-    SELECT a.user_id, a.email INTO v_by, v_email FROM public.admin_users a
+    SELECT a.user_id INTO v_by FROM public.admin_users a
      WHERE a.user_id = (v_setting ->> 'by')::uuid AND a.is_active AND a.admin_role = 'super_admin';
     -- One shop's receipts are judged one at a time, so two sent together
     -- cannot both slip past the "one waiting" rule.
     PERFORM pg_advisory_xact_lock(hashtextextended('receipt_read_shop:' || v_req.tenant_id::text, 0));
     IF NOT v_go OR v_setting ->> 'mode' IS DISTINCT FROM 'credit' OR v_by IS NULL
        OR v_req.amount_iqd > 100000
+       OR public.receipt_reader_full()
+       -- The same amount by hand: most likely this very transfer.
+       OR EXISTS (SELECT 1 FROM public.wallet_transactions w
+                   WHERE w.tenant_id = v_req.tenant_id AND w.type = 'topup' AND w.amount_iqd = v_req.amount_iqd
+                     AND starts_with(coalesce(w.reference_id, ''), 'admin_topup:') AND w.created_at > now() - interval '3 days')
+       -- A receipt whose number nobody knows, and that could show this transfer.
+       OR EXISTS (SELECT 1 FROM public.wallet_topup_requests o
+                    LEFT JOIN public.wallet_topup_checks c ON c.request_id = o.id
+                    LEFT JOIN public.wallet_topup_reads d ON d.request_id = o.id
+                   WHERE o.id <> v_req.id AND o.created_at > now() - interval '3 days'
+                     AND c.transfer_no IS NULL AND d.transfer_no IS NULL
+                     AND (o.decided_at IS NOT NULL OR o.created_at < v_req.created_at)
+                     AND (o.tenant_id = v_req.tenant_id
+                          OR (o.outcome = 'approved' AND o.method = v_req.method AND o.amount_iqd = v_req.amount_iqd)))
        OR EXISTS (SELECT 1 FROM public.wallet_topup_checks c
                    WHERE c.request_id = v_req.id AND (c.claimed_by IS NOT NULL OR c.transfer_no IS DISTINCT FROM v_no))
        OR EXISTS (SELECT 1 FROM public.wallet_topup_reads d
@@ -206,8 +241,9 @@ BEGIN
         RETURN jsonb_build_object('credited', false, 'go_ahead', v_go);
     END IF;
     UPDATE public.wallet_topup_reads SET credited_at = now() WHERE request_id = v_req.id;
-    INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details)
-    VALUES (v_by, v_email, v_req.tenant_id, 'receipt_added_by_itself',
+    -- Nobody's own step: counted as theirs, it would fill the day of who turned this on.
+    INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, admin_label, tenant_id, action, details)
+    VALUES (NULL, NULL, 'Receipt reader', v_req.tenant_id, 'receipt_added_by_itself',
             jsonb_build_object('request_id', v_req.id, 'credited_iqd', v_req.amount_iqd, 'transfer_no', v_no));
     RETURN jsonb_build_object('credited', true, 'go_ahead', true);
 END;
@@ -228,11 +264,14 @@ BEGIN
     END IF;
     RETURN jsonb_build_object(
         'mode', coalesce((SELECT s.value ->> 'mode' FROM public.admin_settings s WHERE s.key = 'receipt_reader'), 'off'),
+        'full', public.receipt_reader_full(),
         'reads', coalesce((
             SELECT jsonb_agg(jsonb_build_object(
                        'id', r.id, 'tenant_id', r.tenant_id, 'display_id', t.display_id, 'business_name', t.business_name,
                        'method', r.method, 'asked_iqd', r.amount_iqd, 'receipt_path', r.receipt_path, 'sent_at', r.created_at,
-                       'state', d.state, 'app', d.app, 'amount_iqd', d.amount_iqd, 'transfer_no', d.transfer_no,
+                       -- A read that never came back is no longer being read.
+                       'state', CASE WHEN d.state = 'reading' AND d.started_at < now() - interval '5 minutes' THEN 'failed' ELSE d.state END,
+                       'app', d.app, 'amount_iqd', d.amount_iqd, 'transfer_no', d.transfer_no,
                        'paid_on', d.paid_on, 'to_account', d.to_account, 'doubt', d.doubt, 'checks', d.checks,
                        'credited_at', d.credited_at)
                      ORDER BY r.created_at)
@@ -320,7 +359,7 @@ BEGIN
          WHERE r.id = v_req.id;
         INSERT INTO public.notifications (tenant_id, type, category, audience, recipient_id, payload, priority, group_key)
         VALUES (v_req.tenant_id, 'wallet.topup_rejected', 'finance', 'tenant', NULL,
-                jsonb_build_object('amount', v_req.amount_iqd, 'reason', v_why), 'high',
+                jsonb_build_object('amount', v_tx.amount_iqd, 'reason', v_why, 'taken_back', true), 'high',
                 'wallet.topup:' || v_req.id::text || ':taken_back');
     END IF;
 
@@ -335,6 +374,8 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.receipt_reader_full() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.receipt_reader_full() TO service_role;
 REVOKE ALL ON FUNCTION public.receipt_read_next() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.receipt_read_next() TO service_role;
 REVOKE ALL ON FUNCTION public.receipt_read_save(uuid, jsonb, text, text) FROM PUBLIC, anon, authenticated;

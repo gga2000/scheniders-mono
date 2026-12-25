@@ -69,6 +69,22 @@ SELECT public.set_shop_renewal(pg_temp.shop(1), true);
 SELECT public.set_shop_renewal(pg_temp.shop(1), false, 'closing');
 SELECT pg_temp.check((SELECT count(*) = 2 FROM public.support_tasks WHERE tenant_id = pg_temp.shop(1) AND topic IS NOT NULL) AND pg_temp.open_calls(1) = 1, 'after a call, a new stop is a new call');
 
+-- Turned on another way (staff, or the shop paying its lock): that call closes too, the promised one stays.
+UPDATE public.subscriptions SET auto_renew = true WHERE tenant_id = pg_temp.shop(1);
+SELECT pg_temp.check(pg_temp.open_calls(1) = 0
+  AND (SELECT done_by IS NULL FROM public.support_tasks WHERE tenant_id = pg_temp.shop(1) AND topic = 'renewal_closing')
+  AND EXISTS (SELECT 1 FROM public.support_tasks WHERE tenant_id = pg_temp.shop(1) AND topic IS NULL AND done_at IS NULL), 'on from anywhere closes the call');
+SELECT public.set_shop_renewal(pg_temp.shop(1), false, 'closing');
+SELECT pg_temp.check((SELECT count(*) = 2 FROM public.support_tasks WHERE tenant_id = pg_temp.shop(1) AND topic IS NOT NULL) AND pg_temp.open_calls(1) = 1, 'off again the same day: the same call');
+UPDATE public.subscriptions SET auto_renew = false, current_period_end = current_period_end + interval '1 day' WHERE tenant_id = pg_temp.shop(1);
+SELECT pg_temp.check(pg_temp.open_calls(1) = 1, 'still off: still a call');
+-- Paying the lock with too little in the wallet: on, not charged, off again. The shop still wants a call.
+BEGIN;
+UPDATE public.subscriptions SET auto_renew = true WHERE tenant_id = pg_temp.shop(1);
+UPDATE public.subscriptions SET auto_renew = false WHERE tenant_id = pg_temp.shop(1);
+COMMIT;
+SELECT pg_temp.check(pg_temp.open_calls(1) = 1, 'a payment that did not go through keeps the call');
+
 SELECT pg_temp.act(4);
 SELECT public.set_shop_renewal(pg_temp.shop(4), false, 'other');
 SELECT pg_temp.check((SELECT NOT auto_renew FROM public.subscriptions WHERE tenant_id = pg_temp.shop(4)) AND pg_temp.open_calls(4) = 0, 'the demo store gives nobody a call');

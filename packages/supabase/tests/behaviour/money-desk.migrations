@@ -7,3 +7,4 @@
 20261130105930_receipt_repeat_block.sql
 20261224162211_money_in_one_rule.sql
 20261224190100_money_day_close.sql
+20261224190200_receipt_reads_itself.sql

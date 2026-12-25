@@ -8,14 +8,17 @@
 --       the shop, as pay_billing_lock writes it.
 --   support_tasks.topic                  says why on the call. The call is a
 --       staff_call_back with a renewal_* topic, beside any promised call, one
---       open per shop. Renewal back on closes it; off again within a day opens
---       the same one, so switching back and forth never rings twice.
+--       open per shop. Renewal back on closes it, whoever turned it on (a
+--       trigger on subscriptions: the shop here or by paying its lock, or
+--       staff); off again within a day opens the same one, so switching back
+--       and forth never rings twice.
 --   qi_auto_refill_due                   with renewal off, the saved card is no
 --       longer charged for a month that will not be taken.
 --   support_staff_visits                 what the shop did itself is not a
 --       staff visit.
 --
--- No row changes. Rollback: drop set_shop_renewal, run qi_auto_refill_due from
+-- No row changes. Rollback: drop set_shop_renewal, the trigger
+-- subscriptions_close_renewal_call and its function, run qi_auto_refill_due from
 -- 20261224162337 and support_staff_visits from 20261117041821 again, delete the
 -- renewal_* tasks, then put back the topic checks (20261116210528) and
 -- support_tasks_one_open_staff_call_back (20261216030500).
@@ -34,6 +37,31 @@ CREATE UNIQUE INDEX support_tasks_one_open_staff_call_back ON public.support_tas
     WHERE kind = 'staff_call_back' AND done_at IS NULL AND topic IS NULL;
 CREATE UNIQUE INDEX support_tasks_one_open_renewal_call ON public.support_tasks USING btree (tenant_id)
     WHERE kind = 'staff_call_back' AND done_at IS NULL AND topic IS NOT NULL;
+
+-- At commit, from the row as it then stands: pay_billing_lock turns renewal on
+-- before it charges, and off again when the wallet is short.
+CREATE FUNCTION public.close_renewal_call()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+    IF (SELECT s.auto_renew FROM public.subscriptions s WHERE s.id = NEW.id) THEN
+        UPDATE public.support_tasks t SET done_at = now()
+         WHERE t.tenant_id = NEW.tenant_id AND t.kind = 'staff_call_back'
+           AND t.topic LIKE 'renewal\_%' AND t.done_at IS NULL;
+    END IF;
+    RETURN NULL;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.close_renewal_call() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE CONSTRAINT TRIGGER subscriptions_close_renewal_call
+    AFTER UPDATE OF auto_renew ON public.subscriptions
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW WHEN (NEW.auto_renew AND OLD.auto_renew IS DISTINCT FROM true)
+    EXECUTE FUNCTION public.close_renewal_call();
 
 CREATE FUNCTION public.set_shop_renewal(p_tenant_id uuid, p_on boolean, p_reason text DEFAULT NULL)
 RETURNS jsonb
@@ -95,11 +123,7 @@ BEGIN
                                            END
                               END));
 
-        IF p_on THEN
-            UPDATE public.support_tasks s SET done_at = v_now
-             WHERE s.tenant_id = p_tenant_id AND s.kind = 'staff_call_back'
-               AND s.topic LIKE 'renewal\_%' AND s.done_at IS NULL;
-        ELSIF NOT coalesce(public.tenant_is_demo(p_tenant_id), false) THEN
+        IF NOT p_on AND NOT coalesce(public.tenant_is_demo(p_tenant_id), false) THEN
             v_topic := 'renewal_' || p_reason;
             -- Closed by the switch, not by a call, within the last day: the same call again.
             UPDATE public.support_tasks s SET done_at = NULL, topic = v_topic
