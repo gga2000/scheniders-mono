@@ -57,18 +57,20 @@ describe("useBend", () => {
     afterEach(() => vi.unstubAllGlobals());
 
     const chart = (first: Spot[]) =>
-        renderHook(({ spots, box }) => useBend(spots, box), { initialProps: { spots: first, box: "600x200" } });
+        renderHook(({ spots, box, asks = "Sales, last days" }: { spots: Spot[]; box: string; asks?: string }) => useBend(spots, box, asks), {
+            initialProps: { spots: first, box: "600x200" },
+        });
 
     it("shows a new line where it stands, with nothing moving", () => {
         const { result } = chart(line(7, 100));
-        expect(result.current).toEqual({ spots: line(7, 100), bending: false });
+        expect(result.current).toEqual({ spots: line(7, 100), bending: null });
         expect(frames).toHaveLength(0);
     });
 
     it("bends to other points and rests on exactly those", () => {
         const { result, rerender } = chart(line(7, 100));
         rerender({ spots: line(30, 20), box: "600x200" });
-        expect(result.current.bending).toBe(true);
+        expect(result.current.bending).toBe("other");
         expect(result.current.spots[29]).toEqual({ x: 600, y: 100 });
         play(1000);
         play(1300);
@@ -76,7 +78,18 @@ describe("useBend", () => {
         expect(y).toBeLessThan(100);
         expect(y).toBeGreaterThan(20);
         play(3000);
-        expect(result.current).toEqual({ spots: line(30, 20), bending: false });
+        expect(result.current).toEqual({ spots: line(30, 20), bending: null });
+    });
+
+    it("tells newer numbers for the same days from another question", () => {
+        const { result, rerender } = chart(line(7, 100));
+        rerender({ spots: line(7, 40), box: "600x200" });
+        expect(result.current.bending).toBe("newer");
+        play(1000);
+        play(3000);
+        expect(result.current.bending).toBeNull();
+        rerender({ spots: line(7, 70), box: "600x200", asks: "Orders, last days" });
+        expect(result.current.bending).toBe("other");
     });
 
     it("carries on from where it is when it is asked again on the way", () => {
@@ -92,9 +105,9 @@ describe("useBend", () => {
     it("stands in place when only the box changed, or when motion is off", () => {
         const { result, rerender } = chart(line(7, 100));
         rerender({ spots: line(7, 50), box: "300x200" });
-        expect(result.current).toEqual({ spots: line(7, 50), bending: false });
+        expect(result.current).toEqual({ spots: line(7, 50), bending: null });
         calm = true;
         rerender({ spots: line(30, 20), box: "300x200" });
-        expect(result.current).toEqual({ spots: line(30, 20), bending: false });
+        expect(result.current).toEqual({ spots: line(30, 20), bending: null });
     });
 });

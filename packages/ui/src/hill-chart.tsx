@@ -41,7 +41,9 @@ interface HillChartProps extends HillFit {
  * One measure over time as a hill: a white ridge with a dot at every point, its
  * number in the display face, and a solid hill under it. Words go only where
  * they fit; pointing anywhere names the nearest point. Other points (30 days
- * for 7, orders for money) bend the same hill into its new shape.
+ * for 7, orders for money) bend the same hill into its new shape, and its words
+ * come back once it rests. Newer numbers for the same days bend it too, with
+ * every word riding on its point.
  */
 export function HillChart({ points, label, tone = "red", highlight, draw = false, places, className = "h-full min-h-40", children }: HillChartProps) {
     const [ref, { width, height }] = useElementSize<HTMLDivElement>();
@@ -49,7 +51,7 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
     const look = HILL_TONES[tone];
     const first = [pointed, highlight].filter((i): i is number => typeof i === "number");
     const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first, { places }) : null;
-    const { spots, bending } = useBend(hill?.points ?? [], `${width}x${height}`);
+    const { spots, bending } = useBend(hill?.points ?? [], `${width}x${height}`, label);
     const paths = hillPaths(spots, width, height);
     // While the hill bends it may hold more points than it ends with: the last ones are these.
     const spot = (i: number) => spots[i + spots.length - points.length];
@@ -80,12 +82,13 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                         const marked = i === highlight;
                         const active = i === pointed;
                         if (!hill.dotted && !p.named) return null;
-                        const [numberY, wordsY] = p.above ? [p.y - 18, p.y - (hill.compact ? 38 : 46)] : [p.y + (hill.compact ? 30 : 36), p.y + (hill.compact ? 46 : 56)];
+                        const stands = bending === "newer" ? spot(i).y : p.y;
+                        const [numberY, wordsY] = p.above ? [stands - 18, stands - (hill.compact ? 38 : 46)] : [stands + (hill.compact ? 30 : 36), stands + (hill.compact ? 46 : 56)];
                         return (
                             <g key={i}>
                                 <circle cx={spot(i).x} cy={spot(i).y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
                                 {p.named && (
-                                    <g style={bending ? { opacity: 0, transition: "none" } : { transition: "opacity var(--motion-base)" }}>
+                                    <g style={bending === "other" ? { opacity: 0, transition: "none" } : { transition: "opacity var(--motion-base)" }}>
                                         <text x={p.textX} y={numberY} textAnchor="middle" fill={marked ? look.mark : look.ink} style={number}>{p.text}</text>
                                         <text x={p.textX} y={wordsY} textAnchor="middle" fill={look.ink} style={{ ...words, unicodeBidi: "plaintext" }}>{points[i].label}</text>
                                     </g>
