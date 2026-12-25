@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SHOPPER_REQUEST_KINDS, type ShopperRequestKind } from "@scheniders/shared/order-page";
 import type { OrderStatusKey } from "@/lib/order-status-labels";
 import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 
@@ -31,6 +32,9 @@ const rawEventSchema = z.discriminatedUnion("type", [
     z.object({ ...base, type: z.literal("courier_resent"), data: z.object({ company: z.string(), tracking: text }) }),
     z.object({ ...base, type: z.literal("payment_checked") }),
     z.object({ ...base, type: z.literal("payment_unchecked") }),
+    z.object({ ...base, type: z.literal("self_confirmed") }),
+    z.object({ ...base, type: z.literal("shopper_request"), data: z.object({ request: z.enum(SHOPPER_REQUEST_KINDS) }) }),
+    z.object({ ...base, type: z.literal("shopper_request_answered"), data: z.object({ request: z.enum(SHOPPER_REQUEST_KINDS), done: z.boolean() }) }),
     z.object({ ...base, type: z.literal("refund_status"), data: z.object({ old: text, new: text, amount: num }) }),
     z.object({
         ...base, type: z.literal("whatsapp"),
@@ -82,6 +86,9 @@ export type ActivityEvent =
     | { kind: "label_printed"; id: string; at: string; actor: string | null; actorKind: ActorKind; count: number | null }
     | { kind: "courier"; id: string; at: string; actor: string | null; actorKind: ActorKind; action: "submitted" | "status" | "synced" | "sync_failed" | "cancelled" | "resent"; company: string; tracking: string | null; step: string | null; reason: string | null }
     | { kind: "payment"; id: string; at: string; actor: string | null; actorKind: ActorKind; checked: boolean }
+    | { kind: "self_confirmed"; id: string; at: string; actor: string | null; actorKind: ActorKind }
+    /** `done` is the shop's answer, null while this row is the ask itself. */
+    | { kind: "shopper_request"; id: string; at: string; actor: string | null; actorKind: ActorKind; request: ShopperRequestKind; done: boolean | null }
     | { kind: "refund"; id: string; at: string; actor: string | null; actorKind: ActorKind; from: string | null; to: string | null; amount: number | null }
     | { kind: "whatsapp"; id: string; at: string; actor: string | null; actorKind: ActorKind; template: string | null; state: "sent" | "delivered" | "read" | "failed"; deliveredAt: string | null; readAt: string | null; reason: string | null }
     | { kind: "whatsapp_reply"; id: string; at: string; actor: string | null; actorKind: ActorKind; button: string | null }
@@ -226,6 +233,15 @@ export function buildActivityFeed(raw: RawActivityEvent[]): ActivityEvent[] {
             case "payment_checked":
             case "payment_unchecked":
                 out.push({ kind: "payment", ...who, checked: e.type === "payment_checked" });
+                break;
+            case "self_confirmed":
+                out.push({ kind: "self_confirmed", ...who });
+                break;
+            case "shopper_request":
+                out.push({ kind: "shopper_request", ...who, request: e.data.request, done: null });
+                break;
+            case "shopper_request_answered":
+                out.push({ kind: "shopper_request", ...who, request: e.data.request, done: e.data.done });
                 break;
             case "refund_status":
                 out.push({ kind: "refund", ...who, from: e.data.old, to: e.data.new, amount: e.data.amount });

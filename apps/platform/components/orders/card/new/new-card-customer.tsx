@@ -12,6 +12,7 @@ import { CustomerOrdersChip } from "../customer-orders-chip";
 import { PreviousOrderChip } from "./previous-order-chip";
 import { GiftChip } from "../gift-chip";
 import { TakeChip } from "../take-chip";
+import { SelfConfirmedChip } from "../self-confirmed-chip";
 import { EnteredByMark } from "../entered-by-mark";
 import { ClaudeChip } from "../claude-chip";
 import { CardStatusMenu } from "../status-menu";
@@ -117,6 +118,7 @@ export function NewCardCustomer({ m }: { m: OrderCardModel }) {
                 <EnteredByMark enteredBy={order.entered_by} source={order.source} />
                 <GiftChip isGift={order.is_gift} />
                 <TakeChip kind={order.take_kind} />
+                <SelfConfirmedChip order={order} />
                 {order.is_archived && (
                     <span className="inline-flex h-6 items-center gap-1 rounded-full border border-gray-300 bg-gray-200 px-2 text-[11px] font-bold text-gray-700">
                         <ArchiveIcon className="h-3 w-3" />

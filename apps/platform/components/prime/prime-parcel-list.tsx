@@ -7,6 +7,7 @@ import type { PrimeBoardData } from "@/hooks/use-prime-board";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { primeCustomerLine } from "@/lib/prime/customer-line";
 import type { PrimeBoardList, PrimeNeedReason } from "@/lib/prime/board";
+import { ShopperRequestChip } from "@/components/orders/card/shopper-request-chip";
 import { primeChipState } from "@/lib/prime/chip-state";
 import { primeReasonNote, primeTrack } from "@/lib/prime/track";
 import { primeReasonText, primeWhen } from "@/lib/prime/when";
@@ -93,6 +94,8 @@ export function PrimeParcelList({
                                             </span>
                                         </span>
                                     </button>
+                                    <span className="flex items-center gap-1.5">
+                                    <ShopperRequestChip request={order.shopper_request} className="h-[26px] whitespace-nowrap" />
                                     {reason ? (
                                         <span className={cn("inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold", REASON_CHIP[reason])}>
                                             {t(`prime.page.reason.${reason}`)}
@@ -102,6 +105,7 @@ export function PrimeParcelList({
                                             {formatIQD(data.cash.get(orderId) ?? 0)} · #{view.caseId}
                                         </span>
                                     )}
+                                    </span>
                                     {chip.canResend ? (
                                         // The row's own action, like «اسأل برايم»: resending is routine, not a danger,
                                         // so it is not a red block on every returning row (round 16 critic: 13 of 14).
