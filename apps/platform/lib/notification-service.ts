@@ -16,13 +16,14 @@ class NotificationService {
     private permission: NotificationPermission = "default";
 
     constructor() {
-        if (typeof window !== "undefined") {
+        // Safari on a phone and in-app browsers have no Notification at all.
+        if (typeof window !== "undefined" && "Notification" in window) {
             this.permission = Notification.permission;
         }
     }
 
     async requestPermission(): Promise<boolean> {
-        if (typeof window === "undefined") return false;
+        if (typeof window === "undefined" || !("Notification" in window)) return false;
 
         if (Notification.permission === "granted") {
             this.permission = "granted";

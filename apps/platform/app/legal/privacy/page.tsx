@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { LegalPage, type LegalCopy } from "@/components/legal/legal-page";
-import { LEGAL_CONTACT_EMAIL, LEGAL_UPDATED_AR, LEGAL_UPDATED_EN } from "@/lib/legal-contact";
+import { LEGAL_CONTACT_EMAIL, TERMS_UPDATED_AR, TERMS_UPDATED_EN } from "@/lib/legal-contact";
 
 export const metadata: Metadata = { title: "Privacy policy · Fermi" };
 
 const en: LegalCopy = {
     title: "Privacy policy",
-    updated: LEGAL_UPDATED_EN,
+    updated: TERMS_UPDATED_EN,
     sections: [
         {
             heading: "Who we are",
@@ -40,6 +40,12 @@ const en: LegalCopy = {
             ],
         },
         {
+            heading: "Shield",
+            body: [
+                "Shield helps sellers spot orders that will not be received. Shops on Fermi share how a shopper’s orders ended (delivered, refused, or no answer) under a code made from the phone number, not the number itself. A shop sees results from other shops only for a shopper who ordered from it, and only when two or more other shops know the number. It sees the score, the counts and how many shops they come from, never which shops, the name, the address or the product. When a shop is deleted, its results are deleted with it.",
+            ],
+        },
+        {
             heading: "Who else handles it",
             body: [
                 "Only services that do a job for us, and only the data that job needs:",
@@ -63,7 +69,7 @@ const en: LegalCopy = {
         {
             heading: "How we protect it",
             body: [
-                "Everything travels encrypted (HTTPS). Each shop sees only its own data. Access tokens for Meta and couriers stay on our servers and are never shown again after they are saved.",
+                "Everything travels encrypted (HTTPS). Each shop sees only its own data, apart from the Shield score above. Access tokens for Meta and couriers stay on our servers and are never shown again after they are saved.",
             ],
         },
         {
@@ -78,7 +84,7 @@ const en: LegalCopy = {
 
 const ar: LegalCopy = {
     title: "سياسة الخصوصية",
-    updated: LEGAL_UPDATED_AR,
+    updated: TERMS_UPDATED_AR,
     sections: [
         {
             heading: "منو احنا",
@@ -112,6 +118,12 @@ const ar: LegalCopy = {
             ],
         },
         {
+            heading: "الدرع",
+            body: [
+                "الدرع يساعد البياع يعرف الطلب اللي ما راح ينستلم. متاجر Fermi تتشارك شلون خلصت طلبات الزبون (وصل، رفض، أو ما رد) على رمز مشفّر من رقم الموبايل، مو على الرقم نفسه. المتجر يشوف نتايج المتاجر الثانية بس للزبون اللي طلب منه، وبس إذا متجرين ثانيين أو أكثر يعرفون الرقم. يشوف النقاط والأعداد ومن كم متجر، وما يعرف أي متجر، ولا الاسم ولا العنوان ولا المنتج. ولما ينمسح متجر، تنمسح نتايجه وياه.",
+            ],
+        },
+        {
             heading: "منو غيرنا يتعامل وياها",
             body: [
                 "بس خدمات تسوي شغلة النا، وبس البيانات اللي تحتاجها هاي الشغلة:",
@@ -135,7 +147,7 @@ const ar: LegalCopy = {
         {
             heading: "شلون نحميه",
             body: [
-                "كلشي ينتقل مشفّر (HTTPS). كل متجر يشوف بياناته بس. رموز الوصول مال ميتا وشركات التوصيل تبقى بسيرفراتنا وما تطلع مرة ثانية بعد ما تنحفظ.",
+                "كلشي ينتقل مشفّر (HTTPS). كل متجر يشوف بياناته بس، غير نقاط الدرع اللي فوق. رموز الوصول مال ميتا وشركات التوصيل تبقى بسيرفراتنا وما تطلع مرة ثانية بعد ما تنحفظ.",
             ],
         },
         {

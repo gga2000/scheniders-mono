@@ -98,6 +98,11 @@ export function labelCash(order: Order): { label: string; amount: number } {
 
 const DENSE_NAME_CHARS = 24;
 const DENSE_ADDRESS_CHARS = 70;
+/** From here a customer name and an address take a second line at the roomy size. */
+const TWO_LINE_NAME_CHARS = 16;
+const TWO_LINE_ADDRESS_CHARS = 40;
+/** The most optional blocks a label can print and still give each product name two lines, for 1, 2, 3 and 4 lines of products. */
+const TWO_LINE_ROOM = [4, 2, 0, 0];
 
 /**
  * The receipt number printed on the label, digits only: the same number the
@@ -360,6 +365,17 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
             (order.address_details ?? "").length > DENSE_ADDRESS_CHARS,
             Boolean(list && list.lines > 2),
         ].filter(Boolean).length >= 4;
+    // A product name cut short sends the packer back to the screen, so names get a second line while the label has room.
+    const optionalBlocks = [
+        (options.warnings ?? []).length > 0,
+        Boolean(options.rule),
+        Boolean(order.notes),
+        Boolean(altPhone),
+        Boolean(options.customerNote),
+        contact.name.length > TWO_LINE_NAME_CHARS,
+        (order.address_details ?? "").length > TWO_LINE_ADDRESS_CHARS,
+    ].filter(Boolean).length;
+    const twoLineNames = Boolean(list && optionalBlocks <= (TWO_LINE_ROOM[list.lines - 1] ?? -1));
     // The shop's note sits above the footer, on parcels handed to the customer.
     const note = options.customerNote && !order.is_return ? `<div class="dl-cnote">${e(options.customerNote)}</div>` : "";
     const oidSize = id.length > 11 ? " dl-oid-long" : id.length > 9 ? " dl-oid-mid" : "";
@@ -371,7 +387,7 @@ export function generateDispatchLabelHTML(order: Order, options: DispatchLabelOp
         ? `<span class="dl-box">${BOX_SIGN}<b>${options.box.n}</b><small>من</small><b>${options.box.of}</b></span>`
         : "";
     const productBlock = list
-        ? `<div class="dl-items${many ? " dl-many" : ""}"><div class="dl-list">${list.rows.join("") || '<div class="dl-it"><span class="dl-n">—</span></div>'}</div>${shop}</div>`
+        ? `<div class="dl-items${many ? " dl-many" : ""}${twoLineNames ? " dl-two" : ""}"><div class="dl-list">${list.rows.join("") || '<div class="dl-it"><span class="dl-n">—</span></div>'}</div>${shop}</div>`
         : shop
           ? `<div class="dl-items dl-shoponly">${shop}</div>`
           : "";
@@ -469,7 +485,8 @@ export const DISPATCH_LABEL_CSS = `
     .dl-after .dl-kind b { font-size: 13pt; line-height: 1.1; }
     .dl-after .dl-slot { border-color: #000; }
     .dl-ki { width: 5mm; height: 5mm; flex-shrink: 0; }
-    .dl-dest > b { display: block; min-width: 0; font-size: 27pt; line-height: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* The line is taller than the row it takes, so no letter loses its tail or its dots. */
+    .dl-dest > b { display: block; min-width: 0; font-size: 27pt; line-height: 1.5; margin: -.25em 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dl-tape { display: flex; align-items: center; justify-content: center; height: 8.4mm; margin-top: -2.4mm;
         background: repeating-linear-gradient(-45deg, #000 0 1.5mm, #fff 1.5mm 3mm); border-bottom: .5mm solid #000;
         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -546,6 +563,7 @@ export const DISPATCH_LABEL_CSS = `
     .dl-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dl-sz { flex-shrink: 0; font-style: normal; font-family: 'IBM Plex Mono', monospace; font-size: 8pt; font-weight: 700; border: .35mm solid #000; padding: 0 .9mm; line-height: 1.4; direction: ltr; }
     .dl-it i { flex-shrink: 0; font-style: normal; font-size: 7pt; font-weight: 700; border: .35mm solid #000; padding: 0 1mm; line-height: 1.45; }
+    .dl-two .dl-n { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .dl-more .dl-n { font-size: 8pt; border-bottom: .35mm dashed #000; }
     .dl-many { flex-direction: column; gap: .6mm; }
     .dl-many .dl-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5mm 2.4mm; align-items: center; }

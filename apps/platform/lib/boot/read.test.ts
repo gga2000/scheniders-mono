@@ -29,6 +29,8 @@ interface Fake {
     profileError?: { code: string; message: string };
     memberRole: string | null;
     rpcFails?: Set<string>;
+    /** What get_shop_day answers. */
+    shopDay?: Row;
     /** How many orders the shop has ever had; unset: 40. */
     everOrders?: number;
     /** The billing lock's answer; unset: that read fails. */
@@ -65,7 +67,7 @@ function fakeClient(f: Fake): SupabaseClient {
             const metrics = livePayloadShape();
             return Promise.resolve({ data: { ...metrics, pipeline: metrics.pipeline.map((stage) => ({ ...stage, count: f.everOrders ?? 40 })) }, error: null });
         }
-        if (name === "get_shop_day") return Promise.resolve({ data: { day: "2026-12-25", goal: 15, orders: 3, hours: Array(24).fill(0), before: Array(14).fill(2), reached_at: null, last_order_at: null, first_order: null }, error: null });
+        if (name === "get_shop_day") return Promise.resolve({ data: f.shopDay ?? { day: "2026-12-25", goal: 15, orders: 3, hours: Array(24).fill(0), before: Array(14).fill(2), reached_at: null, last_order_at: null, first_order: null }, error: null });
         if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
         if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
@@ -193,14 +195,34 @@ describe("first-load read", () => {
             ]);
         });
 
-        it("words Home's first four figures and never sends the sales sum", async () => {
-            const first = await open({ path: "/dashboard" });
-            expect(first).toEqual([
-                { label: "زوار المتجر · آخر 7 أيام", value: "1,240" },
-                { label: "طلبات المتجر الإلكتروني · آخر 7 أيام", value: "31" },
-                { label: "مبيعات المتجر الإلكتروني · آخر 7 أيام", value: FINANCIAL_MASK },
-                { label: "معدل التحويل · آخر 7 أيام", value: "2.50%" },
+        const period = "آخر 7 أيام";
+        const day = { day: "2026-12-25", goal: null as number | null, orders: 3, hours: Array(24).fill(0) as number[], before: Array(14).fill(4) as number[], reached_at: null, last_order_at: "2026-12-25T08:00:00Z", first_order: null };
+
+        it("words Home's six figures and never sends a sum of money", async () => {
+            const [, ...figures] = await open({ path: "/dashboard" });
+            expect(figures).toEqual([
+                { label: "زوار المتجر", period, value: "1,240" },
+                { label: "طلبات المتجر الإلكتروني", period, value: "31" },
+                { label: "مبيعات المتجر الإلكتروني", period, value: FINANCIAL_MASK },
+                { label: "معدل التحويل", period, value: "2.50%" },
+                { label: "متوسط قيمة الطلب", period, value: FINANCIAL_MASK },
+                { label: "المبيعات لكل زائر", period, value: FINANCIAL_MASK },
             ]);
+        });
+
+        it("words the goal box as the page will show it", async () => {
+            const box = async (over: Partial<typeof day>, memberRole = "admin") => (await open({ path: "/dashboard" }, { memberRole, shopDay: { ...day, ...over } }))[0];
+            expect(await box({})).toEqual({
+                look: "ask", title: "شكد هدفك باليوم؟", note: "حسبناها من آخر أسبوعين إلك",
+                pick0: "4", name0: "مثل أيامك العادية", pick1: "5", name1: "أعلى شوية", pick2: "6", name2: "يوم قوي",
+            });
+            // Only a manager is asked.
+            expect(await box({}, "viewer")).toMatchObject({ look: "none" });
+            expect(await box({ goal: 15 })).toEqual({ look: "band", title: "باقيلك 12 طلب", note: "البارحة وصلك 4 طلبات", count: "3", of: "من 15" });
+            expect(await box({ goal: 2 })).toMatchObject({ look: "band", title: "وصلت هدف اليوم", note: "وفوكاه طلب واحد" });
+            expect(await box({ goal: 15, last_order_at: "2026-12-20T08:00:00Z" })).toMatchObject({ look: "rest", title: "هدفك نايم" });
+            // The day could not be read: no box.
+            expect((await open({ path: "/dashboard" }, { rpcFails: new Set(["get_shop_day"]) }))[0]).toMatchObject({ look: "none" });
         });
 
         it("is empty for a period the plan may not open on, a link with filters, and a page without outlines", async () => {
@@ -211,8 +233,8 @@ describe("first-load read", () => {
 
         it("leaves Home empty for an owner with hardly any orders: a new shop opens on its own first-days Home", async () => {
             expect(await open({ path: "/dashboard" }, { memberRole: "admin", everOrders: 2 })).toEqual([]);
-            expect(await open({ path: "/dashboard" }, { memberRole: "admin" })).toHaveLength(4);
-            expect(await open({ path: "/dashboard" }, { everOrders: 2 })).toHaveLength(4);
+            expect(await open({ path: "/dashboard" }, { memberRole: "admin" })).toHaveLength(7);
+            expect(await open({ path: "/dashboard" }, { everOrders: 2 })).toHaveLength(7);
         });
 
         it("is empty when the page will not open: a locked shop, an unread lock, no role in the shop", async () => {

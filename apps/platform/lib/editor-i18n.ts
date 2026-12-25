@@ -202,6 +202,7 @@ export const STRINGS = {
         tapped: { en: "{percent}% tapped", ar: "ضغط {percent}%", ku: "{percent}% کرتەیان کرد" },
         hidden: { en: "Hidden", ar: "مخفي", ku: "شاراوە" },
         not_counted: { en: "No numbers yet", ar: "بعد ماكو أرقام", ku: "هێشتا ژمارە نییە" },
+        floats: { en: "Stays on the screen, so it isn't counted", ar: "يبقى على الشاشة، فما ينحسب", ku: "لەسەر شاشە دەمێنێتەوە، بۆیە ناژمێردرێت" },
         stop_here: { en: "Most shoppers stop here", ar: "هنا يوكفون أكثر الزباين", ku: "زۆربەی کڕیاران لێرە دەوەستن" },
         tip_move: { en: "{percent}% of those who reach it go no further. Try moving it lower.", ar: "{percent}% من اللي يوصلوله ما ينزلون بعده. جرّب تنزّله جوّه.", ku: "{percent}% لەوانەی دەیگەنێ ناچنە خوارتر. هەوڵ بدە بیبەیتە خوارەوە." },
         tip_fix: { en: "{percent}% of those who reach it go no further. Try a shorter one or another picture.", ar: "{percent}% من اللي يوصلوله ما ينزلون بعده. جرّب تقصّره لو تبدّل صورته.", ku: "{percent}% لەوانەی دەیگەنێ ناچنە خوارتر. کورتی بکەرەوە یان وێنەکەی بگۆڕە." },

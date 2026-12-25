@@ -1,18 +1,23 @@
 "use client";
 
-import { Barcode, Camera, Check, Flashlight, Images, List, Loader2, X } from "lucide-react";
+import { Barcode, Camera, Check, Flashlight, Images, List, Loader2, WandSparkles, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useContinuousScanner } from "@/hooks/use-continuous-scanner";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import { toast } from "@/hooks/use-toast";
+import type { PhotoBackground } from "@/lib/product-photos/edits";
 import { keepCode } from "@/lib/product-photos/keep-code";
 import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
 import { canTakeCode, codeKey, productForCode, type ShelfProduct } from "@/lib/product-photos/shelf";
 import { photoFromCamera, photoFromFile } from "@/lib/product-photos/shrink";
 import { playErrorBuzz, playScanBeep, primeOnFirstGesture } from "@/lib/returns/sounds";
 import { cn } from "@/lib/utils";
+import { BlobImg } from "./blob-img";
+import { BottomSheet } from "./bottom-sheet";
 import { PhotoPreviews } from "./photo-previews";
+import { ProSheet } from "./pro-sheet";
 import { ShelfList } from "./shelf-list";
 
 /** Enough for a sharp square of 1,440 px on phones that have it. */
@@ -28,6 +33,10 @@ interface ShelfCameraProps {
     startWith: ShelfProduct | null;
     queue: PhotoQueue;
     waiting: readonly WaitingPhoto[];
+    /** Null where professional photos are not offered. */
+    edits: PhotoEdits | null;
+    /** New photos not decided yet: they may take the free places first. */
+    open: number;
     onCodeKept: (productId: string, code: string) => void;
     onClose: () => void;
 }
@@ -37,7 +46,7 @@ interface ShelfCameraProps {
  * both, so there is no waiting between products. Photos are held while their
  * product is on screen (a tap takes one back) and go up once it is left.
  */
-export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, onClose }: ShelfCameraProps) {
+export function ShelfCamera({ products, startWith, queue, waiting, edits, open, onCodeKept, onClose }: ShelfCameraProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const [product, setProduct] = useState<ShelfProduct | null>(startWith);
@@ -46,6 +55,7 @@ export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, o
     const [listOpen, setListOpen] = useState(false);
     const [keep, setKeep] = useState(true);
     const [taking, setTaking] = useState(false);
+    const [improving, setImproving] = useState<string | null>(null);
     const lastCode = useRef<{ key: string; at: number } | null>(null);
     const flash = useRef<HTMLDivElement>(null);
     const phoneCamera = useRef<HTMLInputElement>(null);
@@ -53,6 +63,9 @@ export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, o
 
     const picking = listOpen || unknownCode !== null;
     const held = waiting.filter((p) => p.held && p.productId === product?.id);
+    /** The latest photo with nothing chosen for it, else the latest: its choice can be changed. */
+    const latest = held.filter((p) => !p.pro).at(-1) ?? held.at(-1);
+    const toImprove = held.find((p) => p.id === improving);
 
     useEffect(() => primeOnFirstGesture(), []);
     // Leaving the camera, by any way out, lets the last product's photos go.
@@ -87,10 +100,13 @@ export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, o
 
     const { videoRef, status, errorType, retry, torchSupported, torchOn, toggleTorch } = useContinuousScanner({ onScan: read, codes: "products", picture: PICTURE });
 
-    const choose = async (picked: ShelfProduct) => {
-        const code = unknownCode;
+    const closeList = () => {
         setListOpen(false);
         setUnknownCode(null);
+    };
+    const choose = async (picked: ShelfProduct) => {
+        const code = unknownCode;
+        closeList();
         setFound("list");
         setProduct(picked);
         if (!code || !keep || !canTakeCode(picked)) return;
@@ -136,6 +152,14 @@ export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, o
     const next = () => {
         void queue.release();
         setProduct(null);
+    };
+
+    const wish = (id: string, background: PhotoBackground | null) => {
+        setImproving(null);
+        queue.wish(id, background).catch((error: unknown) => {
+            console.error("[product-photos] wish not kept", error);
+            toast.error(t("photos.noRoom"));
+        });
     };
 
     const cameraProblem = status !== "error" ? null
@@ -199,7 +223,21 @@ export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, o
             <footer className="space-y-3 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
                 {product ? (
                     <>
-                        <PhotoPreviews photos={held} removeKey="photos.camera.remove" onRemove={(id) => void queue.drop(id)} className="flex gap-2 overflow-x-auto scrollbar-hide *:w-16" />
+                        {latest && (
+                            <div className="flex items-center gap-2.5">
+                                <PhotoPreviews photos={held} removeKey="photos.camera.remove" onRemove={(id) => void queue.drop(id)} className="flex min-w-0 flex-1 gap-2 overflow-x-auto scrollbar-hide *:w-16" />
+                                {edits && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setImproving(latest.id)}
+                                        className={cn("flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base font-bold", latest.pro ? "bg-white/15 text-white" : "bg-[#ffd29a] text-[#1d1715]")}
+                                    >
+                                        {latest.pro ? <Check className="h-5 w-5" aria-hidden /> : <WandSparkles className="h-5 w-5" aria-hidden />}
+                                        {t(latest.pro ? "photos.pro.marked" : "photos.pro.make")}
+                                    </button>
+                                )}
+                            </div>
+                        )}
                         <div className="flex items-center justify-between">
                             <button type="button" onClick={() => gallery.current?.click()} aria-label={t("photos.fromGallery")} className={round}>
                                 <Images className="h-5 w-5" aria-hidden />
@@ -239,33 +277,39 @@ export function ShelfCamera({ products, startWith, queue, waiting, onCodeKept, o
             <input ref={gallery} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.currentTarget)} />
 
             {picking && (
-                <div role="dialog" aria-modal="true" aria-label={t(unknownCode ? "photos.unknown.title" : "photos.pick.title")} className="absolute inset-0 flex flex-col bg-black/50">
-                    <button type="button" tabIndex={-1} aria-hidden onClick={() => { setListOpen(false); setUnknownCode(null); }} className="h-[12%] shrink-0" />
-                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-[var(--background)] px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-5 text-foreground">
-                        <div className="flex items-start gap-3">
-                            <div className="min-w-0 flex-1 space-y-1">
-                                <h2 className="text-xl font-bold leading-snug">{t(unknownCode ? "photos.unknown.title" : "photos.pick.title")}</h2>
-                                {unknownCode && (
-                                    <p className="text-base leading-relaxed text-[var(--foreground-muted)]">
-                                        <bdi className="tabular-nums">{unknownCode}</bdi>
-                                        <br />
-                                        {t("photos.unknown.body")}
-                                    </p>
-                                )}
-                            </div>
-                            <button type="button" onClick={() => { setListOpen(false); setUnknownCode(null); }} aria-label={t(unknownCode ? "photos.unknown.again" : "photos.back")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-foreground/8">
-                                <X className="h-5 w-5" aria-hidden />
-                            </button>
-                        </div>
-                        {unknownCode && (
-                            <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-[var(--card-bg)] px-4 text-base font-medium">
-                                <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="h-5 w-5 accent-[#d91f36]" />
-                                {t("photos.unknown.keep")}
-                            </label>
-                        )}
-                        <ShelfList products={products} onPick={(p) => void choose(p)} />
-                    </div>
-                </div>
+                <BottomSheet
+                    tall
+                    title={t(unknownCode ? "photos.unknown.title" : "photos.pick.title")}
+                    intro={unknownCode && (
+                        <p className="text-base leading-relaxed text-[var(--foreground-muted)]">
+                            <bdi className="tabular-nums">{unknownCode}</bdi>
+                            <br />
+                            {t("photos.unknown.body")}
+                        </p>
+                    )}
+                    closeLabel={t(unknownCode ? "photos.unknown.again" : "photos.back")}
+                    onClose={closeList}
+                >
+                    {unknownCode && (
+                        <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-[var(--card-bg)] px-4 text-base font-medium">
+                            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="h-5 w-5 accent-[#d91f36]" />
+                            {t("photos.unknown.keep")}
+                        </label>
+                    )}
+                    <ShelfList products={products} onPick={(p) => void choose(p)} />
+                </BottomSheet>
+            )}
+            {edits && toImprove && (
+                <ProSheet
+                    title={t("photos.pro.make")}
+                    picture={<BlobImg blob={toImprove.blob} className="h-full w-full object-cover" />}
+                    offer={edits.offer}
+                    open={toImprove.pro ? open - 1 : open}
+                    chosen={toImprove.pro?.background}
+                    onMake={(background) => wish(toImprove.id, background)}
+                    onUnmark={toImprove.pro && (() => wish(toImprove.id, null))}
+                    onClose={() => setImproving(null)}
+                />
             )}
         </div>
     );

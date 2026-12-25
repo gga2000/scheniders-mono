@@ -22,6 +22,9 @@ const schema = z.object({
    *  names on up to two lines instead of an ellipsis, the chapter heading,
    *  rows read from the right in Arabic. A bad stored value falls back. */
   style: z.enum(["chunky", "soft"]).optional().catch(undefined),
+  /** In the soft style: "large" shows each product as a tall print with its
+   *  name in the display face and the stepper under it. */
+  photo_size: z.enum(["small", "large"]).optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;

@@ -112,6 +112,9 @@ export function parseWholeNumber(raw: string, { allowNegative = false }: { allow
     return Number(latin);
 }
 
+/** A number box as it is typed: empty is 0, and null for a letter typed by mistake, which changes nothing. */
+export const typedWhole = (raw: string): number | null => (raw.trim() ? parseWholeNumber(raw) : 0);
+
 /**
  * Format phone number for WhatsApp link
  */
