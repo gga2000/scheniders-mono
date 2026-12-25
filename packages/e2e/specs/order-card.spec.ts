@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { db, PLATFORM_URL, rows } from "../src/backend";
 import { cardOf, expectStatus, haveOrder, type OrderRow } from "../src/orders";
 import { addProduct, openShop } from "../src/shop";
 import { expect, test, type People } from "../src/test";
@@ -51,4 +52,16 @@ test("a notice never lies over the close button of an open window", async ({ peo
     await expect(notices(page)).toBeVisible();
     await window.getByRole("button", { name: "إغلاق" }).click({ timeout: 2_000 });
     await expect(window).toBeHidden();
+});
+
+test("a line that kept no photo shows its product's, on the card and in the order window", async ({ people }) => {
+    const shop = await openShop();
+    const product = await addProduct(shop);
+    await rows(db.from("products").update({ image_url: `${PLATFORM_URL}/onboarding/products/perfume.webp` }).eq("id", product.id).select("id"));
+    const order = await haveOrder(shop, product, { status: "new" });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    await expect(cardOf(page, order).locator('img[src*="perfume.webp"]')).toBeVisible();
+    await cardOf(page, order).getByTitle("تعديل الطلب").click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: `كبّر الصورة: ${product.name}` })).toBeVisible();
 });
