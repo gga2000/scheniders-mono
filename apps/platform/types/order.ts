@@ -384,6 +384,8 @@ export type CreateOrderInput =
          * retry after a lost response cannot double the order.
          */
         idempotency_key?: string;
+        /** How much of discount_amount is the customer's sorry credit (lib/customer-credit). */
+        credit_iqd?: number;
     };
 
 export type CreateOrderResult = {

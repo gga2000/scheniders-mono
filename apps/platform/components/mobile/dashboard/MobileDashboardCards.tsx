@@ -56,7 +56,7 @@ export function MobileDashboardCards({ counts, ordersToday, revenueThisMonth }: 
             <div className="pastel-card pastel-card-yellow p-4 flex flex-col justify-between h-32 bg-gradient-to-br border border-amber-200/50 from-amber-50 to-amber-100/50 rounded-3xl hover:scale-[1.02] transition-transform shadow-sm">
                 <div className="flex justify-between items-start">
                     <span className="text-xs font-bold tracking-wider text-amber-900/70 uppercase">{t("dashboard.mobile.pending")}</span>
-                    <div className="p-1.5 bg-amber-100 rounded-xl text-amber-600 shadow-sm"><Clock className="w-4 h-4" /></div>
+                    <div className="p-1.5 bg-amber-100 rounded-xl text-amber-600 shadow-sm dark:bg-amber-400/15"><Clock className="w-4 h-4" /></div>
                 </div>
                 <div className="mt-2 text-right">
                     <div className="text-3xl font-extrabold text-amber-950 tracking-tight">{pendingReview}</div>

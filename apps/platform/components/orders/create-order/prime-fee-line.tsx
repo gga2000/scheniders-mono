@@ -25,9 +25,9 @@ export function PrimeFeeLine({ m }: { m: CreateOrderModel }) {
 function PrimeFee({ m, city }: { m: CreateOrderModel; city: string }) {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const { formData, subtotal, discount, actualDeliveryFee } = m;
+    const { formData, subtotal, discount, credit, actualDeliveryFee } = m;
     const collect = computeCodAmount({
-        price: Math.max(0, subtotal - discount),
+        price: Math.max(0, subtotal - discount - credit.applied),
         delivery_fee: actualDeliveryFee,
         payment_status: formData.payment_status,
     });

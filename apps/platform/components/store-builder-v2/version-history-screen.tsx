@@ -437,7 +437,7 @@ export function VersionHistoryScreen({
                                                     </span>
                                                 </div>
                                                 <div
-                                                    className="mt-0.5 flex min-w-0 text-[11px] text-muted-foreground"
+                                                    className="mt-0.5 flex min-w-0 text-[11px] text-muted-foreground dark:text-foreground/80"
                                                     title={absoluteTime(v.created_at, locale)}
                                                 >
                                                     <span className="shrink-0">{relativeTime(v.created_at, locale)}</span>

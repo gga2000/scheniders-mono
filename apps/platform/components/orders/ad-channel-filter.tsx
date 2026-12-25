@@ -95,7 +95,7 @@ export function AdChannelFilter({ summary, selected, onSelect, className, counts
                             <span
                                 className={cn(
                                     "border-l ps-1.5 text-[11px] font-semibold tabular-nums",
-                                    isSelected ? "border-white/30 text-current opacity-90" : "border-border/60 text-muted-foreground",
+                                    isSelected ? "border-white/30 text-current opacity-90 dark:border-black/20" : "border-border/60 text-muted-foreground",
                                 )}
                                 dir="ltr"
                             >

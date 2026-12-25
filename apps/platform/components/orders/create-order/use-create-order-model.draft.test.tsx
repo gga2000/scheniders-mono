@@ -23,6 +23,7 @@ vi.mock("@/components/auth/auth-provider", () => ({
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
 const prices = vi.hoisted(() => ({ shipping: null as GovernorateShippingConfig | null }));
 vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: prices.shipping }) }));
+vi.mock("@/hooks/use-customer-credit", () => ({ useCreditCard: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key, language: "ar" }) }));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ allowed: true })) }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));

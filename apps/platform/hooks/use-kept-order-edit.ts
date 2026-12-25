@@ -6,7 +6,7 @@ import { dropOldOrderEditDrafts, keptFields, orderEditDraftKey, readOrderEditDra
 import { holdPageLock, otherOpenPages, pageId } from "@/lib/page-lock";
 import type { Order } from "@/types/order";
 
-type Form = Pick<ReturnType<typeof useOrderDetailsForm>, "isEditing" | "changes" | "baseline" | "discountRule" | "savedFields" | "startEditing">;
+type Form = Pick<ReturnType<typeof useOrderDetailsForm>, "isEditing" | "changes" | "baseline" | "discountRule" | "credit" | "savedFields" | "startEditing">;
 interface UseKeptOrderEditProps extends Form {
     order: Order | null;
     open: boolean;
@@ -19,7 +19,7 @@ interface UseKeptOrderEditProps extends Form {
  * its copy with it. A phone's sheet also goes at a stray swipe or tap beside
  * it, so there only its close buttons (`forgetEdit`) end the edit.
  */
-export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing }: UseKeptOrderEditProps) {
+export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, credit, savedFields, startEditing }: UseKeptOrderEditProps) {
     const { user, tenantId } = useAuth();
     const orderId = order?.id;
     const key = user?.id && tenantId && orderId ? orderEditDraftKey(tenantId, user.id, orderId) : null;
@@ -56,7 +56,7 @@ export function useKeptOrderEdit({ order, open, isEditing, changes, baseline, di
         if (edit === null || written.current?.key !== key) forgetEdit();
         if (edit === null || key === null) return;
         written.current ??= { key, releaseLock: holdPageLock() };
-        withStorage((storage) => writeOrderEditDraft(storage, key, { v: 1, savedAt: Date.now(), pageId, ...edit, discountRule }));
+        withStorage((storage) => writeOrderEditDraft(storage, key, { v: 1, savedAt: Date.now(), pageId, ...edit, discountRule, credit }));
     });
     useEffect(() => { keep(); }, [kept, key]);
     // The window went with its page, not by the person's choice: the copy stays, for the next time.

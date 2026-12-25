@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Water it and it grows section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#e8447c"/>
+  <path d="M320 0V96L214 200H320Z" fill="#a51c50"/>
+  <rect x="0" y="164" width="320" height="36" rx="0" fill="#f47aa2"/>
+  <path d="M72 122H124L116 170H80Z" fill="#c85a2c"/>
+  <rect x="68" y="114" width="60" height="12" rx="3" fill="#dc7040"/>
+  <path d="M98 114V60" fill="none" stroke="#2f7d3a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M98 96Q70 92 66 70Q92 70 98 96Z" fill="#3f9a48"/>
+  <path d="M98 82Q124 78 130 54Q104 56 98 82Z" fill="#3f9a48"/>
+  <circle cx="98" cy="48" r="13" fill="#fff4ea"/>
+  <circle cx="98" cy="48" r="5" fill="#f3b52b"/>
+  <rect x="178" y="34" width="114" height="44" rx="12" fill="#fff4ea"/>
+  <rect x="210" y="122" width="82" height="28" rx="14" fill="#fff4ea"/>
+  <path d="M224 128q8 10 0 16q-8 -6 0 -16Z" fill="#e8447c"/>
+  <rect x="238" y="132" width="42" height="8" rx="4" fill="#43081f"/>
+</svg>
