@@ -90,6 +90,8 @@ export function BraidSetClient({ heading, hint, button, places, locale }: { head
     <section data-braid-set={chosen.length} className="relative select-none overflow-hidden bg-[#c9763a] text-[#2c140a]" style={{ ["--level" as string]: `${level}px` }}>
       <style href="bk-braid-set" precedence="bk-sections">{CSS}</style>
       <ScenePhoto src={`${PHOTOS}/wall.webp`} wide={`${PHOTOS}/wall-wide.webp`} className={cn(!rtl && "-scale-x-100")} />
+      {/* The names stand on the shaded half of the wall. */}
+      <div aria-hidden="true" className={cn("absolute inset-y-0 w-3/5 lg:inset-x-0 lg:w-auto", rtl ? "right-0 bg-[linear-gradient(270deg,rgb(255_178_105/.34)_35%,transparent)]" : "left-0 bg-[linear-gradient(90deg,rgb(255_178_105/.34)_35%,transparent)]", "lg:bg-[linear-gradient(rgb(255_178_105/.28),rgb(255_178_105/.28))]")} />
       {/* One long lock, where the three cannot be drawn. */}
       {!drawn && (
         <div aria-hidden="true" className={cn("absolute inset-y-0 w-[5.5rem] overflow-hidden rounded-b-full lg:hidden", rtl ? "left-[calc(21.5%-2.75rem)]" : "right-[calc(21.5%-2.75rem)]")}>
@@ -119,7 +121,7 @@ export function BraidSetClient({ heading, hint, button, places, locale }: { head
           </h2>
           {hint && <p data-i18n-field="body_i18n" className="text-xl font-bold leading-snug lg:text-3xl">{hint}</p>}
         </div>
-        <div ref={line} aria-hidden="true" className="hidden h-[12.5rem] w-full lg:block" />
+        <div ref={line} aria-hidden="true" className="mt-14 hidden h-[12.5rem] w-full lg:block" />
         <ul className={cn("mt-7 flex w-[68%] flex-col gap-6 lg:-mt-6 lg:grid lg:w-[78%] lg:max-w-[70rem] lg:grid-cols-3 lg:gap-8", rtl && "lg:ml-auto lg:[direction:rtl]")}>
           {inPlace.map((p, i) => {
             const on = taken.includes(i);

@@ -49,10 +49,10 @@ export function combOver(el: HTMLElement, hair: Hair, { w, h }: { w: number; h: 
       hair.part(now.y / h + 0.16);
       hair.comb(now.x, now.y);
       if (pass > 0.16) tell("combing");
-      if (pass > 0.6) tell("parted");
       if (pass === 1) {
         state = "going";
         hair.part(1.3);
+        tell("parted");
       }
     } else {
       const quick = 1 - Math.exp(-dt * (state === "held" ? 22 : 4.2));

@@ -35,7 +35,7 @@ export function WallHeader({ p, look }: { p: LookHeaderProps; look: WallLook }) 
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName={look.links} />
         </div>
-        <ShopName h={h} className={look.name} />
+        <ShopName h={h} className={cn("lg:[--room:29vw]", look.name)} />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome && !h.open ? look.badge : undefined} />}

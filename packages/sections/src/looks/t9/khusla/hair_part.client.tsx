@@ -120,6 +120,8 @@ export function HairPartClient({
       <style href="bk-hair-part" precedence="bk-sections">{CSS}</style>
       <div ref={stage} className="absolute inset-0">
         <ScenePhoto src={`${PHOTOS}/wall.webp`} wide={`${PHOTOS}/wall-wide.webp`} priority />
+        {/* The names of the kinds stand low on the wall, where it is darkest. */}
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(transparent,rgb(255_178_105/.45)_55%)]" />
         <div aria-hidden="true" style={size} className={title}>
           {word}
           {line && <p data-i18n-field="body_i18n" className="mt-1 font-bk-body text-xl font-bold leading-snug lg:-mt-1 lg:text-3xl">{line}</p>}
@@ -137,7 +139,7 @@ export function HairPartClient({
         </div>
       </div>
 
-      <div className={cn("pointer-events-none absolute inset-x-0 bottom-7 flex flex-col items-center transition-colors duration-300 lg:bottom-10", state !== "parted" && "text-[#fff1e0]")}>
+      <div className={cn("pointer-events-none absolute inset-x-0 bottom-7 flex flex-col items-center transition-colors duration-300 lg:bottom-10", state === "parted" ? "delay-200" : "text-[#fff1e0]")}>
         <p data-i18n-field="question_i18n" className="text-lg font-bold lg:text-2xl">{question}</p>
         <div role="group" aria-label={question} className={cn("mt-3 flex gap-3 lg:mt-4 lg:gap-6", rtl && "flex-row-reverse")}>
           {kinds.map((k) => (
