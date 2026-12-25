@@ -85,11 +85,11 @@ function withPicks(type: string, path: string): Record<string, unknown> {
   const section = getSection(type)!;
   const props = { ...filledExamples(section)[0].props, ...READ_WHEN[`${type} ${path}`] };
   const [list, field] = path.split("[].");
+  const items = (props[list] as Record<string, unknown>[] | undefined) ?? [];
   if (!field) props[list] = PICKED.map((p) => p.id);
-  else {
-    const [item] = (props[list] as Record<string, unknown>[] | undefined) ?? [];
-    props[list] = PICKED.map((p) => ({ ...item, [field]: p.id }));
-  }
+  // A list of products in each item, or one product an item.
+  else if (field.endsWith("product_ids")) props[list] = items.map((item) => ({ ...item, [field]: PICKED.map((p) => p.id) }));
+  else props[list] = PICKED.map((p) => ({ ...items[0], [field]: p.id }));
   return section.schema.parse(props) as Record<string, unknown>;
 }
 

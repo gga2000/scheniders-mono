@@ -29,14 +29,14 @@ export function pickedProducts(keys: readonly string[], ctx: PickSource): Produc
 }
 
 /** A `picks` for ids kept in the list `key`, or, with `field`, in that field
- *  of each of the list's items. It reads the stored props as they are, so
- *  anything malformed is no pick. */
+ *  of each of the list's items (one id, or a list of them). It reads the
+ *  stored props as they are, so anything malformed is no pick. */
 export const picksFrom =
   (key: string, field?: string) =>
   (raw: unknown): string[] => {
     const list = (raw as Record<string, unknown> | null)?.[key];
     if (!Array.isArray(list)) return [];
     return list
-      .map((item: unknown) => (field ? (item as Record<string, unknown> | null)?.[field] : item))
+      .flatMap((item: unknown) => (field ? (item as Record<string, unknown> | null)?.[field] : item))
       .filter((id): id is string => typeof id === "string" && id !== "");
   };

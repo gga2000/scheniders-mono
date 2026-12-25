@@ -17,6 +17,7 @@ import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -59,7 +60,7 @@ const NEEDS: Record<Hour, readonly string[]> = {
 /** One product an hour, none of them twice: the merchant's, the one whose
  *  name says so, else the next one in the shop. */
 function forHours(props: Props, ctx: SectionRenderContext): (Product | null)[] {
-  const picks = props.product_ids.map((id) => ctx.products.find((p) => p.id === id));
+  const picks = props.product_ids.map((id) => pickedProducts([id], ctx)[0]);
   const taken = new Set(picks.flatMap((p) => (p ? [p.id] : [])));
   const free = () => ctx.products.filter((p) => !taken.has(p.id));
   const known = HOURS.map((hour, i) => {
@@ -125,6 +126,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: CampHoursRender,
 };
 
