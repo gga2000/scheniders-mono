@@ -6,6 +6,7 @@ import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
 export const LIVERY_PARTS = `
 .lv-stripes{background:linear-gradient(90deg,var(--bk-secondary) 0 40%,transparent 40% 60%,var(--bk-secondary) 60%);rotate:22deg}
 .lv-plate{background:var(--bk-surface-alt);border-radius:10px;box-shadow:0 0 0 2.5px var(--bk-ink),0 6px 14px -6px rgb(0 0 0/.45)}
+.lv-sign{box-shadow:inset 0 0 0 4px var(--bk-success),inset 0 0 0 6px currentColor}
 .lv-road{background:var(--bk-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 .lv-dash{background:repeating-linear-gradient(90deg,var(--bk-surface-alt) 0 46px,transparent 46px 92px)}
 @keyframes lv-in{from{transform:translateX(var(--from,60%));opacity:0}to{transform:none;opacity:1}}

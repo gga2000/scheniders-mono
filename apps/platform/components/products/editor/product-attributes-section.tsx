@@ -3,12 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
+import { CAR_FIT_KEY, showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
+import { LazyPart } from "@/components/layout/lazy-part";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { EditorChapter } from "./editor-chapter";
+import { NumberBox } from "./number-box";
 import type { SpecChanges } from "./use-spec-changes";
 import { cn } from "@/lib/utils";
+
+/** The car names and the code that reads them: only a shop that sells car parts downloads them. */
+const loadCarFitField = () => import("./car-fit-field").then((m) => m.CarFitField);
 
 /** Pick the merchant's own label, falling back across languages. */
 export function attributeLabel(i18n: Record<string, string> | undefined, lang: string, fallback = ""): string {
@@ -19,6 +24,16 @@ export function attributeLabel(i18n: Record<string, string> | undefined, lang: s
 // Each box takes its words' direction, and lines up left with the rest of the page.
 const inputCls =
     "w-full text-left px-3 py-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]";
+
+/**
+ * How far one move of the slider goes: 0.1, 0.2, 0.5, 1, 2, 5, 10… two hundred stops across at the most, and
+ * never so few that an arrow key (a hundredth of the way) stays where it is. The box beside it takes any number.
+ */
+export function sliderStep(span: number): number {
+    const least = Math.max(span / 200, 0.1);
+    const unit = 10 ** Math.floor(Math.log10(least) + 1e-9);
+    return [1, 2, 5, 10].map((n) => n * unit).find((n) => n >= least - 1e-9) ?? unit;
+}
 
 /**
  * Values for ONE attribute. Each kind gets the control that suits it, and
@@ -72,27 +87,38 @@ function AttributeField({
             const current = typeof value === "number" ? value : null;
             // The shop's unit may carry «٥»: one kind of digit beside the number («4 من 5», not «4 ٥ من»).
             const unit = toLatinDigits(attributeLabel(def.unit_i18n, language));
-            const step = (def.range_max - def.range_min) / 100 < 0.5 ? 0.1 : 0.5;
+            const { range_min: min, range_max: max } = def;
+            const step = sliderStep(max - min);
+            // On round numbers whatever the range starts at (1 to 3,000 W: 20, 40…, not 21, 41…), and its two ends.
+            const slide = (raw: string) => onSave(Math.min(max, Math.max(min, Number((Math.round(Number(raw) / step) * step).toFixed(1)))));
             return (
                 <Field name={name} onClear={current !== null ? onClear : undefined}>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-start gap-4">
                         {/* Not set yet: a faint track, so the thumb at the start does not read as a value; a tap anywhere sets it. */}
                         <input
                             type="range"
-                            className={cn("flex-1 accent-[var(--ink)]", current === null && "opacity-35")}
-                            min={def.range_min}
-                            max={def.range_max}
-                            step={step}
-                            value={current ?? def.range_min}
+                            className={cn("h-11 min-w-0 flex-1 accent-[var(--ink)]", current === null && "opacity-35")}
+                            min={min}
+                            max={max}
+                            step="any"
+                            value={current ?? min}
                             aria-label={name}
-                            aria-valuetext={current === null ? t("attributes.value.unset") : undefined}
+                            aria-valuetext={current === null ? t("attributes.value.unset") : `${current} ${unit}`.trim()}
                             // Held until «احفظ», so dragging writes nothing on the way.
-                            onChange={(e) => onSave(Number(e.target.value))}
-                            onClick={(e) => current === null && onSave(Number(e.currentTarget.value))}
+                            onChange={(e) => slide(e.target.value)}
+                            onClick={(e) => current === null && slide(e.currentTarget.value)}
                         />
-                        <span dir={textDir} className="text-sm tabular-nums w-24 text-left text-muted">
-                            {current === null ? t("attributes.value.unset") : `${current} ${unit}`.trim()}
-                        </span>
+                        {/* Typed, for a number nobody lands on by dragging («1450»). */}
+                        <NumberBox
+                            className="w-40 shrink-0"
+                            label={name}
+                            value={current}
+                            onChange={(n) => (n === null ? onClear() : onSave(n))}
+                            min={min}
+                            max={max}
+                            unit={unit}
+                            placeholder={t("attributes.value.unset")}
+                        />
                     </div>
                 </Field>
             );
@@ -125,6 +151,19 @@ function AttributeField({
         }
 
         case "text": {
+            if (def.key === CAR_FIT_KEY)
+                return (
+                    <LazyPart
+                        load={loadCarFitField}
+                        when
+                        props={{ name, value, onSave, onClear }}
+                        fallback={
+                            <Field name={name}>
+                                <div className="h-10 animate-pulse rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)]" />
+                            </Field>
+                        }
+                    />
+                );
             const current = (value ?? {}) as Record<string, string>;
             const write = (lang: "ar" | "en", text: string) => {
                 const next = { ...current, [lang]: text };

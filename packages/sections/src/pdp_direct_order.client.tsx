@@ -126,6 +126,7 @@ import { returnWindowLabel } from "./helpers/promise-settings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { ContactLine } from "./helpers/contact-line";
 import { PagePartsBlock, partsAt } from "./helpers/page-parts-block";
+import { RichText } from "./helpers/rich-text";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_direct_order";
 // Value import from our own definition half: `defaultProps` needs the same
@@ -2602,9 +2603,15 @@ export function PdpDirectOrderRender({
           {/* ── Description ── */}
           {props.show_description && product.description && (
             <div className="border-t border-bk-divider pt-bk-md">
-              <p className="whitespace-pre-line font-body text-sm leading-relaxed text-bk-ink-soft">
-                {product.description}
-              </p>
+              {product.description_rich ? (
+                <div className="font-body text-sm leading-relaxed text-bk-ink-soft">
+                  <RichText blocks={product.description_rich} locale={locale} headingClassName="font-display" />
+                </div>
+              ) : (
+                <p className="whitespace-pre-line font-body text-sm leading-relaxed text-bk-ink-soft">
+                  {product.description}
+                </p>
+              )}
             </div>
           )}
 

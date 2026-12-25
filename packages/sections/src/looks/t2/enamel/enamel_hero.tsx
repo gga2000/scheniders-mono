@@ -2,7 +2,7 @@
 // Section — enamel_hero
 // =====================================================================
 // The shop window under the awning: one photo of the room, the opening line
-// on a big enamel plate hung over its lower edge, and the shop's sections
+// on a big enamel plate hung over its lower edge, and the shop's categories
 // on small plates below. With no photo the plate hangs on a painted wall
 // beside the first product in stock.
 // =====================================================================
@@ -14,7 +14,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { doorSchema, resolveDoors } from "../doors";
+import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { ENAMEL_ID } from "../ids";
 import { flow, showable, starterPhoto } from "../kit";
 import { Pic } from "../pic";
@@ -27,8 +27,8 @@ const schema = z.object({
   image_url: z.string().describe("image"),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
-  /** Sections on plates; empty = the shop's own categories. */
-  items: z.array(doorSchema).max(8),
+  /** The small plates, words alone; empty = the shop's own categories. */
+  items: z.array(doorSchema.omit({ image_url: true })).max(8),
 });
 export type Props = z.infer<typeof schema>;
 
@@ -71,7 +71,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[clamp(44px,13.5vw,120px)] font-bold leading-[1.4] text-bk-primary lg:!rounded-[200px] lg:px-28 lg:py-8"
+            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display text-[clamp(44px,13.5vw,120px)] font-bold leading-[1.4] text-bk-primary-text lg:!rounded-[200px] lg:px-28 lg:py-8"
           >
             {headline}
           </h1>
@@ -95,7 +95,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         <ul className="mt-9 flex snap-x gap-2.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
           {doors.map((d) => (
             <li key={d.key} className="shrink-0 snap-start">
-              <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
+              <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
                 {d.label}
               </StoreLink>
             </li>
@@ -111,13 +111,15 @@ const definition: SectionDefinition<Props> = {
   category: "hero",
   name: { en: "Shop window with a plate", ar: "واجهة المحل واللوحة" },
   description: {
-    en: "One photo of the room, a big enamel plate with your line, and your sections on small plates.",
-    ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وأقسامك على لوحات صغيرة.",
+    en: "One photo of the room, a big enamel plate with your line, and your categories on small plates.",
+    ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وتصنيفاتك على لوحات صغيرة.",
   },
+  showsWhen: { en: "Needs a photo of the place, a headline, or a product with a photo.", ar: "يحتاج صورة للمكان، أو جملة، أو منتج عليه صورة." },
   thumbnail: "/sections/enamel_hero.svg",
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: doorPicks,
   render: EnamelHero,
 };
 

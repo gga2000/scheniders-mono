@@ -40,6 +40,7 @@
     "./helpers/parcel": "./src/helpers/parcel.tsx",
     "./helpers/order-road": "./src/helpers/order-road.tsx",
     "./helpers/van-shape": "./src/helpers/van-shape.ts",
+    "./looks/unread-settings": "./src/looks/unread-settings.ts",
     "./post_purchase_offer/deal-copy": "./src/post_purchase_offer/deal-copy.ts",
     "./piece-check/strings": "./src/piece-check/strings.ts",
     "./price-list": "./src/price-list/index.ts",

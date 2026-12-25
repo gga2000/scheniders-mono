@@ -127,7 +127,7 @@ function BundleCard({
               <span className="font-body text-sm text-bk-ink-soft line-through">
                 <bdi>{formatPrice(regular, locale)}</bdi>
               </span>
-              <span className="font-label font-bold text-xs uppercase tracking-[0.15em] text-bk-primary">
+              <span className="font-label font-bold text-xs uppercase tracking-[0.15em] text-bk-primary-text">
                 {t ? `وفّر ${formatPrice(saving, locale)}` : `Save ${formatPrice(saving, locale)}`}
               </span>
             </>

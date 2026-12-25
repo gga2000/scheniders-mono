@@ -15,6 +15,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { cardName } from "../../../helpers/product-name";
+import { slugInLink } from "../../../helpers/slug-in-link";
 import { doorSchema } from "../doors";
 import { cardFacts, showable, toAddItem } from "../kit";
 import type { Part } from "./setup_builder.client";
@@ -26,7 +27,7 @@ const schema = z.object({
   heading_i18n: i18nStringOptional,
   subheading_i18n: i18nStringOptional,
   /** The parts, each a category to pick from; empty = the shop's own categories. */
-  items: z.array(doorSchema).max(8),
+  items: z.array(doorSchema.omit({ image_url: true }).extend({ href: z.string().describe("category").optional() })).max(8),
   cta_label_i18n: i18nStringOptional,
 });
 export type Props = z.infer<typeof schema>;
@@ -55,8 +56,8 @@ export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
   // open on something else: the builder reads it from the end.
   const examples = pool.length > 0 && pool.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX));
   const parts = props.items.flatMap((it, i) => {
-    const slug = it.href?.match(/^\/categories\/([^/?#]+)/)?.[1];
-    const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === decodeURIComponent(slug)) : undefined;
+    const slug = slugInLink(it.href, "categories");
+    const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
     const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
     return part(`${i}`, label, examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(cat.id) : []);
   });
@@ -83,17 +84,21 @@ function SetupBuilder({ props, ctx }: { props: Props; ctx: SectionRenderContext 
 
 const definition: SectionDefinition<Props> = {
   type: "setup_builder",
+  anchor: "setup",
   category: "conversion",
   name: { en: "Build a setup", ar: "ركّب المجموعة" },
   description: {
     en: "A wall of parts the shopper swaps or leaves out, with one total and one button.",
     ar: "قطع يبدّلها الزبون أو يشيلها، ويا مجموع واحد وزر واحد.",
   },
+  showsWhen: { en: "Needs 2 parts, each a category with products sold without a choice of colour or size.", ar: "يحتاج قطعتين، وكل قطعة تصنيف بيه منتجات تنباع بدون اختيار لون أو قياس.", at: "categories" },
   thumbnail: "/sections/setup_builder.svg",
-  valid_on: ["home", "category"],
+  // A category page holds that category's products alone: one part, no setup.
+  valid_on: ["home"],
   schema,
   defaultProps,
   render: SetupBuilder,
+  needsFullCatalogue: true,
 };
 
 registerSection(definition);

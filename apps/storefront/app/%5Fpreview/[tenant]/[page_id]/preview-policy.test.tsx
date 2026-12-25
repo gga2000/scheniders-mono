@@ -28,6 +28,7 @@ vi.mock("@/lib/tenant", () => ({
 
 vi.mock("@/lib/queries", () => ({
   listProducts: async () => [],
+  listProductsByKeys: async () => [],
   listCategories: async () => [],
   listCategoryProductIds: async () => ({}),
   getTenantPublicStats: async () => null,

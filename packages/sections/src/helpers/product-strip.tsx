@@ -83,7 +83,7 @@ export function ProductStrip({
       >
         <Photo product={product} locale={locale} sizes="96px" className={cn("rounded-[calc(var(--bk-radius-card,1rem)*0.6)]", size === "sm" ? "size-16" : "size-24")} />
         <span className={cn("min-w-0 flex-1", readingTextClass(locale))}>
-          <span className="line-clamp-2 font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{cardName(product)}</span>
+          <span className="line-clamp-2 font-bk-body text-[15px] font-bold leading-snug text-bk-ink"><bdi>{cardName(product)}</bdi></span>
           <Price product={product} locale={locale} className="mt-1 text-[15px]" />
         </span>
         <span
@@ -114,7 +114,7 @@ export function ProductStrip({
             <Photo product={product} locale={locale} sizes={row ? "(min-width: 768px) 220px, 33vw" : size === "sm" ? "104px" : "(min-width: 768px) 176px, 144px"} className="aspect-square w-full" />
             <span className={cn("flex flex-1 flex-col justify-between gap-1 p-2", readingTextClass(locale))}>
               <span className={cn("line-clamp-2 font-bk-body font-semibold text-bk-ink", size === "sm" ? "text-xs leading-snug" : "text-[13px] leading-snug")}>
-                {cardName(product)}
+                <bdi>{cardName(product)}</bdi>
               </span>
               <Price product={product} locale={locale} className={size === "sm" ? "text-xs" : "text-[13px]"} />
             </span>
