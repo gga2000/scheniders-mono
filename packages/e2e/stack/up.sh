@@ -34,8 +34,10 @@ SUPABASE=(ghcr.io/supabase mirror.gcr.io/supabase public.ecr.aws/supabase)
 fetching=()
 # postgrest is live's own version (PostgrestVersion in packages/supabase/src/database.types.ts):
 # 12.2 to 14.1 answer an update filtered on a column it changes with an empty list.
+# gotrue too (25 Dec 2026): v2.186.0 keeps the password of an account whose e-mail is not
+# confirmed when a mailed link opens it, live's v2.200.0 erases it.
 # A copy of live to bring back may need newer sign-in and storage servers than the tests: name them in the environment.
-gotrue=gotrue:${GOTRUE_VERSION:-v2.186.0} storage=storage-api:${STORAGE_VERSION:-v1.25.7}
+gotrue=gotrue:${GOTRUE_VERSION:-v2.200.0} storage=storage-api:${STORAGE_VERSION:-v1.25.7}
 for image in postgres:17.4.1.054 "$gotrue" "$storage" postgrest:v14.5; do fetch "$image" "${SUPABASE[@]}" & fetching+=($!); done
 fetch caddy:2 mirror.gcr.io/library public.ecr.aws/docker/library docker.io/library & fetching+=($!)
 for one in "${fetching[@]}"; do wait "$one"; done
