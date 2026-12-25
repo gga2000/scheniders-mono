@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { PhoneCustomerOutline } from "@/components/mobile/customers/customer-outline";
 import { PhoneCustomerPage } from "@/components/mobile/customers/phone-customer-page";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { opensFullCustomers } from "@/lib/customers/full-page";
+import { opensFullPage } from "@/lib/phone-app";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
 // The computer's page: asked for by name, and for a phone turned sideways (lib/phone-route.ts).
@@ -26,6 +26,6 @@ export default function PhoneCustomerRoute(props: RouteProps) {
 function Entry({ params }: RouteProps) {
     const { phone } = use(params);
     const isMobile = useIsMobile();
-    const full = opensFullCustomers(useSearchParams());
+    const full = opensFullPage(useSearchParams());
     return isMobile && !full ? <PhoneCustomerPage key={phone} phone={decodeURIComponent(phone)} /> : <CustomerProfilePage params={params} />;
 }

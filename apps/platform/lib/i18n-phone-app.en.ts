@@ -229,4 +229,18 @@ export const en: Record<string, string> = {
     "phone.customer.menu": "Customer options",
     "phone.customer.loadFailed": "Couldn't load this customer",
     "phone.customer.fullHint": "The computer's page, with every number and chart",
+
+    // Money on a phone (components/mobile/finances).
+    "phone.money.otherDays": "Other days",
+    "phone.money.showDays": "Show these days",
+    "phone.money.from": "From",
+    "phone.money.to": "To",
+    "phone.money.delivered": "Orders delivered",
+    "phone.money.salesPath": "How sales went",
+    "phone.money.wentWhere": "Where the sales went",
+    "phone.money.addCost": "Add an expense",
+    "phone.money.nothingIn": "Nothing recorded yet in: {lines}",
+    "phone.money.more": "See also",
+    "phone.money.full": "The full money page",
+    "phone.money.fullHint": "Delivery statements, export and every chart",
 };

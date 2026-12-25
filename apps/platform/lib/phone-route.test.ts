@@ -25,7 +25,7 @@ describe("the phone app's own pages", () => {
         expect(served("/orders", AGENTS.android)).toBe("/phone/orders");
         expect(served("/orders", AGENTS.iphone)).toBe("/phone/orders");
         for (const agent of [AGENTS.androidTablet, AGENTS.oldIpad, AGENTS.ipad, AGENTS.windows]) expect(served("/orders", agent)).toBe("/orders");
-        expect(served("/settings", AGENTS.android)).toBe("/settings");
+        expect(served("/team", AGENTS.android)).toBe("/team");
         expect(served("/products/6f1c/edit", AGENTS.android)).toBe("/phone/products/:id/edit");
         expect(served("/customers/7701234567", AGENTS.android)).toBe("/phone/customers/:phone");
         // A page of its own beside the customers' addresses, not a customer.

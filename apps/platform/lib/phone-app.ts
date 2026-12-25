@@ -2,6 +2,8 @@
 // smaller product. Daily work sits under the thumb in a bottom bar, and the
 // building tools stay on the computer. This file is the one list of both.
 
+import { resolveSettingsSection, SETTINGS_SECTIONS } from "@/lib/settings-sections";
+
 export type PhoneTab = "home" | "orders" | "products" | "more";
 
 /** The four places of the bottom bar. The fifth button, New order, sits in the middle. */
@@ -74,6 +76,29 @@ const PHONE_PAGES: readonly { path: string; nameKey: string; inside?: string }[]
     { path: "/settings", nameKey: "nav.settings" },
 ];
 
+/** The query that opens the computer's own page on a phone, where the phone has a shorter one. */
+export function opensFullPage(query: { get: (key: string) => string | null }): boolean {
+    return query.get("full") === "1";
+}
+
+/**
+ * The part of a page an address opens by its query (one Settings section, one
+ * tab of Money): on a phone each is a screen of its own, with its own name in
+ * the bar and the way back to the page's front.
+ */
+export function phoneView(pathname: string, query: { get: (key: string) => string | null }): string | null {
+    if (pathname === "/finances" || pathname === "/settings") {
+        if (opensFullPage(query)) return null;
+        const id = query.get(pathname === "/finances" ? "tab" : "section");
+        if (pathname === "/finances") return id && MONEY_VIEWS.includes(id) ? `fin.tab.${id}` : null;
+        const { section } = resolveSettingsSection(id);
+        return section === "overview" ? null : SETTINGS_SECTIONS.find((known) => known.id === section)?.title ?? null;
+    }
+    return null;
+}
+
+const MONEY_VIEWS: readonly string[] = ["expenses", "salaries", "returns"];
+
 /** What the phone's top bar says on a page: a place of the bottom bar, or a page with the way back to the one above it. */
 export type PhonePlace = { tab: PhoneTab } | { tab: null; nameKey: string | null; parent: string };
 
@@ -82,7 +107,9 @@ function phonePageAbove(pathname: string) {
     return PHONE_PAGES.filter((page) => pathname.startsWith(`${page.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
 }
 
-export function phonePlace(pathname: string): PhonePlace {
+/** `view`: the part of the page that is open (phoneView), by the key of its name. */
+export function phonePlace(pathname: string, view: string | null = null): PhonePlace {
+    if (view) return { tab: null, nameKey: view, parent: pathname };
     const tab = PHONE_TABS.find((place) => place.href === pathname);
     if (tab) return { tab: tab.tab };
     const above = phonePageAbove(pathname);

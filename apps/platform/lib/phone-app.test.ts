@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPUTER_ONLY_PAGES, COMPUTER_TOOL_KEYS, PHONE_TABS, computerOnlyPage, hidesPhoneTabBar, phonePlace, phoneTabFor } from "@/lib/phone-app";
+import { COMPUTER_ONLY_PAGES, COMPUTER_TOOL_KEYS, PHONE_TABS, computerOnlyPage, hidesPhoneTabBar, phonePlace, phoneTabFor, phoneView } from "@/lib/phone-app";
 import { translations } from "@/lib/i18n";
 
 describe("phone app map", () => {
@@ -68,6 +68,24 @@ describe("phone app map", () => {
         for (const key of keys) {
             expect(translations.en[key], key).toBeTruthy();
             expect(translations.ar[key], key).toBeTruthy();
+        }
+    });
+});
+
+describe("a part of a page that is a screen of its own", () => {
+    const view = (address: string) => phoneView(address.split("?")[0], new URLSearchParams(address.split("?")[1]));
+
+    it("has its own name, and the way back to the page's front", () => {
+        expect(view("/finances?tab=expenses")).toBe("fin.tab.expenses");
+        expect(view("/settings?section=label&focus=label-fragile")).toBe("settings.print.label");
+        // An address from before the sections were renamed.
+        expect(view("/settings?section=printing")).toBe("settings.print.label");
+        expect(phonePlace("/settings", view("/settings?section=label"))).toEqual({ tab: null, nameKey: "settings.print.label", parent: "/settings" });
+    });
+
+    it("is not the front, an unknown part, or the computer's page", () => {
+        for (const address of ["/finances", "/finances?tab=summary", "/finances?tab=nothing", "/finances?full=1&tab=expenses", "/settings", "/settings?section=overview", "/orders?tab=expenses"]) {
+            expect(view(address), address).toBeNull();
         }
     });
 });

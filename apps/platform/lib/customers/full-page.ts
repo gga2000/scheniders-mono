@@ -7,7 +7,3 @@ export const FULL_CUSTOMERS_HREF = "/customers?full=1";
 
 /** The computer's page of one customer, on a phone. */
 export const fullCustomerHref = (phone: string) => `/customers/${encodeURIComponent(phone)}?full=1`;
-
-export function opensFullCustomers(query: { get: (key: string) => string | null }): boolean {
-    return query.get("full") === "1";
-}

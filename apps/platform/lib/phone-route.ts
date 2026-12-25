@@ -10,7 +10,7 @@ export const PHONE_WIDTH = 768;
 export const PHONE_SEGMENT = "phone";
 
 /** The addresses that have a page of their own for phones, as their folders are named. */
-export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/products/new", "/products/[id]/edit", "/customers", "/customers/[phone]", "/more"] as const;
+export const PHONE_ROUTES = ["/dashboard", "/orders", "/products", "/products/new", "/products/[id]/edit", "/customers", "/customers/[phone]", "/finances", "/settings", "/more"] as const;
 
 /**
  * Which visits get them. What the browser calls itself decides, so the page

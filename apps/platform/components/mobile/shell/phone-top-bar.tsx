@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { TrialChip } from "@/components/billing/trial-chip";
 import { ChatTrigger } from "@/components/chat/chat-trigger";
@@ -16,7 +17,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTenant } from "@/hooks/use-tenant";
 import { useWayBack } from "@/hooks/use-way-back";
 import { greetingLine } from "@/lib/greeting";
-import { PHONE_TABS, phonePlace } from "@/lib/phone-app";
+import { PHONE_TABS, phonePlace, phoneView } from "@/lib/phone-app";
 import { cn } from "@/lib/utils";
 import { PhoneLine, phoneRow } from "./phone-line";
 import { PHONE_DISPLAY } from "./phone-look";
@@ -51,6 +52,13 @@ function ShopTitle() {
     );
 }
 
+/** Tells the bar which part of the page the address opens. On its own, because reading the query keeps what reads it out of the ready-made page. */
+function ViewReader({ pathname, onView }: { pathname: string; onView: (view: string | null) => void }) {
+    const view = phoneView(pathname, useSearchParams());
+    useEffect(() => onView(view), [onView, view]);
+    return null;
+}
+
 /**
  * The phone's top bar: where you are, and the way back. A place of the bottom
  * bar wears its name big; any other page has a back arrow. The bell and help
@@ -61,8 +69,9 @@ export function PhoneTopBar() {
     const pathname = useAppPath();
     const { t, language } = useLanguage();
     const dir = useTextDir();
-    const place = phonePlace(pathname);
-    const goBack = useWayBack(pathname, place.tab === null ? place.parent : "/dashboard");
+    const [view, setView] = useState<string | null>(null);
+    const place = phonePlace(pathname, view);
+    const goBack = useWayBack(view ? `${pathname}?${view}` : pathname, place.tab === null ? place.parent : "/dashboard");
     const scrolled = useSyncExternalStore(onPageScroll, () => window.scrollY > 0, () => false);
     const hasTeam = (useTenantMembers().data?.length ?? 0) > 1;
     const shop = useTenantBrand();
@@ -80,6 +89,7 @@ export function PhoneTopBar() {
             className={cn(balooArabic.variable, "app-header")}
             style={{ background: "var(--background)", paddingTop: "var(--safe-area-top)" }}
         >
+            <Suspense fallback={null}><ViewReader pathname={pathname} onView={setView} /></Suspense>
             <div className="flex h-(--mobile-header-height) items-center gap-2 pe-[max(0.75rem,var(--safe-area-right))] ps-[max(1rem,var(--safe-area-left))]">
                 {place.tab === null && (
                     <button

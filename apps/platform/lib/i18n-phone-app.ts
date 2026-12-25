@@ -244,4 +244,18 @@ export const ar: Record<string, string> = {
     "phone.customer.menu": "خيارات الزبون",
     "phone.customer.loadFailed": "ما كدرنا نحمّل بيانات الزبون",
     "phone.customer.fullHint": "صفحة الكمبيوتر، بكل الأرقام والرسوم",
+
+    // Money on a phone (components/mobile/finances).
+    "phone.money.otherDays": "أيام ثانية",
+    "phone.money.showDays": "شوف هاي الأيام",
+    "phone.money.from": "من يوم",
+    "phone.money.to": "ليوم",
+    "phone.money.delivered": "طلبات تسلّمت",
+    "phone.money.salesPath": "شلون مشت المبيعات",
+    "phone.money.wentWhere": "وين راحت المبيعات",
+    "phone.money.addCost": "ضيف مصروف",
+    "phone.money.nothingIn": "بعدك ما سجّلت شي بـ: {lines}",
+    "phone.money.more": "بعد شوف",
+    "phone.money.full": "صفحة الفلوس الكاملة",
+    "phone.money.fullHint": "كشوف التوصيل والتصدير وكل الرسوم",
 };
