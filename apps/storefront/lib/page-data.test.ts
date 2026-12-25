@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SectionInstance } from "@scheniders/shared";
+import { emptyStoreConfigV2, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
 import type { Product, ProductVariant } from "@/lib/types";
 
 const product = (id: string, extra: Partial<Product> = {}) => ({ id, name: id, slug: id, price: 40_000, image_url: `/${id}.jpg`, ...extra }) as Product;
@@ -102,26 +102,28 @@ describe("loadPickedProducts", () => {
 });
 
 describe("menuCovers", () => {
-  const header = (base: Record<string, unknown>) => ({ header: { id: "h", type: "site_header", enabled: true, base } });
-
-  const shop = { id: "t1", store_config_v2: null };
+  const store = (base: Record<string, unknown>, template?: StoreConfigV2["template"]): StoreConfigV2 => ({
+    ...emptyStoreConfigV2(),
+    globals: { header: { id: "h", type: "site_header", enabled: true, base } },
+    template,
+  });
 
   it("reads the categories' covers only for a header a look draws", async () => {
-    expect(await menuCovers(shop, header({ look_id: "t2_volt" }))).toEqual({ c1: { count: 2, image: "/p1.jpg" } });
-    expect(await menuCovers(shop, header({}))).toBeUndefined();
-    expect(await menuCovers(shop, null)).toBeUndefined();
+    expect(await menuCovers("t1", store({ look_id: "t2_volt" }))).toEqual({ c1: { count: 2, image: "/p1.jpg" } });
+    expect(await menuCovers("t1", store({}))).toBeUndefined();
+    expect(await menuCovers("t1", emptyStoreConfigV2())).toBeUndefined();
     expect(listCategoryCovers).toHaveBeenCalledTimes(1);
   });
 
   it("counts a new store's examples in the categories they stand in", async () => {
     const template = { direction_id: "t5_dial", pack_id: "general", version: 1, applied_at: "2026-12-25", source: "signup" as const };
-    const covers = await menuCovers({ id: "t1", store_config_v2: { template } }, header({ look_id: "t5_dial" }));
+    const covers = await menuCovers("t1", store({ look_id: "t5_dial" }, template));
     expect(covers?.c1).toEqual({ count: 4, image: "/p1.jpg" });
     expect(covers?.c2).toEqual({ count: 2, image: expect.stringContaining("/looks/t5_dial/") });
   });
 
   it("counts the examples the editor's canvas shows, before the store has them", async () => {
     const example = product("example", { category_id: "c9" });
-    expect(await menuCovers(shop, header({ look_id: "t5_dial" }), [example])).toMatchObject({ c9: { count: 1, image: "/example.jpg" } });
+    expect(await menuCovers("t1", store({ look_id: "t5_dial" }), [example])).toMatchObject({ c9: { count: 1, image: "/example.jpg" } });
   });
 });

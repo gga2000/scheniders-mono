@@ -517,7 +517,7 @@ export default async function PreviewPage({
   const [adProducts, questions, categoryCovers] = await Promise.all([
     pageId === "home" && finding.adsShelf ? adShelfProducts(tenant.id, finding.pinnedAdProducts) : [],
     finding.questions && product ? listProductQuestions(tenant.id, product.id) : undefined,
-    menuCovers(tenant, v2.globals, examples),
+    menuCovers(tenant.id, v2, examples),
   ]);
 
   // The page as the merchant built it. The live renderer shows it as the

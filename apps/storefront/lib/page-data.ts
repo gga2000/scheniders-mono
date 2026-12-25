@@ -8,7 +8,7 @@
 // products beside it, and its thank-you page had no products at all.
 // =====================================================================
 
-import { withOfferPrice, type GlobalSections, type SectionInstance } from "@scheniders/shared";
+import { withOfferPrice, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
 import { pageNeedsProductAttributes, pagePicks } from "@scheniders/sections";
 import {
   getProductImages,
@@ -118,11 +118,14 @@ export const loadThankYouProducts = (tenantId: string): Promise<Product[]> =>
  *  look's own header does (looks/types), the others read what they need. A new
  *  store's examples count too; the editor's canvas names the ones it shows. */
 export async function menuCovers(
-  tenant: Parameters<typeof liveStoreExamples>[0],
-  globals: GlobalSections | null | undefined,
+  tenantId: string,
+  v2: Pick<StoreConfigV2, "globals" | "template" | "default_locale">,
   examples?: readonly Product[],
 ) {
-  if (!globalSlotInstance(globals, "header")?.base.look_id) return undefined;
-  const [covers, standing] = await Promise.all([listCategoryCovers(tenant.id), examples ?? optionalPart(liveStoreExamples(tenant), [])]);
+  if (!globalSlotInstance(v2.globals, "header")?.base.look_id) return undefined;
+  const [covers, standing] = await Promise.all([
+    listCategoryCovers(tenantId),
+    examples ?? optionalPart(liveStoreExamples({ id: tenantId, store_config_v2: v2 }), []),
+  ]);
   return coverExamples(covers, standing);
 }
