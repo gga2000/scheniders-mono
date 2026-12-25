@@ -14,7 +14,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-1 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1">
+    <div role="group" aria-label={label} data-slide-pick="" className="flex items-center gap-1 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 [--pick-bg:#1E1E1E] dark:[--pick-bg:white] [--pick-radius:8px]">
       {options.map((option) => (
         <button
           key={option.value}

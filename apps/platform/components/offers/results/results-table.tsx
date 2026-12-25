@@ -5,17 +5,17 @@ import { ArrowDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { OUTCOMES, sortRows, tabsOf, type ResultRow, type ResultSort, type ResultTab } from "@/lib/offers/offer-results";
 import { cn } from "@/lib/utils";
-import { CARD } from "../offers-ui";
+import { CARD, Pill } from "../offers-ui";
 import { LiveMark } from "./live-mark";
 import { MoneyFigure } from "./money-figure";
 import { OutcomeBar } from "./outcome-bar";
 import { OUTCOME_LOOK } from "./outcome-look";
 import type { ResultFace } from "./use-result-face";
 
-const CELL = "px-4 py-3.5 align-middle";
+const CELL = "px-4 py-4 align-middle";
 
 /** Every offer, add-on and code on one line each. A line opens its orders. */
-export function ResultsTable({ rows, faceOf, seesCost, onOpen }: { rows: readonly ResultRow[]; faceOf: (row: ResultRow) => ResultFace; seesCost: boolean; onOpen: (row: ResultRow) => void }) {
+export function ResultsTable({ rows, bestKey, faceOf, seesCost, onOpen }: { rows: readonly ResultRow[]; bestKey: string | null; faceOf: (row: ResultRow) => ResultFace; seesCost: boolean; onOpen: (row: ResultRow) => void }) {
     const { t } = useLanguage();
     const [picked, setPicked] = useState<ResultTab | null>(null);
     const [sort, setSort] = useState<ResultSort>(seesCost ? "kept" : "orders");
@@ -23,7 +23,9 @@ export function ResultsTable({ rows, faceOf, seesCost, onOpen }: { rows: readonl
     // A period without the picked kind falls back to everything.
     const tab = picked && tabs.includes(picked) ? picked : null;
     const shown = sortRows(tab ? rows.filter((r) => r.tab === tab) : rows, sort);
-    const anyShown = rows.some((r) => r.shown !== null);
+    // Add-ons take nothing off: a table of only those has no discount to show.
+    const anySaved = rows.some((r) => r.saved !== null);
+    const topKept = Math.max(1, ...rows.map((r) => Math.abs(r.kept ?? 0)));
 
     const head = (key: ResultSort, label: string) => (
         <th scope="col" className={cn(CELL, "py-3 text-right font-semibold")} aria-sort={sort === key ? "descending" : undefined}>
@@ -72,23 +74,18 @@ export function ResultsTable({ rows, faceOf, seesCost, onOpen }: { rows: readonl
                             <th scope="col" className={cn(CELL, "w-[32%] py-3 pl-6 text-left font-semibold")}>
                                 {t("offers.res.h.offer")}
                             </th>
-                            {anyShown && (
-                                <th scope="col" className={cn(CELL, "py-3 text-right font-semibold")}>
-                                    {t("offers.res.h.shown")}
-                                </th>
-                            )}
                             {head("orders", t("offers.res.h.orders"))}
                             <th scope="col" className={cn(CELL, "w-[29%] py-3 text-left font-semibold")}>
                                 {t("offers.res.h.ended")}
                             </th>
-                            {head("saved", t("offers.res.h.saved"))}
+                            {anySaved && head("saved", t("offers.res.h.saved"))}
                             {seesCost && head("kept", t("offers.res.h.kept"))}
                             <th className="w-10" aria-hidden="true" />
                         </tr>
                     </thead>
                     <tbody>
                         {shown.map((row) => (
-                            <Line key={row.key} row={row} face={faceOf(row)} anyShown={anyShown} seesCost={seesCost} onOpen={() => onOpen(row)} />
+                            <Line key={row.key} row={row} face={faceOf(row)} best={row.key === bestKey} anySaved={anySaved} topKept={topKept} seesCost={seesCost} onOpen={() => onOpen(row)} />
                         ))}
                     </tbody>
                 </table>
@@ -97,14 +94,25 @@ export function ResultsTable({ rows, faceOf, seesCost, onOpen }: { rows: readonl
     );
 }
 
-function Line({ row, face, anyShown, seesCost, onOpen }: { row: ResultRow; face: ResultFace; anyShown: boolean; seesCost: boolean; onOpen: () => void }) {
+interface LineProps {
+    row: ResultRow;
+    face: ResultFace;
+    best: boolean;
+    anySaved: boolean;
+    /** The biggest kept figure of the table, for the bars under them. */
+    topKept: number;
+    seesCost: boolean;
+    onOpen: () => void;
+}
+
+function Line({ row, face, best, anySaved, topKept, seesCost, onOpen }: LineProps) {
     const { t } = useLanguage();
     const dash: ReactNode = <span className="text-muted">—</span>;
     return (
         <tr onClick={onOpen} className="group cursor-pointer border-b border-[var(--card-border)] last:border-0 hover:bg-[var(--background-soft)]" data-testid={`offer-result-${row.kind}-${row.ids[0]}`}>
             <td className={cn(CELL, "pl-6")}>
-                <div className="flex items-center gap-3">
-                    {face.picture(48)}
+                <div className="flex items-center gap-4">
+                    {face.picture(64)}
                     <div className="flex min-w-0 flex-col gap-1">
                         <button
                             type="button"
@@ -112,26 +120,35 @@ function Line({ row, face, anyShown, seesCost, onOpen }: { row: ResultRow; face:
                                 e.stopPropagation();
                                 onOpen();
                             }}
-                            className="line-clamp-2 text-left text-sm font-bold leading-5 text-foreground"
+                            className="line-clamp-2 text-left text-[15px] font-bold leading-6 text-foreground"
                             dir="auto"
                         >
                             {face.title}
                         </button>
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {best && <Pill tone="ink">{t("offers.res.bestMark")}</Pill>}
                             <span className="text-xs font-semibold text-muted">{face.place}</span>
                             <LiveMark row={row} />
                         </span>
                     </div>
                 </div>
             </td>
-            {anyShown && <td className={cn(CELL, "text-right text-base font-bold tabular-nums text-foreground")}>{row.shown === null ? dash : row.shown.toLocaleString("en-US")}</td>}
-            <td className={cn(CELL, "text-right text-xl font-black tabular-nums text-foreground")}>{row.orders.toLocaleString("en-US")}</td>
+            <td className={cn(CELL, "text-right")}>
+                <div className="flex flex-col items-end gap-1.5">
+                    <span className="text-[26px] font-black leading-none tabular-nums text-foreground">{row.orders.toLocaleString("en-US")}</span>
+                    {row.shown !== null && row.shown > 0 && (
+                        <span className="whitespace-nowrap text-xs font-semibold text-muted" dir="auto">
+                            {t("offers.res.ofShown", { n: row.shown.toLocaleString("en-US") })}
+                        </span>
+                    )}
+                </div>
+            </td>
             <td className={CELL}>
                 {row.orders === 0 ? (
                     <span className="text-xs font-semibold text-muted">{t("offers.res.none")}</span>
                 ) : (
                     <div className="flex flex-col gap-2">
-                        <OutcomeBar counts={row} />
+                        <OutcomeBar counts={row} className="h-3" />
                         <div className="flex flex-wrap gap-x-3 gap-y-1">
                             {OUTCOMES.filter((o) => row[o] > 0).map((o) => {
                                 const Icon = OUTCOME_LOOK[o].icon;
@@ -148,15 +165,21 @@ function Line({ row, face, anyShown, seesCost, onOpen }: { row: ResultRow; face:
                     </div>
                 )}
             </td>
-            <td className={cn(CELL, "text-right text-base font-bold text-foreground")}>{row.saved === null || row.orders === 0 ? dash : <MoneyFigure amount={row.saved} />}</td>
+            {anySaved && <td className={cn(CELL, "text-right text-base font-bold text-foreground")}>{row.saved === null || row.orders === 0 ? dash : <MoneyFigure amount={row.saved} />}</td>}
             {seesCost && (
                 <td className={cn(CELL, "text-right")}>
                     {row.kept === null || row.orders === 0 ? (
                         dash
                     ) : (
-                        <div className="flex flex-col items-end gap-1">
-                            <MoneyFigure amount={row.kept} className="text-xl font-black" />
-                            <span className="whitespace-nowrap text-[11px] font-semibold text-muted" dir="auto">
+                        <div className="flex flex-col items-end gap-2">
+                            <MoneyFigure amount={row.kept} className="text-[22px] font-black leading-none" />
+                            <span className="flex h-1.5 w-28 justify-end overflow-hidden rounded-full bg-[var(--background-soft)]" aria-hidden="true">
+                                <span
+                                    className={cn("h-full rounded-full", row.kept < 0 ? "bg-[#E5243B]" : "bg-[var(--ink)] dark:bg-[#EFFF00]")}
+                                    style={{ width: `${(Math.abs(row.kept) / topKept) * 100}%` }}
+                                />
+                            </span>
+                            <span className="whitespace-nowrap text-xs font-semibold text-muted" dir="auto">
                                 {row.costMissing > 0 ? t("offers.res.noCost", { n: row.costMissing }) : t(row.saved === null ? "offers.res.piece" : "offers.res.whole")}
                             </span>
                         </div>

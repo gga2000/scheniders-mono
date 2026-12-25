@@ -117,6 +117,27 @@ describe("OfferResultsPage", () => {
         expect(screen.getByTestId("offer-results-few").textContent).toContain("7");
     });
 
+    it("colours the gap good or bad only once enough orders finished", () => {
+        const gap = () => screen.getByTestId("offer-results-gap-kept").className;
+        const lower = (r: OfferResults, n: number): OfferResults => {
+            const w = r.groups.with;
+            return { ...r, groups: { ...r.groups, with: { ...w, orders: n, delivered: n, order_kept_count: n, order_kept: n * 5000 } } };
+        };
+        state.results = lower(results(), 7);
+        const few = render(<OfferResultsPage />);
+        expect(gap()).not.toContain("C81E32");
+        few.unmount();
+        state.results = lower(results(), 40);
+        render(<OfferResultsPage />);
+        expect(gap()).toContain("C81E32");
+    });
+
+    it("puts the best offer on top, a way into its orders", () => {
+        render(<OfferResultsPage />);
+        fireEvent.click(screen.getByTestId("offer-results-best"));
+        expect(screen.getByTestId("offer-result-drawer").textContent).toContain("EID20");
+    });
+
     it("shows no kept figure anywhere to a member who may not see cost", () => {
         state.results = results(false);
         render(<OfferResultsPage />);

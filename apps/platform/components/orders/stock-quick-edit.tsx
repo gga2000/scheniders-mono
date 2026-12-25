@@ -135,7 +135,7 @@ export function StockQuickEdit({ item, pile, lane, children }: StockQuickEditPro
                     className="space-y-2.5"
                 >
                     {modes.length > 1 && (
-                        <div role="group" className="flex rounded-xl bg-[var(--background)] p-0.5">
+                        <div role="group" data-slide-pick="" className="flex rounded-xl bg-[var(--background)] p-0.5 [--pick-bg:var(--card-bg)] [--pick-radius:10px] [--pick-shadow:var(--pick-soft)]">
                             {modes.map((m) => (
                                 <button
                                     key={m}

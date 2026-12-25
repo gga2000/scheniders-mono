@@ -8,6 +8,8 @@ import type { PriceTestReport } from "@scheniders/shared";
 const state = vi.hoisted(() => ({
     can: true,
     report: null as unknown,
+    stoppedAt: null as string | null,
+    price: 29_750,
 }));
 
 vi.mock("@/hooks/use-language", () => ({
@@ -15,13 +17,13 @@ vi.mock("@/hooks/use-language", () => ({
 }));
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => state.can }) }));
 vi.mock("@/hooks/use-products-crud", () => ({
-    useProductsCrud: () => ({ products: [{ id: "envoy", name: "Envoy", image_url: null }] }),
+    useProductsCrud: () => ({ products: [{ id: "envoy", name: "Envoy", image_url: null, price: state.price, website_price: null }] }),
 }));
 vi.mock("@/hooks/use-price-tests", () => ({
     usePriceTests: () => ({
         isSuccess: true,
         isError: false,
-        data: [{ id: "t1", product_id: "envoy", name: "Envoy price", status: "running", arms: [], started_at: "", stopped_at: null }],
+        data: [{ id: "t1", product_id: "envoy", name: "Envoy price", status: state.stoppedAt ? "stopped" : "running", arms: [], started_at: "", stopped_at: state.stoppedAt }],
     }),
     usePriceTestReport: () => ({ data: state.report, isError: false }),
 }));
@@ -88,5 +90,44 @@ describe("PriceTestPage", () => {
         expect(queryByTestId("price-test-verdict")).toBeNull();
         expect(getByText("priceTest.noAccess")).toBeTruthy();
         state.can = true;
+    });
+
+    describe("a finished test", () => {
+        const finished = () => {
+            // The report's own clock ends with the test.
+            const r = report(7, 60, 120);
+            state.stoppedAt = "2026-12-12T21:30:00Z";
+            state.report = { ...r, test: { ...r.test, status: "stopped", stopped_at: new Date().toISOString() } };
+        };
+        afterEach(() => {
+            state.stoppedAt = null;
+            state.price = 29_750;
+        });
+
+        it("opens with the price kept, the orders it brought against the other, and the day it ended", () => {
+            finished();
+            const { getByTestId } = render(<PriceTestPage />);
+            const answer = getByTestId("price-test-answer");
+            expect(answer.textContent).toContain("priceTest.answer.kept");
+            expect(getByTestId("price-test-answer-price").textContent).toContain("29,750");
+            expect(getByTestId("price-test-answer-change").textContent).toMatch(/priceTest\.answer\.more 100 .*34,750/);
+            // 21:30 UTC on the 12th is the 13th in Baghdad.
+            expect(answer.textContent).toContain("priceTest.answer.ended 13/12");
+            expect(getByTestId("price-test-arm-a")).toBeTruthy();
+        });
+
+        it("does not claim a price was kept when the product sells at neither", () => {
+            finished();
+            state.price = 27_000;
+            const { getByTestId } = render(<PriceTestPage />);
+            expect(getByTestId("price-test-answer").textContent).toContain("priceTest.answer.now");
+            expect(getByTestId("price-test-answer-change").textContent).toBe("priceTest.answer.orders");
+        });
+
+        it("a running test has no answer yet", () => {
+            state.report = report(7, 60, 120);
+            const { queryByTestId } = render(<PriceTestPage />);
+            expect(queryByTestId("price-test-answer")).toBeNull();
+        });
     });
 });

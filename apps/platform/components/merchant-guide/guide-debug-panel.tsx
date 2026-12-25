@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useTenant } from "@/hooks/use-tenant";
+import { shopFilmFor } from "@/lib/merchant-guide/intro-films";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import {
@@ -219,7 +220,7 @@ function Panel({ pathname, onRestart }: { pathname: string; onRestart: () => voi
     if (film) {
         return (
             <>
-                <GuideIntro onContinue={() => setFilm(false)} />
+                <GuideIntro shopFilm={shopFilmFor(tenant?.business_types ?? [])} onContinue={() => setFilm(false)} />
                 <button
                     type="button"
                     onClick={() => setFilm(false)}
