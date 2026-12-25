@@ -11,6 +11,8 @@ export interface Spot {
 const MS = 760;
 /** How far behind today's point the oldest one starts, as a share of the time. */
 const WAVE = 0.24;
+/** How much faster the days that fold away lie down than they move. */
+const FLAT = 2;
 
 /**
  * The spots to draw now: when a chart's line gets other points, it bends from
@@ -71,13 +73,17 @@ export function bentLine(from: readonly Spot[], to: readonly Spot[], t: number):
     // Sideways all points keep one pace, so none passes its neighbour; up and
     // down the bend runs from today back to the oldest day.
     const across = settle(t);
-    return Array.from({ length: n }, (_, i) => {
-        const a = at(from, i);
-        const b = at(to, i);
-        const late = n > 1 ? (WAVE * (n - 1 - i)) / (n - 1) : 0;
-        const up = settle((t - late) / (1 - WAVE));
-        return { x: a.x + (b.x - a.x) * across, y: a.y + (b.y - a.y) * up };
-    });
+    const wave = (i: number) => settle((t - (n > 1 ? (WAVE * (n - 1 - i)) / (n - 1) : 0)) / (1 - WAVE));
+    const height = (i: number) => at(from, i).y + (at(to, i).y - at(from, i).y) * wave(i);
+    // The days before this one stand in the longer line only. They keep to its
+    // edge and lie flat before they get close, or they would crumple there.
+    const edge = n - Math.min(from.length, to.length);
+    const folds = from.length > to.length;
+    const longer = folds ? from : to;
+    return Array.from({ length: n }, (_, i) => ({
+        x: at(from, i).x + (at(to, i).x - at(from, i).x) * across,
+        y: i >= edge ? height(i) : height(edge) + (longer[i].y - longer[edge].y) * (folds ? 1 - settle(t * FLAT) : wave(i)),
+    }));
 }
 
 /** A spring with no overshoot: starts softly, moves fast, settles slowly. */

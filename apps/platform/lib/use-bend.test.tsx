@@ -26,6 +26,16 @@ describe("bentLine", () => {
         }
     });
 
+    it("never crumples the days that fold away or unfold: they get flat before they get close", () => {
+        const days = Array.from({ length: 30 }, (_, i): Spot => ({ x: (600 * i) / 29, y: i % 2 ? 20 : 180 }));
+        const steepest = (spots: Spot[]) =>
+            Math.max(...spots.slice(1, 23).map((p, i) => Math.abs(p.y - spots[i].y) / Math.max(p.x - spots[i].x, 1e-9)));
+        for (let t = 0.05; t < 0.96; t += 0.05) {
+            expect(steepest(bentLine(days, line(7, 100), t))).toBeLessThan(steepest(days) * 1.1);
+            expect(steepest(bentLine(line(7, 100), days, t))).toBeLessThan(steepest(days) * 1.1);
+        }
+    });
+
     it("bends from today's end first", () => {
         const spots = bentLine(line(7, 100), line(7, 0), 0.3);
         expect(spots[6].y).toBeLessThan(spots[0].y);
