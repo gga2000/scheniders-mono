@@ -1,4 +1,4 @@
--- Fixture for shopper-finding.test.sql: only what 20261224191743 reads, shaped
+-- Fixture for shopper-finding.test.sql: only what 20261225073756 reads, shaped
 -- like live (24 Dec 2026).
 -- NEVER run this against Supabase: run.sh loads it into a throwaway database.
 CREATE TABLE public.tenants (id uuid PRIMARY KEY, status text DEFAULT 'active');
