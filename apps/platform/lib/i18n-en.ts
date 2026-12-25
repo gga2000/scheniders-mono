@@ -44,6 +44,7 @@ import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
 import { en as stockTabEn } from "@/lib/i18n-stock-tab.en";
+import { en as storeLooksEn } from "@/lib/i18n-store-looks.en";
 import { en as creditEn } from "@/lib/i18n-credit.en";
 import { en as pieceCheckEn } from "@/lib/i18n-piece-check.en";
 import { en as priceListEn } from "@/lib/i18n-price-list.en";
@@ -90,6 +91,7 @@ export const en: Record<string, string> = {
     ...productEditorEn,
     ...productClipEn,
     ...goalsEn,
+    ...storeLooksEn,
     ...productToolsEn,
     ...stockTabEn,
     ...creditEn,
@@ -7889,9 +7891,7 @@ export const en: Record<string, string> = {
     "wizard.intent.heading": "What do you sell?",
     "wizard.intent.subtitle": "We'll recommend a layout. You can change it next.",
     "wizard.template.heading": "Pick a look",
-    "wizard.template.subtitle": "The words, starter categories and filters come from what you sell; this is only how it looks. Everything is editable.",
-    "wizard.template.recommended": "Recommended",
-    "wizard.template.sections": "{count} sections",
+    "wizard.template.subtitle": "Every picture is a whole shop: open it and walk around. The words and categories come from what you sell, and the look can change any time.",
     "wizard.basics.businessName": "Business name",
     "wizard.basics.businessNamePlaceholder": "Your store name",
     "wizard.basics.sells": "What do you sell?",
