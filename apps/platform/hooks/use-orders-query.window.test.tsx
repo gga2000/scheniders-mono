@@ -16,11 +16,12 @@ import type { OrderWindow } from "@/lib/order-window";
  * one uses the settled window.
  */
 
-const H = vi.hoisted(() => ({ findWindow: vi.fn(), tenantId: "tenant-1" as string | null }));
+const H = vi.hoisted(() => ({ findWindow: vi.fn(), findLatestUpdatedAt: vi.fn(), report: vi.fn(), tenantId: "tenant-1" as string | null }));
 
 vi.mock("@/lib/repositories/order-repository", () => ({
-    orderRepository: { findWindow: H.findWindow, findLatestUpdatedAt: async () => "2026-10-12T09:00:00.000Z" },
+    orderRepository: { findWindow: H.findWindow, findLatestUpdatedAt: H.findLatestUpdatedAt },
 }));
+vi.mock("@/lib/order-telemetry", () => ({ reportOrderError: H.report }));
 vi.mock("@/components/auth/auth-provider", () => ({
     useAuth: () => ({ session: { access_token: "t" }, clientReady: true, tenantId: H.tenantId, user: { id: "user-1" } }),
 }));
@@ -52,6 +53,9 @@ function wrapper() {
 beforeEach(() => {
     H.findWindow.mockReset();
     H.findWindow.mockResolvedValue([]);
+    H.findLatestUpdatedAt.mockReset();
+    H.findLatestUpdatedAt.mockResolvedValue("2026-10-12T09:00:00.000Z");
+    H.report.mockReset();
     H.tenantId = "tenant-1";
     setBookStorageForTests(memoryStorage());
 });
@@ -94,5 +98,15 @@ describe("useOrdersQuery window gating", () => {
         renderHook(() => useOrdersQuery(null, true), { wrapper: wrapper() });
         await new Promise((r) => setTimeout(r, 20));
         expect(H.findWindow).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["no answer on a weak line", { message: "AbortError: Supabase request timed out after 10s", code: "20" }, 0],
+        ["a refusal", { message: "permission denied for table orders", code: "42501" }, 1],
+    ])("still loads the list when its mark got %s, and reports only a refusal", async (_what, error, reports) => {
+        H.findLatestUpdatedAt.mockRejectedValue(error);
+        const { result } = renderHook(() => useOrdersQuery(null, true), { wrapper: wrapper() });
+        await waitFor(() => expect(result.current.data).toEqual([]));
+        expect(H.report).toHaveBeenCalledTimes(reports);
     });
 });
