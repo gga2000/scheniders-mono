@@ -5,10 +5,10 @@ import {
   Clock,
   ListChecks,
   MessageCircle,
+  ReceiptText,
   ShoppingCart,
   Store,
   Truck,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { IconTile, SlotStrip, StripCard, ToneChip, type Tone } from "@/components/shared/kit";
@@ -26,7 +26,7 @@ export const PART_ICON: Record<Part, LucideIcon> = {
   prime: Truck,
   hourly_jobs: Clock,
   admin_lists: ListChecks,
-  receipts: Wallet,
+  receipts: ReceiptText,
   phone_alerts: BellRing,
   whatsapp: MessageCircle,
 };

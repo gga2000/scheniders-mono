@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   CalendarX,
-  FileText,
   Flag,
   Headset,
   Link2,
@@ -10,6 +9,7 @@ import {
   MessageSquareText,
   PauseCircle,
   Phone,
+  ReceiptText,
   Scale,
   ScanText,
   TimerOff,
@@ -96,7 +96,7 @@ export function bellRows(facts: BellFacts, { can, lang, now }: { can: (action: A
     rows.push({
       key: "receipts",
       source: "receipts",
-      icon: FileText,
+      icon: ReceiptText,
       tone: "amber",
       title: t(many(receipts.length, "receipt to check", "receipts to check"), `${countAr(receipts.length, RECEIPTS_AR)} للفحص`),
       facts: [

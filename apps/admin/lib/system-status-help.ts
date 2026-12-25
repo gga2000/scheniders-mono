@@ -1,11 +1,19 @@
 import type { ConsoleLang } from "@/lib/console-lang";
 import { LIST_PAGES, listNames, type CheckDetail } from "@/lib/system-status";
 
+/** Where a step is done, for its own button: a page of ours, or another site in a new tab. */
+export interface HelpLink {
+  href: string;
+  label: string;
+  newTab: boolean;
+}
+
 /** One step in words; a name to look for on another site stands between backticks. */
 export interface HelpStep {
   say: string;
-  /** What the words end on: the names to fill in over there, each one whole. */
+  /** What the words end on: the names to fill in over there, each one whole and ready to copy. */
   names?: readonly string[];
+  link?: HelpLink;
 }
 
 /**
@@ -18,8 +26,6 @@ export interface PartHelp {
   means: string;
   /** The next step, or the steps in their order. Empty: nothing for this person to do now. */
   todo: readonly HelpStep[];
-  /** Where the step is done; null when it is not a page of ours. */
-  link: { href: string; label: string; newTab: boolean } | null;
 }
 
 export interface HelpFor {
@@ -36,13 +42,13 @@ const VERCEL_KEYS_URL = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2
 /** The help for what a check found, or null for a part that runs or has nothing to say. */
 export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: HelpFor): PartHelp | null {
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const demoLink = demoStore === null ? null : { href: demoStore, label: t("Open the demo store", "افتح المتجر التجريبي"), newTab: true };
-  const page = (href: string, label: string) => ({ href, label, newTab: false });
+  const demoLink: HelpLink | undefined = demoStore === null ? undefined : { href: demoStore, label: t("Open the demo store", "افتح المتجر التجريبي"), newTab: true };
+  const page = (href: string, label: string): HelpLink => ({ href, label, newTab: false });
 
   // A red part rings every super admin's phone; staff only need the words for a merchant who asks.
-  const red = (means: string, todo: string | readonly HelpStep[], link: PartHelp["link"] = null): PartHelp =>
+  const red = (means: string, todo: string | readonly HelpStep[], link?: HelpLink): PartHelp =>
     superAdmin
-      ? { means, todo: typeof todo === "string" ? [{ say: todo }] : todo, link }
+      ? { means, todo: typeof todo === "string" ? [{ say: todo, link }] : todo }
       : {
           means,
           todo: [
@@ -53,9 +59,8 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
               ),
             },
           ],
-          link: null,
         };
-  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? [{ say: todo }] : [], link: null });
+  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? [{ say: todo }] : [] });
 
   const tryAnOrder = t(
     "Try an order in the demo store. If it does not go through, take back the last update: Vercel, Instant Rollback.",
@@ -77,8 +82,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
           "It can be the ads or quiet days. If ordering itself broke, Store pages would be red too.",
           "يمكن الإعلانات أو أيام هادية. لو الطلب نفسه عطلان، «صفحات المتاجر» هم تصير حمرة.",
         ),
-        todo: [{ say: t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك.") }],
-        link: demoLink,
+        todo: [{ say: t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك."), link: demoLink }],
       };
     case "store_failed":
       return red(
@@ -118,15 +122,15 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
             say: t("Put them in Vercel, project `scheniders-platform`, under these names:", "حطها بـ Vercel، بمشروع `scheniders-platform`، بهالأسماء:"),
             // The names lib/env.ts of the merchant app reads them by.
             names: ["PRIME_SYSTEM_CODE", "PRIME_PASSWORD", "PRIME_INITIAL_TOKEN"],
+            link: { href: VERCEL_KEYS_URL, label: t("Open Vercel", "افتح Vercel"), newTab: true },
           },
           {
             say: t(
-              "The app's next update brings the link back. If none is due today, ask for one.",
-              "الربط يرجع ويا التحديث الجاي للتطبيق. إذا ماكو تحديث اليوم، اطلب واحد.",
+              "The app's next update brings the link back. If none is due today, ask whoever updates the app for one.",
+              "الربط يرجع ويا التحديث الجاي للتطبيق. إذا ماكو تحديث اليوم، اطلبه من اللي يحدّث التطبيق.",
             ),
           },
         ],
-        { href: VERCEL_KEYS_URL, label: t("Open Vercel", "افتح Vercel"), newTab: true },
       );
     case "prime_stale":
       return red(
@@ -157,7 +161,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
       return red(
         t(`Staff see an error instead of ${names}.`, `الفريق يشوف خطأ بدل ${names}.`),
         t("Open the page to be sure. If it shows an error, it needs a fix in the code.", "افتح الصفحة حتى تتأكد. إذا بيها خطأ، يرادلها تصليح بالكود."),
-        first ? page(first.href, t("Open the page", "افتح الصفحة")) : null,
+        first && page(first.href, t("Open the page", "افتح الصفحة")),
       );
     }
     case "lists_slow":
@@ -168,8 +172,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
     case "receipts_long":
       return {
         means: t("Shops paid, and the money is not in their wallets yet.", "متاجر دفعت، والفلوس بعدها ما وصلت لمحافظها."),
-        todo: [{ say: t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول.") }],
-        link: page("/payments", t("Open the receipts", "افتح الوصولات")),
+        todo: [{ say: t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول."), link: page("/payments", t("Open the receipts", "افتح الوصولات")) }],
       };
     case "phone_failing":
       return red(

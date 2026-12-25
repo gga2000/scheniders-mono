@@ -88,7 +88,7 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
           {test && (
             <button type="button" className={cn(QUIET_BUTTON, "mt-2")} disabled={test.sending} aria-busy={test.sending} onClick={test.onSend}>
               {test.sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {t("Send a test alert", "دز تنبيه تجربة")}
+              {t("Send all super admins a test", "دز تجربة لكل السوبر أدمن")}
             </button>
           )}
           {test && test.result !== null && (
@@ -115,7 +115,7 @@ export function AlertsPanel({ test }: { test?: TestAlertTools }) {
 }
 
 /** One line of the alerts card: who or what rings, when, and its button under the words. */
-function AlertRow({ icon, tone, title, note, children }: { icon: LucideIcon; tone: Tone; title: string; note: string; children?: ReactNode }) {
+function AlertRow({ icon, tone, title, note, children }: { icon: LucideIcon; tone: Tone; title: string; note: ReactNode; children?: ReactNode }) {
   return (
     <li className="flex items-start gap-3">
       <IconTile icon={icon} tone={tone} size="sm" />
@@ -141,9 +141,16 @@ function DeviceRow({ device }: { device: ReturnType<typeof useSupportPush> }) {
       "المتصفح ساد التنبيهات لهالموقع. اسمح بيها من إعدادات الموقع، وارجع افتح الصفحة.",
     ),
     // An iPhone gives alerts only to a page opened from the home screen.
-    unsupported: t(
-      "This browser cannot get alerts. Open this page on your phone, add it to the home screen and turn alerts on there.",
-      "هالمتصفح ما يستلم تنبيهات. افتح الصفحة بموبايلك، ضيفها للشاشة الرئيسية، وشغّل التنبيهات منها.",
+    unsupported: (
+      <>
+        {t("This browser cannot get alerts.", "هالمتصفح ما يستلم تنبيهات.")}{" "}
+        <span className="pointer-coarse:hidden">
+          {t("Open this page on your phone, add it to the home screen and turn alerts on there.", "افتح الصفحة بموبايلك، ضيفها للشاشة الرئيسية، وشغّل التنبيهات منها.")}
+        </span>
+        <span className="hidden pointer-coarse:inline">
+          {t("Add this page to your home screen, open it from there and turn alerts on.", "ضيف هالصفحة للشاشة الرئيسية، افتحها من هناك، وشغّل التنبيهات.")}
+        </span>
+      </>
     ),
   }[device.state];
   const failed = (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغير التنبيهات."));

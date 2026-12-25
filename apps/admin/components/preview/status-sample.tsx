@@ -57,7 +57,7 @@ export function sampleStatus(nowMs: number, lang: ConsoleLang): StatusAnswer {
         { part: "admin_lists", started_at: "2026-12-14T19:53:00Z", ended_at: "2026-12-14T22:33:00Z", fact: "could not load: Subscriptions", detail: { code: "lists_failed", total: 9, failed: ["Subscriptions"] } },
         { part: "prime", started_at: "2026-11-22T08:10:00Z", ended_at: "2026-11-26T09:30:00Z", fact: "Prime refuses our login", detail: { code: "prime_login_refused", links: 4 } },
       ],
-      off: [{ part: "whatsapp", off_since: "2026-12-14T09:00:00Z", note: lang === "ar" ? "علي وكفه عن قصد" : "Ali stopped it on purpose" }],
+      off: [{ part: "whatsapp", off_since: "2026-12-14T09:00:00Z", note: lang === "ar" ? "وكفه Ali عن قصد" : "Ali stopped it on purpose" }],
     },
   };
 }

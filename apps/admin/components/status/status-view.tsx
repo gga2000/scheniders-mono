@@ -5,7 +5,7 @@ import { Activity, Clock } from "lucide-react";
 import { jobLine } from "@/components/shared/hourly-jobs-alert";
 import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, SlotLegend, type HeroNoteTone } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { SHOPS_AR, countAr, formatCount, formatTime, formatWhen, type ArabicCount } from "@/lib/format";
+import { SHOPS_AR, countAr, formatAgo, formatCount, formatTime, type ArabicCount } from "@/lib/format";
 import type { JobProblem } from "@/lib/hourly-jobs";
 import type { PageOpenSummary } from "@/lib/page-open-summary";
 import { baghdadHour, factLine, partName } from "@/lib/system-status";
@@ -163,18 +163,7 @@ export function StatusView({
     hourTone = "good";
   } else hourNote = t(`usually about ${formatCount(usual)}`, `عادةً حوالي ${formatCount(usual)}`);
 
-  const lastOrderMin = orders.last_order_at === null ? null : Math.max(0, Math.floor((nowMs - Date.parse(orders.last_order_at)) / 60_000));
-  // The number big, "ago" below: "4 دقايق" over "مضت، بكل المتاجر".
-  const lastOrderValue =
-    orders.last_order_at === null || lastOrderMin === null
-      ? "—"
-      : ar
-        ? formatWhen(orders.last_order_at, new Date(nowMs), "ar").replace(/^قبل /, "")
-        : lastOrderMin < 60
-          ? `${lastOrderMin} min`
-          : lastOrderMin < 24 * 60
-            ? `${Math.floor(lastOrderMin / 60)} h`
-            : `${Math.floor(lastOrderMin / 1440)} d`;
+  const lastOrder = orders.last_order_at === null ? null : formatAgo(orders.last_order_at, new Date(nowMs), lang);
 
   return (
     <div className="@container space-y-5" lang={lang}>
@@ -217,8 +206,10 @@ export function StatusView({
         />
         <HeroCell
           label={t("Last order", "آخر طلب")}
-          value={lastOrderValue}
-          note={lastOrderMin === null ? t("none in 29 days", "ماكو بـ 29 يوم") : t("ago, all shops", "مضت، بكل المتاجر")}
+          // Words are longer than a number: they take the size at which they fit their cell, on the numbers' own line.
+          value={<span className="text-[clamp(17px,16cqw,1em)]">{lastOrder ?? "—"}</span>}
+          valueTitle={lastOrder ?? undefined}
+          note={lastOrder === null ? t("none in 29 days", "ماكو بـ 29 يوم") : t("in any shop", "بأي متجر")}
         />
         <HeroCell
           label={t("Orders today", "طلبات اليوم")}

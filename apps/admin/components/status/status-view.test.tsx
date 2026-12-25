@@ -57,12 +57,18 @@ describe("a part that stopped", () => {
     expect(row("Orders coming in").queryByText("What to do")).toBeNull();
   });
 
-  it("numbers the steps when there is more than one, and names where each new key goes", () => {
+  it("numbers the steps when there is more than one, each with its own button and the names it needs", async () => {
+    const copied = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: copied } });
     draw();
-    const steps = Array.from(row("Prime courier link").getByTestId("part-help").querySelectorAll("ol > li"), (step) => step.textContent ?? "");
-    expect(steps.map((step) => step.slice(0, 2))).toEqual(["1.", "2.", "3."]);
-    const names = within(row("Prime courier link").getByTestId("part-help").querySelector("ol ul") as HTMLElement).getAllByRole("listitem");
+    const steps = Array.from(row("Prime courier link").getByTestId("part-help").querySelectorAll<HTMLElement>("ol > li"));
+    expect(steps.map((step) => step.textContent?.slice(0, 2))).toEqual(["1.", "2.", "3."]);
+    expect(steps.map((step) => within(step).queryByRole("link", { name: "Open Vercel" }) !== null)).toEqual([false, true, false]);
+    const names = within(steps[1] ?? document.body).getAllByRole("listitem");
     expect(names.map((name) => name.textContent)).toEqual(["PRIME_SYSTEM_CODE", "PRIME_PASSWORD", "PRIME_INITIAL_TOKEN"]);
+    fireEvent.click(screen.getByRole("button", { name: "Copy PRIME_PASSWORD" }));
+    await screen.findByRole("button", { name: "Copied" });
+    expect(copied).toHaveBeenCalledWith("PRIME_PASSWORD");
     expect(within(row("Receipts queue").getByTestId("part-help")).queryByRole("listitem")).toBeNull();
   });
 
@@ -107,6 +113,20 @@ describe("a part that stopped", () => {
     expect(screen.getByText("1 part needs you")).toBeTruthy();
     expect(screen.getByText("1 more needs a look")).toBeTruthy();
   });
+
+  it("says how long ago the last order came, in whole words", () => {
+    draw();
+    expect(screen.getByText("4 min ago").closest("[title]")?.getAttribute("title")).toBe("4 min ago");
+    expect(screen.getByText("in any shop")).toBeTruthy();
+    cleanup();
+    draw({}, "ar");
+    expect(screen.getByText("قبل 4 دقايق").closest("[title]")?.getAttribute("title")).toBe("قبل 4 دقايق");
+    expect(screen.getByText("بأي متجر")).toBeTruthy();
+    cleanup();
+    const quiet = sampleStatus(NOW, "en");
+    draw({ answer: { ...quiet, orders: { ...quiet.orders, last_order_at: null } } });
+    expect(screen.getByText("none in 29 days")).toBeTruthy();
+  });
 });
 
 describe("parts we do not watch", () => {
@@ -132,7 +152,7 @@ describe("who gets the alert", () => {
     push.turnOff.mockResolvedValue(undefined);
     draw();
     const ring = within(screen.getByText("Super admins, on the phone").closest("li") ?? document.body);
-    fireEvent.click(ring.getByRole("button", { name: "Send a test alert" }));
+    fireEvent.click(ring.getByRole("button", { name: "Send all super admins a test" }));
     expect(onSend).toHaveBeenCalledOnce();
     const device = within(screen.getByText("This device").closest("li") ?? document.body);
     expect(device.getByText("Alerts are on.")).toBeTruthy();
@@ -143,7 +163,9 @@ describe("who gets the alert", () => {
   it("says where to turn alerts on when this browser cannot get them", () => {
     push.state = "unsupported";
     draw();
-    expect(screen.getByText(/add it to the home screen and turn alerts on there/)).toBeTruthy();
+    // One sentence for a computer, one for the phone itself.
+    expect(screen.getByText(/Open this page on your phone, add it to the home screen/).className).toContain("pointer-coarse:hidden");
+    expect(screen.getByText(/Add this page to your home screen, open it from there/).className).toContain("hidden pointer-coarse:inline");
     expect(screen.queryByRole("button", { name: /Turn o(n|ff) alerts/ })).toBeNull();
   });
 

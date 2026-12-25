@@ -70,16 +70,16 @@ describe("what a red or amber part means, and what to do", () => {
     expect(partHelp(RED[0], staff)?.todo.map((step) => step.say).join(" ")).toContain("say we are working on it");
   });
 
-  it("opens the place the step is done", () => {
-    const link = (detail: CheckDetail, who = boss) => partHelp(detail, who)?.link;
-    expect(link({ code: "store_failed", status: null })).toMatchObject({ href: "https://demo.usefermi.com/", newTab: true });
-    expect(link({ code: "store_failed", status: null }, { ...boss, demoStore: null })).toBeNull();
-    expect(link({ code: "lists_failed", total: 11, failed: ["No such list", "Trials"] })).toMatchObject({ href: "/trials", newTab: false });
-    // A refused login is fixed with a new key, on Vercel's own page of keys; staff have no such button.
-    expect(link({ code: "prime_login_refused", links: 4 })).toMatchObject({ label: "Open Vercel", newTab: true });
-    expect(link({ code: "prime_login_refused", links: 4 }, staff)).toBeNull();
+  it("opens the place a step is done, from that step", () => {
+    const links = (detail: CheckDetail, who = boss) => partHelp(detail, who)?.todo.map((step) => step.link);
+    expect(links({ code: "store_failed", status: null })).toMatchObject([{ href: "https://demo.usefermi.com/", newTab: true }]);
+    expect(links({ code: "store_failed", status: null }, { ...boss, demoStore: null })).toEqual([undefined]);
+    expect(links({ code: "lists_failed", total: 11, failed: ["No such list", "Trials"] })).toMatchObject([{ href: "/trials", newTab: false }]);
+    // A refused login is fixed with new keys: Vercel's own page of keys belongs to the second step, and staff have no such button.
+    expect(links({ code: "prime_login_refused", links: 4 })).toMatchObject([undefined, { label: "Open Vercel", newTab: true }, undefined]);
+    expect(links({ code: "prime_login_refused", links: 4 }, staff)).toEqual([undefined]);
     // Any staff member checks receipts.
-    expect(link({ code: "receipts_long", waiting: 2, oldestMinutes: 145 }, staff)).toMatchObject({ href: "/payments" });
+    expect(links({ code: "receipts_long", waiting: 2, oldestMinutes: 145 }, staff)).toMatchObject([{ href: "/payments" }]);
   });
 
   it("names the broken lists in the page's language", () => {
