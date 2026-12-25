@@ -41,6 +41,11 @@ it("is not said again where the bar on top already said it", () => {
   expect(show(<RoadNotice settings={shop} governorate="KE" barSaysFor="BG" locale="ar" />)).not.toBe("");
 });
 
+it("on top of the store speaks of an order placed today, so a shopper waiting for one does not take the day for theirs", () => {
+  expect(show(<RoadNotice settings={shop} governorate="KE" locale="ar" bar />)).toContain("طلب اليوم يوصلك الأحد بدل الجمعة");
+  expect(show(<RoadNotice settings={shop} governorate="KE" locale="ar" bar ordered />)).toContain("يتأخر يومين عن الوقت المعتاد");
+});
+
 it("names no day the shop never promised, nor one for an order already placed", () => {
   expect(arrivalShift({ road_now: [notice] }, "KE", NOW, "ar")).toBeNull();
   for (const text of [

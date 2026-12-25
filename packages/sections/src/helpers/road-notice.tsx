@@ -22,6 +22,7 @@ import { cn } from "./utils";
 
 const WORDS = {
   instead: { ar: "يوصلك {late} بدل {usual}", en: "Arrives {late} instead of {usual}", ku: "لە {late} دەگات لەبری {usual}" },
+  today: { ar: "طلب اليوم يوصلك {late} بدل {usual}", en: "Order today and it arrives {late} instead of {usual}", ku: "داواکاری ئەمڕۆ لە {late} دەگات لەبری {usual}" },
   later: { ar: "يتأخر {days} عن الوقت المعتاد", en: "{days} later than usual", ku: "{days} درەنگتر لە ئاسایی" },
   arrives: { ar: "يوصلك {late}", en: "Arrives {late}", ku: "{late} دەگات" },
   until: { ar: "يتأخر {days}، لحد {date}", en: "{days} later, until {date}", ku: "{days} درەنگتر، تا {date}" },
@@ -41,8 +42,11 @@ export interface ArrivalShift {
   /** The day it comes now, and the day it would have come. */
   late: string;
   usual: string;
-  /** Both in one sentence: «يوصلك الأحد بدل الجمعة». */
+  /** Both in one sentence, beside an order being placed: «يوصلك الأحد بدل الجمعة». */
   line: string;
+  /** The same on top of the store, read by a shopper who may be waiting for an
+   *  earlier order: «طلب اليوم يوصلك الأحد بدل الجمعة». */
+  today: string;
 }
 
 /** Both days for an order placed at `now`. */
@@ -54,7 +58,8 @@ export function arrivalShift(settings: PromiseSettings, governorate: string, now
   if (hours === null || usualHours === null || hours <= usualHours) return null;
   const day = (h: number) => dayName(new Date(now.getTime() + h * 3_600_000), locale, hours >= 7 * 24);
   const [late, usual] = [day(hours), day(usualHours)];
-  return { late, usual, line: resolveI18n(WORDS.instead, locale).replace("{late}", late).replace("{usual}", usual) };
+  const say = (words: I18nString) => resolveI18n(words, locale).replace("{late}", late).replace("{usual}", usual);
+  return { late, usual, line: say(WORDS.instead), today: say(WORDS.today) };
 }
 
 /** The notice itself, as the shopper sees it; the store editor shows it too. */
@@ -89,7 +94,7 @@ export function RoadNoticeFace({ where, text, note, shift, locale, bar, icon, cl
         <p className={cn("text-pretty text-sm font-bold leading-snug", side)}>
           {where}: {text}
         </p>
-        <p className={cn("mt-0.5 text-[13px] leading-snug", side, drawn && "sr-only")}>{shift?.line ?? note}</p>
+        <p className={cn("mt-0.5 text-[13px] leading-snug", side, drawn && "sr-only")}>{(bar ? shift?.today : shift?.line) ?? note}</p>
         {drawn && (
           <div aria-hidden="true" className={cn("mt-2 flex items-center gap-2 whitespace-nowrap text-[13px] leading-none", readingRowClass(locale))}>
             <span className="text-amber-900/75 line-through">{shift.usual}</span>

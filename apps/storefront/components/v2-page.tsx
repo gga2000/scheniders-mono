@@ -194,9 +194,10 @@ export async function V2Page({
       <SectionReveal />
       {/* A shopper who ordered before is remembered by governorate, so the
           late road is said the moment they arrive. The checkout says it
-          under the governorate they pick; the order page on the order. */}
+          under the governorate they pick; the order page on the order. The
+          thank-you page may be opened again days later, so it names no day. */}
       {road && !SAYS_ROAD_ITSELF.has(String(runtime.page_id)) ? (
-        <RoadNotice settings={road} governorate={govRaw} locale={resolvedLocale} bar />
+        <RoadNotice settings={road} governorate={govRaw} locale={resolvedLocale} ordered={runtime.page_id === "checkout_success"} bar />
       ) : null}
       {Object.keys(abArms).length > 0 && !draftView && (
         <ExperimentBeacon tenantId={renderCtx.tenant.id} arms={abArms} />
