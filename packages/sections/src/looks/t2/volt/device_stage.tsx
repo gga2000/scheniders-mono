@@ -1,0 +1,93 @@
+// =====================================================================
+// Section — device_stage
+// =====================================================================
+// One device fills the opening tile, cropped close, with the line set as
+// large as the screen allows and a dark readout under it: the device's own
+// numbers and its price. A swipe brings the next device. Slides are real
+// products (picked by the merchant, or the first ones in stock); the
+// opening photo can be the shop's own.
+// =====================================================================
+
+import { z } from "zod";
+import { resolveI18n } from "@scheniders/shared";
+import { i18nStringOptional } from "../../../_schema";
+import { registerSection } from "../../../_registry";
+import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { formatPriceParts } from "../../../helpers/format";
+import { cardName } from "../../../helpers/product-name";
+import { productHref, productSpecs, showable, starterPhoto } from "../kit";
+import { VOLT_ID } from "../ids";
+import type { StageSlide } from "./device_stage.client";
+import { DeviceStageClient } from "./device_stage.lazy";
+import { Paint } from "../paint";
+import { VOLT_PARTS } from "./css";
+
+const schema = z.object({
+  headline_i18n: i18nStringOptional,
+  /** The opening photo; empty = the first device's own photo. */
+  image_url: z.string().describe("image"),
+  cta_label_i18n: i18nStringOptional,
+  /** The devices on the stage, in order; empty = the first in stock. */
+  product_ids: z.array(z.string()).max(5),
+  /** How many devices when none are picked. */
+  slide_count: z.number().int().min(1).max(5),
+});
+export type Props = z.infer<typeof schema>;
+
+const defaultProps: Props = {
+  headline_i18n: { ar: "الجديد وصل", en: "The new one is here", ku: "نوێیەکە گەیشت" },
+  image_url: "",
+  cta_label_i18n: { ar: "شوفه", en: "See it", ku: "ببینە" },
+  product_ids: [],
+  slide_count: 4,
+};
+
+function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const { locale } = ctx.runtime;
+  const picked = props.product_ids.flatMap((id) => ctx.products.find((p) => p.id === id) ?? []);
+  const devices = (picked.length > 0 ? picked.filter((p) => p.image_url) : showable(ctx.products)).slice(0, picked.length > 0 ? 5 : props.slide_count);
+  if (devices.length === 0) return null;
+  const opening = props.image_url.trim() || starterPhoto(ctx.products, VOLT_ID);
+  const headline = resolveI18n(props.headline_i18n, locale).trim();
+  const slides = devices.map((p, i): StageSlide => {
+    const price = formatPriceParts(p.price, locale);
+    return {
+      id: p.id,
+      title: i === 0 && headline ? headline : cardName(p),
+      name: cardName(p),
+      image: i === 0 && opening ? opening : (p.image_url ?? ""),
+      scene: i === 0 && opening !== "",
+      href: productHref(p),
+      amount: price.amount,
+      currency: price.currency,
+      specs: productSpecs(p, locale)
+        .slice(0, 3)
+        .map(({ label, value }) => ({ label, value })),
+    };
+  });
+  return (
+    <>
+      <Paint look="volt" css={VOLT_PARTS} />
+      <DeviceStageClient slides={slides} cta={resolveI18n(props.cta_label_i18n, locale)} locale={locale} />
+    </>
+  );
+}
+
+const definition: SectionDefinition<Props> = {
+  type: "device_stage",
+  category: "hero",
+  name: { en: "Device stage", ar: "منصّة الأجهزة" },
+  description: {
+    en: "One big device at a time with its numbers and price; swipe for the next.",
+    ar: "جهاز واحد كبير ويا أرقامه وسعره، واسحب للي بعده.",
+  },
+  thumbnail: "/sections/device_stage.svg",
+  valid_on: ["home"],
+  schema,
+  defaultProps,
+  render: DeviceStage,
+  needsProductAttributes: true,
+};
+
+registerSection(definition);
+export default definition;

@@ -126,6 +126,9 @@ import booking_service from "./booking_service";
 import hero_color_block from "./hero_color_block";
 import scroll_story from "./scroll_story";
 
+// The looks' own sections (one store template each; see looks/types)
+import { LOOK_SECTIONS } from "./looks";
+
 export {
   getSection,
   listSections,
@@ -255,6 +258,7 @@ export const BUILTIN_SECTIONS = [
   booking_info,
   booking_bar,
   booking_service,
+  ...LOOK_SECTIONS,
 ];
 
 export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";

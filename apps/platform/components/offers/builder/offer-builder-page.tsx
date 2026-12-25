@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Lock, Plus, Trash2, Truck, Percent } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Lock, Plus, Ticket, Trash2, Truck, Percent } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { governorateFees, feesAtAGlance, useStoreShipping } from "@/components/settings/delivery-fees-summary";
 import { usePlanLimitsList } from "@/hooks/use-billing";
@@ -53,6 +54,7 @@ const sellable = (p: OfferProduct): boolean => !p.is_archived && !p.is_supply &&
 export function OfferBuilderPage() {
     const { t, language } = useLanguage();
     const dir = useTextDir();
+    const router = useRouter();
     const { can } = usePermission();
     const canEdit = can(PERMISSIONS.EDIT_PRODUCTS);
     const tenant = useTenant();
@@ -169,7 +171,9 @@ export function OfferBuilderPage() {
                 onSuccess: (id) => {
                     setAskLoss(null);
                     setDraft((d) => ({ ...d, id, isActive: active }));
-                    toast({ title: t("ob.saved") });
+                    toast({ title: t(draft.access === "key" ? "ob.savedKey" : "ob.saved") });
+                    // Nobody can reach this offer yet: its first code is made next.
+                    if (draft.access === "key" && !draft.id) router.push(`/offers/codes?offer=${id}`);
                 },
                 onError: (error) => {
                     const why = offerSaveRefusal(error);
@@ -350,6 +354,12 @@ export function OfferBuilderPage() {
                                         >
                                             {draft.id ? t("ob.update") : t("ob.save")}
                                         </button>
+                                        {draft.id && draft.access === "key" && (
+                                            <Link href={`/offers/codes?offer=${draft.id}`} className={QUIET_BTN} data-testid="ob-codes">
+                                                <Ticket className="h-4 w-4" aria-hidden="true" />
+                                                {t("ob.codes")}
+                                            </Link>
+                                        )}
                                         {!draft.id && (
                                             <button
                                                 type="button"

@@ -116,9 +116,6 @@ export const ar: Record<string, string> = {
     "shield.excuse.sub": "شغّل «غلط منّا» إذا السبب من المتجر أو المندوب. وقتها الطلب ما يخصم شي.",
     "shield.excuse.ourFault": "غلط منّا",
     "shield.excuse.failed": "ما انحفظ. جرّب مرة ثانية.",
-    "shield.excuse.status.rejected": "مرفوض",
-    "shield.excuse.status.cancelled": "ملغي",
-    "shield.excuse.status.no_response": "ما يرد",
 
     "shield.home.callTitle": "{count} طلب مفتوح من آخر 14 يوم: اتصل قبل التأكيد",
     "shield.home.callTitle.one": "طلب مفتوح واحد من آخر 14 يوم: اتصل قبل التأكيد",

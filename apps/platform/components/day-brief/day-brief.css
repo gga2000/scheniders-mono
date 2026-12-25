@@ -1,0 +1,31 @@
+/*
+ * The morning card's motion: one short film, night to sunrise, played once.
+ * Its long takes are its own; the card itself comes and goes on the shared
+ * motion tokens. Pressing the card, or a device set to less motion, puts
+ * everything at its last frame (data-still).
+ */
+@keyframes day-brief-lift { 0%, 18% { opacity: 1; } to { opacity: 0; } }
+@keyframes day-brief-settle { from { transform: scale(1.1); } }
+@keyframes day-brief-sunrise { from { transform: translateY(70%) scale(0.8); opacity: 0; } }
+/* The night is walked hour by hour: hills, dots and counts appear from midnight on. */
+@keyframes day-brief-walk { from { mask-position: 100% 0; } }
+@keyframes day-brief-rise { from { opacity: 0; transform: translateY(20px); } }
+
+.day-brief-dim { animation: motion-fade-in var(--motion-slow) var(--motion-ease-out); }
+.day-brief-card { animation: motion-window-in var(--motion-slow) var(--motion-ease-out); }
+:is(.day-brief-dim, .day-brief-card)[data-state="closed"] { animation: motion-fade-out var(--motion-exit) linear both; }
+
+.day-brief-city { transform-origin: 70% 40%; animation: day-brief-settle 5s var(--motion-ease-out); }
+.day-brief-sun { animation: day-brief-sunrise 3.4s 0.4s var(--motion-ease-out) both; }
+.day-brief-night { opacity: 0; animation: day-brief-lift 3.6s var(--motion-ease-move); }
+.day-brief-stars { opacity: 0; animation: day-brief-lift 2.6s ease-in; }
+.day-brief-hills {
+  mask: linear-gradient(90deg, #000 42%, transparent 54%) 0 0 / 250% 100% no-repeat;
+  animation: day-brief-walk 2.4s 0.2s var(--motion-ease-move) both;
+}
+.day-brief-rise { animation: day-brief-rise 0.6s 1.3s var(--motion-ease-out) both; }
+
+.day-brief-card [data-still] :is(.day-brief-city, .day-brief-sun, .day-brief-night, .day-brief-stars, .day-brief-hills, .day-brief-rise) { animation: none; }
+
+/* The hill's words stand on a bright sky here: a dark edge keeps them readable. */
+.day-brief-card svg text { paint-order: stroke; stroke: rgb(29 23 21 / 0.6); stroke-width: 4px; stroke-linejoin: round; }

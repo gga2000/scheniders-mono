@@ -1,0 +1,28 @@
+// Every look, joined (see ./types). A look's parts are found by the
+// `look_id` its template writes on the header, the footer and the grids.
+
+import type { ComponentType } from "react";
+import type { AnySectionDefinition } from "../_types";
+import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack } from "./types";
+import { t1Looks } from "./t1";
+import { t2Looks } from "./t2";
+import { t3Looks } from "./t3";
+import { t4Looks } from "./t4";
+
+const PACKS: readonly LookPack[] = [t1Looks, t2Looks, t3Looks, t4Looks];
+
+/** The sections the looks bring, in registration order. */
+export const LOOK_SECTIONS: AnySectionDefinition[] = PACKS.flatMap((p) => p.sections);
+
+function pick<T>(id: string | undefined, of: (pack: LookPack) => Record<string, T> | undefined): T | null {
+  if (!id) return null;
+  for (const pack of PACKS) {
+    const table = of(pack);
+    if (table && Object.hasOwn(table, id)) return table[id] ?? null;
+  }
+  return null;
+}
+
+export const lookGrid = (id: string | undefined): LookGrid | null => pick(id, (p) => p.grids);
+export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProps> | null => pick(id, (p) => p.headers);
+export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);

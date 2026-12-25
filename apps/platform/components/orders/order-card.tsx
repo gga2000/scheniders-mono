@@ -4,7 +4,7 @@ import { AbandonedCartAccent } from "@/components/orders/abandoned-cart-accent";
 import { memo } from "react";
 import { cn, getBaseOrderId } from "@/lib/utils";
 import { getStatusColor } from "@/lib/order-format-utils";
-import { BlacklistDialog } from "@/components/orders/blacklist-dialog";
+import { CardBlacklistDialog } from "./card/card-parts";
 import { DuplicateAlertBanner } from "@/components/orders/duplicate-alert-banner";
 import { motion } from "framer-motion";
 import { useOrderCardModel, type OrderCardProps } from "./card/use-order-card-model";
@@ -224,7 +224,7 @@ function FullOrderCard(props: OrderCardProps) {
         </motion.div >
 
         {/* Blacklist dialog — rendered outside the card motion wrapper */}
-        <BlacklistDialog
+        <CardBlacklistDialog
             open={blacklistDialogOpen}
             onClose={() => setBlacklistDialogOpen(false)}
             mode={blacklistDialogMode}
