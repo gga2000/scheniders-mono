@@ -366,7 +366,10 @@ export class Life {
     }
     private *then(first: Doing, hello: boolean): Doing {
         yield* first;
-        if (hello && this.bimo.ledge && isIn(rooms(this.bimo.world, this.bimo.ledge, PLAYS.waves.needs), this.bimo.rig.x)) yield* waves(this.bimo);
+        if (!hello) return;
+        const { needs } = PLAYS.waves;
+        const way = this.nearby(needs) ?? this.elsewhere(needs);
+        if (way) yield* this.at(way, needs, waves);
     }
 
     /** To a place, and what he wants to do there, if there is still room for it. */

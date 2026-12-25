@@ -2,7 +2,7 @@
 import { arch, clamp, ease } from "../stage";
 import type { Doing, PageBimo } from "./bimo";
 import { stroke, TALL } from "./rig";
-import { closest, gapOver, headroom, isClear, ledgeUnder, spots, type Hop, type Ledge, type Place } from "./world";
+import { closest, gapOver, headroom, hopRoom, isClear, jumpRoom, ledgeUnder, spots, type Hop, type Ledge, type Place } from "./world";
 
 const { sin, cos, PI, abs, min, max, sqrt } = Math;
 
@@ -24,8 +24,9 @@ const fits = (b: PageBimo, x: number, upper: Ledge, lower: Ledge, [left, right, 
 
 /** Over a gap to the next box. */
 export function* hops(b: PageBimo, to: Place): Doing {
+    const high = b.ledge ? hopRoom(b.world, { ledge: b.ledge, x: b.rig.x }, to) : jumpRoom(b.world, to, 26);
     yield* b.crouch(0.55, to.x > b.rig.x ? 1 : -1);
-    yield* b.leap(to, over(b, to, 26));
+    yield* b.leap(to, high);
     yield* b.wait(0.16);
 }
 
@@ -39,7 +40,7 @@ export function* drops(b: PageBimo, to: Place): Doing {
     rig.lean.to(0.1 * rig.way);
     yield* b.wait(0.32);
     yield* b.crouch(0.45);
-    yield* b.leap(to, b.ledge ? over(b, { ledge: b.ledge, x: rig.x }, 20) : 20);
+    yield* b.leap(to, b.ledge ? jumpRoom(b.world, { ledge: b.ledge, x: rig.x }, 20) : 20);
     face.do("startle");
     yield* b.wait(0.42);
 }
@@ -135,7 +136,7 @@ export function* slides(b: PageBimo, to: Place, { x: pole, side: only }: Pole = 
     };
     face.lookAt(-side * 0.5, 0.36, 0.6);
     yield* b.over(0.3, () => holds());
-    const hop = b.ledge ? over(b, { ledge: b.ledge, x: rig.x }, 13) - 4 : 9;
+    const hop = b.ledge ? jumpRoom(b.world, { ledge: b.ledge, x: rig.x }, 13) - 4 : 9;
     yield* b.crouch(0.35);
     b.leaveGround();
     rig.legs.to(1);
@@ -223,7 +224,7 @@ export function* jumps(b: PageBimo, to: Place): Doing {
     });
     rig.sway.to(0);
     rig.splash(4, 190, b.luck());
-    yield* b.leap(to, over(b, to, 26));
+    yield* b.leap(to, jumpRoom(b.world, to, 26));
     yield* b.wait(0.36);
 }
 
@@ -278,7 +279,7 @@ export function* climbs(b: PageBimo, to: Place, { x: pole, side }: Pole): Doing 
     rig.dangle = null;
     rig.x = x;
     rig.vy = -150;
-    const up = over(b, to, 10) / 2;
+    const up = jumpRoom(b.world, to, 10) / 2;
     rig.tall.speed += 40 * up;
     const from = rig.y;
     yield* b.over(0.16, (part) => {
@@ -424,7 +425,7 @@ function* rises(b: PageBimo, to: Place, peeks: boolean): Doing {
     }
     const from = rig.y;
     // As far up as there is room over the edge.
-    const up = over(b, to, 16);
+    const up = jumpRoom(b.world, to, 16);
     yield* b.over(0.2, (part) => {
         rig.y = from + (top - up - from) * part;
         rig.vy = -160;
@@ -676,5 +677,3 @@ function* vertical(b: PageBimo, to: Place, how: "down" | "up", hurry: boolean): 
     else yield* jumps(b, to);
 }
 const one = <T>(b: PageBimo, of: readonly T[]): T | undefined => of[Math.floor(b.luck() * of.length)];
-/** How high over an edge he may jump without touching what is above it. */
-const over = (b: PageBimo, { ledge, x }: Place, most: number) => clamp(headroom(b.world, ledge, x - 20, x + 20) - 47, 4, most);

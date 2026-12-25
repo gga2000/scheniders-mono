@@ -36,8 +36,9 @@ export type BimoOut = {
 const SEES = 320;
 /** Pulled further than this it is not a press any more. */
 const PULLED = 5;
-/** Seconds between two looks at a page that keeps changing. */
+/** Seconds between two looks at a page that keeps changing. And at one that does not: something may float over it now, or nothing any more. */
 const LOOKS_EVERY = 0.12;
+const LOOKS_AGAIN = 1;
 /** After a longer rest he goes on as if it had been this long. */
 const LONGEST = 8;
 /** A rest shorter than this is not worth a timer. */
@@ -81,7 +82,7 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
     const look = (now: number) => {
         // Cards that slide say so once, and then move without a word.
         const slides = root.querySelector("[data-rows-shifting]") !== null;
-        if (!slides && (!reader.changed || now - readAt < LOOKS_EVERY * 1000)) return;
+        if (!slides && now - readAt < (reader.changed ? LOOKS_EVERY : LOOKS_AGAIN) * 1000) return;
         readAt = now;
         bimo.see(reader.read());
         const { x, y } = reader.corner;

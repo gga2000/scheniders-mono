@@ -5,7 +5,7 @@
  * downwards, so scrolling changes nothing but the view.
  */
 
-const { abs, min, max } = Math;
+const { abs, min, max, sqrt } = Math;
 
 export type Box = { left: number; top: number; right: number; bottom: number };
 export type Ledge = Box & {
@@ -28,7 +28,7 @@ export type Place = { ledge: Ledge; x: number };
 export const STANDS = 45;
 export const HALF = 21;
 /** Round corners are no place to stand on. */
-const CORNER = 16;
+export const CORNER = 16;
 /** A free stretch shorter than this is no place to stop: he moves a little even when he stands. */
 const ELBOWS = 10;
 
@@ -151,9 +151,37 @@ export const isInView = ({ view }: World, ledge: Box, tall = STANDS) => ledge.to
 /** One step of a way: he walks to `from` on the edge he is on, and then `how` brings him to `to` on the next one. */
 export type Hop = { how: "hop" | "down" | "up" | "behind"; from: number; to: Place };
 
-/** Between boxes of the toolbar: this far and no further, or he would look like he flies. */
+/** Between boxes of the toolbar: this far and no further, or he would look like he flies. Up is from its row to the one with the pills. */
 const HOP = 120;
-const HOP_UP = 70;
+const HOP_UP = 90;
+/** How high he hops where nothing is in the way. */
+const HOPS_OVER = 26;
+
+/** How high over an edge he may jump without touching what is above it. */
+export const jumpRoom = (world: World, { ledge, x }: Place, most: number) => min(most, max(4, headroom(world, ledge, x - 20, x + 20) - STANDS - 2));
+/** The top of a hop, over the higher one of both edges. */
+export const hopRoom = (world: World, from: Place, to: Place) => min(jumpRoom(world, from, HOPS_OVER), jumpRoom(world, to, HOPS_OVER));
+
+type Point = { x: number; y: number };
+/** A jump in numbers: the curve he flies, and the one he looks along before he goes. `over`: so many pixels above the higher end. */
+export function leapOf({ x, y }: Point, to: Point, over: number, gravity: number) {
+    const up = max(y - to.y, 0) + over;
+    const lift = sqrt(2 * gravity * up);
+    const takes = lift / gravity + sqrt((2 * max(0, up + to.y - y)) / gravity);
+    const vx = (to.x - x) / takes;
+    return { takes, vx, at: (t: number) => ({ x: x + vx * t, y: y - lift * t + (gravity * t * t) / 2, vy: gravity * t - lift }) };
+}
+/** His body in the air, a little less than all of it. */
+const BODY = { half: 15, top: 40, bottom: 3 };
+/** Whether he covers nothing on the way of a hop. */
+function canHop(world: World, from: Place, to: Place): boolean {
+    const { takes, at } = leapOf({ x: from.x, y: from.ledge.top }, { x: to.x, y: to.ledge.top }, hopRoom(world, from, to), 1);
+    for (let part = 0.1; part < 0.99; part += 0.1) {
+        const { x, y } = at(part * takes);
+        if (!isClear(world, { left: x - BODY.half, right: x + BODY.half, top: y - BODY.top, bottom: y - BODY.bottom })) return false;
+    }
+    return true;
+}
 
 /** How he could get from one edge to the other in one go, starting nearest to `x`. Null when he can't. */
 export function hopBetween(world: World, from: Ledge, to: Ledge, x: number): Hop | null {
@@ -165,7 +193,8 @@ export function hopBetween(world: World, from: Ledge, to: Ledge, x: number): Hop
         const leaves = closest(spots(world, from), onRight ? from.right : from.left);
         const lands = closest(spots(world, to), onRight ? to.left : to.right);
         if (leaves === null || lands === null || Math.abs(lands - leaves) > HOP + 4 * HALF) return null;
-        return { how: "hop", from: leaves, to: { ledge: to, x: lands } };
+        const place = { ledge: to, x: lands };
+        return canHop(world, { ledge: from, x: leaves }, place) ? { how: "hop", from: leaves, to: place } : null;
     }
     const [upper, lower] = from.top <= to.top ? [from, to] : [to, from];
     if (upper.top === lower.top) return null;
@@ -195,7 +224,7 @@ function beside(world: World, upper: Ledge, lower: Ledge, x: number): [number, n
         const [from, to] = [max(left, ...walls.map((wall) => (wall.right <= end ? wall.right : left))), min(right, ...walls.map((wall) => (wall.left >= end ? wall.left : right)))];
         const off = closest(shafts(world, { left: from, right: to, top: upper.top - STANDS, bottom: lower.top }), end);
         const on = closest(stays, end);
-        return on === null || off === null || abs(on - off) > HOP ? [] : [[on, off]];
+        return on === null || off === null || abs(on - off) > HOP || !canHop(world, { ledge: upper, x: on }, { ledge: lower, x: off }) ? [] : [[on, off]];
     });
     return ways.sort((one, other) => abs(one[0] - x) - abs(other[0] - x))[0] ?? null;
 }

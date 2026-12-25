@@ -106,6 +106,14 @@ describe("the page as he sees it", () => {
         const next = card("next", 100, { kind: "bar", left: 392, right: 700, bottom: 184 });
         expect(hopBetween(pageOf([box, next, under], [words]), box, under, 350)?.to.x).toBeLessThan(box.left);
     });
+    it("looks along the way of a hop before he goes", () => {
+        const [box, next] = [card("box", 100, { kind: "bar", right: 180, bottom: 150 }), card("next", 100, { kind: "bar", left: 196, right: 400, bottom: 150 })];
+        const over = (top: number) => ({ left: 170, right: 206, top, bottom: top + 30 });
+        expect(hopBetween(pageOf([box, next]), box, next, 100)).toMatchObject({ how: "hop", to: { ledge: next } });
+        // A button between both, right where he flies, and the same one far over it.
+        expect(hopBetween(pageOf([box, next], [over(64)]), box, next, 100)).toBeNull();
+        expect(hopBetween(pageOf([box, next], [over(-60)]), box, next, 100)).toMatchObject({ how: "hop" });
+    });
     it("gets from every box of the page to every other one", () => {
         const wide = ordersPage();
         // A narrow window: the toolbar leaves no gap, and nobody can stand on the panel under it.

@@ -8,7 +8,7 @@ import { Face } from "../face";
 import { TICK } from "../liquid";
 import { clamp } from "../stage";
 import { LEG, Rig, TALL, type PageDrawing } from "./rig";
-import { EMPTY, headroom, ledgeUnder, type Ledge, type Place, type World } from "./world";
+import { EMPTY, headroom, leapOf, ledgeUnder, type Ledge, type Place, type World } from "./world";
 
 const { abs, sign, min, max, sqrt, sin, PI, atan2 } = Math;
 
@@ -260,18 +260,13 @@ export class PageBimo {
     /** Through the air to a point of an edge, `over` so many pixels above the higher end of the way. */
     *leap(to: Place, over: number, gravity = GRAVITY): Doing {
         const { rig } = this;
-        const [x0, y0] = [rig.x, rig.y];
-        const up = max(y0 - to.ledge.top, 0) + over;
-        const lift = sqrt(2 * gravity * up);
-        const takes = lift / gravity + sqrt((2 * max(0, up + to.ledge.top - y0)) / gravity);
-        rig.vx = (to.x - x0) / takes;
+        const { takes, vx, at } = leapOf(rig, { x: to.x, y: to.ledge.top }, over, gravity);
         this.leaveGround();
-        rig.tall.speed += min(420, lift * 0.6);
-        if (abs(to.x - x0) > 12) this.face.lookAt(sign(to.x - x0) * 0.5, -0.1, takes);
+        rig.vx = vx;
+        rig.tall.speed += min(420, -at(0).vy * 0.6);
+        if (abs(to.x - rig.x) > 12) this.face.lookAt(sign(to.x - rig.x) * 0.5, -0.1, takes);
         for (let t = TICK; t < takes; t += TICK) {
-            rig.x = x0 + rig.vx * t;
-            rig.y = y0 - lift * t + (gravity * t * t) / 2;
-            rig.vy = gravity * t - lift;
+            Object.assign(rig, at(t));
             this.fly();
             yield;
         }
