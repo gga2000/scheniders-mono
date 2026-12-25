@@ -113,16 +113,23 @@ export function MenuDrawer({
     setStage(open ? "open" : "closed");
     if (open) setDraft("");
   }
-  // The bar stays above the sheet, and stands lower while the store's top
-  // strip is on screen: the first row starts under wherever it is. The page
-  // cannot scroll while the menu is open, so one look is enough.
+  // The bar, the element before the sheet, stays above it. So while the menu
+  // is open the bar has the sheet's ink, not the light one that a look writes
+  // on its photo. It stands lower while the store's top strip is on screen:
+  // the first row starts under wherever it is. The page cannot scroll while
+  // the menu is open, so one look is enough.
   const [barBottom, setBarBottom] = useState(0);
   const rowsRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const header = sheetRef.current?.closest("header");
-    if (header) setBarBottom(Math.round(header.getBoundingClientRect().bottom));
     if (rowsRef.current) rowsRef.current.scrollTop = 0;
+    const bar = sheetRef.current?.previousElementSibling;
+    if (!(bar instanceof HTMLElement)) return;
+    setBarBottom(Math.round(bar.getBoundingClientRect().bottom));
+    bar.style.setProperty("color", "var(--bk-ink)", "important");
+    return () => {
+      bar.style.removeProperty("color");
+    };
   }, [open, sheetRef]);
   if (stage === "unopened") return null;
 
