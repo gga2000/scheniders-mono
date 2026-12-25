@@ -14,7 +14,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { cn } from "../../../helpers/utils";
 import { flow } from "../kit";
-import { Pic } from "../pic";
+import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS } from "./css";
 
@@ -88,7 +88,7 @@ function ProductSize({ props, ctx }: { props: Props; ctx: SectionRenderContext }
             {/* The room it needs, marked on the wall like the space slider does; the photo's white
                 ground melts into it, so a white fridge stays whole. */}
             <span aria-hidden="true" className="absolute -inset-x-2 -top-2 bottom-0 border-x-2 border-t-2 border-dashed border-bk-primary bg-bk-surface lg:-inset-x-3 lg:-top-3" />
-            <span className="en-stand absolute inset-0 block mix-blend-multiply">
+            <span className={cn("en-stand absolute inset-0 block", isCutOut(p.image_url) && "mix-blend-multiply")}>
               <Pic src={p.image_url} alt="" sizes="(max-width:1024px) 70vw, 600px" className="object-bottom" />
             </span>
             <span aria-hidden="true" className="absolute inset-x-0 -top-6 h-2 border-x-[2.5px] border-t-[2.5px] border-bk-primary lg:-top-9 lg:h-3" />

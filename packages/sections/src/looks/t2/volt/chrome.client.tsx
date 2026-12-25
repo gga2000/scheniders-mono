@@ -13,6 +13,7 @@ import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chro
 import { T2Icon } from "../icons";
 import { flow, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
+import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
 
 const TILE =
@@ -90,7 +91,7 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
               <StoreLink href={c.href} onClick={bar.close} className="relative flex h-32 items-start overflow-hidden rounded-[18px] bg-bk-surface-alt p-4 font-bk-display text-lg font-bold leading-tight">
                 {c.label}
                 {c.image && (
-                  <Image src={c.image} alt="" width={120} height={120} unoptimized={!isOptimizableImageHost(c.image)} className="absolute -bottom-3 end-0 h-24 w-24 object-contain mix-blend-multiply" />
+                  <Image src={c.image} alt="" width={120} height={120} unoptimized={!isOptimizableImageHost(c.image)} className={cn("absolute end-0", isCutOut(c.image) ? "-bottom-3 h-24 w-24 object-contain mix-blend-multiply" : "bottom-0 h-20 w-20 rounded-ss-[18px] object-cover")} />
                 )}
               </StoreLink>
             </li>

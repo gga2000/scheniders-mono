@@ -26,7 +26,7 @@ const KEEP_ALL = 50;
 
 function successTone(rate: number): string {
     if (rate >= 80) return "text-lime-700 dark:text-lime-300";
-    if (rate >= 50) return "text-amber-600 dark:text-amber-300";
+    if (rate >= 50) return "text-amber-700 dark:text-amber-300";
     return "text-rose-600 dark:text-rose-300";
 }
 

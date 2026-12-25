@@ -371,7 +371,7 @@ export function OffersPage() {
     };
 
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
+        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
             <div className="flex w-full flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -821,7 +821,7 @@ function Lane({
 function ConfirmHelperCard({ on, canEdit, busy, shown, taken, onToggle }: { on: boolean; canEdit: boolean; busy: boolean; shown: number; taken: number; onToggle: (on: boolean) => void }) {
     const { t } = useLanguage();
     return (
-        <article className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]", !on && "opacity-80")} data-testid="offers-helper">
+        <article className={cn(CARD, "flex flex-col gap-3 p-4 shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]", !on && "bg-[var(--background)] shadow-none")} data-testid="offers-helper">
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                     <p className="text-left text-sm font-bold text-foreground" dir="auto">
@@ -886,7 +886,7 @@ function LockedOffers({ showUpgrade }: { showUpgrade: boolean }) {
             </section>
             <div className="grid gap-5 lg:grid-cols-3">
                 {lanes.map((lane) => (
-                    <section key={lane.key} className={cn(CARD, "flex items-start gap-3 p-5 opacity-70")}>
+                    <section key={lane.key} className={cn(CARD, "flex items-start gap-3 p-5")}>
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--card-border)]/60 text-foreground">{lane.icon}</span>
                         <div className="min-w-0 flex-1">
                             <p className="flex items-center gap-2 text-left text-sm font-bold text-foreground" dir="auto">
