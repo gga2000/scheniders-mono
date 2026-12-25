@@ -3,6 +3,8 @@ import {
     baghdadHour,
     calculateRevenueTrend,
     daysOrderWindow,
+    formatChartDate,
+    formatChartDayName,
     isRealizedRevenue,
     PERIOD_DAYS,
     realizedAt,
@@ -60,7 +62,7 @@ export function revenueWindowShown(range: DateRangeKey, pick: RevenueWindowPick)
 }
 
 export interface RevenueCardFigures {
-    /** One point per Baghdad day, oldest first, `window` long. */
+    /** One point per Baghdad day, oldest first, `window` long: a week by its day names, longer by the date. */
     series: { label: string; value: number }[];
     total: number;
     previousTotal: number;
@@ -109,7 +111,10 @@ export function revenueCardFigures(
     }).length;
 
     return {
-        series: current.map((p) => ({ label: p.date, value: pick(p) })),
+        series: current.map((p, i) => {
+            const day = new Date(windowStart + i * DAY_MS);
+            return { label: window === 7 ? formatChartDayName(day, locale) : formatChartDate(day), value: pick(p) };
+        }),
         total,
         previousTotal,
         deltaPct: pctChange(total, previousTotal),
