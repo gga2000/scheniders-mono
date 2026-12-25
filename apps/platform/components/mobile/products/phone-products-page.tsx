@@ -1,31 +1,24 @@
 "use client";
 
-import { Camera, ChevronLeft, ChevronRight, EyeOff, Package, Plus, SlidersHorizontal } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { CloudAlert, SearchX, WifiOff } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { balooArabic } from "@/app/fonts/baloo";
-import { QuietLink } from "@/components/layout/quiet-link";
-import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
-import { PhoneSearchField } from "@/components/mobile/shell/phone-search-field";
-import { ProductThumb } from "@/components/products/product-thumb";
+import { PhoneEmpty } from "@/components/mobile/shell/phone-empty";
+import { PhonePullRefresh } from "@/components/mobile/shell/phone-pull-refresh";
 import { StockQuickAdjust } from "@/components/products/stock-quick-adjust";
+import { useOpening } from "@/hooks/use-first-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
+import { useLoadFailureHint } from "@/hooks/use-load-failure-hint";
 import { usePermission } from "@/hooks/use-permission";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { PERMISSIONS } from "@/lib/permissions";
-import { FULL_PRODUCTS_HREF } from "@/lib/products/full-page";
-import { formatStockCount, getAvailableStock, getStockStatus, type Product } from "@/lib/supabase";
-import { cn, formatIQD } from "@/lib/utils";
-import { PageSkeleton } from "@scheniders/ui/skeletons";
-
-type StockFilter = "all" | "low_stock" | "out_of_stock";
-
-const STOCK_TONE: Record<ReturnType<typeof getStockStatus>, string> = {
-    in_stock: "bg-emerald-100 text-emerald-800",
-    low_stock: "bg-amber-100 text-amber-800",
-    out_of_stock: "bg-red-100 text-red-700",
-};
+import { phoneShelf, type ShelfFilter } from "@/lib/products/phone-shelf";
+import type { Product } from "@/types/product";
+import { ShelfOutline } from "./products-outline";
+import { ShelfList } from "./shelf-list";
+import { SHELF, ShelfEmpty, ShelfTop } from "./shelf-parts";
 
 /**
  * The phone app's Products tab: one list to check a price or fix a count while
@@ -34,138 +27,61 @@ const STOCK_TONE: Record<ReturnType<typeof getStockStatus>, string> = {
  * edits, exports and the other tabs stay on the computer's page, one tap away.
  */
 export function PhoneProductsPage() {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     const dir = useTextDir();
-    const { products, loading, error } = useProductsCrud();
-    const { can } = usePermission();
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const failureHint = useLoadFailureHint();
+    const { products, pending, error, refetch } = useProductsCrud();
+    const { can, role } = usePermission();
     const canEdit = can(PERMISSIONS.EDIT_PRODUCTS);
     const [query, setQuery] = useState("");
     useLinkedProductSearch(useSearchParams(), setQuery);
-    const [filter, setFilter] = useState<StockFilter>("all");
+    const [filter, setFilter] = useState<ShelfFilter>("all");
     const [adjusting, setAdjusting] = useState<Product | null>(null);
-    const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
+    const opening = useOpening(pending);
+    const { counts, shown, extra } = useMemo(() => phoneShelf(products, { query, filter }), [products, query, filter]);
 
-    const live = useMemo(() => products.filter((product) => !product.is_archived), [products]);
-    const counts = useMemo(
-        () => ({
-            all: live.length,
-            low_stock: live.filter((product) => getStockStatus(product) === "low_stock").length,
-            out_of_stock: live.filter((product) => getStockStatus(product) === "out_of_stock").length,
-        }),
-        [live],
-    );
-    const shown = useMemo(() => {
-        const needle = query.trim().toLowerCase();
-        return live.filter(
-            (product) =>
-                (filter === "all" || getStockStatus(product) === filter) &&
-                (!needle || product.name.toLowerCase().includes(needle) || (product.sku ?? "").toLowerCase().includes(needle)),
+    const list = () => {
+        if (pending) return <ShelfOutline />;
+        if (error && products.length === 0) {
+            const failure = failureHint(error);
+            return (
+                <PhoneEmpty
+                    alert
+                    name="failed"
+                    icon={failure.kind === "network" ? WifiOff : CloudAlert}
+                    title={t("phone.products.loadFailed")}
+                    text={failure.hint}
+                    action={{ label: t("phone.home.retry"), onClick: refetch }}
+                />
+            );
+        }
+        if (shown.length > 0 || extra.length > 0) return <ShelfList products={shown} extra={extra} onFixStock={canEdit ? setAdjusting : undefined} />;
+        if (counts.all === 0 && query.trim() === "") return <ShelfEmpty onAdd={canEdit ? () => router.push("/products/new") : undefined} />;
+        return (
+            <PhoneEmpty
+                name="noResults"
+                icon={SearchX}
+                title={t("products.emptyState.title")}
+                action={{ label: t("phone.orders.dropAll"), onClick: () => { setQuery(""); setFilter("all"); } }}
+            />
         );
-    }, [live, query, filter]);
-
-    if (loading && products.length === 0) return <PageSkeleton />;
-
-    const chips: { id: StockFilter; labelKey: string }[] = [
-        { id: "all", labelKey: "phone.products.all" },
-        { id: "low_stock", labelKey: "phone.products.low" },
-        { id: "out_of_stock", labelKey: "phone.products.out" },
-    ];
+    };
 
     return (
-        <div data-testid="phone-products" dir={dir} className={cn(balooArabic.variable, "space-y-3 px-4 pb-6 pt-1")}>
-            {canEdit && (
-                <QuietLink
-                    href="/products/photos"
-                    className="flex min-h-[64px] items-center gap-3 rounded-[24px] px-5 text-white active:scale-[0.99]"
-                    style={{ background: PHONE_LOOK.red }}
-                >
-                    <Camera className="h-6 w-6 shrink-0" />
-                    <span className={cn(PHONE_DISPLAY, "flex-1 text-[19px] font-bold")}>{t("phone.products.photos")}</span>
-                    <Chevron className="h-5 w-5 opacity-80" />
-                </QuietLink>
-            )}
-
-            <div className="flex items-center gap-2">
-                <PhoneSearchField value={query} onChange={setQuery} placeholder={t("phone.products.search")} clearLabel={t("phone.products.clearSearch")} />
-                <QuietLink
-                    href={FULL_PRODUCTS_HREF}
-                    aria-label={t("phone.products.fullTools")}
-                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--card-bg)] text-foreground active:scale-95"
-                >
-                    <SlidersHorizontal className="h-5 w-5" />
-                </QuietLink>
-                {canEdit && (
-                    <QuietLink
-                        href="/products/new"
-                        aria-label={t("products.addProduct")}
-                        className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-white active:scale-95"
-                        style={{ background: PHONE_LOOK.ink }}
-                    >
-                        <Plus className="h-5 w-5" strokeWidth={2.4} />
-                    </QuietLink>
-                )}
-            </div>
-
-            <div className="flex gap-2">
-                {chips.map((chip) => (
-                    <button
-                        key={chip.id}
-                        type="button"
-                        onClick={() => setFilter(chip.id)}
-                        aria-pressed={filter === chip.id}
-                        className={cn(
-                            "flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-bold active:scale-95",
-                            filter === chip.id ? "bg-foreground text-background" : "bg-[var(--card-bg)] text-foreground",
-                        )}
-                    >
-                        {t(chip.labelKey)}
-                        <span className="tabular-nums opacity-70">{counts[chip.id]}</span>
-                    </button>
-                ))}
-            </div>
-
-            {error && shown.length === 0 ? (
-                <p role="alert" className="rounded-[24px] bg-[var(--card-bg)] p-5 text-center text-[15px] font-medium text-foreground">{t("phone.products.loadFailed")}</p>
-            ) : shown.length === 0 ? (
-                <div className="grid place-items-center gap-2 rounded-[24px] bg-[var(--card-bg)] px-5 py-10 text-center">
-                    <Package className="h-8 w-8 text-muted-foreground" />
-                    <p className="text-[17px] font-bold text-foreground">{t("products.emptyState.title")}</p>
-                    {(query || filter !== "all") && <p className="text-[14px] text-muted-foreground">{t("products.emptyState.descFilter")}</p>}
-                </div>
-            ) : (
-                <ul className="overflow-hidden rounded-[24px] bg-[var(--card-bg)]">
-                    {shown.map((product, index) => {
-                        const status = getStockStatus(product);
-                        const available = getAvailableStock(product);
-                        return (
-                            <li key={product.id} className={cn("flex items-center gap-3 px-3 py-2.5", index > 0 && "border-t border-[var(--card-border)]/60")}>
-                                <QuietLink href={`/products/${product.id}`} className="flex min-w-0 flex-1 items-center gap-3 active:opacity-70">
-                                    <span className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-foreground/[0.06] text-muted-foreground">
-                                        {product.image_url ? <ProductThumb src={product.image_url} alt="" sizes="64px" priority={index < 6} /> : <Package className="h-6 w-6" />}
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="line-clamp-2 text-[16px] font-bold leading-snug text-foreground">{product.name}</span>
-                                        <span className="mt-0.5 flex items-center gap-2 text-[15px] font-semibold text-muted-foreground">
-                                            <bdi className="tabular-nums">{formatIQD(product.price)}</bdi>
-                                            {!product.is_visible && <EyeOff className="h-4 w-4" aria-label={t("products.hiddenInStore")} />}
-                                        </span>
-                                    </span>
-                                </QuietLink>
-                                <button
-                                    type="button"
-                                    disabled={!canEdit || Boolean(product.sell_unit)}
-                                    onClick={() => setAdjusting(product)}
-                                    aria-label={t("phone.products.stockOf", { name: product.name, count: formatStockCount(available) })}
-                                    className={cn("grid h-12 min-w-[64px] shrink-0 place-items-center rounded-2xl px-3 active:scale-95", STOCK_TONE[status])}
-                                >
-                                    <bdi className="text-[20px] font-extrabold leading-none tabular-nums">{formatStockCount(available)}</bdi>
-                                    <span className="text-[11px] font-bold leading-none">{t(status === "out_of_stock" ? "phone.products.out" : status === "low_stock" ? "phone.products.low" : "phone.products.inStock")}</span>
-                                </button>
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
+        <div data-testid="phone-products" dir={dir} className={SHELF.page}>
+            {/* Until the role is known the top stands as it does for someone who may edit, which most are. */}
+            <ShelfTop
+                opening={opening}
+                mayEdit={canEdit || role === null}
+                query={query}
+                onQuery={setQuery}
+                filter={filter}
+                onFilter={setFilter}
+                counts={pending ? null : counts}
+            />
+            <PhonePullRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ["products"] })}>{list()}</PhonePullRefresh>
 
             {adjusting && (
                 <div className="fixed inset-0 z-[60] flex items-end bg-black/45" onClick={() => setAdjusting(null)}>

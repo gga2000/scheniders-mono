@@ -21,6 +21,7 @@ const H = vi.hoisted(() => ({
 vi.mock("@/components/providers/orders-provider", () => ({ useOrdersContext: () => H.ctx }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string) => k, language: "ar" }), useTextDir: () => "rtl" }));
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => H.mayDelete }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ user: { id: "u-1" }, tenantId: "t-1" }) }));
 vi.mock("@/app/fonts/baloo", () => ({ balooArabic: { variable: "" } }));
 vi.mock("./MobileOrdersList", () => ({
     MobileOrdersList: ({ orders }: { orders: Order[] }) => (

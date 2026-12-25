@@ -27,7 +27,8 @@ export const en: Record<string, string> = {
     "phone.products.fullTools": "All product tools",
     "phone.products.photos": "Photograph your products",
     "phone.products.clearSearch": "Clear the search",
-    "phone.products.loadFailed": "We couldn't load your products. Try again.",
+    "phone.products.none": "No products yet",
+    "phone.products.loadFailed": "We couldn't load your products",
     "phone.products.stockOf": "Stock of {name}: {count}",
     "phone.home.recent": "Latest orders",
     "phone.home.allOrders": "All orders",
@@ -108,7 +109,7 @@ export const en: Record<string, string> = {
     "phone.home.yesterday": "Yesterday: {count}",
     "phone.home.salesToday": "Sales today",
     "phone.home.pipeline": "Where the orders are",
-    "phone.home.loadFailed": "We couldn't load today's numbers.",
+    "phone.home.loadFailed": "We couldn't load today's numbers",
     "phone.home.retry": "Try again",
 
     "phone.more.tools": "On this phone",

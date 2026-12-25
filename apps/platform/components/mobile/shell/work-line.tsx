@@ -1,14 +1,15 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { PHONE_LOOK } from "./phone-look";
 
 interface WorkLineProps {
-    count: number;
-    label: string;
-    action: string;
+    count: ReactNode;
+    label: ReactNode;
+    action: ReactNode;
     /** The one to start on: its action is the picture's gold thing. */
     gold?: boolean;
     busy?: boolean;

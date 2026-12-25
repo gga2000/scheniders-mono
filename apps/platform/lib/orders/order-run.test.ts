@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Order } from "@/types/order";
-import { answerOrder, dropOrder, dueCalls, isRunStatus, noteAnswer, orderAfter, putAside, restOfRun, runMarks, runResults, startRun, takeBack, type OrderRun } from "./order-run";
+import { answerOrder, callsOn, dropOrder, dueCalls, isRunStatus, noteAnswer, orderAfter, putAside, restOfRun, runMarks, runResults, startRun, takeBack, type OrderRun } from "./order-run";
 
 const NOW = Date.parse("2026-12-25T09:00:00Z");
 
@@ -23,6 +23,12 @@ function started(list: readonly Order[]): OrderRun {
     if (!run) throw new Error("nothing to run over");
     return run;
 }
+
+describe("callsOn", () => {
+    it("is the new orders on «الكل», and those that wait for an answer on their own tab", () => {
+        expect(["all", "new", "contacted", "confirmed", "in_transit", "return_pending"].map(callsOn)).toEqual(["new", "new", "contacted", null, null, null]);
+    });
+});
 
 describe("startRun", () => {
     it("opens the longest wait first, whatever order the rows came in", () => {

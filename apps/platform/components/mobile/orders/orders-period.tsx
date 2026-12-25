@@ -3,20 +3,24 @@
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { PhoneActionRow, PhoneActionSheet } from "@/components/mobile/shell/phone-action-sheet";
+import { PhoneLine, phoneRow } from "@/components/mobile/shell/phone-line";
 import { useLanguage } from "@/hooks/use-language";
 import { baghdadDayKey } from "@/lib/order-window";
 import { ordersDateLabel } from "@/lib/orders-date-label";
 import { formatDayNumbers, MAIN_DATE_PRESETS, presetFor, presetRange, weekStartFor } from "@/lib/orders/date-presets";
+import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
 
 interface OrdersPeriodProps {
     dateFrom: string | undefined;
     dateTo: string | undefined;
+    /** The page is opening: the days the merchant left it on come with its first text. */
+    opening: boolean;
     onChange: (dateFrom: string | undefined, dateTo: string | undefined) => void;
 }
 
 /** Whose days the list shows, and a sheet of the computer's own quick picks to show others. */
-export function OrdersPeriod({ dateFrom, dateTo, onChange }: OrdersPeriodProps) {
+export function OrdersPeriod({ dateFrom, dateTo, opening, onChange }: OrdersPeriodProps) {
     const { t, language } = useLanguage();
     const chosen = useOrderStore((state) => state.datePreset);
     const setDatePreset = useOrderStore((state) => state.setDatePreset);
@@ -39,9 +43,11 @@ export function OrdersPeriod({ dateFrom, dateTo, onChange }: OrdersPeriodProps) 
                 onClick={() => setOpen(true)}
                 aria-haspopup="dialog"
                 data-testid="phone-orders-period"
+                {...(opening && phoneRow("period"))}
                 className="flex h-12 max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-[var(--card-bg)] px-4 text-[16px] font-bold text-foreground active:scale-[0.98]"
             >
-                <span className="truncate">{dateFrom ? ordersDateLabel(dateFrom, dateTo, chosen, t, language) : allDays}</span>
+                <span className={cn("truncate", opening && "in-data-filled:hidden")}>{dateFrom ? ordersDateLabel(dateFrom, dateTo, chosen, t, language) : allDays}</span>
+                {opening && <PhoneLine field="label" />}
                 <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0" />
             </button>
             <PhoneActionSheet open={open} onClose={() => setOpen(false)} title={t("phone.orders.period.title")} data-testid="phone-period-sheet">

@@ -66,6 +66,14 @@ describe("reading it", () => {
         expect(list).toMatchObject({ userId: "u-1", tenantId: "t-1", windowKey: windowCacheKey(windowFromDateFilter("2026-12-25", "2026-12-25")) });
     });
 
+    it("words the top of the list for the page that asked", async () => {
+        const rows = await readBootOrders(client, "u-1", null, NOW);
+        expect(Array.isArray(rows?.first)).toBe(true);
+        const phone = await readBootOrders(client, "u-1", null, NOW, true);
+        expect(phone?.first).toMatchObject({ period: { label: "اليوم" }, "tab-all": { look: "on" } });
+        expect(phone?.rows).toEqual(rows?.rows);
+    });
+
     it("reads nothing without a shop, and fails when the profile cannot be read", async () => {
         H.profile = { kind: "row", profile: { current_tenant_id: null } };
         expect(await readBootOrders(client, "u-1", null, NOW)).toBeNull();
@@ -108,14 +116,16 @@ describe("taking it", () => {
 });
 
 describe("asking for it from the page head", () => {
-    /** The filters sent to /api/boot/orders when `url` opens, or null when it is not asked for. */
-    function asked(url: string): unknown {
+    /** What is sent to /api/boot/orders when `url` opens in a window this wide, or null when it is not asked for. */
+    function sent(url: string, innerWidth = 1440): URLSearchParams | null {
         const requests: string[] = [];
         const fetch = (input: string) => { requests.push(input); return Promise.resolve(new Response("{}")); };
-        new Function("window", "location", "fetch", BOOT_SCRIPT)({}, new URL(url), fetch);
+        new Function("window", "location", "fetch", BOOT_SCRIPT)({ innerWidth }, new URL(url), fetch);
         const request = requests.find((r) => r.startsWith("/api/boot/orders"));
-        return request ? JSON.parse(new URL(request, url).searchParams.get("filters") ?? "null") : null;
+        return request ? new URL(request, url).searchParams : null;
     }
+    /** The filters it sends. */
+    const asked = (url: string): unknown => JSON.parse(sent(url)?.get("filters") ?? "null");
     const ORDERS = "https://app.example/orders";
     const today = baghdadDayKey();
     const book = (user: string, from: string, to: string) => `orders-book:${user}:t-1:${windowCacheKey(windowFromDateFilter(from, to))}`;
@@ -125,6 +135,11 @@ describe("asking for it from the page head", () => {
         expect(asked(ORDERS)).toEqual([["u-1", "2026-12-20", "2026-12-21", "new"]]);
         expect(asked("https://app.example/dashboard")).toBeNull();
         expect(asked(`${ORDERS}?status=new`)).toBeNull();
+    });
+
+    it("says when a phone asks, whose list has a top of its own", () => {
+        expect(sent(ORDERS)?.has("phone")).toBe(false);
+        expect(sent(ORDERS, 390)?.get("phone")).toBe("1");
     });
 
     it("says when the saved filter narrows by more than dates and status", () => {

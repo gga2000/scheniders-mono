@@ -19,6 +19,12 @@ export function isRunStatus(status: string | null | undefined): status is RunSta
     return RUN_STATUSES.some((candidate) => candidate === status);
 }
 
+/** Whose turn it is to be called on a status tab: the new orders on «الكل», or the ones that wait for an answer under their own tab. */
+export function callsOn(tab: string): RunStatus | null {
+    if (tab === "all") return "new";
+    return isRunStatus(tab) ? tab : null;
+}
+
 export interface OrderRun {
     status: RunStatus;
     /** In the order they are opened. */

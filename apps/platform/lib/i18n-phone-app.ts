@@ -29,7 +29,8 @@ export const ar: Record<string, string> = {
     "phone.products.fullTools": "كل أدوات المنتجات",
     "phone.products.photos": "صوّر منتجاتك",
     "phone.products.clearSearch": "امسح البحث",
-    "phone.products.loadFailed": "ما كدرنا نحمّل منتجاتك. جرّب مرة ثانية.",
+    "phone.products.none": "بعد ما ضفت منتجات",
+    "phone.products.loadFailed": "ما كدرنا نحمّل منتجاتك",
     "phone.products.stockOf": "مخزون {name}: {count}",
     "phone.home.recent": "آخر الطلبات",
     "phone.home.allOrders": "كل الطلبات",
@@ -114,7 +115,7 @@ export const ar: Record<string, string> = {
     "phone.home.yesterday": "البارحة: {count}",
     "phone.home.salesToday": "مبيعات اليوم",
     "phone.home.pipeline": "وين وصلت الطلبات",
-    "phone.home.loadFailed": "ما كدرنا نحمّل أرقام اليوم.",
+    "phone.home.loadFailed": "ما كدرنا نحمّل أرقام اليوم",
     "phone.home.retry": "جرّب مرة ثانية",
 
     "phone.more.tools": "على هذا الموبايل",

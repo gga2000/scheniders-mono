@@ -11,6 +11,7 @@ import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { WhatsAppTemplatePanel } from "@/components/orders/whatsapp-template-panel";
 import { useOrdersContext } from "@/components/providers/orders-provider";
+import { useOpening } from "@/hooks/use-first-text";
 import { useTextDir } from "@/hooks/use-language";
 import { useOpenOrder } from "@/hooks/use-open-order";
 import { useOrderRun } from "@/hooks/use-order-run";
@@ -18,7 +19,7 @@ import { useOrdersDrill } from "@/hooks/use-orders-drill";
 import { useOrdersNarrowing } from "@/hooks/use-orders-narrowing";
 import { usePermission } from "@/hooks/use-permission";
 import { usePhoneMarkFacts } from "@/hooks/use-phone-mark-facts";
-import { isRunStatus } from "@/lib/orders/order-run";
+import { callsOn } from "@/lib/orders/order-run";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { Order } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ import { MobileOrdersList } from "./MobileOrdersList";
 import { OrdersGap } from "./orders-gap";
 import { OrdersHeader } from "./orders-header";
 import { dropAll } from "./orders-narrowing";
+import { OrdersOutline } from "./orders-outline";
 import { OrdersTools } from "./orders-tools";
 import { PhoneStatusDialogs } from "./phone-status-dialogs";
 import { RunFinish } from "./run/run-finish";
@@ -59,10 +61,9 @@ export function MobileOrdersPage() {
     useOrdersDrill({ filtersSettled, setFilters });
     const narrowing = useOrdersNarrowing();
     const list = usePhoneOrdersList(narrowing.length > 0);
+    const opening = useOpening(list.gap?.is === "loading");
 
-    const status = filters.status || "all";
-    // Whose turn it is to be called: the new orders, or the ones that wait for an answer under their own tab.
-    const callStatus = status === "all" ? "new" : isRunStatus(status) ? status : null;
+    const callStatus = callsOn(filters.status || "all");
     const run = useOrderRun(orders, callStatus);
 
     // The open order lives in the store, not here: a tapped phone alert
@@ -93,6 +94,11 @@ export function MobileOrdersPage() {
         setTemplatePanelOpen(true);
     };
 
+    const showAllDays = () => {
+        setFilters((prev) => ({ ...prev, dateFrom: undefined, dateTo: undefined }));
+        useOrderStore.getState().setDatePreset(null);
+    };
+
     // ARCH-6: the order store is module-level, so an open modal, a bulk
     // selection or a half-finished inline edit outlived this page and came back
     // on the next visit — with a stale order snapshot behind it. Clear the
@@ -105,7 +111,7 @@ export function MobileOrdersPage() {
 
     return (
         <div dir={dir} className={cn(balooArabic.variable, "flex min-h-screen flex-col bg-background pb-safe")}>
-            <OrdersHeader listed={list.listed} countsHidden={list.countsHidden} narrowing={narrowing} onOpenTools={() => setToolsOpen(true)} />
+            <OrdersHeader listed={list.listed} countsHidden={list.countsHidden} narrowing={narrowing} opening={opening} onOpenTools={() => setToolsOpen(true)} />
 
             <PhonePullRefresh className="flex-1 pt-1" onRefresh={async () => { await fetchOrders(); }}>
                 <div className="px-4 empty:hidden">
@@ -113,22 +119,23 @@ export function MobileOrdersPage() {
                 </div>
                 {list.previewing && <OrderListPreviewStrip aboveMobileNav />}
                 {/* The orders to call, whatever day they arrived. */}
-                <AnimatePresence initial={false}>
-                    {callStatus && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due.length > 1 && (
-                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4">
-                            <div className="pb-3">
-                                <RunStrip status={callStatus} count={run.due.length} busy={run.starting} onStart={() => void run.start(callStatus)} />
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-                {list.gap ? (
+                {!opening && (
+                    <AnimatePresence initial={false}>
+                        {callStatus && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due.length > 1 && (
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4">
+                                <div className="pb-3">
+                                    <RunStrip status={callStatus} count={run.due.length} busy={run.starting} onStart={() => void run.start(callStatus)} />
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                )}
+                {opening ? (
+                    <OrdersOutline onAllDays={showAllDays} />
+                ) : list.gap ? (
                     <OrdersGap
                         gap={list.gap}
-                        onAllDays={() => {
-                            setFilters((prev) => ({ ...prev, dateFrom: undefined, dateTo: undefined }));
-                            useOrderStore.getState().setDatePreset(null);
-                        }}
+                        onAllDays={showAllDays}
                         onDropAll={narrowing.length > 0 && !orderSearch.active ? () => dropAll(narrowing) : undefined}
                     />
                 ) : (

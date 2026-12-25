@@ -3,6 +3,9 @@
 // a phone downloads its own page's code and nothing of the computer's, and is
 // drawn the phone's page before that code is in. No address shows the folder.
 
+/** A window narrower than this is a phone's (md in Tailwind). */
+export const PHONE_WIDTH = 768;
+
 /** The folder under app/ that holds the phone pages. */
 export const PHONE_SEGMENT = "phone";
 

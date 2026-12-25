@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
+import { PHONE_WIDTH } from "@/lib/phone-route";
 
 const SentToPhone = createContext(false);
 /** True around a page the server draws for a phone (components/layout/phone-route.tsx). */
@@ -10,9 +11,6 @@ export const SentToPhoneProvider = SentToPhone.Provider;
 export function useSentToPhone(): boolean {
     return useContext(SentToPhone);
 }
-
-/** A window narrower than this is a phone's (md in Tailwind). */
-const PHONE_WIDTH = 768;
 
 function onResize(notify: () => void): () => void {
     window.addEventListener("resize", notify);

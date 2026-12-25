@@ -13,11 +13,12 @@ import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { useAppPath } from "@/hooks/use-app-path";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useTenant } from "@/hooks/use-tenant";
 import { useWayBack } from "@/hooks/use-way-back";
-import { baghdadHour } from "@/lib/analytics/dashboard-calculations";
-import { greetingKey } from "@/lib/greeting";
+import { greetingLine } from "@/lib/greeting";
 import { PHONE_TABS, phonePlace } from "@/lib/phone-app";
 import { cn } from "@/lib/utils";
+import { PhoneLine, phoneRow } from "./phone-line";
 import { PHONE_DISPLAY } from "./phone-look";
 
 function onPageScroll(notify: () => void): () => void {
@@ -25,19 +26,27 @@ function onPageScroll(notify: () => void): () => void {
     return () => window.removeEventListener("scroll", notify);
 }
 
-/** Home's title: the shop, under a line that greets the person. */
+const GREETING = "truncate text-[13px] leading-tight text-[var(--foreground-muted)]";
+const SHOP_NAME = cn(PHONE_DISPLAY, "truncate text-[22px] font-bold leading-[1.25] text-foreground");
+
+/** Home's title: the shop, under a line that greets the person. Both wait for the shop, as the page's first text (lib/boot/first-phone.ts). */
 function ShopTitle() {
     const { t } = useLanguage();
     const { profile } = useAuth();
+    const { isPending } = useTenant();
     const shop = useTenantBrand();
-    const greeting = t(greetingKey(baghdadHour(new Date())));
-    const person = profile?.display_name;
+    if (isPending) {
+        return (
+            <div {...phoneRow("shop")} className="flex min-w-0 flex-1 flex-col">
+                <PhoneLine field="greeting" bar="empty:before:w-24" className={GREETING} />
+                <PhoneLine field="name" bar="empty:before:w-36" className={SHOP_NAME} />
+            </div>
+        );
+    }
     return (
         <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] leading-tight text-[var(--foreground-muted)]">
-                {person && person !== shop.name ? t("dashboard.greeting.withName", { greeting, name: person }) : greeting}
-            </p>
-            <h1 className={cn(PHONE_DISPLAY, "truncate text-[22px] font-bold leading-[1.25] text-foreground")}><bdi>{shop.name ?? ""}</bdi></h1>
+            <p className={GREETING}>{greetingLine(t, new Date(), profile?.display_name, shop.name)}</p>
+            <h1 className={SHOP_NAME}><bdi>{shop.name ?? ""}</bdi></h1>
         </div>
     );
 }

@@ -22,6 +22,8 @@ interface OrdersStatusTabsProps {
     status: string;
     counts: OrderChipCounts;
     countsHidden: boolean;
+    /** The page is opening: its first text says which tab is lit, their numbers, and which of the rest hold orders. */
+    opening: boolean;
     onPick: (status: OrderChipId) => void;
 }
 
@@ -30,11 +32,12 @@ interface OrdersStatusTabsProps {
  * swiped sideways. The everyday ones are always there; the rest only while
  * they hold orders, so nothing hides behind a menu.
  */
-export function OrdersStatusTabs({ status, counts, countsHidden, onPick }: OrdersStatusTabsProps) {
+export function OrdersStatusTabs({ status, counts, countsHidden, opening, onPick }: OrdersStatusTabsProps) {
     const { t } = useLanguage();
     const statusLabel = useStatusLabel();
     const queues = usePrimeQueueTabs();
     const onQueue = queues.some((queue) => queue.on);
+    const shown = (id: OrderChipId) => MAIN.has(id) || counts[id] > 0 || status === id;
 
     const chip = (id: OrderChipId): PhonePill => ({
         id,
@@ -44,11 +47,10 @@ export function OrdersStatusTabs({ status, counts, countsHidden, onPick }: Order
         // No number while it would not be the length of the list the tab opens.
         count: countsHidden ? null : counts[id],
         on: !onQueue && status === id,
+        unsure: !shown(id),
         pick: () => onPick(id),
     });
-    const tabs: PhonePill[] = ORDER_CHIP_IDS
-        .filter((id) => MAIN.has(id) || counts[id] > 0 || status === id)
-        .map(chip);
+    const tabs: PhonePill[] = ORDER_CHIP_IDS.filter((id) => opening || shown(id)).map(chip);
     // The Prime queues sit after the abandoned carts, as on the computer.
     tabs.splice(tabs.findIndex((tab) => tab.id === "pending_checkout") + 1, 0, ...queues.map((queue): PhonePill => {
         const Icon = PRIME_QUEUE_ICONS[queue.id];
@@ -75,5 +77,5 @@ export function OrdersStatusTabs({ status, counts, countsHidden, onPick }: Order
         });
     }
 
-    return <PhonePills pills={tabs} data-guide="order-status-tabs" data-testid="phone-status-tabs" />;
+    return <PhonePills pills={tabs} opening={opening} data-guide="order-status-tabs" data-testid="phone-status-tabs" />;
 }

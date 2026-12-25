@@ -32,13 +32,14 @@ interface Shown {
     listed?: number | null;
     countsHidden?: boolean;
     narrowing?: OrdersNarrowing[];
+    opening?: boolean;
 }
 
-function show({ filters = {}, counts = {}, search = {}, listed = 7, countsHidden = false, narrowing = [] }: Shown = {}) {
+function show({ filters = {}, counts = {}, search = {}, listed = 7, countsHidden = false, narrowing = [], opening = false }: Shown = {}) {
     const setFilters = vi.fn();
     const onOpenTools = vi.fn();
     H.ctx = { filters: { status: "all", ...filters }, setFilters, statusCounts: { ...NO_ORDERS, ...counts }, orderSearch: { ...NO_SEARCH, ...search } };
-    render(<OrdersHeader listed={listed} countsHidden={countsHidden} narrowing={narrowing} onOpenTools={onOpenTools} />);
+    render(<OrdersHeader listed={listed} countsHidden={countsHidden} narrowing={narrowing} opening={opening} onOpenTools={onOpenTools} />);
     /** What the last change makes of these filters. */
     const changed = (from: Partial<OrderFilters> = {}) => (setFilters.mock.lastCall as [(prev: Partial<OrderFilters>) => Partial<OrderFilters>])[0](from);
     return { setFilters, onOpenTools, changed };
@@ -63,6 +64,15 @@ describe("the phone's status row", () => {
         cleanup();
         show({ counts: { new: 3, rejected: 1 } });
         expect(tabs()).toEqual(ORDER_CHIP_IDS.filter((id) => everyday.includes(id) || id === "rejected"));
+    });
+
+    it("holds every tab while the page opens, for the first text to name the ones with orders", () => {
+        show({ counts: { new: 3 }, opening: true });
+        expect(tabs()).toEqual([...ORDER_CHIP_IDS]);
+        expect(ORDER_CHIP_IDS.map((id) => tab(id).dataset.row)).toEqual(ORDER_CHIP_IDS.map((id) => `tab-${id}`));
+        expect(tab("new").textContent).not.toContain("3");
+        expect(tab("rejected").className).toContain("not-data-filled:hidden");
+        expect(tab("new").className).not.toContain("not-data-filled:hidden");
     });
 
     it("shows a number only when it is the length of the list the tab opens", () => {

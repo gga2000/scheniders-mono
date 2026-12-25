@@ -11,7 +11,6 @@ vi.mock("@/components/orders/card/shopper-band", () => ({ ShopperBand: () => nul
 vi.mock("@/hooks/use-products-query", () => ({
     useProductsQuery: ({ enabled, select }: { enabled: boolean; select: (rows: ProductPhoto[]) => unknown }) => ({ data: enabled ? select([{ id: "p1", name: "عود ملكي", image_url: "/oud.jpg" }]) : undefined }),
 }));
-vi.mock("@/hooks/use-line-amount", () => ({ useLineAmount: () => ({ isAmount: () => false, qty: (line: { quantity: number }) => `×${line.quantity}` }) }));
 
 const PLAIN = {
     id: "o1",

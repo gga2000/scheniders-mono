@@ -4,7 +4,7 @@ import { AlertTriangle, Boxes, CalendarClock, Check, ChevronLeft, ChevronRight, 
 import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 import { PhoneActionRow, PhoneActionSheet } from "@/components/mobile/shell/phone-action-sheet";
-import { CHANNEL_GLYPH_COLOR, ChannelGlyph } from "@/components/orders/ad-channel-badge";
+import { ChannelGlyph } from "@/components/orders/ad-channel-badge";
 import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { useOrdersContext } from "@/components/providers/orders-provider";
@@ -14,6 +14,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useStuckInTransit } from "@/hooks/use-stuck-in-transit";
+import { CHANNEL_GLYPH_COLOR } from "@/lib/ad-attribution";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useOrderStore } from "@/store/use-order-store";
 import { useUpgradeStore } from "@/store/use-upgrade-store";

@@ -5,12 +5,14 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
+import { PhoneLine, phoneRow } from "@/components/mobile/shell/phone-line";
 import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useIsBookingStore } from "@/hooks/use-bookings";
+import { useOpening } from "@/hooks/use-first-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useMayOpen } from "@/hooks/use-may-open";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
@@ -33,7 +35,8 @@ export function PhoneMorePage() {
     const router = useRouter();
     const { user, profile, signOut } = useAuth();
     const mayOpen = useMayOpen();
-    const { data: tenant } = useTenant();
+    const { data: tenant, isPending } = useTenant();
+    const opening = useOpening(isPending);
     const shop = useTenantBrand();
     const prime = usePrimeConnection();
     const bookingStore = useIsBookingStore();
@@ -53,19 +56,22 @@ export function PhoneMorePage() {
         { href: "/settings", labelKey: "phone.more.settings", icon: Settings },
     ].filter((tile) => tile.show !== false && mayOpen(tile.href));
 
-    const name = profile?.display_name || user?.email || "";
+    const person = profile?.display_name || user?.email || "";
 
     return (
         <div data-testid="phone-more" dir={dir} className={cn(balooArabic.variable, "space-y-6 px-4 pb-6 pt-1")}>
-            <section className="flex items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: PHONE_LOOK.ink }}>
+            {/* Until the shop is read, the first text says whose this is (lib/boot/first-phone.ts). */}
+            <section {...(opening && phoneRow("shop"))} className="flex items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: PHONE_LOOK.ink }}>
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-extrabold" style={{ background: PHONE_LOOK.gold, color: PHONE_LOOK.ink }}>
-                    {name.charAt(0).toUpperCase()}
+                    {opening ? <PhoneLine field="initial" /> : person.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className={cn(PHONE_DISPLAY, "truncate text-[20px] font-bold leading-tight")}>{shop.name ?? name}</p>
-                    <p className="mt-0.5 truncate text-sm text-white/65">
-                        <bdi>{name}</bdi>
-                        {tenant?.display_id != null && <bdi className="tabular-nums"> · #{tenant.display_id}</bdi>}
+                    <p className={cn(PHONE_DISPLAY, "flex text-[20px] font-bold leading-tight")}>
+                        {opening ? <PhoneLine field="name" bar="empty:before:w-32" /> : <bdi className="truncate">{shop.name ?? person}</bdi>}
+                    </p>
+                    <p className="mt-0.5 flex gap-1.5 text-sm text-white/65">
+                        {opening ? <PhoneLine field="person" bar="empty:before:w-24" /> : <bdi className="truncate">{person}</bdi>}
+                        {opening ? <PhoneLine field="number" className="shrink-0 tabular-nums" /> : tenant?.display_id != null && <bdi className="shrink-0 tabular-nums">#{tenant.display_id}</bdi>}
                     </p>
                 </div>
             </section>

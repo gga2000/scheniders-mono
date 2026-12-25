@@ -22,6 +22,8 @@ interface OrdersHeaderProps {
     countsHidden: boolean;
     /** What hides orders from the list, besides its days and its status. */
     narrowing: OrdersNarrowing[];
+    /** The page has not shown its first orders yet. */
+    opening: boolean;
     onOpenTools: () => void;
 }
 
@@ -31,7 +33,7 @@ interface OrdersHeaderProps {
  * answers from every day and status, so while one is open the days, the tabs
  * and what narrows the list step aside.
  */
-export function OrdersHeader({ listed, countsHidden, narrowing, onOpenTools }: OrdersHeaderProps) {
+export function OrdersHeader({ listed, countsHidden, narrowing, opening, onOpenTools }: OrdersHeaderProps) {
     const { t } = useLanguage();
     const { filters, setFilters, statusCounts, orderSearch } = useOrdersContext();
     const [text, setText] = useOrderSearchText(setFilters);
@@ -86,6 +88,7 @@ export function OrdersHeader({ listed, countsHidden, narrowing, onOpenTools }: O
                         <OrdersPeriod
                             dateFrom={filters.dateFrom}
                             dateTo={filters.dateTo}
+                            opening={opening}
                             onChange={(dateFrom, dateTo) => setFilters((prev) => ({ ...prev, dateFrom, dateTo }))}
                         />
                         <button
@@ -104,7 +107,7 @@ export function OrdersHeader({ listed, countsHidden, narrowing, onOpenTools }: O
                 {orderSearch.active ? (
                     <SearchLine listed={listed} />
                 ) : (
-                    <OrdersStatusTabs status={filters.status || "all"} counts={statusCounts} countsHidden={countsHidden} onPick={showStatus} />
+                    <OrdersStatusTabs status={filters.status || "all"} counts={statusCounts} countsHidden={countsHidden} opening={opening} onPick={showStatus} />
                 )}
             </PhoneBarTail>
             {!orderSearch.active && <OrdersNarrowingPills narrowing={narrowing} listed={listed} />}

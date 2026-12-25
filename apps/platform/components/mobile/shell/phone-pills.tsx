@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
+import { PhoneLine, phoneRow } from "./phone-line";
 
 export interface PhonePill {
     id: string;
@@ -16,18 +17,30 @@ export interface PhonePill {
     /** The number asks for someone: red, not quiet. */
     calls?: boolean;
     on: boolean;
+    /** Not known yet whether it belongs in the row: while the page opens it waits for the first text to name it. */
+    unsure?: boolean;
     pick: () => void;
 }
 
 interface PhonePillsProps {
     pills: PhonePill[];
+    /**
+     * The page is opening: which pill is lit and what each counts come with the
+     * first text, as the entry `tab-<id>` (lib/boot/first-phone.ts).
+     */
+    opening?: boolean;
     className?: string;
     "data-testid"?: string;
     "data-guide"?: string;
 }
 
+const LIT = "bg-foreground text-background";
+const UNLIT = "bg-[var(--card-bg)] text-foreground";
+/** While the page opens: lit or not as the first text says, whatever the pill is so far. */
+const FIRST_LOOK = "data-[filled=on]:bg-foreground data-[filled=on]:text-background data-[filled=off]:bg-[var(--card-bg)] data-[filled=off]:text-foreground";
+
 /** What picks a phone's list: one row of pills under the thumb, swiped sideways. */
-export function PhonePills({ pills, className, ...marks }: PhonePillsProps) {
+export function PhonePills({ pills, opening = false, className, ...marks }: PhonePillsProps) {
     // The picked one is brought to the middle, so the ones beside it can be reached.
     const row = useRef<HTMLDivElement>(null);
     const picked = pills.find((pill) => pill.on)?.id;
@@ -49,15 +62,20 @@ export function PhonePills({ pills, className, ...marks }: PhonePillsProps) {
                     aria-pressed={pill.on}
                     data-chip={pill.id}
                     data-chip-count={pill.count ?? undefined}
+                    {...(opening && phoneRow(`tab-${pill.id}`))}
                     className={cn(
                         "flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full pe-4 text-[15px] font-bold transition-colors duration-150 active:scale-[0.97]",
                         pill.icon ? "ps-1.5" : "ps-4",
-                        pill.on ? "bg-foreground text-background" : "bg-[var(--card-bg)] text-foreground",
+                        pill.on ? LIT : UNLIT,
+                        opening && FIRST_LOOK,
+                        opening && pill.unsure && "not-data-filled:hidden",
                     )}
                 >
                     {pill.icon && <span aria-hidden="true" className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full border-0!", pill.tile)}>{pill.icon}</span>}
                     {pill.label}
-                    {Boolean(pill.count) && (
+                    {opening ? (
+                        <PhoneLine field="count" className="tabular-nums in-data-[filled=on]:opacity-75 in-data-[filled=off]:text-[var(--foreground-muted)]" />
+                    ) : Boolean(pill.count) && (
                         <span
                             className={cn(
                                 "tabular-nums",

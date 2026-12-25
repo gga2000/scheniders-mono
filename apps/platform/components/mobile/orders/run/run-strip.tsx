@@ -12,6 +12,9 @@ interface RunStripProps {
     onStart: () => void;
 }
 
+/** How the strip looks, on PHONE_LOOK.ink. */
+export const RUN_STRIP = "flex min-h-[68px] w-full items-center gap-3 rounded-[24px] px-3 text-start text-white active:scale-[0.99]";
+
 /** Over the list: how many orders wait for a call, and the button that opens them one after another. */
 export function RunStrip({ status, count, busy, onStart }: RunStripProps) {
     const { t } = useLanguage();
@@ -21,7 +24,7 @@ export function RunStrip({ status, count, busy, onStart }: RunStripProps) {
             onClick={onStart}
             disabled={busy}
             data-testid="phone-run-start"
-            className="flex min-h-[68px] w-full items-center gap-3 rounded-[24px] px-3 text-start text-white active:scale-[0.99]"
+            className={RUN_STRIP}
             style={{ background: PHONE_LOOK.ink }}
         >
             <WorkLine count={count} label={t(`phone.home.need.${status}`)} action={t("phone.home.start")} gold busy={busy} />

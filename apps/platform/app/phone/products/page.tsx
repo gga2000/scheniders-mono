@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { PhoneProductsPage } from "@/components/mobile/products/phone-products-page";
+import { ProductsOutline } from "@/components/mobile/products/products-outline";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { opensFullProducts } from "@/lib/products/full-page";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
@@ -14,7 +15,7 @@ const ProductsPage = dynamic(() => import("@/app/products/page"), { loading: () 
 /** /products on a phone. */
 export default function PhoneProductsRoute() {
     return (
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<ProductsOutline />}>
             <Entry />
         </Suspense>
     );

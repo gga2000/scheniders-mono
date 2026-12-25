@@ -29,6 +29,24 @@ export interface PhoneMark {
     detail?: string;
 }
 
+/** A mark's colours on a card, and on the ink top of an open order. */
+export const PHONE_MARK_COLOURS: Record<"card" | "ink", Record<PhoneMarkTone, string>> = {
+    card: {
+        danger: "bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200",
+        warn: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200",
+        info: "bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-200",
+        calm: "bg-foreground/[0.06] text-foreground",
+        practice: "border-2 border-dashed border-purple-500 text-purple-800 dark:border-purple-400 dark:text-purple-200",
+    },
+    ink: {
+        danger: "bg-red-600 text-white",
+        warn: "bg-amber-400 text-amber-950",
+        info: "bg-blue-200 text-blue-950",
+        calm: "bg-white/12 text-white",
+        practice: "bg-purple-200 text-purple-950",
+    },
+};
+
 export interface PhoneMarkFacts {
     /** Why the shop blocked this customer; null when it did not. */
     blockedFor: string | null;

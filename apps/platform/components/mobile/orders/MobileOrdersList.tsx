@@ -2,15 +2,12 @@
 
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { memo, useMemo } from "react";
-import { PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
 import { useLanguage } from "@/hooks/use-language";
-import type { Locale } from "@/lib/i18n";
-import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import type { PhoneMarkFacts } from "@/lib/orders/phone-marks";
-import { phoneRows, type PhoneRow } from "@/lib/orders/phone-rows";
-import { cn } from "@/lib/utils";
+import { dayHeading, phoneRows, type PhoneRow } from "@/lib/orders/phone-rows";
 import type { Order } from "@/types/order";
 import { MobileOrderCard } from "./MobileOrderCard";
+import { DAY_HEADING, DayHeadingFrame } from "./order-card-frame";
 
 interface MobileOrdersListProps {
     orders: Order[];
@@ -80,22 +77,12 @@ export const MobileOrdersList = memo(function MobileOrdersList({
     );
 });
 
-const DAY_NAME: Record<Locale, Intl.DateTimeFormat> = {
-    en: new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
-    ar: new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
-};
-
 function DayHeading({ day, count, partial }: Extract<PhoneRow, { kind: "heading" }> & { partial: boolean }) {
     const { t, language } = useLanguage();
-    const today = baghdadDayKey();
-    const name = day === null ? t("orders.filter.scheduledLater")
-        : day === today ? t("orders.dateLabel.today")
-        : day === addDaysToDayKey(today, -1) ? t("orders.dateLabel.yesterday")
-        : DAY_NAME[language].format(new Date(`${day}T00:00:00.000Z`));
     return (
-        <div className="flex items-baseline justify-between gap-3 px-1.5 pt-2">
-            <h2 className={cn(PHONE_DISPLAY, "min-w-0 truncate text-[19px] font-bold leading-7 text-foreground")}>{name}</h2>
-            {!partial && <span className="shrink-0 text-[14px] text-(--foreground-muted)">{t("phone.orders.found", { count })}</span>}
-        </div>
+        <DayHeadingFrame
+            name={<h2 className={DAY_HEADING.name}>{dayHeading(day, { t, language })}</h2>}
+            count={!partial && <span className={DAY_HEADING.count}>{t("phone.orders.found", { count })}</span>}
+        />
     );
 }

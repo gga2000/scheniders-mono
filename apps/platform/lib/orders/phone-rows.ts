@@ -1,4 +1,5 @@
-import { baghdadDayKey } from "@/lib/order-window";
+import type { Locale } from "@/lib/i18n";
+import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { isParked } from "@/lib/orders/list-sort";
 import type { Order } from "@/types/order";
 
@@ -33,4 +34,18 @@ export function phoneRows(orders: readonly Order[], byDay: boolean, now: number 
         ...(headed ? [{ kind: "heading" as const, id: `heading-${group.day ?? "later"}`, day: group.day, count: group.orders.length }] : []),
         ...group.orders.map((order) => ({ kind: "order" as const, id: order.id, order })),
     ]);
+}
+
+const DAY_NAME: Record<Locale, Intl.DateTimeFormat> = {
+    en: new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
+    ar: new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
+};
+
+/** The name over one day's orders: «اليوم», «البارحة», or the day itself. */
+export function dayHeading(day: string | null, { t, language, now = Date.now() }: { t: (key: string) => string; language: Locale; now?: number }): string {
+    if (day === null) return t("orders.filter.scheduledLater");
+    const today = baghdadDayKey(now);
+    if (day === today) return t("orders.dateLabel.today");
+    if (day === addDaysToDayKey(today, -1)) return t("orders.dateLabel.yesterday");
+    return DAY_NAME[language].format(new Date(`${day}T00:00:00.000Z`));
 }

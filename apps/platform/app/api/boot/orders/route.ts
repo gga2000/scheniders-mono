@@ -10,7 +10,7 @@ const PRIVATE = { "Cache-Control": "private, no-store" };
 
 /**
  * GET /api/boot/orders?filters=[…] — the orders list the page opens on
- * (lib/boot/orders.ts). 401 when signed out, 204 when there is no list to
+ * (lib/boot/orders.ts), `&phone=1` from a phone. 401 when signed out, 204 when there is no list to
  * send, 500 (reported) when a read fails; the page then reads the list itself.
  */
 async function handleGET(request: NextRequest) {
@@ -19,7 +19,8 @@ async function handleGET(request: NextRequest) {
     const userId = data?.claims?.sub;
     if (error || !userId) return NextResponse.json({ error: "Not signed in" }, { status: 401, headers: PRIVATE });
 
-    const list = await readBootOrders(client, userId, request.nextUrl.searchParams.get("filters"), Date.now());
+    const asked = request.nextUrl.searchParams;
+    const list = await readBootOrders(client, userId, asked.get("filters"), Date.now(), asked.get("phone") === "1");
     if (!list) return new NextResponse(null, { status: 204, headers: PRIVATE });
     return NextResponse.json(list, { headers: PRIVATE });
 }
