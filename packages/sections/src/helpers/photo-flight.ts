@@ -99,21 +99,17 @@ export function watchPhotos(): () => void {
   };
 
   const fly = (copy: HTMLImageElement, home: Box, from: Pose, photo: HTMLImageElement, to: Pose, ms: number) => {
-    const page = document.documentElement;
     const layer = document.createElement("div");
     layer.dataset.photoFlight = "";
     layer.setAttribute("aria-hidden", "true");
     // Part of the page, so it scrolls along, and under the header (40), which stays where it is.
-    layer.style.cssText = `position:absolute;left:${scrollX}px;top:${scrollY}px;width:${page.clientWidth}px;height:${innerHeight}px;overflow:hidden;z-index:39;pointer-events:none`;
+    layer.style.cssText = `position:absolute;left:${scrollX}px;top:${scrollY}px;width:${document.documentElement.clientWidth}px;height:${innerHeight}px;overflow:hidden;z-index:39;pointer-events:none`;
     copy.style.cssText = `position:absolute;left:${home.left}px;top:${home.top}px;width:${home.right - home.left}px;height:${home.bottom - home.top}px;max-width:none;transform-origin:0 0;will-change:transform`;
     const course = document.createElement("div");
     course.append(copy);
     layer.append(course);
     document.body.append(layer);
     photo.style.visibility = "hidden";
-    // Just after going back the sections above take their real heights. That brings the page to where the shopper left it,
-    // unless the browser scrolls along (scroll anchoring).
-    page.style.overflowAnchor = "none";
 
     if (fileOf(photo) === fileOf(copy)) {
       // The picture at hand stands in for the real one until that has loaded.
@@ -141,7 +137,6 @@ export function watchPhotos(): () => void {
       copy.getAnimations().forEach((animation) => animation.cancel());
       layer.remove();
       photo.style.visibility = "";
-      page.style.overflowAnchor = "";
       flight = undefined;
     };
     flight = { copy, home, course, photo, end };
