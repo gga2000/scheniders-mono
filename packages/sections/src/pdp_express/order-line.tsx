@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { cn } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import { EARLY_ROOM_ATTR, EARLY_TOGGLE_ATTR } from "../helpers/early-steps";
 import { MaterialIcon } from "../helpers/primitives";
 import type { Props } from "../pdp_direct_order";
 import { readsRtl, xs } from "./text";
@@ -15,7 +16,7 @@ import { readsRtl, xs } from "./text";
 const stepBtn =
   "flex h-11 w-11 items-center justify-center rounded-bk-pill text-bk-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
 
-type Panel = "qty" | "payment" | null;
+type Panel = "qty" | "payment";
 
 function TagButton({
   open,
@@ -23,6 +24,7 @@ function TagButton({
   label,
   value,
   controls,
+  opensEarly = false,
   rtl,
 }: {
   open: boolean;
@@ -30,6 +32,9 @@ function TagButton({
   label: string;
   value: React.ReactNode;
   controls: string;
+  /** Its panel is in the server's HTML, so a tap can open it before the
+   *  page's scripts run (helpers/early-steps). */
+  opensEarly?: boolean;
   rtl: boolean;
 }) {
   // The button is the full 44px touch target; the slim pill is drawn inside
@@ -40,6 +45,7 @@ function TagButton({
       onClick={onClick}
       aria-expanded={open}
       aria-controls={controls}
+      {...(opensEarly ? { [EARLY_TOGGLE_ATTR]: "" } : {})}
       className="group inline-flex h-11 items-center focus-visible:outline-none"
     >
       <span
@@ -94,8 +100,14 @@ export function OrderLine({
   qtyText?: string;
 }) {
   const rtl = readsRtl(locale);
-  const [panel, setPanel] = useState<Panel>(null);
-  const toggle = (p: Exclude<Panel, null>) => setPanel((cur) => (cur === p ? null : p));
+  const [panel, setPanel] = useState<Panel | null>(null);
+  // What the room holds, also while it is closed. Quantity from the start, so
+  // the server's HTML has it.
+  const [held, setHeld] = useState<Panel>("qty");
+  const toggle = (p: Panel) => {
+    setPanel((cur) => (cur === p ? null : p));
+    setHeld(p);
+  };
   // Each soon method listed once, whatever the stored array holds.
   const soonMethods = Array.from(new Set(soon));
   const qtyId = `${idBase}-qty-panel`;
@@ -111,6 +123,7 @@ export function OrderLine({
           label={xs("quantity", locale)}
           value={<bdi className="tabular-nums">{qtyText ?? qty}</bdi>}
           controls={qtyId}
+          opensEarly
           rtl={rtl}
         />
         {paymentTag === "statement" ? (
@@ -133,11 +146,14 @@ export function OrderLine({
       </div>
 
       <div
+        {...{ [EARLY_ROOM_ATTR]: "" }}
+        data-open={panel ? "true" : "false"}
+        suppressHydrationWarning // data-early-open (helpers/early-steps)
         className="grid transition-[grid-template-rows] duration-bk-base ease-out motion-reduce:transition-none"
         style={{ gridTemplateRows: panel ? "1fr" : "0fr" }}
       >
-        <div className="min-h-0 overflow-hidden" inert={!panel}>
-          {panel === "qty" && (
+        <div className="min-h-0 overflow-hidden" inert={!panel} suppressHydrationWarning>
+          {held === "qty" && (
             <div id={qtyId} className={cn(rowCls, "rounded-bk-card bg-bk-surface-alt px-3 py-1")}>
               <span className="font-bk-body text-[13px] font-bold text-bk-ink-soft">
                 {xs("quantity", locale)}
@@ -174,7 +190,7 @@ export function OrderLine({
               </div>
             </div>
           )}
-          {panel === "payment" && (
+          {held === "payment" && (
             <ul
               id={payId}
               aria-label={xs("payment", locale)}

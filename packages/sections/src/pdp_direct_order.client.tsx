@@ -94,6 +94,7 @@ import {
   useAgreedTotal,
   type OrderKey,
 } from "./helpers/order-submission";
+import { EARLY_FORM } from "./helpers/early-form";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
 import {
@@ -1712,6 +1713,7 @@ export function PdpDirectOrderRender({
           <form
             ref={formRef}
             id={DIRECT_ORDER_FORM_ID}
+            {...EARLY_FORM}
             suppressHydrationWarning // data-early-submit (helpers/early-form)
             // onSubmit validates every field and renders inline errors;
             // without noValidate the browser's constraint tooltip fires first

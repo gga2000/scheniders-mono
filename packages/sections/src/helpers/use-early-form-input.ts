@@ -1,59 +1,105 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { takeEarlyInput, type EarlyField } from "./early-form";
+import { takeEarlyInput, type EarlyField, type EarlyInput } from "./early-form";
+import { settleEarlySteps } from "./early-steps";
+
+/** React's note of the text it last saw in a field. It skips an input event
+ *  that brings the same text again. */
+type Tracked = EarlyField & { _valueTracker?: { setValue: (seen: string) => void } };
 
 /**
- * Fires the field's own `onChange` for text that is already in it. React skips
- * an input event whose value it has already seen, and it saw this one when it
- * hydrated. Assigning through the element clears what React remembers;
- * assigning through the prototype puts the text back without telling it.
+ * Fires the field's own `onChange` for text that is already in it, without
+ * writing to the field: a write moves the cursor and cuts off the word a
+ * phone keyboard is still composing, which then comes out twice.
+ *
+ * React saw the text when it hydrated, so its note is cleared first. And it
+ * answers an event fired during its own commit by putting the field back to
+ * the state it still has, the empty one, before it renders the text again.
+ * Writes made during the event are dropped; the render that follows finds
+ * the field as its new state wants it.
  */
 function replayTyped(field: EarlyField): void {
-  const typed = field.value;
-  const prototype =
-    field instanceof HTMLSelectElement
-      ? HTMLSelectElement.prototype
-      : field instanceof HTMLTextAreaElement
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
-  const setValue = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
-  if (!setValue) return;
-  field.value = "";
-  setValue.call(field, typed);
-  field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+  if (field instanceof HTMLSelectElement) {
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+  (field as Tracked)._valueTracker?.setValue("");
+  const reacts = Object.getOwnPropertyDescriptor(field, "value");
+  const read = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.get;
+  if (read) Object.defineProperty(field, "value", { configurable: true, get: read, set: () => undefined });
+  try {
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  } finally {
+    if (reacts) Object.defineProperty(field, "value", reacts);
+    else Reflect.deleteProperty(field, "value");
+  }
 }
+
+/** The same for a tick box or an option, whose `onChange` listens for a click. */
+function replayChosen(field: HTMLInputElement): void {
+  if (field.checked === field.defaultChecked) return;
+  field.checked = !field.checked;
+  field.click();
+}
+
+const isChoice = (field: EarlyField): field is HTMLInputElement =>
+  field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio");
 
 /**
  * Hands a form what the shopper did before the page's scripts ran (see
- * early-form.ts): the typed fields go through their own `onChange`, then a
- * waiting submit is sent once that state is in. Call it AFTER the effects
- * that restore a draft or a remembered customer, so fresh typing wins.
+ * early-form.ts), one thing a turn, so each finds the state left by the one
+ * before: what was typed goes through the fields' own `onChange`, the fields
+ * the shopper has left and the one they are in hear so, the missed taps are
+ * made in order, and a waiting submit goes last. Call it AFTER the effects
+ * that restore a draft or a remembered customer, so fresh typing wins. The
+ * form spreads EARLY_FORM.
  */
 export function useEarlyFormInput(formRef: RefObject<HTMLFormElement | null>): void {
-  const [submitWaiting, setSubmitWaiting] = useState(false);
-  const [typedIn, setTypedIn] = useState(false);
+  const known = useRef<HTMLFormElement | null>(null);
+  const early = useRef<EarlyInput>({ fields: [], presses: [], submitted: false });
+  const [turn, setTurn] = useState(0);
 
-  const typedRef = useRef<EarlyField[]>([]);
-
+  // After every render: the form can appear later than the page around it.
   useLayoutEffect(() => {
-    if (!formRef.current) return;
-    const { fields, submitted } = takeEarlyInput(formRef.current);
-    typedRef.current.push(...fields);
-    if (submitted) setSubmitWaiting(true);
-  }, [formRef]);
+    const form = formRef.current;
+    if (!form || form === known.current) return;
+    known.current = form;
+    early.current = takeEarlyInput(form);
+  });
 
   useEffect(() => {
-    const texts = typedRef.current.splice(0).filter(
-      (field) => !(field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")),
-    );
-    // The form also missed the focus that says "the shopper has started".
-    texts[0]?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-    texts.forEach(replayTyped);
-    setTypedIn(true);
-  }, []);
+    const form = formRef.current;
+    if (!form) return;
+    const { fields, presses, submitted } = early.current;
+    const inside = form.contains(document.activeElement) ? document.activeElement : null;
 
-  useEffect(() => {
-    if (submitWaiting && typedIn) formRef.current?.requestSubmit();
-  }, [submitWaiting, typedIn, formRef]);
+    if (turn === 0) {
+      if (fields.length > 0 || presses.length > 0 || submitted || inside) {
+        // The form also missed the focus that says "the shopper has started".
+        fields[0]?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+        fields.forEach((field) => (isChoice(field) ? replayChosen(field) : replayTyped(field)));
+        setTurn(1);
+      } else {
+        settleEarlySteps(form);
+      }
+      return;
+    }
+    if (turn === 1) {
+      fields
+        .filter((field) => field !== inside)
+        .forEach((field) => field.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+      inside?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      setTurn(2);
+      return;
+    }
+    const press = presses[turn - 2];
+    if (press) {
+      press.click();
+      setTurn(turn + 1);
+      return;
+    }
+    settleEarlySteps(form);
+    if (submitted) form.requestSubmit();
+  }, [turn, formRef]);
 }
