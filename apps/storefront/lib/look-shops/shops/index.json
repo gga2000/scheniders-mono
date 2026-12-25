@@ -1,0 +1,170 @@
+{
+ "beauty": {
+  "en": "Beauty",
+  "ar": "بيوتي"
+ },
+ "booking": {
+  "en": "Booking",
+  "ar": "حجوزات"
+ },
+ "boutique": {
+  "en": "Boutique",
+  "ar": "بوتيك"
+ },
+ "gifts": {
+  "en": "Gifts",
+  "ar": "هدايا"
+ },
+ "kids": {
+  "en": "Kids",
+  "ar": "أطفال"
+ },
+ "menu": {
+  "en": "Menu",
+  "ar": "منيو"
+ },
+ "one_product": {
+  "en": "One Product",
+  "ar": "منتج واحد"
+ },
+ "scheniders_original": {
+  "en": "The original",
+  "ar": "الأصلي"
+ },
+ "scheniders_signature": {
+  "en": "Scheniders Signature",
+  "ar": "توقيع شنايدر"
+ },
+ "showroom": {
+  "en": "Showroom",
+  "ar": "معرض"
+ },
+ "soft_light": {
+  "en": "Soft",
+  "ar": "ناعم"
+ },
+ "souq": {
+  "en": "Souq",
+  "ar": "سوق"
+ },
+ "t1_boxes": {
+  "ar": "علبة",
+  "en": "Boxes"
+ },
+ "t1_lapis": {
+  "en": "Lapis",
+  "ar": "لازورد"
+ },
+ "t1_outfit": {
+  "en": "Outfit",
+  "ar": "طقم"
+ },
+ "t1_rail": {
+  "en": "The Rail",
+  "ar": "تعليقة"
+ },
+ "t1_track": {
+  "ar": "مضمار",
+  "en": "Track"
+ },
+ "t2_enamel": {
+  "ar": "مينا",
+  "en": "Enamel"
+ },
+ "t2_livery": {
+  "ar": "طريق",
+  "en": "Livery"
+ },
+ "t2_nightdesk": {
+  "ar": "ليل",
+  "en": "Night desk"
+ },
+ "t2_volt": {
+  "ar": "فولت",
+  "en": "Volt"
+ },
+ "t2_workshop": {
+  "ar": "ورشة",
+  "en": "Workshop"
+ },
+ "t3_blocks": {
+  "en": "Blocks",
+  "ar": "مكعبات"
+ },
+ "t3_dawn": {
+  "en": "Dawn",
+  "ar": "فجر"
+ },
+ "t3_mist": {
+  "en": "Mist",
+  "ar": "بخّة"
+ },
+ "t3_quilt": {
+  "en": "Quilt",
+  "ar": "لحاف"
+ },
+ "t3_shelf": {
+  "en": "Capsule",
+  "ar": "كبسولة"
+ },
+ "t4_daftar": {
+  "en": "Daftar",
+  "ar": "دفتر"
+ },
+ "t4_dar": {
+  "en": "Dar",
+  "ar": "دار"
+ },
+ "t4_sella": {
+  "en": "Sella",
+  "ar": "سلة"
+ },
+ "t4_siniya": {
+  "en": "Siniya",
+  "ar": "صينية"
+ },
+ "t4_warda": {
+  "en": "Warda",
+  "ar": "وردة"
+ },
+ "t6_ghurza": {
+  "en": "Ghurza",
+  "ar": "غرزة"
+ },
+ "t6_hawa": {
+  "en": "Hawa",
+  "ar": "هوا"
+ },
+ "t6_kashta": {
+  "en": "Kashta",
+  "ar": "كشتة"
+ },
+ "t6_sandana": {
+  "en": "Sandana",
+  "ar": "سندانة"
+ },
+ "t6_sangeen": {
+  "en": "Sangeen",
+  "ar": "سنكين"
+ },
+ "t9_humra": {
+  "en": "Humra",
+  "ar": "حمرة"
+ },
+ "t9_janta": {
+  "en": "Janta",
+  "ar": "جنطة"
+ },
+ "t9_jidir": {
+  "en": "Jidir",
+  "ar": "جدر"
+ },
+ "t9_khusla": {
+  "en": "Khusla",
+  "ar": "خصلة"
+ },
+ "t9_qardeela": {
+  "en": "Qardeela",
+  "ar": "قرديلة"
+ }
+}

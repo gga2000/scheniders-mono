@@ -1,0 +1,1098 @@
+[
+ {
+  "id": "t9_janta",
+  "name_i18n": {
+   "en": "Janta",
+   "ar": "جنطة"
+  },
+  "made_for_i18n": {
+   "ar": "جنط واكسسوارات",
+   "en": "Bags and accessories"
+  },
+  "description_i18n": {
+   "en": "For bags and accessories: a leather bag whose zip opens under the shopper's finger, with one of your products inside. The small things hang from a strap and swing.",
+   "ar": "للجنط والاكسسوارات: جنطة جلد ينفتح سحّابها بإيد الزبون ويلگى جواها واحد من منتجاتك. والأغراض الصغيرة معلّگة بحزام وتتأرجح."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#3a2205",
+   "#2a1a02",
+   "#3a2205"
+  ],
+  "product_path": "/products/janta-handbag"
+ },
+ {
+  "id": "t1_outfit",
+  "name_i18n": {
+   "en": "Outfit",
+   "ar": "طقم"
+  },
+  "made_for_i18n": {
+   "ar": "ملابس",
+   "en": "Clothes"
+  },
+  "description_i18n": {
+   "en": "For clothing shops: the shopper swipes a top, a bottom and shoes until they make one outfit, picks a size for each and adds them together.",
+   "ar": "لمحلات الملابس: الزبون يسحب القطعة الفوق والجوّه والحذاء حتى يصير طقم، يختار مقاس كل قطعة ويضيفهم سوا."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#6d0f2c",
+   "#6d0f2c",
+   "#d92b14"
+  ],
+  "product_path": "/products/white-shirt"
+ },
+ {
+  "id": "t1_boxes",
+  "name_i18n": {
+   "ar": "علبة",
+   "en": "Boxes"
+  },
+  "made_for_i18n": {
+   "ar": "أحذية وحقائب",
+   "en": "Shoes and bags"
+  },
+  "description_i18n": {
+   "ar": "للأحذية والحقائب: برج علب تنفتح وحدة وحدة، وعلى كل علبة ملصق بالاسم والسعر والمقاسات الموجودة.",
+   "en": "For shoes and bags: a tower of boxes that open one by one, each with a label for the name, the price and the sizes left."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#4a2416",
+   "#33170d",
+   "#6fb3d3"
+  ],
+  "product_path": "/products/ballet-flat"
+ },
+ {
+  "id": "t1_lapis",
+  "name_i18n": {
+   "en": "Lapis",
+   "ar": "لازورد"
+  },
+  "made_for_i18n": {
+   "ar": "ذهب ومجوهرات",
+   "en": "Gold and jewellery"
+  },
+  "description_i18n": {
+   "en": "For jewellery and watches: your pieces on a blue velvet tray with a loupe the shopper moves to see each one up close, and calm dark pages with gold only on the buttons.",
+   "ar": "للمجوهرات والساعات: قطعك على صينية مخمل زرقة وعدسة يحرّكها الزبون حتى يشوف كل قطعة عن قرب، وصفحات غامقة هادية والذهبي بس للأزرار."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ecc873",
+   "#0b1b4a",
+   "#142c69"
+  ],
+  "product_path": "/products/turquoise-ring"
+ },
+ {
+  "id": "t1_rail",
+  "name_i18n": {
+   "en": "The Rail",
+   "ar": "تعليقة"
+  },
+  "made_for_i18n": {
+   "ar": "عبايات وفساتين",
+   "en": "Abayas and dresses"
+  },
+  "description_i18n": {
+   "en": "For abayas and modest wear: a quiet room with one clothes rail, where each piece turns to face the shopper as she swipes, and a guide that shows every length in centimetres.",
+   "ar": "للعبايات واللبس المحتشم: غرفة هادية وتعليقة وحدة طويلة، كل قطعة تلتفت على الزبونة من تسحب، ودليل يبيّن كل طول بالسنتيمتر."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#3b421c",
+   "#2c3115",
+   "#d3a09c"
+  ],
+  "product_path": "/products/black-crepe-abaya"
+ },
+ {
+  "id": "t1_track",
+  "name_i18n": {
+   "ar": "مضمار",
+   "en": "Track"
+  },
+  "made_for_i18n": {
+   "ar": "ملابس وأحذية رياضة",
+   "en": "Sports wear"
+  },
+  "description_i18n": {
+   "ar": "للملابس الرياضية والأحذية: المتجر مضمار ركض، كل خط بيه مقاس، والزبون يضغط على رقمه ويطلب من المتوفر بيه.",
+   "en": "For sportswear and trainers: the shop is a running track where every lane is a size, and shoppers tap their number to order what's in stock in it."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#f8f3e9",
+   "#17120f",
+   "#f3d9a4"
+  ],
+  "product_path": "/products/track-running-shoe"
+ },
+ {
+  "id": "boutique",
+  "name_i18n": {
+   "en": "Boutique",
+   "ar": "بوتيك"
+  },
+  "made_for_i18n": {
+   "ar": "ملابس",
+   "en": "Clothes"
+  },
+  "description_i18n": {
+   "en": "For clothing, shoes and bags: full-screen stories, cards that show the sizes left, a photo that changes with the colour, and a whole outfit to shop from one photo.",
+   "ar": "للملابس والأحذية والحقائب: قصص بكامل الشاشة، كروت تبيّن المقاسات المتوفرة، صورة تتلوّن حسب اللون، وإطلالة كاملة تتسوّق منها بصورة وحدة."
+  },
+  "group": "fashion",
+  "suits": [
+   "clothing"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#1f4d3a",
+   "#15171a",
+   "#dde5d6"
+  ],
+  "product_path": "/products/fashion-1"
+ },
+ {
+  "id": "t9_humra",
+  "name_i18n": {
+   "en": "Humra",
+   "ar": "حمرة"
+  },
+  "made_for_i18n": {
+   "ar": "مكياج",
+   "en": "Makeup"
+  },
+  "description_i18n": {
+   "en": "For makeup: a big lipstick writes your word on a red wall and the shopper draws with it, every shade colours the whole wall, and your real shades are swiped on a hand in three skin tones.",
+   "ar": "للمكياج: حمرة چبيرة تكتب كلمتك على حايط أحمر والزبونة ترسم بيها، وكل درجة تلوّن الحايط كله، ودرجات منتجاتك ممسوحة على إيد بثلاث درجات بشرة."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#b50f26",
+   "#3a0610",
+   "#c8102a"
+  ],
+  "product_path": "/products/humra-lipstick"
+ },
+ {
+  "id": "t9_khusla",
+  "name_i18n": {
+   "en": "Khusla",
+   "ar": "خصلة"
+  },
+  "made_for_i18n": {
+   "ar": "عناية بالشعر",
+   "en": "Hair care"
+  },
+  "description_i18n": {
+   "en": "For hair care: long hair hangs over the screen and a comb parts it, it turns wavy or curly like the shopper's own, and three products braid into one set.",
+   "ar": "لمنتجات الشعر: شعر طويل يغطي الشاشة والمشط يفتحه، ويصير مموج لو كيرلي مثل شعر الزبونة، وثلاث منتجات تنجدل بطقم واحد."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#5c2a10",
+   "#2c140a",
+   "#b5622b"
+  ],
+  "product_path": "/products/khusla-shampoo"
+ },
+ {
+  "id": "t3_dawn",
+  "name_i18n": {
+   "en": "Dawn",
+   "ar": "فجر"
+  },
+  "made_for_i18n": {
+   "ar": "عناية بالبشرة",
+   "en": "Skin care"
+  },
+  "description_i18n": {
+   "en": "For skincare and beauty: one photo that turns from morning to night with a tap, a morning and an evening routine added to the cart together, and textures close up.",
+   "ar": "للعناية والتجميل: صورة تتحول من الصبح لليل بضغطة وحدة، روتين للصبح وروتين لليل ينضاف كله للسلة، والملمس عن قرب."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#a8461f",
+   "#2b1a14",
+   "#f3b48c"
+  ],
+  "product_path": "/products/dawn-cleanser"
+ },
+ {
+  "id": "t3_mist",
+  "name_i18n": {
+   "en": "Mist",
+   "ar": "بخّة"
+  },
+  "made_for_i18n": {
+   "ar": "عطور",
+   "en": "Perfume"
+  },
+  "description_i18n": {
+   "en": "For perfume: a giant bottle in the sun with your shop's name on its label. Press the pump and it sprays your perfumes one after the other.",
+   "ar": "للعطور: قنينة عطر كبيرة بالشمس وعليها اسم متجرك. يضغط الزبون البخّاخ وتطلعله عطورك وحدة ورا وحدة."
+  },
+  "group": "beauty",
+  "suits": [
+   "perfume"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#6f2e08",
+   "#4a1e06",
+   "#e08a1c"
+  ],
+  "product_path": "/products/mist-oud"
+ },
+ {
+  "id": "t3_shelf",
+  "name_i18n": {
+   "en": "Capsule",
+   "ar": "كبسولة"
+  },
+  "made_for_i18n": {
+   "ar": "صيدلية",
+   "en": "Pharmacy"
+  },
+  "description_i18n": {
+   "en": "For pharmacies and health shops: a large search field, a blister pack whose pills pop and open each need, and clean products that are quick to add.",
+   "ar": "للصيدليات ومتاجر الصحة: بحث كبير، شريط حبوب تضغط عليه ويفتحلك حاجتك، ومنتجات نظيفة وسريعة تضيف منها."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#1b4fc4",
+   "#10214d",
+   "#ffd34d"
+  ],
+  "product_path": "/products/shelf-vitamins"
+ },
+ {
+  "id": "beauty",
+  "name_i18n": {
+   "en": "Beauty",
+   "ar": "بيوتي"
+  },
+  "made_for_i18n": {
+   "ar": "تجميل وعناية",
+   "en": "Beauty and care"
+  },
+  "description_i18n": {
+   "en": "For skincare, makeup and perfume: each product on its own soft colour, shop by need, routines as one bundle, and a product page that shows what is inside and how to use it.",
+   "ar": "للعناية والمكياج والعطور: كل منتج على لونه الهادئ، تسوّق حسب الحاجة، الروتين باقة وحدة، وصفحة منتج تبيّن شنو بداخله وشلون ينستعمل."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#b4375a",
+   "#2b1f23",
+   "#f7d0d8"
+  ],
+  "product_path": "/products/beauty-1"
+ },
+ {
+  "id": "scheniders_signature",
+  "name_i18n": {
+   "en": "Scheniders Signature",
+   "ar": "توقيع شنايدر"
+  },
+  "made_for_i18n": {
+   "ar": "عطور",
+   "en": "Perfume"
+  },
+  "description_i18n": {
+   "en": "Warm cream ground, butter-yellow CTAs, floating pill chrome and a funnel-style COD product page.",
+   "ar": "خلفية كريمية دافئة، أزرار صفراء، هيدر عائم وصفحة منتج بنمط الفنل مع الدفع عند الاستلام."
+  },
+  "group": "beauty",
+  "suits": [
+   "perfume"
+  ],
+  "orders": "product",
+  "colors": [
+   "#f7db17",
+   "#3e3129",
+   "#fbb82e"
+  ],
+  "product_path": "/products/perfume-1"
+ },
+ {
+  "id": "t2_volt",
+  "name_i18n": {
+   "ar": "فولت",
+   "en": "Volt"
+  },
+  "made_for_i18n": {
+   "ar": "موبايلات وأجهزة",
+   "en": "Phones and gadgets"
+  },
+  "description_i18n": {
+   "ar": "للموبايلات والإلكترونيات: جهاز واحد يملي الشاشة ويا أرقامه، أقسام بمربعات بأحجام مختلفة، ومقارنة بين أي جهازين.",
+   "en": "For phones and electronics: one device fills the screen with its numbers, sections as tiles of mixed sizes, and any two devices compared side by side."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ff4f17",
+   "#111315",
+   "#d3d8dd"
+  ],
+  "product_path": "/products/volt-phone"
+ },
+ {
+  "id": "t2_nightdesk",
+  "name_i18n": {
+   "ar": "ليل",
+   "en": "Night desk"
+  },
+  "made_for_i18n": {
+   "ar": "كيمنك وحاسبات",
+   "en": "Gaming and PCs"
+  },
+  "description_i18n": {
+   "ar": "للكمبيوتر والكيمنك: غرفة مظلمة تشتغل أضويتها، الزبون يركّب مكتبه كامل بشاشة وحدة، والصور ملزوكة بلا إطارات.",
+   "en": "For computers and gaming: a dark room whose lights come on, a whole desk built on one screen, and a frameless wall of photos."
+  },
+  "group": "devices",
+  "suits": [
+   "electronics"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ff5040",
+   "#2a1114",
+   "#5a1d1f"
+  ],
+  "product_path": "/products/desk-tower"
+ },
+ {
+  "id": "t2_enamel",
+  "name_i18n": {
+   "ar": "مينا",
+   "en": "Enamel"
+  },
+  "made_for_i18n": {
+   "ar": "أجهزة منزلية",
+   "en": "Home appliances"
+  },
+  "description_i18n": {
+   "ar": "للأجهزة المنزلية: مظلة محل قديم، مطبخ مرسوم بالحجم الحقيقي، والزبون يحدد عرض مكانه ويشوف شنو يدخل بيه.",
+   "en": "For home appliances: an old shop awning, a kitchen drawn to scale, and a gap the shopper sets to see what fits."
+  },
+  "group": "devices",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#7c1f2c",
+   "#e3ecdf",
+   "#9cc4ab"
+  ],
+  "product_path": "/products/home-fridge"
+ },
+ {
+  "id": "t2_workshop",
+  "name_i18n": {
+   "ar": "ورشة",
+   "en": "Workshop"
+  },
+  "made_for_i18n": {
+   "ar": "عدّة وتصليح",
+   "en": "Tools and repair"
+  },
+  "description_i18n": {
+   "ar": "للعدّة ومواد البناء: لوح ورشة معلّقة عليه منتجاتك، فيتة قياس تنفتح ويا الصفحة، والزبون يختار شغله وتطلع عدّته.",
+   "en": "For tools and hardware: your products hung on a pegboard, a tape measure that pulls out with the page, and a job list to order from."
+  },
+  "group": "devices",
+  "suits": [
+   "car"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ffc21a",
+   "#3a352b",
+   "#ffe08a"
+  ],
+  "product_path": "/products/shop-drill"
+ },
+ {
+  "id": "t6_hawa",
+  "name_i18n": {
+   "en": "Hawa",
+   "ar": "هوا"
+  },
+  "made_for_i18n": {
+   "ar": "بايسكلات وسكوترات",
+   "en": "Bikes and scooters"
+  },
+  "description_i18n": {
+   "en": "For bikes and scooters: the shopper holds a button and rides along a lime wall while the products pass, then rolls a wheel to find the size for their height.",
+   "ar": "للبايسكلات والسكوترات: الزبون يدوس الزر ويمشي يم حايط ليموني والمنتجات تمر گدامه، وبعدها يدحرج العجلة حتى يلگي قياسه على طوله."
+  },
+  "group": "road",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#11140a",
+   "#23281a",
+   "#c2d300"
+  ],
+  "product_path": "/products/hawa-ebike"
+ },
+ {
+  "id": "t6_kashta",
+  "name_i18n": {
+   "en": "Kashta",
+   "ar": "كشتة"
+  },
+  "made_for_i18n": {
+   "ar": "عدة السفرات والبر",
+   "en": "Camping trips"
+  },
+  "description_i18n": {
+   "en": "For camping and trips: one desert camp from sunset to morning that moves with the scroll, and a packing list that lights a lantern.",
+   "ar": "لعدة السفرات والبر: مخيم واحد من المغرب للصبح يمشي ويا النزول، وقائمة أغراض تضوي الفانوس."
+  },
+  "group": "road",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#101a52",
+   "#2a1533",
+   "#ff9a3d"
+  ],
+  "product_path": "/products/kashta-tent"
+ },
+ {
+  "id": "t2_livery",
+  "name_i18n": {
+   "ar": "طريق",
+   "en": "Livery"
+  },
+  "made_for_i18n": {
+   "ar": "ملحقات سيارات",
+   "en": "Car accessories"
+  },
+  "description_i18n": {
+   "ar": "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويسألك شنو يركب عليها، والأقسام على لوحة طريق.",
+   "en": "For car accessories: open sky, a number plate the shopper writes their car on, and sections on a road sign."
+  },
+  "group": "road",
+  "suits": [
+   "car"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#123a78",
+   "#ff6a13",
+   "#ffd9bf"
+  ],
+  "product_path": "/products/road-roofbox"
+ },
+ {
+  "id": "t9_jidir",
+  "name_i18n": {
+   "en": "Jidir",
+   "ar": "جدر"
+  },
+  "made_for_i18n": {
+   "ar": "مطبخ ومواعين",
+   "en": "Kitchen"
+  },
+  "description_i18n": {
+   "en": "For kitchen things: a steaming pot whose lid the shopper lifts and a dish comes up, a gas knob that raises the flame with the budget, and prices on blue enamel plates like Baghdad house numbers.",
+   "ar": "لأغراض المطبخ: جدر يطلع منه بخار والزبون يشيل غطاه وتطلع أكلة، وزر طباخ يعلّي النار ويا الميزانية، والأسعار على لوحات زرگ مثل أرقام بيوت بغداد."
+  },
+  "group": "home",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#0b3fc0",
+   "#071a55",
+   "#0b3fc0"
+  ],
+  "product_path": "/products/jidir-pot"
+ },
+ {
+  "id": "t9_qardeela",
+  "name_i18n": {
+   "en": "Qardeela",
+   "ar": "قرديلة"
+  },
+  "made_for_i18n": {
+   "ar": "هدايا",
+   "en": "Gifts"
+  },
+  "description_i18n": {
+   "en": "For gifts: the shopper pulls a real ribbon, the box opens and one of your products comes up to be sent as a gift. A box to fill with several things, and a satin bow on every photo.",
+   "ar": "للهدايا: الزبون يجرّ قرديلة حقيقية وتنفتح العلبة ويطلع واحد من منتجاتك حتى يهديه. وعلبة يترسها بأكثر من شي، وقرديلة ساتان على كل صورة."
+  },
+  "group": "home",
+  "suits": [
+   "gifts"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#0a6b3f",
+   "#06351f",
+   "#0a6b3f"
+  ],
+  "product_path": "/products/qardeela-candle"
+ },
+ {
+  "id": "t6_ghurza",
+  "name_i18n": {
+   "en": "Ghurza",
+   "ar": "غرزة"
+  },
+  "made_for_i18n": {
+   "ar": "شغل إيد",
+   "en": "Handmade"
+  },
+  "description_i18n": {
+   "en": "For handmade things: the shopper types a name and sees it sewn in a hoop, picks yarn colours and sees them knitted, and every product hangs in a wooden hoop.",
+   "ar": "لشغل الإيد: الزبون يكتب اسم ويشوفه مطرّز بالطارة، ويختار ألوان الخيط ويشوفها محبوكة، وكل منتج معلّگ بطارة خشب."
+  },
+  "group": "home",
+  "suits": [
+   "gifts"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#c8321d",
+   "#06303b",
+   "#02c5ba"
+  ],
+  "product_path": "/products/ghurza-bag"
+ },
+ {
+  "id": "t6_sandana",
+  "name_i18n": {
+   "en": "Sandana",
+   "ar": "سندانة"
+  },
+  "made_for_i18n": {
+   "ar": "زرع وسنادين",
+   "en": "Plants and pots"
+  },
+  "description_i18n": {
+   "en": "For plants: the shopper waters a pot and the plant really grows until it flowers, the products stand along one sunny pink wall, and the light changes to where the plant will live.",
+   "ar": "للزرع: الزبون يسقي السندانة والنبتة تكبر گدامه لحد ما تفتح، والمنتجات واگفة على حايط وردي بالشمس، والضوه يتغير حسب المكان اللي يخليها بيه."
+  },
+  "group": "home",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#c01c58",
+   "#43081f",
+   "#ee5a8b"
+  ],
+  "product_path": "/products/sandana-monstera"
+ },
+ {
+  "id": "t4_dar",
+  "name_i18n": {
+   "en": "Dar",
+   "ar": "دار"
+  },
+  "made_for_i18n": {
+   "ar": "أثاث وبيت",
+   "en": "Furniture and home"
+  },
+  "description_i18n": {
+   "en": "For furniture and home: the shopper walks from room to room, pieces hang on one long wall, and the order's way home is drawn on a floor plan.",
+   "ar": "للأثاث والبيت: الزبون يتمشى من غرفة لغرفة، القطع على حايط واحد طويل، وطريق الطلب مرسوم على خريطة بيت.",
+   "ku": "بۆ کەلوپەلی ماڵ: کڕیار لە ژوورێکەوە بۆ ژوورێکی تر دەڕوات، پارچەکان لەسەر یەک دیواری درێژن، و ڕێگای داواکاری لەسەر نەخشەی ماڵ کێشراوە."
+  },
+  "group": "home",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#9e3f1f",
+   "#2b171f",
+   "#e9c95f"
+  ],
+  "product_path": "/products/dar-armchair"
+ },
+ {
+  "id": "t4_warda",
+  "name_i18n": {
+   "en": "Warda",
+   "ar": "وردة"
+  },
+  "made_for_i18n": {
+   "ar": "ورد وهدايا",
+   "en": "Flowers and gifts"
+  },
+  "description_i18n": {
+   "en": "For flowers and gifts: the shopper picks the occasion and the bouquet and the colour change with it, then writes the card and sends it.",
+   "ar": "للورد والهدايا: الزبون يختار المناسبة ويتبدل الورد واللون وياها، ويكتب الكارت ويدزها هدية.",
+   "ku": "بۆ گوڵ و دیاری: کڕیار بۆنەکە هەڵدەبژێرێت و گوڵ و ڕەنگەکە لەگەڵی دەگۆڕێن، پاشان کارتەکە دەنووسێت و دەینێرێت."
+  },
+  "group": "home",
+  "suits": [
+   "gifts"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#8e1230",
+   "#1f4a3a",
+   "#cdbbea"
+  ],
+  "product_path": "/products/warda-roses"
+ },
+ {
+  "id": "t4_daftar",
+  "name_i18n": {
+   "en": "Daftar",
+   "ar": "دفتر"
+  },
+  "made_for_i18n": {
+   "ar": "كتب وقرطاسية",
+   "en": "Books and stationery"
+  },
+  "description_i18n": {
+   "en": "For books, stationery and handmade: a paper city stands up out of a book, every category is a page that turns, and a slider finds a gift for any budget.",
+   "ar": "للكتب والقرطاسية وشغل الإيد: مدينة ورق تطلع من كتاب، كل قسم صفحة تنقلب، والزبون يحدد المبلغ ويطلعله هدية تناسبه.",
+   "ku": "بۆ کتێب و قرتاسییە و کاری دەست: شارێکی کاغەزی لە کتێبەوە هەڵدەستێت، هەر بەشێک لاپەڕەیەکە هەڵدەدرێتەوە، و بۆ هەر بڕە پارەیەک دیارییەک دەدۆزێتەوە."
+  },
+  "group": "home",
+  "suits": [
+   "books"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ffc72c",
+   "#fa5a63",
+   "#0fbad0"
+  ],
+  "product_path": "/products/daftar-moon-book"
+ },
+ {
+  "id": "showroom",
+  "name_i18n": {
+   "en": "Showroom",
+   "ar": "معرض"
+  },
+  "made_for_i18n": {
+   "ar": "أثاث وديكور",
+   "en": "Furniture and decor"
+  },
+  "description_i18n": {
+   "en": "For furniture and big purchases: a room the shopper taps piece by piece, one big piece per row, and a 'will it fit?' drawing to scale.",
+   "ar": "للأثاث والقطع الكبيرة: غرفة الزبون يضغط على قطعها، قطعة كبيرة بكل سطر، ورسمة «تجي ببيتك؟» بالقياس."
+  },
+  "group": "home",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#b25236",
+   "#3a251b",
+   "#e5a88c"
+  ],
+  "product_path": "/products/furniture-1"
+ },
+ {
+  "id": "gifts",
+  "name_i18n": {
+   "en": "Gifts",
+   "ar": "هدايا"
+  },
+  "made_for_i18n": {
+   "ar": "ورد وهدايا",
+   "en": "Flowers and gifts"
+  },
+  "description_i18n": {
+   "en": "For flowers and gift boxes: the shopper picks the occasion, writes the card and watches it fill in, says who gets it and when, and chooses who pays. We confirm with the sender, never the receiver.",
+   "ar": "للورد وعلب الهدايا: الزبون يختار المناسبة، يكتب الكارت ويشوفه يتعبى، يقول لمنو وإيمتى، ويختار منو يدفع. نأكد ويا المرسل، مو ويا المستلم."
+  },
+  "group": "home",
+  "suits": [
+   "gifts"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#6f4aa8",
+   "#2b2233",
+   "#f9e4e6"
+  ],
+  "product_path": "/products/gifts-1"
+ },
+ {
+  "id": "t3_quilt",
+  "name_i18n": {
+   "en": "Quilt",
+   "ar": "لحاف"
+  },
+  "made_for_i18n": {
+   "ar": "رضّع وأمهات",
+   "en": "Babies and mothers"
+  },
+  "description_i18n": {
+   "en": "For mother and baby: one calm photo, products sewn together like a quilt, and a cloth tape measure to pull to the baby's stage.",
+   "ar": "للأم والطفل: صورة هادية، ومنتجات متخيطة سوة مثل اللحاف، وشريط قياس قماش تسحبه على عمر الطفل."
+  },
+  "group": "kids",
+  "suits": [
+   "toys"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#a8432c",
+   "#1f2b4d",
+   "#f1d58a"
+  ],
+  "product_path": "/products/quilt-bottle"
+ },
+ {
+  "id": "t3_blocks",
+  "name_i18n": {
+   "en": "Blocks",
+   "ar": "مكعبات"
+  },
+  "made_for_i18n": {
+   "ar": "ألعاب",
+   "en": "Toys"
+  },
+  "description_i18n": {
+   "en": "For toy shops: a castle of wooden blocks to knock over, wooden numbers to pick the age, and every toy on its own bright colour.",
+   "ar": "لمتاجر الألعاب: قلعة مكعبات خشب توقّعها وترجع تتركب، أرقام خشب تختار بيها العمر، وكل لعبة على لونها."
+  },
+  "group": "kids",
+  "suits": [
+   "toys"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#d92d1b",
+   "#14204a",
+   "#ffcf24"
+  ],
+  "product_path": "/products/blocks-dino"
+ },
+ {
+  "id": "kids",
+  "name_i18n": {
+   "en": "Kids",
+   "ar": "أطفال"
+  },
+  "made_for_i18n": {
+   "ar": "أطفال",
+   "en": "Children"
+  },
+  "description_i18n": {
+   "en": "For toys and kids' clothes and shoes: the shopper slides the child's age, sees only what suits it, gets the size for that age from your own chart, and wraps it as a gift with one switch.",
+   "ar": "للألعاب وملابس وأحذية الأطفال: الزبون يحدد عمر الطفل، يشوف بس اللي يناسبه، ياخذ القياس المناسب لعمره من جدولك، ويغلفها هدية بضغطة."
+  },
+  "group": "kids",
+  "suits": [
+   "toys"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ff7a3d",
+   "#23201f",
+   "#fff0b8"
+  ],
+  "product_path": "/products/kids-1"
+ },
+ {
+  "id": "t6_sangeen",
+  "name_i18n": {
+   "en": "Sangeen",
+   "ar": "سنكين"
+  },
+  "made_for_i18n": {
+   "ar": "چاي وگهوة",
+   "en": "Tea and coffee"
+  },
+  "description_i18n": {
+   "en": "For tea and coffee: slide one glass from light to strong and the photo, the page's colours and the products follow, then tap the glasses to see how much to brew.",
+   "ar": "للچاي والگهوة: اسحب الاستكان من الخفيف للسنكين والصورة وألوان المتجر والمنتجات تتغير وياه، ودوس على الاستكانات تعرف شكد تخدّر."
+  },
+  "group": "food",
+  "suits": [
+   "food"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#a83a08",
+   "#3a0b02",
+   "#ffb45c"
+  ],
+  "product_path": "/products/sangeen-ceylon"
+ },
+ {
+  "id": "t4_siniya",
+  "name_i18n": {
+   "en": "Siniya",
+   "ar": "صينية"
+  },
+  "made_for_i18n": {
+   "ar": "حلويات ومعجنات",
+   "en": "Sweets and pastry"
+  },
+  "description_i18n": {
+   "en": "For sweets, pastry and food: a huge tray that turns as you scroll, round plates with the price on a little flag, and syrup dripping from the top.",
+   "ar": "للحلويات والمعجنات والأكل: صينية كبيرة تدور وإنت تنزل، صحون مدورة سعرها على علم صغير، وشيرة تنزل من فوق.",
+   "ku": "بۆ شیرینی و خواردن: سینییەکی گەورە کە لەگەڵ سکڕۆڵ دەسوڕێتەوە، قاپی خڕ کە نرخەکەیان لەسەر ئاڵایەکی بچووکە، و شیلە لە سەرەوە دەتکێت."
+  },
+  "group": "food",
+  "suits": [
+   "food"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#3a1022",
+   "#f2a71b",
+   "#c2330f"
+  ],
+  "product_path": "/products/siniya-baklava"
+ },
+ {
+  "id": "t4_sella",
+  "name_i18n": {
+   "en": "Sella",
+   "ar": "سلة"
+  },
+  "made_for_i18n": {
+   "ar": "بقالة ومسواك",
+   "en": "Grocery"
+  },
+  "description_i18n": {
+   "en": "For grocery and daily needs: large sunlit photos, every category in its own colour, and a field that turns a shopping list into a cart.",
+   "ar": "للبقالة والمسواك اليومي: صور كبيرة بضوء الشمس، كل قسم بلونه، وخانة تكتب بيها مسواكك وتصير سلة.",
+   "ku": "بۆ بەقاڵی و پێداویستی ڕۆژانە: وێنەی گەورە لەبەر خۆر، هەر بەشێک بە ڕەنگی خۆی، و خانەیەک لیستی بازاڕییەکەت دەکاتە سەبەتە."
+  },
+  "group": "food",
+  "suits": [
+   "food"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#c23a08",
+   "#ffb514",
+   "#ff7d0f"
+  ],
+  "product_path": "/products/sella-oranges"
+ },
+ {
+  "id": "menu",
+  "name_i18n": {
+   "en": "Menu",
+   "ar": "منيو"
+  },
+  "made_for_i18n": {
+   "ar": "أكل وحلويات",
+   "en": "Food and sweets"
+  },
+  "description_i18n": {
+   "en": "For sweets, bakeries and home kitchens: one scrolling menu with sticky tabs, a box the shopper fills piece by piece, and delivery times they pick before ordering.",
+   "ar": "للحلويات والمخابز والمطابخ البيتية: منيو واحد ينزل بالصفحة بأقسام ثابتة فوق، علبة يعبّيها الزبون قطعة قطعة، ووقت توصيل يختاره قبل ما يطلب."
+  },
+  "group": "food",
+  "suits": [
+   "food"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#5b7a20",
+   "#3b2416",
+   "#f2b544"
+  ],
+  "product_path": "/products/food-1"
+ },
+ {
+  "id": "booking",
+  "name_i18n": {
+   "en": "Booking",
+   "ar": "حجوزات"
+  },
+  "made_for_i18n": {
+   "ar": "صالونات وعيادات",
+   "en": "Salons and clinics"
+  },
+  "description_i18n": {
+   "en": "For salons, barbers and clinics: the page opens on your next free time, the shopper picks services (their minutes add up), who, and a day and time that really fits, and pays at your shop.",
+   "ar": "للصالونات والحلاقين والعيادات: الصفحة تفتح على أقرب وكت فاضي، الزبون يختار الخدمات (دقايقها تنجمع)، ويّا منو، ويوم ووكت يكفي فعلاً، ويدفع بمحلك."
+  },
+  "group": "booking",
+  "suits": [
+   "booking"
+  ],
+  "orders": "booking",
+  "colors": [
+   "#0f766e",
+   "#142624",
+   "#f3ece2"
+  ],
+  "product_path": "/products/booking-1"
+ },
+ {
+  "id": "souq",
+  "name_i18n": {
+   "en": "Souq",
+   "ar": "سوق"
+  },
+  "made_for_i18n": {
+   "ar": "بضاعة هواية وأنواع",
+   "en": "Many kinds of goods"
+  },
+  "description_i18n": {
+   "en": "For shops with many products: search first, one-tap filters, cards with the key spec and an add button, and one cart for the whole order.",
+   "ar": "للمحلات اللي عدها هواية منتجات: البحث أول شي، فلاتر بلمسة، كروت بيها أهم مواصفة وزر إضافة، وسلة وحدة للطلب كله."
+  },
+  "group": "any",
+  "suits": [
+   "electronics",
+   "books",
+   "other"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#1f5bff",
+   "#0e1420",
+   "#e6edff"
+  ],
+  "product_path": "/products/volt-phone"
+ },
+ {
+  "id": "scheniders_original",
+  "name_i18n": {
+   "en": "The original",
+   "ar": "الأصلي"
+  },
+  "made_for_i18n": {
+   "ar": "عطور، وأي شغل",
+   "en": "Perfume, and any shop"
+  },
+  "description_i18n": {
+   "en": "Fermi's own flagship store: cream page, yellow buttons, the express order page. Swap the starter photos for yours.",
+   "ar": "نفس متجر فيرمي الأصلي: خلفية كريمية، أزرار صفراء، وصفحة طلب سريعة. بدّل الصور الجاهزة بصورك."
+  },
+  "group": "any",
+  "suits": [
+   "perfume",
+   "other"
+  ],
+  "orders": "product",
+  "colors": [
+   "#f7db17",
+   "#3e3129",
+   "#fbb82e"
+  ],
+  "product_path": "/products/perfume-1"
+ },
+ {
+  "id": "soft_light",
+  "name_i18n": {
+   "en": "Soft",
+   "ar": "ناعم"
+  },
+  "made_for_i18n": {
+   "ar": "أي شغل",
+   "en": "Any shop"
+  },
+  "description_i18n": {
+   "en": "Warm light page, dark buttons, and your own product photos up front. Fits almost every shop.",
+   "ar": "خلفية فاتحة ودافية، أزرار غامقة، وصور منتجاتك هي اللي تبيّن. تناسب أغلب المحلات."
+  },
+  "group": "any",
+  "suits": [
+   "other"
+  ],
+  "orders": "product",
+  "colors": [
+   "#1f1b18",
+   "#1f1b18",
+   "#e9dfd0"
+  ],
+  "product_path": "/products/general-1"
+ },
+ {
+  "id": "one_product",
+  "name_i18n": {
+   "en": "One Product",
+   "ar": "منتج واحد"
+  },
+  "made_for_i18n": {
+   "ar": "منتج واحد",
+   "en": "One product"
+  },
+  "description_i18n": {
+   "en": "One page that sells one product: a bold colour opening, a pinned story, quantity offers and the order form on the page.",
+   "ar": "صفحة وحدة تبيع منتج واحد: بداية بلون قوي، قصة تتبدل لما تنزل بالصفحة، عروض الكمية، والطلب بنفس الصفحة."
+  },
+  "group": "any",
+  "suits": [
+   "other"
+  ],
+  "orders": "product",
+  "colors": [
+   "#ffd83a",
+   "#ddf0c9",
+   "#ffec8f"
+  ],
+  "product_path": "/products/electronics-1"
+ }
+]

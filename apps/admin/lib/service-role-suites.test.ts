@@ -38,6 +38,8 @@ const MERCHANT_APP = new Set([
   "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
   // Called by a signed-in admin, as the authenticated role in ad-products.test.sql.
   "link_ads", "product_ad_limits", "ads_low_stock",
+  // Called by a signed-in admin, as the authenticated role in store-looks.test.sql.
+  "change_store_look",
   // Called by the signed-in shop at the till (use-till.ts), never by a server. till_overview is tried in till-sale.test.sql.
   "till_overview", "till_payout", "till_tester_open",
   // Called by a signed-in member; tried in piece-check, price-lists and sorry-credit.test.sql.

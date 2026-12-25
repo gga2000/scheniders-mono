@@ -8,9 +8,9 @@ const count = vi.hoisted(() => ({ value: 0 }));
 const NOTEBOOKS = vi.hoisted(() => ({ id: "c1", slug: "notebooks" }));
 vi.mock("@/lib/queries", () => ({ storeProductCount: async () => count.value, listCategories: async () => [NOTEBOOKS] }));
 
+import { exampleMaxDiscount } from "./example-product";
 import {
   EXAMPLE_TOP_UP,
-  exampleMaxDiscount,
   exampleProducts,
   examplesToShow,
   isExampleProduct,
