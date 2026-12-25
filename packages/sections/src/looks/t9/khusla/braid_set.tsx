@@ -14,6 +14,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim } from "../../t3/shared";
 import { BraidSetClient } from "./braid_set.lazy";
 
@@ -35,7 +36,7 @@ const defaultProps: Props = {
 
 function BraidSetRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const things = chooseProducts(props.product_ids, ctx, ctx.products.length)
+  const things = chooseProducts(props.product_ids, ctx, Infinity)
     .map(slim)
     .filter((p) => p.quick)
     .slice(0, 9);
@@ -63,6 +64,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "product"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: BraidSetRender,
 };
 

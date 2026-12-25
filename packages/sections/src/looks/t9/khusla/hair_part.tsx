@@ -15,8 +15,9 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { say, slim } from "../../t3/shared";
-import { findFor } from "../../t6/find";
+import { picksFrom } from "../../../helpers/picked-products";
+import { say } from "../../t3/shared";
+import { oneFor } from "../one-for";
 import { HairPartClient } from "./hair_part.lazy";
 
 const schema = z.object({
@@ -24,11 +25,11 @@ const schema = z.object({
   body_i18n: i18nStringOptional,
   question_i18n: i18nStringSchema,
   straight_word_i18n: i18nStringSchema,
-  straight_product_ids: z.array(z.string()).max(1),
+  straight_product_ids: z.array(z.string()).max(6),
   wavy_word_i18n: i18nStringSchema,
-  wavy_product_ids: z.array(z.string()).max(1),
+  wavy_product_ids: z.array(z.string()).max(6),
   curly_word_i18n: i18nStringSchema,
-  curly_product_ids: z.array(z.string()).max(1),
+  curly_product_ids: z.array(z.string()).max(6),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
 });
@@ -62,11 +63,11 @@ const NOT_HAIR = ["وجه", "بشرة", "جسم", "لحية", "عيون", "شف�
 function HairPartRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const label = resolveI18n(props.cta_label_i18n, locale);
-  const kinds = (["straight", "wavy", "curly"] as const).map((id) => {
-    const found = findFor(ctx, { ids: props[`${id}_product_ids`], words: FOR[id], not: NOT_HAIR, limit: 1, least: 1 });
-    const first = found.sure ? found.products[0] : undefined;
-    return { id, label: resolveI18n(props[`${id}_word_i18n`], locale), product: first ? slim(first) : null };
-  });
+  const kinds = (["straight", "wavy", "curly"] as const).map((id) => ({
+    id,
+    label: resolveI18n(props[`${id}_word_i18n`], locale),
+    product: oneFor(ctx, props[`${id}_product_ids`], FOR[id], NOT_HAIR),
+  }));
   return (
     <HairPartClient
       word={resolveI18n(props.heading_i18n, locale)}
@@ -92,6 +93,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "about"],
   schema,
   defaultProps,
+  picks: (raw) => ["straight", "wavy", "curly"].flatMap((id) => picksFrom(`${id}_product_ids`)(raw)),
   render: HairPartRender,
 };
 

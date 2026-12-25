@@ -30,7 +30,7 @@ const RINGS = {
 const FIRST = 62;
 const LAST = 272;
 const END = 284;
-const angleOf = (mark: number, marks: number) => (mark < 0 ? 0 : FIRST + (mark * (LAST - FIRST)) / (marks - 1));
+const angleOf = (mark: number, marks: number) => (mark < 0 ? 0 : LAST - ((marks - 1 - mark) * (LAST - FIRST)) / Math.max(1, marks - 1));
 
 const CSS = `
 .stove{--h:clamp(38rem,calc(100svh - 1rem),54rem);height:var(--h)}
@@ -147,7 +147,7 @@ export function StoveKnobClient({ heading, hint, marks, locale }: { heading: str
             <span key={m.sum} aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ transform: `rotate(${angleOf(i, count)}deg)` }}>
               <span
                 className={cn("absolute left-1/2 top-[-15%] block aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f4f7ff] transition-opacity duration-200", i > at && "opacity-35")}
-                style={{ width: `${5 + (i * 5) / (count - 1)}%` }}
+                style={{ width: `${5 + (5 * (i + 1)) / count}%` }}
               />
             </span>
           ))}

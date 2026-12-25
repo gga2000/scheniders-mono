@@ -14,6 +14,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim } from "../../t3/shared";
 import { budgetsOf, within } from "./budget";
 import { StoveKnobClient } from "./stove_knob.lazy";
@@ -40,10 +41,12 @@ const defaultProps: Props = {
 
 function StoveKnobRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const things = chooseProducts(props.product_ids, ctx, ctx.products.length).map(slim);
-  const sums = props.amounts.length > 0 ? [...new Set(props.amounts)].sort((a, b) => a - b) : budgetsOf(things.map((p) => p.price));
-  const marks = sums.map((sum) => ({ sum, products: within(things, sum, SHOWN) })).filter((m) => m.products.length > 0);
-  if (marks.length < 2) return null;
+  const things = chooseProducts(props.product_ids, ctx, Infinity).map(slim);
+  const marksAt = (sums: readonly number[]) => sums.map((sum) => ({ sum, products: within(things, sum, SHOWN) })).filter((m) => m.products.length > 0);
+  // Sums of the merchant's own that buy nothing leave the knob to its own.
+  const own = marksAt([...new Set(props.amounts)].sort((a, b) => a - b));
+  const marks = own.length > 0 ? own : marksAt(budgetsOf(things.map((p) => p.price)));
+  if (marks.length === 0) return null;
   return <StoveKnobClient heading={resolveI18n(props.heading_i18n, locale)} hint={resolveI18n(props.body_i18n, locale)} marks={marks} locale={locale} />;
 }
 
@@ -59,6 +62,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "category", "about"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: StoveKnobRender,
 };
 

@@ -19,6 +19,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { cardName } from "../../../helpers/product-name";
 import { productAxes } from "../../../helpers/variant-axes";
+import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, productHref } from "../../t3/shared";
 import { HandSwatchClient } from "./hand_swatch.lazy";
 
@@ -78,6 +79,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "category", "about"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: HandSwatchRender,
 };
 

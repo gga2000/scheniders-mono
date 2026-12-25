@@ -88,6 +88,8 @@ export function PotLidClient({
   const plate = useRef<HTMLDivElement>(null);
   const lid = useRef<Lid | null>(null);
   const nextUp = useRef(false);
+  /** Whether the lid is off, for a drawing that comes after it was lifted. */
+  const lifted = useRef(false);
   const carriedAt = useRef(0);
   const rtl = readsRtl(locale);
   const dish = dishes[at % dishes.length];
@@ -112,6 +114,7 @@ export function PotLidClient({
       whole.parentElement?.style.setProperty("--open", String(Math.min(1, e * 1.6)));
     };
     const settled = (off: boolean) => {
+      lifted.current = off;
       setOpen(off);
       if (off || !nextUp.current) return;
       nextUp.current = false;
@@ -119,9 +122,11 @@ export function PotLidClient({
       window.setTimeout(() => lid.current?.lift(), 220);
     };
 
+    // Until the drawing is there, and on a phone that cannot draw it.
     const still = (): Lid => {
       const show = (off: boolean) => {
         const [x, y, turn] = spots.off;
+        top.style.transition = served.style.transition = quiet() ? "" : "transform 480ms cubic-bezier(.2,.9,.3,1)";
         top.style.transform = off ? `translate(${x * whole.clientWidth}px,${y * whole.clientHeight}px) rotate(${turn}deg)` : "";
         raise(off ? 1 : 0);
         settled(off);
@@ -154,7 +159,8 @@ export function PotLidClient({
             const [x, y, rx, ry] = spots.mouth;
             const steam = steamOver(canvas, puff, { w, h }, { x: x * w, y: y * h, rx: rx * w, ry: ry * h }, 0.75);
             const [ox, oy, turn] = spots.off;
-            const made = lidOnPot(top, steam, { off: { x: ox * w, y: oy * h, turn }, half: spots.half * w }, raise, settled);
+            top.style.transition = served.style.transition = "";
+            const made = lidOnPot(top, steam, { off: { x: ox * w, y: oy * h, turn }, half: spots.half * w }, raise, settled, lifted.current);
             return {
               made,
               free() {
@@ -167,13 +173,14 @@ export function PotLidClient({
             lid.current = drawn?.made ?? still();
           },
         );
-    if (!stop) lid.current = still();
+    lid.current = still();
     raise(0);
     return () => {
       stop?.();
       lid.current?.free();
       off.forEach((one) => one());
       top.style.transform = "";
+      lifted.current = false;
       setOpen(false);
     };
   }, [wide]);

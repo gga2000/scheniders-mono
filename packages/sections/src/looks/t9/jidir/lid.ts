@@ -32,18 +32,20 @@ export function lidOnPot(
   /** How far off the pot it is, 0 to 1, on every step it moves. */
   moved: (off: number) => void,
   settled: (off: boolean) => void,
+  /** It is off already. */
+  opened = false,
 ): Lid {
-  const at = { x: 0, y: 0, turn: 0 };
+  const at = opened ? { ...plan.off } : { x: 0, y: 0, turn: 0 };
   const go = { x: 0, y: 0, turn: 0 };
   const hand = { x: 0, y: 0, fromX: 0, fromY: 0 };
-  let way: Way = "on";
+  let way: Way = opened ? "off" : "on";
   let clock = 0;
   let last = 0;
   let frame = 0;
   let hop = 1.2;
-  let told = false;
+  let told = opened;
   /** When it came off: the first cloud is thick, then the dish can be seen. */
-  let since = 0;
+  let since = opened ? -2 : 0;
 
   const show = () => {
     el.style.transform = `translate3d(${at.x.toFixed(2)}px,${at.y.toFixed(2)}px,0) rotate(${at.turn.toFixed(3)}deg)`;

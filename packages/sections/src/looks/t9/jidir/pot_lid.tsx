@@ -15,8 +15,9 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { say, slim } from "../../t3/shared";
-import { findFor } from "../../t6/find";
+import { picksFrom } from "../../../helpers/picked-products";
+import { say } from "../../t3/shared";
+import { oneFor } from "../one-for";
 import { PotLidClient } from "./pot_lid.lazy";
 
 const dish = z.object({
@@ -24,7 +25,7 @@ const dish = z.object({
   image_url: urlString,
   /** Words, with a comma between them, that the name of its product has. */
   match_words: z.string().max(120),
-  product_ids: z.array(z.string()).max(1),
+  product_ids: z.array(z.string()).max(6),
 });
 
 const schema = z.object({
@@ -65,12 +66,11 @@ const defaultProps: Props = {
 function PotLidRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const label = resolveI18n(props.cta_label_i18n, locale);
-  const dishes = props.dishes.map((d) => {
-    const words = d.match_words.split(/[,،]/).map((w) => w.trim()).filter(Boolean);
-    const found = findFor(ctx, { ids: d.product_ids, words, limit: 1, least: 1 });
-    const first = found.sure ? found.products[0] : undefined;
-    return { name: resolveI18n(d.name_i18n, locale), image: d.image_url, product: first ? slim(first) : null };
-  });
+  const dishes = props.dishes.map((d) => ({
+    name: resolveI18n(d.name_i18n, locale),
+    image: d.image_url,
+    product: oneFor(ctx, d.product_ids, d.match_words.split(/[,،]/).map((w) => w.trim()).filter(Boolean)),
+  }));
   return (
     <PotLidClient
       heading={resolveI18n(props.heading_i18n, locale)}
@@ -96,6 +96,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "about"],
   schema,
   defaultProps,
+  picks: picksFrom("dishes", "product_ids"),
   render: PotLidRender,
 };
 
