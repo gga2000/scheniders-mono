@@ -37,6 +37,12 @@ export function adsManagerUrl(adAccountId: string): string {
     return `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${encodeURIComponent(adAccountId)}`;
 }
 
+/** Ads Manager with these ads already ticked. */
+export function adsManagerAdsUrl(adAccountId: string, adIds: ReadonlyArray<string>): string {
+    const query = new URLSearchParams({ act: adAccountId, selected_ad_ids: adIds.join(",") });
+    return `https://adsmanager.facebook.com/adsmanager/manage/ads?${query.toString()}`;
+}
+
 /** Where a business makes a system-user token. */
 export const META_SYSTEM_USERS_URL = "https://business.facebook.com/settings/system-users";
 

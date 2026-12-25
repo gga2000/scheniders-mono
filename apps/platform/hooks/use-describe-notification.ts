@@ -84,6 +84,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     return t("notifications.msgLowStock",
                         "{ref} is low — {stock} left", { ref, stock });
                 }
+                case "inventory.ad_low_stock": {
+                    const count = payloadNumber(n, "stock");
+                    return count > 0 ? t("notifications.msgAdLowStock", { ref, count }) : t("notifications.msgAdNoStock", { ref });
+                }
                 case "inventory.bulk_low": {
                     const count = typeof n.payload.count === "number" ? n.payload.count : 0;
                     return t("notifications.msgBulkLowStock",

@@ -86,6 +86,12 @@ const COPY = {
         lowStock: "المخزون قليل",
         leftOf: (r: string, n: number) => `${r} باقي منه ${n}`,
         needRestock: (c: number) => `${c} منتج يحتاج تعبئة`,
+        adLowStock: (r: string) => `إعلان ${r} شغّال وبضاعته تخلص`,
+        adLowStockBody: (n: number, d: number) =>
+            `باقي ${n === 1 ? "قطعة وحدة" : n === 2 ? "قطعتين" : n <= 10 ? `${n} قطع` : `${n} قطعة`}، ${
+                d <= 0 ? "تخلص اليوم" : `تخلص خلال ${d === 1 ? "يوم" : d === 2 ? "يومين" : `${d} أيام`} تقريباً`}`,
+        adNoStock: (r: string) => `إعلان ${r} شغّال وما باقي ولا قطعة`,
+        adNoStockBody: "كل دينار يصرفه هسه رايح بلاش",
         exportFailed: "ما انرسلت الطلبات لشركة التوصيل",
         notSent: (r: string, c: number) => r ? `${r}: ${c} طلب ما انرسل` : `${c} طلب ما انرسل`,
         walletEmpty: "المحفظة خلصت",
@@ -165,6 +171,11 @@ const COPY = {
         lowStock: "Low stock",
         leftOf: (r: string, n: number) => `${r}: ${n} left`,
         needRestock: (c: number) => `${c} products need restocking`,
+        adLowStock: (r: string) => `The ${r} ad is running and its stock is ending`,
+        adLowStockBody: (n: number, d: number) =>
+            `${n} ${n === 1 ? "piece" : "pieces"} left, gone ${d <= 0 ? "today" : `in about ${d} ${d === 1 ? "day" : "days"}`}`,
+        adNoStock: (r: string) => `The ${r} ad is running with no stock left`,
+        adNoStockBody: "Every dinar it spends now is wasted",
         exportFailed: "Orders not sent to the courier",
         notSent: (r: string, c: number) => r ? `${r}: ${c} orders not sent` : `${c} orders not sent`,
         walletEmpty: "Wallet empty",
@@ -298,6 +309,12 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
         case "inventory.low_stock":
         case "inventory.low":
             return { title: t.lowStock, body: t.leftOf(ref, num(p.stock)), url: "/products", actions: open };
+        case "inventory.ad_low_stock": {
+            const left = num(p.stock);
+            return left > 0
+                ? { title: t.adLowStock(ref), body: t.adLowStockBody(left, num(p.days)), url: "/ads", actions: open }
+                : { title: t.adNoStock(ref), body: t.adNoStockBody, url: "/ads", actions: open };
+        }
         case "inventory.bulk_low":
             return { title: t.lowStock, body: t.needRestock(num(p.count)), url: "/products", actions: open };
         case "delivery.export_failed":

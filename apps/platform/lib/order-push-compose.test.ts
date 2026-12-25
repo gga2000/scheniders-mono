@@ -21,7 +21,7 @@ const STATUS_CODE = /in_transit|return_pending|no_response|pending_checkout|→/
 
 const RINGING_TYPES = [
     "order.created", "order.status_changed", "order.bulk_status_changed", "order.sla_breached", "order.customer_reply",
-    "inventory.out_of_stock", "inventory.low_stock", "inventory.bulk_low",
+    "inventory.out_of_stock", "inventory.low_stock", "inventory.bulk_low", "inventory.ad_low_stock",
     "delivery.export_failed", "finance.wallet_empty", "finance.wallet_low",
     "wallet.auto_refill_failed", "whatsapp.custom_rejected",
     "prime.returning", "prime.cancelled", "prime.price_changed", "prime.partial", "prime.ticket_reply",
@@ -38,6 +38,17 @@ describe("order push wording", () => {
             url: `/orders?order=${UUID}`,
             actions: [{ action: "open", title: "افتح" }],
         });
+    });
+
+    it("an ad that runs while its product ends says how much is left, and opens the ads page", () => {
+        const n = { type: "inventory.ad_low_stock", entity_type: "product", entity_id: UUID, entity_label: "Fusion" };
+        expect(compose({ ...n, payload: { stock: 6, days: 2 } }, "ar", null)).toMatchObject({
+            title: "إعلان Fusion شغّال وبضاعته تخلص",
+            body: "باقي 6 قطع، تخلص خلال يومين تقريباً",
+            url: "/ads",
+        });
+        expect(compose({ ...n, payload: { stock: 1, days: 0 } }, "en", null).body).toBe("1 piece left, gone today");
+        expect(compose({ ...n, payload: { stock: 0, days: 0 } }, "ar", null)).toMatchObject({ title: "إعلان Fusion شغّال وما باقي ولا قطعة", url: "/ads" });
     });
 
     it("a new order whose row could not be read still says what it is", () => {
