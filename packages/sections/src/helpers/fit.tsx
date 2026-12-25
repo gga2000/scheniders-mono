@@ -20,6 +20,7 @@ export const FIT_CSS = `
 .fit>span{--fit-w:100cqi;--fit-a:var(--fit-w);flex-grow:1;container-type:inline-size}
 .fit>span>span{--fit-s:inherit;--fit-w:100cqi;--fit-r:tan(atan2(var(--fit-a),var(--fit-a) - var(--fit-w)));display:block;inline-size:var(--fit-a);font-size:clamp(1em,1em*var(--fit-r),var(--fit-max,infinity*1px) - var(--fit-s))}
 .fit [data-fit]::before{content:attr(data-fit)}
+.fit-marked>span>span{padding-top:.24em}
 @supports not (font-size:calc(1px*tan(atan2(1px,1px)))){.fit::after{content:none}.fit>span>span{inline-size:auto;font-size:min(calc(168cqi/var(--fit-n)),var(--fit-max,99rem))}}
 `.replace(/\n/g, "");
 
@@ -68,6 +69,9 @@ export function posterLines(text: string, perLine: number, most = 3): string[] {
  *  by the bowl they end a word with. */
 const BELOW = /[بپجچيیېێإڕgjpqy]|[حخعغى](?=\s|$)/;
 
+/** Marks that stand over their letters: under another line they need room. */
+const OVER = /[\u064B-\u0652\u0670]/;
+
 /** A sentence as a stack of poster lines (`--stack` of them). The spaces stay
  *  between the lines, so it is read, copied and edited as one sentence.
  *  `data-hangs`: what stands under the last line may not cover its feet. */
@@ -78,7 +82,7 @@ export function Poster({ text, perLine, most }: { text: string; perLine: number;
       {lines.map((line, i) => (
         <Fragment key={i}>
           {i > 0 && " "}
-          <Fit text={line} />
+          <Fit text={line} className={i > 0 && OVER.test(line) ? "fit-marked" : undefined} />
         </Fragment>
       ))}
     </span>

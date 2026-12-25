@@ -128,6 +128,9 @@ const TO_CHECKOUT = { checkout_label_i18n: { ar: "كمّل طلبك", en: "Check
 /** What a section of the order pages says in these looks. */
 const ORDER_WORDS: Record<string, SectionInstance["base"]> = { cart_summary: TO_CHECKOUT, checkout_form: CALL_PROMISE, order_confirmation: THANKS };
 
+/** The tracking page has no calm drawing: a look dresses it, or it stays as it is. */
+const TRACKING = { heading_i18n: THANKS.track_label_i18n };
+
 /** The cart, the order form and the thank-you page in the shared sections'
  *  calm drawing, which reads from the right in Arabic, dressed by the look
  *  named here (packages/sections/src/looks/order-pages.tsx). */
@@ -135,10 +138,10 @@ export const calmOrders = (pages: StoreTemplate["pages"], look: { look_id?: stri
     Object.fromEntries(
         Object.entries(pages).map(([id, sections]) => [
             id,
-            sections.map((x): SectionInstance =>
-                ORDER_SECTIONS.has(x.type)
-                    ? { ...x, base: { ...x.base, style: "soft", ...look, ...ORDER_WORDS[x.type] } }
-                    : x,
-            ),
+            sections.map((x): SectionInstance => {
+                if (ORDER_SECTIONS.has(x.type)) return { ...x, base: { ...x.base, style: "soft", ...look, ...ORDER_WORDS[x.type] } };
+                if (x.type === "order_tracker" && look.look_id) return { ...x, base: { ...x.base, ...look, ...TRACKING } };
+                return x;
+            }),
         ]),
     );

@@ -81,7 +81,7 @@ const PIECES = `:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stag
 
 /** A page that opens in the pink room, on the builder, on a cut-out piece or
  *  on the thanks: the header lies over it. */
-const OPEN = `${ROOT}:has(>main>div:first-child :is([data-outfit-builder][data-lead],[data-piece-stage=outfit][data-poster],[data-dressed=thanks]))`;
+const OPEN = `${ROOT}:has(>main>div:first-child :is([data-outfit-builder][data-lead],[data-piece-stage=outfit][data-poster],[data-dressed=thanks],[data-dressed=track]))`;
 
 const BUILDER = `
 .t1o-builder{--top:3.5rem;--bar:4.5rem;--line:.86;position:relative;isolation:isolate;display:flex;flex-direction:column;height:calc(100svh - var(--t1-promo,0px) - var(--top));min-height:30rem;overflow:clip;color:var(--bk-ink);${room("m", "50% 100%")}}
@@ -383,7 +383,7 @@ const CHROME = `
 ${OPEN}>[data-section-type=site_header]{margin-bottom:-3.5rem}
 ${OPEN} .t1o-builder[data-lead]{--top:0px;padding-top:3.5rem}
 ${OPEN} [data-piece-stage][data-poster]{--over:var(--top)}
-${OPEN} [data-dressed=thanks]{--over:var(--o-top)}
+${OPEN} :is([data-dressed=thanks],[data-dressed=track]){--over:var(--o-top)}
 @supports (animation-timeline:scroll()){
 ${OPEN} .t1o-header::before{animation:t1o-solid linear both;animation-timeline:scroll(root);animation-range:0 5rem}
 }

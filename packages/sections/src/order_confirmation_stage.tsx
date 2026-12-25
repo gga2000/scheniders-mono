@@ -32,7 +32,7 @@ export function ThanksStage({
 }) {
   const shown = photos.slice(0, MOST_PIECES);
   return (
-    <div data-thanks-stage="">
+    <div data-order-stage="">
       <h1 data-i18n-field={field} className="font-bk-display">
         <Poster text={heading} perLine={8} />
       </h1>
@@ -46,7 +46,7 @@ export function ThanksStage({
           ))}
         </div>
       ) : (
-        otherwise
+        <div data-order-parcel="">{otherwise}</div>
       )}
     </div>
   );

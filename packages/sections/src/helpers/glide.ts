@@ -13,5 +13,8 @@ export function glide(change: () => void, then?: () => void): void {
   };
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (calm || typeof document.startViewTransition !== "function") return move();
-  document.startViewTransition(move);
+  // A newer move, or a hidden tab, may drop this one's picture and reject
+  // `ready`. The change itself is on the page either way, and a fault inside
+  // it is still reported, by `updateCallbackDone`.
+  document.startViewTransition(move).ready.catch(() => undefined);
 }

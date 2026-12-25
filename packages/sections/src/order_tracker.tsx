@@ -18,12 +18,13 @@ import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { OrderTrackerRender } from "./order_tracker.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { withOrderLook } from "./looks/order-pages";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
   lookup_method: z.enum(["phone", "order_number", "both"]),
   show_timeline: z.boolean(),
+  look_id: z.string().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -46,7 +47,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["track", "checkout_success"],
   schema,
   defaultProps,
-  render: withClientContext(OrderTrackerRender),
+  render: withOrderLook(OrderTrackerRender),
 };
 
 registerSection(definition);

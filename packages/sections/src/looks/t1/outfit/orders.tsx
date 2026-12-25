@@ -1,5 +1,5 @@
-// The outfit look's cart, checkout and thank-you page: the pieces side by
-// side on the pinks, the words in tomato, and the one tomato bar.
+// The outfit look's cart, checkout, thank-you page and tracker: the pieces
+// side by side on the pinks, the words in tomato, and the one tomato bar.
 
 import { ORDERS_CSS } from "../orders.css";
 import { OutfitStyle, room, TOMATO } from "./skin";
@@ -26,10 +26,10 @@ ${ROOT} [data-empty-pieces="1"] .t1o-card-line{height:auto}
 ${ROOT} [data-empty-pieces="1"] .t1o-card-price{font-size:clamp(2rem,3vw,3.25rem);line-height:1.4}
 }
 ${ROOT} :is([data-dressed=cart],[data-dressed=order]) li img:not(${CUT.slice(3)}){object-position:50% 25%}
-${ROOT} [data-dressed=thanks]{--line:.92}
-${ROOT} [data-dressed=thanks] [data-thanks-stage]{${room("m", "50% 100%")}}
+${ROOT} :is([data-dressed=thanks],[data-dressed=track]){--line:.92}
+${ROOT} [data-dressed] [data-order-stage]{${room("m", "50% 100%")}}
 ${ROOT} [data-dressed=thanks] [data-thanks-pieces] ${CUT}{object-fit:contain}
-@media (min-width:1024px){${ROOT} [data-dressed=thanks] [data-thanks-stage]{${room("d", "50% 60%")}}}
+@media (min-width:1024px){${ROOT} [data-dressed] [data-order-stage]{${room("d", "50% 60%")}}}
 `.replace(/\n/g, "");
 
 export function OutfitOrders({ cards }: { cards?: boolean }) {

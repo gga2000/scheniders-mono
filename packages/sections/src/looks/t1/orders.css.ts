@@ -35,7 +35,7 @@ const NAME = `${WORDS}>p:first-child`;
 const PRICE = `${on("cart")} li>div:first-child>div:nth-last-child(2)>p:last-child`;
 
 /** The one large button of a page. */
-const GO = `${on("cart", "sum", "empty", "form", "thanks")} .bg-bk-primary`;
+const GO = `${on("cart", "sum", "empty", "form", "thanks", "track")} .bg-bk-primary`;
 
 /** A piece without a photo, or a shop that shows none here: the words have
  *  the whole tile, with the name as its picture. */
@@ -101,6 +101,9 @@ ${CODE} button{min-height:2.75rem;padding:0 .75rem .5rem;border:0;background:non
 ${CODE}>p{margin:0;padding:0 .75rem .625rem;font-size:.9375rem;line-height:1.5}
 `;
 
+/** The square beside it: the shop's WhatsApp, or its phone. */
+const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[data-side])`;
+
 const BAR = `
 ${GO}{min-height:var(--bar);padding:.5rem 1.125rem calc(.5rem + env(safe-area-inset-bottom,0px));padding-inline-start:var(--pad);border-radius:0;background:var(--t1-go);color:var(--t1-on-go);box-shadow:none;transition:background-color .15s}
 ${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
@@ -114,9 +117,10 @@ ${GO} small{font-size:.55em}
 ${GO}>span>[aria-hidden]{width:auto;height:auto;background:none}
 ${GO}>span>[aria-hidden] .material-symbols-outlined{font-size:1.75rem}
 ${GO}>span:has(>span>:nth-child(2))>[aria-hidden]{display:none}
-${on("sum", "form", "thanks")} [data-soft-whatsapp]{min-height:var(--bar);width:var(--side);padding:0 0 env(safe-area-inset-bottom,0px);border:0;border-radius:0;background:var(--o-side,var(--bk-ink));color:var(--o-on-side,var(--bk-surface));font-size:0;gap:0}
-${on("sum", "form", "thanks")} [data-soft-whatsapp] svg{width:1.75rem;height:1.75rem;color:inherit}
-${on("sum", "form", "thanks")} [data-soft-whatsapp]:focus-visible{outline:3px solid currentColor;outline-offset:-7px;box-shadow:none}
+${SIDE}{display:flex;align-items:center;justify-content:center;min-height:var(--bar);width:var(--side);padding:0 0 env(safe-area-inset-bottom,0px);border:0;border-radius:0;background:var(--o-side,var(--bk-ink));color:var(--o-on-side,var(--bk-surface));font-size:0;gap:0}
+${SIDE} svg{width:1.75rem;height:1.75rem;color:inherit}
+${SIDE} .material-symbols-outlined{font-size:1.75rem}
+${SIDE}:focus-visible{outline:3px solid currentColor;outline-offset:-7px;box-shadow:none}
 ${on("sum")}>div:last-child{display:flex;margin:0}
 ${on("sum")}>div:last-child>*{margin:0!important}
 ${on("sum")}>div:last-child>:first-child{flex:1;width:auto;min-width:0}
@@ -166,10 +170,12 @@ ${on("sum")}>div:last-child{view-transition-name:o-bar}
 }
 `;
 
+/** The pages with a form of fields. */
+const FORMS = on("form", "track");
 /** One field of the form: its words over it, its complaint under it, all on
  *  one ground. The phone number's complaint stands outside its label. */
 const TELL = `${on("form")} form>div:not(.grid):has(>label.block)`;
-const FIELD = `${on("form")} form :is(label.block,[data-testid=referral-field])`;
+const FIELD = `${FORMS} form :is(label.block,[data-testid=referral-field])`;
 /** The points a shopper can spend. */
 const POINTS = `${on("form")} form>div:has(>div>input[type=number])`;
 
@@ -181,14 +187,14 @@ ${on("form")} form>*{grid-column:1/-1;margin:.5rem 0 0!important}
 ${FIELD},${TELL},${POINTS}{position:relative;display:block;padding:0;border:0;border-radius:var(--t1-r,0);background:var(--o-field);box-shadow:none}
 ${FIELD}>:is(span,label):first-child{margin:0;padding:.5rem .75rem 0;color:inherit;font-size:.875rem;font-weight:500;line-height:1.5}
 ${FIELD}>span:first-child>span{color:inherit}
-${on("form")} form :is(input,select,textarea){min-height:2.5rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
-${on("form")} form :is(input,textarea)::placeholder{color:color-mix(in srgb,currentColor 70%,transparent);font-weight:500}
-${on("form")} form textarea{display:block;min-height:4.25rem;resize:none;field-sizing:content}
+${FORMS} form :is(input,select,textarea){min-height:2.5rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
+${FORMS} form :is(input,textarea)::placeholder{color:color-mix(in srgb,currentColor 70%,transparent);font-weight:500}
+${FORMS} form textarea{display:block;min-height:4.25rem;resize:none;field-sizing:content}
 ${FIELD}:focus-within{outline:3px solid var(--bk-ink);outline-offset:-3px}
-${on("form")} form :is(input,select,textarea):focus-visible{outline:none;box-shadow:none}
+${FORMS} form :is(input,select,textarea):focus-visible{outline:none;box-shadow:none}
 ${FIELD}:has([aria-invalid=true]),${TELL}:has([aria-invalid=true]){box-shadow:inset 0 -3px 0 var(--bk-danger)}
 ${TELL}>label.block{background:none;box-shadow:none}
-${on("form")} form :is(label,div)>[role=alert]{margin:0;padding:0 .75rem .625rem;font-size:.875rem;font-weight:700;line-height:1.5}
+${FORMS} form :is(label,div)>[role=alert]{margin:0;padding:0 .75rem .625rem;font-size:.875rem;font-weight:700;line-height:1.5}
 ${FIELD}>[role=status]{margin:0;padding:0 .75rem .625rem;font-size:.9375rem;font-weight:600;line-height:1.5}
 ${FIELD}>[role=status]:not([data-referral-state=invalid]){color:inherit}
 ${on("form")} form label>div.flex{border:0;border-radius:0;background:none;direction:ltr;box-shadow:none}
@@ -264,10 +270,14 @@ ${FEW}[data-empty-pieces="3"]>:last-child{grid-column:auto}
 }
 `;
 
-const THANKS_IN = `${on("thanks")}>div`;
-/** The poster, with the ordered pieces standing in front of it. Where the
+/** The pages that open in the look's room: a poster, and what it is about
+ *  standing in front of it (the ordered pieces, or their parcel). Where the
  *  header lies over the room, `--over` is its height. */
-const STAGE = `${THANKS_IN}>[data-thanks-stage]`;
+const IN_ROOM = on("thanks", "track");
+const STAGE = `${IN_ROOM}>div>[data-order-stage]`;
+const PARCEL = `${STAGE}>[data-order-parcel]`;
+
+const THANKS_IN = `${on("thanks")}>div`;
 const PIECES = `${STAGE}>[data-thanks-pieces]`;
 /** That the order arrived, its number, and whom the shop will call. */
 const SAID = `${THANKS_IN}>[data-thanks-said]`;
@@ -288,19 +298,12 @@ const CHECK = `${THANKS_IN}>[data-self-confirm=open]`;
  *  the height that is left, and at least their own share of it (`--least`);
  *  words with letters that hang under the line keep them clear. */
 const THANKS = `
-${on("thanks")}{--over:0px;--free:clamp(21rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 13.5rem,42rem)}
-${THANKS_IN}{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:repeat(24,auto) 1fr auto;max-width:none;margin:0}
-${THANKS_IN}>*{grid-column:1/-1;min-width:0;margin:0;margin-inline:var(--pad)}
-${STAGE}{position:relative;isolation:isolate;display:flex;flex-direction:column;height:calc(var(--free) + var(--over));margin:0;padding-top:var(--over);overflow:clip}
-${STAGE}>h1{min-height:0;padding:calc(var(--free) * .08) .5rem 0}
-${STAGE}>h1 .fit{--fit-max:calc(var(--free) * .44 / var(--stack))}
 ${STAGE}>h1 .fit:last-child>span>span{margin-bottom:-.1em}
 ${STAGE}>h1 [data-hangs]>.fit{--fit-max:calc(var(--free) * .34 / var(--stack))}
 ${STAGE}>h1 [data-hangs]>.fit:last-child>span>span{margin-bottom:.24em}
 ${PIECES}{--least:0%;position:relative;flex:1 0 var(--least);display:flex;align-items:flex-end;justify-content:center;container-type:size}
 ${PIECES}>span{position:relative;flex:none;width:min(80cqh,100cqw / var(--n));height:100cqh;overflow:hidden}
 ${[1, 2, 3, 4].map((n) => `${STAGE}>[data-thanks-pieces="${n}"]{--n:${n}}`).join("")}
-${STAGE}>.bk-parcel{flex:none;width:100%;margin:auto auto 2.25rem;scale:1.3;transform-origin:50% 100%}
 ${SAID}{display:grid;gap:.25rem;padding-top:2rem}
 ${SAID}>p:first-child{font-size:1.625rem;font-weight:900;line-height:1.4}
 ${SAID}>p+p{font-size:1rem;line-height:1.7;text-wrap:pretty}
@@ -308,7 +311,6 @@ ${SAID} :is(div,p).items-center{align-items:flex-start}
 ${SAID} :is(div,p).justify-center{justify-content:flex-start}
 ${SAID}>button{justify-self:start}
 ${SAID} :is(a[download],button[style]){border:0!important;background:var(--o-field)!important}
-${STAGE}+*{padding-top:1rem}
 ${THANKS_IN}>[data-self-confirm=waiting]{display:grid;align-content:start;gap:.75rem;min-height:13.5rem}
 ${THANKS_IN}>[data-self-confirm=waiting]>i{width:64%;height:2.25rem;background:var(--o-field)}
 ${THANKS_IN}>[data-self-confirm=waiting]>i+i{width:46%;height:3.25rem}
@@ -332,9 +334,6 @@ ${THANKS_IN}>a[data-self-confirm=done]>span>span+span{font-size:.9375rem;line-he
 ${THANKS_IN}:has(>:is([data-self-confirm=open],[data-self-confirm=waiting]))>[data-thanks-said]>p:first-child{display:none}
 ${THANKS_IN}:has(>[data-self-confirm=waiting])>div:last-child>:not(:last-child){visibility:hidden}
 ${THANKS_IN}:has(>[data-self-confirm=open])>div:last-child>.bg-bk-primary{--t1-go:var(--o-field);--t1-on-go:var(--bk-ink)}
-${on("thanks")} [data-order-number]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:.625rem}
-${on("thanks")} [data-order-number]>span{grid-column:1/-1;font-size:.9375rem;font-weight:500}
-${on("thanks")} [data-order-number]>code{font-size:2.125rem;font-weight:900;line-height:1.3;unicode-bidi:isolate}
 ${on("thanks")} [data-order-number]>button{min-width:2.75rem;min-height:2.75rem;font-size:1rem;font-weight:700;text-decoration:underline;text-underline-offset:.35em}
 ${on("thanks")} [data-order-number]>button:focus-visible{outline:3px solid var(--bk-ink);outline-offset:2px}
 ${TOLD}{padding-top:2rem}
@@ -382,6 +381,92 @@ ${[2, 3, 4].map((n) => `${PIECES}>:nth-child(${n}){animation-delay:${(n - 1) * 9
 @keyframes o-rise{from{transform:translateY(101cqh)}}
 @keyframes o-up{from{transform:translateY(100%)}}
 @keyframes o-show{from{opacity:0}}
+`;
+
+/** The room first, then the words, with the page's button in the bar. The
+ *  first words after the room stand closer than those further down, so these
+ *  rules come after the pages' own. */
+const ROOM = `
+${IN_ROOM}{--over:0px;--free:clamp(21rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 13.5rem,42rem)}
+${IN_ROOM}>div{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:repeat(24,auto) 1fr auto;max-width:none;margin:0}
+${IN_ROOM}>div>*{grid-column:1/-1;min-width:0;margin:0;margin-inline:var(--pad)}
+${STAGE}{position:relative;isolation:isolate;display:flex;flex-direction:column;height:calc(var(--free) + var(--over));margin:0;padding-top:var(--over);overflow:clip}
+${STAGE}>h1{min-height:0;padding:calc(var(--free) * .08) .5rem 0}
+${STAGE}>h1 .fit{--fit-max:calc(var(--free) * .44 / var(--stack))}
+${PARCEL}{flex:1;min-height:0;container-type:size;display:flex;align-items:flex-end;margin-block:.5rem 1.5rem}
+${PARCEL}>.bk-parcel{--u:min(100cqh / 162,100cqw / 230);--foot:calc(14*var(--u));flex:none;box-sizing:content-box;width:calc(230*var(--u));margin-bottom:calc(-1*var(--foot));border-bottom:var(--foot) solid transparent}
+${STAGE}+*{padding-top:1rem}
+${IN_ROOM} [data-order-number]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:.625rem}
+${IN_ROOM} [data-order-number]>span{grid-column:1/-1;font-size:.9375rem;font-weight:500}
+${IN_ROOM} [data-order-number]>code{justify-self:start;font-size:2.125rem;font-weight:900;line-height:1.3;direction:ltr;unicode-bidi:isolate}
+`;
+
+const TRACK_IN = `${on("track")}>div`;
+/** The phone's latest orders, to pick from. */
+const ORDERS = `${TRACK_IN}>[data-track-orders]`;
+const SAYS = `${TRACK_IN}>[data-track-says]`;
+const STEPS = `${TRACK_IN}>[data-track-steps]`;
+/** The page's button, and beside it the way to reach the shop. */
+const TRACK_BAR = `${on("track")} [data-track-bar]`;
+
+/** The tracker: where the order is, over its own parcel. Before a search the
+ *  two fields stand there, so the room leaves them their height. */
+const TRACK = `
+${on("track")}:has(form){--free:clamp(15rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 14.25rem,38rem)}
+${TRACK_IN}{min-height:calc(100svh - var(--t1-promo,0px) - var(--o-top) + var(--over))}
+${STAGE}>h1:focus{outline:none}
+${on("track")} form{display:contents}
+${on("track")} form>*{grid-column:1/-1;margin:.5rem var(--pad) 0}
+${on("track")} form>p{margin-bottom:.25rem;padding-top:.875rem;font-size:1.0625rem;font-weight:700;line-height:1.5;text-wrap:balance}
+${on("track")}${READS_RTL} form input{text-align:right}
+${TRACK_BAR}{grid-area:-2/1/auto/-1;position:sticky;bottom:0;z-index:20;display:flex;align-items:flex-end;margin:0}
+${TRACK_BAR}[data-quiet],${SAYS}>div{--t1-go:var(--o-field);--t1-on-go:var(--bk-ink)}
+${TRACK_BAR}>:is(a:not([data-side]),button,div){flex:1;min-width:0;margin:0}
+${on("track")} div:has(>button+[role=alert]){display:flex;flex-direction:column-reverse}
+${on("track")} button+[role=alert]{margin:0;padding:.75rem var(--pad);background:var(--o-field);font-size:1rem;line-height:1.5}
+${SAYS}{display:grid;gap:.25rem;padding-top:1.25rem}
+${SAYS}>p{font-size:1rem;line-height:1.7;text-wrap:pretty}
+${SAYS}>p:first-child{font-size:1.25rem;font-weight:700;line-height:1.6}
+${SAYS}>div{margin:.75rem 0 0}
+${SAYS} .bg-bk-primary{--bar:3.5rem;padding-inline:1rem}
+${STAGE}+[data-track-orders]{padding-top:0}
+${ORDERS}{display:flex;margin:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--o-field)}
+${ORDERS}>button{flex:1 0 11rem;display:grid;align-content:space-between;gap:.75rem;min-height:6.25rem;padding:.75rem 1rem;scroll-snap-align:start;text-align:start}
+${ORDERS}>button>:first-child{font-size:1.0625rem;font-weight:700;line-height:1.4}
+${ORDERS}>button>:last-child{display:flex;flex-wrap:wrap;gap:0 .75rem;font-size:.875rem;line-height:1.5}
+${ORDERS}>[aria-pressed=true]{background:var(--o-side,var(--bk-ink));color:var(--o-on-side,var(--bk-surface))}
+${ORDERS}>button:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
+${STEPS}{display:grid;gap:.25rem;padding:0;padding-top:2rem}
+${STEPS}>li{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:2.75rem;padding-inline:.875rem;font-size:1rem;font-weight:500;line-height:1.4}
+${STEPS}>[data-reached]{background:var(--o-field)}
+${STEPS}>[aria-current]{min-height:4.5rem;background:var(--o-side,var(--bk-ink));color:var(--o-on-side,var(--bk-surface));font-size:1.375rem;font-weight:900}
+${STEPS} .material-symbols-outlined{font-size:1.25rem}
+${STEPS}>[aria-current] .material-symbols-outlined{font-size:1.875rem}
+${on("track")} [data-road-notice]{margin-top:2rem;padding:1rem;border:0;border-radius:var(--t1-r,0);background:var(--o-field);color:inherit}
+${on("track")} [data-road-notice]>span{width:auto;height:auto;background:none}
+${on("track")} [data-road-notice] p{font-size:1rem;line-height:1.6;text-align:start}
+${on("track")} [data-order-number]{margin-top:2rem}
+${on("track")} [data-order-number]>p{grid-column:1/-1;font-size:1rem;line-height:1.6;unicode-bidi:isolate}
+${TRACK_IN}>[data-tracker-live]{display:flex;flex-wrap:wrap;gap:0 1rem;margin-top:.75rem;font-size:.9375rem;line-height:1.6}
+${TRACK_IN}>[data-tracker-live=on]>:first-child::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.5rem;border-radius:50%;background:currentColor}
+${TRACK_IN}>[data-track-again]{justify-self:start;min-height:2.75rem;margin-block:.5rem 1.25rem;font-size:1rem;font-weight:700;text-decoration:underline;text-underline-offset:.35em}
+${TRACK_IN}>[data-track-again]:focus-visible{outline:3px solid var(--bk-ink);outline-offset:2px}
+`;
+
+/** What was found takes the place of the question: the parcel grows out of
+ *  the small one, and the new words come when the old ones are gone. */
+const FOUND = `
+@media (prefers-reduced-motion:no-preference){
+${page("track")} [data-section-type=site_header]{view-transition-name:o-head}
+${TRACK_BAR}{view-transition-name:o-bar}
+${on("track")} .bk-parcel{view-transition-name:o-parcel}
+${on("track")} :is(h1,form>:not([data-track-bar])),${TRACK_IN}>:not([data-order-stage],form,[data-track-bar]){view-transition-name:match-element;view-transition-class:o-words}
+::view-transition-group(o-parcel){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(o-parcel),::view-transition-new(o-parcel){height:100%}
+::view-transition-group(o-head),::view-transition-group(o-bar){z-index:1}
+::view-transition-old(.o-words){animation-duration:.12s}
+::view-transition-new(.o-words){animation-duration:.3s;animation-delay:.12s}
+}
 `;
 
 /** Two tiles in a row, the two tones by turns; an odd count opens with one
@@ -459,21 +544,31 @@ const COMPUTER = `
 :is(${page("cart")},${page("form")})>main{--h:calc(100svh - var(--t1-promo,0px) - var(--o-top));display:grid;grid-template-columns:var(--o-panel-w) minmax(0,1fr);align-items:start}
 :is(${page("cart")},${page("form")})>main>div{grid-column:1/-1;min-width:0}
 ${sameRow("cart", "sum")}${sameRow("form", "order")}
-${on("thanks")}{--free:calc(100svh - var(--o-top) - var(--t1-promo,0px))}
-${THANKS_IN}{grid-template-columns:calc(var(--o-panel-w) - var(--side)) var(--side) minmax(0,1fr);min-height:calc(var(--free) + var(--over))}
-${THANKS_IN}>*,${LINKS}>:last-child,${LINKS}>.bg-bk-primary{grid-column:1/3}
+${IN_ROOM}{--free:calc(100svh - var(--o-top) - var(--t1-promo,0px))}
+${IN_ROOM}>div{grid-template-columns:calc(var(--o-panel-w) - var(--side)) var(--side) minmax(0,1fr);min-height:calc(var(--free) + var(--over))}
+${IN_ROOM}>div>*,${LINKS}>:last-child,${LINKS}>.bg-bk-primary{grid-column:1/3}
 ${STAGE}{grid-area:1/3/-1/4;align-self:start;position:sticky;top:calc(var(--o-top) - var(--over));height:calc(100svh - var(--o-top) + var(--over))}
 ${STAGE}>h1{padding:calc(var(--free) * .1) clamp(.75rem,1.4vw,1.5rem) 0}
 ${STAGE}>h1 :not([data-hangs])>.fit{--fit-max:calc(var(--free) * .52 / var(--stack))}
 ${STAGE}>h1:not(:has([data-hangs]))+[data-thanks-pieces]{--least:57%}
 ${STAGE}>h1:not(:has([data-hangs]))+[data-thanks-pieces="1"]{--least:60%}
-${STAGE}>.bk-parcel{margin-bottom:calc(2.25rem + var(--t1-promo,0px));scale:1.8}
+${PARCEL}{margin-block:1rem calc(2rem + var(--t1-promo,0px))}
 ${SAID}{gap:.5rem}
 ${STAGE}+*{padding-top:calc(var(--over) + 1.25rem)}
 ${STAGE}+a[data-self-confirm=done]{margin-top:calc(var(--over) + 1.25rem);padding-top:.75rem}
 ${SAID}>p:first-child,${CHECK}>h2{font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);line-height:1.25}
 ${CHECK} dl>:is(:first-child,:last-child) dd{font-size:clamp(1.625rem,2.1vw,2.5rem)}
-${on("thanks")} [data-order-number]>code{font-size:clamp(2rem,2.6vw,3rem)}
+${IN_ROOM} [data-order-number]>code{font-size:clamp(2rem,2.6vw,3rem)}
+${on("track")}:has(form){--free:calc(100svh - var(--o-top) - var(--t1-promo,0px))}
+${on("track")} form>*{grid-column:1/3}
+${TRACK_IN}:has(>form){grid-template-rows:auto 1fr repeat(23,auto) auto}
+${on("track")} form>p{padding-top:calc(var(--over) + 1.25rem);font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);font-weight:900;line-height:1.25}
+${on("track")} form>p+label{align-self:end}
+${on("track")} form>label+label{margin-bottom:calc(var(--pad) + var(--t1-promo,0px))}
+${TRACK_BAR}{grid-column:1/3}
+${SAYS}>p:first-child{font-size:clamp(1.25rem,1.6vw,1.875rem);line-height:1.5}
+${STAGE}+[data-track-orders]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--over);padding-top:0;overflow:visible}
+${ORDERS}>:last-child:nth-child(odd){grid-column:1/-1}
 ${ROOT}:has(>main>div>.schn-section>:is([data-dressed=cart],[data-dressed=form])${READS_RTL})>main{direction:rtl}
 ${on("cart")}{display:grid;grid-template-columns:var(--o-panel-w) minmax(0,1fr);min-height:var(--h);background:var(--o-panel)}
 ${on("cart")}>div:first-child{position:sticky;top:var(--o-top);align-self:start;align-items:stretch;gap:.25rem;margin:0;padding:1.25rem var(--pad) 0}
@@ -532,4 +627,4 @@ ${ROOT} [data-dressed]${READS_RTL}{direction:rtl}
 ${ROOT} [data-dressed] .flex-row-reverse:not(dialog *){flex-direction:row}
 ${ROOT} [data-dressed] h1{width:100%;color:var(--o-title);font-weight:900;line-height:var(--line,1)}
 @media (min-width:1024px){${ROOT} [data-dressed]{--bar:5.25rem;--side:clamp(4.25rem,5.6vw,6rem);--pad:clamp(1.5rem,2.1vw,2.25rem)}}
-${TILES}${GLIDE}${MONEY}${BAR}${FORM}${EMPTY}${THANKS}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+${TILES}${GLIDE}${MONEY}${BAR}${FORM}${EMPTY}${THANKS}${ROOM}${TRACK}${FOUND}${PHONE}${COMPUTER}`.replace(/\n/g, "");

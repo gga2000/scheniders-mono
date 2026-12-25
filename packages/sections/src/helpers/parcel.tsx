@@ -10,7 +10,7 @@
 /** The tape roll is a stack of thin discs: enough of them to read as solid from the side. */
 const ROLL_LAYERS = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10];
 
-export function Parcel({ orderNumber }: { orderNumber: string }) {
+export function Parcel({ orderNumber, typed = false }: { orderNumber: string; /** The number came after the parcel was shut: its label is stuck on at once. */ typed?: boolean }) {
   return (
     <div className="bk-parcel" aria-hidden="true" data-parcel="">
       <style href="bk-parcel" precedence="bk-sections">
@@ -31,7 +31,7 @@ export function Parcel({ orderNumber }: { orderNumber: string }) {
               <path d="M28 3.5h8c0 5-1.2 7.5-4 7.5s-4-2.5-4-7.5ZM32 11v5M29 17h6" />
             </svg>
             {orderNumber && (
-              <span className="p-label">
+              <span className="p-label" style={typed ? { animationDelay: "0s" } : undefined}>
                 <span className="p-bars" />
                 <bdi>{orderNumber}</bdi>
               </span>
@@ -50,7 +50,7 @@ export function Parcel({ orderNumber }: { orderNumber: string }) {
           <div className="p-roll">
             <div className="p-roll-turn">
               {ROLL_LAYERS.map((z) => (
-                <i key={z} style={{ transform: `translateZ(${z}px)` }} />
+                <i key={z} style={{ transform: `translateZ(calc(${z}*var(--u)))` }} />
               ))}
             </div>
           </div>
@@ -60,8 +60,11 @@ export function Parcel({ orderNumber }: { orderNumber: string }) {
   );
 }
 
-/* W 150, H 90, D 108: every plane is placed from the middle of the box. */
-const CSS = `
+/* W 150, H 90, D 108: every plane is placed from the middle of the box. The
+ * lengths are written in the parcel's own pixels, and `--u` is one of them: a
+ * page that draws it larger sets that, so the number on its label stays sharp
+ * (a parcel scaled up would show its small drawing stretched). */
+const CSS = `.bk-parcel{--u:1px}${`
 .bk-parcel{--w:150px;--h:90px;--d:108px;--red:#e5243b;--land:cubic-bezier(.22,1,.36,1);--fold:cubic-bezier(.45,.05,.3,1.12);--move:cubic-bezier(.4,0,.2,1);position:relative;height:202px;margin:0 auto;max-width:300px;direction:ltr;contain:layout style;pointer-events:none}
 .bk-parcel i,.bk-parcel div{position:absolute;display:block}
 .bk-parcel-view{inset:0;perspective:900px;perspective-origin:50% 30%;animation:p-fade .32s linear backwards,p-press .3s var(--land) 2.36s}
@@ -117,4 +120,4 @@ const CSS = `
 @keyframes p-label{from{opacity:0;transform:translateZ(70px) rotate(-11deg) scale(1.12)}45%{opacity:1}}
 [data-bk-motion="reduce"] .bk-parcel *,[data-bk-motion="reduce"] .bk-parcel *::after{animation:none!important}
 @media(prefers-reduced-motion:reduce){.bk-parcel *,.bk-parcel *::after{animation:none!important}}
-`;
+`.replace(/(-?[\d.]+)px/g, "calc($1*var(--u))")}`;

@@ -60,6 +60,7 @@ const FORMS = [
   "pdp_direct_order.client.tsx",
   "pdp_express/strings.ts",
   "order_tracker.client.tsx",
+  "order_tracker.strings.ts",
   "order_tracker_open_page.client.tsx",
   "track_order_lookup.client.tsx",
   "newsletter_inline.client.tsx",

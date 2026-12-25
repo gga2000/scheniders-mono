@@ -42,7 +42,6 @@ import {
   type CustomerOrderStage,
   type OrderStatusNarrative,
   type ResolvedNarrative,
-  type TimelineStage,
   type TrackerChannels,
   type StoreConfigV2,
 } from "@scheniders/shared";
@@ -50,6 +49,10 @@ import type { LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, MaterialIcon } from "./helpers/primitives";
 import { formatPieces } from "./helpers/format";
 import { OpenOrderPage } from "./order_tracker_open_page.client";
+import { DressedTracker } from "./order_tracker_dressed";
+import { STAGE_LABEL, TRACKER_STRINGS, clockTime, placedDay } from "./order_tracker.strings";
+import { readCustomerMemory } from "./helpers/customer-memory";
+import { glide } from "./helpers/glide";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import { readsRtl } from "./helpers/reading";
 import { RoadNotice } from "./helpers/road-notice";
@@ -58,91 +61,30 @@ import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_tracker";
 
-/** Timeline labels + icons per happy-path stage. Copy for the CURRENT
- *  stage comes from the merchant's narratives; these are the short rung
- *  labels the timeline itself needs. */
-const STAGE_LABEL: Record<TimelineStage, { en: string; ar: string; icon: string }> = {
-  placed: { en: "Placed", ar: "وصل الطلب", icon: "receipt_long" },
-  awaiting_confirmation: { en: "Your confirmation", ar: "تأكيدك", icon: "chat" },
-  confirmed: { en: "Confirmed", ar: "مؤكد", icon: "check_circle" },
-  shipped: { en: "On the way", ar: "بالطريق", icon: "local_shipping" },
-  delivered: { en: "Delivered", ar: "تم التسليم", icon: "task_alt" },
-};
-
 /** Tone of the status banner: moving, arrived, or needs the shopper. */
-function toneFor(stage: CustomerOrderStage): "progress" | "positive" | "attention" {
+export type TrackerTone = "progress" | "positive" | "attention";
+function toneFor(stage: CustomerOrderStage): TrackerTone {
   if (stage === "delivered" || stage === "refunded") return "positive";
   if (stage === "awaiting_confirmation" || stage === "no_response" || stage === "on_hold" || stage === "returning")
     return "attention";
   return "progress";
 }
 
-const HERO_BG: Record<"progress" | "positive" | "attention", string> = {
+const HERO_BG: Record<TrackerTone, string> = {
   progress: "color-mix(in srgb, var(--bk-accent, #ffd84a) 16%, transparent)",
   positive: "color-mix(in srgb, var(--bk-success, #7cf0bd) 18%, transparent)",
   attention: "color-mix(in srgb, var(--bk-primary, #ff5a8a) 14%, transparent)",
 };
 
-/** Chrome strings. Every entry carries Sorani — _kurdish-coverage.test.ts fails the build otherwise. */
-const STRINGS = {
-  intro: {
-    en: "Enter the phone number you ordered with. The order number is optional.",
-    ar: "اكتب رقم الموبايل اللي طلبت بيه. رقم الطلب اختياري.",
-    ku: "ئەو ژمارە مۆبایلەی پێی داواکاریت کردووە بنووسە. ژمارەی داواکاری ئارەزوومەندانەیە.",
-  },
-  phone: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
-  orderNumber: { en: "Order number", ar: "رقم الطلب", ku: "ژمارەی داواکاری" },
-  optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
-  yourOrders: { en: "Your latest orders", ar: "آخر طلباتك", ku: "دوایین داواکارییەکانت" },
-  live: { en: "Updates by itself", ar: "تتحدّث وحدها", ku: "خۆی نوێ دەبێتەوە" },
-  updated: { en: "Updated {time}", ar: "آخر تحديث {time}", ku: "دوایین نوێکردنەوە {time}" },
-  changed: {
-    en: "Your order {number} changed: {title}",
-    ar: "تغيّرت حالة طلبك {number}: {title}",
-    ku: "دۆخی داواکاری {number} گۆڕا: {title}",
-  },
-  find: { en: "Find order", ar: "دوّر على طلبك", ku: "داواکاری بدۆزەرەوە" },
-  searching: { en: "Searching…", ar: "دا ندوّر…", ku: "گەڕان…" },
-  order: { en: "Order", ar: "رقم الطلب", ku: "داواکاری" },
-  // One message per failure class so the shopper knows what to change.
-  errInvalid: {
-    en: "Check the phone number, then try again.",
-    ar: "تأكّد من رقم الموبايل وجرّب مرة ثانية.",
-    ku: "ژمارەی مۆبایل بپشکنە، پاشان دووبارە هەوڵ بدەرەوە.",
-  },
-  errNotFound: {
-    en: "No order matches those details.",
-    ar: "ماكو طلب بهاي المعلومات.",
-    ku: "هیچ داواکارییەک بەم زانیارییانە نەدۆزرایەوە.",
-  },
-  errRate: {
-    en: "Too many tries. Wait a few minutes, then try again.",
-    ar: "جرّبت هواية مرات. انتظر كم دقيقة وجرّب مرة ثانية.",
-    ku: "هەوڵدانی زۆر. چەند خولەکێک چاوەڕێ بکە، پاشان دووبارە هەوڵ بدەرەوە.",
-  },
-  // The day's wrong guesses for this phone or address are used up: minutes
-  // of waiting will not help.
-  errRateDay: {
-    en: "Too many tries today. Try again tomorrow.",
-    ar: "جرّبت هواية مرات اليوم. جرّب مرة ثانية باجر.",
-    ku: "هەوڵدانی زۆر بۆ ئەمڕۆ. سبەی دووبارە هەوڵ بدەرەوە.",
-  },
-  errServer: {
-    en: "We couldn't connect. Try again in a moment.",
-    ar: "ما كدرنا نتصل. جرّب مرة ثانية بعد شوية.",
-    ku: "نەتوانرا پەیوەندی بە ڕاژەکار بکرێت. دوای کەمێک دووبارە هەوڵ بدەرەوە.",
-  },
-} as const;
-
 /** rate: a ten-minute bucket; rate_day: a wait of over an hour, the day's wrong guesses. */
 export type LookupError = "invalid" | "not_found" | "rate" | "rate_day" | "server";
 
 const ERROR_STRING: Record<LookupError, { en: string; ar: string; ku: string }> = {
-  invalid: STRINGS.errInvalid,
-  not_found: STRINGS.errNotFound,
-  rate: STRINGS.errRate,
-  rate_day: STRINGS.errRateDay,
-  server: STRINGS.errServer,
+  invalid: TRACKER_STRINGS.errInvalid,
+  not_found: TRACKER_STRINGS.errNotFound,
+  rate: TRACKER_STRINGS.errRate,
+  rate_day: TRACKER_STRINGS.errRateDay,
+  server: TRACKER_STRINGS.errServer,
 };
 
 /** The line the shopper reads for a failed lookup. */
@@ -334,24 +276,11 @@ export async function requestLookup(tenantId: string, q: LookupQuery, openPage =
   }
 }
 
-/** Baghdad wall-clock time with Latin digits, e.g. «10:42 ص». */
-function clockTime(ms: number, locale: LocaleCode): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-u-nu-latn", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Baghdad",
-  }).format(new Date(ms));
-}
-
-/** «30 أكتوبر» — the day an order was placed, Baghdad time. */
-function placedDay(iso: string, locale: LocaleCode): string {
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) return "";
-  return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-u-nu-latn", {
-    day: "numeric",
-    month: "long",
-    timeZone: "Asia/Baghdad",
-  }).format(new Date(ms));
+/** The answer took the place of the form that was pressed: back to the top of
+ *  the page, where its title says it, with the reading place there too. */
+function toTop(title: HTMLElement | null): void {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  title?.focus({ preventScroll: true });
 }
 
 export function OrderTrackerRender({
@@ -392,6 +321,10 @@ export function OrderTrackerRender({
   const resultRef = useRef<LookupResult | null>(null);
   resultRef.current = result;
   const tenantId = ctx.tenant.id;
+  const dressed = props.look_id !== undefined;
+  /** The order number the page was opened with. */
+  const [linked, setLinked] = useState("");
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const search = useCallback(
     async (q: LookupQuery) => {
@@ -407,13 +340,18 @@ export function OrderTrackerRender({
         setQuery(null);
         return;
       }
-      setResult(outcome.result);
-      setQuery(q);
-      setLivePaused(false);
-      setUpdatedAt(Date.now());
-      setStatus("ok");
+      const answer = () => {
+        setResult(outcome.result);
+        setQuery(q);
+        setLivePaused(false);
+        setUpdatedAt(Date.now());
+        setStatus("ok");
+      };
+      // In a look the answer takes the form's place, so the page moves with it.
+      if (dressed) glide(answer, () => toTop(titleRef.current));
+      else answer();
     },
-    [tenantId],
+    [tenantId, dressed],
   );
 
   // Prefill from the URL (`?order=`) and from sessionStorage (the phone).
@@ -435,7 +373,10 @@ export function OrderTrackerRender({
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const orderParam = params.get("order")?.trim() || null;
-    if (orderParam) setOrderNumber(orderParam);
+    if (orderParam) {
+      setOrderNumber(orderParam);
+      setLinked(orderParam);
+    }
 
     let stored: string | null = null;
     try {
@@ -460,8 +401,16 @@ export function OrderTrackerRender({
     if (resolved) {
       setPhone(resolved);
       if (isValidIraqiMobile(resolved)) void search({ phone: resolved, orderNumber: orderParam });
+      return;
     }
-  }, [search]);
+
+    // In a look: the phone this browser last ordered with here. Their own
+    // order's link (from the thank-you page) then opens on the order itself.
+    const remembered = dressed ? readCustomerMemory(tenantId)?.phone : undefined;
+    if (!remembered) return;
+    setPhone(remembered);
+    if (orderParam && isValidIraqiMobile(remembered)) void search({ phone: remembered, orderNumber: orderParam });
+  }, [search, dressed, tenantId]);
 
   // Live refresh. Quiet: a failed refresh keeps what is on screen (the last
   // good answer is still true enough); only the rate limit stops it.
@@ -484,13 +433,17 @@ export function OrderTrackerRender({
       if (changed) {
         const title = orderNarrative(changed, locale, narratives, { call: phone_number, whatsapp }).title;
         setAnnouncement(
-          resolveI18n(STRINGS.changed, locale)
+          resolveI18n(TRACKER_STRINGS.changed, locale)
             .replace("{number}", changed.order_number)
             .replace("{title}", title),
         );
       }
-      setResult(outcome.result);
-      setUpdatedAt(Date.now());
+      const refreshed = () => {
+        setResult(outcome.result);
+        setUpdatedAt(Date.now());
+      };
+      if (changed && dressed) glide(refreshed);
+      else refreshed();
     };
     const timer = window.setInterval(() => void refresh(), LIVE_REFRESH_MS);
     // Back on the tab after a while: refresh now rather than at the next tick.
@@ -505,7 +458,7 @@ export function OrderTrackerRender({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [live, query, tenantId, locale, narratives, phone_number, whatsapp]);
+  }, [live, query, tenantId, locale, narratives, phone_number, whatsapp, dressed]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -529,6 +482,71 @@ export function OrderTrackerRender({
       ? result.order
       : shownRow && phoneOrderAsResult(shownRow)
     : null;
+
+  const letIn = async (): Promise<string | null> => {
+    if (!query) return null;
+    const outcome = await requestLookup(tenantId, query, true);
+    return outcome.ok ? null : lookupErrorText(outcome.error, locale);
+  };
+
+  if (dressed) {
+    const words = shown && status === "ok" ? narrative(shown) : null;
+    return (
+      <DressedTracker
+        locale={locale}
+        heading={heading}
+        titleRef={titleRef}
+        linked={linked}
+        announcement={announcement}
+        ask={{
+          phone,
+          setPhone,
+          orderNumber,
+          setOrderNumber,
+          onSubmit,
+          loading: status === "loading",
+          error: status === "error" && error ? { text: lookupErrorText(error, locale), phone: error === "invalid" } : null,
+          errorId,
+        }}
+        found={
+          shown && words
+            ? {
+                order: shown,
+                narrative: words,
+                tone: toneFor(words.stage),
+                href: words.cta ? ctaHref(words.cta, shown, whatsapp, phone_number) : null,
+                choices:
+                  result?.kind === "list"
+                    ? result.orders.map((row) => ({
+                        key: phoneRowKey(row),
+                        title: narrative(phoneOrderAsResult(row)).title,
+                        day: placedDay(row.placed_at, locale),
+                        pieces: formatPieces(row.item_count, locale),
+                        current: row === shownRow,
+                      }))
+                    : [],
+                pick: (key) => glide(() => setSelected(key)),
+                showSteps: props.show_timeline,
+                road: tenant.store_config_v2?.commerce,
+                letIn: result?.kind === "single" && query?.orderNumber ? letIn : null,
+                updatedAt,
+                live,
+                again: () =>
+                  glide(
+                    () => {
+                      setStatus("idle");
+                      setResult(null);
+                      setQuery(null);
+                      setOrderNumber("");
+                    },
+                    () => toTop(titleRef.current),
+                  ),
+              }
+            : null
+        }
+      />
+    );
+  }
 
   const inputCls =
     "w-full px-3 py-3 font-body text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus";
@@ -563,13 +581,13 @@ export function OrderTrackerRender({
           align="start"
           title={heading}
           titleField="heading_i18n"
-          subtitle={resolveI18n(STRINGS.intro, locale)}
+          subtitle={resolveI18n(TRACKER_STRINGS.intro, locale)}
           className={cn("mb-bk-md", readsRtl(locale) && "lg:items-end lg:text-right")}
         />
         <form onSubmit={onSubmit} className="space-y-bk-sm" noValidate>
           <label className="block">
             <span className={labelCls}>
-              {resolveI18n(STRINGS.phone, locale)}
+              {resolveI18n(TRACKER_STRINGS.phone, locale)}
             </span>
             <input
               type="tel"
@@ -588,9 +606,9 @@ export function OrderTrackerRender({
           </label>
           <label className="block">
             <span className={labelCls}>
-              {resolveI18n(STRINGS.orderNumber, locale)}{" "}
+              {resolveI18n(TRACKER_STRINGS.orderNumber, locale)}{" "}
               <span className="font-normal normal-case tracking-normal">
-                ({resolveI18n(STRINGS.optional, locale)})
+                ({resolveI18n(TRACKER_STRINGS.optional, locale)})
               </span>
             </span>
             <input
@@ -619,10 +637,10 @@ export function OrderTrackerRender({
                   name="progress_activity"
                   className="animate-spin motion-reduce:animate-none"
                 />
-                {resolveI18n(STRINGS.searching, locale)}
+                {resolveI18n(TRACKER_STRINGS.searching, locale)}
               </>
             ) : (
-              resolveI18n(STRINGS.find, locale)
+              resolveI18n(TRACKER_STRINGS.find, locale)
             )}
           </ChunkyButton>
           {status === "error" && error && (
@@ -663,13 +681,7 @@ export function OrderTrackerRender({
               road={tenant.store_config_v2?.commerce}
             />
             {result.kind === "single" && query?.orderNumber && (
-              <OpenOrderPage
-                locale={locale}
-                letIn={async () => {
-                  const outcome = await requestLookup(tenantId, query, true);
-                  return outcome.ok ? null : lookupErrorText(outcome.error, locale);
-                }}
-              />
+              <OpenOrderPage locale={locale} letIn={letIn} />
             )}
             {updatedAt !== null && (
               <p
@@ -686,8 +698,8 @@ export function OrderTrackerRender({
                   </span>
                 )}
                 <bdi>
-                  {live ? `${resolveI18n(STRINGS.live, locale)} · ` : ""}
-                  {resolveI18n(STRINGS.updated, locale).replace("{time}", clockTime(updatedAt, locale))}
+                  {live ? `${resolveI18n(TRACKER_STRINGS.live, locale)} · ` : ""}
+                  {resolveI18n(TRACKER_STRINGS.updated, locale).replace("{time}", clockTime(updatedAt, locale))}
                 </bdi>
               </p>
             )}
@@ -721,7 +733,7 @@ export function PhoneOrderList({
   return (
     <div className="mt-bk-lg pt-bk-lg" style={{ borderTop: DASHED_DIVIDER }}>
       <p className="mb-bk-xs font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft">
-        {resolveI18n(STRINGS.yourOrders, locale)}
+        {resolveI18n(TRACKER_STRINGS.yourOrders, locale)}
       </p>
       <ul className="space-y-2" data-tracker-orders="">
         {orders.map((row) => {
@@ -879,7 +891,7 @@ export function OrderStatusPanel({
       </div>
 
       <p className="font-label font-bold text-xs bk-caps tracking-[0.2em] text-bk-ink-soft">
-        {resolveI18n(STRINGS.order, locale)}
+        {resolveI18n(TRACKER_STRINGS.order, locale)}
       </p>
       <p className="font-display font-black text-xl tabular-nums text-bk-ink">
         <bdi>{order.order_number}</bdi>

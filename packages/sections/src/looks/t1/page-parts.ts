@@ -23,4 +23,4 @@ export const roomCss = (rem: number, most: number): string => `${ROOT}{--look-ro
 
 /** The height of the line above the header, when the store shows one: what a
  *  part that fills the first screen leaves for it. */
-export const PROMO_CSS = `${ROOT}:has(>[data-section-type=announcement_bar]){--t1-promo:2rem}@media(min-width:1024px){${ROOT}:has(>[data-section-type=announcement_bar]){--t1-promo:1.75rem}}`;
+export const PROMO_CSS = `${ROOT}:has(>[data-section-type=announcement_bar]){--t1-promo:2rem}@media(min-width:640px){${ROOT}:has(>[data-section-type=announcement_bar]){--t1-promo:1.75rem}}`;

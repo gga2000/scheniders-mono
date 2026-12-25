@@ -12,7 +12,7 @@ describe("Kurdish coverage of UI strings", () => {
         "cart_line_items.client.tsx",
         "checkout_form.client.tsx",
         "order_confirmation_call_card.client.tsx",
-        "order_tracker.client.tsx",
+        "order_tracker.strings.ts",
         "pdp_direct_order.client.tsx",
         "pdp_express/strings.ts",
         "product_reviews/strings.ts",
