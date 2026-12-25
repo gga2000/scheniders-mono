@@ -5,15 +5,15 @@ import { formatPriceParts } from "@scheniders/sections/helpers/format";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { cn } from "@scheniders/sections/helpers/utils";
-import type { OrderPageData, OrderPageOrder } from "@/lib/order-page-view";
+import type { OrderPageData, OrderPageMoney, OrderPageOrder } from "@/lib/order-page-view";
 import type { Say } from "./parts";
 import { LineImage } from "./product-picker";
 import { S } from "./strings";
 
 /** One screen to hold up at the door: what to pay, what is inside, what the
  *  shop agreed to. Big enough for the driver to read from arm's length. */
-export function DoorCard({ order, door, locale, t, onWrong }: { order: OrderPageOrder; door: OrderPageData["door"]; locale: LocaleCode; t: Say; onWrong: (() => void) | null }) {
-  const { amount, currency } = formatPriceParts(order.total, locale);
+export function DoorCard({ order, money, door, locale, t, onWrong }: { order: OrderPageOrder; money: OrderPageMoney; door: OrderPageData["door"]; locale: LocaleCode; t: Say; onWrong: (() => void) | null }) {
+  const { amount, currency } = formatPriceParts(money.pay || money.collect, locale);
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
   const agreed = [
@@ -23,10 +23,10 @@ export function DoorCard({ order, door, locale, t, onWrong }: { order: OrderPage
   return (
     <div className="space-y-5">
       <div className="rounded-3xl bg-bk-ink px-5 py-8 text-center text-bk-surface">
-        <p className="font-bk-body text-base font-bold opacity-80">{t(S.doorPay)}</p>
+        <p className="font-bk-body text-base font-bold opacity-80">{t(money.pay > 0 ? S.doorBack : order.paid ? S.doorPaid : S.doorPay)}</p>
         <p className="mt-1 font-bk-display text-[clamp(3rem,18vw,4.75rem)] font-black leading-none tabular-nums">{amount}</p>
         <p className="mt-2 font-bk-body text-lg font-bold">{currency}</p>
-        <p className="mt-3 font-bk-body text-sm opacity-80">{t(S.doorNothingMore)}</p>
+        {money.collect > 0 ? <p className="mt-3 font-bk-body text-sm opacity-80">{t(S.doorNothingMore)}</p> : null}
       </div>
 
       {agreed.length > 0 ? (
