@@ -8,6 +8,7 @@ import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
+import { cm, Piece } from "./piece";
 
 export interface FitItem {
   id: string;
@@ -25,8 +26,6 @@ const TEXT = {
   width: { ar: "عرض المكان بالسنتيمتر", en: "Width of the space in centimetres", ku: "پانی شوێنەکە بە سانتیمەتر" },
   none: { ar: "ماكو شي يدخل بهالعرض", en: "Nothing fits this width", ku: "هیچ شتێک جێی نابێتەوە" },
 } as const;
-
-const cm = (n: number) => `calc(var(--cm) * ${n})`;
 
 export function FitFinderClient({ items, locale, heading, sub }: { items: FitItem[]; locale: LocaleCode; heading: string; sub: string }) {
   const least = Math.max(10, Math.floor(items[items.length - 1].width / 5) * 5 - 5);
@@ -79,7 +78,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
         <div className="en-wall relative mt-4 flex items-end justify-center [direction:ltr] lg:mt-0 lg:pt-16">
           <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
           <div
-            className="relative shrink-0 border-x-2 border-dashed border-bk-primary bg-bk-surface transition-[width] duration-150 motion-reduce:transition-none"
+            className="en-recess relative shrink-0 transition-[width] duration-150 motion-reduce:transition-none"
             style={{ width: cm(space), height: cm(tallest + 8) }}
           >
             {shown ? (
@@ -87,10 +86,9 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
                 key={shown.id}
                 href={shown.href}
                 aria-label={shown.name}
-                className={cn("absolute inset-x-0 bottom-0 mx-auto block motion-safe:animate-[en-stand_.35s_ease-out_both]", isCutOut(shown.image) && "mix-blend-multiply")}
-                style={{ width: cm(shown.width), height: cm(shown.height) }}
+                className={cn("absolute inset-x-0 bottom-0 mx-auto block w-fit motion-safe:animate-[en-stand_.35s_ease-out_both]", isCutOut(shown.image) && "mix-blend-multiply")}
               >
-                <Pic src={shown.image} alt="" sizes="360px" className="object-bottom" />
+                <Piece src={shown.image} width={shown.width} height={shown.height} sizes="360px" />
               </StoreLink>
             ) : null}
           </div>

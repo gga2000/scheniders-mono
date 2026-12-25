@@ -47,6 +47,7 @@ export const ar: Record<string, string> = {
     "productEditor.field.visible": "ظاهر بالمتجر",
     "productEditor.field.category": "التصنيف",
     "productEditor.field.specs": "المواصفات",
+    "productEditor.field.size": "القياس",
     "productEditor.specs.notSaved": "ما كدرنا نحفظ المواصفات. اضغط «احفظ» مرة ثانية.",
     "productEditor.specs.notAdded": "المنتج انضاف بس مواصفاته ما انحفظت. اختارها مرة ثانية واضغط «احفظ».",
     "productEditor.field.short": "وصف مختصر",
@@ -125,6 +126,18 @@ export const ar: Record<string, string> = {
     "productEditor.parts.noSizes": "ماكو · المنتج يبيع بسعر واحد",
     "productEditor.parts.specsCount": "{n} معبّاية",
     "productEditor.parts.empty": "ماكو بعد",
+
+    "productEditor.size": "القياس الحقيقي",
+    "productEditor.size.empty": "شكد عرضه وارتفاعه؟ المتجر يرسمه بحجمه الحقيقي.",
+    "productEditor.size.height": "الارتفاع",
+    "productEditor.size.width": "العرض",
+    "productEditor.size.depth": "العمق",
+    "productEditor.size.cm": "سم",
+    "productEditor.size.hint": "قياس القطعة نفسها مثل ما يشوفها الزبون من كدام، مو قياس الكارتون.",
+    "productEditor.size.drawn": "قياس القطعة نفسها، مو الكارتون. المتجر يرسمها بحجمها الحقيقي من هاي الأرقام.",
+    "productEditor.size.needsWidth": "اكتب العرض هم، بدونه ما يظهر القياس بالمتجر.",
+
+    "productEditor.number.range": "من {min} لحد {max}",
 
     "products.tabs.parts": "أجزاء الصفحة",
     "nav.pageParts": "أجزاء الصفحة",

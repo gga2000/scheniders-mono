@@ -2,9 +2,9 @@
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
-import { partsForCategory, plainTextToRich, richTextToPlain, showsForCategory, withBuiltIns, type PagePart, type PartValue } from "@scheniders/shared";
-import type { useProductEditor } from "@/hooks/use-product-editor";
+import { Plus, Ruler } from "lucide-react";
+import { partsForCategory, pieceSizeNamed, plainTextToRich, richTextToPlain, showsForCategory, withBuiltIns, type PagePart, type PartValue } from "@scheniders/shared";
+import { formSize, type useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { usePageParts } from "@/hooks/use-page-parts";
@@ -24,6 +24,7 @@ import { VariantMatrixTable, type VariantRowData } from "./variant-matrix-table"
 import { VariantChangesDialog } from "./variant-changes-dialog";
 import { CustomPartFields, customPartMeta, customPartPreview, isEmptyValue } from "./custom-part-fields";
 import { PartMenu } from "./part-menu";
+import { SizeFields } from "./size-fields";
 import type { SpecChanges } from "./use-spec-changes";
 
 const loadTextEditor = () => import("./rich-text-editor").then((m) => m.RichTextEditor);
@@ -33,6 +34,7 @@ export const PART = {
     description: "section-store-page",
     cards: "section-notes",
     specs: "section-attributes",
+    size: "section-size",
     sizes: "section-variants",
 } as const;
 
@@ -55,6 +57,8 @@ interface ProductStorePartsProps {
     readOnly: boolean;
     /** Fields changed and not saved yet: a part that holds one gets a dot. */
     changed?: ReadonlySet<string>;
+    /** The shop's look draws its products to scale: the size gets a part of its own, beside the specs. */
+    asksSize?: boolean;
 }
 
 /**
@@ -68,7 +72,7 @@ interface ProductStorePartsProps {
  * gets the parts for its category. Each tile's ⋯ changes the list, and
  * «ضيف جزء» adds to it, from here.
  */
-export function ProductStoreParts({ editor, productId, specs, rows, readOnly, changed }: ProductStorePartsProps) {
+export function ProductStoreParts({ editor, productId, specs, rows, readOnly, changed, asksSize = false }: ProductStorePartsProps) {
     const { t, language } = useLanguage();
     const textDir = useTextDir();
     const { formData: f, updateField } = editor;
@@ -91,7 +95,7 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
 
     // A part is a tile; open, its fields show right under the tile's row, full width, and the tile
     // is their heading. One part open at a time: two open panels under one row could not say whose is whose.
-    const partIds = onPage.map(rowOf);
+    const partIds = [...onPage.map(rowOf), PART.size];
     // A chip on a new product opens its part, and the chip itself goes: focus lands on the part's tile.
     const [focusTile, setFocusTile] = useState<string | null>(null);
     useEffect(() => {
@@ -105,9 +109,7 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
         setFocusTile(id);
     };
     const dirty = (...fields: string[]) => fields.some((field) => changed?.has(field));
-    const tile = (p: PagePart, meta: string | null, preview: React.ReactNode, body: React.ReactNode, filled: boolean, edited: boolean) => {
-        const id = rowOf(p);
-        const title = partName(p, t);
+    const cell = ({ id, title, body, ...held }: Pick<PartTileProps, "id" | "title" | "icon" | "meta" | "preview" | "filled" | "edited" | "menu" | "act"> & { body: React.ReactNode }) => {
         const isOpen = rows.openRows.has(id);
         const toggle = () => {
             if (!isOpen) partIds.forEach((other) => other !== id && rows.close(other));
@@ -116,24 +118,8 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
         return {
             id,
             title,
-            filled,
-            tile: (place: React.CSSProperties) => (
-                <PartTile
-                    key={id}
-                    id={id}
-                    part={p}
-                    title={title}
-                    meta={meta}
-                    preview={preview}
-                    filled={filled}
-                    edited={edited}
-                    open={isOpen}
-                    onToggle={toggle}
-                    readOnly={readOnly}
-                    style={place}
-                    menu={readOnly ? null : <PartMenu part={p} name={title} category={category} categories={categories} counts={counts} actions={actions} />}
-                />
-            ),
+            filled: held.filled,
+            tile: (place: React.CSSProperties) => <PartTile key={id} id={id} title={title} {...held} open={isOpen} onToggle={toggle} readOnly={readOnly} style={place} />,
             panel: (place: React.CSSProperties) =>
                 isOpen ? (
                     <PartPanel key={`${id}-fields`} id={id} title={title} readOnly={readOnly} style={place}>
@@ -141,6 +127,22 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
                     </PartPanel>
                 ) : null,
         };
+    };
+
+    const tile = (p: PagePart, meta: string | null, preview: React.ReactNode, body: React.ReactNode, filled: boolean, edited: boolean) => {
+        const title = partName(p, t);
+        return cell({
+            id: rowOf(p),
+            title,
+            icon: <PartIcon kind={p.kind} className="h-7 w-7" />,
+            meta,
+            preview,
+            body,
+            filled,
+            edited,
+            act: p.kind === "fixed" ? t("pageParts.view") : undefined,
+            menu: readOnly ? null : <PartMenu part={p} name={title} category={category} categories={categories} counts={counts} actions={actions} />,
+        });
     };
 
     const muted = (text: string) => (
@@ -303,6 +305,27 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
         }
     });
 
+    // Not one of the shop's own parts: the look draws the piece from these three numbers, so it sits with the specs.
+    if (asksSize && physical) {
+        const said = pieceSizeNamed(formSize(f), language);
+        const size = cell({
+            id: PART.size,
+            title: t("productEditor.size"),
+            icon: (
+                <span aria-hidden className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300">
+                    <Ruler className="h-4 w-4" />
+                </span>
+            ),
+            meta: null,
+            preview: said ? lines(said, "line-clamp-2") : muted(t("productEditor.size.empty")),
+            body: <SizeFields formData={f} updateField={updateField} drawn />,
+            filled: said !== null,
+            edited: dirty("dimensions_width", "dimensions_depth", "dimensions_height"),
+            menu: null,
+        });
+        parts.splice(parts.findIndex((p) => p.id === PART.specs) + 1, 0, size);
+    }
+
     const addPart = readOnly ? null : (
         <AddPartPopover
             category={category}
@@ -387,8 +410,8 @@ export function ProductStoreParts({ editor, productId, specs, rows, readOnly, ch
 
 interface PartTileProps {
     id: string;
-    part: PagePart;
     title: string;
+    icon: React.ReactNode;
     /** A quiet count beside the title: letters, cards, specs set, sizes. */
     meta: string | null;
     /** What the part holds today, in two lines at most. */
@@ -404,10 +427,12 @@ interface PartTileProps {
     style: React.CSSProperties;
     /** The part's ⋯: the shop's list, from here. Beside the tile's button, not in it. */
     menu: React.ReactNode;
+    /** What its button says instead of «ضيف» or «عدّل». */
+    act?: string;
 }
 
 /** A part's tile: what it holds, and the button that opens its fields under it. Open, it is their heading. */
-function PartTile({ id, part, title, meta, preview, filled, edited, open, onToggle, readOnly, style, menu }: PartTileProps) {
+function PartTile({ id, title, icon, meta, preview, filled, edited, open, onToggle, readOnly, style, menu, act }: PartTileProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
     return (
@@ -432,14 +457,14 @@ function PartTile({ id, part, title, meta, preview, filled, edited, open, onTogg
             >
                 <span className={cn("flex w-full items-center justify-between gap-3", menu && "pe-9")}>
                     <span id={`${id}-name`} dir={textDir} className="flex min-w-0 items-center gap-2.5">
-                        <PartIcon kind={part.kind} className="h-7 w-7" />
+                        {icon}
                         <span className="min-w-0 truncate text-[15px] font-semibold text-foreground">
                             <span id={`${id}-title`} dir="auto">{title}</span>
                             {meta && <span className="ms-2 text-[13px] font-normal tabular-nums text-muted">{meta}</span>}
                             <ChangedDot on={edited} />
                         </span>
                     </span>
-                    <EditCue id={`${id}-act`} open={open} label={open ? t("productEditor.close") : readOnly ? "" : part.kind === "fixed" ? t("pageParts.view") : filled ? t("productEditor.edit") : t("productEditor.add")} />
+                    <EditCue id={`${id}-act`} open={open} label={open ? t("productEditor.close") : readOnly ? "" : (act ?? (filled ? t("productEditor.edit") : t("productEditor.add")))} />
                 </span>
                 <span id={`${id}-preview`} className="block w-full min-w-0">{preview}</span>
             </button>

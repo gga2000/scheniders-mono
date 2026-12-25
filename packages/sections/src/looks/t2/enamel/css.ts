@@ -10,6 +10,9 @@ export const ENAMEL_PARTS = `
 .en-floor{background:repeating-conic-gradient(var(--bk-primary) 0 25%,var(--bk-surface) 0 50%) 0 0/44px 44px}
 .en-plate{background:linear-gradient(168deg,color-mix(in srgb,var(--bk-surface) 60%,white) 0 42%,var(--bk-surface) 58%);border-radius:999px;box-shadow:inset 0 0 0 2.5px var(--bk-primary),inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 2px 5px rgb(0 0 0/.2)}
 .en-door{background:var(--bk-surface-alt);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bk-ink) 16%,transparent)}
+.en-panel{position:relative;overflow:hidden;border-radius:6px;background:var(--bk-surface);--rim:clamp(2px,calc(var(--cm,4px)*.9),3.5px)}
+.en-panel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 var(--rim) var(--bk-primary),inset 0 0 0 calc(var(--rim) + 1.5px) var(--bk-surface);pointer-events:none}
+.en-recess{background:var(--bk-surface);box-shadow:inset 18px 0 16px -16px rgb(0 0 0/.32),inset -18px 0 16px -16px rgb(0 0 0/.32)}
 .en-kitchen{--cm:2.05px}
 @media (min-width:1024px){.en-kitchen{--cm:3.5px}}
 .en-wall{background:linear-gradient(color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 0 100%/var(--tile) var(--tile),linear-gradient(90deg,color-mix(in srgb,var(--bk-surface) 75%,transparent) 0 2px,transparent 2px) 50% 100%/var(--tile) var(--tile),var(--bk-surface-alt)}

@@ -2,7 +2,7 @@
 // Section — product_facts
 // =====================================================================
 // What a product is, in the shop's own words, then its facts as a table:
-// its attributes, and its highlight cards when it has none. Longer
+// its attributes and its size, and its highlight cards when it has none. Longer
 // highlight cards read as short paragraphs under the table, beside their
 // photo. The parts the owner added to the product page (a warranty line, a
 // list, a table) stand where he put them, and a built-in part he renamed
@@ -12,7 +12,7 @@
 
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { CAR_FIT_KEY, resolveI18n, type LocaleCode, type PlacedPart } from "@scheniders/shared";
+import { CAR_FIT_KEY, pieceSizeNamed, resolveI18n, type LocaleCode, type PlacedPart } from "@scheniders/shared";
 import { readCarFits, writeCarFits } from "@scheniders/shared/car-fit";
 import { i18nStringOptional } from "../../_schema";
 import { registerSection } from "../../_registry";
@@ -74,17 +74,20 @@ function Chapter({ title, field, part, children }: { title: string; field?: stri
   );
 }
 
-/** The facts, the cars it fits said in the shopper's language, and left out
- *  on a page where car_check lists them. */
-function factsOf(p: Product, { locale, page_section_types }: SectionRenderContext["runtime"]): Spec[] {
-  return productSpecs(p, locale, { lists: true })
-    .flatMap((s) => {
-      if (s.key !== CAR_FIT_KEY) return [s];
-      if (page_section_types?.includes("car_check")) return [];
-      const fits = readCarFits(s.value);
-      return fits ? [{ ...s, value: writeCarFits(fits, locale) }] : [];
-    })
-    .slice(0, 16);
+const DIMENSIONS = { ar: "الأبعاد", en: "Dimensions", ku: "قەبارە" };
+
+/** The facts: the cars it fits said in the shopper's language, then its real
+ *  size. Each is left out on a page where a section of its own says it. */
+function factsOf(p: Product, { locale, page_section_types: page = [] }: SectionRenderContext["runtime"]): Spec[] {
+  const specs = productSpecs(p, locale, { lists: true }).flatMap((s) => {
+    if (s.key !== CAR_FIT_KEY) return [s];
+    if (page.includes("car_check")) return [];
+    const fits = readCarFits(s.value);
+    return fits ? [{ ...s, value: writeCarFits(fits, locale) }] : [];
+  });
+  const drawn = !!p.image_url && !!p.dimensions?.height_cm && page.some((type) => type === "product_size" || type === "fit_preview");
+  const size = p.dimensions && !drawn ? pieceSizeNamed(p.dimensions, locale) : null;
+  return [...specs.slice(0, 16), ...(size ? [{ key: "dimensions", label: resolveI18n(DIMENSIONS, locale), value: size }] : [])];
 }
 
 /** Tiles stand in pairs: a long value takes the row, and so does a tile

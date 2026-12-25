@@ -43,6 +43,7 @@ export const en: Record<string, string> = {
     "productEditor.field.visible": "Shown in store",
     "productEditor.field.category": "Category",
     "productEditor.field.specs": "Specs",
+    "productEditor.field.size": "Size",
     "productEditor.specs.notSaved": "The specs didn't save. Press Save again.",
     "productEditor.specs.notAdded": "The product was added, but its specs did not save. Pick them again and press Save.",
     "productEditor.field.short": "Short line",
@@ -123,6 +124,18 @@ export const en: Record<string, string> = {
     "productEditor.parts.noSizes": "None · the product sells at one price",
     "productEditor.parts.specsCount": "{n} set",
     "productEditor.parts.empty": "Nothing yet",
+
+    "productEditor.size": "Real size",
+    "productEditor.size.empty": "How wide and tall is it? The store draws it to scale.",
+    "productEditor.size.height": "Height",
+    "productEditor.size.width": "Width",
+    "productEditor.size.depth": "Depth",
+    "productEditor.size.cm": "cm",
+    "productEditor.size.hint": "The size of the piece itself, seen from the front. Not its box.",
+    "productEditor.size.drawn": "The size of the piece itself, not its box. The store draws it to scale from these numbers.",
+    "productEditor.size.needsWidth": "Add the width too: without it the store shows no size.",
+
+    "productEditor.number.range": "From {min} to {max}",
 
     // The shop's own list of product page parts (Ali 12 Dec 2026: one list, each part picks its categories).
     "products.tabs.parts": "Page parts",

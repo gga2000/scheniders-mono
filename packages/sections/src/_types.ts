@@ -195,6 +195,12 @@ export interface SectionDefinition<Props> {
    */
   needsFullCatalogue?: boolean;
   /**
+   * The section draws products to scale from their real size: a shop whose
+   * look has one is asked for the size on each product (the platform's
+   * LOOKS_THAT_DRAW_SIZES).
+   */
+  drawsSize?: true;
+  /**
    * What some unset settings read as when that depends on other settings,
    * so the editor shows a switch the way the render treats it. Settings
    * whose unset meaning never changes belong in `defaultProps` instead.

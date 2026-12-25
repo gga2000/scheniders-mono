@@ -8,6 +8,8 @@ import { useSupplyRecipeUses } from "@/hooks/use-supply-recipe-uses";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTenant } from "@/hooks/use-tenant";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import { useStoreLooks } from "@/hooks/use-store-looks";
+import { LOOKS_THAT_DRAW_SIZES } from "@/lib/store-templates/size-looks";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import type { Product } from "@/types/product";
@@ -109,6 +111,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     }, [editor.refusal, openRows, openRow]);
 
     const hasStock = formData.product_type !== "digital" && formData.product_type !== "service";
+    const asksSize = useStoreLooks().some((id) => LOOKS_THAT_DRAW_SIZES.has(id));
 
     // A line elsewhere on the page opens a folded row and lands in its field, once the row has drawn it.
     const [reveal, setReveal] = useState<{ row: string; focus: string } | null>(null);
@@ -200,9 +203,10 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         visible: "product-visible",
         parts: "store-parts-title",
     };
-    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, specs: PART.specs, sizes: PART.sizes };
+    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, specs: PART.specs, size: PART.size, sizes: PART.sizes };
     const jumpTo = (key: string) => {
-        const part = PART_OF[key];
+        // The size has a part only where the look draws it; elsewhere it is one of «خيارات أكثر».
+        const part = key === "size" && !asksSize ? undefined : PART_OF[key];
         if (part) {
             Object.values(PART).forEach((id) => id !== part && moreRows.close(id));
             revealRow(part, `${part}-tile`);
@@ -357,6 +361,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                     recipeUses={recipeUses}
                                     rows={moreRows}
                                     readOnly={readOnly}
+                                    asksSize={asksSize}
                                 />
                             </div>
                         )}
@@ -364,7 +369,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
                     {!guideFocus && (
                         <div className="min-w-0 @max-[1060px]/editor:order-3 @min-[1060px]/editor:col-start-1 @min-[1060px]/editor:row-start-2">
-                            <ProductStoreParts editor={editor} productId={productId} specs={specs.changes} rows={moreRows} readOnly={readOnly} changed={changed} />
+                            <ProductStoreParts editor={editor} productId={productId} specs={specs.changes} rows={moreRows} readOnly={readOnly} changed={changed} asksSize={asksSize} />
                         </div>
                     )}
                 </div>

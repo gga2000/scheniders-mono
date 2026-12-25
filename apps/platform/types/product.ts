@@ -3,7 +3,7 @@
 // Centralized type definitions for all product-related entities
 // =============================================
 
-import type { PartValues, ProductClip } from '@scheniders/shared';
+import type { PartValues, ProductClip, WrittenSize } from '@scheniders/shared';
 import type { Order } from './order';
 
 /** One note-highlight card on the storefront funnel PDP (products.feature_cards jsonb). */
@@ -51,7 +51,8 @@ export interface Product {
     product_type: 'physical' | 'digital' | 'service' | 'bundle';
     // Physical product fields
     weight?: number | null;
-    dimensions_json?: { length?: number | null; width?: number | null; height?: number | null } | null;
+    /** The piece's own size, read and written through @scheniders/shared piece-size (readDimensions, writeDimensions). */
+    dimensions_json?: Partial<WrittenSize> | { length?: number | null; width?: number | null; height?: number | null } | null;
     // Digital product fields
     download_url?: string | null;
     file_size?: string | null;
@@ -161,7 +162,7 @@ export interface ProductVariant {
     is_enabled?: boolean;
     compare_at_price?: number | null;
     weight?: number | null;
-    dimensions_json?: { length?: number; width?: number; height?: number; unit?: string } | null;
+    dimensions_json?: Partial<WrittenSize> | { length?: number | null; width?: number | null; height?: number | null } | null;
     low_stock_threshold?: number;
     display_order?: number;
 }
