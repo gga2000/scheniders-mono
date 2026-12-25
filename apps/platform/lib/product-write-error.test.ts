@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productWriteErrorKey } from "./product-write-error";
+import { productWriteErrorKey, undoErrorKey } from "./product-write-error";
 
 describe("productWriteErrorKey", () => {
     it("maps the stock-floor refusal to the below-zero message", () => {
@@ -33,8 +33,10 @@ describe("productWriteErrorKey", () => {
         expect(productWriteErrorKey({ message: "tenant is paused" })).toBe("products.errors.storePaused");
     });
 
-    it("tells the merchant a later price edit blocked the undo", () => {
-        expect(productWriteErrorKey({ code: "40001" })).toBe("products.priceChangedSinceUndo");
+    it("says a price someone else changed first, and what that did to an undo", () => {
+        expect(productWriteErrorKey({ code: "PT409" })).toBe("products.errors.priceMoved");
+        expect(undoErrorKey({ code: "PT409" })).toBe("products.priceChangedSinceUndo");
+        expect(undoErrorKey({ code: "42501" })).toBe("products.errors.notPermitted");
     });
 
     it("falls back to a retryable save failure", () => {

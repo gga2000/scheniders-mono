@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
+import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
 import { rowFromDraft, type OfferDraft } from "@/lib/offers/builder-model";
 import {
     balanceSchema,
@@ -34,10 +35,6 @@ import {
 
 const CODE_COLUMNS = "id, code, kind, label, offer_id, partner_id, batch_id, landing_product_id, is_active, ends_at, max_uses, once_per_phone, created_at";
 const PARTNER_COLUMNS = "id, name, platform, handle, phone, commission_kind, commission_value, is_active, created_at";
-/** Rows one read returns at most (the API's own page size). */
-const PAGE = 1000;
-/** Codes the page lists: twenty full batches. */
-const MOST_CODES = 10_000;
 
 const root = (tenantId: string | null) => ["offer-codes", tenantId] as const;
 
@@ -46,22 +43,10 @@ export function useOfferCodes() {
     return useQuery({
         queryKey: [...root(tenantId), "codes"] as const,
         enabled: !!tenantId,
-        queryFn: async (): Promise<CodeRow[]> => {
-            const all: CodeRow[] = [];
-            for (let from = 0; from < MOST_CODES; from += PAGE) {
-                const { data, error } = await supabase
-                    .from("offer_codes")
-                    .select(CODE_COLUMNS)
-                    .eq("tenant_id", tenantId!)
-                    .order("created_at", { ascending: false })
-                    .order("id")
-                    .range(from, from + PAGE - 1);
-                if (error) throw error;
-                all.push(...z.array(codeRowSchema).parse(data ?? []));
-                if ((data ?? []).length < PAGE) break;
-            }
-            return all;
-        },
+        queryFn: async (): Promise<CodeRow[]> =>
+            z
+                .array(codeRowSchema)
+                .parse(await fetchAllPages((from, to) => supabase.from("offer_codes").select(CODE_COLUMNS).eq("tenant_id", tenantId!).order("created_at", { ascending: false }).order("id").range(from, to))),
     });
 }
 
@@ -70,19 +55,8 @@ export function useOfferCodeStats() {
     return useQuery({
         queryKey: [...root(tenantId), "stats"] as const,
         enabled: !!tenantId,
-        queryFn: async (): Promise<CodeStat[]> => {
-            const all: CodeStat[] = [];
-            for (let from = 0; from < MOST_CODES; from += PAGE) {
-                const { data, error } = await supabase
-                    .rpc("offer_code_stats", { _tenant_id: tenantId! })
-                    .order("code_id")
-                    .range(from, from + PAGE - 1);
-                if (error) throw error;
-                all.push(...z.array(codeStatSchema).parse(data ?? []));
-                if ((data ?? []).length < PAGE) break;
-            }
-            return all;
-        },
+        queryFn: async (): Promise<CodeStat[]> =>
+            z.array(codeStatSchema).parse(await fetchAllPages((from, to) => supabase.rpc("offer_code_stats", { _tenant_id: tenantId! }).order("code_id").range(from, to))),
     });
 }
 
@@ -139,7 +113,9 @@ export function usePartnerStatement(partnerId: string | null) {
         enabled: !!tenantId && !!partnerId,
         queryFn: async (): Promise<PartnerStatement> => {
             const [orders, payments] = await Promise.all([
-                supabase.rpc("partner_statement_orders", { _tenant_id: tenantId!, _partner_id: partnerId! }).order("placed_at", { ascending: false }),
+                fetchAllPages((from, to) =>
+                    supabase.rpc("partner_statement_orders", { _tenant_id: tenantId!, _partner_id: partnerId! }).order("placed_at", { ascending: false }).order("order_id").range(from, to),
+                ),
                 supabase
                     .from("partner_payments")
                     .select("id, amount_iqd, paid_on, note, voided_at, created_at")
@@ -148,9 +124,8 @@ export function usePartnerStatement(partnerId: string | null) {
                     .order("paid_on", { ascending: false })
                     .order("created_at", { ascending: false }),
             ]);
-            if (orders.error) throw orders.error;
             if (payments.error) throw payments.error;
-            return { orders: z.array(statementOrderSchema).parse(orders.data ?? []), payments: z.array(paymentSchema).parse(payments.data ?? []) };
+            return { orders: z.array(statementOrderSchema).parse(orders), payments: z.array(paymentSchema).parse(payments.data ?? []) };
         },
     });
 }

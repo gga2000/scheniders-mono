@@ -42,6 +42,7 @@ import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
+import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 
 export const ar: Record<string, string> = {
     ...orderStatusTranslations("ar"),
@@ -85,6 +86,7 @@ export const ar: Record<string, string> = {
     ...productEditorAr,
     ...productClipAr,
     ...goalsAr,
+    ...productToolsAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",
     "nav.orders": "الطلبات",
@@ -3718,6 +3720,7 @@ export const ar: Record<string, string> = {
     "finances.expense.list.recurring": "متكرر",
     "finances.expense.list.auto": "تلقائي",
     "finances.expense.list.autoTip": "ينسجّل تلقائياً من حساب الإعلانات. للقراءة بس ويتحدّث وحده.",
+    "finances.expense.list.partnerTip": "دفعة لصانع محتوى، انسجّلت من صفحة صنّاع المحتوى. للقراءة هنا، وتلغيها من كشف حسابه.",
     "finances.expense.form.marketingAutoHint": "صرف إعلانات ميتا ينسجّل تلقائياً كل يوم. ضيف هنا بس الصرف الإعلاني الثاني.",
     "finances.expense.list.edit": "تعديل",
     "finances.expense.list.delete": "حذف",
@@ -3771,6 +3774,7 @@ export const ar: Record<string, string> = {
     "products.deleted": "انحذف المنتج",
     "products.errors.notPermitted": "صلاحياتك ما تسمح بهذا التعديل. اطلبه من مدير المتجر.",
     "products.errors.changedElsewhere": "واحد ثاني عدّل هذا المنتج وانت تعدّل. حدّث الصفحة حتى تشوف تعديلاته وبعدين عدّل من جديد.",
+    "products.errors.priceMoved": "واحد ثاني غيّر السعر قبل لا تحفظ، فما تغيّر شي. شوف السعر الجديد وجرّب مرة ثانية.",
     "products.ed.storePrice": "الموقع: {price}",
     "products.errors.storePaused": "متجرك واكف مؤقتاً، فما تكدر تعدّل المنتجات هسه.",
     "products.errors.saveFailed": "ما كدرنا نحفظ. تأكد من الإنترنت وجرّب مرة ثانية.",
@@ -4066,6 +4070,7 @@ export const ar: Record<string, string> = {
     "products.priceEdit.belowCost": "أقل من الكلفة ({cost}). راح تخسر بكل بيعة.",
     "products.priceEdit.save": "حفظ السعر",
     "products.priceEdit.saved": "تحدّث سعر {name}",
+    "products.priceEdit.bySize": "لكل مقاس أو لون سعره. غيّره من صفحة المنتج.",
     "products.ed.reorder.title": "إعادة الطلب",
     "products.ed.reorder.point": "إيمتى تطلب من المورّد",
     "products.ed.reorder.hint": "اقتراحات إعادة الطلب تبدي من هذا الحد.",
@@ -4445,7 +4450,7 @@ export const ar: Record<string, string> = {
     "supplies.err.generic": "صار خطأ. جرّب مرة ثانية.",
     "supplies.err.draftExists": "هذا المورد عنده مسودة أمر شراء. دزها أو احذفها أول.",
     "supplies.err.alreadyReceived": "هذا الاستلام انحفظ من قبل. سدّ أمر الشراء وافتحه مرة ثانية حتى تشوف شنو استلمت.",
-    "products.priceChangedSinceUndo": "اكو سعر تعدّل بعد التغيير الجماعي، فما تراجعنا عن شي.",
+    "products.priceChangedSinceUndo": "اكو سعر تعدّل بعد تغييرك، فما رجّعنا شي.",
     "supplies.sp.prev": "المستلزم السابق",
     "supplies.sp.next": "المستلزم التالي",
     "supplies.ro.perDay": "{n}/يوم",
@@ -4982,6 +4987,10 @@ export const ar: Record<string, string> = {
     "products.bulk.showSuccess": "المنتجات بانت بالمتجر ({count})",
     "products.bulk.hideSuccess": "المنتجات انخفت من المتجر ({count})",
     "products.bulk.priceSuccess": "تحدّث سعر المنتجات ({count})",
+    "products.bulk.priceLeftOut": "{count} منتج ما يتغيّر سعرها من هنا (لكل مقاس سعره، أو تنباع بالكيلو). غيّرها من صفحتها.",
+    "products.bulk.priceLeftOut.one": "منتج واحد ما يتغيّر سعره من هنا (لكل مقاس سعره، أو ينباع بالكيلو). غيّره من صفحته.",
+    "products.bulk.priceLeftOut.two": "منتجين ما يتغيّر سعرهم من هنا (لكل مقاس سعره، أو ينباعون بالكيلو). غيّرهم من صفحتهم.",
+    "products.bulk.priceLeftOut.few": "{count} منتجات ما يتغيّر سعرها من هنا (لكل مقاس سعره، أو تنباع بالكيلو). غيّرها من صفحتها.",
     "products.bulk.priceClearsCompare": "{count} راح ينمسح سعرها السابق (مو أعلى من السعر الجديد).",
     "products.bulk.priceClearsCompareOne": "منتج واحد راح ينمسح سعره السابق (مو أعلى من السعر الجديد).",
     "products.bulk.priceKeepsStoreOne": "منتج واحد إله سعر موقع خاص، فالموقع راح يبقى يبيعه بيه.",

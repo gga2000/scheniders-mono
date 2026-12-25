@@ -1,0 +1,33 @@
+import { T4_ROOT } from "./base.styles";
+
+// The shelves a store places by itself (what runs in its ads, what this
+// phone opened lately) and the questions on a product's page. They stand
+// between the look's own parts, so they keep its voice and stay quieter:
+// photos in the look's own shape (`--t4-corner`, `--t4-photo`) with nothing
+// drawn around them, and what is asked on the paler ground. A look whose
+// forms lie on a paper of their own names it (`--t4-form`, `--t4-field`).
+export const SHELVES = ":is([data-section-type=ad_products],[data-section-type=seen_lately])";
+export const QUESTION_FORM = "[data-section-type=product_questions] details>div";
+const SHELF = `${T4_ROOT} ${SHELVES}`;
+const ASK = `${T4_ROOT} [data-section-type=product_questions]`;
+
+export const FINDING_CSS = `
+${SHELF} section,${ASK} section{padding-block:2.25rem}
+${SHELF} h2,${ASK} h2{font-weight:var(--t4-head,800);font-size:clamp(1.6rem,6.8vw,2.2rem);line-height:1.3}
+${SHELF} ul{gap:.85rem}
+${SHELF} li{width:7.4rem}
+${T4_ROOT} [data-section-type=ad_products] li{width:9.5rem}
+${SHELF} li>a{overflow:visible;border:0!important;border-radius:0!important;background:none!important}
+${SHELF} a>div{border-radius:var(--t4-corner,0)}
+${SHELF} li>a>div{aspect-ratio:var(--t4-photo,1)}
+${SHELF} li>a>span{padding:.6rem 0 0}
+${SHELF} li .line-clamp-2{font-size:.875rem;line-height:1.45}
+${SHELF} li .tabular-nums{font-size:.875rem}
+${SHELF} section>a{border-color:transparent!important;background:var(--bk-surface-alt)!important}
+${ASK} :is(li,[role=status]>div,details>div){border-color:transparent!important;background:var(--t4-form,var(--bk-surface-alt))!important}
+${ASK} :is(textarea,input){border:1px solid var(--t4-field-line,color-mix(in srgb,var(--bk-ink) 28%,transparent))!important;background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))!important}
+@media (min-width:900px){
+${SHELF} li,${T4_ROOT} [data-section-type=ad_products] li{width:11rem}
+${ASK} section{max-width:56rem;padding-block:3.5rem}
+}
+`;

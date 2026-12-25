@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties, type PointerEvent } from "react";
-import { hillText, layoutHill, type HillPoint } from "./hill-layout";
+import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { hillText, layoutHill, type HillFit, type HillPoint } from "./hill-layout";
 import { useElementSize } from "./use-element-size";
 
 export type { HillPoint } from "./hill-layout";
@@ -21,7 +21,7 @@ export type HillTone = keyof typeof HILL_TONES;
 /** Fermi's display face where the page loads it (digits and Arabic), else the page's own. */
 const DISPLAY = "var(--font-fermi-digits, var(--font-fermi-display, inherit)), var(--font-fermi-display, inherit)";
 
-interface HillChartProps {
+interface HillChartProps extends HillFit {
     points: readonly HillPoint[];
     /** What the chart shows, for screen readers: "Orders in the last 7 days". */
     label: string;
@@ -32,6 +32,8 @@ interface HillChartProps {
     draw?: boolean;
     /** Its size: fills its parent (at least 160 px tall) unless said here. */
     className?: string;
+    /** Laid over the hill: links for its points. */
+    children?: ReactNode;
 }
 
 /**
@@ -39,12 +41,12 @@ interface HillChartProps {
  * number in the display face, and a solid hill under it. Words go only where
  * they fit; pointing anywhere names the nearest point.
  */
-export function HillChart({ points, label, tone = "red", highlight, draw = false, className = "h-full min-h-40" }: HillChartProps) {
+export function HillChart({ points, label, tone = "red", highlight, draw = false, places, className = "h-full min-h-40", children }: HillChartProps) {
     const [ref, { width, height }] = useElementSize<HTMLDivElement>();
     const [pointed, setPointed] = useState<number | null>(null);
     const look = HILL_TONES[tone];
     const first = [pointed, highlight].filter((i): i is number => typeof i === "number");
-    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first) : null;
+    const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first, { places }) : null;
 
     const point = (e: PointerEvent<HTMLDivElement>) => {
         if (!hill || hill.points.length === 0) return;
@@ -62,7 +64,7 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                 <svg
                     width={width}
                     height={height}
-                    style={{ position: "absolute", inset: 0, display: "block" }}
+                    style={{ position: "absolute", inset: 0, display: "block", overflow: "visible" }}
                     role="img"
                     aria-label={`${label}: ${points.map((p) => `${p.label} ${hillText(p)}`).join(", ")}`}
                 >
@@ -87,6 +89,7 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                     })}
                 </svg>
             )}
+            {children}
         </div>
     );
 }
