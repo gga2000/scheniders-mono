@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase-server", () => ({
 }));
 vi.mock("@/lib/auth/resolve-active-tenant", () => ({ resolveActiveTenant: vi.fn() }));
 
-import { restoreVaultExtrasAction, restoreVaultRowsAction } from "./vault";
+import { restoreVaultExtrasAction, restoreVaultProductPartsAction, restoreVaultRowsAction } from "./vault";
 import { createSupabaseServiceClient, verifyAccessToken } from "@/lib/supabase-server";
 import { resolveActiveTenant } from "@/lib/auth/resolve-active-tenant";
 import type { UserRole } from "@/lib/permissions";
@@ -35,7 +35,7 @@ function serviceClient(tables: Record<string, Row[]>) {
     const from = vi.fn((table: string) => {
         const answer = () => Promise.resolve({ data: tables[table] ?? [], error: null });
         const chain: Record<string, unknown> = {};
-        for (const name of ["select", "eq", "in"]) chain[name] = () => chain;
+        for (const name of ["select", "eq", "in", "limit"]) chain[name] = () => chain;
         chain.then = (resolve: (value: unknown) => unknown) => answer().then(resolve);
         chain.upsert = async (rows: Row[]) => {
             upserted[table] = rows;
@@ -162,5 +162,61 @@ describe("restoreVaultRowsAction", () => {
             { id: ID_A, name: "Gift box", category_id: TAG_OK, box_slots: 6, box_category_id: TAG_OK, tenant_id: TENANT },
             { id: ID_B, name: "Old box", category_id: null, box_slots: 6, box_category_id: null, tenant_id: TENANT },
         ]);
+    });
+});
+
+describe("restoreVaultProductPartsAction", () => {
+    const PRODUCT = "12121212-1212-4212-8212-121212121212";
+    const PRODUCT_GONE = "13131313-1313-4313-8313-131313131313";
+
+    it("refuses anyone but an administrator", async () => {
+        signedInAs("employee");
+        const { upserted } = serviceClient({ products: [{ id: PRODUCT }] });
+        const res = await restoreVaultProductPartsAction("token", { table: "product_images", rows: [{ id: ID_A, product_id: PRODUCT, image_url: "a" }] });
+        expect(res.success).toBe(false);
+        expect(upserted).toEqual({});
+    });
+
+    it("refuses the whole batch when a size belongs to another store", async () => {
+        signedInAs("admin");
+        const { upserted } = serviceClient({ products: [{ id: PRODUCT }], product_variants: [{ id: ID_B, tenant_id: OTHER_TENANT }] });
+        const res = await restoreVaultProductPartsAction("token", {
+            table: "product_variants",
+            rows: [{ id: ID_A, product_id: PRODUCT, name: "S" }, { id: ID_B, product_id: PRODUCT, name: "M" }],
+        });
+        expect(res).toEqual({ success: false, error: "1 row(s) of product_variants in this backup belong to another store" });
+        expect(upserted.product_variants).toBeUndefined();
+    });
+
+    it("writes the caller's tenant and listed columns only, and skips a size whose product is gone", async () => {
+        signedInAs("admin");
+        const { upserted } = serviceClient({ products: [{ id: PRODUCT }] });
+        const res = await restoreVaultProductPartsAction("token", {
+            table: "product_variants",
+            rows: [
+                { id: ID_A, product_id: PRODUCT, name: "S", stock_quantity: 4, cost: 9, reserved_quantity: 2, tenant_id: OTHER_TENANT },
+                { id: ID_B, product_id: PRODUCT_GONE, name: "M" },
+            ],
+        });
+        expect(res).toEqual({ success: true, written: 1, skipped: 1 });
+        expect(upserted.product_variants).toEqual([{ id: ID_A, product_id: PRODUCT, name: "S", stock_quantity: 4, tenant_id: TENANT }]);
+    });
+
+    it("overwrites the option the product has under a new id instead of adding it twice", async () => {
+        signedInAs("admin");
+        const { upserted } = serviceClient({ products: [{ id: PRODUCT }], product_options: [{ id: ID_B, tenant_id: TENANT, product_id: PRODUCT, name: "Size" }] });
+        await restoreVaultProductPartsAction("token", { table: "product_options", rows: [{ id: ID_A, product_id: PRODUCT, name: "Size", values: ["S"] }] });
+        expect(upserted.product_options).toMatchObject([{ id: ID_B, name: "Size", values: ["S"] }]);
+    });
+
+    it("skips a category that is no longer in the store", async () => {
+        signedInAs("admin");
+        const { upserted } = serviceClient({ products: [{ id: PRODUCT }], categories: [{ id: TAG_OK }] });
+        const res = await restoreVaultProductPartsAction("token", {
+            table: "product_categories",
+            rows: [{ id: ID_A, product_id: PRODUCT, category_id: TAG_OK }, { id: ID_B, product_id: PRODUCT, category_id: TAG_GONE }],
+        });
+        expect(res).toEqual({ success: true, written: 1, skipped: 1 });
+        expect(upserted.product_categories).toEqual([{ product_id: PRODUCT, category_id: TAG_OK, tenant_id: TENANT }]);
     });
 });

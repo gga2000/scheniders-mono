@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Readers that never run a page: their tags must be in the <head> they get.
+  // The made share picture reads its font from disk (lib/made-share-picture-render.ts).
+  outputFileTracingIncludes: {
+    "/s/[[]tenant]/share-picture/made/*": ["./app/fonts/ibm-plex-sans-arabic/full-700.ttf"],
+  },
   htmlLimitedBots: LINK_PREVIEW_BOTS,
   async headers() {
     return [

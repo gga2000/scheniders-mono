@@ -86,6 +86,14 @@ const COPY = {
         lowStock: "المخزون قليل",
         leftOf: (r: string, n: number) => `${r} باقي منه ${n}`,
         needRestock: (c: number) => `${c} منتج يحتاج تعبئة`,
+        adLowStock: (r: string) => `إعلان ${r} شغّال وبضاعته تخلص`,
+        adLowStockBody: (n: number, ends: string) =>
+            `باقي ${n === 1 ? "قطعة وحدة" : n === 2 ? "قطعتين" : n <= 10 ? `${n} قطع` : `${n} قطعة`}، ${ends}`,
+        adStockEnds: (d: number) => d <= 0 ? "تخلص اليوم" : `تخلص خلال ${d === 1 ? "يوم" : d === 2 ? "يومين" : `${d} أيام`} تقريباً`,
+        adNoStock: (r: string) => `إعلان ${r} شغّال وما باقي منه شي`,
+        adNoStockBody: "المتجر بعده ياخذ طلبات عليه",
+        adClosed: (r: string) => `إعلان ${r} شغّال والمتجر يعرضه خلصان`,
+        adClosedBody: "كل دينار يصرفه هسه رايح بلاش",
         exportFailed: "ما انرسلت الطلبات لشركة التوصيل",
         notSent: (r: string, c: number) => r ? `${r}: ${c} طلب ما انرسل` : `${c} طلب ما انرسل`,
         walletEmpty: "المحفظة خلصت",
@@ -165,6 +173,13 @@ const COPY = {
         lowStock: "Low stock",
         leftOf: (r: string, n: number) => `${r}: ${n} left`,
         needRestock: (c: number) => `${c} products need restocking`,
+        adLowStock: (r: string) => `The ${r} ad is running and its stock is ending`,
+        adLowStockBody: (n: number, ends: string) => `${n} ${n === 1 ? "piece" : "pieces"} left. ${ends}`,
+        adStockEnds: (d: number) => d <= 0 ? "Gone today" : `Gone in about ${d} ${d === 1 ? "day" : "days"}`,
+        adNoStock: (r: string) => `The ${r} ad is running with none left`,
+        adNoStockBody: "Your store still takes orders for it",
+        adClosed: (r: string) => `The ${r} ad is running and your store shows it as sold out`,
+        adClosedBody: "Every dinar it spends now is wasted",
         exportFailed: "Orders not sent to the courier",
         notSent: (r: string, c: number) => r ? `${r}: ${c} orders not sent` : `${c} orders not sent`,
         walletEmpty: "Wallet empty",
@@ -298,6 +313,15 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
         case "inventory.low_stock":
         case "inventory.low":
             return { title: t.lowStock, body: t.leftOf(ref, num(p.stock)), url: "/products", actions: open };
+        case "inventory.ad_low_stock": {
+            const left = num(p.stock);
+            const ends = t.adStockEnds(num(p.days));
+            // Sold by the kilo or the metre (p.unit): the count is of its smallest amounts, not of pieces.
+            const [title, body] = p.closed === true ? [t.adClosed(ref), t.adClosedBody]
+                : left <= 0 ? [t.adNoStock(ref), t.adNoStockBody]
+                : [t.adLowStock(ref), str(p.unit) ? ends : t.adLowStockBody(left, ends)];
+            return { title, body, url: "/ads", actions: open };
+        }
         case "inventory.bulk_low":
             return { title: t.lowStock, body: t.needRestock(num(p.count)), url: "/products", actions: open };
         case "delivery.export_failed":

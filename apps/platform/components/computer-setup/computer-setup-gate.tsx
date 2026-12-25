@@ -12,7 +12,7 @@ import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { computerSetupGate, mayNeedComputerSetup } from "@/lib/computer-setup-gate";
 import { computerOpenedHint, phoneOpenHint, rememberPhoneOpen } from "@/lib/computer-setup-hints";
-import { FOUNDATION_STEPS } from "@/lib/merchant-guide/foundation";
+import { FOUNDATION_STEPS, withProductKept } from "@/lib/merchant-guide/foundation";
 import { useGuideProgress, useGuideShop, useSaveGuideProgress } from "@/components/merchant-guide/use-merchant-guide-data";
 import { LazyPart } from "@/components/layout/lazy-part";
 
@@ -47,6 +47,8 @@ export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
     const watching = checking && !settled;
     const shopQ = useGuideShop(tenantId, watching, watching);
     const { save, saving } = useSaveGuideProgress(tenantId, userId);
+    // As in the guide: the product step, once done in the basics, stays done.
+    const status = shopQ.data ? withProductKept(shopQ.data.status, !!progress?.phases.product_ready_at) : null;
 
     const gate = computerSetupGate({
         phone,
@@ -63,7 +65,7 @@ export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
                     phoneSetup: !!progress.phases.phone_setup_at,
                 }
               : null,
-        status: shopQ.data?.status ?? null,
+        status,
     });
 
     const openApp = (field: "phone_open_at" | "phone_setup_at") => {
@@ -79,7 +81,6 @@ export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
 
     if (gate === "app") return <>{children}</>;
 
-    const status = shopQ.data?.status ?? null;
     if (gate === "ready") {
         return (
             <LazyPart load={loadReady} when props={{ status, saving, onOpen: () => openApp("phone_open_at") }} fallback={BLANK} />

@@ -12,14 +12,21 @@ import { ORDERS_BANDS, bandSaving, type OrdersBand } from "@/lib/merchant-guide/
 import { DEFAULT_SHOP_FILM } from "@/lib/merchant-guide/intro-films";
 import { cn } from "@/lib/utils";
 import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
-import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
+import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, NightClock, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
 
-/** The chapters of the film, in order, and how long each holds before the next begins. */
+/**
+ * The chapters of the film, in order, and how long each holds before the next begins.
+ * Each clip plays at its own speed and to its end, then its last frame holds a moment
+ * before the next fades in (Ali, 25 Dec: the clips take their time, never cut short,
+ * never slowed). Clips: old, night and shop 6 s, road 7 s. Magic's 4 s clip ends in a
+ * burst of light and the app rises out of it, so that chapter is the app's time.
+ */
 export const INTRO_CHAPTERS = [
-    { id: "old", ms: 5600 },
+    { id: "old", ms: 6600 },
     { id: "magic", ms: 8200 },
-    { id: "shop", ms: 6200 },
-    { id: "road", ms: 7000 },
+    { id: "night", ms: 6600 },
+    { id: "shop", ms: 6600 },
+    { id: "road", ms: 7600 },
     { id: "dusk", ms: 0 },
 ] as const;
 export type IntroChapter = (typeof INTRO_CHAPTERS)[number]["id"];
@@ -30,11 +37,12 @@ const MAGIC_REVEAL_MS = 2300;
 /**
  * The first thing a new owner sees, before the app (Ali, 16 Dec: "show
  * them, don't tell them", and it must look like nothing they have used).
- * Fermi's own film plays full screen in five chapters: the old day at night,
+ * Fermi's own film plays full screen in six chapters: the old day at night,
  * the papers swirling into the phone and the app rising out of the light,
- * the morning with the night's orders waiting, the courier taking an order
- * to the customer's door, and the sunset, which asks their
- * orders a day (optional) and answers with the hours that come back.
+ * a customer ordering from the shop at two in the morning, the morning with
+ * the night's orders waiting, the courier taking an order to the customer's
+ * door, and the sunset, which asks their orders a day (optional) and answers
+ * with the hours that come back.
  * One line each. It runs by itself like a story; «التالي» moves on sooner.
  */
 export function GuideIntro({
@@ -199,6 +207,7 @@ export function GuideIntro({
                                 </div>
                             )}
                             {chapter.id === "old" && <OldDayClock minutes={oldMinutes} />}
+                            {chapter.id === "night" && <NightClock />}
                             {chapter.id === "road" && <RoadTracker />}
                             <h2 id="merchant-guide-intro-title" className={cn("max-w-[18ch] text-center text-[clamp(44px,5.6vw,84px)] font-extrabold leading-[1.12] [text-shadow:0_6px_40px_rgba(0,0,0,0.55)]", DISPLAY)}>
                                 <KineticTitle text={t(`guide.intro.${chapter.id}.title`)} delay={chapter.id === "magic" ? 0.15 : 0.35} />

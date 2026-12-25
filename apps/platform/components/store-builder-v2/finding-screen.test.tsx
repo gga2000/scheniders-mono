@@ -26,7 +26,7 @@ describe("FindingScreen", () => {
     it("shows what a store that set nothing does: questions wait for a yes", () => {
         open();
         const on = (key: string) => screen.getByTestId(`finding-${key}`).getAttribute("aria-checked");
-        expect([on("ads_shelf"), on("seen_lately"), on("wishes"), on("questions")]).toEqual(["true", "true", "true", "false"]);
+        expect([on("ads_shelf"), on("seen_lately"), on("more_products"), on("wishes"), on("questions")]).toEqual(["true", "true", "true", "true", "false"]);
     });
 
     it("saves one switch and keeps the rest", () => {

@@ -10,10 +10,14 @@ import type { FoundationStatus } from "@/lib/merchant-guide/foundation";
 import { GuideShopStep } from "./guide-shop-step";
 
 const upload = vi.hoisted(() => vi.fn<(tenantId: string, file: File, name: string) => Promise<string>>());
-vi.mock("@/lib/tenant-asset-upload", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@/lib/tenant-asset-upload")>()),
-    uploadTenantAsset: upload,
-}));
+// jsdom can't draw a picture smaller: a big logo's shrinking is told what to give back (the
+// shrinking itself: lib/tenant-asset-upload.test.ts). Small files go through it untouched.
+const shrink = vi.hoisted(() => vi.fn<(file: File) => Promise<File>>());
+vi.mock("@/lib/tenant-asset-upload", async (importOriginal) => {
+    const real = await importOriginal<typeof import("@/lib/tenant-asset-upload")>();
+    shrink.mockImplementation(real.shrinkLogo);
+    return { ...real, uploadTenantAsset: upload, shrinkLogo: shrink };
+});
 
 // The card saves through the shop's one name-and-logo save (lib/shop-identity).
 vi.mock("@/lib/authed-fetch", () => ({
@@ -50,6 +54,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
     toastError.mockReset();
     upload.mockReset();
+    shrink.mockClear();
     updates.mockReset();
     updates.mockReturnValue({ error: null });
     fetchMock = vi.fn(async () => new Response(JSON.stringify(SAVED), { status: 200 }));
@@ -207,6 +212,9 @@ describe("GuideShopStep: name and logo on the card", () => {
         expect(saveButton().disabled).toBe(true);
         fireEvent.click(saveButton());
         expect(onReturn).not.toHaveBeenCalled();
+        // The upload starts once the logo was checked for size (shrinkLogo).
+        await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+        expect(saveButton().disabled).toBe(true);
         uploaded(LOGO);
         await waitFor(() => expect(saveButton().disabled).toBe(false));
         fireEvent.click(saveButton());
@@ -228,6 +236,35 @@ describe("GuideShopStep: name and logo on the card", () => {
         renderShop();
         pickLogo(new File(["x"], "notes.pdf", { type: "application/pdf" }));
         expect(screen.getByRole("alert").textContent).toBe("guide.shop.logoType");
+        expect(upload).not.toHaveBeenCalled();
+    });
+
+    it("makes a logo over 2 MB smaller in the browser and uploads that, instead of turning it away", async () => {
+        const big = new File([new Uint8Array(3 * 1024 * 1024)], "sign.png", { type: "image/png" });
+        const smaller = new File(["x"], "sign.webp", { type: "image/webp" });
+        shrink.mockResolvedValueOnce(smaller);
+        upload.mockResolvedValue(LOGO);
+        renderShop();
+        pickLogo(big);
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        expect(shrink).toHaveBeenCalledWith(big);
+        expect(upload.mock.calls[0][1]).toBe(smaller);
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("turns away a big file the browser can't open as a picture", async () => {
+        shrink.mockRejectedValueOnce(new Error("the file is not a picture this browser can open"));
+        renderShop();
+        pickLogo(new File([new Uint8Array(3 * 1024 * 1024)], "broken.png", { type: "image/png" }));
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("guide.shop.logoType"));
+        expect(upload).not.toHaveBeenCalled();
+    });
+
+    it("says the logo is too big only when even the smaller one is over 2 MB", async () => {
+        shrink.mockResolvedValueOnce(new File([new Uint8Array(3 * 1024 * 1024)], "huge.png", { type: "image/png" }));
+        renderShop();
+        pickLogo(new File([new Uint8Array(3 * 1024 * 1024)], "huge.png", { type: "image/png" }));
+        await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("guide.shop.logoSize"));
         expect(upload).not.toHaveBeenCalled();
     });
 

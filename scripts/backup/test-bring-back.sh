@@ -27,6 +27,10 @@ insert into tenants (id, business_name, slug) values ('00000000-0000-4000-8000-0
 insert into products (tenant_id, name, price) values ('00000000-0000-4000-8000-000000000001', 'عطر', 25000);
 insert into orders (tenant_id, order_id, customer_name, phone, price)
 select '00000000-0000-4000-8000-000000000001', 'T' || g, E'line one\nline two\\.', '0770000' || g, 25000 from generate_series(1001, 1300) g;
+-- Live has a few orders like this: the cart they came from is gone.
+set session_replication_role = replica;
+update orders set abandoned_cart_order_id = gen_random_uuid() where order_id = 'T1001';
+reset session_replication_role;
 select cron.schedule('copy-test', '0 1 * * *', 'select 1');
 create policy copy_test on realtime.messages for select to authenticated using (topic = 'it''s');
 SQL
@@ -66,6 +70,7 @@ bring_back
 after=$(sql -c "$facts" -c "$rights" -c "$rules" -c "$secrets" -c "$guard")
 [ "$after" = "$before" ] || fail "orders, rights (functions, tables), rules, secrets or the request guard differ:
 $(diff <(echo "$before") <(echo "$after") | head -20)"
+[ "$(sql -c "select convalidated from pg_constraint where conname = 'orders_abandoned_cart_order_id_fkey'")" = f ] || fail "a link that one old row breaks must still hold for new rows"
 sign_in || fail "the owner cannot sign in with the old password"
 as_staff "$api/storage/v1/object/authenticated/$photo" | cmp - "$work/photo.png" || fail "the photo differs"
 [ "$(sql -c "select count(*) from cron.job")" = 0 ] || fail "timed jobs must wait for a person"

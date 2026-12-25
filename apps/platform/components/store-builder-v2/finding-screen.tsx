@@ -44,6 +44,7 @@ export function FindingScreen({ builder, onClose }: FindingScreenProps): React.R
     const rows = [
         { key: "ads_shelf", on: settings.adsShelf, title: S.ads, hint: S.ads_hint },
         { key: "seen_lately", on: settings.seenLately, title: S.seen, hint: S.seen_hint },
+        { key: "more_products", on: settings.moreProducts, title: S.more, hint: S.more_hint },
         { key: "wishes", on: settings.wishes, title: S.wishes, hint: S.wishes_hint },
         { key: "questions", on: settings.questions, title: S.questions, hint: S.questions_hint },
     ] as const;

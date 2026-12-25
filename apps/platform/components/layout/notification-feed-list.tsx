@@ -34,6 +34,8 @@ function payloadText(n: FeedNotification, key: string): string | null {
 }
 
 const isPrime = (n: FeedNotification) => n.type.startsWith("prime.");
+/** A line that mixes Arabic words with names, money or counts: it reads in its own direction, still left-aligned. */
+const readsItsOwnWay = (n: FeedNotification) => isPrime(n) || n.category === "support" || n.category === "inventory";
 
 /** Statuses only the WhatsApp bot moves an order to on its own (the customer answered, or did not). */
 const WHATSAPP_BOT_STATUSES: ReadonlySet<string> = new Set(["contacted", "confirmed", "no_response"]);
@@ -363,12 +365,11 @@ export function NotificationFeedList({
                                         )}
 
                                         <div className="flex-1 min-w-0 pr-20 sm:pr-0">
-                                            {/* A Prime line mixes words, names and money: it reads in its own direction, still left-aligned. */}
                                             {isOrderLine(n) ? <OrderLineBody n={n} /> : (
-                                                <p dir={isPrime(n) || n.category === "support" ? "auto" : undefined} className={cn(
+                                                <p dir={readsItsOwnWay(n) ? "auto" : undefined} className={cn(
                                                     "text-sm text-foreground font-medium",
                                                     (n.category === "chat" || n.category === "support") && "line-clamp-2",
-                                                    (isPrime(n) || n.category === "support") && "text-left",
+                                                    readsItsOwnWay(n) && "text-left",
                                                 )}>
                                                     {describe(n)}
                                                 </p>
