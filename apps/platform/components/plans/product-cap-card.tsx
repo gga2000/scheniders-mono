@@ -76,7 +76,7 @@ export function ProductCapCard() {
                         aria-label={t("gate.hideToday")}
                         title={t("gate.hideToday")}
                         onClick={() => hideToday(nearHiddenKey(tenantId))}
-                        className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/60 text-amber-900/70 transition-colors hover:bg-white"
+                        className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/60 text-amber-900/70 transition-colors hover:bg-white dark:bg-white/10 dark:hover:bg-white/20"
                     >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

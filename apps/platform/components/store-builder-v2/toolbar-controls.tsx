@@ -332,7 +332,7 @@ export function PublishButton({ onPublish, disabled, busy, title }: PublishButto
                 "inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                 hasChanges
                     ? "sb-publish"
-                    : "cursor-not-allowed bg-foreground/25 text-primary-foreground/80",
+                    : "cursor-not-allowed bg-foreground/25 text-primary-foreground/80 dark:text-foreground/80",
             )}
         >
             {busy ? (

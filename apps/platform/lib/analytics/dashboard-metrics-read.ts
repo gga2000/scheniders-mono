@@ -2,9 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dashboardMetricsSchema, type DashboardMetrics } from "@/lib/analytics/dashboard-metrics-schema";
 import type { DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 
+/** Everything Home reads about the orders sits under this key, so one call refreshes all of it. */
+export const DASHBOARD_KEY = ["dashboard-metrics"] as const;
+
 /** The dashboard's numbers for one period, in the query cache. */
 export function dashboardMetricsKey(range: DateRangeKey, tenantId: string | null) {
-    return ["dashboard-metrics", range, tenantId] as const;
+    return [...DASHBOARD_KEY, range, tenantId] as const;
 }
 
 /** get_dashboard_metrics answered with a shape the schema does not accept. */

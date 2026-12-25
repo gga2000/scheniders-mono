@@ -10,10 +10,58 @@ import { diag } from "@/lib/diag";
 import { perfTrace } from "@/lib/perf-trace";
 import type { DashboardMetrics } from "@/lib/analytics/dashboard-metrics-schema";
 import type { DateRangeKey } from "@/lib/analytics/dashboard-calculations";
-import { dashboardMetricsKey, DashboardMetricsContractError, readDashboardMetrics } from "@/lib/analytics/dashboard-metrics-read";
+import { DASHBOARD_KEY, dashboardMetricsKey, DashboardMetricsContractError, readDashboardMetrics } from "@/lib/analytics/dashboard-metrics-read";
 
-/** How long to wait after the orders cache settles before refreshing metrics. */
-const METRICS_REFRESH_DEBOUNCE_MS = 1_500;
+/** How long to wait after the orders cache settles before refreshing Home. */
+const REFRESH_DEBOUNCE_MS = 1_500;
+
+/**
+ * True when an orders list in the cache took on new data after it had already
+ * loaded: a realtime row, an optimistic write, a delta sync or a refetch.
+ *
+ * A list's first load is not a change, and neither is a fetch starting. Both
+ * used to count, so the dashboard's own first orders read refetched every
+ * metrics query it had just loaded.
+ */
+export function isOrdersListChange(event: QueryCacheNotifyEvent): boolean {
+    if (event.type !== "updated" || event.action.type !== "success") return false;
+    const key = event.query.queryKey;
+    if (!Array.isArray(key) || key[0] !== "orders" || key[1] !== "list") return false;
+    return event.query.state.dataUpdateCount > 1;
+}
+
+/**
+ * Keeps Home's figures in step with the orders cache. Mounted once per page.
+ *
+ * ENG-D2: nothing used to refresh them, so the dashboard could sit on a
+ * 2-minute-stale cache while the feed pulsed "Live", also for the user who had
+ * just changed the order. It watches the orders cache rather than one writer:
+ * that covers realtime, optimistic mutations and delta-sync alike, debounced so
+ * a burst of events costs one refresh. Orders that arrive while no list is
+ * loaded refresh Home from use-new-order-alerts.ts.
+ */
+export function useDashboardRefresh() {
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        const cache = queryClient.getQueryCache();
+        let timer: ReturnType<typeof setTimeout> | null = null;
+
+        const unsubscribe = cache.subscribe((event) => {
+            if (!isOrdersListChange(event)) return;
+
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+                diag.log("[Diag:RQ:Metrics] orders changed — refreshing the dashboard");
+                void queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
+            }, REFRESH_DEBOUNCE_MS);
+        });
+
+        return () => {
+            unsubscribe();
+            if (timer) clearTimeout(timer);
+        };
+    }, [queryClient]);
+}
 
 /**
  * Server-side dashboard metrics.
@@ -32,53 +80,8 @@ const METRICS_REFRESH_DEBOUNCE_MS = 1_500;
  * RLS-scoped per tenant via SECURITY INVOKER (the function runs as the caller),
  * so each tenant only ever aggregates its own orders.
  */
-/**
- * True when an orders list in the cache took on new data after it had already
- * loaded: a realtime row, an optimistic write, a delta sync or a refetch.
- *
- * A list's first load is not a change, and neither is a fetch starting. Both
- * used to count, so the dashboard's own first orders read refetched every
- * metrics query it had just loaded.
- */
-export function isOrdersListChange(event: QueryCacheNotifyEvent): boolean {
-    if (event.type !== "updated" || event.action.type !== "success") return false;
-    const key = event.query.queryKey;
-    if (!Array.isArray(key) || key[0] !== "orders" || key[1] !== "list") return false;
-    return event.query.state.dataUpdateCount > 1;
-}
-
 export function useDashboardMetricsQuery(range: DateRangeKey = "all") {
     const { session, clientReady, tenantId } = useAuth();
-    const queryClient = useQueryClient();
-
-    // ENG-D2: nothing used to invalidate these metrics, so the dashboard could sit
-    // on a 2-minute-stale cache while the feed pulsed "Live" — including for the
-    // user who had just changed the order. Watch the orders cache instead of
-    // wiring into one specific writer: this covers realtime, optimistic mutations
-    // and delta-sync alike, debounced so a burst of events costs one refetch.
-    //
-    // Each instance refreshes only its own range: with the "all" and the period
-    // query both mounted, invalidating the whole prefix from both made four
-    // calls where two were needed.
-    useEffect(() => {
-        const cache = queryClient.getQueryCache();
-        let timer: ReturnType<typeof setTimeout> | null = null;
-
-        const unsubscribe = cache.subscribe((event) => {
-            if (!isOrdersListChange(event)) return;
-
-            if (timer) clearTimeout(timer);
-            timer = setTimeout(() => {
-                diag.log("[Diag:RQ:Metrics] orders changed — refreshing dashboard metrics");
-                queryClient.invalidateQueries({ queryKey: ["dashboard-metrics", range] });
-            }, METRICS_REFRESH_DEBOUNCE_MS);
-        });
-
-        return () => {
-            unsubscribe();
-            if (timer) clearTimeout(timer);
-        };
-    }, [queryClient, range]);
 
     return useQuery<DashboardMetrics>({
         queryKey: dashboardMetricsKey(range, tenantId),
