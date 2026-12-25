@@ -722,3 +722,20 @@ END;
 $function$
 ;
 
+
+-- Refuses to finish if one letter differs from what live ran before.
+DO $check$
+BEGIN
+    IF (SELECT count(*) FROM pg_catalog.pg_proc p
+         WHERE p.pronamespace = 'public'::regnamespace
+           AND (p.proname, md5(p.prosrc)) IN (
+               ('create_order_atomic', '62ee0ab946fa283464b9410a5ddd54f5'),
+               ('inv_order_changed', '2afcb651346e7782b21f6819f66578dc'),
+               ('till_create_sale', '5e9f9a537e98c5e99ae20649ca691bc0'),
+               ('till_overview', '3826bc69d002b3ebb5bd499c11f8ac4a'),
+               ('till_payout', 'f569d07dd6a1364cd118ba1796bd77ac'),
+               ('till_tester_open', '270c4f3dba974623c75539a9f7af2798'))) <> 6 THEN
+        RAISE EXCEPTION 'functions_written_out: a function is not the text live ran';
+    END IF;
+END;
+$check$;
