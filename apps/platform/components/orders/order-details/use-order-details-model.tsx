@@ -126,7 +126,12 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         discountFollowsItems: !isMobile,
     });
 
-    const { hasUnsavedEdits, broughtBack } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    const { hasUnsavedEdits, broughtBack, forgetEdit } = useKeptOrderEdit({ order, open, isEditing, changes, baseline, discountRule, savedFields, startEditing });
+    /** Close by a close button: the person is done with the edit, saved or not. */
+    const closeByButton = () => {
+        forgetEdit();
+        onClose();
+    };
 
     const primeEdit = usePrimeEditReview({ order, formData: changes, isEditing, handleSave });
 
@@ -383,6 +388,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
         propOrder,
         open,
         onClose,
+        closeByButton,
         onUpdate,
         onStatusUpdate,
         onDelete,
