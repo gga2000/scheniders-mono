@@ -146,7 +146,7 @@ describe("how to do something", () => {
         expect(says).toContain("الإعدادات › معلومات المتجر › اسم المتجر");
         expect(says).toContain("Only the place is known");
         expect(cards).toMatchObject([{ title: { en: "Settings › Store info › Business name" }, href: "/settings?section=business&focus=store-name" }]);
-        expect(await use(howTo, { topic: "/finances?tab=salaries" }, "employee")).toContain("an admin does it");
+        for (const topic of ["/finances?tab=salaries", "/offers/partners"]) expect(await use(howTo, { topic }, "employee")).toContain("an admin does it");
         expect(cards).toHaveLength(1);
     });
 

@@ -1,6 +1,7 @@
 import { SETTINGS_SECTION_ICONS } from "@/components/settings/settings-icons";
 import { translations, type Locale } from "@/lib/i18n";
 import { NAV_SECTIONS } from "@/lib/nav-sections";
+import { PERMISSIONS } from "@/lib/permissions";
 import { quickFindEntries, type QuickFindEntry } from "@/lib/quick-find";
 import { QUICK_ANSWERS, type QuickAnswer } from "@/lib/support/quick-answers";
 
@@ -25,10 +26,22 @@ export const HELPER_TOPICS: readonly HelperTopic[] = [
     ...QUICK_ANSWERS.map(({ id, href, needs, pays, question, answer }) => ({ id, href, needs, pays, title: question, steps: answer })),
     ...quickFindEntries({
         sections: NAV_SECTIONS,
-        // The two actions have written answers.
+        // Its actions have written answers, or a page of their own here.
         canCreateOrder: false,
         canEditProducts: false,
+        canLinkPrime: false,
         canOpenSettings: true,
+        canSeeMoney: true,
         settingIcons: SETTINGS_SECTION_ICONS,
-    }).map((entry) => ({ id: entry.id, href: entry.href, title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") }, steps: null })),
+    })
+        // Help, the theme and the language are buttons in the search, not places.
+        .filter((entry) => entry.href !== "")
+        .map((entry) => ({
+            id: entry.id,
+            href: entry.href,
+            // Everyone may open the offers' pages, but this one shows what each creator is owed.
+            ...(entry.href === "/offers/partners" ? { needs: PERMISSIONS.VIEW_FINANCIALS } : {}),
+            title: { ar: placeName(entry, "ar"), en: placeName(entry, "en") },
+            steps: null,
+        })),
 ];
