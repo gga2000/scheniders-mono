@@ -16,8 +16,17 @@ import { Scene } from "./scene";
  *  ours, so it never runs into the scene below it. */
 const LINES = 2.8;
 
-const HERO_CSS = `
-.bk-h5{--foot:22px;position:relative;overflow:hidden;height:clamp(500px,calc(100svh - 60px),860px);container-type:size;background:var(--ground);color:var(--ink);font-family:var(--bk-font-body);-webkit-tap-highlight-color:transparent}
+/** What stands over the header takes its height from the opening, so the button
+ *  stays on the first screen: the shop's own line, a line with a clock, or the
+ *  strip over a shop that is only being looked at. */
+const OVER_CSS = `
+[data-store-root]:has(>[data-section-type=announcement_bar]>*){--line-over:37px}
+[data-store-root]:has(>[data-section-type=countdown_announcement]>*){--line-over:56px}
+body:has([data-look-strip]){--strip-over:52px}
+`;
+
+const HERO_CSS = `${OVER_CSS}
+.bk-h5{--over:calc(var(--line-over,0px) + var(--strip-over,0px));--foot:22px;position:relative;overflow:hidden;height:clamp(500px,calc(100svh - 60px - var(--over)),860px);container-type:size;background:var(--ground);color:var(--ink);font-family:var(--bk-font-body);-webkit-tap-highlight-color:transparent}
 .bk-h5 img{user-select:none;-webkit-user-drag:none;max-width:none}
 .bk-h5 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bk-h5-melt{position:absolute;left:0;right:0;top:var(--cut,0px);height:min(110px,18cqh);background:linear-gradient(var(--ground),transparent);pointer-events:none}
@@ -35,7 +44,7 @@ const HERO_CSS = `
 .bk-h5-own{position:relative;flex:1;min-height:0;align-self:stretch;margin:min(5cqw,3cqh) -20px 18px;overflow:hidden}
 @media (max-width:759px){[data-store-root]:has([data-cart-bar]) .bk-h5{--foot:calc(5.25rem + env(safe-area-inset-bottom,0px))}}
 @media (min-width:760px){
-.bk-h5{height:clamp(440px,min(calc(100svh - 64px),60vw),1000px)}
+.bk-h5{height:clamp(440px,min(calc(100svh - 64px - var(--over)),60vw),1000px)}
 .bk-h5-ui{inset:0 auto 0 5cqw;width:43cqw;justify-content:center;gap:min(3cqw,5cqh);padding:0}
 .bk-h5-title{font-size:${titleSize("var(--size-wide)", "43cqw", LINES)}}
 .bk-h5-foot{width:auto;justify-items:start}

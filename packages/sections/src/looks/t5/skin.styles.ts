@@ -81,11 +81,16 @@ const SHEET = [
   "--bk-primary-active:color-mix(in srgb,var(--sheet-act) 80%,black)",
   "--bk-primary-soft:color-mix(in srgb,var(--sheet-act) 12%,var(--sheet))",
   "--bk-primary-disabled:color-mix(in srgb,var(--sheet-act) 55%,var(--sheet))",
+  "--edge5:transparent",
   "color:var(--bk-ink)",
 ].join(";");
 const PANELS = `:is(${DARK}${ORDER_SHEET},${DARK} ${QUESTION_FORM})`;
 const DARK_FORM = `${DARK} [data-section-type=checkout_form]`;
+// A shop's own black or navy would leave its buttons as dark as the page: those
+// get an edge in a lighter shade of the same colour. Lighter colours get none.
+const EDGE = "oklch(from var(--bk-primary) calc(l + .4) c h/calc((.47 - l)*20))";
 const DARK_CSS = `
+${DARK} :is(a,button).bg-bk-primary:not(:focus-visible){outline:1.5px solid var(--edge5,${EDGE});outline-offset:-1.5px}
 ${DARK} ${SUMS}{${SHEET};background:var(--bk-surface)}
 ${DARK_FORM} [data-checkout-style]{${SHEET};background:var(--bk-surface);border-radius:var(--panel5,1.5rem);padding:1.75rem 1.25rem}
 ${DARK_FORM} form :is(input,select,textarea,div:has(>input)){background-color:var(--bk-surface-alt)}

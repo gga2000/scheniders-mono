@@ -49,7 +49,8 @@ const CSS = `
 @keyframes bk-cd-nudge{50%{transform:translateY(-5px)}}
 .bk-cd[data-played] .bk-cd-hint{opacity:0}
 @media (min-width:760px){.bk-cd-watch{--w:min(46cqw,92cqh);left:72.5cqw;top:52cqh}.bk-cd-hint{font-size:15px}}
-@media (prefers-reduced-motion:reduce){.bk-cd-seconds,.bk-cd-hint svg{animation:none}}
+/* A seconds hand that may not run rests clear of the shop's name. */
+@media (prefers-reduced-motion:reduce){.bk-cd-seconds,.bk-cd-hint svg{animation:none}.bk-cd-seconds{rotate:216deg}}
 `;
 
 const schema = z.object({
