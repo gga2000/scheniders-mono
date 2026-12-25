@@ -21,7 +21,7 @@ function DeltaPill({ delta, deltaPct, unit, isFinancial }: Pick<WowMetric, "delt
     const { t } = useLanguage();
     if (delta === null) return null;   // COR-D7: no data, so no comparison to show
     if (delta === 0) return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-500">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-muted-foreground">
             <Minus className="w-2.5 h-2.5" /> {t("dashboard.wow.same")}
         </span>
     );

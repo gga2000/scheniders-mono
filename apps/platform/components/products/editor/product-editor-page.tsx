@@ -1,15 +1,20 @@
 "use client";
 
 import { pricePerUnit, productSoldBy } from "@scheniders/shared";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useProductEditor, type EditorInvalidField, type EditorRefusal } from "@/hooks/use-product-editor";
 import { useSupplyRecipeUses } from "@/hooks/use-supply-recipe-uses";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { usePhotosOffered } from "@/hooks/use-photo-edits";
 import { useTenant } from "@/hooks/use-tenant";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import { useStoreLooks } from "@/hooks/use-store-looks";
+import { LOOKS_THAT_DRAW_SIZES } from "@/lib/store-templates/size-looks";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
+import { makePhotosPath } from "@/lib/product-photos/links";
 import type { Product } from "@/types/product";
 import { ProductEditorHeader } from "./product-editor-header";
 import { ProductMainCard } from "./product-main-card";
@@ -69,10 +74,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     // shown and active, or the link would open a missing page.
     const { tenantId } = useAuth();
     const storefrontUrl = useStorefrontUrl(useTenant().data?.slug ?? "", tenantId);
-    const storeUrl =
-        product && !product.is_supply && product.is_visible !== false && product.status === "active" && storefrontUrl
-            ? `${storefrontUrl}/products/${encodeURIComponent(product.slug || product.id)}`
-            : undefined;
+    const hasStorePage = !!product && !product.is_supply && product.is_visible !== false && product.status === "active";
+    const storeUrl = hasStorePage && storefrontUrl ? `${storefrontUrl}/products/${encodeURIComponent(product.slug || product.id)}` : undefined;
 
     // The setup guide's first product: only the fields a first sale needs
     // show (name, photo, price, stock), and the guide follows what is typed.
@@ -109,6 +112,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     }, [editor.refusal, openRows, openRow]);
 
     const hasStock = formData.product_type !== "digital" && formData.product_type !== "service";
+    const asksSize = useStoreLooks().some((id) => LOOKS_THAT_DRAW_SIZES.has(id));
 
     // A line elsewhere on the page opens a folded row and lands in its field, once the row has drawn it.
     const [reveal, setReveal] = useState<{ row: string; focus: string } | null>(null);
@@ -130,6 +134,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const [sendingHeld, setSendingHeld] = useState(false);
     // Closing the tab warns while they wait or are going up, like the editor does for its fields.
     const held = photos.count > 0 || specs.count > 0 || sendingHeld;
+    const unsaved = editor.isDirty || photos.count > 0 || specs.count > 0;
     useEffect(() => {
         if (!held) return;
         const warn = (e: BeforeUnloadEvent) => {
@@ -156,11 +161,11 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
     const priceToCheck =
         !formData.is_supply && formData.price > 0 && unitPrice < 1000 && smallPriceOk !== formData.price && (mode === "create" || editor.changedFields.includes("price"));
     /** `next`: a new product is added and the page clears for the one after it (shops add several in a row). */
-    const saveAll = async (next = false) => {
+    const saveAll = async (next = false): Promise<boolean> => {
         if (priceToCheck) {
             setPriceAsked(true);
             document.getElementById("product-price")?.scrollIntoView({ behavior: "smooth", block: "center" });
-            return;
+            return false;
         }
         setPriceAsked(false);
         // A new product's photos and specs go under the id the save makes, before its edit page opens.
@@ -169,7 +174,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             const saved = await editor.save({ afterCreate: async (id) => (heldSent = await sendHeld(id)), next });
             // A held photo or spec that did not go up opens the new product (the toast says what to add again)
             // instead of being cleared away for the next one.
-            if (!saved || !next || !heldSent) return;
+            if (!saved || !next || !heldSent) return saved;
             photos.clear();
             specs.clear();
             // The part the last product used stays open for the next one (shops fill the same specs for each perfume).
@@ -177,9 +182,19 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             moreRows.openRows.forEach((id) => !parts.includes(id) && moreRows.close(id));
             window.scrollTo({ top: 0, behavior: "smooth" });
             document.getElementById("product-name")?.focus({ preventScroll: true });
-            return;
+            return true;
         }
-        if (await editor.save()) await sendHeld();
+        return (await editor.save()) && (await sendHeld());
+    };
+
+    // Asked for a new product too: the message that it was added offers them (useProductEditor).
+    const photosOffered = usePhotosOffered(!readOnly && !guideFocus && !formData.is_supply);
+    const router = useRouter();
+    /** They are made of the photo as it is saved, so what waits for the bar is saved first. */
+    const makeProfessional = async () => {
+        if (!productId) return;
+        if ((editor.isDirty || photos.count > 0 || specs.count > 0) && !(await saveAll())) return;
+        router.push(makePhotosPath(productId));
     };
 
     // What changed since the last save gets a dot where it sits, and the bar's names lead to it.
@@ -200,9 +215,10 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         visible: "product-visible",
         parts: "store-parts-title",
     };
-    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, specs: PART.specs, sizes: PART.sizes };
+    const PART_OF: Record<string, string> = { description: PART.description, cards: PART.cards, specs: PART.specs, size: PART.size, sizes: PART.sizes };
     const jumpTo = (key: string) => {
-        const part = PART_OF[key];
+        // The size has a part only where the look draws it; elsewhere it is one of «خيارات أكثر».
+        const part = key === "size" && !asksSize ? undefined : PART_OF[key];
         if (part) {
             Object.values(PART).forEach((id) => id !== part && moreRows.close(id));
             revealRow(part, `${part}-tile`);
@@ -237,7 +253,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
             <ProductEditorHeader
                 productName={formData.name}
                 mode={mode}
-                isDirty={editor.isDirty || photos.count > 0 || specs.count > 0}
+                isDirty={unsaved}
                 status={formData.status}
                 onDuplicate={mode === "edit" ? editor.duplicateProduct : undefined}
                 onArchive={archived ? undefined : () => updateField("status", "archived")}
@@ -271,7 +287,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 <button
                                     type="button"
                                     onClick={editor.handleRestoreDraft}
-                                    className="h-9 rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                                    className="h-9 rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 dark:bg-primary dark:text-primary-foreground"
                                 >
                                     {t("products.ed.restoreDraft")}
                                 </button>
@@ -297,6 +313,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             readOnly={readOnly}
                             nameError={refusedWith("name")}
                             photoChanges={photos.changes}
+                            onProfessional={photosOffered ? () => void makeProfessional() : undefined}
                             changed={changed}
                         />
 
@@ -358,6 +375,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                     recipeUses={recipeUses}
                                     rows={moreRows}
                                     readOnly={readOnly}
+                                    asksSize={asksSize}
                                 />
                             </div>
                         )}
@@ -365,7 +383,17 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
 
                     {!guideFocus && (
                         <div className="min-w-0 @max-[1060px]/editor:order-3 @min-[1060px]/editor:col-start-1 @min-[1060px]/editor:row-start-2">
-                            <ProductStoreParts editor={editor} productId={productId} specs={specs.changes} rows={moreRows} readOnly={readOnly} changed={changed} />
+                            <ProductStoreParts
+                                editor={editor}
+                                productId={productId}
+                                specs={specs.changes}
+                                rows={moreRows}
+                                readOnly={readOnly}
+                                changed={changed}
+                                asksSize={asksSize}
+                                hasStorePage={hasStorePage}
+                                unsaved={unsaved}
+                            />
                         </div>
                     )}
                 </div>

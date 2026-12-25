@@ -135,7 +135,20 @@ describe("SchneidersPreviewBridge", () => {
       type: "section_clicked",
       section_id: "sec-123",
       section_type: "hero_image",
+      unfilled: false,
     });
+  });
+
+  it("says so when the section clicked is still empty", () => {
+    mountBridge();
+    const section = makeSection("sec-123", "founder_note");
+    section.innerHTML = "<div data-unfilled><span>Still empty</span></div>";
+    parentPostMessage.mockClear();
+
+    section.querySelector("span")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    const clickCall = parentPostMessage.mock.calls.find(([msg]) => msg?.type === "section_clicked");
+    expect(clickCall?.[0]).toMatchObject({ section_id: "sec-123", unfilled: true });
   });
 
   it("forwards scroll y on window scroll", () => {
@@ -181,6 +194,29 @@ describe("SchneidersPreviewBridge", () => {
       behavior: "smooth",
       block: "center",
     });
+  });
+
+  it("goes to a section that is drawn a moment after it is asked for", () => {
+    vi.useFakeTimers();
+    try {
+      mountBridge();
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: "http://localhost:3000",
+          data: { source: "schn-editor", type: "scroll_to_section", section_id: "just-added" },
+        }),
+      );
+      vi.advanceTimersByTime(300);
+      const section = makeSection("just-added");
+      const spy = vi.fn();
+      section.scrollIntoView = spy as unknown as typeof section.scrollIntoView;
+      vi.advanceTimersByTime(100);
+      expect(spy).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(5000);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("responds with `rect_update` to inbound `request_rect`", () => {
@@ -404,105 +440,187 @@ describe("SchneidersPreviewBridge", () => {
     expect(section.hasAttribute("data-selected-section")).toBe(false);
   });
 
-  it("single-click on editable text inside the SELECTED section enters inline edit", () => {
+  function openLine(section_id: string, values: Record<string, string>, scale = 1): void {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        origin: "http://localhost:3000",
+        data: {
+          source: "schn-editor",
+          type: "inline_edit_open",
+          section_id,
+          field_path: "headline.title",
+          locale: "ar",
+          locales: ["ar", "en"],
+          values,
+          labels: { done: "Done", undo: "Undo" },
+          scale,
+        },
+      }),
+    );
+  }
+  const tapOn = (el: HTMLElement): boolean =>
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  function typeIn(el: HTMLElement, text: string): void {
+    el.textContent = text;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function barButton(which: string): HTMLButtonElement {
+    const button = document.querySelector<HTMLButtonElement>(`[data-inline-bar] ${which}`);
+    if (!button) throw new Error(`no ${which} on the bar`);
+    return button;
+  }
+  const posted = (type: string): unknown[] =>
+    parentPostMessage.mock.calls.map(([m]) => m).filter((m) => m?.type === type);
+
+  it("a tap on a line, in any section, names the line and still selects its section", () => {
     mountBridge();
-    const section = makeSection("edit-sec");
-    const field = makeField(section, "headline.title", "Old");
-    selectSection("edit-sec");
+    const field = makeField(makeSection("tap-sec"), "headline.title", "قديم");
     parentPostMessage.mockClear();
+    tapOn(field);
 
-    field.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
-    );
-
-    expect(field.getAttribute("contenteditable")).toBe("true");
-    const begin = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "inline_edit_begin",
-    );
-    expect(begin?.[0]).toMatchObject({
-      source: "schn-preview",
-      type: "inline_edit_begin",
-      section_id: "edit-sec",
-    });
-    // It must NOT also post a section_clicked navigation.
-    const clicked = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "section_clicked",
-    );
-    expect(clicked).toBeUndefined();
-  });
-
-  it("does NOT enter inline edit when the field's section is not selected", () => {
-    mountBridge();
-    const section = makeSection("other-sec");
-    const field = makeField(section, "headline.title", "Old");
-    // No selection set → click falls through to section_clicked.
-    parentPostMessage.mockClear();
-
-    field.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
-    );
-
-    expect(field.hasAttribute("contenteditable")).toBe(false);
-    const clicked = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "section_clicked",
-    );
-    expect(clicked?.[0]).toMatchObject({ section_id: "other-sec" });
-  });
-
-  it("commits the edited value and ends on Enter", () => {
-    mountBridge();
-    const section = makeSection("commit-sec");
-    const field = makeField(section, "headline.title", "Old");
-    selectSection("commit-sec");
-    field.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
-    );
-    parentPostMessage.mockClear();
-
-    field.textContent = "New Heading";
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-
-    const commit = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "inline_edit_commit",
-    );
-    expect(commit?.[0]).toMatchObject({
-      section_id: "commit-sec",
-      field_path: "headline.title",
-      value: "New Heading",
-    });
-    const end = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "inline_edit_end",
-    );
-    expect(end?.[0]).toMatchObject({ reverted: false });
+    expect(posted("text_tapped")).toEqual([
+      {
+        source: "schn-preview",
+        type: "text_tapped",
+        section_id: "tap-sec",
+        field_path: "headline.title",
+        typable: true,
+      },
+    ]);
+    expect(posted("section_clicked")).toHaveLength(1);
+    // Nothing opens until the editor says the line can be typed.
     expect(field.hasAttribute("contenteditable")).toBe(false);
   });
 
-  it("reverts the value and ends (no commit) on Escape", () => {
+  it("a mark that names no field is no line to type on: the tap only selects the section", () => {
     mountBridge();
-    const section = makeSection("revert-sec");
-    const field = makeField(section, "headline.title", "Original");
-    selectSection("revert-sec");
-    field.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
-    );
+    const section = makeSection("bare-sec");
     parentPostMessage.mockClear();
+    tapOn(makeField(section, "true", "اسم المنتج"));
+    tapOn(makeField(section, "", "3"));
+    expect(posted("text_tapped")).toHaveLength(0);
+    expect(posted("section_clicked")).toHaveLength(2);
+  });
 
-    field.textContent = "scratch edit";
-    field.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-    );
+  it("types on the line once the editor sends its texts, and commits on Enter with the language", () => {
+    mountBridge();
+    const field = makeField(makeSection("commit-sec"), "headline.title", "قديم");
+    tapOn(field);
+    openLine("commit-sec", { ar: "قديم", en: "Old" });
+    expect(field.hasAttribute("contenteditable")).toBe(true);
+    expect(posted("inline_edit_begin")).toHaveLength(1);
 
-    expect(field.textContent).toBe("Original");
-    const commit = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "inline_edit_commit",
-    );
-    expect(commit).toBeUndefined();
-    const end = parentPostMessage.mock.calls.find(
-      ([m]) => m?.type === "inline_edit_end",
-    );
-    expect(end?.[0]).toMatchObject({ reverted: true });
+    typeIn(field, "جديد");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    expect(posted("inline_edit_typing")).toHaveLength(1);
+    expect(posted("inline_edit_commit")).toEqual([
+      expect.objectContaining({ section_id: "commit-sec", field_path: "headline.title", values: { ar: "جديد" } }),
+    ]);
+    expect(posted("inline_edit_end")).toEqual([expect.objectContaining({ reverted: false })]);
+    expect(field.hasAttribute("contenteditable")).toBe(false);
+    expect(document.querySelector("[data-inline-bar]")).toBeNull();
+  });
+
+  it("each message says every language changed since the line opened", () => {
+    mountBridge();
+    const field = makeField(makeSection("lang-sec"), "headline.title", "قديم");
+    tapOn(field);
+    openLine("lang-sec", { ar: "قديم", en: "Old" });
+    typeIn(field, "جديد");
+
+    barButton('[data-locale="en"]').click();
+    expect(field.textContent).toBe("Old");
+    typeIn(field, "New");
+    barButton('[data-act="done"]').click();
+
+    expect(posted("inline_edit_commit").map((m) => (m as { values: object }).values)).toEqual([
+      { ar: "جديد" },
+      { ar: "جديد", en: "New" },
+    ]);
+  });
+
+  it("starts from the words the page shows when nobody wrote the line, and empty when only another language has it", () => {
+    mountBridge();
+    const own = makeField(makeSection("own-sec"), "headline.title", "تسوّق الآن");
+    tapOn(own);
+    openLine("own-sec", {});
+    expect(own.textContent).toBe("تسوّق الآن");
+    // Typed, then put back: the line is unwritten again, not a copy of the section's own words.
+    typeIn(own, "اطلب");
+    barButton('[data-act="undo"]').click();
+    expect(own.textContent).toBe("تسوّق الآن");
+    barButton('[data-act="done"]').click();
+    expect(posted("inline_edit_commit").at(-1)).toMatchObject({ values: { ar: "" } });
+
+    const other = makeField(makeSection("other-sec"), "headline.title", "Shop now");
+    tapOn(other);
+    openLine("other-sec", { en: "Shop now" });
+    expect(other.textContent).toBe("");
+    barButton('[data-act="done"]').click();
+    expect(other.textContent).toBe("Shop now");
+  });
+
+  it("puts the line back on Escape, tells the editor so, and never of words it was not sent", () => {
+    mountBridge();
+    const field = makeField(makeSection("revert-sec"), "headline.title", "قديم");
+    tapOn(field);
+    openLine("revert-sec", { ar: "قديم" });
+    typeIn(field, "مسودة");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    expect(field.textContent).toBe("قديم");
+    expect(posted("inline_edit_commit")).toHaveLength(0);
+    expect(posted("inline_edit_end")).toEqual([expect.objectContaining({ reverted: true })]);
+  });
+
+  it("a click on the line being typed on moves its caret and presses nothing", () => {
+    mountBridge();
+    const button = document.createElement("button");
+    const pressed = vi.fn();
+    button.addEventListener("click", pressed);
+    makeSection("btn-sec").appendChild(button);
+    const field = makeField(button, "headline.title", "أضف للسلة");
+    tapOn(field);
+    openLine("btn-sec", { ar: "أضف للسلة" });
+    parentPostMessage.mockClear();
+    pressed.mockClear();
+
+    expect(tapOn(field)).toBe(false);
+    expect(pressed).not.toHaveBeenCalled();
+    expect(posted("section_clicked")).toHaveLength(0);
+    expect(field.hasAttribute("contenteditable")).toBe(true);
+
+    // The space bar presses a button: here it is a space.
+    const typed = vi.fn();
+    document.execCommand = typed as unknown as typeof document.execCommand;
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    field.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(typed).toHaveBeenCalledWith("insertText", false, " ");
+  });
+
+  it("the bar keeps its size where the editor draws the page smaller", () => {
+    mountBridge();
+    const field = makeField(makeSection("zoom-sec"), "headline.title", "قديم");
+    tapOn(field);
+    openLine("zoom-sec", { ar: "قديم" }, 0.5);
+    expect(document.querySelector<HTMLElement>("[data-inline-bar]")?.style.transform).toBe("scale(2)");
+  });
+
+  it("names a line whose words are split over several parts as one that cannot be typed", () => {
+    mountBridge();
+    const field = makeField(makeSection("split-sec"), "headline.title", "كلمة ");
+    field.appendChild(document.createElement("b")).textContent = "ملونة";
+    parentPostMessage.mockClear();
+    tapOn(field);
+    expect(posted("text_tapped")).toEqual([
+      expect.objectContaining({ section_id: "split-sec", field_path: "headline.title", typable: false }),
+    ]);
+    expect(posted("section_clicked")).toHaveLength(1);
+    // An answer all the same opens nothing: there is no line to type on.
+    openLine("split-sec", { ar: "كلمة ملونة" });
+    expect(field.hasAttribute("contenteditable")).toBe(false);
   });
 
   it("responds to request_all_rects with every section rect", () => {
@@ -525,6 +643,41 @@ describe("SchneidersPreviewBridge", () => {
     expect(all?.[0].rects.map((r: { section_id: string }) => r.section_id)).toEqual(
       ["rects-a", "rects-b"],
     );
+  });
+
+  it("sends the section rects by itself when the page changes height, not on every frame", () => {
+    vi.useFakeTimers();
+    let grow: () => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(onResize: () => void) {
+          grow = onResize;
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+    try {
+      mountBridge();
+      makeSection("grown");
+      parentPostMessage.mockClear();
+      const sent = () => parentPostMessage.mock.calls.filter(([m]) => m?.type === "all_rects");
+      for (let frame = 0; frame < 6; frame++) {
+        grow();
+        vi.advanceTimersByTime(16);
+      }
+      expect(sent()).toHaveLength(0);
+      vi.advanceTimersByTime(200);
+      expect(sent()).toHaveLength(1);
+      expect(sent()[0][0].rects[0].section_id).toBe("grown");
+      unmountBridge();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it("posts section_context_menu on right-click", () => {

@@ -1,5 +1,6 @@
 import type { OrderItem } from "@/types/order";
 import { orderItemLabel } from "@/lib/orders/item-label";
+import { shareByValue } from "@/lib/orders/line-shares";
 
 /**
  * Refund money rules, client side. The database computes the same numbers
@@ -10,7 +11,7 @@ import { orderItemLabel } from "@/lib/orders/item-label";
  *
  * What the customer paid for a line: the order's `price` (items minus any
  * order discount) is spread across lines by line value and rounded, with the
- * last line taking the rounding, so a full refund of every line equals the
+ * last priced line taking the rounding (a free gift stays at 0), so a full refund of every line equals the
  * order's price exactly. A partial quantity of a line is refunded at its
  * share of that line, and refunding the last units of a line refunds
  * whatever is left of it, so repeated partial refunds never drift.
@@ -56,24 +57,14 @@ const lineValue = (item: OrderItem): number =>
 export function paidLines(items: OrderItem[], orderPrice: number): PaidLine[] {
     const paidTotal = Math.max(0, Math.round(orderPrice));
     const values = items.map(lineValue);
-    const valueTotal = values.reduce((sum, v) => sum + v, 0);
-    let allocated = 0;
-    return items.map((item, index) => {
-        const isLast = index === items.length - 1;
-        const paid = isLast
-            ? paidTotal - allocated
-            : valueTotal === 0
-                ? 0
-                : Math.round((paidTotal * values[index]) / valueTotal);
-        allocated += paid;
-        return {
-            index,
-            // Shown on the refund and replace sheets: the size tells two lines of one product apart.
-            name: orderItemLabel(item),
-            quantity: Math.max(0, Math.round(Number(item.quantity) || 0)),
-            paid,
-        };
-    });
+    const shares = shareByValue(paidTotal, values);
+    return items.map((item, index) => ({
+        index,
+        // Shown on the refund and replace sheets: the size tells two lines of one product apart.
+        name: orderItemLabel(item),
+        quantity: Math.max(0, Math.round(Number(item.quantity) || 0)),
+        paid: shares[index],
+    }));
 }
 
 export function refundableLines(

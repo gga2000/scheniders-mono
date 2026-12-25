@@ -8,3 +8,6 @@ import { afterEach } from "vitest";
 afterEach(() => {
   if (typeof window !== "undefined") window.sessionStorage.clear();
 });
+
+// jsdom has no layout, so it leaves scrolling out; every browser has it.
+if (typeof Element !== "undefined") Element.prototype.scrollIntoView ??= () => {};

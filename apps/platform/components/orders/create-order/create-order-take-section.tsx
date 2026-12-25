@@ -14,7 +14,7 @@ export function CreateOrderTakeSection({ m }: { m: CreateOrderModel }) {
     const { t, takeKind, setTakeKind, takenBy, setTakenBy, takePricing, setTakePricing, errors } = m;
     return (
         <div className="space-y-3">
-            <p className="text-xs text-slate-700 bg-slate-100 px-3 py-2 rounded-lg">{t("orders.create.takeNote")}</p>
+            <p className="text-xs text-slate-700 bg-slate-100 dark:bg-white/10 dark:text-foreground px-3 py-2 rounded-lg">{t("orders.create.takeNote")}</p>
             <div className="flex flex-wrap gap-1.5">
                 {TAKE_KINDS.map((kind) => (
                     <button
@@ -24,8 +24,8 @@ export function CreateOrderTakeSection({ m }: { m: CreateOrderModel }) {
                         className={cn(
                             "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all",
                             takeKind === kind
-                                ? "border-slate-400 bg-slate-100 text-slate-700"
-                                : "border-gray-200 bg-white text-gray-400 hover:border-gray-300"
+                                ? "border-slate-400 bg-slate-100 text-slate-700 dark:border-primary dark:bg-primary dark:text-primary-foreground"
+                                : "border-gray-200 bg-white text-gray-400 hover:border-gray-300 dark:border-white/15 dark:bg-transparent"
                         )}
                     >
                         {t(`orders.create.takeKind.${kind}`)}
@@ -59,8 +59,8 @@ export function CreateOrderTakeSection({ m }: { m: CreateOrderModel }) {
                             className={cn(
                                 "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all",
                                 takePricing === mode
-                                    ? "border-slate-400 bg-slate-100 text-slate-700"
-                                    : "border-gray-200 bg-white text-gray-400 hover:border-gray-300"
+                                    ? "border-slate-400 bg-slate-100 text-slate-700 dark:border-primary dark:bg-primary dark:text-primary-foreground"
+                                    : "border-gray-200 bg-white text-gray-400 hover:border-gray-300 dark:border-white/15 dark:bg-transparent"
                             )}
                         >
                             {t(`orders.create.takePricing.${mode}`)}

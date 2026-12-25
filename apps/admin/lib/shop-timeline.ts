@@ -509,6 +509,7 @@ function walletDetail(description: string | null, lang: ConsoleLang = "en"): str
   if (monthly) return ar ? `الباقة الشهرية: ${planLabel(monthly[1])}` : `Monthly plan: ${planLabel(monthly[1])}`;
   const upgrade = PLAN_UPGRADE.exec(said);
   if (upgrade) return ar ? `ترقية إلى ${planLabel(upgrade[1])}، لباقي هالشهر` : `Upgrade to ${planLabel(upgrade[1])}, rest of this month`;
+  if (said === "AI photo pack") return ar ? "رصيد صور احترافية" : "Pack of professional photos";
   if (said === "AI product photo") return ar ? "صورة منتج احترافية" : "Professional product photo";
   return said;
 }

@@ -112,10 +112,12 @@ export function formatCount(
 
 /**
  * A count of pieces in the shopper's words: «قطعة وحدة», «قطعتين», «3 قطع»,
- * «11 قطعة» ("1 item", "2 items" in English), never «عنصر». The cart, the
- * sticky bar's total and the order tracker count this way.
+ * «11 قطعة» ("1 item", "2 items" in English; Kurdish counts without a
+ * plural), never «عنصر». The cart, the sticky bar's total and the order
+ * tracker count this way.
  */
 export function formatPieces(count: number, locale: CountLocale): string {
+  if (locale === "ku") return `${count} پارچە`;
   return locale === "en"
     ? formatCount(count, locale, { one: "{count} item", other: "{count} items" })
     : formatCount(count, locale, {

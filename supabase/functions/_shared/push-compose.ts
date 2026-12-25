@@ -127,6 +127,8 @@ const COPY = {
         mentionedBody: "افتح المحادثة",
         supportReply: "رد عليك دعم Fermi",
         supportReplyBody: "افتح المحادثة حتى تقرأ الرد",
+        photosReady: "صورك جاهزة",
+        photosReadyBody: (r: string, n: number) => r ? `صور ${r} جاهزة، شوفها واختار` : `صور ${n === 2 ? "منتجين" : n <= 10 ? `${n} منتجات` : `${n} منتج`} جاهزة، شوفها واختار`,
         joined: "واحد جديد دخل للمتجر",
         joinedBody: (r: string) => r ? `${r} صار وياكم بالفريق` : "عضو جديد صار وياكم بالفريق",
         roleChanged: "تغيّرت صلاحية بالفريق",
@@ -213,6 +215,8 @@ const COPY = {
         mentionedBody: "Open the chat",
         supportReply: "Fermi support replied",
         supportReplyBody: "Open the chat to read the reply",
+        photosReady: "Your photos are ready",
+        photosReadyBody: (r: string, n: number) => r ? `Photos of ${r} are ready to choose from` : `Photos of ${n} products are ready to choose from`,
         joined: "Someone joined your shop",
         joinedBody: (r: string) => r ? `${r} joined the team` : "A new teammate joined the team",
         roleChanged: "A teammate's access changed",
@@ -367,6 +371,9 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
                 url: "/?support=open",
                 actions: [{ action: "open", title: t.reply }],
             };
+        // Professional photos a merchant asked for (public.tell_photos_ready).
+        case "product.photos_ready":
+            return { title: t.photosReady, body: t.photosReadyBody(ref, num(p.products)), url: "/products/photos?step=ready", actions: open };
         // A member with no name has none in the row (20261129205304).
         case "team.member_joined":
             return { title: t.joined, body: t.joinedBody(ref), url: "/team", actions: open };

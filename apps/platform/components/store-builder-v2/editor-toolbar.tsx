@@ -18,6 +18,7 @@ import {
     Undo2,
 } from "lucide-react";
 import type { UseStoreBuilderV2Return } from "@/hooks/use-store-builder-v2";
+import type { EditorHistory } from "@/hooks/use-undo-after-typing";
 import type { EditorMode } from "@/lib/editor-mode-context";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export interface EditorToolbarProps {
     modeIntro?: React.ReactNode;
     tenantName: string;
     builder: UseStoreBuilderV2Return;
+    history: EditorHistory;
     editorMode: EditorMode;
     onChangeMode: (mode: EditorMode) => void;
     /** Hides the Simple / Advanced switch (the setup guide keeps a new shop in Simple). */
@@ -58,6 +60,7 @@ export interface EditorToolbarProps {
 export function EditorToolbar({
     tenantName,
     builder,
+    history,
     editorMode,
     onChangeMode,
     hideModeToggle = false,
@@ -133,17 +136,17 @@ export function EditorToolbar({
                         data-testid="undo-button"
                         aria-label={t(STRINGS.toolbar.undo, builder.active_locale)}
                         title={
-                            builder.can_undo
+                            history.can_undo
                                 ? tFormat(STRINGS.toolbar.undo_titled, builder.active_locale, {
                                       desc: builder.undo_description ?? t(STRINGS.toolbar.history_generic, builder.active_locale),
                                   })
                                 : t(STRINGS.toolbar.nothing_to_undo, builder.active_locale)
                         }
-                        disabled={!builder.can_undo}
-                        onClick={() => builder.undo()}
+                        disabled={!history.can_undo}
+                        onClick={() => history.undo()}
                         className={
                             "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-150 " +
-                            (builder.can_undo
+                            (history.can_undo
                                 ? "text-foreground hover:bg-(--card-bg) hover:shadow-(--card-shadow)"
                                 : "cursor-not-allowed text-muted-foreground/40")
                         }
@@ -155,17 +158,17 @@ export function EditorToolbar({
                         data-testid="redo-button"
                         aria-label={t(STRINGS.toolbar.redo, builder.active_locale)}
                         title={
-                            builder.can_redo
+                            history.can_redo
                                 ? tFormat(STRINGS.toolbar.redo_titled, builder.active_locale, {
                                       desc: builder.redo_description ?? t(STRINGS.toolbar.history_generic, builder.active_locale),
                                   })
                                 : t(STRINGS.toolbar.nothing_to_redo, builder.active_locale)
                         }
-                        disabled={!builder.can_redo}
-                        onClick={() => builder.redo()}
+                        disabled={!history.can_redo}
+                        onClick={() => history.redo()}
                         className={
                             "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-150 " +
-                            (builder.can_redo
+                            (history.can_redo
                                 ? "text-foreground hover:bg-(--card-bg) hover:shadow-(--card-shadow)"
                                 : "cursor-not-allowed text-muted-foreground/40")
                         }

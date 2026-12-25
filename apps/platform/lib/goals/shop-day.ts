@@ -34,9 +34,6 @@ export async function readShopDay(client: SupabaseClient, tenantId: string): Pro
     return shopDaySchema.parse(data);
 }
 
-/** The shops, by comma, whose question was closed on this device. */
-export const GOAL_ASK_CLOSED_KEY = "fermiGoalAskClosed";
-
 export const MAX_DAILY_GOAL = 10_000;
 
 export type GoalPick = "normal" | "higher" | "strong";
@@ -69,12 +66,6 @@ const round = (n: number): number => (n < 20 ? Math.round(n) : Math.round(n / 5)
 export function isResting(day: ShopDay): boolean {
     const last = toBaghdadDayKey(day.last_order_at);
     return last !== null && last < addDaysToDayKey(day.day, -2);
-}
-
-/** What the top of Home shows for this day: the goal, the goal asleep, or the question that sets one, asked of managers only. */
-export function goalLook(day: ShopDay, mayChange: boolean): "band" | "rest" | "ask" | null {
-    if (day.goal !== null) return isResting(day) ? "rest" : "band";
-    return mayChange ? "ask" : null;
 }
 
 /** Whole days since the last order, for «آخر طلب قبل 3 أيام». */

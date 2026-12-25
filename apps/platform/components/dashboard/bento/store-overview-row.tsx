@@ -78,7 +78,7 @@ function MetricCard({ metric, moneyOn, range, period, alreadyRead }: { metric: O
                 and the period: the header's, or for «الكل» the day the log began. Its
                 hover says, in plain Arabic, what this one card counts. */}
             <h3 className="m-0 text-[13px] font-medium tracking-[-0.01em] text-[var(--foreground-muted)]" title={t(`dashboard.overview.hint.${metric.key}`)}>
-                {label} <span className="opacity-70">· <bdi>{period}</bdi></span>
+                {label} <span className="opacity-70 dark:opacity-100">· <bdi>{period}</bdi></span>
             </h3>
             <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">

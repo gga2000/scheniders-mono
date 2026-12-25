@@ -32,7 +32,7 @@ export function RecordTile({ title, orders, when, range, colour, ink: [number, w
             href={`/orders?from=${range[0]}&to=${range[1]}`}
             onClick={onOpen}
             data-testid={testId}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]"
+            className="group flex min-w-0 flex-col overflow-hidden rounded-3xl focus-visible:outline-2 dark:ring-1 dark:ring-white/10 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]"
             style={{ background: colour, color: words }}
         >
             {/* Beside its words over a hill, above them alone. */}

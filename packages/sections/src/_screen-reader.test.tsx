@@ -70,6 +70,10 @@ describe("checkout with a wrong phone", () => {
     const root = show(checkout_form, checkout_form.defaultProps);
     const phone = root.querySelector<HTMLInputElement>('input[name="phone"]');
     if (!phone?.form) throw new Error("no phone field");
+    // An empty field is asked for before a wrong one.
+    for (const field of phone.form.querySelectorAll<HTMLInputElement>("[required]")) {
+      fireEvent.change(field, { target: { value: field.name === "governorate" ? "BG" : "الكرادة" } });
+    }
     fireEvent.change(phone, { target: { value: "0770" } });
     fireEvent.submit(phone.form);
     expect(phone.getAttribute("aria-invalid")).toBe("true");

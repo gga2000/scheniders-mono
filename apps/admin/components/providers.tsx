@@ -10,7 +10,7 @@ import { Toaster } from "sonner";
 export function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   return (
     <QueryClientProvider client={getQueryClient()}>
-      <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} nonce={nonce}>
+      <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange nonce={nonce}>
         <AdminAuthProvider>
           {children}
           <Toaster richColors position="top-right" />

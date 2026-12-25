@@ -76,7 +76,7 @@ export function GuideList({
             aria-label={t("guide.name")}
             style={inSideBar && place.tallest > 0 ? { bottom: -place.lower, maxHeight: place.tallest } : undefined}
             className={cn(
-                "merchant-guide-card absolute grid max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-32px))] gap-1 overflow-y-auto overscroll-contain rounded-2xl bg-neutral-900 p-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)]",
+                "merchant-guide-card absolute grid max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-32px))] gap-1 overflow-y-auto overscroll-contain rounded-2xl bg-neutral-900 p-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)] dark:ring-1 dark:ring-white/10",
                 inSideBar ? "bottom-0 left-[calc(100%+24px)]" : "bottom-[calc(100%+10px)] left-0",
             )}
         >
@@ -146,7 +146,7 @@ export function GuideList({
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
-                className="inline-flex h-11 items-center gap-2.5 rounded-full bg-neutral-900 px-4 text-sm text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
+                className="inline-flex h-11 items-center gap-2.5 rounded-full bg-neutral-900 px-4 text-sm text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] dark:ring-1 dark:ring-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5243B]"
             >
                 <GuideRing done={done} total={items.length} />
                 <span dir={dir}>

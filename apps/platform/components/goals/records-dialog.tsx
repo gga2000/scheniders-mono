@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageDown } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
 import { balooArabic, balooDigits } from "@/app/fonts/baloo";
@@ -11,6 +12,7 @@ import { dayHill, type ShopDay } from "@/lib/goals/shop-day";
 import { addDaysToDayKey } from "@/lib/order-window";
 import { monthEnd } from "@/lib/orders/date-presets";
 import { cn } from "@/lib/utils";
+import { useGoalUi } from "./goal-ui-store";
 import { MonthHill } from "./month-hill";
 import { NUMBER_FACE } from "./number-face";
 import { RecordTile } from "./record-tile";
@@ -27,16 +29,31 @@ export function RecordsDialog({ records, today, onClose }: { records: ShopRecord
     const dir = useTextDir();
     const live = liveRecords(records, today);
     const { hour, day, week, month } = live;
+    const tellStory = useGoalUi((ui) => ui.tellStory);
     const hill = hour && dayHill(hour.hours, Math.min(23, hour.hour + HOURS_AFTER), (h) => hourWords(t, h));
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent data-testid="records-dialog" className={cn("md:max-w-[1120px]", balooArabic.variable, balooDigits.variable)}>
-                <div className="pr-10 text-left" dir={dir}>
-                    <DialogTitle className={cn("text-[34px] font-bold leading-tight text-foreground", NUMBER_FACE)}>{t("records.title")}</DialogTitle>
-                    <DialogDescription className="text-[15px] text-muted">
-                        {live.since && t("records.since", { day: dateWords(language, live.since, today.day) })}
-                    </DialogDescription>
+                <div className="flex items-center justify-between gap-4 pr-12">
+                    <div className="text-left" dir={dir}>
+                        <DialogTitle className={cn("text-[34px] font-bold leading-tight text-foreground", NUMBER_FACE)}>{t("records.title")}</DialogTitle>
+                        <DialogDescription className="text-[15px] text-muted">
+                            {live.since && t("records.since", { day: dateWords(language, live.since, today.day) })}
+                        </DialogDescription>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onClose();
+                            tellStory("day");
+                        }}
+                        data-testid="records-story"
+                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#1d1715] px-5 text-[14px] font-bold text-white hover:bg-[#3a302c] dark:bg-primary dark:text-primary-foreground dark:hover:bg-[var(--button-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]"
+                    >
+                        <ImageDown className="size-4" aria-hidden="true" />
+                        <span dir={dir}>{t("story.make")}</span>
+                    </button>
                 </div>
                 <div className="mt-5 grid gap-3 lg:grid-cols-[1.15fr_1fr]">
                     <MonthHill records={live} onOpen={onClose} />

@@ -15,11 +15,7 @@ function defaults(type: string): Record<string, unknown> {
 
 export const productLaunchTemplate: PageTemplate = {
     id: "product_launch",
-    name_i18n: { en: "Product launch", ar: "إطلاق منتج" },
-    description_i18n: {
-        en: "Hero, brand story, fresh product grid, testimonials, and a newsletter signup.",
-        ar: "غلاف، قصة العلامة، شبكة منتجات، آراء الزباين، واشتراك النشرة.",
-    },
+    name_i18n: { en: "Product launch", ar: "إطلاق منتج", ku: "خستنەڕووی بەرهەمێکی نوێ" },
     page_id: "home",
     sections: [
         {

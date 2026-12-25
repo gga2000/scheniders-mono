@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOrderStore } from "@/store/use-order-store";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -170,11 +171,12 @@ export function useOrderBulkOperations() {
      * change stay (so the bulk bar can retry them too), and so do any held back
      * or ticked while it ran.
      */
-    const untickDone = (result: BulkStatusResult) => {
+    const untick = (done: readonly string[]) => {
         const left = new Set(useOrderStore.getState().selectedOrders);
-        for (const id of [...result.succeededIds, ...result.unchangedIds]) left.delete(id);
+        for (const id of done) left.delete(id);
         setSelectedOrders(left);
     };
+    const untickDone = (result: BulkStatusResult) => untick([...result.succeededIds, ...result.unchangedIds]);
 
     // Reschedule dialog: the dialog picks the day and the orders that may move.
     const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -270,7 +272,8 @@ export function useOrderBulkOperations() {
             dismissToast(toastId);
             if (result.success) {
                 const archivedIds = result.archivedIds;
-                setSelectedOrders(new Set());
+                // The ones left behind stay ticked, so what stops them can be done without picking them again.
+                untick(archivedIds);
                 // None was written: the hook has already said which were left.
                 if (archivedIds.length === 0) return;
                 toast({
@@ -403,7 +406,7 @@ export function useOrderBulkOperations() {
                 onClick: async () => {
                     const res = await restoreDeletedOrders(deletedIds);
                     if (!res.success) {
-                        toast.error(t("toast.updateFailed"), res.takenBack ? t("orders.status.secondRefund") : res.error);
+                        toast.error(t("toast.updateFailed"), res.takenBack ? t("orders.status.secondRefund") : orderWriteErrorMessage(new Error(res.error), t));
                         return;
                     }
                     await refreshOrders();

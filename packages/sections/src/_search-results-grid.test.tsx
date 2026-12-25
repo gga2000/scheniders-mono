@@ -107,6 +107,12 @@ describe("filterProductsByQuery", () => {
     expect(filterProductsByQuery(products, "   ")).toEqual(products);
   });
 
+  it("puts a name that holds the words before a product that mentions them, sold out or not", () => {
+    const [rose, hand, oud] = products as [Product, Product, Product];
+    const soldOut = { ...rose, stock_quantity: 0 };
+    expect(filterProductsByQuery([hand, oud, soldOut], "عطر").map((p) => p.id)).toEqual([rose.id, hand.id]);
+  });
+
   it("puts what can be bought first and keeps the order within each half", () => {
     const [rose, hand, oud] = products as [Product, Product, Product];
     const soldOut = { ...rose, stock_quantity: 0 };

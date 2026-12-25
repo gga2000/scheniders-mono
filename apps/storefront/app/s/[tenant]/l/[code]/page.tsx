@@ -10,8 +10,10 @@ import { RetailPriceList, WholesalePriceList } from "@scheniders/sections/price-
 import { PriceListOpened } from "@/components/price-list-opened";
 import { isQuietViewRequest } from "@/lib/draft-view";
 import { readPriceList } from "@/lib/price-list";
+import { priceListCover, priceListSharePicture } from "@/lib/price-list-cover";
 import { requireStoreTenant } from "@/lib/route-guards";
-import { storeDisplayName, storeOgImage } from "@/lib/seo";
+import { getStorefrontBase, storeDisplayName } from "@/lib/seo";
+import { shareCard } from "@/lib/share-card";
 import type { Tenant } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +33,19 @@ async function visitorLocale(tenant: Tenant): Promise<LocaleCode> {
 
 /** What the chat shows under the link. Only people who were sent it find it. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const tenant = await requireStoreTenant((await params).tenant);
-  const title = `${priceListString("title", await visitorLocale(tenant))} · ${storeDisplayName(tenant)}`;
-  const image = storeOgImage(tenant);
+  const { tenant: tenantParam, code } = await params;
+  const tenant = await requireStoreTenant(tenantParam);
+  const locale = await visitorLocale(tenant);
+  const list = await readPriceList(tenant.id, code, locale);
+  if (!list) return {};
+  const wholesale = list.kind === "wholesale";
+  const title = `${priceListString(wholesale ? "wholesale" : "title", locale)} · ${storeDisplayName(tenant)}`;
+  const description = priceListString(wholesale ? "wholesaleDated" : "dated", locale, { day: priceListDay(new Date(), locale) });
+  const { baseUrl } = await getStorefrontBase(tenantParam);
   return {
     title: { absolute: title },
-    openGraph: { title, ...(image ? { images: [image] } : {}) },
+    description,
+    ...shareCard({ tenant, title, description, picture: priceListSharePicture(baseUrl, code, priceListCover(tenant, list)) }),
     robots: { index: false, follow: false },
   };
 }

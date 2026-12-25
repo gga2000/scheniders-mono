@@ -6,6 +6,7 @@ import {
   type LocaleCode,
   type ResolvedNarrative,
   type StoreConfigV2,
+  type TrackerChannels,
 } from "@scheniders/shared";
 import { withRoadNow } from "@scheniders/shared/road-notice";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "@scheniders/sections/helpers/whatsapp";
@@ -40,7 +41,13 @@ type StageWords = Record<CustomerOrderStage, Pick<ResolvedNarrative, "title" | "
 
 /** The same words the tracking page uses for each step, the shop's own first. */
 function stageWords(tenant: unknown, v2: StoreConfigV2 | null, locale: LocaleCode): StageWords {
-  const channels = { call: resolveTrackerContact(tenant), whatsapp: resolveTenantWhatsapp(tenant), confirmationSent: false };
+  const channels: TrackerChannels = {
+    call: resolveTrackerContact(tenant),
+    whatsapp: resolveTenantWhatsapp(tenant),
+    confirmationSent: false,
+    // Only the last line speaks of cash, and this page writes its own.
+    doorCash: "none",
+  };
   return Object.fromEntries(
     CUSTOMER_ORDER_STAGES.map((stage) => {
       const { title, body } = resolveNarrative(stage, locale, v2?.commerce?.order_status_narratives ?? null, channels);

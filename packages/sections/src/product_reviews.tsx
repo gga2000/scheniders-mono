@@ -88,6 +88,7 @@ const defaultProps: Props = {
 
 const definition: SectionDefinition<Props> = {
   type: "product_reviews",
+  anchor: "reviews",
   category: "trust",
   name: { en: "Product reviews", ar: "تقييمات المنتج" },
   description: {

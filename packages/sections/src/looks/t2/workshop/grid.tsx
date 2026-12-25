@@ -57,8 +57,8 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
               item={toAddItem(product)}
               locale={locale}
               label
-              className="flex h-12 w-full bg-bk-primary font-bk-body text-[15px] font-bold text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary"
-              stepperClassName="flex h-12 w-full bg-bk-ink text-bk-primary"
+              className="flex h-12 w-full bg-bk-primary font-bk-body text-[15px] font-bold text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink"
+              stepperClassName="flex h-12 w-full bg-bk-ink text-bk-primary-on-ink"
             />
           )}
         </span>
@@ -71,7 +71,7 @@ export const workshopGrid: LookGrid = {
   Card: WorkshopCard,
   gridClassName: "ws-board -mx-4 grid grid-cols-2 gap-y-4 px-1.5 pb-10 pt-2 lg:mx-0 lg:grid-cols-4 lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
   boxClassName: WIDE_BOX,
-  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary lg:min-h-20",
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary-on-ink lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-5 mt-12 lg:mb-8 lg:mt-20", flow(locale))}>
       {heading && (

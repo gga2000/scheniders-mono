@@ -72,7 +72,7 @@ function BouquetStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
   const locale = ctx.runtime.locale;
   const gifts = giftProducts(ctx.products).filter((p) => p.is_visible !== false);
   const seen = new Set<string>();
-  const bouquets = props.bouquets.flatMap((b): Bouquet[] => {
+  const bouquets = props.bouquets.flatMap((b, i): Bouquet[] => {
     if (seen.has(b.occasion)) return [];
     seen.add(b.occasion);
     const label = resolveI18n(GIFT_OCCASION_LABELS[b.occasion], locale);
@@ -82,6 +82,7 @@ function BouquetStageRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
         label,
         word: resolveI18n(b.word_i18n, locale) || label,
         line: resolveI18n(b.line_i18n, locale),
+        field: `bouquets[${i}]`,
         image: b.image_url,
         mood: b.tone,
         gifts: gifts.filter((p) => p.occasions?.includes(b.occasion)).slice(0, GIFTS_SHOWN).map(toTile),

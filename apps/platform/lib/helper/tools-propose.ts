@@ -26,6 +26,7 @@ async function findLine(caller: McpCaller, productRef: string) {
 
 export const proposeStock = defineHelperTool({
     name: "propose_stock",
+    doing: "write",
     description:
         "Show a card that sets a product's pieces on the shelf to a counted number (`mode: set`) or adds or removes some (`mode: add`, negative to remove). " +
         "Give the exact product name or id from `stock`, and the size when it has sizes.",
@@ -55,6 +56,7 @@ export const proposeStock = defineHelperTool({
 
 export const proposePrice = defineHelperTool({
     name: "propose_price",
+    doing: "write",
     description:
         "Show a card that changes a product's price, or one size's price. Whole Iraqi dinars. " +
         "Give the exact product name or id from `stock`; without a size it changes the product's price, which every size without its own price follows. A price under 1,000 usually means thousands: ask first.",
@@ -106,6 +108,7 @@ export const proposePrice = defineHelperTool({
 
 export const proposeExpense = defineHelperTool({
     name: "propose_expense",
+    doing: "write",
     description:
         "Show a card that records an expense for a day (default today). Courier bills are `shipping`, ads are `marketing`, boxes and bags are `packaging`; use `other` when none fits.",
     input: z.object({

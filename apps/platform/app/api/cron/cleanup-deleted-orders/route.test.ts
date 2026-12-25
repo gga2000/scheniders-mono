@@ -55,6 +55,22 @@ describe("cleanup-deleted-orders", () => {
         expect(log.ops[0].args[0]).toEqual([expect.objectContaining({ tenant_id: "t1", order_count: 1, order_ids: ["trashed-31-days"] })]);
     });
 
+    it("names at most 200 orders in one delete, and writes down what went before a failure", async () => {
+        orders = Array.from({ length: 450 }, (_, i) => row(`o${i}`, day(40)));
+        let deletes = 0;
+        respond((q) => {
+            if (q.target !== "orders") return { data: null, error: null };
+            const rows = matching(q);
+            if (!q.ops.some((o) => o.op === "delete")) return { data: rows, error: null };
+            deletes += 1;
+            expect(rows.length).toBeLessThanOrEqual(200);
+            return deletes === 3 ? { data: null, error: { message: "timeout" } } : { data: rows, error: null };
+        });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        expect((await run()).status).toBe(500);
+        expect(queriesOn("order_deletion_log")[0].ops[0].args[0]).toEqual([expect.objectContaining({ order_count: 400 })]);
+    });
+
     it("leaves an order that was taken out of the trash while it ran", async () => {
         between = () => { orders = orders.map((o) => (o.id === "trashed-31-days" ? { ...o, deleted_at: null } : o)); };
         await run();

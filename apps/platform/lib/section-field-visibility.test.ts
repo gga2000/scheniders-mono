@@ -57,6 +57,14 @@ describe("isFieldRelevant — layout and bar switches", () => {
         expect(isFieldRelevant("catalog_search", { catalog_controls: true }, grid)).toBe(true);
     });
 
+    it("offers the see-through header only where it is on already", () => {
+        const header = ["layout", "surface", "overlay_cart"];
+        expect(isFieldRelevant("surface", {}, header)).toBe(false);
+        expect(isFieldRelevant("overlay_cart", { surface: "solid" }, header)).toBe(false);
+        expect(isFieldRelevant("surface", { surface: "overlay" }, header)).toBe(true);
+        expect(isFieldRelevant("overlay_cart", { surface: "overlay" }, header)).toBe(true);
+    });
+
     it("hides the category-links limit while the links are off", () => {
         const grid = ["show_category_links", "category_links_limit"];
         expect(isFieldRelevant("category_links_limit", {}, grid)).toBe(false);
@@ -68,5 +76,48 @@ describe("isFieldRelevant — layout and bar switches", () => {
         expect(isFieldRelevant("media_ratio", {}, hero)).toBe(false);
         expect(isFieldRelevant("focal_x", { bg_image_url: "  " }, hero)).toBe(false);
         expect(isFieldRelevant("focal_y", { bg_image_url: "https://x/y.jpg" }, hero)).toBe(true);
+    });
+});
+
+describe("isFieldRelevant — device_stage", () => {
+    it("asks how many devices only while none are picked by hand", () => {
+        const stage = ["headline_i18n", "product_ids", "slide_count"];
+        expect(isFieldRelevant("slide_count", { product_ids: [] }, stage)).toBe(true);
+        expect(isFieldRelevant("slide_count", { product_ids: ["p1"] }, stage)).toBe(false);
+    });
+});
+
+describe("isFieldRelevant — a store wearing a look", () => {
+    const grid = ["look_id", "card_style", "card_tint", "show_stars", "eyebrow_i18n", "layout", "catalog_controls", "catalog_stock_chip", "low_stock_threshold", "heading_i18n"];
+    const header = ["look_id", "wordmark_style", "badge_i18n", "layout", "nav_links"];
+    const footer = ["look_id", "links_heading_i18n", "layout", "logo_image_url", "show_cod_badge", "columns"];
+    const shown = (keys: string[], v: Record<string, unknown>) => keys.filter((key) => isFieldRelevant(key, v, keys));
+
+    it("leaves out what the look draws its own way", () => {
+        expect(shown(grid, { look_id: "t2_volt" })).toEqual(["layout", "catalog_controls", "low_stock_threshold", "heading_i18n"]);
+        expect(shown(header, { look_id: "t2_volt", layout: "bento" })).toEqual(["nav_links"]);
+        expect(shown(footer, { look_id: "t2_volt" })).toEqual(["logo_image_url", "show_cod_badge", "columns"]);
+    });
+
+    it("goes by the look: one prints the small line above a heading, another no payment badge", () => {
+        expect(shown(grid, { look_id: "t1_boxes" })).toContain("eyebrow_i18n");
+        expect(shown(footer, { look_id: "t4_dar" })).toEqual(["columns"]);
+    });
+
+    it("keeps the stars for the small row, which draws its own cards", () => {
+        expect(shown(grid, { look_id: "t2_volt", layout: "row" })).toContain("show_stars");
+    });
+
+    it("keeps every setting of a store without a look", () => {
+        for (const v of [{}, { look_id: undefined }, { look_id: "" }]) {
+            expect(shown(grid, { ...v, catalog_controls: true })).toEqual(grid.slice(1));
+            expect(shown(header, v)).toEqual(header.slice(1));
+            expect(shown(footer, v)).toEqual(footer.slice(1));
+        }
+    });
+
+    it("hides the parts of the catalogue bar while the bar is off", () => {
+        expect(shown(grid, {})).not.toContain("catalog_stock_chip");
+        expect(shown(grid, { catalog_controls: true })).toContain("catalog_stock_chip");
     });
 });

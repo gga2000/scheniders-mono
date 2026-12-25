@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { RenderPage, toSectionTenant, withDefaultSections, withOfferSection } from "@scheniders/sections";
 import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
-import { listProducts, listCategories } from "@/lib/queries";
-import { optionalPart } from "@/lib/catalog-lookup";
+import { listCategories } from "@/lib/queries";
+import { loadThankYouProducts } from "@/lib/page-data";
 import {
   buildRuntimeContext,
   pickV2Page,
@@ -41,10 +41,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** How many products the thank-you grid can draw from — it is a "you may
- *  also like" strip, not the catalogue. */
-const RELATED_POOL = 12;
-
 export default async function CheckoutSuccessPage({
   params,
   searchParams,
@@ -71,7 +67,7 @@ export default async function CheckoutSuccessPage({
     pickV2Page(v2, "checkout_success") ??
     withDefaultSections({ page_id: "checkout_success", sections: [] });
   const [products, categories, offersOn] = await Promise.all([
-    optionalPart(listProducts(tenant.id, { limit: RELATED_POOL }), []),
+    loadThankYouProducts(tenant.id),
     listCategories(tenant.id),
     storeOffersOn(tenant.id),
   ]);

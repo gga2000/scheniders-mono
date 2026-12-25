@@ -40,7 +40,7 @@ export function DeliverySuccessRate({ metrics }: DeliverySuccessRateProps) {
                     </span>
                 )}
                 {hasTrend && trendNeutral && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-muted-foreground">
                         <Minus className="w-3 h-3" />
                         {t("dashboard.deliveryRate.stable")}
                     </span>
