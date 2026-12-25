@@ -76,7 +76,8 @@ export async function readPlanSwitches(client: SupabaseClient, tenantId: string)
  * (20261116014641_billing_lock_instead_of_suspend.sql). A shop whose trial
  * ended, or whose month could not be paid, is locked: orders, shipping and
  * paying stay open, everything else shows the lock screen, and the storefront
- * takes `orders_left` more orders before it pauses.
+ * takes `orders_left` more orders before it pauses. After a trial, orders typed
+ * in by hand use the same number.
  */
 const billingLockSchema = z.object({
     locked: z.boolean(),

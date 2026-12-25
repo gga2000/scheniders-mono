@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { HandCoins, MinusCircle, Pencil, ShieldCheck } from "lucide-react";
+import { HandCoins, MinusCircle, Pencil, ShieldCheck, Undo2 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useTillEvents, type Shop, type TillEvent, type TillMember } from "@/hooks/use-shops";
 import { dateLocale } from "@/lib/till/cart";
@@ -10,13 +10,14 @@ import { cn } from "@/lib/utils";
 
 const CARD = "rounded-[24px] border border-[var(--card-border)] bg-[var(--card-bg)]";
 type Kind = TillEvent["kind"];
-const KINDS: Kind[] = ["line_removed", "price_changed", "discount_approved", "payout"];
-const ICON: Record<Kind, typeof HandCoins> = { line_removed: MinusCircle, price_changed: Pencil, discount_approved: ShieldCheck, payout: HandCoins };
+const KINDS: Kind[] = ["line_removed", "price_changed", "discount_approved", "payout", "refund"];
+const ICON: Record<Kind, typeof HandCoins> = { line_removed: MinusCircle, price_changed: Pencil, discount_approved: ShieldCheck, payout: HandCoins, refund: Undo2 };
 const TINT: Record<Kind, string> = {
     line_removed: "bg-[#FDE7EA] text-[#991B1B]",
     price_changed: "bg-[#FBE38E] text-[#1E1E1E]",
     discount_approved: "bg-[#B8E8E0] text-[#1E1E1E]",
     payout: "bg-[#E4C1F9] text-[#1E1E1E]",
+    refund: "bg-[#FFD6BA] text-[#1E1E1E]",
 };
 
 type Line = { name?: unknown; variant_name?: unknown; quantity?: unknown; price?: unknown; list_price?: unknown };
@@ -24,7 +25,7 @@ const asLines = (v: unknown): Line[] => (Array.isArray(v) ? (v as Line[]) : []);
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** What happened at the tills that the owner may want to check: removed items, price cuts, manager OKs, pay-outs. */
+/** What happened at the tills that the owner may want to check: removed items, price cuts, manager OKs, pay-outs, refunds. */
 export function TillLogCard({ shops, members }: { shops: Shop[]; members: TillMember[] }) {
     const { t, language } = useLanguage();
     const events = useTillEvents();
@@ -37,6 +38,10 @@ export function TillLogCard({ shops, members }: { shops: Shop[]; members: TillMe
 
     const describe = (e: TillEvent): { text: string; amount: number } => {
         if (e.kind === "payout") return { text: str(e.data.note), amount: num(e.data.amount) };
+        if (e.kind === "refund") {
+            const by = nameOf(e.approved_by);
+            return { text: `${t("till.log.refundOf", { order: str(e.data.sale) })}${by ? ` · ${t("till.log.approvedBy", { name: by })}` : ""}`, amount: num(e.data.amount) };
+        }
         if (e.kind === "discount_approved") {
             return { text: t("till.log.approvedBy", { name: nameOf(e.approved_by) }), amount: num(e.data.discount) + num(e.data.line_off) };
         }

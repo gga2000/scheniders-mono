@@ -156,12 +156,24 @@ export function orderLines(shop: DeskShop, now: Date = new Date(), lang: Console
 }
 
 /**
- * What a locked shop's store may still sell before it stops: short for the
- * orders column, whole for its tooltip. Only a store that stopped is marked.
+ * What a locked shop may still sell before it stops: short for the orders
+ * column, whole for its tooltip. Only a shop that stopped is marked. After an
+ * ended trial the orders left are for the store, the till and the orders the
+ * shop types in; an unpaid month limits the store alone.
  */
 export function storeLine(shop: DeskShop, lang: ConsoleLang = "en"): { short: string; full: string; tone: Tone } | null {
   if (shop.lock_orders_left === null) return null;
+  const everyOrder = shop.state === "trial_unpaid";
   if (lang === "ar") {
+    if (everyOrder) {
+      return shop.lock_orders_left > 0
+        ? {
+            short: `الطلبات: باقي ${formatCount(shop.lock_orders_left)}`,
+            full: `التجربة خلصت: ياخذ ${manyAr(shop.lock_orders_left, ORDERS_AR)} بعد من المتجر أو الكاشير أو اللي يكتبها، وبعدين يوكف`,
+            tone: "plain",
+          }
+        : { short: "الطلبات واكفة", full: "التجربة خلصت وطلباتها خلصت: ما ياخذ طلبات جديدة لحد ما يدفع", tone: "red" };
+    }
     return shop.lock_orders_left > 0
       ? {
           short: `المتجر: باقي ${formatCount(shop.lock_orders_left)}`,
@@ -169,6 +181,15 @@ export function storeLine(shop: DeskShop, lang: ConsoleLang = "en"): { short: st
           tone: "plain",
         }
       : { short: "المتجر واكف", full: "المتجر المقفول وكف ياخذ طلبات", tone: "red" };
+  }
+  if (everyOrder) {
+    return shop.lock_orders_left > 0
+      ? {
+          short: `Orders: ${formatCount(shop.lock_orders_left)} left`,
+          full: `The trial ended: it takes ${many(shop.lock_orders_left, "more order", "more orders")} from the store, the till or typed in, then stops`,
+          tone: "plain",
+        }
+      : { short: "Orders stopped", full: "The trial ended and its orders are used: no new orders until it pays", tone: "red" };
   }
   return shop.lock_orders_left > 0
     ? {
