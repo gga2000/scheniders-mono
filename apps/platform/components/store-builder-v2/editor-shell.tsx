@@ -1319,8 +1319,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     }, [onInlineEditEnd, patchField, shop_config]);
 
     // Words typed on the page come over after a pause. The undo arrow waits for
-    // them, and closing the tab before that would lose them, so the browser
-    // asks first.
+    // them, Publish counts them as a change, and closing the tab before that
+    // would lose them, so the browser asks first.
     const unsent_words = bridge.state.unsent_words;
     const history = useUndoAfterTyping(builder, unsent_words);
     useEffect(() => {
@@ -1531,7 +1531,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [healthReport],
     );
     // Health no longer blocks publish — surfaced via PublishConfirmSheet.
-    const publishDisabled = !builder.has_unpublished_changes;
+    const publishDisabled = !builder.has_unpublished_changes && !unsent_words;
     // The setup guide's delivery prices walk ends once the new prices are live.
     const setGuideUnpublished = useGuideSetup((s) => s.setEditorUnpublished);
     useEffect(() => {

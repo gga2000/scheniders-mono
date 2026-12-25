@@ -1059,6 +1059,18 @@ describe("EditorShell", () => {
             expect(closing()).toBe(false);
         });
 
+        it("can be published before they arrive", () => {
+            setViewportWidth(1440);
+            const { rerender } = render(shell("home"));
+            const publish = (): HTMLButtonElement => screen.getByTestId<HTMLButtonElement>("publish-button");
+            expect(publish().disabled).toBe(true);
+
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
+            rerender(shell("home"));
+            fireEvent.click(publish());
+            expect(screen.getByTestId("publish-confirm-sheet")).toBeTruthy();
+        });
+
         it("are what the undo arrow takes back, also when it is pressed before they arrive", () => {
             setViewportWidth(1440);
             const { rerender } = render(shell("home"));
