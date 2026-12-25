@@ -21,17 +21,17 @@ export interface Arrangement {
 }
 
 export const ARRANGEMENTS: Record<StyledLook, Arrangement> = {
-  hills: { shop: { phone: [68, 244], picture: [150, 540, 118] }, letter: [0.51, 0.53], tones: 1, across: 2, rows: { 3: [3] } },
-  kashi: { shop: { phone: [100, 310], picture: [122, 640, 64, 528] }, letter: [0.42, 0.54], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [2, 1, 2], 6: [2, 2, 2], 7: [2, 2, 1, 2], 8: [2, 2, 2, 2] } },
-  stamps: { shop: { phone: [66, 200], picture: [150, 436, 82] }, letter: [0.45, 0.5], tones: 5, across: 2, rows: { 3: [3] } },
-  magazine: { shop: { phone: [150, 350], picture: [230, 992, 120] }, letter: [0.56, 0.54], tones: 1, across: 2, rows: { 2: [2], 3: [3], 4: [4], 5: [5], 6: [6], 7: [7], 8: [8] } },
-  bow: { shop: { phone: [58, 330], picture: [112, 565, 62] }, letter: [0.79, 0.7], tones: 1, across: 2, rows: { 3: [3] } },
-  led: { shop: { phone: [92, 350], picture: [190, 740, 104] }, letter: [0.41, 0.39], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 1, 1, 1, 1], 6: [1, 1, 1, 1, 1, 1], 7: [1, 1, 1, 1, 1, 1, 1], 8: [1, 1, 1, 1, 1, 1, 1, 1] } },
-  sadu: { shop: { phone: [76, 340], picture: [130, 520, 68] }, letter: [0.59, 0.55], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 2, 2], 6: [2, 2, 2], 7: [1, 2, 2, 2], 8: [2, 2, 2, 2] } },
+  hills: { shop: { phone: [68, 244, 58], picture: [150, 540, 118] }, letter: [0.51, 0.53], tones: 1, across: 2, rows: { 3: [3] } },
+  kashi: { shop: { phone: [100, 310, 66], picture: [122, 640, 64, 528] }, letter: [0.42, 0.54], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [2, 1, 2], 6: [2, 2, 2], 7: [2, 2, 1, 2], 8: [2, 2, 2, 2] } },
+  stamps: { shop: { phone: [66, 200, 54], picture: [150, 436, 82] }, letter: [0.45, 0.5], tones: 5, across: 2, rows: { 3: [3] } },
+  magazine: { shop: { phone: [150, 350, 96], picture: [230, 992, 120] }, letter: [0.56, 0.54], tones: 1, across: 2, rows: { 2: [2], 3: [3], 4: [4], 5: [5], 6: [6], 7: [7], 8: [8] } },
+  bow: { shop: { phone: [58, 330, 46], picture: [112, 565, 62] }, letter: [0.79, 0.7], tones: 1, across: 2, rows: { 3: [3] } },
+  led: { shop: { phone: [92, 350, 72], picture: [190, 740, 104] }, letter: [0.41, 0.39], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 1, 1, 1, 1], 6: [1, 1, 1, 1, 1, 1], 7: [1, 1, 1, 1, 1, 1, 1], 8: [1, 1, 1, 1, 1, 1, 1, 1] } },
+  sadu: { shop: { phone: [76, 340, 56], picture: [130, 520, 68] }, letter: [0.59, 0.55], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 2, 2], 6: [2, 2, 2], 7: [1, 2, 2, 2], 8: [2, 2, 2, 2] } },
   daftar: { shop: { phone: [36, 250, 24], picture: [92, 560, 46] }, letter: [0.5, 0.64], tones: 1, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 2, 2], 6: [2, 2, 2], 7: [1, 2, 2, 2], 8: [2, 2, 2, 2] } },
-  velvet: { shop: { phone: [66, 330], picture: [124, 720, 64] }, letter: [0.49, 0.52], tones: 1, across: 2, rows: { 3: [3] } },
-  sufra: { shop: { phone: [72, 330], picture: [140, 520, 76] }, letter: [0.45, 0.5], tones: 1, across: 2, rows: { 3: [3] } },
-  nights: { shop: { phone: [64, 330], picture: [116, 500, 60] }, letter: [0.41, 0.63], tones: 1, across: 2, rows: { 3: [3] } },
+  velvet: { shop: { phone: [66, 330, 54], picture: [124, 720, 64] }, letter: [0.49, 0.52], tones: 1, across: 2, rows: { 3: [3] } },
+  sufra: { shop: { phone: [72, 330, 56], picture: [140, 520, 76] }, letter: [0.45, 0.5], tones: 1, across: 2, rows: { 3: [3] } },
+  nights: { shop: { phone: [64, 330, 54], picture: [116, 500, 60] }, letter: [0.41, 0.63], tones: 1, across: 2, rows: { 3: [3] } },
   brand: { shop: { phone: [56, 288, 46, 172], picture: [108, 520, 64] }, letter: [0.64, 0.61], tones: 4, across: 1, rows: { 2: [1, 1], 3: [1, 1, 1], 4: [1, 1, 1, 1], 5: [1, 2, 2], 6: [2, 2, 2], 7: [1, 2, 2, 2], 8: [2, 2, 2, 2] } },
   gallery: { shop: { phone: [76, 330, 62], picture: [140, 700, 84, 590] }, letter: [0.42, 0.46], tones: 5, across: 2, rows: { 3: [3] } },
 };
@@ -66,16 +66,17 @@ function onTwo(name: string, alphabet: keyof typeof RUNS): number {
   return Math.min(...words.map((_, cut) => Math.max(line(0, cut), line(cut))));
 }
 
-/** The shop's name as large as fits, on two lines at most and never a word cut in two. */
+/** The shop's name as large as fits, never a word cut in two. It goes to a second line only for letters a quarter larger. */
 export function shopName({ name, logo }: PriceListShop, [largest, width, onTwoLines = largest, besideLogo = width]: NameRoom, letter: Arrangement["letter"]): { "data-name": "latin" | "arabic"; "data-lines": 1 | 2; style: CSSProperties } {
   const alphabet = isLatin(name) ? "latin" : "arabic";
   const fits = (run: number) => (logo ? besideLogo : width) / (Math.max(1, run) * letter[alphabet === "latin" ? 1 : 0]);
   const oneLine = Math.min(largest, fits(runs(name.trim(), alphabet)));
   const twoLines = Math.min(onTwoLines, fits(onTwo(name.trim(), alphabet)));
+  const lines = twoLines > oneLine * 1.25 ? 2 : 1;
   return {
     "data-name": alphabet,
-    "data-lines": oneLine >= twoLines ? 1 : 2,
-    style: { "--pl-shop": `${Math.floor(Math.max(oneLine, twoLines))}px` } as CSSProperties,
+    "data-lines": lines,
+    style: { "--pl-shop": `${Math.floor(lines === 1 ? oneLine : twoLines)}px` } as CSSProperties,
   };
 }
 

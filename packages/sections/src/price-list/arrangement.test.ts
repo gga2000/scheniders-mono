@@ -45,14 +45,14 @@ describe("shopName", () => {
     expect(drawn("معرض النور للمفروشات والأجهزة المنزلية", [68, 330])).toEqual({ size: longerLine.size, lines: 2 });
   });
 
-  it("goes to two lines only when that makes the name larger", () => {
+  it("goes to two lines only when that makes the name a quarter larger", () => {
     expect(drawn("عطور الرافدين", [150, 540, 118])).toEqual({ size: 118, lines: 2 });
-    expect(drawn("عطور الرافدين", [150, 540, 60])).toEqual({ size: 82, lines: 1 });
+    expect(drawn("عطور الرافدين", [150, 540, 100])).toEqual({ size: 82, lines: 1 });
   });
 
   it("makes room for the logo", () => {
     expect(drawn("عطور الرافدين", [56, 288, 46, 172], "logo.webp")).toEqual({ size: 45, lines: 2 });
-    expect(drawn("عطور الرافدين", [56, 288, 46, 172])).toEqual({ size: 46, lines: 2 });
+    expect(drawn("عطور الرافدين", [56, 288, 46, 172])).toEqual({ size: 44, lines: 1 });
   });
 
   it("knows a name in English letters, which the faces letter differently", () => {
