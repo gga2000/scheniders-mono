@@ -50,7 +50,7 @@ export function AutoSendToggle({ variant = "mobile" }: AutoSendToggleProps) {
                 "text-[11px] font-bold tracking-wide uppercase max-[430px]:hidden",
                 enabled ? "text-green-600" : "text-muted-foreground"
             )}>
-                Auto
+                {t("autoSend.short")}
             </span>
 
             {enabled && (

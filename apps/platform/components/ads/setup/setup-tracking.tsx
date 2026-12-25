@@ -8,6 +8,7 @@ import { META_URL_PARAMETERS } from "@/lib/ads-report";
 import { NOT_YOUR_SHARED_ACCOUNT } from "@/hooks/use-meta-ads";
 import { BUTTON, CARD, CARD_TITLE } from "@/components/ads/page/ads-ui";
 import { CopyParamsButton } from "@/components/ads/page/ads-link-card";
+import { useErrorText } from "@/hooks/use-error-text";
 
 interface SetupTrackingProps {
     /** The save-and-import call. */
@@ -28,6 +29,7 @@ const IMPORT_STEPS = ["step1", "step2", "step3", "step4"] as const;
  */
 export function SetupTracking({ status, error, again, onRetry, onDone }: SetupTrackingProps) {
     const { t } = useLanguage();
+    const readable = useErrorText();
     const dir = useTextDir();
     const reduceMotion = useReducedMotion();
     const done = status === "success";
@@ -79,7 +81,7 @@ export function SetupTracking({ status, error, again, onRetry, onDone }: SetupTr
 
                 {failed ? (
                     <p className="mt-4 text-left text-[13px] leading-relaxed text-stone-300" dir={dir} role="alert">
-                        {error === NOT_YOUR_SHARED_ACCOUNT ? t("adsPage.setup.share.notYours") : t("adsPage.setup.import.failed", { error: error ?? "" })}
+                        {error === NOT_YOUR_SHARED_ACCOUNT ? t("adsPage.setup.share.notYours") : t("adsPage.setup.import.failed", { error: readable(error ?? "") })}
                     </p>
                 ) : (
                     <ul className="mt-5 space-y-3">

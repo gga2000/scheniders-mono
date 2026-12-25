@@ -213,7 +213,8 @@ function PipelineCustomizer({
         } catch (err) {
             toast({
                 variant: "error",
-                title: err instanceof Error ? err.message : t("orders.pipeline.saveFailed", "Failed to save"),
+                title: t("orders.pipeline.saveFailed"),
+                description: err instanceof Error ? err.message : undefined,
             });
         }
     };

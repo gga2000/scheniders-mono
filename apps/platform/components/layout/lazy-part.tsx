@@ -77,7 +77,7 @@ export function LazyPart<P extends object>({ load, when, props, onFail, fallback
     const { t } = useLanguage();
     const { part: Part } = useLazyPart(load, when, (error) => {
         reportError(error);
-        if (!silent) toast.error(t("common.error"), t("common.loadFailedOfflineHint"));
+        if (!silent) toast.error(t("errorText.partTitle"), t("common.loadFailedOfflineHint"));
         onFail?.();
     });
 

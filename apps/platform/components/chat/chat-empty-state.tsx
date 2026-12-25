@@ -18,8 +18,8 @@ export function ChatEmptyState({
                 <Icon className="h-6 w-6" />
             </span>
             <div>
-                <p className="text-sm font-semibold text-foreground">{title}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+                <p className="text-sm font-semibold text-foreground"><bdi>{title}</bdi></p>
+                <p className="mt-1 text-xs text-muted-foreground"><bdi>{description}</bdi></p>
             </div>
         </div>
     );

@@ -39,6 +39,7 @@ import { AdsTable } from "./ads-table";
 import { AdsLinkCard } from "./ads-link-card";
 import { AdsAccountCard, AdsTrust } from "./ads-account-card";
 import { CARD, adsManagerUrl } from "./ads-ui";
+import { toast } from "@/hooks/use-toast";
 
 /** Where the setup should open when the merchant asks to change the link. */
 export type SetupEntry = "connect" | "account";
@@ -83,7 +84,7 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
     const adsPlan = usePlanFeature("ads.meta");
     const showUpgrade = useUpgradeStore((s) => s.show);
     useMetaAdsAutoRefresh(connection.is_active && admin && adsPlan.allowed);
-    const syncNow = adsPlan.allowed ? () => sync.mutate({ force: true }) : () => showUpgrade("ads.meta");
+    const syncNow = adsPlan.allowed ? () => sync.mutate({ force: true }, { onError: (error) => toast.error(t("errorText.adsSync"), error.message) }) : () => showUpgrade("ads.meta");
     const { current, previous } = useMetaAdsRangeReport(range, compare);
     const report = current.data;
     const insights = useMetaAdInsights(range);

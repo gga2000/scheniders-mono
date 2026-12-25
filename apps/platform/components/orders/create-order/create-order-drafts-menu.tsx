@@ -92,7 +92,7 @@ function OrderDraftRow({ m, saved, switching, onPick }: { m: CreateOrderModel; s
                     onClick: () => {
                         actions.save({ ...saved.draft, draftId: saved.id }).catch((err: unknown) => {
                             reportOrderError(err, { operation: "order-draft-undo-delete", tenantId });
-                            toast.warning(t("orders.drafts.saveFailed"));
+                            toast.warning(t("orders.drafts.saveFailed"), t("team.invite.tryAgain"));
                         });
                     },
                 },

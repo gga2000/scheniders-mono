@@ -52,9 +52,9 @@ export function MessageActions({
 
     const handlePin = () => {
         if (isPinned) {
-            unpinMessage.mutate(message.id);
+            unpinMessage.mutate(message.id, { onError: () => toast.error(t("chatFail.unpin")) });
         } else {
-            pinMessage.mutate(message.id);
+            pinMessage.mutate(message.id, { onError: () => toast.error(t("chatFail.pin")) });
         }
         close();
     };
