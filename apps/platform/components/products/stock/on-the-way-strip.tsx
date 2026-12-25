@@ -5,11 +5,13 @@ import { Truck } from "lucide-react";
 import { PoActions } from "@/components/products/supplies/po-actions";
 import { useLanguage } from "@/hooks/use-language";
 import { arrivalDay, daysUntilDay, type OrderOnTheWay } from "@/lib/products/on-the-way";
-import { cn, formatCount } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { useStockWords } from "./use-stock-words";
 
 /** The orders still to arrive, each with its next step (it came, cancel it, send the draft). */
 export function OnTheWayStrip({ orders, now }: { orders: readonly OrderOnTheWay[]; now: number }) {
     const { t, language } = useLanguage();
+    const words = useStockWords();
     if (orders.length === 0) return null;
     const when = (order: OrderOnTheWay): string | null => {
         if (order.status === "draft") return t("stockTab.order.wayDraft");
@@ -40,7 +42,7 @@ export function OnTheWayStrip({ orders, now }: { orders: readonly OrderOnTheWay[
                                 {order.products.map((p, i) => (
                                     <Fragment key={p.id}>
                                         {i > 0 && (language === "ar" ? "، " : ", ")}
-                                        <bdi>{p.name}</bdi> × {formatCount(p.pieces)}
+                                        <bdi>{p.name}</bdi> × <bdi>{words.count(p, p.pieces)}</bdi>
                                     </Fragment>
                                 ))}
                             </span>

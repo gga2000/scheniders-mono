@@ -8,7 +8,7 @@ const orderSchema = z.object({
     expected_date: z.string().nullable(),
 });
 
-/** Lines of purchase orders, each with its order (one row, though the untyped client may say a list). */
+/** Lines of purchase orders, each with its order (one row, though the untyped client may say a list) and how its product is sold. */
 export const onTheWayRowsSchema = z.array(
     z.object({
         id: z.string(),
@@ -18,6 +18,7 @@ export const onTheWayRowsSchema = z.array(
         variant_name: z.string().nullable(),
         quantity_ordered: z.number(),
         quantity_received: z.number().nullable(),
+        products: z.object({ sell_unit: z.string().nullable(), unit_step: z.number().nullable() }),
         purchase_orders: z.union([orderSchema, z.array(orderSchema).nonempty().transform((list) => list[0])]),
     }),
 );
@@ -30,7 +31,7 @@ export interface OrderOnTheWay {
     /** yyyy-mm-dd. */
     expected: string | null;
     pieces: number;
-    products: Array<{ id: string; name: string; pieces: number; sizes: Array<{ name: string; pieces: number }> }>;
+    products: Array<{ id: string; name: string; pieces: number; sell_unit: string | null; unit_step: number | null; sizes: Array<{ name: string; pieces: number }> }>;
 }
 
 /**
@@ -50,7 +51,7 @@ export function groupOnTheWay(rows: z.output<typeof onTheWayRowsSchema>): { orde
         order.pieces += pieces;
         let product = order.products.find((p) => p.id === row.product_id);
         if (!product) {
-            product = { id: row.product_id, name: row.product_name, pieces: 0, sizes: [] };
+            product = { id: row.product_id, name: row.product_name, pieces: 0, ...row.products, sizes: [] };
             order.products.push(product);
         }
         product.pieces += pieces;

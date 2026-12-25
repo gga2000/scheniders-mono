@@ -4,15 +4,25 @@ import { ProductThumb } from "@/components/offers/offers-ui";
 import { useLanguage } from "@/hooks/use-language";
 import { formatBaghdadDate } from "@/lib/customer-format";
 import { LOSS_COLORS, type ExitLine } from "@/lib/products/stock-exits";
-import { formatCount } from "@/lib/utils";
+import type { Product } from "@/lib/supabase";
+import { useStockWords } from "./use-stock-words";
 
-/** One product that left without a sale: how many, why, what it cost, and who wrote it. */
-export function ExitLineRow({ line, cost }: { line: ExitLine; cost: string | null }) {
+interface ExitLineRowProps {
+    line: ExitLine;
+    /** Undefined once the product is deleted: its pieces are plain numbers then. */
+    product: Product | undefined;
+    cost: string | null;
+}
+
+/** One product that left without a sale: how many, why, what it cost, and who took it or wrote it. */
+export function ExitLineRow({ line, product, cost }: ExitLineRowProps) {
     const { t, language } = useLanguage();
+    const words = useStockWords();
+    const pieces = words.count(product ?? {}, line.pieces);
     const color = line.kind in LOSS_COLORS ? LOSS_COLORS[line.kind as keyof typeof LOSS_COLORS] : null;
     const facts = [
         formatBaghdadDate(line.at, language),
-        line.who ? t("stockTab.exits.by", { name: line.who }) : null,
+        line.who ? t(line.kind === "taken" ? "stockTab.exits.takenBy" : "stockTab.exits.by", { name: line.who }) : null,
         line.order_ref ? t("stockTab.exits.order", { number: line.order_ref }) : null,
     ].filter(Boolean);
     return (
@@ -37,7 +47,7 @@ export function ExitLineRow({ line, cost }: { line: ExitLine; cost: string | nul
                 {t(`stockTab.exits.kind.${line.kind}`)}
             </span>
             <span className="text-left">
-                <span className="block text-base font-bold tabular-nums text-foreground">{line.kind === "found" ? `+${formatCount(line.pieces)}` : formatCount(line.pieces)}</span>
+                <span className="block text-base font-bold tabular-nums text-foreground">{line.kind === "found" ? `+${pieces}` : pieces}</span>
                 {cost && <span className="block text-sm tabular-nums text-muted">{cost}</span>}
             </span>
         </li>

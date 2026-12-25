@@ -40,7 +40,6 @@ export function usePurchaseOrderActions() {
         onSuccess: (_status, { productIds }) => {
             void Promise.all([
                 refreshPurchaseOrders(queryClient, tenantId),
-                queryClient.invalidateQueries({ queryKey: ["stock-pulse", tenantId] }),
                 refreshAfterPriceChange(queryClient, tenantId, productIds),
                 queryClient.invalidateQueries({ queryKey: ["supply-history"] }),
                 queryClient.invalidateQueries({ queryKey: ["po-lines"] }),

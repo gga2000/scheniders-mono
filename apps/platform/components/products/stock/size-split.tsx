@@ -38,7 +38,7 @@ export function SizeSplit({ units, pieces, onChange }: SizeSplitProps) {
                             <span className="block h-full rounded-full bg-[#1d1715] dark:bg-[#d8cfc4]" style={{ width: `${most > 0 ? (u.rate / most) * 100 : 0}%` }} />
                         </span>
                         <span dir="auto" className={cn("text-left text-xs", ends ? "font-bold text-[#C81E32] dark:text-[#F87171]" : "text-muted")}>
-                            {words.left(u.daysLeft)}
+                            {words.left(u.daysLeft, u.have + u.coming)}
                         </span>
                         <QuantityStepper
                             small

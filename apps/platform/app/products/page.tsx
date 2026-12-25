@@ -809,7 +809,8 @@ function ProductsContent() {
         );
     }
 
-    if (error) {
+    // A list already on the screen stays there when only its refresh fails.
+    if (error && products.length === 0) {
         return (
             <div className="bidi-text min-h-screen flex items-center justify-center">
                 <div className="pastel-card max-w-md p-8 text-center">

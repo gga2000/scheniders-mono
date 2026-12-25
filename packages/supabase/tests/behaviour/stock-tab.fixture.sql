@@ -60,13 +60,14 @@ CREATE TABLE public.order_status_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid, to_status text, changed_by text, notes text, changed_at timestamptz
 );
 
--- Shop A: a perfume, a shirt in two sizes, an oil without a cost, packaging, and a perfume added last week. Shop B has one product.
+-- Shop A: a perfume, a shirt in two sizes, an oil without a cost, packaging, a perfume added last week, and one the store kept selling past zero. Shop B has one product.
 INSERT INTO public.products (id, tenant_id, name, cost, stock_quantity, reserved_quantity, is_supply, created_at) VALUES
     ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Perfume', 8000, 40, 0, false, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 'Shirt', 7000, 12, 0, false, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a1', 'Oil', NULL, 5, 0, false, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000a1', 'Boxes', 500, 90, 0, true, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-0000000000a1', 'New one', 4000, 9, 0, false, now() - interval '7 days'),
+    ('10000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-0000000000a1', 'Past zero', 4000, -3, 0, false, now() - interval '200 days'),
     ('10000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-0000000000b1', 'Theirs', 1000, 9, 0, false, now() - interval '200 days');
 INSERT INTO public.product_variants (id, product_id, tenant_id, name, cost, stock_quantity) VALUES
     ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a1', 'M', NULL, 12),

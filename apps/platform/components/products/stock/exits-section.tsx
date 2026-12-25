@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PackageOpen } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useStockExitLines } from "@/hooks/use-stock-exits";
 import { LOSS_COLORS, LOSS_KINDS, monthLabel, type ExitLine, type ExitMonth } from "@/lib/products/stock-exits";
+import type { Product } from "@/lib/supabase";
 import { cn, formatCount } from "@/lib/utils";
 import { ExitLineRow } from "./exit-line";
 import { ExitMonthRow } from "./exit-month-row";
@@ -14,13 +15,15 @@ import { StockError } from "./stock-error";
 interface ExitsSectionProps {
     /** The newest first; at least one. */
     months: readonly ExitMonth[];
+    /** The shop's products, for how each is sold: «10 كغم», not 40 pieces. */
+    products: readonly Product[];
     now: number;
     /** Money as it may be shown; null for whoever may not see it. */
     money: (iqd: number) => string | null;
 }
 
 /** «وين راحت القطع»: a bar a month, and for the month picked, every piece that left without a sale. */
-export function ExitsSection({ months, now, money }: ExitsSectionProps) {
+export function ExitsSection({ months, products, now, money }: ExitsSectionProps) {
     const { t, language } = useLanguage();
     const [picked, setPicked] = useState<string | null>(null);
     if (months.length === 0) return <StockEmpty icon={PackageOpen} title={t("stockTab.exits.emptyTitle")} body={t("stockTab.exits.emptyBody")} />;
@@ -61,13 +64,14 @@ export function ExitsSection({ months, now, money }: ExitsSectionProps) {
                     ))}
                 </ul>
             </section>
-            <ExitLines key={month.month} month={month} label={monthLabel(month.month, now, language)} money={money} />
+            <ExitLines key={month.month} month={month} products={products} label={monthLabel(month.month, now, language)} money={money} />
         </div>
     );
 }
 
-function ExitLines({ month, label, money }: { month: ExitMonth; label: string; money: (iqd: number) => string | null }) {
+function ExitLines({ month, products, label, money }: Pick<ExitsSectionProps, "products" | "money"> & { month: ExitMonth; label: string }) {
     const { t } = useLanguage();
+    const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const [kind, setKind] = useState<ExitLine["kind"] | null>(null);
     const lines = useStockExitLines(month.month);
     if (lines.isError) return <StockError onRetry={() => void lines.refetch()} />;
@@ -121,8 +125,13 @@ function ExitLines({ month, label, money }: { month: ExitMonth; label: string; m
                         .filter((l) => kind === null || l.kind === kind)
                         .map((l, i) => (
                             // Two movements of one product can share a moment; the list never reorders.
-                            <ExitLineRow key={`${l.at}-${l.product_id}-${i}`} line={l} // What the count found is not a loss: no money beside it.
-                                cost={l.cost === null || l.kind === "found" ? null : money(l.cost)} />
+                            <ExitLineRow
+                                key={`${l.at}-${l.product_id}-${i}`}
+                                line={l}
+                                product={byId.get(l.product_id)}
+                                // What the count found is not a loss: no money beside it.
+                                cost={l.cost === null || l.kind === "found" ? null : money(l.cost)}
+                            />
                         ))}
                 </ul>
             )}

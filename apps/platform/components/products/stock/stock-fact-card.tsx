@@ -24,14 +24,16 @@ interface StockFactCardProps {
     value: string | null;
     unit: string | null;
     sub: string;
+    /** The number never came: said here too, whatever part is open. */
+    lost: boolean;
     active: boolean;
     onPick: () => void;
     lock?: ReactNode;
 }
 
 /** One part of the Stock tab as its one number. The open part stands on Fermi's hill; the others stay quiet. */
-export function StockFactCard({ part, icon: Icon, title, value, unit, sub, active, onPick, lock }: StockFactCardProps) {
-    const { language } = useLanguage();
+export function StockFactCard({ part, icon: Icon, title, value, unit, sub, lost, active, onPick, lock }: StockFactCardProps) {
+    const { t, language } = useLanguage();
     const ridge = RIDGES[part];
     return (
         <button
@@ -54,7 +56,9 @@ export function StockFactCard({ part, icon: Icon, title, value, unit, sub, activ
                 {lock}
             </span>
             <span className="mt-3 flex min-h-[44px] items-end gap-2 whitespace-nowrap">
-                {value === null ? (
+                {lost ? (
+                    <span className="text-[46px] font-bold leading-[0.85]">–</span>
+                ) : value === null ? (
                     <span className="h-10 w-32 animate-pulse rounded-xl bg-current opacity-10" />
                 ) : (
                     // The number before its unit, the way each language reads.
@@ -65,7 +69,7 @@ export function StockFactCard({ part, icon: Icon, title, value, unit, sub, activ
                 )}
             </span>
             <span dir="auto" className={cn("mt-3 text-left text-sm font-semibold", !active && "text-muted")}>
-                {sub}
+                {lost ? t("stockTab.failed") : sub}
             </span>
             {active && (
                 <svg viewBox="0 0 400 84" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[52px] w-full" aria-hidden>

@@ -47,6 +47,11 @@ describe("buyRows", () => {
     it("orders for pieces already promised", () => {
         expect(buyRow(product("soon", 2, { reserved_quantity: 5 }), undefined, pulses, new Map(), 14).suggested).toEqual([45]);
     });
+    it("does not buy again what was sold past zero and is gone, only what waiting orders hold", () => {
+        const row = buyRow(product("soon", -90, { reserved_quantity: 3 }), undefined, pulses, new Map(), 14);
+        expect(row.units[0].have).toBe(-3);
+        expect(row.suggested).toEqual([45]);
+    });
 });
 
 describe("splitOverSizes", () => {
@@ -59,6 +64,8 @@ describe("splitOverSizes", () => {
     it("splits evenly when nothing sold yet, and skips a size that does not sell", () => {
         expect(splitOverSizes(9, [unit(0, 3), unit(0, 0), unit(0, 8)])).toEqual([3, 3, 3]);
         expect(splitOverSizes(9, [unit(0, 0), unit(1, 2)])).toEqual([0, 9]);
+        // Even one that owes pieces to an order: the total stays what was typed.
+        expect(splitOverSizes(10, [unit(1, 0), unit(0, -3)])).toEqual([10, 0]);
     });
     it("always adds up", () => {
         const units = [unit(0.37, 3), unit(1.13, -2), unit(0.91, 11, 5), unit(2.2, 1)];
@@ -80,13 +87,13 @@ it("prices a piece as typed, then by the supplier, then by the size or product",
 });
 
 it("writes the supplier's text with the sizes of each product", () => {
-    const text = supplierMessage(
-        [
-            { name: "عطر", amount: "40", pieces: 40, sizes: [] },
-            { name: "قميص", amount: "14", pieces: 14, sizes: [{ name: "M", pieces: 14 }, { name: "L", pieces: 0 }] },
-            { name: "صفر", amount: "0", pieces: 0, sizes: [] },
-        ],
-        { hello: "هلو", total: (n) => `المجموع ${n}`, note: "", shop: "المحل" },
-    );
-    expect(text).toBe("هلو\n\n• عطر × 40\n• قميص\n   M × 14\n\nالمجموع 54\n\nالمحل");
+    const words = { hello: "هلو", total: (n: number) => `المجموع ${n}`, note: "", shop: "المحل" };
+    const lines = [
+        { name: "عطر", amount: "40", pieces: 40, byAmount: false, sizes: [] },
+        { name: "قميص", amount: "14", pieces: 14, byAmount: false, sizes: [{ name: "M", pieces: 14 }, { name: "L", pieces: 0 }] },
+        { name: "صفر", amount: "0", pieces: 0, byAmount: true, sizes: [] },
+    ];
+    expect(supplierMessage(lines, words)).toBe("هلو\n\n• عطر × 40\n• قميص\n   M × 14\n\nالمجموع 54\n\nالمحل");
+    // 40 steps of 250 g are no 40 pieces: with a weight in it, the list has no sum.
+    expect(supplierMessage([lines[0], { name: "فستق", amount: "10 كغم", pieces: 40, byAmount: true, sizes: [] }], words)).toBe("هلو\n\n• عطر × 40\n• فستق × 10 كغم\n\nالمحل");
 });

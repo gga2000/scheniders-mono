@@ -3,11 +3,14 @@
 -- how many of each size to buy. No cost here, so any member may read it.
 --
 -- sold_*  = pieces of placed orders the shop accepted (confirmed onwards), by
---           the day they were placed: demand. get_product_sales counts only
---           delivered money and stays the source for sales figures.
--- shelf_* = days of the window there was something to sell. A size that ran out
---           ten days ago sold nothing since, and its rate must not drop for it.
---           Rebuilt backwards from today's stock through inventory_ledger.
+--           the day they were placed, and pieces written off as sold by hand:
+--           demand. get_product_sales counts only delivered money and stays the
+--           source for sales figures.
+-- shelf_* = days of the window it was there to sell. A size that ran out ten
+--           days ago sold nothing since, and its rate must not drop for it.
+--           Rebuilt backwards from today's stock through inventory_ledger. The
+--           store may keep selling at zero: days at or below zero count up to
+--           the last order that came in them.
 CREATE INDEX IF NOT EXISTS idx_inventory_ledger_tenant_created
     ON public.inventory_ledger (tenant_id, created_at DESC);
 
@@ -69,6 +72,17 @@ BEGIN
         SELECT l.pref AS ref, l.qty, l.placed FROM lines l WHERE l.qty > 0
         UNION ALL
         SELECT l.vref, l.qty, l.placed FROM lines l WHERE l.qty > 0 AND l.vref IS NOT NULL
+        UNION ALL
+        -- Sold outside Fermi and taken off the stock by hand.
+        SELECT x.ref, -g.delta_stock, g.created_at
+          FROM public.inventory_ledger g
+          LEFT JOIN public.product_variants v ON v.id = g.variant_id
+         CROSS JOIN LATERAL (VALUES (coalesce(g.product_id, v.product_id)::text), (g.variant_id::text)) x(ref)
+         WHERE g.tenant_id = p_tenant_id
+           AND g.reason = 'manual:sold'
+           AND g.delta_stock < 0
+           AND g.created_at >= v_now - interval '365 days'
+           AND x.ref IS NOT NULL
     ), sold AS (
         SELECT r.ref,
                coalesce(round(sum(r.qty) FILTER (WHERE r.placed >= v_now - interval '30 days')), 0)::bigint AS d30,
@@ -94,26 +108,42 @@ BEGIN
           JOIN items i ON i.item = l.vid
          GROUP BY l.vid, l.at
     ), points AS (
-        SELECT m.item, m.at, m.delta FROM moves m
-        UNION ALL
-        SELECT i.item, greatest(v_from, i.born), 0 FROM items i
+        -- Every moment the stock moved or an order came, and where the window starts.
+        SELECT x.item, x.at, sum(x.delta)::integer AS delta, bool_or(x.ordered) AS ordered
+          FROM (
+                SELECT m.item, m.at, m.delta, false AS ordered FROM moves m
+                UNION ALL
+                SELECT i.item, greatest(v_from, i.born), 0, false FROM items i
+                UNION ALL
+                SELECT i.item, r.placed, 0, true FROM refs r JOIN items i ON i.item::text = r.ref WHERE r.placed >= greatest(v_from, i.born)
+               ) x
+         GROUP BY x.item, x.at
     ), levels AS (
-        -- What was free to sell from this moment until the next move.
-        SELECT pt.item, pt.at,
-               lead(pt.at, 1, v_now) OVER (PARTITION BY pt.item ORDER BY pt.at, pt.delta) AS until,
-               i.available - coalesce(sum(pt.delta) OVER (PARTITION BY pt.item ORDER BY pt.at DESC, pt.delta DESC
-                                        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS level
+        -- Was there something free to sell from this moment until the next one?
+        SELECT pt.item, pt.at, pt.ordered,
+               lead(pt.at, 1, v_now) OVER (PARTITION BY pt.item ORDER BY pt.at) AS until,
+               i.available - coalesce(sum(pt.delta) OVER (PARTITION BY pt.item ORDER BY pt.at DESC
+                                        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) > 0 AS there
           FROM points pt
           JOIN items i ON i.item = pt.item
+    ), runs AS (
+        -- One number for each unbroken time with stock, or without.
+        SELECT l.*, count(*) FILTER (WHERE l.there IS DISTINCT FROM l.before) OVER (PARTITION BY l.item ORDER BY l.at) AS run
+          FROM (SELECT lv.*, lag(lv.there) OVER (PARTITION BY lv.item ORDER BY lv.at) AS before FROM levels lv) l
+    ), sellable AS (
+        SELECT r.item, r.at,
+               CASE WHEN r.there THEN r.until
+                    -- Without stock: for sale up to the last order. The one that took the last piece starts the run.
+                    ELSE least(r.until, coalesce(max(r.at) FILTER (WHERE r.ordered) OVER (PARTITION BY r.item, r.run), r.at)) END AS until
+          FROM runs r
     ), shelf AS (
-        SELECT lv.item,
-               sum(extract(epoch FROM greatest(lv.until - greatest(lv.at, v_now - interval '30 days'), interval '0')) / 86400)
-                   FILTER (WHERE lv.level > 0) AS d30,
-               sum(extract(epoch FROM greatest(lv.until - lv.at, interval '0')) / 86400)
-                   FILTER (WHERE lv.level > 0) AS d90
-          FROM levels lv
-         GROUP BY lv.item
-    ), came AS (
+        SELECT sl.item,
+               sum(extract(epoch FROM greatest(sl.until - greatest(sl.at, v_now - interval '30 days'), interval '0')) / 86400) AS d30,
+               sum(extract(epoch FROM greatest(sl.until - sl.at, interval '0')) / 86400) AS d90
+          FROM sellable sl
+         GROUP BY sl.item
+    ), came AS MATERIALIZED (
+        -- Read once: written inline, the whole ledger was read again for every row.
         SELECT coalesce(g.product_id, v.product_id) AS pid, g.variant_id AS vid, max(g.created_at) AS at
           FROM public.inventory_ledger g
           LEFT JOIN public.product_variants v ON v.id = g.variant_id

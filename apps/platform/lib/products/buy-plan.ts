@@ -49,8 +49,10 @@ function buyUnits(product: Product, pulses: PulseMap, coming: ComingMap): BuyUni
         const onTheWay = coming.get(id) ?? 0;
         return { variantId, name, rate, have, coming: onTheWay, daysLeft: daysLeft(have + onTheWay, rate) };
     };
-    if (sizes.length === 0) return [unit(product.id, null, null, (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0))];
-    return sizes.map((s) => unit(s.id, s.id, s.name, (s.stock_quantity ?? 0) - (s.reserved_quantity ?? 0)));
+    // A count below zero is pieces sold and already gone, not pieces to buy again; the orders still waiting are in the reserved ones.
+    const free = (s: { stock_quantity?: number; reserved_quantity?: number }) => Math.max(0, s.stock_quantity ?? 0) - (s.reserved_quantity ?? 0);
+    if (sizes.length === 0) return [unit(product.id, null, null, free(product))];
+    return sizes.map((s) => unit(s.id, s.id, s.name, free(s)));
 }
 
 /** What each unit needs to last until the order arrives and `cover` days after. */
@@ -120,7 +122,8 @@ export function splitOverSizes(total: number, units: readonly Pick<BuyUnit, "rat
         if (next === undefined || day <= stock[next] / rates[next]) break;
     }
 
-    const exact = units.map((_, i) => Math.max(0, rates[i] * day - stock[i]));
+    // A size nobody asks for gets nothing, even when it owes pieces to orders.
+    const exact = units.map((_, i) => (rates[i] > 0 ? Math.max(0, rates[i] * day - stock[i]) : 0));
     const pieces = exact.map(Math.floor);
     let left = total - pieces.reduce((n, x) => n + x, 0);
     const byRest = order.filter((i) => exact[i] > 0).sort((a, b) => exact[b] - pieces[b] - (exact[a] - pieces[a]));
@@ -152,16 +155,19 @@ export interface MessageLine {
     /** The whole line's amount as people say it: «40», «10 كغم». */
     amount: string;
     pieces: number;
+    /** Sold by the kilo: its smallest amounts do not add up with pieces. */
+    byAmount: boolean;
     sizes: ReadonlyArray<{ name: string; pieces: number }>;
 }
 
-/** The text for the supplier: a line per product, its sizes under it. */
+/** The text for the supplier: a line per product, its sizes under it, and the pieces in all when every line is in pieces. */
 export function supplierMessage(lines: readonly MessageLine[], words: { hello: string; total: (pieces: number) => string; note: string; shop: string }): string {
     const asked = lines.filter((l) => l.pieces > 0);
     const body = asked.map((l) => {
         const sizes = l.sizes.filter((s) => s.pieces > 0).map((s) => `${s.name} × ${s.pieces}`);
         return sizes.length > 0 ? `• ${l.name}\n   ${sizes.join("  |  ")}` : `• ${l.name} × ${l.amount}`;
     });
-    const end = [words.total(piecesOf(asked.map((l) => l.pieces))), words.note, words.shop].filter(Boolean);
+    const total = asked.some((l) => l.byAmount) ? "" : words.total(piecesOf(asked.map((l) => l.pieces)));
+    const end = [total, words.note, words.shop].filter(Boolean);
     return [words.hello, body.join("\n"), ...end].join("\n\n");
 }

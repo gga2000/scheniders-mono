@@ -65,7 +65,9 @@ export interface SleepRow {
 
 /**
  * The products whose pieces sold nothing in 60 days, the most money first.
- * Pieces that came in last week are not asleep, whatever the last sale was.
+ * Pieces that came in last week are not asleep, whatever the last sale was,
+ * and neither are pieces that were typed in: those are no arrival in the
+ * ledger, but the product was not there to sell before them.
  */
 export function sleepRows(products: readonly Product[], pulses: PulseMap, now: number): SleepRow[] {
     const rows: SleepRow[] = [];
@@ -80,7 +82,7 @@ export function sleepRows(products: readonly Product[], pulses: PulseMap, now: n
         const sold = pulse.lastSoldAt ? Date.parse(pulse.lastSoldAt) : -Infinity;
         const arrived = Date.parse(pulse.lastInAt ?? product.created_at);
         const days = Math.floor((now - Math.max(sold, arrived)) / DAY);
-        if (days < SLEEP_DAYS) continue;
+        if (days < SLEEP_DAYS || pulse.shelf90 < SLEEP_DAYS) continue;
         const known = shelf.every((line) => line.pieces === 0 || line.cost !== null);
         rows.push({
             product,

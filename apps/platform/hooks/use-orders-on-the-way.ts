@@ -23,7 +23,7 @@ export function useOrdersOnTheWay() {
                 supabase
                     .from("purchase_order_items")
                     .select(
-                        "id, product_id, variant_id, product_name, variant_name, quantity_ordered, quantity_received, purchase_orders!inner(id, po_number, status, supplier_name, expected_date)",
+                        "id, product_id, variant_id, product_name, variant_name, quantity_ordered, quantity_received, products!inner(sell_unit, unit_step), purchase_orders!inner(id, po_number, status, supplier_name, expected_date)",
                     )
                     .eq("purchase_orders.tenant_id", tenantId ?? "")
                     .in("purchase_orders.status", ["draft", ...OPEN_PO_STATUSES])

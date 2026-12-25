@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Loader2, Send } from "lucide-react";
+import { productSoldBy } from "@scheniders/shared";
 import { FIELD, PRIMARY_BTN, QUIET_BTN } from "@/components/offers/offers-ui";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -57,11 +58,12 @@ export function OrderPanel({ lines, supplierName, supplierPhone, leadDays, known
     const arrives = dayAfter(now, days);
 
     const messageLines: MessageLine[] = [
-        ...(draft?.products ?? []).map((p) => ({ name: p.name, amount: String(p.pieces), pieces: p.pieces, sizes: p.sizes })),
+        ...(draft?.products ?? []).map((p) => ({ name: p.name, amount: words.count(p, p.pieces), pieces: p.pieces, byAmount: productSoldBy(p) !== null, sizes: p.sizes })),
         ...asked.map((l) => ({
             name: l.row.product.name,
             amount: words.count(l.row.product, piecesOf(l.pieces)),
             pieces: piecesOf(l.pieces),
+            byAmount: productSoldBy(l.row.product) !== null,
             sizes: l.row.units.flatMap((u, i) => (u.name ? [{ name: u.name, pieces: l.pieces[i] ?? 0 }] : [])),
         })),
     ];
@@ -83,9 +85,11 @@ export function OrderPanel({ lines, supplierName, supplierPhone, leadDays, known
               ? t("stockTab.order.needName")
               : null;
 
+    // The saved order empties this supplier's list, so this panel is gone before the
+    // answer is: `mutate`'s own callbacks die with it, the promise does not.
     const submit = (send: boolean) =>
-        save.mutate(
-            {
+        void save
+            .mutateAsync({
                 order: {
                     supplierName: supplier,
                     supplierContact: phone.trim() || null,
@@ -102,18 +106,17 @@ export function OrderPanel({ lines, supplierName, supplierPhone, leadDays, known
                 send,
                 leadDays: days,
                 unlinked: asked.filter((l) => !l.row.supplier).map((l) => l.row.product.id),
-            },
-            {
-                onSuccess: ({ number, sent }) => {
+            })
+            .then(
+                ({ number, sent }) => {
                     if (sent) toast.success(t("stockTab.order.sent", { number }));
                     else if (send) toast.warning(t("stockTab.order.notSent", { number }));
                     else toast.success(t("stockTab.order.kept", { number }));
                     if (send) openWhatsAppChat(phone, message, t);
                     onSaved();
                 },
-                onError: (err: unknown) => toast.error(t("stockTab.order.failed", { message: t(purchaseOrderErrorKey(err)) })),
-            },
-        );
+                (err: unknown) => toast.error(t("stockTab.order.failed", { message: t(purchaseOrderErrorKey(err)) })),
+            );
 
     const copy = () =>
         navigator.clipboard.writeText(message).then(
@@ -157,11 +160,11 @@ export function OrderPanel({ lines, supplierName, supplierPhone, leadDays, known
                     <input id="stock-supplier-phone" inputMode="tel" value={phone} placeholder="0770 000 0000" onChange={(e) => setPhone(e.target.value)} className={`${FIELD} tabular-nums`} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-foreground">{t("stockTab.order.arrives")}</span>
-                    <span className="flex items-center gap-3">
-                        <span className="text-sm text-muted">{arrivalDay(arrives, now, language)}</span>
-                        <QuantityStepper small value={days} label={t("stockTab.order.arrives")} onChange={(n) => setDays(Math.min(n, 120))} />
+                    <span className="min-w-0 text-left text-sm">
+                        <span className="block font-semibold text-foreground">{t("stockTab.order.arrives")}</span>
+                        <span className="block text-muted">{arrivalDay(arrives, now, language)}</span>
                     </span>
+                    <QuantityStepper small value={days} label={t("stockTab.order.arrives")} onChange={(n) => setDays(Math.min(n, 120))} />
                 </div>
                 <input dir="auto" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("stockTab.order.note")} aria-label={t("stockTab.order.note")} className={FIELD} />
 

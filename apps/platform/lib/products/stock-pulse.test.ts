@@ -50,6 +50,10 @@ describe("sleepRows", () => {
             ),
         ).toEqual([]);
     });
+    it("gives pieces typed in yesterday their time too, though the ledger calls them a count", () => {
+        expect(rows([product("typed", { stock_quantity: 50 })], [pulse("typed", { shelf30: 1, shelf90: 1 })])).toEqual([]);
+        expect(rows([product("typed", { stock_quantity: 50 })], [pulse("typed", { shelf90: 60 })])).toHaveLength(1);
+    });
     it("counts sizes with their own cost, and says when the cost is unknown", () => {
         const sized = product("shirt", { stock_quantity: 0, variants: [{ id: "s", stock_quantity: 3, cost: 9000 }, { id: "m", stock_quantity: 2, cost: null }] as Product["variants"] });
         expect(rows([sized, product("nocost", { cost: undefined })], [pulse("shirt"), pulse("nocost")])).toEqual([

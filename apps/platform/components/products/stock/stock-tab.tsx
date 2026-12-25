@@ -48,7 +48,7 @@ export function StockTab() {
     const part = canEdit ? partOf(params.get("part")) : "sleep";
     const [now] = useState(() => Date.now());
 
-    const { products, pending: productsPending, error: productsError, refetch: refetchProducts } = useProductsCrud();
+    const { products, pending: productsPending } = useProductsCrud();
     const pulse = useStockPulse();
     const suppliers = useSupplierLinks();
     const onTheWay = useOrdersOnTheWay();
@@ -58,13 +58,14 @@ export function StockTab() {
         if (!pulse.data || productsPending) return null;
         const rows = sleepRows(products, pulse.data, now);
         const asleep = new Set(rows.map((r) => r.product.id));
-        const pieces = products.filter((p) => !p.is_supply && !p.is_filler).reduce((n, p) => n + shelfLines(p).reduce((m, l) => m + l.pieces, 0), 0);
+        const sold = products.filter((p) => !p.is_supply && !p.is_filler);
+        const pieces = sold.reduce((n, p) => n + shelfLines(p).reduce((m, l) => m + l.pieces, 0), 0);
         return {
             rows,
             ids: asleep,
             carriers: bestCarriers(products, pulse.data, asleep, CARRIERS),
             pieces: { total: pieces, asleep: rows.reduce((n, r) => n + r.pieces, 0) },
-            money: { total: stockValue(products).cost, asleep: rows.reduce((n, r) => n + (r.cost ?? 0), 0) },
+            money: { total: stockValue(sold).cost, asleep: rows.reduce((n, r) => n + (r.cost ?? 0), 0) },
         };
     }, [products, productsPending, pulse.data, now]);
 
@@ -103,17 +104,15 @@ export function StockTab() {
         return cost ? t("stockTab.exits.sub", { cost }) : t("stockTab.exits.subPlain");
     };
 
-    const queries = part === "sleep" ? [pulse] : part === "order" ? [pulse, suppliers, onTheWay] : [exits];
-    const failed = queries.some((q) => q.isError) || (part !== "exits" && !!productsError);
+    // What each part reads, and whether some of it never came. A list on the screen stays there when only its refresh fails.
+    const reads = { sleep: [pulse], order: [pulse, suppliers, onTheWay], exits: [exits] };
+    const lost = (p: StockPart) => reads[p].some((q) => q.isError && !q.data);
     const ready = part === "sleep" ? sleep !== null : part === "order" ? orderReady : !!exits.data;
 
-    const retry = () => {
-        if (productsError) refetchProducts();
-        queries.forEach((q) => void q.refetch());
-    };
+    const retry = () => reads[part].forEach((q) => void q.refetch());
 
     const body = () => {
-        if (failed) return <StockError onRetry={retry} />;
+        if (lost(part)) return <StockError onRetry={retry} />;
         if (!ready) return <div className="h-80 animate-pulse rounded-[28px] border border-[var(--card-border)] bg-[var(--card-bg)]" aria-busy />;
         if (part === "sleep" && sleep) {
             const shelf = inMoney ? sleep.money : sleep.pieces;
@@ -136,7 +135,7 @@ export function StockTab() {
                 </PlanGate>
             );
         }
-        return <ExitsSection months={exits.data ?? []} now={now} money={money} />;
+        return <ExitsSection months={exits.data ?? []} products={products} now={now} money={money} />;
     };
 
     return (
@@ -152,6 +151,7 @@ export function StockTab() {
                     value={sleep && formatCount(inMoney ? sleep.money.asleep : sleep.pieces.asleep)}
                     unit={sleep && (inMoney ? t("common.iqd") : t("stockTab.unit.pieces", { count: sleep.pieces.asleep }))}
                     sub={sleepSub()}
+                    lost={lost("sleep")}
                     active={part === "sleep"}
                     onPick={() => pick("sleep")}
                 />
@@ -164,6 +164,7 @@ export function StockTab() {
                             value={toOrder && formatCount(toOrder.length)}
                             unit={toOrder && t("stockTab.unit.products", { count: toOrder.length })}
                             sub={orderSub()}
+                            lost={lost("order")}
                             active={part === "order"}
                             onPick={() => pick("order")}
                             lock={<PlanTabLock feature="stock.pro" />}
@@ -175,6 +176,7 @@ export function StockTab() {
                             value={month && formatCount(month.lost)}
                             unit={month && t("stockTab.unit.pieces", { count: month.lost })}
                             sub={exitsSub()}
+                            lost={lost("exits")}
                             active={part === "exits"}
                             onPick={() => pick("exits")}
                         />
