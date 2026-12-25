@@ -60,6 +60,10 @@
             <meta-data
                 android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY"
                 android:value="@string/splash_files" />
+            <!-- Where shared photos go; the same words as share_target in the web manifest. -->
+            <meta-data
+                android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET"
+                android:resource="@string/share_target" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -72,6 +76,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="app.usefermi.com" />
+            </intent-filter>
+
+            <!-- "Share" on photos in the gallery opens the product photos page. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 

@@ -179,6 +179,16 @@ export function sortRows(rows: readonly ResultRow[], by: ResultSort): ResultRow[
     return [...rows].sort((a, b) => (b[by] ?? -Infinity) - (a[by] ?? -Infinity) || b.orders - a.orders || a.key.localeCompare(b.key));
 }
 
+/** The row that left the shop the most (delivered the most, for a member who
+ *  may not see cost). Null with nothing to be better than, or nothing won. */
+export function bestRow(rows: readonly ResultRow[]): ResultRow | null {
+    const sold = rows.filter((r) => r.orders > 0);
+    if (sold.length < 2) return null;
+    const worth = (r: ResultRow) => r.kept ?? r.delivered;
+    const best = sold.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    return worth(best) > 0 ? best : null;
+}
+
 // ── With an offer beside without ─────────────────────────────────────
 
 const per = (part: number, whole: number, times = 1): number | null => (whole > 0 ? (part / whole) * times : null);

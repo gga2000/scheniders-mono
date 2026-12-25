@@ -4,12 +4,11 @@
 // the shop shows it, and says what to show now: the day's card, the moment
 // after a finished step, or neither (lib/merchant-guide/daily.ts).
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { hasPassed } from "@/components/settings/billing/billing-format";
+import { useBaghdadDay, useSettled } from "@/hooks/use-quiet-moment";
 import { useTenant } from "@/hooks/use-tenant";
-import { isBillingExempt } from "@/lib/billing-exempt";
 import {
     DAILY_EVENTS,
     DAILY_STEPS,
@@ -22,47 +21,14 @@ import {
     type DailyStep,
     type DailyView,
 } from "@/lib/merchant-guide/daily";
+import { inRunningTrial } from "@/lib/merchant-guide/running-trial";
 import { baghdadDayKey } from "@/lib/order-window";
 import { useGuideEventLog, useGuideEvents } from "../use-guide-event-log";
 import { usePageWindowOpen } from "../use-page-window";
 import { useDailyVisit } from "./daily-store";
 import { dailyShopKey, useDailyShop, type DailyShop } from "./use-daily-facts";
 
-/** The page is on screen this long before the day's card comes over it. */
-const SETTLE_MS = 1200;
-const DAY_CHECK_MS = 60_000;
-
-function onDayMayChange(change: () => void): () => void {
-    const id = window.setInterval(change, DAY_CHECK_MS);
-    document.addEventListener("visibilitychange", change);
-    return () => {
-        window.clearInterval(id);
-        document.removeEventListener("visibilitychange", change);
-    };
-}
-
-const todayInBaghdad = (): string => baghdadDayKey();
 const dayOf = (iso: string): string => baghdadDayKey(Date.parse(iso));
-
-/** Today in Baghdad. A tab left open overnight wakes up on the new day. */
-function useBaghdadDay(): string {
-    return useSyncExternalStore(onDayMayChange, todayInBaghdad, todayInBaghdad);
-}
-
-/** True once `moment` (a page, on a day) has been still for a while with nobody typing on it. */
-function useSettled(moment: string): boolean {
-    const [settled, setSettled] = useState<string | null>(null);
-    useEffect(() => {
-        const id = window.setInterval(() => {
-            const at = document.activeElement;
-            if (at instanceof HTMLElement && at.matches("input, textarea, select, [contenteditable='true']")) return;
-            window.clearInterval(id);
-            setSettled(moment);
-        }, SETTLE_MS);
-        return () => window.clearInterval(id);
-    }, [moment]);
-    return settled === moment;
-}
 
 export interface DailyCardShown {
     kind: "ask" | "finished";
@@ -116,9 +82,7 @@ export function useDailySteps({
     const today = useBaghdadDay();
     const queryClient = useQueryClient();
     const { data: tenant } = useTenant();
-    const inTrial =
-        enabled &&
-        tenant?.status === "trial" && !isBillingExempt(tenant.plan) && !tenant.is_demo && !!tenant.trial_ends_at && !hasPassed(tenant.trial_ends_at);
+    const inTrial = enabled && inRunningTrial(tenant);
 
     const { tenantId: visitOf, askedDay, opened, finished, start, look, setAskedDay, setOpened, clearFinished } = useDailyVisit();
     useEffect(() => start(tenantId, readAskedDay(tenantId)), [start, tenantId]);

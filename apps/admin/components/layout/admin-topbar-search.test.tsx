@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/support", useRouter: ()
 let fullPhones = true;
 vi.mock("@/hooks/use-admin-auth", () => ({ useCan: () => () => fullPhones }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }));
-vi.mock("@/components/shared/notification-bell", () => ({ NotificationBell: () => null }));
+vi.mock("@/components/layout/bell/notification-bell", () => ({ NotificationBell: () => null }));
 
 const { AdminTopbar } = await import("./admin-topbar");
 
@@ -134,6 +134,7 @@ describe("AdminTopbar find anything", () => {
     fetchMock.mockImplementation(() => answer(200, found("zzzz")));
     render(wrap(<AdminTopbar user={null} />));
     search("zzzz");
-    expect(await screen.findByText(/Nothing found for “zzzz”/)).toBeTruthy();
+    // The typed words sit in their own <bdi>, so the line is read as a whole.
+    expect((await screen.findByText(/Nothing found for/)).textContent).toMatch(/Nothing found for “zzzz”/);
   });
 });

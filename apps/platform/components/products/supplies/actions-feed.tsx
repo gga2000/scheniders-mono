@@ -339,12 +339,12 @@ export function ActionsFeed({
         <div className="space-y-2">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-muted uppercase tracking-wide">
+                    <span className="text-xs font-medium text-muted">
                         {t("supplies.af.today")}
                     </span>
                     <span className={cn(
-                        "inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-white text-[10px] font-semibold tabular-nums",
-                        actions.some((a) => a.kind === "critical") ? "bg-rose-500" : "bg-amber-500",
+                        "inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-white text-[11px] font-semibold tabular-nums",
+                        actions.some((a) => a.kind === "critical") ? "bg-rose-600" : "bg-amber-700",
                     )}>
                         {actions.length}
                     </span>
@@ -352,7 +352,7 @@ export function ActionsFeed({
                 <button
                     type="button"
                     onClick={toggleCollapsed}
-                    className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-muted hover:text-foreground transition-colors"
                     aria-expanded={!collapsed}
                 >
                     {collapsed ? (

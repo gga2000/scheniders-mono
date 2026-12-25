@@ -9,12 +9,14 @@ import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/u
 import { cn } from "@/lib/utils";
 import { PageGuard } from "@/components/auth/role-guard";
 import { AppPhoneLine } from "@/components/android/app-phone-line";
+import { WaitingPhotos } from "@/components/mobile/product-photos/waiting-photos";
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TenantPausedBanner } from "@/components/billing/tenant-paused-banner";
 import { PasswordReminderBanner } from "@/components/auth/password-reminder-banner";
 import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
+import { OrderRingCard } from "./order-ring-card";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
 
@@ -157,10 +159,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
                     <AppPhoneLine />
+                    <WaitingPhotos />
                     <TopBar
                         onMenuClick={() => handleSetMobileMenuOpen(true)}
                         isMobile={isMobile}
                     />
+
+                    <OrderRingCard />
 
                     <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>

@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { CalendarDays, Check, Info, Layers, MapPin, Package, Percent, Plus, ShoppingCart, Store, Tag, Truck, X, Boxes } from "lucide-react";
+import { CalendarDays, Check, Info, Layers, MapPin, Package, Percent, Plus, ShoppingCart, Store, Tag, Ticket, Truck, X, Boxes, Hash, Smartphone, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { IRAQ_GOVERNORATES, type GovernorateCode } from "@scheniders/shared";
 import { Switch } from "@scheniders/ui/switch";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { useSaveProductGroup } from "@/hooks/use-offer-builder";
-import { NEW_DRAFT, isConditionalPrice, isDeliveryReward, type OfferDraft, type ProductGroupRow, type RewardKind, type ScopeKind } from "@/lib/offers/builder-model";
+import { MAX_ORDERS_LIMIT, NEW_DRAFT, isConditionalPrice, isDeliveryReward, type OfferDraft, type ProductGroupRow, type RewardKind, type ScopeKind } from "@/lib/offers/builder-model";
 import { conditionWords, rewardWords, scopeWords, whenWords } from "@/lib/offers/builder-words";
 import { settingsHref } from "@/lib/settings-sections";
 import { parseAmount, storePrice, type OfferProduct } from "@/lib/offers/offers-view";
@@ -112,7 +112,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
     const reward = rewardWords(draft, t);
     const when = whenWords(draft, t);
     const typical = useMemo(() => typicalPrice(products), [products]);
-    const order: Stage[] = ["reward", "scope", "cond", "when", "review"];
+    const order: Stage[] = ["reward", "scope", "cond", "when", "how", "review"];
     const [current, setStage] = useState<Stage>(startAt === "review" ? "review" : "reward");
     const [reached, setReached] = useState(startAt === "review" ? order.length : 0);
     const at = order.indexOf(current);
@@ -121,6 +121,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
         scope: draft.scopeKind === "store" || (draft.scopeKind === "group" ? !!draft.groupId : draft.productIds.length > 0),
         cond: true,
         when: !(draft.startsOn && draft.endsOn && draft.endsOn < draft.startsOn),
+        how: draft.maxOrders === null || (draft.maxOrders >= 1 && draft.maxOrders <= MAX_ORDERS_LIMIT),
     };
     const go = (next: Stage) => {
         const i = order.indexOf(next);
@@ -175,12 +176,14 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
         scope: <ScopePanel draft={draft} set={set} products={products} names={names} groups={groups} />,
         cond: <CondStep draft={draft} set={set} typical={typical} skipped={skipped} />,
         when: <WhenStep draft={draft} set={set} />,
+        how: <HowStep draft={draft} set={set} />,
     };
     const titles: Record<Stage, string> = {
         reward: t("ob.p.reward"),
         scope: t("ob.p.scope"),
         cond: t("ob.p.cond"),
         when: t("ob.p.when"),
+        how: t("ob.p.how"),
         review: t("ob.g.review"),
     };
     const next = order[at + 1];
@@ -208,7 +211,7 @@ export function OfferComposer({ draft, onChange, products, names, groups, readOn
                                         ? "border-[var(--ink)] bg-[var(--card-bg)] shadow-[0_10px_24px_-18px_rgba(30,30,30,0.6)] dark:border-[#EFFF00]"
                                         : open
                                           ? "border-transparent hover:bg-[var(--card-bg)]"
-                                          : "cursor-default border-transparent opacity-45",
+                                          : "cursor-default border-transparent",
                                 )}
                                 data-testid={`ob-rail-${st}`}
                                 aria-current={here ? "step" : undefined}
@@ -287,12 +290,14 @@ const REWARD_KINDS: Array<{ k: RewardKind; icon: ReactNode }> = [
     { k: "percent", icon: <Percent /> },
     { k: "amount", icon: <Tag /> },
     { k: "fixed_price", icon: <Tag /> },
+    { k: "order_amount", icon: <Ticket /> },
 ];
 
 const PRESETS: Partial<Record<RewardKind, number[]>> = {
     percent: [5, 10, 15, 20, 25],
     amount: [1_000, 2_000, 3_000, 5_000],
     delivery_fee: [1_000, 2_000, 3_000],
+    order_amount: [3_000, 5_000, 10_000],
 };
 
 const MINUS = "\u2212";
@@ -310,6 +315,8 @@ function startValue(k: RewardKind, deliveryFee: number, typical: number | null):
             return 10;
         case "amount":
             return 2_000;
+        case "order_amount":
+            return 5_000;
         case "fixed_price":
             return typical ? down250(typical * 0.85) : 20_000;
     }
@@ -328,6 +335,7 @@ function rewardFigure(k: RewardKind, value: number | null, deliveryFee: number, 
         case "percent":
             return { big: `${MINUS}${v}%`, was: null };
         case "amount":
+        case "order_amount":
             return { big: `${MINUS}${v.toLocaleString("en-US")}`, was: null };
         case "fixed_price":
             return { big: formatIQD(v), was: typical ? formatIQD(typical) : null };
@@ -342,7 +350,7 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
     const presets = PRESETS[draft.rewardKind];
     return (
         <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-3 gap-3 min-[1500px]:grid-cols-6">
                 {REWARD_KINDS.map(({ k, icon }) => {
                     const on = draft.rewardKind === k;
                     const fig = rewardFigure(k, on ? draft.rewardValue : null, deliveryFee, typical);
@@ -363,6 +371,8 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                     ...(isDeliveryReward(k) !== isDeliveryReward(draft.rewardKind)
                                         ? { minSubtotalIqd: isDeliveryReward(k) ? NEW_DRAFT.minSubtotalIqd : null, minPieces: null, governorates: [] }
                                         : {}),
+                                    // One sum off the whole order needs a code or a link to open it.
+                                    ...(k === "order_amount" ? { access: "key" } : {}),
                                 })
                             }
                             className={cn(
@@ -389,7 +399,7 @@ function RewardStep({ draft, set, deliveryFee, typical }: { draft: OfferDraft; s
                                     </span>
                                 ) : (
                                     k === recommended && (
-                                        <span className="rounded-full bg-[#EFFF00] px-2 py-0.5 text-[10px] font-bold text-[#1E1E1E]" data-testid="ob-recommended">
+                                        <span className="rounded-full bg-[#EFFF00] px-2 py-0.5 text-[11px] font-bold text-[#1E1E1E]" data-testid="ob-recommended">
                                             {t("ob.g.recommended")}
                                         </span>
                                     )
@@ -626,6 +636,71 @@ function WhenStep({ draft, set }: { draft: OfferDraft; set: (p: Partial<OfferDra
                         <input type="date" value={draft[key] ?? ""} onChange={(e) => set({ [key]: e.target.value || null })} className={FIELD} data-testid={`ob-when-${key}`} />
                     </label>
                 ))}
+            </div>
+        </div>
+    );
+}
+
+/** How the shopper gets it (by itself, or with a code or a link) and how many
+ *  times. A cancelled order gives its place back (the database counts). */
+function HowStep({ draft, set }: { draft: OfferDraft; set: (p: Partial<OfferDraft>) => void }) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const onlyKey = draft.rewardKind === "order_amount";
+    const ways = [
+        { access: "auto", icon: <Sparkles /> },
+        { access: "key", icon: <Ticket /> },
+    ] as const;
+    return (
+        <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-2 gap-3">
+                {ways.map(({ access, icon }) => {
+                    const on = draft.access === access;
+                    return (
+                        <button
+                            key={access}
+                            type="button"
+                            aria-pressed={on}
+                            disabled={access === "auto" && onlyKey}
+                            onClick={() => set({ access })}
+                            data-testid={`ob-access-${access}`}
+                            className={cn(
+                                "flex min-h-[116px] flex-col items-start gap-3 rounded-[20px] border p-4 text-left transition-colors disabled:opacity-45",
+                                on ? "border-[var(--ink)] bg-[#EFFF00] text-[#1E1E1E] ring-1 ring-[var(--ink)]" : "border-[var(--card-border)] hover:border-[var(--ink)]",
+                            )}
+                        >
+                            <span className={cn("grid h-9 w-9 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", on ? "bg-[#1E1E1E] text-[#EFFF00]" : "bg-[var(--card-border)]/60")}>{icon}</span>
+                            <span className="flex flex-col gap-0.5">
+                                <span className="text-sm font-bold" dir={dir}>
+                                    {t(`ob.how.${access}`)}
+                                </span>
+                                <span className={cn("text-xs leading-5", on ? "text-[#1E1E1E]/65" : "text-muted")} dir={dir}>
+                                    {t(access === "auto" && onlyKey ? "ob.how.autoNo" : `ob.how.${access}Hint`)}
+                                </span>
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            <div className="grid grid-cols-2 items-start gap-3">
+                <CondCard
+                    icon={<Hash />}
+                    title={t("ob.how.max")}
+                    on={draft.maxOrders !== null}
+                    onToggle={(on) => set({ maxOrders: on ? 100 : null, showLeft: false })}
+                    testId="ob-max-orders-card"
+                >
+                    <AmountField value={draft.maxOrders} onChange={(v) => set({ maxOrders: v ?? 0 })} testId="ob-max-orders" />
+                    <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+                        <span dir={dir}>{t("ob.how.showLeft")}</span>
+                        <Switch checked={draft.showLeft} onCheckedChange={(on) => set({ showLeft: on })} data-testid="ob-show-left" />
+                    </label>
+                </CondCard>
+                <CondCard icon={<Smartphone />} title={t("ob.how.once")} on={draft.oncePerPhone} onToggle={(on) => set({ oncePerPhone: on })} testId="ob-once-card">
+                    <p className="text-left text-xs text-muted" dir={dir}>
+                        {t("ob.how.onceHint")}
+                    </p>
+                </CondCard>
             </div>
         </div>
     );

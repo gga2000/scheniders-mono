@@ -12,6 +12,8 @@ import {
     usePaginatedCustomers, useCustomerDashboardStats, toCustomerRpcArgs, mapCustomerRow,
     type PaginatedCustomerFilters, type PaginatedCustomer, parseCustomerSort,
 } from "@/hooks/use-paginated-customers";
+import { CUSTOMERS_PAGE_LIMIT } from "@/lib/customers/list-read";
+import { CustomersLoading, CustomerCardsLoading, CustomerViewsLoading } from "@/components/customers/customers-loading";
 import { csvDate, csvPhone, downloadCsv, toCsv } from "@/lib/customer-csv";
 import { toast } from "@/hooks/use-toast";
 import { useCustomerUrlState } from "@/hooks/use-customer-url-state";
@@ -25,10 +27,10 @@ import { CustomerListTable } from "@/components/customers/list/customer-list-tab
 import { CustomerRowList } from "@/components/customers/list/customer-row-list";
 import { CustomerBulkBar } from "@/components/customers/list/customer-bulk-bar";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
-import { CustomerDetailDialog } from "@/components/customers/customer-detail-dialog";
-import { BroadcastModal } from "@/components/customers/broadcast-modal";
-import { BulkTagModal } from "@/components/customers/bulk-tag-modal";
 import { CustomerRatingHelp } from "@/components/customers/customer-rating-help";
+import { LazyPart } from "@/components/layout/lazy-part";
+import { WindowLoading } from "@/components/layout/window-loading";
+import { useWarmWhenQuiet } from "@/hooks/use-warm-when-quiet";
 import { useCustomerBulkActions } from "@/hooks/use-bulk-actions";
 import { pct } from "@/lib/customer-format";
 import { displayScore, valueTierKey } from "@/lib/customer-reliability";
@@ -44,8 +46,12 @@ import { useNewCardRoom } from "@/hooks/use-card-look";
 import { ContactSupportButton } from "@/components/support/contact-support-button";
 import { baghdadDayKey } from "@/lib/order-window";
 
-const PAGE_LIMIT = 24;
 const EXPORT_PAGE = 1000;
+
+// Closed windows stay out of the page's first download.
+const loadCustomerWindow = () => import("@/components/customers/customer-detail-dialog").then((m) => m.CustomerDetailDialog);
+const loadBroadcast = () => import("@/components/customers/broadcast-modal").then((m) => m.BroadcastModal);
+const loadBulkTag = () => import("@/components/customers/bulk-tag-modal").then((m) => m.BulkTagModal);
 
 function CustomersPageContent() {
     const { t, language } = useLanguage();
@@ -77,6 +83,8 @@ function CustomersPageContent() {
     const [selectedPhone, setSelectedPhone] = useState<string | null>(null);
     // The wide cards' «طلب جديد»: opens that customer's drawer with the New order window on top.
     const [newOrderFor, setNewOrderFor] = useState<string | null>(null);
+    const closeCustomer = () => { setSelectedPhone(null); setNewOrderFor(null); };
+    useWarmWhenQuiet(loadCustomerWindow);
 
     // Multi-select for bulk actions (WhatsApp, tag, export). The selected rows are
     // kept themselves, so the count, the campaign, the export and the tagging all
@@ -104,7 +112,7 @@ function CustomersPageContent() {
 
     const filtered = !!(state.search || state.tagId || filters.valueFilter || filters.riskFilter || laneFilter);
 
-    const { data, error, isPending, isError, isFetchNextPageError, isRefetchError, refetch, isRefetching, isFetchingNextPage, fetchNextPage, hasNextPage } = usePaginatedCustomers(PAGE_LIMIT, filters);
+    const { data, error, isPending, isError, isFetchNextPageError, isRefetchError, refetch, isRefetching, isFetchingNextPage, fetchNextPage, hasNextPage } = usePaginatedCustomers(CUSTOMERS_PAGE_LIMIT, filters);
     const { data: stats } = useCustomerDashboardStats();
 
     const allCustomers = useMemo(() => data?.pages.flatMap((p) => p.customers) || [], [data]);
@@ -289,7 +297,7 @@ function CustomersPageContent() {
             : "";
 
     return (
-        <div className={cn("customers-page min-h-screen px-6 md:px-8 pt-4 pb-8 bg-background", selected.size > 0 && "pb-28")}>
+        <div className={cn("bidi-text customers-page min-h-screen px-6 md:px-8 pt-4 pb-8 bg-background", selected.size > 0 && "pb-28")}>
             <div className="max-w-[1920px] mx-auto space-y-3">
                 {/* Header: title, the store-wide figures, export */}
                 <motion.div
@@ -334,6 +342,8 @@ function CustomersPageContent() {
                         current={{ value: valueFilter, risk: riskFilter, lane: laneFilter }}
                         onSelect={onSegmentSelect}
                     />
+                ) : effectiveView === "cards" ? (
+                    <CustomerViewsLoading />
                 ) : (
                     <div aria-hidden className="h-8" />
                 )}
@@ -371,11 +381,7 @@ function CustomersPageContent() {
                     disabled, isLoading is false, and the page showed "no customers"
                     for about 1.5 s before 4,800 arrived. */}
                 {isPending && effectiveView === "cards" ? (
-                    <div className="flex flex-col gap-3">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <div key={i} className="bg-(--card-bg) rounded-[20px] border border-(--card-border) h-36 animate-pulse" />
-                        ))}
-                    </div>
+                    <CustomerCardsLoading />
                 ) : isPending ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {Array.from({ length: 8 }).map((_, i) => (
@@ -453,10 +459,16 @@ function CustomersPageContent() {
                 )}
             </div>
 
-            <CustomerDetailDialog
-                customer={selectedCustomer}
-                startWithNewOrder={!!selectedCustomer && newOrderFor === selectedCustomer.phone}
-                onClose={() => { setSelectedPhone(null); setNewOrderFor(null); }}
+            <LazyPart
+                load={loadCustomerWindow}
+                when={!!selectedCustomer}
+                props={{
+                    customer: selectedCustomer,
+                    startWithNewOrder: !!selectedCustomer && newOrderFor === selectedCustomer.phone,
+                    onClose: closeCustomer,
+                }}
+                onFail={closeCustomer}
+                fallback={<WindowLoading />}
             />
 
             {/* Bulk actions */}
@@ -471,18 +483,30 @@ function CustomersPageContent() {
                 onBroadcast={() => setShowBroadcast(true)}
                 onClear={clearSelected}
             />
-            <BroadcastModal
-                isOpen={showBroadcast}
-                onClose={() => setShowBroadcast(false)}
-                recipients={broadcastRecipients}
-                canCopyNumbers={canExport}
+            <LazyPart
+                load={loadBroadcast}
+                when={showBroadcast}
+                props={{
+                    isOpen: showBroadcast,
+                    onClose: () => setShowBroadcast(false),
+                    recipients: broadcastRecipients,
+                    canCopyNumbers: canExport,
+                }}
+                onFail={() => setShowBroadcast(false)}
+                fallback={<WindowLoading />}
             />
-            <BulkTagModal
-                isOpen={showBulkTag}
-                onClose={() => setShowBulkTag(false)}
-                onConfirm={onConfirmTags}
-                isLoading={isTagging}
-                selectedCount={selected.size}
+            <LazyPart
+                load={loadBulkTag}
+                when={showBulkTag}
+                props={{
+                    isOpen: showBulkTag,
+                    onClose: () => setShowBulkTag(false),
+                    onConfirm: onConfirmTags,
+                    isLoading: isTagging,
+                    selectedCount: selected.size,
+                }}
+                onFail={() => setShowBulkTag(false)}
+                fallback={<WindowLoading />}
             />
         </div>
     );
@@ -490,11 +514,7 @@ function CustomersPageContent() {
 
 export default function CustomersPage() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground rounded-full animate-spin" />
-            </div>
-        }>
+        <Suspense fallback={<CustomersLoading />}>
             <CustomersPageContent />
         </Suspense>
     );

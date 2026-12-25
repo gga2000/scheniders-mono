@@ -110,6 +110,46 @@ describe("the header line", () => {
   });
 });
 
+describe("the one-trial line", () => {
+  const checks = (needs_look: number) => ({
+    checks: [{
+      tenant_id: SHOP, verdict: "review", trial_withheld_at: null, staff_decision: needs_look ? null : "checked", staff_reason: null,
+      decided_by_email: null, decided_at: null, created_at: "2026-11-18T09:00:00.000Z", updated_at: "2026-11-18T09:00:00.000Z",
+      store: null, matches: [], needs_look: needs_look > 0,
+    }],
+    summary: { needs_look, no_trial: 0, review: needs_look },
+  });
+  const page = (needs_look: number) => {
+    send.mockImplementation((url: string) =>
+      url === "/api/trial-checks"
+        ? Promise.resolve(new Response(JSON.stringify(checks(needs_look))))
+        : Promise.resolve(new Response(JSON.stringify({ error: "down" }), { status: 500 })),
+    );
+    return draw(new QueryClient({ defaultOptions: { queries: { retry: false } } }), TrialsPage);
+  };
+  const box = (name: string) => screen.findByRole("button", { name });
+
+  it("is closed on arrival with its count, opens in place, and stays open from one view to the other", async () => {
+    page(1);
+    expect((await box("Open")).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("1 to check")).toBeTruthy();
+    fireEvent.click(await box("Open"));
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect((await box("Close")).getAttribute("aria-expanded")).toBe("true");
+    // A new visit starts closed.
+    cleanup();
+    page(1);
+    expect((await box("Open")).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("is quiet, and still opens, when every store has a decision", async () => {
+    page(0);
+    expect(await screen.findByText("Nothing to check. Every flagged store has a decision.")).toBeTruthy();
+    expect(screen.queryByText(/to check$/)).toBeNull();
+    expect(await box("Open")).toBeTruthy();
+  });
+});
+
 describe("a one-trial decision", () => {
   it("keeps a lost decision's id past a reload, and says the answer was lost", async () => {
     const check: TrialCheck = {
@@ -143,6 +183,7 @@ describe("a one-trial decision", () => {
     const client = new QueryClient();
     client.setQueryData(TRIAL_CHECKS_KEY, checks);
     draw(client, TrialChecksPanel);
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
 
     fireEvent.change(screen.getByPlaceholderText("Why? (saved in the log)"), { target: { value: REASON } });
     fireEvent.click(screen.getByRole("button", { name: "Give back 3 days" }));

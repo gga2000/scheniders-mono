@@ -214,6 +214,9 @@ body {
 @layer base {
     .bidi-text :where(p, h1, h2, h3, h4, label, button, a, li, td, th, dt, dd, span, option):where(:not([dir])) {
         unicode-bidi: plaintext;
+    }
+    /* Not on a button: its label is centred by the browser and would jump to the edge. */
+    .bidi-text :where(p, h1, h2, h3, h4, label, a, li, td, th, dt, dd, span, option):where(:not([dir])) {
         text-align: -webkit-match-parent;
         text-align: match-parent;
     }
@@ -3302,23 +3305,15 @@ html[data-screen="till"] .toast-card {
   --bento-region-unknown: color-mix(in oklab, var(--foreground) 9%, var(--card-bg));
 }
 
-@keyframes bento-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 @keyframes bento-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
-}
-.bento-rise {
-  animation: bento-rise 1s cubic-bezier(.2, .9, .25, 1) backwards;
 }
 .bento-draw {
   stroke-dasharray: 1;
   animation: bento-draw 1.4s cubic-bezier(.2, .9, .25, 1) .2s backwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .bento-rise,
   .bento-draw { animation: none; }
 }
 

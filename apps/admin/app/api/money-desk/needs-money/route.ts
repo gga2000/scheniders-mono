@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
 import { needsMoneyAnswerSchema, type NeedsMoneyShop } from "@/lib/needs-money";
+import { readShopStopFacts } from "@/lib/shop-stop-read";
 import { readStaffProfiles, staffNames } from "@/lib/staff-names";
 import { logActor } from "@/lib/shop-timeline";
 
@@ -20,17 +21,23 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.rpc("admin_shops_needing_money");
     if (error) throw error;
     const answer = needsMoneyAnswerSchema.parse(data);
-    const names = staffNames(
-      await readStaffProfiles(
+    const [profiles, stopFacts] = await Promise.all([
+      readStaffProfiles(
         supabase,
         answer.shops.map((shop) => shop.last_reminder?.admin_user_id),
       ),
-    );
+      readShopStopFacts(
+        supabase,
+        answer.shops.map((shop) => shop.tenant_id),
+      ),
+    ]);
+    const names = staffNames(profiles);
     const shops: NeedsMoneyShop[] = answer.shops.map(({ last_reminder, ...shop }) => ({
       ...shop,
       last_reminder: last_reminder
         ? { at: last_reminder.at, by: logActor({ ...last_reminder, admin_label: null }, names) }
         : null,
+      stop_facts: stopFacts?.get(shop.tenant_id) ?? null,
     }));
     return NextResponse.json({ checked_at: answer.checked_at, shops });
   } catch (error) {

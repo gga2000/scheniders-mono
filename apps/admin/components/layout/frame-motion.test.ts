@@ -10,7 +10,7 @@ const FRAME_FILES = [
   "components/layout/admin-shell.tsx",
   "components/layout/admin-sidebar.tsx",
   "components/layout/admin-topbar.tsx",
-  "components/shared/notification-bell.tsx",
+  "components/layout/bell/notification-bell.tsx",
   "components/shared/command-palette.tsx",
 ];
 

@@ -13,9 +13,12 @@
 
 import { GIFT_OCCASION_LABELS } from "@scheniders/shared";
 import type { EditorString } from "@/lib/editor-i18n";
+import { LOOK_ENUM_LABELS, LOOK_FIELD_LABELS } from "@/lib/look-field-labels";
 
 /** Field labels, keyed by the schema key without its `_i18n` suffix. */
 export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
+    ...LOOK_FIELD_LABELS,
+    look_id: { en: "Look", ar: "الشكل", ku: "شێوە" },
     // ── Text ──────────────────────────────────────────────────────
     headline: { en: "Headline", ar: "العنوان الرئيسي", ku: "ناونیشانی سەرەکی" },
     sub: { en: "Subheading", ar: "العنوان الفرعي", ku: "ژێرسەردێڕ" },
@@ -187,6 +190,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     show_promo_input: { en: "Show discount code box", ar: "إظهار خانة كود الخصم", ku: "خانەی کۆدی داشکاندن پیشان بدە" },
     show_order_recap: { en: "Show order summary", ar: "إظهار ملخص الطلب", ku: "پوختەی داواکاری پیشان بدە" },
     show_call_card: { en: "Show call card", ar: "إظهار بطاقة الاتصال", ku: "کارتی پەیوەندی پیشان بدە" },
+    hide_parcel: { en: "Hide the parcel", ar: "إخفاء الكارتونة", ku: "کارتۆنەکە بشارەوە" },
     show_timeline: { en: "Show timeline", ar: "إظهار مراحل الطلب", ku: "قۆناغەکانی داواکاری پیشان بدە" },
     show_search: { en: "Show search", ar: "إظهار البحث", ku: "گەڕان پیشان بدە" },
     show_cart: { en: "Show cart", ar: "إظهار السلة", ku: "سەبەتە پیشان بدە" },
@@ -382,6 +386,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
 
 /** Option labels for segmented controls and selects. */
 export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
+    ...LOOK_ENUM_LABELS,
     // Gift occasions (occasion_picker, gift_flow): the storefront's own names.
     ...GIFT_OCCASION_LABELS,
     // FAQ answer kinds (faq_contact_split product mode)

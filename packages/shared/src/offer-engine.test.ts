@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateOffers,
+  keyRule,
+  offerBasketDiscount,
+  offerDeliveryFee,
   offerIsLive,
   offerShownPrice,
   offerUnitPrice,
+  type LiveOffers,
   type OfferCart,
   type OfferGroup,
   type OfferRule,
@@ -219,5 +223,46 @@ describe("offerShownPrice", () => {
       offer("free", { reward: { kind: "free_delivery" } }),
     ];
     expect(offerShownPrice(FUSION, 36_750, conditional, [], NOW)).toEqual({ unitPrice: 36_750, offerId: null });
+  });
+});
+
+describe("the offer a shopper's code opens", () => {
+  const lines = cart().lines;
+  const withKey = (rule: OfferRule | null, rules: OfferRule[] = [], group: OfferGroup | null = null): LiveOffers => ({
+    rules,
+    groups: [],
+    key: { codeId: "c", code: "SARA", partnerName: null, rule, group, left: null },
+  });
+  const saved = (live: LiveOffers) => offerBasketDiscount(live, lines, null, NOW);
+
+  it("comes off the cart as its own sum, also when it has no condition", () => {
+    expect(saved(withKey(offer("k", { reward: { kind: "order_amount", value: 5_000 } })))).toEqual({ amount: 5_000, parts: [{ offerId: "k", saved: 5_000 }] });
+    expect(saved(withKey(offer("k", {}))).parts.map((p) => p.offerId)).toEqual(["k"]);
+  });
+
+  it("gives the larger of an amount off the order and the shop's own cart offer, never both", () => {
+    const store = offer("store", { condition: { minSubtotalIqd: 50_000 }, reward: { kind: "percent", value: 10 } });
+    expect(saved(withKey(offer("k", { reward: { kind: "order_amount", value: 3_000 } }), [store])).parts.map((p) => p.offerId)).toEqual(["store"]);
+    expect(saved(withKey(offer("k", { reward: { kind: "order_amount", value: 20_000 } }), [store]))).toEqual({
+      amount: 20_000,
+      parts: [{ offerId: "k", saved: 20_000 }],
+    });
+  });
+
+  it("never takes off more than the goods it covers", () => {
+    const one = offer("k", { reward: { kind: "order_amount", value: 90_000 }, scope: { kind: "group", groupId: "men" } });
+    expect(saved(withKey(one, [], { id: "men", productIds: [ENVOY] })).amount).toBe(29_750);
+  });
+
+  it("waits for its amount, its dates, and is not given twice", () => {
+    const from = offer("k", { reward: { kind: "order_amount", value: 5_000 }, condition: { minSubtotalIqd: 100_000 } });
+    expect(saved(withKey(from)).amount).toBe(0);
+    expect(keyRule(withKey(offer("k", { endsAt: "2026-12-19T00:00:00Z" })), NOW)).toBeNull();
+    expect(keyRule(withKey(offer("k", {}), [offer("k", {})]), NOW)).toBeNull();
+  });
+
+  it("can open a cheaper delivery", () => {
+    const live = withKey(offer("k", { reward: { kind: "free_delivery" } }));
+    expect(offerDeliveryFee(5_000, live, lines, null, NOW)).toEqual({ fee: 0, offerId: "k" });
   });
 });

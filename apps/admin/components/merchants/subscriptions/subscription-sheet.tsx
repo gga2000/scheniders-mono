@@ -81,7 +81,7 @@ export function SubscriptionSheet({ shops, selected, onToggle }: Props) {
                 <td className={cn(TD, "text-right whitespace-nowrap tabular-nums")}>{facts.charge.value}</td>
                 <td className={cn(TD, "text-right whitespace-nowrap")}>
                   <p className="tabular-nums">{formatCount(Math.round(shop.wallet_iqd))}</p>
-                  {facts.cover && <p className={cn("text-xs font-semibold", TEXT_TONE[facts.cover.tone])}>{facts.cover.text}</p>}
+                  {facts.cover && <p className={cn("text-xs font-semibold", TEXT_TONE[facts.cover.tone])}>{facts.cover.text}{facts.cover.under && ` · ${facts.cover.under}`}</p>}
                 </td>
                 <td className={cn(TD, "text-right tabular-nums")}>{formatCount(shop.orders_30d)}</td>
                 <td className={cn(TD, "max-w-[180px]")}>

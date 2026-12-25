@@ -49,6 +49,8 @@ import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { orderListTotal } from "@/lib/order-money";
+import { expectMove, forgetMove } from "@/components/orders/flight/order-flight";
+import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import type { VirtualizedOrderList } from "@/components/orders/virtualized-order-list";
 
 /** All state, data and handlers of the orders page; app/orders/page.tsx and its sections render from this. */
@@ -754,9 +756,17 @@ export function useOrdersPageModel() {
     }, [previewing]);
 
     // Scroll to top when filters change to prevent empty list illusion
+    const scrolledFor = useRef({ filters, filterDuplicatesOnly, filterDueToday });
     useEffect(() => {
+        // Not on opening, nor for the saved filter that lands before the rows:
+        // the page is at its top, and asking to scroll there makes the browser
+        // lay the whole page out before its first rows.
+        const last = scrolledFor.current;
+        if (last.filters === filters && last.filterDuplicatesOnly === filterDuplicatesOnly && last.filterDueToday === filterDueToday) return;
+        scrolledFor.current = { filters, filterDuplicatesOnly, filterDueToday };
+        if (ordersPending) return;
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [filters, filterDuplicatesOnly, filterDueToday]);
+    }, [filters, filterDuplicatesOnly, filterDueToday, ordersPending]);
 
     /**
      * Confirming or shipping an order whose 48h twin is already committed sends
@@ -801,11 +811,14 @@ export function useOrdersPageModel() {
         setLoadingId(orderId);
         // The status before the change, so the success toast can undo it (a
         // swipe on mobile commits with no other acknowledgement).
-        const previousStatus = orders.find((o) => o.id === orderId)?.status;
+        const order = orders.find((o) => o.id === orderId);
+        const previousStatus = order?.status;
+        if (order) expectMove(order, resolveStatusForOrder(order, status));
         try {
             // updateOrderStatus tells staff about its own failures; only the
             // success is announced here, so a failure is one message.
             const result = await updateOrderStatus(orderId, status, reason, reasonId);
+            if (result && !result.success) forgetMove(orderId);
             if (result?.success || result === undefined) {
                 toast.success(t("toast.statusUpdated"), {
                     description: t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${status}`)),
@@ -905,6 +918,8 @@ export function useOrdersPageModel() {
         if (holdStatusChange(orderId, status, () => { void updateOrderStatus(orderId, status, reason); })) {
             return { success: false };
         }
+        const order = orders.find((o) => o.id === orderId);
+        if (order) expectMove(order, resolveStatusForOrder(order, status));
         return updateOrderStatus(orderId, status, reason);
     };
 
@@ -950,7 +965,9 @@ export function useOrdersPageModel() {
     const displayedOrders = showArchived ? archivedOrders : filteredOrders;
     // What the list renders: the preview while the window loads.
     const listOrders = previewOrders ?? displayedOrders;
-    const deferredDisplayedOrders = React.useDeferredValue(listOrders);
+    // The first rows are read at once, so the list is not drawn a second time for them.
+    const heldListOrders = React.useDeferredValue(listOrders);
+    const deferredDisplayedOrders = heldListOrders.length === 0 ? listOrders : heldListOrders;
 
     // Risk data by phone, built once. These lookups are called once per rendered
     // row, and each used to be a `.find()` over the whole list — O(rows x visible)
