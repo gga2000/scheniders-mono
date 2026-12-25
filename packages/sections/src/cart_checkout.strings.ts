@@ -15,6 +15,7 @@ export const CART_STRINGS = {
   deliveryFree: { en: "Free", ar: "مجاني", ku: "بەخۆڕایی" },
   discount: { en: "Discount", ar: "الخصم", ku: "داشکاندن" },
   /** The shop's offer that the cart met ("10% off from 50,000"). */
+  credit: { en: "Your credit", ar: "رصيدك من المتجر", ku: "باڵانسەکەت" },
   offerDiscount: { en: "Offer", ar: "خصم العرض", ku: "داشکاندنی ئۆفەر" },
   total: { en: "Total", ar: "المجموع", ku: "کۆی گشتی" },
   /** Under the delivery row while it shows the governorates' range. */

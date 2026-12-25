@@ -12,6 +12,7 @@ import { FIELD_TONE, SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_FIELD, OW_LABEL } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
 import { describedByError, FieldError, invalidField } from "./field-error";
+import { CreateOrderCredit } from "./create-order-credit";
 import { PrimePhoneHint } from "./prime-phone-hint";
 import { FillMark } from "./fill-effect";
 
@@ -99,6 +100,7 @@ export function CreateOrderWindowCustomer({ m }: { m: CreateOrderModel }) {
                     </div>
                 )}
                 {onRetryBlacklist && <BlacklistFailedNote onRetry={onRetryBlacklist} />}
+                <CreateOrderCredit m={m} />
                 {/* A customer seen before: how their orders went. */}
                 <OrderCustomerRiskPanel phone={formData.phone} />
             </div>

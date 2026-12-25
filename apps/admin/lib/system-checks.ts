@@ -182,9 +182,14 @@ export async function runSystemChecks(db: Db, nowMs: number, fetcher: typeof fet
   const signals = signalsSchema.parse(read.data);
   const off = new Set(signals.parts_off);
 
+  const slug = signals.demo_store_slug;
+  const checkout = checkoutFault(db, slug, fetcher);
+  // A rehearsal that could not run proves nothing, and the store part says so itself.
+  const checkoutWorks = checkout.then((fault) => slug !== null && fault === null, () => false);
+
   return Promise.all([
-    guarded("orders", async () => judgeOrders(signals.orders, nowMs)),
-    guarded("store", async () => judgeStore(...(await Promise.all([storeTries(signals.demo_store_slug, fetcher), checkoutFault(db, signals.demo_store_slug, fetcher)])))),
+    guarded("orders", async () => judgeOrders(signals.orders, nowMs, await checkoutWorks)),
+    guarded("store", async () => judgeStore(...(await Promise.all([storeTries(slug, fetcher), checkout])))),
     guarded("prime", async () => judgePrime(signals.prime, nowMs)),
     guarded("hourly_jobs", async () => {
       const { jobs } = await checkHourlyJobs(db, nowMs);

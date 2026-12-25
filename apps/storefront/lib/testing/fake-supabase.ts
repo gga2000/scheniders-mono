@@ -77,6 +77,7 @@ export function createFakeSupabase(
     let payload: Row = {};
     let upsertRows: Row[] = [];
     let conflictCols: string[] = [];
+    let page: [from: number, to: number] | undefined;
 
     const matching = (): Row[] =>
       (tables[table] ?? []).filter((r) => predicates.every((p) => p(r)));
@@ -113,13 +114,18 @@ export function createFakeSupabase(
         }
         writes.push({ table, op, payload, matched: rows.length });
       }
-      return { data: rows.map((r) => ({ ...r })), error: null };
+      const answered = page ? rows.slice(page[0], page[1] + 1) : rows;
+      return { data: answered.map((r) => ({ ...r })), error: null };
     };
 
     const chain = {
       select: () => chain,
       order: () => chain,
       limit: () => chain,
+      range: (from: number, to: number) => {
+        page = [from, to];
+        return chain;
+      },
       eq: (col: string, value: unknown) => {
         predicates.push((r) => r[col] === value);
         return chain;
@@ -190,8 +196,10 @@ export function createFakeSupabase(
    * record of writes); a test can still replace one through options.rpc.
    *   tenant_offers_allowed: the shop's plan has the "offers" switch (a
    *   trial counts as Team), as plan_features ships it, with no tool try.
+   *   customer_credit_left: no sorry credit waits on the number.
    */
   const reads: Record<string, (args: Row) => Result> = {
+    customer_credit_left: () => ({ data: 0, error: null }),
     tenant_offers_allowed: (args) => {
       if (options.failingTables?.includes("tenants")) return { data: null, error: { message: "tenants unavailable" } };
       const shop = (tables.tenants ?? []).find((r) => r.id === args.p_tenant_id);

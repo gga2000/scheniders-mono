@@ -15,7 +15,7 @@ const LOCALE_CODES: readonly LocaleCode[] = ["ar", "en", "ku"];
 /** Name of the cookie that records a visitor's explicit locale choice. */
 export const LOCALE_COOKIE = "sb_locale";
 
-function isLocaleCode(v: string): v is LocaleCode {
+export function isLocaleCode(v: string): v is LocaleCode {
   return (LOCALE_CODES as readonly string[]).includes(v);
 }
 

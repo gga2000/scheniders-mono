@@ -2,6 +2,7 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { Order } from "@/types/order";
 import { COURIER_SHEET_COLUMNS, type CourierSheetOrder } from "@/lib/shipping/courier-sheets";
 import { isPrimeUnreachable, PRIME_ERROR, PrimeApiError, type PrimeClient } from "@/lib/prime/client";
+import { readAfterSalePickups } from "@/lib/after-sale/pickups";
 import { buildPrimeShipment, primeUpdateFields, type PrimeMerchant } from "@/lib/prime/shipment-payload";
 import { primeShipmentHash } from "@/lib/prime/shipment-hash";
 import { PRIME_CANCEL_BY_HAND, PRIME_EDIT_REFUSED, primeParcelUnwanted, primeStatusAction, primeTakesEdits, withAttention, withoutAttention } from "@/lib/prime/status-map";
@@ -120,7 +121,8 @@ async function pushOne(db: ServiceDb, client: PrimeClient, tenantId: string, mer
         return "unchanged";
     }
 
-    const built = buildPrimeShipment(order, merchant);
+    const pickups = await readAfterSalePickups(db, tenantId, [order]);
+    const built = buildPrimeShipment(order, merchant, pickups[order.id]);
     if (!built.ok) {
         // The order now holds something Prime cannot take (an invalid phone, say): Prime keeps the old details.
         return refuse(db, tenantId, row, PRIME_EDIT_REFUSED, `skip:${built.reason}`, { push_needed_at: null }, "push_needed_at");

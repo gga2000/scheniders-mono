@@ -28,14 +28,6 @@ export function smoothPath(points: readonly Pt[], k = 0.18): string {
     return d;
 }
 
-/** A round tick step (1, 2, 2.5, 5 × 10^n) giving about `count` gridlines. */
-export function niceStep(span: number, count = 4): number {
-    if (!(span > 0)) return 1;
-    const raw = span / count;
-    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
-}
-
 export interface TreemapInput<T> { key: string; value: number; item: T }
 export interface TreemapRect<T> extends TreemapInput<T> { x: number; y: number; w: number; h: number }
 

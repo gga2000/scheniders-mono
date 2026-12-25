@@ -44,6 +44,9 @@ import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
 import { en as stockTabEn } from "@/lib/i18n-stock-tab.en";
+import { en as creditEn } from "@/lib/i18n-credit.en";
+import { en as pieceCheckEn } from "@/lib/i18n-piece-check.en";
+import { en as priceListEn } from "@/lib/i18n-price-list.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -89,6 +92,9 @@ export const en: Record<string, string> = {
     ...goalsEn,
     ...productToolsEn,
     ...stockTabEn,
+    ...creditEn,
+    ...pieceCheckEn,
+    ...priceListEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",
@@ -1287,6 +1293,7 @@ export const en: Record<string, string> = {
     "orders.card.attn.whatsapp_wallet_empty": "WhatsApp balance empty",
     "orders.card.attn.whatsapp_invalid_number": "Invalid number",
     "orders.card.attn.whatsapp_rate_limited": "Send limit hit",
+    "orders.card.attn.whatsapp_confirmation_not_queued": "Not sent: it never got in line",
     "orders.card.attn.whatsapp_network_error": "Not sent: connection dropped",
     "orders.card.attn.whatsapp_config_error": "Not sent: check the WhatsApp setup",
     "orders.card.attn.deliveryReview": "Delivery review",
@@ -1302,6 +1309,10 @@ export const en: Record<string, string> = {
     "orders.card.waN.zero": "WhatsApp - no message sent yet",
     "orders.card.waN.one": "WhatsApp - 1 message sent",
     "orders.card.undoStatus": "Undo status change",
+    "orders.card.undoStatusNone": "There is no earlier status to go back to",
+    "orders.card.undoStatusNoneDesc": "Pick the status from the menu.",
+    "orders.card.undoStatusFailed": "Could not undo the status change",
+    "orders.card.undoStatusFailedDesc": "Try again.",
     "orders.card.markComplete": "Mark as complete",
     // The order card's next-step button shows its word when the dock has room (Minors #3 round 2).
     "orders.card.next.contacted": "Called",
@@ -2283,6 +2294,9 @@ export const en: Record<string, string> = {
     "returnsPage.bulkNoReason": "{numbers}: no reason from Prime. Pick one first.",
     "intake.toast.afterSaleSkipped": "{numbers}: a refund or replacement, so it was left alone. Take its piece in from «After sale».",
     "intake.afterSale.scanHint": "This is a refund or replacement order. Take its piece in here, the order itself stays as it is.",
+    "intake.afterSale.shared": "This number is on more than one open order. This is #{id}: skip it if it is not the one that came.",
+    "intake.afterSale.oldPiece": "The old piece came back",
+    "intake.afterSale.refused": "The whole parcel came back, refused",
     "intake.afterSale.noneWaiting": "No piece is waiting on this order. Nothing to take in.",
     "intake.toast.blacklistFailed": "Couldn't block this customer. Nothing changed. Try again.",
     "intake.customerLosses": "This customer returned {count} item(s) damaged or never sent them back on past swaps or refunds.",
@@ -2357,6 +2371,7 @@ export const en: Record<string, string> = {
     "orders.editConflict.title": "This order changed while you were editing",
     "orders.editConflict.by": "{name} changed the same thing you changed. Nothing is saved yet.",
     "orders.editConflict.unknown": "Someone changed the same thing you changed. Nothing is saved yet.",
+    "orders.editConflict.left": "The order became “{status}” while you were editing, and your change is about the parcel itself. Nothing is saved yet.",
     "orders.editConflict.now": "Now",
     "orders.editConflict.yours": "Yours",
     "orders.editConflict.otherField": "Another detail",

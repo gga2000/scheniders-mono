@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { orderRepository } from "@/lib/repositories/order-repository";
 import { useAuth } from "@/components/auth/auth-provider";
 import { classifyScannedOrder, type ScanResult } from "@/lib/returns/classify-scan";
-import { ordersWithAfterSaleLines } from "@/lib/returns/process-return";
+import { findScannedOrders, type FoundScan } from "@/lib/returns/find-scanned";
 import { playScanBeep, playErrorBuzz } from "@/lib/returns/sounds";
 import { returnsPairingTopic } from "@/lib/returns/pairing-topic";
 import type { Order } from "@/types/order";
@@ -19,15 +18,10 @@ export interface ScannedReturn {
     result: ScanResult;
     /** The order has after-sale lines (a refund or replacement, not the half of a split). */
     afterSaleLines?: boolean;
+    /** The scanned number is on more than one open order: a person says which came. */
+    shared?: boolean;
     ts: number;
 }
-
-interface FoundScan {
-    order: Order | null;
-    afterSaleLines: boolean;
-}
-
-const NOTHING_FOUND: FoundScan = { order: null, afterSaleLines: false };
 
 const LIST_TTL_MS = 12 * 60 * 60 * 1000; // expire a working list after 12h
 
@@ -44,13 +38,9 @@ export function useReturnsSession(open: boolean) {
     const { tenantId } = useAuth();
     const tenantIdRef = useRef(tenantId);
     useEffect(() => { tenantIdRef.current = tenantId; }, [tenantId]);
-    const findScanned = useCallback(async (ref: string): Promise<FoundScan> => {
+    const findScanned = useCallback(async (ref: string, exact: boolean): Promise<FoundScan[]> => {
         const current = tenantIdRef.current;
-        if (!current) return NOTHING_FOUND;
-        // A code that is no order's number may be the serial number of the piece that came back.
-        const order = (await orderRepository.findByScanRef(current, ref)) ?? (await orderRepository.findBySerial(current, ref));
-        if (!order) return NOTHING_FOUND;
-        return { order, afterSaleLines: (await ordersWithAfterSaleLines(current, [order])).has(order.id) };
+        return current ? findScannedOrders(current, ref, { exact }) : [];
     }, []);
 
     const [token] = useState<string>(() => {
@@ -76,10 +66,37 @@ export function useReturnsSession(open: boolean) {
             return [];
         } catch { return []; }
     });
-    const [selectedKey, setSelectedKey] = useState<string | null>(null);
-    const [phoneConnected, setPhoneConnected] = useState(false);
     const itemsRef = useRef(items);
     useEffect(() => { itemsRef.current = items; }, [items]);
+
+    /**
+     * Puts a scan on the list: a row for each order it stands for, or one that
+     * says nothing matched. No new row when every one of them is there already.
+     */
+    const listScan = useCallback(async (ref: string, exact = false): Promise<{ rows: ScannedReturn[]; duplicate: ScannedReturn | null }> => {
+        const same = itemsRef.current.find((i) => i.orderId === ref);
+        if (same) return { rows: [], duplicate: same };
+        let found: FoundScan[] = [];
+        try { found = await findScanned(ref, exact); } catch { found = []; }
+        const ts = Date.now();
+        if (found.length === 0) {
+            const row: ScannedReturn = { key: `${ref}-${ts}`, orderId: ref, order: null, result: "not_found", ts };
+            setItems((prev) => [row, ...prev]);
+            return { rows: [row], duplicate: null };
+        }
+        const listed = (id: string) => itemsRef.current.find((i) => i.order?.id === id);
+        const rows = found.filter((f) => !listed(f.order.id)).map(({ order, afterSaleLines }): ScannedReturn => {
+            // A refund or swap found by its label keeps its own number, so two of them never share a row's name.
+            const orderId = found.length > 1 || afterSaleLines ? order.order_id : ref;
+            return { key: `${orderId}-${ts}`, orderId, order, result: classifyScannedOrder(order, afterSaleLines), afterSaleLines, shared: found.length > 1, ts };
+        });
+        if (rows.length === 0) return { rows, duplicate: listed(found[0].order.id) ?? null };
+        setItems((prev) => [...rows, ...prev]);
+        return { rows, duplicate: null };
+    }, [findScanned]);
+
+    const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    const [phoneConnected, setPhoneConnected] = useState(false);
 
     const pairingUrl = useMemo(() => {
         if (typeof window === "undefined" || !tenantId) return "";
@@ -106,32 +123,24 @@ export function useReturnsSession(open: boolean) {
             .on("broadcast", { event: "scan" }, async ({ payload }) => {
                 const orderId = String(payload?.order_id ?? "").trim();
                 if (!orderId) return;
-                const dup = itemsRef.current.find((i) => i.orderId === orderId);
-                if (dup) {
+                const { rows: [first], duplicate } = await listScan(orderId);
+                if (!first) {
                     playErrorBuzz(); // scanned twice
-                    channel.send({ type: "broadcast", event: "ack", payload: { order_id: orderId, result: "duplicate", customer: dup.order?.customer_name } });
+                    channel.send({ type: "broadcast", event: "ack", payload: { order_id: orderId, result: "duplicate", customer: duplicate?.order?.customer_name } });
                     return;
                 }
-                // findByScanRef is limited to the active tenant and resolves
-                // order_id, the short sequence_number, or the carrier QR id.
-                let found = NOTHING_FOUND;
-                try { found = await findScanned(orderId); } catch { found = NOTHING_FOUND; }
-                const { order, afterSaleLines } = found;
-                const result = classifyScannedOrder(order, afterSaleLines);
-                if (order) playScanBeep(); else playErrorBuzz(); // accepted vs not found
-                const row: ScannedReturn = { key: `${orderId}-${Date.now()}`, orderId, order, result, afterSaleLines, ts: Date.now() };
-                setItems((prev) => [row, ...prev]);
-                setSelectedKey((cur) => cur ?? row.key);
+                if (first.order) playScanBeep(); else playErrorBuzz(); // accepted vs not found
+                setSelectedKey((cur) => cur ?? first.key);
                 channel.send({
                     type: "broadcast", event: "ack",
-                    payload: { order_id: orderId, result: order ? result : "not_found", customer: order?.customer_name },
+                    payload: { order_id: orderId, result: first.result, customer: first.order?.customer_name },
                 });
             })
             .subscribe(async (status) => {
                 if (status === "SUBSCRIBED") await channel.track({ role: "cockpit", online_at: new Date().toISOString() });
             });
         return () => { channel.unsubscribe(); };
-    }, [open, token, tenantId, findScanned]);
+    }, [open, token, tenantId, listScan]);
 
     const markProcessed = useCallback((orderId: string) => {
         setItems((prev) => prev.map((i) => (i.orderId === orderId ? { ...i, result: "done" as ScanResult } : i)));
@@ -150,9 +159,10 @@ export function useReturnsSession(open: boolean) {
     const refreshItem = useCallback(async (key: string) => {
         const item = itemsRef.current.find((i) => i.key === key);
         if (!item) return;
-        let found: FoundScan;
-        try { found = await findScanned(item.orderId); } catch { return; }
-        const { order, afterSaleLines } = found;
+        let found: FoundScan | undefined;
+        try { [found] = await findScanned(item.order?.order_id ?? item.orderId, item.order !== null); } catch { return; }
+        const order = found?.order ?? null;
+        const afterSaleLines = found?.afterSaleLines ?? false;
         setItems((prev) => prev.map((i) => i.key === key
             ? { ...i, order, afterSaleLines, result: i.result === "done" ? "done" : classifyScannedOrder(order, afterSaleLines) }
             : i));
@@ -164,19 +174,14 @@ export function useReturnsSession(open: boolean) {
         try { window.localStorage.removeItem(storageKey); } catch { /* ignore */ }
     }, [storageKey]);
 
-    const addByOrderId = useCallback(async (orderIdRaw: string) => {
+    /** `exact`: the number comes from the app's own lists, not from a label or a person. */
+    const addByOrderId = useCallback(async (orderIdRaw: string, { exact = false }: { exact?: boolean } = {}) => {
         const orderId = (orderIdRaw || "").trim();
         if (!orderId) return;
-        const existing = itemsRef.current.find((i) => i.orderId === orderId);
-        if (existing) { playErrorBuzz(); setSelectedKey(existing.key); return; }
-        let found = NOTHING_FOUND;
-        try { found = await findScanned(orderId); } catch { found = NOTHING_FOUND; }
-        const { order, afterSaleLines } = found;
-        if (order) playScanBeep(); else playErrorBuzz();
-        const row: ScannedReturn = { key: `${orderId}-${Date.now()}`, orderId, order, result: classifyScannedOrder(order, afterSaleLines), afterSaleLines, ts: Date.now() };
-        setItems((prev) => [row, ...prev]);
-        setSelectedKey(row.key);
-    }, [findScanned]);
+        const { rows: [first], duplicate } = await listScan(orderId, exact);
+        if (first?.order) playScanBeep(); else playErrorBuzz();
+        setSelectedKey(first?.key ?? duplicate?.key ?? null);
+    }, [listScan]);
 
     const counts = useMemo(() => ({
         scanned: items.length,

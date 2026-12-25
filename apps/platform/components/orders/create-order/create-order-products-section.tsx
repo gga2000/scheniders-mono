@@ -1,7 +1,7 @@
 "use client";
 
 import { Input } from "@scheniders/ui/input";
-import { formatIQD, cn } from "@/lib/utils";
+import { formatIQD, formatIQDChange, cn } from "@/lib/utils";
 import { toWholeIqd } from "@/lib/order-money";
 import { Package, Trash2, Truck, Pencil } from "lucide-react";
 import { DiscountPresetSelector } from "../discount-preset-selector";
@@ -13,7 +13,7 @@ import { FillMark } from "./fill-effect";
 
 /** One section of CreateOrderModal. */
 export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
-    const { t, orderType, formData, errors, setShowProductPicker, handleProductSelect, discount, setDiscount, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, editingPriceIndex, setEditingPriceIndex, updateItem, removeItem, subtotal, actualDeliveryFee, total } = m;
+    const { t, orderType, formData, errors, setShowProductPicker, handleProductSelect, discount, setDiscount, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, editingPriceIndex, setEditingPriceIndex, updateItem, removeItem, subtotal, actualDeliveryFee, total, credit } = m;
     return (
         <>
             {/* Products — Card */}
@@ -183,6 +183,13 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                 />
                             </div>
 
+                            {credit.applied > 0 && (
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs text-muted">{t("credit.title")}</span>
+                                    <span className="text-xs font-mono font-medium">{formatIQDChange(-credit.applied)}</span>
+                                </div>
+                            )}
+
                             {/* Delivery Fee */}
                             {orderType === "delivery" && (
                                 <div className="flex items-center justify-between gap-3 px-2.5 py-2 bg-blue-50/50 rounded-lg border border-blue-100/80">
@@ -218,7 +225,7 @@ export function CreateOrderProductsSection({ m }: { m: CreateOrderModel }) {
                                         value={total}
                                         onChange={(e) => {
                                             const newTotal = toWholeIqd(e.target.value);
-                                            const newDiscount = Math.max(0, Math.round(subtotal + actualDeliveryFee - newTotal));
+                                            const newDiscount = Math.max(0, Math.round(subtotal + actualDeliveryFee - credit.applied - newTotal));
                                             setDiscount(newDiscount);
                                         }}
                                         className="w-24 h-7 rounded-md border-[var(--card-border)] bg-white text-xs font-mono text-right font-bold text-green-700"

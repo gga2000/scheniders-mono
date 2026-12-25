@@ -226,3 +226,63 @@ describe("useOrderDetailsForm — money already on the order", () => {
         expect(await edit(() => {})).toMatchObject({ needs_attention: true, attention_reasons: ["address_incomplete"] });
     });
 });
+
+describe("useOrderDetailsForm — the customer's sorry credit in the discount", () => {
+    // 40,000 of products, 1,000 off by the shop and 5,000 of credit; 5,000 delivery on top.
+    const credited = {
+        ...order, price: 34_000, discount_amount: 6_000, delivery_fee: 5_000,
+        items: [{ product_id: "p1", name: "Serum", quantity: 2, price: 20_000 }],
+    } as unknown as Order;
+
+    const edit = async (change: (form: ReturnType<typeof useOrderDetailsForm>) => void, creditTaken = 5_000, was = credited) => {
+        const onUpdate = vi.fn().mockResolvedValue({ success: true });
+        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t, discountFollowsItems: true, creditTaken }));
+        act(() => hook.result.current.handleEdit());
+        act(() => change(hook.result.current));
+        await act(() => hook.result.current.handleSave());
+        return onUpdate.mock.calls[0]?.[1] as Partial<Order> | undefined;
+    };
+
+    it("is not the shop's discount", () => {
+        const { result } = renderHook(() => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate: vi.fn(), t, discountFollowsItems: true, creditTaken: 5_000 }));
+        expect(result.current.credit).toBe(5_000);
+        act(() => result.current.handleEdit());
+        expect(result.current.discountRule).toEqual({ kind: "amount", amount: 1_000 });
+    });
+
+    it("stays when the shop changes its own discount", async () => {
+        expect(await edit((f) => f.applyDiscountRule({ kind: "amount", amount: 0 }))).toMatchObject({ discount_amount: 5_000, price: 35_000 });
+        expect(await edit((f) => f.applyDiscountRule({ kind: "amount", amount: 2_000 }))).toMatchObject({ discount_amount: 7_000, price: 33_000 });
+        expect(await edit((f) => f.applyDiscountRule({ kind: "percent", percent: 10 }))).toMatchObject({ discount_amount: 9_000, price: 31_000 });
+    });
+
+    it("never takes more than the products, and stays when a line goes", async () => {
+        expect(await edit((f) => f.handleUpdateItemQuantity(0, 1))).toMatchObject({ discount_amount: 6_000, price: 14_000 });
+        expect(await edit((f) => f.applyDiscountRule({ kind: "amount", amount: 40_000 }))).toMatchObject({ discount_amount: 40_000, price: 0 });
+    });
+
+    it("comes off the total staff type, which is what the customer pays", async () => {
+        // 37,000 to pay = 32,000 of products after both: 3,000 by the shop.
+        expect(await edit((f) => f.setOrderTotal(37_000, 5_000))).toMatchObject({ discount_amount: 8_000, price: 32_000 });
+        // 42,000 to pay = 37,000 after the credit, so the products sell for 42,000.
+        const raised = await edit((f) => f.setOrderTotal(42_000, 5_000));
+        expect(raised).toMatchObject({ discount_amount: 5_000, price: 37_000 });
+        expect(raised?.items?.[0]?.price).toBe(21_000);
+    });
+
+    it("known only after Edit was pressed, it is never counted twice", async () => {
+        const onUpdate = vi.fn().mockResolvedValue({ success: true });
+        const hook = renderHook(({ creditTaken }) => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate, t, discountFollowsItems: true, creditTaken }), { initialProps: { creditTaken: 0 } });
+        act(() => hook.result.current.handleEdit());
+        hook.rerender({ creditTaken: 5_000 });
+        act(() => hook.result.current.handleUpdateItemQuantity(0, 3));
+        await act(() => hook.result.current.handleSave());
+        expect(onUpdate.mock.calls[0][1]).toMatchObject({ price: 54_000, discount_amount: 6_000 });
+    });
+
+    it("is what the discount still holds, when the discount was lowered since", () => {
+        const lowered = { ...credited, price: 38_000, discount_amount: 2_000 } as Order;
+        const { result } = renderHook(() => useOrderDetailsForm({ order: lowered, setOrder: vi.fn(), onUpdate: vi.fn(), t, discountFollowsItems: true, creditTaken: 5_000 }));
+        expect(result.current.credit).toBe(2_000);
+    });
+});

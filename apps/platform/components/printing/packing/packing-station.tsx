@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { AlertTriangle, Ban, Check, Gift, Hash, Package, PackageCheck, PackageOpen, ScanLine, Smartphone, Truck, Undo2, X } from "lucide-react";
+import { AlertTriangle, Ban, Check, Gift, Hash, Keyboard, Package, PackageCheck, PackageOpen, ScanLine, Smartphone, Truck, Undo2, X, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
 import { ProductThumb } from "@/components/products/product-thumb";
@@ -19,7 +19,7 @@ import { usePackPairing } from "@/hooks/use-pack-pairing";
 import { usePackingStation, type OpenParcel, type PackNotice } from "@/hooks/use-packing-station";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
 import { PACK_REASONS, type OrderPack, type PackReason } from "@/lib/packing/order-packs";
-import { serialsLeft, serialTarget, type BarcodeBook, type PackLine } from "@/lib/packing/pack-scan";
+import { serialsLeft, serialTarget, stickerConfirms, type BarcodeBook, type PackLine } from "@/lib/packing/pack-scan";
 import { primeOnFirstGesture } from "@/lib/returns/sounds";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/lib/supabase";
@@ -52,9 +52,9 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
     const members = useTenantMembers();
     const actions = useOrderPackActions();
     const barcodes = usePackBarcodes(open);
-    const serialProducts = useSerialProducts(open).tracked;
+    const { tracked: serialProducts, stickers: stickerProducts } = useSerialProducts(open);
     const serialActions = useSerialActions();
-    const station = usePackingStation({ orders, packs, barcodes: barcodes.data ?? NO_BARCODES, actions, serialProducts, serialActions, onDeskChanged });
+    const station = usePackingStation({ orders, packs, barcodes: barcodes.data ?? NO_BARCODES, actions, serialProducts, stickerProducts, serialActions, onDeskChanged });
     const pairing = usePackPairing(open, station.scan);
 
     const [code, setCode] = useState("");
@@ -97,7 +97,7 @@ export function PackingStation({ open, onOpenChange, run, orders, packs, onDeskC
     const nextPiece = serialLine ? serialLine.quantity - serialsLeft(serialLine, station.parcel?.serials ?? new Map()) + 1 : 0;
     const inputHint =
         serialLine && station.parcel?.confirmed.has(serialLine.key)
-            ? t("packing.station.inputSerial", { piece: nextPiece, total: serialLine.quantity })
+            ? t(serialLine.sticker ? "packing.station.inputSticker" : "packing.station.inputSerial", { piece: nextPiece, total: serialLine.quantity })
             : t(station.parcel ? "packing.station.inputProduct" : "packing.station.inputLabel");
 
     const submit = (event: React.FormEvent) => {
@@ -265,25 +265,47 @@ const NOTICE_TONE = {
     warn: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
 } as const;
 
+interface NoticeView {
+    tone: keyof typeof NOTICE_TONE;
+    Icon: LucideIcon;
+    title: string;
+    body?: string;
+    /** The order whose packing can be undone from the band. */
+    undo?: string;
+}
+
+function noticeView(notice: PackNotice, t: ReturnType<typeof useLanguage>["t"]): NoticeView {
+    const who = "order" in notice ? `${notice.order.customer_name} · ${labelReceiptNumber(notice.order.order_id)}` : "";
+    switch (notice.kind) {
+        case "packed":
+            return { tone: "good", Icon: Check, title: t("packing.notice.packed"), body: who, undo: notice.order.id };
+        case "cannot":
+            return { tone: "warn", Icon: Ban, title: t("packing.notice.cannot"), body: who, undo: notice.order.id };
+        case "wrong":
+            return { tone: "bad", Icon: AlertTriangle, title: t("packing.notice.wrongTitle"), body: t("packing.notice.wrongBody") };
+        case "already":
+            return { tone: "warn", Icon: PackageCheck, title: t("packing.notice.already"), body: who, undo: notice.order.id };
+        case "gone":
+            return { tone: "bad", Icon: Ban, title: t("packing.notice.goneTitle"), body: `${who} · ${t("packing.notice.goneBody")}` };
+        case "notFound":
+            return { tone: "warn", Icon: AlertTriangle, title: t("packing.notice.notFound", { code: notice.code }) };
+        case "serialTwice":
+            return { tone: "bad", Icon: AlertTriangle, title: t("packing.notice.serialTwice"), body: notice.code };
+        case "notSticker":
+            return { tone: "bad", Icon: AlertTriangle, title: t("packing.notice.notSticker"), body: t("packing.notice.notStickerBody") };
+        case "arabicKeys":
+            return { tone: "warn", Icon: Keyboard, title: t("packing.notice.arabicKeys") };
+        case "whichPiece":
+            return { tone: "warn", Icon: AlertTriangle, title: t("packing.notice.whichPiece"), body: t("packing.notice.whichPieceBody") };
+        case "failed":
+            return { tone: "bad", Icon: AlertTriangle, title: t("packing.notice.failed"), body: notice.message };
+    }
+}
+
 function NoticeBand({ notice, busy, onUndo, onClose }: { notice: PackNotice; busy: boolean; onUndo: (orderId: string) => void; onClose: () => void }) {
     const { t } = useLanguage();
-    const who = "order" in notice ? `${notice.order.customer_name} · ${labelReceiptNumber(notice.order.order_id)}` : "";
-    const view =
-        notice.kind === "packed"
-            ? { tone: "good" as const, Icon: Check, title: t("packing.notice.packed"), body: who, undo: notice.order.id }
-            : notice.kind === "cannot"
-              ? { tone: "warn" as const, Icon: Ban, title: t("packing.notice.cannot"), body: who, undo: notice.order.id }
-              : notice.kind === "wrong"
-                ? { tone: "bad" as const, Icon: AlertTriangle, title: t("packing.notice.wrongTitle"), body: t("packing.notice.wrongBody") }
-                : notice.kind === "already"
-                  ? { tone: "warn" as const, Icon: PackageCheck, title: t("packing.notice.already"), body: who, undo: notice.order.id }
-                  : notice.kind === "gone"
-                    ? { tone: "bad" as const, Icon: Ban, title: t("packing.notice.goneTitle"), body: `${who} · ${t("packing.notice.goneBody")}` }
-                    : notice.kind === "notFound"
-                      ? { tone: "warn" as const, Icon: AlertTriangle, title: t("packing.notice.notFound", { code: notice.code }), body: "" }
-                      : notice.kind === "serialTwice"
-                        ? { tone: "bad" as const, Icon: AlertTriangle, title: t("packing.notice.serialTwice"), body: notice.code }
-                        : { tone: "bad" as const, Icon: AlertTriangle, title: t("packing.notice.failed"), body: notice.message };
+    const view = noticeView(notice, t);
+    const { undo } = view;
     return (
         <div role="status" data-testid={`pack-notice-${notice.kind}`} className={cn("flex items-center gap-3 rounded-2xl border px-4 py-3", NOTICE_TONE[view.tone])}>
             <view.Icon className="h-6 w-6 shrink-0" />
@@ -291,8 +313,8 @@ function NoticeBand({ notice, busy, onUndo, onClose }: { notice: PackNotice; bus
                 <p dir="auto" className="text-left text-base font-bold">{view.title}</p>
                 {view.body && <p dir="auto" className="truncate text-left text-sm opacity-80">{view.body}</p>}
             </div>
-            {view.undo && (
-                <button type="button" disabled={busy} onClick={() => onUndo(view.undo)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-current/30 px-3 text-sm font-semibold disabled:opacity-50">
+            {undo && (
+                <button type="button" disabled={busy} onClick={() => onUndo(undo)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-current/30 px-3 text-sm font-semibold disabled:opacity-50">
                     <Undo2 className="h-4 w-4" /> {t("packing.station.undo")}
                 </button>
             )}
@@ -450,8 +472,13 @@ interface LineCardProps {
 
 function LineCard({ line, confirmed, serials, busy, onTap, onDropSerial }: LineCardProps) {
     const { t } = useLanguage();
-    const awaitsSerial = confirmed && line.serials && serials.length < line.quantity;
+    // A sticker says which product it is on, so it needs no barcode scan or tap before it.
+    const awaitsSerial = (confirmed || stickerConfirms(line)) && line.serials && serials.length < line.quantity;
     const done = confirmed && !awaitsSerial;
+    const nextStep =
+        line.quantity > 1
+            ? t(line.sticker ? "packing.sticker.next" : "packing.serial.next", { piece: serials.length + 1, total: line.quantity })
+            : t(line.sticker ? "packing.sticker.nextOne" : "packing.serial.nextOne");
     return (
         <li className={cn("flex flex-col overflow-hidden rounded-2xl border", done ? "border-emerald-600" : awaitsSerial ? "border-[var(--foreground)]" : "border-[var(--card-border)]")}>
             <button
@@ -506,7 +533,7 @@ function LineCard({ line, confirmed, serials, busy, onTap, onDropSerial }: LineC
                 {awaitsSerial ? (
                     <p data-testid="pack-serial-next" className="flex items-center gap-1.5 text-sm font-bold text-foreground">
                         <Hash className="h-4 w-4 shrink-0" aria-hidden />
-                        <bdi>{line.quantity > 1 ? t("packing.serial.next", { piece: serials.length + 1, total: line.quantity }) : t("packing.serial.nextOne")}</bdi>
+                        <bdi>{nextStep}</bdi>
                     </p>
                 ) : (
                     <p className={cn("text-xs", done ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-muted")}>

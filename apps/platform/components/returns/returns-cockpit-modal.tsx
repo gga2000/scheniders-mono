@@ -87,7 +87,7 @@ export function ReturnsCockpitModal({
     const arrived = useCallback((orderNumber: string) => {
         setTab("parcels");
         setShowPair(false);
-        void addByOrderId(orderNumber);
+        void addByOrderId(orderNumber, { exact: true });
     }, [addByOrderId]);
     const { t } = useLanguage();
     const { data: intake } = useAfterSaleIntake(open);
@@ -125,8 +125,8 @@ export function ReturnsCockpitModal({
         if (!open || !intakeRequest) return;
         const number = prime.data?.orders.get(intakeRequest.orderId)?.order_id;
         clearIntakeRequest(null);
-        if (number) void addByOrderId(number);
-        else void orderRepository.findById(intakeRequest.orderId).then((order) => { if (order) void addByOrderId(order.order_id); });
+        if (number) void addByOrderId(number, { exact: true });
+        else void orderRepository.findById(intakeRequest.orderId).then((order) => { if (order) void addByOrderId(order.order_id, { exact: true }); });
     }, [open, intakeRequest, prime.data, addByOrderId, clearIntakeRequest]);
 
     useEffect(() => {
@@ -206,6 +206,22 @@ export function ReturnsCockpitModal({
             }
         );
     };
+
+    /** The parcel panel: what came back, why, and where each piece goes. */
+    const parcelPanel = (item: ScannedReturn, order: Order) => (
+        <ReturnDetailPanel
+            key={order.id}
+            order={order}
+            isAnomaly={item.result === "anomaly" || item.result === "never_shipped"}
+            isProcessing={processReturn.isPending}
+            defaultReasonLabel={defaultReason}
+            courierReason={courierReasonOf(order.id)}
+            primeReturning={primeReturningOf(order.id)}
+            onOpenOrder={onOpenOrder}
+            onConfirm={confirm}
+            onSkip={() => { session.removeItem(item.key); session.setSelectedKey(null); }}
+        />
+    );
 
     const handleUndo = () => {
         if (!lastConfirm) return;
@@ -462,6 +478,8 @@ export function ReturnsCockpitModal({
                                 <AfterSaleScanPanel
                                     key={selected.key}
                                     order={selected.order}
+                                    shared={selected.shared}
+                                    refused={parcelPanel(selected, selected.order)}
                                     onAllReceived={() => {
                                         session.markProcessed(selected.orderId);
                                         session.setSelectedKey(session.items.find((i) => STILL_OPEN.has(i.result) && i.key !== selected.key)?.key ?? null);
@@ -469,20 +487,8 @@ export function ReturnsCockpitModal({
                                     onOpenOrder={onOpenOrder}
                                     onSkip={() => { session.removeItem(selected.key); session.setSelectedKey(null); }}
                                 />
-                            ) : selected?.order ? (
-                                <ReturnDetailPanel
-                                    key={selected.order.id}
-                                    order={selected.order}
-                                    isAnomaly={selected.result === "anomaly" || selected.result === "never_shipped"}
-                                    isProcessing={processReturn.isPending}
-                                    defaultReasonLabel={defaultReason}
-                                    courierReason={courierReasonOf(selected.order.id)}
-                                    primeReturning={primeReturningOf(selected.order.id)}
-                                    onOpenOrder={onOpenOrder}
-                                    onConfirm={confirm}
-                                    onSkip={() => { session.removeItem(selected.key); session.setSelectedKey(null); }}
-                                />
-                            ) : selected ? (
+                            ) : selected?.order ? parcelPanel(selected, selected.order)
+                            : selected ? (
                                 <div className="text-sm text-rose-600">{t("intake.cockpit.orderNotFound", { id: selected.orderId })}</div>
                             ) : (
                                 <div className="text-sm text-muted">{t("intake.cockpit.selectOne")}</div>

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
 import { balooArabic, FERMI_DISPLAY } from "@/app/fonts/baloo";
-import { FilmClip, FilmFinish, useReducedMotion } from "@/components/first-run/film";
+import { ShutterFilm, useShutterOpening } from "@/components/first-run/shutter-opening";
 import { HillStage } from "@/components/shared/hill-stage";
 import { LiveShopPhone } from "@/components/shared/live-shop-phone";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -16,17 +15,7 @@ import { cn } from "@/lib/utils";
 import { GuideCaption } from "./guide-caption";
 import { GuideMoment } from "./guide-moment";
 import { GuideSoundButton } from "./guide-sound-button";
-import { KineticTitle } from "./intro/intro-parts";
 import { useGuideVoice } from "./use-guide-voice";
-
-/** The shop's shutter rolling up at dawn (public/onboarding/opened.mp4, 5 s), over the whole window before the card. */
-export const OPENING_FILM = "opened";
-/** The opening lasts the whole clip, at its own speed, and lets its last frame land before the card comes in. */
-export const OPENING_MS = 5600;
-/** A clip that has not started by then is left out, never cut short: the card does not wait on a slow link. */
-export const OPENING_START_MS = 3000;
-/** Seconds into the clip when the line rises: the shutter is up and the street is lit. */
-const TITLE_AT_S = 2;
 
 /** The code as a picture. Its library downloads with this card only. */
 function useQrCode(url: string | null): string | null {
@@ -85,14 +74,8 @@ export function GuideDone({
     const [copied, setCopied] = useState<"yes" | "select" | null>(null);
     // Someone already on their phone has nothing to point at the screen with.
     const code = useQrCode(resolved && !phone ? url : null);
-    const reduced = useReducedMotion();
-    const [opening, setOpening] = useState<"waiting" | "playing" | "over">("waiting");
-    const filmOn = opening !== "over" && !reduced && !phone;
-    useEffect(() => {
-        if (!filmOn) return;
-        const id = window.setTimeout(() => setOpening("over"), opening === "playing" ? OPENING_MS : OPENING_START_MS);
-        return () => window.clearTimeout(id);
-    }, [filmOn, opening]);
+    const opening = useShutterOpening(!phone);
+    const filmOn = opening.on;
     const voice = useGuideVoice("done.title", lineText("done.title", locale), locale, soundOn, filmOn);
 
     const copy = (): void => {
@@ -190,28 +173,7 @@ export function GuideDone({
                     </div>
                 </div>
 
-                <AnimatePresence>
-                    {filmOn && (
-                        <motion.div
-                            key="opening"
-                            aria-hidden="true"
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.9, ease: "easeOut" }}
-                            // Rounded like the window and isolated: a playing video escapes a rounded clip from further up.
-                            className="pointer-events-none absolute inset-0 isolate z-10 overflow-hidden rounded-[inherit] bg-[#0b0907]"
-                            data-testid="merchant-guide-done-opening"
-                        >
-                            <FilmClip name={OPENING_FILM} active still="end" onPlaying={() => setOpening((now) => (now === "waiting" ? "playing" : now))} />
-                            <FilmFinish />
-                            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(180deg,transparent,rgba(11,9,7,0.72))]" />
-                            {opening === "playing" && (
-                                <div className={cn(FERMI_DISPLAY, "absolute inset-x-0 bottom-[11%] px-8 text-center text-[clamp(56px,7vw,104px)] font-extrabold leading-[1.1] text-white [text-shadow:0_6px_40px_rgba(0,0,0,0.55)]")}>
-                                    <KineticTitle text={t("guide.done.title")} delay={TITLE_AT_S} />
-                                </div>
-                            )}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                <ShutterFilm opening={opening} title={t("guide.done.title")} titleClassName="text-[clamp(56px,7vw,104px)]" testId="merchant-guide-done-opening" />
             </div>
         </GuideMoment>
     );

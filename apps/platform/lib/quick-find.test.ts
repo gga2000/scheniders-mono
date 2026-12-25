@@ -74,7 +74,8 @@ describe("quick find", () => {
     it("knows the words of a shop, not only the names on the pages", () => {
         const opens: Record<string, readonly string[]> = {
             "/printing": ["اطبع", "ليبل", "ستيكر", "لاصق", "طابعة", "printer"],
-            "/products": ["سعر", "اسعار", "جرد", "نواقص", "باركود", "price"],
+            "/products": ["سعر", "جرد", "نواقص", "باركود", "price"],
+            "/products/price-list": ["اسعار", "قائمة اسعار", "جملة", "wholesale"],
             "/products?tab=categories": ["قسم"],
             "/offers": ["عروض", "حزمة"],
             "/offers/builder": ["عرض", "توصيل مجاني", "free delivery"],
