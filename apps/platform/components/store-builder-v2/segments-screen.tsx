@@ -294,7 +294,7 @@ export function SegmentsScreen({
                                                     "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
                                                     s.rules.length === 0
                                                         ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                                                        : "bg-muted/60 text-muted-foreground",
+                                                        : "bg-muted/60 text-muted-foreground dark:text-foreground/80",
                                                 )}
                                             >
                                                 {s.rules.length === 0

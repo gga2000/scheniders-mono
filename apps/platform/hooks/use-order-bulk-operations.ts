@@ -447,9 +447,7 @@ export function useOrderBulkOperations() {
     const handleBulkNoResponse = makeBulkStatusHandler("no_response");
     const handleBulkSuspend = makeBulkStatusHandler("suspended");
 
-    // ARCH-1: passed to OrdersFilterBar as one object. Ten separate props
-    // for ten handlers that differ only by status would have made the
-    // extraction's interface larger than the markup it removed.
+    // One object: what the bulk bar can put the ticked orders through.
     const bulkActions = {
         confirm: handleBulkConfirm,
         contacted: handleBulkContacted,

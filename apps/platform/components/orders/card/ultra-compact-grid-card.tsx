@@ -59,7 +59,7 @@ export function UltraCompactGridCard(props: OrderCardProps) {
                             {editable("customer_name", order.customer_name, <HighlightedText text={order.customer_name} query={localSearchQuery} />)}
                         </span>
                         <CardStatusMenu order={order} onStatusUpdate={onStatusUpdate} onCancelWithReason={onCancelWithReason} onRejectWithReason={onRejectWithReason}>
-                            <span className={cn(
+                            <span data-status={isReturn ? "return" : order.status} className={cn(
                                 "inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-bold rounded-full uppercase tracking-wider flex-shrink-0",
                                 getStatusBadgeStyle(order.status),
                                 isReturn && "bg-rose-100 text-rose-700"
@@ -79,8 +79,8 @@ export function UltraCompactGridCard(props: OrderCardProps) {
                         </span>
                         <OrderPlacementBadge order={order} />
                         <AbandonedCartBadge order={order} />
-                        {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse" />}
-                        {isHighPriority && !isUrgent && <Flag className="w-2.5 h-2.5 text-amber-600" />}
+                        {isUrgent && <Flame className="w-3 h-3 text-red-500 animate-pulse dark:text-[#eb827b]" />}
+                        {isHighPriority && !isUrgent && <Flag className="w-2.5 h-2.5 text-amber-600 dark:text-[#e2be6e]" />}
                         {governorateCode && (
                             <span className="px-1 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold ml-auto">
                                 {governorateCode}

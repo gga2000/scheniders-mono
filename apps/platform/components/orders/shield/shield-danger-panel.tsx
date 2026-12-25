@@ -94,7 +94,7 @@ export function ShieldDangerPanel({ counts, listTotal, active, onSelect, onClose
                                     <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", tone.dot)} />
                                     {t(`shield.danger.${band}`)}
                                 </span>
-                                <span dir={dir} className="mt-0.5 block truncate text-[11px] text-(--foreground-muted)">{t(`shield.danger.${band}Range`)}</span>
+                                <span dir={dir} className="mt-0.5 block truncate text-[11px] text-(--foreground-muted) dark:text-foreground/80">{t(`shield.danger.${band}Range`)}</span>
                             </span>
                             <span className={cn("font-mono text-[22px] font-extrabold leading-none tabular-nums", tone.num)}>{num(counts[band])}</span>
                         </motion.button>
