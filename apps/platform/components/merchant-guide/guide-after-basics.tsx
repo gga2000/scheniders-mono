@@ -29,6 +29,7 @@ import {
     seeStop,
     tourActive,
     tourDone,
+    tourFilm,
     tourOfferFor,
     type GuideShopFacts,
     type TourPhase,
@@ -215,6 +216,7 @@ export function GuideAfterBasics({
                     key={offer.id}
                     line="tour.offer"
                     title={`${t(offer.labelKey)} · ${t("guide.list.minutes", { count: offer.minutes })}`}
+                    film={tourFilm(offer.id)}
                     locale={locale}
                     soundOn={soundOn}
                     onToggleSound={onToggleSound}

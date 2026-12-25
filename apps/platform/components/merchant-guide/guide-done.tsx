@@ -4,6 +4,7 @@ import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useState, type CSSProperties } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
 import { Check, Copy, ExternalLink, ImageIcon, Store } from "lucide-react";
+import { FilmClip, FilmFinish } from "@/components/first-run/film";
 import { formatIQD } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
@@ -20,7 +21,8 @@ const ITEMS = ["guide.done.item.shop", "guide.done.item.product", "guide.done.it
 /**
  * The finish of the basics. The reward is the thing the merchant just made:
  * their own name, logo and first product drawn as a small shop, with the link
- * to share and a way to open the real shop.
+ * to share and a way to open the real shop. Over the top, the moment itself:
+ * a shop's shutter rolls up at dawn and the light comes in.
  */
 export function GuideDone({
     locale,
@@ -69,13 +71,21 @@ export function GuideDone({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="merchant-guide-done-title"
-                className="merchant-guide-card relative grid w-full max-w-[520px] justify-items-center gap-4 rounded-2xl bg-[var(--card-bg)] px-6 pb-6 pt-8 text-center text-foreground shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]"
+                className="merchant-guide-card relative grid w-full max-w-[520px] justify-items-center gap-3 rounded-2xl bg-[var(--card-bg)] px-6 pb-6 text-center text-foreground shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]"
             >
-                <div className="absolute right-3 top-3">
-                    <GuideSoundButton soundOn={soundOn} speaking={voice.speaking} onToggle={onToggleSound} tone="light" />
+                {/* Edge to edge over the top. It plays once and holds the open shop, which also stands in when motion is off. */}
+                <div aria-hidden="true" className="relative -mx-6 h-[136px] justify-self-stretch overflow-hidden rounded-t-2xl bg-[#0b0907]" data-testid="merchant-guide-done-film">
+                    <FilmClip name="opened" active still="end" className="object-[50%_40%]" />
+                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_62%,var(--card-bg)_100%)]" />
+                    <FilmFinish vignette={false} />
+                </div>
+                <div className="absolute right-3 top-3 rounded-full bg-black/35 backdrop-blur-sm">
+                    <GuideSoundButton soundOn={soundOn} speaking={voice.speaking} onToggle={onToggleSound} />
                 </div>
 
-                <div className="relative h-16 w-16" aria-hidden="true">
+                {/* The tick stands on the film's lower edge. The film costs the card no more height than
+                    it can spare: the whole card, its last button too, still fits a 900 px tall screen. */}
+                <div className="relative -mt-14 h-16 w-16" aria-hidden="true">
                     <div className="merchant-guide-burst" />
                     <svg viewBox="0 0 24 24" className="relative h-16 w-16">
                         <circle cx="12" cy="12" r={R} fill="var(--card-bg)" stroke="var(--card-border)" strokeWidth="2" />

@@ -263,6 +263,11 @@ export function onTourPage(pathname: string, path: string): boolean {
     return pathname === path;
 }
 
+/** The scene across the top of a tour's offer: public/onboarding/tour-<id>.mp4, one of its own for each tour. */
+export function tourFilm(id: TourPhaseId): string {
+    return `tour-${id}`;
+}
+
 /** The phase to offer on this page, if any: available, never started, offer not dismissed. */
 export function tourOfferFor(
     pathname: string,

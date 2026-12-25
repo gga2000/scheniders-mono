@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { translations } from "@/lib/i18n";
 import { GUIDE_LINES } from "./script";
@@ -9,6 +11,7 @@ import {
     phaseStops,
     seeStop,
     tourDone,
+    tourFilm,
     tourOfferFor,
     type GuideShopFacts,
 } from "./tours";
@@ -104,5 +107,17 @@ describe("words", () => {
             for (const locale of ["ar", "en"] as const) expect(translations[locale]).toHaveProperty(stop.labelKey);
         }
         for (const p of TOUR_PHASES) for (const locale of ["ar", "en"] as const) expect(translations[locale]).toHaveProperty(p.labelKey);
+    });
+});
+
+describe("films", () => {
+    it("every tour's offer has its own scene on disk: the clip, its first frame and its lit last frame", () => {
+        const names = TOUR_PHASES.map((p) => tourFilm(p.id));
+        expect(new Set(names).size).toBe(TOUR_PHASES.length);
+        for (const name of names) {
+            for (const file of [`${name}.mp4`, `${name}.jpg`, `${name}-end.jpg`]) {
+                expect(existsSync(resolve(__dirname, "../../public/onboarding", file)), file).toBe(true);
+            }
+        }
     });
 });

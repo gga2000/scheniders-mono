@@ -99,6 +99,7 @@ export const ar: Record<string, string> = {
     "guide.intro.chip.confirmed": "مؤكد",
     "guide.intro.chip.courier": "عند المندوب",
     "guide.intro.chip.delivered": "واصل",
+    "guide.intro.night.title": "وانت نايم... *محلك* يبيع",
     "guide.intro.shop.title": "تكعد الصبح... *والطلبات* واصلة",
     "guide.intro.shop.at": "{time} ص",
     "guide.intro.road.title": "ويوصل لباب *زبونك*",

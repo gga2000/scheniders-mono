@@ -88,6 +88,7 @@ export const en: Record<string, string> = {
     "guide.intro.chip.confirmed": "Confirmed",
     "guide.intro.chip.courier": "With courier",
     "guide.intro.chip.delivered": "Delivered",
+    "guide.intro.night.title": "While you sleep, your *shop* sells",
     "guide.intro.shop.title": "You wake up, and the *orders* are in",
     "guide.intro.shop.at": "{time} am",
     "guide.intro.road.title": "And it reaches your customer's *door*",

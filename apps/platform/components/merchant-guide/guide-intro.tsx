@@ -12,12 +12,13 @@ import { ORDERS_BANDS, bandSaving, type OrdersBand } from "@/lib/merchant-guide/
 import { DEFAULT_SHOP_FILM } from "@/lib/merchant-guide/intro-films";
 import { cn } from "@/lib/utils";
 import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
-import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
+import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, NightClock, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
 
 /** The chapters of the film, in order, and how long each holds before the next begins. */
 export const INTRO_CHAPTERS = [
     { id: "old", ms: 5600 },
     { id: "magic", ms: 8200 },
+    { id: "night", ms: 6000 },
     { id: "shop", ms: 6200 },
     { id: "road", ms: 7000 },
     { id: "dusk", ms: 0 },
@@ -30,10 +31,11 @@ const MAGIC_REVEAL_MS = 2300;
 /**
  * The first thing a new owner sees, before the app (Ali, 16 Dec: "show
  * them, don't tell them", and it must look like nothing they have used).
- * Fermi's own film plays full screen in five chapters: the old day at night,
+ * Fermi's own film plays full screen in six chapters: the old day at night,
  * the papers swirling into the phone and the app rising out of the light,
- * the morning with the night's orders waiting, the courier taking an order
- * to the customer's door, and the sunset with the hours that come back.
+ * a customer ordering from the shop at two in the morning, the morning with
+ * the night's orders waiting, the courier taking an order to the customer's
+ * door, and the sunset with the hours that come back.
  * One line each. It runs by itself like a story; «التالي» moves on sooner.
  * The last chapter asks orders a day (optional) and hands it on.
  */
@@ -199,6 +201,7 @@ export function GuideIntro({
                                 </div>
                             )}
                             {chapter.id === "old" && <OldDayClock minutes={saving.oldMinutes} />}
+                            {chapter.id === "night" && <NightClock />}
                             {chapter.id === "road" && <RoadTracker />}
                             <h2 id="merchant-guide-intro-title" className={cn("max-w-[18ch] text-center text-[clamp(44px,5.6vw,84px)] font-extrabold leading-[1.12] [text-shadow:0_6px_40px_rgba(0,0,0,0.55)]", DISPLAY)}>
                                 <KineticTitle text={t(`guide.intro.${chapter.id}.title`)} delay={chapter.id === "magic" ? 0.15 : 0.35} />
