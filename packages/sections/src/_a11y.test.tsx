@@ -103,15 +103,43 @@ const ctx: SectionRenderContext = {
   articles: [{ id: "a1", slug: "guide", title: { ar: "دليل العطور" }, excerpt: { ar: "شلون تختار" }, cover_url: "https://cdn.example.com/a.jpg" }],
 };
 
+/** A shop of devices: written specs, real sizes and two categories, for the sections that compare or pick between them. */
+const devices: Product[] = [0, 1, 2, 3].map((i) => ({
+  ...plainProduct,
+  id: `device-${i}`,
+  slug: `device-${i}`,
+  name: `جهاز ${i + 1}`,
+  category_id: i % 2 ? "c2" : "c1",
+  dimensions: { width_cm: 40 + i * 10, height_cm: 60 + i * 20, depth_cm: 50 },
+  feature_cards: [{ title: "الوزن", body: `${i + 2} كغم` }, { title: "القدرة", body: `${(i + 1) * 500} واط` }],
+}));
+const deviceShop: Partial<SectionRenderContext> = {
+  product: undefined,
+  products: devices,
+  categories: [category, { ...category, id: "c2", name: "شاشات", slug: "screens" }],
+  category_product_ids: {},
+};
+
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
+  spec_compare: deviceShop,
+  setup_builder: deviceShop,
+  fit_finder: deviceShop,
+  job_picker: deviceShop,
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */
 const RECORDS: Record<string, Record<string, unknown>> = {
   category_spotlight_pair: { category_slugs: ["perfume"] },
   category_grid: { manual_category_ids: ["c1"] },
+  // These two only show words that a product in `ctx` carries.
+  stage_tape: {
+    items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),
+  },
+  torch_notes: {
+    items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word }, image_url: "https://cdn.example.com/a.jpg" })),
+  },
   product_finder: {
     questions: [{ attribute_key: "season", prompt_i18n: { ar: "لأي موسم؟" }, answers: [{ value: "summer", label_i18n: { ar: "صيف" } }, { value: "winter", label_i18n: { ar: "شتا" } }] }],
   },

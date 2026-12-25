@@ -36,6 +36,10 @@ const offer = (id: string, over: Partial<BuilderOfferRow> = {}): BuilderOfferRow
     starts_at: null,
     ends_at: null,
     loss_confirmed_at: null,
+    access: "auto",
+    max_orders: null,
+    once_per_phone: false,
+    show_left: false,
     created_at: "2026-12-01T00:00:00Z",
     ...over,
 });

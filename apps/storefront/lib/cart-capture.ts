@@ -36,6 +36,7 @@ import { DUPLICATE_ORDER_WINDOW_MINUTES } from "@/lib/order-duplicate-guard";
 import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
 import { clientIp, consumeRateLimit, type RateLimitResult } from "@/lib/rate-limit";
 import { basketDeliveryFee, shopperProduct, shopperVariant } from "@/lib/shopper-price";
+import { visitorOffers } from "@/lib/offer-key";
 import { liveOffersFresh } from "@/lib/store-offers";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { readOrFailure } from "@/lib/transient-db-error";
@@ -155,7 +156,7 @@ async function catalogueLines(
       .in("product_id", productIds)
       .eq("tenant_id", tenantId),
     readOrFailure(runningPriceTestsFresh(tenantId)),
-    readOrFailure(liveOffersFresh(tenantId)),
+    readOrFailure(visitorOffers(tenantId).then((visitor) => liveOffersFresh(tenantId, visitor))),
     currentVisitorKey(),
   ]);
   const failure =
