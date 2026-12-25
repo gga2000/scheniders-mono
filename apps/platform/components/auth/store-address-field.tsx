@@ -127,6 +127,46 @@ export function storeAddressSendable(state: StoreAddressState): boolean {
     return state === "available" || state === "check_failed";
 }
 
+/** The address as it stands, on one line: made from the name, and one press away from being changed. */
+export function StoreAddressLine({
+    address,
+    onChange,
+    t,
+    dir,
+}: {
+    address: StoreAddress;
+    /** The owner wants another address: the form opens the field. */
+    onChange: () => void;
+    t: (key: string, vars?: Record<string, string | number>) => string;
+    dir: "ltr" | "rtl";
+}) {
+    const free = address.state === "available" || address.state === "check_failed";
+    return (
+        // Holds its place, so the button under it does not move as the name is typed.
+        <div className="flex min-h-11 items-center gap-2.5" data-testid="signup-store-address-line" data-state={address.state}>
+            {address.state === "empty" ? (
+                <p dir={dir} className="text-left text-[13px] text-[#8A847A]">{t("signup.look.addressSoon")}</p>
+            ) : (
+                <>
+                    <span dir="ltr" className="min-w-0 truncate text-[15px] font-semibold text-[#1E1E1E]">
+                        {storeAddress(address.slug, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
+                    </span>
+                    {free && <Check className="h-4 w-4 shrink-0 animate-pop-in text-emerald-700" aria-label={t("signup.look.addressFree")} />}
+                    {address.state === "checking" && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#8A847A]" aria-label={t("signup.addressChecking")} />}
+                    <button
+                        type="button"
+                        onClick={onChange}
+                        data-testid="signup-store-address-change"
+                        className="h-11 shrink-0 px-2 text-[13px] font-semibold text-[#8A847A] underline underline-offset-4 hover:text-[#1E1E1E]"
+                    >
+                        {t("signup.look.addressChange")}
+                    </button>
+                </>
+            )}
+        </div>
+    );
+}
+
 export function StoreAddressField({
     address,
     t,

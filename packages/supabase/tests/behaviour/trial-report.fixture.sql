@@ -48,6 +48,7 @@ CREATE TABLE public.tenants (
     plan public.plan_tier NOT NULL DEFAULT 'starter',
     is_demo boolean NOT NULL DEFAULT false,
     trial_ends_at timestamptz,
+    store_config_v2 jsonb,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -76,6 +77,7 @@ CREATE TABLE public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants (id),
     status text NOT NULL,
+    phone text NOT NULL DEFAULT '',
     price numeric NOT NULL DEFAULT 0,
     city text,
     governorate_code text,
@@ -118,6 +120,33 @@ CREATE TABLE public.whatsapp_message_charges (
     paid_by text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- What trial_value_core reads besides the orders.
+CREATE TABLE public.order_events (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    kind text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.storefront_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id uuid NOT NULL,
+    event_type text NOT NULL,
+    visitor_key text,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.products (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    status text NOT NULL DEFAULT 'active',
+    is_visible boolean NOT NULL DEFAULT true,
+    is_archived boolean DEFAULT false,
+    is_supply boolean NOT NULL DEFAULT false
+);
+CREATE TABLE public.trial_first_order_days (tenant_id uuid PRIMARY KEY, days integer NOT NULL);
+-- Replaced by the newest definition (trial-report.functions).
+CREATE FUNCTION public.normalize_phone(input_phone text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT input_phone $$;
 
 -- Stand-in for the Finances page's numbers: the stored summary for exactly
 -- these days, else an empty one.

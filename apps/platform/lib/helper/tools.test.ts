@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/lib/mcp/__fixtures__/fake-db";
 import type { McpCaller } from "@/lib/mcp/caller";
+import { PERMISSIONS } from "@/lib/permissions";
 import { PhoneMarks } from "./phones";
 import type { HelperCard } from "./protocol";
 
@@ -9,7 +10,10 @@ vi.mock("@/lib/env", async (original) => {
     return { ...real, env: { ...real.env, SUPABASE_SERVICE_ROLE_KEY: "test-service-key" } };
 });
 
-import { findOrders, shopNumbers, stock, waitingNow } from "./tools-read";
+const held = vi.hoisted(() => new Set<string>());
+vi.mock("@/lib/auth/member-has-permission", () => ({ memberHasPermission: async (_member: unknown, permission: string) => held.has(permission) }));
+
+import { findOrders, howTo, shopNumbers, stock, waitingNow } from "./tools-read";
 import { proposePrice, proposeStock } from "./tools-propose";
 import type { HelperTool } from "./tool";
 
@@ -38,6 +42,7 @@ async function use(tool: HelperTool, input: Record<string, unknown>, role = "adm
     return tool.run({ caller, phones: new PhoneMarks(), playApp: false, card: (card) => cards.push(card) }, input);
 }
 beforeEach(() => {
+    held.clear();
     cards = [];
     tables = { orders: [], products: [], product_variants: [], order_status_history: [], after_sale_items: [] };
 });
@@ -91,6 +96,38 @@ describe("what waits", () => {
         expect(says).toContain("Products running low: 1");
         expect(says).toContain("Confirmed, not sent yet: 2");
         expect(says).toMatch(/days or more: 400/);
+    });
+
+    it("leaves out the returns desk for someone who may not open it", async () => {
+        expect(await use(waitingNow, {}, "employee")).toContain("Pieces that must come back");
+        expect(await use(waitingNow, {}, "viewer")).not.toContain("Pieces that must come back");
+        const [staff, viewer] = cards.map((c) => (c.kind === "waiting" ? c.rows.map((r) => r.what) : []));
+        expect(staff).toEqual(["confirm", "send", "late", "returns", "stock"]);
+        expect(viewer).toEqual(["confirm", "send", "late", "stock"]);
+    });
+});
+
+describe("how to do something", () => {
+    const expense = { topic: "شلون أسجل مصروف" };
+
+    it("shows the steps and the page to someone who may open it", async () => {
+        expect(await use(howTo, expense)).toContain("إضافة مصروف");
+        expect(cards).toMatchObject([{ kind: "page", href: "/finances?tab=expenses" }]);
+        expect(await use(howTo, { topic: "شلون أطبع الملصقات" }, "employee")).toContain("مكتب الشحن");
+        expect(cards[1]).toMatchObject({ kind: "page", href: "/printing" });
+    });
+
+    it("sends nobody to a page that turns them away", async () => {
+        const says = await use(howTo, expense, "employee");
+        expect(says).toContain("can't open that page");
+        expect(says).not.toContain("إضافة مصروف");
+        expect(cards).toEqual([]);
+    });
+
+    it("counts a right given to one person, not only the role", async () => {
+        held.add(PERMISSIONS.VIEW_FINANCIALS);
+        expect(await use(howTo, expense, "employee")).toContain("إضافة مصروف");
+        expect(cards).toHaveLength(1);
     });
 });
 

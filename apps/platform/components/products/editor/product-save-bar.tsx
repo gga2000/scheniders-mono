@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 /** Which plain name each changed field shows under in the bar; any other field is «خيارات أكثر». */
 const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
     image_url: "photo",
+    clip: "clip",
     name: "name",
     price: "price",
     stock_quantity: "stock",

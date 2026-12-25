@@ -24,6 +24,10 @@
 --   (round 18, data new 3);
 --   a shop with nothing gets zeros, not a missing report; an unknown shop is
 --   refused;
+--   what the shop got (trial_value_core, 24 Dec) is added to both reads, for
+--   the same days: its real orders on each day, its customers by phone however
+--   the number was typed, repeats the checkout stopped, store visitors,
+--   products on sale in an open store, and the days it got by itself;
 --   the shop's own report needs its admin or the financials permission; the
 --   console's needs the service role; grants match.
 --
@@ -184,6 +188,65 @@ BEGIN
 END;
 $t$;
 
+-- What the shop got. The six real orders come from three people: one of them
+-- typed the number three ways.
+UPDATE public.orders o
+   SET phone = (ARRAY['07701234567', '+9647701234567', '7701234567', '07801112223', '07901112223', '07901112223'])[n.n]
+  FROM (SELECT id, row_number() OVER (ORDER BY created_at, id) AS n FROM public.orders
+         WHERE tenant_id = '40000000-0000-4000-8000-000000000001'
+           AND deleted_at IS NULL AND status <> 'pending_checkout' AND NOT is_test AND NOT guide_practice AND take_kind IS NULL) n
+ WHERE n.id = o.id;
+UPDATE public.orders SET phone = '07500000000'
+ WHERE tenant_id = '40000000-0000-4000-8000-000000000001' AND phone = '';
+INSERT INTO public.order_events (tenant_id, order_id, kind, created_at) VALUES
+    ('40000000-0000-4000-8000-000000000001', gen_random_uuid(), 'repeat_stopped', now() - interval '1 day'),
+    ('40000000-0000-4000-8000-000000000001', gen_random_uuid(), 'label_printed',  now() - interval '1 day'),
+    ('40000000-0000-4000-8000-000000000002', gen_random_uuid(), 'repeat_stopped', now() - interval '1 hour');
+INSERT INTO public.storefront_events (tenant_id, event_type, visitor_key, created_at) VALUES
+    ('40000000-0000-4000-8000-000000000001', 'page_view',   'a', now() - interval '2 days'),
+    ('40000000-0000-4000-8000-000000000001', 'page_view',   'a', now() - interval '1 day'),
+    ('40000000-0000-4000-8000-000000000001', 'page_view',   'b', now() - interval '1 hour'),
+    ('40000000-0000-4000-8000-000000000001', 'add_to_cart', 'c', now() - interval '1 hour'),
+    ('40000000-0000-4000-8000-000000000002', 'page_view',   'd', now() - interval '1 hour');
+INSERT INTO public.products (tenant_id, status, is_visible, is_archived, is_supply) VALUES
+    ('40000000-0000-4000-8000-000000000001', 'active', true,  false, false),
+    ('40000000-0000-4000-8000-000000000001', 'active', true,  NULL,  false),
+    ('40000000-0000-4000-8000-000000000001', 'active', false, false, false),
+    ('40000000-0000-4000-8000-000000000001', 'draft',  true,  false, false),
+    ('40000000-0000-4000-8000-000000000001', 'active', true,  true,  false),
+    ('40000000-0000-4000-8000-000000000001', 'active', true,  false, true),
+    -- On sale, but this shop never opened its store.
+    ('40000000-0000-4000-8000-000000000003', 'active', true,  false, false);
+UPDATE public.tenants SET store_config_v2 = '{"schema_version": 2}' WHERE id = '40000000-0000-4000-8000-000000000001';
+INSERT INTO public.trial_first_order_days VALUES ('40000000-0000-4000-8000-000000000003', 3);
+
+DO $value$
+DECLARE
+    a jsonb := public.admin_trial_report('40000000-0000-4000-8000-000000000001');
+    b jsonb := public.admin_trial_report('40000000-0000-4000-8000-000000000002');
+    c jsonb := public.admin_trial_report('40000000-0000-4000-8000-000000000003');
+    today date := (now() AT TIME ZONE 'Asia/Baghdad')::date;
+BEGIN
+    IF NOT a @> '{"customers": 3, "repeats_stopped": 1, "visitors": 2, "products": 2}' OR a->'extra_days' <> 'null' THEN
+        RAISE EXCEPTION 'on trial, what it got: %', a;
+    END IF;
+    -- One point a day from signup to today, the quiet days too, and they add up to the orders.
+    IF jsonb_array_length(a->'by_day') <> 4
+       OR (a->'by_day'->0->>'day')::date <> today - 3 OR (a->'by_day'->3->>'day')::date <> today
+       OR (a->'by_day'->0->>'orders')::int <> 0
+       OR (SELECT sum((d->>'orders')::int) FROM jsonb_array_elements(a->'by_day') d) <> (a->>'orders')::int THEN
+        RAISE EXCEPTION 'on trial, its days: %', a->'by_day';
+    END IF;
+    -- After the trial ended nothing more counts.
+    IF NOT b @> '{"repeats_stopped": 0, "visitors": 0, "products": 0}' OR jsonb_array_length(b->'by_day') <> 8 THEN
+        RAISE EXCEPTION 'trial ended, what it got: %', b;
+    END IF;
+    IF NOT c @> '{"customers": 0, "visitors": 0, "products": 0, "extra_days": 3}' OR jsonb_array_length(c->'by_day') <> 1 THEN
+        RAISE EXCEPTION 'nothing yet, what it got: %', c;
+    END IF;
+END;
+$value$;
+
 DO $own$
 DECLARE
     mine jsonb;
@@ -192,7 +255,8 @@ BEGIN
     PERFORM set_config('test.tenant', '40000000-0000-4000-8000-000000000001', true);
     PERFORM set_config('test.admin_of', '40000000-0000-4000-8000-000000000001', true);
     mine := public.my_trial_report();
-    IF mine <> public.trial_report_core('40000000-0000-4000-8000-000000000001') THEN
+    IF mine <> public.admin_trial_report('40000000-0000-4000-8000-000000000001')
+       OR NOT mine @> public.trial_report_core('40000000-0000-4000-8000-000000000001') THEN
         RAISE EXCEPTION 'own report differs: %', mine;
     END IF;
 
@@ -240,6 +304,10 @@ BEGIN
        OR has_function_privilege('anon', 'public.trial_report_core(uuid)', 'EXECUTE') THEN
         RAISE EXCEPTION 'browser roles can call trial_report_core';
     END IF;
+    IF has_function_privilege('authenticated', 'public.trial_value_core(uuid, date, date)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.trial_value_core(uuid, date, date)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'browser roles can call trial_value_core';
+    END IF;
     IF NOT has_function_privilege('authenticated', 'public.my_trial_report()', 'EXECUTE')
        OR has_function_privilege('anon', 'public.my_trial_report()', 'EXECUTE') THEN
         RAISE EXCEPTION 'my_trial_report grants';
@@ -256,6 +324,8 @@ $g$;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO service_role;
 SET LOCAL ROLE service_role;
 SELECT public.trial_report_core('40000000-0000-4000-8000-000000000001');
+SELECT public.trial_value_core('40000000-0000-4000-8000-000000000001', current_date - 3, current_date);
+SELECT public.admin_trial_report('40000000-0000-4000-8000-000000000001');
 RESET ROLE;
 
 COMMIT;

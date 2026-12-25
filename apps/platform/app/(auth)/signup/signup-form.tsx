@@ -9,6 +9,7 @@ import {
     Lock,
     Loader2,
     AlertCircle,
+    ArrowLeft,
     ArrowRight,
     CheckCircle2,
     ChevronDown,
@@ -37,7 +38,11 @@ import { useRouter } from "next/navigation";
 import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, normalizeIraqiMobile, resolveI18n, toLatinDigits } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUSINESS_TYPES, type BusinessTypeId } from "@/lib/business-types";
+import { SIGNUP_STEPS, type SignupStep } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
+import type { SignupDraft } from "@/hooks/use-signup-draft";
+import { WaitingShopCard, type NewShop } from "@/components/auth/waiting-shop";
+import { useViewport } from "@/hooks/use-viewport";
 import { FIRST_PAGE, sendSignupConfirmMail } from "@/lib/signup-confirm-mail";
 import { supabase } from "@/lib/supabase";
 import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
@@ -50,7 +55,7 @@ import {
     type SignupFixChange,
     type SignupFixField,
 } from "@/components/auth/signup-details-fix";
-import { StoreAddressField, storeAddressSendable, useStoreAddress } from "@/components/auth/store-address-field";
+import { StoreAddressField, StoreAddressLine, storeAddressSendable } from "@/components/auth/store-address-field";
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import { WeakPasswordNote } from "@/components/auth/weak-password-note";
@@ -88,16 +93,28 @@ const BUSINESS_TYPE_ICONS: Record<string, LucideIcon> = {
     Package,
 };
 
-/** A numbered step heading: the store first, then the owner's own account. */
-function SectionHeader({ step, title }: { step: number; title: string }) {
-    // Laid out like the rest of the form (the app stays LTR), so it lines up with the labels below.
+/** Where the owner is among the questions, with the way back to the one before. */
+function StepBar({ step, onBack }: { step: SignupStep; onBack: () => void }) {
+    const { t } = useLanguage();
+    const at = SIGNUP_STEPS.indexOf(step);
     return (
-        <div className="flex items-center gap-3 pt-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E5243B] text-[13px] font-bold text-white tabular-nums">
-                {step}
-            </span>
-            <span className="text-[15px] font-bold text-[#1E1E1E]">{title}</span>
-            <span aria-hidden className="h-px flex-1 bg-[#E2DCCF]" />
+        <div className="flex h-11 items-center gap-3" data-testid="signup-steps" data-step={step}>
+            {at > 0 && (
+                <button
+                    type="button"
+                    onClick={onBack}
+                    aria-label={t("signup.step.back")}
+                    data-testid="signup-step-back"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#E2DCCF] bg-white text-[#1E1E1E] hover:border-[#1E1E1E]"
+                >
+                    <ArrowLeft className="h-[18px] w-[18px]" aria-hidden />
+                </button>
+            )}
+            <div role="img" aria-label={t("signup.step.at", { at: at + 1, of: SIGNUP_STEPS.length })} className="flex flex-1 gap-1.5">
+                {SIGNUP_STEPS.map((name, i) => (
+                    <span key={name} className={`h-1.5 flex-1 rounded-full ${i <= at ? "bg-[#E5243B]" : "bg-[#E2DCCF]"}`} />
+                ))}
+            </div>
         </div>
     );
 }
@@ -107,6 +124,16 @@ const LOCKED = "opacity-55 select-none";
 
 /** A field the form can point at: its mistake shows under it and the page scrolls to it. */
 type SignupField = "sells" | "businessName" | "storeAddress" | "email" | "password" | "phone";
+
+/** The question each field belongs to: pointing at a mistake opens its question. */
+const FIELD_STEP: Record<SignupField, SignupStep> = {
+    sells: "sells",
+    businessName: "shop",
+    storeAddress: "shop",
+    email: "account",
+    password: "account",
+    phone: "account",
+};
 
 const FIELD_IDS: Record<SignupField, string> = {
     sells: "signup-sells",
@@ -149,19 +176,29 @@ function FieldError({ id, message, dir }: { id: string; message: string | null; 
  * already asked (`handover`, read by the page on the server), so the server
  * HTML carries the whole form, ready before the page's code has loaded.
  */
-export function SignupForm({ handover }: { handover: SignupHandover }) {
+export function SignupForm({ handover, draft, onShopReady }: {
+    handover: SignupHandover;
+    /** The shop as answered so far; the page draws it beside the form. */
+    draft: SignupDraft;
+    /** The shop exists: the page shows it beside the form. */
+    onShopReady: (shop: NewShop) => void;
+}) {
+    const { isDesktop } = useViewport();
+    const [shop, setShop] = useState<NewShop | null>(null);
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const router = useRouter();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [businessName, setBusinessName] = useState(handover.name);
     const [contactPhone, setContactPhone] = useState(handover.phone);
     /** The governorate's Arabic name, the way shops' cities are stored and matched. */
     const [city, setCity] = useState("");
-    // «شنو تبيع؟», in the order ticked: the first picks the store's content pack.
-    const [sells, setSells] = useState<BusinessTypeId[]>(handover.sells);
+    const { step, goTo, sells, name: businessName, setName: setBusinessName, address: storeAddress } = draft;
+    /** The address is offered from the name; its field opens when the owner wants another, or it cannot be used. */
+    const [addressOpen, setAddressOpen] = useState(false);
+    /** The question on screen came by a press, so it moves in; the page's first one is simply there. */
+    const [moved, setMoved] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     /** A problem with no field of its own (security check, network), shown by the button. */
@@ -187,8 +224,6 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
     // While the console's switch is on, the owner proves their WhatsApp number with a code (B11).
     const phoneCode = useSignupPhoneCodeSwitch();
     const [phoneProof, setPhoneProof] = useState<string | null>(null);
-    // The store's address, offered from its name and the merchant's to change (B11).
-    const storeAddress = useStoreAddress(businessName, handover.slug);
 
     // The form arrives in the page's HTML, so on a slow phone the owner can type
     // (or the browser can autofill) seconds before the page's code runs. React's
@@ -215,7 +250,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         if (early.password !== null) setPassword(early.password);
         if (early.phone !== null) setContactPhone(toLatinDigits(early.phone));
         if (early.city !== null) setCity(early.city);
-    }, []);
+    }, [setBusinessName]);
 
     // Every new mistake brings its field into view and puts the cursor in it,
     // so one far up the form is never missed below the button.
@@ -228,6 +263,18 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         const focusable = target.matches("input, select, button") ? target : target.querySelector<HTMLElement>("input, select, button");
         focusable?.focus({ preventScroll: true });
     }, [fieldError]);
+
+    /** Every way to a mistake goes through here: its question opens, then the effect above brings the field up. */
+    const pointAt = (mistake: { field: SignupField; message: string | null } | null) => {
+        if (mistake) openStep(FIELD_STEP[mistake.field]);
+        if (mistake?.field === "storeAddress") setAddressOpen(true);
+        setFieldError(mistake);
+    };
+    const openStep = (next: SignupStep) => {
+        if (next === step) return;
+        setMoved(true);
+        goTo(next);
+    };
 
     const errorFor = (field: SignupField) => (fieldError?.field === field ? fieldError.message : null);
     /** Editing the field the mistake is in takes the message away. */
@@ -369,6 +416,12 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         setSuccess(field === "email" ? t("signup.fix.emailSaved", { email: details.email }) : t("signup.fix.phoneSaved"));
     };
 
+    // A question that came by a press takes the cursor, so its answer can be typed at once.
+    useEffect(() => {
+        if (moved && step === "shop") document.getElementById(FIELD_IDS.businessName)?.focus();
+        if (moved && step === "account") document.getElementById(FIELD_IDS.email)?.focus();
+    }, [moved, step]);
+
     // Back on the form, the cursor goes to the email, the field most often mistyped.
     useEffect(() => {
         if (!fixing) return;
@@ -440,7 +493,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
 
     const toggleSells = (id: BusinessTypeId) => {
         clearError("sells");
-        setSells((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+        draft.toggleSells(id);
     };
 
     /** The first field, top to bottom, that stops the form, and what to tell the owner. */
@@ -461,6 +514,20 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         }
         if (phoneCode.on === true && phoneProof === null) return { field: "phone", message: t("signup.code.again") };
         return null;
+    };
+
+    /** The questions one after the other: the next one opens once this one is answered. */
+    const nextStep = () => {
+        setError(null);
+        const mistake = firstMistake();
+        // An address still being checked does not hold them here: it is asked again before the shop is made.
+        const waiting = mistake?.field === "storeAddress" && storeAddress.state === "checking";
+        if (mistake && !waiting && SIGNUP_STEPS.indexOf(FIELD_STEP[mistake.field]) <= SIGNUP_STEPS.indexOf(step)) {
+            pointAt(mistake);
+            return;
+        }
+        setFieldError(null);
+        openStep(step === "sells" ? "shop" : "account");
     };
 
     /** The server's refusals that belong to one field: the password, or an email already used. */
@@ -489,10 +556,14 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             await handleFixSubmit();
             return;
         }
+        if (step !== "account") {
+            nextStep();
+            return;
+        }
         setError(null);
         setSuccess(null);
         const mistake = firstMistake();
-        setFieldError(mistake);
+        pointAt(mistake);
         if (mistake) return;
         setIsLoading(true);
 
@@ -522,7 +593,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                 if (data.code === "slug_taken") {
                     // Shown at the address field, with a free one to take.
                     storeAddress.markTaken(storeAddress.slug, typeof data.suggestion === "string" ? data.suggestion : null);
-                    setFieldError({ field: "storeAddress", message: null });
+                    pointAt({ field: "storeAddress", message: null });
                     return;
                 }
                 if (data.code === "phone_unverified") {
@@ -535,7 +606,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                 const onField = serverFieldError(data);
                 if (onField) {
                     if (data.code === "weak_password" && weakPasswordReason(data.reasons) === "leaked") setRefusedAsLeaked(password);
-                    setFieldError(onField);
+                    pointAt(onField);
                     return;
                 }
                 setError(
@@ -573,6 +644,12 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
             setSentTo(address);
             // As the server saved them: the email in small letters, the mobile as 07XXXXXXXXX.
             setSavedDetails({ email: address.toLowerCase(), phone: normalizeIraqiMobile(contactPhone) });
+            // Live at its address from this moment, email confirmed or not.
+            if (typeof data.tenant_slug === "string" && !data.partial_failure) {
+                const ready = { name: businessName.trim(), slug: data.tenant_slug };
+                setShop(ready);
+                onShopReady(ready);
+            }
             if (typeof data.user_id === "string" && typeof data.wait_ticket === "string") {
                 setWaitTicket({ userId: data.user_id, ticket: data.wait_ticket });
             }
@@ -617,12 +694,21 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
         </div>
     );
 
+    /** The questions are on screen: not "check your email", and not the way back to fix one answer. */
+    const asking = !sentTo && !fixing;
+    /** Each question is a whole answer on screen; the others wait in the page, so what a browser fills in early is kept. */
+    const stepClass = (moved ? "animate-pop-in " : "") + "space-y-5";
+
     return (
-        <div>
-            <h1 dir={dir} className="text-left font-[family-name:var(--font-fermi-display),var(--font-geist-sans)] text-[34px] sm:text-[40px] font-bold leading-[1.15] tracking-tight text-[#1E1E1E]">
-                {t("signup.title")}
+        // On a wide screen the questions share one height, so the bar over them does not jump from one to the next.
+        <div className={asking ? "lg:min-h-[min(720px,calc(100vh-6rem))]" : undefined}>
+            {asking && <StepBar step={step} onBack={() => openStep(step === "account" ? "shop" : "sells")} />}
+            <h1 dir={dir} className={`${asking ? "mt-5 " : ""}text-left font-[family-name:var(--font-fermi-display),var(--font-geist-sans)] text-[34px] sm:text-[40px] font-bold leading-[1.15] tracking-tight text-[#1E1E1E]`}>
+                {t(asking ? `signup.step.${step}` : "signup.title")}
             </h1>
-            <p dir={dir} className="mt-2 text-left text-[15px] text-[#8A847A]">{t("signup.subtitle", { count: TRIAL_DAYS })}</p>
+            <p dir={dir} className="mt-2 text-left text-[15px] text-[#8A847A]">
+                {asking && step !== "account" ? t(`signup.step.${step}.hint`) : t("signup.subtitle", { count: TRIAL_DAYS })}
+            </p>
 
                 {sentTo && !fixing ? (
                     <div className="mt-8 space-y-4">
@@ -732,6 +818,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                             )}
                         </button>
                         )}
+                        {shop && !isDesktop && <WaitingShopCard {...shop} />}
                     </div>
                 ) : (
                 <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
@@ -744,13 +831,10 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                             </div>
                         </div>
                     )}
-                    <fieldset disabled={fixing} className={`min-w-0 space-y-5 ${fixing ? LOCKED : ""}`}>
-                        <SectionHeader step={1} title={t("signup.section.store")} />
-
+                    <div hidden={step !== "sells"} className={stepClass}>
                         {/* What do you sell (B10) */}
                         <fieldset id="signup-sells" aria-describedby={errorFor("sells") ? "signup-sells-error" : undefined}>
-                            <legend className="block text-[13px] font-semibold text-[#1E1E1E]">{t("signup.sells")}</legend>
-                            <p dir={dir} className="mt-1 mb-2.5 text-left text-xs text-[#8A847A]">{t("signup.sellsHint")}</p>
+                            <legend className="sr-only">{t("signup.sells")}</legend>
                             <div className="grid grid-cols-2 gap-2">
                                 {BUSINESS_TYPES.map((type) => {
                                     const Icon = BUSINESS_TYPE_ICONS[type.icon] ?? Package;
@@ -776,10 +860,13 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                             </div>
                             <FieldError id="signup-sells-error" message={errorFor("sells")} dir={dir} />
                         </fieldset>
+                    </div>
+
+                    <div hidden={step !== "shop"} className={stepClass}>
 
                         {/* Business Name */}
                         <div>
-                            <label htmlFor="signup-business-name" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.businessName")}</label>
+                            <label htmlFor="signup-business-name" className="sr-only">{t("signup.businessName")}</label>
                             <div className="relative group">
                                 <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
                                     <Building2 className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
@@ -803,12 +890,14 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                         </div>
 
                         {/* Store address (B11) */}
-                        <div>
+                        {addressOpen ? (
                             <StoreAddressField address={storeAddress} t={t} dir={dir} />
-                        </div>
-                    </fieldset>
+                        ) : (
+                            <StoreAddressLine address={storeAddress} onChange={() => setAddressOpen(true)} t={t} dir={dir} />
+                        )}
+                    </div>
 
-                    <SectionHeader step={2} title={t("signup.section.account")} />
+                    <div hidden={step !== "account"} className={stepClass}>
 
                     {/* Email */}
                     <div>
@@ -943,6 +1032,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     )}
 
                     <AuthCaptcha captcha={captcha} />
+                    </div>
 
                     {/* A problem no field owns, where the owner is looking: by the button they pressed. */}
                     <AnimatePresence>
@@ -965,7 +1055,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                     <div>
                         <button
                             type="submit"
-                            disabled={fixing ? signupFix.saving : isLoading || !captcha.ready}
+                            disabled={fixing ? signupFix.saving : step === "account" && (isLoading || !captcha.ready)}
                             className="group relative w-full h-[54px] overflow-hidden rounded-2xl font-semibold text-[15.5px] text-white bg-[#1E1E1E] shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_10px_24px_-12px_rgba(30,30,30,0.55)] hover:bg-black active:scale-[0.99] disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed transition"
                         >
                             {fixing ? (
@@ -984,7 +1074,7 @@ export function SignupForm({ handover }: { handover: SignupHandover }) {
                                 </span>
                             ) : (
                                 <span className="flex items-center justify-center gap-2">
-                                    {t("signup.submit")}
+                                    {t(step === "account" ? "signup.submit" : step === "shop" ? "signup.step.keep" : "signup.step.next")}
                                     {/* Points the way the text reads. */}
                                     <ArrowRight className={`h-[18px] w-[18px] text-[#E5243B] transition-transform ${dir === "rtl" ? "rotate-180 group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`} aria-hidden />
                                 </span>
