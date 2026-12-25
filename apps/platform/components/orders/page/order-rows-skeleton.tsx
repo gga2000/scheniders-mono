@@ -1,5 +1,6 @@
+import type { ComponentProps } from "react";
 import type { FirstRow } from "@/lib/boot/first-rows";
-import { cn } from "@/lib/utils";
+import { FirstLine } from "@/components/layout/first-line";
 
 /**
  * One loading outline, in the cards' own white and border. A fill of the
@@ -29,22 +30,9 @@ function CardOutline() {
     );
 }
 
-/**
- * One line of an order's text (lib/boot/first-rows.ts) in an opening outline.
- * The head script writes the text before React is here, so the line is given to
- * React as content it does not own: it keeps what it finds. `dir="auto"` where
- * a long Arabic text may be cut, so it loses its end and not its first word.
- */
-function FirstOrderLine({ field, className, dir }: { field: keyof FirstRow; className: string; dir?: "auto" }) {
-    return (
-        <div
-            data-line={field}
-            dir={dir}
-            className={cn("max-w-full truncate text-left", className)}
-            suppressHydrationWarning
-            dangerouslySetInnerHTML={{ __html: "" }}
-        />
-    );
+/** One line of an order's text (lib/boot/first-rows.ts). */
+function FirstOrderLine(props: Omit<ComponentProps<typeof FirstLine>, "field"> & { field: keyof FirstRow }) {
+    return <FirstLine {...props} />;
 }
 
 /** An order's text, each line where its card has it. The photo and the buttons stay grey. */
@@ -82,7 +70,7 @@ function FirstOrderText() {
  */
 export function OrderRowsSkeleton({ variant, firstOrders = false }: {
     variant: "cards" | "table";
-    /** The page is opening: the outlines take the first orders' text (usePaintFirstOrders). */
+    /** The page is opening: the outlines take the first orders' text (usePaintFirstText). */
     firstOrders?: boolean;
 }) {
     return (
@@ -90,7 +78,7 @@ export function OrderRowsSkeleton({ variant, firstOrders = false }: {
             {[0, 1, 2, 3].map(i => (
                 <div
                     key={i}
-                    data-first-order={firstOrders ? "" : undefined}
+                    data-first={firstOrders ? "orders" : undefined}
                     // The script marks an outline it has filled; React never sets that mark.
                     suppressHydrationWarning={firstOrders}
                     className={variant === "cards"

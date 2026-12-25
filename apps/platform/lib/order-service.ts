@@ -3,6 +3,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import type { CreateOrderInput } from "@/types/order";
 import { Order } from "@/lib/supabase";
 import { canCreateOrder, type OrderLimitCode } from "@/lib/tenant";
+import { isTrialOrdersUsed } from "@/lib/billing/trial-orders";
 import { assertNotBlocked, TenantBlockedError } from "@/lib/restrictions";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { findForeignCatalogRefs, hasQuantityBelowOne } from "@/lib/order-items-tenant";
@@ -160,6 +161,7 @@ export async function createOrderForTenant(
         return {
             success: false,
             error: errorMessage,
+            ...(isTrialOrdersUsed(err) ? { limitCode: "trial_orders_used" } : {}),
         };
     }
 }

@@ -52,9 +52,22 @@ describe("BillingLockCard", () => {
   });
 
   it("shows the orders left while the storefront still takes orders", () => {
+    const html = render(true, { ...LOCK, orders_left: 12 });
+    expect(html).toContain("Store orders left");
+    expect(html).toContain("Then the storefront pauses");
+  });
+
+  // Security round 4 (Ali, 25 Dec): after an ended trial the orders left are
+  // for the store, the till and the orders the shop types in.
+  it("after an ended trial, says the orders left are for every new order", () => {
     const html = render(true, { ...LOCK, reason: "trial_ended", orders_left: 12 });
     expect(html).toContain("Trial ended, not paid");
-    expect(html).toContain("Then the storefront pauses");
+    expect(html).toContain("Orders left");
+    expect(html).not.toContain("Store orders left");
+    expect(html).toContain("Then new orders stop");
+    expect(html).toContain("A new order from the store, the till or typed in takes one of the orders left.");
+    expect(render(true, { ...LOCK, reason: "trial_ended" })).toContain("No new orders until it pays");
+    expect(render(true)).not.toContain("typed in takes one");
   });
 
   it("on a paused shop, says paying opens it once the pause lifts and offers no free unlock the database would refuse", () => {
@@ -94,7 +107,7 @@ describe("BillingLockCard", () => {
 
   it("lets support staff give orders at the end of a trial, but not to a store that did not pay its month", () => {
     const trial = render(false, { ...LOCK, reason: "trial_ended" });
-    expect(trial).toContain("Give more store orders");
+    expect(trial).toContain("Give more orders");
     expect(trial).not.toContain("from a super admin");
 
     const unpaid = render(false);

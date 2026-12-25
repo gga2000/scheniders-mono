@@ -14,6 +14,7 @@ export const ar: Record<string, string> = {
     "bulkFail.reason.missing": "انحذفت من قبل: {count}.",
     "bulkFail.reason.network": "انكطع الاتصال: {count}.",
     "bulkFail.reason.exchanged": "بيها تبديل أو استرجاع: {count}. خلّيها «تم التوصيل» وسجّل النتيجة على طلب التبديل أو الاسترجاع.",
+    "bulkFail.reason.trialUsed": "التجربة خلصت وطلباتها الباقية خلصت: {count}. ادفع باقتك حتى تاخذها.",
     "bulkFail.reason.unknown": "سبب ما نعرفه: {count}.",
     "deliveryImport.toast.check": "راجع أرقام هذا الكشف",
     "deliveryImport.toast.parseFailed": "ما كدرنا نقرا الملف",
