@@ -9,6 +9,9 @@ export const DEFAULT_OVERDUE_DAYS = 10;
 /** What a person at the desk says came back. */
 export type IntakeCondition = "sealed" | "opened_usable" | "damaged" | "missing";
 
+/** The answers that put the piece in the stock, new or open box. */
+export const STOCKED_CONDITIONS: readonly IntakeCondition[] = ["sealed", "opened_usable"];
+
 /** receive_after_sale_item keeps where the piece went; this is the answer that sent it there. */
 export const DISPOSITION_CONDITION = {
     restock: "sealed",
@@ -17,9 +20,9 @@ export const DISPOSITION_CONDITION = {
     not_returned: "missing",
 } as const satisfies Record<string, IntakeCondition>;
 
-/** The pieces taken in lately, each with its undo: this many days back, this many at most. */
-export const TAKEN_IN_DAYS = 30;
-export const TAKEN_IN_MAX = 50;
+/** The pieces taken in lately, each with its undo: this many days back (a piece marked missing can turn up weeks later), this many at most. */
+export const TAKEN_IN_DAYS = 90;
+export const TAKEN_IN_MAX = 200;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
