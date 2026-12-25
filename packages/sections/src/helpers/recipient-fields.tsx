@@ -73,7 +73,7 @@ export interface Recipient {
   finder: AddressFinder;
   set: (field: Field, value: string) => void;
   /** Fills in what this browser remembers of its own customer; what was typed stays. */
-  fill: (memory: CustomerMemory) => void;
+  fill: (memory: Partial<CustomerMemory>) => void;
   /** «غيّره»: opens the field and moves into it. */
   change: (what: "phone" | "address") => void;
   /** What to order with, or null after showing the first thing to fix. */
@@ -96,7 +96,7 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode): Recipie
     places.current[field]?.focus();
   });
 
-  const fill = useCallback((memory: CustomerMemory) => setForm((was) => prefillFromMemory(was, memory).next), []);
+  const fill = useCallback((memory: Partial<CustomerMemory>) => setForm((was) => prefillFromMemory(was, memory).next), []);
   function set(field: Field, value: string) {
     setForm((was) => ({ ...was, [field]: value }));
     setErrors((was) => (was[field] ? { ...was, [field]: undefined } : was));

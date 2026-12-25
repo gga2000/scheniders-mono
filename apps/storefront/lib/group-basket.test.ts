@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupLine } from "@scheniders/shared/group-basket";
 import { groupOrderKey } from "@scheniders/shared/group-parts";
+import { A, B, TENANT } from "./testing/basket-rows";
 import { createFakeSupabase, type FakeSupabase, type Row } from "./testing/fake-supabase";
+import { onShelf as product, piece as line } from "./testing/group-rows";
 
 const M = vi.hoisted(() => ({ client: null as unknown, cookie: "", submitCheckout: vi.fn() }));
 vi.mock("next/headers", () => ({
@@ -18,16 +20,10 @@ vi.mock("@/lib/price-tests", async (importOriginal) => ({
 import { GET, POST } from "@/app/api/group-basket/route";
 import { groupMember, memberBasket, orderGroupBasket, readGroupBasket, viewGroupBasket, type GroupOrder } from "./group-basket";
 
-const [TENANT, OTHER_SHOP] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
-const [A, B, BOX, PIECE, MADE_OF] = ["a", "b", "c", "d", "e"].map((c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`);
+const OTHER_SHOP = "22222222-2222-4222-8222-222222222222";
+const [BOX, PIECE, MADE_OF] = ["c", "d", "e"].map((c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`);
 const SIZE = "f1111111-1111-4111-8111-111111111111";
 const DAY = 24 * 60 * 60_000;
-
-const product = (id: string, over: Row = {}): Row => ({
-  id, tenant_id: TENANT, name: "Envoy", display_name: "انفوي بلو", price: 30_000, website_price: null, image_url: `https://cdn/${id}.jpg`,
-  status: "active", is_visible: true, is_archived: false, is_supply: false, box_slots: null, stock_quantity: 50, reserved_quantity: 0, storefront_stock: null, storefront_sold_out: false, ...over,
-});
-const line = (product_id: string, quantity = 1, over: Partial<GroupLine> = {}): GroupLine => ({ product_id, variant_id: null, quantity, ...over });
 
 /** Rows that come with the table's defaults, as the database fills them in. */
 function table(defaults: (row: Row) => Row): Row[] {

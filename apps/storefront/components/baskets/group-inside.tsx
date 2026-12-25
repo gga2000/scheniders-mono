@@ -26,12 +26,14 @@ export type GroupRole = "alone" | "host" | "member";
  * sends the link, for the one whose basket it is it orders everything, and for
  * the others it leads back to the store. Anybody in it can be the one who pays.
  */
-export function GroupInside({ tenant, code, mark, url, role, items, governorate, whatsapp, locale, children }: {
+export function GroupInside({ tenant, code, mark, url, name, role, items, governorate, whatsapp, locale, children }: {
   tenant: SectionTenant;
   code: string;
   mark: string;
   /** The page's own address. */
   url: string;
+  /** What this phone's shopper goes by in the basket. */
+  name: string;
   role: GroupRole;
   items: readonly GroupItem[];
   /** Where this phone's last order went. */
@@ -47,7 +49,7 @@ export function GroupInside({ tenant, code, mark, url, role, items, governorate,
 
   function openOrder() {
     warmOrderRoute(GROUP_ORDER_URL);
-    own.recall(readCustomerMemory(tenant.id));
+    own.recall(readCustomerMemory(tenant.id), name);
     setOrdering(true);
   }
 

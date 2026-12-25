@@ -130,6 +130,7 @@ export default async function GroupBasketPage({ params }: Props) {
         code={code}
         mark={view.mark}
         url={url}
+        name={names[me]}
         role={alone ? "alone" : me === 0 ? "host" : "member"}
         items={view.items}
         governorate={resolveGovernorate(jar.get("sb_gov")?.value ?? "")?.code ?? null}

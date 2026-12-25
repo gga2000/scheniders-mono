@@ -108,7 +108,7 @@ export function clearCustomerMemory(tenantId: string): void {
  */
 export function prefillFromMemory<T extends Record<string, unknown>>(
   form: T,
-  memory: CustomerMemory,
+  memory: Partial<CustomerMemory>,
 ): { next: T; filled: boolean } {
   const next: Record<string, unknown> = { ...form };
   let filled = false;

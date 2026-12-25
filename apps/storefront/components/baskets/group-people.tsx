@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { lineQuantityText, qtyLabel } from "@scheniders/shared/sell-unit";
@@ -27,6 +28,16 @@ export function GroupPeople({ people, changing, locale }: { people: readonly Gro
 function PersonCard({ person: { name, me, pieces, sum }, place, changing, locale }: { person: GroupPerson; place: number; changing: boolean; locale: LocaleCode }) {
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
+  const none = pieces.length === 0;
+  const several = pieces.length > 1;
+  const link = changing ? (
+    <StoreLink
+      href={none ? "/" : "/cart"}
+      className="-my-2 inline-flex min-h-11 shrink-0 items-center rounded font-bk-body text-sm font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
+    >
+      {gw(none ? "add" : "change", locale)}
+    </StoreLink>
+  ) : null;
   return (
     <li className={cn(SOFT_RECEIPT, "mt-2.5 px-4 pb-1 pt-3")}>
       <div className={cn("flex items-center justify-between gap-3", row)}>
@@ -39,32 +50,35 @@ function PersonCard({ person: { name, me, pieces, sum }, place, changing, locale
         </div>
         {sum > 0 ? <p className="shrink-0 whitespace-nowrap font-bk-display text-base font-bold tabular-nums"><bdi>{formatPrice(sum, locale)}</bdi></p> : null}
       </div>
-      {pieces.length === 0 ? (
-        <p className={cn("py-2.5 font-bk-body text-sm text-bk-ink-soft", side)}>{gw("nothing", locale)}</p>
+      {none ? (
+        <div className={cn("flex items-center justify-between gap-3 py-2.5 font-bk-body text-sm", row)}>
+          <p className={cn("text-bk-ink-soft", side)}>{gw("nothing", locale)}</p>
+          {link}
+        </div>
       ) : (
         <ul>
           {pieces.map((piece, i) => (
-            <Piece key={i} piece={piece} priced={pieces.length > 1} locale={locale} />
+            // With one piece the card's own sum is its price.
+            <Piece key={i} piece={piece} end={several ? <PiecePrice piece={piece} locale={locale} /> : link} locale={locale} />
           ))}
         </ul>
       )}
-      {changing ? (
-        <p className={cn("-mt-1.5", side)}>
-          <StoreLink
-            href={pieces.length === 0 ? "/" : "/cart"}
-            className="inline-flex min-h-11 items-center rounded font-bk-body text-sm font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
-          >
-            {gw(pieces.length === 0 ? "add" : "change", locale)}
-          </StoreLink>
-        </p>
-      ) : null}
+      {several && link ? <p className={cn("pb-2", side)}>{link}</p> : null}
     </li>
   );
 }
 
-/** `priced`: the card's own sum is not this piece's price. */
-function Piece({ piece, priced, locale }: { piece: GroupPiece; priced: boolean; locale: LocaleCode }) {
-  const { title, variant, image, asked, quantity, price, unit, unit_step } = piece;
+function PiecePrice({ piece: { price, quantity }, locale }: { piece: GroupPiece; locale: LocaleCode }) {
+  return quantity === 0 ? null : (
+    <p className="shrink-0 whitespace-nowrap font-bk-display text-[15px] font-bold tabular-nums">
+      <Amount of={price * quantity} locale={locale} />
+    </p>
+  );
+}
+
+/** `end`: what stands at the far end of its row. */
+function Piece({ piece, end, locale }: { piece: GroupPiece; end: ReactNode; locale: LocaleCode }) {
+  const { title, variant, image, asked, quantity, unit, unit_step } = piece;
   const gone = quantity === 0;
   return (
     <li className={cn("flex items-center gap-3 py-2.5", readingRowClass(locale))}>
@@ -83,11 +97,7 @@ function Piece({ piece, priced, locale }: { piece: GroupPiece; priced: boolean; 
           </p>
         )}
       </div>
-      {priced && !gone ? (
-        <p className="shrink-0 whitespace-nowrap font-bk-display text-[15px] font-bold tabular-nums">
-          <Amount of={price * quantity} locale={locale} />
-        </p>
-      ) : null}
+      {end}
     </li>
   );
 }

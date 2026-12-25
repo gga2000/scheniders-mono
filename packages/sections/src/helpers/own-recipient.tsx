@@ -36,8 +36,8 @@ export interface OwnRecipient {
   recipient: Recipient;
   /** Where it goes, as far as that is known. */
   governorate: GovernorateCode | null;
-  /** Takes in what the phone remembers; what was typed stays. */
-  recall: (memory: CustomerMemory | null) => void;
+  /** Takes in what the phone remembers, else the name the customer gave on this page; what was typed stays. */
+  recall: (memory: CustomerMemory | null, name?: string) => void;
   change: () => void;
   /** What to order with, or null after showing the first thing to fix. */
   check: () => Promise<OwnDetails | null>;
@@ -53,9 +53,9 @@ export function useOwnRecipient(governorate: GovernorateCode | null, locale: Loc
     card,
     recipient,
     governorate: card?.governorate_code ?? resolveGovernorate(recipient.form.governorate_code)?.code ?? null,
-    recall(known) {
+    recall(known, name) {
       setMemory(known);
-      if (known && !detailsOf(known)) recipient.fill(known);
+      if (!detailsOf(known)) recipient.fill({ ...known, customer_name: known?.customer_name || name });
     },
     change() {
       if (memory) recipient.fill(memory);
