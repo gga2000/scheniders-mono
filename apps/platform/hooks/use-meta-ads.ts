@@ -9,6 +9,7 @@ import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { addDaysToDayKey, baghdadDayKey, baghdadDayStart, firstNonNullWithin } from "@/lib/order-window";
 import {
     attributionCoverage,
+    campaignMatcher,
     matchOrdersToCampaigns,
     buildDailySeries,
     previousRange,
@@ -20,6 +21,7 @@ import {
     type DayRange,
 } from "@/lib/ads-report";
 import { groupAdsByAdset, type AdInsightDay } from "@/lib/ads-creatives";
+import type { CampaignProducts } from "@/lib/ads-products";
 import { adIdOf, linkHealth, type KnownMetaIds, type LinkHealth } from "@/lib/ads-insights";
 import { authedFetch } from "@/lib/authed-fetch";
 import { fetchAllPages } from "@/lib/repositories/fetch-all-pages";
@@ -93,6 +95,8 @@ export interface MetaAdsReport {
     links: LinkHealth;
     /** Orders and deliveries credited to one ad, for orders whose link named it. */
     byAd: Record<string, { orders: number; delivered: number }>;
+    /** Orders placed through each campaign, by the first product in them: what Fermi guesses an ad's product from. */
+    productsByCampaign: CampaignProducts;
 }
 
 /**
@@ -113,13 +117,15 @@ function rangeInstants(range: DayRange): { start: string; end: string } {
     };
 }
 
-async function fetchOrdersPlaced(tenantId: string, range: DayRange): Promise<AdsOrderRow[]> {
+type PlacedRow = AdsOrderRow & { first_product: string | null };
+
+async function fetchOrdersPlaced(tenantId: string, range: DayRange): Promise<PlacedRow[]> {
     const { start, end } = rangeInstants(range);
-    return fetchAllPages<AdsOrderRow>((from, to) =>
+    return fetchAllPages<PlacedRow>((from, to) =>
         realOrders(
             supabase
                 .from("orders")
-                .select("created_at, status, ad_channel, attribution")
+                .select("created_at, status, ad_channel, attribution, first_product:items->0->>product_id")
                 .eq("tenant_id", tenantId)
                 .is("deleted_at", null)
                 .is("take_kind", null)
@@ -195,6 +201,17 @@ function countByDay(stamps: readonly string[]): Map<string, number> {
     return counts;
 }
 
+function countProducts(orders: readonly PlacedRow[], campaignOf: (order: PlacedRow) => string | null): CampaignProducts {
+    const counts: Record<string, Record<string, number>> = {};
+    for (const o of orders) {
+        const campaign = o.first_product ? campaignOf(o) : null;
+        if (campaign === null || !o.first_product) continue;
+        const products = (counts[campaign] ??= {});
+        products[o.first_product] = (products[o.first_product] ?? 0) + 1;
+    }
+    return counts;
+}
+
 /**
  * Every read names the shop: RLS lets a member of two shops read both, and
  * the report must show only the one they have open (audit R2 N4).
@@ -235,7 +252,7 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
         spendUsd: 0, spendIqd: 0, impressions: 0, clicks: 0, results: 0,
         orders: placed.length, deliveredOrders: delivered.length,
         campaigns: [], daily: [], coverage: attributionCoverage(placed), unmatched: { orders: 0, delivered: 0 }, linkedIds,
-        known, links: linkHealth(placed, known), byAd,
+        known, links: linkHealth(placed, known), byAd, productsByCampaign: {},
     };
 
     for (const r of spend) {
@@ -267,6 +284,7 @@ async function fetchReport(tenantId: string, range: DayRange): Promise<MetaAdsRe
         c.delivered = deliveredMatch.byCampaign.get(c.campaignId) ?? 0;
     }
     report.unmatched = { orders: placedMatch.unmatched, delivered: deliveredMatch.unmatched };
+    report.productsByCampaign = countProducts(placed, campaignMatcher(report.campaigns, linkedIds));
     report.daily = buildDailySeries(
         range,
         spendByDay,
