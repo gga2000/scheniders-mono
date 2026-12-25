@@ -1220,24 +1220,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 
 /* ================= SCROLL GUIDE =================
-   First panels: no sign-up button yet. A glass card teaches the visitor to scroll
-   (finger swipe on touch screens, mouse wheel on desktop). After the first scroll it
-   folds into a small "keep going" pill, which wakes up again if the visitor stops.
-   The sign-up button rises in from scene 4. */
+   The sign-up button is there from the first panel. Above it a glass card teaches the
+   visitor to scroll (finger swipe on touch screens, mouse wheel on desktop). After the
+   first scroll it folds into a small "keep going" pill beside the button, which wakes up
+   again if the visitor stops. The pill leaves at scene 4 and the button takes its room. */
 .hint{display:none!important}
-.cta{transition:transform .55s cubic-bezier(.2,.9,.25,1),box-shadow .4s,opacity .45s,visibility 0s}
-.cta.sg-wait{opacity:0;transform:translateY(22px) scale(.97);visibility:hidden;pointer-events:none;
-  transition:transform .35s,box-shadow .4s,opacity .3s,visibility 0s .35s}
-.cta.sg-in::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%) -160% 0/60% 100% no-repeat;animation:sgShine 1.1s .25s ease-out 1}
-@keyframes sgShine{to{background-position:260% 0}}
+.cta{transition:transform .55s cubic-bezier(.2,.9,.25,1),left .45s cubic-bezier(.2,.9,.25,1),box-shadow .4s}
+@media (max-width:719px){.sg.s-go~.cta{left:calc(max(16px,env(safe-area-inset-left,0px)) + 104px)}}
 
 /* shade so the card reads on any frame */
 .sg-shade{position:absolute;left:0;right:0;bottom:0;height:34%;z-index:3;pointer-events:none;opacity:0;transition:opacity .6s;
   background:linear-gradient(to top,rgba(0,0,0,.62),rgba(0,0,0,.28) 45%,transparent)}
 .sg.s-intro~.sg-shade{opacity:1}
 
-.sg{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;
+.sg{all:unset;box-sizing:border-box;position:absolute;left:50%;bottom:calc(89px + env(safe-area-inset-bottom,0px));z-index:5;
   display:flex;align-items:center;gap:14px;direction:rtl;cursor:pointer;-webkit-tap-highlight-color:transparent;
   width:min(420px,calc(100% - 32px));padding:12px 18px 12px 14px;border-radius:22px;
   background:rgba(16,17,19,.58);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
@@ -1297,17 +1293,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   transition:opacity .3s,width .4s}
 .sg-go svg{width:16px;height:16px}
 
-/* compact "keep going" pill after the first scroll; stays in the button's slot so it never covers the scene cards */
-.sg.s-go{width:auto;padding:8px 16px 8px 10px;gap:9px;border-radius:99px}
+/* compact "keep going" pill after the first scroll; sits beside the sign-up button so it never covers the scene cards */
+.sg.s-go{width:94px;height:44px;padding:8px 16px 8px 10px;gap:9px;border-radius:99px;
+  left:calc(max(16px,env(safe-area-inset-left,0px)) + 47px);bottom:calc(25px + env(safe-area-inset-bottom,0px))}
+@media (min-width:720px){.sg.s-go{left:calc(50% - 269px)}}
 .sg.s-go .sg-g{width:26px;height:26px;border-radius:50%;background:none;border-color:transparent}
 .sg.s-go .sg-trail,.sg.s-go .sg-dot,.sg.s-go .sg-rip,.sg.s-go .sg-hand,.sg.s-go .sg-mouse{display:none}
 .sg.s-go .sg-chev{display:block;bottom:2px}
 .sg.s-go .sg-t,.sg.s-go .sg-go{display:none}
 .sg.s-go .sg-k{display:block}
-.sg-k .k2{display:none}
-/* stopped scrolling: the pill says more and breathes red */
-.sg.s-go.idle .sg-k .k1{display:none}
-.sg.s-go.idle .sg-k .k2{display:inline}
+/* stopped scrolling: the pill breathes red */
 .sg.s-go.idle{animation:sgBreath 1.8s ease-in-out infinite}
 @keyframes sgBreath{0%,100%{box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 0 0 rgba(229,36,59,.0)}50%{box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 0 7px rgba(229,36,59,.28)}}
 
@@ -1320,11 +1315,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sg.nudge{animation:sgNudge .7s cubic-bezier(.3,1.6,.5,1)}
 @keyframes sgNudge{0%{transform:translate(-50%,0)}30%{transform:translate(-50%,-14px) scale(1.04)}60%{transform:translate(-50%,2px)}100%{transform:translate(-50%,0)}}
 
-@media (min-width:900px){
-  .sg{bottom:34px}
-}
 @media (prefers-reduced-motion:reduce){
-  .sg-trail,.sg-dot,.sg-rip,.sg-hand,.sg-mouse::after,.sg-chev path,.sg.nudge,.cta.sg-in::after{animation:none}
+  .sg-trail,.sg-dot,.sg-rip,.sg-hand,.sg-mouse::after,.sg-chev path,.sg.nudge{animation:none}
   .sg.s-go.idle{animation:none}
   .sg-hand{opacity:1;transform:translateY(-14px)}.sg-dot{opacity:1;transform:translateY(-14px)}
   .sg-trail{opacity:1;transform:scaleY(.5)}.sg-chev path{opacity:.9}
@@ -1350,6 +1342,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="tx" data-s="1" data-a="-1" data-b=".5">
       <div class="k">يوم بحياة صاحب بيج</div>
       <h1 class="kt">هاي حياتك <span class="hl">كصاحب بيج بالعراق.</span></h1>
+      <p class="kt">فيرمي يجمع طلبات الإنستا والواتساب والموقع بشاشة وحدة، ويحسبلك ربحك.</p>
     </div>
     <div class="tx" data-s="1" data-a=".42" data-b="1.25">
       <div class="k"><b>8:30 AM</b> الصبح</div>
@@ -1675,12 +1668,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <b><span class="a t">اسحب الشاشة ليجوة</span><span class="a f">مرّر لتحت</span></b>
         <small><span class="a t">اسحب بإصبعك وشوف القصة</span><span class="a f">استعمل الماوس وشوف القصة</span></small>
       </span>
-      <span class="sg-k"><span class="k1">كمّل</span><span class="k2">كمّل، القصة بعدها ما خلصت</span></span>
+      <span class="sg-k">كمّل</span>
       <span class="sg-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span>
       <span class="sg-p" aria-hidden="true"><i></i></span>
     </button>
     <div class="sg-shade" aria-hidden="true"></div>
-    <a class="cta sg-wait" id="cta" href="#pricing" data-signup>جرّب 7 أيام مجاناً</a>
+    <a class="cta" id="cta" href="#pricing" data-signup>جرّب 7 أيام مجاناً</a>
     <a class="ftb" id="ftb" href="/features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>شوف كل الميزات</a>
   </div>
 </section>
@@ -2245,24 +2238,19 @@ if (typeof module !== 'undefined') module.exports = FermiMotion;
 
 </script>
 <script>
-/* scroll guide: teaches the first scroll, holds the sign-up button back until scene 4 */
+/* scroll guide: teaches the first scroll, and steps aside at scene 4 */
 (function(){
-  var sg=document.getElementById('sg'), cta=document.getElementById('cta'), film=document.getElementById('film');
-  if(!sg||!cta||!film)return;
+  var sg=document.getElementById('sg'), film=document.getElementById('film');
+  if(!sg||!film)return;
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var REVEAL=3.5, TOP=.12, IDLE=2200;
-  var state='', segs=null, uNow=0, idleT=0, shown=false;
+  var state='', segs=null, uNow=0, idleT=0;
   setTimeout(function(){sg.classList.remove('boot')},reduce?0:650);
 
   function set(s){
     if(s===state)return;state=s;
     sg.classList.toggle('s-intro',s==='intro');sg.classList.toggle('s-go',s==='go');sg.classList.toggle('s-off',s==='off');
     sg.tabIndex=s==='off'?-1:0;sg.setAttribute('aria-hidden',s==='off'?'true':'false');
-    var wait=s!=='off';
-    if(cta.classList.contains('sg-wait')!==wait){
-      cta.classList.toggle('sg-wait',wait);
-      if(!wait&&!shown){shown=true;cta.classList.add('sg-in')}
-    }
   }
   function armIdle(){
     clearTimeout(idleT);sg.classList.remove('idle');

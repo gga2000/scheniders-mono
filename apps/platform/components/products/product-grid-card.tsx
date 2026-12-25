@@ -23,6 +23,7 @@ import {
     ChevronDown,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { IncomingNote } from "./stock/incoming-note";
 import { StockIndicator } from "./stock-indicator";
 import { StockQuickAdjust } from "./stock-quick-adjust";
 import { PriceQuickEdit } from "./price-quick-edit";
@@ -407,6 +408,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                     </PopoverContent>
                     </Popover>
 
+                    {shows("stock") && <IncomingNote product={product} />}
                     {shows("reserved") && hasReserved && (
                         <span
                             className="text-[11px] bg-[var(--background)] border border-[var(--card-border)] text-[var(--foreground-muted)] px-1.5 py-0.5 rounded-md font-medium tabular-nums"

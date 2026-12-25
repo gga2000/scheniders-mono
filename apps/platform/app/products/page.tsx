@@ -53,6 +53,7 @@ import { CostRiseStrip } from "@/components/products/cost-rise/cost-rise-strip";
 import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
+import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
 import { onOwnPage } from "@/lib/products/sheet-model";
 import { movesSizes } from "@/lib/products/size-price";
@@ -67,13 +68,14 @@ import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-uti
 import { TableSkeleton } from "@scheniders/ui/skeletons";
 import { ProductsPageSkeleton } from "@/components/products/products-page-skeleton";
 
-const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "supplies"] as const;
+const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "stock", "supplies"] as const;
 type ProductsTab = (typeof PRODUCTS_TABS)[number];
 
 // Tabs and views other than the default grid load on first use, so opening
 // /products does not parse their code (supplies, QC, categories, attributes,
 // grouped/kanban/heatmap views: tens of thousands of lines).
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
+const StockTab = dynamic(() => import("@/components/products/stock/stock-tab").then((m) => m.StockTab), { loading: tabFallback });
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
 const AttributesTab = dynamic(() => import("@/components/products/attributes-tab").then((m) => m.AttributesTab), { loading: tabFallback });
 const PagePartsTab = dynamic(() => import("@/components/products/page-parts/page-parts-tab").then((m) => m.PagePartsTab), { loading: tabFallback });
@@ -203,6 +205,11 @@ function ProductsContent() {
     const tabParam = searchParams?.get("tab");
     const activeTab: ProductsTab = PRODUCTS_TABS.find((tab) => tab === tabParam) ?? "products";
     const [advancedFilters, setAdvancedFilters] = useState<FilterValues | null>(null);
+    // ?search=<name>: the top search opens the list on one product.
+    useLinkedProductSearch(searchParams, (search, filters) => {
+        setSearchQuery(search);
+        setAdvancedFilters(filters);
+    });
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const [isFilterStuck, setIsFilterStuck] = useState(false);
     const filterSentinelRef = useRef<HTMLDivElement>(null);
@@ -276,6 +283,8 @@ function ProductsContent() {
         } else {
             params.delete("filters");
         }
+        // Applied by now (useLinkedProductSearch): dropped, so the same link works again.
+        params.delete("search");
         const targetQuery = params.toString();
         if (targetQuery === currentQuery) return;
         router.replace(targetQuery ? `?${targetQuery}` : window.location.pathname, { scroll: false });
@@ -800,7 +809,8 @@ function ProductsContent() {
         );
     }
 
-    if (error) {
+    // A list already on the screen stays there when only its refresh fails.
+    if (error && products.length === 0) {
         return (
             <div className="bidi-text min-h-screen flex items-center justify-center">
                 <div className="pastel-card max-w-md p-8 text-center">
@@ -1001,6 +1011,7 @@ function ProductsContent() {
                     {activeTab === "categories" && <CategoriesTabV2 />}
                     {activeTab === "parts" && <PagePartsTab />}
                     {activeTab === "attributes" && <AttributesTab />}
+                    {activeTab === "stock" && <StockTab />}
                     {activeTab === "supplies" && (
                         // Internal supplies (packaging and the like) are a Business tool (stock.pro).
                         <PlanGate feature="stock.pro">
