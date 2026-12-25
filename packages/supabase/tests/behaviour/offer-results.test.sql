@@ -8,7 +8,8 @@
 -- courier on a returned one, nothing on a cancelled or open one; an add-on is
 -- judged on its own pieces; a piece with no cost is counted, not guessed; the
 -- comparison is with store orders only; cost hides from members who may not
--- see it; another shop's member is refused.
+-- see it; another shop's member is refused; a merged order's offers and codes
+-- count on the order it was merged into.
 
 \set ON_ERROR_STOP 1
 
@@ -237,3 +238,43 @@ SET LOCAL test.member_of = '';
 SELECT pg_temp.refused($$SELECT public.offer_results('00000000-0000-0000-0000-0000000000a1', '2026-12-01', '2026-12-20')$$, '42501', 'no member, as the service role');
 SELECT pg_temp.refused($$SELECT public.offer_result_detail('00000000-0000-0000-0000-0000000000a1', 'code', ARRAY['x'], '2026-12-01', '2026-12-20')$$, '42501', 'no member, one offer');
 ROLLBACK;
+
+-- ── Orders merged into one ───────────────────────────────────────────
+-- The merge adds the archived order's price to the kept one, so its offers and
+-- codes count there: once, however many of the merged orders had them.
+\set C '00000000-0000-0000-0000-0000000000c3'
+\set O3 '30000000-0000-0000-0000-000000000003'
+INSERT INTO public.tenants VALUES (:'C');
+INSERT INTO public.offers VALUES (:'O3', :'C', 'Two together');
+INSERT INTO public.orders (id, tenant_id, created_at, status, source, items, item_unit_costs, price, rejection_reason) VALUES
+  -- 60 is kept: its own 30,000 with nothing on it, 61's 20,000 and 62's 10,000. 60,000 - 25,000 = 35,000.
+  (pg_temp.o(60), :'C', '2026-12-11 08:00+00', 'completed', 'storefront', jsonb_build_array(pg_temp.line(:'P', 60000)), ARRAY[25000], 60000, NULL),
+  -- 62 went into 61, then 61 into 60. 62 came before the period: its order did not.
+  (pg_temp.o(61), :'C', '2026-12-11 07:00+00', 'rejected', 'storefront', jsonb_build_array(pg_temp.line(:'P', 30000)), NULL, 30000, 'duplicate_merged'),
+  (pg_temp.o(62), :'C', '2026-11-30 07:00+00', 'rejected', 'storefront', jsonb_build_array(pg_temp.line(:'P', 10000)), NULL, 10000, 'duplicate_merged'),
+  -- 63 was merged into 60 and taken out again: an order of its own, still moving.
+  (pg_temp.o(63), :'C', '2026-12-11 06:00+00', 'new', 'storefront', jsonb_build_array(pg_temp.line(:'P', 30000)), NULL, 30000, NULL);
+INSERT INTO public.order_merge_log (tenant_id, keep_order_id, archive_order_id, undone_at) VALUES
+  (:'C', pg_temp.o(61), pg_temp.o(62), NULL), (:'C', pg_temp.o(60), pg_temp.o(61), NULL), (:'C', pg_temp.o(60), pg_temp.o(63), now());
+INSERT INTO public.order_offers (tenant_id, order_id, offer_id, kind, saved_iqd) VALUES
+  (:'C', pg_temp.o(61), :'O3', 'basket', 2000), (:'C', pg_temp.o(62), :'O3', 'basket', 1000), (:'C', pg_temp.o(63), :'O3', 'basket', 4000);
+INSERT INTO public.coupon_redemptions (tenant_id, code_lower, phone_normalized, order_id, saved_iqd) VALUES
+  (:'C', 'sara10', '07700000003', pg_temp.o(61), 2000), (:'C', 'sara10', '07700000003', pg_temp.o(62), 1000);
+
+SET test.member_of = '00000000-0000-0000-0000-0000000000c3';
+SET test.sees_cost = 'yes';
+SET ROLE authenticated;
+SELECT public.offer_results(:'C', '2026-12-01', '2026-12-20') AS m \gset
+SELECT public.offer_result_detail(:'C', 'offer', ARRAY[:'O3'], '2026-12-01', '2026-12-20') AS k \gset
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.src(:'m', 'offer', :'O3'),
+  jsonb_build_object('kind', 'offer', 'id', :'O3', 'name', 'Two together', 'orders', 2, 'delivered', 1, 'returned', 0, 'cancelled', 0, 'open', 1,
+                     'sales', 60000, 'saved', 3000, 'kept', 35000, 'cost_missing', 0), 'a merged order''s offer');
+SELECT pg_temp.eq(pg_temp.src(:'m', 'code', 'sara10'),
+  jsonb_build_object('kind', 'code', 'id', 'sara10', 'name', 'SARA10', 'orders', 1, 'delivered', 1, 'returned', 0, 'cancelled', 0, 'open', 0,
+                     'sales', 60000, 'saved', 3000, 'kept', 35000, 'cost_missing', 0), 'a merged order''s code');
+SELECT pg_temp.eq(((:'m')::jsonb->'groups'->'with'->>'orders')::int, 2, 'the merged order is one with an offer');
+SELECT pg_temp.eq(((:'m')::jsonb->'groups'->'without'->>'orders')::int, 0, 'and not one without');
+SELECT pg_temp.eq((:'k')::jsonb->'orders', jsonb_build_array(
+    jsonb_build_object('id', pg_temp.o(60), 'outcome', 'delivered', 'saved', 3000, 'kept', 35000),
+    jsonb_build_object('id', pg_temp.o(63), 'outcome', 'open', 'saved', 4000, 'kept', NULL)), 'the offer opens the kept order');

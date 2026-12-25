@@ -9092,6 +9092,41 @@ export type Database = {
           },
         ]
       }
+      storefront_block_days: {
+        Row: {
+          block_id: string
+          day: string
+          page: string
+          reached: number
+          tapped: number
+          tenant_id: string
+        }
+        Insert: {
+          block_id: string
+          day: string
+          page: string
+          reached?: number
+          tapped?: number
+          tenant_id: string
+        }
+        Update: {
+          block_id?: string
+          day?: string
+          page?: string
+          reached?: number
+          tapped?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_block_days_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_speed_daily: {
         Row: {
           day: string
@@ -11712,6 +11747,7 @@ export type Database = {
       }
       get_seed_automation_status: { Args: never; Returns: Json }
       get_shop_day: { Args: { p_tenant_id: string }; Returns: Json }
+      get_shop_records: { Args: { p_tenant_id: string }; Returns: Json }
       get_stock_today: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -12279,6 +12315,26 @@ export type Database = {
           _window_seconds: number
         }
         Returns: string
+      }
+      record_storefront_blocks: {
+        Args: {
+          _ip_key?: string
+          _page: string
+          _reached: string[]
+          _tapped: string[]
+          _tenant_id: string
+          _visit: boolean
+          _visitor_limit_key: string
+        }
+        Returns: string
+      }
+      storefront_block_numbers: {
+        Args: { _days: number; _page: string; _tenant_id: string }
+        Returns: {
+          block_id: string
+          reached: number
+          tapped: number
+        }[]
       }
       record_storefront_events: {
         Args: {

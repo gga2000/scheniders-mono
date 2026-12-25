@@ -97,11 +97,14 @@ sql postgres -f seed.sql >/dev/null
 sql supabase_admin <<'SQL'
 -- Live refreshes the customers page's numbers from a schedule. Here a test asks
 -- for it, through the API, which refuses a delete without a filter by default.
--- A refresh that finds another one running leaves its customers to the next run.
--- Two tests that ask at once both need theirs now, so the second waits its turn.
+-- A refresh that finds another one running leaves its customers to the next: two
+-- tests may ask at once and there is no next here, so this one waits its turn.
 create function public.e2e_refresh_customers() returns void
     language sql security definer set search_path = public set "safeupdate.enabled" = off
-    as $$ select pg_advisory_xact_lock(hashtext('refresh_customer_aggregates')); select public.refresh_customer_aggregates() $$;
+    as $$
+        select pg_advisory_xact_lock(hashtext('refresh_customer_aggregates'));
+        select public.refresh_customer_aggregates();
+    $$;
 revoke execute on function public.e2e_refresh_customers() from public, anon, authenticated;
 grant execute on function public.e2e_refresh_customers() to service_role;
 SQL

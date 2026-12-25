@@ -97,6 +97,7 @@ import {
 } from "./helpers/order-submission";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
+import { RoadNotice } from "./helpers/road-notice";
 import {
   BentoCard,
   ChunkyButton,
@@ -823,6 +824,11 @@ export function PdpDirectOrderRender({
   const quote = quoteDelivery(commerce, basket, chosenGovernorate);
   // The free-delivery threshold and the delivery times, for the note.
   const deliverySummary = summarizeDelivery(commerce, basket);
+  // Before a governorate is picked the expected day leaves late roads out:
+  // most shoppers do not live there, and the notice says it once picked.
+  const usualHours = commerce?.road_now
+    ? summarizeDelivery({ ...commerce, road_now: undefined }, basket).eta_hours
+    : deliverySummary.eta_hours;
   const flatFeeKnown = chosenGovernorate === null && quote.known;
   // The server found the order costs more than this page worked out (a fee
   // or an offer changed since it loaded): once told, the shopper agrees to
@@ -1459,7 +1465,10 @@ export function PdpDirectOrderRender({
           delivery: displayedDelivery,
           total,
           shipping: commerce?.shipping,
-          arrivalHours: chosenGovernorate ? etaHours : (deliverySummary.eta_hours?.max ?? null),
+          arrivalHours: chosenGovernorate ? etaHours : (usualHours?.max ?? null),
+          promises: commerce,
+          governorate: chosenGovernorate,
+          rememberedGovernorate: ctx.runtime.governorate,
           reviewCount,
           avgRating,
           form,
@@ -1861,6 +1870,7 @@ export function PdpDirectOrderRender({
                   </select>
                 </IconField>
                 {renderFieldError("governorate_code")}
+                <RoadNotice settings={commerce} governorate={chosenGovernorate} barSaysFor={ctx.runtime.governorate} locale={locale} className="mt-2" />
               </div>
 
               <div>

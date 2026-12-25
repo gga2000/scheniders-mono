@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bestRow, compared, dayBars, resultRows, sortRows, tabsOf, type OfferResults, type ResultGroup } from "./offer-results";
 import type { BuilderOfferRow } from "./builder-model";
+import type { CodeRow } from "./offer-codes";
 import { groupBumps, type BumpRow, type DealRow } from "./offers-view";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
@@ -77,6 +78,22 @@ const bump = (id: string, productId: string, over: Partial<BumpRow> = {}): BumpR
     ends_at: null,
     ...over,
 });
+const savedCode = (code: string, over: Partial<CodeRow> = {}): CodeRow => ({
+    id: `id-${code}`,
+    code,
+    kind: "code",
+    label: null,
+    offer_id: null,
+    partner_id: null,
+    batch_id: null,
+    landing_product_id: null,
+    is_active: true,
+    ends_at: null,
+    max_uses: null,
+    once_per_phone: true,
+    created_at: "2026-12-01T00:00:00Z",
+    ...over,
+});
 const NO_SHOP = { offers: [], deals: [], bumps: [] };
 
 describe("resultRows", () => {
@@ -148,6 +165,88 @@ describe("resultRows", () => {
         expect(Object.fromEntries(rows.map((r) => [r.ids[0], r.tab]))).toEqual({ eid20: "code", pct: "discount", free: "delivery", d: "addon" });
         expect(tabsOf(rows)).toEqual(["discount", "delivery", "addon", "code"]);
         expect(rows.find((r) => r.kind === "code")).toMatchObject({ saved: 3000, live: null });
+    });
+
+    it("adds up a batch of one-use codes as one row, whatever the code was typed as", () => {
+        const expo = { batch_id: "b", label: "Expo", max_uses: 1 };
+        const rows = resultRows(
+            results({
+                sources: [
+                    { kind: "code", id: "expo-aaa", name: "EXPO-AAA", ...counts({ orders: 1, delivered: 1, saved: 2000, kept: 9000 }) },
+                    { kind: "code", id: "sara10", name: "SARA10", ...counts({ orders: 4, delivered: 2, open: 2, saved: 8000, kept: 30000 }) },
+                    { kind: "code", id: "expo-ccc", name: "EXPO-CCC", ...counts({ orders: 1, returned: 1, saved: 0, kept: -5000 }) },
+                    { kind: "code", id: "eid20", name: "EID20", ...counts({ orders: 1, saved: 3000 }) },
+                ],
+            }),
+            { ...NO_SHOP, codes: [savedCode("EXPO-AAA", expo), savedCode("EXPO-BBB", expo), savedCode("EXPO-CCC", expo), savedCode("Sara10", { partner_id: "p1" })] },
+            NOW,
+        );
+        expect(rows.map((r) => [r.key, r.ids, r.orders, r.returned, r.saved, r.kept])).toEqual([
+            ["code:batch:b", ["expo-aaa", "expo-ccc"], 2, 1, 2000, 4000],
+            ["code:sara10", ["sara10"], 4, 0, 8000, 30000],
+            ["code:eid20", ["eid20"], 1, 0, 3000, 0],
+        ]);
+        // The batch counts its unused code too; a code made in the store editor has no saved row.
+        expect(rows.map((r) => r.subject)).toMatchObject([
+            { kind: "code", code: { code: "EXPO-AAA" }, batch: 3 },
+            { kind: "code", code: { code: "Sara10", partner_id: "p1" }, batch: null },
+            { kind: "code", code: null, batch: null },
+        ]);
+        expect(tabsOf(rows)).toEqual(["code"]);
+    });
+
+    describe("an offer that needs a code", () => {
+        const key = (id: string, over: Partial<BuilderOfferRow> = {}) => offer(id, { access: "key", ...over });
+        const from = (kind: "offer" | "code", id: string, orders: number, kept = orders * 1000) => ({ kind, id, name: id, ...counts({ orders, delivered: orders, kept }) });
+        const keys = (sources: ReturnType<typeof from>[], offers: BuilderOfferRow[], codes: CodeRow[]) => resultRows(results({ sources }), { ...NO_SHOP, offers, codes }, NOW).map((r) => r.key);
+
+        it("is one line with its only code, also when the code brought orders without it", () => {
+            const sara = savedCode("SARA10", { offer_id: "ten" });
+            // Two of Sara's shoppers did not reach the offer's condition.
+            expect(keys([from("code", "sara10", 6), from("offer", "ten", 4)], [key("ten")], [sara])).toEqual(["code:sara10"]);
+            const expo = { offer_id: "ten", batch_id: "b", max_uses: 1 };
+            expect(keys([from("offer", "ten", 2), from("code", "expo-a", 1), from("code", "expo-b", 1)], [key("ten")], [savedCode("EXPO-A", expo), savedCode("EXPO-B", expo)])).toEqual(["code:batch:b"]);
+        });
+
+        it("keeps its own line beside several codes, and for orders from before it needed one", () => {
+            const codes = [savedCode("SARA10", { offer_id: "ten" }), savedCode("ALI10", { offer_id: "ten" })];
+            expect(keys([from("offer", "ten", 5), from("code", "sara10", 3), from("code", "ali10", 2)], [key("ten")], codes)).toEqual(["offer:ten", "code:sara10", "code:ali10"]);
+            expect(keys([from("offer", "ten", 5), from("code", "sara10", 3)], [key("ten")], codes.slice(0, 1))).toEqual(["offer:ten", "code:sara10"]);
+            expect(keys([from("offer", "ten", 5)], [key("ten")], codes.slice(0, 1))).toEqual(["offer:ten"]);
+        });
+
+        it("is listed by its code while it runs without orders, and not once the code is off", () => {
+            const one = (over: Partial<CodeRow>) => keys([], [key("ten")], [savedCode("SARA10", { offer_id: "ten", ...over })]);
+            expect(one({})).toEqual(["code:sara10"]);
+            expect(one({ max_uses: 100 })).toEqual(["code:sara10"]);
+            expect(one({ is_active: false })).toEqual([]);
+            expect(keys([], [key("ten", { is_active: false })], [savedCode("SARA10", { offer_id: "ten" })])).toEqual([]);
+        });
+
+        it("is not something for its own codes to beat", () => {
+            const codes = [savedCode("SARA10", { offer_id: "ten" }), savedCode("ALI10", { offer_id: "ten" })];
+            const rows = (...more: ReturnType<typeof from>[]) => resultRows(results({ sources: [from("offer", "ten", 5), from("code", "sara10", 3), from("code", "ali10", 2), ...more] }), { ...NO_SHOP, offers: [key("ten"), offer("other")], codes }, NOW);
+            expect(bestRow(rows())).toBeNull();
+            expect(bestRow(rows(from("offer", "other", 4)))?.key).toBe("offer:ten");
+        });
+    });
+
+    it("says a code runs only when the shopper gets something for it, and nothing when it may be used up", () => {
+        const live = (over: Partial<CodeRow>, offers: BuilderOfferRow[] = []) => {
+            const [row] = resultRows(results({ sources: [{ kind: "code", id: "sara10", name: "SARA10", ...counts({ orders: 1 }) }] }), { ...NO_SHOP, offers, codes: [savedCode("SARA10", over)] }, NOW);
+            return row.live;
+        };
+        expect(live({})).toBe(true);
+        expect(live({ is_active: false })).toBe(false);
+        expect(live({ ends_at: "2026-12-20T00:00:00Z" })).toBe(false);
+        expect(live({ max_uses: 100 })).toBeNull();
+        expect(live({ max_uses: 100, is_active: false })).toBe(false);
+        expect(live({ offer_id: "ten" }, [offer("ten", { is_active: false })])).toBe(false);
+    });
+
+    it("keeps a line per code while the shop's codes are not known", () => {
+        const rows = resultRows(results({ sources: [{ kind: "code", id: "expo-aaa", name: "EXPO-AAA", ...counts({ orders: 1 }) }, { kind: "code", id: "expo-ccc", name: "EXPO-CCC", ...counts({ orders: 1 }) }] }), NO_SHOP, NOW);
+        expect(rows.map((r) => r.key)).toEqual(["code:expo-aaa", "code:expo-ccc"]);
     });
 
     it("says nothing about what was kept to a member who may not see cost", () => {
