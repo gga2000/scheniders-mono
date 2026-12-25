@@ -25,7 +25,7 @@ const CSS = `${TONE_CSS}
 .match{--w:min(229vw,66rem);height:calc(var(--w)*.86)}
 .match-photo{width:var(--w);aspect-ratio:1811/1924;left:calc(50% - var(--w)*.513);top:0}
 .match-screen{left:38.15%;top:16.35%;width:26.3%;height:56.9%;border-radius:calc(var(--w)*.0285)/calc(var(--w)*.0285);container-type:inline-size}
-.match-app{animation:match-open 420ms cubic-bezier(.2,.9,.25,1) both;transform-origin:var(--from)}
+.match-app{animation:match-open 420ms cubic-bezier(.2,.9,.25,1) backwards;transform-origin:var(--from)}
 .match-home{transition:scale 420ms cubic-bezier(.2,.9,.25,1),opacity 260ms ease}
 @keyframes match-open{from{opacity:0;scale:.24;border-radius:22cqw}40%{opacity:1}}
 @media (min-width:1024px){

@@ -25,7 +25,7 @@ const CSS = `${BOX_CSS}
 .feed-note{--dx:0px;--dy:0px;left:0;top:0;width:calc(var(--w)*var(--nw));aspect-ratio:1000/404;margin:calc(var(--w)*var(--nw)*-.202) 0 0 calc(var(--w)*var(--nw)*-.5);transform:translate(calc(var(--w)*var(--hx) + var(--dx)),calc(var(--w)*(var(--hy) - var(--lip)) + var(--dy))) rotate(var(--hr));transition:transform 420ms cubic-bezier(.2,1.5,.4,1),filter 200ms;filter:drop-shadow(0 .5rem .6rem rgb(0 30 20/.55))}
 .feed-note[data-held]{transition:none;filter:drop-shadow(0 1.1rem 1rem rgb(0 30 20/.6))}
 .feed-note[data-in]{animation:feed-in 880ms both;pointer-events:none}
-.feed-note[data-back]{animation:feed-back 560ms cubic-bezier(.3,.9,.3,1) both}
+.feed-note[data-back]{animation:feed-back 560ms cubic-bezier(.3,.9,.3,1) backwards}
 .feed-note:not([data-in]):not([data-back]):not([data-held]):hover{filter:drop-shadow(0 .9rem .9rem rgb(0 30 20/.6)) brightness(1.04)}
 .feed-tray{left:calc(var(--w)*.0567);top:calc(var(--w)*1.075);width:calc(var(--w)*.8866);height:calc(var(--w)*.578);border-radius:calc(var(--w)*.02)}
 .feed-slot{left:calc(var(--w)*.129);top:calc(var(--w)*.309);width:calc(var(--w)*.742);height:calc(var(--w)*.246);border-radius:calc(var(--w)*.04);opacity:0;box-shadow:0 0 calc(var(--w)*.09) #7dffc0,inset 0 0 calc(var(--w)*.05) #7dffc0}
@@ -34,8 +34,8 @@ const CSS = `${BOX_CSS}
 .feed-title{left:4%;right:4%;top:calc(var(--w)*.035);height:calc(var(--w)*.25)}
 .feed-box{--bd:calc(var(--w)*.088);perspective:calc(var(--w)*.9)}
 .feed-drop{position:absolute;inset:0;display:block;transform-style:preserve-3d;animation:feed-drop 620ms calc(var(--i)*85ms) linear both;transform-origin:50% 100%}
-.feed-words{animation:feed-words 320ms calc(var(--i)*85ms + 280ms) both}
-.feed-box::before{animation:feed-words 240ms calc(var(--i)*85ms + 160ms) both}
+.feed-words{animation:feed-words 320ms calc(var(--i)*85ms + 280ms) backwards}
+.feed-box::before{animation:feed-words 240ms calc(var(--i)*85ms + 160ms) backwards}
 @keyframes feed-in{42%{transform:translate(calc(var(--w)*var(--cx)),calc(var(--w)*(var(--mouth) - var(--lip) + var(--nw)*var(--k)*.202))) scale(var(--k));animation-timing-function:cubic-bezier(.5,0,.8,.6)}100%{transform:translate(calc(var(--w)*var(--cx)),calc(var(--w)*(var(--nw)*var(--k)*-.215))) scale(var(--k))}}
 @keyframes feed-back{0%{transform:translate(calc(var(--w)*var(--cx)),calc(var(--w)*(var(--nw)*var(--k)*-.215))) scale(var(--k))}}
 @keyframes feed-lit{25%,60%{opacity:1}40%{opacity:.35}}

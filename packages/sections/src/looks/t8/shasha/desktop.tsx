@@ -15,10 +15,10 @@ import { clock, useNow } from "../clock";
 import type { Folder, FolderKind } from "./folders";
 
 export const DESKTOP_CSS = `
-.desk-folder{animation:desk-pop 460ms cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(1900ms + var(--i)*90ms)}
+.desk-folder{animation:desk-pop 460ms cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(1900ms + var(--i)*90ms)}
 .desk-folder .desk-shape{transition:translate 220ms cubic-bezier(.2,1.4,.4,1),filter 220ms}
 .desk-folder:is([data-under],:hover,:focus-visible) .desk-shape{translate:0 -6%;filter:brightness(1.16)}
-.desk-window{animation:desk-window 340ms cubic-bezier(.2,.9,.25,1) both}
+.desk-window{animation:desk-window 340ms cubic-bezier(.2,.9,.25,1) backwards}
 [data-under].desk-key,.desk-key:hover{background:rgb(10 31 176/.14)}
 .desk-item .desk-photo{transition:scale 260ms cubic-bezier(.2,.9,.25,1)}
 .desk-item:is([data-under],:hover) .desk-photo{scale:1.04}
@@ -59,7 +59,7 @@ export function Desktop({ shop, line, folders, locale }: { shop: string; line: s
                     <MaterialIcon name={ICONS[f.kind]} className="!text-[7cqw]" />
                   </span>
                 </span>
-                <span className="max-w-full truncate text-[4.5cqw] font-bold leading-tight lg:text-[4cqw]">{f.label}</span>
+                <span className="line-clamp-2 max-w-full text-balance text-center text-[4.5cqw] font-bold leading-tight lg:text-[4cqw]">{f.label}</span>
               </button>
             </li>
           ))}

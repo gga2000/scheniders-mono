@@ -9,6 +9,8 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { bigWords } from "../heading";
+import { MADA } from "../title";
 
 function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const off = discountPercent(product.price, product.compare_at_price);
@@ -42,18 +44,14 @@ function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
   );
 }
 
-function DugmaHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-7 lg:mb-12", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[3.2rem] font-black leading-[1.12] lg:text-[7rem] lg:leading-[1.1]">{heading}</h2>
-      {subheading && <p className="mt-4 text-lg font-medium text-bk-ink-soft lg:mt-8 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const dugmaGrid: LookGrid = {
   Card: DugmaCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14",
   boxClassName: "mx-auto max-w-[86rem]",
-  Heading: DugmaHeading,
+  ...bigWords({
+    box: "mb-7 lg:mb-12",
+    title: "text-[length:min(3.2rem,var(--phone))] font-black leading-[1.25] lg:text-[length:min(7rem,var(--wide))] lg:leading-[1.2]",
+    line: "mt-3 text-lg font-medium lg:mt-7 lg:text-2xl",
+    stretch: MADA,
+  }),
 };

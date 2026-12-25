@@ -44,8 +44,8 @@ const CSS = `${TONE_CSS}
 .spin-screen{transform:rotateY(180deg) translateZ(${DEEP / 2}cqw)}
 .spin-rim{left:50%;top:50%;height:${DEEP}cqw;background-image:linear-gradient(rgb(0 0 0/.3),rgb(0 0 0/0) 22%,rgb(255 255 255/.26) 44%,rgb(255 255 255/.06) 68%,rgb(0 0 0/.26))}
 .spin-shade{will-change:transform;filter:blur(calc(var(--ph) / 15))}
-.spin-word{animation:spin-word 620ms cubic-bezier(.2,1.5,.4,1) both}
-.spin-foot{animation:spin-foot 420ms cubic-bezier(.2,.75,.2,1) both}
+.spin-word{animation:spin-word 620ms cubic-bezier(.2,1.5,.4,1) backwards}
+.spin-foot{animation:spin-foot 420ms cubic-bezier(.2,.75,.2,1) backwards}
 @keyframes spin-float{from{translate:0 -.7%}to{translate:0 .9%}}
 @keyframes spin-word{from{opacity:0;scale:.72;translate:0 22%}45%{opacity:1}}
 @keyframes spin-foot{from{opacity:0;translate:0 .6rem}}

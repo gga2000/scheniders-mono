@@ -23,7 +23,7 @@ const CSS = `${NIGHT_CSS}
 .fuse[data-lit] .fuse-lit{opacity:1;animation:fuse-on 760ms linear}
 .fuse-ember{left:46%;top:30.2%;width:8%;aspect-ratio:1;background:radial-gradient(closest-side,#ff9a2e,rgb(255 120 0/0));opacity:0;transition:opacity 1500ms}
 .fuse[data-lit] .fuse-ember{opacity:1;transition:none}
-.fuse[data-lit] .fuse-word{animation:fuse-word 520ms 170ms cubic-bezier(.2,1.6,.35,1) both}
+.fuse[data-lit] .fuse-word{animation:fuse-word 520ms 170ms cubic-bezier(.2,1.6,.35,1) backwards}
 .fuse-pull{animation:fuse-pull 1300ms ease-in-out infinite alternate}
 @keyframes fuse-on{0%{opacity:0}7%{opacity:.8}18%{opacity:.14}52%{opacity:.2}60%,100%{opacity:1}}
 @keyframes fuse-word{from{opacity:0;scale:.55}30%{opacity:1}}

@@ -37,7 +37,7 @@ const CSS = `
 @media (min-width:1024px){
 .inside{--w:min(56vw,118svh,64rem);--gap:calc(var(--w)*.205)}
 .inside .inside-text{display:none}
-.inside-said{animation:inside-said 420ms cubic-bezier(.2,.8,.2,1) both}
+.inside-said{animation:inside-said 420ms cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes inside-said{from{opacity:0;translate:0 1rem}}
 }
 @media (prefers-reduced-motion:reduce){.inside-layer,.inside-text{transition:none}.inside-said{animation:none}}

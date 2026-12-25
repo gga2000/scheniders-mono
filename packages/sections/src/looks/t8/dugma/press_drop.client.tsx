@@ -32,7 +32,7 @@ const CSS = `${BOX_CSS}
 .vend-up>*{animation:vend-in 240ms backwards}
 .vend-fall{z-index:3;animation:vend-fall 1020ms linear both;transform-origin:50% 100%}
 .vend-land{transform-origin:50% 100%;animation:vend-land 620ms linear both}
-.vend-words{animation:vend-words 380ms 260ms cubic-bezier(.2,.9,.25,1) both}
+.vend-words{animation:vend-words 380ms 260ms cubic-bezier(.2,.9,.25,1) backwards}
 .vend-m[data-thud]{animation:vend-thud 260ms 210ms linear}
 .vend-key{left:calc(var(--w)*var(--kx));top:calc(var(--w)*var(--ky));width:calc(var(--w)*.066);height:calc(var(--w)*.057);font-size:calc(var(--w)*.0185)}
 .vend-lit{left:50%;top:50%;width:calc(var(--w)*.104);height:calc(var(--w)*.104);margin:calc(var(--w)*-.052) 0 0 calc(var(--w)*-.052);opacity:0;transition:opacity 220ms}

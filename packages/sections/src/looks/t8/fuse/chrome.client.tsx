@@ -13,7 +13,6 @@ import { skinOf } from "../skin";
 
 /** The price tag's own terminal, at the end the price reads towards. */
 const SKIN = `${skinOf("1.1rem", 900)}${findingCss({ photo: "4/4.7", corner: "1.4rem", weight: 900, box: "1.4rem" })}
-[data-store-root]{--bk-on-primary:#ffc814!important}
 .fuse-tag::after{content:"";position:absolute;inset-inline-start:100%;top:28%;height:44%;width:.36rem;border-start-end-radius:.3rem;border-end-end-radius:.3rem;background:var(--bk-primary)}
 @media (max-width:1023px){[data-store-root] [data-photo-ask]>div{padding-top:min(52vw,24svh)}
 [data-store-root] [data-photo-ask]>div>div{display:flex;flex-direction:column;align-items:center;text-align:center}

@@ -8,6 +8,8 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, cardLine, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { bigWords } from "../heading";
+import { VAZIR } from "../title";
 
 function ShashaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const line = cardLine(product);
@@ -37,18 +39,14 @@ function ShashaCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   );
 }
 
-function ShashaHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-8 lg:mb-14", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[3.1rem] font-black leading-[1.12] lg:text-[7rem] lg:leading-[1.1]">{heading}</h2>
-      {subheading && <p className="mt-2 text-lg text-bk-ink-soft lg:mt-4 lg:text-2xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const shashaGrid: LookGrid = {
   Card: ShashaCard,
   gridClassName: "shasha-grid grid grid-cols-2 gap-x-5 gap-y-10 px-1.5 lg:grid-cols-4 lg:gap-x-11 lg:gap-y-16 lg:px-3",
   boxClassName: "mx-auto max-w-[86rem]",
-  Heading: ShashaHeading,
+  ...bigWords({
+    box: "mb-8 lg:mb-14",
+    title: "text-[length:min(3.1rem,var(--phone))] font-black leading-[1.25] lg:text-[length:min(7rem,var(--wide))] lg:leading-[1.2]",
+    line: "mt-1 text-lg lg:mt-3 lg:text-2xl",
+    stretch: VAZIR,
+  }),
 };

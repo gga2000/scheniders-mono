@@ -18,7 +18,6 @@ const ALONE = "[data-store-root] .shasha-grid>:last-child:nth-child(even)";
 const across = (at: string) => `${at}{grid-column:1/-1}${at} .shasha-photo{aspect-ratio:4/3}${at} .shasha-line{display:block}`;
 
 const SKIN = `${skinOf("999px", 900)}${findingCss({ photo: "1/1", corner: ".7rem", weight: 900, box: "1rem" })}
-[data-store-root]{--bk-on-primary:#0b21b8!important}
 @media (max-width:1023px){${across(FIRST)}${across(ALONE)}}
 `;
 

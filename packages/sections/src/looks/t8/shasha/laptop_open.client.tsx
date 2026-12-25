@@ -22,11 +22,11 @@ const CSS = `
 .lap-pad{left:28%;top:82.6%;width:44%;height:9.6%}
 .lap-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .lap-back{transform:rotateX(180deg);border-radius:4.5%/7%;background:linear-gradient(200deg,#0c2280,#071558 45%,#040c38);box-shadow:inset 0 0 0 1px rgb(120 150 255/.3)}
-.lap-screen{left:2.9%;top:7%;width:94.1%;height:85%;container-type:inline-size;animation:lap-on 700ms 1500ms ease-out both}
+.lap-screen{left:2.9%;top:7%;width:94.1%;height:85%;container-type:inline-size;animation:lap-on 700ms 1500ms ease-out backwards}
 .lap-slit{left:9.4%;top:89.1%;width:80.6%;height:1.1%;background:#dfe8ff;filter:blur(3px);box-shadow:0 0 28px 6px #7fa0ff;animation:lap-slit 1500ms ease-in both}
 .lap-dark{background:radial-gradient(90% 60% at 50% 88%,rgb(2 8 48/.62),rgb(1 5 34/.94) 70%);animation:lap-dawn 1500ms 1150ms ease-in-out both}
 .lap-arrow{width:clamp(1.9rem,9.5%,4.2rem);transition:scale 160ms}
-.lap-words{animation:lap-words 900ms 1500ms cubic-bezier(.2,.8,.2,1) both}
+.lap-words{animation:lap-words 900ms 1500ms cubic-bezier(.2,.8,.2,1) backwards}
 .lap-hint{animation:lap-hint 1700ms 2900ms ease-in-out infinite both}
 @keyframes lap-open{from{transform:rotateX(-88deg)}to{transform:none}}
 @keyframes lap-on{from{opacity:0}}

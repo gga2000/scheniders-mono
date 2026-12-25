@@ -11,7 +11,6 @@ import { ShopName } from "../../t6/shop-name";
 import { skinOf } from "../skin";
 
 const SKIN = `${skinOf("999px", 900)}${findingCss({ photo: "1/1", corner: "1.15rem", weight: 900, box: "1.4rem" })}
-[data-store-root]{--bk-on-primary:#8f0402!important}
 [data-store-root] li>.opacity-80{opacity:.92}
 .sammia-holes{background:radial-gradient(circle,#6f0301 0 .13rem,transparent .16rem) 0 50%/.525rem .525rem}
 @media (max-width:1023px){[data-photo-ask] img[src*=t8_sammia]{scale:1.35;transform-origin:100% 80%}

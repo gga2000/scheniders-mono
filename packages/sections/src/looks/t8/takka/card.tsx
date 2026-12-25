@@ -8,6 +8,8 @@ import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
+import { bigWords } from "../heading";
+import { TAKKA } from "../title";
 
 function TakkaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   return (
@@ -35,18 +37,14 @@ function TakkaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
   );
 }
 
-function TakkaHeading({ heading, subheading, locale }: { heading: string; subheading: string; eyebrow: string; locale: LookCardProps["locale"] }) {
-  return (
-    <div className={cn("mb-6 lg:mb-10", readsRtl(locale) ? "text-right" : "text-left")}>
-      <h2 className="font-bk-display text-[3rem] font-extrabold leading-[1.15] lg:text-8xl lg:leading-[1.15]">{heading}</h2>
-      {subheading && <p className="mt-1 text-bk-ink-soft lg:mt-3 lg:text-xl">{subheading}</p>}
-    </div>
-  );
-}
-
 export const takkaGrid: LookGrid = {
   Card: TakkaCard,
   gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-14",
   boxClassName: "mx-auto max-w-[86rem]",
-  Heading: TakkaHeading,
+  ...bigWords({
+    box: "mb-6 lg:mb-10",
+    title: "text-[length:min(3rem,var(--phone))] font-extrabold leading-[1.25] lg:text-[length:min(6rem,var(--wide))] lg:leading-[1.2]",
+    line: "mt-0.5 lg:mt-3 lg:text-xl",
+    stretch: TAKKA,
+  }),
 };

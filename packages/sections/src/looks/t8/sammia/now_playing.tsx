@@ -14,7 +14,7 @@ import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 
 export const PLAYING_CSS = `
-.play-in{animation:play-in 380ms cubic-bezier(.2,.9,.25,1) both}
+.play-in{animation:play-in 380ms cubic-bezier(.2,.9,.25,1) backwards}
 @keyframes play-in{from{opacity:0;translate:0 .7rem}}
 @media (prefers-reduced-motion:reduce){.play-in{animation:none}}
 `;
