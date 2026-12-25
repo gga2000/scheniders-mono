@@ -11,7 +11,7 @@ vi.mock("@/hooks/use-language", () => ({
 
 import { AdsStockBand } from "./ads-stock-band";
 
-const product = (over: Partial<AdLowStock>): AdLowStock => ({ productId: "p", name: "Oud", imageUrl: null, pieces: 6, daysLeft: 2, adIds: ["11", "12"], coming: 0, comingOn: null, ...over });
+const product = (over: Partial<AdLowStock>): AdLowStock => ({ productId: "p", name: "Oud", imageUrl: null, pieces: 6, closed: false, daysLeft: 2, adIds: ["11", "12"], coming: 0, comingOn: null, unit: { sell_unit: null, unit_step: null }, ...over });
 const show = (...rows: AdLowStock[]) => {
     low.data = rows;
     return render(<AdsStockBand today="2026-12-24" adAccountId="555" />);
@@ -27,10 +27,24 @@ it("says how many pieces are left and how long they last, and opens those very a
     expect(screen.getByText("adsPage.stock.order").closest("a")?.getAttribute("href")).toBe("/products?tab=stock&part=order");
 });
 
-it("says the money is wasted when nothing is left, with what is on the way", () => {
+it("with none left the store still takes orders, and it says what is on the way", () => {
     show(product({ pieces: 0, daysLeft: 0, coming: 60, comingOn: "2026-12-28" }));
     expect(screen.getByText("adsPage.stock.out Oud")).toBeTruthy();
-    expect(screen.getByText("adsPage.stock.wasted adsPage.stock.coming 60 28/12")).toBeTruthy();
+    expect(screen.getByText("adsPage.stock.outSells adsPage.stock.coming 60 28/12")).toBeTruthy();
+});
+
+it("the money is wasted only when the store shows it as sold out, and the button opens that switch", () => {
+    show(product({ pieces: 0, closed: true, daysLeft: 0 }));
+    expect(screen.getByText("adsPage.stock.closed Oud")).toBeTruthy();
+    expect(screen.getByText("adsPage.stock.wasted")).toBeTruthy();
+    expect(screen.queryByText("adsPage.stock.order")).toBeNull();
+    expect(screen.getByText("adsPage.stock.openProduct").closest("a")?.getAttribute("href")).toBe("/products/p/edit");
+});
+
+it("says goods sold by weight in kilos, never as pieces", () => {
+    show(product({ pieces: 6, coming: 40, unit: { sell_unit: "kg", unit_step: 0.25 } }));
+    expect(screen.getByText("adsPage.stock.lowAmount Oud 1.5 kg")).toBeTruthy();
+    expect(screen.getByText("adsPage.stock.ends 2 adsPage.stock.comingAmountNoDate 10 kg")).toBeTruthy();
 });
 
 it("keeps to three lines and counts the rest", () => {

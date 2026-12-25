@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, CircleSlash, Play, Repeat, TrendingDown, TrendingUp, Zap, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, CircleSlash, Play, Repeat, SearchX, TrendingDown, TrendingUp, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useMoneyText } from "@/components/finances/summary/money";
@@ -19,6 +19,7 @@ const LOOK: Record<AdsTip["kind"], { icon: LucideIcon; tile: string }> = {
     restart: { icon: Play, tile: "bg-amber-500/15 text-amber-800 dark:text-amber-200" },
     overspend: { icon: TrendingDown, tile: "bg-rose-500/12 text-rose-700 dark:text-rose-300" },
     losing: { icon: CircleSlash, tile: "bg-rose-500/12 text-rose-700 dark:text-rose-300" },
+    silent: { icon: SearchX, tile: "bg-amber-500/15 text-amber-800 dark:text-amber-200" },
     best: { icon: TrendingUp, tile: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
     cheap: { icon: Zap, tile: "bg-[#4f63d8]/12 text-[#3a4cc0] dark:text-[#a9b4ff]" },
     tired: { icon: Repeat, tile: "bg-stone-500/12 text-stone-700 dark:text-stone-300" },
@@ -44,18 +45,18 @@ export function AdsNextSteps({ tips, hasAds, today, adsManagerHref }: AdsNextSte
             case "overspend":
                 return { title: t("adsPage.tips.overspend"), body: t("adsPage.tips.overspend.body", { cost: money(tip.costPerDelivered), limit: money(tip.breakEven) }) };
             case "losing": {
-                const { name, product, cost, limit, spendIqd } = tip.ad;
+                const { name, product, cost, limit } = tip.ad;
                 const sells = product === null ? t("adsPage.product.store") : `\u2068${product}\u2069`;
                 return {
                     title: t("adsPage.tips.losing", { name }),
                     body:
-                        cost === null
-                            ? t("adsPage.tips.losing.noOrders", { spend: money(spendIqd) })
-                            : limit <= 0
-                              ? t("adsPage.tips.losing.noRoom", { cost: money(cost), product: sells })
-                              : t("adsPage.tips.losing.body", { cost: money(cost), limit: money(limit), product: sells }),
+                        limit <= 0
+                            ? t("adsPage.tips.losing.noRoom", { cost: money(cost), product: sells })
+                            : t("adsPage.tips.losing.body", { cost: money(cost), limit: money(limit), product: sells }),
                 };
             }
+            case "silent":
+                return { title: t("adsPage.tips.silent", { name: tip.name }), body: t("adsPage.tips.silent.body", { spend: money(tip.spendIqd) }) };
             case "best":
                 return { title: t("adsPage.tips.best", { name: tip.name }), body: t("adsPage.tips.best.body", { n: tip.results, cost: money(tip.costPerResult) }) };
             case "cheap":

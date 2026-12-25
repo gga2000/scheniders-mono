@@ -47,8 +47,13 @@ describe("order push wording", () => {
             body: "باقي 6 قطع، تخلص خلال يومين تقريباً",
             url: "/ads",
         });
-        expect(compose({ ...n, payload: { stock: 1, days: 0 } }, "en", null).body).toBe("1 piece left, gone today");
-        expect(compose({ ...n, payload: { stock: 0, days: 0 } }, "ar", null)).toMatchObject({ title: "إعلان Fusion شغّال وما باقي ولا قطعة", url: "/ads" });
+        expect(compose({ ...n, payload: { stock: 1, days: 0 } }, "en", null).body).toBe("1 piece left. Gone today");
+        expect(compose({ ...n, payload: { stock: 0, days: 0, closed: false } }, "ar", null))
+            .toMatchObject({ title: "إعلان Fusion شغّال وما باقي منه شي", body: "المتجر بعده ياخذ طلبات عليه", url: "/ads" });
+        expect(compose({ ...n, payload: { stock: 0, days: 0, closed: true } }, "ar", null))
+            .toMatchObject({ title: "إعلان Fusion شغّال والمتجر يعرضه خلصان", body: "كل دينار يصرفه هسه رايح بلاش" });
+        // By the kilo: the count is of quarter kilos, so only the days are said.
+        expect(compose({ ...n, payload: { stock: 6, days: 2, unit: "kg" } }, "ar", null).body).toBe("تخلص خلال يومين تقريباً");
     });
 
     it("a new order whose row could not be read still says what it is", () => {

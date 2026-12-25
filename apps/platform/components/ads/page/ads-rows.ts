@@ -13,6 +13,8 @@ export interface AdsRow {
     results: number;
     /** Orders and deliveries credited to the row; null when the links cannot tell. */
     orders: { placed: number; delivered: number } | null;
+    /** Whether somebody counts its orders, so that none means none (lib/ads-products.ts readAd). */
+    counted: boolean;
     frequency: number | null;
     lastSpendDate: string | null;
     fatigued: boolean;
@@ -32,8 +34,14 @@ export function adsRows(level: AdsLevel, report: MetaAdsReport, adsets: readonly
             (sum, id) => ({ placed: sum.placed + (report.byAd[id]?.orders ?? 0), delivered: sum.delivered + (report.byAd[id]?.delivered ?? 0) }),
             { placed: 0, delivered: 0 },
         );
+    const ads = (adsets ?? []).flatMap((s) => s.ads);
+    const adsIn = (campaignId: string) => ads.filter((a) => a.campaignId === campaignId);
+    const metaCounts = report.results > 0;
+    // An order whose link gave only the campaign can be any of its ads': there, none seen is not none.
+    const anyAds = new Set(report.campaigns.filter((c) => c.orders > sumAds(adsIn(c.campaignId).map((a) => a.adId)).placed).map((c) => c.campaignId));
+    const adCounted = (campaignId: string) => metaCounts || (perAd && !anyAds.has(campaignId));
     if (level === "campaigns") {
-        const ads = adsOf(adsets);
+        const linksCount = report.campaigns.some((c) => c.orders > 0);
         const lastByCampaign = new Map<string, string>();
         for (const set of adsets ?? []) {
             const prev = lastByCampaign.get(set.campaignId);
@@ -46,11 +54,12 @@ export function adsRows(level: AdsLevel, report: MetaAdsReport, adsets: readonly
             spendIqd: c.spendIqd,
             results: c.results,
             orders: { placed: c.orders, delivered: c.delivered },
+            counted: metaCounts || linksCount,
             frequency: null,
             lastSpendDate: lastByCampaign.get(c.campaignId) ?? null,
             fatigued: false,
             above: [],
-            under: ads.filter((a) => a.campaignId === c.campaignId),
+            under: adsIn(c.campaignId),
         }));
     }
     if (level === "adsets") {
@@ -61,6 +70,7 @@ export function adsRows(level: AdsLevel, report: MetaAdsReport, adsets: readonly
             spendIqd: s.spendIqd,
             results: s.results,
             orders: perAd ? sumAds(s.ads.map((a) => a.adId)) : null,
+            counted: adCounted(s.campaignId),
             frequency: null,
             lastSpendDate: s.lastSpendDate,
             fatigued: s.ads.some((a) => a.fatigued),
@@ -68,8 +78,7 @@ export function adsRows(level: AdsLevel, report: MetaAdsReport, adsets: readonly
             under: s.ads,
         }));
     }
-    return (adsets ?? [])
-        .flatMap((s) => s.ads)
+    return [...ads]
         .sort((a, b) => b.spendIqd - a.spendIqd)
         .map((a) => ({
             id: a.adId,
@@ -78,6 +87,7 @@ export function adsRows(level: AdsLevel, report: MetaAdsReport, adsets: readonly
             spendIqd: a.spendIqd,
             results: a.results,
             orders: perAd ? sumAds([a.adId]) : null,
+            counted: adCounted(a.campaignId),
             frequency: a.frequency,
             lastSpendDate: a.lastSpendDate,
             fatigued: a.fatigued,

@@ -11364,10 +11364,20 @@ export type Database = {
         Returns: Json
       }
       admin_whatsapp_report: { Args: { p_month: string }; Returns: Json }
+      ads_live_products: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          free: number
+          product_id: string
+        }[]
+      }
       ads_low_stock: {
         Args: { p_tenant_id: string }
         Returns: {
           ad_ids: string[]
+          closed: boolean
           coming: number
           coming_on: string
           days_left: number
@@ -11375,12 +11385,15 @@ export type Database = {
           name: string
           pieces: number
           product_id: string
+          sell_unit: string
+          unit_step: number
         }[]
       }
       ads_low_stock_rows: {
         Args: { p_days?: number; p_tenant_id: string }
         Returns: {
           ad_ids: string[]
+          closed: boolean
           coming: number
           coming_on: string
           days_left: number
@@ -11388,6 +11401,8 @@ export type Database = {
           name: string
           pieces: number
           product_id: string
+          sell_unit: string
+          unit_step: number
         }[]
       }
       aggregate_experiment_stats: {

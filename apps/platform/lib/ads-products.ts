@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { storePrice, type OfferProduct } from "@/lib/offers/offers-view";
+import { addDaysToDayKey, baghdadDayStart } from "@/lib/order-window";
 
 /**
  * What each Meta ad sells, and what that says about it: the most one order may
@@ -228,7 +229,8 @@ export function adLimit(product: Priced | null, own: EndedOrders | undefined, st
 
 // --- Is the ad worth it ------------------------------------------------------------
 
-export type AdVerdict = "winning" | "losing" | "early";
+/** "silent": it spent plenty and no order of it was seen. */
+export type AdVerdict = "winning" | "losing" | "silent" | "early";
 
 export interface AdReading {
     /** What one order cost; null before the first one. */
@@ -238,16 +240,45 @@ export interface AdReading {
 
 /** Below this many orders one more or one less turns the answer around. */
 const ENOUGH_ORDERS = 3;
-/** With fewer, an ad is called losing only once it spent this many limits past its orders. */
+/** With fewer, an ad is judged only once it spent this many limits past its orders. */
 const PLAINLY_LOSING = 2;
 
-/** Meta's purchases say how many orders an ad brought; the shop's own links do when Meta counted none. */
-export function readAd(ad: { spendIqd: number; results: number; placed: number | null }, limit: number): AdReading {
+export interface AdOrders {
+    spendIqd: number;
+    /** Purchases Meta counted. */
+    results: number;
+    /** Orders whose link named the ad; null when no link does. */
+    placed: number | null;
+    /** Whether its orders are counted at all, by Meta or by the links: only then does none mean none. */
+    counted: boolean;
+}
+
+/**
+ * Meta's purchases say how many orders an ad brought; the shop's own links do
+ * when Meta counted none. Null when nobody counts them: an ad that sells in
+ * messages, or through a link with no id, is not a losing one.
+ */
+export function readAd(ad: AdOrders, limit: number): AdReading | null {
     const orders = ad.results > 0 ? ad.results : (ad.placed ?? 0);
+    if (orders === 0 && !ad.counted) return null;
     const cost = orders > 0 ? Math.round(ad.spendIqd / orders) : null;
     if (orders >= ENOUGH_ORDERS && cost !== null) return { cost, verdict: cost <= limit ? "winning" : "losing" };
     const allowance = PLAINLY_LOSING * Math.max(limit, 0) * Math.max(orders, 1);
-    return { cost, verdict: ad.spendIqd > 0 && ad.spendIqd > allowance ? "losing" : "early" };
+    if (ad.spendIqd <= 0 || ad.spendIqd <= allowance) return { cost, verdict: "early" };
+    return { cost, verdict: orders > 0 ? "losing" : "silent" };
+}
+
+/** By this hour in Baghdad an ad that runs has spent something. */
+const MORNING_HOUR = 8;
+
+/**
+ * The day an ad must have spent on to be running now: today once this
+ * morning's numbers are in; yesterday before that, or when they stopped
+ * coming. The same rule as ads_live_products.
+ */
+export function adRunningSince(today: string, lastSyncedAt: string | null): string {
+    const morning = baghdadDayStart(today) + MORNING_HOUR * 3_600_000;
+    return lastSyncedAt !== null && Date.parse(lastSyncedAt) >= morning ? today : addDaysToDayKey(today, -1);
 }
 
 // --- An ad that runs while its stock ends --------------------------------------------
@@ -259,20 +290,27 @@ export const adsLowStockSchema = z.array(
             name: z.string(),
             image_url: z.string().nullable(),
             pieces: z.number(),
+            closed: z.boolean(),
             days_left: z.number(),
             ad_ids: z.array(z.string()),
             coming: z.coerce.number(),
             coming_on: z.string().nullable(),
+            sell_unit: z.string().nullable(),
+            unit_step: z.coerce.number().nullable(),
         })
         .transform((r) => ({
             productId: r.product_id,
             name: r.name,
             imageUrl: r.image_url,
+            /** What the store can still sell; 0 once it is closed. */
             pieces: r.pieces,
+            /** Marked sold out in the store: no order can be made. */
+            closed: r.closed,
             daysLeft: r.days_left,
             adIds: r.ad_ids,
             coming: r.coming,
             comingOn: r.coming_on,
+            unit: { sell_unit: r.sell_unit, unit_step: r.unit_step },
         })),
 );
 

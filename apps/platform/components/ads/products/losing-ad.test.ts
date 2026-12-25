@@ -14,7 +14,7 @@ const ad = (name: string, spendIqd: number, orders: number, over: { limit?: AdLi
         product: oud,
         guessed: false,
         limit: over.limit ?? measured,
-        reading: { cost: orders ? spendIqd / orders : null, verdict: "losing" },
+        reading: orders ? { cost: spendIqd / orders, verdict: "losing" } : { cost: null, verdict: "silent" },
     } satisfies RowProduct,
 });
 
@@ -32,6 +32,6 @@ it("leaves out an ad that stopped, one with only an estimate, and one that wins"
     expect(worstLosingAd([ad("a", 600000, 40)], null)).toBeNull();
 });
 
-it("counts all the spend of an ad that brought no orders", () => {
+it("counts all the spend of an ad no order was seen from", () => {
     expect(worstLosingAd([ad("none", 90000, 0), ad("some", 60000, 3)], "2026-12-23")).toMatchObject({ name: "none", cost: null });
 });

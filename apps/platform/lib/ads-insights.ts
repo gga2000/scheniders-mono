@@ -156,6 +156,7 @@ export interface AdStat {
 export interface LosingAd {
     name: string;
     product: string | null;
+    /** What one order cost; null when no order of it was seen. */
     cost: number | null;
     limit: number;
     spendIqd: number;
@@ -164,7 +165,8 @@ export interface LosingAd {
 export type AdsTip =
     | { kind: "restart"; lastSpendDay: string; ordersBefore: number | null }
     | { kind: "overspend"; costPerDelivered: number; breakEven: number }
-    | { kind: "losing"; ad: LosingAd }
+    | { kind: "losing"; ad: LosingAd & { cost: number } }
+    | { kind: "silent"; name: string; spendIqd: number }
     | { kind: "best"; name: string; results: number; costPerResult: number }
     | { kind: "cheap"; name: string; costPerResult: number; spendIqd: number }
     | { kind: "tired"; name: string };
@@ -192,7 +194,10 @@ export function adsTips(input: {
         tips.push({ kind: "overspend", costPerDelivered: profit.costPerDelivered, breakEven: profit.breakEven });
     }
 
-    if (input.losing) tips.push({ kind: "losing", ad: input.losing });
+    if (input.losing) {
+        const { cost, name, spendIqd } = input.losing;
+        tips.push(cost === null ? { kind: "silent", name, spendIqd } : { kind: "losing", ad: { ...input.losing, cost } });
+    }
 
     const totalSpend = input.ads.reduce((t, a) => t + a.spendIqd, 0);
     const totalResults = input.ads.reduce((t, a) => t + a.results, 0);

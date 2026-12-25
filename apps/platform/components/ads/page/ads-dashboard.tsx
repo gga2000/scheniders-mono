@@ -9,6 +9,7 @@ import { addDaysToDayKey, baghdadDayKey } from "@/lib/order-window";
 import { presetRange, weekStartFor } from "@/lib/orders/date-presets";
 import { breakEvenCostPerDelivered, type DayRange } from "@/lib/ads-report";
 import { adsStopped, adsTips, linksNeedUpdate, ordersBeforeAndSince, readProfit, type AdStat } from "@/lib/ads-insights";
+import { adRunningSince } from "@/lib/ads-products";
 import { worstLosingAd } from "../products/losing-ad";
 import { AdsStockBand } from "../products/ads-stock-band";
 import { useAdsAndProducts } from "../products/use-ads-and-products";
@@ -116,6 +117,9 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
     const known = useAdsAndProducts(report, adsets, admin && adsPlan.allowed);
     const yesterday = addDaysToDayKey(today, -1);
     const runningSince = range.until >= yesterday ? yesterday : null;
+    // Told to stop: only an ad that still spends, so one stopped last night is out of it this morning.
+    const spendingSince = adRunningSince(today, connection.last_synced_at);
+    const stoppable = range.until >= spendingSince ? spendingSince : null;
     const { adStats, losing } = useMemo(() => {
         const rows = (report ? adsRows("ads", report, adsets) : []).map((row) => ({ row, answer: known?.of(row) ?? null }));
         const stats: AdStat[] = rows.map(({ row, answer }) => ({
@@ -126,8 +130,8 @@ export function AdsDashboard({ connection, onOpenSetup }: AdsDashboardProps) {
             fatigued: row.fatigued,
             losing: answer?.reading?.verdict === "losing",
         }));
-        return { adStats: stats, losing: worstLosingAd(rows, runningSince) };
-    }, [report, adsets, known, runningSince]);
+        return { adStats: stats, losing: worstLosingAd(rows, stoppable) };
+    }, [report, adsets, known, stoppable]);
     const tips = adsTips({ stopped, ordersBefore: drop?.before ?? null, profit: reading, ads: adStats, losing });
 
     const warning = tokenWarning(connection.tokenHealth, now);

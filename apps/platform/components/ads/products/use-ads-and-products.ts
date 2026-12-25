@@ -37,12 +37,14 @@ const NO_LINKS: AdLinks = new Map();
 /**
  * Ties the ads on screen to the shop's products: what each sells, Fermi's
  * guess for the rest, and whether it pays. Null while it loads, and when the
- * links could not be read: the table then stands as it was.
+ * links, the products or the ads could not be read: the table then stands as
+ * it was.
  */
 export function useAdsAndProducts(report: MetaAdsReport | undefined, adsets: readonly AdsetTotals[] | null, canLink: boolean): AdsAndProducts | null {
     const { t } = useLanguage();
     const links = useAdLinks();
-    const { products, pending } = useProductsCrud();
+    const { products, pending, error: productsError } = useProductsCrud();
+    const noProducts = pending || (productsError !== null && products.length === 0);
     const { mutate, isPending: linking } = useLinkAds();
     const named = links.data ?? NO_LINKS;
     const sold = useMemo(() => [...new Set([...named.values()].filter((id): id is string => id !== null))], [named]);
@@ -54,7 +56,7 @@ export function useAdsAndProducts(report: MetaAdsReport | undefined, adsets: rea
     );
 
     return useMemo(() => {
-        if (!report || !links.data || pending) return null;
+        if (!report || !adsets || !links.data || noProducts) return null;
         const byId = new Map(products.map((p) => [p.id, p]));
         const guess = guessAdProducts({ campaigns: report.campaigns, ads: adsOf(adsets), links: named, products, ordered: report.productsByCampaign });
         const of = (row: AdsRow): RowProduct => {
@@ -74,9 +76,9 @@ export function useAdsAndProducts(report: MetaAdsReport | undefined, adsets: rea
                 product,
                 guessed: false,
                 limit: answer,
-                reading: known === null ? null : readAd({ spendIqd: row.spendIqd, results: row.results, placed: row.orders?.placed ?? null }, known),
+                reading: known === null ? null : readAd({ spendIqd: row.spendIqd, results: row.results, placed: row.orders?.placed ?? null, counted: row.counted }, known),
             };
         };
         return { products, of, guesses: canLink ? guess.save : [], link: canLink ? link : null, linking };
-    }, [report, adsets, links.data, named, pending, products, limits.data, canLink, link, linking]);
+    }, [report, adsets, links.data, named, noProducts, products, limits.data, canLink, link, linking]);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adLimit, guessAdProducts, productNamedIn, readAd, sellsOf, type AdNode, type EndedOrders } from "./ads-products";
+import { adLimit, adRunningSince, guessAdProducts, productNamedIn, readAd, sellsOf, type AdNode, type AdOrders, type EndedOrders } from "./ads-products";
 
 const ad = (adId: string, adName: string, adsetId = "s1", campaignId = "c1", adsetName = "Set"): AdNode => ({ adId, adName, adsetId, adsetName, campaignId });
 const product = (id: string, name: string, short_name: string | null = null) => ({ id, name, short_name, is_archived: false, is_supply: false });
@@ -96,19 +96,37 @@ describe("the most an order may cost", () => {
 });
 
 describe("is the ad worth it", () => {
+    const read = (ad: Partial<AdOrders>, limit = 9_500) => readAd({ spendIqd: 0, results: 0, placed: null, counted: true, ...ad }, limit);
+
     it("compares what an order cost with the limit, from three orders up", () => {
-        expect(readAd({ spendIqd: 42_000, results: 10, placed: null }, 9_500)).toEqual({ cost: 4_200, verdict: "winning" });
-        expect(readAd({ spendIqd: 120_000, results: 10, placed: null }, 9_500)).toEqual({ cost: 12_000, verdict: "losing" });
+        expect(read({ spendIqd: 42_000, results: 10 })).toEqual({ cost: 4_200, verdict: "winning" });
+        expect(read({ spendIqd: 120_000, results: 10 })).toEqual({ cost: 12_000, verdict: "losing" });
     });
 
     it("waits with fewer, unless the money is plainly gone", () => {
-        expect(readAd({ spendIqd: 15_000, results: 1, placed: null }, 9_500)).toEqual({ cost: 15_000, verdict: "early" });
-        expect(readAd({ spendIqd: 25_000, results: 0, placed: 0 }, 9_500)).toEqual({ cost: null, verdict: "losing" });
-        expect(readAd({ spendIqd: 0, results: 0, placed: null }, 9_500)).toEqual({ cost: null, verdict: "early" });
+        expect(read({ spendIqd: 15_000, results: 1 })).toEqual({ cost: 15_000, verdict: "early" });
+        expect(read({ spendIqd: 25_000, results: 1 })).toEqual({ cost: 25_000, verdict: "losing" });
+        expect(read({})).toEqual({ cost: null, verdict: "early" });
+    });
+
+    it("an ad with no order seen is not called losing, and is not judged at all where nobody counts", () => {
+        expect(read({ spendIqd: 25_000, placed: 0 })).toEqual({ cost: null, verdict: "silent" });
+        expect(read({ spendIqd: 15_000, placed: 0 })).toEqual({ cost: null, verdict: "early" });
+        expect(read({ spendIqd: 900_000, counted: false })).toBeNull();
+        expect(read({ spendIqd: 42_000, results: 10, counted: false })).toMatchObject({ verdict: "winning" });
     });
 
     it("counts the shop's own orders when Meta counted none, and loses at any cost without a profit", () => {
-        expect(readAd({ spendIqd: 40_000, results: 0, placed: 8 }, 9_500)).toEqual({ cost: 5_000, verdict: "winning" });
-        expect(readAd({ spendIqd: 3_000, results: 5, placed: null }, -1_000)).toMatchObject({ verdict: "losing" });
+        expect(read({ spendIqd: 40_000, placed: 8 })).toEqual({ cost: 5_000, verdict: "winning" });
+        expect(read({ spendIqd: 3_000, results: 5 }, -1_000)).toMatchObject({ verdict: "losing" });
+    });
+});
+
+describe("which ads run now", () => {
+    it("is those that spent today once the morning's numbers are in, and yesterday's before that", () => {
+        // 08:00 in Baghdad is 05:00 UTC.
+        expect(adRunningSince("2026-12-25", "2026-12-25T05:00:00Z")).toBe("2026-12-25");
+        expect(adRunningSince("2026-12-25", "2026-12-25T04:59:00Z")).toBe("2026-12-24");
+        expect(adRunningSince("2026-12-25", null)).toBe("2026-12-24");
     });
 });

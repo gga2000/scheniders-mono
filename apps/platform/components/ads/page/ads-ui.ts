@@ -26,6 +26,7 @@ export const BUTTON_DARK =
 export const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold";
 export const PILL_GOOD = "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
 export const PILL_BAD = "bg-rose-500/12 text-rose-700 dark:text-rose-300";
+export const PILL_WATCH = "bg-amber-500/15 text-amber-800 dark:text-amber-200";
 export const PILL_QUIET = "bg-stone-500/10 text-stone-600 dark:text-stone-300";
 export const PILL_ADS = "bg-[#4f63d8]/12 text-[#3a4cc0] dark:text-[#a9b4ff]";
 

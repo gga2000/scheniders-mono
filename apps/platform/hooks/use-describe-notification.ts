@@ -86,7 +86,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                 }
                 case "inventory.ad_low_stock": {
                     const count = payloadNumber(n, "stock");
-                    return count > 0 ? t("notifications.msgAdLowStock", { ref, count }) : t("notifications.msgAdNoStock", { ref });
+                    if (n.payload.closed === true) return t("notifications.msgAdClosed", { ref });
+                    if (count <= 0) return t("notifications.msgAdNoStock", { ref });
+                    // Sold by the kilo or the metre: the count is of its smallest amounts, not of pieces.
+                    return payloadText(n, "unit") ? t("notifications.msgAdStockEnds", { ref }) : t("notifications.msgAdLowStock", { ref, count });
                 }
                 case "inventory.bulk_low": {
                     const count = typeof n.payload.count === "number" ? n.payload.count : 0;

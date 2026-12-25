@@ -15,7 +15,7 @@ import { AdLimitLine } from "../products/ad-limit-line";
 import { AdProductSlot } from "../products/ad-product-slot";
 import type { AdsAndProducts } from "../products/use-ads-and-products";
 import { ADS_LEVELS, adsRows, type AdsLevel, type AdsRow } from "./ads-rows";
-import { CARD, CARD_TITLE, PILL, PILL_ADS, PILL_BAD, PILL_GOOD, PILL_QUIET, SPEND_COLOR } from "./ads-ui";
+import { CARD, CARD_TITLE, PILL, PILL_ADS, PILL_BAD, PILL_GOOD, PILL_QUIET, PILL_WATCH, SPEND_COLOR } from "./ads-ui";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 
 interface AdsTableProps {
@@ -31,7 +31,7 @@ interface AdsTableProps {
     onSeeAll?: () => void;
 }
 
-const VERDICT_PILL: Record<AdVerdict, string> = { winning: PILL_GOOD, losing: PILL_BAD, early: PILL_QUIET };
+const VERDICT_PILL: Record<AdVerdict, string> = { winning: PILL_GOOD, losing: PILL_BAD, silent: PILL_WATCH, early: PILL_QUIET };
 
 const BEST_MIN_RESULTS = 5;
 const CHEAP_MIN_RESULTS = 3;

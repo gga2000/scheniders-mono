@@ -26,6 +26,9 @@ export function useAdLinks() {
     });
 }
 
+/** The most names link_ads takes at once. */
+const LINKS_AT_ONCE = 200;
+
 export type AdLinkChange = { id: string; sells: "product"; productId: string } | { id: string; sells: "store" | "nothing" };
 
 /** Names what ads sell (link_ads): only in Fermi, nothing changes in Meta. */
@@ -34,13 +37,14 @@ export function useLinkAds() {
     const qc = useQueryClient();
     return useMutation({
         mutationFn: async (changes: readonly AdLinkChange[]) => {
-            const { error } = await supabase.rpc("link_ads", {
-                p_tenant_id: tenantId ?? "",
-                p_links: changes.map((c) => ({ id: c.id, sells: c.sells, product_id: c.sells === "product" ? c.productId : null })),
-            });
-            if (error) throw error;
+            const links = changes.map((c) => ({ id: c.id, sells: c.sells, product_id: c.sells === "product" ? c.productId : null }));
+            for (let from = 0; from < links.length; from += LINKS_AT_ONCE) {
+                const { error } = await supabase.rpc("link_ads", { p_tenant_id: tenantId ?? "", p_links: links.slice(from, from + LINKS_AT_ONCE) });
+                if (error) throw error;
+            }
         },
-        onSuccess: () => {
+        // Also after a failure: the first names of a long list are saved.
+        onSettled: () => {
             // The stock line on top of the page follows on its own time; the table waits for the names alone.
             void qc.invalidateQueries({ queryKey: lowStockKey(tenantId) });
             return qc.invalidateQueries({ queryKey: linksKey(tenantId) });
@@ -55,8 +59,9 @@ export function useProductAdLimits(productIds: readonly string[], enabled: boole
     return useQuery({
         queryKey: ["ad-products", "limits", tenantId, ids] as const,
         enabled: enabled && !!tenantId,
-        // Three months of ended orders barely move in ten minutes.
+        // Three months of ended orders barely move in ten minutes; a cost typed on another page does.
         staleTime: 10 * 60_000,
+        refetchOnMount: "always",
         placeholderData: keepPreviousData,
         queryFn: async (): Promise<ReadonlyMap<string, EndedOrders>> => {
             const { data, error } = await supabase.rpc("product_ad_limits", { p_tenant_id: tenantId ?? "", p_product_ids: ids });
@@ -73,6 +78,8 @@ export function useAdsLowStock(enabled: boolean) {
         queryKey: lowStockKey(tenantId),
         enabled: enabled && !!tenantId,
         staleTime: 5 * 60_000,
+        // Back from ordering more, or from the store's own switch.
+        refetchOnMount: "always",
         queryFn: async (): Promise<AdLowStock[]> => {
             const { data, error } = await supabase.rpc("ads_low_stock", { p_tenant_id: tenantId ?? "" });
             if (error) throw error;

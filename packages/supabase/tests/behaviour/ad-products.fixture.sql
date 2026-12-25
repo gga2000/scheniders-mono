@@ -1,9 +1,10 @@
 -- Throwaway Postgres database shaped like the live tables behind «which
 -- product each ad sells»: the links (ad_products, link_ads), the most an order
 -- may cost (product_ad_limits), and ads running while stock ends
--- (ads_low_stock, alert_ads_low_stock). The orders and their money are the
--- offer results fixture; the rest is copied from live (2026-12-24), only the
--- columns these functions read. NEVER run this against Supabase.
+-- (ads_low_stock, alert_ads_low_stock, and its line in notification_attention).
+-- The orders and their money are the offer results fixture; the rest is copied
+-- from live (2026-12-25), only the columns these functions read. NEVER run this
+-- against Supabase.
 
 \ir offer-results.fixture.sql
 
@@ -45,10 +46,17 @@ ALTER TABLE public.products
     ADD COLUMN reserved_quantity integer DEFAULT 0,
     ADD COLUMN is_archived boolean NOT NULL DEFAULT false,
     ADD COLUMN is_supply boolean NOT NULL DEFAULT false,
+    ADD COLUMN is_filler boolean NOT NULL DEFAULT false,
+    ADD COLUMN storefront_sold_out boolean NOT NULL DEFAULT false,
+    ADD COLUMN storefront_stock integer,
+    ADD COLUMN low_stock_threshold integer DEFAULT 0,
+    ADD COLUMN sell_unit text,
+    ADD COLUMN unit_step numeric(4, 2),
     ADD COLUMN created_at timestamptz NOT NULL DEFAULT now() - interval '200 days';
 ALTER TABLE public.product_variants
     ADD COLUMN stock_quantity integer DEFAULT 0,
     ADD COLUMN reserved_quantity integer DEFAULT 0,
+    ADD COLUMN is_enabled boolean DEFAULT true,
     ADD COLUMN created_at timestamptz DEFAULT now() - interval '200 days';
 CREATE TABLE public.inventory_ledger (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, product_id uuid, variant_id uuid, order_id uuid,
@@ -63,7 +71,7 @@ CREATE TABLE public.purchase_order_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), po_id uuid NOT NULL REFERENCES public.purchase_orders(id),
     product_id uuid, quantity_ordered integer NOT NULL, quantity_received integer DEFAULT 0
 );
-CREATE TABLE public.meta_ads_connections (tenant_id uuid PRIMARY KEY, is_active boolean NOT NULL DEFAULT true);
+CREATE TABLE public.meta_ads_connections (tenant_id uuid PRIMARY KEY, is_active boolean NOT NULL DEFAULT true, last_synced_at timestamptz);
 CREATE TABLE public.ad_spend_daily (
     tenant_id uuid NOT NULL, spend_date date NOT NULL, campaign_id text NOT NULL, campaign_name text NOT NULL,
     spend_iqd bigint NOT NULL, PRIMARY KEY (tenant_id, spend_date, campaign_id)
@@ -78,6 +86,18 @@ CREATE TABLE public.notifications (
     payload jsonb NOT NULL DEFAULT '{}', priority text NOT NULL DEFAULT 'normal', group_key text,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- What else the «يحتاجك» list reads; its own rules are tried in notification-center and shopper-order-page.
+ALTER TABLE public.orders ADD COLUMN is_archived boolean DEFAULT false;
+CREATE TABLE public.notification_feed_state (user_id uuid PRIMARY KEY, read_before timestamptz);
+CREATE TABLE public.notification_user_state (notification_id uuid NOT NULL, user_id uuid NOT NULL, read_at timestamptz, dismissed_at timestamptz);
+CREATE TABLE public.notification_mutes (user_id uuid NOT NULL, entity_type text NOT NULL, entity_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE public.prime_shipments ADD COLUMN problem_checked_at timestamptz;
+CREATE TABLE public.order_shopper_requests (order_id uuid, tenant_id uuid, status text);
+CREATE TABLE public.wallet (tenant_id uuid NOT NULL, balance_iqd numeric NOT NULL DEFAULT 0, threshold_iqd numeric);
+CREATE FUNCTION public.get_current_tenant_id() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.member_of', true), '')::uuid $$;
+CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
+CREATE FUNCTION public.notification_hidden_categories(p_uid uuid, p_tenants uuid[]) RETURNS text[] LANGUAGE sql STABLE AS $$ SELECT '{}'::text[] $$;
 
 -- Shop A has two owners (one switched off) and a packer; shop B has one owner.
 INSERT INTO public.tenants VALUES ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000b2');

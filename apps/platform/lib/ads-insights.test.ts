@@ -136,6 +136,11 @@ describe("tips", () => {
         expect(tips.find((tip) => tip.kind === "best")).toMatchObject({ name: "انفوي" });
     });
 
+    it("asks to check an ad no order was seen from, and does not call it losing", () => {
+        const ad = { name: "x", product: null, cost: null, limit: 9_500, spendIqd: 60_000 };
+        expect(adsTips({ stopped: null, ordersBefore: null, profit: profitable, ads: [], losing: ad })).toEqual([{ kind: "silent", name: "x", spendIqd: 60_000 }]);
+    });
+
     it("gives nothing for ads with too few purchases to judge", () => {
         const few: AdStat[] = [{ id: "a", name: "x", spendIqd: 10_000, results: 2, fatigued: false, losing: false }];
         expect(adsTips({ stopped: null, ordersBefore: null, profit: profitable, ads: few, losing: null })).toEqual([]);
