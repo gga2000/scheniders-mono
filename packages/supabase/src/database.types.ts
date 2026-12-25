@@ -306,6 +306,48 @@ export type Database = {
           },
         ]
       }
+      ad_products: {
+        Row: {
+          level: string
+          meta_id: string
+          product_id: string | null
+          set_at: string
+          set_by: string | null
+          tenant_id: string
+        }
+        Insert: {
+          level: string
+          meta_id: string
+          product_id?: string | null
+          set_at?: string
+          set_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          level?: string
+          meta_id?: string
+          product_id?: string | null
+          set_at?: string
+          set_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_products_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_spend_daily: {
         Row: {
           campaign_id: string
@@ -11322,6 +11364,47 @@ export type Database = {
         Returns: Json
       }
       admin_whatsapp_report: { Args: { p_month: string }; Returns: Json }
+      ads_live_products: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          free: number
+          product_id: string
+        }[]
+      }
+      ads_low_stock: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          coming: number
+          coming_on: string
+          days_left: number
+          image_url: string
+          name: string
+          pieces: number
+          product_id: string
+          sell_unit: string
+          unit_step: number
+        }[]
+      }
+      ads_low_stock_rows: {
+        Args: { p_days?: number; p_tenant_id: string }
+        Returns: {
+          ad_ids: string[]
+          closed: boolean
+          coming: number
+          coming_on: string
+          days_left: number
+          image_url: string
+          name: string
+          pieces: number
+          product_id: string
+          sell_unit: string
+          unit_step: number
+        }[]
+      }
       aggregate_experiment_stats: {
         Args: { p_experiment_id: string; p_tenant_id: string }
         Returns: {
@@ -11333,6 +11416,7 @@ export type Database = {
           visitors: number
         }[]
       }
+      alert_ads_low_stock: { Args: never; Returns: number }
       alert_delivery_problems: { Args: { p_now?: string }; Returns: Json }
       apply_store_config_v2_patch: {
         Args: {
@@ -12012,6 +12096,10 @@ export type Database = {
         Args: { p_product_ids: string[]; p_tenant_id: string }
         Returns: number
       }
+      link_ads: {
+        Args: { p_links: Json; p_tenant_id: string }
+        Returns: number
+      }
       log_shipping_export: {
         Args: {
           p_company: string
@@ -12295,6 +12383,18 @@ export type Database = {
           _tenant_id: string
         }
         Returns: undefined
+      }
+      product_ad_limits: {
+        Args: { p_product_ids: string[]; p_tenant_id: string }
+        Returns: {
+          cancelled: number
+          ended: number
+          kept: number
+          paid: number
+          product_id: string
+          refused: number
+          uncosted: number
+        }[]
       }
       product_report: {
         Args: { p_days?: number; p_product_id: string; p_tenant_id: string }

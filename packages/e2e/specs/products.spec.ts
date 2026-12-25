@@ -9,7 +9,7 @@ test("a product typed in by hand is on sale in the store, and a new price reache
     await page.goto("/products/new");
     await type(page.getByRole("textbox", { name: "اسم المنتج" }), "مسك أبيض");
     await type(page.getByRole("textbox", { name: "سعر البيع" }), "18500");
-    await type(page.getByRole("spinbutton", { name: "الكمية بالمخزون" }), "7");
+    await type(page.getByRole("textbox", { name: "الكمية بالمخزون" }), "7");
     await page.getByRole("button", { name: "ضيف المنتج", exact: true }).click();
 
     const saved = () => rows(db.from("products").select("id, name, price, stock_quantity, is_visible, is_archived").eq("tenant_id", shop.id));
