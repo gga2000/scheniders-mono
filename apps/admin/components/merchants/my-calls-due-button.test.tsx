@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { merchantFiltersOn, useAdminStore } from "@/store/use-admin-store";
+import { merchantFilterCount, useAdminStore } from "@/store/use-admin-store";
 import { merchantsListKey, merchantsListParams, NO_MERCHANT_FILTERS } from "@/lib/merchants-query";
 
 /*
@@ -69,10 +69,10 @@ describe("the My calls due flag", () => {
 
   it("counts as a filter, and clearing the filters turns it off", () => {
     store().setCallsDueFilter(true);
-    expect(merchantFiltersOn(store())).toBe(true);
+    expect(merchantFilterCount(store())).toBe(1);
     store().clearFilters();
     expect(store().callsDueFilter).toBe(false);
-    expect(merchantFiltersOn(store())).toBe(false);
+    expect(merchantFilterCount(store())).toBe(0);
   });
 
   it("is part of the list's key and asks the server with callsDue=1, never with an admin id", () => {

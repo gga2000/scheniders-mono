@@ -695,7 +695,8 @@ export function useSalaries(
                     createdAt: o.created_at,
                     completedAt: o.completed_at,
                     // Net of any partial refund, so the drill-down shows what the sale is worth.
-                    amount: (o.price ?? 0) - (o.refund_status === "partial" ? (o.refunded_amount ?? 0) : 0),
+                    // A swap may add to what was paid, so what came back can pass the first price.
+                    amount: Math.max(0, (o.price ?? 0) - (o.refund_status === "partial" ? (o.refunded_amount ?? 0) : 0)),
                     share: keptShare(o),
                 }))
                 // Flagged orders (refunds, then replacements) first so they stay visible if the list is

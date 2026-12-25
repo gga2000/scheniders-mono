@@ -1,9 +1,8 @@
 "use client";
 
-import { PlatformChip } from "@/components/leads/lead-chips";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useLeadDetail } from "@/hooks/use-lead-detail";
 import { LoadFailure, loadFailureKind } from "@/lib/load-failure";
@@ -11,27 +10,13 @@ import { LoadError } from "@/components/shared/load-error";
 import { SkeletonRows } from "@/components/shared/kit";
 import { StaleLine } from "@/components/shared/stale-line";
 import { LEAD_GONE } from "@/lib/lead-update";
-import {
-  LEAD_STATUS_CONFIG,
-  LEAD_STATUS_UI,
-  LEAD_PRIORITY_CONFIG,
-  LEAD_PRIORITY_UI,
-  LEAD_TIER_CONFIG,
-  LEAD_TIER_UI,
-} from "@/types/leads";
-import {
-  ArrowLeft,
-  Phone,
-  MessageCircle,
-  Edit3,
-  StickyNote,
-  Calendar,
-  TrendingUp,
-  Users,
-  Target,
-  Store,
-} from "lucide-react";
+import { LEAD_TIER_CONFIG } from "@/types/leads";
+import { ArrowLeft, Calendar, TrendingUp, Users } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { LeadHeaderCard } from "@/components/leads/lead-header-card";
+import { LeadNextStepCard } from "@/components/leads/lead-next-step-card";
+import { LeadLastTouches } from "@/components/leads/lead-last-touches";
+import { LeadScoreLine } from "@/components/leads/lead-score-line";
 import { LeadActivityTimeline } from "@/components/leads/lead-activity-timeline";
 import { LeadFollowUpList } from "@/components/leads/lead-follow-up-list";
 import { LeadBuildStoreDialog } from "@/components/leads/lead-build-store-dialog";
@@ -45,38 +30,31 @@ import {
   CompetitorsContent,
   StoreContent,
   daysBetween,
-  SCORE_KEYS,
 } from "@/components/leads/lead-detail-tabs";
 import { formatCount, formatDay, formatIQD } from "@/lib/format";
-import { leadPhone, toIntlIraqi } from "@/components/leads/lead-phone";
 
 // ── Tabs ───────────────────────────────────────────────────────────────
 
 const tabs = ["Overview", "Activity", "Follow-ups", "Social", "Competitors", "Store"] as const;
 type Tab = (typeof tabs)[number];
 
-const BUTTON = "flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors";
-/** The lead's next step, one per page; every other action is outlined. */
-const MAIN_BUTTON = `${BUTTON} bg-foreground text-background hover:bg-foreground/90`;
-const OUTLINE_BUTTON = `${BUTTON} border border-[var(--card-border)] text-foreground hover:bg-foreground/5`;
-
-/** The page's shape while the lead is read: header, estimate, four numbers. */
+/** The page's shape while the lead is read: who, next step beside the last touches, the score line, the estimate. */
 function LeadSkeleton() {
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading the lead">
-      <div className="flex items-center gap-4 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-6">
-        <div className="h-16 w-16 shrink-0 rounded-2xl bg-foreground/[0.08] motion-safe:animate-pulse" />
+    <div className="space-y-4" aria-busy="true" aria-label="Loading the lead">
+      <div className="flex items-center gap-4 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-5">
+        <div className="h-14 w-14 shrink-0 rounded-2xl bg-foreground/[0.08] motion-safe:animate-pulse" />
         <div className="space-y-2">
           <div className="h-6 w-56 rounded bg-foreground/[0.08] motion-safe:animate-pulse" />
           <div className="h-4 w-32 rounded bg-foreground/[0.06] motion-safe:animate-pulse" />
         </div>
       </div>
-      <SkeletonRows count={1} row="h-40" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <SkeletonRows key={i} count={1} row="h-28" />
-        ))}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <SkeletonRows count={1} row="h-[214px]" />
+        <SkeletonRows count={1} row="h-[214px]" />
       </div>
+      <SkeletonRows count={1} row="h-[46px]" />
+      <SkeletonRows count={1} row="h-40" />
     </div>
   );
 }
@@ -94,11 +72,18 @@ export function LeadDetailDesktop() {
   const [convertOpen, setConvertOpen] = useState(false);
   const [editFormOpen, setEditFormOpen] = useState(false);
   const updateLead = useUpdateLead();
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // From a card on top: the tab opens, and comes into view under the fold.
+  const showTab = (tab: Tab) => {
+    setActiveTab(tab);
+    setNoteRequest(0);
+    tabsRef.current?.scrollIntoView({ block: "start" });
+  };
 
   // Loading
   if (isLoading) {
     return (
-      <div className="p-4 md:p-6 space-y-5">
+      <div className="p-4 md:p-6 space-y-4">
         <Link
           href="/leads"
           className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
@@ -147,9 +132,6 @@ export function LeadDetailDesktop() {
   }
 
   const { lead, activities, follow_ups, social_links, competitors } = data;
-  const statusCfg = LEAD_STATUS_CONFIG[lead.status];
-  const statusUi = LEAD_STATUS_UI[lead.status];
-  const priorityCfg = LEAD_PRIORITY_CONFIG[lead.priority];
   const tierCfg = LEAD_TIER_CONFIG[lead.tier];
 
   const engagementRate =
@@ -157,8 +139,6 @@ export function LeadDetailDesktop() {
       Math.max(lead.follower_count, 1)) *
     100;
 
-  const phone = lead.contact_via_dm ? null : leadPhone(lead);
-  const intlPhone = phone ? toIntlIraqi(phone) : null;
   const daysSinceAdded = daysBetween(lead.created_at);
   // No views and no typed orders: nothing to estimate from, which is not "0 orders a day".
   const hasEstimate = lead.estimated_daily_orders > 0 || lead.estimated_monthly_revenue > 0;
@@ -169,7 +149,7 @@ export function LeadDetailDesktop() {
 
   return (
     <>
-    <div className="p-4 md:p-6 space-y-5">
+    <div className="p-4 md:p-6 space-y-4">
       {/* ── Back Button ──────────────────────────────────────────── */}
       <Link
         href="/leads"
@@ -180,138 +160,22 @@ export function LeadDetailDesktop() {
       </Link>
       <StaleLine read={pageRead} what="this lead" kept="page" gone={LEAD_GONE} />
 
-      {/* ── Header Card ──────────────────────────────────────────── */}
-      <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5 md:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-          {/* Left: Avatar + name */}
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-foreground/10 flex items-center justify-center text-foreground font-bold text-2xl shrink-0">
-              {lead.merchant_name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <h1 className="name-dir text-xl md:text-2xl font-bold text-[var(--foreground)]">
-                {lead.merchant_name}
-              </h1>
-              {lead.management_name && (
-                <p className="name-dir text-sm text-[var(--muted)] mt-0.5">
-                  {lead.management_name}
-                </p>
-              )}
-              <div className="flex items-center gap-2 mt-2">
-                <PlatformChip platform={lead.platform} />
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Badges + actions */}
-          <div className="flex flex-col items-start lg:max-w-[70%] lg:shrink-0 lg:items-end gap-3">
-            {/* Badge row */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Tier */}
-              <span
-                className="px-2.5 py-1 rounded-lg text-xs font-bold"
-                style={{ backgroundColor: LEAD_TIER_UI[lead.tier].soft, color: LEAD_TIER_UI[lead.tier].solid }}
-              >
-                {tierCfg.label}
-              </span>
-
-              {/* Priority */}
-              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-foreground/[0.06] text-[var(--foreground)]">
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: LEAD_PRIORITY_UI[lead.priority] }}
-                />
-                {priorityCfg.label}
-              </span>
-
-              {/* Status */}
-              <span
-                className="px-3 py-1 rounded-full text-xs font-bold"
-                style={{ backgroundColor: statusUi.soft, color: statusUi.solid }}
-              >
-                {statusCfg.label}
-              </span>
-
-              {/* Lead Score Circle */}
-              <div className="relative w-10 h-10">
-                <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
-                  <circle
-                    cx="18" cy="18" r="15"
-                    fill="none"
-                    stroke="var(--card-border)"
-                    strokeWidth="3"
-                  />
-                  <circle
-                    cx="18" cy="18" r="15"
-                    fill="none"
-                    stroke="var(--foreground)"
-                    strokeWidth="3"
-                    strokeDasharray={`${(lead.lead_score / 100) * 94.25} 94.25`}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-[var(--foreground)]">
-                  {lead.lead_score}
-                </span>
-              </div>
-            </div>
-
-            {/* Action buttons */}
-            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              {phone && (
-                <a href={`tel:${phone}`} className={OUTLINE_BUTTON} title={`Call ${phone}`}>
-                  <Phone className="w-3.5 h-3.5" />
-                  Call
-                  <span className="font-medium tabular-nums">{phone}</span>
-                </a>
-              )}
-              {intlPhone && (
-                <a href={`https://wa.me/${intlPhone}`} target="_blank" rel="noopener noreferrer" className={OUTLINE_BUTTON}>
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  WhatsApp
-                </a>
-              )}
-              {showBuildStore && (
-                <button
-                  onClick={() => setBuildStoreOpen(true)}
-                  className={showConvert ? OUTLINE_BUTTON : MAIN_BUTTON}
-                >
-                  <Store className="w-3.5 h-3.5" />
-                  Build store
-                </button>
-              )}
-              {showConvert && (
-                <button
-                  onClick={() => setConvertOpen(true)}
-                  className={MAIN_BUTTON}
-                >
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  Convert
-                </button>
-              )}
-              <button
-                onClick={() => setEditFormOpen(true)}
-                className={OUTLINE_BUTTON}
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                Edit
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("Activity");
-                  setNoteRequest((n) => n + 1);
-                }}
-                className={OUTLINE_BUTTON}
-              >
-                <StickyNote className="w-3.5 h-3.5" />
-                Add note
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* ── First screen: who, how to reach them, what is next, what happened last ── */}
+      <LeadHeaderCard
+        lead={lead}
+        onEdit={() => setEditFormOpen(true)}
+        onAddNote={() => {
+          setActiveTab("Activity");
+          setNoteRequest((n) => n + 1);
+        }}
+        onBuildStore={showBuildStore ? () => setBuildStoreOpen(true) : undefined}
+        onConvert={showConvert ? () => setConvertOpen(true) : undefined}
+      />
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <LeadNextStepCard key={lead.id} leadId={lead.id} followUps={follow_ups} onSeeAll={() => showTab("Follow-ups")} />
+        <LeadLastTouches lead={lead} activities={activities} onSeeAll={() => showTab("Activity")} />
       </div>
+      <LeadScoreLine lead={lead} />
 
       {/* ── Prediction Card ──────────────────────────────────────── */}
       <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5 md:p-6">
@@ -350,32 +214,7 @@ export function LeadDetailDesktop() {
       </div>
 
       {/* ── Quick Stats Row ──────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {/* Lead Score */}
-        <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-[var(--muted)] mb-2">
-            <Target className="w-4 h-4" />
-            <span className="text-xs font-semibold">Score</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative w-12 h-12">
-              <svg className="w-12 h-12 -rotate-90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15" fill="none" stroke="var(--card-border)" strokeWidth="2.5" />
-                <circle
-                  cx="18" cy="18" r="15" fill="none"
-                  stroke="var(--foreground)" strokeWidth="2.5"
-                  strokeDasharray={`${(lead.lead_score / 100) * 94.25} 94.25`}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-[var(--foreground)]">
-                {lead.lead_score}
-              </span>
-            </div>
-            <span className="text-xs text-[var(--muted)]">/ 100</span>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Followers */}
         <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-4">
           <div className="flex items-center gap-2 text-[var(--muted)] mb-2">
@@ -417,34 +256,8 @@ export function LeadDetailDesktop() {
         </div>
       </div>
 
-      {/* ── Score Breakdown ──────────────────────────────────────── */}
-      <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-5">
-        <h3 className="text-sm font-bold text-[var(--foreground)] mb-4">What the score is made of</h3>
-        <div className="space-y-3">
-          {SCORE_KEYS.map(({ key, label }) => {
-            const value = lead.score_breakdown?.[key] ?? 0;
-            return (
-              <div key={key} className="flex items-center gap-3">
-                <span className="text-xs text-[var(--muted)] w-28 shrink-0">{label}</span>
-                <div className="flex-1 h-2 rounded-full bg-foreground/[0.06] overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${value}%` }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                    className="h-full rounded-full bg-foreground/75"
-                  />
-                </div>
-                <span className="text-xs font-bold text-[var(--foreground)] w-8 text-right">
-                  {value}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* ── Tab Navigation ───────────────────────────────────────── */}
-      <div className="flex gap-1 border-b border-[var(--card-border)]">
+      <div ref={tabsRef} className="flex scroll-mt-4 gap-1 border-b border-[var(--card-border)]">
         {tabs.map((tab) => (
           <button
             key={tab}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Pick the job, get the tools section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#17140e"/>
+  <rect x="180" y="14" width="116" height="16" rx="5" fill="#ebe5d8"/>
+  <rect x="164" y="42" width="132" height="44" fill="#ffc21a"/>
+  <rect x="24" y="42" width="132" height="44" fill="#38342b"/>
+  <rect x="164" y="92" width="132" height="44" fill="#38342b"/>
+  <rect x="24" y="92" width="132" height="44" fill="#38342b"/>
+  <rect x="224" y="66" width="60" height="10" rx="4" fill="#17140e"/>
+  <rect x="84" y="66" width="60" height="10" rx="4" fill="#ebe5d8"/>
+  <rect x="224" y="116" width="60" height="10" rx="4" fill="#ebe5d8"/>
+  <rect x="84" y="116" width="60" height="10" rx="4" fill="#ebe5d8"/>
+  <rect x="24" y="144" width="272" height="46" fill="#fcfaf4"/>
+  <rect x="252" y="150" width="34" height="34" fill="#ebe5d8"/>
+  <rect x="160" y="154" width="80" height="8" rx="4" fill="#17140e"/>
+  <rect x="186" y="170" width="54" height="10" rx="4" fill="#17140e"/>
+  <rect x="34" y="153" width="28" height="28" fill="#ffc21a"/>
+</svg>

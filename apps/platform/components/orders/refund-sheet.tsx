@@ -17,7 +17,11 @@ import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { isFallbackReason, type OrderReason } from "@/lib/order-reasons";
 import { previewRefund, type RefundableLine, type RefundSelection } from "@/lib/refunds/refund-math";
 import { cn, formatIQD } from "@/lib/utils";
+import { refundChoices } from "@/lib/after-sale/amount-choices";
+import type { SwapMoney } from "@/lib/after-sale/state";
 import { AfterSaleAmount } from "./after-sale-amount";
+import { AfterSaleChoices } from "./after-sale-choices";
+import { SwapMoneyLine } from "./swap-money";
 
 export interface RefundRequest {
     lines: RefundSelection[];
@@ -38,6 +42,8 @@ interface RefundSheetProps {
     orderNumber: string;
     orderStatusLabel: string;
     paidTotal: number;
+    /** The order is itself a swap: what was paid at first and at the swap. */
+    swap?: SwapMoney | null;
     lines: RefundableLine[];
     /** The store's default pickup fee, kept from the refund when the courier collects. */
     defaultPickupFee: number;
@@ -58,6 +64,7 @@ export function RefundSheet({
     orderNumber,
     orderStatusLabel,
     paidTotal,
+    swap = null,
     lines,
     defaultPickupFee,
     canRefundWithoutPickup,
@@ -95,6 +102,12 @@ export function RefundSheet({
     const deductions = expectsBack && keepPickupFee ? defaultPickupFee : 0;
     const preview = previewRefund(lines, selection, deductions);
     const receives = amount ?? preview.customerReceives;
+
+    const choices = refundChoices({
+        itemsTotal: preview.itemsTotal,
+        fee: expectsBack ? defaultPickupFee : 0,
+        swap,
+    });
 
     const reason: OrderReason | undefined = reasons.find((r) => r.id === reasonId);
     const reasonLabel = (r: OrderReason) => (language === "en" && r.label_en) || r.label_ar;
@@ -142,6 +155,7 @@ export function RefundSheet({
                                 paid: formatIQD(paidTotal),
                             })}
                         </DialogDescription>
+                        {swap && <SwapMoneyLine swap={swap} total={paidTotal} />}
                     </div>
 
                     <section aria-labelledby="refund-items">
@@ -262,6 +276,16 @@ export function RefundSheet({
                     )}
 
                     <div className="sticky bottom-0 -mx-4 -mb-4 border-t border-(--card-border) bg-(--background) px-4 py-4 md:-mx-6 md:-mb-6 md:px-6">
+                        <AfterSaleChoices
+                            tone="refund"
+                            label={t("afterSaleChoice.refundLabel")}
+                            choices={choices}
+                            picked={{ amount: receives, chargeFee: deductions > 0 }}
+                            onPick={(choice) => {
+                                setKeepPickupFee(choice.chargeFee);
+                                setAmount(choice.byHand ? choice.amount : null);
+                            }}
+                        />
                         <dl className="space-y-1 text-sm tabular-nums">
                             <div className="flex justify-between text-muted">
                                 <dt>{t("refund.itemsRefunded")}</dt>

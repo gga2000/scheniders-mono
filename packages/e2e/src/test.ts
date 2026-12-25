@@ -11,7 +11,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 /** Vercel serves this script in production only. The answer it gives is checked by the server, which says "human" off Vercel. */
 const BOT_CHECK = /\/149e9513-01fa-4fb0-aad4-566afd725d1b\//;
 
-interface People {
+export interface People {
     /** A merchant or staff member of a shop, at a computer. */
     merchant: (session: Session) => Promise<Page>;
     /** The same person on a phone. */

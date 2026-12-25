@@ -92,7 +92,23 @@ describe("GET /api/merchants/subscriptions", () => {
     ]);
     expect(stub.state.rpcCalls).toEqual([
       { fn: "admin_subscription_desk", args: { _state: null, _search: null, _plan: null, _limit: 50, _offset: 0 } },
+      // One call for the whole page, never one per shop.
+      { fn: "admin_shop_stop_facts", args: { _tenants: ["shop-1", "shop-2"] } },
     ]);
+  });
+
+  it("gives each shop what its stop day is made of, and still lists the shops when that read fails", async () => {
+    const facts = {
+      tenant_id: "shop-2", status: "active", paused: false, paused_until: null, billed: true, locked: false, trial_ends_at: null, subscription_status: "active",
+      period_end: "2026-12-27T09:00:00Z", auto_renew: true, wallet_iqd: 21_000, charge_iqd: 25_000, daily_fees_iqd: null,
+    };
+    stub.state.functions.admin_shop_stop_facts = () => ({ data: [facts], error: null });
+    expect((await (await call()).json()).shops.map((s: Row) => s.stop_facts)).toEqual([null, facts]);
+
+    stub.state.functions.admin_shop_stop_facts = () => ({ data: null, error: { message: "function does not exist" } });
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect((await res.json()).shops.map((s: Row) => s.stop_facts)).toEqual([null, null]);
   });
 
   it("passes the state, the plan, the trimmed search and the page to the database", async () => {

@@ -9,11 +9,12 @@ import { z } from "zod";
  * may use only its own.
  */
 
-export type StaffTextGroup = "trial" | "subscription" | "receipt";
+export type StaffTextGroup = "trial" | "subscription" | "risk" | "receipt";
 
 export const STAFF_TEXT_GROUP_LABEL: Record<StaffTextGroup, { en: string; ar: string }> = {
   trial: { en: "Trial shops", ar: "متاجر التجربة" },
   subscription: { en: "Subscriptions", ar: "الاشتراكات" },
+  risk: { en: "Shops at risk", ar: "متاجر بخطر" },
   receipt: { en: "Money receipts", ar: "وصولات الشحن" },
 };
 
@@ -24,6 +25,9 @@ export const PLACEHOLDER_LABEL: Record<string, { en: string; ar: string; sample:
   amount: { en: "Amount", ar: "المبلغ", sample: "25,000 د.ع" },
   plan_price: { en: "Plan price", ar: "سعر الباقة", sample: "25,000 د.ع" },
   short: { en: "Missing in the wallet", ar: "الناقص بالمحفظة", sample: "4,000 د.ع" },
+  balance: { en: "Wallet balance", ar: "رصيد المحفظة", sample: "11,000 د.ع" },
+  alert_amount: { en: "Wallet alert amount", ar: "حد تنبيه المحفظة", sample: "25,000 د.ع" },
+  due_day: { en: "The day the shop stops", ar: "يوم اللي يوكف بي المتجر", sample: "يوم 27 كانون الأول" },
   store_link: { en: "Store link", ar: "رابط المتجر", sample: "rafidain.usefermi.com" },
 };
 
@@ -126,7 +130,7 @@ export const STAFF_TEXTS = [
     key: "subscription.trial_unpaid",
     group: "subscription",
     title: { en: "Trial ended, not paid", ar: "التجربة خلصت وما دفع" },
-    where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
+    where: { en: "Merchants, Subscription cards; Shops at risk", ar: "المتاجر، بطاقات الاشتراك؛ متاجر بخطر" },
     body: "{hello} الفترة التجريبية خلصت. حتى يكمل متجرك شغله اشترك بالباقة، وإذا عندك أي سؤال إحنا بالخدمة.",
     placeholders: ["hello"],
   },
@@ -135,24 +139,65 @@ export const STAFF_TEXTS = [
     group: "subscription",
     title: { en: "Renews soon, wallet short", ar: "يتجدد قريب والمحفظة ناقصة" },
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
-    body: "{hello} اشتراكك يتجدد قريب ورصيد المحفظة ناقص {short}. عبّي المحفظة قبل التجديد حتى ما يوگف المتجر.",
-    placeholders: ["hello", "short"],
+    body: "{hello} اشتراكك يتجدد {due_day} ورصيد المحفظة ناقصه {short}. اشحن المحفظة قبلها حتى ما يوكف المتجر.",
+    placeholders: ["hello", "due_day", "short"],
   },
   {
     key: "subscription.trial_ending",
     group: "subscription",
     title: { en: "Trial ends soon", ar: "التجربة تخلص قريب" },
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
-    body: "{hello} الفترة التجريبية راح تخلص قريب. تحتاج مساعدة بالاشتراك أو بأي شي بالمتجر؟",
-    placeholders: ["hello"],
+    body: "{hello} الفترة التجريبية تخلص {due_day}. تحتاج مساعدة بالاشتراك أو بأي شي بالمتجر؟",
+    placeholders: ["hello", "due_day"],
   },
   {
     key: "subscription.renewal_off",
     group: "subscription",
     title: { en: "Renewal switched off", ar: "التجديد التلقائي مطفي" },
     where: { en: "Merchants, Subscription cards", ar: "المتاجر، بطاقات الاشتراك" },
-    body: "{hello} التجديد التلقائي مطفي عندك، يعني الاشتراك ما راح يتجدد بنهاية الشهر. تحب نساعدك؟",
+    body: "{hello} التجديد التلقائي مطفي عندك، يعني الاشتراك يخلص {due_day} والمتجر يوكف. تحب نساعدك؟",
+    placeholders: ["hello", "due_day"],
+  },
+  // --- Shops at risk, the call list (lib/shops-at-risk). A trial that ended uses subscription.trial_unpaid.
+  {
+    key: "risk.on_hold",
+    group: "risk",
+    title: { en: "On hold", ar: "موقوف" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} متجرك موقوف هسه، ونحب نحچي وياك ونشوف شلون نكدر نساعدك. شوكت يناسبك نتصل بيك؟",
     placeholders: ["hello"],
+  },
+  {
+    key: "risk.locked_unpaid",
+    group: "risk",
+    title: { en: "Locked, month not paid", ar: "مقفول، الشهر ما مدفوع" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} متجرك مقفول هسه لأن اشتراك هذا الشهر بعده ما مدفوع. من تفتح Fermi تطلعلك شاشة الدفع وتكدر تكمله منها. إذا اكو شي صعب عليك كلنا ونساعدك.",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.no_orders",
+    group: "risk",
+    title: { en: "No orders in 30 days", ar: "ماكو طلبات من 30 يوم" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} شفنا متجرك هادئ هالفترة وحبينا نسأل عليك. بشنو تحتاج مساعدة: المنتجات، شكل المتجر، لو التوصيل؟ كلنا ونشوفها وياك.",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.wallet_empty",
+    group: "risk",
+    title: { en: "Wallet empty", ar: "المحفظة فارغة" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} رصيد محفظتك خلص. تكدر تشحنها من الإعدادات ← الفوترة، وإذا تحتاج مساعدة بالشحن إحنا وياك.",
+    placeholders: ["hello"],
+  },
+  {
+    key: "risk.wallet_low",
+    group: "risk",
+    title: { en: "Wallet under its alert amount", ar: "المحفظة تحت حد التنبيه" },
+    where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
+    body: "{hello} رصيد محفظتك {balance}، أقل من حد التنبيه {alert_amount}. تكدر تشحنها من الإعدادات ← الفوترة، وإذا تحتاج مساعدة إحنا وياك.",
+    placeholders: ["hello", "balance", "alert_amount"],
   },
   // --- Money desk, "Ask the shop" on a receipt (lib/receipt-questions).
   {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { arabicDay, arabicDays } from "@scheniders/shared/trial-report";
+import { shopStop, shopStopFactsSchema, type ShopStopFacts } from "@/lib/shop-stop";
 import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDateKey } from "@/lib/format";
 import { lockReasonWords } from "@/lib/billing-lock-label";
@@ -79,6 +80,8 @@ export const needsMoneyAnswerSchema = z.object({ checked_at: z.string(), shops: 
 /** What GET /api/money-desk/needs-money answers: each last reminder names who sent it. */
 export const needsMoneyShopSchema = needsMoneyRowSchema.extend({
   last_reminder: z.object({ at: z.string(), by: z.string() }).nullable(),
+  /** What its stop day is worked out from (lib/shop-stop); null when that could not be read. */
+  stop_facts: shopStopFactsSchema.nullish(),
 });
 export type NeedsMoneyShop = z.infer<typeof needsMoneyShopSchema>;
 export const needsMoneyListSchema = z.object({ checked_at: z.string(), shops: z.array(needsMoneyShopSchema) });
@@ -130,6 +133,19 @@ export function daysLeft(row: Pick<NeedsMoneyRow, "balance_iqd" | "daily_spend_i
   return row.daily_spend_iqd > 0 ? Math.max(0, Math.ceil(row.balance_iqd / row.daily_spend_iqd)) : 0;
 }
 
+type StopRow = Pick<NeedsMoneyRow, "short_iqd" | "price_iqd" | "balance_iqd" | "renews_at"> & { stop_facts?: ShopStopFacts | null };
+
+/**
+ * What a shop renewing short must add and by which day: the ones its card and
+ * window show (lib/shop-stop), with the order fees until then. Without its
+ * stop facts, what the list itself says.
+ */
+function renewalAsk(row: StopRow, now: Date = new Date()): { short: number; day: string | null; fees: number } {
+  const stop = row.stop_facts ? shopStop(row.stop_facts, now) : null;
+  if (stop?.kind === "stops" && stop.reason === "short") return { short: stop.short, day: stop.day, fees: stop.feesUntil };
+  return { short: row.short_iqd ?? Math.max(row.price_iqd - row.balance_iqd, 0), day: row.renews_at ? dayOf(row.renews_at) : null, fees: 0 };
+}
+
 /** One reason a shop is listed, in Arabic: "مقفول من 27 تشرين الثاني (التجربة خلصت)". */
 function needsMoneyChipAr(row: NeedsMoneyShop, reason: NeedsMoneyReason): string {
   switch (reason) {
@@ -141,8 +157,9 @@ function needsMoneyChipAr(row: NeedsMoneyShop, reason: NeedsMoneyReason): string
     case "debt":
       return `عليه ${formatCount(row.owed_iqd)}${row.debt_since ? ` من ${shortDay(row.debt_since, "ar")}` : ""}`;
     case "renewing_short": {
-      const ends = row.renews_at ? ` ${shortDay(row.renews_at, "ar")}` : " قريب";
-      const needs = `، يحتاج ${formatCount(row.short_iqd ?? row.price_iqd)}`;
+      const ask = renewalAsk(row);
+      const ends = ask.day ? ` ${formatDateKey(ask.day, false, "ar")}` : " قريب";
+      const needs = `، يحتاج ${formatCount(ask.short)}`;
       return `${row.on_trial ? "تنتهي التجربة" : "يتجدد"}${ends}${needs}`;
     }
     case "running_low": {
@@ -165,8 +182,9 @@ export function needsMoneyChip(row: NeedsMoneyShop, reason: NeedsMoneyReason, la
     case "debt":
       return `Owes ${formatCount(row.owed_iqd)}${row.debt_since ? ` since ${shortDay(row.debt_since)}` : ""}`;
     case "renewing_short": {
-      const ends = row.renews_at ? ` ${shortDay(row.renews_at)}` : " soon";
-      const needs = `, needs ${formatCount(row.short_iqd ?? row.price_iqd)}`;
+      const ask = renewalAsk(row);
+      const ends = ask.day ? ` ${formatDateKey(ask.day, false)}` : " soon";
+      const needs = `, needs ${formatCount(ask.short)}`;
       return `${row.on_trial ? "Trial ends" : "Renews"}${ends}${needs}`;
     }
     case "running_low": {
@@ -197,7 +215,7 @@ function lockedBecause(code: string | null): string {
  * filled in. It talks to the owner about "متجرك" (a shop's name often starts
  * with متجر already). Staff may edit it before it opens in WhatsApp.
  */
-export function moneyReminderText(reason: NeedsMoneyReason, row: Omit<NeedsMoneyRow, "last_reminder">): string {
+export function moneyReminderText(reason: NeedsMoneyReason, row: Omit<NeedsMoneyRow, "last_reminder"> & { stop_facts?: ShopStopFacts | null }): string {
   const short = row.short_iqd ?? Math.max(row.price_iqd - row.balance_iqd, 0);
   switch (reason) {
     case "debt":
@@ -215,12 +233,15 @@ export function moneyReminderText(reason: NeedsMoneyReason, row: Omit<NeedsMoney
       return `هلا، متجرك واكف${because}. اشحن ${dinars(short)} حتى يرجع يشتغل. ${HOW_TO_PAY}`;
     }
     case "renewing_short": {
-      const when = row.renews_at ? `يوم ${arabicDay(dayOf(row.renews_at))}` : "قريب";
-      const before = row.renews_at ? "قبل هذا اليوم" : "قبلها";
+      const ask = renewalAsk(row);
+      const when = ask.day ? `يوم ${arabicDay(ask.day)}` : "قريب";
+      const before = ask.day ? "قبل هذا اليوم" : "قبلها";
+      // The sum then adds up on the owner's side too: plan, less wallet, plus these fees.
+      const fees = ask.fees > 0 ? `، وأجور الطلبات لحد ذاك اليوم تقريباً ${dinars(ask.fees)}` : "";
       if (row.on_trial) {
-        return `هلا، تجربة متجرك تخلص ${when}، وبعدها الاشتراك ${dinars(row.price_iqd)} بالشهر، ورصيدك هسه ${dinars(row.balance_iqd)}. اشحن ${dinars(short)} ${before} حتى ما يوكف المتجر. ${HOW_TO_PAY}`;
+        return `هلا، تجربة متجرك تخلص ${when}، وبعدها الاشتراك ${dinars(row.price_iqd)} بالشهر، ورصيدك هسه ${dinars(row.balance_iqd)}. اشحن ${dinars(ask.short)} ${before} حتى ما يوكف المتجر. ${HOW_TO_PAY}`;
       }
-      return `هلا، اشتراك متجرك يتجدد ${when} بسعر ${dinars(row.price_iqd)}، ورصيدك هسه ${dinars(row.balance_iqd)}. اشحن ${dinars(short)} ${before} حتى ما يوكف المتجر. ${HOW_TO_PAY}`;
+      return `هلا، اشتراك متجرك يتجدد ${when} بسعر ${dinars(row.price_iqd)}، ورصيدك هسه ${dinars(row.balance_iqd)}${fees}. اشحن ${dinars(ask.short)} ${before} حتى ما يوكف المتجر. ${HOW_TO_PAY}`;
     }
     case "running_low": {
       const left = daysLeft(row);
