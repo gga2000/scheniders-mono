@@ -78,8 +78,8 @@ html.dark[data-screen="orders"] .orders-page [role="table"] [class*="font-mono"]
 /* --- i15 --- */
 /* i15 order window (dialog) + menus: no light pastel surfaces in dark */
 html.dark[data-screen="orders"] [role="dialog"]{--background:#1b1a18;--card-bg:#242320}
-html.dark[data-screen="orders"] [role="dialog"] button.bg-white:not(:where(.light *)),html.dark[data-screen="orders"] [role="dialog"] div.bg-white[class*="px-2"]:not(:where(.light *)){background:#2d2c29!important;border-color:#3a3833!important;color:#e8e6e1!important}
-html.dark[data-screen="orders"] [role="dialog"] button.bg-white:not(:where(.light *)):hover{background:#353430!important}
+html.dark[data-screen="orders"] [role="dialog"] button.bg-white:not(:where(.light *,.own-colours *)),html.dark[data-screen="orders"] [role="dialog"] div.bg-white[class*="px-2"]:not(:where(.light *)){background:#2d2c29!important;border-color:#3a3833!important;color:#e8e6e1!important}
+html.dark[data-screen="orders"] [role="dialog"] button.bg-white:not(:where(.light *,.own-colours *)):hover{background:#353430!important}
 html.dark[data-screen="orders"] [role="dialog"] button[class*="bg-blue-50"]{background:rgba(163,176,236,.12)!important;color:#a3b0ec!important;border-color:rgba(163,176,236,.25)!important}
 html.dark[data-screen="orders"] [role="dialog"] button[class*="bg-pink-100"]{background:rgba(230,148,187,.12)!important;color:#ebb0cb!important}
 html.dark[data-screen="orders"] [role="dialog"] button[class*="bg-blue-100"]{background:rgba(163,176,236,.12)!important;color:#a3b0ec!important}
@@ -181,8 +181,8 @@ html.dark[data-screen="orders"] div.rounded-full.shadow-sm[class*="bg-[var(--pas
 html.dark[data-screen="orders"] div.rounded-full.shadow-sm.bg-red-200,html.dark[data-screen="orders"] div.rounded-full.shadow-sm[class*="bg-[var(--pastel-red)]"]{background:rgba(235,130,123,.14)!important;color:#eb827b!important;box-shadow:none!important}
 html.dark[data-screen="orders"] button.rounded-full.bg-foreground[class*="text-[var(--card-bg)]"]:not([class*="dark:bg-"]){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833}
 /* dialogs: solid white pills/buttons become raised graphite */
-/* (the date picker brings its own dark look: the rules for windows below leave it alone) */
-html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]):not(#z),html.dark[data-screen="orders"] [role=dialog] [class*="bg-white"]:not([class*="dark:bg"]):not(img):not(#z):not(:where(.orders-date-popover *,.light *)){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833!important}
+/* (the date picker and a window with the class "own-colours" bring their own dark look: the rules for windows leave them alone) */
+html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]):not(#z),html.dark[data-screen="orders"] [role=dialog] [class*="bg-white"]:not([class*="dark:bg"]):not(img):not(#z):not(:where(.orders-date-popover *,.light *,.own-colours *)){background:#2d2c29!important;color:#f0eee9!important;box-shadow:inset 0 0 0 1px #3a3833!important}
 html.dark[data-screen="orders"] [role=dialog] .bg-foreground:not([class*="dark:bg-"]) svg{color:var(--primary)!important}
 /* order window status chips: one neutral surface, colour lives in text/icon only; current status = yellow ring */
 html.dark[data-screen="orders"] [role=dialog] button.rounded-lg.text-xs.px-3[class*="py-1.5"]:not(#z){background:#242320!important;border:1px solid #34322e!important;box-shadow:none!important}
@@ -259,7 +259,7 @@ html.dark[data-screen="orders"] [role=dialog] button[class*="bg-[var(--button-su
 html.dark[data-screen="orders"] [role=dialog] button[class*="bg-[var(--button-success)]"].px-6 svg{color:#11110f!important}
 /* toolbar fits in every view mode at 1440 */
 html.dark[data-screen="orders"] div.flex.items-start.justify-between.overflow-x-auto.flex-nowrap:has(> .orders-toolbar-group){gap:4px!important}
-html.dark[data-screen="orders"] .orders-toolbar-group:not(#z){padding-inline:10px!important}
+@media (max-width:1279.98px),(min-width:1440px){html.dark[data-screen="orders"] .orders-toolbar-group:not(#z){padding-inline:10px!important}}
 html.dark[data-screen="orders"] .orders-toolbar-group button[class*="p-2.5"]:not(#z){padding:8px!important}
 html.dark[data-screen="orders"] .orders-toolbar-group [class*="gap-2"]:not(#z){gap:4px}
 /* --- i27 --- */
@@ -474,7 +474,7 @@ html.dark[data-screen="orders"] .orders-card-surface:has(input[type=checkbox]:ch
 html.dark[data-screen="orders"] button.rounded-xl[class*="bg-[var(--background)]"][class*="border-[var(--card-border)]"].text-muted:not(#a){background:#2d2c29!important;border-color:#3a3833!important;color:#cfcac2!important}
 html.dark[data-screen="orders"] button.rounded-xl.bg-orange-500:not(#a):not(#b):not(#c){border:1px solid #3a3833!important;box-shadow:none!important}
 /* dialog segmented / tabs: selected recipe */
-html.dark[data-screen="orders"] [role=dialog] [role=tablist] [data-state=active]:not(#a),html.dark[data-screen="orders"] [role=dialog] button[aria-pressed=true]:not(#a):not(:where(.orders-date-popover *)){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
+html.dark[data-screen="orders"] [role=dialog] [role=tablist] [data-state=active]:not(#a),html.dark[data-screen="orders"] [role=dialog] button[aria-pressed=true]:not(#a):not(:where(.orders-date-popover *,.own-colours *)){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 /* order window importance: «مهم» stays amber and «عاجل» solid red when picked, so the colour still says which one */
 html.dark[data-screen="orders"] [role=dialog] button[data-priority=high][aria-pressed=true]:not(#a){background:rgba(226,190,110,.16)!important;color:#e2be6e!important;box-shadow:inset 0 0 0 1px rgba(226,190,110,.45)!important}
 html.dark[data-screen="orders"] [role=dialog] button[data-priority=urgent][aria-pressed=true]:not(#a){background:#E5243B!important;color:#fff!important;box-shadow:none!important}

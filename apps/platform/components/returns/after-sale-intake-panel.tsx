@@ -6,8 +6,9 @@ import { useLanguage } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useAfterSaleIntake, useReceiveAfterSaleItem, useUndoReceiveAfterSaleItem, type PendingBackItem } from "@/hooks/use-after-sale-intake";
 import { toast } from "@/hooks/use-toast";
-import { daysWaiting, isOverdue, type IntakeCondition } from "@/lib/after-sale/intake";
+import { daysWaiting, isOverdue, STOCKED_CONDITIONS, type IntakeCondition } from "@/lib/after-sale/intake";
 import { cn, formatIQD } from "@/lib/utils";
+import { orderWriteErrorMessage } from "@/lib/order-status-guard";
 import { orderItemLabel } from "@/lib/orders/item-label";
 import { AfterSaleOrderLink } from "./after-sale-order-link";
 import { AfterSaleTakenIn } from "./after-sale-taken-in";
@@ -46,13 +47,13 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
     const overdue = items.filter((i) => isOverdue(i.created_at, now, overdueDays));
     const waiting = items.filter((i) => !isOverdue(i.created_at, now, overdueDays));
 
-    const takeBack = (item: Pick<PendingBackItem, "id" | "name" | "variant_name">) => {
+    const takeBack = (item: Pick<PendingBackItem, "id" | "name" | "variant_name">, stocked: boolean) => {
         setBusyId(item.id);
         // Awaited, not mutate(): the toast's button outlives a scanned label's panel, and must still say how it went.
         undo.mutateAsync({ itemId: item.id })
             .then(
-                () => toast.success(t("intake.undo.done", { name: orderItemLabel(item) })),
-                (e: unknown) => toast.error(t("intake.undo.failed"), e instanceof Error ? e.message : undefined),
+                () => toast.success(t("intake.undo.done", { name: orderItemLabel(item) }), stocked ? { description: t("intake.undo.checkShelf") } : undefined),
+                (e: unknown) => toast.error(t("intake.undo.failed"), orderWriteErrorMessage(e, t)),
             )
             .finally(() => setBusyId(null));
     };
@@ -62,14 +63,15 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
         receive.mutate(
             { itemId: item.id, condition },
             {
-                onSuccess: () => {
-                    toast.success(t(`intake.done.${condition}`, { name: orderItemLabel(item) }), {
-                        description: `${item.child.order_id} · ${item.child.customer_name}`,
-                        action: { label: t("returnsPage.undo"), onClick: () => takeBack(item) },
+                onSuccess: ({ counted }) => {
+                    const whose = `${item.child.order_id} · ${item.child.customer_name}`;
+                    toast.success(t(counted ? `intake.done.${condition}` : "intake.done.notCounted", { name: orderItemLabel(item) }), {
+                        description: counted ? whose : `${t("intake.done.notCountedHint")} ${whose}`,
+                        action: { label: t("returnsPage.undo"), onClick: () => takeBack(item, counted && STOCKED_CONDITIONS.includes(condition)) },
                     });
                     if (items.length === 1) onAllReceived?.();
                 },
-                onError: (e) => toast.error(t("intake.error"), e instanceof Error ? e.message : undefined),
+                onError: (e) => toast.error(t("intake.error"), orderWriteErrorMessage(e, t)),
                 onSettled: () => setBusyId(null),
             },
         );
@@ -101,6 +103,7 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
                         <span>{item.child.customer_name}</span>
                         <span>{statusLabel(item.child.status)}</span>
                         <span className="tabular-nums">{formatIQD(item.amount)}</span>
+                        {item.wasOpenBox && <span className="font-medium text-amber-700 dark:text-amber-300">{t("intake.wasOpenBox")}</span>}
                         <span className={cn("tabular-nums", late && "font-semibold text-rose-700 dark:text-rose-300")}>
                             {t("intake.daysWaiting", { count: days })}
                         </span>
@@ -151,7 +154,7 @@ export function AfterSaleIntakePanel({ onOpenOrder, orderId, onAllReceived }: {
                 </section>
             )}
             {items.length > 0 && <p className="text-xs text-muted">{t("intake.legend")}</p>}
-            <AfterSaleTakenIn items={takenIn} busyId={busyId} onUndo={takeBack} onOpenOrder={onOpenOrder} />
+            <AfterSaleTakenIn items={takenIn} busyId={busyId} onUndo={(item) => takeBack(item, STOCKED_CONDITIONS.includes(item.condition))} onOpenOrder={onOpenOrder} />
         </div>
     );
 }

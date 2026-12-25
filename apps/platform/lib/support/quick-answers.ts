@@ -100,10 +100,10 @@ export const QUICK_ANSWERS: readonly QuickAnswer[] = [
         id: "store_look",
         question: { ar: "شلون أغيّر شكل متجري؟", en: "How do I change how my store looks?" },
         answer: {
-            ar: "من محرر المتجر غيّر الثيم والأقسام والصور والألوان.",
-            en: "In the store editor change the theme, sections, photos and colors.",
+            ar: "من «شكل المتجر» افتح أي شكل وتمشّى بيه، وجرّبه على متجرك قبل ما تختاره. الأقسام والصور والألوان تغيّرها من محرر المتجر.",
+            en: "In Store look open any look and walk around in it, then try it on your store before you choose it. Sections, photos and colors change in the store editor.",
         },
-        href: "/store/edit",
+        href: "/store/looks",
         words: ["متجر", "شكل", "ثيم", "تصميم", "لون", "الوان", "بانر", "موقع", "store", "theme", "design", "color", "banner", "website"],
         needs: PERMISSIONS.EDIT_PRODUCTS,
     },

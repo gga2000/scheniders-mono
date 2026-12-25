@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 
-/** The page's name with a way back to Products, and what can be done with the list. */
-export function PriceListHeader({ note, children }: { note?: ReactNode; children?: ReactNode }) {
+/** The page's name with a way back to Products, what the link did, and what can be done with the list. */
+export function PriceListHeader({ numbers, note, children }: { numbers?: ReactNode; note?: ReactNode; children?: ReactNode }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
@@ -23,6 +23,7 @@ export function PriceListHeader({ note, children }: { note?: ReactNode; children
                 <h1 dir={dir} className="text-left text-[30px] font-black leading-tight tracking-[-0.03em] text-foreground">{t("priceList.title")}</h1>
                 <p dir={dir} className="text-left text-sm text-muted">{t("priceList.sub")}</p>
             </div>
+            {numbers}
             <div className="ms-auto flex flex-wrap items-center gap-3">
                 {note}
                 {children}

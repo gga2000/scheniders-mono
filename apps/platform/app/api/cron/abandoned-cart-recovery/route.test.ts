@@ -43,7 +43,7 @@ function makeClient(
     carts: Cart[],
     tenants: unknown[],
     sweptCheckouts: Array<{ tenant_id: string; outcome: string; removed: number }> = [],
-    more: { orders?: Cart[]; failed?: Cart[]; /** A store whose carts read fails. */ brokenStore?: string } = {},
+    more: { orders?: Cart[]; failed?: Cart[]; /** A store whose carts read fails. */ brokenStore?: string; /** The saved bot settings, and whether the plan has the bot. */ bot?: { enabled: boolean }; botPlan?: boolean } = {},
 ) {
     // tenants_with_feature answers as the database would with the starting
     // plans; every other call is the cart sweep.
@@ -54,6 +54,7 @@ function makeClient(
                 .map((t) => t.id);
             return Promise.resolve({ data: open, error: null });
         }
+        if (fn === "tenant_has_feature") return Promise.resolve({ data: more.botPlan ?? true, error: null });
         return Promise.resolve({ data: sweptCheckouts, error: null });
     });
     // update().eq() is the claim release; update().eq().is().select() the claim,
@@ -129,7 +130,7 @@ function makeClient(
             table === "tenants"
                 ? { select: () => tenantsChain }
                 : table === "app_settings" || table === "orders"
-                  ? answer(table === "orders" ? more.orders ?? [] : [])
+                  ? answer(table === "orders" ? more.orders ?? [] : more.bot ? [{ value: more.bot }] : [])
                   : table === "whatsapp_logs"
                   ? logs
                   : { select: () => cartsChain, update: () => ({ eq: updateEq }) },
@@ -188,6 +189,17 @@ describe("GET /api/cron/abandoned-cart-recovery", () => {
         expect(logged).toEqual([expect.objectContaining({
             tenant_id: "t1", template_name: "abandoned_cart_recovery", direction: "outbound", status: "sent", interakt_message_id: "wa-1",
         })]);
+    });
+
+    it.each([
+        ["sends nothing once the shop turned its bot off", { bot: { enabled: false } }, 0],
+        ["sends with the bot on", { bot: { enabled: true } }, 1],
+        ["sends for a plan without the bot, which cannot turn it on", { bot: { enabled: false }, botPlan: false }, 1],
+    ])("%s", async (_name, more, sent) => {
+        const { client } = makeClient([cart()], [optedIn], [], more);
+        (createSupabaseServiceClient as ReturnType<typeof vi.fn>).mockReturnValue(client);
+        (sendCartRecoveryMessage as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true, messageId: "wa-1" });
+        expect((await (await GET(authedRequest())).json()).sent).toBe(sent);
     });
 
     it("claims a cart before sending, so a cart another run already claimed is never sent twice", async () => {

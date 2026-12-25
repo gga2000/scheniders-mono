@@ -15,6 +15,29 @@
   }
 }
 
+/* The Orders toolbar on a small laptop: its tools stand closer together, so
+   none of them hides past the edge of the strip. */
+@utility orders-toolbar-close {
+  gap: 8px;
+  & > div {
+    gap: 8px;
+  }
+  & .orders-toolbar-group {
+    flex-grow: 1;
+    padding: 6px;
+  }
+  & .orders-toolbar-group > div {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  & .orders-toolbar-group button[class*="p-2.5"] {
+    padding: 8px;
+  }
+  & .orders-toolbar-divider {
+    margin-inline: 0;
+  }
+}
+
 /* Performance: Inform browser to optimize font rendering */
 body {
   text-rendering: optimizeLegibility;

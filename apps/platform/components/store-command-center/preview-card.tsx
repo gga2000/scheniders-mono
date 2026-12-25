@@ -6,6 +6,7 @@ import { Monitor, Smartphone, Globe, Rocket, Pencil } from "lucide-react";
 import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "@/lib/utils";
 import { STRINGS, t } from "@/lib/editor-i18n";
+import { quietUrl } from "@/lib/storefront-url";
 import { ClaimHandleDialog } from "./claim-handle-dialog";
 
 interface PreviewCardProps {
@@ -214,16 +215,4 @@ export function PreviewCard({
             )}
         </div>
     );
-}
-
-/**
- * The frame is the merchant looking at their own store, not a shopper:
- * `sb_quiet=1` makes the storefront skip ad pixels, funnel page views and
- * test exposures, so opening the hub never inflates the store's numbers.
- */
-function quietUrl(url: string): string {
-    // buildStorefrontUrl always returns an absolute URL.
-    const u = new URL(url);
-    u.searchParams.set("sb_quiet", "1");
-    return u.toString();
 }

@@ -9,6 +9,8 @@ export const ar: Record<string, string> = {
     "orders.card.attn.reply_wants_confirm.tip": "أكّد بالواتساب بعد ما انسد الطلب. الطلب ما تغيّر: رجّعه إذا بعدك تريده",
     "orders.card.attn.reply_discount_check": "قبل الخصم، راجع السعر",
     "orders.card.attn.reply_discount_check.tip": "وافق على الخصم بس الطلب تغيّر بعد العرض، فالسعر بقى مثل ما هو. عدّله قبل ما ينشحن",
+    "orders.card.attn.reply_old_price": "أكّد على السعر القديم",
+    "orders.card.attn.reply_old_price.tip": "ضغط تأكيد على رسالة اندزت قبل ما يزيد السعر. كله السعر الجديد قبل ما ينشحن",
     "orders.card.attn.reply_deliver_again": "يريد التوصيل مرة ثانية",
     "orders.card.attn.reply_deliver_again.tip": "ضغط «أعيدوا التوصيل» على رسالة فشل التوصيل. اطلب من المندوب يرجعله",
     "orders.card.attn.reply_wrote": "الزبون كتب رسالة",
@@ -20,6 +22,7 @@ export const ar: Record<string, string> = {
     "notifications.reply.reply_wants_cancel": "{name} ضغط إلغاء بالواتساب بعد ما تأكد طلبه · اتصل بيه",
     "notifications.reply.reply_wants_confirm": "{name} أكّد بالواتساب بعد ما انسد طلبه · راجعه",
     "notifications.reply.reply_discount_check": "{name} وافق على الخصم · راجع سعر الطلب",
+    "notifications.reply.reply_old_price": "{name} أكّد على السعر القديم · كله السعر الجديد",
     "notifications.reply.reply_deliver_again": "{name} يريد التوصيل مرة ثانية",
 
     "orders.wa.step.confirmation": "التأكيد",

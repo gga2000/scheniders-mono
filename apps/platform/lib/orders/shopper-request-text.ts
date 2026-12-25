@@ -1,4 +1,4 @@
-import type { ShopperRequest } from "@scheniders/shared/order-page";
+import type { ShopperRequest } from "@scheniders/shared/order-page-schemas";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
