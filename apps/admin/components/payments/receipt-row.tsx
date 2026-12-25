@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
-import { billingLine, lockedChip, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
+import { billingLine, lockedChip, METHOD_NAME, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
 import { ReceiptFile } from "@/components/payments/receipt-file";
 import { ReceiptReadFacts } from "@/components/payments/receipt-read-facts";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
@@ -13,8 +13,6 @@ import { ReceiptTransferNumber } from "@/components/payments/receipt-transfer-nu
 import { ReceiptAskShop } from "@/components/payments/receipt-ask-shop";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import type { ReceiptRead } from "@/lib/receipt-reads";
-
-const METHOD_LABEL: Record<TopupQueueItem["method"], string> = { zain_cash: "Zain Cash", qi_card: "Qi Card" };
 
 interface ReceiptRowProps {
   row: TopupQueueItem;
@@ -65,7 +63,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read, ...dec
             <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
               <bdi className="text-2xl font-bold tabular-nums text-foreground">{formatIQD(row.amount_iqd)}</bdi>
               <span className="name-dir text-foreground/70">
-                {t("by", "عن طريق")} {METHOD_LABEL[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
+                {t("by", "عن طريق")} {METHOD_NAME[row.method]} · {t("sent", "انرسل")} {formatWhen(row.created_at, new Date(now), lang)}
               </span>
             </p>
             {/* Each part keeps its amount and "IQD" on one line. */}
@@ -93,7 +91,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, read, ...dec
           </div>
           {read && <ReceiptReadFacts read={read} />}
           <div className={part}>
-            <ReceiptTransferNumber key={row.transfer_no ?? "none"} row={row} canWrite={canDecide} now={now} />
+            <ReceiptTransferNumber row={row} canWrite={canDecide} now={now} />
           </div>
           <div className={part}>
             <ReceiptDecision row={row} canDecide={canDecide} canAddMore={canAddMore} {...decision} />

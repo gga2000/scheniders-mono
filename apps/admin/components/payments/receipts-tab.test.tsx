@@ -55,7 +55,7 @@ const ROW = {
 /** What the queue read answers; a test changes it as the server would. */
 let queue: (typeof ROW)[];
 /** What was read off the receipts; off, as it is until Ali turns it on. */
-let reads: { mode: string; has_key: boolean; reads: unknown[] };
+let reads: { mode: string; full: boolean; has_key: boolean; reads: unknown[] };
 /** The answer to each step's POST, by the step's last path part. */
 let answers: Record<string, () => Response>;
 
@@ -68,7 +68,7 @@ const posts = (step: string) =>
 beforeEach(() => {
   queue = [{ ...ROW }];
   answers = {};
-  reads = { mode: "off", has_key: true, reads: [] };
+  reads = { mode: "off", full: false, has_key: true, reads: [] };
   send.mockImplementation((url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       const step = url.split("/").pop() ?? "";
@@ -432,7 +432,7 @@ describe("a receipt that reads itself (admin app round 2)", () => {
   };
 
   it("shows what was read beside the photo, and which checks failed", async () => {
-    reads = { mode: "read", has_key: true, reads: [READ] };
+    reads = { mode: "read", full: false, has_key: true, reads: [READ] };
     drawTab();
     const box = await screen.findByTestId("receipt-read");
     expect(box.textContent).toContain("900 IQD");
@@ -442,9 +442,11 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     expect(screen.queryByTestId("second-look")).toBeNull();
   });
 
+  const ADDED = { ...READ, doubt: null, credited_at: "2026-11-29T07:02:00Z" };
+
   it("takes money back only with a reason the shop can read", async () => {
     queue = [];
-    reads = { mode: "credit", has_key: true, reads: [{ ...READ, credited_at: "2026-11-29T07:02:00Z" }] };
+    reads = { mode: "credit", full: false, has_key: true, reads: [ADDED] };
     answers = { [ROW.id]: () => json({ success: true }) };
     drawTab();
     fireEvent.click(await screen.findByRole("button", { name: "Something is wrong" }));
@@ -455,13 +457,58 @@ describe("a receipt that reads itself (admin app round 2)", () => {
     await waitFor(() => expect(posts(ROW.id)).toEqual([{ ok: false, reason: "The money never arrived" }]));
   });
 
+  it("puts second looks under the shops that wait, and opens the next one with its buttons resting", async () => {
+    const other = { ...ADDED, id: "7a1c2d3e-0000-4000-8000-00000000000b", business_name: "Basra Shoes" };
+    const first = { ...ADDED, id: "7a1c2d3e-0000-4000-8000-00000000000a", business_name: "Najaf Gifts" };
+    reads = { mode: "credit", full: false, has_key: true, reads: [first, other] };
+    answers = {
+      [first.id]: () => {
+        reads = { ...reads, reads: [other] };
+        return json({ success: true });
+      },
+    };
+    drawTab();
+    const list = await screen.findByTestId("payments-list");
+    await within(list).findByRole("button", { name: /Najaf Gifts/ });
+    expect(within(list).getAllByRole("button").map((line) => line.textContent)).toEqual([
+      expect.stringContaining("Kut Perfumes"),
+      expect.stringContaining("Najaf Gifts"),
+      expect.stringContaining("Basra Shoes"),
+    ]);
+    // The shop that waits is the one open; a second look waits until it is pressed.
+    expect(screen.getByTestId("payment-row").closest("[hidden]")).toBeNull();
+    expect(screen.queryByTestId("second-look")).toBeNull();
+
+    fireEvent.click(within(list).getByRole("button", { name: /Najaf Gifts/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, the money arrived" }));
+    await waitFor(() => expect(posts(first.id)).toEqual([{ ok: true }]));
+    await waitFor(() => expect(screen.getByTestId("second-look").getAttribute("aria-label")).toBe("Basra Shoes"));
+    const yes = () => screen.getByRole("button", { name: "Yes, the money arrived" }) as HTMLButtonElement;
+    expect(yes().disabled).toBe(true);
+    await waitFor(() => expect(yes().disabled).toBe(false), { timeout: 2000 });
+  });
+
+  it("turns a waiting receipt into a second look when it was added by itself meanwhile", async () => {
+    reads = { mode: "credit", full: false, has_key: true, reads: [{ ...ADDED, id: ROW.id }] };
+    drawTab();
+    expect(await screen.findByTestId("second-look")).toBeTruthy();
+    expect(screen.queryByTestId("payment-approve")).toBeNull();
+    expect(within(screen.getByTestId("payments-list")).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("says when so many wait that nothing more is added by itself", async () => {
+    reads = { mode: "credit", full: true, has_key: true, reads: [ADDED] };
+    drawTab();
+    expect((await screen.findByTestId("second-looks-full")).textContent).toContain("nothing more is added by itself");
+  });
+
   it("gives the switch to super admins only, and none without a key", async () => {
     drawTab();
     await screen.findByTestId("payments-list");
     expect(screen.queryByTestId("receipt-reader-switch")).toBeNull();
     cleanup();
     auth.role = "super_admin";
-    reads = { mode: "off", has_key: false, reads: [] };
+    reads = { mode: "off", full: false, has_key: false, reads: [] };
     drawTab();
     const box = await screen.findByTestId("receipt-reader-switch");
     expect(box.textContent).toContain("Needs the Claude key first");
@@ -469,7 +516,7 @@ describe("a receipt that reads itself (admin app round 2)", () => {
   });
 
   it("says so when the receipts added by themselves could not be read", async () => {
-    reads = { mode: "nonsense", has_key: true, reads: [] };
+    reads = { mode: "nonsense", full: false, has_key: true, reads: [] };
     render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, createElement(ReceiptsTab)));
     expect(await screen.findByText(/the receipts added by themselves/)).toBeTruthy();
   });

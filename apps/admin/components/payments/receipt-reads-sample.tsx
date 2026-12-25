@@ -6,11 +6,12 @@ import { dayOf } from "@/lib/baghdad-day";
 import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
 import type { ReaderMode, ReceiptRead } from "@/lib/receipt-reads";
 import type { TopupQueueItem } from "@/lib/topup-queue";
+import { DESK, ReceiptList } from "./receipt-list";
 import { ReceiptReaderSwitch } from "./receipt-reader-switch";
 import { ReceiptRow } from "./receipt-row";
 import { ReceiptSecondLook } from "./receipt-second-look";
 
-/* Invented receipts for the Previews page: one added by itself, one that needs a person. */
+/* Invented receipts for the Previews page: two shops waiting, one added by itself for a second look. */
 
 /** A drawn receipt, so no real person's transfer is shown. */
 function drawnReceipt(amount: string, no: string, day: string, oddAmount: boolean): string {
@@ -68,7 +69,7 @@ function sample(now: number) {
     method: "qi_card",
     created_at: new Date(now - 4 * 60_000).toISOString(),
     balance_iqd: 1200,
-    billing: { locked: false, reason: null, plan: "business", price_iqd: 89000, renewal_off: false },
+    billing: { locked: false, reason: null, plan: "professional", price_iqd: 89000, renewal_off: false },
     same_file: [],
     same_amount_recent: 0,
     contact_phone: "07700000000",
@@ -93,14 +94,34 @@ function sample(now: number) {
     receipt_kind: "image",
     asked: null,
   };
-  return { now, read, doubtful, waiting };
+  const plain: TopupQueueItem = {
+    ...waiting,
+    id: "00000000-0000-4000-8000-000000000004",
+    tenant_id: "00000000-0000-4000-8000-00000000000d",
+    display_id: 100240,
+    business_name: "Babil Electronics",
+    amount_iqd: 25000,
+    method: "zain_cash",
+    created_at: new Date(now - 2 * 60_000).toISOString(),
+    balance_iqd: 0,
+    billing: { locked: true, reason: "unpaid", plan: "growth", price_iqd: 25000, renewal_off: false },
+    transfer_no: null,
+    transfer_no_repeats: [],
+    receipt_url: drawnReceipt("25,000", "ZC118204417", today, false),
+  };
+  return { now, looks: [read], reads: [doubtful], waiting: [waiting, plain] };
 }
 
 export function ReceiptReadsSample() {
   const [lang, setLang] = useMerchantsLang();
   const [mode, setMode] = useState<ReaderMode>("credit");
+  const [{ now, looks, reads, waiting }] = useState(() => sample(Date.now()));
   const [looked, setLooked] = useState(false);
-  const [{ now, read, doubtful, waiting }] = useState(() => sample(Date.now()));
+  const [openId, setOpenId] = useState(waiting[0].id);
+  const left = looked ? [] : looks;
+  const open = waiting.find((row) => row.id === openId);
+  const look = left.find((read) => read.id === openId);
+  const next = () => setOpenId(waiting[0].id);
   return (
     <ConsoleLangProvider lang={lang}>
       <div lang={lang} className="grid grid-cols-1 gap-3">
@@ -108,20 +129,41 @@ export function ReceiptReadsSample() {
           <MerchantsLangSwitch lang={lang} onChange={setLang} />
         </div>
         <ReceiptReaderSwitch reads={{ mode, has_key: true }} onChange={setMode} />
-        {!looked && <ReceiptSecondLook read={read} now={now} saving={false} onLook={() => setLooked(true)} />}
-        <ReceiptRow
-          row={waiting}
-          canDecide
-          canAddMore={false}
-          myId={null}
-          now={now}
-          read={doubtful}
-          shown
-          resting={false}
-          gone={false}
-          onDecided={async () => {}}
-          onLeave={() => {}}
-        />
+        <div className={DESK}>
+          <ReceiptList waiting={waiting} looks={left} openId={openId} myId={null} now={now} onOpen={(receipt) => setOpenId(receipt.id)} />
+          <div className="min-w-0">
+            {look && (
+              <ReceiptSecondLook
+                read={look}
+                now={now}
+                saving={false}
+                resting={false}
+                gone={false}
+                onLook={() => {
+                  setLooked(true);
+                  next();
+                }}
+                onLeave={next}
+              />
+            )}
+            {open && (
+              <ReceiptRow
+                key={open.id}
+                row={open}
+                canDecide
+                canAddMore={false}
+                myId={null}
+                now={now}
+                read={reads.find((read) => read.id === open.id)}
+                shown
+                resting={false}
+                gone={false}
+                onDecided={async () => {}}
+                onLeave={() => {}}
+              />
+            )}
+          </div>
+        </div>
       </div>
     </ConsoleLangProvider>
   );

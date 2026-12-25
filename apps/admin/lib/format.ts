@@ -103,6 +103,12 @@ export function formatDay(value: string | number | Date, now: Date = new Date(),
   return year === dayParts(now).year ? text : `${text} ${year}`;
 }
 
+/** The weekday of a Baghdad day key, short: "2025-11-23" is "Sun". */
+export function formatWeekday(key: string, lang: ConsoleLang = "en"): string {
+  const { weekday } = dayParts(asDate(`${key}T12:00:00+03:00`));
+  return lang === "ar" ? (WEEKDAYS_AR[weekday] ?? weekday) : weekday;
+}
+
 /** "14:05" in Baghdad time. */
 export function formatTime(value: string | number | Date): string {
   return TIME.format(asDate(value));

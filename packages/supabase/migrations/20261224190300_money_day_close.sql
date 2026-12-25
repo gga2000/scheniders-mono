@@ -6,10 +6,12 @@
 --   admin_money_close(day)      ours for the day, the close, and the last days.
 --   admin_money_close_save(...) writes it, one staff log row each time.
 --
--- Ours is counted by the day the shop SENT the money (the receipt's own day,
--- or the day a card payment went through), not the day staff approved it: a
--- receipt sent at 23:50 and approved next morning is in the first day's Qi app.
--- What still waits, and what staff refused, are told apart, as they explain a
+-- Ours is counted where staff will find it in the two apps: by the day and the
+-- app the receipt itself shows (what the receipt reader read off the photo,
+-- 20261224190200), else by the day the shop sent it and the app it picked;
+-- never by the day staff approved it. A receipt paid at 23:50, sent at 00:10
+-- and approved next morning is in the first day's Qi app. What still waits,
+-- and what staff refused, are told apart for each app, as they explain a
 -- difference. It reads live, so a receipt approved after the close counts.
 --
 -- Service role only. Rollback: drop the two functions and the table.
@@ -47,10 +49,14 @@ BEGIN
     v_first := least(v_day, v_today - 6);
 
     WITH receipts AS (
-        SELECT (r.created_at AT TIME ZONE 'Asia/Baghdad')::date AS day, r.method, r.outcome, r.amount_iqd AS asked,
+        SELECT CASE WHEN p.paid_on BETWEEN s.day - 3 AND s.day THEN p.paid_on ELSE s.day END AS day,
+               CASE WHEN p.app IN ('qi_card', 'zain_cash') THEN p.app ELSE r.method END AS method,
+               r.outcome, r.amount_iqd AS asked,
                CASE WHEN f.undone IS NULL THEN f.amount_iqd END AS came_in
           FROM public.wallet_topup_requests r
+          CROSS JOIN LATERAL (SELECT (r.created_at AT TIME ZONE 'Asia/Baghdad')::date AS day) s
           JOIN public.tenants t ON t.id = r.tenant_id
+          LEFT JOIN public.wallet_topup_reads p ON p.request_id = r.id
           LEFT JOIN public.wallet_transactions w
                  ON r.outcome = 'approved' AND w.type = 'topup'
                 AND w.tenant_id = r.tenant_id AND w.reference_id = 'topup_request:' || r.id::text
@@ -69,21 +75,25 @@ BEGIN
          WHERE f.source = 'qi_online' AND f.undone IS NULL
            AND f.created_at >= v_first::timestamp AT TIME ZONE 'Asia/Baghdad'
     ),
-    days AS (
-        SELECT d.day::date AS day,
-               coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'in' AND r.method = 'qi_card'), 0) AS qi,
-               coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'in' AND r.method = 'zain_cash'), 0) AS zain,
-               coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'waiting'), 0) AS waiting,
-               coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'refused'), 0) AS refused
+    apps AS (
+        SELECT d.day, a.app,
+               jsonb_build_object(
+                   'in_iqd', coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'in'), 0),
+                   'waiting_iqd', coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'waiting'), 0),
+                   'refused_iqd', coalesce(sum(r.iqd) FILTER (WHERE r.kind = 'refused'), 0)) AS sums
           FROM (SELECT v_day AS day UNION SELECT v_today - n FROM generate_series(0, 6) n) d
-          LEFT JOIN rows r ON r.day = d.day
-         GROUP BY d.day
+         CROSS JOIN (VALUES ('qi', 'qi_card'), ('zain', 'zain_cash')) a(app, method)
+          LEFT JOIN rows r ON r.day = d.day AND r.method = a.method
+         GROUP BY d.day, a.app
+    ),
+    days AS (
+        SELECT p.day, jsonb_object_agg(p.app, p.sums) AS ours FROM apps p GROUP BY p.day
     )
     SELECT jsonb_build_object(
         'today', v_today,
         'days', jsonb_agg(jsonb_build_object(
             'day', d.day,
-            'ours', jsonb_build_object('qi_iqd', d.qi, 'zain_iqd', d.zain, 'waiting_iqd', d.waiting, 'refused_iqd', d.refused),
+            'ours', d.ours,
             'close', CASE WHEN c.day IS NOT NULL THEN jsonb_build_object(
                 'qi_iqd', c.qi_iqd, 'zain_iqd', c.zain_iqd, 'note', c.note, 'closed_at', c.closed_at,
                 'closed_by', coalesce((SELECT coalesce(nullif(btrim(a.display_name), ''), nullif(split_part(a.email, '@', 1), ''))
@@ -129,8 +139,11 @@ BEGIN
      WHERE d ->> 'day' = _day::text;
     INSERT INTO public.admin_activity_logs (admin_user_id, actor_email, tenant_id, action, details)
     VALUES (_admin, v_email, NULL, 'money_day_closed',
-            jsonb_build_object('day', _day, 'apps_iqd', _qi + _zain,
-                               'ours_iqd', (v_ours ->> 'qi_iqd')::numeric + (v_ours ->> 'zain_iqd')::numeric,
+            jsonb_build_object('day', _day,
+                               -- Each app beside its own receipts: two differences that cancel out are no match.
+                               'matches', _qi = (v_ours #>> '{qi,in_iqd}')::numeric AND _zain = (v_ours #>> '{zain,in_iqd}')::numeric,
+                               'apps_iqd', _qi + _zain,
+                               'ours_iqd', (v_ours #>> '{qi,in_iqd}')::numeric + (v_ours #>> '{zain,in_iqd}')::numeric,
                                'note', v_note));
 END;
 $function$;

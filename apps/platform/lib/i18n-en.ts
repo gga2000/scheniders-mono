@@ -6188,6 +6188,7 @@ export const en: Record<string, string> = {
     "notifications.billing.renewalShort": "Your plan renews on {date} for {price}. Top up {short} to keep your store running",
     "notifications.wallet.topupRejected": "Top-up of {amount} was refused. Check the receipt and send it again",
     "notifications.wallet.topupRejectedReason": "Top-up of {amount} was refused: {reason}. Send the receipt again",
+    "notifications.wallet.topupTakenBack": "We took back the {amount} we had added to your wallet: {reason}",
     "notifications.wallet.autoRefillFailed": "Auto refill of {amount} from your Qi card did not go through",
     "notifications.wallet.autoRefillStopped": "Auto refill of {amount} failed 3 times and is now off. Check your Qi card",
     "notifications.wallet.autoRefillCardRemoved": "Qi can no longer charge your saved card, so we removed it and auto refill is off. Save a card again on your next top-up",

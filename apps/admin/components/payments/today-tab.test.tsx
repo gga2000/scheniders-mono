@@ -61,7 +61,7 @@ const issue = (kind: string) => ({
 
 const closeOf = (day: string, over: Record<string, unknown> = {}) => ({
   day,
-  ours: { qi_iqd: 18000, zain_iqd: 0, waiting_iqd: 0, refused_iqd: 0 },
+  ours: { qi: { in_iqd: 18000, waiting_iqd: 0, refused_iqd: 0 }, zain: { in_iqd: 0, waiting_iqd: 0, refused_iqd: 0 } },
   close: null,
   ...over,
 });
@@ -202,26 +202,54 @@ describe("the money check line", () => {
 describe("close the day", () => {
   const posts = () => send.mock.calls.filter(([url, init]) => url === "/api/money-desk/close" && init?.method === "POST").map(([, init]) => JSON.parse(init.body));
 
-  it("sets the apps' figures beside ours, says what a difference means, and sends whole dinars", async () => {
+  it("checks each app beside its own receipts, says what a difference means, and sends whole dinars", async () => {
     drawTab();
-    const qi = await screen.findByLabelText("Qi Card: what the app says, IQD");
+    const qi = await screen.findByLabelText("Qi Card: what the app says, in IQD");
     const press = within(screen.getByTestId("close-day")).getByRole("button", { name: "Close the day" }) as HTMLButtonElement;
     expect(press.disabled).toBe(true);
-    fireEvent.change(qi, { target: { value: "43,000" } });
-    fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, IQD"), { target: { value: "0" } });
-    expect(screen.getByTestId("close-gap").textContent).toBe("25,000 IQD more in the apps than here. Someone paid and sent no receipt.");
+    expect(screen.getByTestId("close-not-over").textContent).toContain("This day is not over yet.");
+
+    fireEvent.change(qi, { target: { value: "٤٣٠٠٠" } });
+    fireEvent.blur(qi);
+    expect((qi as HTMLInputElement).value).toBe("43,000");
+    expect(screen.getByTestId("close-qi").textContent).toContain("Someone may have paid and sent no receipt.");
+    expect(press.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
+    expect(screen.getByTestId("close-zain").textContent).toContain("Matches");
+    expect(screen.getByTestId("close-verdict").textContent).toContain("+25,000 IQD");
     fireEvent.click(press);
     await waitFor(() => expect(posts()).toEqual([{ day: "2026-11-29", qi_iqd: 43000, zain_iqd: 0, note: null }]));
+  });
+
+  it("never closes on something that is not an amount", async () => {
+    drawTab();
+    fireEvent.change(await screen.findByLabelText("Qi Card: what the app says, in IQD"), { target: { value: "18k?" } });
+    fireEvent.change(screen.getByLabelText("Zain Cash: what the app says, in IQD"), { target: { value: "0" } });
+    expect(screen.getByText("Digits only, such as 25,000.")).toBeTruthy();
+    expect((within(screen.getByTestId("close-day")).getByRole("button", { name: "Close the day" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows a closed day with who closed it, and opens it to correct", async () => {
     drawTab();
     fireEvent.click(await screen.findByRole("button", { name: "28 Nov: closed with a difference" }));
     await screen.findByText(/Closed by Karrar/);
-    expect(screen.getByTestId("close-figures").textContent).toContain("+25,000 IQD");
+    expect(screen.getByTestId("close-qi").textContent).toContain("+25,000 IQD");
+    expect(screen.getByTestId("close-verdict").textContent).toContain("+25,000 IQD");
     expect(screen.getByText("Asked Kut Perfumes")).toBeTruthy();
     expect(dayReads()).toContain("/api/money-desk/today?day=2026-11-28");
+
     fireEvent.click(screen.getByRole("button", { name: "Correct it" }));
-    expect((screen.getByLabelText("Qi Card: what the app says, IQD") as HTMLInputElement).value).toBe("43,000");
+    expect((screen.getByLabelText("Qi Card: what the app says, in IQD") as HTMLInputElement).value).toBe("43,000");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText(/Closed by Karrar/)).toBeTruthy();
+  });
+
+  it("points at yesterday while it is still open", async () => {
+    closes = [closeOf("2026-11-28"), closeOf("2026-11-29")];
+    drawTab();
+    fireEvent.click(await screen.findByRole("button", { name: "Close yesterday" }));
+    await waitFor(() => expect(dayReads()).toContain("/api/money-desk/today?day=2026-11-28"));
+    await waitFor(() => expect(screen.queryByTestId("close-not-over")).toBeNull());
   });
 });

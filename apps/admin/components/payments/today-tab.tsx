@@ -110,8 +110,8 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
         </div>
         <p className="text-[13px] text-foreground/70">
           {t(
-            "Baghdad day, midnight to midnight. Match it to the Qi and Zain apps before closing.",
-            "يوم بغداد، من نص الليل لنص الليل. طابقه ويا تطبيقات Qi و Zain قبل لا تسكّر.",
+            "What staff added this Baghdad day, midnight to midnight. Match it with Qi and Zain Cash below.",
+            "اللي ضافه الموظفين بهذا اليوم، من نص الليل لنص الليل. المطابقة ويا Qi و Zain Cash جوه.",
           )}
         </p>
       </div>

@@ -2,12 +2,13 @@
 
 import { useState, type MouseEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCheck, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatIQD } from "@/lib/format";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
 import { isStaffReason } from "@/lib/billing-lock-tools";
 import { failureOf, sendJson } from "@/lib/send-json";
+import { ReceiptGone } from "@/components/payments/receipt-gone";
 import { ReceiptRepeatPanel } from "@/components/payments/receipt-repeat-panel";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import {
@@ -111,20 +112,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore, shown, resting, go
 
   // While the answer is on its way the queue may already have dropped it: that is this press at work.
   if (gone && !decide.isPending) {
-    return (
-      <div className="space-y-2.5 rounded-xl bg-foreground/[0.04] p-3" data-testid="receipt-gone">
-        <p className="flex items-start gap-1.5 text-[13px] font-semibold text-foreground">
-          <CheckCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="name-dir">{t("This receipt is no longer waiting", "هذا الوصل ما عاد ينتظر")}</span>
-        </p>
-        <p className="text-[13px] text-foreground/70">
-          {t("It was already decided, here or by a colleague, so there is nothing to add.", "انحسم من قبل، من هنا أو من زميل، فماكو شي ينضاف.")}
-        </p>
-        <button type="button" onClick={onLeave} className={`${FIELD_BUTTON} bg-foreground text-background hover:opacity-90`}>
-          {t("Go to the next one", "روح للي بعده")}
-        </button>
-      </div>
-    );
+    return <ReceiptGone onLeave={onLeave} />;
   }
 
   const amountOk = Number.isInteger(amount) && amount >= TOPUP_MIN_IQD && amount <= TOPUP_MAX_IQD;
@@ -177,7 +165,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore, shown, resting, go
             )}
             className={`${FIELD_BUTTON} flex-1 text-white disabled:opacity-50 ${approve ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800"}`}
           >
-            {decide.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {decide.isPending && <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />}
             {approve ? t("Yes, add it", "إي، ضيفه") : t("Yes, refuse", "إي، ارفض")}
           </button>
         </div>

@@ -18,7 +18,7 @@ export function ReceiptReaderSwitch({ reads, onChange }: { reads: Pick<ReceiptRe
     ),
     credit: t(
       `When every check is green, up to ${max}, the shop gets its money at once, in your name. A person looks at it later and can take it back.`,
-      `إذا كل الفحوصات خضرة، لحد ${max}، المتجر ياخذ فلوسه فوراً وباسمك. بعدين موظف يشوفه ويكدر يرجّعه.`,
+      `إذا كل الفحوصات خضرة، لحد ${max}، المتجر ياخذ فلوسه فوراً وباسمك. بعدين موظف يشوفه ويكدر يسحب الفلوس.`,
     ),
   };
   return (

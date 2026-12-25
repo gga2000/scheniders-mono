@@ -5,17 +5,18 @@ import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { useReceiptReads } from "@/hooks/use-receipt-reads";
 import { useOpenReceipt } from "@/hooks/use-open-receipt";
+import { useSecondLook } from "@/hooks/use-second-look";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { hasPermission } from "@/lib/admin-permissions";
+import { deskReceipts, isSecondLook, isWaiting, secondLooks } from "@/lib/receipt-desk";
 import { EmptyState } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { ReceiptReadsTop } from "@/components/payments/receipt-reads-top";
-import { ReceiptList } from "@/components/payments/receipt-list";
+import { DESK, ReceiptList } from "@/components/payments/receipt-list";
 import { ReceiptRow } from "@/components/payments/receipt-row";
+import { ReceiptSecondLook } from "@/components/payments/receipt-second-look";
 import { useT } from "@/lib/console-lang";
-
-const DESK = "grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18.5rem_minmax(0,1fr)]";
 
 /**
  * Receipts (Fermi B3, money desk q1-q5; the photo beside the decision, Ali's
@@ -25,8 +26,9 @@ const DESK = "grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-
  * what came in to the shop's wallet (a payment that covers the plan opens a
  * locked shop at once, a paused one once its pause lifts, unless its renewal
  * is off: then no money opens it, and its row says so), or refuse and say
- * why; the shop reads the reason and can send again. The bell reads the same
- * queue (TOPUP_QUEUE_KEY).
+ * why; the shop reads the reason and can send again. Under them in the same
+ * list wait the receipts that were added by themselves, for a second look.
+ * The bell reads the same queue (TOPUP_QUEUE_KEY).
  */
 export function ReceiptsTab() {
   const t = useT();
@@ -38,7 +40,10 @@ export function ReceiptsTab() {
   const reads = useReceiptReads(canDecide);
   const readOf = new Map(reads.data?.reads.map((read) => [read.id, read]));
   const { data, error, isLoading, isError, isFetching, refetch } = pageRead;
-  const desk = useOpenReceipt(data);
+  const looks = secondLooks(reads.data);
+  const receipts = data && deskReceipts(data, looks);
+  const desk = useOpenReceipt(receipts);
+  const look = useSecondLook(desk.decided);
 
   if (isError && !data) {
     return <LoadError compact what={t("the payments", "الدفعات")} shows="list" onRetry={() => refetch()} retrying={isFetching} error={error} />;
@@ -57,32 +62,48 @@ export function ReceiptsTab() {
         <LoadError compact what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} onRetry={() => reads.refetch()} retrying={reads.isFetching} error={reads.error} />
       )}
       <StaleLine read={reads} what={t("the receipts added by themselves", "الوصولات اللي انضافت وحدها")} kept="list" />
-      {reads.data && <ReceiptReadsTop reads={reads.data} canSwitch={canAddMore} now={now} />}
+      {reads.data && <ReceiptReadsTop reads={reads.data} canSwitch={canAddMore} />}
 
-      {isLoading ? (
+      {isLoading || (reads.isLoading && data?.length === 0) ? (
         <ReceiptsSkeleton />
-      ) : data && (data.length > 0 || desk.openId !== null) ? (
+      ) : receipts && (receipts.length > 0 || desk.openId !== null) ? (
         <div className={DESK}>
-          <ReceiptList rows={data} openId={desk.openId} myId={user?.id ?? null} now={now} onOpen={desk.open} />
+          <ReceiptList
+            waiting={receipts.filter(isWaiting)}
+            looks={looks}
+            openId={desk.openId}
+            myId={user?.id ?? null}
+            now={now}
+            onOpen={desk.open}
+          />
           <div className="min-w-0">
-            {desk.seen.map((row) => {
-              const shown = row.id === desk.openId;
+            {desk.seen.map((receipt) => {
+              const shown = receipt.id === desk.openId;
+              const state = { resting: shown && desk.resting, gone: shown && desk.gone, onLeave: desk.leave };
               return (
                 // A receipt left for another one stays drawn out of sight, with what was typed on it.
-                <div key={row.id} hidden={!shown}>
-                  <ReceiptRow
-                    row={row}
-                    canDecide={canDecide}
-                    canAddMore={canAddMore}
-                    myId={user?.id ?? null}
-                    now={now}
-                    read={readOf.get(row.id)}
-                    shown={shown}
-                    resting={shown && desk.resting}
-                    gone={shown && desk.gone}
-                    onDecided={desk.decided}
-                    onLeave={desk.leave}
-                  />
+                <div key={receipt.id} hidden={!shown}>
+                  {isSecondLook(receipt) ? (
+                    <ReceiptSecondLook
+                      read={receipt}
+                      now={now}
+                      saving={look.isPending && look.variables.id === receipt.id}
+                      onLook={(answer) => look.mutate({ id: receipt.id, look: answer })}
+                      {...state}
+                    />
+                  ) : (
+                    <ReceiptRow
+                      row={receipt}
+                      canDecide={canDecide}
+                      canAddMore={canAddMore}
+                      myId={user?.id ?? null}
+                      now={now}
+                      read={readOf.get(receipt.id)}
+                      shown={shown}
+                      onDecided={desk.decided}
+                      {...state}
+                    />
+                  )}
                 </div>
               );
             })}

@@ -7,14 +7,21 @@ import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
 import type { DayClose, MoneyClose } from "@/lib/money-close";
 import { CloseDayView } from "./close-day-view";
 
-/* Invented days for the Previews page: yesterday closed 25,000 apart, today still open. */
+/*
+ * Invented days for the Previews page: yesterday closed 25,000 apart, the day
+ * before with a receipt under the wrong app, today still open.
+ */
 
 function sampleDays(now: number): MoneyClose {
   const today = dayOf(now);
-  const day = (back: number, qi: number, zain: number, apps: [number, number] | null, by = "Karrar", note: string | null = null): DayClose => ({
+  const day = (back: number, qi: number, zain: number, apps: [number, number] | null, by = "Karrar", note: string | null = null, waiting = 0): DayClose => ({
     day: addDays(today, -back),
-    ours: { qi_iqd: qi, zain_iqd: zain, waiting_iqd: 0, refused_iqd: 0 },
-    close: apps && { qi_iqd: apps[0], zain_iqd: apps[1], note, closed_by: by, closed_at: new Date(now - back * 86_400_000).toISOString() },
+    ours: {
+      qi: { in_iqd: qi, waiting_iqd: waiting, refused_iqd: 0 },
+      zain: { in_iqd: zain, waiting_iqd: 0, refused_iqd: 0 },
+    },
+    // Each one closed the next morning.
+    close: apps && { qi_iqd: apps[0], zain_iqd: apps[1], note, closed_by: by, closed_at: new Date(now - (back - 1) * 86_400_000).toISOString() },
   });
   return {
     day: today,
@@ -24,9 +31,9 @@ function sampleDays(now: number): MoneyClose {
       day(5, 0, 0, null),
       day(4, 50000, 9000, [50000, 9000], "Noor"),
       day(3, 114000, 0, [114000, 0]),
-      day(2, 25000, 34000, [25000, 34000], "Noor"),
+      day(2, 25000, 34000, [34000, 25000], "Noor"),
       day(1, 159000, 25000, [184000, 25000], "Karrar", "حولوا 25,000 الساعة 9 بالليل وما اكو وصل. راح أسأل متجر عطور الرافدين."),
-      day(0, 75000, 18000, null),
+      day(0, 75000, 18000, null, "", null, 25000),
     ],
   };
 }

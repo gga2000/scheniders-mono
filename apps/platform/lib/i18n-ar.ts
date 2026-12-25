@@ -6998,6 +6998,7 @@ export const ar: Record<string, string> = {
     "notifications.billing.renewalShort": "باقتك تتجدد {date} وسعرها {price}. اشحن {short} حتى يبقى متجرك شغّال",
     "notifications.wallet.topupRejected": "شحن {amount} انرفض. تأكد من الوصل ودزّه مرة ثانية",
     "notifications.wallet.topupRejectedReason": "شحن {amount} انرفض: {reason}. دز الوصل مرة ثانية",
+    "notifications.wallet.topupTakenBack": "سحبنا {amount} من محفظتك بعد ما ضفناها: {reason}",
     "notifications.wallet.autoRefillFailed": "ما كدرنا نشحن {amount} تلقائياً من بطاقة كي كارد",
     "notifications.wallet.autoRefillStopped": "الشحن التلقائي بمبلغ {amount} فشل 3 مرات ووكف. تأكد من بطاقة كي كارد",
     "notifications.wallet.autoRefillCardRemoved": "كي كارد ما بقى يقبل بطاقتك المحفوظة، فحذفناها ووكف الشحن التلقائي. احفظ بطاقة من جديد بالشحن الجاي",

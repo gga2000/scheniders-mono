@@ -17,13 +17,12 @@ import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 
 const HEADING = "block text-xs font-semibold text-foreground/70";
-const HEADING_EN = "";
 
 const savedSchema = z.object({ transfer_no: z.string().nullable(), repeats: z.array(transferRepeatSchema) });
 
 /** Saving the same number again changes nothing, so a lost answer may just be pressed again. */
 const SAVE_UNSURE = "No answer came back, so the number may have been saved. Pressing again is safe.";
-const SAVE_UNSURE_AR = "ما رجع جواب، فيمكن الرقم انحفظ. تكدر تدوس مرة ثانية بأمان.";
+const SAVE_UNSURE_AR = "ما رجع جواب، فيمكن الرقم انحفظ. اضغط مرة ثانية، ماكو ضرر.";
 
 /**
  * The transfer number staff read off the receipt (money desk q5), typed once.
@@ -34,11 +33,12 @@ const SAVE_UNSURE_AR = "ما رجع جواب، فيمكن الرقم انحفظ.
 export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueItem; canWrite: boolean; now: number }) {
   const t = useT();
   const lang = useConsoleLang();
-  const heading = cn(HEADING, lang === "ar" ? "tracking-normal" : HEADING_EN);
   const unsure = t(SAVE_UNSURE, SAVE_UNSURE_AR);
   const queryClient = useQueryClient();
   const patchRow = useTopupRowPatch();
-  const [typed, setTyped] = useState(row.transfer_no ?? "");
+  // Null until someone types, so a number saved meanwhile (a colleague's, or the reader's) shows by itself.
+  const [typed, setTyped] = useState<string | null>(null);
+  const number = typed ?? row.transfer_no ?? "";
   const save = useMutation({
     mutationFn: async (transferNo: string) => {
       const answer = await sendJson(
@@ -51,31 +51,31 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
       return savedSchema.parse(answer.data);
     },
     onSuccess: (saved) => {
-      setTyped(saved.transfer_no ?? "");
+      setTyped(null);
       patchRow(row.id, () => ({ transfer_no: saved.transfer_no, transfer_no_repeats: saved.repeats }));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: TOPUP_QUEUE_KEY });
     },
   });
-  const unchanged = typed.trim() === (row.transfer_no ?? "");
+  const unchanged = number.trim() === (row.transfer_no ?? "");
   const repeats = transferRepeatLines(row.transfer_no_repeats, new Date(now), lang);
   const inputId = `transfer-${row.id}`;
 
   return (
     <section className="space-y-2" aria-label={t("Transfer number", "رقم التحويل")} data-testid="receipt-transfer-no">
       {canWrite ? (
-        <label htmlFor={inputId} className={heading}>
+        <label htmlFor={inputId} className={HEADING}>
           {t("Transfer no.", "رقم التحويل")}
         </label>
       ) : (
-        <h3 className={heading}>{t("Transfer no.", "رقم التحويل")}</h3>
+        <h3 className={HEADING}>{t("Transfer no.", "رقم التحويل")}</h3>
       )}
       {canWrite ? (
         <div className="flex items-center gap-1.5">
           <input
             id={inputId}
-            value={typed}
+            value={number}
             onChange={(e) => setTyped(e.target.value)}
             maxLength={TRANSFER_NO_TYPED_MAX}
             autoComplete="off"
@@ -85,11 +85,11 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
           />
           <button
             type="button"
-            onClick={() => save.mutate(typed.trim())}
+            onClick={() => save.mutate(number.trim())}
             disabled={unchanged || save.isPending}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
           >
-            {save.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
+            {save.isPending && <Loader2 className="h-3 w-3 motion-safe:animate-spin" />}
             {t("Save", "احفظ")}
           </button>
         </div>
@@ -109,7 +109,7 @@ export function ReceiptTransferNumber({ row, canWrite, now }: { row: TopupQueueI
           data-testid="transfer-repeat"
         >
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-          <span>
+          <span className="name-dir">
             {line.intro}
             <bdi>{line.shop}</bdi>
             {line.shopNo}

@@ -16,7 +16,7 @@ import { CloseDayView } from "./close-day-view";
 export function CloseDay({ day, onPickDay }: { day: string | null; onPickDay: (day: string) => void }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const what = t("the day's close", "تسكيرة اليوم");
+  const what = t("the day's close", "سد اليوم");
   const read = useQuery({
     queryKey: [...MONEY_CLOSE_KEY, day ?? "today"],
     queryFn: async () => {
@@ -32,10 +32,10 @@ export function CloseDay({ day, onPickDay }: { day: string | null; onPickDay: (d
         body,
         "POST",
         t("The answer was lost. Press again: it is safe.", "ضاع الجواب. اضغط مرة ثانية، ماكو ضرر."),
-        t("The day was not closed.", "اليوم ما تسكّر."),
+        t("The day was not closed.", "اليوم ما انسد."),
       ),
     onSuccess: () => {
-      toast.success(t("Day closed.", "تسكّر اليوم."));
+      toast.success(t("Day closed.", "انسد اليوم."));
       return queryClient.invalidateQueries({ queryKey: MONEY_CLOSE_KEY });
     },
     onError: (error) => toast.error(error.message),
@@ -44,7 +44,7 @@ export function CloseDay({ day, onPickDay }: { day: string | null; onPickDay: (d
   if (read.isError && !read.data) {
     return <LoadError compact what={what} onRetry={() => read.refetch()} retrying={read.isFetching} error={read.error} />;
   }
-  if (!read.data) return <SkeletonRows count={1} row="h-56" />;
+  if (!read.data) return <SkeletonRows count={1} row="h-80" />;
   return (
     <>
       <StaleLine read={read} what={what} />

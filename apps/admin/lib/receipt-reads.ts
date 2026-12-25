@@ -20,6 +20,8 @@ export const readerModeSchema = z.object({ mode: z.enum(READER_MODES) });
 
 /** The most a receipt may be for to be added by itself (receipt_read_save holds the rule). */
 export const SELF_ADD_MAX_IQD = 100_000;
+/** This many waiting for a second look, and nothing more is added by itself (receipt_reader_full holds the rule). */
+export const SECOND_LOOKS_MAX = 20;
 
 export const CHECK_KEYS = ["amount", "number", "day", "account", "real"] as const;
 export type CheckKey = (typeof CHECK_KEYS)[number];
@@ -45,15 +47,18 @@ const readRowSchema = z.object({
   credited_at: z.string().nullable(),
 });
 /** admin_receipt_reads()'s answer. */
-export const receiptReadsRowsSchema = z.object({ mode: z.enum(READER_MODES), reads: z.array(readRowSchema) });
+export const receiptReadsRowsSchema = z.object({ mode: z.enum(READER_MODES), full: z.boolean(), reads: z.array(readRowSchema) });
 
 const receiptReadSchema = readRowSchema
   .omit({ receipt_path: true })
   .extend({ receipt_url: z.string().nullable(), receipt_kind: z.enum(["image", "pdf"]) });
 export type ReceiptRead = z.infer<typeof receiptReadSchema>;
 
-/** What the page receives. `has_key`: the server holds a Claude key, so turning it on does something. */
-export const receiptReadsSchema = z.object({ mode: z.enum(READER_MODES), has_key: z.boolean(), reads: z.array(receiptReadSchema) });
+/**
+ * What the page receives. `has_key`: the server holds a Claude key, so turning
+ * it on does something. `full`: SECOND_LOOKS_MAX wait for a second look.
+ */
+export const receiptReadsSchema = z.object({ mode: z.enum(READER_MODES), full: z.boolean(), has_key: z.boolean(), reads: z.array(receiptReadSchema) });
 export type ReceiptReads = z.infer<typeof receiptReadsSchema>;
 
 /** Each row without its storage path, with a short-lived link. */
@@ -81,17 +86,21 @@ export type SecondLook = z.infer<typeof secondLookSchema>;
 
 const CHECK_WORDS: Record<CheckKey, { good: [string, string]; bad: [string, string] }> = {
   amount: { good: ["Same amount", "نفس المبلغ"], bad: ["Another amount", "المبلغ يختلف"] },
-  number: { good: ["Number is new", "الرقم جديد"], bad: ["Number or photo used before, or not readable", "الرقم أو الصورة مستعملة من قبل، أو ما تنقري"] },
+  number: { good: ["Number is new", "الرقم جديد"], bad: ["Number or photo used before, or not readable", "الرقم أو الصورة مستعملين من قبل، أو ما ينقرون"] },
   day: { good: ["Paid today or yesterday", "تحول اليوم أو البارحة"], bad: ["Another day", "بيوم ثاني"] },
   account: { good: ["To our account", "على حسابنا"], bad: ["Not our account", "مو على حسابنا"] },
   real: { good: ["Looks real", "يبين حقيقي"], bad: ["Look at the photo yourself", "شوف الصورة بنفسك"] },
 };
 
-export function checkLines(checks: NonNullable<ReceiptRead["checks"]>, lang: ConsoleLang): { key: CheckKey; ok: boolean; text: string }[] {
-  return CHECK_KEYS.map((key) => {
-    const ok = checks[key] === true;
-    return { key, ok, text: CHECK_WORDS[key][ok ? "good" : "bad"][lang === "ar" ? 1 : 0] };
-  });
+/** What one check found, in words. */
+export const checkWords = (key: CheckKey, ok: boolean, lang: ConsoleLang): string => CHECK_WORDS[key][ok ? "good" : "bad"][lang === "ar" ? 1 : 0];
+
+/** The heading over the ones added by themselves: "2 added by themselves, to check". */
+export function addedAloneWords(count: number, lang: ConsoleLang): string {
+  if (lang !== "ar") return `${count} added by ${count === 1 ? "itself" : "themselves"}, to check`;
+  if (count === 1) return "وصل انضاف وحده، افحصه";
+  if (count === 2) return "وصلين انضافوا وحدهم، افحصهم";
+  return `${count} انضافت وحدها، افحصها`;
 }
 
 /** The database's refusals of a second look, as HTTP answers. */

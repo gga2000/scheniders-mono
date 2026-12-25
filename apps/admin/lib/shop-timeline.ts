@@ -94,7 +94,7 @@ export function entryWords(entry: TimelineEntry, lang: ConsoleLang = "en"): { ti
   return {
     title: entry.ar?.title ?? entry.title,
     detail: entry.ar ? entry.ar.detail : entry.detail,
-    who: entry.who === AUTOMATIC ? "تلقائي" : entry.who === STAFF ? "موظف" : entry.who,
+    who: whoWords(entry.who, lang),
   };
 }
 
@@ -102,6 +102,19 @@ export function entryWords(entry: TimelineEntry, lang: ConsoleLang = "en"): { ti
 export const AUTOMATIC = "Automatic";
 /** Who wrote a note when neither a name nor a label was kept. */
 const STAFF = "Staff";
+
+/** The labels the database logs a step under when no staff member took it. */
+const NOBODY_AR: Readonly<Record<string, string>> = {
+  [AUTOMATIC]: "تلقائي",
+  [STAFF]: "موظف",
+  "The shop": "المتجر",
+  "Receipt reader": "قارئ الوصولات",
+};
+
+/** Who did a step, in the page's language: a person's name is the same in both. */
+export function whoWords(who: string, lang: ConsoleLang): string {
+  return lang === "ar" ? (NOBODY_AR[who] ?? who) : who;
+}
 
 const CREDIT = new Set(["topup", "top_up", "deposit", "refund"]);
 const DEBIT = new Set(["charge", "debit"]);

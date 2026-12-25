@@ -10,6 +10,13 @@ import { useT } from "@/lib/console-lang";
 
 const MARK = "px-2 py-0.5";
 
+/** One line of the receipts list, a waiting one or one to look at again. */
+export const receiptLineClass = (open: boolean) =>
+  cn(
+    "flex w-full flex-col gap-1.5 border-l-[3px] py-3 pl-3 pr-4 text-left transition-colors",
+    open ? "border-foreground bg-foreground/[0.06]" : "border-transparent hover:bg-foreground/[0.03]",
+  );
+
 interface ReceiptListItemProps {
   row: TopupQueueItem;
   open: boolean;
@@ -24,15 +31,7 @@ export function ReceiptListItem({ row, open, myId, now, onOpen }: ReceiptListIte
   const name = row.business_name ?? t("Shop", "متجر");
   const repeat = receiptRepeat(row);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-current={open}
-      className={cn(
-        "flex w-full flex-col gap-1.5 border-l-[3px] py-3 pl-3 pr-4 text-left transition-colors",
-        open ? "border-foreground bg-foreground/[0.06]" : "border-transparent hover:bg-foreground/[0.03]",
-      )}
-    >
+    <button type="button" onClick={onOpen} aria-current={open} className={receiptLineClass(open)}>
       <span className="name-dir block w-full truncate text-sm font-semibold text-foreground" title={name}>
         {name}
       </span>

@@ -18,6 +18,9 @@ import { planLabel } from "@/types/admin";
 /** The console's cache key for the queue (the page and the bell share it). */
 export const TOPUP_QUEUE_KEY = ["admin", "wallet-topup-requests"] as const;
 
+/** How a shop paid us, by the app's own name in both languages. */
+export const METHOD_NAME = { zain_cash: "Zain Cash", qi_card: "Qi Card" } as const;
+
 /** The least a shop's own transfer may be approved for: the merchant app's top-up minimum. */
 export const TOPUP_MIN_IQD = 1_000;
 /**

@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LastActorBadge } from "./last-actor-badge";
+import { ConsoleLangProvider } from "@/lib/console-lang";
 import type { LastActor } from "@/hooks/use-last-actors";
 
 /*
@@ -22,8 +23,8 @@ const step = (actor: Partial<LastActor>): LastActor => ({
 
 afterEach(cleanup);
 
-function open(actor: LastActor) {
-  const { container } = render(createElement(LastActorBadge, { actor }));
+function open(actor: LastActor, lang: "en" | "ar" = "en") {
+  const { container } = render(createElement(ConsoleLangProvider, { lang, children: createElement(LastActorBadge, { actor }) }));
   const badge = container.querySelector('[class*="group/lastactor"]');
   if (!badge) throw new Error("no badge drawn");
   fireEvent.mouseEnter(badge);
@@ -39,5 +40,16 @@ describe("the last-done-by badge's card", () => {
     open(step({}));
     expect(screen.getByText("Noor")).toBeTruthy();
     expect(screen.getByText("noor@example.com")).toBeTruthy();
+  });
+
+  it("words a step nobody took, and one with no verb of its own, never as a code", () => {
+    const read = step({ display_name: "Receipt reader", email: null, action: "receipt_added_by_itself", is_system: true });
+    open(read);
+    expect(screen.getByText("Receipt reader")).toBeTruthy();
+    expect(screen.getByText("A receipt was added by itself")).toBeTruthy();
+    cleanup();
+    open(read, "ar");
+    expect(screen.getByText("قارئ الوصولات")).toBeTruthy();
+    expect(screen.getByText("وصل انضاف وحده")).toBeTruthy();
   });
 });
