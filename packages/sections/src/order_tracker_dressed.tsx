@@ -8,7 +8,7 @@
 // refreshes stays in order_tracker.client.tsx: this file only draws it.
 // =====================================================================
 
-import { useEffect, useRef, type FormEventHandler, type ReactNode, type Ref } from "react";
+import { Fragment, useEffect, useRef, type FormEventHandler, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { TIMELINE_STAGES, formatIraqiPhoneDisplay, resolveI18n, type I18nString, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
@@ -283,7 +283,10 @@ function Answer({
           {beside.length > 0 && (
             <p>
               {beside.map((part, i) => (
-                <bdi key={part}>{i < beside.length - 1 ? `${part}${rtl ? "،" : ","} ` : part}</bdi>
+                <Fragment key={part}>
+                  {i > 0 && (rtl ? "، " : ", ")}
+                  <bdi>{part}</bdi>
+                </Fragment>
               ))}
             </p>
           )}

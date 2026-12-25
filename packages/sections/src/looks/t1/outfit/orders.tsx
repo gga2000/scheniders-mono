@@ -7,6 +7,10 @@ import { OutfitStyle, room, TOMATO } from "./skin";
 const ROOT = "[data-store-root]";
 const CUT = 'img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"])';
 
+/** Kurdish letters carry marks over and under them, which touch in lines as
+ *  close as the Arabic ones. */
+const KURDISH = `${ROOT} :is([data-dressed=thanks],[data-dressed=track]):is(:lang(ckb),:lang(ku))`;
+
 const CSS = `${ORDERS_CSS}
 ${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(21.25rem,29vw,32.5rem);--o-panel:var(--bk-surface-alt);--o-title:${TOMATO};--o-tile-a:color-mix(in srgb,var(--bk-surface-alt) 48%,#fff);--o-tile-b:var(--bk-surface);--o-field:var(--bk-surface)}
 @media (min-width:1024px){${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}}
@@ -27,6 +31,7 @@ ${ROOT} [data-empty-pieces="1"] .t1o-card-price{font-size:clamp(2rem,3vw,3.25rem
 }
 ${ROOT} :is([data-dressed=cart],[data-dressed=order]) li img:not(${CUT.slice(3)}){object-position:50% 25%}
 ${ROOT} :is([data-dressed=thanks],[data-dressed=track]){--line:.92}
+${KURDISH}{--line:1.08}
 ${ROOT} [data-dressed] [data-order-stage]{${room("m", "50% 100%")}}
 ${ROOT} [data-dressed=thanks] [data-thanks-pieces] ${CUT}{object-fit:contain}
 @media (min-width:1024px){${ROOT} [data-dressed] [data-order-stage]{${room("d", "50% 60%")}}}

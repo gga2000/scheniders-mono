@@ -108,7 +108,7 @@ function wordsFor(product: Product, locale: LocaleCode): ProductStory | null {
 function StageWords({ title, words, locale }: { title: string | null | undefined; words: ProductStory; locale: LocaleCode }) {
   return (
     <div className="t1s-words">
-      <h2 className={title ? "t1s-words-title font-bk-display" : "sr-only"}>{title || kitWord("about", locale)}</h2>
+      <h2 className={title ? "font-bk-display" : "sr-only"}>{title || kitWord("about", locale)}</h2>
       {words.lead && <p className="t1s-lead">{words.lead}</p>}
       {words.paragraphs.map((text, i) => (
         <p key={i} className="t1s-text">
