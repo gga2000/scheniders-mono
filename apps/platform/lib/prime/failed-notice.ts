@@ -10,7 +10,7 @@
  */
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { env } from "@/lib/env";
-import { sendNamedTemplate } from "@/lib/interakt";
+import { sendNamedTemplate, type SendTemplateResult } from "@/lib/interakt";
 import { shopHasFeature } from "@/lib/plan-gate";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
@@ -27,6 +27,8 @@ const OPEN_HOUR = 10;
 const CLOSE_HOUR = 20;
 /** A failure older than this is not messaged: the parcel has moved on, or the team has called. */
 const FRESH_MS = 24 * 60 * 60 * 1000;
+/** After WhatsApp refuses one, the app leaves that parcel this long; a person may try again at once. */
+const REFUSED_PAUSE_MS = 3 * 60 * 60 * 1000;
 /** Sends per tenant per run (the cron runs every 5 minutes). */
 const BATCH = 20;
 /** The template's header: one warning picture for every customer (apps/platform/public). */
@@ -80,9 +82,10 @@ export interface PrimeFailedNoticeOutcome {
 /**
  * Message the customers of this tenant's newly failed Prime deliveries.
  * Each parcel is claimed (failed_notice_sent_at) before the send, so two
- * runs never message the same customer twice; a refused send stays
- * claimed, so a bad number or an empty wallet is not retried every
- * 5 minutes, and is logged in whatsapp_logs.
+ * runs never message the same customer twice. A send that was certainly
+ * refused gives the claim back, so the parcel never reads as warned, and is
+ * tried again after REFUSED_PAUSE_MS, not every 5 minutes. Each try is logged
+ * in whatsapp_logs.
  */
 export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, now: number): Promise<PrimeFailedNoticeOutcome> {
     const outcome: PrimeFailedNoticeOutcome = { sent: 0, failed: 0 };
@@ -122,7 +125,21 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
         .limit(BATCH);
     if (error) throw new Error(error.message);
 
-    for (const raw of data as unknown as Row[]) {
+    const rows = data as unknown as Row[];
+    if (rows.length === 0) return outcome;
+    const { data: refused, error: refusedError } = await db
+        .from("whatsapp_logs")
+        .select("order_uuid")
+        .eq("tenant_id", tenantId)
+        .eq("template_name", TEMPLATE.name)
+        .eq("status", "failed")
+        .in("order_uuid", rows.map((row) => row.orders.id))
+        .gte("created_at", new Date(now - REFUSED_PAUSE_MS).toISOString());
+    if (refusedError) throw new Error(refusedError.message);
+    const paused = new Set((refused ?? []).map((row) => row.order_uuid));
+
+    for (const raw of rows) {
+        if (paused.has(raw.orders.id)) continue;
         const row = { ...raw, order: { status: raw.orders.status } };
         if (!primeFailedNoticeDue(row, now)) continue;
         const sent = await deliver(db, tenantId, raw, image, null, now);
@@ -134,13 +151,15 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
 
 /**
  * Claim the parcel (failed_notice_sent_at, and who sent it; null = the app),
- * send the template and log it. "taken" when another send claimed it first.
+ * send the template and log it. The claim is given back when nothing went out;
+ * it stays when the message may have reached the customer. "taken" when another send claimed it first.
  */
 async function deliver(db: ServiceDb, tenantId: string, raw: Row, image: string, sentBy: string | null, now: number): Promise<"sent" | "failed" | "taken"> {
     const order = raw.orders;
+    const claimedAt = new Date(now).toISOString();
     const { data: claimed, error: claimError } = await db
         .from("prime_shipments")
-        .update({ failed_notice_sent_at: new Date(now).toISOString(), failed_notice_sent_by: sentBy })
+        .update({ failed_notice_sent_at: claimedAt, failed_notice_sent_by: sentBy })
         .eq("id", raw.id)
         .is("failed_notice_sent_at", null)
         .select("id");
@@ -156,7 +175,18 @@ async function deliver(db: ServiceDb, tenantId: string, raw: Row, image: string,
         bodyValues: [order.order_id, primeFailedStatus(raw)],
         callbackData: order.id,
         label: order.order_id,
+    }).catch((err: unknown): SendTemplateResult => {
+        // It throws only on a read before the send, so nothing went out.
+        return { success: false, error: err instanceof Error ? err.message : String(err) };
     });
+    if (!result.success && !result.maybeSent) {
+        const { error: releaseError } = await db
+            .from("prime_shipments")
+            .update({ failed_notice_sent_at: null, failed_notice_sent_by: null })
+            .eq("id", raw.id)
+            .eq("failed_notice_sent_at", claimedAt);
+        if (releaseError) throw new Error(releaseError.message);
+    }
     const { error: logError } = await db.from("whatsapp_logs").insert({
         order_id: order.order_id,
         order_uuid: order.id,
@@ -177,8 +207,8 @@ export type PrimeFailedNoticeHandResult = "sent" | "failed" | "not_sendable" | "
 /**
  * Send the warning now, by hand, for one order of this tenant (any hour, the
  * store switch does not matter). Refused when it was already sent or the
- * parcel no longer has an open failed attempt. A refused send stays claimed,
- * like the automatic one, so a second press never messages twice.
+ * parcel no longer has an open failed attempt. A refused send can be tried
+ * again; one that may have gone out stays claimed, so nobody is messaged twice.
  */
 export async function sendPrimeFailedNoticeByHand(
     db: ServiceDb,

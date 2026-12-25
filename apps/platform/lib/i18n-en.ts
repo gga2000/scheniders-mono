@@ -6897,6 +6897,8 @@ export const en: Record<string, string> = {
     "notifications.markRead": "Mark as read",
     "notifications.mentions": "Mentions",
     "notifications.footer": "Showing the last 90 days of activity",
+    "notifications.lead": "Started an order, did not finish",
+    "notifications.msgLead": "A customer left an unfinished order {ref}",
     "notifications.msgCreated": "New order {ref} created",
     "notifications.msgStatusChanged": "Order {ref} status changed",
     "notifications.statusHour": "{count} orders changed status",

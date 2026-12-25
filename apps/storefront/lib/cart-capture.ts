@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import {
   IRAQ_GOVERNORATES,
   cartItemsSubtotal,
+  offerBasketDiscount,
   priceOrderLines,
   toOmsGovernorateCode,
   type AbandonedCartItem,
@@ -127,7 +128,7 @@ async function catalogueLines(
   tenantId: string,
   items: readonly CaptureItem[],
   now: Date,
-): Promise<{ lines: CaptureLine[]; offers: LiveOffers } | null> {
+): Promise<{ lines: CaptureLine[]; offers: LiveOffers; visitorKey: string | undefined } | null> {
   const productIds = Array.from(new Set(items.map((i) => i.product_id)));
   const variantIds = items.map((i) => i.variant_id).filter((v): v is string => typeof v === "string");
   const [productsRead, soldByVariant, variantsRead, tiersRead, priceTests, offers, visitorKey] = await Promise.all([
@@ -221,6 +222,7 @@ async function catalogueLines(
       price: prices[idx],
     })),
     offers: live,
+    visitorKey,
   };
 }
 
@@ -239,14 +241,17 @@ export async function captureCart(
   const now = new Date();
   const priced = await catalogueLines(svc, store.id, capture.items, now);
   if (priced === null) return { kind: "failed" };
-  const { lines, offers } = priced;
+  const { lines, offers, visitorKey } = priced;
   if (lines.length === 0) return { kind: "no_items" };
 
+  const offerLines = lines.map((l) => ({ productId: l.product_id, unitPrice: l.price, quantity: l.quantity }));
+  // The shop's basket offers ("10% from 50,000"), as the checkout takes them off.
+  const discount = offerBasketDiscount(offers, offerLines, governorate, now).amount;
   // The fee the shopper was shown, once they picked a governorate: the order
   // this cart may become is collected with it. Unknown before that.
   const deliveryFee = governorate
     ? basketDeliveryFee(
-        lines.map((l) => ({ productId: l.product_id, unitPrice: l.price, quantity: l.quantity })),
+        offerLines,
         store.shipping,
         governorate,
         offers,
@@ -267,7 +272,8 @@ export async function captureCart(
     _tenant_id: store.id,
     _phone: phone,
     _items: lines,
-    _subtotal_iqd: cartItemsSubtotal(lines),
+    _subtotal_iqd: cartItemsSubtotal(lines) - discount,
+    _discount_iqd: discount,
     _reopen_after_seconds: CAPTURE_REOPEN_AFTER_SECONDS,
     // Stored as the OMS/Prime code; the cart becomes an order with it.
     ...(governorate ? { _governorate: toOmsGovernorateCode(governorate) } : {}),
@@ -276,6 +282,8 @@ export async function captureCart(
     ...(capture.customerName ? { _customer_name: capture.customerName } : {}),
     ...(city ? { _city: city } : {}),
     ...(capture.address ? { _address: capture.address } : {}),
+    // A corrected number replaces what this browser left under the first one.
+    ...(visitorKey ? { _visitor_key: visitorKey } : {}),
     ...(deliveryFee !== null ? { _delivery_fee_iqd: deliveryFee } : {}),
   });
   if (error) {

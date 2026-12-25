@@ -178,8 +178,11 @@ describe("one number, several shops (D1)", () => {
     });
 
     it("without an order id, refuses to guess between two shops waiting on one phone", async () => {
-        expect((await post(press("تأكيد", null))).status).toBe(404);
-        expect([find(ORDER).status, find(ORDER_B).status]).toEqual(["contacted", "contacted"]);
+        await post(press("إلغاء", null));
+        // Kept on both, each shop's bell rings once (R3-D8).
+        for (const id of [ORDER, ORDER_B]) expect(find(id)).toMatchObject({ status: "contacted", attention_reasons: ["reply_wrote"] });
+        expect(inbound().map((l) => l.tenant_id)).toEqual([HOME, SHOP_B]);
+        expect(bell().map((l) => l.tenant_id)).toEqual([HOME, SHOP_B]);
     });
 
     it("without an order id, takes the only shop waiting on the phone", async () => {
@@ -496,5 +499,102 @@ describe("a database that does not answer", () => {
         db.errors.tenant_integrations = { message: "timeout" };
         expect((await post(press("تأكيد الطلب"))).status).toBe(500);
         expect(find().status).toBe("contacted");
+    });
+});
+
+describe("answers that used to be lost (round 3, D6 to D10)", () => {
+    const SECOND = "aaaaaaaa-0000-4000-8000-000000000002";
+    const from = (phone: string, message: MemoryRow) => ({ type: "message_received", data: { customer: { phone_number: phone, country_code: "+964" }, message } });
+
+    beforeEach(() => shopAddress(HOME, "internal"));
+
+    it("a yes that beats our own record of the send still confirms (D6)", async () => {
+        db.rows("orders").push(order({ status: "new", confirmation_dispatched_at: "2026-12-25T10:00:00Z" }));
+        await post(press("تأكيد الطلب"));
+        expect(find().status).toBe("confirmed");
+        expect(db.rows("order_status_history")).toMatchObject([{ from_status: "new", to_status: "confirmed" }]);
+    });
+
+    it("a new order whose message never went out is not moved, only flagged", async () => {
+        db.rows("orders").push(order({ status: "new", confirmation_dispatched_at: null }));
+        await post(press("تأكيد الطلب"));
+        expect(find()).toMatchObject({ status: "new", attention_reasons: ["reply_wrote"] });
+    });
+
+    it.each([
+        ["إلغاء الطلب", "suspended", "reply_wants_cancel"], ["تأكيد الطلب", "suspended", "reply_wants_confirm"], ["إلغاء الطلب", "no_response", "reply_wants_cancel"],
+    ])("«%s» on a %s order reaches staff (D6)", async (button, status, reason) => {
+        db.rows("orders").push(order({ status }));
+        await post(press(button));
+        expect(find()).toMatchObject({ status, attention_reasons: [reason] });
+        expect(bell()).toHaveLength(1);
+    });
+
+    it("the last word counts: yes, cancel, yes leaves no cancel mark (D7)", async () => {
+        db.rows("orders").push(order({ attention_reasons: ["duplicate_order"], needs_attention: true }));
+        await post(press("تأكيد الطلب", ORDER, "p-1"));
+        await post(press("إلغاء الطلب", ORDER, "p-2"));
+        expect(find().attention_reasons).toEqual(["duplicate_order", "reply_wants_cancel"]);
+        await post(press("تأكيد الطلب", ORDER, "p-3"));
+        expect(find()).toMatchObject({ status: "confirmed", needs_attention: true, attention_reasons: ["duplicate_order"] });
+        expect(inbound()).toHaveLength(3);
+    });
+
+    it("a cancel after a yes on a parked order replaces it (D7)", async () => {
+        db.rows("orders").push(order({ status: "suspended" }));
+        await post(press("تأكيد الطلب", ORDER, "p-1"));
+        await post(press("إلغاء الطلب", ORDER, "p-2"));
+        expect(find().attention_reasons).toEqual(["reply_wants_cancel"]);
+    });
+
+    it.each([["Audio", "رسالة صوتية"], ["Image", "صورة"], ["Location", "موقع"]])("a message without words (%s) is kept and rings (D8)", async (kind, words) => {
+        db.rows("orders").push(order());
+        await post(from("7700000000", { id: "v-1", message: "", message_content_type: kind }));
+        expect(find()).toMatchObject({ status: "contacted", attention_reasons: ["reply_wrote"] });
+        expect(inbound()).toMatchObject([{ payload: { reply_text: words } }]);
+        expect(bell()).toHaveLength(1);
+    });
+
+    it("the order's second phone is heard, and someone's own order comes first (D8)", async () => {
+        db.rows("orders").push(order({ secondary_phone: "07711111111" }));
+        await post(from("7711111111", { id: "s-1", message: "ما اريده" }));
+        expect(find().attention_reasons).toEqual(["reply_wrote"]);
+        await post(from("7711111111", { id: "s-2", message: "إلغاء" }));
+        expect(find().status).toBe("cancelled");
+
+        db.rows("orders").push(order({ id: SECOND, order_id: "1002", phone: "07711111111" }), order({ id: ORDER_B, order_id: "1003", secondary_phone: "07711111111" }));
+        await post(from("7711111111", { id: "s-3", message: "تأكيد" }));
+        expect([find(SECOND).status, find(ORDER_B).status]).toEqual(["confirmed", "contacted"]);
+    });
+
+    it("a typed yes with two orders waiting moves neither, and both cards say it (D9)", async () => {
+        db.rows("orders").push(order(), order({ id: SECOND, order_id: "1002" }));
+        await post(from("7700000000", { id: "t-1", message: "تأكيد" }));
+        for (const id of [ORDER, SECOND]) expect(find(id)).toMatchObject({ status: "contacted", attention_reasons: ["reply_wrote"] });
+        expect(bell()).toHaveLength(1);
+    });
+
+    it("the message the customer replied to says which of two orders it is (D9)", async () => {
+        db.rows("orders").push(order(), order({ id: SECOND, order_id: "1002" }));
+        db.rows("whatsapp_logs").push({ direction: "outbound", tenant_id: HOME, order_uuid: SECOND, interakt_message_id: "sent-2" });
+        await post(from("7700000000", { id: "t-1", message: "تأكيد", context: { id: "sent-2" } }));
+        expect([find(ORDER).status, find(SECOND).status]).toEqual(["contacted", "confirmed"]);
+    });
+
+    it("one press reported twice, the second time without its order, confirms one order (D9)", async () => {
+        db.rows("orders").push(order(), order({ id: SECOND, order_id: "1002" }));
+        await post(press("تأكيد الطلب", ORDER));
+        await post(press("تأكيد الطلب", null));
+        expect([find(ORDER).status, find(SECOND).status]).toEqual(["confirmed", "contacted"]);
+        expect(find(SECOND).needs_attention).toBe(false);
+    });
+
+    it("an answer on a merged order's message reaches the order that was kept (D10)", async () => {
+        db.rows("orders").push(order({ is_archived: true }), order({ id: SECOND, order_id: "1002" }));
+        db.rows("order_merge_log").push({ tenant_id: HOME, archive_order_id: ORDER, keep_order_id: SECOND, undone_at: null });
+        await post(press("إلغاء الطلب", ORDER));
+        expect(find(SECOND)).toMatchObject({ status: "contacted", attention_reasons: ["reply_wrote"] });
+        expect(inbound()).toMatchObject([{ order_uuid: SECOND, payload: { reply_text: "إلغاء الطلب" } }]);
+        expect(bell()).toHaveLength(1);
     });
 });

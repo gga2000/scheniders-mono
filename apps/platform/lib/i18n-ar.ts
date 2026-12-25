@@ -7765,6 +7765,8 @@ export const ar: Record<string, string> = {
     "notifications.markRead": "تحديد كمقروء",
     "notifications.mentions": "الإشارات",
     "notifications.footer": "تعرض نشاط آخر 90 يوم",
+    "notifications.lead": "بدا يطلب وما كمّل",
+    "notifications.msgLead": "زبون بدا يطلب وما كمّل {ref}",
     "notifications.msgCreated": "انضاف طلب جديد {ref}",
     "notifications.msgStatusChanged": "تغيّرت حالة الطلب {ref}",
     "notifications.statusHour": "{count} طلب تغيّرت حالتها",
