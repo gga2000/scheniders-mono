@@ -11,7 +11,7 @@ import { formatTime } from "@/lib/order-format-utils";
 import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
 import { PrimeProblemActions, primeActionButton } from "@/components/prime/prime-problem-actions";
-import { PrimeParcelPanel } from "./prime-parcel-panel";
+import { CardPrimePanel } from "./card-parts";
 import { PrimeQueueFacts } from "./prime-queue-facts";
 import type { OrderCardModel } from "./use-order-card-model";
 
@@ -97,7 +97,7 @@ function PrimeQueueBandFor({ m }: { m: OrderCardModel }) {
             </div>
             {resendOpen && chip.canResend && (
                 <div className="border-t border-[#F0EDE7] bg-[#FCFBF9] dark:border-white/10 dark:bg-white/[0.02]">
-                    <PrimeParcelPanel order={boardOrder} view={view} focus="resend" returning={primeTrack(view).state === "returning"} canResend />
+                    <CardPrimePanel onFail={() => setResendOpen(false)} order={boardOrder} view={view} focus="resend" returning={primeTrack(view).state === "returning"} canResend />
                 </div>
             )}
         </div>

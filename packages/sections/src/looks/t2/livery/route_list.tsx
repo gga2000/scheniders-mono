@@ -1,0 +1,98 @@
+// =====================================================================
+// Section — route_list
+// =====================================================================
+// The shop's sections written on a big road sign: a name, an arrow and how
+// many products are down that way. The count is the shop's own.
+// =====================================================================
+
+import { z } from "zod";
+import { resolveI18n } from "@scheniders/shared";
+import { i18nStringOptional } from "../../../_schema";
+import { registerSection } from "../../../_registry";
+import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { formatPieces } from "../../../helpers/format";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
+import { doorSchema, resolveDoors } from "../doors";
+import { T2Icon } from "../icons";
+import { flow } from "../kit";
+import { Pic } from "../pic";
+import { Paint } from "../paint";
+import { LIVERY_PARTS } from "./css";
+
+const schema = z.object({
+  heading_i18n: i18nStringOptional,
+  /** Empty = the shop's own categories. */
+  items: z.array(doorSchema).max(8),
+});
+export type Props = z.infer<typeof schema>;
+
+const defaultProps: Props = {
+  heading_i18n: { ar: "وين رايح؟", en: "Where to?", ku: "بۆ کوێ دەچیت؟" },
+  items: [],
+};
+
+function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const { locale } = ctx.runtime;
+  const doors = resolveDoors(props.items, ctx, 8);
+  if (doors.length < 2) return null;
+  const heading = resolveI18n(props.heading_i18n, locale).trim();
+  return (
+    <section className={cn("px-2.5 pt-16 lg:px-8 lg:pt-28", flow(locale))}>
+      <Paint look="livery" css={LIVERY_PARTS} />
+      <div className="mx-auto max-w-[92rem]">
+        <div className="relative rounded-[30px] bg-bk-primary p-2 text-bk-on-primary lg:rounded-[44px] lg:p-3">
+          <div className="rounded-[23px] border-[3px] border-current px-5 pb-3 pt-6 lg:rounded-[34px] lg:border-4 lg:px-12 lg:pb-8 lg:pt-10">
+            {heading && (
+              <h2 data-i18n-field="heading_i18n" className="font-bk-body text-[17px] font-bold opacity-85 lg:text-[22px]">
+                {heading}
+              </h2>
+            )}
+            <ul className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-16">
+              {doors.map((d) => (
+                <li key={d.key} className="border-b-2 border-current/20 last:border-b-0 lg:[&:first-child:nth-last-child(odd)]:col-span-2 lg:[&:nth-last-child(2)]:border-b-0">
+                  <StoreLink href={d.href} className="group flex min-h-[92px] items-center gap-4 py-2 lg:min-h-[128px]">
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block font-bk-display font-black leading-[1.15] [overflow-wrap:anywhere]", d.label.length > 7 || locale === "en" ? "text-[clamp(28px,8.4vw,60px)]" : "text-[clamp(38px,11.5vw,76px)]")}>{d.label}</span>
+                      {d.count !== null && (
+                        <span className="block font-bk-body text-[14px] font-medium tabular-nums opacity-80">{formatPieces(d.count, locale)}</span>
+                      )}
+                    </span>
+                    {d.image && (
+                      <span className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-2xl bg-bk-surface-alt lg:h-[96px] lg:w-[96px]">
+                        <Pic src={d.image} alt="" sizes="96px" className="p-1.5" />
+                      </span>
+                    )}
+                    <T2Icon name={locale === "en" ? "forward" : "back"} className="h-9 w-9 shrink-0 transition-transform group-hover:-translate-x-1.5 motion-reduce:transition-none lg:h-12 lg:w-12" />
+                  </StoreLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div aria-hidden="true" className="flex justify-between px-[16%]">
+          <span className="h-14 w-4 bg-bk-ink/70 lg:h-24 lg:w-6" />
+          <span className="h-14 w-4 bg-bk-ink/70 lg:h-24 lg:w-6" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const definition: SectionDefinition<Props> = {
+  type: "route_list",
+  category: "products",
+  name: { en: "Road sign of sections", ar: "الأقسام على لوحة طريق" },
+  description: {
+    en: "Your sections in very large type on a road sign, each with its number of products.",
+    ar: "أقسامك بخط كبير على لوحة طريق، ويم كل قسم عدد منتجاته.",
+  },
+  thumbnail: "/sections/route_list.svg",
+  valid_on: ["home"],
+  schema,
+  defaultProps,
+  render: RouteList,
+};
+
+registerSection(definition);
+export default definition;

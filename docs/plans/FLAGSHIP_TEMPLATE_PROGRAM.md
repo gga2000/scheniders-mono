@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-09-09. Do not follow its steps: the code has moved on. For what is current see [docs/README.md](../README.md).
+
 # Flagship Template Program
 
 **Goal.** Turn `scheniders_signature` from a bespoke perfume storefront into the

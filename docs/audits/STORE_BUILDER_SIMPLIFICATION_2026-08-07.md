@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-08-07. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../README.md).
+
 # Store-builder editor — simplification sweep (third pass)
 
 **Date:** 2026-08-07 · **Method:** live click-through (agent-browser) on seeded tenant #100051, a **true fresh signup → wizard → editor → publish run** (new tenant #100053, `noor.simplify3@example.com`), plus code verification with `file:line` anchors.

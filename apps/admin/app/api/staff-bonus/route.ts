@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { requireAdminPermission } from "@/lib/api-auth";
 import {
@@ -8,21 +7,10 @@ import {
   bonusMonths,
   leftButCounted,
   monthsParamSchema,
-  payingMerchantsSchema,
 } from "@/lib/paying-merchants";
+import { readPayBasis } from "@/lib/staff-pay-read";
 
 export const dynamic = "force-dynamic";
-
-/** The support staff rows the bonus counts, as admin_users holds them. */
-const staffRowsSchema = z.array(
-  z.object({
-    user_id: z.string(),
-    display_name: z.string().nullable(),
-    is_active: z.boolean(),
-    created_at: z.string(),
-    deactivated_at: z.string().nullable(),
-  }),
-);
 
 /**
  * GET /api/staff-bonus?months=6: each team member's pay per month,
@@ -45,31 +33,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = createAdminClient();
-    const [paying, team] = await Promise.all([
-      supabase.rpc("admin_paying_merchants", { p_months: months.data }).then(({ data, error }) => {
-        if (error) throw error;
-        return payingMerchantsSchema.parse(data);
-      }),
-      // Switched-off logins too: a month that ended pays the people on the team at its end (audit E-02).
-      supabase
-        .from("admin_users")
-        .select("user_id, display_name, is_active, created_at, deactivated_at")
-        .eq("admin_role", "support_staff")
-        .order("display_name", { ascending: true })
-        .then(({ data, error }) => {
-          if (error) throw error;
-          return staffRowsSchema.parse(data);
-        }),
-    ]);
-    const members = team.map((p) => ({
-      id: p.user_id,
-      name: p.display_name,
-      joinedAt: p.created_at,
-      active: p.is_active,
-      leftAt: p.deactivated_at,
-    }));
-    const bonus = bonusMonths(paying, members);
+    const { report, members } = await readPayBasis(createAdminClient(), months.data);
+    const bonus = bonusMonths(report, members);
     return NextResponse.json({
       basePerPersonIqd: BONUS_BASE_IQD,
       perPayerIqd: BONUS_PER_PAYER_IQD,

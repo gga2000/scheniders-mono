@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { supportClockStart, supportWaitMinutes } from "@scheniders/shared/support-hours";
 import { lockedBecause } from "@/lib/billing-lock-label";
+import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
 import { STAFF_REASON_MIN, STAFF_REASON_TOO_SHORT, staffReasonLetters } from "@/lib/billing-lock-tools";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { formatDay, formatIQD } from "@/lib/format";
@@ -108,10 +109,16 @@ export const topupQueueSchema = z.object({ requests: z.array(topupQueueRowSchema
 
 export type TopupQueueRow = z.infer<typeof topupQueueRowSchema>;
 
+/** The last question staff opened WhatsApp with about a receipt (its receipt_question row in the staff log). */
+export const receiptAskedSchema = z.object({ topic: z.enum(RECEIPT_QUESTION_TOPICS), at: z.string() });
+export type ReceiptAsked = z.infer<typeof receiptAskedSchema>;
+
 /** What the console receives: the row without its storage path, with a short-lived link. */
-export const topupQueueItemSchema = topupQueueRowSchema
-  .omit({ receipt_path: true })
-  .extend({ receipt_url: z.string().nullable(), receipt_kind: z.enum(["image", "pdf"]) });
+export const topupQueueItemSchema = topupQueueRowSchema.omit({ receipt_path: true }).extend({
+  receipt_url: z.string().nullable(),
+  receipt_kind: z.enum(["image", "pdf"]),
+  asked: receiptAskedSchema.nullable().default(null),
+});
 export type TopupQueueItem = z.infer<typeof topupQueueItemSchema>;
 
 export function receiptKind(path: string): "image" | "pdf" {
@@ -404,6 +411,16 @@ export function creditedRepeatsOf(row: Pick<TopupQueueRow, "same_file" | "transf
     }
   }
   return [...found.values()];
+}
+
+/**
+ * The list's mark for a receipt that repeats another one's file or transfer
+ * number: "credited" when that one was already added to a wallet, "seen" when
+ * it was refused or still waits. Null when nothing repeats.
+ */
+export function receiptRepeat(row: Pick<TopupQueueRow, "same_file" | "transfer_no_repeats">): "credited" | "seen" | null {
+  if (creditedRepeatsOf(row).length > 0) return "credited";
+  return row.same_file.length > 0 || row.transfer_no_repeats.length > 0 ? "seen" : null;
 }
 
 /** One line about an earlier credited receipt, in parts so the shop's name sits in its own direction. */

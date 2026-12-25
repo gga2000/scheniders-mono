@@ -252,7 +252,7 @@ export function judgeWhatsapp(refusedAt: string | null, sentAt: string | null): 
 export const PART_WORDS: Record<Part, { en: [string, string]; ar: [string, string] }> = {
   orders: { en: ["Orders coming in", "Orders reach the shops"], ar: ["الطلبات الداخلة", "الطلبات توصل للمحلات"] },
   store: { en: ["Store pages", "Customer stores open fast"], ar: ["صفحات المتاجر", "متاجر الزباين تفتح بسرعة"] },
-  prime: { en: ["Prime courier link", "Parcels sent, status read back"], ar: ["ربط بريم", "نرسل الطرود ونقرا حالتها"] },
+  prime: { en: ["Prime courier link", "Parcels sent, status read back"], ar: ["ربط برايم", "نرسل الطرود ونقرا حالتها"] },
   hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["الشغلات كل ساعة", "التجديد والتذكيرات والتنظيف"] },
   admin_lists: { en: ["Admin lists", "Every list in this app loads"], ar: ["قوائم الإدارة", "كل قائمة بهالتطبيق تفتح"] },
   receipts: { en: ["Receipts queue", "Money is added without a wait"], ar: ["وصولات التحويل", "محد ينتظر هواية على فلوسه"] },
@@ -342,7 +342,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "prime_ok":
       return detail.syncedAt ? (ar ? `آخر قراءة ${formatTime(detail.syncedAt)}` : `last read ${formatTime(detail.syncedAt)}`) : "";
     case "prime_login_refused":
-      return ar ? "بريم رافض دخولنا" : "Prime refuses our login";
+      return ar ? "برايم رافض دخولنا" : "Prime refuses our login";
     case "prime_stale":
       return detail.minutes === null
         ? ar
@@ -356,7 +356,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
         ? `${detail.withError} ربط بيه أخطاء، ${detail.stuck} تعديل معلق`
         : `${detail.withError} with errors, ${detail.stuck} changes waiting`;
     case "prime_no_links":
-      return ar ? "ماكو محل مربوط ببريم" : "no shop linked to Prime";
+      return ar ? "ماكو محل مربوط ببرايم" : "no shop linked to Prime";
     case "jobs_ok":
       return ar ? "كل الشغلات اشتغلت" : "every job ran";
     case "jobs_failed":

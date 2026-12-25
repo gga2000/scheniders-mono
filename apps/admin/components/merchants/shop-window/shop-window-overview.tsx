@@ -2,7 +2,8 @@
 
 import { Activity, Minus, Plus, RefreshCw, ShoppingBag, Wallet } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
-import type { DeskShop } from "@/lib/subscription-desk";
+import { deskStop, type DeskShop } from "@/lib/subscription-desk";
+import type { ShopStop } from "@/lib/shop-stop";
 import { dayOf } from "@/lib/baghdad-day";
 import { formatCount, formatDay, formatIQD, formatUntilDay, formatWhen } from "@/lib/format";
 import { effectiveStatus } from "@/lib/effective-status";
@@ -13,6 +14,7 @@ import { planLabel } from "@/types/admin";
 import { SectionTitle } from "./section-title";
 import { coverShare, shortFor } from "./shop-verdict";
 import type { ShortCharge } from "./shop-window-facts";
+import { StopBreakdown } from "./stop-breakdown";
 import { SW_BTN, SW_CARD, SW_LABEL, SW_ROW, SW_VALUE } from "./ui";
 
 const CARD = cn(SW_CARD, "px-[18px] py-3.5");
@@ -36,6 +38,16 @@ function isCharged(data: MerchantDetail): boolean {
   return ["trial", "active"].includes(moneyStatus(data));
 }
 
+/**
+ * The day the shop stops, from the same facts as its Subscription card, with
+ * the wallet this window shows. Null while those facts are not read: the
+ * window then says what it says from the shop's own record.
+ */
+export function windowStop(data: MerchantDetail, desk: DeskShop | null, now: Date): ShopStop | null {
+  if (!desk?.stop_facts) return null;
+  return deskStop({ stop_facts: { ...desk.stop_facts, wallet_iqd: data.wallet?.balance_iqd ?? 0 } }, now);
+}
+
 /** The next plan charge, when it is still to come and the wallet does not cover it. */
 export function nextShortCharge(data: MerchantDetail, now: Date): ShortCharge | null {
   const day = chargeDay(data);
@@ -54,11 +66,16 @@ function nearDay(day: string, lang: ConsoleLang): string {
   return formatDay(day, near ? new Date(day) : now, lang);
 }
 
-function MoneyCard({ data }: { data: MerchantDetail }) {
+function MoneyCard({ data, stop, feesOnlyDays }: { data: MerchantDetail; stop: ShopStop | null; feesOnlyDays: number | null }) {
   const wallet = data.wallet?.balance_iqd ?? 0;
-  const price = isCharged(data) ? (data.billingLock?.price_iqd ?? 0) : 0;
-  const short = shortFor(wallet, price);
-  const share = coverShare(wallet, price);
+  const next = stop && stop.kind !== "none" ? stop : null;
+  const price = isCharged(data) ? (next?.charge ?? data.billingLock?.price_iqd ?? 0) : 0;
+  // What is left for the plan once the fees until its day are taken.
+  const forPlan = wallet - (next?.feesUntil ?? 0);
+  const short = next ? (next.kind === "stops" ? next.short : 0) : shortFor(wallet, price);
+  const share = coverShare(forPlan, price);
+  const paused = next?.kind === "stops" && next.reason === "paused";
+  const renewalOff = next?.kind === "stops" && next.reason === "renewal_off";
   const day = chargeDay(data);
   const t = useT();
   const lang = useConsoleLang();
@@ -78,10 +95,14 @@ function MoneyCard({ data }: { data: MerchantDetail }) {
           <p className="text-[21px] font-bold leading-tight text-foreground">{t("No wallet yet", "ماكو محفظة بعد")}</p>
         )}
         {price > 0 && (
-          <p className={cn("text-right text-[13px] font-semibold tabular-nums", short > 0 ? "text-[var(--ink-amber)]" : "text-[var(--ink-green)]")}>
+          <p className={cn("text-right text-[13px] font-semibold tabular-nums", short > 0 || renewalOff || paused ? "text-[var(--ink-amber)]" : "text-[var(--ink-green)]")}>
             {short > 0
               ? t(`Short by ${formatIQD(short)}`, `ناقصها ${formatIQD(short)}`)
-              : t("Covers next charge", "تكفي للسحب الجاي")}
+              : renewalOff
+                ? t("Renewal is off", "التجديد مطفي")
+                : paused
+                  ? t("Paused, not charged", "متوقف مؤقتاً، ما ينسحب")
+                : t("Covers next charge", "تكفي للسحب الجاي")}
           </p>
         )}
       </div>
@@ -96,14 +117,18 @@ function MoneyCard({ data }: { data: MerchantDetail }) {
             )}
           >
             <div
-              className={cn("h-full rounded-full", short > 0 ? "bg-amber-500" : "bg-emerald-600")}
+              className={cn("h-full rounded-full", short > 0 || renewalOff || paused ? "bg-amber-500" : "bg-emerald-600")}
               style={{ width: `${Math.round(share * 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-[13px] text-foreground/70 tabular-nums">
-            {t("Next charge", "السحب الجاي")} <span className="font-semibold text-foreground">{formatIQD(price)}</span>
-            {day && ` · ${nearDay(day, lang)}`}
-          </p>
+          {next ? (
+            <StopBreakdown stop={next} feesOnlyDays={feesOnlyDays} />
+          ) : (
+            <p className="mt-2 text-[13px] text-foreground/70 tabular-nums">
+              {t("Next charge", "السحب الجاي")} <span className="font-semibold text-foreground">{formatIQD(price)}</span>
+              {day && ` · ${nearDay(day, lang)}`}
+            </p>
+          )}
         </>
       ) : (
         <p className="mt-3 text-[13px] text-foreground/70">{t("Nothing is charged to this shop now.", "ما ينسحب شي من هذا المتجر هسه.")}</p>
@@ -286,17 +311,23 @@ function HealthCard({ data }: { data: MerchantDetail }) {
 export function ShopWindowOverview({
   data,
   desk,
+  stop,
+  feesOnlyDays,
   onRenewal,
   waiting,
 }: {
   data: MerchantDetail;
   desk: DeskShop | null;
+  /** The day the shop stops (windowStop); null while it is not read. */
+  stop: ShopStop | null;
+  /** Days the wallet lasts at the pace of its order fees alone; null when there is no pace. */
+  feesOnlyDays: number | null;
   onRenewal: () => void;
   waiting: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <MoneyCard data={data} />
+      <MoneyCard data={data} stop={stop} feesOnlyDays={feesOnlyDays} />
       <SubscriptionMiniCard data={data} onRenewal={onRenewal} waiting={waiting} />
       <OrdersCard data={data} desk={desk} />
       <HealthCard data={data} />

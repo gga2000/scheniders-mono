@@ -268,5 +268,6 @@ CREATE FUNCTION public.take_lock_order_slot(_tenant_id uuid) RETURNS boolean LAN
 $$;
 
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
-    SELECT nullif(current_setting('test.member_of', true), '')::uuid
+    -- No membership is no row, as on live: a NULL row would pass every NOT IN check.
+    SELECT m::uuid FROM (SELECT current_setting('test.member_of', true)) v (m) WHERE m <> ''
 $$;

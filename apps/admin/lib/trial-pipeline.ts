@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TRIAL_ENDING_DAYS } from "./baghdad-day";
 import { formatCount } from "./format";
+import { TRIAL_CALL_DAY } from "./trial-day";
 import type { ConsoleLang } from "./console-lang";
 
 /**
@@ -43,17 +44,18 @@ export type TrialFollowUp = z.infer<typeof trialFollowUpSchema>;
 /**
  * The follow-up groups staff filter by. A shop can be in more than one: a
  * paused shop near its end is in both.
- *   day_1, day_3: the shop's day (lib/trial-shops: Day 0 on signup), the
- *     days the support plan's Day 1 and Day 3 calls fall due;
+ *   store_check_day, first_order_day: the shop is on the day its store check
+ *     or first order call falls due (lib/trial-day TRIAL_CALL_DAY);
  *   last_day: the trial ends today or tomorrow and has not ended, from the
  *     day the support plan's trial_end call falls due (trial end less a day);
  *   locked: the trial ended unpaid;
  *   paused: staff paused the shop while on trial.
  */
-export const TRIAL_GROUPS = ["day_1", "day_3", "last_day", "locked", "paused"] as const;
+export const TRIAL_GROUPS = ["store_check_day", "first_order_day", "last_day", "locked", "paused"] as const;
 export type TrialGroup = (typeof TRIAL_GROUPS)[number];
 
 export interface TrialGroupFacts {
+  /** 1 on the day the shop signed up (lib/trial-day). */
   trial_day: number;
   days_remaining: number;
   is_expired: boolean;
@@ -63,8 +65,8 @@ export interface TrialGroupFacts {
 
 export function trialGroups(t: TrialGroupFacts): TrialGroup[] {
   const groups: TrialGroup[] = [];
-  if (t.trial_day === 1) groups.push("day_1");
-  if (t.trial_day === 3) groups.push("day_3");
+  if (t.trial_day === TRIAL_CALL_DAY.store_check) groups.push("store_check_day");
+  if (t.trial_day === TRIAL_CALL_DAY.first_order) groups.push("first_order_day");
   if (!t.is_expired && t.days_remaining <= 1) groups.push("last_day");
   if (t.follow_up?.lock_reason) groups.push("locked");
   if (t.paused) groups.push("paused");
@@ -92,8 +94,8 @@ export type TrialFilter = (typeof TRIAL_FILTERS)[number];
 
 export const TRIAL_FILTER_LABEL: Record<TrialFilter, string> = {
   all: "All",
-  day_1: "Day 1",
-  day_3: "Day 3",
+  store_check_day: `Day ${TRIAL_CALL_DAY.store_check}`,
+  first_order_day: `Day ${TRIAL_CALL_DAY.first_order}`,
   last_day: "Ends today or tomorrow",
   locked: "Locked",
   paused: "Paused",
@@ -103,8 +105,8 @@ export const TRIAL_FILTER_LABEL: Record<TrialFilter, string> = {
 /** The same chips in Arabic, for the pages that offer it. */
 export const TRIAL_FILTER_LABEL_AR: Record<TrialFilter, string> = {
   all: "الكل",
-  day_1: "اليوم 1",
-  day_3: "اليوم 3",
+  store_check_day: `اليوم ${TRIAL_CALL_DAY.store_check}`,
+  first_order_day: `اليوم ${TRIAL_CALL_DAY.first_order}`,
   last_day: "تخلص اليوم أو باچر",
   locked: "مقفول",
   paused: "متوقف مؤقتاً",
@@ -125,7 +127,7 @@ export function inTrialFilter(row: TrialFollowUpRow | undefined, filter: TrialFi
 
 /** How many shops each chip holds, of the shops listed. */
 export function trialFilterCounts(ids: readonly string[], rows: ReadonlyMap<string, TrialFollowUpRow>): Record<TrialFilter, number> {
-  const counts: Record<TrialFilter, number> = { all: 0, day_1: 0, day_3: 0, last_day: 0, locked: 0, paused: 0, not_called: 0 };
+  const counts: Record<TrialFilter, number> = { all: 0, store_check_day: 0, first_order_day: 0, last_day: 0, locked: 0, paused: 0, not_called: 0 };
   for (const id of ids) {
     for (const filter of TRIAL_FILTERS) if (inTrialFilter(rows.get(id), filter)) counts[filter]++;
   }
@@ -198,8 +200,8 @@ export interface TrialFact {
 /**
  * The follow-up line under a shop on Trials, in the order a caller reads it:
  * where the trial is, what the shop has done, and who called last.
- * `ago` words a time as "2 hours ago". The day is the support plan's (Day 0
- * on signup); the row above it already says when the trial ends, so the day
+ * `ago` words a time as "2 hours ago". The day is the 7-day track's (Day 1
+ * on signup, lib/trial-day); the row above it already says when the trial ends, so the day
  * has no moving "of 8" (audit round 22), and "last day" is the end day only.
  */
 export function trialFacts(row: TrialFollowUpRow, ago: (at: string) => string, lang: ConsoleLang = "en"): TrialFact[] {
@@ -245,7 +247,7 @@ export function trialFacts(row: TrialFollowUpRow, ago: (at: string) => string, l
  *     less" number counts;
  *   last: ends today or tomorrow, the "Ends today or tomorrow" group;
  *   ended: the trial is over.
- * The trial's length is its own (trial_day + days_remaining), so free days
+ * The trial's length is its own (days lived + days_remaining), so free days
  * given by staff lengthen it and a 7-day trial starts full.
  */
 export type TrialBarTone = "running" | "ending" | "last" | "ended";
@@ -255,7 +257,7 @@ export function trialBar(t: Pick<TrialGroupFacts, "trial_day" | "days_remaining"
   percent: number;
 } {
   if (t.is_expired) return { tone: "ended", percent: 100 };
-  const length = Math.max(1, t.trial_day + t.days_remaining);
+  const length = Math.max(1, t.trial_day - 1 + t.days_remaining);
   const percent = Math.min(100, Math.max(5, Math.round((t.days_remaining / length) * 100)));
   const tone = t.days_remaining <= 1 ? "last" : t.days_remaining <= TRIAL_ENDING_DAYS ? "ending" : "running";
   return { tone, percent };

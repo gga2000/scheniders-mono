@@ -21,12 +21,14 @@ const refused: RpcHandler = () => ({
   error: null,
 });
 
-function install(rate: RpcHandler = allowed) {
+function install(rate: RpcHandler = allowed, key: unknown = null) {
   const fake = createFakeSupabase(
     {
       tenants: [
         {
           id: TENANT,
+          plan: "growth",
+          status: "active",
           store_config_v2: {
             commerce: {
               discounts: [
@@ -51,7 +53,7 @@ function install(rate: RpcHandler = allowed) {
         { id: OTHER_TENANT, store_config_v2: { commerce: { discounts: [{ code: "THEIRS", kind: "percent", value: 90, enabled: true }] } } },
       ],
     },
-    { rpc: { consume_rate_limit: rate } },
+    { rpc: { consume_rate_limit: rate, store_offer_key: () => ({ data: key, error: null }) } },
   );
   vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
 }
@@ -104,5 +106,22 @@ describe("GET /api/coupon/validate", () => {
   it("400s on a bad query", async () => {
     install();
     expect((await get({ tenant_id: "x", code: "VIP40" })).status).toBe(400);
+  });
+
+  it("keeps a code from the offers page in the browser and prices nothing here", async () => {
+    install(allowed, {
+      code_id: "0c000000-0000-4000-8000-000000000001",
+      code: "SARA",
+      kind: "code",
+      partner_name: "سارة",
+      landing_slug: null,
+      state: "live",
+      left: null,
+      offer: null,
+      group_product_ids: null,
+    });
+    const res = await get({ tenant_id: TENANT, code: "sara" });
+    expect(await res.json()).toEqual({ valid: true, key: true });
+    expect(res.cookies.get("sb_key")?.value).toBe(`${TENANT}.SARA`);
   });
 });

@@ -9,6 +9,11 @@
 import { describe, expect, it } from "vitest";
 
 import { BUILTIN_SECTIONS, getSection, listSections } from "./index";
+import { LOOK_SECTIONS } from "./looks";
+
+/** The looks list their own sections in their pack; the rest are named here. */
+const LOOK_TYPES = LOOK_SECTIONS.map((s) => s.type);
+const ownOnly = (types: string[]) => types.filter((t) => !LOOK_TYPES.includes(t));
 
 const EXPECTED_TYPES = [
   // Original 5
@@ -123,9 +128,10 @@ const EXPECTED_TYPES = [
 ];
 
 describe("section registry", () => {
-  it("registers exactly 96 built-in sections", () => {
-    expect(BUILTIN_SECTIONS).toHaveLength(96);
-    expect(listSections()).toHaveLength(96);
+  it("registers exactly 96 built-in sections, then the looks' own", () => {
+    expect(BUILTIN_SECTIONS).toHaveLength(96 + LOOK_TYPES.length);
+    expect(listSections()).toHaveLength(96 + LOOK_TYPES.length);
+    expect(new Set(BUILTIN_SECTIONS.map((s) => s.type)).size).toBe(BUILTIN_SECTIONS.length);
   });
 
   it("each section's defaultProps validates against its own schema", () => {
@@ -143,7 +149,7 @@ describe("section registry", () => {
 
   it("registers all expected section types", () => {
     const types = BUILTIN_SECTIONS.map((s) => s.type).sort();
-    expect(types).toEqual(EXPECTED_TYPES.slice().sort());
+    expect(types).toEqual([...EXPECTED_TYPES, ...LOOK_TYPES].sort());
   });
 
   it("getSection('about_block') returns truthy (legacy migration coverage)", () => {
@@ -151,8 +157,8 @@ describe("section registry", () => {
   });
 
   it("listSections({ category: 'hero' }) returns 10 hero sections", () => {
-    const hero = listSections({ category: "hero" });
-    const types = hero.map((s) => s.type).sort();
+    const hero = ownOnly(listSections({ category: "hero" }).map((s) => s.type));
+    const types = hero.slice().sort();
     expect(types).toEqual(
       [
         "hero_image",
@@ -183,21 +189,20 @@ describe("section registry", () => {
 
   it("listSections({ category: 'products' }) returns the product_grid, the need tiles that filter it, the shoppable look, the menu, the box builder, the fit preview, the ads shelf, the products seen lately, the occasion picker, the gift flow, the age picker, the age grid, the kids buy panel, and the booking service, staff and time pickers", () => {
     const products = listSections({ category: "products" });
-    expect(products.map((s) => s.type)).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "ad_products", "seen_lately", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy", "service_picker", "staff_picker", "booking_slots"]);
+    expect(ownOnly(products.map((s) => s.type))).toEqual(["product_grid", "need_tiles", "shop_the_look", "menu_list", "box_builder", "fit_preview", "ad_products", "seen_lately", "occasion_picker", "gift_flow", "age_picker", "age_grid", "kids_buy", "service_picker", "staff_picker", "booking_slots"]);
   });
 
   it("listSections() filters compose (for_page AND category)", () => {
     const both = listSections({ for_page: "home", category: "trust" });
-    expect(both.map((s) => s.type)).toEqual(["trust_strip", "trust_badge_row", "order_timeline"]);
+    expect(ownOnly(both.map((s) => s.type))).toEqual(["trust_strip", "trust_badge_row", "order_timeline"]);
   });
 
   it("getSection returns undefined for unknown types", () => {
     expect(getSection("nonexistent_section")).toBeUndefined();
   });
 
-  it("listSections({ category: 'story' }) returns 6 story sections", () => {
-    const story = listSections({ category: "story" });
-    const types = story.map((s) => s.type).sort();
+  it("listSections({ category: 'story' }) returns the 6 story sections", () => {
+    const types = ownOnly(listSections({ category: "story" }).map((s) => s.type)).sort();
     expect(types).toEqual(
       [
         "about_block",

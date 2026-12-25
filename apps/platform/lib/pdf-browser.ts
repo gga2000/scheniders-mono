@@ -91,7 +91,10 @@ export async function renderPdf(html: string, print: (page: Page) => Promise<Uin
         const page = await browser.newPage();
         await lockDownPage(browser, page);
         // Wait for the fonts (Google Fonts) and inline pictures to load.
-        await page.setContent(html, { waitUntil: ["networkidle0", "load", "domcontentloaded"] });
+        // The files a stylesheet names start downloading after "load", so the
+        // page is ready only once nothing has been downloading for half a second.
+        await page.setContent(html, { waitUntil: ["load", "domcontentloaded"] });
+        await page.waitForNetworkIdle({ idleTime: 500, concurrency: 0 });
         await page.evaluateHandle("document.fonts.ready");
         return await print(page);
     } finally {

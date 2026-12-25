@@ -1,3 +1,5 @@
+> **Old, kept for history.** Written 2026-10-11. Its verdicts, scores and open items do not describe the app today. For what is current see [docs/README.md](../../../README.md).
+
 # R1 — SEARCH investigator report (prod 0cb1b8ca)
 
 Main: prod has NO server-side order search (`search_orders`, `order_search_matches` exist live; nothing in prod calls them). Both inputs filter rows already in browser. Loaded rows depend on date filter: use-orders.ts:65-68 builds fetch window from filters.dateFrom/dateTo; default = today (lib/order-filter-utils.ts:194-201). At 00:14 Baghdad Oct 11, "today" window held 0 of 5,094 active orders for main tenant b5c4f2d4….
