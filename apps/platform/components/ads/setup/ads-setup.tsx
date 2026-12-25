@@ -107,7 +107,7 @@ export function AdsSetup({ entry, existing, canManage, onStarted, onDone, onClos
                                     i < at
                                         ? "bg-emerald-600 text-white"
                                         : i === at
-                                          ? "bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900"
+                                          ? "bg-stone-900 text-stone-50 dark:bg-primary dark:text-primary-foreground"
                                           : "border border-[var(--card-border)] text-muted",
                                 )}
                                 aria-current={i === at ? "step" : undefined}

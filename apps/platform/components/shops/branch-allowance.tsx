@@ -55,7 +55,7 @@ export function BranchAllowance({ room, copy }: { room: BranchRoom; copy: Branch
             {copy.action && (
                 <Link
                     href={copy.action.href}
-                    className="inline-flex h-12 shrink-0 items-center rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#E5243B] dark:text-white"
+                    className="inline-flex h-12 shrink-0 items-center rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 dark:bg-primary dark:text-primary-foreground"
                 >
                     {copy.action.label}
                 </Link>

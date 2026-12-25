@@ -11,6 +11,8 @@ import { adoptUnitPrice } from "./adopt-price";
  *  a shopper never builds an order the server must refuse. */
 export const MAX_LINE_QUANTITY = 100;
 
+const CART_NAME = "scheniders-cart";
+
 interface CartState {
   items: CartItem[];
   /** Shipping R2b: the governorate the checkout form selected, so the order
@@ -147,13 +149,34 @@ const serverSafeStorage = createJSONStorage<CartState>(() => {
       },
     };
   }
+  // What the phone would not keep, by key: its storage is full, or closed to
+  // the store. The cart then goes on in this page's memory. It must never
+  // throw: an order was saved and its page hung on emptying the cart.
+  const unsaved = new Map<string, string | null>();
+  const keep = (key: string, value: string | null): void => {
+    try {
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, value);
+      unsaved.delete(key);
+    } catch (error: unknown) {
+      if (!unsaved.has(key)) console.warn("[cart] the phone's storage took no change; the cart stays in this page", error);
+      unsaved.set(key, value);
+    }
+  };
   return {
-    getItem: (k: string) =>
-      window.localStorage.getItem(cartKeyFor(k, window.location.pathname)),
-    setItem: (k: string, v: string) =>
-      window.localStorage.setItem(cartKeyFor(k, window.location.pathname), v),
-    removeItem: (k: string) =>
-      window.localStorage.removeItem(cartKeyFor(k, window.location.pathname)),
+    getItem: (k: string) => {
+      const key = cartKeyFor(k, window.location.pathname);
+      const inMemory = unsaved.get(key);
+      if (inMemory !== undefined) return inMemory;
+      try {
+        return window.localStorage.getItem(key);
+      } catch (error: unknown) {
+        console.warn("[cart] the phone's storage cannot be read", error);
+        return null;
+      }
+    },
+    setItem: (k: string, v: string) => keep(cartKeyFor(k, window.location.pathname), v),
+    removeItem: (k: string) => keep(cartKeyFor(k, window.location.pathname), null),
   };
 });
 
@@ -166,12 +189,22 @@ export function onCartAdd(listener: (item: CartItem) => void): () => void {
 }
 
 /**
- * Reads the saved cart in, unless that has happened. Every change to the cart
- * does this first: a button can answer a tap before <CartHydrator> has run, and
- * a change made to the still empty cart would be saved over the shopper's own.
+ * Reads the saved cart in. Every change to the cart does this first: a button
+ * can answer a tap before <CartHydrator> has run, and another tab may have
+ * added something since. A change made to an old copy would be saved over it.
  */
 export function loadSavedCart(): void {
-  if (!useCart.persist.hasHydrated()) void useCart.persist.rehydrate();
+  void useCart.persist.rehydrate();
+}
+
+/** Shows what another tab of this store does to the cart. Returns the stop. */
+export function followOtherTabs(): () => void {
+  const onStorage = (event: StorageEvent) => {
+    // A null key: everything was cleared.
+    if (event.key === null || event.key === cartKeyFor(CART_NAME, window.location.pathname)) loadSavedCart();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
 }
 
 export const useCart = create<CartState>()(
@@ -252,7 +285,7 @@ export const useCart = create<CartState>()(
       };
     },
     {
-      name: "scheniders-cart",
+      name: CART_NAME,
       storage: serverSafeStorage,
       // Cart is per-storefront subdomain — browser already isolates by hostname.
       //
@@ -261,7 +294,7 @@ export const useCart = create<CartState>()(
       // checkout, sticky bar…) match between SSR and hydration — no mismatch.
       // The persisted cart is loaded from localStorage after mount by the
       // <CartHydrator> mounted in the storefront layout, which calls
-      // `useCart.persist.rehydrate()`.
+      // `loadSavedCart()`.
       skipHydration: true,
     },
   ),

@@ -25,7 +25,7 @@ export function DarStory({ story, heading, locale }: StoryProps) {
                   </span>
                 )}
                 <b>{f.title}</b>
-                {f.body && <span>{f.body}</span>}
+                {f.body && <p>{f.body}</p>}
               </li>
             ))}
           </ul>

@@ -22,7 +22,10 @@ interface Member {
  * them into their own account and runs the Google link — same account, all data
  * preserved, Google becomes an extra sign-in method.
  */
-export function LinkMemberGoogleCard() {
+export function LinkMemberGoogleCard({ inDialog = false }: {
+    /** Inside a dialog that already shows the title and the explanation: no frame and no heading of its own. */
+    inDialog?: boolean;
+}) {
     const { tenantId } = useAuth();
     const { t } = useLanguage();
     const [members, setMembers] = useState<Member[]>([]);
@@ -82,16 +85,20 @@ export function LinkMemberGoogleCard() {
     };
 
     return (
-        <div className="rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6">
-            <div className="flex items-center gap-2.5 mb-1">
-                <div className="w-8 h-8 rounded-lg bg-[var(--pastel-blue)] flex items-center justify-center">
-                    <Link2 className="h-4 w-4 text-blue-700" />
-                </div>
-                <h3 className="text-base font-semibold text-foreground">{t("team.link.title")}</h3>
-            </div>
-            <p className="text-sm text-muted-foreground mb-5">
-                <bdi>{t("team.link.desc")}</bdi>
-            </p>
+        <div className={inDialog ? undefined : "rounded-2xl border border-border bg-(--card-bg) shadow-(--card-shadow) p-6"}>
+            {!inDialog && (
+                <>
+                    <div className="flex items-center gap-2.5 mb-1">
+                        <div className="w-8 h-8 rounded-lg bg-[var(--pastel-blue)] flex items-center justify-center">
+                            <Link2 className="h-4 w-4 text-blue-700" />
+                        </div>
+                        <h3 className="text-base font-semibold text-foreground">{t("team.link.title")}</h3>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-5">
+                        <bdi>{t("team.link.desc")}</bdi>
+                    </p>
+                </>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-2.5">
                 <select

@@ -26,7 +26,7 @@ export function LensSwitch({ value, onChange }: LensSwitchProps) {
                         className={cn(
                             "whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
                             on
-                                ? "bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900"
+                                ? "bg-stone-900 text-stone-50 dark:bg-primary dark:text-primary-foreground"
                                 : "text-muted hover:text-foreground",
                         )}
                     >

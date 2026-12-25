@@ -14,6 +14,8 @@ export const CUSTOMER_REPLY_REASONS = [
     "reply_discount_check",
     /** Pressed "deliver it again" on the failed-delivery notice. */
     "reply_deliver_again",
+    /** Wrote something, or pressed a button that is neither yes nor no: someone has to read it. Dropped when staff move the order. */
+    "reply_wrote",
 ] as const;
 
 export type CustomerReplyReason = (typeof CUSTOMER_REPLY_REASONS)[number];
@@ -24,6 +26,7 @@ const OPEN_WHILE: Record<CustomerReplyReason, readonly string[]> = {
     reply_wants_confirm: ["no_response", "cancelled"],
     reply_discount_check: ["confirmed", "in_transit"],
     reply_deliver_again: ["in_transit", "return_pending", "rejected"],
+    reply_wrote: ["contacted", "no_response", "confirmed", "in_transit", "suspended", "return_pending"],
 };
 
 /** Whether a reason is worth raising (or still showing) on an order in this status. */
