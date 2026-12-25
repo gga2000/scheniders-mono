@@ -8,9 +8,9 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
 import { ShopName } from "../shop-name";
-import { skinOf } from "../skin";
+import { lineInTheSun, skinOf } from "../skin";
 
-const SKIN = skinOf("999px", 900);
+const SKIN = `${skinOf("999px", 900)}${lineInTheSun("rgb(110 30 2 / .55)")}`;
 
 export function SangeenHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);

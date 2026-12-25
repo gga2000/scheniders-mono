@@ -8,27 +8,28 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
 import { say } from "../../t3/shared";
 import { ShopName } from "../shop-name";
-import { skinOf } from "../skin";
+import { lineInTheSun, skinOf } from "../skin";
 import { PHOTOS } from "./wall";
 
 // The shelves of products run along the wall from edge to edge, wherever
 // they are: the section takes the wall's colour and its ink.
-const SKIN = `${skinOf("999px", 700)}
-[data-store-root] [data-section-type=product_grid]{--bk-surface:#ee5a8b;--bk-surface-alt:#f27ba3;--bk-ink:#43081f;--bk-ink-soft:#5a0f2c;--bk-ink-faint:#6b1636;--bk-divider:rgb(67 8 31 / .28);--bk-primary:#43081f;--bk-on-primary:#fff4ea;--bk-danger:#6d0010;color:#43081f}
+const SKIN = `${skinOf("999px", 700)}${lineInTheSun("rgb(122 6 56 / .55)")}
+[data-store-root] [data-section-type=product_grid]{--bk-surface:#ee5a8b;--bk-surface-alt:#f27ba3;--bk-ink:#43081f;--bk-ink-soft:#43081f;--bk-ink-faint:#4d0b26;--bk-divider:rgb(67 8 31 / .28);--bk-primary:#43081f;--bk-on-primary:#fff4ea;--bk-danger:#6d0010;color:#43081f}
 [data-store-root] [data-section-type=product_grid]>section{padding-inline:0;padding-bottom:0;background:#fd5a8c url(${PHOTOS}/plaster.webp) 0 0/380px;background-blend-mode:multiply}
 [data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){margin-inline:0;padding-inline:1.25rem}
+[data-store-root] [data-section-type=product_grid] [data-catalog-tools] button[aria-pressed=true]{color:#fff4ea!important}
 @media (min-width:1024px){[data-store-root] [data-section-type=product_grid] :is([data-catalog-tools],[data-category-links]){padding-inline:4rem}}
 `;
 
 export function SandanaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="sandana" className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 text-[#fff4ea]" : "relative bg-bk-surface text-bk-ink")}>
+    <header data-look-header="sandana" className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 bg-[linear-gradient(rgb(122_6_56/.22),transparent)] text-[#fff4ea]" : "relative bg-bk-surface text-bk-ink")}>
       <style href="bk-t6_sandana" precedence="bk-sections">{SKIN}</style>
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
           <MenuButton h={h} className="lg:hidden" />
-          <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
+          <NavRow h={h} className={cn("[direction:ltr] lg:-mx-3", h.isHome && "[text-shadow:0_0_.7em_rgb(122_6_56/.6),0_0_.2em_rgb(122_6_56/.65)]")} linkClassName="text-base font-semibold" />
         </div>
         <ShopName h={h} className="text-[1.7rem] font-bold lg:text-4xl" />
         <div className="flex items-center justify-end">

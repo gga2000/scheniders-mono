@@ -129,7 +129,7 @@ function TeaPhotos({ levels }: { levels: TeaLevel[] }) {
   const value = useTea((s) => s.value);
   const shown = [1, value / 50, (value - 50) / 50].map((o) => Math.min(1, Math.max(0, o)));
   return levels.map((l, i) => (
-    <div key={l.strength} aria-hidden="true" className="absolute inset-0 [mask-image:linear-gradient(#000_84%,transparent)]" style={{ opacity: shown[i], willChange: "opacity" }}>
+    <div key={l.strength} aria-hidden="true" className="absolute inset-0 [mask-image:linear-gradient(#000_80%,transparent_95%)]" style={{ opacity: shown[i], willChange: "opacity" }}>
       <ScenePhoto src={l.image} wide={l.imageWide} priority={i === 1} className="object-[34%_100%] max-lg:[@media(min-aspect-ratio:3/5)]:object-[34%_70%] lg:object-[0%_70%]" />
     </div>
   ));
@@ -219,9 +219,10 @@ function TeaBar({ levels, now, label, locale }: { levels: TeaLevel[]; now: Stren
           </span>
         </span>
       </div>
-      <div className={cn("mt-2 flex justify-between px-1 text-[0.95rem] font-semibold lg:text-lg", rtl && "flex-row-reverse")}>
+      {/* Here the photo has faded into the page: the page's ink, not the photo's. */}
+      <div className={cn("mt-2 flex justify-between px-1 text-[0.95rem] text-bk-ink lg:text-lg", rtl && "flex-row-reverse")}>
         {levels.map((l) => (
-          <button key={l.strength} type="button" onClick={() => pour(l.strength)} className={cn("min-h-11 px-3 transition-opacity duration-300", l.strength === now ? "opacity-100" : "opacity-65")}>
+          <button key={l.strength} type="button" onClick={() => pour(l.strength)} className={cn("min-h-11 px-3", l.strength === now ? "font-extrabold" : "font-medium")}>
             {l.word}
           </button>
         ))}

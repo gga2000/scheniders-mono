@@ -21,6 +21,8 @@ import { HOURS, LAST, clockAt, photoAt, sandAt, stays, thereAt, type Hour } from
 const CSS = `
 .camp-hours{height:334svh;color:${CREAM};transition:color 500ms}
 .camp-hours[data-hour=morning]{color:${DUSK}}
+.camp-small{text-shadow:0 0 .8em rgb(64 24 44/.85),0 0 .2em rgb(64 24 44/.65);transition:text-shadow 500ms}
+.camp-hours[data-hour=morning] .camp-small{text-shadow:none}
 .camp-stage{position:sticky;top:0;height:100svh;min-height:34rem;overflow:hidden;container-type:size;--band:10.6rem}
 .camp-view{position:absolute;inset:0 0 var(--band);overflow:hidden;container-type:size}
 .camp-scene{position:absolute;bottom:0;--w:max(100cqw,56.13cqh);width:var(--w);aspect-ratio:1080/1924;left:calc((100cqw - var(--w))*.55)}
@@ -185,7 +187,7 @@ export function CampHoursClient({ words, hint, products, locale }: { words: stri
               {clockAt(0)}
             </p>
             {hint && (
-              <p data-camp-of={0} className={cn("mt-1 flex items-center gap-2 text-base font-semibold lg:mb-[1.6cqh] lg:text-xl", rtl && "flex-row-reverse")}>
+              <p data-camp-of={0} className={cn("camp-small mt-1 flex items-center gap-2 text-base font-semibold lg:mb-[1.6cqh] lg:text-xl", rtl && "flex-row-reverse")}>
                 <span className={cn(rtl && "[direction:rtl]")}>{hint}</span>
                 <MaterialIcon name="arrow_downward" className="camp-hint text-[1.3em]" />
               </p>

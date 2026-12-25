@@ -190,7 +190,7 @@ export function WaterGrowClient({
             {pourLabel}
           </button>
         )}
-        {line && <p className="text-lg font-medium lg:order-1 lg:text-2xl">{line}</p>}
+        {line && <p className="text-lg font-semibold text-[#2e0414] lg:order-1 lg:text-2xl lg:font-medium lg:text-[#fff4ea]">{line}</p>}
       </div>
     </section>
   );

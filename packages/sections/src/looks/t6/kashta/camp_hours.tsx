@@ -83,7 +83,7 @@ function HourProduct({ product, locale }: { product: Product; locale: SectionRen
       <StoreLink href={productHref(product)} aria-label={product.name} className="relative block aspect-square w-[min(6.25rem,26cqw)] shrink-0 overflow-hidden rounded-[1.4rem] bg-[#c07a55] shadow-[0_10px_26px_-6px_rgb(10_4_20/.55)] lg:w-full lg:rounded-[1.75rem]">
         <ProductPhoto product={product} sizes="(min-width:1024px) 18rem, 7rem" />
       </StoreLink>
-      <StoreLink href={productHref(product)} className={cn("block min-w-0 flex-1 lg:mt-2.5", rtl ? "text-right [direction:rtl]" : "text-left")}>
+      <StoreLink href={productHref(product)} className={cn("camp-small block min-w-0 flex-1 lg:mt-2.5", rtl ? "text-right [direction:rtl]" : "text-left")}>
         <span className="line-clamp-2 text-[1.05rem] font-semibold leading-snug lg:line-clamp-1 lg:text-lg">{cardName(product)}</span>
         <LookPrice product={product} locale={locale} className="font-bk-display text-[min(1.95rem,8.4cqw)] font-black leading-tight lg:text-[2.1rem]" />
       </StoreLink>

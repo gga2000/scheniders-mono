@@ -7,15 +7,16 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, type SlimProduct } from "../../t3/shared";
-import { PHOTOS, plaster } from "./wall";
+import { PAINT, PHOTOS, plaster, WINE } from "./wall";
 
 type Light = "sun" | "window" | "shade";
 
-/** What each light does: the front of the ledge, and the shadow of a print. */
-const LIGHTS: Record<Light, { ledge: string; shadow: string }> = {
-  sun: { ledge: "#ff5584", shadow: "drop-shadow(14px 9px 0 rgb(140 10 62 / .7))" },
-  window: { ledge: "#cc2d56", shadow: "drop-shadow(12px 8px 4px rgb(70 2 32 / .75))" },
-  shade: { ledge: "#94223c", shadow: "drop-shadow(5px 7px 9px rgb(40 0 16 / .7))" },
+/** What each light does: the front of the ledge, the shadow of a print, and
+ *  the words, dark in full sun and light in the shade. */
+const LIGHTS: Record<Light, { ledge: string; ink: string; shadow: string }> = {
+  sun: { ledge: "#ff5584", ink: WINE, shadow: "drop-shadow(14px 9px 0 rgb(140 10 62 / .7))" },
+  window: { ledge: "#cc2d56", ink: PAINT, shadow: "drop-shadow(12px 8px 4px rgb(70 2 32 / .75))" },
+  shade: { ledge: "#94223c", ink: PAINT, shadow: "drop-shadow(5px 7px 9px rgb(40 0 16 / .7))" },
 };
 
 // The prints stand on the ledge of a photo that fills its box from the
@@ -46,10 +47,10 @@ export function LightSpotsClient({
   const [at, setAt] = useState(() => Math.max(0, spots.findIndex((s) => s.products.length > 0)));
   const spot = spots[at] ?? spots[0];
   const rtl = readsRtl(locale);
-  const { ledge, shadow } = LIGHTS[spot.id];
+  const { ledge, ink, shadow } = LIGHTS[spot.id];
   const bare = spots.every((s) => s.products.length === 0);
   return (
-    <section data-light-spots="" data-few={spot.products.length < 3 ? "" : undefined} data-bare={bare ? "" : undefined} className="light-spots relative overflow-hidden text-[#fff4ea] transition-colors duration-700" style={plaster(ledge)}>
+    <section data-light-spots="" data-few={spot.products.length < 3 ? "" : undefined} data-bare={bare ? "" : undefined} className="light-spots relative overflow-hidden transition-colors duration-700" style={{ ...plaster(ledge), color: ink }}>
       <style href="bk-light-spots" precedence="bk-sections">{CSS}</style>
       <div className="relative h-[var(--wall)]">
         {spots.map((s) => (
@@ -60,7 +61,8 @@ export function LightSpotsClient({
             className={cn("object-bottom transition-opacity duration-700 motion-reduce:transition-none", s.id !== spot.id && "opacity-0")}
           />
         ))}
-        <div className={cn("relative px-5 pt-12 lg:flex lg:flex-col lg:px-16 lg:pt-20", rtl ? "text-right lg:items-end" : "text-left lg:items-start")}>
+        {/* Over the prints, which on a computer reach up beside the words. */}
+        <div className={cn("pointer-events-none relative z-10 px-5 pt-12 [&>*]:pointer-events-auto lg:flex lg:flex-col lg:px-16 lg:pt-20", rtl ? "text-right lg:items-end" : "text-left lg:items-start")}>
           <h2 className="font-bk-display text-[3.4rem] font-bold leading-[1.15] text-balance lg:text-[6.5rem]">{heading}</h2>
           <div className={cn("-mx-2 mt-5 flex flex-wrap items-center gap-1 lg:mt-9 lg:gap-3", rtl && "flex-row-reverse")}>
             {spots.map((s, i) => (
@@ -71,7 +73,7 @@ export function LightSpotsClient({
                 onClick={() => setAt(i)}
                 className={cn(
                   "min-h-14 whitespace-nowrap rounded-full px-[min(1.1rem,4.2vw)] font-bk-display text-[min(1.5rem,6.4vw)] font-bold leading-none transition-colors duration-300 lg:min-h-20 lg:px-9 lg:text-[2.4rem]",
-                  s.id === spot.id ? "bg-[#fff4ea] text-[#43081f]" : "text-[#fff4ea]",
+                  s.id === spot.id && "bg-[#fff4ea] text-[#43081f]",
                   PRESSABLE,
                 )}
               >
