@@ -8,6 +8,8 @@ const SHOP_B = "33333333-3333-4333-8333-333333333333";
 const SHOP_C = "44444444-4444-4444-8444-444444444444";
 const ORDER = "aaaaaaaa-0000-4000-8000-000000000001";
 const ORDER_B = "bbbbbbbb-0000-4000-8000-000000000001";
+// One moment for every order: read newest first, two orders a millisecond apart would swap places.
+const PLACED_AT = new Date().toISOString();
 const SECRET = "interakt-secret";
 
 const state = vi.hoisted(() => ({
@@ -38,7 +40,7 @@ function order(values: MemoryRow = {}): MemoryRow {
         id: ORDER, order_id: "1001", tenant_id: HOME, status: "contacted", phone: "07700000000",
         customer_name: "علي", city: "بغداد", items: ITEMS, price: 29750, discount_amount: 0, delivery_fee: 0,
         payment_status: "pending", is_gift: false, payer: null, version: 3, attention_reasons: null, needs_attention: false,
-        deleted_at: null, is_archived: false, created_at: new Date().toISOString(), ...values,
+        deleted_at: null, is_archived: false, created_at: PLACED_AT, ...values,
     };
 }
 
