@@ -3,13 +3,14 @@
 // whole row. A photo comes up from the dark as it scrolls in.
 
 import type { LookCardProps, LookGrid } from "../../types";
+import { CardClip } from "../../../helpers/clip-mark";
 import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
 
@@ -31,8 +32,10 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
           sizes={wide ? "(max-width:1024px) 100vw, 50vw" : "(max-width:1024px) 50vw, 25vw"}
           className={cn("object-[50%_30%] transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none", f.soldOut && "opacity-40 grayscale")}
         />
+        <CardClip product={product} locale={locale} />
       </div>
       <div className={cn(isCutOut(product.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0")} aria-hidden="true" />
+      <PhotoLink href={f.href} />
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 lg:p-6">
         <div className="min-w-0">
           <h3 className={cn("line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink", wide && "font-bk-display text-[30px] font-bold leading-[1.2] lg:text-[52px]", readingTextClass(locale))}>

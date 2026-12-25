@@ -8,6 +8,7 @@
 
 import { z } from "zod";
 import { baghdadDay, draftFromRow, isDeliveryReward, offerState, type BuilderOfferRow } from "./builder-model";
+import { codeState, type CodeRow } from "./offer-codes";
 import { scheduleOf } from "./offer-dates";
 import type { BumpGroup, DealRow } from "./offers-view";
 
@@ -67,7 +68,10 @@ export const RESULT_TABS: readonly ResultTab[] = ["discount", "delivery", "addon
 /** What a row is about, for its title and photo. */
 export type ResultSubject =
     | { kind: "offer"; row: BuilderOfferRow | null }
-    | { kind: "code" }
+    /** `code` is the saved code or link (a batch's first; null for a code made in
+     *  the store editor), `offer` what it opens, `batch` how many one-use codes
+     *  were made with it. */
+    | { kind: "code"; code: CodeRow | null; offer: BuilderOfferRow | null; batch: number | null }
     | { kind: "deal"; row: DealRow | null }
     | { kind: "bump"; group: BumpGroup | null };
 
@@ -83,12 +87,14 @@ export interface ResultRow extends ResultCounts {
     key: string;
     kind: ResultKind;
     tab: ResultTab;
-    /** Every saved row behind it: a form add-on is one row per product. */
+    /** Every saved row behind it: a form add-on is one row per product, a
+     *  batch of one-use codes one code per order. */
     ids: string[];
     subject: ResultSubject;
     /** The name the orders carry, for a row whose offer was deleted. */
     name: string | null;
-    /** Running now; null for a code (its switch lives in the store editor) and a deleted offer. */
+    /** Running now; null for a deleted offer, and for a code this page cannot
+     *  tell about (codeLive). */
     live: boolean | null;
     sales: number;
     /** What it took off the delivered orders; null where nothing is taken off (add-ons). */
@@ -102,24 +108,58 @@ export interface ResultRow extends ResultCounts {
 
 const NO_COUNTS = { orders: 0, delivered: 0, returned: 0, cancelled: 0, open: 0, sales: 0, saved: null, kept: null, cost_missing: null };
 
+/** Whether a shopper gets something for a code now. Null for a code made in the
+ *  store editor, and for one with a limit: only the codes page counts its uses. */
+function codeLive(code: CodeRow | null, offer: BuilderOfferRow | null, now: number): boolean | null {
+    if (!code) return null;
+    if (codeState(code, 0, now) !== "live" || (offer && offerState(offer, now) !== "live")) return false;
+    return code.max_uses === null ? true : null;
+}
+
+/** The line a code is on: its own, or its batch's. */
+const codeKey = (code: CodeRow): string => (code.batch_id ? `code:batch:${code.batch_id}` : `code:${code.code.toLowerCase()}`);
+
+/** The shop's own offers, add-ons and codes, to name the rows by. */
+export interface ResultShop {
+    offers: readonly BuilderOfferRow[];
+    deals: readonly DealRow[];
+    bumps: readonly BumpGroup[];
+    /** The codes and links of the codes page; left out, every code is a row of its own. */
+    codes?: readonly CodeRow[];
+}
+
 /** One row per offer or code that brought an order in the period, and per
- *  offer that runs now and brought none. */
-export function resultRows(
-    results: OfferResults,
-    shop: { offers: readonly BuilderOfferRow[]; deals: readonly DealRow[]; bumps: readonly BumpGroup[] },
-    now: number,
-): ResultRow[] {
+ *  offer that runs now and brought none. A batch of one-use codes is one row,
+ *  as on the codes page, and so are a code and the offer only it opens. */
+export function resultRows(results: OfferResults, shop: ResultShop, now: number): ResultRow[] {
     const bumpGroupOf = new Map(shop.bumps.flatMap((g) => g.rows.map((r) => [r.id, g] as const)));
+    // The orders carry the code in small letters (coupon_redemptions.code_lower).
+    const codeOf = new Map((shop.codes ?? []).map((c) => [c.code.toLowerCase(), c]));
+    const batchSize = new Map<string, number>();
+    for (const c of shop.codes ?? []) if (c.batch_id) batchSize.set(c.batch_id, (batchSize.get(c.batch_id) ?? 0) + 1);
     const rows = new Map<string, ResultRow>();
 
     const rowFor = (kind: ResultKind, id: string, name: string | null): ResultRow => {
         const group = kind === "bump" ? (bumpGroupOf.get(id) ?? null) : null;
-        const key = `${kind}:${group ? group.key : id}`;
+        const code = kind === "code" ? (codeOf.get(id) ?? null) : null;
+        const key = code ? codeKey(code) : `${kind}:${group ? group.key : id}`;
         const found = rows.get(key);
-        if (found) return found;
+        if (found) {
+            // A batch grows by each of its codes that brought an order.
+            if (kind === "code" && !found.ids.includes(id)) found.ids.push(id);
+            return found;
+        }
         const offer = kind === "offer" ? (shop.offers.find((o) => o.id === id) ?? null) : null;
         const deal = kind === "deal" ? (shop.deals.find((d) => d.id === id) ?? null) : null;
-        const subject: ResultSubject = kind === "offer" ? { kind, row: offer } : kind === "deal" ? { kind, row: deal } : kind === "bump" ? { kind, group } : { kind };
+        const opens = code?.offer_id ? (shop.offers.find((o) => o.id === code.offer_id) ?? null) : null;
+        const subject: ResultSubject =
+            kind === "offer"
+                ? { kind, row: offer }
+                : kind === "deal"
+                  ? { kind, row: deal }
+                  : kind === "bump"
+                    ? { kind, group }
+                    : { kind, code, offer: opens, batch: code?.batch_id ? (batchSize.get(code.batch_id) ?? null) : null };
         const scheduled = deal ?? group;
         const row: ResultRow = {
             key,
@@ -128,7 +168,13 @@ export function resultRows(
             ids: group ? group.rows.map((r) => r.id) : [id],
             subject,
             name,
-            live: offer ? offerState(offer, now) === "live" : scheduled ? scheduled.is_active && !["soon", "ended"].includes(scheduleOf(scheduled, now).state) : null,
+            live: offer
+                ? offerState(offer, now) === "live"
+                : scheduled
+                  ? scheduled.is_active && !["soon", "ended"].includes(scheduleOf(scheduled, now).state)
+                  : kind === "code"
+                    ? codeLive(code, opens, now)
+                    : null,
             orders: 0,
             delivered: 0,
             returned: 0,
@@ -166,7 +212,20 @@ export function resultRows(
         if (e.placement !== "last_chance") row.shown += e.shown;
         row.taken += e.taken;
     }
-    return [...rows.values()].filter((r) => r.orders > 0 || r.live === true);
+    // An offer that needs a code, and has one: both brought the same orders, so
+    // they are one line, under the name the shoppers know.
+    for (const row of [...rows.values()]) {
+        const offer = row.subject.kind === "offer" ? row.subject.row : null;
+        if (offer?.access !== "key" || (row.orders === 0 && !row.live)) continue;
+        const codes = new Map((shop.codes ?? []).filter((c) => c.offer_id === offer.id).map((c) => [codeKey(c), c]));
+        if (codes.size !== 1) continue;
+        const [[key, code]] = codes;
+        const line = rows.get(key) ?? (row.orders === 0 ? rowFor("code", code.code.toLowerCase(), code.code) : null);
+        // More orders than its code brought: some are from before it needed one.
+        if (line && row.orders <= line.orders) rows.delete(row.key);
+    }
+    // A code without orders stands for its running offer, unless it is known to be off.
+    return [...rows.values()].filter((r) => r.orders > 0 || r.live === true || (r.kind === "code" && r.live === null));
 }
 
 /** The tabs that hold a row, in the page's order. */
@@ -177,6 +236,19 @@ export type ResultSort = "kept" | "orders" | "saved";
 /** Highest first; a row without the figure goes last, ties keep more orders first. */
 export function sortRows(rows: readonly ResultRow[], by: ResultSort): ResultRow[] {
     return [...rows].sort((a, b) => (b[by] ?? -Infinity) - (a[by] ?? -Infinity) || b.orders - a.orders || a.key.localeCompare(b.key));
+}
+
+/** The row that left the shop the most (delivered the most, for a member who
+ *  may not see cost). Null with nothing to be better than, or nothing won. */
+export function bestRow(rows: readonly ResultRow[]): ResultRow | null {
+    // An offer with a line of its own has its codes' orders too: they are not
+    // something for it to be better than.
+    const offers = new Set(rows.flatMap((r) => (r.kind === "offer" && r.orders > 0 ? r.ids : [])));
+    const sold = rows.filter((r) => r.orders > 0 && !(r.subject.kind === "code" && r.subject.offer && offers.has(r.subject.offer.id)));
+    if (sold.length < 2) return null;
+    const worth = (r: ResultRow) => r.kept ?? r.delivered;
+    const best = sold.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    return worth(best) > 0 ? best : null;
 }
 
 // ── With an offer beside without ─────────────────────────────────────

@@ -27,12 +27,14 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
     ];
 
     return (
-        <div className="flex items-center gap-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-1.5 shadow-sm">
+        <div data-slide-pick="" className="flex items-center gap-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl p-1.5 shadow-sm [--pick-bg:var(--pastel-yellow)] [--pick-radius:12px] [--pick-shadow:var(--pick-soft)]">
             {OPTIONS.map((opt) => {
                 const locked = !history.allowed && OLDER_RANGES.includes(opt.value);
                 return (
                     <button
                         key={opt.value}
+                        type="button"
+                        aria-pressed={value === opt.value}
                         onClick={() => (locked ? showUpgrade("analytics.history") : onChange(opt.value))}
                         className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all ${
                             value === opt.value

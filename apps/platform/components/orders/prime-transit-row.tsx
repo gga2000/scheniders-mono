@@ -71,7 +71,7 @@ function InTransitDaySwitch() {
         { today: true, key: "orders.filter.inTransitToday", Icon: CalendarDays, count: inTransitCounts?.today },
     ] as const;
     return (
-        <div role="group" aria-label={t("orders.filter.inTransitDaysLabel")} className="inline-flex shrink-0 gap-0.5 rounded-full border border-[#D5DEEE] bg-[#E6ECF7] p-[3px] dark:border-white/10 dark:bg-white/[0.06]">
+        <div role="group" aria-label={t("orders.filter.inTransitDaysLabel")} data-slide-pick="" className="inline-flex shrink-0 gap-0.5 rounded-full border border-[#D5DEEE] bg-[#E6ECF7] p-[3px] dark:border-white/10 dark:bg-white/[0.06] [--pick-bg:white] dark:[--pick-bg:rgb(255_255_255/0.15)] [--pick-radius:999px] [--pick-shadow:0_1px_2px_rgba(31,63,117,0.2),0_0_0_1px_rgba(31,63,117,0.08)]">
             {sides.map(({ today, key, Icon, count }) => {
                 const on = todayOnly === today;
                 return (

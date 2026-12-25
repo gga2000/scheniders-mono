@@ -40,9 +40,9 @@ const MAGIC_REVEAL_MS = 3850;
  * the papers swirling into the phone and the app rising out of the light,
  * a customer ordering from the shop at two in the morning, the morning with
  * the night's orders waiting, the courier taking an order to the customer's
- * door, and the sunset with the hours that come back.
+ * door, and the sunset, which asks their orders a day (optional) and answers
+ * with the hours that come back.
  * One line each. It runs by itself like a story; «التالي» moves on sooner.
- * The last chapter asks orders a day (optional) and hands it on.
  */
 export function GuideIntro({
     onContinue,
@@ -65,8 +65,8 @@ export function GuideIntro({
     const [revealed, setRevealed] = useState(false);
     const chapter = INTRO_CHAPTERS[at] ?? INTRO_CHAPTERS[0];
     const last = at === INTRO_CHAPTERS.length - 1;
-    // Until they answer, the day is drawn for a middle shop.
-    const saving = bandSaving(band ?? "10_30");
+    // Nobody has answered yet when the old day plays: it is a middle shop's day.
+    const oldMinutes = bandSaving(band ?? "10_30").oldMinutes;
 
     // Every chapter opens with the app not yet risen.
     const go = (to: number): void => {
@@ -194,7 +194,7 @@ export function GuideIntro({
                     data-testid={`merchant-guide-intro-${chapter.id}`}
                 >
                     {chapter.id === "dusk" ? (
-                        <DuskEnd saving={saving} band={band} onBand={setBand} onContinue={() => onContinue(band)} />
+                        <DuskEnd band={band} onBand={setBand} onContinue={() => onContinue(band)} />
                     ) : (
                         <div className="flex h-full flex-col items-center justify-end gap-7 px-10 pb-32">
                             {chapter.id === "magic" && (
@@ -205,7 +205,7 @@ export function GuideIntro({
                                     <MorningNotices />
                                 </div>
                             )}
-                            {chapter.id === "old" && <OldDayClock minutes={saving.oldMinutes} />}
+                            {chapter.id === "old" && <OldDayClock minutes={oldMinutes} />}
                             {chapter.id === "night" && <NightClock />}
                             {chapter.id === "road" && <RoadTracker />}
                             <h2 id="merchant-guide-intro-title" className={cn("max-w-[18ch] text-center text-[clamp(44px,5.6vw,84px)] font-extrabold leading-[1.12] [text-shadow:0_6px_40px_rgba(0,0,0,0.55)]", DISPLAY)}>
@@ -247,89 +247,126 @@ export function GuideIntro({
     );
 }
 
-/** The last chapter, over the sunset: the hours that come back, their orders a day, and the way in. */
+/**
+ * The last chapter, over the sunset. It asks first and then answers: orders a
+ * day, and the hours that come back run up to their own number (Ali's vote, 24
+ * Dec). Someone only starting has no hours to win back yet, so they are told
+ * what is true for them, with no number.
+ */
 function DuskEnd({
-    saving,
     band,
     onBand,
     onContinue,
 }: {
-    saving: ReturnType<typeof bandSaving>;
     band: OrdersBand | null;
     onBand: (band: OrdersBand) => void;
     onContinue: () => void;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const hours = useRunUp(saving.savedHoursPerDay, 1.4, 0.5);
     return (
-        <div className="flex h-full flex-col items-center justify-center gap-8 px-10 pt-10 text-center">
-            <motion.div
-                initial={{ opacity: 0, scale: 0.85, filter: "blur(20px)" }}
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-                className="grid justify-items-center"
-            >
-                <h2 id="merchant-guide-intro-title" dir={dir} className={cn("flex items-baseline gap-5 leading-none", DISPLAY)}>
-                    <span className={cn("text-[clamp(120px,15vw,220px)] font-extrabold tabular-nums [filter:drop-shadow(0_10px_60px_rgba(255,190,110,0.45))]", GOLD_TEXT)} data-testid="intro-hours">
-                        {hours}
-                    </span>
-                    <span dir={dir} className="text-[clamp(36px,4vw,60px)] font-extrabold text-[#F4EFE9]">
-                        {t("guide.intro.dusk.hours", { count: saving.savedHoursPerDay })}
-                    </span>
-                </h2>
-                <span dir={dir} className={cn("-mt-2 text-[clamp(26px,2.6vw,38px)] font-bold text-[#F4EFE9]/90", DISPLAY)}>
-                    {t("guide.intro.dusk.back")}
-                </span>
-            </motion.div>
+        <div className="flex h-full flex-col items-center justify-center gap-10 px-10 pt-10 text-center">
+            <div className="grid min-h-[clamp(190px,24vw,330px)] place-content-center">
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={band === null ? "ask" : band === "starting" ? "starting" : "hours"}
+                        initial={{ opacity: 0, scale: 0.9, filter: "blur(16px)" }}
+                        animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+                        exit={{ opacity: 0, filter: "blur(12px)" }}
+                        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                        {band === null || band === "starting" ? (
+                            <h2 id="merchant-guide-intro-title" className={cn("text-[clamp(48px,6.4vw,96px)] font-extrabold leading-[1.15] [text-shadow:0_6px_40px_rgba(0,0,0,0.55)]", DISPLAY)}>
+                                <KineticTitle text={t(band === null ? "guide.value.ask" : "guide.intro.dusk.starting")} delay={0.1} />
+                            </h2>
+                        ) : (
+                            <HoursBack hours={bandSaving(band).savedHoursPerDay} />
+                        )}
+                    </motion.div>
+                </AnimatePresence>
+            </div>
 
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.7, duration: 0.8 }}
-                className="grid justify-items-center gap-4"
+                transition={{ delay: 0.5, duration: 0.8 }}
+                role="radiogroup"
+                aria-label={t("guide.value.ask")}
+                className="flex flex-wrap items-center justify-center gap-3"
             >
-                <span id="merchant-guide-orders-ask" dir={dir} className={cn("text-[20px] font-bold text-[#F4EFE9]/85", DISPLAY)}>
-                    {t("guide.value.ask")}
-                </span>
-                <div role="radiogroup" aria-labelledby="merchant-guide-orders-ask" className="flex flex-wrap items-center justify-center gap-2.5">
-                    {ORDERS_BANDS.map((id) => {
-                        const on = band === id;
-                        return (
-                            <button
-                                key={id}
-                                type="button"
-                                role="radio"
-                                aria-checked={on}
-                                onClick={() => onBand(id)}
-                                data-testid={`merchant-guide-orders-${id}`}
-                                className={cn(
-                                    "h-12 rounded-full border px-6 text-[17px] font-bold tabular-nums backdrop-blur-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                                    on
-                                        ? "border-[#ffd29a] bg-[#ffd29a] text-neutral-900 shadow-[0_10px_30px_-8px_rgba(255,210,154,0.7)]"
-                                        : "border-white/20 bg-white/[0.06] text-[#F4EFE9]/85 hover:bg-white/[0.12]",
-                                )}
-                            >
-                                <span dir={dir}>{t(`guide.value.band.${id}`)}</span>
-                            </button>
-                        );
-                    })}
-                </div>
+                {ORDERS_BANDS.map((id) => {
+                    const on = band === id;
+                    return (
+                        <button
+                            key={id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => onBand(id)}
+                            data-testid={`merchant-guide-orders-${id}`}
+                            className={cn(
+                                "rounded-full border font-bold tabular-nums backdrop-blur-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+                                band === null ? "h-16 px-9 text-[21px]" : "h-12 px-6 text-[17px]",
+                                on
+                                    ? "border-[#ffd29a] bg-[#ffd29a] text-neutral-900 shadow-[0_10px_30px_-8px_rgba(255,210,154,0.7)]"
+                                    : "border-white/25 bg-white/[0.08] text-[#F4EFE9] hover:bg-white/[0.16]",
+                            )}
+                        >
+                            <span dir={dir}>{t(`guide.value.band.${id}`)}</span>
+                        </button>
+                    );
+                })}
             </motion.div>
 
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1, duration: 0.8 }} className="relative">
-                <span aria-hidden="true" className="fr-breathe absolute -inset-3 rounded-full bg-[#E5243B]/45 blur-2xl" />
-                <button
-                    type="button"
-                    onClick={onContinue}
-                    data-testid="merchant-guide-value-continue"
-                    className="relative inline-flex h-16 items-center gap-3 overflow-hidden rounded-full bg-[#E5243B] px-12 text-xl font-extrabold text-white shadow-[0_24px_60px_-18px_rgba(229,36,59,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:scale-[1.03] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                    <span className="fr-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
-                    <span dir={dir} className={cn("relative", DISPLAY)}>{t("guide.value.continue")}</span>
-                    <ArrowRight className="relative h-5 w-5" />
-                </button>
-            </motion.div>
+            {/* Until they answer, the way in is there but quiet: the question is optional. */}
+            <div className="grid h-16 place-items-center">
+                {band === null ? (
+                    <button
+                        type="button"
+                        onClick={onContinue}
+                        data-testid="merchant-guide-value-continue"
+                        className="rounded-full px-5 py-2.5 text-[17px] font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    >
+                        <span dir={dir}>{t("guide.value.continue")}</span>
+                    </button>
+                ) : (
+                    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }} className="relative">
+                        <span aria-hidden="true" className="fr-breathe absolute -inset-3 rounded-full bg-[#E5243B]/45 blur-2xl" />
+                        <button
+                            type="button"
+                            onClick={onContinue}
+                            data-testid="merchant-guide-value-continue"
+                            className="relative inline-flex h-16 items-center gap-3 overflow-hidden rounded-full bg-[#E5243B] px-12 text-xl font-extrabold text-white shadow-[0_24px_60px_-18px_rgba(229,36,59,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:scale-[1.03] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                            <span className="fr-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+                            <span dir={dir} className={cn("relative", DISPLAY)}>{t("guide.value.continue")}</span>
+                            <ArrowRight className="relative h-5 w-5" />
+                        </button>
+                    </motion.div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** The hours Fermi gives back at their own pace, running up from zero. */
+function HoursBack({ hours }: { hours: number }) {
+    const { t } = useLanguage();
+    const dir = useTextDir();
+    const shown = useRunUp(hours, 1.4, 0.3);
+    return (
+        <div className="grid justify-items-center">
+            <h2 id="merchant-guide-intro-title" dir={dir} className={cn("flex items-baseline gap-5 leading-none", DISPLAY)}>
+                <span className={cn("text-[clamp(120px,15vw,220px)] font-extrabold tabular-nums [filter:drop-shadow(0_10px_60px_rgba(255,190,110,0.45))]", GOLD_TEXT)} data-testid="intro-hours">
+                    {shown}
+                </span>
+                <span dir={dir} className="text-[clamp(36px,4vw,60px)] font-extrabold text-[#F4EFE9]">
+                    {t("guide.intro.dusk.hours", { count: hours })}
+                </span>
+            </h2>
+            <span dir={dir} className={cn("-mt-2 text-[clamp(26px,2.6vw,38px)] font-bold text-[#F4EFE9]/90", DISPLAY)}>
+                {t("guide.intro.dusk.back")}
+            </span>
         </div>
     );
 }

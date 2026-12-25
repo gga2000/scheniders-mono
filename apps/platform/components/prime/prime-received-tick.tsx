@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Banknote, CheckCircle2, CreditCard, Landmark } from "lucide-react";
+import { useMoneyWin } from "@/components/celebrations/money-win-store";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { usePrimeStatementAction, type PrimeStatementAction, type PrimeStatementEntryView } from "@/hooks/use-prime-statements";
+import { usePrimeStatementAction, usePrimeStatements, type PrimeStatementAction, type PrimeStatementEntryView } from "@/hooks/use-prime-statements";
 import { toast } from "@/hooks/use-toast";
 import { formatBaghdadShortDate } from "@/lib/customer-format";
+import { paymentsHill } from "@/lib/goals/money-hill";
 import { baghdadDayKey } from "@/lib/order-window";
 import { PRIME_RECEIVED_METHODS, primeMoneyPlace, type PrimeReceivedMethod } from "@/lib/prime/money-state";
 import { cn } from "@/lib/utils";
@@ -23,10 +25,17 @@ const dayInstant = (day: string) => `${day}T12:00:00+03:00`;
  * Prime itself marks the payment as handed over, that is said and the tick
  * stays a choice.
  */
-export function PrimeReceivedTick({ entry, className }: { entry: PrimeStatementEntryView; className?: string }) {
+export function PrimeReceivedTick({ entry, parcels, className }: {
+    entry: PrimeStatementEntryView;
+    /** How many parcels it pays for. */
+    parcels: number;
+    className?: string;
+}) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const action = usePrimeStatementAction();
+    const { data: list } = usePrimeStatements(true);
+    const celebrate = useMoneyWin((s) => s.arrived);
     const problemOf = useActionProblem();
     const today = baghdadDayKey();
     const [day, setDay] = useState(today);
@@ -36,6 +45,9 @@ export function PrimeReceivedTick({ entry, className }: { entry: PrimeStatementE
         try {
             const problem = problemOf(await action.mutateAsync(body));
             if (problem) toast.error(problem);
+            else if (body.action === "received" && entry.amount > 0) {
+                celebrate({ amount: entry.amount, orders: parcels, hill: list?.connected ? paymentsHill(list.statements, entry.id) : null });
+            }
         } catch {
             toast.error(t("prime.cash.error.failed"));
         }

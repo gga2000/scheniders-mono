@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The outfit worn section preview">
+  <rect width="320" height="200" fill="#6d0f2c"/>
+  <path d="M0 0h188v200H0z" fill="#e59ca9"/>
+  <circle cx="94" cy="34" r="13" fill="#6d0f2c"/>
+  <path d="M72 52h44l6 46H66z" fill="#2b4aa0"/>
+  <path d="M70 98h48l18 64H52z" fill="#d92b14"/>
+  <path d="M78 162h8v26h-14zM102 162h8l6 26h-14z" fill="#6d0f2c"/>
+  <path d="M208 24h92v14h-92zM240 48h60v14h-60zM208 104h92v2h-92zM208 134h92v2h-92zM188 164h132v36H188z" fill="#f0c4c6"/>
+</svg>

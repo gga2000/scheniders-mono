@@ -3,7 +3,7 @@
 // Centralized type definitions for all product-related entities
 // =============================================
 
-import type { PartValues } from '@scheniders/shared';
+import type { PartValues, ProductClip } from '@scheniders/shared';
 import type { Order } from './order';
 
 /** One note-highlight card on the storefront funnel PDP (products.feature_cards jsonb). */
@@ -96,6 +96,8 @@ export interface Product {
     feature_cards?: ProductFeatureCard[] | null;
     /** Content of the shop's own product page parts, by part id (products.part_values jsonb). */
     part_values?: PartValues | null;
+    /** The short clip that plays inside the product's photo in the store (products.clip jsonb). */
+    clip?: ProductClip | null;
     // Computed fields (not in DB)
     variants?: ProductVariant[];
     /**

@@ -11,6 +11,8 @@ import { DuplicateAlertBanner } from "@/components/orders/duplicate-alert-banner
 
 import { MessageCircle, Edit, Ban, MapPin, Sparkles, Flag, Flame, Pin } from "lucide-react";
 import { CardStatusMenu } from "./status-menu";
+import { NeedsYouRing } from "./needs-you-ring";
+import { ShopperRequestChip } from "./shopper-request-chip";
 import { OrderIdChip } from "./order-id-chip";
 
 import { useOrderCardModel, type OrderCardProps } from "./use-order-card-model";
@@ -47,6 +49,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                     order.is_archived && "opacity-70 grayscale-[0.3]",
                 )}
             >
+                {order.shopper_request && <NeedsYouRing />}
                 {/* Thin Status Accent Bar */}
                 <div
                     className={cn(
@@ -125,6 +128,7 @@ export function UltraCompactCard(props: OrderCardProps) {
                                 <Flag className="w-2.5 h-2.5" />
                             </span>
                         )}
+                        <ShopperRequestChip request={order.shopper_request} />
                         {duplicateAlert && (
                             <DuplicateAlertBanner alert={duplicateAlert} order={order} compact />
                         )}

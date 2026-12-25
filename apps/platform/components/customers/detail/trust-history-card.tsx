@@ -90,7 +90,7 @@ export function TrustHistoryCard({ data, phone, score, blocked, scored }: TrustH
 
                 {/* View toggle (history vs factors); a blocked customer has no score history to show */}
                 {!blocked && (
-                    <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full">
+                    <div data-slide-pick="" className="flex items-center gap-1 bg-muted/30 p-1 rounded-full [--pick-bg:var(--foreground)] [--pick-radius:999px]">
                         <button onClick={() => setChosenView("history")} disabled={!hasHistory} aria-pressed={view === "history"} className={toggleCls(view === "history", hasHistory)}>
                             {t("customers.trust.viewHistory")}
                         </button>

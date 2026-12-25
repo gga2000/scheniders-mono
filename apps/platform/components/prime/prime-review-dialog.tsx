@@ -188,7 +188,7 @@ function ReviewStep({ entry, last, onDone, onOpenDetails }: { entry: PrimeStatem
                                 <PrimeStatementRows paymentId={entry.id} rows={statement.rows} matches="hide" />
                             </div>
                         )}
-                        {primeMoneyPlace(entry) !== "prime" && <PrimeReceivedTick entry={entry} />}
+                        {primeMoneyPlace(entry) !== "prime" && <PrimeReceivedTick entry={entry} parcels={summary.parcels} />}
                     </>
                 )}
             </div>

@@ -1,0 +1,12 @@
+/* Paper strips thrown up from the top edge of a win, falling past it. Each one
+   carries its own way in custom properties (paper-strips.tsx). */
+@keyframes paper-strip-fly {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1); }
+  6% { opacity: 1; }
+  32% { transform: translate3d(calc(var(--strip-x) * var(--strip-spread) * 0.7), var(--strip-up), 0) rotate(calc(var(--strip-turn) * 0.4)); animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(var(--strip-x) * var(--strip-spread)), var(--strip-down), 0) rotate(var(--strip-turn)); }
+}
+@keyframes paper-strip-flutter { to { transform: rotateX(360deg) rotateY(180deg); } }
+.paper-strip { position: absolute; opacity: 0; animation: paper-strip-fly 2.6s both; }
+.paper-strip > i { display: block; border-radius: 2px; animation: paper-strip-flutter 0.9s linear infinite; }

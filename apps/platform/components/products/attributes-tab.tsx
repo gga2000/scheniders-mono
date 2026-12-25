@@ -19,6 +19,7 @@ import {
     type AttributeFormData,
 } from "@/components/products/attribute-form-modal";
 import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
+import { ProductsTabHeader, TAB_PRIMARY_BTN } from "@/components/products/products-tab-header";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -113,26 +114,20 @@ export function AttributesTab() {
 
     return (
         <div className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="max-w-2xl">
-                    <h2 className="text-lg font-semibold flex items-center gap-2">
-                        <Tags className="w-5 h-5" />
-                        {t("attributes.title")}
-                    </h2>
-                    <p dir="auto" className="mt-1 text-left text-sm text-muted">{t("attributes.intro")}</p>
-                </div>
+            <ProductsTabHeader icon={Tags} title={t("attributes.title")} hint={t("attributes.intro")}>
                 <button
+                    type="button"
                     onClick={() => {
                         setEditing(null);
                         setModalOpen(true);
                     }}
                     disabled={isLoadingError}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-[var(--ink)] text-white rounded-xl font-medium text-sm disabled:opacity-50"
+                    className={cn(TAB_PRIMARY_BTN, "disabled:opacity-50")}
                 >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="h-4 w-4" aria-hidden />
                     {t("attributes.add")}
                 </button>
-            </div>
+            </ProductsTabHeader>
 
             {!isLoading && !isLoadingError && (
                 <div data-testid="attribute-templates" className="rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-4">
@@ -206,7 +201,6 @@ export function AttributesTab() {
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-medium">{name(def)}</span>
-                                            <code className="text-xs text-muted font-mono">{def.key}</code>
                                             <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--background)] text-muted">
                                                 {t(`attributes.kind.${def.kind}`)}
                                             </span>

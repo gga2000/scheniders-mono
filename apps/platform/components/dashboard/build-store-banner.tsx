@@ -11,38 +11,14 @@
 // =====================================================================
 
 import { QuietLink } from "@/components/layout/quiet-link";
-import { useQuery } from "@tanstack/react-query";
 import { Store, ArrowRight } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
+import { useStorePresence } from "@/hooks/use-store-presence";
 
 export function BuildStoreBanner() {
-    const { tenantId } = useAuth();
     const { t } = useLanguage();
-
-    const { data } = useQuery({
-        queryKey: ["store-presence", tenantId],
-        queryFn: async () => {
-            if (!tenantId) return null;
-            // Presence only — select the schema_version scalars, never the
-            // multi-hundred-KB jsonb blobs (the dashboard is heavy enough).
-            const { data, error } = await supabase
-                .from("tenants")
-                .select(
-                    "id, v2:store_config_v2->schema_version, draft:store_config_v2_draft->schema_version",
-                )
-                .eq("id", tenantId)
-                .single();
-            if (error) throw error;
-            return data;
-        },
-        enabled: Boolean(tenantId),
-        staleTime: 5 * 60_000,
-    });
-
-    const storeless = data != null && data.v2 == null && data.draft == null;
-    if (!storeless) return null;
+    const { data } = useStorePresence();
+    if (!data || data.started) return null;
 
     return (
         <QuietLink

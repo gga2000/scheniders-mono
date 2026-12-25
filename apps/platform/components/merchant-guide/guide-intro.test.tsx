@@ -126,14 +126,26 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
         }
     });
 
-    it("ends on the hours that come back, redrawn for their own orders", async () => {
+    it("asks first, then runs up to the hours for their own orders", async () => {
         renderIntro();
         fireEvent.click(screen.getByTestId("merchant-guide-intro-skip"));
         await screen.findByTestId("merchant-guide-intro-dusk");
+        expect(read(screen.getByRole("heading"))).toBe("Your orders a day?");
+        expect(screen.queryByTestId("intro-hours")).toBeNull();
+        fireEvent.click(screen.getByTestId("merchant-guide-orders-10_30"));
         await waitFor(() => expect(screen.getByTestId("intro-hours").textContent).toBe("5"));
         fireEvent.click(screen.getByTestId("merchant-guide-orders-30_plus"));
         await waitFor(() => expect(screen.getByTestId("intro-hours").textContent).toBe("9"));
         expect(screen.getByTestId("merchant-guide-orders-30_plus").getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("promises no hours to someone who is only starting", async () => {
+        renderIntro();
+        fireEvent.click(screen.getByTestId("merchant-guide-intro-skip"));
+        await screen.findByTestId("merchant-guide-intro-dusk");
+        fireEvent.click(screen.getByTestId("merchant-guide-orders-starting"));
+        await waitFor(() => expect(read(screen.getByRole("heading"))).toBe("Your shop sells while you sleep"));
+        expect(screen.queryByTestId("intro-hours")).toBeNull();
     });
 
     it("hands on their answer, or none when they skip it", async () => {

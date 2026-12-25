@@ -170,7 +170,7 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
                         </DialogDescription>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                    <div role="group" aria-label={t("orders.stockToday.view.label", "View")} className="flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5">
+                    <div role="group" aria-label={t("orders.stockToday.view.label", "View")} data-slide-pick="" className="flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5 [--pick-bg:var(--card-bg)] [--pick-radius:10px] [--pick-shadow:var(--pick-soft)]">
                         {views.map(v => (
                             <button
                                 key={v.key}
@@ -232,7 +232,7 @@ export function StockTodayDialog({ open, onOpenChange }: StockTodayDialogProps) 
                             />
                         </label>
                         {view === "detailed" && (
-                        <div role="group" aria-label={t("orders.stockToday.which", "Which stock")} className="flex shrink-0 rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5">
+                        <div role="group" aria-label={t("orders.stockToday.which", "Which stock")} data-slide-pick="" className="flex shrink-0 rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5 [--pick-bg:var(--card-bg)] [--pick-radius:10px] [--pick-shadow:var(--pick-soft)]">
                             {lanes.map(l => (
                                 <button
                                     key={l.key}

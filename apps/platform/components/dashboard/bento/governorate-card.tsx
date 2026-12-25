@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
 import type { DateRangeKey } from "@/lib/analytics/dashboard-calculations";
 import { useLanguage } from "@/hooks/use-language";
 import { useTrendFacts } from "@/hooks/use-dashboard-order-facts";
@@ -17,7 +18,6 @@ import {
     type RegionId,
 } from "@/lib/analytics/dashboard-bento";
 import { BentoCard } from "./bento-card";
-import { CountUp } from "./count-up";
 import { Delta } from "./delta";
 import { GovernorateTreemap, type TreemapTile } from "./governorate-treemap";
 import { useChartTooltip } from "./chart-tooltip";
@@ -102,7 +102,7 @@ export function GovernorateCard({ range }: { range: DateRangeKey }) {
     }), [period, t]);
 
     return (
-        <BentoCard label={t("dashboard.bento.govTitle")} order={2}>
+        <BentoCard label={t("dashboard.bento.govTitle")}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t("dashboard.bento.govTitle")}</h3>
                 <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs tracking-[-0.01em] text-[var(--foreground-muted)]">
@@ -135,7 +135,7 @@ export function GovernorateCard({ range }: { range: DateRangeKey }) {
                                     <bdi>{t(PERIOD_KEY[p])}</bdi>
                                 </span>
                                 <span className="mt-1.5 flex items-baseline gap-1.5 font-mono text-[28px] font-medium leading-none tracking-[-0.04em] tabular-nums text-foreground">
-                                    <CountUp value={periods[p].total} />
+                                    <RollingNumber from={0} value={periods[p].total} />
                                     <Delta pct={periods[p].deltaPct} className="self-center text-xs" />
                                 </span>
                                 <span className="mt-1.5 block text-xs tracking-[-0.01em] text-[var(--foreground-muted)]">

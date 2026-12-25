@@ -602,6 +602,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sh .okb{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:#fff1f2;margin-bottom:12px}
 .sh .okb svg{width:34px}
 .sh ul{margin:0 0 14px;padding:0 18px 0 0;font:500 14.5px/1.9 var(--ar);color:#33353a}
+/* their shop, over its name: the look every new shop opens with, in the trade just picked */
+.lk{position:relative;height:216px;margin:0 -18px 16px;background:#d91f36;overflow:hidden;display:flex;justify-content:center}
+.lk>svg{position:absolute;inset:0;width:100%;height:100%}
+.lk-p{position:relative;width:262px;height:420px;margin-top:20px;padding:8px;border-radius:36px;background:#0d0b0a;box-shadow:0 26px 50px -18px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.16);flex:none}
+.lk-s{height:100%;border-radius:28px;overflow:hidden;background:#fdf8ef;color:#483b36}
+.lk-r{height:24px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fbb82e;font:700 9px var(--ar)}
+.lk-r i{width:3px;height:3px;border-radius:50%;background:currentColor}
+.lk-h{height:42px;margin:8px;padding:0 10px;display:flex;align-items:center;gap:8px;border-radius:99px;box-shadow:0 5px 14px -6px rgba(72,59,54,.25)}
+.lk-h i{width:26px;height:26px;border-radius:50%;background:#6a2a35;flex:none;display:grid;place-items:center}
+.lk-h i::after{content:"";width:12px;height:12px;border-radius:50%;border:1.5px solid #fdf8ef}
+.lk-h b{font:700 15px var(--ar);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-h b.no{opacity:.35}
+.lk-h svg{width:17px;flex:none}
+.lk-f{height:204px;background:#e8cfa6}
+.lk-f img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}
+.lk-f img.on{opacity:1}
+.lk-c{position:relative;margin:-26px 10px 0;padding:12px 14px;border-radius:12px;background:#fdf8ef;box-shadow:0 8px 18px -12px rgba(72,59,54,.4);font:800 19px/1.35 var(--ar);min-height:52px}
+@media (min-width:760px) and (min-height:760px){.lk{height:336px}}
+/* the keyboard is up, or a short phone: the name and the button stay on screen */
+@media (max-height:640px){.lk{height:150px}}
+@media (prefers-reduced-motion:reduce){.lk-f img{transition:none}}
 .sh .proto{font:500 12px/1.6 var(--ar);color:var(--cmut);background:#f6f6f8;border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .toast2{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);z-index:90;font:700 14px var(--ar);color:#fff;background:var(--cink);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:10px 18px;opacity:0;transition:.35s;pointer-events:none;direction:rtl;white-space:nowrap}
 .toast2.on{opacity:1;transform:translate(-50%,0)}
@@ -1882,11 +1903,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <button class="rb" id="go0" disabled>التالي</button>
     </section>
     <section data-st="1" hidden>
+      <div class="lk" id="lk" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,74 C18,74 22,58 44,58 S74,82 100,70 L100,100 0,100Z" fill="#1d1715"/><path d="M0,74 C18,74 22,58 44,58 S74,82 100,70" fill="none" stroke="#fff" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+        <div class="lk-p"><div class="lk-s">
+          <div class="lk-r"><span>الدفع عند الاستلام</span><i></i><span>توصيل لكل المحافظات</span></div>
+          <div class="lk-h"><i></i><b id="lkN" class="no">اسم متجرك</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+          <div class="lk-f"><img id="lkF" alt=""></div>
+          <div class="lk-c" id="lkT"></div>
+        </div></div>
+      </div>
       <h3>شنو اسم متجرك؟</h3>
       <p class="hp">تگدر تغيّره بعدين.</p>
       <input type="text" id="sName" placeholder="مثلاً: ليالي" autocomplete="off" maxlength="30">
       <p class="ad">عنوان متجرك راح يكون<b id="sAddr">metjarak.usefermi.com</b></p>
-      <button class="rb" id="go1" disabled>التالي</button>
+      <button class="rb" id="go1" disabled>هذا متجري، كمّل</button>
     </section>
     <section data-st="2" hidden>
       <h3>رقم واتسابك</h3>
@@ -2675,11 +2705,28 @@ if (typeof module !== 'undefined') module.exports = FermiMotion;
   $('#shx').addEventListener('click',close); bg.addEventListener('click',function(e){if(e.target===bg)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&bg.classList.contains('on'))close()});
   $$('#types button').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
-    $('#go0').disabled=!$$('#types button[aria-pressed=true]').length})});
-  $('#go0').addEventListener('click',function(){show(1);setTimeout(function(){$('#sName').focus()},50)});
+    $('#go0').disabled=!$$('#types button[aria-pressed=true]').length;
+    var l=look();if(l)new Image().src=PACKS+l[0]})});
+  /* Their shop before they sign up: what a new shop of each kind opens on, its first photo and words.
+     Held to the real starter shops by apps/platform/lib/landing-shop-looks.test.ts. */
+  var PACKS='https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/';
+  var LOOKS={clothing:['store-templates/packs/fashion/hero-3c43c621f7.webp','لبس يشبهك'],
+    perfume:['store-templates/scheniders/cc0006f8-a7d5-4c0e-b10d-e5f73253ca22.webp','يا هلا ومرحبا!'],
+    beauty:['store-templates/packs/beauty/hero-c1de727f91.webp','عناية تناسب بشرتج'],
+    accessories:['store-templates/packs/general/hero-ec17c44588.webp','يا هلا بيك!'],
+    home:['store-templates/packs/general/hero-ec17c44588.webp','يا هلا بيك!'],
+    electronics:['store-templates/packs/electronics/hero-ea14807fb0.webp','جهازك، بمواصفات واضحة'],
+    toys:['store-templates/packs/kids/hero-9cf7b97af3.webp','كل لعبة، بعمرها الصح.'],
+    other:['store-templates/packs/general/hero-ec17c44588.webp','يا هلا بيك!']};
+  function look(){var b=$('#types button[aria-pressed=true]');return b?LOOKS[b.dataset.id]:null}
+  function dress(){var l=look(),f=$('#lkF');if(!l)return;$('#lkT').textContent=l[1];
+    if(f.getAttribute('src')===PACKS+l[0])return;
+    f.classList.remove('on');f.onload=function(){f.classList.add('on')};f.src=PACKS+l[0]}
+  $('#go0').addEventListener('click',function(){dress();show(1);setTimeout(function(){$('#sName').focus()},50)});
   var tr={'ا':'a','أ':'a','إ':'e','آ':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'th','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','گ':'g','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ئ':'e','ء':'','ؤ':'o','چ':'ch','پ':'p'};
   function slug(v){var s=v.trim().toLowerCase().split('').map(function(ch){return tr[ch]!==undefined?tr[ch]:ch}).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return s||'metjarak'}
-  $('#sName').addEventListener('input',function(){var v=this.value;$('#sAddr').textContent=slug(v)+'.usefermi.com';$('#go1').disabled=!v.trim()});
+  $('#sName').addEventListener('input',function(){var v=this.value;$('#sAddr').textContent=slug(v)+'.usefermi.com';
+    $('#lkN').textContent=v.trim()||'اسم متجرك';$('#lkN').classList.toggle('no',!v.trim());$('#go1').disabled=!v.trim()});
   $('#go1').addEventListener('click',function(){show(2);setTimeout(function(){$('#sPhone').focus()},50)});
   /* Arabic (٠-٩) and Persian (۰-۹) digits as 0-9: many phone keyboards here type Arabic digits.
      Written back into the field as typed, caret kept (each digit stays one character). */
