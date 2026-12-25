@@ -62,7 +62,7 @@ export default function OrdersPage() {
                         },
                     }}
                 >
-                    <div ref={markOrdersScreen} className="bidi-text min-h-screen p-4 md:p-6 lg:p-8 orders-page relative">
+                    <div ref={markOrdersScreen} className="bidi-text min-h-screen px-4 pt-4 pb-24 md:px-6 md:pt-6 lg:px-8 lg:pt-8 orders-page relative">
                         <div className="space-y-4 md:space-y-6">
                             <OrdersPageToolbar m={m} />
 

@@ -71,7 +71,7 @@ export function SourceBadge({ source, fallback = null }: { source: Order["source
             );
         case "shop":
             return (
-                <span data-source={source} className="inline-flex h-6 items-center gap-1 px-2 text-[11px] font-semibold rounded-full bg-[var(--pastel-yellow)] text-amber-900 border border-[var(--primary)]/30 dark:bg-[#E9B949]/20 dark:text-[#E9B949] dark:border-[#E9B949]/30">
+                <span data-source={source} className="inline-flex h-6 items-center gap-1 px-2 text-[11px] font-semibold rounded-full bg-[var(--pastel-yellow)] text-amber-900 border border-[var(--primary)]/30 dark:bg-white/10 dark:text-(--primary) dark:border-white/15">
                     <Store className="w-3 h-3" />
                     {t("orders.card.shopOrder")}
                 </span>

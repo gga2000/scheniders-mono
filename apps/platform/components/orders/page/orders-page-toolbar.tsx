@@ -243,7 +243,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         "p-2.5 rounded-xl transition-all duration-300",
                                                         (viewMode === v.mode || (viewMode === "list" && v.mode === "cards"))
                                                             ? "bg-white text-foreground shadow-sm dark:bg-[var(--primary)] dark:text-black ring-1 ring-black/5"
-                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#F4F2ED]/10 hover:text-foreground dark:hover:bg-white/5"
+                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-(--primary)/10 hover:text-foreground dark:hover:bg-white/5"
                                                     )}
                                                 >
                                                     <v.icon className="w-4 h-4" />
@@ -300,7 +300,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         "p-2.5 rounded-xl transition-all duration-300",
                                                         compactGrid
                                                             ? "bg-amber-100 text-amber-700 shadow-sm dark:bg-[var(--primary)] dark:text-black"
-                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#F4F2ED]/10 hover:text-foreground dark:hover:bg-white/5"
+                                                            : "text-muted-foreground hover:bg-lime-50 dark:hover:bg-(--primary)/10 hover:text-foreground dark:hover:bg-white/5"
                                                     )}
                                                     title={t(compactGrid ? "orders.toolbar.gridOn" : "orders.toolbar.gridOff")}
                                                 >
@@ -336,13 +336,13 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     className={cn(
                                                         "px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 flex items-center gap-2 border",
                                                         (filters.dateFrom || filters.dateTo)
-                                                            ? "bg-lime-50 dark:bg-[#F4F2ED]/5 border-lime-400 dark:border-[#F4F2ED]/40 text-foreground shadow-sm"
-                                                            : "border-[var(--card-border)] dark:border-white/10 text-muted-foreground hover:bg-lime-50 dark:hover:bg-[#F4F2ED]/10 hover:text-foreground hover:border-lime-400/40 dark:hover:border-[#F4F2ED]/40"
+                                                            ? "bg-lime-50 dark:bg-(--primary)/5 border-lime-400 dark:border-(--primary)/40 text-foreground shadow-sm"
+                                                            : "border-[var(--card-border)] dark:border-white/10 text-muted-foreground hover:bg-lime-50 dark:hover:bg-(--primary)/10 hover:text-foreground hover:border-lime-400/40 dark:hover:border-(--primary)/40"
                                                     )}
                                                 >
                                                     <CalendarDays className={cn(
                                                         "w-4 h-4 transition-colors",
-                                                        (filters.dateFrom || filters.dateTo) ? "text-lime-600 dark:text-[#F4F2ED]" : "text-muted-foreground group-hover:text-foreground"
+                                                        (filters.dateFrom || filters.dateTo) ? "text-lime-600 dark:text-(--primary)" : "text-muted-foreground group-hover:text-foreground"
                                                     )} />
                                                     <span className={cn("hidden", sidebarExpanded ? "xl:inline" : "lg:inline")}>
                                                         {ordersDateLabel(filters.dateFrom, filters.dateTo, datePreset, t, language)}

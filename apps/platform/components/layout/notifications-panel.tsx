@@ -183,7 +183,7 @@ export function NotificationsPanel({ feed, attention, facets, chip, setChip, unr
                                     className={cn(
                                         "tabular-nums",
                                         key === "attention"
-                                            ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white"
+                                            ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white dark:text-(--primary-fg)!"
                                             : "opacity-60",
                                     )}
                                 >

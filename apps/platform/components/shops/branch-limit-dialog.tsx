@@ -49,7 +49,7 @@ export function BranchLimitDialog({ title, copy, onClose }: { title: string; cop
                         <Link
                             href={copy.action.href}
                             onClick={onClose}
-                            className="inline-flex h-12 items-center justify-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#F4F2ED] dark:text-[#161513]"
+                            className="inline-flex h-12 items-center justify-center rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white hover:opacity-90 dark:bg-(--primary) dark:text-(--primary-fg)"
                         >
                             {copy.action.label}
                         </Link>

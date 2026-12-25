@@ -25,7 +25,7 @@ export function ShopInsightsCard({ shops }: { shops: Shop[] }) {
                     <h2 className="text-lg font-bold text-foreground">{t("till.insights.title")}</h2>
                     <p className="text-left text-sm text-muted" dir="auto">{t("till.insights.subtitle")}</p>
                 </div>
-                <div className="flex gap-1 rounded-full border border-[var(--card-border)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#E5243B] [--pick-radius:999px]" role="radiogroup" data-slide-pick="" aria-label={t("till.insights.range")}>
+                <div className="flex gap-1 rounded-full border border-[var(--card-border)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:var(--primary)] [--pick-radius:999px]" role="radiogroup" data-slide-pick="" aria-label={t("till.insights.range")}>
                     {RANGES.map((d) => (
                         <button
                             key={d}
@@ -35,7 +35,7 @@ export function ShopInsightsCard({ shops }: { shops: Shop[] }) {
                             onClick={() => setDays(d)}
                             className={cn(
                                 "h-9 rounded-full px-3 text-sm font-semibold tabular-nums",
-                                days === d ? "bg-[var(--ink)] text-white dark:bg-[#F4F2ED] dark:text-[#161513]" : "text-foreground",
+                                days === d ? "bg-[var(--ink)] text-white dark:bg-(--primary) dark:text-(--primary-fg)" : "text-foreground",
                             )}
                         >
                             <bdi>{t("till.insights.days", { count: d })}</bdi>
@@ -116,7 +116,7 @@ function BusyHours({
                                 aria-pressed={shopId === id}
                                 className={cn(
                                     "h-9 rounded-full border px-3 text-xs font-semibold",
-                                    shopId === id ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#F4F2ED] dark:text-[#161513]" : "border-[var(--card-border)] text-foreground",
+                                    shopId === id ? "border-transparent bg-[var(--ink)] text-white dark:bg-(--primary) dark:text-(--primary-fg)" : "border-[var(--card-border)] text-foreground",
                                 )}
                                 dir="auto"
                             >
@@ -235,7 +235,7 @@ function TopList({
                                 <span className="shrink-0 tabular-nums text-muted">{item.pieces}</span>
                             </span>
                             <span className="h-1.5 rounded-full bg-[var(--card-border)]/50">
-                                <span className="block h-full rounded-full bg-[var(--ink)] dark:bg-[#F4F2ED]" style={{ width: `${(item.pieces / max) * 100}%` }} />
+                                <span className="block h-full rounded-full bg-[var(--ink)] dark:bg-(--primary)" style={{ width: `${(item.pieces / max) * 100}%` }} />
                             </span>
                         </li>
                     ))}

@@ -89,14 +89,14 @@ function MyPinForm({ hasPin }: { hasPin: boolean }) {
                     placeholder="••••"
                     aria-invalid={bad || undefined}
                     className={cn(
-                        "h-12 w-32 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 text-center text-lg tracking-[0.5em] text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#F4F2ED]",
+                        "h-12 w-32 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 text-center text-lg tracking-[0.5em] text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-(--primary)",
                         bad && "border-red-500",
                     )}
                 />
                 <button
                     type="submit"
                     disabled={setPin.isPending}
-                    className="h-12 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-[#F4F2ED] dark:text-[#161513]"
+                    className="h-12 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-(--primary) dark:text-(--primary-fg)"
                 >
                     {t("till.pin.savePin")}
                 </button>

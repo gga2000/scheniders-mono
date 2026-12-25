@@ -116,8 +116,8 @@ export function TillLockScreen({ shopId, cashiers, onUnlocked }: Props) {
                             <span
                                 key={i}
                                 className={cn(
-                                    "h-4 w-4 rounded-full border-2 border-[var(--ink)] dark:border-[#F4F2ED]",
-                                    i < pin.length && "bg-[var(--ink)] dark:bg-[#F4F2ED]",
+                                    "h-4 w-4 rounded-full border-2 border-[var(--ink)] dark:border-(--primary)",
+                                    i < pin.length && "bg-[var(--ink)] dark:bg-(--primary)",
                                 )}
                             />
                         ))}

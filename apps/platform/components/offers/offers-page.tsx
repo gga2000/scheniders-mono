@@ -405,11 +405,11 @@ export function OffersPage() {
                             <label
                                 className={cn(
                                     "inline-flex h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-sm font-bold",
-                                    paused ? "border-[#E5243B]/40 bg-[#E5243B]/10 text-[#E5243B]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground",
+                                    paused ? "border-[#E5243B]/40 bg-[#E5243B]/10 text-[#E5243B] dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-200" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground",
                                 )}
                                 data-testid="offers-pause"
                             >
-                                <span className={cn("h-2.5 w-2.5 rounded-full", paused ? "bg-[#E5243B]" : "bg-[#0E9F6E]")} aria-hidden="true" />
+                                <span className={cn("h-2.5 w-2.5 rounded-full", paused ? "bg-[#E5243B] dark:bg-amber-400" : "bg-[#0E9F6E]")} aria-hidden="true" />
                                 <span dir="auto">{paused ? t("offers.paused") : t("offers.on")}</span>
                                 <Switch
                                     checked={!paused}
