@@ -170,7 +170,7 @@ describe("submitCheckout → create_storefront_order", () => {
     // The order that stayed keeps that its repeat was stopped (Home shows it).
     await flushAfter();
     expect(fake.writes.filter((w) => w.table === "order_events")).toEqual([
-      { table: "order_events", op: "insert", payload: { tenant_id: TENANT, order_id: EXISTING, kind: "repeat_stopped", actor_name: "Storefront" }, matched: 1 },
+      { table: "order_events", op: "insert", payload: { tenant_id: TENANT, order_id: EXISTING, kind: "repeat_stopped", actor_name: "system" }, matched: 1 },
     ]);
     // The existing order had its WhatsApp confirmation when it was placed.
     expect(queueOrderConfirmation).not.toHaveBeenCalled();

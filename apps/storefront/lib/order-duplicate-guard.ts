@@ -24,11 +24,12 @@ export function isDuplicateGuardRow(row: Record<string, unknown> | null): boolea
 }
 
 /** Keeps on the first order that its repeat was stopped, so the merchant can
- *  see it on Home (fermi_caught). A failed write costs a line there, never the
- *  shopper's answer. */
+ *  see it on Home (fermi_caught) and in the order's own history. A failed
+ *  write costs a line there, never the shopper's answer. Written as the
+ *  system, so the history draws a machine and not a staff member. */
 export async function recordStoppedRepeat(svc: Svc, tenantId: string, orderId: string): Promise<void> {
   const { error } = await svc
     .from("order_events")
-    .insert({ tenant_id: tenantId, order_id: orderId, kind: "repeat_stopped", actor_name: "Storefront" });
+    .insert({ tenant_id: tenantId, order_id: orderId, kind: "repeat_stopped", actor_name: "system" });
   if (error) console.error("[checkout] stopped repeat not recorded:", error.message, orderId);
 }
