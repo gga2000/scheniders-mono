@@ -156,7 +156,6 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                             describe={describe}
                             onTip={tip.show}
                             onTipEnd={tip.hide}
-                            drawKey={`${days}-${measure}`}
                             integer={measure === "orders"}
                         />
                     </div>

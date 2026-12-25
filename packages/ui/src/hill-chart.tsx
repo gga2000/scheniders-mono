@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type CSSProperties, type PointerEvent } from "react";
-import { hillText, layoutHill, type HillPoint } from "./hill-layout";
+import { hillPaths, hillText, layoutHill, type HillPoint } from "./hill-layout";
+import { useBend } from "./use-bend";
 import { useElementSize } from "./use-element-size";
 
 export type { HillPoint } from "./hill-layout";
@@ -37,7 +38,8 @@ interface HillChartProps {
 /**
  * One measure over time as a hill: a white ridge with a dot at every point, its
  * number in the display face, and a solid hill under it. Words go only where
- * they fit; pointing anywhere names the nearest point.
+ * they fit; pointing anywhere names the nearest point. Other points (30 days
+ * for 7, orders for money) bend the same hill into its new shape.
  */
 export function HillChart({ points, label, tone = "red", highlight, draw = false, className = "h-full min-h-40" }: HillChartProps) {
     const [ref, { width, height }] = useElementSize<HTMLDivElement>();
@@ -45,6 +47,10 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
     const look = HILL_TONES[tone];
     const first = [pointed, highlight].filter((i): i is number => typeof i === "number");
     const hill = width > 0 && height > 0 ? layoutHill(points, width, height, first) : null;
+    const { spots, bending } = useBend(hill?.points ?? [], `${width}x${height}`);
+    const paths = hillPaths(spots, width, height);
+    // While the hill bends it may hold more points than it ends with: the last ones are these.
+    const spot = (i: number) => spots[i + spots.length - points.length];
 
     const point = (e: PointerEvent<HTMLDivElement>) => {
         if (!hill || hill.points.length === 0) return;
@@ -66,8 +72,8 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                     role="img"
                     aria-label={`${label}: ${points.map((p) => `${p.label} ${hillText(p)}`).join(", ")}`}
                 >
-                    <path d={hill.hill} fill={look.hill} />
-                    <path d={hill.line} fill="none" stroke={look.line} strokeWidth={hill.compact ? 3 : 4} pathLength={draw ? 1 : undefined} className={draw ? "motion-draw" : undefined} />
+                    <path d={paths.hill} fill={look.hill} />
+                    <path d={paths.line} fill="none" stroke={look.line} strokeWidth={hill.compact ? 3 : 4} pathLength={draw ? 1 : undefined} className={draw ? "motion-draw" : undefined} />
                     {hill.points.map((p, i) => {
                         const marked = i === highlight;
                         const active = i === pointed;
@@ -75,12 +81,12 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                         const [numberY, wordsY] = p.above ? [p.y - 18, p.y - (hill.compact ? 38 : 46)] : [p.y + (hill.compact ? 30 : 36), p.y + (hill.compact ? 46 : 56)];
                         return (
                             <g key={i}>
-                                <circle cx={p.x} cy={p.y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
+                                <circle cx={spot(i).x} cy={spot(i).y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
                                 {p.named && (
-                                    <>
+                                    <g style={bending ? { opacity: 0, transition: "none" } : { transition: "opacity var(--motion-base)" }}>
                                         <text x={p.textX} y={numberY} textAnchor="middle" fill={marked ? look.mark : look.ink} style={number}>{p.text}</text>
                                         <text x={p.textX} y={wordsY} textAnchor="middle" fill={look.ink} style={{ ...words, unicodeBidi: "plaintext" }}>{points[i].label}</text>
-                                    </>
+                                    </g>
                                 )}
                             </g>
                         );

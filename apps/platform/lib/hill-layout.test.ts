@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutHill, type HillPoint } from "../../../packages/ui/src/hill-layout";
+import { hillPaths, layoutHill, type HillPoint } from "../../../packages/ui/src/hill-layout";
 
 const days = (values: number[]): HillPoint[] => values.map((value, i) => ({ label: `d${i}`, value }));
 
@@ -39,7 +39,15 @@ describe("layoutHill", () => {
     });
 
     it("draws nothing for no points and one dot for one", () => {
-        expect(layoutHill([], 900, 400)).toMatchObject({ points: [], line: "", hill: "" });
+        expect(layoutHill([], 900, 400).points).toEqual([]);
+        expect(hillPaths([], 900, 400)).toEqual({ line: "", hill: "" });
         expect(layoutHill(days([7]), 900, 400).points).toHaveLength(1);
+    });
+
+    it("runs the ridge flat to both edges and closes the hill along the bottom", () => {
+        const { line, hill } = hillPaths([{ x: 100, y: 50 }, { x: 300, y: 80 }], 400, 200);
+        expect(line.startsWith("M0,50")).toBe(true);
+        expect(line.endsWith("L400,80")).toBe(true);
+        expect(hill).toBe(`${line}L400,200L0,200Z`);
     });
 });

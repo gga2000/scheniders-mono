@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTheme } from "next-themes";
-import { Moon, Sun } from "lucide-react";
-import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { spreadTheme } from "@scheniders/ui/spread-theme";
+import { SunMoon } from "@scheniders/ui/sun-moon";
 import { useLanguage } from "@/hooks/use-language";
 
 export function ThemeToggle() {
@@ -21,40 +22,17 @@ export function ThemeToggle() {
         );
     }
 
-    const isDark = resolvedTheme === "dark";
+    const next = resolvedTheme === "dark" ? "light" : "dark";
+    const label = t(next === "light" ? "theme.toLight" : "theme.toDark");
 
     return (
         <button
-            onClick={() => setTheme(isDark ? "light" : "dark")}
+            onClick={(e) => spreadTheme(e.currentTarget, next, () => flushSync(() => setTheme(next)))}
             className="relative w-10 h-10 rounded-full bg-[var(--card-bg)] border border-[var(--card-border)] flex items-center justify-center text-muted hover:text-foreground hover:border-[var(--foreground-muted)] transition-all overflow-hidden"
-            title={t(isDark ? "theme.toLight" : "theme.toDark")}
-            aria-label={t(isDark ? "theme.toLight" : "theme.toDark")}
+            title={label}
+            aria-label={label}
         >
-            <motion.div
-                initial={false}
-                animate={{
-                    scale: isDark ? 0 : 1,
-                    rotate: isDark ? 90 : 0,
-                    opacity: isDark ? 0 : 1,
-                }}
-                transition={{ duration: 0.2 }}
-                className="absolute"
-            >
-                <Sun className="w-5 h-5" />
-            </motion.div>
-
-            <motion.div
-                initial={false}
-                animate={{
-                    scale: isDark ? 1 : 0,
-                    rotate: isDark ? 0 : -90,
-                    opacity: isDark ? 1 : 0,
-                }}
-                transition={{ duration: 0.2 }}
-                className="absolute"
-            >
-                <Moon className="w-5 h-5" />
-            </motion.div>
+            <SunMoon className="w-5 h-5" />
         </button>
     );
 }

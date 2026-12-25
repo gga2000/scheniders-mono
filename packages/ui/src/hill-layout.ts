@@ -26,10 +26,6 @@ export interface PlacedPoint {
 
 export interface HillLayout {
     points: PlacedPoint[];
-    /** The ridge, running flat to both edges. */
-    line: string;
-    /** The hill under it, closed along the bottom. */
-    hill: string;
     /** A narrow box: smaller words and less margin. */
     compact: boolean;
     /** Points stand far enough apart for a dot each. */
@@ -87,11 +83,8 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
         p.named = true;
     }
 
-    const line = ridge(placed, width);
     return {
         points: placed,
-        line,
-        hill: line && `${line}L${width},${height}L0,${height}Z`,
         compact,
         dotted: n < 2 || (width - 2 * side) / (n - 1) >= 20,
     };
@@ -102,13 +95,18 @@ function halfWidth(text: string, label: string, compact: boolean): number {
     return Math.max(text.length * (compact ? 11 : 15), label.length * (compact ? 6.5 : 7.5)) / 2 + 5;
 }
 
-/** Flat at every point, so a top is a round top and never overshoots its value. */
-function ridge(points: readonly PlacedPoint[], width: number): string {
-    if (points.length === 0) return "";
+/**
+ * The ridge through the points, running flat to both edges, and the hill under
+ * it, closed along the bottom. Flat at every point, so a top is a round top and
+ * never overshoots its value.
+ */
+export function hillPaths(points: readonly { x: number; y: number }[], width: number, height: number): { line: string; hill: string } {
+    if (points.length === 0) return { line: "", hill: "" };
     let d = `M0,${points[0].y}L${points[0].x},${points[0].y}`;
     for (let i = 1; i < points.length; i++) {
         const a = points[i - 1], b = points[i], mid = (a.x + b.x) / 2;
         d += `C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
     }
-    return `${d}L${width},${points[points.length - 1].y}`;
+    const line = `${d}L${width},${points[points.length - 1].y}`;
+    return { line, hill: `${line}L${width},${height}L0,${height}Z` };
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useState, type PointerEvent } from "react";
+import { useBend } from "@scheniders/ui/use-bend";
 import { useElementSize } from "@scheniders/ui/use-element-size";
-import { niceStep, smoothPath, type Pt } from "./chart-geometry";
+import { niceStep, smoothPath } from "./chart-geometry";
 import type { TooltipContent } from "./chart-tooltip";
 
 interface RevenueLineProps {
@@ -14,8 +15,6 @@ interface RevenueLineProps {
     describe: (index: number) => TooltipContent;
     onTip: (x: number, y: number, content: TooltipContent) => void;
     onTipEnd: () => void;
-    /** Changing this replays the draw-in (new window or measure). */
-    drawKey: string;
     /** Counts: gridlines only at whole numbers. */
     integer?: boolean;
 }
@@ -29,9 +28,10 @@ const BOTTOM = 14;
 /**
  * One measure over time in a recessed well: a gradient line that draws itself in,
  * a soft fill that fades in from the left, ticks on the right, and a scrub that
- * follows the pointer to the nearest day.
+ * follows the pointer to the nearest day. Another window or measure bends the
+ * same line into its new shape.
  */
-export function RevenueLine({ series, caption, tick, describe, onTip, onTipEnd, drawKey, integer = false }: RevenueLineProps) {
+export function RevenueLine({ series, caption, tick, describe, onTip, onTipEnd, integer = false }: RevenueLineProps) {
     const [ref, { width: W, height: H }] = useElementSize<HTMLDivElement>();
     const [hover, setHover] = useState<number | null>(null);
     const id = useId().replace(/:/g, "");
@@ -48,15 +48,16 @@ export function RevenueLine({ series, caption, tick, describe, onTip, onTipEnd, 
     const X = (i: number) => LEFT + (n > 1 ? i / (n - 1) : 0) * (W - LEFT - RIGHT);
     const ticks: number[] = [];
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 && ticks.length < 8; v += step) ticks.push(v);
-    const pts: Pt[] = values.map((v, i) => [X(i), Y(v)]);
-    const d = W > 0 && n > 1 ? smoothPath(pts) : "";
-    const last = pts[n - 1];
+    const pts = values.map((v, i) => ({ x: X(i), y: Y(v) }));
+    const { spots } = useBend(pts, `${W}x${H}`);
+    const d = W > 0 && n > 1 ? smoothPath(spots.map((p) => [p.x, p.y])) : "";
+    const first = spots[0], last = spots[spots.length - 1];
 
     const move = (e: PointerEvent<SVGRectElement>) => {
         const box = e.currentTarget.getBoundingClientRect();
         const i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - box.left - LEFT) / (W - LEFT - RIGHT)) * (n - 1))));
         setHover(i);
-        onTip(box.left + pts[i][0], box.top + pts[i][1], describe(i));
+        onTip(box.left + pts[i].x, box.top + pts[i].y, describe(i));
     };
     const leave = () => { setHover(null); onTipEnd(); };
 
@@ -80,15 +81,17 @@ export function RevenueLine({ series, caption, tick, describe, onTip, onTipEnd, 
                         </linearGradient>
                         <mask id={`${id}-mask`}><rect width={W} height={H} fill={`url(#${id}-fade)`} /></mask>
                     </defs>
-                    {ticks.map((v) => (
-                        <g key={v}>
-                            <line x1={0} x2={W} y1={Y(v)} y2={Y(v)} stroke="var(--card-border)" strokeWidth={1} />
-                            <text x={W - 10} y={Y(v) - 5} textAnchor="end" fontSize={10} className="font-mono" fill="var(--foreground-muted)">{tick(v)}</text>
-                        </g>
-                    ))}
-                    <path d={`${d}L${last[0]},${H}L${pts[0][0]},${H}Z`} fill={`url(#${id}-fill)`} mask={`url(#${id}-mask)`} />
+                    {/* Another scale fades in as the line finds its place on it. */}
+                    <g key={ticks.join()} className="animate-fade-in">
+                        {ticks.map((v) => (
+                            <g key={v}>
+                                <line x1={0} x2={W} y1={Y(v)} y2={Y(v)} stroke="var(--card-border)" strokeWidth={1} />
+                                <text x={W - 10} y={Y(v) - 5} textAnchor="end" fontSize={10} className="font-mono" fill="var(--foreground-muted)">{tick(v)}</text>
+                            </g>
+                        ))}
+                    </g>
+                    <path d={`${d}L${last.x},${H}L${first.x},${H}Z`} fill={`url(#${id}-fill)`} mask={`url(#${id}-mask)`} />
                     <path
-                        key={drawKey}
                         d={d}
                         pathLength={1}
                         fill="none"
@@ -97,11 +100,11 @@ export function RevenueLine({ series, caption, tick, describe, onTip, onTipEnd, 
                         strokeLinecap="round"
                         className="bento-draw"
                     />
-                    <circle cx={last[0]} cy={last[1]} r={4.5} fill="var(--bento-line-b)" stroke="var(--card-bg)" strokeWidth={2} />
+                    <circle cx={last.x} cy={last.y} r={4.5} fill="var(--bento-line-b)" stroke="var(--card-bg)" strokeWidth={2} />
                     {hover !== null && (
                         <>
-                            <line x1={pts[hover][0]} x2={pts[hover][0]} y1={0} y2={H} stroke="var(--foreground-muted)" strokeOpacity={0.5} strokeWidth={1} />
-                            <circle cx={pts[hover][0]} cy={pts[hover][1]} r={4.5} fill="var(--bento-line-b)" stroke="var(--card-bg)" strokeWidth={2} />
+                            <line x1={pts[hover].x} x2={pts[hover].x} y1={0} y2={H} stroke="var(--foreground-muted)" strokeOpacity={0.5} strokeWidth={1} />
+                            <circle cx={pts[hover].x} cy={pts[hover].y} r={4.5} fill="var(--bento-line-b)" stroke="var(--card-bg)" strokeWidth={2} />
                         </>
                     )}
                     <rect width={W} height={H} fill="transparent" onPointerMove={move} onPointerLeave={leave} />

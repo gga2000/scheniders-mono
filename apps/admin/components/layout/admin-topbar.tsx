@@ -1,7 +1,10 @@
 "use client";
 
+import { flushSync } from "react-dom";
+import { spreadTheme } from "@scheniders/ui/spread-theme";
+import { SunMoon } from "@scheniders/ui/sun-moon";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { Sun, Moon, Menu, Shield } from "lucide-react";
+import { Menu, Shield } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { NotificationBell } from "./bell/notification-bell";
@@ -27,6 +30,7 @@ interface AdminTopbarProps {
 export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette, pageName }: AdminTopbarProps) {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
+  const nextTheme = theme === "dark" ? "light" : "dark";
   const lang = useConsoleLang();
   const t = useT();
 
@@ -66,15 +70,11 @@ export function AdminTopbar({ user, onMenuClick, isMobile, onOpenCommandPalette,
         <FrameLangSwitch />
         <NotificationBell />
         <button
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onClick={(e) => spreadTheme(e.currentTarget, nextTheme, () => flushSync(() => setTheme(nextTheme)))}
           className="w-9 h-9 flex items-center justify-center rounded-xl text-foreground/70 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           aria-label={t("Toggle theme", "بدّل الفاتح والغامق")}
         >
-          {/* The server does not know the saved theme; the dark class on <html>
-              is set before paint, so CSS picks the icon and the first render
-              matches the server's. */}
-          <Sun className="w-[18px] h-[18px] hidden dark:block" />
-          <Moon className="w-[18px] h-[18px] dark:hidden" />
+          <SunMoon className="w-[18px] h-[18px]" />
         </button>
 
         {user && (
