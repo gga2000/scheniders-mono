@@ -2,7 +2,7 @@
 
 import { CopyPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { baseOrderId } from "../card-order-id";
+import { baseOrderId } from "@/lib/orders/base-order-id";
 import type { OrderCardModel } from "../use-order-card-model";
 
 /**

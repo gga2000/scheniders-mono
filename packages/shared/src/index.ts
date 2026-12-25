@@ -54,5 +54,6 @@ export * from "./review";
 export * from "./schedule-time";
 export * from "./util/sanitize-css";
 export * from "./video-embed";
+export * from "./product-clip";
 export * from "./article-date";
 export * from "./order-money";

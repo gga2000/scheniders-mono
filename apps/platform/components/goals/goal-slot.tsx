@@ -22,8 +22,11 @@ const RecordsDialog = dynamic(() => import("./records-dialog").then((m) => ({ de
  * The top of Home: today's goal, or the goal asleep in a quiet shop, or the
  * question that sets one. Until the day has loaded, and if it cannot load, there
  * is nothing here: Home below is whole without it.
+ *
+ * `ask` false leaves out the question: a shop with no order yet has one step to
+ * do first. A goal it has set still shows.
  */
-export function GoalSlot() {
+export function GoalSlot({ ask = true }: { ask?: boolean }) {
     const { role, tenantId } = useAuth();
     const { t } = useLanguage();
     const { toast } = useToast();
@@ -48,7 +51,7 @@ export function GoalSlot() {
     return (
         <>
             {day.goal === null
-                ? mayChange && !askClosed.has(tenantId) && (
+                ? ask && mayChange && !askClosed.has(tenantId) && (
                     <GoalAsk day={day} saving={setGoal.isPending} onPick={save} onOther={() => setDialogOpen(true)} onClose={() => closeAsk(tenantId)} />
                 )
                 : isResting(day)

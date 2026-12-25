@@ -25,6 +25,8 @@ const noWin = async (page: Page) => {
 
 test("a shop picks its goal on Home, changes it, and takes it away", async ({ people }) => {
     const shop = await openPaidShop();
+    // Past its first days: until its first order a new shop's Home shows one step and does not ask.
+    await rows(db.from("tenants").update({ created_at: new Date(Date.now() - 30 * 86_400_000).toISOString() }).eq("id", shop.id).select("id"));
     const page = await people.merchant(shop.owner);
     await home(page);
     await page.getByTestId("goal-ask").getByTestId("goal-pick-higher").click();
