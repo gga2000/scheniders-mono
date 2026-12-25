@@ -9,8 +9,8 @@ import { LIST_PAGES, listNames, type CheckDetail } from "@/lib/system-status";
  */
 export interface PartHelp {
   means: string;
-  /** null: nothing for this person to do now. */
-  todo: string | null;
+  /** The next step, or the steps in their order; a name to look for on another site stands between backticks. Empty: nothing for this person to do now. */
+  todo: readonly string[];
   /** Where the step is done; null when it is not a page of ours. */
   link: { href: string; label: string; newTab: boolean } | null;
 }
@@ -33,18 +33,20 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
   const page = (href: string, label: string) => ({ href, label, newTab: false });
 
   // A red part rings every super admin's phone; staff only need the words for a merchant who asks.
-  const red = (means: string, todo: string, link: PartHelp["link"] = null): PartHelp =>
+  const red = (means: string, todo: string | readonly string[], link: PartHelp["link"] = null): PartHelp =>
     superAdmin
-      ? { means, todo, link }
+      ? { means, todo: typeof todo === "string" ? [todo] : todo, link }
       : {
           means,
-          todo: t(
-            "The super admins get an alert on the phone for this. If a merchant asks, say we are working on it.",
-            "السوبر أدمن يوصلهم تنبيه عالموبايل. إذا سألك تاجر، كله دا نشتغل عليها.",
-          ),
+          todo: [
+            t(
+              "The super admins get an alert on the phone for this. If a merchant asks, say we are working on it.",
+              "السوبر أدمن يوصلهم تنبيه عالموبايل. إذا سألك تاجر، كله دا نشتغل عليها.",
+            ),
+          ],
           link: null,
         };
-  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? todo : null, link: null });
+  const amber = (means: string, todo: string): PartHelp => ({ means, todo: superAdmin ? [todo] : [], link: null });
 
   const tryAnOrder = t(
     "Try an order in the demo store. If it does not go through, take back the last update: Vercel, Instant Rollback.",
@@ -66,7 +68,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
           "It can be the ads or quiet days. If ordering itself broke, Store pages would be red too.",
           "يمكن الإعلانات أو أيام هادية. لو الطلب نفسه عطلان، «صفحات المتاجر» هم تصير حمرة.",
         ),
-        todo: t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك."),
+        todo: [t("To be sure, try an order in the demo store from your phone.", "حتى تتأكد، جرّب طلب بالمتجر التجريبي من موبايلك.")],
         link: demoLink,
       };
     case "store_failed":
@@ -101,10 +103,15 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
     case "prime_login_refused":
       return red(
         t("New parcels do not reach Prime, and statuses and payments are not read back.", "الطرود الجديدة ما توصل لبرايم، والحالات والدفعات ما تنقري."),
-        t(
-          "Ask Prime for a new login key and put it in Vercel, project scheniders-platform. The link is back with the app's next update.",
-          "اطلب من برايم مفتاح دخول جديد، وحطه بـ Vercel بمشروع scheniders-platform. الربط يرجع ويا التحديث الجاي للتطبيق.",
-        ),
+        [
+          t("Ask Prime for new login keys.", "اطلب من برايم مفاتيح دخول جديدة."),
+          // The names lib/env.ts of the merchant app reads them by.
+          t(
+            "Put them in Vercel, project `scheniders-platform`: `PRIME_SYSTEM_CODE`, `PRIME_PASSWORD`, `PRIME_INITIAL_TOKEN`.",
+            "حطها بـ Vercel، بمشروع `scheniders-platform`: `PRIME_SYSTEM_CODE`، `PRIME_PASSWORD`، `PRIME_INITIAL_TOKEN`.",
+          ),
+          t("The app's next update brings the link back. If none is due today, ask for one.", "الربط يرجع ويا التحديث الجاي للتطبيق. إذا ماكو تحديث اليوم، اطلب واحد."),
+        ],
         { href: VERCEL_KEYS_URL, label: t("Open Vercel", "افتح Vercel"), newTab: true },
       );
     case "prime_stale":
@@ -147,7 +154,7 @@ export function partHelp(detail: CheckDetail, { lang, superAdmin, demoStore }: H
     case "receipts_long":
       return {
         means: t("Shops paid, and the money is not in their wallets yet.", "متاجر دفعت، والفلوس بعدها ما وصلت لمحافظها."),
-        todo: t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول."),
+        todo: [t("Check the receipts, the oldest first.", "افحص الوصولات، الأقدم أول.")],
         link: page("/payments", t("Open the receipts", "افتح الوصولات")),
       };
     case "phone_failing":

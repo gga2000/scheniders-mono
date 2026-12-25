@@ -7,6 +7,19 @@ import { useT } from "@/lib/console-lang";
 import type { PartHelp } from "@/lib/system-status-help";
 import { cn } from "@/lib/utils";
 
+/** A step's words, each name to look for on another site whole and ready to copy. */
+function StepWords({ step }: { step: string }) {
+  return step.split("`").map((piece, i) =>
+    i % 2 === 0 ? (
+      piece
+    ) : (
+      <code key={i} dir="ltr" className="whitespace-nowrap rounded-md bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-xs font-medium">
+        {piece}
+      </code>
+    ),
+  );
+}
+
 /**
  * Under a red or amber part, in its own row: what it means for shops and the
  * team, the next step, and the button that opens the place it is done. On a
@@ -30,11 +43,26 @@ export function PartHelpLine({ help, said = [] }: { help: PartHelp; /** What wen
           </p>
         ))}
       </div>
-      {help.todo && (
+      {help.todo.length > 0 && (
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-3 @min-[780px]:flex-nowrap">
           <div className="min-w-0">
             <p className="text-xs text-foreground/70">{t("What to do", "شنو تسوي")}</p>
-            <p className="mt-0.5 text-pretty text-sm font-semibold text-foreground">{help.todo}</p>
+            {help.todo.length === 1 ? (
+              <p className="mt-0.5 text-pretty text-sm font-semibold text-foreground">
+                <StepWords step={help.todo[0] ?? ""} />
+              </p>
+            ) : (
+              <ol className="space-y-1">
+                {help.todo.map((step, i) => (
+                  <li key={step} className="flex gap-2 text-sm font-semibold text-foreground">
+                    <span className="shrink-0 leading-6 tabular-nums text-foreground/70">{i + 1}.</span>
+                    <p className="min-w-0 text-pretty leading-6">
+                      <StepWords step={step} />
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
           {link && (
             <Link href={link.href} className={cn(QUIET_BUTTON, "shrink-0 whitespace-nowrap")} {...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>

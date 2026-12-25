@@ -49,9 +49,10 @@ describe("what a red or amber part means, and what to do", () => {
       const en = partHelp(detail, boss);
       const ar = partHelp(detail, { ...boss, lang: "ar" });
       expect(en?.means, detail.code).toBeTruthy();
-      expect(en?.todo, detail.code).toBeTruthy();
+      expect(en?.todo.length, detail.code).toBeGreaterThan(0);
       expect(ar?.means, detail.code).toMatch(/^[«؀-ۿ]/);
-      expect(ar?.todo, detail.code).toMatch(/^[«؀-ۿ]/);
+      expect(ar?.todo.length, detail.code).toBe(en?.todo.length);
+      for (const step of ar?.todo ?? []) expect(step, detail.code).toMatch(/^[«؀-ۿ]/);
     }
   });
 
@@ -63,10 +64,10 @@ describe("what a red or amber part means, and what to do", () => {
     for (const detail of [...RED, ...AMBER]) {
       const help = partHelp(detail, staff);
       expect(help?.means, detail.code).toBeTruthy();
-      expect(help?.todo ?? "", detail.code).not.toMatch(/Vercel|Supabase|code/);
+      expect(help?.todo.join(" "), detail.code).not.toMatch(/Vercel|Supabase|code/);
     }
     // On a red part they get the words for a merchant who asks.
-    expect(partHelp(RED[0], staff)?.todo).toContain("say we are working on it");
+    expect(partHelp(RED[0], staff)?.todo.join(" ")).toContain("say we are working on it");
   });
 
   it("opens the place the step is done", () => {

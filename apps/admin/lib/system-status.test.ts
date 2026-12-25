@@ -219,6 +219,17 @@ describe("words", () => {
     expect(factLine({ code: "lists_failed", total: 11, failed: ["Subscriptions", "Trials"] }, "ar")).toBe("ما تفتح: الاشتراكات، التجارب");
   });
 
+  it("says how long ago, never a clock time that can stand after the check's own", () => {
+    const now = baghdad(20);
+    const sent: CheckDetail = { code: "phone_ok", lastSentAt: minutesBefore(now, 2), sentHour: 9 };
+    expect(factLine(sent, "en", now)).toBe("last sent 2 min ago");
+    expect(factLine(sent, "ar", now)).toBe("آخر تنبيه قبل دقيقتين");
+    expect(factLine({ ...sent, lastSentAt: null }, "en", now)).toBe("none sent in 2 days");
+    const read: CheckDetail = { code: "prime_ok", syncedAt: minutesBefore(now, 180), links: 4 };
+    expect(factLine(read, "en", now)).toBe("last read 3 h ago");
+    expect(factLine(read, "ar", now)).toBe("آخر قراءة قبل 3 ساعات");
+  });
+
   it("writes the stopped-orders fact a person can act on", () => {
     const detail: CheckDetail = { code: "orders_stopped", minutes: 52, lastHour: 0, usualHour: 4 };
     expect(factLine(detail, "en")).toBe("no order for 52 min, usually 4 an hour");

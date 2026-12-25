@@ -30,11 +30,10 @@ export function IncidentsPanel({ incidents, nowMs }: { incidents: Incident[]; no
             const open = incident.ended_at === null;
             const started = Date.parse(incident.started_at);
             const detail = readDetail(incident.detail);
-            // A stop still open has its reason, and what to do, on its own row.
-            const reason = open ? null : detail ? factLine(detail, lang, started) : incident.fact;
+            const reason = detail ? factLine(detail, lang, started) : incident.fact;
             // A red stretch of orders ends with an order or with its busy hour, so it is never called fixed.
             const meta = open
-              ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still open", "بعده واكف")}`
+              ? `${formatDayTime(incident.started_at, now, lang)} · ${t("still not working", "بعده واكف")}`
               : `${formatDayTime(incident.started_at, now, lang)} · ${t("lasted", "طوّل")} ${lastedWords(started, Date.parse(incident.ended_at ?? incident.started_at), lang)}${incident.part === "orders" ? "" : ` · ${t("fixed", "تصلّح")}`}`;
             return (
               <li key={`${incident.part}-${incident.started_at}`} className="flex items-start gap-3">
@@ -137,8 +136,15 @@ function DeviceRow({ device }: { device: ReturnType<typeof useSupportPush> }) {
   const note = {
     on: t("Alerts are on.", "التنبيهات شغالة."),
     off: t("Alerts are off.", "التنبيهات مطفية."),
-    blocked: t("The browser blocks alerts for this site.", "المتصفح ساد التنبيهات لهالموقع."),
-    unsupported: t("This browser cannot get alerts.", "هالمتصفح ما يستلم تنبيهات."),
+    blocked: t(
+      "The browser blocks alerts for this site. Allow them in the site's settings, then open the page again.",
+      "المتصفح ساد التنبيهات لهالموقع. اسمح بيها من إعدادات الموقع، وارجع افتح الصفحة.",
+    ),
+    // An iPhone gives alerts only to a page opened from the home screen.
+    unsupported: t(
+      "This browser cannot get alerts. Open this page on your phone, add it to the home screen and turn alerts on there.",
+      "هالمتصفح ما يستلم تنبيهات. افتح الصفحة بموبايلك، ضيفها للشاشة الرئيسية، وشغّل التنبيهات منها.",
+    ),
   }[device.state];
   const failed = (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغير التنبيهات."));
   const press = () =>

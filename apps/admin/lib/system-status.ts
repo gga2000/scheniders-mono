@@ -108,7 +108,8 @@ export type Signals = z.infer<typeof signalsSchema>;
 
 const MINUTE = 60_000;
 
-const minutesSince = (at: string | null, nowMs: number) => (at === null ? null : Math.max(0, Math.round((nowMs - Date.parse(at)) / MINUTE)));
+const minutesBetween = (at: string, nowMs: number) => Math.max(0, Math.round((nowMs - Date.parse(at)) / MINUTE));
+const minutesSince = (at: string | null, nowMs: number) => (at === null ? null : minutesBetween(at, nowMs));
 
 export { baghdadHour } from "@/lib/baghdad-day";
 
@@ -393,7 +394,7 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "store_no_demo":
       return ar ? "ماكو متجر تجريبي نفتحه" : "no demo store to open";
     case "prime_ok":
-      return detail.syncedAt ? (ar ? `آخر قراءة ${formatTime(detail.syncedAt)}` : `last read ${formatTime(detail.syncedAt)}`) : "";
+      return detail.syncedAt === null ? "" : `${ar ? "آخر قراءة" : "last read"} ${ago(minutesBetween(detail.syncedAt, nowMs), lang)}`;
     case "prime_login_refused":
       return ar ? "برايم رافض دخولنا" : "Prime refuses our login";
     case "prime_stale":
@@ -428,13 +429,8 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "receipts_long":
       return ar ? `أطول انتظار ${spanWords(detail.oldestMinutes, lang)}` : `longest ${spanWords(detail.oldestMinutes)}`;
     case "phone_ok":
-      return detail.lastSentAt
-        ? ar
-          ? `آخر تنبيه ${formatTime(detail.lastSentAt)}`
-          : `last sent ${formatTime(detail.lastSentAt)}`
-        : ar
-          ? "ما انرسل شي بآخر يومين"
-          : "none sent in 2 days";
+      if (detail.lastSentAt === null) return ar ? "ما انرسل شي بآخر يومين" : "none sent in 2 days";
+      return `${ar ? "آخر تنبيه" : "last sent"} ${ago(minutesBetween(detail.lastSentAt, nowMs), lang)}`;
     case "phone_some_failed":
       return ar ? `${detail.failedHour} فشلت و${detail.sentHour} وصلت بآخر ساعة` : `${detail.failedHour} failed, ${detail.sentHour} sent this hour`;
     case "phone_failing":

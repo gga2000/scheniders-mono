@@ -75,7 +75,7 @@ export function WatchPanel({
         >
           <p className="text-sm font-semibold text-foreground">{t("Stop watching a part", "وكف مراقبة جزء")}</p>
           <p className="text-xs text-foreground/70">
-            {t("The part itself keeps working. It only sends no alerts, until you watch it again.", "الجزء نفسه يبقى يشتغل. بس ما يدز تنبيه، لحد ما ترجع تراقبه.")}
+            {t("The part keeps working. You get no alerts about it until you watch it again.", "الجزء يبقى يشتغل. بس ما يوصلك تنبيه عنه لحد ما ترجع تراقبه.")}
           </p>
           <FilterSelect
             label={t("Pick a part", "اختار جزء")}

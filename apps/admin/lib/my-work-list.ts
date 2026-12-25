@@ -1,6 +1,8 @@
+import { supportWaitMinutes } from "@scheniders/shared/support-hours";
 import type { MyWork, MyWorkCall, MyWorkChat, MyWorkDone, MyWorkReceipt, MyWorkShop } from "@/lib/my-work";
 import { dayProgress } from "@/lib/my-work";
 import type { StaffTask } from "@/lib/staff-tasks";
+import { isLateWait } from "@/lib/wait-tone";
 
 /*
  * My work as one to-do list (round 2, Ali 16 Dec 2026): what stands on it, in
@@ -8,8 +10,10 @@ import type { StaffTask } from "@/lib/staff-tasks";
  */
 
 export type TodoEntry =
-  | { key: string; kind: "task"; task: StaffTask }
-  | { key: string; kind: "call"; call: MyWorkCall }
+  /** `call`: the same shop is on the call list too, so one call can cover both. */
+  | { key: string; kind: "task"; task: StaffTask; call: MyWorkCall | null }
+  /** `task`: a task about the same shop. */
+  | { key: string; kind: "call"; call: MyWorkCall; task: StaffTask | null }
   | { key: string; kind: "chat"; chat: MyWorkChat }
   | { key: string; kind: "receipt"; receipt: MyWorkReceipt }
   | { key: string; kind: "shop"; shop: MyWorkShop };
@@ -20,14 +24,19 @@ export type TodoEntry =
  * not minutes).
  */
 export function todoEntries(work: MyWork): TodoEntry[] {
-  const lateCalls = work.calls.items.filter((c) => c.late);
-  const onTime = work.calls.items.filter((c) => !c.late);
+  const callOf = (task: StaffTask) => work.calls.items.find((call) => call.tenant_id === task.tenant_id) ?? null;
+  const callEntry = (call: MyWorkCall) => ({
+    key: `call:${call.id}`,
+    kind: "call" as const,
+    call,
+    task: work.tasks.open.find((task) => task.tenant_id === call.tenant_id) ?? null,
+  });
   return [
-    ...work.tasks.open.map((task) => ({ key: `task:${task.id}`, kind: "task" as const, task })),
-    ...lateCalls.map((call) => ({ key: `call:${call.id}`, kind: "call" as const, call })),
+    ...work.tasks.open.map((task) => ({ key: `task:${task.id}`, kind: "task" as const, task, call: callOf(task) })),
+    ...work.calls.items.filter((call) => call.late).map(callEntry),
     ...work.chats.items.map((chat) => ({ key: `chat:${chat.id}`, kind: "chat" as const, chat })),
     ...work.receipts.items.map((receipt) => ({ key: `receipt:${receipt.id}`, kind: "receipt" as const, receipt })),
-    ...onTime.map((call) => ({ key: `call:${call.id}`, kind: "call" as const, call })),
+    ...work.calls.items.filter((call) => !call.late).map(callEntry),
     ...work.shops.items.map((shop) => ({ key: `shop:${shop.tenant_id}`, kind: "shop" as const, shop })),
   ];
 }
@@ -61,6 +70,30 @@ export function todoGroups(entries: TodoEntry[]): Array<{ key: TodoGroupKey; ent
     else groups.push({ key, entries: [entry] });
   }
   return groups;
+}
+
+/** What is red on the list: a task or a call past its time, a chat or a receipt that waited too long, a shop that cannot sell. */
+export function isRed(entry: TodoEntry, nowMs: number): boolean {
+  switch (entry.kind) {
+    case "task":
+      return entry.task.late;
+    case "call":
+      return entry.call.late;
+    case "chat":
+      return isLateWait(supportWaitMinutes(Date.parse(entry.chat.waiting_since), nowMs));
+    case "receipt":
+      // One added by itself: the shop has its money, nobody waits.
+      return !entry.receipt.second_look && isLateWait(supportWaitMinutes(Date.parse(entry.receipt.created_at), nowMs));
+    case "shop":
+      return isShopStopped(entry.shop);
+  }
+}
+
+/** How many are late: each one is red on the list, so the band and the rows never disagree. A stopped shop is trouble, not late. */
+export function lateCount(work: MyWork, nowMs: number): number {
+  const lateRows = todoEntries(work).filter((entry) => entry.kind !== "call" && entry.kind !== "shop" && isRed(entry, nowMs)).length;
+  // The list shows the first calls only; their count is of all of them.
+  return work.calls.late + lateRows;
 }
 
 /** Steps done and work open, tasks from Ali included. */

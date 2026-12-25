@@ -93,7 +93,8 @@ export function PartRow({ part, row, labels, nowMs, help }: { part: Part; row: B
     : `${name}, last 24 hours: ${downSlots === 0 ? "never down" : `down for ${down}`}`;
 
   return (
-    <StripCard tone={tone} as="li" innerClassName={ROW_GRID}>
+    // On a phone 4 px less at each side: 96 bars of the same width need all of it.
+    <StripCard tone={tone} alarm={state === "down"} as="li" innerClassName={cn(ROW_GRID, "px-3 @min-[780px]:px-4")}>
       <div className="row-span-2 @min-[780px]:row-span-1">
         <IconTile icon={PART_ICON[part]} tone={state === "off" ? "grey" : tone} />
       </div>

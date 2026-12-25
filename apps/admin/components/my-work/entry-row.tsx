@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, Check, FileText, MessageSquare, Phone, PhoneCall, ScanText } from "lucide-react";
+import { AlertTriangle, FileText, MessageSquare, Phone, PhoneCall, ScanText } from "lucide-react";
 import { ReceiptWaitChip } from "@/components/payments/receipt-wait-chip";
-import { ToneChip } from "@/components/shared/kit";
 import { ChatWaitChip } from "@/components/support/chat-wait-chip";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { formatDueTime, formatIQD, formatTime, formatWhen } from "@/lib/format";
 import type { MyWorkCall, MyWorkChat, MyWorkReceipt, MyWorkShop } from "@/lib/my-work";
-import { isShopStopped, type TodoEntry } from "@/lib/my-work-list";
+import { isRed, type TodoEntry } from "@/lib/my-work-list";
 import { ownerDialLink } from "@/lib/owner-whatsapp";
+import type { StaffTask } from "@/lib/staff-tasks";
 import {
   CALL_OUTCOME_LABELS,
   CALL_OUTCOME_LABELS_AR,
@@ -27,10 +27,12 @@ import { lateWords } from "./late-words";
 import { OpenShopButton } from "./open-shop-button";
 import { ROW_MAIN } from "./row-buttons";
 import { TaskRow } from "./task-row";
-import { DOT, KindMark, ShopName, TodoLine } from "./todo-line";
+import { DOT, KindMark, LateLabel, ShopName, SideWords, TodoLine } from "./todo-line";
 
 interface RowProps {
   now: Date;
+  /** Late, or a shop that cannot sell: the row's mark is red. */
+  red: boolean;
   onOpenShop?: (id: string) => void;
 }
 
@@ -41,18 +43,19 @@ export function EntryRow({
   onOpenShop,
   onTickTask,
   ticking,
-}: RowProps & { entry: TodoEntry; onTickTask?: (taskId: string, done: boolean) => void; ticking: boolean }) {
+}: Omit<RowProps, "red"> & { entry: TodoEntry; onTickTask?: (taskId: string, done: boolean) => void; ticking: boolean }) {
+  const red = isRed(entry, now.getTime());
   switch (entry.kind) {
     case "task":
-      return <TaskRow task={entry.task} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={ticking} />;
+      return <TaskRow task={entry.task} call={entry.call} now={now} onOpenShop={onOpenShop} onTickTask={onTickTask} ticking={ticking} />;
     case "call":
-      return <CallRow call={entry.call} now={now} onOpenShop={onOpenShop} />;
+      return <CallRow call={entry.call} task={entry.task} now={now} red={red} onOpenShop={onOpenShop} />;
     case "chat":
-      return <ChatRow chat={entry.chat} now={now} />;
+      return <ChatRow chat={entry.chat} now={now} red={red} />;
     case "receipt":
-      return <ReceiptRow receipt={entry.receipt} now={now} />;
+      return <ReceiptRow receipt={entry.receipt} now={now} red={red} />;
     case "shop":
-      return <ShopRow shop={entry.shop} onOpenShop={onOpenShop} />;
+      return <ShopRow shop={entry.shop} red={red} onOpenShop={onOpenShop} />;
   }
 }
 
@@ -97,19 +100,27 @@ function callLine(call: MyWorkCall, now: Date, lang: ConsoleLang): string {
 }
 
 /** A call starts with "Call" on every row; the shop is one press away, and a new shop's call has its own desk. */
-function CallRow({ call, now, onOpenShop }: RowProps & { call: MyWorkCall }) {
+function CallRow({ call, task, now, red, onOpenShop }: RowProps & { call: MyWorkCall; /** A task about the same shop. */ task: StaffTask | null }) {
   const t = useT();
   const lang = useConsoleLang();
   const words = callLine(call, now, lang);
   const dial = ownerDialLink(call.phone);
   return (
     <TodoLine
-      mark={<KindMark icon={Phone} tone={call.late ? "red" : "amber"} />}
+      mark={<KindMark icon={Phone} tone={red ? "red" : "grey"} />}
       title={<ShopName name={call.business_name} number={call.display_id} />}
       titleText={call.business_name}
       line={words}
       lineText={words}
-      side={call.late ? <ToneChip tone="red">{lateWords(call.due_at, now, lang)}</ToneChip> : <ToneChip tone="grey">{formatTime(call.due_at)}</ToneChip>}
+      hint={
+        task
+          ? t(
+              `One call also covers the task from ${task.from_name}.`,
+              `اكو شغلة من ${task.from_name} لهالمتجر هم: اتصال واحد يكفي للشغلتين.`,
+            )
+          : undefined
+      }
+      side={call.late ? <LateLabel>{lateWords(call.due_at, now, lang)}</LateLabel> : <SideWords>{formatTime(call.due_at)}</SideWords>}
       action={
         call.kind === "welcome_call" ? (
           <Link href={`/setup?shop=${call.tenant_id}`} className={ROW_MAIN}>
@@ -132,27 +143,27 @@ function CallRow({ call, now, onOpenShop }: RowProps & { call: MyWorkCall }) {
   );
 }
 
-/** Beside a name: whose the chat or the receipt is, in quiet words. */
-function Whose({ children }: { children: string }) {
+/** Beside a name: nobody has taken this chat or receipt yet. A row without it is the person's own. */
+function FreeToTake({ children }: { children: string }) {
   return <span className="name-dir shrink-0 text-[13px] font-normal text-foreground/70">{children}</span>;
 }
 
-function ChatRow({ chat, now }: { chat: MyWorkChat; now: Date }) {
+function ChatRow({ chat, now, red }: { chat: MyWorkChat; now: Date; red: boolean }) {
   const t = useT();
   const preview = chat.preview || t("(no text)", "(بلا نص)");
   return (
     <TodoLine
-      mark={<KindMark icon={MessageSquare} />}
+      mark={<KindMark icon={MessageSquare} tone={red ? "red" : "grey"} />}
       title={
         <>
           <ShopName name={chat.business_name} number={chat.display_id} />
-          {chat.free && <Whose>{t("Free to take", "محد أخذها")}</Whose>}
+          {chat.free && <FreeToTake>{t("Free to take", "محد أخذها")}</FreeToTake>}
         </>
       }
       titleText={chat.business_name}
       line={`“${preview}”`}
       lineText={preview}
-      side={<ChatWaitChip since={chat.waiting_since} now={now.getTime()} />}
+      side={<ChatWaitChip since={chat.waiting_since} now={now.getTime()} lateOnly />}
       action={
         <Link href={`/support?case=${chat.id}`} className={ROW_MAIN}>
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -166,17 +177,17 @@ function ChatRow({ chat, now }: { chat: MyWorkChat; now: Date }) {
 /** Where the receipt says the money was sent, by its app's name. */
 const APP_NAME: Readonly<Record<string, string | undefined>> = METHOD_NAME;
 
-function ReceiptRow({ receipt, now }: { receipt: MyWorkReceipt; now: Date }) {
+function ReceiptRow({ receipt, now, red }: { receipt: MyWorkReceipt; now: Date; red: boolean }) {
   const t = useT();
   const amount = formatIQD(receipt.amount_iqd);
   const app = APP_NAME[receipt.method];
   return (
     <TodoLine
-      mark={<KindMark icon={receipt.second_look ? ScanText : FileText} />}
+      mark={<KindMark icon={receipt.second_look ? ScanText : FileText} tone={red ? "red" : "grey"} />}
       title={
         <>
           <ShopName name={receipt.business_name} number={receipt.display_id} />
-          {!receipt.second_look && <Whose>{receipt.mine ? t("Taken by you", "أخذته انت") : t("Free to take", "محد أخذه")}</Whose>}
+          {!receipt.mine && <FreeToTake>{t("Free to take", "محد أخذه")}</FreeToTake>}
         </>
       }
       titleText={receipt.business_name}
@@ -190,14 +201,15 @@ function ReceiptRow({ receipt, now }: { receipt: MyWorkReceipt; now: Date }) {
       side={
         // The money is in: nobody waits, a second person only looks at the photo.
         receipt.second_look ? (
-          <ToneChip tone="grey">{t("Added automatically", "انضاف وحده")}</ToneChip>
+          <SideWords>{t("Added automatically", "انضاف وحده")}</SideWords>
         ) : (
-          <ReceiptWaitChip createdAt={receipt.created_at} now={now.getTime()} />
+          <ReceiptWaitChip createdAt={receipt.created_at} now={now.getTime()} lateOnly />
         )
       }
       action={
         <Link href="/payments?tab=receipts" className={ROW_MAIN}>
-          <Check className="h-4 w-4" aria-hidden="true" />
+          {/* Not a tick: on Payments a tick says yes to the money, this only opens the receipt. */}
+          <FileText className="h-4 w-4" aria-hidden="true" />
           {t("Check", "افحص")}
         </Link>
       }
@@ -211,12 +223,12 @@ function problemWord(code: string, lang: ConsoleLang): string {
   return (lang === "ar" ? SHOP_PROBLEM_LABELS_AR : SHOP_PROBLEM_LABELS)[known];
 }
 
-function ShopRow({ shop, onOpenShop }: { shop: MyWorkShop; onOpenShop?: (id: string) => void }) {
+function ShopRow({ shop, red, onOpenShop }: { shop: MyWorkShop; red: boolean; onOpenShop?: (id: string) => void }) {
   const lang = useConsoleLang();
   const words = shop.problems.map((p) => problemWord(p.code, lang)).join(DOT);
   return (
     <TodoLine
-      mark={<KindMark icon={AlertTriangle} tone={isShopStopped(shop) ? "red" : "amber"} />}
+      mark={<KindMark icon={AlertTriangle} tone={red ? "red" : "amber"} />}
       title={<ShopName name={shop.business_name} number={shop.display_id} />}
       titleText={shop.business_name}
       line={words}

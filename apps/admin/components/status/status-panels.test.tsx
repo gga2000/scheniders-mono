@@ -33,10 +33,10 @@ describe("what happened lately", () => {
     expect(screen.getByText(/Prime refuses our login/)).toBeTruthy();
   });
 
-  it("leaves the reason of a stop still open to the part's own row, right above", () => {
+  it("says of a stop that is not over that the part still does not work, and why", () => {
     draw("en", [stop()]);
-    expect(screen.getByText(/still open/)).toBeTruthy();
-    expect(screen.queryByText(/Prime refuses our login/)).toBeNull();
+    expect(screen.getByText(/still not working/)).toBeTruthy();
+    expect(screen.getByText(/Prime refuses our login/)).toBeTruthy();
   });
 
   it("counts a quiet stretch from when it started, not from now", () => {

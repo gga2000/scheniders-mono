@@ -39,14 +39,14 @@ function LeadDot({ tone }: { tone: "red" | "amber" | "green" }) {
   );
 }
 
-/** The time under a day's bars: over their column on a wide card, over all the cards on a phone. */
+/** The time over a day's bars, "12 h" on the bar in the middle: over their column on a wide card, over all the cards on a phone. */
 function DayScale({ className }: { className?: string }) {
   const t = useT();
   return (
-    <span className={cn("flex justify-between text-xs text-foreground/70", className)} aria-hidden="true">
-      <span className="name-dir">{t("24 h ago", "قبل 24 ساعة")}</span>
+    <span className={cn("grid grid-cols-[1fr_auto_1fr] text-xs text-foreground/70", className)} aria-hidden="true">
+      <span className="name-dir text-left">{t("24 h ago", "قبل 24 ساعة")}</span>
       <span className="name-dir">{t("12 h", "12 ساعة")}</span>
-      <span>{t("now", "هسه")}</span>
+      <span className="text-right">{t("now", "هسه")}</span>
     </span>
   );
 }
@@ -238,9 +238,9 @@ export function StatusView({
           </div>
         </HeroCell>
         <HeroCell
-          label={t("Everything running", "النظام كله شغال")}
+          label={t("This month", "هالشهر")}
           value={board.month_up_pct === null ? "—" : `${board.month_up_pct.toFixed(1)}%`}
-          note={t("of checks this month", "من فحوصات هالشهر")}
+          note={t("of checks were fine", "من الفحوصات بلا عطل")}
         />
       </HeroStrip>
 
@@ -258,7 +258,7 @@ export function StatusView({
       <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px] @min-[1180px]:grid-rows-[auto_1fr]">
         <section aria-label={t("Parts", "الأجزاء")} className="min-w-0 space-y-2">
           <div className="@container">
-            <DayScale className="pl-[26px] pr-4 @min-[780px]:hidden" />
+            <DayScale className="pl-[22px] pr-3 @min-[780px]:hidden" />
             <div className={cn(ROW_GRID, "hidden pl-[26px] pr-4 text-xs text-foreground/70 @min-[780px]:grid")} aria-hidden="true">
               <span />
               <span>{t("Part", "الجزء")}</span>

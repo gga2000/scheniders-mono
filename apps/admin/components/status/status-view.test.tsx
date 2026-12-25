@@ -54,8 +54,15 @@ describe("a part that stopped", () => {
     expect(prime.getByText("Not working")).toBeTruthy();
     expect(prime.getByText("Prime refuses our login")).toBeTruthy();
     expect(prime.getByText(/New parcels do not reach Prime/)).toBeTruthy();
-    expect(prime.getByText(/Ask Prime for a new login key/)).toBeTruthy();
     expect(row("Orders coming in").queryByText("What to do")).toBeNull();
+  });
+
+  it("numbers the steps when there is more than one, and names where each new key goes", () => {
+    draw();
+    const steps = within(row("Prime courier link").getByTestId("part-help")).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent?.slice(0, 2))).toEqual(["1.", "2.", "3."]);
+    expect(steps[1]?.textContent).toContain("PRIME_SYSTEM_CODE, PRIME_PASSWORD, PRIME_INITIAL_TOKEN");
+    expect(within(row("Receipts queue").getByTestId("part-help")).queryByRole("listitem")).toBeNull();
   });
 
   it("says short that a store takes no order, and why under what it means", () => {
@@ -104,7 +111,7 @@ describe("a part that stopped", () => {
 describe("parts we do not watch", () => {
   it("says the part itself keeps working, and asks for the part first", () => {
     draw();
-    expect(screen.getByText(/The part itself keeps working/)).toBeTruthy();
+    expect(screen.getByText(/The part keeps working/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pick a part first" })).toHaveProperty("disabled", true);
     fireEvent.change(screen.getByRole("combobox", { name: "Pick a part" }), { target: { value: "store" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Why, in a few words" }), { target: { value: " moving servers " } });
@@ -130,6 +137,13 @@ describe("who gets the alert", () => {
     expect(device.getByText("Alerts are on.")).toBeTruthy();
     fireEvent.click(device.getByRole("button", { name: "Turn off alerts" }));
     await vi.waitFor(() => expect(said.success).toHaveBeenCalledWith("Alerts off on this device."));
+  });
+
+  it("says where to turn alerts on when this browser cannot get them", () => {
+    push.state = "unsupported";
+    draw();
+    expect(screen.getByText(/add it to the home screen and turn alerts on there/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Turn o(n|ff) alerts/ })).toBeNull();
   });
 
   it("never says alerts are on when the browser's question was closed or refused", async () => {

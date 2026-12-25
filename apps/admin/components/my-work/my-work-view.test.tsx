@@ -8,7 +8,7 @@ import { MyWorkView, type MyWorkViewProps } from "./my-work-view";
 
 /*
  * My work after the audit of 25 Dec: a call starts with "Call" on every row,
- * colour says how soon and never which kind, what nobody took is named, and
+ * red means late or stopped and nothing else, what nobody took is named, and
  * the day's done work is one list.
  */
 
@@ -30,7 +30,8 @@ function page(over: Partial<MyWork> = {}, props: Partial<MyWorkViewProps> = {}, 
 
 const list = () => screen.getByRole("region", { name: /My list today|شغلي اليوم/ });
 const group = (name: string) => within(list()).getByRole("region", { name });
-const chip = (label: string) => within(within(list()).getByRole("banner", { hidden: true })).getByText(label).parentElement as HTMLElement;
+const chip = (label: string) => within(within(list()).getByRole("banner", { hidden: true })).getByTitle(label);
+const hasDot = (label: string) => within(chip(label)).queryByText("some need you first") !== null;
 /** A line's words with its non-breaking spaces read as plain ones. */
 const words = (el: Element | null) => (el?.textContent ?? "").replace(/\u00a0/g, " ");
 
@@ -38,7 +39,8 @@ describe("the rows", () => {
   it("starts every call with Call, and a new shop's with its own desk", () => {
     page();
     const calls = within(list()).getAllByRole("link", { name: "Call" });
-    expect(calls.map((a) => a.getAttribute("href"))).toEqual(["tel:+9647700000001", "tel:+9647700000003"]);
+    // The first is on the task about the late call's shop: one call covers both.
+    expect(calls.map((a) => a.getAttribute("href"))).toEqual(["tel:+9647700000001", "tel:+9647700000001", "tel:+9647700000003"]);
     const welcome = within(group("Calls today")).getByRole("link", { name: "Call and set up" });
     expect(welcome.getAttribute("href")).toBe(`/setup?shop=${SAMPLE_WORK.calls.items[1].tenant_id}`);
   });
@@ -59,6 +61,42 @@ describe("the rows", () => {
     expect(words(group("اتصالات متأخرة").querySelector("li"))).toContain("التجربة تخلص باجر 11:00 · آخر اتصال: ما رد، البارحة");
   });
 
+  it("says on both rows that one call covers a task and a call of the same shop", () => {
+    page();
+    expect(within(group("Tasks for you")).getByText("Also on the call list: one call covers both.")).toBeTruthy();
+    expect(within(group("Late calls")).getByText("One call also covers the task from Ali.")).toBeTruthy();
+    expect(within(group("Calls today")).queryByText(/covers/)).toBeNull();
+  });
+
+  it("sends a task about a new shop to its set-up call, without a Call button of its own", () => {
+    const [, welcome] = SAMPLE_WORK.calls.items;
+    const [task] = SAMPLE_WORK.tasks.open;
+    page({ tasks: { ...SAMPLE_WORK.tasks, open: [{ ...task, tenant_id: welcome.tenant_id }] } });
+    const row = within(group("Tasks for you"));
+    expect(row.getByText(/one call covers both/)).toBeTruthy();
+    expect(row.queryByRole("link", { name: "Call" })).toBeNull();
+  });
+
+  it("marks what nobody took, and says nothing on the person's own", () => {
+    page();
+    const free = (name: string) =>
+      within(group(name))
+        .getAllByRole("listitem")
+        .map((row) => within(row).queryByText("Free to take") !== null);
+    expect(free("Chats waiting")).toEqual([false, true]);
+    expect(free("Receipts to check")).toEqual([false, true]);
+  });
+
+  it("puts the calls of shops nobody looks after right under the calls, not above what is late", () => {
+    page();
+    const line = within(list()).getByText(/2 more calls are for shops nobody looks after/);
+    expect(line.previousElementSibling).toBe(group("Calls today"));
+    expect(line.nextElementSibling).toBe(group("Shops in trouble"));
+    cleanup();
+    page({ calls: { count: 0, late: 0, unowned: 1, items: [] } });
+    expect(within(list()).getByText(/1 more call is for a shop nobody looks after/)).toBeTruthy();
+  });
+
   it("opens a shop in the window when the page has one", () => {
     const onOpenShop = vi.fn();
     page({}, { onOpenShop });
@@ -68,28 +106,33 @@ describe("the rows", () => {
 });
 
 describe("colour", () => {
-  const RED = "bg-red-100";
-  const [late, welcome] = SAMPLE_WORK.calls.items;
-  const [stopped, , ending] = SAMPLE_WORK.shops.items;
+  const [, welcome] = SAMPLE_WORK.calls.items;
+  const [, , ending] = SAMPLE_WORK.shops.items;
+  const [, freshChat] = SAMPLE_WORK.chats.items;
 
-  it("leaves chats and receipts grey: that they wait is no fault", () => {
+  it("counts as late on top every row that is red for its time", () => {
     page();
-    for (const label of ["Chats", "Receipts"]) expect(chip(label).className).toContain("bg-foreground/10");
+    // A task, a call, a chat of 42 minutes and a receipt of 25.
+    expect(screen.getByText("4 late: start with those")).toBeTruthy();
+    for (const label of ["Tasks", "Calls", "Chats", "Receipts", "Shops in trouble"]) expect(hasDot(label), label).toBe(true);
   });
 
-  it("turns a count red only when all of it is late or stopped", () => {
-    page({ calls: { count: 2, late: 1, unowned: 0, items: [late, welcome] }, shops: { count: 2, items: [stopped, ending] } });
-    expect(chip("Calls").className).not.toContain(RED);
-    expect(chip("Shops in trouble").className).not.toContain(RED);
-    cleanup();
-    page({ calls: { count: 1, late: 1, unowned: 0, items: [late] }, shops: { count: 1, items: [stopped] } });
-    expect(chip("Calls").className).toContain(RED);
-    expect(chip("Shops in trouble").className).toContain(RED);
+  it("puts a dot on a count only when a red row stands among them", () => {
+    page({
+      calls: { count: 1, late: 0, unowned: 0, items: [welcome] },
+      chats: { count: 1, items: [freshChat] },
+      receipts: { ...SAMPLE_WORK.receipts, count: 0, items: [] },
+      shops: { count: 1, items: [ending] },
+    });
+    expect(["Tasks", "Calls", "Chats", "Receipts", "Shops in trouble"].filter(hasDot)).toEqual(["Tasks"]);
+    expect(screen.getByText("1 late: start with that one")).toBeTruthy();
   });
 
-  it("is quiet about a kind with nothing in it", () => {
-    page({ calls: { count: 0, late: 0, unowned: 0, items: [] }, shops: { count: 0, items: [] } });
-    for (const label of ["Calls", "Shops in trouble"]) expect(chip(label).className).toContain("bg-foreground/5");
+  it("keeps the filled label for what is late, words for the rest", () => {
+    page();
+    const waits = within(group("Chats waiting")).getAllByText(/ min$/).map((el) => el.parentElement?.className ?? "");
+    expect(waits.map((look) => look.includes("bg-red-500/15"))).toEqual([true, false]);
+    expect(waits[1]).not.toMatch(/\bbg-/);
   });
 });
 

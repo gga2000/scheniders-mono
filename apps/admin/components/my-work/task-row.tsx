@@ -1,24 +1,29 @@
 "use client";
 
-import { Flag } from "lucide-react";
-import { ToneChip } from "@/components/shared/kit";
+import { Flag, Phone } from "lucide-react";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatDueTime } from "@/lib/format";
+import type { MyWorkCall } from "@/lib/my-work";
+import { ownerDialLink } from "@/lib/owner-whatsapp";
 import type { StaffTask } from "@/lib/staff-tasks";
 import { lateWords } from "./late-words";
 import { OpenShopButton } from "./open-shop-button";
+import { ROW_MAIN } from "./row-buttons";
 import { TickBox } from "./tick-box";
-import { DOT, ShopNumber, TodoLine } from "./todo-line";
+import { DOT, LateLabel, ShopNumber, SideWords, TodoLine } from "./todo-line";
 
 /** An open task from a super admin: a tick box, the gold "From Ali" mark, the words, the shop and the time. */
 export function TaskRow({
   task,
+  call,
   now,
   onOpenShop,
   onTickTask,
   ticking,
 }: {
   task: StaffTask;
+  /** The same shop's call, when it is on the list too: then the call starts here as well. */
+  call: MyWorkCall | null;
   now: Date;
   onOpenShop?: (id: string) => void;
   onTickTask?: (taskId: string, done: boolean) => void;
@@ -27,17 +32,19 @@ export function TaskRow({
   const t = useT();
   const lang = useConsoleLang();
   const { business_name: shop, note } = task;
+  // A new shop's call starts at its set-up desk, from its own row.
+  const dial = call && call.kind !== "welcome_call" ? ownerDialLink(call.phone) : null;
   return (
     <TodoLine
       highlight
       mark={<TickBox done={false} busy={ticking} onTick={onTickTask && (() => onTickTask(task.id, true))} />}
       title={
-        <span className="flex min-w-0 items-center gap-x-2 gap-y-1 max-sm:flex-wrap">
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[13px] font-bold text-amber-950">
+        <span className="flex min-w-0 items-start gap-x-2 gap-y-1 max-sm:flex-wrap">
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 text-xs font-bold text-amber-950">
             <Flag className="h-3 w-3" aria-hidden="true" />
             <span className="name-dir">{t(`From ${task.from_name}`, `من ${task.from_name}`)}</span>
           </span>
-          <span className="name-dir min-w-0 max-sm:line-clamp-3 max-sm:basis-full max-sm:whitespace-normal sm:truncate" title={task.title}>
+          <span className="name-dir line-clamp-2 min-w-0 whitespace-normal leading-6 max-sm:line-clamp-3 max-sm:basis-full" title={task.title}>
             {task.title}
           </span>
         </span>
@@ -45,34 +52,46 @@ export function TaskRow({
       titleText={task.title}
       line={
         shop || note ? (
-          // The shop first and whole: it is what the button beside it opens. A long note is what gets cut.
-          <span className="min-w-0 items-baseline gap-1.5 sm:flex">
+          // The shop first: it is what the button beside it opens. Each keeps its own direction.
+          <>
             {shop && (
-              <span className="inline-flex max-w-full shrink-0 items-baseline gap-1.5">
-                <span className="name-dir min-w-0 truncate font-semibold text-foreground/80" title={shop}>
-                  {shop}
-                </span>
-                {task.display_id !== null && <ShopNumber number={task.display_id} />}
-              </span>
+              <>
+                <bdi className="font-semibold text-foreground/80">{shop}</bdi>
+                {task.display_id !== null && (
+                  <>
+                    {" "}
+                    <ShopNumber number={task.display_id} />
+                  </>
+                )}
+              </>
             )}
-            {shop && note && <span aria-hidden="true" className="shrink-0">{DOT}</span>}
-            {note && (
-              <span className="name-dir min-w-0 sm:truncate" title={note}>
-                {note}
-              </span>
-            )}
-          </span>
+            {shop && note && DOT}
+            {note && <bdi>{note}</bdi>}
+          </>
         ) : undefined
       }
       lineText={[shop, note].filter(Boolean).join(DOT)}
+      hint={call ? t("Also on the call list: one call covers both.", "هالمتجر هم بقائمة الاتصالات: اتصال واحد يكفي للشغلتين.") : undefined}
       side={
         task.late && task.due_at ? (
-          <ToneChip tone="red">{lateWords(task.due_at, now, lang)}</ToneChip>
+          <LateLabel>{lateWords(task.due_at, now, lang)}</LateLabel>
         ) : task.due_at ? (
-          <ToneChip tone="amber">{t(`Due ${formatDueTime(task.due_at, now, lang)}`, `لحد ${formatDueTime(task.due_at, now, lang)}`)}</ToneChip>
+          <SideWords>{t(`Due ${formatDueTime(task.due_at, now, lang)}`, `لحد ${formatDueTime(task.due_at, now, lang)}`)}</SideWords>
         ) : null
       }
-      action={task.tenant_id ? <OpenShopButton shopId={task.tenant_id} onOpenShop={onOpenShop} /> : undefined}
+      action={
+        task.tenant_id ? (
+          <>
+            <OpenShopButton shopId={task.tenant_id} onOpenShop={onOpenShop} />
+            {dial && (
+              <a href={dial} className={ROW_MAIN}>
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                {t("Call", "اتصل")}
+              </a>
+            )}
+          </>
+        ) : undefined
+      }
     />
   );
 }

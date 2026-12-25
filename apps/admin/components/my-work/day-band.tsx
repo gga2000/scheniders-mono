@@ -6,7 +6,7 @@ import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatCount, formatDayTime } from "@/lib/format";
 import { goalMath, type GoalAnswer } from "@/lib/grow";
 import type { MyWork } from "@/lib/my-work";
-import { dayCounts } from "@/lib/my-work-list";
+import { dayCounts, lateCount } from "@/lib/my-work-list";
 import { cn } from "@/lib/utils";
 
 const RING = 2 * Math.PI * 22;
@@ -16,7 +16,7 @@ export function DayBand({ work, now, goal }: { work: MyWork; now: Date; goal: Go
   const t = useT();
   const { done, open, share } = dayCounts(work);
   const clear = open === 0;
-  const late = work.calls.late + work.tasks.open.filter((task) => task.late).length;
+  const late = lateCount(work, now.getTime());
 
   return (
     <section aria-label={t("Your day", "يومك")} className={cn(INK_BAND, "flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[24px] px-5 py-4")}>

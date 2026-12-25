@@ -18,7 +18,7 @@ export function HeroStrip({ label, children, className }: { label: string; child
       aria-label={label}
       className={cn(
         INK_BAND,
-        "grid grid-cols-2 gap-y-5 rounded-[28px] px-6 py-5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-y-0 lg:px-0",
+        "grid grid-cols-2 gap-x-4 gap-y-5 rounded-[28px] px-6 py-5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-0 lg:px-0",
         className,
       )}
     >

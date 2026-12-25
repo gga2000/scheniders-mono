@@ -11,6 +11,9 @@ import { ownStepTextAr, staffStepTextAr } from "@/lib/staff-step-words-ar";
 import { cn } from "@/lib/utils";
 import { TickBox } from "./tick-box";
 
+/** One width for every tick, so the words beside them start on one line. */
+const TICK_SLOT = "-mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center";
+
 /** "رديت على محادثة" to the person themselves, "رد على محادثة" about somebody else. */
 function stepWords(step: MyWorkDone, own: boolean, lang: ConsoleLang): string {
   if (lang === "en") return staffActionText(step.action, step.details);
@@ -52,8 +55,9 @@ export function DoneToday({
       ) : (
         <ol className="grid grid-cols-1 gap-2.5">
           {tasks.map((task) => (
-            <li key={task.id} className="flex items-start gap-1">
-              <span className="-ms-1.5 -mt-1 shrink-0 max-sm:ms-0 max-sm:mt-0">
+            <li key={task.id} className="flex items-start gap-2.5">
+              {/* The button is larger than its slot, for the thumb: the tick itself stands in the middle, in line with those below. */}
+              <span className={TICK_SLOT}>
                 <TickBox done busy={task.id === tickingTaskId} onTick={onTickTask && (() => onTickTask(task.id, false))} />
               </span>
               <div className="min-w-0 text-[13px]">
@@ -70,8 +74,10 @@ export function DoneToday({
             const words = stepWords(step, own, lang);
             return (
               <li key={`${step.at}-${i}`} className="flex items-start gap-2.5">
-                <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full", TONE.green.soft)}>
-                  <Check className="h-3 w-3" aria-hidden="true" />
+                <span className={TICK_SLOT}>
+                  <span className={cn("flex h-5 w-5 items-center justify-center rounded-full", TONE.green.soft)}>
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                  </span>
                 </span>
                 <div className="min-w-0 text-[13px]">
                   <p className="truncate text-foreground" title={words}>

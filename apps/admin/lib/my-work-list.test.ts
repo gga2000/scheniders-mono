@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MyWork, MyWorkCall, MyWorkShop } from "./my-work";
-import { dayCounts, doneSteps, freeToTake, isShopStopped, todoEntries, todoGroups, todoShopIds } from "./my-work-list";
+import { dayCounts, doneSteps, freeToTake, isRed, isShopStopped, lateCount, todoEntries, todoGroups, todoShopIds } from "./my-work-list";
 import type { StaffTask } from "./staff-tasks";
 
 /* My work as one list: its order, what the shop window pages through, and the counts that must add up. */
@@ -59,6 +59,39 @@ describe("the list", () => {
     expect(isShopStopped(shop(1, "wallet_empty"))).toBe(true);
     expect(isShopStopped(shop(1, "billing_locked"))).toBe(true);
     expect(isShopStopped(shop(1, "trial_ending"))).toBe(false);
+  });
+});
+
+describe("what is late", () => {
+  const NOW = Date.parse(AT);
+  const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+  const chats = { count: 2, items: [{ ...chat, waiting_since: ago(14) }, { ...chat, id: id(22), waiting_since: ago(15) }] };
+  const receipts = {
+    count: 2,
+    mine: 0,
+    again: 1,
+    items: [{ ...receipt, created_at: ago(40) }, { ...receipt, id: id(32), created_at: ago(300), second_look: true }],
+  };
+
+  it("counts each late row once: tasks, calls, chats from 15 minutes, receipts someone waits for", () => {
+    const day = work({ ...full, chats, receipts, tasks: { open: [task(51, { late: true }), task(52)], done: [], team: {} } });
+    expect(lateCount(day, NOW)).toBe(4);
+    expect(todoEntries(day).filter((entry) => isRed(entry, NOW)).map((entry) => entry.key)).toEqual([
+      `task:${id(51)}`, `call:${id(12)}`, `chat:${id(22)}`, `receipt:${id(31)}`, `shop:${id(112)}`,
+    ]);
+  });
+
+  it("counts late calls beyond the ones the list shows", () => {
+    expect(lateCount(work({ calls: { count: 12, late: 10, unowned: 0, items: [call(12, { late: true })] } }), NOW)).toBe(10);
+  });
+});
+
+describe("a task and a call of the same shop", () => {
+  it("know each other, and nothing else does", () => {
+    const pairs = todoEntries(full).flatMap((entry) =>
+      entry.kind === "task" ? [[entry.task.id, entry.call?.id ?? null]] : entry.kind === "call" ? [[entry.call.id, entry.task?.id ?? null]] : [],
+    );
+    expect(pairs).toEqual([[id(51), id(11)], [id(52), null], [id(12), null], [id(11), id(51)], [id(13), null]]);
   });
 });
 
