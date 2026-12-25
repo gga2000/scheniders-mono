@@ -1,12 +1,15 @@
+import { titleSize } from "../shell/title-size";
+
 // One photo, one line of words on its calm side and one field. The list
 // appears only once something is written. On a short phone the photo hangs a
-// little lower, so the fruit stays under the words.
+// little lower, so the fruit stays under the words; from a small tablet on,
+// and on a phone held sideways, the wide photo and centred words take over.
 export const BASKET_LIST_CSS = `
 .t4bl{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(100svh,54rem);margin-top:-4.75rem;padding:6.5rem 1.25rem 46vw;background:var(--bk-accent);color:var(--bk-ink)}
 .t4bl-photo{position:absolute;inset:0 0 calc(-1*clamp(0px,(46rem - 100svh)/1.7,4.5rem));z-index:-1}
 .t4bl-photo img{object-position:50% 100%}
 .t4bl-photo .t4bl-wide{display:none}
-.t4bl h1{font-family:var(--bk-font-display);font-weight:900;font-size:clamp(3.1rem,min(19vw,10.5svh),6.5rem);line-height:1.06;text-wrap:balance}
+.t4bl h1{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,min(19vw,10.5svh),6.5rem)", "89vw", 3)};line-height:1.06;text-wrap:balance}
 .t4bl-sheet{margin-top:1.5rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);box-shadow:0 1.2rem 2.5rem -1rem rgb(60 13 0/.55)}
 .t4bl-new{display:flex;align-items:center;gap:.25rem;min-height:3.8rem;padding-inline:1.35rem .45rem}
 .t4bl-new input{flex:1;min-width:0;min-height:3.8rem;background:none;border:0;outline:0;font-size:1.0625rem;font-weight:500;color:inherit}
@@ -28,12 +31,17 @@ export const BASKET_LIST_CSS = `
 .t4bl-go{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:calc(100% - .9rem);margin:0 .45rem .45rem;min-height:3.6rem;padding-inline:1.4rem;border-radius:1.55rem;background:var(--bk-primary);color:var(--bk-on-primary);font-family:var(--bk-font-display);font-weight:800;font-size:1.125rem}
 .t4bl-go:disabled{background:var(--bk-surface-alt);color:var(--bk-ink-soft)}
 @keyframes t4bl-in{from{opacity:0;transform:translateY(-.6rem)}}
-@media (min-width:900px){
-.t4bl{align-items:center;min-height:min(100svh,60rem);margin-top:-6rem;padding:min(19svh,12rem) 2rem 32vw;text-align:center}
+@media (min-width:640px){
+.t4bl{align-items:center;padding-bottom:36vw;text-align:center}
+.t4bl-photo{inset:0}
 .t4bl-photo .t4bl-tall{display:none}.t4bl-photo .t4bl-wide{display:block}
-.t4bl h1{font-size:clamp(5.5rem,9.4vw,10.5rem)}
+.t4bl h1{font-size:${titleSize("clamp(3.4rem,min(11.5vw,17svh),6.5rem)", "90vw", 2)}}
 .t4bl-pad{width:min(100%,38rem);margin-top:clamp(.75rem,1.6vw,1.75rem);text-align:var(--t4-side,start)}
 .t4bl-tries{justify-content:center}
+}
+@media (min-width:900px){
+.t4bl{min-height:min(100svh,60rem);margin-top:-6rem;padding:min(19svh,12rem) 2rem 32vw}
+.t4bl h1{font-size:${titleSize("clamp(5.5rem,9.4vw,10.5rem)", "90vw", 2)}}
 }
 @media (prefers-reduced-motion:reduce){.t4bl-line{animation:none}}
 `;

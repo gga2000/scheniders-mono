@@ -36,7 +36,8 @@ const schema = z.object({
         wide_image_url: z.string().describe("image"),
         /** Whether the wall in the photo is light or dark, for the words on it. */
         wall: z.enum(["light", "dark"]),
-        /** The empty side of the wide photo, where the words go. */
+        /** The empty side of the wide photo, where the words go. A photo does
+         *  not turn round with the language: start is its right, end its left. */
         text_side: z.enum(["start", "end"]),
         category_slug: z.string(),
       }),
@@ -88,7 +89,7 @@ function RoomWalkRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
         tall: room.image_url,
         wide: room.wide_image_url,
         wall: room.wall,
-        side: room.text_side,
+        side: room.text_side === "start" ? "right" : "left",
         href: room.category_slug ? `/categories/${encodeURIComponent(room.category_slug)}` : "/products",
         linkLabel: resolveI18n(props.link_label_i18n, locale),
         pieces: (pieces[i] ?? []).map(toTile),

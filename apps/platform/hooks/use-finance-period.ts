@@ -5,38 +5,16 @@ import { baghdadDayKey } from "@/lib/order-window";
 import {
     compareRangeOf,
     dayRange,
-    FINANCE_PERIOD_STORAGE_KEY,
     openingPeriod,
     presetRange,
     startPlanPeriod,
-    StoredPeriodSchema,
     type FinancePeriod,
     type Granularity,
     type PresetKey,
-    type StoredPeriod,
 } from "@/lib/finance/period";
+import { readStoredPeriod, writeStoredPeriod } from "@/lib/finance/period-store";
 
 export type { FinancePeriod, Granularity, PresetKey } from "@/lib/finance/period";
-
-function readStored(): StoredPeriod | null {
-    if (typeof window === "undefined") return null;
-    try {
-        const raw = window.localStorage.getItem(FINANCE_PERIOD_STORAGE_KEY);
-        const parsed = raw ? StoredPeriodSchema.safeParse(JSON.parse(raw)) : null;
-        return parsed?.success ? parsed.data : null;
-    } catch {
-        // Blocked or corrupt storage only costs the remembered choice.
-        return null;
-    }
-}
-
-function writeStored(value: StoredPeriod): void {
-    try {
-        window.localStorage.setItem(FINANCE_PERIOD_STORAGE_KEY, JSON.stringify(value));
-    } catch {
-        // Same: the choice just is not remembered.
-    }
-}
 
 /**
  * `oldestDay`: the first day the shop's plan opens (Start's finances,
@@ -44,13 +22,25 @@ function writeStored(value: StoredPeriod): void {
  * pick itself is kept, so it comes back once the plan opens it.
  */
 export function useFinancePeriod(initial: PresetKey = "last30", oldestDay?: string) {
-    const [picked, setPeriod] = useState<FinancePeriod>(() => openingPeriod(readStored(), initial));
+    const [picked, setPeriod] = useState<FinancePeriod>(() => openingPeriod(readStoredPeriod(), initial));
     const period = useMemo(() => (oldestDay ? startPlanPeriod(picked, oldestDay) : picked), [picked, oldestDay]);
 
-    const { preset, compareMode } = picked;
     useEffect(() => {
-        if (preset !== "custom") writeStored({ preset, compareMode });
-    }, [preset, compareMode]);
+        const { preset, compareMode } = picked;
+        if (preset !== "custom") {
+            writeStoredPeriod({ preset, compareMode });
+            return;
+        }
+        const stored = readStoredPeriod();
+        const from = baghdadDayKey(picked.start);
+        const to = baghdadDayKey(picked.end);
+        const same = stored?.range?.from === from && stored.range.to === to;
+        writeStoredPeriod({
+            preset: stored?.preset ?? (initial === "custom" ? "last30" : initial),
+            compareMode,
+            range: { from, to, on: baghdadDayKey(), name: same ? stored.range?.name ?? null : null },
+        });
+    }, [picked, initial]);
 
     const applyPreset = useCallback((preset: PresetKey) => {
         const r = presetRange(preset);

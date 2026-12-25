@@ -2,11 +2,14 @@
 // its own colour in hard sunlight; around the photos there is only a pale
 // ground, one heavy round face and large prices.
 import { SELLA_CARD_CSS } from "./card.styles";
+import { titleSize } from "../shell/title-size";
 
 export const SELLA_CSS = `${SELLA_CARD_CSS}
+[data-store-root]{--t4-face:1.02}
+[data-store-root] [data-latin]{--t4-face:1.12}
 .t4m-head{position:relative;z-index:50;padding:calc(.6rem + env(safe-area-inset-top,0px)) .75rem 0;color:var(--bk-ink);pointer-events:none}
 .t4m-bar{pointer-events:auto;display:flex;align-items:center;gap:.25rem;min-height:3.6rem;padding-inline:.45rem;border-radius:1.8rem;background:var(--bk-surface);box-shadow:0 .7rem 1.6rem -.9rem rgb(60 13 0/.5)}
-.t4m-mark{--t4-bar:13rem;--t4-face:1.05;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:2.75rem;font-family:var(--bk-font-display);font-weight:900;font-size:1.45rem;line-height:1.3;text-align:center}
+.t4m-mark{--t4-bar:13rem;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:2.75rem;font-family:var(--bk-font-display);font-weight:900;font-size:1.45rem;line-height:1.3;text-align:center}
 .t4m-mark img{height:2.25rem;width:auto;max-width:9rem;object-fit:contain}
 .t4m-icon{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%}
 .t4m-cart{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;flex:none;min-width:2.75rem;min-height:2.75rem;padding-inline:.8rem;border-radius:9rem;background:var(--bk-ink);color:var(--bk-surface);font-weight:800;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
@@ -20,7 +23,7 @@ export const SELLA_CSS = `${SELLA_CARD_CSS}
 
 .t4m-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem .75rem;padding-bottom:3.5rem}
 .t4m-heading{padding:3.5rem 0 1.5rem}
-.t4m-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:clamp(2.9rem,13.5vw,5.5rem);line-height:1.12;text-wrap:balance}
+.t4m-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(2.9rem,13.5vw,5.5rem)", "89vw")};line-height:1.12;text-wrap:balance}
 .t4m-heading p{margin-top:.4rem;font-size:1.0625rem;line-height:1.7;max-width:34rem}
 @media (min-width:900px){.t4m-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:2.75rem 1.5rem;padding-bottom:6rem}.t4m-heading{padding:5.5rem 0 2.25rem}.t4m-card h3{font-size:1.125rem}.t4m-grid .t4m-price{font-size:1.9rem}}
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Edit2, Trash2, MoreVertical, Calendar } from "lucide-react";
-import { Expense, EXPENSE_CATEGORIES, ExpenseCategory, PARTNER_PAYMENT_SOURCE, expenseCategoryColors, isAutoExpense } from "@/types/expense";
+import { autoExpenseTipKey, Expense, EXPENSE_CATEGORIES, ExpenseCategory, expenseCategoryColors, isAutoExpense } from "@/types/expense";
 import { useLanguage } from "@/hooks/use-language";
 import { useExpenseCategoryLabel } from "@/hooks/use-expense-category-label";
 import { cn, formatIQD } from "@/lib/utils";
@@ -120,7 +120,7 @@ export function ExpenseList({ expenses, onEdit, onDelete, canEdit = true }: Expe
                                                     {isAutoExpense(expense) && (
                                                         <span
                                                             className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold"
-                                                            title={t(expense.source === PARTNER_PAYMENT_SOURCE ? "finances.expense.list.partnerTip" : "finances.expense.list.autoTip")}
+                                                            title={t(autoExpenseTipKey(expense))}
                                                         >
                                                             {t("finances.expense.list.auto")}
                                                         </span>

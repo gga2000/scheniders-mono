@@ -140,7 +140,7 @@ export function useTopupAccepted(requests: readonly TopupRequest[], onAccepted?:
         const accepted = requests.find((r) => r.outcome === "approved" && waiting.current.has(r.id));
         waiting.current = new Set(requests.filter((r) => r.outcome === null).map((r) => r.id));
         if (!accepted) return;
-        for (const queryKey of [billingLockKey(tenantId), ["tenant", tenantId], ["wallet"], ["subscription"]]) {
+        for (const queryKey of [billingLockKey(tenantId), ["tenant", tenantId], ["wallet"], ["wallet_transactions"], ["subscription"]]) {
             void queryClient.invalidateQueries({ queryKey });
         }
         onAccepted?.(accepted.id);

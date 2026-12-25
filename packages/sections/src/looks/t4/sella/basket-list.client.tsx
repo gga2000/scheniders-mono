@@ -14,6 +14,7 @@ import { Price } from "../shell/price";
 import { splitList } from "../shell/split-list";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
+import { Title } from "../shell/title";
 import { BASKET_LIST_CSS } from "./basket-list.styles";
 import { amountIn, matchLine, type ListItem } from "./match-list";
 
@@ -75,11 +76,11 @@ export function BasketListClient({
       <LookStyle id="basket-list" css={BASKET_LIST_CSS} />
       {photo && (
         <div className="t4bl-photo">
-          <Photo src={photo} alt="" priority sizes="(max-width: 899px) 100vw, 1px" className="t4bl-tall object-cover" />
-          <Photo src={widePhoto || photo} alt="" priority sizes="(max-width: 899px) 1px, 100vw" className="t4bl-wide object-cover" />
+          <Photo src={photo} alt="" priority sizes="(max-width: 639px) 100vw, 1px" className="t4bl-tall object-cover" />
+          <Photo src={widePhoto || photo} alt="" priority sizes="(max-width: 639px) 1px, 100vw" className="t4bl-wide object-cover" />
         </div>
       )}
-      <h1 data-i18n-field="heading_i18n">{heading}</h1>
+      <Title as="h1" text={heading} field="heading_i18n" />
       <div className="t4bl-pad">
         <div className="t4bl-sheet">
           {rows.length > 0 && (

@@ -54,8 +54,8 @@ export function ShopsPage() {
     const [limitOpen, setLimitOpen] = useState(false);
     // A new shop takes a branch: with none left, the add action explains the cost instead of opening the form.
     const add = () => (full ? setLimitOpen(true) : setEditing("new"));
-    const costChip = copy?.chip && (
-        <span className="rounded-full bg-[var(--pastel-yellow)] px-2.5 py-0.5 text-xs font-semibold text-[#4A3500] dark:bg-white/10 dark:text-[#e2be6e]">
+    const costChip = (dark: string) => copy?.chip && (
+        <span className={`rounded-full bg-[var(--pastel-yellow)] px-2.5 py-0.5 text-xs font-semibold text-[#4A3500] ${dark}`}>
             {copy.chip}
         </span>
     );
@@ -77,13 +77,13 @@ export function ShopsPage() {
                             >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                                 {t("till.shops.add")}
-                                {costChip}
+                                {costChip("dark:bg-white/10 dark:text-[#e2be6e]")}
                             </button>
                         )}
                         {sell && (
                             <Link
                                 href="/till"
-                                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 dark:bg-[#E5243B] dark:text-white"
+                                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-5 text-sm font-semibold text-white hover:opacity-90 dark:bg-primary dark:text-primary-foreground"
                             >
                                 <ScanBarcode className="h-4 w-4" aria-hidden="true" />
                                 {t("till.shops.openTill")}
@@ -109,10 +109,10 @@ export function ShopsPage() {
                                 <button
                                     type="button"
                                     onClick={add}
-                                    className="mt-1 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-[#E5243B] dark:text-white"
+                                    className="mt-1 inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white dark:bg-primary dark:text-primary-foreground"
                                 >
                                     {t("till.shops.addFirst")}
-                                    {costChip}
+                                    {costChip("dark:bg-black/10 dark:text-inherit")}
                                 </button>
                             </div>
                         ) : (

@@ -22,6 +22,7 @@ function renderBar(periodMode: PeriodMode, payableCount: number, onPayAll = vi.f
                 onRefresh={() => undefined}
                 onOpenRoleDefaults={() => undefined}
                 payableCount={payableCount}
+                payableTotal={payableCount * 500_000}
                 onPayAll={onPayAll}
             />
         </LanguageProvider>,
@@ -45,7 +46,8 @@ describe("SalariesCommandBar", () => {
     it("shows how many members Pay all covers and turns it off when nobody is owed", () => {
         const onPayAll = renderBar("since_last", 3);
         const button = screen.getByRole("button", { name: /Pay all/ });
-        expect(button.textContent).toContain("3");
+        expect(screen.getByText("3 people have money to pay")).toBeTruthy();
+        expect(screen.getByText("1,500,000")).toBeTruthy();
         fireEvent.click(button);
         expect(onPayAll).toHaveBeenCalledOnce();
         cleanup();
