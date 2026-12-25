@@ -23,7 +23,10 @@ vi.mock("@/hooks/use-language", () => ({
 vi.mock("@/hooks/use-permission", () => ({ usePermission: () => ({ can: () => H.may, role: H.role }) }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => H.crud }));
 vi.mock("@/app/fonts/baloo", () => ({ balooArabic: { variable: "" } }));
-vi.mock("@/components/products/product-thumb", () => ({ ProductThumb: () => null }));
+vi.mock("@/components/products/product-thumb", () => ({
+    // eslint-disable-next-line @next/next/no-img-element -- stands in for next/image, whose error event it needs
+    ProductThumb: ({ src, onError }: { src: string; onError?: () => void }) => <img data-testid="photo" alt="" src={src} onError={onError} />,
+}));
 vi.mock("@/components/products/stock-quick-adjust", () => ({ StockQuickAdjust: ({ productName }: { productName: string }) => <p>fix {productName}</p> }));
 // Rows are drawn as the window scrolls; here every row stands.
 vi.mock("@tanstack/react-virtual", () => ({
@@ -75,6 +78,16 @@ describe("a product's row", () => {
         expect(rows().flatMap((row) => [...row.querySelectorAll("button")])).toEqual([]);
         expect(document.querySelector("a[href='/products/new']")).toBeNull();
         expect(document.querySelector("a[href='/products/photos']")).toBeNull();
+    });
+});
+
+describe("a product's photo", () => {
+    it("gives way to a box when it cannot be had", () => {
+        show([product("a", { image_url: "https://x.test/a.jpg" }), product("b")]);
+        expect(screen.getAllByTestId("photo")).toHaveLength(1);
+        fireEvent.error(screen.getByTestId("photo"));
+        expect(screen.queryByTestId("photo")).toBeNull();
+        expect(document.querySelectorAll("li .lucide-package")).toHaveLength(2);
     });
 });
 

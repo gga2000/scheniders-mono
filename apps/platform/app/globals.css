@@ -704,6 +704,14 @@ body {
   background-size: 60px 60px;
 }
 
+/* A phone shows only strips of the page between its cards: there the lines read as scratches. */
+@media (width < 48rem) {
+  .dark main,
+  .dark .page-grid {
+    background-image: none;
+  }
+}
+
 .dark .orders-page {
   background-color: transparent !important;
 }

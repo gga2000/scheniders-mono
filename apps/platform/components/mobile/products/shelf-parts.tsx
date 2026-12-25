@@ -92,8 +92,7 @@ export function ShelfTop({ mayEdit, query, onQuery, filter, onFilter, counts, op
                     <QuietLink
                         href="/products/new"
                         aria-label={t("products.addProduct")}
-                        className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-full text-white active:scale-95", unlessReadOnly)}
-                        style={{ background: PHONE_LOOK.ink }}
+                        className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-full bg-foreground text-background active:scale-95", unlessReadOnly)}
                     >
                         <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
                     </QuietLink>

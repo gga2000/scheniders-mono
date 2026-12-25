@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { PhoneLine, phoneRow } from "@/components/mobile/shell/phone-line";
-import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
+import { INK_EDGE, PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -61,7 +61,7 @@ export function PhoneMorePage() {
     return (
         <div data-testid="phone-more" dir={dir} className={cn(balooArabic.variable, "space-y-6 px-4 pb-6 pt-1")}>
             {/* Until the shop is read, the first text says whose this is (lib/boot/first-phone.ts). */}
-            <section {...(opening && phoneRow("shop"))} className="flex items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: PHONE_LOOK.ink }}>
+            <section {...(opening && phoneRow("shop"))} className={cn(INK_EDGE, "flex items-center gap-4 rounded-[28px] p-5 text-white")} style={{ background: PHONE_LOOK.ink }}>
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-extrabold" style={{ background: PHONE_LOOK.gold, color: PHONE_LOOK.ink }}>
                     {opening ? <PhoneLine field="initial" /> : person.charAt(0).toUpperCase()}
                 </span>

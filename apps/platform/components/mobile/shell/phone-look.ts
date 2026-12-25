@@ -9,4 +9,7 @@ export const PHONE_LOOK = {
     gold: "#ffd29a",
 } as const;
 
+/** For a block of ink on the page: a dark page is nearly ink itself, so a thin edge holds its shape there. */
+export const INK_EDGE = "dark:ring-1 dark:ring-white/10";
+
 export const PHONE_DISPLAY = "font-[family-name:var(--font-fermi-display),var(--font-geist-sans)]";

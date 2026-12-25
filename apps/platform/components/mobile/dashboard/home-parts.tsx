@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
+import { INK_EDGE, PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 import { HILL_TONES } from "@scheniders/ui/hill-chart";
@@ -17,7 +17,7 @@ export const NEED_LINE = "flex min-h-[64px] items-center gap-3 rounded-[20px] px
 export function NeedsField({ waiting, children }: { waiting: ReactNode; children: ReactNode }) {
     const { t } = useLanguage();
     return (
-        <section aria-labelledby="phone-home-needs" className="overflow-hidden rounded-[32px] text-white" style={{ background: PHONE_LOOK.red }}>
+        <section aria-labelledby="phone-home-needs" className={cn(INK_EDGE, "overflow-hidden rounded-[32px] text-white")} style={{ background: PHONE_LOOK.red }}>
             <div className="flex items-end justify-between gap-3 px-6 pb-4 pt-5">
                 <div className="min-w-0">
                     <h2 id="phone-home-needs" className={cn(PHONE_DISPLAY, "text-[22px] font-bold leading-tight")}>{t("phone.home.needsYou")}</h2>
@@ -33,7 +33,7 @@ export function NeedsField({ waiting, children }: { waiting: ReactNode; children
 export function AllClear() {
     const { t } = useLanguage();
     return (
-        <section className="flex items-center gap-4 rounded-[32px] p-6 text-white" style={{ background: PHONE_LOOK.ink }}>
+        <section className={cn(INK_EDGE, "flex items-center gap-4 rounded-[32px] p-6 text-white")} style={{ background: PHONE_LOOK.ink }}>
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full" style={{ background: PHONE_LOOK.gold, color: PHONE_LOOK.ink }}>
                 <Check className="h-7 w-7" strokeWidth={2.6} />
             </span>
@@ -79,7 +79,7 @@ export function TodayTiles({ orders, yesterday, sales }: TodayTilesProps) {
 export function WeekField({ children }: { children?: ReactNode }) {
     const { t } = useLanguage();
     return (
-        <section aria-labelledby="phone-home-week" className="flex h-[230px] flex-col overflow-hidden rounded-[32px] text-white" style={{ background: HILL_TONES.night.sky }}>
+        <section aria-labelledby="phone-home-week" className={cn(INK_EDGE, "flex h-[230px] flex-col overflow-hidden rounded-[32px] text-white")} style={{ background: HILL_TONES.night.sky }}>
             <h2 id="phone-home-week" className={cn(PHONE_DISPLAY, "px-6 pt-5 text-[20px] font-bold leading-tight")}>{t("phone.home.week")}</h2>
             {children}
         </section>
