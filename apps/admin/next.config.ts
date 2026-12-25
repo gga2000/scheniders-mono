@@ -42,6 +42,9 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 31,
   },
   experimental: {
+    // Off on purpose: with it on, a deploy can go live with an old globals.css.
+    // The reason is written in apps/platform/next.config.ts.
+    turbopackFileSystemCacheForBuild: false,
     optimizePackageImports: [
       "lucide-react",
       "recharts",
