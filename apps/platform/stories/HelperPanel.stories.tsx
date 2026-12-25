@@ -117,6 +117,7 @@ export const Changes: Story = {
         cardStates: { stock: { step: "done", undo: "x" } },
     },
 };
+/** The panel is the same black in both. This one is here to catch the dark app's old rules repainting it. */
 export const Dark: Story = { args: { ...Numbers.args, dark: true } };
 export const Waiting: Story = {
     args: {

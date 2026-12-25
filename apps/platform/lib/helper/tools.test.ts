@@ -34,16 +34,18 @@ const size = (n: number, productId: string, name: string, over: Record<string, u
 
 let tables: Record<string, Record<string, unknown>[]>;
 let cards: HelperCard[];
+const nothing = vi.fn();
 async function use(tool: HelperTool, input: Record<string, unknown>, role = "admin") {
     const { db } = fakeDb(tables, { search_orders_v2: () => tables.orders });
     // A set-returning function's columns are chosen after it, unlike in the shared stand-in.
     const search = { select: () => Promise.resolve({ data: tables.orders, error: null }) };
     db.rpc = (() => search) as unknown as typeof db.rpc;
     const caller = { userId: "u", tenantId: "a", role, db } as unknown as McpCaller;
-    return tool.run({ caller, phones: new PhoneMarks(), playApp: false, card: (card) => cards.push(card) }, input);
+    return tool.run({ caller, phones: new PhoneMarks(), playApp: false, card: (card) => cards.push(card), nothing }, input);
 }
 beforeEach(() => {
     held.clear();
+    nothing.mockClear();
     cards = [];
     tables = { orders: [], products: [], product_variants: [], order_status_history: [], after_sale_items: [] };
 });
@@ -64,7 +66,9 @@ describe("stock", () => {
         tables.products = [product(1, "عطر أحمر"), product(2, "Envoy")];
         expect(await use(stock, { search: "احمر" })).toContain("عطر أحمر: 20 available");
         expect(await use(stock, { search: "العطر الاحمر" })).toContain("عطر أحمر: 20 available");
+        expect(nothing).not.toHaveBeenCalled();
         expect(await use(stock, { search: "انفوي" })).toBe('No product matches "انفوي". The shop\'s products: عطر أحمر | Envoy');
+        expect(nothing).toHaveBeenCalledTimes(1);
     });
 
     it("says what the website charges for a product without sizes, and for a size that follows it", async () => {
@@ -169,6 +173,13 @@ describe("finding orders", () => {
         tables.orders = Array.from({ length: 200 }, (_, i) => order(1, { id: `o${i}`, is_test: i === 0 }));
         expect(await use(findOrders, { query: "احمد" })).toContain("At least 199 order(s)");
         expect(cards[0]).toMatchObject({ total: 199, atLeast: true });
+        expect(nothing).not.toHaveBeenCalled();
+    });
+
+    it("says so when no order matches", async () => {
+        expect(await use(findOrders, { query: "حيدر" })).toBe("No orders match.");
+        expect(nothing).toHaveBeenCalledTimes(1);
+        expect(cards).toEqual([]);
     });
 
     it("keeps to the city asked for", async () => {

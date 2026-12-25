@@ -9,6 +9,8 @@ export type HelperContext = {
     playApp: boolean;
     /** Draws a card under the answer. */
     card: (card: HelperCard) => void;
+    /** What they asked for is not there. With no card in the answer, Bimo's face says so. */
+    nothing: () => void;
 };
 
 /** One thing the model may ask our server to do. What `run` returns goes to the model. */

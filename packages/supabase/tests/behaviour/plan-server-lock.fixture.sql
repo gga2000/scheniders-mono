@@ -14,7 +14,9 @@ CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STA
 $$;
 CREATE FUNCTION public.require_current_tenant() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT current_setting('test.shop')::uuid $$;
 CREATE FUNCTION public.is_tenant_admin(p_tenant_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
-CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
+CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT p_permission <> 'system.financials.view' OR coalesce(current_setting('test.money', true), '') <> 'off'
+$$;
 CREATE FUNCTION public.can_see_product_cost(p_tenant_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
 
 CREATE TYPE public.plan_tier AS ENUM ('starter', 'growth', 'professional', 'enterprise', 'internal');
@@ -44,6 +46,7 @@ CREATE TABLE public.expenses (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ten
 CREATE TABLE public.activity_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, user_id uuid, user_email text, action text, created_at timestamptz DEFAULT now());
 CREATE TABLE public.price_tests (id uuid PRIMARY KEY, tenant_id uuid);
 CREATE TABLE public.user_profiles (id uuid PRIMARY KEY, role text);
+CREATE TABLE public.tenant_members (tenant_id uuid, user_id uuid, status text);
 CREATE TABLE public.orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, status text, price numeric, is_archived boolean DEFAULT false,
     created_at timestamptz DEFAULT now(), delivered_at timestamptz, completed_at timestamptz, deleted_at timestamptz,

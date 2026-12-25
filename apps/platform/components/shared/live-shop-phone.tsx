@@ -19,7 +19,7 @@ const STROLL_MS = 15_000;
  * `stroll` it slides down the page once and back up, then rests. Nothing in it
  * can be pressed: a link beside it opens the shop.
  */
-export function LiveShopPhone({ url, name, title, width, stroll = false, className }: {
+export function LiveShopPhone({ url, name, title, width, stroll = false, covered = false, className }: {
     /** Null while the shop's address is still being looked up. */
     url: string | null;
     /** The shop's name, shown until the shop has loaded. */
@@ -29,6 +29,8 @@ export function LiveShopPhone({ url, name, title, width, stroll = false, classNa
     /** The phone's width on the page, in pixels. */
     width: number;
     stroll?: boolean;
+    /** Something stands in front of the phone (the finish card's opening film): the shop loads, the stroll waits until it is seen. */
+    covered?: boolean;
     className?: string;
 }) {
     const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function LiveShopPhone({ url, name, title, width, stroll = false, classNa
 
     useEffect(() => {
         const el = page.current;
-        if (!el || !stroll || !loaded || typeof el.animate !== "function") return;
+        if (!el || !stroll || !loaded || covered || typeof el.animate !== "function") return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const walk = el.animate([{ transform: "translateY(0)" }, { transform: `translateY(-${STROLL_H - SCREEN_H}px)` }], {
             delay: STROLL_AFTER_MS,
@@ -48,7 +50,7 @@ export function LiveShopPhone({ url, name, title, width, stroll = false, classNa
             iterations: 2,
         });
         return () => walk.cancel();
-    }, [stroll, loaded]);
+    }, [stroll, loaded, covered]);
 
     return (
         <PhoneFrame width={width} height={SCREEN_H * scale} className={className} screenClassName="overflow-hidden">
