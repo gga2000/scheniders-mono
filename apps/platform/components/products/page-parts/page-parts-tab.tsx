@@ -5,7 +5,7 @@ import Link from "next/link";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { GripVertical, LayoutTemplate, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { isBuiltInPart, type PagePart } from "@scheniders/shared";
 import { usePageParts, useSaveFieldScope } from "@/hooks/use-page-parts";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
@@ -14,6 +14,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { attributeLabel } from "../editor/product-attributes-section";
+import { ProductsTabHeader, TAB_PRIMARY_BTN } from "../products-tab-header";
 import { AddPartPopover } from "./add-part-popover";
 import { PartIcon, defaultPartName, partName, partScope } from "./part-meta";
 import { ScopePicker, type ScopeCategory } from "./scope-picker";
@@ -47,37 +48,34 @@ export function PagePartsTab() {
     };
 
     return (
+        <div className="space-y-5">
+        <ProductsTabHeader icon={LayoutTemplate} title={t("pageParts.title")} hint={t("pageParts.lead")}>
+            {canEdit && (
+                <AddPartPopover
+                    align="end"
+                    restorable={removed.map((part) => ({ part, name: partName(part, t) }))}
+                    onAdd={(p) => void actions.add(p)}
+                    onRestore={(p) => actions.restore(p)}
+                >
+                    <button type="button" className={TAB_PRIMARY_BTN}>
+                        <Plus aria-hidden className="h-4 w-4" />
+                        {t("pageParts.add")}
+                    </button>
+                </AddPartPopover>
+            )}
+        </ProductsTabHeader>
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <section aria-labelledby="page-parts-title" className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-6">
-                <h2 id="page-parts-title" dir={textDir} className="text-left text-[20px] font-bold text-foreground">{t("pageParts.title")}</h2>
-                <p dir={textDir} className="mt-1 text-left text-[14px] text-muted">{t("pageParts.lead")}</p>
-
-                <fieldset disabled={!canEdit} className="mt-5 min-w-0">
+            <section aria-label={t("pageParts.title")} className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-6 py-4">
+                <fieldset disabled={!canEdit} className="min-w-0">
                     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
                         <SortableContext items={live.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-                            <ul className="divide-y divide-[var(--card-border)] border-y border-[var(--card-border)]">
+                            <ul className="divide-y divide-[var(--card-border)]">
                                 {live.map((part) => (
                                     <PartRow key={part.id} part={part} categories={categories} counts={counts} actions={actions} canEdit={canEdit} />
                                 ))}
                             </ul>
                         </SortableContext>
                     </DndContext>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-3">
-                        <AddPartPopover
-                            restorable={removed.map((part) => ({ part, name: partName(part, t) }))}
-                            onAdd={(p) => void actions.add(p)}
-                            onRestore={(p) => actions.restore(p)}
-                        >
-                            <button
-                                type="button"
-                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--foreground)] px-4 text-[14px] font-semibold text-[var(--card-bg)] transition-opacity hover:opacity-90"
-                            >
-                                <Plus aria-hidden className="h-4 w-4" />
-                                {t("pageParts.add")}
-                            </button>
-                        </AddPartPopover>
-                    </div>
 
                     {removed.length > 0 && (
                         <div className="mt-6">
@@ -115,6 +113,7 @@ export function PagePartsTab() {
                     <li>{t("pageParts.how.remove")}</li>
                 </ul>
             </aside>
+        </div>
         </div>
     );
 }
