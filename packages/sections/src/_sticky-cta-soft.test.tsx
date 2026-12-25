@@ -130,6 +130,11 @@ describe("sticky_cta_bar 1f pieces on their own", () => {
     expect(html).toContain('href="https://wa.me/9647701234567" target="_blank"');
   });
 
+  it("is not on the checkout, whose form keeps an order bar of its own", () => {
+    expect(render(SOFT, null, { runtime: { ...productRuntime, page_id: "checkout" } })).toBe("");
+    expect(sticky_cta_bar.valid_on).not.toContain("checkout");
+  });
+
   it("form_aware on the chunky bar renders the start label on the server", () => {
     const html = render({ ...IRAQ_DRAFT_STICKY_PROPS, primary_kind: "form_aware" });
     expect(html).toContain('type="button">اطلب الآن</button>');

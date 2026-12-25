@@ -8,6 +8,7 @@
 // kept in sessionStorage (this tab only) until the order is placed.
 // =====================================================================
 
+import { inEditorPreview } from "./editor-preview";
 import { governorate, isRecord, readOrderKey, str } from "./order-draft";
 import type { OrderKey } from "./order-submission";
 
@@ -60,6 +61,9 @@ export function readCheckoutDraft(tenantId: string): CheckoutDraft | null {
 }
 
 export function writeCheckoutDraft(tenantId: string, draft: CheckoutDraft): void {
+  // Every page of the editor's preview starts over: a governorate brought back
+  // into the form would price the button, and not the summary beside it.
+  if (inEditorPreview()) return;
   const { customer_name, phone, email, governorate_code, city, address_details, notes } = draft.form;
   try {
     window.sessionStorage.setItem(

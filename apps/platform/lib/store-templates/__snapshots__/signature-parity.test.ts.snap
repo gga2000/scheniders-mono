@@ -1437,6 +1437,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "heading_i18n": {
               "ar": "تتبّع طلبك",
               "en": "Track your order",
+              "ku": "شوێن داواکارییەکەت بکەوە",
             },
             "lookup_method": "both",
             "show_timeline": true,

@@ -15,11 +15,7 @@ function defaults(type: string): Record<string, unknown> {
 
 export const minimalCatalogTemplate: PageTemplate = {
     id: "minimal_catalog",
-    name_i18n: { en: "Minimal catalog", ar: "كتالوج بسيط" },
-    description_i18n: {
-        en: "Just the essentials — hero, product grid, FAQ, and newsletter signup.",
-        ar: "بس الأساسيات: غلاف، شبكة منتجات، أسئلة شائعة، واشتراك النشرة.",
-    },
+    name_i18n: { en: "Minimal catalog", ar: "كتالوج بسيط", ku: "کەتەلۆگی سادە" },
     page_id: "home",
     sections: [
         {

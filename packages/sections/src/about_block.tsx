@@ -33,7 +33,11 @@ type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   eyebrow_i18n: { en: "Our story", ar: "قصّتنا" },
-  title_i18n: { en: "Schneiders, started in Baghdad.", ar: "شنايدرز، انطلقت من بغداد." },
+  title_i18n: {
+    en: "An Iraqi shop that started with a simple idea.",
+    ar: "متجر عراقي، ابتدا بفكرة بسيطة.",
+    ku: "فرۆشگایەکی عێراقی، بە بیرۆکەیەکی سادە دەستی پێکرد.",
+  },
   body_i18n: {
     en: "We build everyday essentials for Iraq — designed locally, made to last, delivered to every governorate.",
     ar: "نصنع أساسيات يومية تليق بإيقاع العراق — تصميم محلي، جودة ثابتة، وتوصيل لكل المحافظات.",

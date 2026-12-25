@@ -8,6 +8,8 @@ import { cn } from "./helpers/utils";
 export interface TimelineStep {
   title: string;
   body: string;
+  /** Where the merchant's words for it are kept. None: the product's own making time. */
+  field?: string;
 }
 
 /** The dark band: the Showroom's walnut, made from the ink so any kit can use it. */
@@ -130,10 +132,10 @@ export function OrderTimelineClient({
                 className={cn("absolute top-[5px] z-[1] size-3.5 rounded-full", rtl ? "-right-[30px]" : "-left-[30px]")}
                 style={{ background: dark ? DARK_BAND : "var(--bk-surface)", boxShadow: "inset 0 0 0 2px var(--bk-primary)" }}
               />
-              <b data-i18n-field className={cn("block text-[15.5px] font-semibold", dark ? "" : "text-bk-ink")} style={dark ? { color: "var(--bk-surface)" } : undefined}>
+              <b data-i18n-field={s.field ? `${s.field}.title_i18n` : ""} className={cn("block text-[15.5px] font-semibold", dark ? "" : "text-bk-ink")} style={dark ? { color: "var(--bk-surface)" } : undefined}>
                 {s.title}
               </b>
-              {s.body}
+              <span data-i18n-field={s.field ? `${s.field}.body_i18n` : ""}>{s.body}</span>
             </li>
           ))}
         </ol>
