@@ -1,5 +1,6 @@
-/** Every page of these looks: the root is any store with one of their headers. */
-export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,.t4w-head,.t4n-head))";
+/** Every page of these looks and of the t5 ones, which stand on the same
+ *  shell: the root is any store with one of their headers. */
+export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,.t4w-head,.t4n-head,.t5-head))";
 /** Added to a selector on that root: the page reads from the right. The
  *  header says so, because `<html lang>` is only right once the page wakes. */
 export const RTL = ":has([data-t4-rtl])";

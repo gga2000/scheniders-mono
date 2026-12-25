@@ -1,0 +1,120 @@
+import { ORDER_SHEET } from "../t4/shell/base.styles";
+import { QUESTION_FORM } from "../t4/shell/finding.styles";
+import { PDP, photoToEdge } from "../t4/shell/product-page.styles";
+import { T5_ROOT as S } from "./look-root";
+
+// What the t5 looks share on the pages they do not draw themselves: the lists,
+// a product's page, the cart, the order form and the pages after it. Nothing
+// has an outline; what is filled in or added up lies on one quiet panel. Each
+// look sets the corners (`--panel5`, `--field5`), and a dark one turns the
+// panels into light sheets, so what is typed on them is dark on light.
+const DARK = "[data-store-root]:has(.t5-head[data-dark])";
+
+const LIST_CSS = `
+${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
+${S} [data-catalog-rail] button{border-radius:var(--round5,99px)!important;border-color:transparent!important;font-size:1rem}
+${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
+${S} [data-load-more]{border-radius:var(--round-shot,1rem)!important;background-color:var(--bk-surface-alt)!important;box-shadow:none!important}
+`;
+
+const LINES = `${S} [data-section-type=cart_line_items]`;
+const SUMS = ":is([data-receipt-soft],[data-recap-style]>div:last-child,[data-section-type=checkout_order_summary] .rounded-bk-card)";
+const FORM = `${S} [data-section-type=checkout_form]`;
+const ORDER_CSS = `
+${LINES} ul{border:0;background:none;padding-inline:0}
+${LINES} li>div{gap:1rem;padding-block:1rem}
+${LINES} li>div>div:first-child{width:min(5.75rem,23.5vw);height:min(5.75rem,23.5vw);border-radius:var(--round-line,1rem)}
+${LINES} [data-cart-line-name]{font-weight:600;font-size:1.0625rem}
+${LINES} [data-cart-line-name]~p:last-child{font-weight:var(--t4-head);font-size:clamp(1.05rem,5.2vw,1.35rem);line-height:1.3}
+${LINES} [role=group]{border:0;background:var(--bk-surface-alt)}
+${LINES} li>div>div:last-child{align-items:center;gap:0}
+${S} :is([data-section-type=cart_summary],[data-section-type=checkout_order_summary],[data-section-type=checkout_form]) :is(h1,h2){font-weight:var(--t4-head);font-size:clamp(1.9rem,8vw,2.4rem);line-height:1.3}
+${S} ${SUMS}{border:0;border-radius:var(--panel5,1.5rem);background:var(--bk-surface-alt);padding:.6rem 1.25rem}
+${S} ${SUMS} span{font-size:1rem}
+${S} ${SUMS} li>div>div:first-child{width:3.75rem;height:3.75rem;border-radius:var(--round-line,1rem)}
+${S} ${SUMS} li p:first-child{font-size:1.0625rem}
+${S} ${SUMS}>div:last-child span:last-child{font-size:1.25rem;font-weight:var(--t4-head);line-height:1.3}
+${S} ${SUMS}>div:last-child>span:last-child{font-size:min(1.9rem,7.8vw)}
+${S} ${SUMS}>div:last-child{flex-wrap:wrap;justify-content:space-between}
+${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
+${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
+${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--icon5,var(--bk-primary))}
+${FORM} section>div>div:first-child{background:none;padding:.25rem .5rem}
+${FORM} form :is(input,select,textarea,.border-bk){border-color:transparent}
+${FORM} form :is(input,select){min-height:3.6rem}
+${FORM} form div>span:first-child:has(+input){background:none;padding-inline:1.1rem .25rem}
+${FORM} form label>span{font-size:.9375rem}
+${FORM} fieldset>div{background:none;border:2px solid var(--bk-ink)!important}
+`;
+
+// The sheet's own names for ink, page and lines: everything drawn on it means
+// dark on light.
+const SHEET = [
+  "--bk-surface:var(--sheet)",
+  "--bk-surface-alt:var(--sheet-alt)",
+  "--bk-ink:var(--sheet-ink)",
+  "--bk-ink-soft:color-mix(in srgb,var(--sheet-ink) 72%,var(--sheet))",
+  "--bk-ink-faint:color-mix(in srgb,var(--sheet-ink) 56%,var(--sheet))",
+  "--bk-divider:color-mix(in srgb,var(--sheet-ink) 18%,var(--sheet))",
+  "--bk-danger:color-mix(in srgb,red 72%,black)",
+  "color:var(--bk-ink)",
+].join(";");
+const PANELS = `:is(${DARK}${ORDER_SHEET},${DARK} ${QUESTION_FORM})`;
+const DARK_FORM = `${DARK} [data-section-type=checkout_form]`;
+const DARK_CSS = `
+${DARK} ${SUMS}{${SHEET};background:var(--bk-surface)}
+${DARK_FORM} [data-checkout-style]{${SHEET};background:var(--bk-surface);border-radius:var(--panel5,1.5rem);padding:1.75rem 1.25rem}
+${DARK_FORM} form :is(input,select,textarea,div:has(>input)){background-color:var(--bk-surface-alt)}
+${DARK_FORM} form div>input{background:none}
+${DARK} [data-section-type=order_tracker] input{${SHEET}}
+${DARK} [data-self-confirm]{${SHEET};border:0;background:var(--bk-surface)}
+${PANELS}{${SHEET};--t4-form:var(--bk-surface);--t4-field:var(--bk-surface-alt);--t4-field-line:transparent;background:var(--bk-surface)}
+${PANELS} :is(input,select,textarea){border-color:transparent}
+`;
+
+// A product's photo runs to the edges of a phone and to the edge of a
+// computer's screen, as the opening does.
+const PRODUCT_CSS = `
+${S} [data-section-type=pdp_gallery] section{padding:0}
+${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important;background:none!important}
+${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
+${S} [data-section-type=pdp_info_block] h1{font-weight:var(--t4-head);--t4-name:clamp(2.4rem,11.4vw,3.75rem);line-height:var(--line5,1.2)}
+${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:var(--t4-head)}
+${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
+${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important;background:var(--bk-surface-alt)}
+@media (max-width:699px){
+${PDP} .bk-g5-fives>*{grid-column:auto!important;--shot:var(--shot-one)!important}
+${PDP} .bk-g5>:last-child:nth-child(odd):not(:first-child){display:none}
+}
+@media (min-width:1024px){
+${photoToEdge(S)}
+${S} [data-section-type=pdp_gallery] .bento-card{max-width:none!important;aspect-ratio:auto!important;height:min(calc(100svh - 64px),58rem)}
+${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(2.5rem,11svh,7rem)}
+${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem}
+}
+`;
+
+// The photo with a question stands as tall as the look's own scenes, its line
+// as large as theirs and its button where theirs is.
+const ASK = `${S} [data-photo-ask]`;
+const ASK_CSS = `
+${ASK}{aspect-ratio:auto;min-height:0;height:clamp(560px,calc(100svh - 24px),860px)}
+${ASK}>div:last-child{height:100%;padding:min(2.4rem,6svh) 1.25rem 1.4rem}
+${ASK}>div:last-child>div{flex:1;display:flex;flex-direction:column}
+${ASK} h2{font-weight:var(--t4-head);font-size:clamp(2.6rem,calc(12.6vw*var(--t4-ask,1)),4rem);line-height:var(--line5,1.16)}
+${ASK} a{margin-top:auto;justify-content:center;min-height:3.5rem;border-radius:var(--round5,99px);background:var(--ask5);color:var(--ask5-ink);font-weight:700;font-size:1.125rem}
+@media (min-width:1024px){
+${ASK}{height:clamp(480px,min(calc(100svh - 64px),54vw),900px)}
+${ASK}>div:last-child{height:auto;padding-inline:max(3.5rem,5vw)}
+${ASK}>div:last-child>div{display:block}
+${ASK} h2{font-size:min(5.4vw,12svh,5.75rem)}
+${ASK} a{margin-top:2rem;min-width:13.75rem}
+}
+`;
+
+export const SKIN_CSS = `
+${S}{--t4-head:800;--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary)}
+${S} [data-section-type=site_header]{background:var(--bk-secondary)}
+${S} .bento-card,${S} main button{box-shadow:none!important}
+${S} [data-brand-story=plain]>div:has(>img){border-radius:var(--panel5,1.5rem)!important}
+${LIST_CSS}${ORDER_CSS}${DARK_CSS}${PRODUCT_CSS}${ASK_CSS}`;

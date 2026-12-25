@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Numbers inside the arm section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#f7f2e8"/>
+  <rect x="0" y="86" width="320" height="46" rx="0" fill="#15130f"/>
+  <rect x="40" y="99" width="40" height="20" rx="4" fill="#ffb84d"/>
+  <rect x="92" y="101" width="16" height="16" rx="2" fill="#f7f2e8"/>
+  <rect x="120" y="99" width="40" height="20" rx="4" fill="#f7f2e8"/>
+  <rect x="176" y="99" width="60" height="20" rx="4" fill="#f7f2e8"/>
+  <rect x="160" y="26" width="136" height="16" rx="5" fill="#15130f"/>
+  <rect x="196" y="50" width="100" height="16" rx="5" fill="#15130f"/>
+  <rect x="196" y="156" width="100" height="26" rx="13" fill="#15130f"/>
+</svg>

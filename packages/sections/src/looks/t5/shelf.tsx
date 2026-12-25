@@ -1,0 +1,111 @@
+// The shelf a t5 look stands its cards on. In `fives` a phone shows two a
+// row, with one across the whole width at the head of every five; a computer
+// sets that one as large as the four beside it and changes its side each
+// time. In `pairs` two always belong together and what is left over stands in
+// the middle. However many products a shop has, no row is left with a hole in
+// it. Server-safe.
+
+import type { ComponentProps, CSSProperties } from "react";
+import type { SectionRenderContext } from "../../_types";
+import { nameWidth } from "../../helpers/name-width";
+import { readsRtl } from "../../helpers/reading";
+import { cn } from "../../helpers/utils";
+import { categoryName } from "../t4/shell/category-name";
+import type { LookGrid } from "../types";
+import { wayOf } from "./hero";
+import { Scene } from "./scene";
+
+// `--shot` is a photo's shape and `--shot-wide` that of one across a phone.
+// On a computer a photo that spans two columns takes its height from the
+// cards beside it, so it has no shape of its own.
+const SHELF_CSS = `
+.bk-b5{max-width:78rem;margin-inline:auto;padding-bottom:clamp(1rem,5vw,3rem)}
+.bk-t5{padding:clamp(1.25rem,5vw,3rem) 0 clamp(1.4rem,3.4vw,2.6rem)}
+.bk-t5 h2{font-family:var(--bk-font-display);font-weight:var(--t4-head,800);font-size:clamp(2.6rem,12vw,5.4rem);line-height:var(--line5,1.16);text-wrap:balance}
+.bk-t5 p{margin-top:.4rem;max-width:34rem;font-size:1.0625rem;line-height:1.7;opacity:.85}
+.bk-g5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--row5,1.75rem) var(--col5,.75rem)}
+.bk-more5{min-height:3.25rem;padding-inline:1.75rem;border-radius:var(--round5,99px);border:2px solid currentColor;font-weight:700}
+.bk-cat5{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(11rem,46vw,21rem);margin-bottom:clamp(1.5rem,5vw,3rem);padding:1.5rem 0 1.4rem;color:var(--bk-on-secondary)}
+.bk-cat5::before{content:"";position:absolute;z-index:-2;inset:0 calc(50% - 50vw);background:var(--bk-secondary)}
+.bk-cat5-art{position:absolute;z-index:-1;inset:0 calc(50% - 50vw)}
+.bk-cat5 h1{font-family:var(--bk-font-display);font-weight:var(--t4-head,800);font-size:min(clamp(4rem,23vw,12rem),calc(min(92vw,76rem)/(var(--ems)*var(--t4-face,1)*1.06)));line-height:var(--line5,1.16);text-wrap:balance;overflow-wrap:anywhere}
+.bk-cat5 p{max-width:34rem;font-size:1.0625rem;line-height:1.7}
+[data-section-type=product_grid]:has(.bk-cat5){overflow-x:clip}
+[data-section-type=product_grid]:has(.bk-cat5)>section{padding-top:0}
+.bk-g5-pairs{display:flex;flex-wrap:wrap;justify-content:center}
+.bk-g5-pairs>*{flex:none;width:calc(50% - var(--col5)/2)}
+@media (max-width:699px){
+.bk-g5-fives>:nth-child(5n+1),.bk-g5-fives>:last-child:is(:nth-child(5n+2),:nth-child(5n+4)){grid-column:1/-1;--shot:var(--shot-wide,1)}
+}
+@media (min-width:700px){
+.bk-g5{gap:var(--row5-wide,2.4rem) var(--col5-wide,1.25rem)}
+.bk-g5-pairs>*{width:calc(25% - var(--col5-wide)*.75 - var(--apart5,1.5rem))}
+.bk-g5-pairs>:nth-child(odd){margin-inline-start:var(--apart5,1.5rem)}
+.bk-g5-pairs>:nth-child(even){margin-inline-end:var(--apart5,1.5rem)}
+.bk-g5-pairs>:nth-child(odd):last-child{margin-inline-end:var(--apart5,1.5rem)}
+.bk-g5-fives{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense}
+.bk-g5-fives>:nth-child(5n+1){grid-column:span 2;grid-row:span 2;--fill:1;--shot:auto}
+.bk-g5-fives>:nth-child(10n+6){grid-column:3/span 2}
+.bk-g5-fives>:nth-child(5n+1):nth-last-child(-n+4){grid-column:span 2;grid-row:auto}
+.bk-g5-fives>:nth-child(5n+1):nth-last-child(4){grid-column:auto;--fill:0;--shot:var(--shot-one)}
+.bk-g5-fives>:nth-child(5n+1):nth-last-child(2),.bk-g5-fives>:nth-child(5n+1):nth-last-child(2)+*{grid-column:span 2;--fill:0;--shot:6/5}
+.bk-g5-fives>:nth-child(5n+1):last-child{grid-column:1/-1;--fill:0;--shot:16/9}
+}
+`;
+
+export function ShelfStyle() {
+  return (
+    <style href="bk-t5-shelf" precedence="bk-sections">
+      {SHELF_CSS}
+    </style>
+  );
+}
+
+function Heading({ heading, subheading, locale }: ComponentProps<NonNullable<LookGrid["Heading"]>>) {
+  return (
+    <div className={cn("bk-t5", wayOf(readsRtl(locale)))}>
+      <h2 data-i18n-field="heading_i18n">{heading}</h2>
+      {subheading && <p data-i18n-field="subheading_i18n">{subheading}</p>}
+    </div>
+  );
+}
+
+/** A category's name, as large as the page allows, on the wall its look is
+ *  photographed against. */
+function CategoryHead({ ctx, wall }: { ctx: SectionRenderContext; wall?: Wall }) {
+  if (!ctx.category) return null;
+  const { locale } = ctx.runtime;
+  const name = categoryName(ctx.category, locale);
+  return (
+    <div className={cn("bk-cat5", wayOf(readsRtl(locale)))} style={{ "--ems": nameWidth(name) } as CSSProperties}>
+      <ShelfStyle />
+      {wall && (
+        <div className="bk-cat5-art" aria-hidden="true">
+          <Scene {...wall} eager />
+        </div>
+      )}
+      <h1>{name}</h1>
+      {ctx.category.description && <p>{ctx.category.description}</p>}
+    </div>
+  );
+}
+
+/** The photo behind a category's name: a tall one, and a wide one for
+ *  computers. */
+interface Wall {
+  tall: string;
+  wide?: string;
+}
+
+/** A look's grid. `fives` sets one large card with four; `pairs` keeps two
+ *  and two together. */
+export function shelfOf(look: string, rhythm: "fives" | "pairs", Card: LookGrid["Card"], wall?: Wall): LookGrid {
+  return {
+    Card,
+    gridClassName: `bk-g5 bk-g5-${rhythm} bk-g5-${look}`,
+    boxClassName: "bk-b5",
+    Heading,
+    CategoryHead: ({ ctx }) => <CategoryHead ctx={ctx} wall={wall} />,
+    moreClassName: "bk-more5",
+  };
+}

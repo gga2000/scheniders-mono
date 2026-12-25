@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The hour in Babylonian section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#0b3527"/>
+  <rect x="38" y="34" width="130" height="132" rx="26" fill="#c9a075"/>
+  <path d="M60 58H76.8L68.4 70.0ZM66.6 67.6H70.2V94.0H66.6Z M84 58H100.8L92.4 70.0ZM90.6 67.6H94.2V94.0H90.6Z M108 58H124.8L116.4 70.0ZM114.6 67.6H118.2V94.0H114.6Z M132 58H148.8L140.4 70.0ZM138.6 67.6H142.2V94.0H138.6Z" fill="#7c5433"/>
+  <path d="M72 106H88.8L80.4 118.0ZM78.6 115.6H82.2V142.0H78.6Z M96 106H112.8L104.4 118.0ZM102.6 115.6H106.2V142.0H102.6Z M120 106H136.8L128.4 118.0ZM126.6 115.6H130.2V142.0H126.6Z" fill="#7c5433"/>
+  <rect x="200" y="64" width="96" height="20" rx="6" fill="#efe9da"/>
+  <rect x="222" y="94" width="74" height="20" rx="6" fill="#efe9da"/>
+  <rect x="206" y="134" width="90" height="8" rx="4" fill="#8fae9f"/>
+</svg>
