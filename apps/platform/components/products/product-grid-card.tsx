@@ -38,6 +38,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@schenid
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useUpdateProductMutation } from "@/hooks/use-products-query";
 import { useCardFacts } from "@/hooks/use-card-facts";
+import { GRID_PHOTO } from "@/lib/products/grid-photo";
 import { readProductState } from "@/lib/products/product-state";
 import { onOwnPage } from "@/lib/products/sheet-model";
 import { computeDailySalesRate } from "@/lib/utils/product-scoring";
@@ -174,7 +175,7 @@ export const ProductGridCard = React.memo(function ProductGridCard({
                 className="aspect-square bg-gradient-to-br from-[var(--background)] to-[var(--card-border)] flex items-center justify-center relative cursor-pointer"
             >
                 {product.image_url ? (
-                    <ProductThumb src={product.image_url} alt={product.name} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 33vw, 50vw" />
+                    <ProductThumb src={product.image_url} alt={product.name} sizes={GRID_PHOTO.sizes} />
                 ) : (
                     <Package className="w-12 h-12 text-muted" />
                 )}
