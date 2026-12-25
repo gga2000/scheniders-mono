@@ -25,7 +25,8 @@ export const CHROME_CSS = `
 .t5-menu-photo img{height:100%;min-height:178.1vw;object-fit:cover;object-position:50% 0}
 @keyframes t5-art-in{from{translate:0 5rem}}
 .t5-menu .t4-menu-foot{margin:0 -1.25rem calc(-1.25rem - env(safe-area-inset-bottom,0px));padding:.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom,0px));background:var(--menu5-foot,var(--bk-secondary));color:var(--menu5-foot-ink,inherit)}
-.t5-menu .t4-menu-foot [role=group] button{font-size:1rem}
+.t5-menu .t4-menu-foot [role=group]{border-radius:var(--round5,99px)!important}
+.t5-menu .t4-menu-foot [role=group] button{border-radius:var(--round5,99px);font-size:1rem}
 .t5-foot{position:relative;isolation:isolate;overflow:clip;background:var(--foot5,var(--bk-secondary));color:var(--foot5-ink,var(--bk-on-secondary));padding:3.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom,0px))}
 .t5-foot-in{position:relative;max-width:84rem;margin-inline:auto}
 .t5-foot .t4-foot-name{--t4-wide:min(100vw - 2.5rem,84rem);--t4-foot:clamp(5.5rem,38vw,25rem);font-family:var(--bk-font-display);font-weight:var(--t4-head,800);line-height:var(--line5,1.16);color:var(--name5,inherit);text-wrap:balance;overflow-wrap:anywhere}

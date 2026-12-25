@@ -17,6 +17,7 @@ ${S} .bk-cat5~* [data-catalog-rail]:not(:has(button~button~button)){display:none
 ${S} div:has(>[data-catalog-rail]){margin-bottom:1.25rem}
 ${S} [data-catalog-rail] button{border-radius:var(--round5,99px)!important;border-color:transparent!important;font-size:1rem}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
+${S} :is([data-catalog-sort],[data-catalog-filter-open],[data-catalog-search]){border-radius:var(--round5,99px)!important}
 ${S} [data-load-more]{border-radius:var(--more5-round,var(--round-shot,1rem))!important;background-color:var(--more5,var(--bk-surface-alt))!important;box-shadow:none!important}
 ${S} [data-search-wish] form :is(textarea,input):not([aria-invalid=true]){border-color:transparent!important}
 ${S} [data-search-wish] form textarea{border-radius:min(var(--bk-radius-input,1rem),1.4rem)!important}
@@ -104,6 +105,7 @@ ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:var(--t4-head);--t4-name:clamp(2.4rem,11.4vw,3.75rem);line-height:var(--line5,1.2)}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:var(--t4-head)}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
+${S} [data-variant-picker] button{border-radius:var(--round5,99px)}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important;background:var(--bk-surface-alt)}
 /* On a short phone the photo leaves room for the name above the buy bar. */
 @media (max-width:699px){${S} [data-section-type=pdp_gallery] .bento-card{max-height:max(340px,calc(100svh - 266px))}}

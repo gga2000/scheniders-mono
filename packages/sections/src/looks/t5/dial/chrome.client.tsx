@@ -13,7 +13,7 @@ const S = rootOf("dial");
 // The name at the foot is painted with what glows on the hands at night, and
 // in the menu the watch itself glows. Places are in percent of the photo.
 const CSS = `
-${S}{--t4-head:800;--t4-face:1.12;--line5:1.2;--panel5:.5rem;--round-line:4px;--t4-corner:4px;--t4-photo:4/5;--foot5:#07261b;--foot5-ink:#efe9da;--name5:#d2ffe6;--menu5:#041a12;--menu5-foot:#07261b}
+${S}{--t4-head:800;--t4-face:1.12;--line5:1.2;--panel5:.5rem;--round-line:4px;--t4-corner:4px;--t4-photo:4/5;--foot5:#07261b;--foot5-ink:#efe9da;--name5:#d2ffe6;--menu5:#041a12;--menu5-foot:#07261b;--t4-menu-on:#efe9da;--t4-menu-on-ink:#07261b}
 ${S} .t5-foot .t4-foot-name,${S} .t4-menu-name{text-shadow:0 0 .04em rgb(150 255 205/.8),0 0 .15em rgb(40 230 140/.5),0 0 .55em rgb(20 190 110/.45)}
 ${S} .t4-menu-name{color:var(--name5)}
 .bk-dm{--w:min(122vw,46rem);left:calc(50% - var(--w)*.4697);width:var(--w)}
