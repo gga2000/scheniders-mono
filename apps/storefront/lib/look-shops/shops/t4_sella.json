@@ -7,18 +7,36 @@
  "shop_name": "سلة",
  "categories": [
   {
-   "slug": "fresh",
-   "name_ar": "طازج",
-   "name_en": "Fresh",
+   "slug": "produce",
+   "name_ar": "خضرة وفواكه",
+   "name_en": "Fruit and vegetables",
    "goods": [
     "t4_sella/sella-oranges",
     "t4_sella/sella-tomatoes",
     "t4_sella/sella-cucumbers",
     "t4_sella/sella-lemons",
-    "t4_sella/sella-herbs",
+    "t4_sella/sella-herbs"
+   ]
+  },
+  {
+   "slug": "dairy",
+   "name_ar": "ألبان وبيض",
+   "name_en": "Dairy and eggs",
+   "goods": [
+    "t4_sella/sella-milk",
     "t4_sella/sella-eggs",
-    "t4_sella/sella-cheese",
-    "t4_sella/sella-yoghurt"
+    "t4_sella/sella-yoghurt",
+    "t4_sella/sella-cheese"
+   ]
+  },
+  {
+   "slug": "bread",
+   "name_ar": "خبز وصمون",
+   "name_en": "Bread",
+   "goods": [
+    "t4_sella/sella-samoon",
+    "t4_sella/sella-flatbread",
+    "t4_sella/sella-kaak"
    ]
   },
   {
@@ -28,26 +46,8 @@
    "goods": [
     "t4_sella/sella-rice",
     "t4_sella/sella-oil",
-    "t4_sella/sella-lentils",
-    "t4_sella/sella-samoon",
-    "t4_sella/sella-flatbread"
-   ]
-  },
-  {
-   "slug": "drinks",
-   "name_ar": "مشروبات",
-   "name_en": "Drinks",
-   "goods": [
-    "t4_sella/sella-milk",
-    "t4_sella/sella-tea"
-   ]
-  },
-  {
-   "slug": "snacks",
-   "name_ar": "سناك",
-   "name_en": "Snacks",
-   "goods": [
-    "t4_sella/sella-kaak"
+    "t4_sella/sella-tea",
+    "t4_sella/sella-lentils"
    ]
   }
  ],
@@ -142,7 +142,7 @@
          "text": "light"
         },
         {
-         "match": "مؤونة، بقوليات، حبوب، بهارات، pantry, grains, بەقاڵی",
+         "match": "مؤونة، مواد غذائية، بقوليات، حبوب، بهارات، pantry, grains, بەقاڵی",
          "image_url": "/example-products/looks/t4_sella/aisle-pantry.webp",
          "wide_image_url": "/example-products/looks/t4_sella/aisle-pantry-wide.webp",
          "tone": "#ffb30a",
@@ -315,7 +315,8 @@
        "aspect": "square",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "plain",
+       "letter_without_photo": true
       }
      },
      {

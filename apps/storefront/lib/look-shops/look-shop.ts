@@ -126,6 +126,9 @@ function exampleOf(good: LookShopGood): LookExample {
   return example;
 }
 
+/** The shop's file says which shelf a good stands on, not the example. */
+const OFF_THE_SHELF = { live: false, categories: [] };
+
 export function buildLookShop(file: LookShopFile): LookShop {
   const tenantId = steadyId(file.look_id);
   const productId = (good: LookShopGood) => steadyId(`${file.look_id}/product/${good}`);
@@ -138,7 +141,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
       name: c.name_ar,
       slug: c.slug,
       description: null,
-      image_url: file.category_photos ? exampleProduct(exampleOf(c.goods[0]), tenantId, "ar", i, false).image_url : null,
+      image_url: file.category_photos ? exampleProduct(exampleOf(c.goods[0]), tenantId, "ar", i, OFF_THE_SHELF).image_url : null,
       parent_id: null,
       display_order: i,
     }),
@@ -147,7 +150,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
   const goods = [...new Set(file.categories.flatMap((c) => c.goods))];
   const products = goods.map((good, i): Product => {
     const id = productId(good);
-    const { variants: rows, ...example } = exampleProduct(exampleOf(good), tenantId, "ar", i, false);
+    const { variants: rows, ...example } = exampleProduct(exampleOf(good), tenantId, "ar", i, OFF_THE_SHELF);
     const own = (rows ?? []).map(
       (v, n): ProductVariant => ({
         ...v,

@@ -109,7 +109,7 @@
          "wide_image_url": "/example-products/looks/t4_dar/room-living-wide.webp",
          "wall": "light",
          "text_side": "end",
-         "category_slug": ""
+         "category_slug": "living-room"
         },
         {
          "name_i18n": {
@@ -121,7 +121,7 @@
          "wide_image_url": "/example-products/looks/t4_dar/room-bedroom-wide.webp",
          "wall": "dark",
          "text_side": "start",
-         "category_slug": ""
+         "category_slug": "bedroom"
         },
         {
          "name_i18n": {
@@ -133,7 +133,7 @@
          "wide_image_url": "/example-products/looks/t4_dar/room-dining-wide.webp",
          "wall": "light",
          "text_side": "end",
-         "category_slug": ""
+         "category_slug": "dining"
         }
        ],
        "link_label_i18n": {
@@ -280,7 +280,8 @@
        "aspect": "portrait",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "plain",
+       "letter_without_photo": true
       }
      },
      {

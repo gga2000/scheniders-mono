@@ -7,7 +7,8 @@
 // no discount and no way to buy them (the card sends the shopper to the
 // product's page, which says it is an example). They match no stored
 // product, so no order can be placed for one, and they stay out of
-// structured data and the sitemap.
+// structured data and the sitemap. A look's example that names one of its
+// starter categories stands in it, in a store that still has that category.
 // =====================================================================
 
 import {
@@ -18,9 +19,9 @@ import {
   type LocaleCode,
   type StoreConfigV2,
 } from "@scheniders/shared";
-import { exampleProduct } from "@/lib/example-product";
+import { exampleProduct, type ExampleOptions } from "@/lib/example-product";
 import { isLookShopId } from "@/lib/look-shops/look-shop";
-import { storeProductCount } from "@/lib/queries";
+import { listCategories, storeProductCount } from "@/lib/queries";
 import type { Product } from "@/lib/types";
 
 /** Examples fill the store up to this many products. */
@@ -32,11 +33,11 @@ export function exampleProducts(
   packId: string | undefined,
   tenantId: string,
   locale: LocaleCode,
-  opts: { live: boolean; templateId?: string },
+  opts: ExampleOptions & { templateId?: string },
 ): Product[] {
   const own = lookExamplesFor(opts.templateId);
   const list: LookExample[] = own.length > 0 ? own : exampleProductsFor(packId);
-  return list.map((e, i) => exampleProduct(e, tenantId, locale, i, opts.live));
+  return list.map((e, i) => exampleProduct(e, tenantId, locale, i, opts));
 }
 
 /** Whether a product is one of the examples. */
@@ -55,7 +56,7 @@ export function examplesToShow(
   ownCount: number,
   tenantId: string,
   locale: LocaleCode,
-  opts: { live: boolean },
+  opts: ExampleOptions,
 ): Product[] {
   if (!cfg?.template) return [];
   if (ownCount >= EXAMPLE_TOP_UP) return [];
@@ -71,5 +72,7 @@ export async function liveStoreExamples(
   const cfg = tenant.store_config_v2;
   if (!cfg?.template || isLookShopId(tenant.id)) return [];
   const count = await storeProductCount(tenant.id);
-  return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true });
+  if (count >= EXAMPLE_TOP_UP) return [];
+  const categories = await listCategories(tenant.id);
+  return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true, categories });
 }

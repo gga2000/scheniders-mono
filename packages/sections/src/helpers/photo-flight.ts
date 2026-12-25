@@ -297,6 +297,8 @@ function pose(home: Box, { whole, seen, round }: Shot): Pose {
 }
 
 const px = (length: string) => parseFloat(length) || 0;
+/** A photo on a round plate has its corners in percent of its own width. */
+const radius = (length: string, { left, right }: Box) => (length.endsWith("%") ? (px(length) * (right - left)) / 100 : px(length));
 
 /** `picture` tells the shape of the photo's file: the photo itself may still be loading. */
 function shotOf(photo: HTMLImageElement, picture: HTMLImageElement): Shot {
@@ -335,7 +337,7 @@ function shotOf(photo: HTMLImageElement, picture: HTMLImageElement): Shot {
   const corner = (y: "top" | "bottom", x: "left" | "right", name: "borderTopLeftRadius" | "borderTopRightRadius" | "borderBottomRightRadius" | "borderBottomLeftRadius") =>
     frames.reduce((round, [edges, look]) => {
       const here = Math.abs(edges[x] - seen[x]) < 2 && Math.abs(edges[y] - seen[y]) < 2;
-      return here ? Math.max(round, Math.min(most, px(look[name]))) : round;
+      return here ? Math.max(round, Math.min(most, radius(look[name], edges))) : round;
     }, 0);
   const round = [
     corner("top", "left", "borderTopLeftRadius"),

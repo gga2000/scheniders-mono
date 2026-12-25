@@ -12,7 +12,7 @@ import {
   type I18nString,
   type LocaleCode,
 } from "@scheniders/shared";
-import type { Product } from "@/lib/types";
+import type { Category, Product } from "@/lib/types";
 import type { Product as SectionProduct } from "@scheniders/sections/types";
 
 /** An example with colours or sizes brings its variants along: the product
@@ -110,12 +110,18 @@ function exampleNotes(e: LookExample, locale: LocaleCode): Pick<Product, "attrib
   };
 }
 
+export interface ExampleOptions {
+  live: boolean;
+  /** The store's own. */
+  categories: Pick<Category, "id" | "slug">[];
+}
+
 export function exampleProduct(
   e: LookExample,
   tenantId: string,
   locale: LocaleCode,
   order: number,
-  live: boolean,
+  { live, categories }: ExampleOptions,
 ): ExampleStoreProduct {
   return {
     id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
@@ -144,7 +150,7 @@ export function exampleProduct(
     is_archived: false,
     is_visible: true,
     display_order: 10_000 + order,
-    category_id: null,
+    category_id: categories.find((c) => c.slug === e.category)?.id ?? null,
     gift_addon: false,
     occasions: [],
     // Live: no quick add; the card leads to the product's page instead.

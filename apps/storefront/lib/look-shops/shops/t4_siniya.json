@@ -7,37 +7,46 @@
  "shop_name": "صينية",
  "categories": [
   {
-   "slug": "fresh",
-   "name_ar": "طازج",
-   "name_en": "Fresh",
+   "slug": "baklava",
+   "name_ar": "بقلاوة",
+   "name_en": "Baklava",
+   "goods": [
+    "t4_siniya/siniya-baklava"
+   ]
+  },
+  {
+   "slug": "kunafa",
+   "name_ar": "كنافة ولقيمات",
+   "name_en": "Kunafa and luqaimat",
    "goods": [
     "t4_siniya/siniya-kunafa",
     "t4_siniya/siniya-luqaimat"
    ]
   },
   {
-   "slug": "sweets",
-   "name_ar": "حلويات",
-   "name_en": "Sweets",
+   "slug": "kleicha",
+   "name_ar": "كليجة ومعمول",
+   "name_en": "Kleicha and maamoul",
    "goods": [
-    "t4_siniya/siniya-baklava",
-    "t4_siniya/siniya-kunafa",
-    "t4_siniya/siniya-mann",
-    "t4_siniya/siniya-maamoul",
-    "t4_siniya/siniya-turkish-delight",
-    "t4_siniya/siniya-stuffed-dates",
     "t4_siniya/siniya-kleicha",
-    "t4_siniya/siniya-luqaimat"
+    "t4_siniya/siniya-maamoul"
    ]
   },
   {
-   "slug": "snacks",
-   "name_ar": "سناك",
-   "name_en": "Snacks",
+   "slug": "dates",
+   "name_ar": "تمر",
+   "name_en": "Dates",
    "goods": [
-    "t4_siniya/siniya-kleicha",
-    "t4_siniya/siniya-maamoul",
     "t4_siniya/siniya-stuffed-dates"
+   ]
+  },
+  {
+   "slug": "turkish-delight",
+   "name_ar": "حلقوم ومنّ السما",
+   "name_en": "Turkish delight and mann al-sama",
+   "goods": [
+    "t4_siniya/siniya-mann",
+    "t4_siniya/siniya-turkish-delight"
    ]
   }
  ],
@@ -279,7 +288,8 @@
        "aspect": "square",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "plain",
+       "letter_without_photo": true
       }
      },
      {

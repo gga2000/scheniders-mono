@@ -7,45 +7,32 @@
  "shop_name": "دفتر",
  "categories": [
   {
-   "slug": "new",
-   "name_ar": "وصل جديد",
-   "name_en": "New arrivals",
+   "slug": "notebooks",
+   "name_ar": "دفاتر",
+   "name_en": "Notebooks",
    "goods": [
     "t4_daftar/daftar-moon-book",
     "t4_daftar/daftar-palm-book",
-    "t4_daftar/daftar-pen",
-    "t4_daftar/daftar-bookmarks"
+    "t4_daftar/daftar-pocket-books"
    ]
   },
   {
-   "slug": "bestsellers",
-   "name_ar": "الأكثر مبيعاً",
-   "name_en": "Best sellers",
+   "slug": "pens",
+   "name_ar": "أقلام",
+   "name_en": "Pens and pencils",
    "goods": [
-    "t4_daftar/daftar-pocket-books",
     "t4_daftar/daftar-pencils",
-    "t4_daftar/daftar-moon-book"
+    "t4_daftar/daftar-pen",
+    "t4_daftar/daftar-pencil-roll"
    ]
   },
   {
-   "slug": "gifts",
-   "name_ar": "هدايا",
-   "name_en": "Gifts",
+   "slug": "handmade",
+   "name_ar": "شغل إيد",
+   "name_en": "Handmade",
    "goods": [
     "t4_daftar/daftar-embroidery",
-    "t4_daftar/daftar-pencil-roll",
-    "t4_daftar/daftar-pen",
     "t4_daftar/daftar-bookmarks"
-   ]
-  },
-  {
-   "slug": "essentials",
-   "name_ar": "أساسيات",
-   "name_en": "Essentials",
-   "goods": [
-    "t4_daftar/daftar-pencils",
-    "t4_daftar/daftar-pocket-books",
-    "t4_daftar/daftar-palm-book"
    ]
   }
  ],
@@ -123,7 +110,7 @@
        "aisles": 5,
        "scenes": [
         {
-         "match": "دفاتر، دفتر، كتب، روايات، notebooks, books, دەفتەر، کتێب",
+         "match": "دفاتر، دفتر، notebooks, دەفتەر",
          "image_url": "/example-products/looks/t4_daftar/world-dunes.webp",
          "tone": "#fecf2f",
          "text": "dark"
@@ -145,6 +132,12 @@
          "image_url": "/example-products/looks/t4_daftar/world-garden.webp",
          "tone": "#fa8606",
          "text": "dark"
+        },
+        {
+         "match": "كتب، كتاب، روايات، رواية، قصص، books, novels, کتێب، ڕۆمان",
+         "image_url": "/example-products/looks/t4_daftar/city.webp",
+         "tone": "#004cc7",
+         "text": "light"
         }
        ]
       }
@@ -265,7 +258,8 @@
        "aspect": "portrait",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "plain",
+       "letter_without_photo": true
       }
      },
      {

@@ -14,8 +14,8 @@
     "t4_warda/warda-roses",
     "t4_warda/warda-tulips",
     "t4_warda/warda-delphinium",
-    "t4_warda/warda-sunflowers",
-    "t4_warda/warda-orchid"
+    "t4_warda/warda-orchid",
+    "t4_warda/warda-sunflowers"
    ]
   },
   {
@@ -473,7 +473,8 @@
        "aspect": "portrait",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "plain",
+       "letter_without_photo": true
       }
      },
      {

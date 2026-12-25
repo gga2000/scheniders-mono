@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useLayoutEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { EASE_CHROME } from "@/lib/animation-constants";
 import { useT } from "@/lib/console-lang";
@@ -85,7 +85,8 @@ export function KeyboardShortcutsOverlay({
     [onClose]
   );
 
-  useEffect(() => {
+  // Before the window is painted: with a plain effect, a key pressed the moment it shows is lost.
+  useLayoutEffect(() => {
     if (!isOpen) return;
     document.addEventListener("keydown", handleKeyDown);
     return () => {

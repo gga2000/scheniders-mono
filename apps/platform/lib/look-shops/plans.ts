@@ -15,7 +15,7 @@
 // The tests name whatever is missing.
 // =====================================================================
 
-import type { I18nString, WeekHours } from "@scheniders/shared";
+import { lookExamplesFor, type I18nString, type WeekHours } from "@scheniders/shared";
 import type { LookShopGood } from "@scheniders/shared/look-shop";
 import type { BusinessTypeId } from "@/lib/business-types";
 import { PACK_STARTER_PHOTOS } from "@/lib/store-templates/pack-starter-photos";
@@ -48,6 +48,16 @@ export interface LookPlan {
 
 /** Goods of one example set (a look's own, or a trade's four). */
 const goods = (set: string, ...slugs: string[]): LookShopGood[] => slugs.map((slug): LookShopGood => `${set}/${slug}`);
+
+/** The shelves a look's own examples stand on (their `category`): what a new
+ *  shop of that look opens with. */
+function exampleShelves(look: string): LookPlan["shelves"] {
+    const shelves: LookPlan["shelves"] = {};
+    for (const { category, slug } of lookExamplesFor(look)) {
+        if (category) (shelves[category] ??= []).push(`${look}/${slug}`);
+    }
+    return shelves;
+}
 
 /** A trade's own four, by number: `four("kids", 1, 3)`. */
 const four = (pack: string, ...n: number[]): LookShopGood[] => n.map((i): LookShopGood => `${pack}/${pack}-${i}`);
@@ -362,15 +372,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["food"],
         pack: "food",
         shop_name: "صينية",
-        shelves: {
-            sweets: goods(
-                "t4_siniya",
-                "siniya-baklava", "siniya-kunafa", "siniya-mann", "siniya-maamoul",
-                "siniya-turkish-delight", "siniya-stuffed-dates", "siniya-kleicha", "siniya-luqaimat",
-            ),
-            fresh: goods("t4_siniya", "siniya-kunafa", "siniya-luqaimat"),
-            snacks: goods("t4_siniya", "siniya-kleicha", "siniya-maamoul", "siniya-stuffed-dates"),
-        },
+        shelves: exampleShelves("t4_siniya"),
     },
     t4_sella: {
         made_for_i18n: { ar: "بقالة ومسواك", en: "Grocery" },
@@ -378,16 +380,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["food"],
         pack: "food",
         shop_name: "سلة",
-        shelves: {
-            fresh: goods(
-                "t4_sella",
-                "sella-oranges", "sella-tomatoes", "sella-cucumbers", "sella-lemons", "sella-herbs",
-                "sella-eggs", "sella-cheese", "sella-yoghurt",
-            ),
-            pantry: goods("t4_sella", "sella-rice", "sella-oil", "sella-lentils", "sella-samoon", "sella-flatbread"),
-            drinks: goods("t4_sella", "sella-milk", "sella-tea"),
-            snacks: goods("t4_sella", "sella-kaak"),
-        },
+        shelves: exampleShelves("t4_sella"),
     },
     t4_warda: {
         made_for_i18n: { ar: "ورد وهدايا", en: "Flowers and gifts" },
@@ -395,11 +388,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["gifts"],
         pack: "gifts",
         shop_name: "وردة",
-        shelves: {
-            bouquets: goods("t4_warda", "warda-roses", "warda-tulips", "warda-delphinium", "warda-sunflowers", "warda-orchid"),
-            "gift-boxes": goods("t4_warda", "warda-hat-box", "warda-basket"),
-            extras: goods("t4_warda", "warda-candle"),
-        },
+        shelves: exampleShelves("t4_warda"),
     },
     t4_daftar: {
         made_for_i18n: { ar: "كتب وقرطاسية", en: "Books and stationery" },
@@ -407,12 +396,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["books"],
         pack: "general",
         shop_name: "دفتر",
-        shelves: {
-            new: goods("t4_daftar", "daftar-moon-book", "daftar-palm-book", "daftar-pen", "daftar-bookmarks"),
-            bestsellers: goods("t4_daftar", "daftar-pocket-books", "daftar-pencils", "daftar-moon-book"),
-            gifts: goods("t4_daftar", "daftar-embroidery", "daftar-pencil-roll", "daftar-pen", "daftar-bookmarks"),
-            essentials: goods("t4_daftar", "daftar-pencils", "daftar-pocket-books", "daftar-palm-book"),
-        },
+        shelves: exampleShelves("t4_daftar"),
     },
     boutique: {
         made_for_i18n: { ar: "ملابس", en: "Clothes" },
