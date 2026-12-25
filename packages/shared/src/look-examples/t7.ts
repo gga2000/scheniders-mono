@@ -270,4 +270,60 @@ export const T7_EXAMPLES: Record<string, LookExample[]> = {
       features: [["مغناطيس", "ما يخرب الشال", "Magnetic", "It does not harm the scarf"], ["ست قطع", "بكيس صغير", "Six pieces", "In a small pouch"]],
     },
   ]),
+  // A bale opened: one of each, and most of them sold by the piece.
+  t7_lakta: set("t7_lakta", [
+    {
+      slug: "hoodie", photo: "hoodie", ar: "هودي وردي ثگيل", en: "Heavy pink hoodie", price: 18000,
+      descAr: "قطن ثگيل من جوّه مزغّب، بقبّوعة وجيب جدام.",
+      descEn: "Heavy cotton, brushed inside, with a hood and a front pocket.",
+      features: [["مزغّب", "يدفّي بالشتا", "Brushed inside", "Warm in winter"], ["واسع", "ينلبس فوگ بلوزة", "Loose", "It goes over a sweater"]],
+      sizes: ["M", "L"],
+    },
+    {
+      slug: "denim", photo: "denim", ar: "جاكيت جينز قديم", en: "Worn denim jacket", price: 25000,
+      descAr: "جينز سميك غاسل حلو، وأزراره كلها موجودة.",
+      descEn: "Thick denim, nicely faded, with every button in place.",
+      features: [["جينز سميك", "ما يرخي", "Thick denim", "It keeps its shape"], ["جيبين صدر", "بأزرار معدن", "Two chest pockets", "With metal buttons"]],
+      sizes: ["L"],
+    },
+    {
+      slug: "plaid", photo: "plaid", ar: "قميص كاروهات أحمر", en: "Red plaid shirt", price: 12000,
+      descAr: "فانيلا ناعمة، ينلبس قميص أو جاكيت خفيف.",
+      descEn: "Soft flannel, to wear as a shirt or a light jacket.",
+      features: [["فانيلا", "ناعم وما يحك", "Flannel", "Soft, it does not scratch"], ["جيبين", "ينسدّون بزر", "Two pockets", "They close with a button"]],
+      sizes: ["M", "XL"],
+    },
+    {
+      slug: "nordic", photo: "nordic", ar: "بلوزة صوف بنقشة غزلان", en: "Wool sweater with deer", price: 15000,
+      descAr: "حياكة سميكة بنقشة شتوية من جدام وورا.",
+      descEn: "A thick knit with a winter pattern, front and back.",
+      features: [["حياكة سميكة", "دافية بالبرد", "Thick knit", "Warm in the cold"], ["نقشة كاملة", "من جدام وورا", "Patterned all over", "Front and back"]],
+    },
+    {
+      slug: "sneakers", photo: "sneakers", ar: "حذاء أبيض جلد", en: "White leather sneakers", price: 22000,
+      descAr: "جلد أبيض ونعل بعده جديد. مقاس 42.",
+      descEn: "White leather, and the sole is still like new. Size 42.",
+      features: [["جلد", "ينمسح بگطعة مبلّلة", "Leather", "Wipe it with a damp cloth"], ["مقاس 42", "طول النعل 27 سم", "Size 42", "The sole is 27 cm long"]],
+    },
+    {
+      slug: "dots", photo: "dots", ar: "نفنوف أبيض منقّط", en: "White dotted dress", price: 17000,
+      descAr: "قطن خفيف بكم طويل وتنورة واسعة.",
+      descEn: "Light cotton with long sleeves and a wide skirt.",
+      features: [["قطن", "خفيف وما يشف", "Cotton", "Light, not see through"], ["ياخة عالية", "بأزرار لحد الخصر", "High neck", "Buttoned to the waist"]],
+      sizes: ["S", "M"],
+    },
+    {
+      slug: "bag", photo: "bag", ar: "جنطة كتف جلد", en: "Leather shoulder bag", price: 30000,
+      descAr: "جلد بني، كل ما يعتگ يحلى أكثر. بيها جيبين.",
+      descEn: "Brown leather that gets better with age. Two pockets inside.",
+      features: [["جلد", "ثگيل ويتحمل", "Leather", "Heavy and strong"], ["حزام طويل", "يطول ويگصر", "Long strap", "It can be made shorter"]],
+    },
+    {
+      slug: "tee", photo: "tee", ar: "تيشيرت أصفر سادة", en: "Plain yellow tee", price: 5000,
+      descAr: "قطن سادة بدون طبعة، لكل يوم.",
+      descEn: "Plain cotton with no print, for every day.",
+      features: [["قطن", "يتنفس بالحر", "Cotton", "It breathes in the heat"], ["سادة", "يمشي ويا كلشي", "Plain", "It goes with anything"]],
+      sizes: ["S", "M", "L"],
+    },
+  ]),
 };
