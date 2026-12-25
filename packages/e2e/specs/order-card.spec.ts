@@ -64,6 +64,35 @@ test("a notice never lies over the close button of an open window", async ({ peo
     await expect(window).toBeHidden();
 });
 
+test("an order from an abandoned cart keeps the edit and close buttons inside its window", async ({ people }) => {
+    const shop = await openShop();
+    const order = await haveOrder(shop, await addProduct(shop), { status: "pending_checkout" });
+    await rows(db.from("orders").update({ status: "contacted", last_status_changed_by_name: "زهراء عبد الحسين" }).eq("id", order.id).select("id"));
+    const page = await people.merchant(shop.owner);
+    await page.goto("/orders");
+    await cardOf(page, order).getByTitle("تعديل الطلب").click();
+    const window = page.getByRole("dialog");
+    await expect(window.getByText("استلمها زهراء عبد الحسين")).toBeVisible();
+    for (const name of ["تعديل", "إغلاق"]) await expect(window.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test("on an iPad held upright the order windows show their whole top row", async ({ people }) => {
+    const { page, orders } = await ordersPage(people, 1);
+    const window = page.getByRole("dialog");
+    await cardOf(page, orders[0]!).getByTitle("تعديل الطلب").click();
+    await page.setViewportSize({ width: 820, height: 1180 });
+    for (const name of ["السجل", "ناقش", "تعديل", "إغلاق"]) await expect(window.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await window.getByRole("button", { name: "إغلاق", exact: true }).click();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "طلب جديد" }).click();
+    await expect(window).toBeVisible();
+    await page.setViewportSize({ width: 820, height: 1180 });
+    const date = (await window.getByLabel("تاريخ الطلب").boundingBox())!;
+    const voice = (await window.getByRole("button", { name: "احجي الطلب" }).boundingBox())!;
+    expect(date.x + date.width <= voice.x || date.y >= voice.y + voice.height || voice.y >= date.y + date.height).toBe(true);
+});
+
 test("a line that kept no photo shows its product's, on the card and in the order window", async ({ people }) => {
     const shop = await openShop();
     const product = await addProduct(shop);
