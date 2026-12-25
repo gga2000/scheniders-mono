@@ -143,6 +143,7 @@ export const ar: Record<string, string> = {
     "guide.look.title": "يا شكل يشبه متجرك؟",
     "guide.look.forTrade": "ثلاثة تناسب شغلك: {trade}",
     "guide.look.forAny": "ثلاثة تناسب أي شغل",
+    "guide.look.more": "شكل ثاني",
     "guide.look.kept": "شكلك هسه: {name}",
     "guide.done.firstOrder": "جرّب أول طلب",
     "guide.walk.name": "الاسم",

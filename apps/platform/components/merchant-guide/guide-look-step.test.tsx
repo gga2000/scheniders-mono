@@ -32,7 +32,9 @@ vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast }));
 
+import { WALL_LOOKS } from "@/lib/look-shops/wall-looks";
 import type { LookChangeReply, LookChangeRequest, ShopLooksReply } from "@/lib/look-switch/contract";
+import { MORE_LOOKS_SHOWN } from "@/lib/merchant-guide/look-card";
 import { stubElementSize } from "@/lib/testing/element-size";
 import { useSupportStore } from "@/store/use-support-store";
 import { GuideLookStep } from "./guide-look-step";
@@ -204,7 +206,13 @@ describe("the look card right after the logo (Ali's vote, 25 Dec)", () => {
         await readShop();
         fireEvent.click(screen.getByTestId("merchant-guide-look-back"));
         expect(onBack).toHaveBeenCalledTimes(1);
-        expect(screen.getByTestId("merchant-guide-look-all").getAttribute("href")).toBe("/store/looks");
+        // The fourth tile, as big as the looks: other looks' pictures and how many more there are.
+        const all = screen.getByTestId("merchant-guide-look-all");
+        expect(all.getAttribute("href")).toBe("/store/looks");
+        expect(within(all).getByText(`+${WALL_LOOKS.length - 3}`)).toBeTruthy();
+        const pictures = Array.from(all.querySelectorAll("img"), (img) => img.getAttribute("src"));
+        expect(pictures).toHaveLength(MORE_LOOKS_SHOWN);
+        for (const id of shown()) expect(pictures).not.toContain(`/looks/${id}-top.webp`);
         // Keeping the shop's own look is a way on too.
         fireEvent.click(screen.getByTestId("merchant-guide-look-next"));
         expect(onDone).toHaveBeenCalledTimes(1);

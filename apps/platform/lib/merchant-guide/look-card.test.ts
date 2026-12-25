@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suitsShop, WALL_LOOKS } from "@/lib/look-shops/wall-looks";
-import { LOOK_CARD_COUNT, lookCardLooks } from "./look-card";
+import { LOOK_CARD_COUNT, lookCardLooks, MORE_LOOKS_SHOWN, moreLookPictures } from "./look-card";
 
 const ids = (trades: string[], recommended: string | null) => lookCardLooks(trades, recommended).map((look) => look.id);
 const look = (id: string) => {
@@ -49,5 +49,34 @@ describe("lookCardLooks: three looks for what the shop sells (Ali, 25 Dec)", () 
         const three = ids(["booking", "gifts"], "booking");
         expect(three[0]).toBe("booking");
         for (const id of three.slice(1)) expect(look(id).suits).toContain("gifts");
+    });
+});
+
+describe("moreLookPictures: the fourth tile shows the rest of the wall is there", () => {
+    const more = (trades: string[], recommended: string | null) => {
+        const three = lookCardLooks(trades, recommended);
+        return { three, more: moreLookPictures(trades, three) };
+    };
+
+    it("shows six other looks, none of the three on the card, each once", () => {
+        for (const trades of [["clothing"], ["perfume"], ["food"], ["booking"], []]) {
+            const { three, more: six } = more(trades, null);
+            expect(six).toHaveLength(MORE_LOOKS_SHOWN);
+            expect(six.some((each) => three.includes(each)), trades.join()).toBe(false);
+            expect(new Set(six).size).toBe(six.length);
+        }
+    });
+
+    it("starts with up to two more looks drawn for the shop's trade", () => {
+        const { more: six } = more(["clothing"], "boutique");
+        expect(six.slice(0, 2).every((each) => each.suits.includes("clothing"))).toBe(true);
+    });
+
+    it("then shows other kinds of shop, one look of each", () => {
+        const { three, more: six } = more(["clothing"], "boutique");
+        const others = six.slice(2);
+        const onCard = new Set(three.map((each) => each.group));
+        expect(others.every((each) => !onCard.has(each.group))).toBe(true);
+        expect(new Set(others.map((each) => each.group)).size).toBe(others.length);
     });
 });

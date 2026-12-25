@@ -126,6 +126,7 @@ export const en: Record<string, string> = {
     "guide.look.title": "Which look is like your shop?",
     "guide.look.forTrade": "Three that fit your trade: {trade}",
     "guide.look.forAny": "Three that fit any shop",
+    "guide.look.more": "more looks",
     "guide.look.kept": "Your look now: {name}",
     "guide.done.firstOrder": "Try your first order",
     "guide.walk.name": "Name",
