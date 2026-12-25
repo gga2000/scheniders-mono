@@ -56,7 +56,7 @@ export function BoxesFooter({ props, ctx }: LookFooterProps) {
     <footer data-boxes-footer className="mt-bk-lg text-bk-on-primary">
       <div aria-hidden="true" className="relative z-[1] h-6 bg-[color-mix(in_srgb,var(--bk-primary)_86%,var(--bk-surface))] shadow-[0_3px_5px_rgb(0_0_0/0.35)]" />
       <div className="bg-bk-primary">
-        <div className={cn("mx-auto max-w-6xl px-4 pb-8 pt-6 sm:pb-10 lg:pt-10", rtl && "[direction:rtl]")}>
+        <div className={cn("mx-auto max-w-[var(--look-room,72rem)] px-4 pb-8 pt-6 sm:pb-10 lg:pt-10", rtl && "[direction:rtl]")}>
           <div className="rounded-[3px] bg-bk-surface-alt px-5 pb-1 pt-3 text-bk-ink lg:px-8 lg:pb-2 lg:pt-4">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 pb-3">
               <div className="min-w-0">

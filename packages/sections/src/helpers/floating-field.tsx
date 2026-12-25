@@ -32,10 +32,10 @@ const STAGGER_WINDOW_MS = 320;
 const SPRING_EASE =
   "linear(0, 0.0372, 0.1285, 0.2486, 0.3791, 0.5074, 0.6254, 0.7283, 0.8144, 0.8834, 0.9365, 0.9755, 1.0027, 1.0202, 1.0303, 1.0347, 1.0352, 1.033, 1.0294, 1.0249, 1.0203, 1.0158, 1.0119, 1.0084, 1.0056, 1.0034, 1.0017, 1.0005, 0.9996, 0.9991, 0.9989, 0.9988, 0.9988, 0.9989, 0.999, 0.9992, 0.9993, 0.9995, 0.9996, 0.9997, 1)";
 /** The floated label's size relative to its resting size. */
-const CAPTION_SCALE = 0.86;
+export const CAPTION_SCALE = 0.86;
 /** How far a letter rises, in the label's own (scaled) units, so the
  *  caption's centre lands 12px above the box. */
-const LIFT_PX = Math.round(38 / CAPTION_SCALE);
+export const LIFT_PX = Math.round(38 / CAPTION_SCALE);
 
 const ZWJ = "‍";
 const ARABIC_LETTER = /^\p{Script=Arabic}/u;
@@ -121,6 +121,7 @@ export function FloatingField({
   return (
     <div
       data-floated={floated ? "true" : "false"}
+      suppressHydrationWarning // data-early-floated (helpers/early-steps)
       className={cn("pt-6", className)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
@@ -139,6 +140,7 @@ export function FloatingField({
             side while the control has focus. */}
         <span
           aria-hidden="true"
+          data-focus-line=""
           className={cn(
             "pointer-events-none absolute inset-x-3 bottom-0 z-[1] h-[2px] rounded-full bg-bk-ink",
             "transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",

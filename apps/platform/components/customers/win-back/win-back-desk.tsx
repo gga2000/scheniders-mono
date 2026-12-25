@@ -9,7 +9,7 @@ import { useWinBackActions, type WinBackAction, type WinBackDay, type WinBackPer
 import { greetingName } from "@/lib/greeting-name";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { cn } from "@/lib/utils";
-import { readyWinBackText, winBackMessage } from "@/lib/win-back-message";
+import { needsGoneProduct, readyWinBackText, winBackMessage } from "@/lib/win-back-message";
 import { WinBackEditor } from "./win-back-editor";
 import { WinBackList } from "./win-back-list";
 import { CARD, DISPLAY } from "./win-back-look";
@@ -87,6 +87,7 @@ export function WinBackDesk({ day }: { day: WinBackDay }) {
                         <WinBackPersonCard
                             person={current}
                             message={textFor(current)}
+                            replaced={day.message !== null && needsGoneProduct(day.message, current.product?.name ?? null)}
                             hasNext={nextWaiting(day.people, current.phone) !== undefined}
                             onSend={() => send(current)}
                             onSkip={() => act(current, "skipped")}

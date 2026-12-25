@@ -28,6 +28,6 @@ ${ASK} :is(li,[role=status]>div,details>div){border-color:transparent!important;
 ${ASK} :is(textarea,input){border:1px solid var(--t4-field-line,color-mix(in srgb,var(--bk-ink) 28%,transparent))!important;background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))!important}
 @media (min-width:900px){
 ${SHELF} li,${T4_ROOT} [data-section-type=ad_products] li{width:11rem}
-${ASK} section{max-width:56rem;padding-block:3.5rem}
+${ASK} section{padding-block:3.5rem}
 }
 `;

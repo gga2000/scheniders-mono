@@ -3,9 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { getDeletedOrders, restoreDeletedOrder, type DeletedOrderRow } from "@/app/actions/deleted-orders";
 import { useLanguage } from "@/hooks/use-language";
+import { usePermission } from "@/hooks/use-permission";
 import { toast } from "@/hooks/use-toast";
 import { Trash2, RotateCcw, ArrowLeft, Package } from "lucide-react";
 import Link from "next/link";
+import { PERMISSIONS } from "@/lib/permissions";
 import { formatIQD } from "@/lib/utils";
 import { orderListTotal } from "@/lib/order-money";
 import { formatPhoneDisplay } from "@/lib/customer-format";
@@ -14,6 +16,9 @@ import { arIQ } from "@/lib/date-fns-iraqi";
 
 export default function TrashPage() {
     const { t, language } = useLanguage();
+    const { can, isLoading: rightsLoading } = usePermission();
+    // Restoring is the same right as deleting; the database refuses the rest.
+    const canRestore = can(PERMISSIONS.DELETE_ORDERS);
     const [orders, setOrders] = useState<DeletedOrderRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -60,7 +65,7 @@ export default function TrashPage() {
                         {t("orders.trash.title")}
                     </h1>
                     <p className="text-muted-foreground text-sm">
-                        {t("orders.trash.subtitle")}
+                        {t(canRestore || rightsLoading ? "orders.trash.subtitle" : "orders.trash.subtitleLookOnly")}
                     </p>
                 </div>
             </div>
@@ -97,14 +102,16 @@ export default function TrashPage() {
                                 </div>
                             </div>
 
-                            <button
-                                onClick={() => handleRestore(order.id)}
-                                disabled={restoringId === order.id}
-                                className="flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition-colors font-medium text-sm disabled:opacity-50"
-                            >
-                                <RotateCcw className="w-4 h-4" />
-                                {restoringId === order.id ? t("orders.trash.restoring") : t("orders.trash.restore")}
-                            </button>
+                            {canRestore && (
+                                <button
+                                    onClick={() => handleRestore(order.id)}
+                                    disabled={restoringId === order.id}
+                                    className="flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition-colors font-medium text-sm disabled:opacity-50"
+                                >
+                                    <RotateCcw className="w-4 h-4" />
+                                    {restoringId === order.id ? t("orders.trash.restoring") : t("orders.trash.restore")}
+                                </button>
+                            )}
                         </div>
                     ))}
                 </div>

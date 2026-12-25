@@ -106,7 +106,7 @@ DO $$ BEGIN
     '{"schema_version": 2, "brand_kit": {"identity": {"name": "stale"}}}', NULL, 0,
     current_setting('test.n')::bigint - 1);
   RAISE EXCEPTION 'FAIL a publish from a stale copy went through';
-EXCEPTION WHEN SQLSTATE '40001' THEN
+EXCEPTION WHEN SQLSTATE 'PT409' THEN
   IF SQLERRM <> 'draft_changed' THEN RAISE EXCEPTION 'FAIL wrong error: %', SQLERRM; END IF;
 END $$;
 SELECT pg_temp.check(

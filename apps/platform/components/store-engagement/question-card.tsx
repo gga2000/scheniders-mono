@@ -65,6 +65,7 @@ export function QuestionCard({
                     <Button
                         variant="ghost"
                         size="sm"
+                        className="-my-1 -me-2 px-2.5"
                         aria-label={t("shopperMsgs.delete")}
                         disabled={busy}
                         onClick={() => { if (window.confirm(t("shopperMsgs.deleteConfirm"))) onRemove(); }}
@@ -91,8 +92,8 @@ export function QuestionCard({
                             {t("shopperMsgs.q.save")}
                         </Button>
                         {q.phone && (
-                            <Button variant="outline" size="sm" disabled={busy || !answer} onClick={() => void save(true)}>
-                                <MessageCircle className="me-1.5 h-4 w-4" />
+                            <Button variant="outline" size="sm" className="border border-border" disabled={busy || !answer} onClick={() => void save(true)}>
+                                <MessageCircle className="h-4 w-4" />
                                 {t("shopperMsgs.q.saveSend")}
                             </Button>
                         )}
@@ -110,7 +111,7 @@ export function QuestionCard({
             ) : q.answer !== null ? (
                 <div className="mt-3 rounded-xl bg-muted/60 p-3">
                     <p dir="auto" className="text-left whitespace-pre-line text-sm text-foreground">{q.answer}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <div className="-ms-4 mt-1 flex flex-wrap items-center">
                         <Button
                             variant="ghost"
                             size="sm"
@@ -118,18 +119,18 @@ export function QuestionCard({
                             disabled={!canEdit || busy}
                             onClick={() => onShow(!q.is_public)}
                         >
-                            {q.is_public ? <Eye className="me-1.5 h-4 w-4" /> : <EyeOff className="me-1.5 h-4 w-4" />}
+                            {q.is_public ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                             {t(q.is_public ? "shopperMsgs.q.shown" : "shopperMsgs.q.hidden")}
                         </Button>
                         {canEdit && (
                             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-                                <Pencil className="me-1.5 h-4 w-4" />
+                                <Pencil className="h-4 w-4" />
                                 {t("shopperMsgs.q.edit")}
                             </Button>
                         )}
                         {q.phone && (
                             <Button variant="ghost" size="sm" onClick={() => onSend(q.answer ?? "")}>
-                                <MessageCircle className="me-1.5 h-4 w-4" />
+                                <MessageCircle className="h-4 w-4" />
                                 {t("shopperMsgs.fromWhatsApp")}
                             </Button>
                         )}

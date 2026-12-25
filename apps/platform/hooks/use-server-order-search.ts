@@ -26,11 +26,15 @@ export interface ServerOrderSearch {
     active: boolean;
     /** Ranked matches across every date and status, archived included, trashed excluded. */
     orders: Order[];
-    /** A request for the current term has not answered yet. */
+    /** A request for the current term is on its way and has not answered yet. */
     pending: boolean;
     isFetching: boolean;
     error: Error | null;
-    /** Why the last search failed, for the copy: "network" means the user's connection. */
+    /**
+     * Why there is no answer, for the copy. "network" means the user's
+     * connection: a request that failed on it, or one that cannot leave while
+     * the browser is offline (it goes by itself once the connection is back).
+     */
     failure: LoadFailureKind | null;
     /** Runs the current search again (after a failure). */
     retry: () => void;
@@ -70,7 +74,11 @@ export function useServerOrderSearch(
     // Stable, so the orders context that carries it does not change every render.
     const retry = useCallback(() => void refetch(), [refetch]);
     const online = useNetworkStatus();
-    const failure = query.error ? loadFailureKind(query.error, online) : null;
+    const unanswered = parsed !== null && (query.isPending || query.isPlaceholderData);
+    // Offline, a request is not sent and does not fail: it waits. Left as
+    // "pending", the search showed its spinner for good and never said why.
+    const waitsForNetwork = unanswered && query.fetchStatus === "paused";
+    const failure = query.error ? loadFailureKind(query.error, online) : waitsForNetwork ? "network" : null;
 
     // A server-side failure is ours to fix, so it goes to Sentry; a dropped
     // connection is not, and would only bury real failures. Reported once per
@@ -82,17 +90,18 @@ export function useServerOrderSearch(
     }, [query.error, failure, tenantId, text.length]);
 
     const orders = useMemo(() => {
-        if (!parsed || !query.data) return EMPTY;
+        // The previous term's matches are held only while this term's are on their way.
+        if (!parsed || !query.data || waitsForNetwork) return EMPTY;
         if (!liveOrders || liveOrders.length === 0) return query.data;
         const live = new Map<string, Order>();
         for (const o of liveOrders) live.set(o.id, o);
         return query.data.map((match) => live.get(match.id) ?? match);
-    }, [parsed, query.data, liveOrders]);
+    }, [parsed, query.data, waitsForNetwork, liveOrders]);
 
     return {
         active: parsed !== null,
         orders,
-        pending: parsed !== null && (query.isPending || query.isPlaceholderData),
+        pending: unanswered && !waitsForNetwork,
         isFetching: query.isFetching,
         error: query.error,
         failure,

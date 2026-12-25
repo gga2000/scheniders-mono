@@ -4,7 +4,7 @@ const headerStore = new Map<string, string>();
 vi.mock("next/headers", () => ({
   headers: async () => ({ get: (k: string) => headerStore.get(k) ?? null }),
 }));
-import type { PageConfig, StoreCommerceConfig } from "@scheniders/shared";
+import type { PageConfig, StoreCommerceConfig, StoreConfigV2 } from "@scheniders/shared";
 import type { SectionTenant } from "@scheniders/sections";
 import {
   articleJsonLd,
@@ -14,10 +14,11 @@ import {
   productJsonLd,
   returnPolicyJsonLd,
   shippingDetailsJsonLd,
-  storeCanonical,
   metaDescription,
+  organizationJsonLd,
   storeDisplayName,
   storeOgImage,
+  storeSocialProfiles,
 } from "./seo";
 
 describe("itemListJsonLd", () => {
@@ -77,6 +78,7 @@ describe("productJsonLd — rating honesty", () => {
     price: 36750,
     inStock: true,
     brand: "شنايدر",
+    seller: "شنايدر",
   };
 
   it("omits aggregateRating entirely when there are no reviews", () => {
@@ -115,7 +117,8 @@ describe("productJsonLd — seller, sku and honest omissions", () => {
     url: "https://x.iq/products/p",
     price: 25000,
     inStock: true,
-    brand: "متجر",
+    brand: "باريس كورنر",
+    seller: "متجر",
   };
 
   it("names the seller and the sku, and prices in IQD with no tax", () => {
@@ -125,6 +128,23 @@ describe("productJsonLd — seller, sku and honest omissions", () => {
     expect(offer.priceCurrency).toBe("IQD");
     expect(offer.seller).toEqual({ "@type": "Organization", name: "متجر" });
     expect(offer.availability).toBe("https://schema.org/InStock");
+  });
+
+  it("names the brand and the store apart: the brand does not sell here", () => {
+    expect(productJsonLd(base).brand).toEqual({ "@type": "Brand", name: "باريس كورنر" });
+  });
+
+  it("states the old price only when it is above the price", () => {
+    const spec = (listPrice: number | null) =>
+      (productJsonLd({ ...base, listPrice }).offers as Record<string, unknown>).priceSpecification;
+    expect(spec(42000)).toEqual({
+      "@type": "UnitPriceSpecification",
+      priceType: "https://schema.org/StrikethroughPrice",
+      price: 42000,
+      priceCurrency: "IQD",
+    });
+    expect(spec(25000)).toBeUndefined();
+    expect(spec(null)).toBeUndefined();
   });
 
   it("omits the sku when the merchant set none", () => {
@@ -521,29 +541,6 @@ describe("articleJsonLd", () => {
   });
 });
 
-describe("storeCanonical", () => {
-  beforeEach(() => headerStore.clear());
-
-  it("builds the absolute URL on a custom domain", async () => {
-    headerStore.set("host", "shop.example.iq");
-    headerStore.set("x-store-base", "");
-    expect(await storeCanonical("__domain__shop.example.iq", "/policies/returns")).toEqual({
-      alternates: { canonical: "https://shop.example.iq/policies/returns" },
-    });
-  });
-
-  it("keeps the /s/<slug> prefix in path mode", async () => {
-    headerStore.set("host", "scheniders-storefront.vercel.app");
-    expect(await storeCanonical("acme", "/about")).toEqual({
-      alternates: { canonical: "https://scheniders-storefront.vercel.app/s/acme/about" },
-    });
-  });
-
-  it("emits nothing without a host", async () => {
-    expect(await storeCanonical("acme", "/about")).toEqual({});
-  });
-});
-
 describe("storeDisplayName", () => {
   it("prefers the builder brand name over the legal business name", () => {
     expect(
@@ -607,5 +604,35 @@ describe("storeOgImage", () => {
   it("is undefined when nothing is set or pages are malformed", () => {
     expect(storeOgImage({ store_config_v2: { pages: "bad" } })).toBeUndefined();
     expect(storeOgImage({})).toBeUndefined();
+  });
+});
+
+describe("organizationJsonLd — the store's own identity", () => {
+  it("names an online store, with its logo and social pages", () => {
+    const ld = organizationJsonLd({
+      name: "الواحة",
+      url: "https://oasis.test",
+      logo: "https://cdn.test/logo.png",
+      profiles: ["https://www.instagram.com/oasis"],
+    });
+    expect(ld["@type"]).toBe("OnlineStore");
+    expect(ld.logo).toBe("https://cdn.test/logo.png");
+    expect(ld.sameAs).toEqual(["https://www.instagram.com/oasis"]);
+  });
+
+  it("leaves out social pages a store has not linked", () => {
+    expect(organizationJsonLd({ name: "س", url: "https://x.test", profiles: [] })).not.toHaveProperty("sameAs");
+  });
+
+  it("reads the footer's links and skips what is not a full address", () => {
+    const config = (social_links: unknown) =>
+      ({ globals: { footer: { base: { social_links } } } }) as unknown as StoreConfigV2;
+    expect(
+      storeSocialProfiles(
+        config({ tiktok: " https://www.tiktok.com/@oasis ", instagram: "@oasis", facebook: "", twitter: "javascript:alert(1)" }),
+      ),
+    ).toEqual(["https://www.tiktok.com/@oasis"]);
+    expect(storeSocialProfiles(config(undefined))).toEqual([]);
+    expect(storeSocialProfiles(null)).toEqual([]);
   });
 });

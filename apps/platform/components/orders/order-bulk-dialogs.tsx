@@ -1,5 +1,6 @@
 "use client";
 
+import type { OrdersBulkActions } from "@/components/orders/orders-filter-bar";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useOrdersContext } from "@/components/providers/orders-provider";
@@ -63,7 +64,8 @@ export function OrderBulkDialogs({
     bulk,
     getDispatchTwin,
 }: {
-    bulk: OrderBulkOperations;
+    /** The page's guarded actions: `remove` is absent for who may not delete orders. */
+    bulk: Omit<OrderBulkOperations, "bulkActions"> & { bulkActions: OrdersBulkActions };
     /** A committed 48h twin for an order — the courier export warns about these. */
     getDispatchTwin?: (orderId: string) => Order | undefined;
 }) {

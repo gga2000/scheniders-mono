@@ -5,6 +5,7 @@ import { Eye, Gift, Percent, Tag, Truck, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import type { OfferDraft } from "@/lib/offers/builder-model";
 import { cn } from "@/lib/utils";
+import { WINE } from "../offers-subpage";
 
 /** What a code gives, big enough to read at a glance: «15%» over «خصم». */
 export interface GiveFace {
@@ -27,16 +28,17 @@ export function useGiveFace(): (draft: Pick<OfferDraft, "rewardKind" | "rewardVa
     };
 }
 
-/** A code as the coupon it is: a yellow stub with what it gives, and the code. */
+/** A code as the coupon it is: a coloured stub with what it gives, and the code. */
 export function Coupon({ face, code, children }: { face: GiveFace; code: string; children?: ReactNode }) {
+    const { language } = useLanguage();
     const Icon = face.icon;
     return (
         <div className="flex w-full overflow-hidden rounded-[20px] border border-[var(--card-border)] bg-[var(--card-bg)]" data-testid="offer-coupon">
-            <div className="flex w-[42%] shrink-0 flex-col justify-between gap-6 border-r-2 border-dashed border-[#121212]/25 bg-[#EFFF00] p-4 text-[#121212]">
+            <div className={cn("flex w-[42%] shrink-0 flex-col justify-between gap-6 border-r-2 border-dashed border-white/50 p-4", WINE)}>
                 <Icon className="h-5 w-5" aria-hidden="true" />
-                <div className="flex flex-col">
+                <div className={cn("flex gap-1.5", language === "ar" ? "flex-col-reverse" : "flex-col")}>
                     {face.figure !== "0" && <span className="text-[30px] font-black leading-none tracking-[-0.03em] tabular-nums">{face.figure}</span>}
-                    <span className="mt-1 text-sm font-bold">{face.word}</span>
+                    <span className="text-sm font-bold">{face.word}</span>
                 </div>
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-4">

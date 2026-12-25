@@ -49,9 +49,14 @@ import { RevealToggle } from "@/components/ui/reveal-toggle";
 
 // Import components
 import { LowStockAlert } from "@/components/products/low-stock-alert";
+import { CostRiseStrip } from "@/components/products/cost-rise/cost-rise-strip";
+import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
+import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
+import { onOwnPage } from "@/lib/products/sheet-model";
+import { movesSizes } from "@/lib/products/size-price";
 import { sortProducts } from "@/lib/products/sort-products";
 import { AdvancedFilters, EMPTY_ADVANCED_FILTERS, FilterValues, NO_CATEGORY } from "@/components/products/advanced-filters";
 import { ActiveFilterPills } from "@/components/products/active-filter-pills";
@@ -86,6 +91,7 @@ import { VirtualizedProductList } from "@/components/products/virtualized-produc
 import { applyFillerVisibility, countFiller } from "@/lib/product-filler";
 const CategoryGroupedView = dynamic(() => import("@/components/products/views/category-grouped-view").then((m) => m.CategoryGroupedView), { loading: tabFallback });
 const KanbanStockBoard = dynamic(() => import("@/components/products/views/kanban-stock-board").then((m) => m.KanbanStockBoard), { loading: tabFallback });
+const ProductSheetView = dynamic(() => import("@/components/products/sheet/product-sheet-view").then((m) => m.ProductSheetView), { loading: tabFallback });
 const MarginHeatmapView = dynamic(() => import("@/components/products/views/margin-heatmap-view").then((m) => m.MarginHeatmapView), { loading: tabFallback });
 
 // Analytics
@@ -173,7 +179,8 @@ function ProductsContent() {
     // The margin heatmap is built from cost, which only admins see.
     // It is also Business's advanced analytics (analytics.pro).
     const analyticsPro = usePlanFeature("analytics.pro");
-    const viewMode = storedViewMode === "heatmap" && (!canManageProducts || !analyticsPro.allowed) ? "grid" : storedViewMode;
+    const mayView = storedViewMode === "heatmap" ? canManageProducts && analyticsPro.allowed : storedViewMode !== "sheet" || canEditProducts;
+    const viewMode = mayView ? storedViewMode : "grid";
     const setViewMode = useProductStore((s) => s.setViewMode);
     const sortBy = useProductStore((s) => s.sortBy);
     const sortReversed = useProductStore((s) => s.sortReversed);
@@ -197,6 +204,11 @@ function ProductsContent() {
     const tabParam = searchParams?.get("tab");
     const activeTab: ProductsTab = PRODUCTS_TABS.find((tab) => tab === tabParam) ?? "products";
     const [advancedFilters, setAdvancedFilters] = useState<FilterValues | null>(null);
+    // ?search=<name>: the top search opens the list on one product.
+    useLinkedProductSearch(searchParams, (search, filters) => {
+        setSearchQuery(search);
+        setAdvancedFilters(filters);
+    });
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const [isFilterStuck, setIsFilterStuck] = useState(false);
     const filterSentinelRef = useRef<HTMLDivElement>(null);
@@ -242,7 +254,7 @@ function ProductsContent() {
         if (!urlSyncInitialized.current) {
             urlSyncInitialized.current = true;
             const viewParam = searchParams.get("view");
-            const validViews: readonly ViewMode[] = ["grid", "list", "category", "kanban", "heatmap"];
+            const validViews: readonly ViewMode[] = ["grid", "list", "category", "kanban", "heatmap", "sheet"];
             const requestedView = validViews.find((view) => view === viewParam);
             if (requestedView) setViewMode(requestedView);
         }
@@ -270,6 +282,8 @@ function ProductsContent() {
         } else {
             params.delete("filters");
         }
+        // Applied by now (useLinkedProductSearch): dropped, so the same link works again.
+        params.delete("search");
         const targetQuery = params.toString();
         if (targetQuery === currentQuery) return;
         router.replace(targetQuery ? `?${targetQuery}` : window.location.pathname, { scroll: false });
@@ -539,8 +553,9 @@ function ProductsContent() {
     // Bulk action handlers. BulkActionsBar reports success (with its own undo
     // countdown for archive) or the failure, so these only do the work and let
     // a failed write reject.
+    // Kilos, and sizes with prices of their own, are priced on the product's page.
     const selectedForPrice = useMemo(
-        () => products.filter((p) => selectedIds.has(p.id)),
+        () => products.filter((p) => selectedIds.has(p.id) && !onOwnPage(p, "price")),
         [products, selectedIds],
     );
 
@@ -550,7 +565,8 @@ function ProductsContent() {
         keepsStorePrice: selectedForPrice.filter((p) => p.website_price != null && p.website_price !== newPrice).length,
         // Cost is absent for members who can't see it, so they get no warning.
         belowCostNames: selectedForPrice.filter((p) => p.cost != null && p.cost > 0 && newPrice < p.cost).map((p) => p.name),
-    }), [selectedForPrice]);
+        leftOut: selectedIds.size - selectedForPrice.length,
+    }), [selectedForPrice, selectedIds.size]);
 
     const handleBulkUpdatePrice = useCallback(async (newPrice: number, { alsoWebsite }: { alsoWebsite: boolean }) => {
         // Kept for the Undo toast: each product's own price, "was" price and website price.
@@ -562,13 +578,14 @@ function ProductsContent() {
             currentPrice: newPrice,
             restoreCompareAt: clearsCompareAt(p, newPrice, alsoWebsite),
             restoreWebsite: alsoWebsite && p.website_price != null,
+            withSizes: movesSizes(p),
         }));
         await bulkUpdatePrices(
             selectedForPrice.map((p) => ({
                 id: p.id,
-                oldPrice: p.price,
                 clearCompareAt: clearsCompareAt(p, newPrice, alsoWebsite),
                 clearWebsitePrice: alsoWebsite && p.website_price != null,
+                withSizes: movesSizes(p),
             })),
             newPrice,
         );
@@ -580,7 +597,7 @@ function ProductsContent() {
     const lastUndoableRef = useRef<
         | { kind: "archive"; ids: string[] }
         | { kind: "visibility"; previous: { id: string; was_visible: boolean }[] }
-        | { kind: "price"; previous: { id: string; price: number; compare_at_price: number | null; website_price: number | null; currentPrice: number; restoreCompareAt: boolean; restoreWebsite: boolean }[] }
+        | { kind: "price"; previous: Parameters<typeof restorePrices>[0] }
         | null
     >(null);
 
@@ -1012,6 +1029,8 @@ function ProductsContent() {
                                 }
                             />
 
+                            <CostRiseStrip products={products} />
+
                             {/* Forecasting Cards — folded by default so the products come first */}
                             <button
                                 type="button"
@@ -1091,7 +1110,7 @@ function ProductsContent() {
                                         </button>
 
                                         {/* View Toggle */}
-                                        <ViewModeSwitcher canSeeHeatmap={canManageProducts} />
+                                        <ViewModeSwitcher canSeeHeatmap={canManageProducts} canEdit={canEditProducts} />
 
                                         {/* Density + Group-by-category — card grid only */}
                                         {viewMode === "grid" && <DensityToggle />}
@@ -1226,7 +1245,10 @@ function ProductsContent() {
                                     products={filteredProducts}
                                     onViewDetails={handleEditProduct}
                                 />
+                            ) : viewMode === "sheet" ? (
+                                <ProductSheetView products={filteredProducts} stickyTop={toolbarHeight} />
                             ) : null}
+                            <ProductSheetBar />
                         </div>
                     )}
                 </div>
