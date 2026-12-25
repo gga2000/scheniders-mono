@@ -100,7 +100,7 @@ interface MoreTile {
  *  look's own paint: how many are left, large, and the way to them. It brings
  *  its colours as inline styles, hence the `!important`. */
 export const moreTileCss = (wall: string, t: MoreTile): string => `
-${wall}>[data-load-more]{gap:.5rem;background:${t.ground}!important;color:${t.ink};border-radius:${t.corner}!important;box-shadow:none!important}
+${wall}>[data-load-more]{gap:.5rem;padding:2rem 1rem;background:${t.ground}!important;color:${t.ink};border-radius:${t.corner}!important;box-shadow:none!important}
 ${wall}>[data-load-more]>span{color:inherit!important;font-size:15px}
 ${wall}>[data-load-more]>[data-remaining]{color:${t.number}!important;font-size:clamp(46px,6vw,88px)}
 ${wall}>[data-load-more]>[data-remaining]+span{display:none}
