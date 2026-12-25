@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedNames } from "./product-save-bar";
+import { changedNames } from "./use-save-state";
 
 describe("changedNames", () => {
     it("names each change once, in plain words, and puts every rare field under more options", () => {
