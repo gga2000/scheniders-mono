@@ -2513,7 +2513,6 @@ export const ar: Record<string, string> = {
     "intake.cockpit.alreadyHandled": "انحلّت ({count})",
     "intake.cockpit.orderNotFound": "ما لكينا الطلب #{id}. تأكد من الملصق أو دوّر عليه بيدك.",
     "intake.cockpit.selectOne": "اختار مرتجع من القائمة.",
-    "intake.phone.noToken": "رمز الربط ناقص. امسح رمز QR على الكمبيوتر مرة ثانية.",
     "intake.phone.signIn": "سجّل دخول على هذا الموبايل، وبعدين امسح رمز QR على الكمبيوتر مرة ثانية.",
     "intake.phone.title": "المرتجعات · مربوط",
     "intake.phone.torch": "الضوء",

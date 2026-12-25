@@ -258,4 +258,10 @@ export const ar: Record<string, string> = {
     "phone.money.more": "بعد شوف",
     "phone.money.full": "صفحة الفلوس الكاملة",
     "phone.money.fullHint": "كشوف التوصيل والتصدير وكل الرسوم",
+
+    // Returns on a phone (components/mobile/returns).
+    "phone.returns.scan": "امسح طرد راجع",
+    "phone.returns.point": "حط باركود الملصق داخل الإطار",
+    "phone.returns.read": "انقرى طلب {order}",
+    "phone.returns.already": "طلب {order} مستلم من قبل",
 };

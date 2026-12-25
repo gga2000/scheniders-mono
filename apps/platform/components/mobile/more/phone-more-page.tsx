@@ -45,7 +45,7 @@ export function PhoneMorePage() {
 
     const tiles: Tile[] = [
         { href: "/customers", labelKey: "nav.customers", icon: Users },
-        { href: "/returns/scan", labelKey: "phone.more.returnsScan", icon: ScanBarcode },
+        { href: "/returns?scan=1", labelKey: "phone.more.returnsScan", icon: ScanBarcode },
         { href: "/returns", labelKey: "phone.more.returns", icon: PackageOpen },
         { href: "/finances", labelKey: "phone.more.money", icon: Wallet },
         { href: "/prime", labelKey: "nav.prime", icon: Truck, show: prime.connected },

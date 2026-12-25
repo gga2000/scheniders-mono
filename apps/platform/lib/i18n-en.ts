@@ -2206,7 +2206,6 @@ export const en: Record<string, string> = {
     "intake.cockpit.alreadyHandled": "Already handled ({count})",
     "intake.cockpit.orderNotFound": "#{id} not found. Check the label or search manually.",
     "intake.cockpit.selectOne": "Select a scanned return from the list.",
-    "intake.phone.noToken": "The pairing code is missing. Scan the QR on the laptop again.",
     "intake.phone.signIn": "Sign in on this phone, then scan the QR on the laptop again.",
     "intake.phone.title": "Returns · linked",
     "intake.phone.torch": "Light",

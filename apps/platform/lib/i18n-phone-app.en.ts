@@ -243,4 +243,10 @@ export const en: Record<string, string> = {
     "phone.money.more": "See also",
     "phone.money.full": "The full money page",
     "phone.money.fullHint": "Delivery statements, export and every chart",
+
+    // Returns on a phone (components/mobile/returns).
+    "phone.returns.scan": "Scan a returned parcel",
+    "phone.returns.point": "Put the label's barcode inside the frame",
+    "phone.returns.read": "Read order {order}",
+    "phone.returns.already": "Order {order} was already taken in",
 };

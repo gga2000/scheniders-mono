@@ -195,10 +195,10 @@ export function ReturnDetailPanel({
 
                     {/* Order-level destination */}
                     <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm text-muted">{t("intake.detail.allItems")}</span>
+                        <span className="text-sm text-muted max-md:basis-full">{t("intake.detail.allItems")}</span>
                         {DESTS.map((d) => (
                             <button key={d.key} type="button" onClick={() => { setOrderDest(d.key); setPerItem({}); }}
-                                className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors",
+                                className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors max-md:flex-1",
                                     orderDest === d.key ? DEST_STYLE[d.key].on : DEST_STYLE[d.key].off)}>
                                 {t(d.label)}
                             </button>
@@ -212,8 +212,8 @@ export function ReturnDetailPanel({
                             const short = Math.max(0, Math.round(it.quantity)) - back;
                             return (
                             <Fragment key={idx}>
-                            <div data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
-                                <span className="flex min-w-0 flex-1 items-center gap-2">
+                            <div data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5 max-md:flex-wrap max-md:py-3", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
+                                <span className="flex min-w-0 flex-1 items-center gap-2 max-md:basis-full">
                                     <span className="text-sm truncate">
                                         {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} {amount.qty(it)}
                                         {!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}
@@ -234,7 +234,7 @@ export function ReturnDetailPanel({
                                 )}
                                 <select value={destFor(idx)} disabled={!it.product_id}
                                     onChange={(e) => setPerItem((p) => ({ ...p, [idx]: e.target.value as ReturnDestination }))}
-                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#2a2926] disabled:opacity-50 shrink-0 ml-2">
+                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#2a2926] disabled:opacity-50 shrink-0 ml-2 max-md:ms-auto max-md:me-0 max-md:min-h-11 max-md:text-[16px]">
                                     {DESTS.map((d) => <option key={d.key} value={d.key}>{t(d.label)}</option>)}
                                 </select>
                             </div>
@@ -254,15 +254,15 @@ export function ReturnDetailPanel({
                     <div className="flex items-center justify-end gap-2 pt-1">
                         {isAnomaly && <button onClick={onSkip} className="px-3 py-2 rounded-lg text-sm border border-[var(--card-border)]">{t("intake.detail.skip")}</button>}
                         <button onClick={handleConfirm} disabled={isProcessing || !reasonLabel}
-                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-sm hover:from-emerald-600 hover:to-teal-600 hover:-translate-y-0.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:translate-y-0 disabled:from-gray-400 disabled:to-gray-400">
+                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white max-md:min-h-[54px] max-md:flex-1 max-md:rounded-[20px] bg-gradient-to-r from-emerald-500 to-teal-500 shadow-sm hover:from-emerald-600 hover:to-teal-600 hover:-translate-y-0.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:translate-y-0 disabled:from-gray-400 disabled:to-gray-400">
                             {isProcessing ? t("intake.detail.saving") : t("intake.detail.confirmNext")}
                         </button>
                     </div>
                 </div>
 
-                {/* Delivery-app QR — beside the controls so it's always visible */}
+                {/* Delivery-app QR — beside the controls so it's always visible. Not on a phone: it cannot scan its own screen. */}
                 {orderQr && (
-                    <div className="shrink-0 w-[156px] flex flex-col items-center gap-1.5 border-l border-[var(--card-border)] pl-4">
+                    <div className="shrink-0 w-[156px] flex flex-col items-center max-md:hidden gap-1.5 border-l border-[var(--card-border)] pl-4">
                         <span className="text-[10px] text-muted uppercase tracking-wide text-center leading-tight">{t("intake.detail.scanInApp")}</span>
                         <div className="inline-flex rounded-lg border border-[var(--card-border)] overflow-hidden text-[10px] font-semibold">
                             <button type="button" onClick={() => setQrMode("order")}
