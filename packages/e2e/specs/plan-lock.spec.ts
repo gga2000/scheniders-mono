@@ -1,6 +1,6 @@
 import { db, rows, storeUrl } from "../src/backend";
-import { addProduct, balanceOf, openShop, topUp } from "../src/shop";
-import { expect, test } from "../src/test";
+import { addProduct, balanceOf, openPaidShop, openShop, topUp } from "../src/shop";
+import { expect, test, type } from "../src/test";
 
 async function endTrial(tenantId: string): Promise<void> {
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();
@@ -51,4 +51,20 @@ test("a locked shop with money pays from its wallet with one press", async ({ pe
     await lock.getByRole("button", { name: /ادفع/ }).click();
     await expect(lock).toHaveCount(0);
     expect(await balanceOf(shop.id)).toBe(5_000);
+});
+
+test("the small plan holds 50 products: the next one is refused with the way up", async ({ people }) => {
+    const shop = await openPaidShop();
+    await rows(db.from("tenants").update({ plan: "starter" }).eq("id", shop.id).select("id"));
+    const fifty = Array.from({ length: 50 }, (_, i) => ({ tenant_id: shop.id, name: `عطر ${i + 1}`, price: 10_000, status: "active" }));
+    await rows(shop.owner.api.from("products").insert(fifty).select("id"));
+
+    const page = await people.merchant(shop.owner);
+    await page.goto("/products/new");
+    await type(page.getByRole("textbox", { name: "اسم المنتج" }), "الواحد والخمسين");
+    await type(page.getByRole("textbox", { name: "سعر البيع" }), "10000");
+    await page.getByRole("button", { name: "ضيف المنتج", exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText("50");
+    const kept = await db.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", shop.id);
+    expect(kept.count).toBe(50);
 });

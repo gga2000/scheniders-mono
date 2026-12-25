@@ -68,7 +68,7 @@ type CheckoutItem = SubmitCheckoutPayload["items"][number];
 /** EC24: why a specific cart line couldn't be ordered, so the client can act
  *  (remove it / update its price) instead of dead-ending on a generic error. */
 export type CheckoutIssueReason =
-  | "unavailable" // archived / hidden / deleted / supply / bad variant
+  | "unavailable" // archived / hidden / deleted / supply / sold out / bad variant
   | "price_changed" // merchant repriced since add-to-cart
   | "invalid_quantity";
 
@@ -513,7 +513,7 @@ export async function submitCheckout(
   const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOnRead, priceTestsRead, visitorKey, liveOffersRead] = await Promise.all([
     supabase
       .from("products")
-      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
+      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out")
       .in("id", productIds)
       .eq("tenant_id", payload.tenantId),
     productsSoldByVariant(supabase, payload.tenantId, productIds).then(
@@ -774,14 +774,16 @@ export async function submitCheckout(
       variantMap,
       soldByVariant,
     );
-    if (unitPrice === null) {
+    // Sold out as the storefront shows it: a cart or a page from before the
+    // merchant closed the product does not reopen it.
+    const product = productMap.get(i.product_id);
+    if (unitPrice === null || !product || storefrontAvailable(product) <= 0) {
       issue("unavailable");
       continue;
     }
     // A box is bought only full, with live pieces from its own category;
     // and a box product is never bought empty as a plain line.
-    const product = productMap.get(i.product_id);
-    if (product && (typeof product.box_slots === "number" || i.box_pieces)) {
+    if (typeof product.box_slots === "number" || i.box_pieces) {
       const problem = checkBoxLine(
         { id: product.id, box_slots: product.box_slots, box_category_id: product.box_category_id },
         i.box_pieces ?? [],
