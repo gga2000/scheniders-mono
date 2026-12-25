@@ -16,7 +16,7 @@ import { Product, getStockStatus, supabase } from "@/lib/supabase";
 import { productRepository } from "@/lib/repositories/product-repository";
 import { useQuery } from "@tanstack/react-query";
 import { QuietLink } from "@/components/layout/quiet-link";
-import { PageTransition, StaggerContainer, StaggerItem } from "@/components/layout/page-transition";
+import { StaggerContainer, StaggerItem } from "@/components/layout/page-transition";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -67,6 +67,7 @@ import { BulkActionsBar } from "@/components/products/bulk-actions-bar";
 import { ExportMenu } from "@/components/products/export-menu";
 import { exportToCSV, exportToExcel, printProductReport } from "@/lib/export-utils";
 import { TableSkeleton } from "@scheniders/ui/skeletons";
+import { useDropFirstText } from "@/hooks/use-first-text";
 import { ProductsPageSkeleton } from "@/components/products/products-page-skeleton";
 
 const PRODUCTS_TABS = ["products", "categories", "parts", "attributes", "stock", "supplies"] as const;
@@ -817,6 +818,8 @@ function ProductsContent() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [sortBy, selectedIds, filteredProducts, handleReorder]);
 
+    useDropFirstText(!loading && !pending);
+
     if (loading || (pending && !error)) {
         return (
             <div className="bidi-text min-h-screen bg-[var(--background)]" aria-busy="true" aria-label={t("products.loading")}>
@@ -848,7 +851,7 @@ function ProductsContent() {
     }
 
     return (
-        <PageTransition>
+        <>
             <div className={cn("bidi-text min-h-screen p-6 max-md:px-4 max-md:pt-1 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
                     {/* Page Header: the other tabs carry their own (ProductsTabHeader). */}
@@ -1315,6 +1318,6 @@ function ProductsContent() {
                 onApply={setAdvancedFilters}
                 onReset={() => setAdvancedFilters(null)}
             />
-        </PageTransition>
+        </>
     );
 }

@@ -34,6 +34,7 @@ export function CustomerCardsLoading() {
                 <div
                     key={i}
                     data-first="customers"
+                    data-row={i}
                     // The script marks an outline it has filled; React never sets that mark.
                     suppressHydrationWarning
                     className="bg-(--card-bg) rounded-[20px] border border-(--card-border) h-40 animate-pulse data-filled:animate-none"

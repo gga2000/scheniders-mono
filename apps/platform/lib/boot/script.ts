@@ -13,13 +13,14 @@ const SIGNED_OUT_PAGES = /^\/(login|forgot-password|reset-password|signup|join\/
 const HOME: FirstPage = "home";
 const CUSTOMERS: FirstPage = "customers";
 const ORDERS: FirstPage = "orders";
+const PRODUCTS: FirstPage = "products";
 
 /**
  * The head script that starts the first-load read (lib/boot/schema.ts) as soon
  * as the page's HTML is parsed, while its code is still downloading. It sends
  * the page and the choices the page will open on: /dashboard's `?range=`,
  * the period /finances and /reports share, kept in this browser, and whether
- * /customers was opened by a link with filters. The answer waits on
+ * /customers or /products was opened by a link with a choice in it. The answer waits on
  * `window.__fermiBoot` for the auth provider to take (lib/boot/take.ts).
  *
  * On /orders it also asks for the list itself (lib/boot/orders.ts), with the
@@ -28,11 +29,12 @@ const ORDERS: FirstPage = "orders";
  * work out, so none is asked for. On /reports it asks for the report's orders
  * (lib/boot/report.ts), which every tab opens on.
  *
- * The answer for Home, Customers and Orders brings the page's top as ready text
+ * The answer for Home, Customers, Products and Orders brings the page's top as ready text
  * (lib/boot/first-text.ts). While the page still shows grey outlines, the
  * script writes that text into them (as text, never as HTML), so it is read
  * seconds before the page's code is in. Only where the page will show the same
- * in the same places: a wide screen, Arabic, and the list's full cards.
+ * in the same places: a wide screen, Arabic, the list's full cards, and on Products
+ * the view, order and card facts it comes with.
  *
  * It never fails the page: a failed or timed-out request resolves to status 0,
  * and the app then reads as it always did.
@@ -53,7 +55,7 @@ export const BOOT_SCRIPT = `(function () {
     try { period = localStorage.getItem(${JSON.stringify(FINANCE_PERIOD_STORAGE_KEY)}); } catch (e) { /* storage blocked: the page opens on its default too */ }
   }
   if (period && path === "/finances") q.set("financePeriod", period);
-  if (path === "/customers" && location.search) q.set("linked", "1");
+  if ((path === "/customers" || path === "/products") && location.search) q.set("linked", "1");
   var signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined;
   function ask(url) {
     return fetch(url, { credentials: "same-origin", signal: signal })
@@ -72,10 +74,12 @@ export const BOOT_SCRIPT = `(function () {
       var mine = Date.now() - at < ${BOOT_ORDERS_MAX_AGE_MS} && (!user || user === first.userId) && (!shop || shop === first.tenantId);
       var cards = document.querySelectorAll('[data-first="' + page + '"]');
       for (var c = 0; c < cards.length; c++) {
-        var row = mine ? first.first[c] : null, lines = cards[c].querySelectorAll("[data-line]");
+        var row = mine ? first.first[cards[c].getAttribute("data-row")] : null, lines = cards[c].querySelectorAll("[data-line]");
         for (var l = 0; l < lines.length; l++) {
           var text = row ? String(row[lines[l].getAttribute("data-line")] || "") : "";
-          if (lines[l].textContent !== text) lines[l].textContent = text;
+          if (lines[l].tagName === "IMG") {
+            if (!text) lines[l].removeAttribute("srcset"); else if (lines[l].getAttribute("srcset") !== text) lines[l].setAttribute("srcset", text);
+          } else if (lines[l].textContent !== text) lines[l].textContent = text;
         }
         if (row) cards[c].setAttribute("data-filled", row.look || ""); else cards[c].removeAttribute("data-filled");
       }
@@ -98,6 +102,17 @@ export const BOOT_SCRIPT = `(function () {
       return home;
     });
     if (path === "/customers" && !location.search && arabicFrom(localStorage.getItem(${JSON.stringify(SIDEBAR_STORAGE_KEY)}) === "false" ? 1376 : 1280) && (kept("customers-ui-store").viewMode || "cards") === "cards") paintFirst(${JSON.stringify(CUSTOMERS)}, boot, ofSession);
+    if (path === "/products" && !location.search && arabicFrom(768)) {
+      var shelf = kept("products-ui-store"), usual = { viewMode: "grid", sortBy: "sales", sortReversed: false, gridDensity: "compact", gridGroupByCategory: false, showInsights: false }, asUsual = true;
+      for (var pick in usual) if (pick in shelf && shelf[pick] !== usual[pick]) asUsual = false;
+      for (var person in shelf.hiddenCardFacts || {}) if (shelf.hiddenCardFacts[person].length) asUsual = false;
+      if (asUsual) paintFirst(${JSON.stringify(PRODUCTS)}, boot, function (body) {
+        var top = ofSession(body), head = top && top.first && top.first[0], snoozed = shelf.alertSnooze || {};
+        for (var level in snoozed) if (head && snoozed[level] > Date.now()) head[level] = "";
+        if (head && !head.critical && !head.warning && !head.info) head.look = head.look.replace("alert", "");
+        return top;
+      });
+    }
   } catch (e) { /* storage blocked or unreadable: the outlines stay grey until the page draws */ }
   if (path === "/reports") window[${JSON.stringify(BOOT_REPORT_GLOBAL)}] = ask("/api/boot/report" + (period ? "?period=" + encodeURIComponent(period) : ""));
   if (path !== "/orders" || location.search) return;
