@@ -20,7 +20,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { findingSettings, isBookableService, matchesAllTokens, resolveI18n, searchTokens, tidySearchQuery } from "@scheniders/shared";
+import { isBookableService, matchesAllTokens, resolveI18n, searchTokens, tidySearchQuery } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { ChunkyButton, ChunkyLink, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
 import { SchneidersProductCard } from "./helpers/product-card";
@@ -137,12 +137,15 @@ function HelpCard({
   );
 }
 
-export function SearchResultsGridRender({
+export function SearchResultsGridClient({
   props: stored,
   ctx,
+  takesRequests,
 }: {
   props: Props;
   ctx: SectionRenderContext;
+  /** An empty search can leave a request with the shop. */
+  takesRequests: boolean;
 }) {
   const props = withCurrentSearchCopy(stored);
   const locale = ctx.runtime.locale;
@@ -254,7 +257,7 @@ export function SearchResultsGridRender({
 
   // Nothing in this shop by that name: offer what is close, and take the
   // request, instead of ending there.
-  if (results.length === 0 && query && findingSettings(ctx.tenant.store_config_v2?.commerce).wishes) {
+  if (results.length === 0 && query && takesRequests) {
     return (
       <Section density="dense">
         <h1 className="sr-only">{heading}</h1>

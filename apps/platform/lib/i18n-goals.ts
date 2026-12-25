@@ -2,6 +2,7 @@
 // into lib/i18n-en.ts and lib/i18n-ar.ts like the other split dictionaries.
 
 export const ar: Record<string, string> = {
+    "goals.whole": "هدفك",
     "goals.today": "هدف اليوم",
     "goals.left": "باقيلك {count} طلب",
     "goals.left.one": "باقيلك طلب واحد",
@@ -29,8 +30,13 @@ export const ar: Record<string, string> = {
     "goals.part.sunset": "المغرب",
     "goals.part.evening": "بالليل",
 
-    "goals.rest.title": "هدفك نايم",
-    "goals.rest.body": "من يجيك طلب يرجع وحده.",
+    "goals.rest.goal": "هدفك {count} طلب باليوم",
+    "goals.rest.goal.one": "هدفك طلب واحد باليوم",
+    "goals.rest.goal.two": "هدفك طلبين باليوم",
+    "goals.rest.goal.few": "هدفك {count} طلبات باليوم",
+    "goals.rest.body": "نايم هسه، ومن يجيك طلب يرجع وحده.",
+    "goals.rest.short": "نايم، يرجع وي أول طلب",
+    "goals.rest.chart": "طلبات آخر أسبوعين، يوم ورا يوم",
     "goals.rest.last": "آخر طلب قبل {count} يوم",
     "goals.rest.last.few": "آخر طلب قبل {count} أيام",
 
@@ -106,6 +112,9 @@ export const ar: Record<string, string> = {
     "records.earlier": "الشهر اللي قبله",
     "records.later": "الشهر اللي بعده",
     "goals.mini": "هدف اليوم: {orders} من {goal}",
+    "goals.pill.day": "هدف اليوم {goal}",
+    "goals.pill.month": "هدف الشهر {goal}",
+    "goals.pill.ask": "اختاره ويبقى كدامك",
 
     "month.title": "هدف الشهر",
     "month.ask": "شكد هدفك بالشهر؟",

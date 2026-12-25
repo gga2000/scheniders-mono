@@ -4,10 +4,10 @@ import { useState, type FormEvent } from "react";
 import {
   PROBLEM_KINDS,
   SHOPPER_CANCEL_CODES,
-  type NotHomeDetails,
   type ProblemKind,
   type ShopperCancelCode,
 } from "@scheniders/shared/order-page";
+import type { NotHomeDetails } from "@scheniders/shared/order-page-schemas";
 import type { LocaleCode } from "@scheniders/shared";
 import { readingTextClass } from "@scheniders/sections/helpers/reading";
 import { SOFT_FIELD, SOFT_LABEL } from "@scheniders/sections/helpers/soft-commerce";

@@ -178,22 +178,23 @@ async function handlePost(request: Request): Promise<NextResponse> {
 
     const order: Order = row;
     const confirmation = await triggerImmediateConfirmation(order.id, order.phone);
-    if (confirmation.retry) {
-        // Nothing was sent. Give the claim back (only this delivery's own) and
-        // let QStash deliver again; the staff alert goes with the delivery that
-        // gets through. The dispatcher's flag stays for staff if every retry
-        // fails, and a later successful send clears it.
+    if (confirmation.retry || confirmation.skipped) {
+        // Nothing was sent. Give the claim back (only this delivery's own): a
+        // shop that confirms by hand can send at once. After an error QStash
+        // delivers again, and the staff alert goes with the delivery that gets
+        // through. The dispatcher's flag stays for staff if every retry fails,
+        // and a later successful send clears it.
         const { error: releaseErr } = await db
             .from("orders")
             .update({ confirmation_dispatched_at: null })
             .eq("id", orderId)
             .eq("tenant_id", verdict.tenantId)
             .eq("confirmation_dispatched_at", claimedAt);
-        if (!releaseErr) {
+        if (!releaseErr && confirmation.retry) {
             return NextResponse.json({ error: "Confirmation not sent, retry" }, { status: 500 });
         }
-        // Still claimed, so a retry would send nothing: alert staff now instead.
-        console.error(`${LOG} order ${orderId}: claim not released:`, releaseErr);
+        // Still claimed after a failed release, so a retry would send nothing: alert staff now instead.
+        if (releaseErr) console.error(`${LOG} order ${orderId}: claim not released:`, releaseErr);
     }
 
     // Isolated from the customer send, as in the Lightfunnels webhook: a
