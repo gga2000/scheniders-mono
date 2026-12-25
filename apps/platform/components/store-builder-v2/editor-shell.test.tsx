@@ -60,7 +60,7 @@ vi.mock("@/hooks/use-user-preferences", () => ({
 // reference these via closure (vitest hoists `vi.mock`), so we attach
 // them to globalThis and resolve at call time inside the factory.
 interface MockBridgeSpies {
-    state: { ready: boolean; inline_editing?: boolean };
+    state: { ready: boolean; inline_editing?: boolean; unsent_words?: boolean };
     postPageConfigUpdate: ReturnType<typeof vi.fn>;
     postRuntimeUpdate: ReturnType<typeof vi.fn>;
     postBrandKitUpdate: ReturnType<typeof vi.fn>;
@@ -72,6 +72,7 @@ interface MockBridgeSpies {
     onSectionClicked: ReturnType<typeof vi.fn>;
     setSelectedSection: ReturnType<typeof vi.fn>;
     onInlineEditCommit: ReturnType<typeof vi.fn>;
+    onInlineEditEnd: ReturnType<typeof vi.fn>;
     onTextTapped: ReturnType<typeof vi.fn>;
     openInlineEdit: ReturnType<typeof vi.fn>;
     requestAllRects: ReturnType<typeof vi.fn>;
@@ -100,6 +101,7 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
                 onSectionClicked: vi.fn(() => () => {}),
                 setSelectedSection: vi.fn(),
                 onInlineEditCommit: vi.fn(() => () => {}),
+                onInlineEditEnd: vi.fn(() => () => {}),
                 onTextTapped: vi.fn(() => () => {}),
                 openInlineEdit: vi.fn(),
                 requestAllRects: vi.fn(),
@@ -111,6 +113,7 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
             state: {
                 ...g.__editorShellBridge.state,
                 inline_editing: g.__editorShellBridge.state.inline_editing ?? false,
+                unsent_words: g.__editorShellBridge.state.unsent_words ?? false,
                 scroll_y: 0,
                 hovered_section_id: null,
                 hovered_rect: null,
@@ -123,6 +126,7 @@ vi.mock("@/hooks/use-iframe-bridge", () => ({
             onSectionClicked: g.__editorShellBridge.onSectionClicked,
             setSelectedSection: g.__editorShellBridge.setSelectedSection,
             onInlineEditCommit: g.__editorShellBridge.onInlineEditCommit,
+            onInlineEditEnd: g.__editorShellBridge.onInlineEditEnd,
             onTextTapped: g.__editorShellBridge.onTextTapped,
             openInlineEdit: g.__editorShellBridge.openInlineEdit,
             requestAllRects: g.__editorShellBridge.requestAllRects,
@@ -467,6 +471,7 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onInlineEditEnd: vi.fn(() => () => {}),
             onTextTapped: vi.fn(() => () => {}),
             openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
@@ -557,6 +562,7 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onInlineEditEnd: vi.fn(() => () => {}),
             onTextTapped: vi.fn(() => () => {}),
             openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
@@ -705,6 +711,7 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onInlineEditEnd: vi.fn(() => () => {}),
             onTextTapped: vi.fn(() => () => {}),
             openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
@@ -770,6 +777,7 @@ describe("EditorShell", () => {
             onSectionClicked: vi.fn(() => () => {}),
             setSelectedSection: vi.fn(),
             onInlineEditCommit: vi.fn(() => () => {}),
+            onInlineEditEnd: vi.fn(() => () => {}),
             onTextTapped: vi.fn(() => () => {}),
             openInlineEdit: vi.fn(),
             requestAllRects: vi.fn(),
@@ -959,6 +967,71 @@ describe("EditorShell", () => {
         expect(spies.openInlineEdit).toHaveBeenCalledTimes(1);
         expect(screen.getByTestId("section-edit-panel-base")).toBeTruthy();
         expect(scrolled.some((el) => /^auto-form-(?:\w+\.)*heading_i18n(?:-|$)/.test(el.dataset.testid ?? ""))).toBe(true);
+    });
+
+    describe("words typed on the page", () => {
+        const base = { heading_i18n: { en: "Questions", ar: "أسئلة" }, items: [] };
+        const cfg = emptyStoreConfigV2();
+        const home = cfg.pages.findIndex((p) => p.page_id === "home");
+        cfg.pages[home].sections = [{ id: "h1", type: "faq_accordion", enabled: true, base }];
+        const line = { section_id: "h1", field_path: "heading_i18n" };
+        const patchField = vi.fn();
+        const shell = (page: PageId): React.ReactElement => (
+            <EditorShell
+                tenant={TENANT}
+                initialConfig={cfg}
+                hasPublished
+                builderOverride={makeBuilder({ config: cfg, patchField, active_page: page })}
+                storefrontUrlOverride="http://localhost:3001/s/test-store"
+                initialSystemScreen={null}
+            />
+        );
+        const say = (from: "onTextTapped" | "onInlineEditCommit" | "onInlineEditEnd", e: object): void => {
+            const heard = getBridgeSpies()[from].mock.calls.at(-1)?.[0] as (e: object) => void;
+            act(() => heard(e));
+        };
+
+        it("are saved in the line they were typed on, even when another page was opened meanwhile", () => {
+            setViewportWidth(1440);
+            const { rerender } = render(shell("home"));
+            say("onTextTapped", { ...line, typable: true });
+            expect(getBridgeSpies().openInlineEdit).toHaveBeenCalledWith(
+                expect.objectContaining({ ...line, values: base.heading_i18n, scale: expect.any(Number) as number }),
+            );
+            rerender(shell("cart"));
+            say("onInlineEditCommit", { ...line, values: { en: "Asked often" } });
+            expect(patchField.mock.calls).toEqual([
+                [["pages", home, "sections", 0, "base", "heading_i18n"], { en: "Asked often", ar: "أسئلة" }],
+            ]);
+            say("onInlineEditEnd", { reverted: false });
+            expect(patchField).toHaveBeenCalledTimes(1);
+        });
+
+        it("are taken back by Escape: the section holds what it held when the line was opened", () => {
+            setViewportWidth(1440);
+            render(shell("home"));
+            say("onTextTapped", { ...line, typable: true });
+            // Escape before anything was saved changes nothing.
+            say("onInlineEditEnd", { reverted: true });
+            expect(patchField).not.toHaveBeenCalled();
+
+            say("onTextTapped", { ...line, typable: true });
+            say("onInlineEditCommit", { ...line, values: { en: "Asked often" } });
+            say("onInlineEditEnd", { reverted: true });
+            expect(patchField.mock.calls.at(-1)).toEqual([["pages", home, "sections", 0, "base"], base]);
+        });
+
+        it("make the browser ask before the tab is closed while the last ones are on their way", () => {
+            const { rerender } = render(shell("home"));
+            const closing = (): boolean => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+            expect(closing()).toBe(false);
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
+            rerender(shell("home"));
+            expect(closing()).toBe(true);
+            getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: false };
+            rerender(shell("home"));
+            expect(closing()).toBe(false);
+        });
     });
 
     it("opens the footer's form at its layout from each store-health fix that names the footer", async () => {

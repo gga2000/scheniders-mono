@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+    FieldPath,
     StoreConfigV2,
     PageId,
     Breakpoint,
@@ -16,6 +17,7 @@ import {
     pruneVariantsForDeletedSegment,
     pruneVariantsForDeletedExperiment,
     findCustomPageById,
+    setAtPath,
 } from "@scheniders/shared";
 import { STRINGS, t } from "@/lib/editor-i18n";
 import { canonicalConfigJson, changedFields, mergeDraftConfigs, onDraftFieldsSaved, type SavedDraftField } from "@/lib/store-draft";
@@ -506,19 +508,23 @@ export function useStoreBuilderV2(
     // branch (no schema_version / pages array) and corrupt the draft on reload.
     // Flipped true once any full save / publish succeeds.
     const draftSeededRef = useRef<boolean>(hasPublished || initiallyDirty);
-    // EC8: the most recent in-flight field PATCH (fire-and-forget). publish /
-    // revert AWAIT this before nulling the draft so a late patch can't resurrect
-    // a discarded draft via the patch RPC's COALESCE(draft, published) seed —
-    // which would re-create a dirty draft holding one stale field after the
-    // merchant explicitly reverted or published.
-    const inFlightPatchRef = useRef<Promise<void> | null>(null);
+    // One write at a time reaches the store, in the order it was made: a field
+    // write (patchField), a whole-draft save, a publish, a revert. Two at once
+    // can land the other way round: older words over newer ones, or a late
+    // field write bringing back a draft that was just published or discarded
+    // (EC8: the patch RPC seeds a new draft from the live config).
+    const writesRef = useRef<Promise<unknown>>(Promise.resolve());
+    const inTurn = useCallback(<T>(write: () => Promise<T>): Promise<T> => {
+        const run = writesRef.current.then(write);
+        writesRef.current = run.catch(() => undefined);
+        return run;
+    }, []);
+    // The field writes that have not landed yet, oldest first.
+    const owedFieldsRef = useRef<readonly FieldWrite[]>([]);
     // Always-fresh mirror of `config` for fire-and-forget saves/retries that
     // must persist the LATEST state, not the value captured at schedule time.
     const configRef = useRef(config);
     configRef.current = config;
-    // BUG21: set by patchField so the next config-change effect skips the
-    // redundant whole-jsonb autosave (the atomic patch already persisted it).
-    const suppressAutoSaveRef = useRef(false);
     // G2: pending retry timer + attempt counter for exponential autosave backoff.
     const saveRetryRef = useRef<{
         timer: ReturnType<typeof setTimeout> | null;
@@ -536,7 +542,7 @@ export function useStoreBuilderV2(
     const inFlightSaveRef = useRef<Promise<void> | null>(null);
     const queuedSaveRef = useRef(false);
     // What the DB draft (else published) holds, serialized — the autosave
-    // baseline. "" = unknown (after a single-field patch), so the next change
+    // baseline. "" = unknown (a field write failed), so the next change
     // always saves. Comparing against the PUBLISH baseline instead meant an
     // undo back to the published state was never saved and the undone edit
     // came back on reload.
@@ -554,12 +560,29 @@ export function useStoreBuilderV2(
     // touch from the server and what only it touched from here.
     const serverBaseRef = useRef<StoreConfigV2>(initialConfig);
 
-    // Clears the armed autosave AND the ref, so "is a full save pending?"
-    // (patchField success) never reads a cancelled timer as armed.
+    // "Saved", for a moment.
+    const showSaved = useCallback((): void => {
+        set_last_saved_at(new Date());
+        set_save_state("saved");
+        setTimeout(() => {
+            set_save_state((prev) => (prev === "saved" ? "idle" : prev));
+        }, 3000);
+    }, []);
+
+    // Clears the armed autosave AND the ref, so wholeSaveOwed never reads a
+    // cancelled timer as armed.
     const cancelAutoSave = useCallback((): void => {
         if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
     }, []);
+    // A whole-draft save is armed, waiting to retry, or on its way.
+    const wholeSaveOwed = useCallback(
+        (): boolean =>
+            autoSaveTimerRef.current !== null ||
+            saveRetryRef.current.timer !== null ||
+            inFlightSaveRef.current !== null,
+        [],
+    );
 
     // Takes values the server holds into this copy: the live config, every
     // undo step (so undoing an edit cannot bring the old value back) and the
@@ -580,10 +603,10 @@ export function useStoreBuilderV2(
                 : JSON.stringify(apply(JSON.parse(lastSnapshotRef.current) as StoreConfigV2));
         // The values are not an unsaved edit of this editor: the save baselines
         // move with the copy, so taking them in arms no save of its own.
-        const rebase = (serialized: string | null): string | null =>
-            serialized === null ? null : JSON.stringify(apply(JSON.parse(serialized) as StoreConfigV2));
-        lastPersistedSerializedRef.current = rebase(lastPersistedSerializedRef.current) ?? lastPersistedSerializedRef.current;
-        inFlightSerializedRef.current = rebase(inFlightSerializedRef.current);
+        lastPersistedSerializedRef.current = withFieldsSerialized(lastPersistedSerializedRef.current, fields);
+        if (inFlightSerializedRef.current !== null) {
+            inFlightSerializedRef.current = withFieldsSerialized(inFlightSerializedRef.current, fields);
+        }
         // A save or publish that starts before the next render sends this copy.
         configRef.current = apply(shown);
         setConfigState((prev) => apply(prev));
@@ -622,8 +645,8 @@ export function useStoreBuilderV2(
                 return inFlightSaveRef.current;
             }
             inFlightSerializedRef.current = JSON.stringify(cfg);
-            const run = (async (): Promise<void> => {
             const gen = editGenRef.current;
+            const run = inTurn(async (): Promise<void> => {
             set_save_state("saving");
             try {
                 // A save the server refuses because the draft moved on (the
@@ -660,16 +683,12 @@ export function useStoreBuilderV2(
                     clearTimeout(saveRetryRef.current.timer);
                     saveRetryRef.current.timer = null;
                 }
-                set_last_saved_at(new Date());
                 if (newer) {
                     // Not "Saved": a newer edit is still on its way.
+                    set_last_saved_at(new Date());
                     set_save_state("idle");
                 } else {
-                    set_save_state("saved");
-                    // Drop back to idle after a moment.
-                    setTimeout(() => {
-                        set_save_state((prev) => (prev === "saved" ? "idle" : prev));
-                    }, 3000);
+                    showSaved();
                 }
             } catch {
                 set_save_state("error");
@@ -695,7 +714,7 @@ export function useStoreBuilderV2(
                     }, delay);
                 }
             }
-            })();
+            });
             inFlightSaveRef.current = run;
             try {
                 await run;
@@ -710,12 +729,12 @@ export function useStoreBuilderV2(
                 }
             }
         },
-        [tenantId, isSuperseded, reconcileWithServer],
+        [tenantId, isSuperseded, reconcileWithServer, inTurn, showSaved],
     );
     saveDraftRef.current = performSaveDraft;
 
-    // Arm the debounced full-config save (used as the patchField failure
-    // fallback — BUG21). Always saves the latest config via configRef.
+    // Arm the debounced full-config save, for an edit a field write does not
+    // carry (patchField). Always saves the latest config via configRef.
     const scheduleReconcileSave = useCallback((): void => {
         pendingDraftWriteRef.current = true;
         cancelAutoSave();
@@ -725,24 +744,16 @@ export function useStoreBuilderV2(
         }, AUTOSAVE_DEBOUNCE_MS);
     }, []);
     useEffect(() => {
-        // BUG21: this change went through patchField (atomic, advisory-locked
-        // patch) — that IS the durable write, so skip the redundant whole-jsonb
-        // autosave that would otherwise race and clobber it. patchField manages
-        // pendingDraftWriteRef and reconciles via a full save if the patch fails.
-        // Consumed first (before the baseline check) so it never lingers into a
-        // later structural edit.
-        if (suppressAutoSaveRef.current) {
-            suppressAutoSaveRef.current = false;
-            return;
-        }
-
-        const baseline = inFlightSerializedRef.current ?? lastPersistedSerializedRef.current;
+        // What the draft holds once the writes on their way have landed. A
+        // field written through patchField is among them (BUG21), so it arms
+        // no whole save of its own; an undo of it, or an edit beside it, does.
+        // A whole save on its way carries the fields written before it.
+        const baseline =
+            inFlightSerializedRef.current ??
+            withFieldsSerialized(lastPersistedSerializedRef.current, owedFieldsRef.current);
         if (serializedConfig === baseline) return;
 
         // Edits exist that aren't in the DB draft yet — guard against unload.
-        // The timer is NOT cleared on re-run: a later patchField edit re-runs
-        // this effect and returns early above, and clearing here would drop
-        // this structural edit's save (patchField only writes its own field).
         // The timer saves configRef.current, so it always carries every edit.
         editGenRef.current += 1;
         pendingDraftWriteRef.current = true;
@@ -851,17 +862,8 @@ export function useStoreBuilderV2(
     }, [config, performSaveDraft]);
 
     const publishOnce = useCallback(async (): Promise<boolean> => {
-        cancelAutoSave();
         set_publish_error(null);
         set_save_state("saving");
-        // EC8: let any in-flight field PATCH land BEFORE this publish nulls the
-        // draft, so a late patch can't resurrect a dirty draft from the freshly
-        // published config via the patch RPC's COALESCE seed.
-        await inFlightPatchRef.current?.catch(() => {});
-        // Same for an in-flight full draft save. Its queued follow-up is
-        // dropped: this publish already carries the latest config.
-        queuedSaveRef.current = false;
-        await inFlightSaveRef.current?.catch(() => {});
         try {
             // Summarise what this publish changes vs the last save point so the
             // inserted version row's diff badges aren't empty. Baseline is the
@@ -931,8 +933,6 @@ export function useStoreBuilderV2(
             serverBaseRef.current = shipped;
             set_publish_conflict(false);
             draftSeededRef.current = true; // EC9: published config is a full skeleton.
-            set_save_state("saved");
-            set_last_saved_at(new Date());
             initialSerializedRef.current = JSON.stringify(shipped);
             initialCanonicalRef.current = canonicalConfigJson(shipped);
             // The draft is nulled; the editor reloads from published = config.
@@ -941,11 +941,15 @@ export function useStoreBuilderV2(
             // The draft is nulled server-side by the publish RPC, so it is no
             // longer a standing reason to keep Publish enabled.
             unpublishedDraftRef.current = false;
-            set_has_unpublished_changes(false);
-            // The merge of a refused attempt may have armed a save of what
-            // this publish just shipped.
-            cancelAutoSave();
-            pendingDraftWriteRef.current = false;
+            // An edit made while this publish was on its way is not in it: it
+            // stays to be saved and published. Without one, a save still armed
+            // (the merge of a refused attempt) holds only what just shipped.
+            const edited = JSON.stringify(configRef.current) !== initialSerializedRef.current;
+            set_has_unpublished_changes(edited);
+            if (!edited) {
+                cancelAutoSave();
+                pendingDraftWriteRef.current = false;
+            }
             if (typeof window !== "undefined") {
                 try {
                     window.localStorage.removeItem(localBackupKey(tenantId));
@@ -953,9 +957,7 @@ export function useStoreBuilderV2(
                     /* ignore */
                 }
             }
-            setTimeout(() => {
-                set_save_state((prev) => (prev === "saved" ? "idle" : prev));
-            }, 3000);
+            showSaved();
             return true;
         } catch (err) {
             console.error("[store-builder-v2] publish failed:", err);
@@ -965,24 +967,25 @@ export function useStoreBuilderV2(
             set_save_state("idle");
             return false;
         }
-    }, [tenantId, reconcileWithServer]);
+    }, [tenantId, reconcileWithServer, cancelAutoSave, showSaved]);
 
     const publish = useCallback(async (): Promise<boolean> => {
         set_is_publishing(true);
+        // The publish carries the latest config, so it stands in for the saves
+        // that have not started.
+        cancelAutoSave();
+        queuedSaveRef.current = false;
         try {
-            return await publishOnce();
+            const live = await inTurn(publishOnce);
+            // It did not ship: the edits it stood in for are owed again.
+            if (!live && pendingDraftWriteRef.current) scheduleReconcileSave();
+            return live;
         } finally {
             set_is_publishing(false);
         }
-    }, [publishOnce]);
+    }, [publishOnce, inTurn, cancelAutoSave, scheduleReconcileSave]);
 
-    const revert_to_published = useCallback(async (): Promise<void> => {
-        cancelAutoSave();
-        set_save_state("saving");
-        // EC8: drain any in-flight field PATCH BEFORE we null the draft, so its
-        // late landing can't resurrect the very draft we're discarding (the
-        // patch RPC seeds a fresh draft from published via COALESCE).
-        await inFlightPatchRef.current?.catch(() => {});
+    const revertOnce = useCallback(async (): Promise<void> => {
         try {
             const { data, error } = await supabase
                 .from("tenants")
@@ -1015,10 +1018,11 @@ export function useStoreBuilderV2(
             everPublishedRef.current = true; // a published config just loaded
             unpublishedDraftRef.current = false; // the draft was discarded
             set_has_unpublished_changes(false);
-            // The draft is nulled server-side — stop any pending autosave/retry
-            // from resurrecting it.
+            // The draft is nulled server-side — stop any pending autosave, retry
+            // or field write from resurrecting it.
             pendingDraftWriteRef.current = false;
-            suppressAutoSaveRef.current = false;
+            cancelAutoSave();
+            owedFieldsRef.current = [];
             if (saveRetryRef.current.timer) {
                 clearTimeout(saveRetryRef.current.timer);
                 saveRetryRef.current.timer = null;
@@ -1033,7 +1037,16 @@ export function useStoreBuilderV2(
         } catch {
             set_save_state("error");
         }
-    }, [tenantId]);
+    }, [tenantId, cancelAutoSave]);
+
+    const revert_to_published = useCallback(async (): Promise<void> => {
+        cancelAutoSave();
+        queuedSaveRef.current = false;
+        set_save_state("saving");
+        await inTurn(revertOnce);
+        // Nothing was discarded: the edits it held back are owed again.
+        if (pendingDraftWriteRef.current) scheduleReconcileSave();
+    }, [revertOnce, inTurn, cancelAutoSave, scheduleReconcileSave]);
 
     /* ── Undo / Redo ──────────────────────────────────────────────── */
 
@@ -1127,103 +1140,52 @@ export function useStoreBuilderV2(
     const patchField = useCallback(
         (path: (string | number)[], value: unknown): void => {
             if (path.length === 0) return;
-            // EC9: until the DB holds a full config skeleton, an atomic jsonb_set
-            // patch would corrupt the draft (writes only this branch into a NULL
-            // base). Persist the FULL config via the debounced save instead. This
-            // path keeps running until a full save succeeds (draftSeededRef flips
-            // true), then the fast patch path below takes over.
-            if (!draftSeededRef.current) {
-                setConfig(
-                    (prev) =>
-                        setByPathRoot(prev as unknown, path, value) as StoreConfigV2,
-                    t(STRINGS.history.edit_field, active_locale),
-                );
-                scheduleReconcileSave();
-                return;
-            }
-            // BUG21: the atomic patch below is the durable write, so suppress
-            // the redundant whole-jsonb autosave the optimistic setConfig would
-            // trigger (it raced/clobbered the patch). Mark the write in-flight
-            // until the patch confirms; the failure paths reconcile.
-            suppressAutoSaveRef.current = true;
-            pendingDraftWriteRef.current = true;
-            editGenRef.current += 1;
-            const patchGen = editGenRef.current;
             // Optimistic in-memory update via the standard setConfig path —
             // this also pushes an undo entry.
             setConfig(
-                (prev) =>
-                    setByPathRoot(prev as unknown, path, value) as StoreConfigV2,
+                (prev) => setAtPath(prev, path, value),
                 t(STRINGS.history.edit_field, active_locale),
             );
-            // Fire-and-forget PATCH. On success the draft is persisted; on
-            // failure, fall back to a full debounced save (configRef = latest).
-            try {
-                const patchPromise = fetch("/api/store-config-v2/patch", {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({
-                        tenant_id: tenantId,
-                        is_draft: true,
-                        path,
-                        value,
-                    }),
-                }).then(async (r) => {
-                    if (r.ok) {
-                        // The patch moved the store by one step when nobody
-                        // else did: this copy is still current. Any other
-                        // number means a writer got in between, and the stale
-                        // number makes the next whole-draft save merge.
-                        const answer = patchAnswerSchema.safeParse(await r.json().catch(() => null));
-                        const known = syncRevRef.current;
-                        if (answer.success && typeof answer.data.rev === "number" && known !== null && known >= 0 && answer.data.rev === known + 1) {
-                            syncRevRef.current = answer.data.rev;
-                        }
-                        serverBaseRef.current = setByPathRoot(serverBaseRef.current as unknown, path, value) as StoreConfigV2;
-                        // This patch wrote one field. Clear the flag only when
-                        // nothing else is still owed: no armed or retrying or
-                        // in-flight full save, and no newer edit since.
-                        const nothingElseOwed =
-                            autoSaveTimerRef.current === null &&
-                            saveRetryRef.current.timer === null &&
-                            inFlightSaveRef.current === null &&
-                            patchGen === editGenRef.current;
-                        if (nothingElseOwed) {
-                            pendingDraftWriteRef.current = false;
-                            lastPersistedSerializedRef.current = JSON.stringify(
-                                configRef.current,
-                            );
-                        } else {
-                            lastPersistedSerializedRef.current = "";
-                        }
-                    } else {
-                         
-                        console.warn(
-                            "[patchField] PATCH failed, full-save will reconcile",
-                            r.status,
-                        );
-                        scheduleReconcileSave();
-                    }
-                }).catch((err) => {
-                     
-                    console.warn("[patchField] PATCH error", err);
-                    scheduleReconcileSave();
-                });
-                // EC8: track this patch so revert/publish can await it before
-                // nulling the draft (otherwise its late landing resurrects one).
-                inFlightPatchRef.current = patchPromise;
-                void patchPromise.finally(() => {
-                    if (inFlightPatchRef.current === patchPromise) {
-                        inFlightPatchRef.current = null;
-                    }
-                });
-            } catch (err) {
-                 
-                console.warn("[patchField] PATCH threw", err);
+            // The whole draft is saved instead while one field cannot be:
+            //  - the DB holds no full config yet, and the field alone would be
+            //    all there is (EC9);
+            //  - a whole save is owed anyway, and carries this field too;
+            //  - the field route does not take the shop's own pages.
+            if (!draftSeededRef.current || wholeSaveOwed() || path[0] === "custom_pages") {
                 scheduleReconcileSave();
+                return;
             }
+            const write: FieldWrite = { path, value };
+            owedFieldsRef.current = [...owedFieldsRef.current, write];
+            pendingDraftWriteRef.current = true;
+            set_save_state("saving");
+            void inTurn(async () => {
+                // Discarded with the draft it was for (revert).
+                if (!owedFieldsRef.current.includes(write)) return;
+                const answer = await sendField(tenantId, write);
+                owedFieldsRef.current = owedFieldsRef.current.filter((w) => w !== write);
+                if (!answer) {
+                    // Nobody can say what the draft holds now: save it whole.
+                    lastPersistedSerializedRef.current = "";
+                    scheduleReconcileSave();
+                    return;
+                }
+                // The patch moved the store by one step when nobody else did:
+                // this copy is still current. Any other number means a writer
+                // got in between, and the stale number makes the next
+                // whole-draft save merge.
+                const known = syncRevRef.current;
+                if (typeof answer.rev === "number" && known !== null && known >= 0 && answer.rev === known + 1) {
+                    syncRevRef.current = answer.rev;
+                }
+                serverBaseRef.current = setAtPath(serverBaseRef.current, path, value);
+                lastPersistedSerializedRef.current = withFieldsSerialized(lastPersistedSerializedRef.current, [write]);
+                if (owedFieldsRef.current.length > 0 || wholeSaveOwed()) return;
+                pendingDraftWriteRef.current = false;
+                showSaved();
+            });
         },
-        [setConfig, tenantId, scheduleReconcileSave, active_locale],
+        [setConfig, tenantId, scheduleReconcileSave, active_locale, inTurn, wholeSaveOwed, showSaved],
     );
 
     /* ── applyConfig (replace entire draft, e.g. version restore) ── */
@@ -1875,47 +1837,43 @@ export function useStoreBuilderV2(
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
-/* Immutable clone-and-set helper for patchField.                       */
-/* Mirrors the route handler's setByPath — see                          */
-/* apps/platform/app/api/store-config-v2/patch/route.ts                 */
+/* Single fields: written from here (patchField) or saved elsewhere     */
+/* (lib/store-draft.ts)                                                 */
 /* ─────────────────────────────────────────────────────────────────── */
 
-/** The config with fields saved outside the editor (lib/store-draft.ts) set in. */
-function withSavedFields(cfg: StoreConfigV2, fields: readonly SavedDraftField[]): StoreConfigV2 {
-    return fields.reduce((acc, f) => setByPathRoot(acc, f.path, f.value) as StoreConfigV2, cfg);
+interface FieldWrite {
+    path: FieldPath;
+    value: unknown;
 }
 
-function setByPathRoot(
-    root: unknown,
-    path: (string | number)[],
-    value: unknown,
-): unknown {
-    if (path.length === 0) return value;
-    const cloneContainer = (
-        val: unknown,
-        nextKey: string | number,
-    ): Record<string, unknown> | unknown[] => {
-        if (typeof nextKey === "number") {
-            return Array.isArray(val) ? val.slice() : [];
-        }
-        if (val && typeof val === "object" && !Array.isArray(val)) {
-            return { ...(val as Record<string, unknown>) };
-        }
-        return {};
-    };
-    const nextRoot = cloneContainer(root, path[0]);
-    let cur: Record<string, unknown> | unknown[] = nextRoot;
-    for (let i = 0; i < path.length - 1; i++) {
-        const key = path[i];
-        const nextKey = path[i + 1];
-        const child = (cur as Record<string | number, unknown>)[key as never];
-        const cloned = cloneContainer(child, nextKey);
-        (cur as Record<string | number, unknown>)[key as never] = cloned;
-        cur = cloned;
+function withSavedFields(cfg: StoreConfigV2, fields: readonly FieldWrite[]): StoreConfigV2 {
+    return fields.reduce((acc, f) => setAtPath(acc, f.path, f.value), cfg);
+}
+
+/** The same for a serialized config; "" (not known) stays not known. */
+function withFieldsSerialized(serialized: string, fields: readonly FieldWrite[]): string {
+    if (serialized === "" || fields.length === 0) return serialized;
+    return JSON.stringify(withSavedFields(JSON.parse(serialized) as StoreConfigV2, fields));
+}
+
+/** A field write on a stalled connection gives up here: every write after it waits. */
+const FIELD_WRITE_MS = 15_000;
+
+/** Writes one field into the shop's draft. Null when it did not land. */
+async function sendField(tenantId: string, { path, value }: FieldWrite): Promise<z.infer<typeof patchAnswerSchema> | null> {
+    try {
+        const res = await fetch("/api/store-config-v2/patch", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ tenant_id: tenantId, is_draft: true, path, value }),
+            signal: AbortSignal.timeout(FIELD_WRITE_MS),
+        });
+        if (res.ok) return patchAnswerSchema.catch({ rev: null }).parse(await res.json().catch(() => null));
+        console.warn("[patchField] PATCH failed, full-save will reconcile", res.status);
+    } catch (err) {
+        console.warn("[patchField] PATCH error", err);
     }
-    (cur as Record<string | number, unknown>)[path[path.length - 1] as never] =
-        value;
-    return nextRoot;
+    return null;
 }
 
 /* ─────────────────────────────────────────────────────────────────── */

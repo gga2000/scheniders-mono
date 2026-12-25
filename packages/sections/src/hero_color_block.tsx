@@ -209,7 +209,7 @@ function HeroColorBlockRender({ props, ctx }: { props: Props; ctx: SectionRender
               color: "var(--bk-surface, #ffffff)",
             }}
           >
-            <span data-i18n-field>{cta}</span>
+            <span data-i18n-field="cta_label_i18n">{cta}</span>
             <span
               className="inline-flex h-11 w-11 items-center justify-center rounded-full"
               style={{ backgroundColor: "var(--bk-primary, #ffd83a)", color: "var(--bk-on-primary, #17150f)" }}

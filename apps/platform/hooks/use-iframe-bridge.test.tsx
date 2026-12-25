@@ -4,9 +4,9 @@
 // =====================================================================
 // useIframeBridge — postMessage contract tests
 // =====================================================================
-// Mounts the hook inside jsdom, fakes the iframe's contentWindow with a
-// spy on postMessage, and exercises every inbound + outbound path of
-// the schn-preview / schn-editor contract.
+// Mounts the hook inside jsdom on a real iframe whose window's postMessage
+// is a spy, and exercises every inbound + outbound path of the
+// schn-preview / schn-editor contract.
 // =====================================================================
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -29,22 +29,8 @@ interface HarnessHandle {
     api: UseIframeBridgeReturn;
 }
 
-interface HarnessProps {
-    contentWindow: { postMessage: ReturnType<typeof vi.fn> };
-}
-
-const Harness = forwardRef<HarnessHandle, HarnessProps>(function Harness(
-    { contentWindow },
-    ref,
-) {
-    const iframeRef = useRef<HTMLIFrameElement | null>(null);
-    // Stand in for the real iframe — only `contentWindow` matters.
-    if (!iframeRef.current) {
-        iframeRef.current = {
-            contentWindow: contentWindow as unknown as Window,
-        } as unknown as HTMLIFrameElement;
-    }
-    const api = useIframeBridge(iframeRef, STOREFRONT_ORIGIN);
+const Harness = forwardRef<HarnessHandle, { frame: HTMLIFrameElement }>(function Harness({ frame }, ref) {
+    const api = useIframeBridge(useRef(frame), STOREFRONT_ORIGIN);
     useImperativeHandle(ref, () => ({ api }), [api]);
     return null;
 });
@@ -56,6 +42,7 @@ const Harness = forwardRef<HarnessHandle, HarnessProps>(function Harness(
 const STOREFRONT_ORIGIN = "http://localhost:3001";
 
 let container: HTMLDivElement;
+let frame: HTMLIFrameElement;
 let root: Root;
 let postMessage: ReturnType<typeof vi.fn>;
 let harnessRef: React.RefObject<HarnessHandle | null>;
@@ -63,10 +50,7 @@ let harnessRef: React.RefObject<HarnessHandle | null>;
 function mount(): void {
     act(() => {
         root.render(
-            <Harness
-                ref={harnessRef as React.RefObject<HarnessHandle>}
-                contentWindow={{ postMessage }}
-            />,
+            <Harness ref={harnessRef as React.RefObject<HarnessHandle>} frame={frame} />,
         );
     });
 }
@@ -77,21 +61,24 @@ function unmount(): void {
     });
 }
 
-function sendFromPreview(data: Record<string, unknown>): void {
+function sendFrom(from: { origin?: string; source?: Window | null }, data: Record<string, unknown>): void {
     act(() => {
         window.dispatchEvent(
-            new MessageEvent("message", {
-                origin: STOREFRONT_ORIGIN,
-                data: { source: "schn-preview", ...data },
-            }),
+            new MessageEvent("message", { origin: STOREFRONT_ORIGIN, source: frame.contentWindow, ...from, data }),
         );
     });
+}
+
+function sendFromPreview(data: Record<string, unknown>): void {
+    sendFrom({}, { source: "schn-preview", ...data });
 }
 
 beforeEach(() => {
     postMessage = vi.fn();
     container = document.createElement("div");
-    document.body.appendChild(container);
+    frame = document.createElement("iframe");
+    document.body.append(container, frame);
+    (frame.contentWindow as Window).postMessage = postMessage as Window["postMessage"];
     root = createRoot(container);
     harnessRef = createRef<HarnessHandle | null>();
 });
@@ -253,27 +240,21 @@ describe("useIframeBridge", () => {
 
     it("ignores messages whose source is not `schn-preview`", () => {
         mount();
-        act(() => {
-            window.dispatchEvent(
-                new MessageEvent("message", {
-                    origin: STOREFRONT_ORIGIN,
-                    data: { source: "other", type: "ready", url: "x" },
-                }),
-            );
-        });
+        sendFrom({}, { source: "other", type: "ready", url: "x" });
         expect(harnessRef.current!.api.state.ready).toBe(false);
     });
 
     it("ignores inbound messages from an untrusted origin (EC25)", () => {
         mount();
-        act(() => {
-            window.dispatchEvent(
-                new MessageEvent("message", {
-                    origin: "https://evil.example.com",
-                    data: { source: "schn-preview", type: "ready", url: "x" },
-                }),
-            );
-        });
+        sendFrom({ origin: "https://evil.example.com" }, { source: "schn-preview", type: "ready", url: "x" });
+        expect(harnessRef.current!.api.state.ready).toBe(false);
+    });
+
+    it("ignores the store's other pages open in the editor (a setting's customer view, the section pictures)", () => {
+        mount();
+        const other = document.createElement("iframe");
+        document.body.appendChild(other);
+        sendFrom({ source: other.contentWindow }, { source: "schn-preview", type: "ready", url: "x" });
         expect(harnessRef.current!.api.state.ready).toBe(false);
     });
 
@@ -305,41 +286,44 @@ describe("useIframeBridge", () => {
         );
     });
 
-    it("flips inline_editing on begin/end and notifies commit subscribers", () => {
+    it("follows typing on the page: open, words on their way, words here, done", () => {
         mount();
-        const cb = vi.fn();
-        let unsubscribe!: () => void;
+        const words = vi.fn();
+        const end = vi.fn();
+        let stopWords!: () => void;
         act(() => {
-            unsubscribe = harnessRef.current!.api.onInlineEditCommit(cb);
+            stopWords = harnessRef.current!.api.onInlineEditCommit(words);
+            harnessRef.current!.api.onInlineEditEnd(end);
         });
+        const state = () => harnessRef.current!.api.state;
 
         sendFromPreview({ type: "inline_edit_begin", section_id: "sec-I" });
-        expect(harnessRef.current!.api.state.inline_editing).toBe(true);
+        expect(state()).toMatchObject({ inline_editing: true, unsent_words: false });
 
-        sendFromPreview({
-            type: "inline_edit_commit",
-            section_id: "sec-I",
-            field_path: "headline.title",
-            value: "Hello",
-        });
-        expect(cb).toHaveBeenCalledTimes(1);
-        expect(cb.mock.calls[0][0]).toEqual({
-            section_id: "sec-I",
-            field_path: "headline.title",
-            value: "Hello",
-        });
+        sendFromPreview({ type: "inline_edit_typing" });
+        expect(state()).toMatchObject({ inline_editing: true, unsent_words: true });
+
+        const typed = { section_id: "sec-I", field_path: "headline.title", values: { ar: "هلا", en: "Hello" } };
+        sendFromPreview({ type: "inline_edit_commit", ...typed });
+        expect(words.mock.calls).toEqual([[typed]]);
+        expect(state()).toMatchObject({ inline_editing: true, unsent_words: false });
 
         sendFromPreview({ type: "inline_edit_end", reverted: false });
-        expect(harnessRef.current!.api.state.inline_editing).toBe(false);
+        sendFromPreview({ type: "inline_edit_end", reverted: true });
+        expect(end.mock.calls).toEqual([[{ reverted: false }], [{ reverted: true }]]);
+        expect(state().inline_editing).toBe(false);
 
-        unsubscribe();
-        sendFromPreview({
-            type: "inline_edit_commit",
-            section_id: "sec-I",
-            field_path: "headline.title",
-            value: "Ignored",
-        });
-        expect(cb).toHaveBeenCalledTimes(1);
+        stopWords();
+        sendFromPreview({ type: "inline_edit_commit", ...typed });
+        expect(words).toHaveBeenCalledTimes(1);
+    });
+
+    it("a page that loads anew is not being typed on", () => {
+        mount();
+        sendFromPreview({ type: "inline_edit_begin", section_id: "sec-I" });
+        sendFromPreview({ type: "inline_edit_typing" });
+        sendFromPreview({ type: "ready", url: "x" });
+        expect(harnessRef.current!.api.state).toMatchObject({ ready: true, inline_editing: false, unsent_words: false });
     });
 
     /* ───── Insert/spacing rects + context menu ───── */

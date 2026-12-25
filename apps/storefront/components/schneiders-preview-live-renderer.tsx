@@ -24,7 +24,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { findingSettings, isSectionEnabled } from "@scheniders/shared";
+import { flushSync } from "react-dom";
+import { findingSettings, isSectionEnabled, parseFieldPath, readAtPath, setAtPath } from "@scheniders/shared";
 import type {
   GlobalSections,
   PageConfig,
@@ -32,11 +33,19 @@ import type {
   SectionInstance,
   StoreConfigV2,
 } from "@scheniders/shared";
-import { RenderSection, isAutoSection, pageRuntime, withDefaultSections, withFindingSections } from "@scheniders/sections";
+import {
+  RenderSection,
+  getSection,
+  isAutoSection,
+  pageRuntime,
+  withDefaultSections,
+  withFindingSections,
+} from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
+import { TYPED_LINE_EVENT, type TypedLine } from "@/lib/inline-text-edit";
 
 export interface SchneidersPreviewLiveRendererProps {
   /** Server-rendered initial config (used until the parent sends an update). */
@@ -96,6 +105,16 @@ function coercePageConfig(input: unknown): PageConfig | null {
   const p = input as Partial<PageConfig>;
   if (!p.page_id || !Array.isArray(p.sections)) return null;
   return p as PageConfig;
+}
+
+/** The section with the words just typed on the page, on top of the copy it
+ *  shows (its `withCurrentCopy`), as the editor saves them. */
+function withTypedLine<T extends SectionInstance | null | undefined>(section: T, line: TypedLine): T {
+  if (section?.id !== line.section_id) return section;
+  const base = getSection(section.type)?.withCurrentCopy?.(section.base) ?? section.base;
+  const path = parseFieldPath(line.field_path);
+  const words = { ...(readAtPath(base, path) as object | undefined), ...line.values };
+  return { ...section, base: setAtPath(base, path, words) };
 }
 
 export function SchneidersPreviewLiveRenderer({
@@ -168,9 +187,31 @@ export function SchneidersPreviewLiveRenderer({
       }
     }
 
+    // Words typed on the page are this copy's at once, before the editor
+    // sends them back: a later config that says something else (an undo there)
+    // then changes the line. In one go with the end of the typing, or the
+    // old words would flash.
+    function onTypedLine(e: Event): void {
+      const line = (e as CustomEvent<TypedLine>).detail;
+      flushSync(() => {
+        setPageConfig((page) => ({ ...page, sections: page.sections.map((s) => withTypedLine(s, line)) }));
+        setGlobals(
+          (all) =>
+            all && {
+              ...all,
+              promo_bar: withTypedLine(all.promo_bar, line),
+              header: withTypedLine(all.header, line),
+              footer: withTypedLine(all.footer, line),
+            },
+        );
+      });
+    }
+
     window.addEventListener("message", onMessage);
+    window.addEventListener(TYPED_LINE_EVENT, onTypedLine);
     return () => {
       window.removeEventListener("message", onMessage);
+      window.removeEventListener(TYPED_LINE_EVENT, onTypedLine);
     };
   }, []);
 

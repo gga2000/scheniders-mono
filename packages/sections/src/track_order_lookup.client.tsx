@@ -200,7 +200,6 @@ export function TrackOrderLookupRender({
             fullWidth
             aria-busy={busy || undefined}
             aria-disabled={busy || undefined}
-            data-i18n-field="submit_label_i18n"
           >
             {busy ? (
               <MaterialIcon
@@ -208,7 +207,7 @@ export function TrackOrderLookupRender({
                 className="animate-spin motion-reduce:animate-none"
               />
             ) : (
-              submitLabel
+              <span data-i18n-field="submit_label_i18n">{submitLabel}</span>
             )}
           </ChunkyButton>
         </EarlyForm>

@@ -195,9 +195,9 @@ export const STRINGS = {
 
     /* ── Writing on the page itself (canvas) ───────────────────── */
     canvas_text: {
-        hint: { en: "Tap any text and type", ar: "اضغط على الكلام واكتب", ku: "دەست لە دەقەکە بدە و بنووسە" },
-        done: { en: "Done", ar: "خلص", ku: "تەواو" },
-        put_back: { en: "Put the old text back", ar: "رجّع الكلام القديم", ku: "دەقە کۆنەکە بگەڕێنەوە" },
+        hint: { en: "Click any text and type", ar: "اضغط على أي نص واكتب", ku: "کلیک لە هەر دەقێک بکە و بنووسە" },
+        done: { en: "Done", ar: "تمام", ku: "تەواو" },
+        put_back: { en: "Put the old text back", ar: "رجّع النص القديم", ku: "دەقە کۆنەکە بگەڕێنەوە" },
     },
 
     /* ── What the customer sees, beside a settings screen ──────── */

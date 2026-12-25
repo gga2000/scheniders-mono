@@ -404,7 +404,7 @@ describe("SchneidersPreviewBridge", () => {
     expect(section.hasAttribute("data-selected-section")).toBe(false);
   });
 
-  function openLine(section_id: string, values: Record<string, string>): void {
+  function openLine(section_id: string, values: Record<string, string>, scale = 1): void {
     window.dispatchEvent(
       new MessageEvent("message", {
         origin: "http://localhost:3000",
@@ -417,6 +417,7 @@ describe("SchneidersPreviewBridge", () => {
           locales: ["ar", "en"],
           values,
           labels: { done: "Done", undo: "Undo" },
+          scale,
         },
       }),
     );
@@ -426,6 +427,11 @@ describe("SchneidersPreviewBridge", () => {
   function typeIn(el: HTMLElement, text: string): void {
     el.textContent = text;
     el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function barButton(which: string): HTMLButtonElement {
+    const button = document.querySelector<HTMLButtonElement>(`[data-inline-bar] ${which}`);
+    if (!button) throw new Error(`no ${which} on the bar`);
+    return button;
   }
   const posted = (type: string): unknown[] =>
     parentPostMessage.mock.calls.map(([m]) => m).filter((m) => m?.type === type);
@@ -450,6 +456,16 @@ describe("SchneidersPreviewBridge", () => {
     expect(field.hasAttribute("contenteditable")).toBe(false);
   });
 
+  it("a mark that names no field is no line to type on: the tap only selects the section", () => {
+    mountBridge();
+    const section = makeSection("bare-sec");
+    parentPostMessage.mockClear();
+    tapOn(makeField(section, "true", "اسم المنتج"));
+    tapOn(makeField(section, "", "3"));
+    expect(posted("text_tapped")).toHaveLength(0);
+    expect(posted("section_clicked")).toHaveLength(2);
+  });
+
   it("types on the line once the editor sends its texts, and commits on Enter with the language", () => {
     mountBridge();
     const field = makeField(makeSection("commit-sec"), "headline.title", "قديم");
@@ -461,30 +477,55 @@ describe("SchneidersPreviewBridge", () => {
     typeIn(field, "جديد");
     field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 
+    expect(posted("inline_edit_typing")).toHaveLength(1);
     expect(posted("inline_edit_commit")).toEqual([
-      expect.objectContaining({ section_id: "commit-sec", field_path: "headline.title", locale: "ar", value: "جديد" }),
+      expect.objectContaining({ section_id: "commit-sec", field_path: "headline.title", values: { ar: "جديد" } }),
     ]);
     expect(posted("inline_edit_end")).toEqual([expect.objectContaining({ reverted: false })]);
     expect(field.hasAttribute("contenteditable")).toBe(false);
     expect(document.querySelector("[data-inline-bar]")).toBeNull();
   });
 
-  it("switches the line to the shop's other language and shows the page's own again when done", () => {
+  it("each message says every language changed since the line opened", () => {
     mountBridge();
     const field = makeField(makeSection("lang-sec"), "headline.title", "قديم");
     tapOn(field);
     openLine("lang-sec", { ar: "قديم", en: "Old" });
+    typeIn(field, "جديد");
 
-    document.querySelector<HTMLButtonElement>('[data-inline-bar] [data-locale="en"]')?.click();
+    barButton('[data-locale="en"]').click();
     expect(field.textContent).toBe("Old");
     typeIn(field, "New");
-    document.querySelector<HTMLButtonElement>('[data-inline-bar] [data-act="done"]')?.click();
+    barButton('[data-act="done"]').click();
 
-    expect(posted("inline_edit_commit")).toEqual([expect.objectContaining({ locale: "en", value: "New" })]);
-    expect(field.textContent).toBe("قديم");
+    expect(posted("inline_edit_commit").map((m) => (m as { values: object }).values)).toEqual([
+      { ar: "جديد" },
+      { ar: "جديد", en: "New" },
+    ]);
   });
 
-  it("puts the line back on Escape and tells the editor of nothing it never sent", () => {
+  it("starts from the words the page shows when nobody wrote the line, and empty when only another language has it", () => {
+    mountBridge();
+    const own = makeField(makeSection("own-sec"), "headline.title", "تسوّق الآن");
+    tapOn(own);
+    openLine("own-sec", {});
+    expect(own.textContent).toBe("تسوّق الآن");
+    // Typed, then put back: the line is unwritten again, not a copy of the section's own words.
+    typeIn(own, "اطلب");
+    barButton('[data-act="undo"]').click();
+    expect(own.textContent).toBe("تسوّق الآن");
+    barButton('[data-act="done"]').click();
+    expect(posted("inline_edit_commit").at(-1)).toMatchObject({ values: { ar: "" } });
+
+    const other = makeField(makeSection("other-sec"), "headline.title", "Shop now");
+    tapOn(other);
+    openLine("other-sec", { en: "Shop now" });
+    expect(other.textContent).toBe("");
+    barButton('[data-act="done"]').click();
+    expect(other.textContent).toBe("Shop now");
+  });
+
+  it("puts the line back on Escape, tells the editor so, and never of words it was not sent", () => {
     mountBridge();
     const field = makeField(makeSection("revert-sec"), "headline.title", "قديم");
     tapOn(field);
@@ -497,20 +538,38 @@ describe("SchneidersPreviewBridge", () => {
     expect(posted("inline_edit_end")).toEqual([expect.objectContaining({ reverted: true })]);
   });
 
-  it("takes back on Escape what a pause had already sent", () => {
-    vi.useFakeTimers();
-    try {
-      mountBridge();
-      const field = makeField(makeSection("pause-sec"), "headline.title", "قديم");
-      tapOn(field);
-      openLine("pause-sec", { ar: "قديم" });
-      typeIn(field, "مسودة");
-      vi.advanceTimersByTime(1000);
-      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      expect(posted("inline_edit_commit").map((m) => (m as { value: string }).value)).toEqual(["مسودة", "قديم"]);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("a click on the line being typed on moves its caret and presses nothing", () => {
+    mountBridge();
+    const button = document.createElement("button");
+    const pressed = vi.fn();
+    button.addEventListener("click", pressed);
+    makeSection("btn-sec").appendChild(button);
+    const field = makeField(button, "headline.title", "أضف للسلة");
+    tapOn(field);
+    openLine("btn-sec", { ar: "أضف للسلة" });
+    parentPostMessage.mockClear();
+    pressed.mockClear();
+
+    expect(tapOn(field)).toBe(false);
+    expect(pressed).not.toHaveBeenCalled();
+    expect(posted("section_clicked")).toHaveLength(0);
+    expect(field.hasAttribute("contenteditable")).toBe(true);
+
+    // The space bar presses a button: here it is a space.
+    const typed = vi.fn();
+    document.execCommand = typed as unknown as typeof document.execCommand;
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    field.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(typed).toHaveBeenCalledWith("insertText", false, " ");
+  });
+
+  it("the bar keeps its size where the editor draws the page smaller", () => {
+    mountBridge();
+    const field = makeField(makeSection("zoom-sec"), "headline.title", "قديم");
+    tapOn(field);
+    openLine("zoom-sec", { ar: "قديم" }, 0.5);
+    expect(document.querySelector<HTMLElement>("[data-inline-bar]")?.style.transform).toBe("scale(2)");
   });
 
   it("names a line whose words are split over several parts as one that cannot be typed", () => {

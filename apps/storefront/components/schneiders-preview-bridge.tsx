@@ -34,7 +34,12 @@ import {
   SAFE_PARENT_ORIGINS,
 } from "@/lib/preview-origin";
 import { draftViewUrlForPreviewLink } from "@/lib/preview-link";
-import { createInlineTextEditor, type InlineEditMessage, type InlineEditOpen } from "@/lib/inline-text-edit";
+import {
+  TYPED_LINE_EVENT,
+  createInlineTextEditor,
+  type InlineEditMessage,
+  type InlineEditOpen,
+} from "@/lib/inline-text-edit";
 
 // Re-exported for back-compat — the allow-list now lives in lib/preview-origin.
 export { SAFE_PARENT_ORIGINS };
@@ -165,7 +170,9 @@ export function SchneidersPreviewBridge(): null {
     /* ───── Selection + writing on the page ─────
        Kept in closures (not React state) so the listener set is installed
        once and never tears down. Inbound messages mutate these. */
-    const inline = createInlineTextEditor(post);
+    const inline = createInlineTextEditor(post, (line) =>
+      window.dispatchEvent(new CustomEvent(TYPED_LINE_EVENT, { detail: line })),
+    );
 
     const applySelected = (id: string | null): void => {
       document
@@ -207,8 +214,14 @@ export function SchneidersPreviewBridge(): null {
     }
 
     function onClickCapture(e: MouseEvent): void {
-      // Clicks on the line being typed on manage their own caret.
-      if (inline.owns(e.target)) return;
+      // A click on the line being typed on only moves its caret: the link or
+      // button the line sits in must not act on it. The line's bar works.
+      const own = inline.owns(e.target);
+      if (own === "line") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (own) return;
       const newTab = e.metaKey || e.ctrlKey;
       const section = findSection(e.target);
       if (!section || !section.dataset.sectionId) {

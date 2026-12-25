@@ -22,6 +22,7 @@ function makeBridge(state: Partial<BridgeState> = {}): UseIframeBridgeReturn {
         hovered_rect: null,
         rect_updates: {},
         inline_editing: false,
+        unsent_words: false,
         all_rects: [],
         ...state,
     };
@@ -35,6 +36,7 @@ function makeBridge(state: Partial<BridgeState> = {}): UseIframeBridgeReturn {
         onTextTapped: vi.fn(() => () => {}),
         openInlineEdit: vi.fn(),
         onInlineEditCommit: vi.fn().mockReturnValue(() => {}),
+        onInlineEditEnd: vi.fn().mockReturnValue(() => {}),
         requestAllRects: vi.fn(),
         onContextMenu: vi.fn().mockReturnValue(() => {}),
         postPageConfigUpdate: vi.fn(),

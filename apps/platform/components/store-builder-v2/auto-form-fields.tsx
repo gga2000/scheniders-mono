@@ -773,9 +773,11 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                         </div>
                     )}
                 </div>
+                {/* `relative` holds the hidden file input here: placed from the page's
+                    corner, opening it scrolls the whole editor. */}
                 <label
                     className={cn(
-                        "flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-(--card-border) px-3 py-2 text-center transition-colors",
+                        "relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-(--card-border) px-3 py-2 text-center transition-colors",
                         "hover:border-primary/50 hover:bg-primary/5",
                         uploading && "pointer-events-none opacity-60",
                     )}

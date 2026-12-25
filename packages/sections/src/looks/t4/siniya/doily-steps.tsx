@@ -43,8 +43,8 @@ function DoilyStepsRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
           <li key={s.title}>
             <Scallop bumps={24} />
             <b>{i + 1}</b>
-            <h3 data-i18n-field={`steps[${i}].title_i18n`}>{s.title}</h3>
-            {s.body && <p data-i18n-field={`steps[${i}].body_i18n`}>{s.body}</p>}
+            <h3 data-i18n-field={`${s.field}.title_i18n`}>{s.title}</h3>
+            {s.body && <p data-i18n-field={`${s.field}.body_i18n`}>{s.body}</p>}
           </li>
         ))}
       </ol>

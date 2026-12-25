@@ -150,6 +150,8 @@ function CategorySpotlightPair({
           .map((c) => ({
             key: c.id,
             label: c.name,
+            // A category's name is changed on the categories page, not here.
+            field: "",
             href: `/categories/${c.slug}`,
             image_url: c.image_url ?? "",
             count: props.show_counts
@@ -159,6 +161,7 @@ function CategorySpotlightPair({
       : props.items.map((item, i) => ({
           key: String(i),
           label: resolveI18n(item.label_i18n, locale),
+          field: `items[${i}].label_i18n`,
           href: liveCategoryHref(item.href, ctx.categories),
           image_url: item.image_url,
           count: 0,
@@ -309,7 +312,7 @@ function CategorySpotlightPair({
                         fontFamily: "var(--bk-font-body, inherit)",
                       }}
                     >
-                      <span className="truncate" data-i18n-field="label_i18n">
+                      <span className="truncate" data-i18n-field={item.field}>
                         {label}
                       </span>
                       {item.count > 0 && (

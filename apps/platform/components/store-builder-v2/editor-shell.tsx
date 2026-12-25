@@ -72,7 +72,7 @@ import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preference
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { PublishConfirmSheet } from "./publish-confirm-sheet";
 import { runHealthChecks, blockingChecks } from "@scheniders/shared/health-rules";
-import { formFieldOf, inlineEditTarget } from "@/lib/inline-edit-target";
+import { formFieldOf, inlineEditTarget, putBackPatch, typedLinePatch } from "@/lib/inline-edit-target";
 import {
     SUPPORTED_LOCALES,
     activePageSections,
@@ -1200,32 +1200,26 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [activeSections, editing_section_id, handleSectionsChange],
     );
 
-    /* ── Inline text editing → mutate the section's base config ──── */
+    /* ── Writing on the page itself ───────────────────────────────── */
     //
-    // Routes the edit through `builder.patchField` so the in-memory
-    // update is applied AND a small PATCH is fired to
-    // /api/store-config-v2/patch — avoiding the 50–100KB full-config
-    // round-trip on slow networks. The hook still has a debounced
-    // full-save as a safety net.
-    const handleInlineEdit = useCallback(
-        (
-            section_id: string,
-            field_path: string,
-            locale: LocaleCode,
-            next_value: string,
-        ): void => {
-            const line = inlineEditTarget(builder.config, editTarget, section_id, field_path);
-            if (line) builder.patchField([...line.path, locale], next_value);
-        },
-        [builder, editTarget, builder.config],
-    );
-
-    // Writing on the page itself: a line tapped in the preview opens there
-    // with its texts, and what is typed comes back with its language.
-    const { onTextTapped, openInlineEdit, onInlineEditCommit } = bridge;
+    // A line tapped in the preview opens there with its words, and what is
+    // typed comes back here, to be saved as one field (`patchField`) rather
+    // than the whole 50–100KB config on a slow network.
+    //
+    // The open line is remembered with its page: the last words arrive after
+    // the click that ended the typing, which may have opened another page.
+    const open_line_ref = useRef<{
+        target: EditTarget;
+        section_id: string;
+        /** The section as stored when the line was opened, for Escape. */
+        stored: Record<string, unknown>;
+        saved: boolean;
+    } | null>(null);
+    const { onTextTapped, openInlineEdit, onInlineEditCommit, onInlineEditEnd } = bridge;
+    const { config: shop_config, patchField, active_locale: page_locale } = builder;
     useEffect(() => {
         return onTextTapped(({ section_id, field_path, typable }) => {
-            const line = typable ? inlineEditTarget(builder.config, editTarget, section_id, field_path) : null;
+            const line = typable ? inlineEditTarget(shop_config, editTarget, section_id, field_path) : null;
             if (!line) {
                 // Not a line to type on the page (inlineEditTarget says
                 // when), so the tap opens its field in the form.
@@ -1234,31 +1228,60 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 set_focus_field(formFieldOf(field_path));
                 return;
             }
-            const locale = builder.active_locale;
+            open_line_ref.current = { target: editTarget, section_id, stored: line.stored, saved: false };
             const others = SUPPORTED_LOCALES.filter(
                 (l) =>
-                    l !== locale &&
-                    (l === builder.config.default_locale || (builder.config.enabled_locales ?? []).includes(l)),
+                    l !== page_locale &&
+                    (l === shop_config.default_locale || (shop_config.enabled_locales ?? []).includes(l)),
             );
             openInlineEdit({
                 section_id,
                 field_path,
-                locale,
-                locales: [locale, ...others],
+                locale: page_locale,
+                locales: [page_locale, ...others],
                 values: line.values,
                 labels: {
-                    done: t(STRINGS.canvas_text.done, locale),
-                    undo: t(STRINGS.canvas_text.put_back, locale),
+                    done: t(STRINGS.canvas_text.done, page_locale),
+                    undo: t(STRINGS.canvas_text.put_back, page_locale),
                 },
+                scale: canvas_zoom,
             });
         });
-    }, [onTextTapped, openInlineEdit, handleEditSection, builder.config, builder.active_locale, editTarget]);
+    }, [onTextTapped, openInlineEdit, handleEditSection, shop_config, page_locale, editTarget, canvas_zoom]);
 
     useEffect(() => {
-        return onInlineEditCommit((e) => {
-            handleInlineEdit(e.section_id, e.field_path, e.locale, e.value);
+        return onInlineEditCommit((typed) => {
+            const open = open_line_ref.current;
+            const patch = typedLinePatch(shop_config, open?.target ?? editTarget, typed);
+            if (!patch) return;
+            if (open) open.saved = true;
+            patchField(patch.path, patch.value);
         });
-    }, [onInlineEditCommit, handleInlineEdit]);
+    }, [onInlineEditCommit, patchField, shop_config, editTarget]);
+
+    useEffect(() => {
+        return onInlineEditEnd(({ reverted }) => {
+            const open = open_line_ref.current;
+            open_line_ref.current = null;
+            if (!reverted || !open?.saved) return;
+            const patch = putBackPatch(shop_config, open.target, open.section_id, open.stored);
+            if (patch) patchField(patch.path, patch.value);
+        });
+    }, [onInlineEditEnd, patchField, shop_config]);
+
+    // Words typed on the page come over after a pause. Closing the tab before
+    // that would lose them, so the browser asks first.
+    const unsent_words = bridge.state.unsent_words;
+    useEffect(() => {
+        if (!unsent_words) return;
+        const ask = (e: BeforeUnloadEvent): void => {
+            e.preventDefault();
+            // Older browsers ask only when this is set.
+            e.returnValue = "";
+        };
+        window.addEventListener("beforeunload", ask);
+        return () => window.removeEventListener("beforeunload", ask);
+    }, [unsent_words]);
 
     const handleAddVariant = useCallback(
         (section_id: string): void => {
@@ -1854,7 +1877,6 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                         previewCategories={previewCategories}
                         previewAs={preview_as}
                         onChangePreviewAs={set_preview_as}
-                        onInlineEdit={handleInlineEdit}
                         onAddVariant={handleAddVariant}
                         onOverlayDelete={handleOverlayDelete}
                         onOverlayAction={(kind, section_id) =>

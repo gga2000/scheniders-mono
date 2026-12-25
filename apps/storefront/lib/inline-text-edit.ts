@@ -11,12 +11,17 @@
 //      in every language the shop has. No answer = this line cannot be
 //      typed here (that, a list, a text shown to one audience only); the
 //      editor opens its section's form at that field instead.
-//   3. typing                   → `inline_edit_commit` with its language
-//   4. done                     → `inline_edit_end`
+//   3. the first key            → `inline_edit_typing`, words not sent yet
+//      a pause, or the end      → `inline_edit_commit`: the line's words in
+//      every language changed since it opened
+//   4. done                     → `inline_edit_end`. `reverted: true` =
+//      Escape: the editor puts back what it held when the line opened.
 //
 // A small bar beside the line switches the language, puts the text back,
 // and ends. React drew the line, so its own text node is only ever
-// rewritten, never thrown away: a later render finds what it left.
+// rewritten, and holds what React drew again when typing ends: the words
+// that stay reach the page through its own config (`show`), so a later
+// render, an undo in the editor among them, starts from what is there.
 // =====================================================================
 
 import type { LocaleCode } from "@scheniders/shared";
@@ -31,19 +36,23 @@ export interface InlineEditOpen {
   locales: LocaleCode[];
   values: Partial<Record<LocaleCode, string>>;
   labels: { done: string; undo: string };
+  /** How small the editor draws this page (0.6 = the computer view on a
+   *  laptop): the bar grows by as much, to stay the size of a finger. */
+  scale?: number;
+}
+
+/** A line's words as the merchant left them, in the languages they changed. */
+export interface TypedLine {
+  section_id: string;
+  field_path: string;
+  values: Partial<Record<LocaleCode, string>>;
 }
 
 export type InlineEditMessage =
   | { source: "schn-preview"; type: "text_tapped"; section_id: string; field_path: string; typable: boolean }
   | { source: "schn-preview"; type: "inline_edit_begin"; section_id: string }
-  | {
-      source: "schn-preview";
-      type: "inline_edit_commit";
-      section_id: string;
-      field_path: string;
-      locale: LocaleCode;
-      value: string;
-    }
+  | { source: "schn-preview"; type: "inline_edit_typing" }
+  | ({ source: "schn-preview"; type: "inline_edit_commit" } & TypedLine)
   | { source: "schn-preview"; type: "inline_edit_end"; reverted: boolean };
 
 export interface InlineTextEditor {
@@ -53,10 +62,14 @@ export interface InlineTextEditor {
   open: (msg: InlineEditOpen) => void;
   close: (revert: boolean) => void;
   /** Whether a click belongs to the line being typed on, or to its bar. */
-  owns: (node: EventTarget | null) => boolean;
+  owns: (node: EventTarget | null) => "line" | "bar" | null;
   sectionId: () => string | null;
   dispose: () => void;
 }
+
+/** On `window`, with a TypedLine: the page's renderer puts the words into its
+ *  own copy of the config. */
+export const TYPED_LINE_EVENT = "schn:typed-line";
 
 /** Typing this long without a pause reaches the editor as one change, so one
  *  step back in the editor takes back a thought, not a letter. */
@@ -69,23 +82,22 @@ const ICON = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
 };
 
+/** A marked line that names its field. A mark without a name only gives a
+ *  text its reading order (globals.css): a product's name, a count. */
+const LINE = '[data-i18n-field]:not([data-i18n-field=""]):not([data-i18n-field="true"])';
+
+// Nothing here may touch a line at rest: the page must look as shoppers see it.
 const CSS_TEXT = `
-[data-section-id] [data-i18n-field]:not([data-i18n-field=""]) {
-  outline: 2px solid transparent;
-  outline-offset: 4px;
-  border-radius: 4px;
-  transition: outline-color 120ms ease-out;
-}
 @media (hover: hover) {
-  [data-section-id] [data-i18n-field]:not([data-i18n-field=""]):hover {
+  [data-section-id] ${LINE}:hover {
     cursor: text;
-    outline-color: rgb(247 219 23 / 0.75);
+    outline: 2px solid rgb(247 219 23 / 0.75);
+    outline-offset: 4px;
   }
 }
 [data-section-id] [data-inline-editing="true"] {
   outline: 2px solid #f7db17 !important;
   outline-offset: 4px;
-  border-radius: 4px;
   cursor: text;
   white-space: pre-wrap;
   min-width: 2ch;
@@ -94,7 +106,7 @@ const CSS_TEXT = `
 }
 [data-inline-editing="true"]:empty::before { content: attr(data-inline-empty); opacity: 0.4; }
 [data-inline-bar] {
-  position: fixed; z-index: 2147483000; display: flex; align-items: center; gap: 2px;
+  position: fixed; z-index: 2147483000; transform-origin: 0 0; display: flex; align-items: center; gap: 2px;
   padding: 4px; border-radius: 999px; background: #33241f; color: #fff6e4;
   font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
   direction: ltr;
@@ -113,7 +125,7 @@ const CSS_TEXT = `
 
 /** Nearest marked line around the tap. */
 function lineAt(target: EventTarget | null): { el: HTMLElement; field: string } | null {
-  const el = target instanceof Element ? target.closest<HTMLElement>("[data-i18n-field]") : null;
+  const el = target instanceof Element ? target.closest<HTMLElement>(LINE) : null;
   const field = el?.getAttribute("data-i18n-field");
   return el && field ? { el, field } : null;
 }
@@ -161,7 +173,11 @@ function caretAt(el: HTMLElement, x: number, y: number): void {
   selection.addRange(range);
 }
 
-export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): InlineTextEditor {
+export function createInlineTextEditor(
+  post: (msg: InlineEditMessage) => void,
+  /** Puts the words that stay into the page's own copy of the config. */
+  show: (line: TypedLine) => void,
+): InlineTextEditor {
   const style = document.createElement("style");
   style.setAttribute("data-schn-inline-edit", "");
   style.textContent = CSS_TEXT;
@@ -178,11 +194,13 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
     /** What each language held when the line was opened, and holds now. */
     first: Partial<Record<LocaleCode, string>>;
     now: Partial<Record<LocaleCode, string>>;
-    sent: Partial<Record<LocaleCode, string>>;
+    changed: Set<LocaleCode>;
     bar: HTMLElement;
     stop: () => void;
   } | null = null;
+  /** Armed while there are words the editor has not been sent. */
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let disposed = false;
 
   const setWords = (value: string): void => {
     if (!editing) return;
@@ -193,22 +211,31 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
 
   const readWords = (): string => (editing?.el.textContent ?? "").replace(/\u00a0/g, " ");
 
+  /** Every language changed since the line opened, so one message says it
+   *  all and a second one never depends on the first. Words put back read as
+   *  they were stored: the section's own words, never written, stay unwritten. */
+  const typedLine = ({ msg, first, now, changed }: NonNullable<typeof editing>): TypedLine => ({
+    section_id: msg.section_id,
+    field_path: msg.field_path,
+    values: Object.fromEntries(
+      [...changed].map((l) => [l, (now[l] === first[l] ? msg.values[l] : now[l]) ?? ""]),
+    ),
+  });
+
   const send = (): void => {
-    if (timer) clearTimeout(timer);
+    if (!timer || !editing) return;
+    clearTimeout(timer);
     timer = null;
+    post({ source: "schn-preview", type: "inline_edit_commit", ...typedLine(editing) });
+  };
+
+  const changedTo = (words: string): void => {
     if (!editing) return;
-    const { locale, now, sent, msg } = editing;
-    const value = now[locale] ?? "";
-    if (value === (sent[locale] ?? "")) return;
-    sent[locale] = value;
-    post({
-      source: "schn-preview",
-      type: "inline_edit_commit",
-      section_id: msg.section_id,
-      field_path: msg.field_path,
-      locale,
-      value,
-    });
+    editing.now[editing.locale] = words;
+    editing.changed.add(editing.locale);
+    if (timer) clearTimeout(timer);
+    else post({ source: "schn-preview", type: "inline_edit_typing" });
+    timer = setTimeout(send, PAUSE_MS);
   };
 
   const place = (): void => {
@@ -245,9 +272,12 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
 
   const putBack = (): void => {
     if (!editing) return;
-    editing.now[editing.locale] = editing.first[editing.locale] ?? "";
-    setWords(editing.now[editing.locale] ?? "");
-    send();
+    if (editing.changed.has(editing.locale)) {
+      const words = editing.first[editing.locale] ?? "";
+      setWords(words);
+      changedTo(words);
+      send();
+    }
     editing.el.focus();
     caretAt(editing.el, -1, -1);
     place();
@@ -257,6 +287,7 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
     const bar = document.createElement("div");
     bar.setAttribute("data-inline-bar", "");
     bar.setAttribute("role", "toolbar");
+    if (msg.scale) bar.style.transform = `scale(${Math.min(Math.max(1 / msg.scale, 1), 3)})`;
     if (msg.locales.length > 1) {
       for (const locale of msg.locales) {
         const b = document.createElement("button");
@@ -286,38 +317,23 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
 
   function close(revert: boolean): void {
     if (!editing) return;
-    const { msg, el, node, first, now, sent, shown, bar, stop } = editing;
-    if (revert) {
-      // Take back whatever a pause already sent, in every language.
-      for (const locale of msg.locales) {
-        if ((sent[locale] ?? "") === (first[locale] ?? "")) continue;
-        post({
-          source: "schn-preview",
-          type: "inline_edit_commit",
-          section_id: msg.section_id,
-          field_path: msg.field_path,
-          locale,
-          value: first[locale] ?? "",
-        });
-      }
-      if (timer) clearTimeout(timer);
+    if (revert && timer) {
+      clearTimeout(timer);
       timer = null;
-    } else {
-      send();
     }
+    send();
+    const { el, node, shown, changed, bar, stop } = editing;
+    const line = typedLine(editing);
+    editing = null;
     stop();
     bar.remove();
-    // The page shows its own language again, whichever was typed last. An
-    // emptied line shows what the store puts there once the editor sends
-    // the page back.
-    const kept = now[msg.locale] ?? "";
-    node.nodeValue = revert || kept === (first[msg.locale] ?? "") || kept === "" ? shown : kept;
+    node.nodeValue = shown;
     el.replaceChildren(node);
     el.removeAttribute("contenteditable");
     el.removeAttribute("data-inline-editing");
     delete el.dataset.inlineEmpty;
     el.style.direction = "";
-    editing = null;
+    if (!revert && !disposed && changed.size > 0) show(line);
     post({ source: "schn-preview", type: "inline_edit_end", reverted: revert });
   }
 
@@ -343,34 +359,45 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
     if (editing) close(false);
     const { el, node } = at;
     const shown = node.nodeValue ?? "";
-    // Nothing written yet: the page shows the section's own words, and
-    // typing starts from them.
-    const start = msg.values[msg.locale]?.trim() ? (msg.values[msg.locale] ?? "") : shown;
+    const written = (words: string | undefined): boolean => (words ?? "").trim() !== "";
+    // Written in no language yet: the page shows the section's own words, and
+    // typing starts from them. Written in another language only: the page
+    // shows that one's words, and this one starts empty.
+    const start = written(msg.values[msg.locale])
+      ? (msg.values[msg.locale] ?? "")
+      : Object.values(msg.values).some(written)
+        ? ""
+        : shown;
     const first = { ...msg.values, [msg.locale]: start };
     const bar = makeBar(msg);
     const onInput = (): void => {
-      if (!editing) return;
-      editing.now[editing.locale] = readWords();
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(send, PAUSE_MS);
+      changedTo(readWords());
       place();
     };
     const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.isComposing) return;
       if (e.key === "Escape") {
         e.preventDefault();
         close(true);
       } else if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         close(false);
+      } else if (e.key === " " && el.closest("button, summary")) {
+        // A button takes the space bar as a press of itself.
+        e.preventDefault();
+        document.execCommand("insertText", false, " ");
       }
     };
     const onBlur = (): void => close(false);
+    // Words inside a link are picked by dragging over them, not carried off.
+    const onDragStart = (e: DragEvent): void => e.preventDefault();
     el.setAttribute("contenteditable", "plaintext-only");
     el.setAttribute("data-inline-editing", "true");
     el.dataset.inlineEmpty = LANGUAGE_NAME[msg.locale];
     el.addEventListener("input", onInput);
     el.addEventListener("keydown", onKeyDown);
     el.addEventListener("blur", onBlur);
+    document.addEventListener("dragstart", onDragStart);
     window.addEventListener("scroll", place, { passive: true, capture: true });
     window.addEventListener("resize", place);
     document.body.appendChild(bar);
@@ -382,12 +409,13 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
       locale: msg.locale,
       first,
       now: { ...first },
-      sent: { ...first },
+      changed: new Set(),
       bar,
       stop: () => {
         el.removeEventListener("input", onInput);
         el.removeEventListener("keydown", onKeyDown);
         el.removeEventListener("blur", onBlur);
+        document.removeEventListener("dragstart", onDragStart);
         window.removeEventListener("scroll", place, { capture: true });
         window.removeEventListener("resize", place);
       },
@@ -404,10 +432,14 @@ export function createInlineTextEditor(post: (msg: InlineEditMessage) => void): 
     tap,
     open,
     close,
-    owns: (node) =>
-      editing !== null && node instanceof Node && (editing.el.contains(node) || editing.bar.contains(node)),
+    owns: (node) => {
+      if (!editing || !(node instanceof Node)) return null;
+      if (editing.bar.contains(node)) return "bar";
+      return editing.el.contains(node) ? "line" : null;
+    },
     sectionId: () => editing?.msg.section_id ?? null,
     dispose: () => {
+      disposed = true;
       close(false);
       style.remove();
     },

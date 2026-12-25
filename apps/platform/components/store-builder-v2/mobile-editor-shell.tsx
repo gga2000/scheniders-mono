@@ -93,12 +93,6 @@ export interface MobileEditorShellProps {
     previewCategories?: SectionCategory[];
     previewAs: PreviewAsState;
     onChangePreviewAs: (next: PreviewAsState) => void;
-    onInlineEdit: (
-        section_id: string,
-        field_path: string,
-        locale: LocaleCode,
-        next_value: string,
-    ) => void;
     onAddVariant: (section_id: string) => void;
     onOverlayDelete: (id: string) => void;
     onOverlayAction: (kind: "duplicate" | "up" | "down", id: string) => void;

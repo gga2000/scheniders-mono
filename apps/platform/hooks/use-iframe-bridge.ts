@@ -77,12 +77,12 @@ export interface BridgeTextTapEvent {
     typable: boolean;
 }
 
-/** Words typed on the page itself, in one language. */
+/** Words typed on the page itself: what the line holds now, in every language
+ *  changed since it was opened. */
 export interface BridgeInlineEditEvent {
     section_id: string;
     field_path: string;
-    locale: LocaleCode;
-    value: string;
+    values: Partial<Record<LocaleCode, string>>;
 }
 
 /** The answer to a tapped line: its texts, for the preview to open it. Pairs
@@ -94,6 +94,8 @@ export interface InlineEditOpen {
     locales: LocaleCode[];
     values: Partial<Record<LocaleCode, string>>;
     labels: { done: string; undo: string };
+    /** How small the page is drawn here (1 = its own size). */
+    scale: number;
 }
 
 /** A right-click on a section, in iframe-local viewport coords. */
@@ -122,6 +124,8 @@ export interface BridgeState {
      * caret in the iframe's contenteditable.
      */
     inline_editing: boolean;
+    /** Words typed on the page that have not come over yet. */
+    unsent_words: boolean;
     /**
      * Every section's rect in document order, refreshed via `request_all_rects`.
      * Drives the insert-`+` gap buttons and spacing-drag handles.
@@ -175,6 +179,9 @@ export interface UseIframeBridgeReturn {
     onInlineEditCommit: (
         cb: (e: BridgeInlineEditEvent) => void,
     ) => () => void;
+    /** Subscribe to the end of typing on a line; `reverted` = Escape, which
+     *  takes back what was committed since it was opened. */
+    onInlineEditEnd: (cb: (e: { reverted: boolean }) => void) => () => void;
     /** Ask the preview for every section's rect (gap + spacing handles). */
     requestAllRects: () => void;
     /** Subscribe to section right-clicks. Returns an unsubscribe fn. */
@@ -257,6 +264,7 @@ export function useIframeBridge(
         hovered_rect: null,
         rect_updates: {},
         inline_editing: false,
+        unsent_words: false,
         all_rects: [],
     }));
 
@@ -271,6 +279,8 @@ export function useIframeBridge(
     const inline_edit_subs_ref = useRef<
         Set<(e: BridgeInlineEditEvent) => void>
     >(new Set());
+    // Subscribers to the end of typing on a line.
+    const inline_end_subs_ref = useRef<Set<(e: { reverted: boolean }) => void>>(new Set());
     // Tapped lines of text.
     const text_tap_subs_ref = useRef<Set<(e: BridgeTextTapEvent) => void>>(new Set());
     // Pending ping resolvers — resolved on the next `pong` from the iframe.
@@ -397,6 +407,16 @@ export function useIframeBridge(
         [],
     );
 
+    const onInlineEditEnd = useCallback(
+        (cb: (e: { reverted: boolean }) => void): (() => void) => {
+            inline_end_subs_ref.current.add(cb);
+            return () => {
+                inline_end_subs_ref.current.delete(cb);
+            };
+        },
+        [],
+    );
+
     const postPageConfigUpdate = useCallback(
         (page: PreviewPageConfig): void => {
             post({
@@ -450,13 +470,17 @@ export function useIframeBridge(
         if (typeof window === "undefined") return;
 
         function onMessage(e: MessageEvent): void {
-            // Only trust messages from the storefront preview origin.
-            if (e.origin !== origin_ref.current) return;
+            // Only trust the storefront preview, and only this one: the editor
+            // opens other pages of the store (a setting's customer view, the
+            // section pictures) that speak the same way.
+            if (e.origin !== origin_ref.current || e.source !== iframeRef.current?.contentWindow) return;
             const data = e.data as { source?: string; type?: string } | null;
             if (!data || data.source !== "schn-preview") return;
             switch (data.type) {
                 case "ready": {
-                    setState((s) => ({ ...s, ready: true }));
+                    // A page just loaded: nothing is being typed on it, however
+                    // the one before it was left.
+                    setState((s) => ({ ...s, ready: true, inline_editing: false, unsent_words: false }));
                     break;
                 }
                 case "scrolled": {
@@ -546,19 +570,25 @@ export function useIframeBridge(
                     }
                     break;
                 }
+                case "inline_edit_typing": {
+                    setState((s) => ({ ...s, unsent_words: true }));
+                    break;
+                }
                 case "inline_edit_commit": {
                     const d = data as unknown as BridgeInlineEditEvent;
                     const evt: BridgeInlineEditEvent = {
                         section_id: d.section_id,
                         field_path: d.field_path,
-                        locale: d.locale,
-                        value: d.value,
+                        values: d.values,
                     };
                     for (const cb of inline_edit_subs_ref.current) cb(evt);
+                    setState((s) => ({ ...s, unsent_words: false }));
                     break;
                 }
                 case "inline_edit_end": {
-                    setState((s) => ({ ...s, inline_editing: false }));
+                    const reverted = (data as { reverted?: boolean }).reverted === true;
+                    for (const cb of inline_end_subs_ref.current) cb({ reverted });
+                    setState((s) => ({ ...s, inline_editing: false, unsent_words: false }));
                     break;
                 }
                 case "all_rects": {
@@ -604,7 +634,7 @@ export function useIframeBridge(
         return () => {
             window.removeEventListener("message", onMessage);
         };
-    }, []);
+    }, [iframeRef]);
 
     return {
         state,
@@ -616,6 +646,7 @@ export function useIframeBridge(
         onTextTapped,
         openInlineEdit,
         onInlineEditCommit,
+        onInlineEditEnd,
         requestAllRects,
         onContextMenu,
         postPageConfigUpdate,
