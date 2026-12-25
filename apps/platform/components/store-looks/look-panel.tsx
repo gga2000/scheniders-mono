@@ -23,10 +23,10 @@ export function LookPanel({ title, line, children, act }: {
             <div className="looks-about" data-open={open || undefined}>
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <p dir={dir} className={cn(FERMI_DISPLAY, "text-left text-[28px] font-extrabold leading-[1.1] lg:text-[44px]")}>{title}</p>
-                        <div className="mt-1 text-(--looks-soft)">{line}</div>
+                        <p dir={dir} className={cn(FERMI_DISPLAY, "text-left text-[28px] font-extrabold leading-[1.35] lg:text-[44px]")}>{title}</p>
+                        <div className="text-(--looks-soft)">{line}</div>
                     </div>
-                    <button type="button" aria-expanded={open} onClick={() => setOpen((was) => !was)} className="looks-quiet shrink-0 lg:hidden">
+                    <button type="button" aria-expanded={open} onClick={() => setOpen((was) => !was)} className="looks-quiet looks-more">
                         {open ? t("looks.less") : t("looks.more")}
                         <ChevronUp className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
                     </button>

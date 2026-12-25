@@ -109,18 +109,23 @@ export const PHOTO_EDGE =
  *  own never keeps ours on computers. */
 export const wideOf = (tall: string, wide: string | undefined) => (wide && isExample(wide) && !isExample(tall) ? "" : (wide ?? ""));
 
-/** The product's photo, or its name's first letter while it has none. */
-export function ProductPhoto(props: { product: Product; sizes: string; priority?: boolean; className?: string }) {
-  const { product, ...rest } = props;
-  if (product.image_url) return <FillPhoto src={product.image_url} alt={product.name} {...rest} />;
+/** Where a photo would be: the first letter of the product's name. */
+export function NameLetter({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
       className="absolute inset-0 flex items-center justify-center font-bk-display text-6xl opacity-30"
     >
-      {cardName(product).trim().charAt(0)}
+      {name.trim().charAt(0)}
     </span>
   );
+}
+
+/** The product's photo, or its name's first letter while it has none. */
+export function ProductPhoto(props: { product: Product; sizes: string; priority?: boolean; className?: string }) {
+  const { product, ...rest } = props;
+  if (product.image_url) return <FillPhoto src={product.image_url} alt={product.name} {...rest} />;
+  return <NameLetter name={cardName(product)} />;
 }
 
 /** The price, its currency set small, and the real old price beside it. */

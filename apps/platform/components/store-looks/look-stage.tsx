@@ -1,9 +1,10 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useElementSize } from "@scheniders/ui/use-element-size";
 import { PhoneFrame } from "@/components/shared/phone-frame";
 import { COMPUTER, COMPUTER_BEZEL, COMPUTER_PAGE, PHONE, placeDevices, type Device, type Place } from "./stage-places";
+import { useLiftOffWall } from "./use-lift-off-wall";
 
 /** Narrower than this the merchant is on a phone: the shop takes the screen itself, with no phone drawn around it. */
 const ROOM_FOR_DEVICES = 640;
@@ -14,7 +15,9 @@ const at = ({ x, y, scale }: Place): CSSProperties => ({ transform: `translate($
 
 /** The phone and the computer a shop is looked at on. What is on a screen
  *  fills it, and is told whether its device is the one in front. */
-export function LookStage({ device, phone, computer, beside, scene, top, bottom }: {
+export function LookStage({ look, device, phone, computer, beside, scene, top, bottom }: {
+    /** The look it is about: opened from the wall, its picture there becomes the phone. */
+    look: string;
     device: Device;
     phone: (front: boolean) => ReactNode;
     /** Null when the phone stands alone. */
@@ -29,13 +32,16 @@ export function LookStage({ device, phone, computer, beside, scene, top, bottom 
 }) {
     const [room, size] = useElementSize<HTMLDivElement>();
     const places = placeDevices(size, device, computer === null);
+    const roomy = size.width >= ROOM_FOR_DEVICES;
+    const phoneRef = useRef<HTMLDivElement>(null);
+    useLiftOffWall(phoneRef, look, roomy);
 
     return (
         <div className="looks-stage">
             {scene}
             <div className="looks-bar" data-at="top">{top}</div>
             <div ref={room} className="looks-room">
-                {size.width >= ROOM_FOR_DEVICES ? (
+                {roomy ? (
                     <>
                         {computer !== null && (
                             <div className="looks-device" style={at(places.computer)}>
@@ -45,13 +51,15 @@ export function LookStage({ device, phone, computer, beside, scene, top, bottom 
                                             {computer(device === "computer")}
                                         </div>
                                     </div>
+                                    <span className="looks-rim" />
                                 </div>
                             </div>
                         )}
-                        <div className="looks-device" style={at(places.phone)} inert={device !== "phone"}>
+                        <div ref={phoneRef} className="looks-device" style={at(places.phone)} inert={device !== "phone"}>
                             <PhoneFrame width={PHONE.width} height={800} screenClassName="overflow-hidden">
                                 {phone(device === "phone")}
                             </PhoneFrame>
+                            <span className="looks-rim" />
                             {beside}
                         </div>
                     </>

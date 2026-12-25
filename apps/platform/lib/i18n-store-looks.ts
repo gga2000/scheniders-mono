@@ -11,7 +11,7 @@ export const ar: Record<string, string> = {
     // The shop as it is now.
     "looks.now": "شكلك هسه",
     "looks.now.own": "شكلك الخاص",
-    "looks.now.closed": "متجرك بعده ما مفتوح",
+    "looks.now.closed": "بعدك ما نشرت متجرك",
     "looks.now.open": "شوف متجري",
     "looks.now.frame": "متجرك على الموبايل",
     "looks.before": "شكلك قبل",

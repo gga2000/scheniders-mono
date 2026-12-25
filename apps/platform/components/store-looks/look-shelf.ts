@@ -17,7 +17,8 @@ export interface LookShelf {
 }
 
 /** The wall's looks for a shop of these trades, and which of them show.
- *  `recommended` is the one the first setup picks for it: it leads the wall. */
+ *  `recommended` leads the wall: the one the first setup picks for it, or the
+ *  one its plan opens. */
 export function useLookShelf(trades: readonly string[], recommended: string | null): LookShelf {
     const [filter, pick] = useState<ShelfFilter>("all");
     const suits = (look: WallLook) => look.id === recommended || suitsShop(look, trades);

@@ -135,6 +135,8 @@ describe("the setup wizard's looks: a wall of shops to open (Ali, 25 Dec), by pl
         expect(screen.getAllByText("looks.tag.picked")).toHaveLength(1);
         // Those drawn for its trade come next, and say so.
         expect(within(looks()[1]).getByText("looks.tag.suits")).toBeTruthy();
+        // Its picture on the wall may be far up the page from the button that goes on with it.
+        expect(screen.getByTestId("picked-look").querySelector("img")?.getAttribute("src")).toBe(`/looks/${TRADE.recommended_template_id}-top.webp`);
     });
 
     it("opens a look as a preview shop, and choosing it there goes on with it", async () => {

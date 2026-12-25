@@ -58,6 +58,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { authedFetch } from "@/lib/authed-fetch";
 import { attributeTemplatesFor, businessTypesOfIndustry, industryIdFor, mergeAttributeSets, packIdFor } from "@/lib/business-types";
 import { LookStep } from "./look-step";
+import { PickedLook } from "./picked-look";
 import { SetupHelpOffer } from "./setup-help-offer";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
 
@@ -299,15 +300,18 @@ export function OnboardingWizard({
                         </button>
 
                         {step === 1 ? (
-                            <button
-                                type="button"
-                                onClick={() => setStep(2)}
-                                disabled={!templateId}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background shadow-(--card-shadow) transition-all duration-150 hover:-translate-y-px hover:shadow-(--card-shadow-hover) disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {t("wizard.nav.continue")}
-                                {isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
-                            </button>
+                            <div className="flex min-w-0 items-center gap-4">
+                                <PickedLook lookId={templateId} />
+                                <button
+                                    type="button"
+                                    onClick={() => setStep(2)}
+                                    disabled={!templateId}
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background shadow-(--card-shadow) transition-all duration-150 hover:-translate-y-px hover:shadow-(--card-shadow-hover) disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {t("wizard.nav.continue")}
+                                    {isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                                </button>
+                            </div>
                         ) : (
                             <button
                                 type="button"

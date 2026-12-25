@@ -34,6 +34,7 @@ export function LookCard({ look, tag, locked, onOpen }: {
         <button
             type="button"
             aria-label={[t("looks.card.open", { name }), trade, said].filter(Boolean).join("، ")}
+            data-look={look.id}
             data-locked={locked || undefined}
             onPointerEnter={near}
             onFocus={near}

@@ -11,7 +11,7 @@ export const en: Record<string, string> = {
     // The shop as it is now.
     "looks.now": "Your look now",
     "looks.now.own": "Your own look",
-    "looks.now.closed": "Your store is not open yet",
+    "looks.now.closed": "You have not published your store yet",
     "looks.now.open": "See my store",
     "looks.now.frame": "Your store on a phone",
     "looks.before": "Your look before",

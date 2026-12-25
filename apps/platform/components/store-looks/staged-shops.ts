@@ -11,11 +11,12 @@ import type { ShopPlaces } from "./use-shop-walk";
 import type { WornLook } from "./use-store-looks";
 
 /** A shop whose product page takes the order has no order form of its own to
- *  open, and a service is booked on its page. */
+ *  open, a service is booked on its page, and with nothing to sell the form
+ *  is an empty cart. */
 const placesOf = (product: string | null, ordering: OrderingWay): ShopPlaces => ({
     home: "/",
     product,
-    order: ordering === "cart" ? "/checkout" : null,
+    order: product && ordering === "cart" ? "/checkout" : null,
 });
 
 /** A look's preview shop. */

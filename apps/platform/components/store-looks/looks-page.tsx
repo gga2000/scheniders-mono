@@ -38,8 +38,10 @@ export function LooksPage() {
     const sells = useBusinessTypes();
     const reading = useShopLooks();
     const shop = reading.data ?? null;
-    const shelf = useLookShelf(shop?.trades ?? sells, shop?.free_look ?? null);
     const allLooks = usePlanFeature("store.looks").allowed;
+    // On a plan that opens one look, that one leads the wall. Otherwise the
+    // shop's trades alone set the order, so no picture moves once it is read.
+    const shelf = useLookShelf(shop?.trades ?? sells, allLooks ? null : (shop?.free_look ?? null));
     const address = useLookAddress();
     const store = useStorefrontUrlState(tenant?.slug ?? "", tenant?.id ?? null);
     const goBack = useLookBack();

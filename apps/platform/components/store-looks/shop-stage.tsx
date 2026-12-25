@@ -35,7 +35,8 @@ export interface StagedShop {
  * A shop on the stage: its real pages on a phone, with a computer beside it,
  * and the buttons to go to its pages, change the screen, or open it whole.
  */
-export function ShopStage({ shop, walk, before = null, busy = false, scene, over, top, turn }: {
+export function ShopStage({ look, shop, walk, before = null, busy = false, scene, over, top, turn }: {
+    look: WallLook;
     shop: StagedShop;
     walk: ShopWalk;
     /** The shop as customers see it now, up to a line to drag over the new look. */
@@ -56,9 +57,10 @@ export function ShopStage({ shop, walk, before = null, busy = false, scene, over
     const { door, places } = shop;
     const visit = door && { id: `${shop.id}/${shop.fit}/${walk.count}`, src: door.to(walk.path) };
 
+    const { pictured } = shop;
     const poster = (on: Device) =>
-        shop.pictured && walk.path === "/" ? (
-            <LookPoster look={shop.pictured} device={on} />
+        pictured && walk.path === "/" ? (
+            <LookPoster look={pictured} device={on} />
         ) : (
             <ShopNamePoster name={shop.name} note={door ? undefined : t("looks.dressing")} />
         );
@@ -80,6 +82,7 @@ export function ShopStage({ shop, walk, before = null, busy = false, scene, over
 
     return (
         <LookStage
+            look={look.id}
             device={device}
             phone={(front) =>
                 front ? (
@@ -90,15 +93,18 @@ export function ShopStage({ shop, walk, before = null, busy = false, scene, over
                     >
                         {screen("phone")}
                     </BeforeAfter>
+                ) : pictured ? (
+                    <LookPoster look={pictured} device="phone" />
                 ) : (
                     poster("phone")
                 )
             }
             computer={
-                device === "computer" || shop.pictured
+                device === "computer" || pictured
                     ? (front) => (front ? screen("computer") : (
+                        // Behind the phone it is a picture of the front page, whichever page the phone is on.
                         <button type="button" aria-label={t("looks.device.computer")} onClick={() => setDevice("computer")} className="absolute inset-0">
-                            {poster("computer")}
+                            {pictured && <LookPoster look={pictured} device="computer" />}
                         </button>
                     ))
                     : null
@@ -126,11 +132,11 @@ export function ShopStage({ shop, walk, before = null, busy = false, scene, over
                                 ]}
                                 value={device}
                                 onPick={setDevice}
-                                className="max-sm:hidden"
+                                className="looks-roomy"
                             />
                         )}
                         {visit && (
-                            <a href={visit.src} target="_blank" aria-label={t("looks.full")} title={t("looks.full")} className="looks-pill max-sm:hidden">
+                            <a href={visit.src} target="_blank" aria-label={t("looks.full")} title={t("looks.full")} className="looks-pill looks-roomy">
                                 <ExternalLink className="size-5" aria-hidden="true" />
                             </a>
                         )}

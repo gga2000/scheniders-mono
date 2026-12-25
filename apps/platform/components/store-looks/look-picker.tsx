@@ -40,6 +40,7 @@ export function LookPicker({ look, looks, suits, locked, onTurn, onClose, onPick
             onClose={onClose}
             stage={
                 <ShopStage
+                    look={look}
                     shop={shop}
                     walk={walk}
                     top={

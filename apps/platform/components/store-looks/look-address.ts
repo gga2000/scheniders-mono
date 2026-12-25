@@ -31,8 +31,19 @@ export function turnToLook(look: string, mine: boolean): void {
     window.history.replaceState(overWall() ? { overWall: true } : null, "", addressOf(look, mine));
 }
 
+/** The page's own steps, without the ones made inside its frames (Navigation
+ *  API). Not in TypeScript's browser types yet, nor in every browser. */
+interface PageSteps {
+    back: () => unknown;
+}
+
+/**
+ * Back to the wall. Every page a merchant walks to inside a framed shop is a
+ * step of the browser's too, so `history.back()` would only undo the last one.
+ */
 export function closeLook(): void {
-    if (overWall()) window.history.back();
-    // Opened straight on a look (a shared link): there is no wall behind it to go back to.
+    const { navigation } = window as Window & { navigation?: PageSteps };
+    if (overWall() && navigation) navigation.back();
+    // A shared link opened straight on a look has no wall behind it, and without those steps it cannot be found.
     else window.history.replaceState(null, "", window.location.pathname);
 }

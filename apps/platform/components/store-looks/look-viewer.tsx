@@ -134,6 +134,7 @@ export function LookViewer({ look, looks, suits, shop, shopName, liveUrl, locked
             onClose={onClose}
             stage={
                 <ShopStage
+                    look={look}
                     shop={staged}
                     walk={walk}
                     before={view === "compare" && liveUrl ? { door: liveDoor(liveUrl), title: t("looks.frame.before") } : null}

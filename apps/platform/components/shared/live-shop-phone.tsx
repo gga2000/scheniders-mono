@@ -55,6 +55,8 @@ export function LiveShopPhone({ url, name, title, width, stroll = false, classNa
             <div className="absolute left-0 top-0 origin-top-left" style={{ width: SCREEN_W, transform: `scale(${scale})` }}>
                 {url !== null && (
                     <iframe
+                        // Another address is another frame: a frame sent on would leave a step of its own in the browser's Back.
+                        key={url}
                         ref={page}
                         src={url}
                         title={title}
