@@ -139,10 +139,6 @@ export const GUIDE_LINES = {
         ar: "عاشت إيدك! محلك صار مفتوح للناس.",
         en: "Well done! Your shop is open to everyone.",
     },
-    "done.share": {
-        ar: "هذا رابط محلك. انسخه وحطه بالبايو، وشاركه بالانستغرام والتيك توك.",
-        en: "Here's your shop link. Copy it into your bio and share it on Instagram and TikTok.",
-    },
     "fo.offer": {
         ar: "تريد نتمرن سوه قبل الطلبات الحقيقية؟ نسويلك 3 طلبات تجربة ونمشي بيها خطوة خطوة.",
         en: "Want to practise before real orders come in? We'll make you 3 practice orders and walk through them step by step.",

@@ -5,6 +5,7 @@ import { Image as ImageIcon, Pencil } from "lucide-react";
 import { ProductImageUpload } from "../product-image-upload";
 import { ProductGallerySection } from "../product-gallery-section";
 import { ImageEditorModal } from "./image-editor-modal";
+import { ProductClipField } from "./product-clip-field";
 import { uploadProductImage } from "@/lib/upload-product-image";
 import type { ProductEditorFormData } from "@/hooks/use-product-editor";
 import { useLanguage } from "@/hooks/use-language";
@@ -16,7 +17,7 @@ interface ProductMediaSectionProps {
     productId?: string;
     /** The product card: no box or heading, the photo 260 px with the other photos in a column beside it. */
     bare?: boolean;
-    /** False when the gallery is laid out elsewhere. */
+    /** False when only the main photo is asked for (the setup guide). */
     withGallery?: boolean;
     /** Gallery changes held until «احفظ» (see usePhotoChanges). */
     photoChanges?: PhotoChanges;
@@ -46,6 +47,10 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                 onMoreFiles={bare && withGallery && photoChanges && !formData.is_supply ? photoChanges.add : undefined}
             />
         </div>
+    );
+    // A clip plays over the photo, so the photo comes first; a supply never shows in the store.
+    const clip = withGallery && !formData.is_supply && !!formData.image_url && (
+        <ProductClipField value={formData.clip} onChange={(next) => updateField("clip", next)} />
     );
     // A new product gets the strip once its main photo is in: its photos wait for «احفظ» like the rest.
     const gallery = withGallery && !formData.is_supply && (!!productId || (bare && !!photoChanges && !!formData.image_url));
@@ -84,11 +89,15 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                             onMakeMain={photoChanges && formData.image_url ? (image) => photoChanges.makeMain(image, formData.image_url) : undefined}
                         />
                     )}
-                    <div className="w-[260px] shrink-0">{upload}</div>
+                    <div className="w-[260px] shrink-0">
+                        {upload}
+                        {clip}
+                    </div>
                 </>
             ) : (
                 <>
                     {upload}
+                    {clip}
                     {gallery && productId && <ProductGallerySection productId={productId} />}
                 </>
             )}

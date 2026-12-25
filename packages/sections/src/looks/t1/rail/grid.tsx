@@ -4,6 +4,7 @@
 
 import { formatPrice } from "../../../helpers/format";
 import { chromeString } from "../../../helpers/chrome-strings";
+import { CardClip } from "../../../helpers/clip-mark";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
@@ -47,7 +48,9 @@ function RailCard({ product, locale, priority, lowStockThreshold }: LookCardProp
           sizes="(max-width: 767px) 60vw, (max-width: 1023px) 36vw, 26vw"
           priority={priority}
           faded={soldOut}
-        />
+        >
+          <CardClip product={product} locale={locale} />
+        </HungPhoto>
         <span className={cn("mt-4 block text-center", readsRtl(locale) && "[direction:rtl]")}>
           <span data-i18n-field className="line-clamp-2 font-bk-display text-[17px] leading-[1.65] text-bk-ink lg:text-[19px]">
             {name}

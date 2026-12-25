@@ -8,6 +8,7 @@
 // =====================================================================
 
 import Image from "next/image";
+import { CardClip } from "../../../helpers/clip-mark";
 import { formatPieces, formatPriceParts } from "../../../helpers/format";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
 import { isOptimizableImageHost } from "../../../helpers/image";
@@ -45,6 +46,7 @@ function LapisCard({ product, locale, index, priority, lowStockThreshold }: Look
               )}
             />
           )}
+          <CardClip product={product} locale={locale} />
         </span>
         <span className="mt-4 block px-1 text-center md:mt-5">
           <span data-i18n-field className="line-clamp-2 text-balance font-bk-body text-[1.0625rem] font-medium leading-[1.65] text-bk-ink md:text-lg md:leading-[1.65]">

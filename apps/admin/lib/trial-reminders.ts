@@ -31,20 +31,21 @@ export const TRIAL_REMINDER_INFO: Record<
     day: 6,
     title: { en: "Trial ends tomorrow", ar: "التجربة تخلص باچر" },
     when: { en: "The day before the trial ends, if not paid", ar: "قبل نهاية التجربة بيوم، إذا ما دفع" },
-    says: "تجربتك تخلص باچر. اشحن المحفظة حتى يبقى متجرك شغال.",
+    says: "تجربتك تخلص باچر. ادفع باقتك حتى تبقى أدواتك شغالة.",
   },
   day8_locked: {
     day: 8,
     title: { en: "Store locked, how to pay", ar: "المتجر واكف، شلون تدفع" },
     when: { en: "Within 3 days of the lock after the trial", ar: "خلال 3 أيام من وكفة المتجر بعد التجربة" },
-    says: "متجرك واكف لأن التجربة خلصت. اشحن المحفظة من الإعدادات ← الفوترة ويرجع يشتغل.",
+    says: "تجربتك خلصت. ادفع باقتك وترجع كل أدواتك.",
   },
 };
 
 /** What the merchant app already shows a trial shop on its own, before any of these is switched on. */
 export const ALREADY_GOES_OUT: { en: string; ar: string }[] = [
   { en: "The trial banner in the app, with the days left", ar: "شريط التجربة بالتطبيق، بيه الأيام الباقية" },
-  { en: "The trial report when the trial ends", ar: "تقرير التجربة لما تخلص" },
+  { en: "The trial report from day 5, and when the trial ends", ar: "تقرير التجربة من اليوم 5، ولما تخلص" },
+  { en: "3 more days, once, for a shop that is all set up but got no order", ar: "3 أيام زيادة، مرة وحدة، لمتجر كامل بس ما إجاه طلب" },
   { en: "The lock screen with how to pay", ar: "شاشة الوكفة وبيها شلون يدفع" },
   { en: "Staff calls planned for day 1, 2 and 4, and the day before the trial ends", ar: "اتصالات الفريق المخططة باليوم 1 و2 و4، وقبل نهاية التجربة بيوم" },
 ];

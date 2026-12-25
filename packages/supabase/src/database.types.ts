@@ -4574,6 +4574,54 @@ export type Database = {
           },
         ]
       }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          actor_name: string
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_name: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          order_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_generation_config: {
         Row: {
           enabled: boolean
@@ -7293,6 +7341,7 @@ export type Database = {
           made_to_order: boolean
           occasions: string[]
           gift_addon: boolean
+          clip: Json | null
           brand: string | null
           category_id: string | null
           compare_at_price: number | null
@@ -7358,6 +7407,7 @@ export type Database = {
           made_to_order?: boolean
           occasions?: string[]
           gift_addon?: boolean
+          clip?: Json | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -7423,6 +7473,7 @@ export type Database = {
           made_to_order?: boolean
           occasions?: string[]
           gift_addon?: boolean
+          clip?: Json | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -9031,6 +9082,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "store_section_presets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storefront_block_days: {
+        Row: {
+          block_id: string
+          day: string
+          page: string
+          reached: number
+          tapped: number
+          tenant_id: string
+        }
+        Insert: {
+          block_id: string
+          day: string
+          page: string
+          reached?: number
+          tapped?: number
+          tenant_id: string
+        }
+        Update: {
+          block_id?: string
+          day?: string
+          page?: string
+          reached?: number
+          tapped?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_block_days_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -11546,6 +11632,17 @@ export type Database = {
           previous_order: Json
         }[]
       }
+      fermi_caught: {
+        Args: { p_from: string; p_tenant_id: string }
+        Returns: {
+          at: string
+          customer_name: string
+          id: string
+          kind: string
+          order_id: string
+          total: number
+        }[]
+      }
       finance_order_costs: {
         Args: { p_from?: string; p_tenant_id: string }
         Returns: {
@@ -12214,6 +12311,26 @@ export type Database = {
           _window_seconds: number
         }
         Returns: string
+      }
+      record_storefront_blocks: {
+        Args: {
+          _ip_key?: string
+          _page: string
+          _reached: string[]
+          _tapped: string[]
+          _tenant_id: string
+          _visit: boolean
+          _visitor_limit_key: string
+        }
+        Returns: string
+      }
+      storefront_block_numbers: {
+        Args: { _days: number; _page: string; _tenant_id: string }
+        Returns: {
+          block_id: string
+          reached: number
+          tapped: number
+        }[]
       }
       record_storefront_events: {
         Args: {
