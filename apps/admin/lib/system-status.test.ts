@@ -67,6 +67,9 @@ describe("orders coming in", () => {
     expect(judgeOrders(orders({ usual_hour: 1.5, last_order_at: minutesBefore(now, 24 * 60 - 1) }), now).state).toBe("ok");
     // In a busy hour the same stop stays red.
     expect(judgeOrders(orders({ usual_hour: 2, last_order_at: minutesBefore(now, 3000) }), now).state).toBe("down");
+    // The demo store just placed one: shoppers are missing, the checkout is not. The first day stays red.
+    expect(judgeOrders(orders({ usual_hour: 2, last_order_at: minutesBefore(now, 3000) }), now, true)).toMatchObject({ state: "warn", detail: { code: "orders_quiet" } });
+    expect(judgeOrders(orders({ usual_hour: 2, last_order_at: minutesBefore(now, 300) }), now, true).state).toBe("down");
   });
 
   it("needs a look when no order came in 29 days", () => {

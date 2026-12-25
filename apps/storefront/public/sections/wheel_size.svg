@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Your wheel size section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#171a12"/>
+  <circle cx="112" cy="100" r="74" fill="none" stroke="#e8ecd8" stroke-width="11"/>
+  <circle cx="112" cy="100" r="62" fill="none" stroke="#5d6450" stroke-width="3"/>
+  <path d="M112 100L112 40" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L154 58" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L172 100" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L154 142" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L112 160" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L70 142" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L52 100" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 100L70 58" fill="none" stroke="#8b927c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="80" y="78" width="64" height="44" rx="6" fill="#171a12"/>
+  <rect x="88" y="84" width="48" height="32" rx="5" fill="#d2e432"/>
+  <rect x="212" y="40" width="84" height="18" rx="6" fill="#d2e432"/>
+  <rect x="212" y="70" width="84" height="56" rx="8" fill="#d2e432"/>
+  <rect x="212" y="134" width="60" height="8" rx="4" fill="#e8ecd8"/>
+  <rect x="212" y="150" width="44" height="12" rx="4" fill="#d2e432"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="How many glasses section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#ee6c12"/>
+  <circle cx="52" cy="58" r="19" fill="#ffb469"/><circle cx="52" cy="58" r="12" fill="#a52f08"/>
+  <circle cx="98" cy="58" r="19" fill="#ffb469"/><circle cx="98" cy="58" r="12" fill="#a52f08"/>
+  <circle cx="144" cy="58" r="19" fill="#ffb469"/><circle cx="144" cy="58" r="12" fill="#a52f08"/>
+  <circle cx="52" cy="104" r="19" fill="#ffb469"/><circle cx="52" cy="104" r="12" fill="#a52f08"/>
+  <circle cx="98" cy="104" r="19" fill="#ffb469"/><circle cx="98" cy="104" r="12" fill="#a52f08"/>
+  <circle cx="144" cy="104" r="19" fill="#f58b3a"/>
+  <circle cx="144" cy="104" r="12" fill="#f58b3a" stroke="#ffb469" stroke-width="2"/>
+  <rect x="190" y="38" width="102" height="20" rx="6" fill="#3a0a05"/>
+  <rect x="216" y="66" width="76" height="9" rx="4" fill="#7c2a08"/>
+  <rect x="252" y="96" width="40" height="26" rx="5" fill="#3a0a05"/>
+  <rect x="196" y="96" width="46" height="26" rx="5" fill="#3a0a05"/>
+  <rect x="214" y="138" width="78" height="26" rx="13" fill="#fff0d9"/>
+</svg>
