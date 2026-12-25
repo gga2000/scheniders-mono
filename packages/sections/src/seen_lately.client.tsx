@@ -8,6 +8,7 @@ import { SEEN_COOKIE } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import { Section } from "./helpers/primitives";
 import { ShelfHeading } from "./helpers/shelf-heading";
+import { useEarlyTap } from "./helpers/use-early-tap";
 
 export function SeenLatelyClient({
   title,
@@ -23,6 +24,11 @@ export function SeenLatelyClient({
   children: ReactNode;
 }) {
   const [cleared, setCleared] = useState(false);
+  const forget = () => {
+    document.cookie = `${SEEN_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    setCleared(true);
+  };
+  const earlyTap = useEarlyTap(forget);
   if (cleared) return null;
   return (
     <Section density="dense" className="pt-bk-section">
@@ -33,10 +39,8 @@ export function SeenLatelyClient({
           <button
             type="button"
             aria-label={clearLabel}
-            onClick={() => {
-              document.cookie = `${SEEN_COOKIE}=; path=/; max-age=0; samesite=lax`;
-              setCleared(true);
-            }}
+            onClick={forget}
+            {...earlyTap}
             className="-my-2 min-h-11 shrink-0 px-2 font-bk-body text-sm font-bold text-bk-ink-soft underline underline-offset-4"
           >
             {clear}

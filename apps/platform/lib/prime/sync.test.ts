@@ -221,6 +221,19 @@ describe("syncPrimeTenant", () => {
         expect(updatesOf(calls, "prime_shipments")[0].payload).toMatchObject({ shipment_status: "ONWAY", step_code: "ONWAY", step_name: "ONWAY" });
     });
 
+    it.each(["delivery_returning", "delivery_attempt_failed"])("a parcel on the road again drops %s, keeping other flags", async (reason) => {
+        const { db, calls } = fakeDb([row({ shipment_status: "CNCL", step_code: "OLD", attention_reasons: [reason, "cod_risk_new_customer"] })]);
+        const read = client([{ caseid: 52176640, shipmentStatus: "ONWAY", stepCode: "TRY_AGAIN" }]);
+        await syncPrimeTenant(db, read, "t1", steps);
+        expect(updatesOf(calls, "orders").map((u) => u.payload)).toEqual([{ needs_attention: true, attention_reasons: ["cod_risk_new_customer"] }]);
+    });
+
+    it("a status Prime never used before drops nothing", async () => {
+        const { db, calls } = fakeDb([row({ shipment_status: "CNCL", step_code: "OLD", attention_reasons: ["delivery_returning"] })]);
+        await syncPrimeTenant(db, client([{ caseid: 52176640, shipmentStatus: "SOMETHING_NEW", stepCode: "X" }]), "t1", steps);
+        expect(updatesOf(calls, "orders")).toHaveLength(0);
+    });
+
     it("reads only this tenant's open orders", async () => {
         const { db, calls } = fakeDb([]);
         await syncPrimeTenant(db, client([]), "t1", steps);

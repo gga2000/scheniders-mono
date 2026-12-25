@@ -25,6 +25,8 @@ const PickedOrderLineSchema = z.object({
     image_url: z.string().optional(),
     tag_color: z.string().optional(),
     is_open_box: z.boolean().optional(),
+    unit: z.string().optional(),
+    unit_step: z.number().optional(),
 }) satisfies z.ZodType<PickedOrderLine>;
 
 const text = z.string().catch("");

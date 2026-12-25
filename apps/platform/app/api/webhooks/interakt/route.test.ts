@@ -81,7 +81,8 @@ describe("POST /api/webhooks/interakt", () => {
 
     it("refuses to guess when two shops wait on one phone, and takes the only one", async () => {
         db.rows("orders").push(order({ id: ORDER_B, tenant_id: SHOP_B }));
-        expect((await post(press("تأكيد", null))).status).toBe(404);
+        await post(press("تأكيد", null));
+        expect([find(ORDER), find(ORDER_B)]).toMatchObject([{ status: "contacted", attention_reasons: ["reply_wrote"] }, { status: "contacted", attention_reasons: ["reply_wrote"] }]);
         find(ORDER_B).status = "delivered";
         expect((await post(press("تأكيد", null))).status).toBe(200);
         expect(find(ORDER).status).toBe("confirmed");
