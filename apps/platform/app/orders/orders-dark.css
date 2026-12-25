@@ -377,7 +377,7 @@ html.dark[data-screen="orders"] span.font-mono.tabular-nums[class*="dark:text-re
 /* stock tiles neutral, colour in the number only */
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"]:is([class*="emerald"],[class*="red"]):not(button):not(#a):not(#b){background:#242320!important;border-color:#34322e!important}
 /* every toggle uses the selected recipe */
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-foreground"]:not(#a):not(#b),html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full:is([class^="bg-foreground"],[class*=" bg-foreground"]):not(#a):not(#b),html.dark[data-screen="orders"] [role=dialog] button.rounded-full[class*="bg-[var(--ink)]"]:not(#a){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"]:not(#a):not(#b){background:color-mix(in srgb, var(--primary) 12%, transparent)!important;color:var(--primary)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] button.w-7.h-7.rounded-lg[class*="bg-[var(--ink)]"] svg{color:var(--primary)!important}
 /* selected cards: crisp hairline, no olive wash */
@@ -502,8 +502,8 @@ html.dark[data-screen="orders"] [data-orders-table] > div[data-table-head] > div
 /* --- i38 --- */
 /* R31: row actions: neutral outline, colour on the icon only */
 html.dark[data-screen="orders"] .orders-card-surface div[class*="md:min-w-[280px]"] button:not(#a):not(#b):not(#c){border-color:#3a3833!important}
-/* edit window header buttons: outlined, never solid white */
-html.dark[data-screen="orders"] [role=dialog] button.rounded-full:is([class*="bg-white"],[class*="bg-foreground"],[class*="bg-(--ink)"],[class*="bg-gray-900"]):not(#a):not(#b){background:transparent!important;border:1px solid #3a3833!important;color:#eb827b!important}
+/* edit window header buttons: outlined, never solid white (bg-foreground at rest: a quiet button has it only under the pointer) */
+html.dark[data-screen="orders"] [role=dialog] button.rounded-full:is([class*="bg-white"],[class^="bg-foreground"],[class*=" bg-foreground"],[class*="bg-(--ink)"],[class*="bg-gray-900"]):not(#a):not(#b){background:transparent!important;border:1px solid #3a3833!important;color:#eb827b!important}
 /* stock tiles: lighter still */
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="emerald"]:not(button):not(#z):not(#y):not(#x){background:color-mix(in oklab,#8cd59b 6%,#242320)!important;border-color:color-mix(in oklab,#8cd59b 20%,transparent)!important}
 html.dark[data-screen="orders"] [role=dialog] [class*="rounded-xl"][class*="border"][class*="red"]:not(button):not(#z):not(#y):not(#x){background:color-mix(in oklab,#eb827b 6%,#242320)!important;border-color:color-mix(in oklab,#eb827b 22%,transparent)!important}
