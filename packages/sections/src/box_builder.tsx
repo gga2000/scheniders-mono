@@ -20,7 +20,7 @@ import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import type { Product } from "./types";
-import { isBoxProduct } from "./helpers/box";
+import { BOX_BUILDER_ANCHOR, isBoxProduct } from "./helpers/box";
 import { cardName } from "./helpers/product-name";
 import { BoxBuilderClient } from "./box_builder.lazy";
 import type { BoxSize } from "./box_builder.client";
@@ -90,6 +90,7 @@ function BoxBuilderRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
 
 const definition: SectionDefinition<Props> = {
   type: "box_builder",
+  anchor: BOX_BUILDER_ANCHOR,
   category: "products",
   name: { en: "Build your own box", ar: "سوّي علبتك" },
   description: {

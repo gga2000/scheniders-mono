@@ -93,6 +93,7 @@ function OccasionPickerRender({ props, ctx }: { props: Props; ctx: SectionRender
 
 const definition: SectionDefinition<Props> = {
   type: "occasion_picker",
+  anchor: "occasion",
   category: "products",
   name: { en: "Occasion picker", ar: "اختيار المناسبة" },
   description: {

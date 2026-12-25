@@ -43,10 +43,12 @@ import {
 } from "@/lib/sections-manifest";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { useSectionNotShowing } from "@/lib/editor-preview-context";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { summarizeVariantConditions } from "@/lib/variant-summary";
 import { AutoForm } from "./auto-form";
 import { BlockLayersPanel } from "./block-layers-panel";
+import { NotShowingNote } from "./not-showing-note";
 import { PolicyReviewCard } from "./policy-review-card";
 import { VariantList, rewritePriorities } from "./variant-list";
 import {
@@ -214,6 +216,7 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
     const policyBuilt = policyKind !== null && policyReviewState(instance.base) !== "own";
 
     const manifest = useMemo(() => getManifestEntry(instance.type), [instance.type]);
+    const notShowing = useSectionNotShowing(instance.id);
     // The form edits the words shoppers see: a field still holding copy the
     // platform once shipped reads as today's words (the section's
     // withCurrentCopy), so the old seeded text never shows here, and an
@@ -369,6 +372,8 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
 
                 {/* Simple mode has no metadata or layers above, so no divider. */}
                 {!isSimple && <div className="my-4 h-px bg-(--card-border)" />}
+
+                {notShowing ? <NotShowingNote state={notShowing} sectionType={instance.type} locale={locale} /> : null}
 
                 {/* Base properties — auto-form */}
                 <section ref={baseRef} data-testid="section-edit-panel-base">

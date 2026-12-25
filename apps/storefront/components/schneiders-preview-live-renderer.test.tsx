@@ -46,6 +46,8 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
   // The finding sections have their own tests (sections/_finding.test.tsx).
   withFindingSections: <P,>(page: P): P => page,
   isAutoSection: () => false,
+  // Products picked in the editor have their own test (lib/use-editor-picks).
+  pagePicks: () => [],
   // As the real one: the page's section types added to the runtime.
   pageRuntime: (runtime: RuntimeContext, sections: readonly SectionInstance[]) => ({
     ...runtime,
@@ -132,6 +134,7 @@ function mount(): void {
       <SchneidersPreviewLiveRenderer
         initialPageConfig={INITIAL_PAGE}
         initialRuntime={INITIAL_RUNTIME}
+        productsUrl="/api/preview-products?tenant=shop&token=t"
         renderCtx={RENDER_CTX}
       />,
     );
@@ -215,6 +218,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={INITIAL_PAGE}
           initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
           initialGlobals={{ header: makeSection("hdr", "site_header") }}
         />,
@@ -227,12 +231,34 @@ describe("SchneidersPreviewLiveRenderer", () => {
     expect(ids).toEqual(["__default_promo_bar__", "hdr", "s1", "s2", "__default_footer__"]);
   });
 
+  it("boxes the page as the store does: the header and footer outside <main>, each section in its own wrapper", () => {
+    act(() => {
+      root.render(
+        <SchneidersPreviewLiveRenderer
+          initialPageConfig={INITIAL_PAGE}
+          initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
+          renderCtx={RENDER_CTX}
+          initialGlobals={{ header: makeSection("hdr", "site_header") }}
+        />,
+      );
+    });
+    // The looks and globals.css place a page's sections by `main > div`.
+    const placed = Array.from(container.querySelectorAll("main.contents > div > [data-section-id]"));
+    expect(placed.map((n) => n.getAttribute("data-section-id"))).toEqual(["s1", "s2"]);
+    expect(placed[0].parentElement).not.toBe(placed[1].parentElement);
+    expect(container.querySelector("main [data-section-type='site_header']")).toBeNull();
+    // `:lang()` picks the reading side of those layouts.
+    expect(document.documentElement.lang).toBe("en");
+  });
+
   it("tells the page's sections what else is on the page, as the live page does", () => {
     act(() => {
       root.render(
         <SchneidersPreviewLiveRenderer
           initialPageConfig={INITIAL_PAGE}
           initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
           initialGlobals={{ header: makeSection("hdr", "site_header") }}
         />,
@@ -251,6 +277,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={INITIAL_PAGE}
           initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
           initialGlobals={{}}
         />,
@@ -277,6 +304,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={makePage([makeSection("a"), makeSection("b", "trust_strip", false)])}
           initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
         />,
       );
@@ -312,6 +340,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
             sections: ["founder_note", "faq_accordion"].map((type) => ({ id: type, type, enabled: true, base: {} })),
           }}
           initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
         />,
       );
@@ -326,6 +355,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={{ page_id: "policy_returns", sections: [] }}
           initialRuntime={{ ...INITIAL_RUNTIME, page_id: "policy_returns" }}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
         />,
       );
@@ -362,6 +392,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={{ page_id: "checkout_success", sections: [] }}
           initialRuntime={{ ...INITIAL_RUNTIME, page_id: "checkout_success" }}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
         />,
       );
@@ -391,6 +422,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={{ page_id: "checkout_success", sections: [] }}
           initialRuntime={{ ...INITIAL_RUNTIME, page_id: "checkout_success" }}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
           initialGlobals={{ header: makeSection("hdr", "site_header") }}
         />,
@@ -414,6 +446,7 @@ describe("SchneidersPreviewLiveRenderer", () => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={makePage([])}
           initialRuntime={INITIAL_RUNTIME}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={RENDER_CTX}
         />,
       );

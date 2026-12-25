@@ -1,7 +1,7 @@
 // =====================================================================
 // Section — bento_links
 // =====================================================================
-// The shop's sections as one tight block of tiles of different sizes, each
+// The shop's categories as one tight block of tiles of different sizes, each
 // a word and one product coming in from the corner. One tile wears the
 // brand colour. The merchant's own entries, or the live categories.
 // =====================================================================
@@ -13,7 +13,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { doorSchema, resolveDoors } from "../doors";
+import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { flow } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
@@ -75,7 +75,7 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
                     )}
                   >
                     {d.label}
-                    {d.count !== null && <bdi className="ms-2 align-top font-bk-body text-[13px] font-medium tabular-nums opacity-60">{d.count}</bdi>}
+                    {d.count !== null && <bdi className="ms-2 align-top font-bk-body text-[13px] font-medium tabular-nums">{d.count}</bdi>}
                   </span>
                   <span
                     className={cn(
@@ -105,15 +105,17 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
 const definition: SectionDefinition<Props> = {
   type: "bento_links",
   category: "products",
-  name: { en: "Section tiles, mixed sizes", ar: "مربعات الأقسام بأحجام مختلفة" },
+  name: { en: "Category tiles, mixed sizes", ar: "مربعات التصنيفات بأحجام مختلفة" },
   description: {
-    en: "The shop's sections as tiles of different sizes, each with a product photo.",
-    ar: "أقسام المتجر كمربعات بأحجام مختلفة، وبكل واحد صورة منتج.",
+    en: "The shop's categories as tiles of different sizes, each with a product photo.",
+    ar: "تصنيفات متجرك كمربعات بأحجام مختلفة، وبكل واحد صورة منتج.",
   },
+  showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/bento_links.svg",
   valid_on: ["home", "category", "search"],
   schema,
   defaultProps,
+  picks: doorPicks,
   render: BentoLinks,
 };
 

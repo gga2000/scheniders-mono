@@ -20,7 +20,7 @@ import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { boutiqueString } from "./helpers/boutique-strings";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
-import { useCart } from "./helpers/cart-store";
+import { MAX_LINE_QUANTITY, useCart } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
 import { useStoreBase } from "./helpers/store-context";
 import { VariantSelect } from "./helpers/variant-select";
@@ -30,6 +30,7 @@ import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
 import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
+import { OfferCards } from "./pdp_express/offer-cards.lazy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
@@ -192,6 +193,16 @@ export function PdpAddToCartRender({
           {boutiqueString("choose_first", locale, { label: owedOption ?? boutiqueString("an_option", locale) })}
         </p>
       )}
+      {props.show_price_breaks && product.price_tiers && product.price_tiers.length > 0 && (
+        <OfferCards
+          product={product}
+          basePrice={basePrice}
+          maxQty={needsVariant ? MAX_LINE_QUANTITY : Math.min(MAX_LINE_QUANTITY, stockLeftFor(product, chosenVariant))}
+          qty={qty}
+          setQty={setQty}
+          locale={locale}
+        />
+      )}
       {props.show_quantity_picker && (
         <div className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
           <span className="bk-caps font-label font-bold text-xs tracking-[0.2em] text-bk-ink-soft">
@@ -293,9 +304,11 @@ export function PdpAddToCartRender({
                   "Out of stock"
                 )
               ) : (
-                <>
+                // One line in its own reading direction: loose in the button, the
+                // price came before the words in Arabic.
+                <span className="[unicode-bidi:plaintext]">
                   {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
-                </>
+                </span>
               )}
             </AddToCartButton>
           </div>
