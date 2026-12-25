@@ -13,6 +13,7 @@ import { en as tillEn } from "@/lib/i18n-till.en";
 import { en as guideEn } from "@/lib/i18n-guide.en";
 import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
 import { en as androidAppEn } from "@/lib/i18n-android-app.en";
+import { en as helperEn } from "@/lib/i18n-helper.en";
 import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
 import { en as winBackEn } from "@/lib/i18n-win-back.en";
 import { en as connectionEn } from "@/lib/i18n-connection.en";
@@ -50,6 +51,7 @@ export const en: Record<string, string> = {
     ...guideEn,
     ...computerSetupEn,
     ...androidAppEn,
+    ...helperEn,
     ...manyItemsEn,
     ...winBackEn,
     ...connectionEn,

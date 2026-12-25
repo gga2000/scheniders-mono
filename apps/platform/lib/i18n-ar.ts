@@ -13,6 +13,7 @@ import { ar as tillAr } from "@/lib/i18n-till";
 import { ar as guideAr } from "@/lib/i18n-guide";
 import { ar as computerSetupAr } from "@/lib/i18n-computer-setup";
 import { ar as androidAppAr } from "@/lib/i18n-android-app";
+import { ar as helperAr } from "@/lib/i18n-helper";
 import { ar as manyItemsAr } from "@/lib/i18n-many-items";
 import { ar as winBackAr } from "@/lib/i18n-win-back";
 import { ar as connectionAr } from "@/lib/i18n-connection";
@@ -50,6 +51,7 @@ export const ar: Record<string, string> = {
     ...guideAr,
     ...computerSetupAr,
     ...androidAppAr,
+    ...helperAr,
     ...manyItemsAr,
     ...winBackAr,
     ...connectionAr,
