@@ -1,4 +1,5 @@
-import { expect, test as base, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
+import { expect, test as base, type Browser, type BrowserContext, type Locator, type Page, type Request } from "@playwright/test";
 import { ADMIN_URL, PLATFORM_URL } from "./backend";
 import { openAs, type Session } from "./session";
 import { uniqueAddress } from "./shop";
@@ -24,8 +25,37 @@ export interface People {
     visitor: () => Promise<Page>;
 }
 
+/**
+ * What each page asked the server, what it was told, and the errors it wrote,
+ * with times. Kept only when the test fails: a failure that comes once in fifty
+ * runs has to explain itself.
+ */
+function keepDiary(page: Page, diary: string[]): void {
+    const started = Date.now();
+    const note = (text: string) => diary.push(`${new Date().toISOString().slice(11, 23)} +${Date.now() - started}ms ${text}`);
+    const asked = (request: Request) => {
+        const { pathname, search } = new URL(request.url());
+        const isData = /\/(rest\/v1|api)\//.test(pathname) || request.method() !== "GET";
+        return isData && !pathname.startsWith("/auth/") ? `${request.method()} ${pathname}${search}`.slice(0, 300) : null;
+    };
+    page.on("framenavigated", (frame) => frame === page.mainFrame() && note(`page ${frame.url()}`));
+    page.on("console", (message) => message.type() === "error" && !message.text().includes("/realtime/") && note(`console ${message.text().slice(0, 300)}`));
+    page.on("request", (request) => {
+        const call = asked(request);
+        if (call) note(`> ${call} ${request.postData()?.slice(0, 300) ?? ""}`);
+    });
+    page.on("requestfailed", (request) => {
+        const call = asked(request);
+        if (call) note(`x ${call} ${request.failure()?.errorText ?? ""}`);
+    });
+    page.on("response", (response) => {
+        const call = asked(response.request());
+        if (call) note(`< ${response.status()} ${call}`);
+    });
+}
+
 /** Nothing a page asks for may leave this machine, and a page that throws fails its test. */
-async function guarded(context: BrowserContext, crashes: string[]): Promise<Page> {
+async function guarded(context: BrowserContext, crashes: string[], diary: string[]): Promise<Page> {
     await context.route(
         (url) => url.hostname !== "localhost" && !url.hostname.endsWith(".localhost"),
         (route) => route.abort("blockedbyclient"),
@@ -34,18 +64,20 @@ async function guarded(context: BrowserContext, crashes: string[]): Promise<Page
     await context.route(BOT_CHECK, (route) => route.fulfill({ contentType: "text/javascript", body: "window.V_C.push({ b: 1 });" }));
     const page = await context.newPage();
     page.on("pageerror", (error) => crashes.push(`${page.url()}: ${error.message}`));
+    keepDiary(page, diary);
     return page;
 }
 
 export const test = base.extend<{ people: People }>({
-    people: async ({ browser }: { browser: Browser }, use) => {
+    people: async ({ browser }: { browser: Browser }, use, info) => {
         const open: BrowserContext[] = [];
         const crashes: string[] = [];
+        const diary: string[] = [];
         const enter = async (options: Parameters<Browser["newContext"]>[0], session?: Session): Promise<Page> => {
             const context = await browser.newContext({ locale: "ar-IQ", timezoneId: "Asia/Baghdad", ...options });
             open.push(context);
             if (session) await openAs(context, session);
-            return guarded(context, crashes);
+            return guarded(context, crashes, diary);
         };
         await use({
             merchant: (session) => enter({ ...DESKTOP, baseURL: PLATFORM_URL }, session),
@@ -60,6 +92,7 @@ export const test = base.extend<{ people: People }>({
             },
             visitor: () => enter({ ...DESKTOP, baseURL: PLATFORM_URL }),
         });
+        if (info.status !== info.expectedStatus) await writeFile(info.outputPath("diary.txt"), diary.join("\n"));
         await Promise.all(open.map((context) => context.close()));
         expect(crashes, "errors thrown inside the pages").toEqual([]);
     },
