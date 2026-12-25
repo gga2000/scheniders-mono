@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { AnySectionDefinition, SectionRenderContext } from "../../_types";
 import type { Product } from "../../types";
 import { t6Looks } from ".";
+import { t6Sections } from "./sections";
 
 const OWN = "https://shop.example.com/products/photo.jpg";
 const product = (name: string, i: number) =>
@@ -34,7 +35,7 @@ describe("a shop's own photo", () => {
     }
   });
 
-  it.each(t6Looks.sections.map((s) => [s.type, s] as [string, AnySectionDefinition]))("%s: the same", (_type, section) => {
+  it.each(t6Sections.map((s) => [s.type, s] as [string, AnySectionDefinition]))("%s: the same", (_type, section) => {
     const Section = section.render;
     for (const photo of shopPhotos(renderToStaticMarkup(<Section props={section.schema.parse(section.defaultProps)} ctx={ctx} />))) {
       expect(photo).toContain("object-cover");

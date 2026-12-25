@@ -2,7 +2,16 @@
 
 import { planLockedBody, shopHasFeature } from "@/lib/plan-gate";
 import { z } from "zod";
-import { pickCustomerWrite, pickExtraWrite, pickProductWrite, RESTORE_ROWS_BATCH_SIZE, type ExtraTable } from "@/lib/vault-restore";
+import {
+    pickCustomerWrite,
+    pickExtraWrite,
+    pickProductPartWrite,
+    pickProductWrite,
+    PRODUCT_PART_SAME,
+    PRODUCT_PART_TABLES,
+    RESTORE_ROWS_BATCH_SIZE,
+    type ExtraTable,
+} from "@/lib/vault-restore";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { resolveCaller, type Caller } from "@/lib/auth/resolve-order-caller";
 import {
@@ -253,7 +262,11 @@ const restoreExtrasInput = z.discriminatedUnion("table", [
 ]);
 
 /** Ids from `ids` that exist in `table` for this store. */
-async function idsInStore(table: "categories" | "orders" | "customer_tags", tenantId: string, ids: string[]): Promise<Set<string>> {
+async function idsInStore(
+    table: "categories" | "orders" | "customer_tags" | "products" | "product_attribute_defs",
+    tenantId: string,
+    ids: string[],
+): Promise<Set<string>> {
     if (ids.length === 0) return new Set();
     const { data, error } = await createSupabaseServiceClient().from(table).select("id").eq("tenant_id", tenantId).in("id", ids);
     if (error) throw new Error(`Could not check ${table}`);
@@ -342,4 +355,110 @@ export async function restoreVaultExtrasAction(
     } catch (error) {
         return { success: false, error: error instanceof Error ? error.message : "Restore failed" };
     }
+}
+
+const restorePartsInput = z.object({
+    table: z.enum(PRODUCT_PART_TABLES),
+    rows: z.array(z.looseObject({ id: z.uuid().optional(), product_id: z.uuid() })).min(1).max(RESTORE_ROWS_BATCH_SIZE),
+});
+
+const LINKED_TABLE = { category_id: "categories", attribute_def_id: "product_attribute_defs" } as const;
+
+/**
+ * Restores what hangs on products (options, sizes with their stock, gallery,
+ * extra categories, specs), under the same rules as restoreVaultRowsAction.
+ * Nothing is deleted. A row the product already has, by id or by what it is
+ * (an option or size of that name, that photo), is overwritten, so a second
+ * restore adds nothing. A row whose product, category or spec is no longer in
+ * the store is skipped.
+ */
+export async function restoreVaultProductPartsAction(accessToken: string, input: unknown): Promise<VaultResult<{ written: number; skipped: number }>> {
+    const resolved = await resolveCaller(accessToken);
+    if ("error" in resolved) return { success: false, error: resolved.error };
+    const denied = vaultRoleError(resolved.caller);
+    if (denied) return { success: false, error: denied };
+
+    const parsed = restorePartsInput.safeParse(input);
+    if (!parsed.success) return { success: false, error: "The backup's rows are not in the expected format" };
+
+    const { tenantId } = resolved.caller;
+    const { table, rows } = parsed.data;
+    const supabase = createSupabaseServiceClient();
+    const same = PRODUCT_PART_SAME[table];
+
+    try {
+        const products = await idsInStore("products", tenantId, [...new Set(rows.map((row) => row.product_id))]);
+        let writes = rows.filter((row) => products.has(row.product_id)).map((row) => pickProductPartWrite(table, row, tenantId));
+
+        if (same === "category_id" || same === "attribute_def_id") {
+            const linked = z.uuid().array().safeParse(writes.map((write) => write[same]));
+            if (!linked.success) return { success: false, error: "The backup's rows are not in the expected format" };
+            const known = await idsInStore(LINKED_TABLE[same], tenantId, [...new Set(linked.data)]);
+            writes = writes.filter((write) => known.has(String(write[same])));
+        } else {
+            const keyed = await keepExistingIds(table as KeyedPartTable, tenantId, writes);
+            if ("error" in keyed) return { success: false, error: keyed.error };
+            writes = keyed.writes;
+        }
+        if (table === "product_variants") writes = await withoutTakenSkus(tenantId, writes);
+
+        const skipped = rows.length - writes.length;
+        if (writes.length === 0) return { success: true, written: 0, skipped };
+        const onConflict = same === "category_id" || same === "attribute_def_id" ? `product_id,${same}` : "id";
+        const { error } = await supabase.from(table).upsert(writes as never, { onConflict });
+        if (error) return { success: false, error: `Restore of ${table} failed: ${error.message}` };
+        return { success: true, written: writes.length, skipped };
+    } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : "Restore failed" };
+    }
+}
+
+type KeyedPartTable = "product_options" | "product_variants" | "product_images";
+
+/** Points each row at the row the product already has for the same thing, and refuses ids of another store. */
+async function keepExistingIds(
+    table: KeyedPartTable,
+    tenantId: string,
+    writes: Record<string, unknown>[],
+): Promise<{ writes: Record<string, unknown>[] } | { error: string }> {
+    if (writes.length === 0) return { writes };
+    const supabase = createSupabaseServiceClient();
+    const same = PRODUCT_PART_SAME[table];
+    const fileIds = writes.map((write) => write.id).filter((id): id is string => typeof id === "string");
+    if (fileIds.length !== writes.length) return { error: "The backup's rows are not in the expected format" };
+    const productIds = [...new Set(writes.map((write) => String(write.product_id)))];
+    const [byId, byProduct] = await Promise.all([
+        supabase.from(table).select("id, tenant_id").in("id", fileIds),
+        supabase.from(table).select(`id, product_id, ${same}`).eq("tenant_id", tenantId).in("product_id", productIds).limit(10_000),
+    ]);
+    if (byId.error || byProduct.error) return { error: `Could not check existing ${table}` };
+    const foreign = byId.data.filter((row) => row.tenant_id !== tenantId).length;
+    if (foreign > 0) return { error: `${foreign} row(s) of ${table} in this backup belong to another store` };
+
+    const stored = new Set(byId.data.map((row) => row.id));
+    const used = new Set(fileIds);
+    const key = (row: Record<string, unknown>) => `${row.product_id} ${row[same]}`;
+    // The column name is chosen at run time, so the typed client cannot infer the row.
+    const current = new Map((byProduct.data as unknown as Record<string, unknown>[]).map((row) => [key(row), String(row.id)]));
+    return {
+        writes: writes.map((write) => {
+            const id = current.get(key(write));
+            if (stored.has(String(write.id)) || !id || used.has(id)) return write;
+            used.add(id);
+            return { ...write, id };
+        }),
+    };
+}
+
+/** A shop uses a code (SKU) once: a size whose code went to another size since the backup comes back without it. */
+async function withoutTakenSkus(tenantId: string, writes: Record<string, unknown>[]): Promise<Record<string, unknown>[]> {
+    const skus = writes.map((write) => write.sku).filter((sku): sku is string => typeof sku === "string" && sku !== "");
+    if (skus.length === 0) return writes;
+    const { data, error } = await createSupabaseServiceClient().from("product_variants").select("id, sku").eq("tenant_id", tenantId).in("sku", skus);
+    if (error) throw new Error("Could not check size codes");
+    const owner = new Map((data ?? []).map((row) => [row.sku, row.id]));
+    return writes.map((write) => {
+        const id = owner.get(write.sku as string);
+        return id && id !== write.id ? { ...write, sku: null } : write;
+    });
 }

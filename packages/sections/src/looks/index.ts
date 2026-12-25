@@ -1,19 +1,20 @@
-// Every look, joined (see ./types). A look's parts are found by the
-// `look_id` its template writes on the header, the footer and the grids.
+// How every look draws, joined (see ./types). A look's parts are found by the
+// `look_id` its template writes on the header, the footer and the grids. The
+// sections the looks bring are joined in ./sections.
 
 import type { ComponentType } from "react";
-import type { AnySectionDefinition } from "../_types";
 import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack } from "./types";
-import { t1Looks } from "./t1";
+import { boxesLook } from "./t1/boxes";
+import { lapisLook } from "./t1/lapis";
+import { outfitLook } from "./t1/outfit";
+import { railLook } from "./t1/rail";
+import { trackLook } from "./t1/track";
 import { t2Looks } from "./t2";
 import { t3Looks } from "./t3";
 import { t4Looks } from "./t4";
 import { t6Looks } from "./t6";
 
-export const PACKS: readonly LookPack[] = [t1Looks, t2Looks, t3Looks, t4Looks, t6Looks];
-
-/** The sections the looks bring, in registration order. */
-export const LOOK_SECTIONS: AnySectionDefinition[] = PACKS.flatMap((p) => p.sections);
+export const PACKS: readonly LookPack[] = [outfitLook, boxesLook, lapisLook, railLook, trackLook, t2Looks, t3Looks, t4Looks, t6Looks];
 
 function pick<T>(id: string | undefined, of: (pack: LookPack) => Record<string, T> | undefined): T | null {
   if (!id) return null;
