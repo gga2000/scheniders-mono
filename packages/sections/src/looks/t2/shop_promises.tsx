@@ -55,7 +55,7 @@ const DRAW: Record<Props["style"], Drawing> = {
     section: "px-5 pb-6 pt-20 lg:px-10 lg:pb-16 lg:pt-32",
     list: "mx-auto max-w-[96rem] border-t border-bk-ink/25",
     item: "flex items-center justify-between gap-5 border-b border-bk-ink/25 py-4 text-[26px] font-bold leading-[1.45] text-bk-ink lg:py-6 lg:text-[60px]",
-    emblem: "pr-glow h-11 w-11 text-bk-primary lg:h-20 lg:w-20",
+    emblem: "pr-glow h-11 w-11 text-bk-primary-text lg:h-20 lg:w-20",
     weight: 1.5,
   },
   sign: {
@@ -86,7 +86,7 @@ const PARTS = `
 .pr-plate{border-radius:28px;background:linear-gradient(168deg,color-mix(in srgb,var(--bk-surface) 60%,white) 0 42%,var(--bk-surface) 58%);box-shadow:inset 0 0 0 2.5px var(--bk-primary),inset 0 0 0 6px var(--bk-surface),inset 0 0 0 7.5px var(--bk-primary),0 3px 8px rgb(0 0 0/.16)}
 .pr-plate:before,.pr-plate:after{content:"";position:absolute;top:18px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--bk-ink) 25%,white),color-mix(in srgb,var(--bk-ink) 70%,white));left:18px}
 .pr-plate:after{left:auto;right:18px}
-.pr-glow{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--bk-primary) 70%,transparent))}
+.pr-glow{filter:drop-shadow(0 0 9px color-mix(in srgb,currentColor 70%,transparent))}
 `;
 
 function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

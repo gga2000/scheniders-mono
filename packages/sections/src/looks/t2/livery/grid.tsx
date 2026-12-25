@@ -9,7 +9,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
-import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut, PhotoLink, Pic } from "../pic";
 import { FitsMyCar } from "./car-badge.lazy";
@@ -87,9 +87,9 @@ export const liveryGrid: LookGrid = {
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", flow(locale))}>
+    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", TITLE_BOX, flow(locale))}>
       {heading && (
-        <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[clamp(48px,14.5vw,128px)] font-black leading-[1.08] text-bk-ink">
+        <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[clamp(44px,12vw,110px)] font-black leading-[1.08] text-bk-ink" style={wholeWords(heading, "clamp(48px,14.5vw,128px)")}>
           {heading}
         </h2>
       )}
@@ -106,9 +106,11 @@ export const liveryGrid: LookGrid = {
       <div className={cn("relative mb-6 overflow-hidden px-4 pb-6 pt-12 lg:px-10 lg:pb-10 lg:pt-20", flow(locale))}>
         <Paint look="livery" css={LIVERY_PARTS} />
         <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 end-[14%] w-[88px] [--from:-300%] lg:w-[190px]" />
-        <h1 className="relative font-bk-display text-[clamp(64px,20vw,200px)] font-black leading-[1.08] text-bk-ink">
-          {ctx.category?.name}
-        </h1>
+        <div className={cn("relative", TITLE_BOX)}>
+          <h1 className="font-bk-display text-[clamp(44px,13vw,120px)] font-black leading-[1.08] text-bk-ink" style={wholeWords(ctx.category?.name ?? "", "clamp(64px,20vw,200px)")}>
+            {ctx.category?.name}
+          </h1>
+        </div>
         {ctx.category?.description && <p className="relative mt-3 max-w-prose font-bk-body text-[16px] leading-relaxed text-bk-ink">{ctx.category.description}</p>}
       </div>
     );
