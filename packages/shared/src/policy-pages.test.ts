@@ -355,9 +355,12 @@ describe("buildPolicyPage — the privacy page says what every store does with a
 });
 
 describe("buildPolicyPage — how to reach the shop", () => {
+  /** A number as the page shows it: one word that never breaks a line. */
+  const shown = (number: string) => number.replaceAll(" ", "\u00a0");
+
   it("links one number for WhatsApp and calls, in display form", () => {
     const body = buildPolicyPage("shipping", facts({ whatsapp: "07802301677", phone: "07802301677" }), "ar").body_md;
-    expect(body).toContain("راسلنا [واتساب](https://wa.me/9647802301677) أو اتصل بينا على [⁦0780 230 1677⁩](tel:07802301677).");
+    expect(body).toContain(`راسلنا [واتساب](https://wa.me/9647802301677) أو اتصل بينا على [⁦${shown("0780 230 1677")}⁩](tel:07802301677).`);
   });
 
   it("names both numbers when they differ, and the email only when it is one", () => {
@@ -366,7 +369,9 @@ describe("buildPolicyPage — how to reach the shop", () => {
       facts({ whatsapp: "07802301677", phone: "07711112222", commerce: { socials: { email: "hi@shop.iq" } } }),
       "en",
     ).body_md;
-    expect(body).toContain("Message us on [WhatsApp](https://wa.me/9647802301677) at 0780 230 1677, or call us on [0771 111 2222](tel:07711112222).");
+    expect(body).toContain(
+      `Message us on [WhatsApp](https://wa.me/9647802301677) at ${shown("0780 230 1677")}, or call us on [${shown("0771 111 2222")}](tel:07711112222).`,
+    );
     expect(body).toContain("[hi@shop.iq](mailto:hi@shop.iq)");
     const noEmail = buildPolicyPage("returns", facts({ commerce: { socials: { email: "not an email" } } }), "en").body_md;
     expect(noEmail).not.toContain("mailto:");
@@ -374,7 +379,7 @@ describe("buildPolicyPage — how to reach the shop", () => {
 
   it("links a landline the way the footer dials it, with the country code", () => {
     const body = buildPolicyPage("shipping", facts({ phone: "01 555 1234", whatsapp: "0770 123 4567" }), "ar").body_md;
-    expect(body).toContain("اتصل بينا على [⁦01 555 1234⁩](tel:+96415551234)");
+    expect(body).toContain(`اتصل بينا على [⁦${shown("01 555 1234")}⁩](tel:+96415551234)`);
     expect(body).toContain("(https://wa.me/9647701234567)");
     expect(body).not.toContain("tel:+0");
   });

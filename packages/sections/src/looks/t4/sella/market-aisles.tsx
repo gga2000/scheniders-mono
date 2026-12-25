@@ -19,6 +19,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
+import { Title } from "../shell/title";
 import { aislesOf } from "./aisles";
 import { SellaCard } from "./card";
 import { SELLA_CARD_CSS } from "./card.styles";
@@ -78,7 +79,7 @@ function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           )}
           <div className="t4ai-goods">
             <StoreLink href={href} className="t4ai-name">
-              {name && <h2>{name}</h2>}
+              {name && <Title text={name} />}
               <span>
                 {chromeString("see_all", locale)}
                 <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />

@@ -12,7 +12,7 @@ export const en: Record<string, string> = {
     "bookings.today": "Today",
     "bookings.tomorrow": "Tomorrow",
     "bookings.dayCount": "{count} booked",
-    "bookings.empty": "No bookings on this day.",
+    "bookings.empty": "No bookings this day. Pick another day or add one.",
     "bookings.loadFailed": "Could not load the bookings. Refresh to try again.",
     "bookings.notLive": "Your store offers no times yet. Set your opening hours first.",
     "bookings.setHours": "Set opening hours",
@@ -39,7 +39,7 @@ export const en: Record<string, string> = {
 
     "bookings.taken": "That time is taken",
     "bookings.takenBody": "This person already has a booking then. Pick another time or someone else.",
-    "bookings.saveFailed": "Could not save",
+    "bookings.saveFailed": "Could not save. Try again.",
     "bookings.saved": "Saved",
 
     "bookings.dialog.addTitle": "Add a booking",

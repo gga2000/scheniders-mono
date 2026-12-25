@@ -32,7 +32,8 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // The shop's name keeps to its place in the bar: a long one gets smaller,
 // then takes a second line. `--t4-bar` is what the look's bar holds beside it
 // and `--t4-face` how wide its face is set. At the foot it is as large as
-// the look likes (`--t4-foot`), as long as its longest word fits.
+// the look likes (`--t4-foot`), as long as its longest word fits, and the
+// mark under a Kurdish ڕ stays clear of the line below it.
 // The steps of a parcel on its way read from the page's own side, their discs
 // in one line, and a step still to come is an empty ring.
 // The green of these looks is deep, and the shop's dark ink can't be read on
@@ -52,6 +53,7 @@ ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} :is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading){direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
 ${T4_ROOT}>:has(~[data-section-type=site_header]){position:relative;z-index:1}
+${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
 ${T4_ROOT} [data-section-type=checkout_form] .bg-bk-surface{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
@@ -89,7 +91,7 @@ ${T4_ROOT}${RTL} ${CART_LINE}>div:last-child{flex-direction:row-reverse}
 ${T4_ROOT} :is([data-t4-price] bdi,[data-self-confirm] dl>div>dt+dd>bdi){white-space:nowrap}
 .t4-bar-name,.t4-foot-name{unicode-bidi:plaintext}
 .t4-bar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding-block:.15em;font-size:min(1em,max(1rem,calc((100vw - var(--t4-bar))/(var(--ems)*var(--t4-face,1)))))}
-.t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}
+.t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);padding-bottom:.2em;font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}
 ${T4_ROOT}${ORDER_SHEET} :is(input,select,textarea){background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))}
 ${T4_ROOT} footer :is(li,li>a){unicode-bidi:isolate}
 ${T4_ROOT} [data-section-type=order_confirmation] [data-i18n-field=eyebrow_i18n]{margin-top:1rem}

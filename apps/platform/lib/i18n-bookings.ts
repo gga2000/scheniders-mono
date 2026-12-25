@@ -14,7 +14,7 @@ export const ar: Record<string, string> = {
     "bookings.today": "اليوم",
     "bookings.tomorrow": "باجر",
     "bookings.dayCount": "{count} محجوز",
-    "bookings.empty": "ماكو حجوزات بهاليوم.",
+    "bookings.empty": "ماكو حجوزات بهاليوم. اختار يوم ثاني أو ضيف حجز.",
     "bookings.loadFailed": "ما كدرنا نجيب الحجوزات. حدّث الصفحة وجرّب مرة ثانية.",
     "bookings.notLive": "متجرك ما يعرض أوقات بعد. حدد أوقات الدوام أول شي.",
     "bookings.setHours": "حدد أوقات الدوام",
@@ -41,7 +41,7 @@ export const ar: Record<string, string> = {
 
     "bookings.taken": "هالوكت محجوز",
     "bookings.takenBody": "هالشخص عنده حجز بهالوكت. اختار وكت ثاني أو شخص ثاني.",
-    "bookings.saveFailed": "ما كدرنا نحفظ",
+    "bookings.saveFailed": "ما كدرنا نحفظ. جرّب مرة ثانية.",
     "bookings.saved": "انحفظ",
 
     "bookings.dialog.addTitle": "إضافة حجز",

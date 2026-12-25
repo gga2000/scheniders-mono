@@ -78,7 +78,7 @@ export function primeReadyStatus(order: { is_return?: boolean | null }): "return
 }
 
 /** Order statuses in which nobody expects a parcel to be on the road: the order was closed, or moved back before shipping. */
-const UNWANTED_PARCEL_STATUSES: ReadonlySet<Order["status"]> = new Set(["cancelled", "rejected", "new", "contacted", "no_response", "suspended"]);
+const UNWANTED_PARCEL_STATUSES: ReadonlySet<Order["status"]> = new Set(["cancelled", "rejected", "new", "contacted", "no_response", "suspended", "refund_failed", "pending_checkout"]);
 
 /** Whether a parcel still live at Prime should be stopped, going by where its order is now. */
 export function primeParcelUnwanted(order: Pick<Order, "status"> & { deleted_at?: string | null }): boolean {

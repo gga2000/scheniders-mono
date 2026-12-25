@@ -5,7 +5,7 @@ export const T4_LABELS: LookLabels = {
         rooms: { en: "Rooms", ar: "الغرف", ku: "ژوورەکان" },
         wide_image_url: { en: "Photo for computers", ar: "صورة الكمبيوتر", ku: "وێنەی کۆمپیوتەر" },
         wall: { en: "Wall behind the words", ar: "لون الحايط ورا الكلام", ku: "ڕەنگی دیواری پشت وشەکان" },
-        text_side: { en: "Side of the words", ar: "جهة الكلام", ku: "لای وشەکان" },
+        text_side: { en: "Side of the words (Start is right)", ar: "جهة الكلام (البداية يعني اليمين)", ku: "لای وشەکان (سەرەتا واتە لای ڕاست)" },
         show_pieces: { en: "Show the room's products", ar: "منتجات الغرفة", ku: "بەرهەمەکانی ژوورەکە" },
         edge: { en: "Lower edge", ar: "الحافة الجوّانية", ku: "لێواری خوارەوە" },
         photo_side: { en: "Side of the photo", ar: "جهة الصورة", ku: "لای وێنەکە" },

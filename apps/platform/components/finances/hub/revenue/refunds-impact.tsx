@@ -28,13 +28,12 @@ export function RefundsImpact({ data }: Props) {
             title={t("finances.refunds.title")}
             subtitle={data.refund_count === 0 ? t("finances.refunds.clean") : data.refund_count === 1 ? t("finances.refunds.countSubOne") : t("finances.refunds.countSub", { count: data.refund_count })}
             icon={RotateCcw}
-            accent={tone === "rose" ? "rose" : tone === "amber" ? "amber" : "emerald"}
         >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
                 <StatTile
                     label={t("finances.refunds.value")}
                     value={
-                        <FinanceValue value={data.refund_value} abbreviate className="text-xl font-bold text-foreground tabular-nums" />
+                        <FinanceValue value={data.refund_value} className="text-xl font-bold text-foreground tabular-nums" />
                     }
                 />
                 <StatTile
@@ -90,7 +89,6 @@ export function RefundsImpact({ data }: Props) {
                                         </div>
                                         <FinanceValue
                                             value={p.value}
-                                            abbreviate
                                             className="text-[13px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums"
                                         />
                                     </div>

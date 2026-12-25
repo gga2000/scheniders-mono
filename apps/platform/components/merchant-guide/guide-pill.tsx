@@ -2,12 +2,11 @@
 
 import { Compass } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { useGuidePillBottom } from "./guide-setup-store";
+import { GuideRing } from "./guide-ring";
+import { useGuidePillBottom, useGuideSetup } from "./guide-setup-store";
+import { GuideSideButton } from "./guide-side-button";
 
-const R = 9;
-const C = 2 * Math.PI * R;
-
-/** The guide's home in the corner: progress, and the way back to the card. */
+/** The guide's progress and the way back to its card: in the side bar where there is one, else in the corner. */
 export function GuidePill({
     label,
     done,
@@ -26,25 +25,12 @@ export function GuidePill({
     const { t } = useLanguage();
     const dir = useTextDir();
     const bottom = useGuidePillBottom();
-    const ring = (
-        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 -rotate-90" aria-hidden="true">
-            <circle cx="12" cy="12" r={R} fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="3" />
-            <circle
-                cx="12"
-                cy="12"
-                r={R}
-                fill="none"
-                stroke="#E5243B"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray={`${(C * done) / total} ${C}`}
-                style={{ transition: "stroke-dasharray 0.6s ease" }}
-            />
-        </svg>
-    );
+    const inSideBar = useGuideSetup((s) => s.sideSlot !== null);
+    if (inSideBar) return <GuideSideButton label={label} done={done} total={total} onClick={onOpen} testId="merchant-guide-pill" />;
+
     const body = (
         <>
-            {ring}
+            <GuideRing done={done} total={total} />
             <span dir={dir}>
                 {label} · {t("guide.progressDone", { done, total })}
             </span>

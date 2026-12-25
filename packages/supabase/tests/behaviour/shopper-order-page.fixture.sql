@@ -101,6 +101,9 @@ CREATE TABLE public.notification_mutes (user_id uuid, entity_type text, entity_i
 CREATE TABLE public.products (id uuid PRIMARY KEY, tenant_id uuid, stock_quantity integer, low_stock_threshold integer, is_archived boolean);
 CREATE TABLE public.wallet (tenant_id uuid PRIMARY KEY, balance_iqd integer, threshold_iqd integer);
 CREATE FUNCTION public.notification_hidden_categories(p_user_id uuid, p_tenants uuid[]) RETURNS text[] LANGUAGE sql STABLE AS $$ SELECT '{}'::text[] $$;
+-- No ads here: the ad-products suite tries their line in the list.
+CREATE FUNCTION public.ads_live_products(p_tenant_id uuid) RETURNS TABLE (product_id uuid, ad_ids text[], free integer, closed boolean)
+    LANGUAGE sql STABLE AS $$ SELECT NULL::uuid, NULL::text[], NULL::integer, NULL::boolean WHERE false $$;
 
 -- Live: increment_orders_version.
 CREATE FUNCTION public.increment_order_version() RETURNS trigger LANGUAGE plpgsql AS $$

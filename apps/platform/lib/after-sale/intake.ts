@@ -6,6 +6,21 @@
 
 export const DEFAULT_OVERDUE_DAYS = 10;
 
+/** What a person at the desk says came back. */
+export type IntakeCondition = "sealed" | "opened_usable" | "damaged" | "missing";
+
+/** receive_after_sale_item keeps where the piece went; this is the answer that sent it there. */
+export const DISPOSITION_CONDITION = {
+    restock: "sealed",
+    open_box: "opened_usable",
+    write_off: "damaged",
+    not_returned: "missing",
+} as const satisfies Record<string, IntakeCondition>;
+
+/** The pieces taken in lately, each with its undo: this many days back, this many at most. */
+export const TAKEN_IN_DAYS = 30;
+export const TAKEN_IN_MAX = 50;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function daysWaiting(createdAt: string, now: Date): number {

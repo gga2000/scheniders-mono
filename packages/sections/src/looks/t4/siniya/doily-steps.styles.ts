@@ -1,6 +1,8 @@
+import { titleSize } from "../shell/title-size";
+
 export const DOILY_STEPS_CSS = `
 .t4ds{background:var(--bk-surface);color:var(--bk-ink);padding:4rem 1rem 3rem;overflow:hidden}
-.t4ds h2{font-family:var(--bk-font-display);font-weight:800;font-size:clamp(3rem,14vw,6.5rem);line-height:1.08;text-align:center;text-wrap:balance}
+.t4ds h2{font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "91vw")};line-height:1.08;text-align:center;text-wrap:balance}
 .t4ds ol{display:grid;max-width:26rem;margin:2rem auto 0}
 .t4ds li{position:relative;width:17.25rem;aspect-ratio:1;display:grid;place-content:center;justify-items:center;text-align:center;color:var(--bk-surface-alt)}
 .t4ds li+li{margin-top:-2.75rem}

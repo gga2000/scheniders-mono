@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
-import { receiveAfterSaleItemAction, type ReceiveAfterSaleInput } from "@/app/actions/after-sale";
-import { DEFAULT_OVERDUE_DAYS, LOSS_DISPOSITIONS } from "@/lib/after-sale/intake";
+import { receiveAfterSaleItemAction, undoReceiveAfterSaleItemAction } from "@/app/actions/after-sale";
+import { productKeys } from "@/hooks/use-products-query";
+import { DEFAULT_OVERDUE_DAYS, DISPOSITION_CONDITION, LOSS_DISPOSITIONS, TAKEN_IN_DAYS, TAKEN_IN_MAX } from "@/lib/after-sale/intake";
 import { freshAccessToken } from "@/lib/authed-fetch";
 
 export interface PendingBackItem {
@@ -18,6 +19,20 @@ export interface PendingBackItem {
     created_at: string;
     child: { id: string; order_id: string; status: string; customer_name: string; is_return: boolean | null };
 }
+
+const takenInSchema = z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    variant_name: z.string().nullable(),
+    qty: z.number(),
+    disposition: z.enum(["restock", "open_box", "write_off", "not_returned"]),
+    settled_at: z.string(),
+    received_by: z.string().nullable(),
+    child: z.object({ id: z.string(), order_id: z.string(), customer_name: z.string().nullable(), is_return: z.boolean().nullable() }),
+}).transform(({ disposition, ...row }) => ({ ...row, condition: DISPOSITION_CONDITION[disposition] })));
+
+/** A line already taken in, or marked as never sent back. */
+export type TakenInItem = z.output<typeof takenInSchema>[number];
 
 const settingsSchema = z
     .object({ after_sale: z.object({ overdue_days: z.int().min(1) }).partial().optional() })
@@ -33,7 +48,7 @@ const DEAD_CHILD_STATUSES = ["cancelled", "rejected", "refund_failed"];
 
 /**
  * Lines expected back that nobody has received yet, oldest first, with the
- * store's overdue limit.
+ * store's overdue limit, and the ones taken in lately, newest first.
  */
 export function useAfterSaleIntake(enabled: boolean) {
     const { tenantId } = useAuth();
@@ -41,9 +56,10 @@ export function useAfterSaleIntake(enabled: boolean) {
         queryKey: afterSaleIntakeKeys.pending(tenantId),
         enabled: enabled && !!tenantId,
         staleTime: 30 * 1000,
-        queryFn: async (): Promise<{ items: PendingBackItem[]; overdueDays: number }> => {
+        queryFn: async (): Promise<{ items: PendingBackItem[]; takenIn: TakenInItem[]; overdueDays: number }> => {
             if (!tenantId) throw new Error("No active tenant");
-            const [items, tenant] = await Promise.all([
+            const takenInSince = new Date(Date.now() - TAKEN_IN_DAYS * 24 * 60 * 60 * 1000).toISOString();
+            const [items, takenIn, tenant] = await Promise.all([
                 supabase
                     .from("after_sale_items")
                     .select("id, name, variant_name, qty, amount, created_at, child:orders!after_sale_items_order_id_fkey!inner(id, order_id, status, customer_name, is_return, deleted_at)")
@@ -54,33 +70,48 @@ export function useAfterSaleIntake(enabled: boolean) {
                     .is("child.deleted_at", null)
                     .not("child.status", "in", `(${DEAD_CHILD_STATUSES.join(",")})`)
                     .order("created_at", { ascending: true }),
+                supabase
+                    .from("after_sale_items")
+                    .select("id, name, variant_name, qty, disposition, settled_at, received_by, child:orders!after_sale_items_order_id_fkey!inner(id, order_id, customer_name, is_return, deleted_at)")
+                    .eq("tenant_id", tenantId)
+                    .gte("settled_at", takenInSince)
+                    .is("child.deleted_at", null)
+                    .order("settled_at", { ascending: false })
+                    .limit(TAKEN_IN_MAX),
                 supabase.from("tenants").select("settings").eq("id", tenantId).maybeSingle(),
             ]);
             if (items.error) throw items.error;
+            if (takenIn.error) throw takenIn.error;
             if (tenant.error) throw tenant.error;
             const settings = settingsSchema.safeParse(tenant.data?.settings ?? {});
             return {
                 items: (items.data ?? []) as unknown as PendingBackItem[],
+                takenIn: takenInSchema.parse(takenIn.data),
                 overdueDays: (settings.success && settings.data.after_sale?.overdue_days) || DEFAULT_OVERDUE_DAYS,
             };
         },
     });
 }
 
-export function useReceiveAfterSaleItem() {
+/** Runs one intake step, then everything that shows the piece reads again: the lists, the customer's warning, the stock, the order's history. */
+function useIntakeStep<Input>(step: (input: Input, accessToken: string) => Promise<{ success: true } | { success: false; error: string }>) {
     const { tenantId } = useAuth();
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (input: ReceiveAfterSaleInput) => {
-            const result = await receiveAfterSaleItemAction(input, await freshAccessToken());
+        mutationFn: async (input: Input) => {
+            const result = await step(input, await freshAccessToken());
             if (!result.success) throw new Error(result.error);
         },
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: afterSaleIntakeKeys.pending(tenantId) });
-            void queryClient.invalidateQueries({ queryKey: ["after-sale-losses"] });
+            for (const queryKey of [afterSaleIntakeKeys.pending(tenantId), ["after-sale-losses"], productKeys.lists(), ["order-activity"]]) {
+                void queryClient.invalidateQueries({ queryKey });
+            }
         },
     });
 }
+
+export const useReceiveAfterSaleItem = () => useIntakeStep(receiveAfterSaleItemAction);
+export const useUndoReceiveAfterSaleItem = () => useIntakeStep(undoReceiveAfterSaleItemAction);
 
 /**
  * Items this customer damaged or never sent back on an earlier swap or

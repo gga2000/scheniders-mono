@@ -14,6 +14,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { ORDER_STEPS, resolveSteps } from "../shell/order-steps";
+import { Title } from "../shell/title";
 import { Bow } from "./bow";
 import { RIBBON_CSS } from "./ribbon-steps.styles";
 
@@ -52,7 +53,7 @@ function RibbonStepsRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   return (
     <section className={cn("t4rs", rtl ? "[direction:rtl]" : "t4rs-ltr")}>
       <LookStyle id="ribbon-steps" css={RIBBON_CSS} />
-      {heading && <h2 data-i18n-field="heading_i18n">{heading}</h2>}
+      {heading && <Title text={heading} field="heading_i18n" />}
       <div className="t4rs-run">
         <svg className="t4rs-silk" viewBox={`0 0 100 ${steps.length * 100}`} preserveAspectRatio="none" aria-hidden="true">
           <path d={d} stroke="var(--bk-primary)" strokeWidth="30" />

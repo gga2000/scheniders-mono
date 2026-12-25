@@ -253,12 +253,12 @@ interface ExtractedPaletteProps {
     onClear: () => void;
 }
 
-const APPLY_SLOTS: ReadonlyArray<{ key: keyof BrandColors; label: string }> = [
-    { key: "primary", label: "Primary" },
-    { key: "secondary", label: "Secondary" },
-    { key: "accent", label: "Accent" },
-    { key: "surface", label: "Surface" },
-    { key: "ink", label: "Ink" },
+const APPLY_SLOTS: ReadonlyArray<{ key: keyof BrandColors; label: Parameters<typeof t>[0] }> = [
+    { key: "primary", label: STRINGS.brand_kit_body.color_primary },
+    { key: "secondary", label: STRINGS.brand_kit_body.color_secondary },
+    { key: "accent", label: STRINGS.brand_kit_body.color_accent },
+    { key: "surface", label: STRINGS.brand_kit_body.color_surface },
+    { key: "ink", label: STRINGS.brand_kit_body.color_ink },
 ];
 
 export function ExtractedPalette({
@@ -266,6 +266,7 @@ export function ExtractedPalette({
     onApply,
     onClear,
 }: ExtractedPaletteProps): ReactElement {
+    const locale = useResolvedEditorLocale();
     return (
         <div
             data-testid="extracted-palette"
@@ -273,7 +274,7 @@ export function ExtractedPalette({
         >
             <div className="mb-2 flex items-center justify-between">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-foreground/80">
-                    Logo palette
+                    {t(STRINGS.brand_kit_preview.logo_palette, locale)}
                 </div>
                 <button
                     type="button"
@@ -281,7 +282,7 @@ export function ExtractedPalette({
                     data-testid="extracted-palette-clear"
                     className="text-[11px] text-muted-foreground hover:text-foreground"
                 >
-                    Dismiss
+                    {t(STRINGS.brand_kit_preview.palette_dismiss, locale)}
                 </button>
             </div>
             <div className="grid grid-cols-5 gap-2">
@@ -306,10 +307,10 @@ export function ExtractedPalette({
                             }}
                             className="w-full appearance-none rounded-md border border-(--card-border) bg-background px-1 py-0.5 text-[10px]"
                         >
-                            <option value="">Apply to…</option>
+                            <option value="">{t(STRINGS.brand_kit_preview.apply_to, locale)}</option>
                             {APPLY_SLOTS.map((s) => (
                                 <option key={s.key} value={s.key}>
-                                    {s.label}
+                                    {t(s.label, locale)}
                                 </option>
                             ))}
                         </select>

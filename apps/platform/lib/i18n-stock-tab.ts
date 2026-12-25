@@ -110,7 +110,7 @@ export const ar: Record<string, string> = {
     "stockTab.order.keep": "احفظه مسودة",
     "stockTab.order.copy": "انسخ الرسالة",
     "stockTab.order.copied": "انتسخت الرسالة",
-    "stockTab.order.copyFailed": "ما كدرنا ننسخ الرسالة",
+    "stockTab.order.copyFailed": "ما كدرنا ننسخ الرسالة. جرّب مرة ثانية.",
     "stockTab.order.withDraft": "هذا المورد عنده مسودة {number}. القائمة تنضاف لها وتندز وياها.",
     "stockTab.order.needName": "اكتب اسم المورد",
     "stockTab.order.needLines": "ماكو كمية بالقائمة",

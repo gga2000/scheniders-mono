@@ -1,5 +1,6 @@
 "use client";
 
+import { calculateVariantDiff, generateVariantCombinations, type VariantDiff } from "@/lib/variant-options";
 import { variantChanges } from "@/lib/variant-changes";
 import { bySizeOrder } from "@/lib/products/size-stock";
 import { COUNT_NOTE } from "@/lib/products/stock-count";
@@ -339,158 +340,6 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     activity_log: [],
     price_history: [],
 };
-
-/**
- * Generate all variant combinations from option groups.
- * Preserves existing variant data (price, cost, stock, SKU, image) when options change.
- */
-function generateVariantCombinations(
-    options: ProductOptionFormData[],
-    existingVariants: VariantFormData[],
-    defaultPrice: number,
-    defaultCost: number
-): VariantFormData[] {
-    if (options.length === 0) return [];
-
-    // Build cartesian product of option values
-    const combinations: Record<string, string>[] = options.reduce<Record<string, string>[]>(
-        (acc, option) => {
-            if (option.values.length === 0) return acc;
-            if (acc.length === 0) {
-                return option.values.map(v => ({ [option.name]: v }));
-            }
-            const result: Record<string, string>[] = [];
-            for (const existing of acc) {
-                for (const value of option.values) {
-                    result.push({ ...existing, [option.name]: value });
-                }
-            }
-            return result;
-        },
-        []
-    );
-
-    // Map existing variants by their option_values key for data preservation
-    const existingByKey = new Map<string, VariantFormData>();
-    for (const v of existingVariants) {
-        if (v.option_values) {
-            const key = JSON.stringify(v.option_values);
-            existingByKey.set(key, v);
-        }
-    }
-
-    return combinations.map((combo) => {
-        const key = JSON.stringify(combo);
-        const existing = existingByKey.get(key);
-        const name = Object.values(combo).join(" / ");
-
-        if (existing) {
-            return { ...existing, name, option_values: combo };
-        }
-
-        return {
-            name,
-            price: defaultPrice,
-            cost: defaultCost,
-            stock_quantity: 0,
-            sku: "",
-            option_values: combo,
-            is_enabled: true,
-        };
-    });
-}
-
-export interface VariantDiff {
-    added: VariantFormData[];
-    removed: VariantFormData[];
-    unchanged: VariantFormData[];
-    hasStockAtRisk: boolean;
-    stockAtRiskCount: number;
-}
-
-function calculateVariantDiff(
-    currentVariants: VariantFormData[],
-    newOptions: ProductOptionFormData[],
-    defaultPrice: number,
-    defaultCost: number
-): VariantDiff {
-    const validOptions = newOptions.filter(o => o.name.trim() && o.values.length > 0);
-
-    if (validOptions.length === 0) {
-        return {
-            added: [],
-            removed: currentVariants.length > 0 ? [...currentVariants] : [],
-            unchanged: [],
-            hasStockAtRisk: currentVariants.some(v => v.stock_quantity > 0),
-            stockAtRiskCount: currentVariants.filter(v => v.stock_quantity > 0).length,
-        };
-    }
-
-    // Build new combinations
-    const combinations: Record<string, string>[] = validOptions.reduce<Record<string, string>[]>(
-        (acc, option) => {
-            if (option.values.length === 0) return acc;
-            if (acc.length === 0) {
-                return option.values.map(v => ({ [option.name]: v }));
-            }
-            const result: Record<string, string>[] = [];
-            for (const existing of acc) {
-                for (const value of option.values) {
-                    result.push({ ...existing, [option.name]: value });
-                }
-            }
-            return result;
-        },
-        []
-    );
-
-    const newKeys = new Set(combinations.map(c => JSON.stringify(c)));
-    const existingByKey = new Map<string, VariantFormData>();
-    for (const v of currentVariants) {
-        if (v.option_values) {
-            existingByKey.set(JSON.stringify(v.option_values), v);
-        }
-    }
-
-    const added: VariantFormData[] = [];
-    const unchanged: VariantFormData[] = [];
-
-    for (const combo of combinations) {
-        const key = JSON.stringify(combo);
-        const existing = existingByKey.get(key);
-        if (existing) {
-            unchanged.push(existing);
-        } else {
-            added.push({
-                name: Object.values(combo).join(" / "),
-                price: defaultPrice,
-                cost: defaultCost,
-                stock_quantity: 0,
-                sku: "",
-                option_values: combo,
-                is_enabled: true,
-            });
-        }
-    }
-
-    const removed: VariantFormData[] = [];
-    for (const v of currentVariants) {
-        if (v.option_values) {
-            const key = JSON.stringify(v.option_values);
-            if (!newKeys.has(key)) {
-                removed.push(v);
-            }
-        }
-    }
-
-    return {
-        added,
-        removed,
-        unchanged,
-        hasStockAtRisk: removed.some(v => v.stock_quantity > 0),
-        stockAtRiskCount: removed.filter(v => v.stock_quantity > 0).length,
-    };
-}
 
 /** A saved product as the editor's form holds it. Sizes come in the merchant's order (bySizeOrder), as in the stock count and the order picker. */
 export function productToFormData(product: Product): ProductEditorFormData {
@@ -946,6 +795,10 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     // Advanced variant option management
     const updateVariantOptions = useCallback((options: ProductOptionFormData[]) => {
         setFormData((prev) => {
+            // An option whose name is being retyped is blank for a moment: its sizes wait for the name.
+            if (prev.variants.length > 0 && options.some(o => !o.name.trim() && o.values.length > 0)) {
+                return { ...prev, variant_options: options };
+            }
             const validOptions = options.filter(o => o.name.trim() && o.values.length > 0);
 
             // If no current variants or all options cleared, apply directly

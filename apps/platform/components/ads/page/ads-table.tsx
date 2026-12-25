@@ -8,25 +8,15 @@ import { formatWhole } from "@/components/finances/summary/money";
 import { InfoTip } from "@/components/finances/summary/info-tip";
 import { ratio } from "@/lib/ads-report";
 import type { AdsetTotals } from "@/lib/ads-creatives";
-import type { CampaignTotals, MetaAdsReport } from "@/hooks/use-meta-ads";
-import { CARD, CARD_TITLE, PILL, PILL_ADS, PILL_GOOD, PILL_QUIET, SPEND_COLOR } from "./ads-ui";
+import type { AdVerdict } from "@/lib/ads-products";
+import type { MetaAdsReport } from "@/hooks/use-meta-ads";
+import { AdGuessStrip } from "../products/ad-guess-strip";
+import { AdLimitLine } from "../products/ad-limit-line";
+import { AdProductSlot } from "../products/ad-product-slot";
+import type { AdsAndProducts } from "../products/use-ads-and-products";
+import { ADS_LEVELS, adsRows, type AdsLevel, type AdsRow } from "./ads-rows";
+import { CARD, CARD_TITLE, PILL, PILL_ADS, PILL_BAD, PILL_GOOD, PILL_QUIET, PILL_WATCH, SPEND_COLOR } from "./ads-ui";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
-
-export const ADS_LEVELS = ["campaigns", "adsets", "ads"] as const;
-export type AdsLevel = (typeof ADS_LEVELS)[number];
-
-interface Row {
-    id: string;
-    name: string;
-    parent: string | null;
-    spendIqd: number;
-    results: number;
-    /** Orders and deliveries credited to the row; null when the links cannot tell. */
-    orders: { placed: number; delivered: number } | null;
-    frequency: number | null;
-    lastSpendDate: string | null;
-    fatigued: boolean;
-}
 
 interface AdsTableProps {
     report: MetaAdsReport;
@@ -34,10 +24,14 @@ interface AdsTableProps {
     adsets: readonly AdsetTotals[] | null;
     /** Yesterday when the range reaches it, so «شغّال» / «واكف» mean today; else null and no status shows. */
     runningSince: string | null;
+    /** What each ad sells and whether it pays; null while it loads. */
+    known: AdsAndProducts | null;
     /** Show only this many rows, with «شوف الكل» opening the full list. */
     limit?: number;
     onSeeAll?: () => void;
 }
+
+const VERDICT_PILL: Record<AdVerdict, string> = { winning: PILL_GOOD, losing: PILL_BAD, silent: PILL_WATCH, early: PILL_QUIET };
 
 const BEST_MIN_RESULTS = 5;
 const CHEAP_MIN_RESULTS = 3;
@@ -60,63 +54,8 @@ function initialOf(name: string): string {
     return m ? m[0].toUpperCase() : "·";
 }
 
-function rowsFor(level: AdsLevel, report: MetaAdsReport, adsets: readonly AdsetTotals[] | null): Row[] {
-    const campaignName = new Map(report.campaigns.map((c: CampaignTotals) => [c.campaignId, c.campaignName]));
-    const perAd = report.links.adLevel > 0;
-    const sumAds = (ids: readonly string[]) =>
-        ids.reduce(
-            (sum, id) => ({ placed: sum.placed + (report.byAd[id]?.orders ?? 0), delivered: sum.delivered + (report.byAd[id]?.delivered ?? 0) }),
-            { placed: 0, delivered: 0 },
-        );
-    if (level === "campaigns") {
-        const lastByCampaign = new Map<string, string>();
-        for (const set of adsets ?? []) {
-            const prev = lastByCampaign.get(set.campaignId);
-            if (set.lastSpendDate && (!prev || set.lastSpendDate > prev)) lastByCampaign.set(set.campaignId, set.lastSpendDate);
-        }
-        return report.campaigns.map((c) => ({
-            id: c.campaignId,
-            name: c.campaignName,
-            parent: null,
-            spendIqd: c.spendIqd,
-            results: c.results,
-            orders: { placed: c.orders, delivered: c.delivered },
-            frequency: null,
-            lastSpendDate: lastByCampaign.get(c.campaignId) ?? null,
-            fatigued: false,
-        }));
-    }
-    if (level === "adsets") {
-        return (adsets ?? []).map((s) => ({
-            id: s.adsetId,
-            name: s.adsetName,
-            parent: campaignName.get(s.campaignId) ?? null,
-            spendIqd: s.spendIqd,
-            results: s.results,
-            orders: perAd ? sumAds(s.ads.map((a) => a.adId)) : null,
-            frequency: null,
-            lastSpendDate: s.lastSpendDate,
-            fatigued: s.ads.some((a) => a.fatigued),
-        }));
-    }
-    return (adsets ?? [])
-        .flatMap((s) => s.ads)
-        .sort((a, b) => b.spendIqd - a.spendIqd)
-        .map((a) => ({
-            id: a.adId,
-            name: a.adName,
-            parent: a.adsetName,
-            spendIqd: a.spendIqd,
-            results: a.results,
-            orders: perAd ? sumAds([a.adId]) : null,
-            frequency: a.frequency,
-            lastSpendDate: a.lastSpendDate,
-            fatigued: a.fatigued,
-        }));
-}
-
 /** The row with the most purchases (fewer dinars wins a tie), and the cheapest purchase among the rest. */
-function standouts(rows: readonly Row[]): { best: string | null; cheap: string | null } {
+function standouts(rows: readonly AdsRow[]): { best: string | null; cheap: string | null } {
     const best = [...rows].filter((r) => r.results >= BEST_MIN_RESULTS).sort((a, b) => b.results - a.results || a.spendIqd - b.spendIqd)[0];
     const cheap = [...rows]
         .filter((r) => r.id !== best?.id && r.results >= CHEAP_MIN_RESULTS && r.spendIqd > 0)
@@ -129,9 +68,10 @@ function standouts(rows: readonly Row[]): { best: string | null; cheap: string |
  * Every campaign, ad set or ad of the range, biggest spend first: its share of
  * the money, Meta's purchases and their cost, and the orders the shop's own
  * links credit to it. «الأقوى» marks the most purchases, «أرخص شراء» the
- * cheapest one, «مستهلك» an ad people have tired of.
+ * cheapest one, «مستهلك» an ad people have tired of. An ad that knows its
+ * product also shows the most an order may cost, and whether it is under it.
  */
-export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsTableProps) {
+export function AdsTable({ report, adsets, runningSince, known, limit, onSeeAll }: AdsTableProps) {
     const { t } = useLanguage();
     const adsPro = usePlanFeature("ads.pro");
     const dir = useTextDir();
@@ -139,11 +79,17 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
     const [chosen, setChosen] = useState<AdsLevel | null>(null);
     const level: AdsLevel = chosen ?? (hasAdLevel ? "ads" : "campaigns");
 
-    const rows = useMemo(() => rowsFor(level, report, adsets), [level, report, adsets]);
+    const rows = useMemo(() => adsRows(level, report, adsets), [level, report, adsets]);
     const marks = useMemo(() => standouts(rows), [rows]);
     const total = rows.reduce((sum, r) => sum + r.spendIqd, 0);
     const shown = limit === undefined ? rows : rows.slice(0, limit);
     const showFrequency = level === "ads";
+    const answers = useMemo(() => (known ? new Map(rows.map((r) => [r.id, known.of(r)])) : null), [known, rows]);
+    // Someone who cannot name them sees the column once there is something in it.
+    const showProduct = answers !== null && (known?.link != null || [...answers.values()].some((a) => a.sells.kind !== "unknown"));
+    const verdicts = [...(answers?.values() ?? [])].map((a) => a.reading?.verdict);
+    const winning = verdicts.filter((v) => v === "winning").length;
+    const losing = verdicts.filter((v) => v === "losing").length;
     const needsAdLevel = level !== "campaigns" && !hasAdLevel;
 
     return (
@@ -152,9 +98,11 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                 <div>
                     <h2 className={CARD_TITLE} dir={dir}>{t("adsPage.table.title")}</h2>
                     {rows.length > 0 && (
-                        <p className="mt-1 text-left text-[13px] text-muted" dir={dir}>
-                            {t(`adsPage.table.count.${level}`, { count: rows.length })} · {t("adsPage.table.bySpend")}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-left text-[13px] text-muted">
+                            <span dir={dir}>{t(`adsPage.table.count.${level}`, { count: rows.length })} · {t("adsPage.table.bySpend")}</span>
+                            {winning > 0 && <span className={cn(PILL, PILL_GOOD)} dir={dir}>{t("adsPage.table.winning", { count: winning })}</span>}
+                            {losing > 0 && <span className={cn(PILL, PILL_BAD)} dir={dir}>{t("adsPage.table.losing", { count: losing })}</span>}
+                        </div>
                     )}
                 </div>
                 <div className="flex rounded-xl border border-[var(--card-border)] p-1 text-[13px]" role="tablist">
@@ -167,7 +115,7 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                             onClick={() => setChosen(l)}
                             className={cn(
                                 "rounded-lg px-3 py-1.5 font-medium transition-colors",
-                                l === level ? "bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900" : "text-muted hover:text-foreground",
+                                l === level ? "bg-stone-900 text-stone-50 dark:bg-primary dark:text-primary-foreground" : "text-muted hover:text-foreground",
                             )}
                             data-testid={`ads-level-${l}`}
                         >
@@ -176,6 +124,8 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                     ))}
                 </div>
             </div>
+
+            {known && rows.length > 0 && <AdGuessStrip known={known} />}
 
             {rows.length === 0 ? (
                 <p className="px-3 py-10 text-center text-[13.5px] text-muted" dir={dir}>
@@ -187,6 +137,7 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                         <thead>
                             <tr className="text-left text-[12px] font-semibold text-muted">
                                 <th className="px-3 pb-2.5 font-semibold" dir={dir}>{t(`adsPage.table.col.${level}`)}</th>
+                                {showProduct && <th className="px-3 pb-2.5 font-semibold" dir={dir}>{t("adsPage.table.col.product")}</th>}
                                 {runningSince && <th className="px-3 pb-2.5 font-semibold" dir={dir}>{t("adsPage.table.col.status")}</th>}
                                 <th className="px-3 pb-2.5 font-semibold" dir={dir}>{t("adsPage.table.col.spend")}</th>
                                 <th className="w-[150px] px-3 pb-2.5 font-semibold" dir={dir}>{t("adsPage.table.col.share")}</th>
@@ -205,6 +156,8 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                             {shown.map((r) => {
                                 const cpr = ratio(r.spendIqd, r.results);
                                 const share = total > 0 ? r.spendIqd / total : 0;
+                                const answer = answers?.get(r.id) ?? null;
+                                const verdict = answer?.reading?.verdict ?? null;
                                 const running = r.lastSpendDate !== null && runningSince !== null && r.lastSpendDate >= runningSince;
                                 return (
                                     <tr key={r.id} className="border-t border-[var(--card-border)]" data-row={r.id}>
@@ -219,6 +172,9 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                                                 </div>
                                             </div>
                                         </td>
+                                        {showProduct && (
+                                            <td className="px-3 py-3">{known && answer && <AdProductSlot row={r} answer={answer} known={known} />}</td>
+                                        )}
                                         {runningSince && (
                                             <td className="px-3 py-3">
                                                 <span className={cn(PILL, running ? PILL_GOOD : PILL_QUIET)}>{t(running ? "adsPage.table.running" : "adsPage.table.stopped")}</span>
@@ -237,6 +193,9 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                                         <td className="px-3 py-3">
                                             <span className="flex flex-wrap items-center gap-2">
                                                 <span className="tabular-nums">{cpr === null ? "—" : formatWhole(cpr)}</span>
+                                                {verdict && (
+                                                    <span className={cn(PILL, VERDICT_PILL[verdict])} data-verdict={verdict}>{t(`adsPage.verdictPill.${verdict}`)}</span>
+                                                )}
                                                 {marks.best === r.id && <span className={cn(PILL, PILL_GOOD)}>{t("adsPage.table.best")}</span>}
                                                 {marks.cheap === r.id && <span className={cn(PILL, PILL_ADS)}>{t("adsPage.table.cheap")}</span>}
                                                 {/* The tired-ad mark is Business's advanced ads (ads.pro). */}
@@ -244,6 +203,7 @@ export function AdsTable({ report, adsets, runningSince, limit, onSeeAll }: AdsT
                                                     <span className={cn(PILL, PILL_QUIET)} title={t("adsPage.table.tired.hint")}>{t("adsPage.table.tired")}</span>
                                                 )}
                                             </span>
+                                            {answer && <AdLimitLine answer={answer} />}
                                         </td>
                                         <td className="px-3 py-3 tabular-nums">
                                             {r.orders === null ? <span className="text-muted">—</span> : `${formatWhole(r.orders.placed)} · ${formatWhole(r.orders.delivered)}`}

@@ -7,7 +7,7 @@ import {
 import { formatIqdCompact } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { SectionCard } from "../primitives/section-card";
-import { axisDate } from "../primitives/axis-date";
+import { AXIS_TICK, axisDate } from "../primitives/axis-date";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import type { CashPositionResult } from "@/hooks/use-cash-position";
 
@@ -25,7 +25,6 @@ export function CashTimeline({ data }: Props) {
             title={t("finances.cash.timeline")}
             subtitle={t("finances.cash.timelineSub")}
             icon={LineChart}
-            accent="cyan"
         >
             {!hasData ? (
                 <div className="h-48 flex items-center justify-center text-sm text-muted">
@@ -41,27 +40,27 @@ export function CashTimeline({ data }: Props) {
                                     <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
                                 </linearGradient>
                                 <linearGradient id="floatGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.22} />
-                                    <stop offset="100%" stopColor="#06b6d4" stopOpacity={0} />
+                                    <stop offset="0%" stopColor="#a8a29e" stopOpacity={0.22} />
+                                    <stop offset="100%" stopColor="#a8a29e" stopOpacity={0} />
                                 </linearGradient>
                             </defs>
                             <CartesianGrid stroke="currentColor" strokeOpacity={0.06} vertical={false} />
                             <XAxis
                                 dataKey="date"
-                                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                                tick={AXIS_TICK}
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(k: string) => shortDate(k, locale)}
                             />
                             <YAxis
-                                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                                tick={AXIS_TICK}
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(v) => formatIqdCompact(v as number)}
                                 width={42}
                             />
                             <Tooltip
-                                content={(p) => <FinanceTooltip {...p} />}
+                                content={(p) => <FinanceTooltip {...p} title={shortDate(String(p.label ?? ""), locale)} />}
                                 cursor={{ fill: "currentColor", fillOpacity: 0.04 }}
                             />
                             <Area
@@ -75,7 +74,7 @@ export function CashTimeline({ data }: Props) {
                             <Area
                                 type="monotone"
                                 dataKey="float"
-                                stroke="#06b6d4"
+                                stroke="#a8a29e"
                                 strokeWidth={2}
                                 fill="url(#floatGrad)"
                                 name={t("finances.cash.transit")}

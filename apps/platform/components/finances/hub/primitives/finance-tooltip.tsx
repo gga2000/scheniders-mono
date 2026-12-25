@@ -8,7 +8,6 @@ interface Row {
     value: number;
     color?: string;
     currency?: "IQD" | "USD" | "none";
-    abbreviate?: boolean;
     decimals?: number;
 }
 
@@ -54,7 +53,6 @@ export function FinanceTooltip({
             value: Number(p.value ?? 0),
             color: typeof p.color === "string" ? p.color : undefined,
             currency,
-            abbreviate: true,
         }));
     }
 
@@ -88,7 +86,6 @@ export function FinanceTooltip({
                         <FinanceValue
                             value={r.value}
                             currency={r.currency ?? currency}
-                            abbreviate={r.abbreviate ?? true}
                             decimals={r.decimals}
                             className="text-foreground text-[13px]"
                         />

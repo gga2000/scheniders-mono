@@ -9,6 +9,7 @@ import { LookStyle } from "../shell/look-style";
 import { Price } from "../shell/price";
 import type { ProductTile } from "../shell/product-tile";
 import { t4String } from "../shell/strings";
+import { Title } from "../shell/title";
 import { ROOM_WALK_CSS } from "./room-walk.styles";
 import { RoomPhoto } from "./room-photo";
 import { useWall, type Wall } from "./wall-store";
@@ -19,7 +20,8 @@ export interface WalkRoom {
   tall: string;
   wide: string;
   wall: Wall;
-  side: "start" | "end";
+  /** The empty side of the wide photo. */
+  side: "left" | "right";
   href: string;
   linkLabel: string;
   pieces: ProductTile[];
@@ -99,7 +101,6 @@ export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: L
       <LookStyle id="room-walk" css={ROOM_WALK_CSS} />
       <div className="t4rw-stage">
         {rooms.map((room, i) => {
-          const Title = i === 0 ? "h1" : "h2";
           return (
             <div
               key={`${room.name}-${i}`}
@@ -113,7 +114,7 @@ export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: L
             >
               <RoomPhoto tall={room.tall} wide={room.wide} alt={room.name} eager={i === 0} />
               <div className="t4rw-words">
-                <Title>{room.title}</Title>
+                <Title as={i === 0 ? "h1" : "h2"} text={room.title} />
                 {room.linkLabel && <StoreLink href={room.href}>{room.linkLabel}</StoreLink>}
               </div>
               {room.pieces.length > 0 && (
