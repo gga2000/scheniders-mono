@@ -26,6 +26,7 @@ import { en as planGateEn } from "@/lib/i18n-plan-gates.en";
 import { en as whatsappEn } from "@/lib/i18n-whatsapp.en";
 import { en as shipExportEn } from "@/lib/i18n-ship-export.en";
 import { en as bookingsEn } from "@/lib/i18n-bookings.en";
+import { en as shopperMessagesEn } from "@/lib/i18n-shopper-messages.en";
 import { en as dayBriefEn } from "@/lib/i18n-day-brief.en";
 import { en as notificationCenterEn } from "@/lib/i18n-notification-center.en";
 import { en as shopperOrderPageEn } from "@/lib/i18n-shopper-order-page.en";
@@ -37,6 +38,7 @@ import { en as orderCodesEn } from "@/lib/i18n-order-codes.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
 import { en as productPhotosEn } from "@/lib/i18n-product-photos.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
+import { en as goalsEn } from "@/lib/i18n-goals.en";
 
 export const en: Record<string, string> = {
     ...orderStatusTranslations("en"),
@@ -64,6 +66,7 @@ export const en: Record<string, string> = {
     ...whatsappEn,
     ...shipExportEn,
     ...bookingsEn,
+    ...shopperMessagesEn,
     ...dayBriefEn,
     ...notificationCenterEn,
     ...shopperOrderPageEn,
@@ -75,6 +78,7 @@ export const en: Record<string, string> = {
     ...packingEn,
     ...productPhotosEn,
     ...productEditorEn,
+    ...goalsEn,
     // ── Navigation ──
     "nav.dashboard": "Dashboard",
     "nav.orders": "Orders",

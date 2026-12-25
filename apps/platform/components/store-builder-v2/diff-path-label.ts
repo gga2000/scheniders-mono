@@ -58,6 +58,7 @@ const COMMERCE_AREAS: Record<string, EditorString> = {
     returns_policy: STRINGS.version_history.area_returns,
     delivery_promise: STRINGS.page_tree.setting_delivery_times,
     road_notices: STRINGS.road_notice.title,
+    finding: STRINGS.page_tree.setting_finding,
     contact: STRINGS.version_history.area_contact,
     referral: STRINGS.version_history.area_referral,
 };

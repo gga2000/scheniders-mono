@@ -16,6 +16,7 @@ export * from "./delivery-summary";
 export * from "./format-hours";
 export * from "./discount";
 export * from "./discount-stack";
+export * from "./finding";
 export * from "./free-gift";
 export * from "./image-kind";
 export * from "./starter-photos";

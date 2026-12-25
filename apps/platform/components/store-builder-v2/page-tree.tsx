@@ -43,6 +43,7 @@ import {
     Gift,
     Clock,
     Ruler,
+    SearchCheck,
     PackageOpen,
     Sparkles,
     type LucideIcon,
@@ -171,6 +172,7 @@ export type SettingsSectionId =
     | "delivery_times"
     | "kids_sizes"
     | "booking"
+    | "finding"
     | "single_product"
     | "template_updates"
     | "custom_pages"
@@ -207,6 +209,7 @@ const ADVANCED_SETTINGS: SettingsNode[] = [
     { id: "free_gift", icon: Gift, labelKey: "setting_free_gift", label: "Free gift" },
     { id: "kids_sizes", icon: Ruler, labelKey: "setting_kids_sizes", label: "Sizes & gift wrap" },
     { id: "booking", icon: CalendarClock, labelKey: "setting_booking", label: "Bookings & hours" },
+    { id: "finding", icon: SearchCheck, labelKey: "setting_finding", label: "Helping shoppers" },
     { id: "single_product", icon: PackageOpen, labelKey: "setting_single_product", label: "One-product home" },
     { id: "template_updates", icon: Sparkles, labelKey: "setting_template_updates", label: "Template updates" },
     { id: "custom_pages", icon: FileText, labelKey: "setting_custom_pages", label: "Custom pages" },
@@ -259,6 +262,7 @@ export const SETTING_TINT: Record<SettingsSectionId, string> = {
     delivery_times: "sb-tile--trust",
     kids_sizes: "sb-tile--products",
     booking: "sb-tile--trust",
+    finding: "sb-tile--products",
     single_product: "sb-tile--hero",
     template_updates: "sb-tile--story",
     custom_pages: "sb-tile--page",
