@@ -28,12 +28,26 @@ afterEach(() => {
 
 const preset = { id: "p1", name: "Baghdad today", filters: {} } as unknown as FilterPreset;
 
-const open = () => {
-    const handlers = { onSelect: vi.fn(), onSave: vi.fn(), onDelete: vi.fn(), onClearFilter: vi.fn() };
+const open = (canDelete = true) => {
+    const handlers = { canDelete: () => canDelete, onSelect: vi.fn(), onSave: vi.fn(), onDelete: vi.fn(), onClearFilter: vi.fn() };
     render(<SavedViewsTabs presets={[preset]} activePresetId={null} {...handlers} />);
     fireEvent.click(screen.getAllByRole("button")[0]);
     return handlers;
 };
+
+describe("SavedViewsTabs delete", () => {
+    it("shows the bin only on a view this person may delete", () => {
+        const h = open();
+        const withBin = screen.getAllByRole("button").length;
+        const bin = document.querySelector("button.text-rose-500");
+        fireEvent.click(bin as Element);
+        expect(h.onDelete).toHaveBeenCalledWith("p1");
+        cleanup();
+        open(false);
+        expect(document.querySelector("button.text-rose-500")).toBeNull();
+        expect(screen.getAllByRole("button")).toHaveLength(withBin - 1);
+    });
+});
 
 describe("SavedViewsTabs plan lock", () => {
     it("Team: a view opens and saving asks for a name, with no lock", () => {
@@ -74,7 +88,7 @@ describe("SavedViewsTabs plan lock", () => {
 });
 
 describe("SavedViewsTabs button", () => {
-    const handlers = () => ({ onSelect: vi.fn(), onSave: vi.fn(), onDelete: vi.fn(), onClearFilter: vi.fn() });
+    const handlers = () => ({ canDelete: () => true, onSelect: vi.fn(), onSave: vi.fn(), onDelete: vi.fn(), onClearFilter: vi.fn() });
 
     it("is an icon: no words on it, its name says what it is (Ali 12-13)", () => {
         render(<SavedViewsTabs presets={[preset]} activePresetId={null} {...handlers()} />);

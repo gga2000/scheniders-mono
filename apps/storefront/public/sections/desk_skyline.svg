@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The desk as a city section preview">
+  <rect width="320" height="200" fill="#004cc7"/>
+  <rect x="96" y="26" width="128" height="18" rx="6" fill="#ffffff"/>
+  <rect x="122" y="56" width="76" height="22" rx="11" fill="#ffffff"/>
+  <path d="M20 200V140L28 122L36 140V200ZM52 200V156H78V200ZM92 200V128L100 108L108 128V200ZM120 200V150H152V200ZM196 200V146H226V200ZM240 200V120L248 100L256 120V200ZM270 200V152H304V200Z" fill="#2f79ec"/>
+  <path d="M164 200V112L174 90L184 112V200Z" fill="#ffc72c"/>
+</svg>

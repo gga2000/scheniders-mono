@@ -4574,6 +4574,54 @@ export type Database = {
           },
         ]
       }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          actor_name: string
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_name: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          order_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          order_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_generation_config: {
         Row: {
           enabled: boolean
@@ -6418,6 +6466,103 @@ export type Database = {
           },
         ]
       }
+      product_cost_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          new_cost: number | null
+          old_cost: number | null
+          product_id: string
+          reviewed_at: string | null
+          tenant_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_cost?: number | null
+          old_cost?: number | null
+          product_id: string
+          reviewed_at?: string | null
+          tenant_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_cost?: number | null
+          old_cost?: number | null
+          product_id?: string
+          reviewed_at?: string | null
+          tenant_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_cost_history_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_cost_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_cost_history_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_floor_prices: {
+        Row: {
+          price: number
+          product_id: string
+          set_at: string
+          set_by: string | null
+          tenant_id: string
+        }
+        Insert: {
+          price: number
+          product_id: string
+          set_at?: string
+          set_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          price?: number
+          product_id?: string
+          set_at?: string
+          set_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_floor_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_floor_prices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_groups: {
         Row: {
           created_at: string
@@ -7293,6 +7438,7 @@ export type Database = {
           made_to_order: boolean
           occasions: string[]
           gift_addon: boolean
+          clip: Json | null
           brand: string | null
           category_id: string | null
           compare_at_price: number | null
@@ -7330,6 +7476,7 @@ export type Database = {
           product_type: string
           reorder_point: number | null
           reserved_quantity: number
+          scent_notes: string[]
           short_description: string | null
           short_name: string | null
           size_ml: number | null
@@ -7358,6 +7505,7 @@ export type Database = {
           made_to_order?: boolean
           occasions?: string[]
           gift_addon?: boolean
+          clip?: Json | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -7395,6 +7543,7 @@ export type Database = {
           product_type?: string
           reorder_point?: number | null
           reserved_quantity?: number
+          scent_notes?: string[]
           short_description?: string | null
           short_name?: string | null
           size_ml?: number | null
@@ -7423,6 +7572,7 @@ export type Database = {
           made_to_order?: boolean
           occasions?: string[]
           gift_addon?: boolean
+          clip?: Json | null
           brand?: string | null
           category_id?: string | null
           compare_at_price?: number | null
@@ -7460,6 +7610,7 @@ export type Database = {
           product_type?: string
           reorder_point?: number | null
           reserved_quantity?: number
+          scent_notes?: string[]
           short_description?: string | null
           short_name?: string | null
           size_ml?: number | null
@@ -9031,6 +9182,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "store_section_presets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storefront_block_days: {
+        Row: {
+          block_id: string
+          day: string
+          page: string
+          reached: number
+          tapped: number
+          tenant_id: string
+        }
+        Insert: {
+          block_id: string
+          day: string
+          page: string
+          reached?: number
+          tapped?: number
+          tenant_id: string
+        }
+        Update: {
+          block_id?: string
+          day?: string
+          page?: string
+          reached?: number
+          tapped?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_block_days_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -11355,6 +11541,17 @@ export type Database = {
           reset_at: string
         }[]
       }
+      cost_rises: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          new_cost: number
+          old_cost: number
+          price: number
+          product_id: string
+          since: string
+          website_price: number
+        }[]
+      }
       coupon_usage_counts: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -11546,6 +11743,17 @@ export type Database = {
           previous_order: Json
         }[]
       }
+      fermi_caught: {
+        Args: { p_from: string; p_tenant_id: string }
+        Returns: {
+          at: string
+          customer_name: string
+          id: string
+          kind: string
+          order_id: string
+          total: number
+        }[]
+      }
       finance_order_costs: {
         Args: { p_from?: string; p_tenant_id: string }
         Returns: {
@@ -11647,6 +11855,7 @@ export type Database = {
       }
       get_seed_automation_status: { Args: never; Returns: Json }
       get_shop_day: { Args: { p_tenant_id: string }; Returns: Json }
+      get_shop_records: { Args: { p_tenant_id: string }; Returns: Json }
       get_stock_today: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -11730,6 +11939,10 @@ export type Database = {
       }
       inv_phase: { Args: { p_status: string }; Returns: string }
       is_tenant_admin: { Args: { p_tenant_id: string }; Returns: boolean }
+      keep_prices_after_cost_rise: {
+        Args: { p_product_ids: string[]; p_tenant_id: string }
+        Returns: number
+      }
       log_shipping_export: {
         Args: {
           p_company: string
@@ -11995,6 +12208,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      product_report: {
+        Args: { p_days?: number; p_product_id: string; p_tenant_id: string }
+        Returns: Json
+      }
       progress_seed_orders: { Args: never; Returns: undefined }
       promote_abandoned_carts: {
         Args: { _idle_minutes?: number }
@@ -12117,6 +12334,10 @@ export type Database = {
         Args: { p_children: Json; p_product_id: string }
         Returns: undefined
       }
+      save_product_sheet: {
+        Args: { p_reason: string; p_rows: Json; p_tenant_id: string }
+        Returns: number
+      }
       save_quantity_ladder: {
         Args: { _confirm_loss?: boolean; _product_id: string; _rows: Json }
         Returns: undefined
@@ -12214,6 +12435,26 @@ export type Database = {
           _window_seconds: number
         }
         Returns: string
+      }
+      record_storefront_blocks: {
+        Args: {
+          _ip_key?: string
+          _page: string
+          _reached: string[]
+          _tapped: string[]
+          _tenant_id: string
+          _visit: boolean
+          _visitor_limit_key: string
+        }
+        Returns: string
+      }
+      storefront_block_numbers: {
+        Args: { _days: number; _page: string; _tenant_id: string }
+        Returns: {
+          block_id: string
+          reached: number
+          tapped: number
+        }[]
       }
       record_storefront_events: {
         Args: {

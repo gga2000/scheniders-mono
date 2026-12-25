@@ -32,6 +32,7 @@ import type {
 } from "@scheniders/shared";
 import { RenderSection, isAutoSection, pageRuntime, withDefaultSections, withFindingSections } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
+import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
 import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
 import { HtmlLang } from "@/components/html-lang";
@@ -196,6 +197,7 @@ export function SchneidersPreviewLiveRenderer({
   return (
     <>
       <HtmlLang lang={runtime.locale} />
+      {(renderCtx.product?.clip || renderCtx.products.some((p) => p.clip)) && <ClipPlayerLoader />}
       {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
       <main id="main" className="contents">
         {pageSections.map((instance) => (

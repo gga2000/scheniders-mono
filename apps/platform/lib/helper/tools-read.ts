@@ -11,6 +11,7 @@ import { STUCK_ORDERS_HREF, STUCK_TRANSIT_DAYS, stuckOrderIds } from "@/lib/orde
 import { readInTransitSince } from "@/lib/orders/stuck-in-transit-read";
 import { matchQuickAnswers, QUICK_ANSWERS } from "@/lib/support/quick-answers";
 import { hidePhones } from "@/lib/helper/phones";
+import { canOpenPage } from "@/lib/helper/pages";
 import { daysBetween, periodBefore, periodInstants, type Period } from "@/lib/helper/period";
 import { defineHelperTool } from "@/lib/helper/tool";
 
@@ -364,7 +365,7 @@ export const waitingNow = defineHelperTool({
                 .is("take_kind", null)
                 .eq("is_archived", false)
                 .eq("is_test", false);
-        const [toConfirm, toSend, later, back, since, { lowProducts }] = await Promise.all([
+        const [toConfirm, toSend, later, back, since, { lowProducts }, returnsDesk] = await Promise.all([
             live().eq("status", "new"),
             // The Orders page's «مؤكد» list, which the card opens: returns waiting for their courier are in it.
             live().in("status", ["confirmed", "return_pending"]),
@@ -380,6 +381,7 @@ export const waitingNow = defineHelperTool({
                 .not("child.status", "in", `(${DEAD_CHILD_STATUSES.join(",")})`),
             readInTransitSince(caller.db, caller.tenantId),
             readStock(caller),
+            canOpenPage(caller, "/returns"),
         ]);
         for (const { error } of [toConfirm, toSend, later, back]) if (error) throw error;
         const late = stuckOrderIds(since).length;
@@ -388,7 +390,7 @@ export const waitingNow = defineHelperTool({
             { what: "confirm" as const, count: toConfirm.count ?? 0, href: "/orders?status=new&dates=all" },
             { what: "send" as const, count: toSend.count ?? 0, href: "/orders?status=confirmed&dates=all" },
             { what: "late" as const, count: late, href: STUCK_ORDERS_HREF },
-            { what: "returns" as const, count: back.count ?? 0, href: "/returns" },
+            ...(returnsDesk ? [{ what: "returns" as const, count: back.count ?? 0, href: "/returns" }] : []),
             { what: "stock" as const, count: lowProducts, href: "/products" },
         ];
         card({ kind: "waiting", rows });
@@ -397,7 +399,7 @@ export const waitingNow = defineHelperTool({
             `New orders to confirm: ${count.confirm}`,
             `Confirmed, not sent yet: ${count.send}${later.count ? ` (${later.count} of them set for a later day)` : ""}`,
             `Out with the courier ${STUCK_TRANSIT_DAYS} days or more: ${count.late}`,
-            `Pieces that must come back from refunds and exchanges: ${count.returns}`,
+            ...(returnsDesk ? [`Pieces that must come back from refunds and exchanges: ${count.returns}`] : []),
             `Products running low: ${count.stock}`,
         ].join("\n");
     },
@@ -405,17 +407,20 @@ export const waitingNow = defineHelperTool({
 
 // ── How to ──────────────────────────────────────────────────────────────────
 
+const CLOSED_PAGE = "(This person can't open that page. Give no steps: say the shop's owner or an admin does this.)";
+
 export const howTo = defineHelperTool({
     name: "how_to",
     description:
         "How to do something in the app, with the page that does it. Give the topic in a few words of the person's own language. " +
         "Explain only what the result says; if nothing fits, say so and point to the Help button.",
     input: z.object({ topic: z.string().trim().min(2).max(200) }),
-    async run({ card, playApp }, { topic }) {
+    async run({ caller, card, playApp }, { topic }) {
         const answers = playApp ? QUICK_ANSWERS.filter((qa) => !qa.pays) : QUICK_ANSWERS;
         const found = matchQuickAnswers(topic, 3, answers);
         if (found.length === 0) return `Nothing fits. The answers there are: ${answers.map((qa) => qa.question.ar).join(" | ")}`;
-        card({ kind: "page", title: found[0].question, href: found[0].href });
-        return found.map((qa) => `${qa.question.ar}\n${qa.answer.ar}\n(English: ${qa.answer.en})`).join("\n\n");
+        const open = await Promise.all(found.map((qa) => canOpenPage(caller, qa.href)));
+        if (open[0]) card({ kind: "page", title: found[0].question, href: found[0].href });
+        return found.map((qa, i) => `${qa.question.ar}\n${open[i] ? `${qa.answer.ar}\n(English: ${qa.answer.en})` : CLOSED_PAGE}`).join("\n\n");
     },
 });

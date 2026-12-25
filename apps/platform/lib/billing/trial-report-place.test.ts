@@ -27,6 +27,18 @@ const facts = (extra: Partial<TrialReportFacts> = {}): TrialReportFacts => ({
     whatsapp_utility: 0,
     whatsapp_marketing: 0,
     prices: null,
+    by_day: [
+        { day: "2026-11-12", orders: 1 },
+        { day: "2026-11-13", orders: 0 },
+        { day: "2026-11-14", orders: 2 },
+        { day: "2026-11-15", orders: 0 },
+        { day: "2026-11-16", orders: 0 },
+    ],
+    customers: 3,
+    repeats_stopped: 0,
+    visitors: 40,
+    products: 6,
+    extra_days: null,
     ...extra,
 });
 
@@ -46,6 +58,15 @@ describe("where the trial report shows", () => {
         expect(trialReportShows("home", { tenantStatus: "trial", lockReason: null, facts: facts({ days: 7, ended: true }) })).toBe(false);
         // The house tier is passed as no status.
         expect(trialReportShows("home", { tenantStatus: null, lockReason: null, facts: facts({ days: 6 }) })).toBe(false);
+    });
+
+    it("a shop with no order: only when its open store sells something, or the trial got days by itself", () => {
+        const none = { days: 6, orders: 0, products: 0, visitors: 0 };
+        const shows = (extra: Partial<TrialReportFacts>) => trialReportShows("home", { tenantStatus: "trial", lockReason: null, facts: facts({ ...none, ...extra }) });
+        expect(shows({})).toBe(false);
+        expect(shows({ products: 1 })).toBe(true);
+        expect(shows({ visitors: 1 })).toBe(false);
+        expect(shows({ extra_days: 3 })).toBe(true);
     });
 
     it("lock screen: a trial that ended, whatever its day; never a month left unpaid", () => {

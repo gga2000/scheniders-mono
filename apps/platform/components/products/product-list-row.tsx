@@ -34,6 +34,7 @@ import { CategoryCombobox } from "./category-combobox";
 import { useCategoriesQuery } from "@/hooks/use-categories-query";
 import { useUpdateProductMutation } from "@/hooks/use-products-query";
 import { readProductState } from "@/lib/products/product-state";
+import { onOwnPage } from "@/lib/products/sheet-model";
 import { productMargin } from "@/lib/products/sort-products";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ProductThumb } from "@/components/products/product-thumb";
@@ -97,6 +98,8 @@ export const ProductListRow = React.memo(function ProductListRow({
     const [stockAdjustOpen, setStockAdjustOpen] = useState(false);
     // Sold by the kilo (idea 18): price and stock are typed in kilos on its page, not in these quick boxes (they take steps).
     const quickEditable = canEdit && !product.is_archived && !product.sell_unit;
+    // Sizes with prices of their own are priced on its page too.
+    const oneByOne = !product.sell_unit && onOwnPage(product, "price");
     const stockStatus = getStockStatus(product);
     const availableStock = getAvailableStock(product);
     const threshold = product.low_stock_threshold || 5;
@@ -339,8 +342,8 @@ export const ProductListRow = React.memo(function ProductListRow({
                             <button
                                 type="button"
                                 onClick={(e) => e.stopPropagation()}
-                                disabled={!quickEditable}
-                                title={quickEditable ? t("products.actions.changePrice") : undefined}
+                                disabled={!quickEditable || oneByOne}
+                                title={oneByOne ? t("products.priceEdit.bySize") : quickEditable ? t("products.actions.changePrice") : undefined}
                                 className="-mx-1 px-1 rounded-md text-sm font-bold text-foreground tabular-nums enabled:hover:bg-[var(--background)] enabled:cursor-text disabled:cursor-default"
                             >
                                 {amount.productPrice(product)}
@@ -424,7 +427,7 @@ export const ProductListRow = React.memo(function ProductListRow({
                         onViewDetails={() => onViewDetails(product)}
                         onDuplicate={onDuplicate ? () => onDuplicate(product) : undefined}
                         onDelete={onDelete ? () => onDelete(product) : undefined}
-                        onChangePrice={() => setPriceEditOpen(true)}
+                        onChangePrice={quickEditable && !oneByOne ? () => setPriceEditOpen(true) : undefined}
                         // A product sold in sizes changes stock size by size, on its page.
                         onAdjustStock={product.stock_by_size ? undefined : () => setStockAdjustOpen(true)}
                     />
@@ -437,7 +440,7 @@ export const ProductListRow = React.memo(function ProductListRow({
         prev.product.id === next.product.id &&
         prev.product.name === next.product.name &&
         prev.product.price === next.product.price &&
-        // Quick price edits save against updated_at; a stale one would read as "changed elsewhere".
+        // Duplicate copies the product as it is held here, so any saved change counts.
         prev.product.updated_at === next.product.updated_at &&
         prev.product.cost === next.product.cost &&
         prev.product.stock_quantity === next.product.stock_quantity &&

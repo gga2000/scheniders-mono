@@ -141,6 +141,8 @@ CREATE TABLE public.orders (
     deleted_at timestamptz,
     is_test boolean DEFAULT false,
     is_return boolean DEFAULT false,
+    is_replacement boolean DEFAULT false,
+    abandoned_cart_at timestamptz,
     original_order_id uuid,
     price numeric DEFAULT 0,
     guide_practice boolean DEFAULT false,
@@ -149,6 +151,8 @@ CREATE TABLE public.orders (
     billing_phase text CHECK (billing_phase IN ('trial', 'trial_locked', 'unpaid_locked')),
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE public.order_status_history (order_id uuid NOT NULL, to_status text NOT NULL);
 
 -- What the courier says about the parcel (20261103184319_prime_courier_link).
 CREATE TABLE public.prime_shipments (

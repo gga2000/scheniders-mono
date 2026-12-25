@@ -20,6 +20,12 @@ vi.mock("@/lib/authed-fetch", () => ({
     authedFetch: (input: string, init: RequestInit) => fetch(input, init),
 }));
 
+// jsdom draws nothing: the file only says which logo of which name it is.
+vi.mock("@/lib/merchant-guide/draw-name-logo", () => ({
+    drawNameLogo: () => undefined,
+    nameLogoFile: async (id: string, name: string) => new File(["x"], `${id}-${name}.png`, { type: "image/png" }),
+}));
+
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { error: toastError, success: vi.fn() }) }));
 
@@ -235,6 +241,41 @@ describe("GuideShopStep: name and logo on the card", () => {
 });
 
 describe("GuideShopStep: no logo yet", () => {
+    it("no logo: one of four made from the name is taken with a tap and saved", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop();
+        expect(screen.getByTestId("merchant-guide-name-logos").querySelectorAll("button")).toHaveLength(4);
+        fireEvent.click(screen.getByTestId("merchant-guide-name-logo-ring"));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        expect(upload.mock.calls[0][1].name).toBe("ring-Perfume House.png");
+        expect(screen.getByTestId("merchant-guide-name-logo-ring").getAttribute("aria-pressed")).toBe("true");
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(saves()[0]).toMatchObject({ logo_url: LOGO }));
+    });
+
+    it("a logo made from the name follows the name, and Save waits for it", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop();
+        fireEvent.click(screen.getByTestId("merchant-guide-name-logo-name"));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+        fireEvent.change(screen.getByTestId("merchant-guide-shop-name"), { target: { value: "Perfume Palace" } });
+        expect(saveButton().disabled).toBe(true);
+        await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+        expect(upload.mock.calls[1][1].name).toBe("name-Perfume Palace.png");
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+    });
+
+    it("someone with their own logo is not offered one", async () => {
+        upload.mockResolvedValue(LOGO);
+        renderShop({ working: named(LOGO), done: true, revisit: true });
+        expect(screen.queryByTestId("merchant-guide-name-logos")).toBeNull();
+        cleanup();
+        renderShop();
+        pickLogo(png());
+        expect(screen.queryByTestId("merchant-guide-name-logos")).toBeNull();
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
+    });
+
     it("offers «Later», and it puts the logo off", () => {
         const onLater = vi.fn();
         renderShop({ onLater });

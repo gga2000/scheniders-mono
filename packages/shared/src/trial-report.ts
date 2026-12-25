@@ -43,6 +43,18 @@ export const trialReportFactsSchema = z.object({
     shield_flagged: z.number().int(),
     whatsapp_utility: z.number().int(),
     whatsapp_marketing: z.number().int(),
+    /** Its real orders on each Baghdad day of the report, the quiet days too (trial_value_core). */
+    by_day: z.array(z.object({ day: z.string(), orders: z.number().int() })),
+    /** The people behind those orders, by phone. */
+    customers: z.number().int(),
+    /** The same order sent again, answered with the first one: nothing shipped twice. */
+    repeats_stopped: z.number().int(),
+    /** People who opened the store in those days. */
+    visitors: z.number().int(),
+    /** Products a shopper can buy today. */
+    products: z.number().int(),
+    /** Days the trial got by itself because the shop was ready and had no order; null when it got none. */
+    extra_days: z.number().int().nullable(),
     /** What the shop pays after the trial; null when its plan has no prices. */
     prices: z
         .object({
@@ -154,6 +166,11 @@ export function trialReportLines(facts: TrialReportFacts, lang: TrialReportLang 
         });
     }
     return lines;
+}
+
+/** How often Fermi looked out for the shop: customers Shield warned about and repeated orders it stopped. */
+export function trialCaught(facts: Pick<TrialReportFacts, "shield_flagged" | "repeats_stopped">): number {
+    return facts.shield_flagged + facts.repeats_stopped;
 }
 
 /** What the report says when the shop has no order yet. */

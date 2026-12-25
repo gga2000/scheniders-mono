@@ -127,6 +127,8 @@ export function storyPages(
         faq?: PackFaqItem[];
         /** Where the story's button leads; the catalogue by default. */
         link?: { label_i18n: I18nString; href: string };
+        /** A photo beside the story; none by default. */
+        photo?: string;
     } = {},
 ): Pick<Record<PageId, SectionInstance[]>, "about" | "faq" | "contact"> {
     const H = resolvePackHeadings(pack);
@@ -139,7 +141,7 @@ export function storyPages(
                 eyebrow_i18n: undefined,
                 title_i18n: pack.story.title_i18n,
                 paragraphs_i18n: pack.story.body_i18n,
-                accent_image_url: undefined,
+                accent_image_url: opts.photo,
                 link_label_i18n: link.label_i18n,
                 link_href: link.href,
             }),

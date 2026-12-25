@@ -6,12 +6,12 @@ import { COUNT_NOTE } from "@/lib/products/stock-count";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { refreshProductRows } from "@/hooks/use-products-query";
+import { refreshAfterPriceChange, refreshProductRows } from "@/hooks/use-products-query";
 import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
 import { toast } from "@/hooks/use-toast";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";
-import { cleanOccasions, isCanonicalSlug, parsePartValues, slugify, productSoldBy, type PartValues, type SellUnit } from "@scheniders/shared";
+import { cleanOccasions, isCanonicalSlug, parsePartValues, parseProductClip, slugify, productSoldBy, type PartValues, type ProductClip, type SellUnit } from "@scheniders/shared";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { productRepository } from "@/lib/repositories/product-repository";
@@ -20,6 +20,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { productWriteErrorKey } from "@/lib/product-write-error";
 import { productLabelRule, productLabelWarnings } from "@/lib/label-marks";
 import { usePermission } from "@/hooks/use-permission";
+import { floorPricesKey } from "@/hooks/use-floor-prices";
 import { uniqueCopyValue } from "@/lib/unique-copy-value";
 import { PERMISSIONS } from "@/lib/permissions";
 
@@ -56,11 +57,15 @@ export interface ProductEditorFormData {
 
     // Media
     image_url: string;
+    // The short clip that plays inside the photo (products.clip jsonb)
+    clip: ProductClip | null;
 
     // Pricing
     price: number;
     compare_at_price: number;
     cost: number;
+    /** «آخر سعر»: the lowest price staff may give; 0 = not set. Kept in product_floor_prices. */
+    floor_price: number;
 
     // Inventory
     stock_quantity: number;
@@ -277,6 +282,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     price: 0,
     compare_at_price: 0,
     cost: 0,
+    floor_price: 0,
     stock_quantity: 0,
     low_stock_threshold: 5,
     reorder_point: null,
@@ -326,6 +332,7 @@ export const DEFAULT_FORM_DATA: ProductEditorFormData = {
     order_bumps: [],
     feature_cards: [],
     part_values: {},
+    clip: null,
     inventory_history: [],
     suppliers: [],
     activity_log: [],
@@ -496,6 +503,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         price: product.price,
         compare_at_price: product.compare_at_price || 0,
         cost: product.cost || 0,
+        floor_price: 0, // loaded separately from product_floor_prices
         stock_quantity: product.stock_quantity,
         low_stock_threshold: product.low_stock_threshold,
         reorder_point: product.reorder_point ?? null,
@@ -554,6 +562,7 @@ export function productToFormData(product: Product): ProductEditorFormData {
         order_bumps: [], // loaded separately from product_order_bumps table
         feature_cards: coerceFeatureCards(product.feature_cards), // jsonb column on products
         part_values: parsePartValues(product.part_values),
+        clip: parseProductClip(product.clip),
         inventory_history: [], // loaded separately from inventory_history table
         suppliers: [], // loaded separately from product_suppliers table
         activity_log: [], // loaded separately from product_activity_log table
@@ -657,6 +666,8 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
     // the cost field (the row's own cost is writable) but not this section.
     const canEditSuppliers = can(PERMISSIONS.MANAGE_PRODUCTS) || can(PERMISSIONS.VIEW_FINANCIALS)
         || !!product?.is_supply;
+    // «آخر سعر» is set by whoever sets the price; the rest of the shop reads it in the order window.
+    const canSetFloor = can(PERMISSIONS.MANAGE_PRODUCTS);
 
     // Variant SKUs other products use; variant SKUs are unique per store.
     const takenVariantSkus = useMemo(
@@ -716,6 +727,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     activityLog,
                     priceHistory,
                     bundleItems,
+                    floorPrice,
                 ] = await Promise.all([
                     productRepository.getProductOptions(product!.id),
                     productRepository.getTieredPrices(product!.id),
@@ -725,11 +737,13 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     productRepository.getActivityLog(product!.id),
                     productRepository.getPriceHistory(product!.id),
                     productRepository.getBundleItems(product!.id),
+                    productRepository.getFloorPrice(product!.id),
                 ]);
 
                 if (cancelled) return;
 
                 const relatedUpdates: Partial<ProductEditorFormData> = {
+                    floor_price: floorPrice ?? 0,
                     variant_options: options.map((o) => ({
                         id: o.id,
                         name: o.name,
@@ -1097,7 +1111,14 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 display_order: b.display_order,
             })),
         });
-    }, [formData, canEditSuppliers]);
+        // Its own table and its own right: written only when it changed (on a new product or a copy: when set).
+        const floor = formData.is_supply ? 0 : formData.floor_price;
+        const savedFloor = productId === product?.id ? initialDataRef.current.floor_price : 0;
+        if (tenantId && canSetFloor && floor !== savedFloor) {
+            await productRepository.setFloorPrice(tenantId, productId, floor > 0 ? floor : null);
+            void queryClient.invalidateQueries({ queryKey: floorPricesKey(tenantId) });
+        }
+    }, [formData, canEditSuppliers, canSetFloor, product?.id, tenantId, queryClient]);
 
     // Save
     /**
@@ -1251,6 +1272,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
                     part_values: formData.part_values,
+                    clip: formData.clip,
                 }, NO_ROW_REFRESH);
 
                 if (newProduct) {
@@ -1389,6 +1411,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                     booking_enabled: formData.booking_enabled,
                     feature_cards: serializeFeatureCards(formData.feature_cards),
                     part_values: formData.part_values,
+                    clip: formData.clip,
                 }, { expectedUpdatedAt: baseUpdatedAtRef.current ?? undefined, refresh: false });
                 baseUpdatedAtRef.current = savedUpdatedAt;
 
@@ -1501,7 +1524,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         } finally {
             setSaving(false);
             // Once per save, also after a failure half-way: the list shows what was written.
-            if (refreshRowOf) void refreshProductRows(queryClient, tenantId, [refreshRowOf]);
+            if (refreshRowOf) void refreshAfterPriceChange(queryClient, tenantId, [refreshRowOf]);
             // The packing station and the order window ask for numbers by this list.
             if (formData.track_serials !== (product?.track_serials ?? false)) void queryClient.invalidateQueries({ queryKey: SERIAL_PRODUCTS_KEY });
         }
@@ -1563,6 +1586,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
                 booking_enabled: formData.booking_enabled,
                 feature_cards: serializeFeatureCards(formData.feature_cards),
                 part_values: formData.part_values,
+                clip: formData.clip,
             }, NO_ROW_REFRESH);
 
             copyId = newProduct?.id ?? null;
@@ -1610,6 +1634,7 @@ export function useProductEditor({ product, mode, defaultIsSupply = false }: Use
         takenVariantSkus,
         canReclassifySupply,
         canEditSuppliers,
+        canSetFloor,
         formData,
         setFormData,
         updateField,

@@ -23,10 +23,12 @@ import type { ResultFace } from "./use-result-face";
 /** Orders the detail returns at most (offer_result_detail). */
 const MOST_ORDERS = 100;
 
-/** Where the offer is changed; a code's place is the store editor. */
-function editHref(row: ResultRow): string | null {
+/** Where the offer is changed, and what the way there is called; a deleted
+ *  offer has none. */
+function editLink(row: ResultRow): { href: string; label: string } | null {
+    if (row.subject.kind === "code") return row.subject.code ? { href: "/offers/codes", label: "offers.res.d.openCodes" } : { href: "/store/edit?screen=discounts", label: "offers.cd.oldOpen" };
     if (row.live === null) return null;
-    return row.kind === "offer" ? `/offers/builder?offer=${row.ids[0]}` : "/offers";
+    return { href: row.kind === "offer" ? `/offers/builder?offer=${row.ids[0]}` : "/offers", label: "offers.res.d.open" };
 }
 
 /** One offer opened at the side: its figures, the shopper's path to it, its
@@ -36,7 +38,7 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
     const detail = useOfferResultDetail(row, period);
     const bars = dayBars(detail.data?.daily ?? [], period, now);
     const weekly = bars.length > 0 && bars[bars.length - 1].from !== bars[bars.length - 1].to;
-    const href = editHref(row);
+    const edit = editLink(row);
     const path =
         row.shown !== null && row.taken !== null && row.shown > 0
             ? [
@@ -60,8 +62,12 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
                             {face.title}
                         </DialogTitle>
                         <DialogDescription asChild>
-                            <div className="flex items-center gap-3 text-xs font-semibold text-muted">
-                                <span>{face.place}</span>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted">
+                                {face.facts.map((fact) => (
+                                    <span key={fact} dir="auto">
+                                        {fact}
+                                    </span>
+                                ))}
                                 <LiveMark row={row} />
                                 <span dir="auto">{t(`offers.res.days.${period}`)}</span>
                             </div>
@@ -81,7 +87,7 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
                                     <MoneyFigure amount={row.kept} plain className="text-[36px] font-black leading-none tracking-[-0.03em]" />
                                     <p className="flex flex-wrap gap-x-3 text-[11px] font-semibold text-[#121212]/70">
                                         <span dir="auto">{t(row.saved === null ? "offers.res.piece" : "offers.res.whole")}</span>
-                                        {row.costMissing > 0 && <span dir="auto">{t("offers.res.noCost", { n: row.costMissing })}</span>}
+                                        {row.costMissing > 0 && <span dir="auto">{t("offers.res.noCost", { count: row.costMissing })}</span>}
                                     </p>
                                 </div>
                             )}
@@ -112,7 +118,9 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
                     <div className={cn(CARD, "flex flex-col gap-5 p-5")}>
                         <OutcomeBar counts={row} className="h-3" />
                         <OutcomeTiles counts={row} />
-                        {row.orders > 0 && <DayBars bars={bars} label={t(weekly ? "offers.res.week" : "offers.res.day")} height={56} />}
+                        {/* Empty bars would say no orders while the days are still on their way. */}
+                        {row.orders > 0 && detail.isPending && <div className="h-[104px] animate-pulse rounded-2xl bg-[var(--background-soft)]" />}
+                        {row.orders > 0 && detail.data && <DayBars bars={bars} label={t(weekly ? "offers.res.week" : "offers.res.day")} height={56} />}
                     </div>
 
                     <section className={cn(CARD, "flex flex-col p-2")}>
@@ -137,10 +145,10 @@ export function ResultDrawer({ row, face, period, now, onClose }: { row: ResultR
                     </section>
                 </div>
 
-                {href && (
+                {edit && (
                     <footer className="border-t border-[var(--card-border)] bg-[var(--card-bg)] p-4">
-                        <Link href={href} className={cn(QUIET_BTN, "w-full")}>
-                            {t("offers.res.d.open")}
+                        <Link href={edit.href} className={cn(QUIET_BTN, "w-full")} data-testid="offer-result-edit">
+                            {t(edit.label)}
                             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                     </footer>

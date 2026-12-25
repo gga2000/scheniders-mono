@@ -5,6 +5,10 @@
 -- (2026-12-08). get_user_tenant_ids and has_tenant_permission are stubs.
 -- NEVER run this against Supabase: it creates an auth stub.
 
+-- As on Supabase: a function made in public is open to the API roles until a
+-- migration takes it away, so our server keeps what a REVOKE FROM PUBLIC leaves.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
+
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.uid', true), '')::uuid
@@ -19,6 +23,16 @@ $$;
 CREATE FUNCTION public.has_tenant_permission(p_tenant uuid, p_perm text) RETURNS boolean LANGUAGE sql STABLE AS $$
     SELECT p_tenant = nullif(current_setting('test.member_of', true), '')::uuid
        AND coalesce(current_setting('test.can_edit', true), '') = 'yes'
+$$;
+
+-- test.role = 'service_role' is our server (live reads the caller's token, so
+-- the answer is the same inside a definer function); test.sees_cost = 'no' is
+-- a member who may not see costs.
+CREATE FUNCTION public.is_internal_caller() RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT coalesce(current_setting('test.role', true), '') = 'service_role'
+$$;
+CREATE FUNCTION public.can_see_product_cost(p_tenant uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT coalesce(current_setting('test.sees_cost', true), '') <> 'no'
 $$;
 
 CREATE TABLE public.orders (

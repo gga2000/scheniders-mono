@@ -187,6 +187,17 @@ describe("expenses", () => {
         expect(foreign.isError).toBe(true);
         expect(env.tables.expenses[1].amount).toBe(777);
     });
+
+    it("lists automatic rows as such and refuses to change them", async () => {
+        for (const [source, why] of [["offer_partner", "payment to a creator"], ["meta_ads", "posted automatically"]]) {
+            env.tables.expenses[0].source = source;
+            expect((await call("list_expenses", { from: "2026-10-01", to: "2026-10-31" })).text).toContain("| automatic (id");
+            const res = await call("update_expense", { id: EXPENSE, amount: 9000, confirm: true });
+            expect(res.isError).toBe(true);
+            expect(res.text).toContain(why);
+            expect(env.tables.expenses[0].amount).toBe(8000);
+        }
+    });
 });
 
 describe("while the store is billing-locked (Fermi A1)", () => {

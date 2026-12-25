@@ -9,7 +9,7 @@
 // URL, with no redirect.
 // =====================================================================
 
-import { summarizeDelivery, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
+import { summarizeDelivery, withRoadNow, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { listCategories } from "@/lib/queries";
 import { loadProductPage } from "@/lib/page-data";
 import { buildRuntimeContext } from "@/lib/storefront-runtime";
@@ -39,10 +39,11 @@ export async function V2ProductPage({
   page: PageConfig;
 }) {
   const locale = v2.default_locale ?? "ar";
+  const now = new Date();
   const runtime = buildRuntimeContext({
     pageId: "product",
     locale,
-    now: new Date(),
+    now,
     productId: product.id,
   });
   const [{ product: shown, related, categoryProductIds, publicStats }, categories] = await Promise.all([
@@ -57,7 +58,7 @@ export async function V2ProductPage({
   // Delivery and returns in the rich result come from the SAME config the
   // checkout charges and the product page shows — never a default. Both are
   // omitted when the merchant has not configured them.
-  const commerce = v2.commerce;
+  const commerce = withRoadNow(v2.commerce, now);
   // The offer is one unit at the offer price, so the fee is the one that
   // basket pays — a free-delivery threshold the price already clears is
   // honoured here exactly as the checkout honours it.

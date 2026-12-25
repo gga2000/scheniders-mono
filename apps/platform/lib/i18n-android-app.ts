@@ -44,6 +44,11 @@ export const ar: Record<string, string> = {
 
     "androidApp.play.lockOrdersLeft": "متجرك بعده يستقبل طلبات (باقي {count} طلب).",
     "androidApp.play.lockOrdersLeft.one": "متجرك بعده يستقبل طلبات (باقي طلب واحد).",
+    "androidApp.play.trialOrdersLeft": "باقي {count} طلب، من المتجر أو تضيفها أنت.",
+    "androidApp.play.trialOrdersLeft.one": "باقي طلب واحد، من المتجر أو تضيفه أنت.",
+    "androidApp.play.trialOrdersLeft.two": "باقي طلبين، من المتجر أو تضيفهم أنت.",
+    "androidApp.play.trialOrdersLeft.few": "باقي {count} طلبات، من المتجر أو تضيفها أنت.",
+    "androidApp.play.trialPaused": "ماكو طلبات جديدة بعد، لا من المتجر ولا بالإيد.",
     "androidApp.play.lockPaused": "متجرك وكف وما يستقبل طلبات جديدة.",
     "androidApp.play.previousStoreHelp": "راسلنا من زر الدعم ونرجعلك بيانات متجرك السابق.",
     "androidApp.play.planUnpaid": "الاشتراك الشهري ما اندفع.",

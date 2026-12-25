@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Steps on a ribbon section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#f5de84"/>
+  <path d="M160 34C160 70 50 50 50 96S270 120 270 170V200" fill="none" stroke="#8e1230" stroke-width="14"/>
+  <path d="M160 34C130 4 96 18 110 38S150 40 160 34C190 4 224 18 210 38S170 40 160 34Z" fill="#8e1230" stroke="none" stroke-width="0"/>
+  <rect x="150" y="72" width="120" height="12" rx="5" fill="#4a0d1c"/>
+  <rect x="180" y="90" width="90" height="8" rx="4" fill="#8a5a3c"/>
+  <rect x="60" y="140" width="120" height="12" rx="5" fill="#4a0d1c"/>
+  <rect x="60" y="158" width="90" height="8" rx="4" fill="#8a5a3c"/>
+</svg>

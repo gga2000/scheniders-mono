@@ -7,8 +7,10 @@ import { useRecordPartnerPayment } from "@/hooks/use-offer-codes";
 import { toast } from "@/hooks/use-toast";
 import { baghdadDay } from "@/lib/offers/offer-dates";
 import type { Partner } from "@/lib/offers/offer-codes";
+import { cn } from "@/lib/utils";
 import { Labelled, NumberField } from "../codes/code-fields";
-import { FIELD, PRIMARY_BTN, QUIET_BTN } from "../offers-ui";
+import { SOLID_BTN, WINE } from "../offers-subpage";
+import { FIELD, QUIET_BTN } from "../offers-ui";
 import { MoneyFigure } from "../results/money-figure";
 
 /** Money handed to a partner: how much, which day. It is an expense too. */
@@ -44,13 +46,13 @@ export function PaymentDialog({ partner, owed, onClose }: { partner: Partner; ow
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-5">
-                    <div className="flex items-end justify-between gap-4 rounded-[20px] bg-[#EFFF00] p-4 text-[#121212]">
+                    <div className={cn("flex items-end justify-between gap-4 rounded-[20px] p-4", WINE)}>
                         <span className="flex flex-col gap-2">
                             <span className="text-left text-sm font-bold">{t(owed < 0 ? "offers.pt.ahead" : "offers.pt.owed")}</span>
                             <MoneyFigure amount={Math.abs(owed)} plain className="text-[30px] font-black leading-none" />
                         </span>
                         {owed > 0 && amount !== owed && (
-                            <button type="button" onClick={() => setAmount(owed)} className="rounded-xl border border-[#121212]/30 px-3 py-2 text-sm font-bold">
+                            <button type="button" onClick={() => setAmount(owed)} className="rounded-xl border border-white/50 px-3 py-2 text-sm font-bold">
                                 {t("offers.pt.p.all")}
                             </button>
                         )}
@@ -71,7 +73,7 @@ export function PaymentDialog({ partner, owed, onClose }: { partner: Partner; ow
                     <button type="button" onClick={onClose} className={QUIET_BTN}>
                         {t("offers.cd.n.cancel")}
                     </button>
-                    <button type="button" onClick={save} disabled={amount === null || !paidOn || paidOn > today || record.isPending} className={PRIMARY_BTN} data-testid="offer-payment-save">
+                    <button type="button" onClick={save} disabled={amount === null || !paidOn || paidOn > today || record.isPending} className={SOLID_BTN} data-testid="offer-payment-save">
                         {t("offers.pt.p.save")}
                     </button>
                 </DialogFooter>

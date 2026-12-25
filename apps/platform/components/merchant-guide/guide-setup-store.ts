@@ -46,6 +46,8 @@ interface GuideSetupState {
     editorShipping: ShippingMode | null;
     /** The open store editor holds changes customers don't see yet; null off the editor (the prices walk). */
     editorUnpublished: boolean | null;
+    /** Brings the basics back while the merchant looks around and the guide is folded away; null otherwise. */
+    resume: (() => void) | null;
     setStep: (step: FoundationStep | null) => void;
     setProductDraft: (draft: GuideProductDraft | null) => void;
     setBottomInset: (px: number) => void;
@@ -53,6 +55,7 @@ interface GuideSetupState {
     setPracticeDesk: (on: boolean) => void;
     setEditorShipping: (mode: ShippingMode | null) => void;
     setEditorUnpublished: (unpublished: boolean | null) => void;
+    setResume: (resume: (() => void) | null) => void;
 }
 
 export const useGuideSetup = create<GuideSetupState>((set) => ({
@@ -63,6 +66,7 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     practiceDesk: false,
     editorShipping: null,
     editorUnpublished: null,
+    resume: null,
     setStep: (step) => set({ step }),
     setProductDraft: (productDraft) => set({ productDraft }),
     setBottomInset: (bottomInset) => set({ bottomInset }),
@@ -70,6 +74,7 @@ export const useGuideSetup = create<GuideSetupState>((set) => ({
     setPracticeDesk: (practiceDesk) => set({ practiceDesk }),
     setEditorShipping: (editorShipping) => set({ editorShipping }),
     setEditorUnpublished: (editorUnpublished) => set({ editorUnpublished }),
+    setResume: (resume) => set({ resume }),
 }));
 
 /** The guide's pill, notes and list rest this far above the bottom edge. */
