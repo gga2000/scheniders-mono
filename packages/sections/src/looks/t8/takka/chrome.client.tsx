@@ -6,7 +6,7 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { say } from "../../t3/shared";
+import { say } from "../say";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { skinOf } from "../skin";
@@ -45,7 +45,7 @@ export function TakkaFooter(p: LookFooterProps) {
       className="bg-[var(--tk-ink,var(--bk-secondary))] text-[var(--tk-light,var(--bk-on-secondary))]"
       nameClassName="text-6xl font-extrabold leading-[1.2] lg:text-8xl lg:leading-[1.2]"
       buttonClassName="bg-[var(--tk-light,var(--bk-accent))] text-[var(--tk-ink,var(--bk-secondary))]"
-      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
+      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بپرسە")}
     />
   );
 }

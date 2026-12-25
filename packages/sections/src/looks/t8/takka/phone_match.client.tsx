@@ -7,7 +7,8 @@ import { MaterialIcon, WhatsAppIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { TAKKA, titleType } from "../title";
 import type { Model } from "./models";
 import { TONE_CSS } from "./tones";
@@ -57,11 +58,11 @@ export function PhoneMatchClient({
   const rtl = readsRtl(locale);
   const ask = (name: string) =>
     whatsapp
-      ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(name ? say(locale, `مرحبا، عدكم كفر يركب على ${name}؟`, `Hi, do you have a cover for ${name}?`) : say(locale, "مرحبا، موبايلي مو بالقائمة. نوعه: ", "Hi, my phone is not on your list. It is: "))}`
+      ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(name ? say(locale, `مرحبا، عدكم كفر يركب على ${name}؟`, `Hi, do you have a cover for ${name}?`, `سڵاو، کەڤەرتان هەیە بۆ ${name}؟`) : say(locale, "مرحبا، موبايلي مو بالقائمة. نوعه: ", "Hi, my phone is not on your list. It is: ", "سڵاو، مۆبایلەکەم لە لیستەکەدا نییە. جۆرەکەی: "))}`
       : "";
   const title = open?.app.name ?? heading;
   const count = open?.app.products.length ?? 0;
-  const line = !open ? body : count > 0 ? say(locale, `${formatPieces(count, locale)} تركب عليه`, `${formatPieces(count, locale)} for it`) : "";
+  const line = !open ? body : count > 0 ? say(locale, `${formatPieces(count, locale)} تركب عليه`, `${formatPieces(count, locale)} for it`, `${formatPieces(count, locale)} لێی دێت`) : "";
 
   return (
     <section data-phone-match="" className="relative overflow-hidden bg-bk-surface text-[var(--tk-ink,var(--bk-ink))]">
@@ -82,8 +83,8 @@ export function PhoneMatchClient({
         >
           <h2
             key={title}
-            className="font-bk-display text-[length:clamp(2rem,var(--phone),4.2rem)] font-extrabold leading-[1.15] lg:text-[length:var(--wide)] lg:leading-[1.15]"
-            style={{ "--phone": titleType(title, { wide: "88vw", high: "8rem", leading: 1.15 }, TAKKA), "--wide": titleType(title, { wide: "min(36vw,38rem)", high: "min(20rem,44svh)", leading: 1.15 }, TAKKA) } as CSSProperties}
+            className="text-balance font-bk-display text-[length:clamp(2rem,var(--phone),4.2rem)] font-extrabold leading-[1.15] lg:text-[length:var(--wide)] lg:leading-[1.15]"
+            style={{ "--phone": titleType(title, { wide: "88vw", high: "(var(--w)*.155 - 2.75rem)", leading: 1.15 }, TAKKA), "--wide": titleType(title, { wide: "min(36vw,38rem)", high: "min(20rem,44svh)", leading: 1.15 }, TAKKA) } as CSSProperties}
           >
             {title}
           </h2>
@@ -146,7 +147,7 @@ function AppPage({ app, from, ask, onClose, locale }: { app: PhoneApp; from: str
   return (
     <div className="match-app absolute inset-0 flex flex-col overflow-hidden bg-bk-surface-alt" style={{ "--from": from } as CSSProperties}>
       <div className={cn("flex min-h-[21cqw] items-center gap-[1cqw] px-[3cqw] pt-[3cqw]", rtl && "flex-row-reverse")}>
-        <button type="button" onClick={onClose} aria-label={say(locale, "ارجع", "Back")} className="flex h-11 w-11 shrink-0 items-center justify-center">
+        <button type="button" onClick={onClose} aria-label={say(locale, "ارجع", "Back", "بگەڕێوە")} className="flex h-11 w-11 shrink-0 items-center justify-center">
           <MaterialIcon name={rtl ? "arrow_forward" : "arrow_back"} className="text-2xl" />
         </button>
         <span className="min-w-0 truncate text-[7cqw] font-bold [direction:ltr]">{app.name}</span>
@@ -167,11 +168,11 @@ function AppPage({ app, from, ask, onClose, locale }: { app: PhoneApp; from: str
         </ul>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-[6cqw] px-[8cqw] pb-[16cqw] text-center">
-          <p className="text-balance font-bk-display text-[10cqw] font-extrabold leading-[1.25]">{say(locale, "هسه ماكو إله كفر", "Nothing for it right now")}</p>
+          <p className="text-balance font-bk-display text-[10cqw] font-extrabold leading-[1.25]">{say(locale, "هسه ماكو إله كفر", "Nothing for it right now", "ئێستا کەڤەری نییە")}</p>
           {ask && (
             <a href={ask} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-12 items-center gap-2 rounded-full bg-bk-primary px-5 text-[6cqw] font-bold text-bk-on-primary", PRESSABLE)}>
               <WhatsAppIcon className="h-5 w-5" />
-              {say(locale, "اسألنا عنه", "Ask us about it")}
+              {say(locale, "اسألنا عنه", "Ask us about it", "لێمان بپرسە")}
             </a>
           )}
         </div>

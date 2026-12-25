@@ -6,7 +6,8 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { RUBIK, titleType } from "../title";
 import type { Device } from "./how_long";
 import { hoursOf, hoursText, type Store } from "./hours";
@@ -101,7 +102,7 @@ export function HowLongClient({ heading, body, note, devices, batteries, locale 
           ))}
         </div>
         <p className={cn("mx-auto max-w-[92rem] px-5 pb-12 text-sm opacity-80 lg:px-12 lg:pb-16 lg:text-lg", rtl ? "text-right [direction:rtl]" : "text-left")}>
-          {watts > 0 && <b className="tabular-nums">{say(locale, `المجموع ${watts} واط. `, `${watts} watts in all. `)}</b>}
+          {watts > 0 && <b className="tabular-nums">{say(locale, `المجموع ${watts} واط. `, `${watts} watts in all. `, `کۆی گشتی ${watts} وات. `)}</b>}
           {note}
         </p>
       </div>
@@ -127,7 +128,7 @@ function BatteryRow({ battery: b, watts, locale }: { battery: Battery; watts: nu
           )}
         </span>
         <span className="shrink-0 font-bk-display text-[1.45rem] font-black leading-none text-[#ffcb1f] lg:text-[2rem]">
-          {hours !== null ? hoursText(hours, locale) : watts > 0 ? say(locale, "ما تكفي", "Too small") : ""}
+          {hours !== null ? hoursText(hours, locale) : watts > 0 ? say(locale, "ما تكفي", "Too small", "بەس نییە") : ""}
         </span>
       </span>
     </>

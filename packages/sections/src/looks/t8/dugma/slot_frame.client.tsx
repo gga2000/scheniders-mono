@@ -6,7 +6,8 @@
 // it on a computer, as on a real machine.
 
 import { cn } from "../../../helpers/utils";
-import { FillPhoto, say } from "../../t3/shared";
+import { FillPhoto } from "../../t3/shared";
+import { say } from "../say";
 import { Track, useGallery, type FrameProps } from "../gallery";
 import { Led } from "./led";
 
@@ -37,7 +38,7 @@ export function SlotFrame(p: FrameProps) {
                 key={src}
                 type="button"
                 onClick={() => g.go(i)}
-                aria-label={say(p.locale, `صورة ${i + 1}`, `Photo ${i + 1}`)}
+                aria-label={say(p.locale, `صورة ${i + 1}`, `Photo ${i + 1}`, `وێنەی ${i + 1}`)}
                 aria-current={i === g.at}
                 className="relative h-14 w-14 shrink-0 text-lg font-bold tabular-nums transition-transform duration-100 active:scale-95 lg:h-20 lg:w-20 lg:text-2xl"
               >

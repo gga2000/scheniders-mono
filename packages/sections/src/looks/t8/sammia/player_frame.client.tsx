@@ -5,7 +5,7 @@
 
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
-import { say } from "../../t3/shared";
+import { say } from "../say";
 import { Track, useGallery, type FrameProps } from "../gallery";
 
 /** Past this many, the line has no room for a finger on each. */
@@ -28,7 +28,7 @@ export function PlayerFrame(p: FrameProps) {
             <span aria-hidden="true" className="absolute start-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#fff4ef] transition-[width] duration-bk-base" style={{ width: `${((g.at + 0.5) / stops.length) * 100}%` }} />
             <span aria-hidden="true" className="absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-[#fff4ef] shadow-[0_2px_10px_rgb(50_0_0/.5)] transition-[inset] duration-bk-base" style={{ insetInlineStart: `calc(${((g.at + 0.5) / stops.length) * 100}% - .625rem)` }} />
             {stops.map((src, i) => (
-              <button key={src} type="button" onClick={() => g.go(i)} aria-label={say(p.locale, `صورة ${i + 1}`, `Photo ${i + 1}`)} aria-current={i === g.at} className="relative h-12 flex-1 lg:h-14" />
+              <button key={src} type="button" onClick={() => g.go(i)} aria-label={say(p.locale, `صورة ${i + 1}`, `Photo ${i + 1}`, `وێنەی ${i + 1}`)} aria-current={i === g.at} className="relative h-12 flex-1 lg:h-14" />
             ))}
           </div>
           <span className="opacity-80">{g.list.length}</span>

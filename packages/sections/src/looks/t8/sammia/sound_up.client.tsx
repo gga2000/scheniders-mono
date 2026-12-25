@@ -5,7 +5,8 @@ import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, ScenePhoto, say } from "../../t3/shared";
+import { FillPhoto, ScenePhoto } from "../../t3/shared";
+import { say } from "../say";
 import { CAIRO, titleType } from "../title";
 import { angleOf, LOUDEST, makeBooth } from "./booth";
 import { makeDrum } from "./drum";
@@ -147,7 +148,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
             <span className={cn("flex h-14 w-14 items-center justify-center rounded-full", playing ? "bg-[#fff4ef] text-[#a00502]" : "bg-black/25 ring-2 ring-inset ring-white/70")}>
               <MaterialIcon name={playing ? "volume_up" : "volume_off"} className="text-[1.7rem]" />
             </span>
-            <span className="w-14 text-center lg:w-auto">{playing ? say(locale, "سكّته", "Mute") : say(locale, "اسمعه", "Listen")}</span>
+            <span className="min-w-14 whitespace-nowrap text-center lg:min-w-0">{playing ? say(locale, "سكّته", "Mute", "بێدەنگی بکە") : say(locale, "اسمعه", "Listen", "گوێ بگرە")}</span>
           </button>
         )}
 

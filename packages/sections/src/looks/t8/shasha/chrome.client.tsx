@@ -6,7 +6,7 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { say } from "../../t3/shared";
+import { say } from "../say";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { skinOf } from "../skin";
@@ -50,7 +50,7 @@ export function ShashaFooter(p: LookFooterProps) {
       className="bg-bk-secondary text-bk-on-secondary"
       nameClassName="text-7xl font-black leading-[1.15] lg:text-9xl lg:leading-[1.15]"
       buttonClassName="bg-[#f7f9ff] text-[#0b21b8]"
-      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
+      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بپرسە")}
     />
   );
 }

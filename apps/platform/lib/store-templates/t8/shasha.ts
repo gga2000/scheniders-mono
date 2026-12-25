@@ -23,7 +23,7 @@ export const SHASHA_ID = "t8_shasha";
 
 const s = makeSectionFactory(SHASHA_ID);
 const SHELF = { ar: "على الشاشة", en: "On screen", ku: "لەسەر شاشە" };
-const SHELF_SUB = { ar: "اللابتوبات وكل شي يمّها.", en: "The laptops, and what goes with them." };
+const SHELF_SUB = { ar: "اللابتوبات وكل شي يمّها.", en: "The laptops, and what goes with them.", ku: "لاپتۆپ و هەموو ئەوەی لەگەڵیدایە." };
 const MORE = { ar: "يكمّل الميز", en: "Completes the desk", ku: "مێزەکە تەواو دەکات" };
 
 const words = shopWords({
@@ -97,10 +97,10 @@ export const shashaTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(SHASHA_ID, "ask"),
                 image_wide_url: scene(SHASHA_ID, "ask-wide"),
-                heading_i18n: { ar: "محتار بين اثنين؟", en: "Stuck between two?" },
-                body_i18n: { ar: "دزلنا الاثنين ونگلك شنو الفرق.", en: "Send us both and we will tell you the difference." },
-                button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، محتار بين لابتوبين: ", en: "Hi, I am stuck between two laptops: " },
+                heading_i18n: { ar: "محتار بين اثنين؟", en: "Stuck between two?", ku: "لە دوو دانە سەرت شێواوە؟" },
+                body_i18n: { ar: "دزلنا الاثنين ونگلك شنو الفرق.", en: "Send us both and we will tell you the difference.", ku: "هەردووکیان بنێرە، جیاوازییەکەت پێ دەڵێین." },
+                button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp", ku: "لە واتسئاپ بپرسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، محتار بين لابتوبين: ", en: "Hi, I am stuck between two laptops: ", ku: "سڵاو، لە نێوان دوو لاپتۆپدا ماومەتەوە: " },
             }),
         ],
         category: lookCategory(s, SHASHA_ID),

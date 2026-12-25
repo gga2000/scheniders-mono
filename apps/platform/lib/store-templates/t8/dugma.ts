@@ -22,7 +22,7 @@ export const DUGMA_ID = "t8_dugma";
 
 const s = makeSectionFactory(DUGMA_ID);
 const SHELF = { ar: "كل شي بدكمة", en: "All at a press", ku: "هەموو بە دوگمەیەک" };
-const SHELF_SUB = { ar: "أشياء صغيرة تسهّل يومك.", en: "Small things that make the day easier." };
+const SHELF_SUB = { ar: "أشياء صغيرة تسهّل يومك.", en: "Small things that make the day easier.", ku: "شتی بچووک کە ڕۆژەکەت ئاسانتر دەکەن." };
 const MORE = { ar: "جرّب غير دكمة", en: "Press another one", ku: "دوگمەیەکی تر" };
 
 const words = shopWords({
@@ -96,10 +96,10 @@ export const dugmaTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(DUGMA_ID, "ask"),
                 image_wide_url: scene(DUGMA_ID, "ask-wide"),
-                heading_i18n: { ar: "ما لكيته؟", en: "Didn't find it?" },
-                body_i18n: { ar: "دزلنا صورته ونشوفلك إذا موجود.", en: "Send us its picture and we will see if we have it." },
-                button_label_i18n: { ar: "راسلنا واتساب", en: "Message us" },
-                whatsapp_message_i18n: { ar: "مرحبا، أدوّر على: ", en: "Hi, I am looking for: " },
+                heading_i18n: { ar: "ما لكيته؟", en: "Didn't find it?", ku: "نەتدۆزییەوە؟" },
+                body_i18n: { ar: "دزلنا صورته ونشوفلك إذا موجود.", en: "Send us its picture and we will see if we have it.", ku: "وێنەکەی بنێرە، سەیر دەکەین ئەگەر هەبێت." },
+                button_label_i18n: { ar: "راسلنا واتساب", en: "Message us", ku: "لە واتسئاپ بۆمان بنووسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أدوّر على: ", en: "Hi, I am looking for: ", ku: "سڵاو، بۆ ئەمە دەگەڕێم: " },
             }),
         ],
         category: lookCategory(s, DUGMA_ID),

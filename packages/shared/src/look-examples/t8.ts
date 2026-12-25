@@ -94,6 +94,18 @@ export const T8_EXAMPLES: Record<string, LookExample[]> = {
       descEn: "Sticks to the back so one finger holds the phone. Stands it on the table for a video.",
       features: [["مغناطيس قوي", "ويا الكفرات الممغنطة", "Strong magnet", "For magnetic covers"], ["تنفتح وتنسد", "ستاند ومسكة", "Opens and closes", "A stand and a grip"]],
     },
+    {
+      slug: "stand", photo: "stand", ar: "ستاند موبايل ينطوي", en: "Folding phone stand", price: 8000,
+      descAr: "يوكف الموبايل عالميز وأنت تحچي فيديو لو تطبخ. ينطوي وينزل بالجيب.",
+      descEn: "Holds the phone up while you call or cook. Folds flat and goes in a pocket.",
+      features: [["زاوية تتغير", "تميّله مثل ما يريحك", "The angle changes", "Tilt it the way you like"], ["لبّادة جوّه", "ما يزلگ عالميز", "Rubber under it", "It does not slide on the table"]],
+    },
+    {
+      slug: "charm", photo: "charm", ar: "علاگة خرز للموبايل", en: "Beaded phone strap", price: 6000,
+      descAr: "خرز كبير لمّاع بخيط قوي. تلبسها بإيدك والموبايل ما يوگع.",
+      descEn: "Big glossy beads on a strong cord. Wear it on your wrist and the phone stays with you.",
+      features: [["تركب على أي كفر", "الخيط يفوت من فتحة الشحن", "Fits any cover", "The cord goes through the charging hole"], ["خيط قوي", "ما ينگطع بسهولة", "Strong cord", "It does not snap easily"]],
+    },
   ]),
 
   // Laptops, and what stands on the desk with them.

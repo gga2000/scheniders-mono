@@ -6,7 +6,8 @@
 import { resolveI18n, type I18nString } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../../_types";
 import { categoryName } from "../../t4/shell/category-name";
-import { chooseProducts, say, slim, type SlimProduct } from "../../t3/shared";
+import { chooseProducts, slim, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { findFor } from "../../t6/find";
 
 export const KINDS = ["study", "work", "design", "games", "other"] as const;
@@ -52,5 +53,5 @@ export function foldersOf(folders: readonly { kind: FolderKind; label_i18n: I18n
   if (byCategory.length > 1) return byCategory;
 
   const all = [...inShop.values()].slice(0, IN_FOLDER).map(slim);
-  return all.length > 0 ? [...named, { kind: "other", label: say(locale, "كل المنتجات", "Everything"), products: all }] : [];
+  return all.length > 0 ? [...named, { kind: "other", label: say(locale, "كل المنتجات", "Everything", "هەموو بەرهەمەکان"), products: all }] : [];
 }

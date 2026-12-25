@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
-import { ScenePhoto, say } from "../../t3/shared";
+import { ScenePhoto } from "../../t3/shared";
+import { say } from "../say";
 import { VAZIR, titleType } from "../title";
 import { DESKTOP_CSS, Desktop } from "./desktop";
 import type { Folder } from "./folders";
@@ -86,7 +87,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
             onPointerCancel={pad.onPointerUp}
             className="lap-pad absolute flex touch-none cursor-pointer select-none items-center justify-center"
           >
-            {!used && <span className="lap-hint text-[.95rem] font-bold text-[#f7f9ff] opacity-0 [text-shadow:0_0_12px_#001a8a] lg:text-lg">{say(locale, "حرّك إصبعك هنا", "Slide your finger here")}</span>}
+            {!used && <span className="lap-hint text-[.95rem] font-bold text-[#f7f9ff] opacity-0 [text-shadow:0_0_12px_#001a8a] lg:text-lg">{say(locale, "حرّك إصبعك هنا", "Slide your finger here", "پەنجەت لێرە بجوڵێنە")}</span>}
           </div>
         </div>
 

@@ -9,7 +9,8 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, LookPrice, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 
 export const PLAYING_CSS = `
@@ -45,7 +46,7 @@ export function NowPlaying({ product: p, button, locale, className }: { product:
       {p.quick ? (
         <button
           type="button"
-          aria-label={added ? say(locale, "صار بالسلة", "In the bag") : say(locale, `ضيف ${p.name}`, `Add ${p.name}`)}
+          aria-label={added ? say(locale, "صار بالسلة", "In the bag", "لە سەبەتەدایە") : say(locale, `ضيف ${p.name}`, `Add ${p.name}`, `${p.name} زیاد بکە`)}
           className={round}
           onClick={() => {
             add([p]);

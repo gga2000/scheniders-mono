@@ -22,7 +22,7 @@ export const TAKKA_ID = "t8_takka";
 
 const s = makeSectionFactory(TAKKA_ID);
 const SHELF = { ar: "كل الكفرات", en: "All the covers", ku: "هەموو کەڤەرەکان" };
-const SHELF_SUB = { ar: "والشواحن والكيبلات وياها.", en: "With the chargers and cables." };
+const SHELF_SUB = { ar: "والشواحن والكيبلات وياها.", en: "With the chargers and cables.", ku: "لەگەڵ چارجەر و کێبڵ." };
 const MORE = { ar: "يلوگ وياه", en: "Goes well with it", ku: "لەگەڵی دەگونجێت" };
 
 const words = shopWords({
@@ -96,10 +96,10 @@ export const takkaTemplate: StoreTemplate = {
                 dark: false,
                 image_url: scene(TAKKA_ID, "ask"),
                 image_wide_url: scene(TAKKA_ID, "ask-wide"),
-                heading_i18n: { ar: "ما لكيت موبايلك؟", en: "Can't find your phone?" },
-                body_i18n: { ar: "گلّنا شنو نوعه وشنو تحب ونشوفلك.", en: "Tell us which one, and we will look." },
-                button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أدوّر على كفر لموبايلي", en: "Hi, I am looking for a cover for my phone" },
+                heading_i18n: { ar: "ما لكيت موبايلك؟", en: "Can't find your phone?", ku: "مۆبایلەکەت نییە؟" },
+                body_i18n: { ar: "گلّنا شنو نوعه وشنو تحب ونشوفلك.", en: "Tell us which one, and we will look.", ku: "پێمان بڵێ چ جۆرێکە و بۆت دەگەڕێین." },
+                button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp", ku: "لە واتسئاپ بپرسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أدوّر على كفر لموبايلي", en: "Hi, I am looking for a cover for my phone", ku: "سڵاو، بۆ کەڤەرێک دەگەڕێم بۆ مۆبایلەکەم" },
             }),
         ],
         category: lookCategory(s, TAKKA_ID),

@@ -6,11 +6,12 @@ import { formatPriceParts } from "../../../helpers/format";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { quiet } from "../motion";
 import { MADA, titleType } from "../title";
 import { BOX_CSS, ProductBox } from "./box";
-import { Led } from "./led";
+import { Led, ledWidth } from "./led";
 
 /** Everything is a part of the photo's width. `cx` is the middle of the slot,
  *  `lip` the line where a note goes in; a note lies in the shopper's hand at
@@ -29,7 +30,7 @@ const CSS = `${BOX_CSS}
 .feed-tray{left:calc(var(--w)*.0567);top:calc(var(--w)*1.075);width:calc(var(--w)*.8866);height:calc(var(--w)*.578);border-radius:calc(var(--w)*.02)}
 .feed-slot{left:calc(var(--w)*.129);top:calc(var(--w)*.309);width:calc(var(--w)*.742);height:calc(var(--w)*.246);border-radius:calc(var(--w)*.04);opacity:0;box-shadow:0 0 calc(var(--w)*.09) #7dffc0,inset 0 0 calc(var(--w)*.05) #7dffc0}
 .feed-slot[data-lit]{animation:feed-lit 1000ms 420ms}
-.feed-led{left:calc(var(--w)*.15);top:calc(var(--w)*.332);width:calc(var(--w)*.7);height:calc(var(--w)*.2);font-size:calc(var(--w)*.15)}
+.feed-led{left:calc(var(--w)*.15);top:calc(var(--w)*.332);width:calc(var(--w)*.7);height:calc(var(--w)*.2);font-size:calc(var(--w)*.15);--line:.64}
 .feed-title{left:4%;right:4%;top:calc(var(--w)*.035);height:calc(var(--w)*.25)}
 .feed-box{--bd:calc(var(--w)*.088);perspective:calc(var(--w)*.9)}
 .feed-drop{position:absolute;inset:0;display:block;transform-style:preserve-3d;animation:feed-drop 620ms calc(var(--i)*85ms) linear both;transform-origin:50% 100%}
@@ -52,7 +53,7 @@ const CSS = `${BOX_CSS}
 .feed-tray{left:calc(var(--w)*.06);top:calc(var(--w)*.0785);width:calc(var(--w)*.504);height:calc(var(--w)*.41);border-radius:4px}
 .feed[data-turned] .feed-tray{left:auto;right:calc(var(--w)*.06)}
 .feed-slot{left:calc(var(--w)*(var(--cx) - .1385));top:calc(var(--w)*.2392);width:calc(var(--w)*.277);height:calc(var(--w)*.0945);border-radius:calc(var(--w)*.0145);box-shadow:0 0 calc(var(--w)*.035) #7dffc0,inset 0 0 calc(var(--w)*.02) #7dffc0}
-.feed-led{left:calc(var(--w)*(var(--cx) - .13));top:calc(var(--w)*.2455);width:calc(var(--w)*.26);height:calc(var(--w)*.08);font-size:calc(var(--w)*.058)}
+.feed-led{left:calc(var(--w)*(var(--cx) - .13));top:calc(var(--w)*.2455);width:calc(var(--w)*.26);height:calc(var(--w)*.08);font-size:calc(var(--w)*.058);--line:.24}
 .feed-title{left:calc(var(--w)*(var(--cx) - .175));right:auto;width:calc(var(--w)*.35);top:calc(var(--w)*.042);height:calc(var(--w)*.182)}
 @keyframes feed-drop{0%{transform:translateY(calc(var(--w)*-.4)) rotate(-7deg);animation-timing-function:cubic-bezier(.4,0,.9,.6)}45%{transform:translateY(0) rotate(3deg);animation-timing-function:cubic-bezier(.1,.4,.5,1)}62%{transform:translateY(-6%) rotate(-1deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}80%{transform:none}90%{transform:translateY(-1.2%)}100%{transform:none}}
 }
@@ -163,7 +164,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
 
           <span aria-hidden="true" data-lit={fed !== null ? "" : undefined} key={fed ?? "none"} className="feed-slot pointer-events-none absolute" />
           <div className="feed-led absolute grid place-items-center overflow-hidden">
-            {tray === null ? <Led style={{ fontSize: ".72em" }}>{screen}</Led> : <Led>{amount(notes[tray].sum)}</Led>}
+            {tray === null ? <Led style={{ fontSize: `min(.72em,calc(var(--w)*var(--line)/${ledWidth(screen).toFixed(2)}))` }}>{screen}</Led> : <Led>{amount(notes[tray].sum)}</Led>}
           </div>
 
           <div aria-live="polite" className="feed-tray hide-scrollbar absolute overflow-x-auto overflow-y-hidden lg:overflow-hidden">
@@ -184,7 +185,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
                     </StoreLink>
                   ))
                 ) : (
-                  <p className="feed-words m-auto max-w-[16rem] text-balance text-center text-lg font-bold lg:max-w-[24rem] lg:text-3xl" style={{ "--i": 0 } as CSSProperties}>{say(locale, "بهالمبلغ ماكو شي هسه. جرّب ورقة أكبر.", "Nothing at that price right now. Try a bigger note.")}</p>
+                  <p className="feed-words m-auto max-w-[16rem] text-balance text-center text-lg font-bold lg:max-w-[24rem] lg:text-3xl" style={{ "--i": 0 } as CSSProperties}>{say(locale, "بهالمبلغ ماكو شي هسه. جرّب ورقة أكبر.", "Nothing at that price right now. Try a bigger note.", "بەم پارەیە ئێستا هیچ نییە. پارەیەکی گەورەتر تاقی بکەرەوە.")}</p>
                 )}
               </div>
             )}

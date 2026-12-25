@@ -23,7 +23,7 @@ export const FUSE_ID = "t8_fuse";
 
 const s = makeSectionFactory(FUSE_ID);
 const SHELF = { ar: "بيتك ما ينطفي", en: "Your home stays on", ku: "ماڵەکەت ناکوژێتەوە" };
-const SHELF_SUB = { ar: "شحن وضوة وهوا، بلا وطنية.", en: "Charge, light and air without the grid." };
+const SHELF_SUB = { ar: "شحن وضوة وهوا، بلا وطنية.", en: "Charge, light and air without the grid.", ku: "شەحن و ڕووناکی و هەوا، بێ کارەبای نیشتمانی." };
 const MORE = { ar: "يشتغلون سوه", en: "They work together", ku: "پێکەوە کار دەکەن" };
 
 const words = shopWords({
@@ -97,10 +97,10 @@ export const fuseTemplate: StoreTemplate = {
                 dark: false,
                 image_url: scene(FUSE_ID, "ask"),
                 image_wide_url: scene(FUSE_ID, "ask-wide"),
-                heading_i18n: { ar: "شكد تحتاج؟", en: "How much do you need?" },
-                body_i18n: { ar: "دزلنا أسماء أجهزتك ونحسبها وياك.", en: "Send us your devices and we will work it out with you." },
-                button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp" },
-                whatsapp_message_i18n: { ar: "مرحبا، أريد بطارية تشغّل: ", en: "Hi, I need a battery that runs: " },
+                heading_i18n: { ar: "شكد تحتاج؟", en: "How much do you need?", ku: "چەندت پێویستە؟" },
+                body_i18n: { ar: "دزلنا أسماء أجهزتك ونحسبها وياك.", en: "Send us your devices and we will work it out with you.", ku: "ناوی ئامێرەکانت بنێرە، پێکەوە حیسابی دەکەین." },
+                button_label_i18n: { ar: "اسألنا واتساب", en: "Ask us on WhatsApp", ku: "لە واتسئاپ بپرسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أريد بطارية تشغّل: ", en: "Hi, I need a battery that runs: ", ku: "سڵاو، پاترییەکم دەوێت ئەمانە کار پێ بکات: " },
             }),
         ],
         category: lookCategory(s, FUSE_ID),

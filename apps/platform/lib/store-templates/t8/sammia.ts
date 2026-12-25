@@ -23,7 +23,7 @@ export const SAMMIA_ID = "t8_sammia";
 
 const s = makeSectionFactory(SAMMIA_ID);
 const SHELF = { ar: "على المسرح", en: "On stage", ku: "لەسەر شانۆ" };
-const SHELF_SUB = { ar: "سماعات وسبيكرات، لكل درجة صوت.", en: "Headphones and speakers for every loudness." };
+const SHELF_SUB = { ar: "سماعات وسبيكرات، لكل درجة صوت.", en: "Headphones and speakers for every loudness.", ku: "هێدفۆن و سپیکەر، بۆ هەموو ئاستێکی دەنگ." };
 const MORE = { ar: "اسمع هاي بعد", en: "Hear these too", ku: "ئەمانەش ببیستە" };
 
 const words = shopWords({
@@ -97,10 +97,10 @@ export const sammiaTemplate: StoreTemplate = {
                 dark: true,
                 image_url: scene(SAMMIA_ID, "ask"),
                 image_wide_url: scene(SAMMIA_ID, "ask-wide"),
-                heading_i18n: { ar: "وين راح تسمع؟", en: "Where will you listen?" },
-                body_i18n: { ar: "گلنا المكان وشنو تسمع، ونقترح عليك.", en: "Tell us the place and the music, and we will suggest one." },
-                button_label_i18n: { ar: "اسألنا واتساب", en: "Message us" },
-                whatsapp_message_i18n: { ar: "مرحبا، أريد سماعة. راح أسمع بـ: ", en: "Hi, I am after something to listen on. I will use it in: " },
+                heading_i18n: { ar: "وين راح تسمع؟", en: "Where will you listen?", ku: "بۆ کوێت دەوێت؟" },
+                body_i18n: { ar: "گلنا المكان وشنو تسمع، ونقترح عليك.", en: "Tell us the place and the music, and we will suggest one.", ku: "شوێنەکەمان پێ بڵێ، پێشنیارت بۆ دەکەین." },
+                button_label_i18n: { ar: "اسألنا واتساب", en: "Message us", ku: "لە واتسئاپ بپرسە" },
+                whatsapp_message_i18n: { ar: "مرحبا، أريد سماعة. راح أسمع بـ: ", en: "Hi, I am after something to listen on. I will use it in: ", ku: "سڵاو، شتێکم بۆ گوێگرتن دەوێت. لێرە بەکاری دەهێنم: " },
             }),
         ],
         category: lookCategory(s, SAMMIA_ID),

@@ -9,7 +9,8 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, LookPrice, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { clock, useNow } from "../clock";
 import type { Folder, FolderKind } from "./folders";
 
@@ -74,7 +75,7 @@ function Window({ folder, onClose, locale }: { folder: Folder; onClose: () => vo
     <div role="dialog" aria-label={folder.label} className="desk-window absolute inset-x-[2.2cqw] bottom-[2.2cqw] top-[5.2cqw] flex flex-col overflow-hidden rounded-[2.6cqw] bg-[#f7f9ff] shadow-[0_3cqw_9cqw_-2cqw_rgb(6_18_110/.65)]">
       <div className="flex min-h-[9.4cqw] items-center gap-[1cqw] border-b border-[#0a1fb0]/15 ps-[3.4cqw]">
         <span className="min-w-0 flex-1 truncate font-bk-display text-[5.2cqw] font-black leading-none lg:text-[4.2cqw]">{folder.label}</span>
-        <button type="button" onClick={onClose} aria-label={say(locale, "سد النافذة", "Close the window")} className="desk-key flex min-h-[9.4cqw] w-[13cqw] items-center justify-center">
+        <button type="button" onClick={onClose} aria-label={say(locale, "سد النافذة", "Close the window", "پەنجەرەکە دابخە")} className="desk-key flex min-h-[9.4cqw] w-[13cqw] items-center justify-center">
           <MaterialIcon name="close" className="!text-[5.6cqw] lg:!text-[4.4cqw]" />
         </button>
       </div>
@@ -105,7 +106,7 @@ function Alone({ product: p, locale }: { product: SlimProduct; locale: LocaleCod
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-[1cqw]">
         <span className="line-clamp-2 text-[4.7cqw] font-bold leading-tight lg:text-[4cqw]">{p.name}</span>
         <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[7.4cqw] font-black leading-tight lg:text-[6.4cqw]" />
-        <span className="mt-[1cqw] flex min-h-[9cqw] w-fit items-center rounded-full bg-[#0b21b8] px-[5cqw] text-[4cqw] font-bold text-[#f7f9ff] lg:text-[3.2cqw]">{say(locale, "شوفه", "See it")}</span>
+        <span className="mt-[1cqw] flex min-h-[9cqw] w-fit items-center rounded-full bg-[#0b21b8] px-[5cqw] text-[4cqw] font-bold text-[#f7f9ff] lg:text-[3.2cqw]">{say(locale, "شوفه", "See it", "بیبینە")}</span>
       </span>
     </StoreLink>
   );

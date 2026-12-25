@@ -34,7 +34,7 @@ const defaultProps: Props = {
   heading_i18n: { ar: "شنو موبايلك؟", en: "Which phone is yours?", ku: "مۆبایلەکەت چییە؟" },
   body_i18n: { ar: "اضغط عليه وشوف شنو يركب عليه.", en: "Tap it and see what fits.", ku: "دەستی لێ بدە و ببینە چی لێی دێت." },
   phone_models: ["iPhone 17 Pro Max", "iPhone 16 Pro", "iPhone 15", "iPhone 13", "Galaxy S25 Ultra", "Galaxy A56", "Redmi Note 14"],
-  other_label_i18n: { ar: "موبايلي مو هنا", en: "Mine is not here", ku: "ی من لێرە نییە" },
+  other_label_i18n: { ar: "موبايلي مو هنا", en: "Mine is not here", ku: "هی من لێرە نییە" },
 };
 
 /** Four rows of three: one screen of apps. */

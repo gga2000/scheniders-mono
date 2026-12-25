@@ -11,7 +11,8 @@ import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { useVariantStore } from "../../helpers/variant-store";
 import type { Product } from "../../types";
-import { FillPhoto, say } from "../t3/shared";
+import { FillPhoto } from "../t3/shared";
+import { say } from "./say";
 
 export interface FrameProps {
   productId: string;
@@ -75,7 +76,7 @@ export function Track({ gallery: g, p, sizes, className }: { gallery: Gallery; p
 /** One small photo that jumps to its big one. */
 export function Jump({ gallery: g, i, locale, className, children }: { gallery: Gallery; i: number; locale: LocaleCode; className: string; children?: ReactNode }) {
   return (
-    <button type="button" onClick={() => g.go(i)} aria-label={say(locale, `صورة ${i + 1}`, `Photo ${i + 1}`)} aria-current={i === g.at} className={cn("relative shrink-0 overflow-hidden", className)}>
+    <button type="button" onClick={() => g.go(i)} aria-label={say(locale, `صورة ${i + 1}`, `Photo ${i + 1}`, `وێنەی ${i + 1}`)} aria-current={i === g.at} className={cn("relative shrink-0 overflow-hidden", className)}>
       <FillPhoto src={g.list[i]} sizes="96px" />
       {children}
     </button>

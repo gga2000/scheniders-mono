@@ -7,19 +7,20 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 import { quiet } from "../motion";
 import { MADA, titleType } from "../title";
 import { BOX_CSS, ProductBox, STANDING } from "./box";
-import { Led } from "./led";
+import { Led, ledWidth } from "./led";
 import { CODES, onPhone, PLACES, refill, stock } from "./machine";
 
 /** The photo's width is the measure of everything: all that moves stands on
  *  the photographed machine at a part of it (./machine). On a phone the
  *  machine fills the screen, as long as its tray stays above the fold. */
 const CSS = `${BOX_CSS}
-.vend{--w:max(29rem,min(100vw/.545,(100svh - 6.15rem)/.901));--half:.06;--bw:.128;--word:.046;--sum:.074;--room:.21;--winx:.276;--winy:.2905;--winw:.449;--winh:.4165;--trayx:.282;--trayy:.885;--trayw:.438;--trayh:.179;--lie:.157;--fall:.52;height:max(calc(100svh - 2.25rem),calc(var(--w)*.937 + 8.6rem));background:linear-gradient(#01281d,#07573f 45%,#0a1511 80%)}
+.vend{--w:max(29rem,min(100vw/.545,(100svh - 6.15rem)/.901));--half:.06;--bw:.128;--word:.046;--sum:.074;--room:.21;--line:.25;--winx:.276;--winy:.2905;--winw:.449;--winh:.4165;--trayx:.282;--trayy:.885;--trayw:.438;--trayh:.179;--lie:.157;--fall:.52;height:max(calc(100svh - 2.25rem),calc(var(--w)*.937 + 8.6rem));background:linear-gradient(#01281d,#07573f 45%,#0a1511 80%)}
 .vend-m{left:calc(50% - var(--w)*.5);top:calc(3.8rem - var(--w)*.163);width:var(--w);height:calc(var(--w)*1.32105)}
 .vend-photo{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent)}
 .vend-at{position:absolute;left:calc(var(--w)*var(--l));top:calc(var(--w)*var(--t));width:calc(var(--w)*var(--wd));height:calc(var(--w)*var(--ht))}
@@ -53,7 +54,7 @@ const CSS = `${BOX_CSS}
 @keyframes vend-hand{to{translate:18% 0}}
 ${PLACES}
 @media (min-width:1024px){
-.vend{--high:max(36rem,min(100svh - 2.25rem,64vw));--w:max(100vw,calc(var(--high)/.4743));--half:.0245;--bw:.074;--word:.031;--sum:.054;--room:.158;--winx:.1783;--winy:.0771;--winw:.4286;--winh:.2526;--trayx:.1817;--trayy:.3611;--trayw:.4229;--trayh:.0668;--lie:.0615;--fall:.32;height:var(--high);background:#02402f}
+.vend{--high:max(36rem,min(100svh - 2.25rem,64vw));--w:max(100vw,calc(var(--high)/.4743));--half:.0245;--bw:.074;--word:.031;--sum:.054;--room:.158;--line:.192;--winx:.1783;--winy:.0771;--winw:.4286;--winh:.2526;--trayx:.1817;--trayy:.3611;--trayw:.4229;--trayh:.0668;--lie:.0615;--fall:.32;height:var(--high);background:#02402f}
 .vend-m{left:calc(50% - var(--w)*.4992);top:0;height:calc(var(--w)*.47429)}
 .vend-photo{-webkit-mask-image:none;mask-image:none}
 .vend-win{perspective:calc(var(--w)*.62)}
@@ -231,10 +232,11 @@ export function PressDropClient({ heading, screen, products, button, locale }: {
   );
 }
 
-/** The word on the screen, and an arrow to the buttons beside it. */
+/** The line on the screen, as large as it has room for, and an arrow to the
+ *  buttons beside it. */
 function Invite({ text, className }: { text: string; className?: string }) {
   return (
-    <span className={cn("flex items-center gap-[.3em]", className)} style={{ fontSize: "calc(var(--w)*var(--word))" }}>
+    <span className={cn("flex items-center gap-[.3em]", className)} style={{ fontSize: `min(calc(var(--w)*var(--word)),calc(var(--w)*var(--line)/${(ledWidth(text) + 1.4).toFixed(2)}))` }}>
       {text && <Led>{text}</Led>}
       <MaterialIcon name="arrow_forward" className="vend-hand text-[1.1em] text-[#a8ffd3] [text-shadow:0_0_.35em_rgb(60_255_160/.75)] lg:rotate-90" />
     </span>
@@ -256,7 +258,7 @@ function Words({ product: p, slot, locale }: { product: SlimProduct; slot: numbe
       {p.quick ? (
         <button
           type="button"
-          aria-label={added ? say(locale, "صار بالسلة", "In the bag") : say(locale, `ضيف ${p.name}`, `Add ${p.name}`)}
+          aria-label={added ? say(locale, "صار بالسلة", "In the bag", "لە سەبەتەدایە") : say(locale, `ضيف ${p.name}`, `Add ${p.name}`, `${p.name} زیاد بکە`)}
           className={round}
           onClick={() => {
             add([p]);

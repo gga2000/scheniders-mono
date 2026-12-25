@@ -5,7 +5,7 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { say } from "../../t3/shared";
+import { say } from "../say";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { skinOf } from "../skin";
@@ -49,7 +49,7 @@ export function SammiaFooter(p: LookFooterProps) {
       className="bg-bk-secondary text-bk-on-secondary"
       nameClassName="text-7xl font-black leading-[1.2] lg:text-9xl lg:leading-[1.2]"
       buttonClassName="bg-bk-primary text-bk-on-primary"
-      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
+      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بپرسە")}
     />
   );
 }

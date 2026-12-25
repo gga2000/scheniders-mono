@@ -6,7 +6,7 @@
 import { cn } from "../../../helpers/utils";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { CartButton, LookFooterFrame, MenuButton, NavRow, SearchButton, useLookHeader } from "../../t3/chrome.client";
-import { say } from "../../t3/shared";
+import { say } from "../say";
 import { findingCss } from "../../t6/finding";
 import { ShopName } from "../../t6/shop-name";
 import { skinOf } from "../skin";
@@ -47,7 +47,7 @@ export function DugmaFooter(p: LookFooterProps) {
       className="bg-bk-secondary text-[#d9ffec]"
       nameClassName="text-7xl font-black leading-[1.15] lg:text-9xl lg:leading-[1.15]"
       buttonClassName="bg-[#effff7] text-[#00452f]"
-      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp")}
+      ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بپرسە")}
     />
   );
 }

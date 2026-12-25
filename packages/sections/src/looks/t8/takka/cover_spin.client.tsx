@@ -6,8 +6,9 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { emWidth } from "../../t3/mist/letters";
-import { FillPhoto, LookPrice, ScenePhoto, say, type SlimProduct } from "../../t3/shared";
+import { emWidth, widestWord } from "../../t3/mist/letters";
+import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 import { clock, useNow } from "../clock";
 import { DEEP, glow, RIM, TALL } from "./phone-body";
@@ -31,7 +32,7 @@ const RIM_COLOUR: Record<Tone, readonly [number, number, number]> = {
 };
 
 const CSS = `${TONE_CSS}
-.spin-stage{--high:max(31rem,min(100svh - 2.25rem,54rem));--foot:max(5.6rem,13svh);--ph:min(53svh,80svh - 11.6rem,120vw,33rem);--free:calc(var(--high) - var(--foot) - var(--ph) - 4.2rem)}
+.spin-stage{--high:max(31rem,min(100svh - 2.25rem,54rem));--foot:max(5.6rem,13svh);--ph:min(53svh,80svh - 11.6rem,120vw,33rem);--free:calc(var(--high) - var(--foot) - var(--ph) - 4.2rem);--side:calc((100vw - var(--ph) / ${TALL / 100}) / 2 - 1.4rem)}
 @media (min-width:1024px){.spin-stage{--high:max(33rem,min(100svh - 2.25rem,58rem));--foot:8svh;--ph:min(74svh,38vw,44rem)}}
 .spin-phone{container-type:inline-size;height:var(--ph);width:calc(var(--ph) / ${TALL / 100});perspective:calc(var(--ph) * 2.6);animation:spin-float 5.5s ease-in-out infinite alternate}
 .spin-body,.spin-body *{transform-style:preserve-3d}
@@ -107,7 +108,12 @@ export function CoverSpinClient({
         {/* On a phone each part has its own place round the phone; on a
             computer they stand together in the free half. */}
         <div className={cn("contents lg:absolute lg:inset-y-0 lg:flex lg:w-1/2 lg:flex-col lg:justify-center lg:pt-16", rtl ? "lg:right-0 lg:pr-[max(3rem,calc(50%-43rem))] lg:text-right" : "lg:left-0 lg:pl-[max(3rem,calc(50%-43rem))] lg:text-left")}>
-          <h1 className={cn("absolute top-[46%] w-min text-[1.35rem] font-bold leading-[1.3] lg:static lg:mb-[1.5svh] lg:w-auto lg:text-3xl", rtl ? "left-[max(1rem,50%-13rem)] text-right" : "right-[max(1rem,50%-13rem)] text-left")}>{heading}</h1>
+          <h1
+            style={{ "--beside": `min(1.35rem,var(--side) / ${(widestWord(heading) * 0.9).toFixed(2)})` } as CSSProperties}
+            className={cn("absolute top-[46%] w-min text-[length:var(--beside)] font-bold leading-[1.3] lg:static lg:mb-[1.5svh] lg:w-auto lg:text-3xl", rtl ? "left-[max(1rem,50%-13rem)] text-right" : "right-[max(1rem,50%-13rem)] text-left")}
+          >
+            {heading}
+          </h1>
           <p
             key={worn.word}
             aria-live="polite"
@@ -171,7 +177,7 @@ function SpinningPhone({
   return (
     <div className="relative">
       <div ref={shade} aria-hidden="true" className="spin-shade absolute inset-0 rounded-[calc(var(--ph)/11)] bg-[color-mix(in_srgb,var(--tk-deep)_72%,#000)] opacity-50" />
-      <TurnMark label={spin} />
+      <TurnMark label={spin} rtl={readsRtl(locale)} />
       <div className="spin-phone relative">
         <div ref={body} aria-hidden="true" className="spin-body">
           <div className="spin-face spin-back">
@@ -216,14 +222,23 @@ function SpinningPhone({
 }
 
 /** A ring on the floor under the phone, open where its two arrows point. */
-function TurnMark({ label }: { label: string }) {
+function TurnMark({ label, rtl }: { label: string; rtl: boolean }) {
+  // Its word ends where the phone begins, on the side the samples leave free.
+  const em = Math.max(emWidth(label) * 0.9, 1);
   return (
     <span aria-hidden="true" className="absolute inset-x-[-34%] bottom-[-3.4%] flex flex-col items-center">
       <svg viewBox="0 0 300 74" className="w-full overflow-visible" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M44 52C22 44 10 35 10 26 10 14 38 5 78 1.5M256 52c22-8 34-17 34-26 0-12-28-21-68-24.5" opacity=".75" />
         <path d="M49 40 45 52.4 32 55M251 40l4 12.4 13 2.6" opacity=".75" />
       </svg>
-      {label && <span className="absolute bottom-full left-[3%] text-base font-bold lg:left-[7%] lg:text-lg">{label}</span>}
+      {label && (
+        <span
+          style={{ "--turn": `min(1rem,var(--ph) * ${((rtl ? 0.14 : 0.118) / em).toFixed(4)})`, "--turn-wide": `min(1.125rem,var(--ph) * ${(0.106 / em).toFixed(4)})` } as CSSProperties}
+          className={cn("absolute bottom-full whitespace-nowrap text-[length:var(--turn)] font-bold lg:text-[length:var(--turn-wide)]", rtl ? "left-[3%] lg:left-[7%]" : "right-[3%] lg:right-[7%]")}
+        >
+          {label}
+        </span>
+      )}
     </span>
   );
 }
@@ -270,7 +285,7 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
   const add = useAddProducts();
   const [added, setAdded] = useState(false);
   const p = cover.product;
-  const pill = cn("inline-flex min-h-[3.25rem] shrink-0 items-center gap-2 rounded-full bg-[var(--tk-ink,var(--bk-ink))] px-6 text-base font-bold text-[var(--tk-light,var(--bk-surface))] lg:min-h-16 lg:px-9 lg:text-xl", PRESSABLE);
+  const pill = cn("inline-flex min-h-[3.25rem] shrink-0 items-center gap-2 rounded-full bg-[var(--tk-ink,var(--bk-ink))] px-[clamp(1.1rem,5.8vw,1.5rem)] text-base font-bold text-[var(--tk-light,var(--bk-surface))] lg:min-h-16 lg:px-9 lg:text-xl", PRESSABLE);
   const box = cn("spin-foot absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 px-5 pb-[max(1rem,2.6svh)] lg:static lg:mt-[min(1.5rem,3svh)] lg:justify-start lg:gap-10 lg:p-0", rtl ? "text-right [direction:rtl]" : "text-left");
   if (!p) {
     return button ? (
@@ -283,7 +298,7 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
     <div className={box}>
       <StoreLink href={p.href} className="min-w-0">
         <span className="block truncate text-[0.95rem] font-semibold leading-snug lg:text-xl">{p.name}</span>
-        <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[1.7rem] font-extrabold leading-tight lg:text-5xl" />
+        <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[length:min(1.7rem,7vw)] font-extrabold leading-tight lg:text-5xl" />
       </StoreLink>
       {p.quick ? (
         <button
@@ -295,12 +310,12 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
           }}
         >
           <MaterialIcon name={added ? "check" : "add_shopping_cart"} className="text-xl" />
-          {added ? say(locale, "صار بالسلة", "In the bag") : say(locale, "ضيفه", "Add")}
+          {added ? say(locale, "صار بالسلة", "In the bag", "لە سەبەتەدایە") : say(locale, "ضيفه", "Add", "زیادی بکە")}
         </button>
       ) : (
         <StoreLink href={p.href} className={pill}>
-          {say(locale, "اختار موبايلك", "Pick your phone")}
-          <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />
+          {say(locale, "اختار موبايلك", "Pick your phone", "مۆبایل هەڵبژێرە")}
+          <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl max-[340px]:!hidden" />
         </StoreLink>
       )}
     </div>
