@@ -87,7 +87,8 @@ afterEach(cleanup);
 describe("the day's step", () => {
     it("comes up over a calm page, and stays closed for the day after «بعدين»", async () => {
         const { result } = run();
-        await waitFor(() => expect(result.current.card).toEqual({ kind: "ask", step: "order" }), soon);
+        // Nothing rings yet, so the ring for new orders comes first, right after the shop opened.
+        await waitFor(() => expect(result.current.card).toEqual({ kind: "ask", step: "ring" }), soon);
         expect(result.current.waiting).toBe(true);
         act(() => result.current.close());
         expect(result.current.card).toBeNull();
@@ -111,13 +112,13 @@ describe("the day's step", () => {
 
     it("shows a finished step's moment once, writes it down, and goes on to the next when asked", async () => {
         const { result, rerender } = run();
-        await waitFor(() => expect(result.current.view?.next).toBe("order"));
+        await waitFor(() => expect(result.current.view?.next).toBe("ring"));
         rerender(input({ done: { order: true, delivery: false, look: false } }));
         await waitFor(() => expect(result.current.card).toEqual({ kind: "finished", step: "order" }));
         expect(result.current.view?.streak).toBe(2);
         await waitFor(() => expect(state.written).toEqual(["day_order_done"]));
         act(() => result.current.open());
-        expect(result.current.card).toEqual({ kind: "ask", step: "products" });
+        expect(result.current.card).toEqual({ kind: "ask", step: "ring" });
     });
 
     it("takes sharing from the copy itself", async () => {

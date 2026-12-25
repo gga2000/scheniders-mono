@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { holdPageLock, otherOpenPages, pageId, pageLocksSupported } from "@/lib/page-lock";
 import type { CreateOrderInput, Order } from "@/types/order";
 
 /**
@@ -9,8 +10,7 @@ import type { CreateOrderInput, Order } from "@/types/order";
  * the person is told it failed. While its page is open, that page sends it.
  * When the page is gone, the next one sends it (components/connection/outbox-sender).
  *
- * "Gone" is known from a browser lock each page holds while it keeps changes:
- * the browser drops the lock with the page, however it ended. A browser
+ * "Gone" is known from the page's browser lock (lib/page-lock). A browser
  * without locks keeps nothing, because a second page could then send a change
  * the first is still sending.
  *
@@ -20,7 +20,6 @@ import type { CreateOrderInput, Order } from "@/types/order";
 
 /** Start of every key; signing out deletes the keys that begin with it (auth-provider). */
 export const OUTBOX_PREFIX = "outbox:";
-const PAGE_LOCK_PREFIX = "outbox-page:";
 /** An older change is not sent any more: the order has moved on, so staff are told instead. */
 export const OUTBOX_KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -73,10 +72,6 @@ export interface OutboxOwner {
 }
 
 let owner: OutboxOwner | null = null;
-const pageId = globalThis.crypto.randomUUID();
-/** The changes this page is sending. */
-const mine = new Set<string>();
-let releasePageLock: (() => void) | null = null;
 
 /** Whose changes this page keeps; null while nobody may write (signed out, look-only support). */
 export function setOutboxOwner(next: OutboxOwner | null): void {
@@ -87,31 +82,19 @@ function keyPrefix({ tenantId, userId }: OutboxOwner): string {
     return `${OUTBOX_PREFIX}${tenantId}:${userId}:`;
 }
 
-function holdPageLock(): void {
-    if (releasePageLock) return;
-    const held = new Promise<void>((resolve) => { releasePageLock = resolve; });
-    void navigator.locks.request(PAGE_LOCK_PREFIX + pageId, () => held);
-}
-
 /**
  * Keep `change` until `release` is called. Returns `release`; when nothing
  * could be kept (blocked or full storage, no locks) the change is still sent
  * by this page as before, it only does not outlive it.
  */
 export function keepChange(change: OutboxChange, label: string): () => void {
-    if (!owner || !("locks" in navigator)) return () => undefined;
+    if (!owner || !pageLocksSupported()) return () => undefined;
     const id = crypto.randomUUID();
     const key = keyPrefix(owner) + id;
-    holdPageLock();
-    mine.add(id);
+    const releaseLock = holdPageLock();
     const release = () => {
-        mine.delete(id);
         forgetChange(key);
-        // Held only while needed: a held lock keeps the page out of the browser's back/forward cache.
-        if (mine.size === 0) {
-            releasePageLock?.();
-            releasePageLock = null;
-        }
+        releaseLock();
     };
     try {
         window.localStorage.setItem(key, JSON.stringify({ id, at: Date.now(), pageId, label, change } satisfies KeptChange));
@@ -136,9 +119,8 @@ export interface LeftChange extends KeptChange {
 
 /** The owner's changes whose page is gone, oldest first. */
 export async function leftChanges(of: OutboxOwner): Promise<LeftChange[]> {
-    if (!("locks" in navigator)) return [];
-    const { held = [], pending = [] } = await navigator.locks.query();
-    const openPages = new Set([...held, ...pending].map((lock) => lock.name));
+    if (!pageLocksSupported()) return [];
+    const isOpenElsewhere = await otherOpenPages();
     const prefix = keyPrefix(of);
     return Object.keys(window.localStorage)
         .filter((key) => key.startsWith(prefix))
@@ -149,7 +131,7 @@ export async function leftChanges(of: OutboxOwner): Promise<LeftChange[]> {
                 forgetChange(key);
                 return [];
             }
-            if (kept.pageId === pageId || openPages.has(PAGE_LOCK_PREFIX + kept.pageId)) return [];
+            if (kept.pageId === pageId || isOpenElsewhere(kept.pageId)) return [];
             return [{ ...kept, forget: () => forgetChange(key) }];
         })
         .sort((a, b) => a.at - b.at);

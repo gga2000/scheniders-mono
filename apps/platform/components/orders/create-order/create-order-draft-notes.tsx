@@ -4,6 +4,7 @@ import { FileClock, History } from "lucide-react";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { formatRelativeTime } from "@/lib/relative-time";
 import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
+import { DraftNote } from "../draft-note";
 import type { CreateOrderModel } from "./use-create-order-model";
 
 /**
@@ -44,26 +45,6 @@ export function CreateOrderDraftNotes({ m }: { m: CreateOrderModel }) {
         );
     }
     return null;
-}
-
-function DraftNote({ icon, text, action, onAction }: { icon: React.ReactNode; text: React.ReactNode; action: string; onAction: () => void }) {
-    return (
-        <div role="status" className="flex items-center justify-between gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200">
-            <div className="flex items-center gap-2.5 min-w-0">
-                {icon}
-                <p className="text-xs text-blue-800 truncate">
-                    <bdi>{text}</bdi>
-                </p>
-            </div>
-            <button
-                type="button"
-                onClick={onAction}
-                className="shrink-0 px-2.5 py-1 text-[11px] font-medium text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
-            >
-                {action}
-            </button>
-        </div>
-    );
 }
 
 /** «آخر طلب ما كملته: محمد · 0770… · قبل دقيقة» or «تكمل مسودة · نور · قبل 5 دقايق». */

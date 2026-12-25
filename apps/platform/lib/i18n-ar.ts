@@ -33,6 +33,7 @@ import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
 import { ar as offerCodesAr } from "@/lib/i18n-offer-codes";
 import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
 import { ar as packingAr } from "@/lib/i18n-packing";
+import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
 
 export const ar: Record<string, string> = {
@@ -68,6 +69,7 @@ export const ar: Record<string, string> = {
     ...offerCodesAr,
     ...orderCodesAr,
     ...packingAr,
+    ...productPhotosAr,
     ...productEditorAr,
     // ── Navigation ──
     "nav.dashboard": "لوحة التحكم",

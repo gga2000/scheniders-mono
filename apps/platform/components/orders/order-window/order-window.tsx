@@ -13,6 +13,7 @@ import { ShopperRequests } from "../shopper-requests";
 import { ReplacementBanner } from "../replacement-banner";
 import { PrimeEditReview } from "../order-details/prime-edit-review";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
+import { OrderEditBroughtBack } from "../order-details/order-edit-brought-back";
 import { OrderWindowHeader } from "./order-window-header";
 import { OrderWindowStatus } from "./order-window-status";
 import { OrderWindowProducts, type ZoomedImage } from "./order-window-products";
@@ -65,6 +66,8 @@ export function OrderWindow({ m }: { m: OrderDetailsView }) {
             <OrderWindowHeader m={m} />
             <DialogDescription className="sr-only">{t("orders.ui.detailsFor", { id: order.order_id })}</DialogDescription>
             <OrderWindowStatus m={m} />
+
+            <OrderEditBroughtBack m={m} className="mx-6 mb-3 shrink-0 py-2" />
 
             {activeTab === "timeline" ? (
                 <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
