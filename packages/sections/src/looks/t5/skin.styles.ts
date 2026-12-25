@@ -57,8 +57,9 @@ ${FORM} form label>span{font-size:.9375rem}
 ${FORM} fieldset>div{background:none;border:2px solid var(--bk-ink)!important}
 `;
 
-// The sheet's own names for ink, page and lines: everything drawn on it means
-// dark on light.
+// The sheet's own names for every colour the store's parts draw with: all of it
+// means dark on light there. One left out keeps the shade made for the dark
+// page, such as a pressed button as pale as its own words.
 const SHEET = [
   "--bk-surface:var(--sheet)",
   "--bk-surface-alt:var(--sheet-alt)",
@@ -66,9 +67,20 @@ const SHEET = [
   "--bk-ink-soft:color-mix(in srgb,var(--sheet-ink) 72%,var(--sheet))",
   "--bk-ink-faint:color-mix(in srgb,var(--sheet-ink) 56%,var(--sheet))",
   "--bk-divider:color-mix(in srgb,var(--sheet-ink) 18%,var(--sheet))",
+  "--bk-focus-ring:var(--sheet-ink)",
   "--bk-danger:color-mix(in srgb,red 72%,black)",
+  "--bk-danger-text:var(--bk-danger)",
+  "--bk-success:color-mix(in srgb,green 74%,black)",
+  "--bk-success-text:var(--bk-success)",
+  "--bk-ink-on-success:var(--sheet)",
   "--bk-primary:var(--sheet-act)",
   "--bk-on-primary:var(--sheet-act-ink)",
+  "--bk-ink-on-primary:var(--sheet-act-ink)",
+  "--bk-primary-text:var(--sheet-act)",
+  "--bk-primary-hover:color-mix(in srgb,var(--sheet-act) 90%,black)",
+  "--bk-primary-active:color-mix(in srgb,var(--sheet-act) 80%,black)",
+  "--bk-primary-soft:color-mix(in srgb,var(--sheet-act) 12%,var(--sheet))",
+  "--bk-primary-disabled:color-mix(in srgb,var(--sheet-act) 55%,var(--sheet))",
   "color:var(--bk-ink)",
 ].join(";");
 const PANELS = `:is(${DARK}${ORDER_SHEET},${DARK} ${QUESTION_FORM})`;
@@ -130,8 +142,10 @@ ${ASK} a{margin-top:2rem;min-width:13.75rem}
 }
 `;
 
-// The parcel of the thank-you page is taped in the look's own colour.
+// The parcel of the thank-you page is taped in the look's own colour. Its label
+// is printed in a plain face: the looks' wide digits pushed the last one off it.
 const PARCEL_CSS = `
+${S} .p-label{font-family:Arial,Helvetica,sans-serif}
 ${S} .bk-parcel{--red:var(--tape5,var(--bk-primary));--lit5:color-mix(in srgb,var(--red) 84%,white);--dim5:color-mix(in srgb,var(--red) 84%,black)}
 ${S} .p-tape{background:linear-gradient(var(--lit5),var(--red) 30%,var(--dim5))}
 ${S} .p-tape-end path{fill:var(--dim5)}
@@ -141,7 +155,7 @@ ${S} .p-roll i{background:radial-gradient(circle,transparent 0 8.5px,#d8b183 9px
 export const SKIN_CSS = `
 ${S}{--t4-head:800;--ask5:var(--bk-on-secondary);--ask5-ink:var(--bk-secondary);--sheet-act:var(--bk-primary);--sheet-act-ink:var(--bk-on-primary)}
 ${S} [data-section-type=site_header]{background:var(--bk-secondary)}
-${S} .bento-card,${S} main button{box-shadow:none!important}
+${S} .bento-card,${S} main button:not([data-catalog-add]){box-shadow:none!important}
 /* The order box that stays in view on a computer's cart page passes under the
    strip at the very end, as it does under the footer. */
 ${S} [data-powered-by-fermi]{position:relative}
