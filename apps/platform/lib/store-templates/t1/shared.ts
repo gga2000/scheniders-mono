@@ -52,6 +52,12 @@ export const plainPack = (pack: ContentPack): ContentPack => ({
         : {}),
 });
 
+/** A page without its promise strip and its second order bar: cash on
+ *  delivery and every governorate already stand in the top bar and the
+ *  footer, and a dressed cart keeps its own button in reach. */
+const STRIPS = new Set(["trust_strip", "sticky_cta_bar"]);
+export const withoutStrips = (page: SectionInstance[] = []) => page.filter((x) => !STRIPS.has(x.type));
+
 const ORDER_SECTIONS = new Set([
     "cart_line_items",
     "cart_summary",

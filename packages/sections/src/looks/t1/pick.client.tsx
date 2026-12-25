@@ -6,7 +6,7 @@
 // adds it. Each look sets the colours and the corners (`--t1-go` and friends).
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
 import { SheetDialog } from "../../helpers/bottom-sheet";
 import { useCart } from "../../helpers/cart-store";
@@ -96,10 +96,12 @@ export function PickStyle() {
   );
 }
 
+/** A price. `--chars` is the length of its number, so that a narrow card can
+ *  size it to the room it has. */
 export function Money({ amount, locale, className }: { amount: number; locale: LocaleCode; className?: string }) {
   const p = formatPriceParts(amount, locale);
   return (
-    <bdi className={cn("whitespace-nowrap tabular-nums", className)}>
+    <bdi className={cn("whitespace-nowrap tabular-nums", className)} style={{ "--chars": p.amount.length } as CSSProperties}>
       {p.amount}
       <small className="ms-1 text-[0.62em]">{p.currency}</small>
     </bdi>

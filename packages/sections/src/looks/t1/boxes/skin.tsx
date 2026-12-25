@@ -18,22 +18,9 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { catalogCss } from "../catalog.css";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
+import { board, card, FRAME, PAPER, room, wall } from "./cardboard";
 
 const ROOT = "[data-store-root]";
-
-/** The room the boxes stand in: light from one side, a floor near the end. */
-export const room = (file: "m" | "d", at: string) =>
-  `background:var(--bk-surface) url(/looks/t1/boxes-room-${file}.webp) ${at}/cover;background-blend-mode:hard-light`;
-
-/** Printed card: the light on a lid or a front, over the box's own colour. */
-const card = (part: "lid" | "front", face = "var(--face)") => `background:${face} url(/looks/t1/box-${part}.webp) 0 0/100% 100%;background-blend-mode:hard-light`;
-
-/** The same card with no end to it, for a side too large for the photo. */
-const board = (face = "var(--face)") => `background:linear-gradient(transparent var(--lid),rgb(0 0 0/.42) 0,transparent calc(var(--lid) + 1.75rem)),url(/looks/t1/box-board.webp) 0 0/20rem,${face};background-blend-mode:normal,hard-light`;
-
-/** The label: white paper behind a thin frame. */
-const PAPER = `background:var(--bk-surface-alt);color:var(--bk-ink);box-shadow:0 0 0 3px var(--frame),0 0 0 4px var(--frame-edge),0 3px 6px rgb(0 0 0/.35)`;
-const FRAME = `--frame:color-mix(in srgb,var(--bk-surface-alt) 84%,var(--bk-ink));--frame-edge:color-mix(in srgb,var(--bk-surface-alt) 45%,var(--bk-ink))`;
 
 /** A box, closed or open, and the label on it. */
 const BOXES = `
@@ -202,7 +189,7 @@ ${catalogCss(".t1b-wall")}
 .t1b-card-sizes i{width:.875rem;height:.875rem;box-shadow:inset 0 0 0 1px rgb(0 0 0/.2)}
 .t1b-card-cost{grid-row:3;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;min-width:0}
 .t1b-card-cost b{color:var(--bk-danger);font-size:.8125rem;font-weight:700;line-height:1.5}
-.t1b-card-price{font-size:1.25rem;font-weight:800;line-height:1.6}
+.t1b-card-price{font-size:min(1.25rem,(50vw - 6rem) / (var(--chars) * .58 + 1.25));font-weight:800;line-height:1.6}
 .t1b-card-plus{position:relative;grid-row:3;align-self:end;width:2.5rem;height:2.5rem}
 .t1b-card-plus::before{content:"";position:absolute;inset:-.125rem}
 .t1b-more{width:100%;min-height:4.75rem!important;justify-content:space-between;padding-inline:1rem;${card("front", "var(--bk-primary)")};color:var(--bk-on-primary);font-size:1.5rem;font-weight:800}
@@ -225,7 +212,7 @@ ${SHELF}:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .t1b-big{font-size:clamp(3.5rem,5.6vw,7rem)}
 .t1b-shelves{grid-template-columns:repeat(4,minmax(0,1fr))}
 .t1b-card{padding:2.5rem max(.75rem,4.5%) var(--plank)}
-.t1b-card-price{font-size:1.125rem}
+.t1b-card-price{font-size:min(1.125rem,(25vw - 6.5rem) / (var(--chars) * .58 + 1.25))}
 .t1b-more{min-height:7rem!important;padding-inline:2rem;font-size:2.5rem}
 .t1b-more .material-symbols-outlined{font-size:2.75rem}
 .t1b-dept{padding-inline:2rem;margin-bottom:1.75rem}
@@ -306,9 +293,6 @@ const DEPARTMENTS = `
 const P = "[data-piece-stage=boxes]";
 const FIRST = `${P} .t1s-cell:first-child:is([data-cut],[data-bare],[data-print])`;
 const LID = (rise: string) => `content:"";position:absolute;inset:0 ${rise} auto;height:var(--lid);${card("lid")};border-radius:3px 3px 4px 4px`;
-/** The room, fading into the page's own colour where the photo of it ends. */
-const wall = (file: "m" | "d", at: string) =>
-  `background:linear-gradient(transparent 82%,var(--bk-surface)),url(/looks/t1/boxes-room-${file}.webp) ${at}/cover,var(--bk-surface);background-blend-mode:normal,hard-light`;
 
 const STAGE = `
 ${P}{--lid:2rem;--side:.625rem;--line:1.1;--face:var(--bk-accent);padding-bottom:1.75rem;background:var(--bk-surface)}

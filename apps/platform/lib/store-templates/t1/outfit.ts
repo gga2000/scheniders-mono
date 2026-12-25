@@ -17,11 +17,10 @@
 // them; the only promises are the two in the top bar and the footer.
 // =====================================================================
 
-import type { SectionInstance } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_outfit";
 const SCENE =
@@ -32,12 +31,6 @@ const look = { look_id: ID };
 const pack = plainPack(fashionPack);
 const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look);
 const story = storyPages(s, pack);
-
-// No promise strip on any page: cash on delivery and every governorate
-// already stand in the top bar and the footer. No second order bar on the
-// cart either: the look keeps the summary's own button in reach.
-const LEFT_OUT = new Set(["trust_strip", "sticky_cta_bar"]);
-const plain = (page: SectionInstance[] = []) => page.filter((x) => !LEFT_OUT.has(x.type));
 
 function grid(overrides: Record<string, unknown>) {
     return s("product_grid", {
@@ -123,11 +116,11 @@ const outfit: StoreTemplate = {
             }),
         ],
         ...commerce,
-        cart: plain(commerce.cart),
-        checkout: plain(commerce.checkout),
+        cart: withoutStrips(commerce.cart),
+        checkout: withoutStrips(commerce.checkout),
         search: [catalogue({ catalog_search: true })],
         ...story,
-        about: plain(story.about),
+        about: withoutStrips(story.about),
     },
 };
 

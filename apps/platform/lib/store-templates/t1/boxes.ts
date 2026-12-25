@@ -4,26 +4,25 @@
 // For shoe and bag shops. Every product lives in a shoe box and the box's
 // end label does the talking: the name, the price, and the sizes in a row
 // with the sold ones struck through. The home opens on a tower of boxes;
-// a tap pulls one out and lifts its lid. In the grid each piece stands on
-// its own box, a department opens under its lid, and the product page is
-// one open box with the photo inside and the label in front.
+// a tap pulls one out and lifts its lid. Everywhere else a piece stands on
+// its own box: on the shelves of the grid, alone and as large as the screen
+// on its page, and in a pile in the cart. The order form is the label of the
+// box they stand on, and the thanks are printed on it too.
 //
 // The page is the sky blue of a studio backdrop, the boxes are chocolate
 // and blue, the labels white paper, and red is kept for what is sold out
 // and the cart's count. Changa for names on lids, prices and sizes; IBM
 // Plex Sans Arabic for reading.
 //
-// Honesty: a label prints only real variants and real stock. The
-// promises it makes (cash on delivery, delivery to every governorate, order
-// tracking) are true of every store here.
+// Honesty: a label prints only real variants and real stock, and the look
+// promises nothing the merchant has not written.
 // =====================================================================
 
 import { commercePages, makeSectionFactory, storyPages } from "../common";
-import { trustIcon } from "../content-packs";
 import { fashionPack } from "../content-packs/fashion";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { calmOrders } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 export const BOXES_ID = "t1_boxes";
 
@@ -32,21 +31,11 @@ const SCENE_URL =
     "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/campaign.webp";
 
 const s = makeSectionFactory(BOXES_ID);
+const look = { look_id: BOXES_ID };
 
-const PROMISES: ContentPack["trust"] = [
-    { ar: "الدفع عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی وەرگرتن" },
-    { ar: "توصيل لكل المحافظات", en: "Delivery to every governorate", ku: "گەیاندن بۆ هەموو پارێزگاکان" },
-    { ar: "تتابع طلبك برقمك", en: "Track your order by phone number", ku: "بە ژمارەکەت بەدوای داواکارییەکەتدا بچۆ" },
-    { ar: "اسألنا قبل ما تطلب", en: "Ask us before you order", ku: "پێش داواکردن پرسیار بکە" },
-];
-
-/** The pack without what only the merchant can promise («تجرّب قبل ما تدفع»,
- *  sizes measured by hand), and in a shoe shop's words when it is the
- *  clothing pack. */
+/** The plain pack, in a shoe shop's words when it is the clothing one. */
 const adaptPack = (pack: ContentPack): ContentPack => ({
-    ...pack,
-    trust: PROMISES,
-    trust_bottom: PROMISES,
+    ...plainPack(pack),
     ...(pack.id === fashionPack.id
         ? {
               tagline_i18n: {
@@ -90,26 +79,24 @@ const pack = adaptPack(fashionPack);
 /** `card_style` keeps the pack's best-seller words off these shelves; the
  *  look draws the card. */
 const shelf = (overrides: Record<string, unknown>) =>
-    s("product_grid", { look_id: BOXES_ID, card_style: "editorial", low_stock_threshold: 3, ...overrides });
+    s("product_grid", { ...look, card_style: "editorial", low_stock_threshold: 3, ...overrides });
 
 const catalogue = (overrides: Record<string, unknown> = {}) =>
     shelf({
         heading_i18n: undefined,
         query: { sort: "newest", limit: 48, sold_out_last: true },
         catalog_controls: true,
-        catalog_page_size: 12,
+        catalog_page_size: 16,
+        subheading_i18n: NO_WORDS,
         ...overrides,
     });
-
-const promises = () =>
-    s("trust_strip", { style: "soft", wide: "row", pills: PROMISES.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })) });
 
 /** Payment, delivery and returns, answered on the label. The bar has the
  *  WhatsApp button, so the pack's fourth, asking for help, is left out. */
 const beside = pack.pdp_policies.slice(0, 3);
 
 function buildBoxes(): StoreTemplate {
-    const commerce = calmOrders(commercePages(s, { lookId: BOXES_ID, trust: PROMISES }));
+    const commerce = calmOrders(commercePages(s, { lookId: BOXES_ID, trust: PLAIN_TRUST }), look);
     const story = storyPages(s, pack);
     return {
         id: BOXES_ID,
@@ -143,8 +130,8 @@ function buildBoxes(): StoreTemplate {
             voice: { formality: "casual" },
         },
         globals: {
-            header: s("site_header", { look_id: BOXES_ID, wordmark_style: "plain", show_search: true, show_cart: true, sticky: true }),
-            footer: s("site_footer", { look_id: BOXES_ID, tagline_i18n: pack.tagline_i18n }),
+            header: s("site_header", { ...look, wordmark_style: "plain", show_search: true, show_cart: true, sticky: true }),
+            footer: s("site_footer", { ...look, tagline_i18n: pack.tagline_i18n }),
         },
         pages: {
             home: [
@@ -171,6 +158,8 @@ function buildBoxes(): StoreTemplate {
                 }),
             ],
             ...commerce,
+            cart: withoutStrips(commerce.cart),
+            checkout: withoutStrips(commerce.checkout),
             search: [catalogue({ catalog_search: true })],
             ...story,
             about: [
@@ -182,7 +171,6 @@ function buildBoxes(): StoreTemplate {
                     link_label_i18n: pack.hero.cta_label_i18n,
                     link_href: "/products",
                 }),
-                promises(),
             ],
         },
     };

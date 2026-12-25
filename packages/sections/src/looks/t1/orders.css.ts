@@ -105,14 +105,16 @@ ${CODE}>p{margin:0;padding:0 .75rem .625rem;font-size:.9375rem;line-height:1.5}
 const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[data-side])`;
 
 const BAR = `
-${GO}{min-height:var(--bar);padding:.5rem 1.125rem calc(.5rem + env(safe-area-inset-bottom,0px));padding-inline-start:var(--pad);border-radius:0;background:var(--t1-go);color:var(--t1-on-go);box-shadow:none;transition:background-color .15s}
+${GO}{min-height:var(--bar);padding:.5rem 1.125rem calc(.5rem + env(safe-area-inset-bottom,0px));padding-inline-start:var(--pad);text-align:start;border-radius:0;background:var(--t1-go);color:var(--t1-on-go);box-shadow:none;transition:background-color .15s}
 ${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
 ${GO}:active{transform:none}
 ${GO}:focus-visible{outline:3px solid currentColor;outline-offset:-7px;box-shadow:none}
 ${GO}>span{gap:.75rem}
 ${GO}>span>span:first-child{flex:1;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:0 1rem;line-height:1.3}
 ${GO}>span>span:first-child>:first-child{font-size:1.1875rem;font-weight:800}
-${GO}>span>span:first-child>:nth-child(2){color:inherit;font-family:var(--bk-font-display);font-size:1.625rem;font-weight:900;white-space:nowrap}
+${GO}>span>span:first-child>:nth-child(2){color:inherit;font-family:var(--bk-font-display);font-size:1.625rem;font-weight:900}
+${GO}>span>span:first-child>:nth-child(2)>*{display:inline-block;white-space:nowrap}
+${GO}>span>span:first-child>:nth-child(2)>:not(:last-child){margin-inline-end:.35em}
 ${GO} small{font-size:.55em}
 ${GO}>span>[aria-hidden]{width:auto;height:auto;background:none}
 ${GO}>span>[aria-hidden] .material-symbols-outlined{font-size:1.75rem}
