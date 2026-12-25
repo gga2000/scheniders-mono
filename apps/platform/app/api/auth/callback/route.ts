@@ -1,18 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { User } from '@supabase/supabase-js';
-import { z } from 'zod';
 import { provisionInvitedUserIfNeeded, recordMailboxProven } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
 import { isEmailUnproven } from '@/lib/email-unproven';
+import { FIRST_PAGE } from '@/lib/first-page';
+import { SIGNUP_GOOGLE_FAILED, SIGNUP_PAGE } from '@/lib/signup-paths';
+import { hasProfile } from '@/lib/auth/has-profile';
+import { googleEmailOf } from '@/lib/auth/own-google';
 import { redirectClient } from '@/lib/auth/redirect-client';
 import { sessionClaims, type SessionClaims } from '@/lib/auth/step-up';
 import { claimUnprovenAccount } from '@/lib/auth/unproven-email';
 import { createSupabaseServiceClient } from '@/lib/supabase-server';
 import { reportError } from "@/lib/report-error";
 import { GOOGLE_LINK_FAILED_PARAM, GOOGLE_LINK_RETURN_PARAM } from "@/lib/auth/google-link-return";
-
-const googleIdentitySchema = z.object({ email: z.string(), email_verified: z.literal(true) });
 
 /** An OAuth error word or error code: anything else in the query is not one. */
 const ERROR_WORD = /^[a-z0-9_]{1,64}$/;
@@ -77,13 +78,9 @@ type OwnGoogle = { email: string; sessionId: string };
  * Null for any other.
  */
 function ownGoogleSession(user: User, claims: SessionClaims | null): OwnGoogle | null {
-    if (!user.email || !claims?.amr?.some((step) => step.method === 'oauth')) return null;
-    const email = user.email.toLowerCase();
-    const own = (user.identities ?? []).some((identity) => {
-        const google = googleIdentitySchema.safeParse(identity.identity_data);
-        return identity.provider === 'google' && google.success && google.data.email.toLowerCase() === email;
-    });
-    return own ? { email, sessionId: claims.session_id } : null;
+    if (!claims?.amr?.some((step) => step.method === 'oauth')) return null;
+    const email = googleEmailOf(user);
+    return email === null ? null : { email, sessionId: claims.session_id };
 }
 
 /**
@@ -100,6 +97,30 @@ async function confirmByGoogle(request: NextRequest, userId: string, google: Own
 }
 
 /**
+ * Where somebody who pressed Google on the sign-up page goes on. One with a
+ * shop already, their own or as a team member, goes into it.
+ */
+async function afterGoogleAtSignup(userId: string, signupPage: string): Promise<string> {
+    try {
+        return (await hasProfile(createSupabaseServiceClient(), userId)) ? FIRST_PAGE : signupPage;
+    } catch (cause) {
+        // The route that makes the shop asks again (/api/auth/signup/google).
+        reportError(cause, { tags: { area: "auth", operation: "google-signup-profile" } });
+        return signupPage;
+    }
+}
+
+/**
+ * Back on the sign-up page with nobody signed in. Whoever turned back at
+ * Google knows why, so the page says nothing; the auth server's own refusals
+ * carry an error code, and theirs does not.
+ */
+function signupAgain(searchParams: URLSearchParams): string {
+    const turnedBack = searchParams.get('error') === 'access_denied' && !searchParams.has('error_code');
+    return turnedBack ? SIGNUP_PAGE : SIGNUP_GOOGLE_FAILED;
+}
+
+/**
  * Auth Callback Handler
  * 
  * Handles Supabase auth callbacks for:
@@ -109,12 +130,15 @@ async function confirmByGoogle(request: NextRequest, userId: string, google: Own
  * - The return from linking Google (lib/link-google-client.ts marks it): one
  *   that failed goes back to Settings, reported; any other failure goes to
  *   the sign-in page, as before.
+ * - The return from Google to the sign-up page, where the shop is made
+ *   (/api/auth/signup/google); a failed one goes back there too.
  */
 async function handleGET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
     const code = searchParams.get('code');
     const next = safeRedirectPath(searchParams.get('next'));
     const googleLinkReturn = searchParams.get(GOOGLE_LINK_RETURN_PARAM) === 'google';
+    const signingUp = new URL(next, origin).pathname === SIGNUP_PAGE;
 
     if (googleLinkReturn && (searchParams.has('error') || searchParams.has('error_description') || !code)) {
         return refusedGoogleLink(request, searchParams, 'auth_server_error');
@@ -127,9 +151,6 @@ async function handleGET(request: NextRequest) {
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
         if (!error) {
-            // Auto-provision an invited user (e.g. first Google sign-in whose email
-            // is on the team_invites allowlist). Someone who already has a shop
-            // joins another through the invite's own link instead. Best-effort — never blocks the redirect.
             const u = data?.user;
             if (u) {
                 const meta = u.user_metadata as { full_name?: string; name?: string } | undefined;
@@ -148,6 +169,14 @@ async function handleGET(request: NextRequest) {
                     const { error: renewError } = await supabase.auth.refreshSession();
                     if (renewError) reportError(renewError, { tags: { area: "auth", operation: "google-confirms-email-session" } });
                 }
+                // A shop of their own is what they pressed for: no invite is taken, and no staff member has to look.
+                if (signingUp) {
+                    response.headers.set('location', `${origin}${await afterGoogleAtSignup(u.id, next)}`);
+                    return response;
+                }
+                // Auto-provision an invited user (e.g. first Google sign-in whose email
+                // is on the team_invites allowlist). Someone who already has a shop
+                // joins another through the invite's own link instead. Best-effort — never blocks the redirect.
                 await provisionInvitedUserIfNeeded({
                     id: u.id,
                     email: u.email,
@@ -162,8 +191,8 @@ async function handleGET(request: NextRequest) {
         if (googleLinkReturn) return refusedGoogleLink(request, searchParams, 'exchange_failed', response);
     }
 
-    // If there's an error or no code, redirect to login
-    return NextResponse.redirect(`${origin}/login`);
+    // An error, no code, or one that opened nothing.
+    return NextResponse.redirect(`${origin}${signingUp ? signupAgain(searchParams) : '/login'}`);
 }
 
 export const GET = withFailureReport("api/auth/callback GET", handleGET);

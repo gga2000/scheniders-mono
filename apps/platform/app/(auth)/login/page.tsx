@@ -12,9 +12,13 @@ import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthHero } from "@/components/auth/auth-hero";
 import { ComputerSignInSlot } from "@/components/auth/computer-sign-in-slot";
+import { LastUsedBadge } from "@/components/auth/last-used-badge";
+import { OrDivider } from "@/components/auth/or-divider";
+import { QuickButton } from "@/components/auth/quick-button";
 import { GoogleMark } from "@scheniders/ui/google-mark";
 import { EmailLinkNotice, readEmailLinkOutcome, type EmailLinkOutcome } from "@/components/auth/email-link-notice";
 import { ResendConfirmLink } from "@/components/auth/resend-confirm-link";
+import { readLastMethod, rememberMethod, type LoginMethod } from "@/lib/last-login-method";
 import { emailProblem, loginErrorKey } from "@/lib/login-errors";
 import { devicePasskeyAvailable, registerPasskey, signInWithPasskey } from "@/lib/passkey-client";
 import { TRIAL_DAYS } from "@/lib/trial";
@@ -77,28 +81,6 @@ function noSubscription(): () => void {
     return () => {};
 }
 
-type LoginMethod = "email" | "google" | "passkey";
-const LAST_METHOD_KEY = "fermi:last-login-method";
-
-/** The way this browser last signed in, to point a returning owner at the same door. */
-function readLastMethod(): LoginMethod | null {
-    try {
-        const value = window.localStorage.getItem(LAST_METHOD_KEY);
-        return value === "email" || value === "google" || value === "passkey" ? value : null;
-    } catch {
-        // Storage is blocked (private mode, strict settings): the hint is simply not shown.
-        return null;
-    }
-}
-
-function rememberMethod(method: LoginMethod) {
-    try {
-        window.localStorage.setItem(LAST_METHOD_KEY, method);
-    } catch {
-        // Storage is blocked: signing in must not fail over a cosmetic hint.
-    }
-}
-
 const PASSKEY_OFFERED_KEY = "fermi:passkey-offered";
 
 /** Whether this browser has already been asked to turn fingerprint sign-in on. Asked once, never nagged. */
@@ -131,44 +113,6 @@ function FieldError({ id, message }: { id: string; message: string | null }) {
         <p id={id} dir={dir} className="mt-1.5 text-left text-[12.5px] text-[#B42318]">
             {message}
         </p>
-    );
-}
-
-function LastUsedBadge({ floating = false }: { floating?: boolean }) {
-    const { t } = useLanguage();
-    return (
-        <span
-            className={`rounded-full bg-[#E5243B] px-2 py-1 text-[10.5px] font-semibold leading-none text-white ${
-                floating ? "absolute -top-2.5 right-3 shadow-[0_2px_6px_rgba(30,30,30,0.12)]" : ""
-            }`}
-        >
-            {t("login.lastUsed")}
-        </span>
-    );
-}
-
-/** A one-tap way in (fingerprint, Google): white tile that lifts on hover. */
-function QuickButton({
-    onClick,
-    disabled,
-    lastUsed,
-    children,
-}: {
-    onClick: () => void;
-    disabled: boolean;
-    lastUsed: boolean;
-    children: React.ReactNode;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            className="relative flex h-[54px] items-center justify-center gap-2.5 rounded-2xl border border-[#E2DCCF] bg-white text-[15px] font-semibold text-[#1E1E1E] shadow-[0_1px_2px_rgba(30,30,30,0.05)] transition hover:-translate-y-px hover:border-[#1E1E1E] hover:shadow-[0_8px_20px_-12px_rgba(30,30,30,0.35)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
-        >
-            {children}
-            {lastUsed && <LastUsedBadge floating />}
-        </button>
     );
 }
 
@@ -423,11 +367,7 @@ function LoginForm() {
                 </QuickButton>
             </div>
 
-            <div className="my-7 flex items-center gap-4">
-                <div className="h-px flex-1 bg-[#E2DCCF]" />
-                <span dir={dir} className="text-[12.5px] text-[#746E64]">{t("login.orEmail")}</span>
-                <div className="h-px flex-1 bg-[#E2DCCF]" />
-            </div>
+            <OrDivider className="my-7">{t("login.orEmail")}</OrDivider>
 
             {/* No entry animation on the fields: they would start invisible in the
                 server HTML and stay so until all JS had run (see AuthCardShell). */}

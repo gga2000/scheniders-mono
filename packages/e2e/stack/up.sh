@@ -119,6 +119,23 @@ create function public.e2e_refresh_customers() returns void
     $$;
 revoke execute on function public.e2e_refresh_customers() from public, anon, authenticated;
 grant execute on function public.e2e_refresh_customers() to service_role;
+-- There is no Google here: src/google.ts answers for it. This leaves what the
+-- sign-in server leaves once Google has said who somebody is: their identity is
+-- Google's, and a code waits for the app to trade it for a session.
+create function public.e2e_google_code(p_user_id uuid, p_challenge text) returns text
+    language sql security definer set search_path = ''
+    as $$
+        update auth.identities
+           set provider = 'google', identity_data = identity_data || '{"email_verified": true}'
+         where user_id = p_user_id and provider = 'email';
+        insert into auth.flow_state
+            (id, user_id, auth_code, code_challenge_method, code_challenge, provider_type, provider_access_token, provider_refresh_token,
+             authentication_method, created_at, updated_at, auth_code_issued_at)
+        values (gen_random_uuid(), p_user_id, gen_random_uuid()::text, 's256', p_challenge, 'google', '', '', 'oauth', now(), now(), now())
+        returning auth_code;
+    $$;
+revoke execute on function public.e2e_google_code(uuid, text) from public, anon, authenticated;
+grant execute on function public.e2e_google_code(uuid, text) to service_role;
 SQL
 fi
 

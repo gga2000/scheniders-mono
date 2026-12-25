@@ -18,6 +18,8 @@ vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provis
 const claim = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/unproven-email", () => ({ claimUnprovenAccount: claim }));
 vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => "service" }));
+const hasProfile = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/has-profile", () => ({ hasProfile }));
 vi.mock("@/lib/report-error", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
 const refreshSession = vi.fn();
 const signOut = vi.fn();
@@ -37,6 +39,7 @@ beforeEach(() => {
     signedIn = { id: "u1" };
     recordMailboxProven.mockResolvedValue(undefined);
     claim.mockResolvedValue(true);
+    hasProfile.mockResolvedValue(false);
     refreshSession.mockResolvedValue({ error: null });
     signOut.mockResolvedValue({ error: null });
 });
@@ -221,5 +224,63 @@ describe("Google signs in to a shop nobody had confirmed the email of", () => {
         await redirectFor("/orders");
         expect(claim).not.toHaveBeenCalled();
         expect(recordMailboxProven).not.toHaveBeenCalled();
+    });
+});
+
+describe("the way back from Google to the sign-up page", () => {
+    const SIGNUP = "/signup?google=account";
+    const google = { provider: "google", identity_data: { email: "owner@example.com", email_verified: true } };
+    const comeBack = (mark: Record<string, unknown> = {}) => {
+        opened = {
+            user: { id: "u1", email: "owner@example.com", email_confirmed_at: "2026-12-25T00:00:00Z", app_metadata: mark, identities: [google] },
+            session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "oauth", timestamp: 1 }] }) },
+        };
+    };
+
+    it("goes on to the page that makes the shop, taking no invite and asking no staff member", async () => {
+        comeBack();
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/signup?google=account");
+        expect(hasProfile).toHaveBeenCalledWith("service", "u1");
+        expect(provision).not.toHaveBeenCalled();
+    });
+
+    it("goes into the shop when the account has one", async () => {
+        comeBack();
+        hasProfile.mockResolvedValue(true);
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/orders");
+    });
+
+    it("takes back a shop somebody else opened with this address first", async () => {
+        signedIn = null;
+        comeBack({ email_unproven: true });
+        hasProfile.mockResolvedValue(true);
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/orders");
+        expect(claim).toHaveBeenCalledWith("service", "u1", TEST_SESSION_ID);
+    });
+
+    it("goes on to the page when the account could not be looked up, which asks again", async () => {
+        comeBack();
+        hasProfile.mockRejectedValue(new Error("db down"));
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/signup?google=account");
+        expect(reportError).toHaveBeenCalledTimes(1);
+    });
+
+    it("says nothing to somebody who turned back at Google", async () => {
+        // As the live auth server's version sends it.
+        expect(await callback(`error=access_denied&error_description=&next=${encodeURIComponent(SIGNUP)}`)).toBe("https://app.test/signup");
+    });
+
+    it.each([
+        ["the auth server refused", "error=access_denied&error_code=signup_disabled&error_description=x"],
+        ["Google's answer could not be used", "error=server_error&error_code=unexpected_failure"],
+        ["nothing came back at all", ""],
+    ])("stays on the sign-up page, which says so, when %s", async (_why, query) => {
+        expect(await callback(`${query}&next=${encodeURIComponent(SIGNUP)}`)).toBe("https://app.test/signup?google=failed");
+        expect(reportError).not.toHaveBeenCalled();
+    });
+
+    it("stays there too when the code opens nothing", async () => {
+        exchangeError = { message: "invalid flow state" };
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/signup?google=failed");
     });
 });

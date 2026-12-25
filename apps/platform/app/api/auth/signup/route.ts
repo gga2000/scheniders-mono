@@ -7,11 +7,11 @@ import { refuseCrossSiteWrite } from '@/lib/auth/own-page-write';
 import { mailSignupLink, openUnprovenAccount } from '@/lib/auth/unproven-email';
 import { confirmMailReturn } from '@/lib/first-page';
 import { withFailureReport } from "@/lib/job-monitor";
-import { TERMS_VERSION } from '@/lib/legal-contact';
 import { reportOrderError } from '@/lib/order-telemetry';
 import { invalidSignup, shopMade, shopNotMade } from '@/lib/signup-answers';
 import { admitSignup, refuseSignupFlood, shopFields } from '@/lib/signup-gate';
 import { createShop, furnishShop, type ShopOwner } from '@/lib/signup-shop';
+import { agreedTerms } from '@/lib/signup-terms';
 import { newSignupWaitTicket } from '@/lib/signup-wait';
 import { sendWelcomeLater } from '@/lib/signup-welcome';
 import { createSupabaseServiceClient } from '@/lib/supabase-server';
@@ -106,11 +106,7 @@ async function handlePOST(request: NextRequest) {
             email,
             password,
             email_confirm: false,
-            app_metadata: {
-                signup_wait: waitTicket.hash,
-                // Only the server writes app_metadata, so an owner cannot change what they agreed to.
-                ...(termsVersion === TERMS_VERSION && { terms: { version: TERMS_VERSION, accepted_at: new Date().toISOString() } }),
-            },
+            app_metadata: { signup_wait: waitTicket.hash, ...agreedTerms(termsVersion) },
         });
         if (authError) {
             await admitted.giveBackProof();

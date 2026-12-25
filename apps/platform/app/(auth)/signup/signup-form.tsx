@@ -39,11 +39,14 @@ import { useRouter } from "next/navigation";
 import { governorateLabel, IRAQ_GOVERNORATES, isValidIraqiMobile, normalizeIraqiMobile, resolveI18n, toLatinDigits } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUSINESS_TYPES, type BusinessTypeId } from "@/lib/business-types";
+import { rememberMethod } from "@/lib/last-login-method";
 import { SIGNUP_STEPS, type SignupStep } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
+import { forgetAnswers } from "@/lib/signup-kept-answers";
 import { forgetWaitingSignup, keepWaitingSignup, readWaitingSignup } from "@/lib/signup-waiting";
 import { useSecondsUntil } from "@/hooks/use-seconds-until";
 import type { SignupDraft } from "@/hooks/use-signup-draft";
+import { useSignupGoogle, type GoogleAtSignup } from "@/hooks/use-signup-google";
 import { WaitingShopCard, type NewShop } from "@/components/auth/waiting-shop";
 import { useViewport } from "@/hooks/use-viewport";
 import { FIRST_PAGE } from "@/lib/first-page";
@@ -61,6 +64,8 @@ import {
     type SignupFixChange,
     type SignupFixField,
 } from "@/components/auth/signup-details-fix";
+import { SignupGoogleAccount } from "@/components/auth/signup-google-account";
+import { SignupGoogleDoor } from "@/components/auth/signup-google-door";
 import { StoreAddressField, StoreAddressLine, storeAddressSendable } from "@/components/auth/store-address-field";
 import { PasswordRule } from "@/components/auth/password-rule";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
@@ -199,11 +204,13 @@ function FieldError({ id, message, dir }: { id: string; message: string | null; 
 
 /**
  * The sign-up form. It opens filled in with what usefermi.com's sign-up sheet
- * already asked (`handover`, read by the page on the server), so the server
- * HTML carries the whole form, ready before the page's code has loaded.
+ * already asked, or with its own answers on the way back from Google
+ * (`handover`, read by the page on the server), so the server HTML carries the
+ * whole form, ready before the page's code has loaded.
  */
-export function SignupForm({ handover, draft, onShopReady }: {
+export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
     handover: SignupHandover;
+    googleAtSignup: GoogleAtSignup;
     /** The shop as answered so far; the page draws it beside the form. */
     draft: SignupDraft;
     /** The shop exists: the page shows it beside the form. */
@@ -215,11 +222,12 @@ export function SignupForm({ handover, draft, onShopReady }: {
     const dir = useTextDir();
     const router = useRouter();
 
+    const google = useSignupGoogle(googleAtSignup);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [contactPhone, setContactPhone] = useState(handover.phone);
     /** The governorate's Arabic name, the way shops' cities are stored and matched. */
-    const [city, setCity] = useState("");
+    const [city, setCity] = useState(handover.city);
     const { step, goTo, sells, name: businessName, setName: setBusinessName, address: storeAddress } = draft;
     /** The address is offered from the name; its field opens when the owner wants another, or it cannot be used. */
     const [addressOpen, setAddressOpen] = useState(false);
@@ -480,10 +488,12 @@ export function SignupForm({ handover, draft, onShopReady }: {
     };
 
     // A question that came by a press takes the cursor, so its answer can be typed at once.
+    // Not the email on a phone while Google is offered: the keyboard would push that button off the screen.
+    const firstOfAccount = google.email !== null ? FIELD_IDS.phone : google.offered && !isDesktop ? null : FIELD_IDS.email;
     useEffect(() => {
-        if (moved && step === "shop") document.getElementById(FIELD_IDS.businessName)?.focus();
-        if (moved && step === "account") document.getElementById(FIELD_IDS.email)?.focus();
-    }, [moved, step]);
+        const field = step === "shop" ? FIELD_IDS.businessName : step === "account" ? firstOfAccount : null;
+        if (moved && field) document.getElementById(field)?.focus();
+    }, [moved, step, firstOfAccount]);
 
     // Back on the form, the cursor goes to the email, the field most often mistyped.
     useEffect(() => {
@@ -565,12 +575,15 @@ export function SignupForm({ handover, draft, onShopReady }: {
         if (businessName.trim().length === 0) return { field: "businessName", message: t("signup.err.businessName") };
         // The address field says itself why it cannot be used yet.
         if (!storeAddressSendable(storeAddress.state)) return { field: "storeAddress", message: null };
-        const typedEmail = email.trim();
-        if (typedEmail.length === 0) return { field: "email", message: t("signup.err.emailMissing") };
-        if (!EMAIL_SHAPE.test(typedEmail)) return { field: "email", message: t("signup.err.emailInvalid") };
-        if (!longEnough) return { field: "password", message: t("signup.err.passwordShort", { n: PASSWORD_MIN_LENGTH }) };
-        // The leak note under the field says why, and how to fix it.
-        if (leaked) return { field: "password", message: null };
+        // Google has answered for the email, and needs no password.
+        if (google.email === null) {
+            const typedEmail = email.trim();
+            if (typedEmail.length === 0) return { field: "email", message: t("signup.err.emailMissing") };
+            if (!EMAIL_SHAPE.test(typedEmail)) return { field: "email", message: t("signup.err.emailInvalid") };
+            if (!longEnough) return { field: "password", message: t("signup.err.passwordShort", { n: PASSWORD_MIN_LENGTH }) };
+            // The leak note under the field says why, and how to fix it.
+            if (leaked) return { field: "password", message: null };
+        }
         // Optional, but a number that is there must be an Iraqi mobile: it is the store's WhatsApp.
         if (contactPhone.trim().length > 0 && !isValidIraqiMobile(contactPhone)) {
             return { field: "phone", message: t("signup.err.phoneInvalid") };
@@ -583,9 +596,7 @@ export function SignupForm({ handover, draft, onShopReady }: {
     const nextStep = () => {
         setError(null);
         const mistake = firstMistake();
-        // An address still being checked does not hold them here: it is asked again before the shop is made.
-        const waiting = mistake?.field === "storeAddress" && storeAddress.state === "checking";
-        if (mistake && !waiting && SIGNUP_STEPS.indexOf(FIELD_STEP[mistake.field]) <= SIGNUP_STEPS.indexOf(step)) {
+        if (mistake && SIGNUP_STEPS.indexOf(FIELD_STEP[mistake.field]) <= SIGNUP_STEPS.indexOf(step)) {
             pointAt(mistake);
             return;
         }
@@ -631,12 +642,11 @@ export function SignupForm({ handover, draft, onShopReady }: {
         setIsLoading(true);
 
         try {
-            const res = await fetch("/api/auth/signup", {
+            const res = await fetch(google.email === null ? "/api/auth/signup" : "/api/auth/signup/google", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    email: email.trim(),
-                    password,
+                    ...(google.email === null && { email: email.trim(), password }),
                     business_name: businessName.trim(),
                     business_types: sells,
                     slug: storeAddress.slug,
@@ -654,6 +664,15 @@ export function SignupForm({ handover, draft, onShopReady }: {
                 // The server spent this token whatever the outcome.
                 captcha.reset();
                 setIsLoading(false);
+                if (data.code === "google_gone") {
+                    google.lost();
+                    return;
+                }
+                if (data.code === "has_shop") {
+                    // Made a moment ago, by a second press or in another tab.
+                    router.push(FIRST_PAGE);
+                    return;
+                }
                 if (data.code === "slug_taken") {
                     // Shown at the address field, with a free one to take.
                     storeAddress.markTaken(storeAddress.slug, typeof data.suggestion === "string" ? data.suggestion : null);
@@ -687,13 +706,15 @@ export function SignupForm({ handover, draft, onShopReady }: {
                 return;
             }
 
+            forgetAnswers();
             // An image request to Meta, no script on this page (lib/fermi-pixel.ts).
-            trackSignupComplete({ email: email.trim(), phone: contactPhone, sells }).catch((pixelError: unknown) =>
+            trackSignupComplete({ email: google.email ?? email.trim(), phone: contactPhone, sells }).catch((pixelError: unknown) =>
                 reportError(pixelError, { tags: { feature: "fermi-pixel" } }),
             );
 
             // The answer signed the new owner in: into the shop, and the email is confirmed from there.
             if (data.signed_in === true) {
+                rememberMethod(google.email === null ? "email" : "google");
                 setOpening(businessName.trim());
                 return;
             }
@@ -772,6 +793,9 @@ export function SignupForm({ handover, draft, onShopReady }: {
             </div>
         </div>
     );
+
+    /** Everything answered so far goes along, so that the way back from Google ends on the last question. */
+    const goToGoogle = () => void google.go({ name: businessName, phone: contactPhone, slug: storeAddress.slug, sells, city });
 
     /** The questions are on screen: not "check your email", and not the way back to fix one answer. */
     const asking = !sentTo && !fixing;
@@ -978,92 +1002,98 @@ export function SignupForm({ handover, draft, onShopReady }: {
                     </div>
 
                     <div hidden={step !== "account"} className={stepClass}>
-
-                    {/* Email */}
-                    <div>
-                        <label htmlFor="signup-email" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.email")}</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                                <Mail className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
-                            </div>
-                            <input
-                                id="signup-email"
-                                type="email"
-                                value={email}
-                                onChange={(e) => {
-                                    clearError("email");
-                                    setEmail(e.target.value);
-                                }}
-                                placeholder="you@example.com"
-                                autoComplete="email"
-                                required
-                                aria-invalid={errorFor("email") ? true : undefined}
-                                aria-describedby={errorFor("email") ? "signup-email-error" : undefined}
-                                className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("email")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
-                            />
-                        </div>
-                        <FieldError id="signup-email-error" message={errorFor("email")} dir={dir} />
-                    </div>
-
-                    {/* Password */}
-                    <fieldset disabled={fixing} className={`min-w-0 ${fixing ? LOCKED : ""}`}>
-                        <div>
-                            <label htmlFor="signup-password" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.password")}</label>
-                            <div className="relative group">
-                                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-                                    <Lock className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                    {google.offered && !fixing && <SignupGoogleDoor google={google} onPress={goToGoogle} />}
+                    {google.email === null ? (
+                        <>
+                            {/* Email */}
+                            <div>
+                                <label htmlFor="signup-email" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.email")}</label>
+                                <div className="relative group">
+                                    <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                                        <Mail className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                                    </div>
+                                    <input
+                                        id="signup-email"
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => {
+                                            clearError("email");
+                                            setEmail(e.target.value);
+                                        }}
+                                        placeholder="you@example.com"
+                                        autoComplete="email"
+                                        required
+                                        aria-invalid={errorFor("email") ? true : undefined}
+                                        aria-describedby={errorFor("email") ? "signup-email-error" : undefined}
+                                        className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("email")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
+                                    />
                                 </div>
-                                <input
-                                    id="signup-password"
-                                    type={showPassword ? "text" : "password"}
-                                    value={password}
-                                    onChange={(e) => {
-                                        clearError("password");
-                                        setPassword(e.target.value);
-                                    }}
-                                    placeholder={t("signup.passwordPlaceholder")}
-                                    // The hint reads in the page's language («8 أحرف على الأقل», not «أحرف على الأقل 8»); a typed password reads left to right.
-                                    dir={password ? "ltr" : dir}
-                                    autoComplete="new-password"
-                                    required
-                                    minLength={PASSWORD_MIN_LENGTH}
-                                    maxLength={PASSWORD_MAX_LENGTH}
-                                    aria-invalid={errorFor("password") ? true : undefined}
-                                    aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
-                                    className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-left text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
-                                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9A9A9A] hover:text-[#1E1E1E] transition-colors"
-                                >
-                                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                                </button>
+                                <FieldError id="signup-email-error" message={errorFor("email")} dir={dir} />
                             </div>
-                            <FieldError id="signup-password-error" message={errorFor("password")} dir={dir} />
-                            {/* The one rule (length), ticked once met; a weak password is accepted and said so; then what would make it stronger. */}
-                            <div id="signup-password-help" className="mt-3 space-y-2">
-                                <PasswordStrengthMeter password={password} />
-                                <ul className="space-y-1.5">
-                                    <PasswordRule ok={longEnough}>{t("pwreset.new.ruleLength", { n: PASSWORD_MIN_LENGTH })}</PasswordRule>
-                                </ul>
-                                {leaked && <LeakedPasswordNote fix={leakFix} onUseFix={takeLeakFix} />}
-                                {weak && <WeakPasswordNote />}
-                                {password.length > 0 && tips.length > 0 && (
-                                    <p className="flex items-start gap-2 text-[12.5px] text-[#8A847A]" data-testid="signup-password-tips">
-                                        <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A8A196]" aria-hidden />
-                                        <span dir={dir} className="text-left">
-                                            {t("signup.password.tipsLead")}{" "}
-                                            {tips
-                                                .map((tip) => t(`signup.password.tip.${tip}`, { n: PASSWORD_LONG_LENGTH }))
-                                                .join(language === "ar" ? "، " : ", ")}
-                                        </span>
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-                    </fieldset>
+
+                            {/* Password */}
+                            <fieldset disabled={fixing} className={`min-w-0 ${fixing ? LOCKED : ""}`}>
+                                <div>
+                                    <label htmlFor="signup-password" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.password")}</label>
+                                    <div className="relative group">
+                                        <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                                            <Lock className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                                        </div>
+                                        <input
+                                            id="signup-password"
+                                            type={showPassword ? "text" : "password"}
+                                            value={password}
+                                            onChange={(e) => {
+                                                clearError("password");
+                                                setPassword(e.target.value);
+                                            }}
+                                            placeholder={t("signup.passwordPlaceholder")}
+                                            // The hint reads in the page's language («8 أحرف على الأقل», not «أحرف على الأقل 8»); a typed password reads left to right.
+                                            dir={password ? "ltr" : dir}
+                                            autoComplete="new-password"
+                                            required
+                                            minLength={PASSWORD_MIN_LENGTH}
+                                            maxLength={PASSWORD_MAX_LENGTH}
+                                            aria-invalid={errorFor("password") ? true : undefined}
+                                            aria-describedby={errorFor("password") ? "signup-password-error signup-password-help" : "signup-password-help"}
+                                            className={`w-full h-[52px] pl-11 pr-12 rounded-2xl bg-white border ${borderFor("password")} text-left text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
+                                            className="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9A9A9A] hover:text-[#1E1E1E] transition-colors"
+                                        >
+                                            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                        </button>
+                                    </div>
+                                    <FieldError id="signup-password-error" message={errorFor("password")} dir={dir} />
+                                    {/* The one rule (length), ticked once met; a weak password is accepted and said so; then what would make it stronger. */}
+                                    <div id="signup-password-help" className="mt-3 space-y-2">
+                                        <PasswordStrengthMeter password={password} />
+                                        <ul className="space-y-1.5">
+                                            <PasswordRule ok={longEnough}>{t("pwreset.new.ruleLength", { n: PASSWORD_MIN_LENGTH })}</PasswordRule>
+                                        </ul>
+                                        {leaked && <LeakedPasswordNote fix={leakFix} onUseFix={takeLeakFix} />}
+                                        {weak && <WeakPasswordNote />}
+                                        {password.length > 0 && tips.length > 0 && (
+                                            <p className="flex items-start gap-2 text-[12.5px] text-[#8A847A]" data-testid="signup-password-tips">
+                                                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A8A196]" aria-hidden />
+                                                <span dir={dir} className="text-left">
+                                                    {t("signup.password.tipsLead")}{" "}
+                                                    {tips
+                                                        .map((tip) => t(`signup.password.tip.${tip}`, { n: PASSWORD_LONG_LENGTH }))
+                                                        .join(language === "ar" ? "، " : ", ")}
+                                                </span>
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </>
+                    ) : (
+                        <SignupGoogleAccount email={google.email} onLetGo={() => void google.letGo()} />
+                    )}
 
                     {/* Phone + City row */}
                     {phoneCode.on === true ? (
@@ -1184,10 +1214,12 @@ export function SignupForm({ handover, draft, onShopReady }: {
                 </Link>
             </p>
 
-            <p dir={dir} className="mt-10 flex items-center justify-center gap-1.5 text-[12px] text-[#746E64]">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {t("pwreset.brandFooter")}
-            </p>
+            {google.email === null && (
+                <p dir={dir} className="mt-10 flex items-center justify-center gap-1.5 text-[12px] text-[#746E64]">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    {t("pwreset.brandFooter")}
+                </p>
+            )}
         </div>
     );
 }

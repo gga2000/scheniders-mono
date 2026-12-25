@@ -17,8 +17,15 @@ export function slugTaken(suggestion?: string): NextResponse {
     return NextResponse.json({ error: "This store address is taken.", code: "slug_taken", suggestion }, { status: 409 });
 }
 
+/** The account is an owner's or a team member's already: one account opens one shop. */
+export function hasShop(): NextResponse {
+    return NextResponse.json({ error: "This account already has a store.", code: "has_shop" }, { status: 409 });
+}
+
 export function shopNotMade(creation: Extract<ShopCreation, { ok: false }>): NextResponse {
-    return creation.reason === "slug_taken" ? slugTaken() : NextResponse.json({ error: creation.message }, { status: 500 });
+    if (creation.reason === "slug_taken") return slugTaken();
+    if (creation.reason === "has_shop") return hasShop();
+    return NextResponse.json({ error: creation.message }, { status: 500 });
 }
 
 /** The shop is made. `account` is what the page needs to know about its owner's account. */

@@ -69,7 +69,12 @@ export interface CreatedShop {
     trialEndsAt: string;
 }
 
-export type ShopCreation = { ok: true; shop: CreatedShop } | { ok: false; reason: "slug_taken" } | { ok: false; reason: "failed"; message: string };
+/** `has_shop`: the account has one already, most often from a second press of the same button. */
+export type ShopCreation =
+    | { ok: true; shop: CreatedShop }
+    | { ok: false; reason: "slug_taken" }
+    | { ok: false; reason: "has_shop" }
+    | { ok: false; reason: "failed"; message: string };
 
 /**
  * The shop and its owner's profile, both or neither. The account and the
@@ -160,6 +165,7 @@ export async function createShop(db: ServiceClient, owner: ShopOwner, details: S
     });
     if (profileError) {
         await db.from("tenants").delete().eq("id", tenant.id);
+        if (profileError.code === UNIQUE_VIOLATION) return { ok: false, reason: "has_shop" };
         return { ok: false, reason: "failed", message: `Failed to create user profile: ${profileError.message}` };
     }
     return { ok: true, shop: { id: tenant.id, slug: tenant.slug, metadata: tenant.metadata ?? null, packId, trialEndsAt } };

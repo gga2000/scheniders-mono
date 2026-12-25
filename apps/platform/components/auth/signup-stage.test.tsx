@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { GoogleAtSignup } from "@/hooks/use-signup-google";
+import type { SignupHandover } from "@/lib/signup-handover";
+import { KEPT_ANSWERS_COOKIE, openingAnswers } from "@/lib/signup-kept-answers";
 import { signupShopLooks } from "@/lib/signup-shop-looks";
 import { SignupStage } from "@/app/(auth)/signup/signup-stage";
 
@@ -13,7 +16,9 @@ vi.mock("@/hooks/use-language", () => ({
     useTextDir: () => "rtl",
 }));
 const signOut = vi.fn();
-vi.mock("@/lib/supabase", () => ({ supabase: { auth: { signOut: () => signOut() } } }));
+vi.mock("@/lib/supabase", () => ({ supabase: { auth: { signOut: (options?: unknown) => signOut(options) } } }));
+const signInWithGoogle = vi.fn();
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ signInWithGoogle }) }));
 const sendSignupConfirmMail = vi.fn();
 vi.mock("@/lib/signup-confirm-mail", () => ({ sendSignupConfirmMail: (email: string) => sendSignupConfirmMail(email) }));
 vi.mock("@/components/auth/enter-new-shop", () => ({ EnterNewShop: ({ shopName }: { shopName: string }) => <p data-testid="entering">{shopName}</p> }));
@@ -23,7 +28,9 @@ vi.mock("@/hooks/use-leaked-password", () => ({ useLeakedPassword: () => false }
 vi.mock("@/components/auth/auth-hero", () => ({ AuthHero: () => <div data-testid="promise" /> }));
 
 const LOOKS = signupShopLooks("usefermi.com");
-const EMPTY = { name: "", phone: "", slug: null, sells: [] };
+const EMPTY: SignupHandover = { name: "", phone: "", slug: null, sells: [], city: "" };
+const NOON: SignupHandover = { name: "Noon", phone: "", slug: "noon", sells: ["clothing"], city: "" };
+const GOOGLE: GoogleAtSignup = { offered: true, email: null, failed: false };
 const fetchMock = vi.fn();
 const taken = new Set<string>();
 let signupAnswer: () => Promise<Response>;
@@ -32,10 +39,13 @@ const json = (status: number, body: unknown) => Promise.resolve(new Response(JSO
 const step = () => screen.getByTestId("signup-steps").dataset.step;
 const next = () => fireEvent.submit(document.querySelector("form") as HTMLFormElement);
 const type = (id: string, value: string) => fireEvent.change(document.getElementById(id) as HTMLElement, { target: { value } });
+const open = (handover: SignupHandover = EMPTY, google: Partial<GoogleAtSignup> = {}) =>
+    render(<SignupStage handover={handover} google={{ ...GOOGLE, ...google }} looks={LOOKS} />);
+const addressIsFree = () => waitFor(() => expect(screen.getByTestId("signup-store-address-line").dataset.state).toBe("available"));
 /** The answers of a visitor who comes from usefermi.com, up to the button of the last question. */
 async function answerAll() {
-    render(<SignupStage handover={{ name: "Noon", phone: "", slug: "noon", sells: ["clothing"] }} looks={LOOKS} />);
-    await waitFor(() => expect(screen.getByTestId("signup-store-address-line").dataset.state).toBe("available"));
+    open(NOON);
+    await addressIsFree();
     type("signup-email", "a@b.co");
     type("signup-password", "a-long-password-9");
 }
@@ -43,14 +53,20 @@ async function answerAll() {
 const shopMade = (account: Record<string, unknown>) => {
     signupAnswer = () => json(201, { success: true, user_id: "u1", tenant_id: "t1", tenant_slug: "noon", wait_ticket: "ticket", ...account });
 };
-const signupCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/auth/signup");
+const callsTo = (address: string) => fetchMock.mock.calls.filter(([url]) => url === address);
+const signupCalls = () => callsTo("/api/auth/signup");
 
 beforeEach(() => {
     taken.clear();
     sessionStorage.clear();
     signOut.mockReset().mockResolvedValue({ error: null });
     sendSignupConfirmMail.mockReset().mockResolvedValue(null);
+    signInWithGoogle.mockReset().mockResolvedValue({ error: null });
     router.replace.mockReset();
+    router.push.mockReset();
+    localStorage.clear();
+    document.cookie = `${KEPT_ANSWERS_COOKIE}=; Path=/signup; Max-Age=0`;
+    window.history.replaceState(null, "", "/signup");
     signupAnswer = () => json(409, { code: "slug_taken", suggestion: "noon-2" });
     fetchMock.mockReset();
     fetchMock.mockImplementation((url: string) => {
@@ -58,7 +74,7 @@ beforeEach(() => {
             const slug = new URL(url, "https://x.test").searchParams.get("slug") ?? "";
             return json(200, taken.has(slug) ? { available: false, reason: "taken", suggestion: `${slug}-2` } : { available: true });
         }
-        if (url === "/api/auth/signup") return signupAnswer();
+        if (url === "/api/auth/signup" || url === "/api/auth/signup/google") return signupAnswer();
         return json(200, {});
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -73,7 +89,7 @@ afterEach(() => {
 
 describe("SignupStage", () => {
     it("asks one question at a time and does not move on without its answer", async () => {
-        render(<SignupStage handover={EMPTY} looks={LOOKS} />);
+        open();
         expect(step()).toBe("sells");
         expect(screen.getByTestId("promise")).toBeTruthy();
         next();
@@ -95,7 +111,7 @@ describe("SignupStage", () => {
     });
 
     it("draws the shop beside the form: the trade's photo, then the name and the address", async () => {
-        render(<SignupStage handover={EMPTY} looks={LOOKS} />);
+        open();
         fireEvent.click(screen.getByTestId("signup-sells-clothing"));
         const phone = await screen.findByTestId("new-shop-phone");
         expect(phone.querySelector("img")?.getAttribute("src")).toBe(LOOKS.fashion?.photo);
@@ -110,7 +126,7 @@ describe("SignupStage", () => {
     });
 
     it("keeps every answer on the way back", () => {
-        render(<SignupStage handover={EMPTY} looks={LOOKS} />);
+        open();
         fireEvent.click(screen.getByTestId("signup-sells-clothing"));
         next();
         type("signup-business-name", "Noon");
@@ -123,7 +139,7 @@ describe("SignupStage", () => {
     });
 
     it("opens on the one question usefermi.com has not asked", () => {
-        render(<SignupStage handover={{ name: "Noon", phone: "07701234567", slug: "noon", sells: ["clothing"] }} looks={LOOKS} />);
+        open({ ...NOON, phone: "07701234567" });
         expect(step()).toBe("account");
         expect((document.getElementById("signup-phone") as HTMLInputElement).value).toBe("07701234567");
     });
@@ -141,7 +157,7 @@ describe("SignupStage", () => {
 
     it("an address that cannot be used stops the second question and opens its field", async () => {
         taken.add("noon");
-        render(<SignupStage handover={{ name: "", phone: "", slug: "noon", sells: ["clothing"] }} looks={LOOKS} />);
+        open({ ...NOON, name: "" });
         type("signup-business-name", "Noon");
         await waitFor(() => expect(screen.getByTestId("signup-store-address-line").dataset.state).toBe("taken"));
         next();
@@ -182,7 +198,141 @@ describe("SignupStage", () => {
 
     it("a refresh while the shop opens goes on into it", () => {
         sessionStorage.setItem("fermi.signup.opening", String(Date.now()));
-        render(<SignupStage handover={EMPTY} looks={LOOKS} />);
+        open();
         expect(router.replace.mock.calls).toEqual([["/orders"]]);
+    });
+});
+
+describe("SignupStage with Google", () => {
+    const button = () => screen.queryByTestId("signup-google");
+
+    it("offers Google over the email and the password, on the last question", () => {
+        open(NOON);
+        expect(step()).toBe("account");
+        expect(button()?.compareDocumentPosition(document.getElementById("signup-email") as HTMLElement)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(screen.queryByTestId("signup-google-account")).toBeNull();
+    });
+
+    it("does not where Google signs nobody in: the form alone is there", () => {
+        open(NOON, { offered: false });
+        expect(button()).toBeNull();
+        expect(document.getElementById("signup-email")).toBeTruthy();
+    });
+
+    it("leaves for Google with every answer kept for the way back", async () => {
+        window.history.replaceState(null, "", "/signup?name=Old&sells=perfume");
+        open(NOON);
+        type("signup-phone", "07701234567");
+        type("signup-governorate", "البصرة");
+        fireEvent.click(button() as HTMLElement);
+        expect(signInWithGoogle.mock.calls).toEqual([["/signup?google=account", { pickAccount: false }]]);
+        // The back button at Google must not bring the link's older answers back.
+        expect(window.location.search).toBe("");
+        const kept = document.cookie.split("; ").find((cookie) => cookie.startsWith(KEPT_ANSWERS_COOKIE))?.split("=")[1] ?? "";
+        expect(openingAnswers({}, decodeURIComponent(kept))).toEqual({ ...NOON, phone: "07701234567", city: "البصرة" });
+        // The page is about to go: one press is enough.
+        expect(button()).toHaveProperty("disabled", true);
+        // Taken out of the browser's cache with the back button, it can be pressed again.
+        fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+        expect(button()).toHaveProperty("disabled", false);
+    });
+
+    it("says so when Google does not open, and the form is still there", async () => {
+        signInWithGoogle.mockResolvedValue({ error: { message: "no" } });
+        open(NOON);
+        fireEvent.click(button() as HTMLElement);
+        expect((await screen.findByTestId("signup-google-problem")).textContent).toBe("signup.google.failed");
+        expect(button()).toHaveProperty("disabled", false);
+    });
+
+    it("says so on the way back from a Google that let nobody in", () => {
+        open(NOON, { failed: true });
+        expect(screen.getByTestId("signup-google-problem").textContent).toBe("signup.google.failed");
+        expect(button()).toBeTruthy();
+    });
+
+    it("comes back to the last question with the account, and asks for no email and no password", async () => {
+        shopMade({ signed_in: true });
+        open({ ...NOON, phone: "07701234567", city: "البصرة" }, { email: "owner@gmail.com" });
+        expect(step()).toBe("account");
+        expect(screen.getByTestId("signup-google-account").textContent).toContain("owner@gmail.com");
+        expect(button()).toBeNull();
+        expect(document.getElementById("signup-email")).toBeNull();
+        expect(document.getElementById("signup-password")).toBeNull();
+        expect(screen.queryByText("pwreset.brandFooter")).toBeNull();
+        // What the browser itself would send, with the page's code not there yet: enough to open the same page again.
+        expect([...new FormData(document.querySelector("form") as HTMLFormElement)]).toEqual([["google", "account"]]);
+        expect(screen.getByTestId("signup-terms")).toBeTruthy();
+
+        await addressIsFree();
+        next();
+        expect((await screen.findByTestId("entering")).textContent).toBe("Noon");
+        expect(signupCalls()).toEqual([]);
+        const [[, sent]] = callsTo("/api/auth/signup/google");
+        const body = JSON.parse(sent.body);
+        expect(body).toMatchObject({ business_name: "Noon", business_types: ["clothing"], slug: "noon", contact_phone: "07701234567", city: "البصرة" });
+        expect(body.terms_version).toBeTruthy();
+        expect(body).not.toHaveProperty("email");
+        expect(body).not.toHaveProperty("password");
+        // The way in with Google is the one the login page points at next time.
+        expect(localStorage.getItem("fermi:last-login-method")).toBe("google");
+    });
+
+    it("makes the shop at once, before the address has been checked: the server checks it again", async () => {
+        shopMade({ signed_in: true });
+        open(NOON, { email: "owner@gmail.com" });
+        expect(screen.getByTestId("signup-store-address-line").dataset.state).toBe("checking");
+        next();
+        expect((await screen.findByTestId("entering")).textContent).toBe("Noon");
+        expect(step()).toBe("account");
+    });
+
+    it("asks what is missing first when the account came before the shop's questions", () => {
+        open(EMPTY, { email: "owner@gmail.com" });
+        expect(step()).toBe("sells");
+        fireEvent.click(screen.getByTestId("signup-sells-clothing"));
+        next();
+        type("signup-business-name", "Noon");
+        next();
+        expect(step()).toBe("account");
+        expect(document.activeElement?.id).toBe("signup-phone");
+    });
+
+    it("lets the owner take another email, and Google then asks which account", async () => {
+        open(NOON, { email: "wrong@gmail.com" });
+        fireEvent.click(screen.getByTestId("signup-google-change"));
+        expect(screen.queryByTestId("signup-google-account")).toBeNull();
+        expect(document.getElementById("signup-email")).toBeTruthy();
+        expect(signOut.mock.calls).toEqual([[{ scope: "local" }]]);
+        fireEvent.click(button() as HTMLElement);
+        expect(signInWithGoogle).toHaveBeenCalledWith("/signup?google=account", { pickAccount: true });
+    });
+
+    it("puts the button back when the server finds nobody signed in", async () => {
+        signupAnswer = () => json(401, { code: "google_gone" });
+        open(NOON, { email: "owner@gmail.com" });
+        await addressIsFree();
+        next();
+        expect((await screen.findByTestId("signup-google-problem")).textContent).toBe("signup.google.gone");
+        expect(button()).toBeTruthy();
+        expect(step()).toBe("account");
+    });
+
+    it("goes into the shop the account already has", async () => {
+        signupAnswer = () => json(409, { code: "has_shop" });
+        open(NOON, { email: "owner@gmail.com" });
+        await addressIsFree();
+        next();
+        await waitFor(() => expect(router.push.mock.calls).toEqual([["/orders"]]));
+    });
+
+    it("does not open a phone's keyboard over the Google button", async () => {
+        window.innerWidth = 390;
+        open({ ...NOON, name: "" });
+        type("signup-business-name", "Noon");
+        await addressIsFree();
+        next();
+        expect(step()).toBe("account");
+        expect(document.activeElement?.id).not.toBe("signup-email");
     });
 });
