@@ -9,8 +9,9 @@
 // recorded delivery_fee=0 regardless, so the courier collected an amount the
 // order never recorded (a COD reconciliation gap).
 //
-// Iraq COD model: a flat fee waived at a free-delivery threshold, OR — when the
-// merchant configures one — a per-governorate rate engine. `deliveryCharge`
+// Iraq COD model: a flat fee, never waived, until the merchant sets their own
+// per-governorate rates (free delivery costs the merchant the courier's fee,
+// so only they can switch it on). `deliveryCharge`
 // is the ONLY place that decides what a governorate pays, and
 // `computeDeliveryFee` applies it to a basket, so the storefront display, the
 // shipping policy, the server record and the courier amount always agree.
@@ -25,10 +26,7 @@ import type {
 } from "./types/store-config-v2";
 import type { GovernorateCode } from "./governorates";
 
-/** Subtotal (IQD) at/above which delivery is free (legacy flat fallback). */
-export const FREE_DELIVERY_THRESHOLD_IQD = 75_000;
-
-/** Flat delivery fee (IQD) below the free-delivery threshold (legacy fallback). */
+/** Delivery fee (IQD) where the shop set none of its own. */
 export const FLAT_DELIVERY_FEE_IQD = 5_000;
 
 /** Pick the rate for a governorate: its override, else the default_rate, else null. */
@@ -51,7 +49,7 @@ export interface DeliveryCharge {
 
 /**
  * The charge in one governorate: its own rate, else the default rate, else
- * the platform's flat fee, free from the platform's threshold. A threshold
+ * the platform's flat fee, never free. A threshold
  * is rounded up to the dinar, so «free from 75,000» holds for every basket
  * the policy names; a free governorate has none.
  */
@@ -60,7 +58,7 @@ export function deliveryCharge(
   governorate?: GovernorateCode | null,
 ): DeliveryCharge {
   const rate = resolveShippingRate(shipping, governorate);
-  if (!rate) return { fee_iqd: FLAT_DELIVERY_FEE_IQD, free_from_iqd: FREE_DELIVERY_THRESHOLD_IQD };
+  if (!rate) return { fee_iqd: FLAT_DELIVERY_FEE_IQD, free_from_iqd: null };
   const rounded = Math.round(rate.fee_iqd);
   const fee = Number.isFinite(rounded) && rounded > 0 ? rounded : 0;
   const threshold = rate.free_threshold_iqd;

@@ -5823,7 +5823,7 @@ export const en: Record<string, string> = {
     "settings.biz.colorsHint": "The colors your customers see in your store. They are changed in the store editor so they live in one place.",
     "settings.fees.subtitle": "What your customers pay for delivery in each governorate, as checkout charges it.",
     "settings.fees.edit": "Change fees",
-    "settings.fees.standard": "You haven't set your own fees, so your store charges {fee} everywhere, and delivery is free over {free}.",
+    "settings.fees.standard": "You haven't set your own fees, so your store charges {fee} everywhere.",
     "settings.fees.col.governorate": "Governorate",
     "settings.fees.col.fee": "Fee",
     "settings.fees.col.free": "Free from",
