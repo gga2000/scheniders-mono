@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { isOptimizableImage } from "@scheniders/ui/thumb-img";
+import { isOptimizableImage } from "@scheniders/ui/optimizable-image";
+import { GRID_PHOTO } from "@/lib/products/grid-photo";
 import { cn } from "@/lib/utils";
 
 interface ProductThumbProps {
@@ -26,7 +27,7 @@ export function ProductThumb({ src, alt, sizes, className, priority }: ProductTh
             alt={alt}
             fill
             sizes={sizes}
-            quality={70}
+            quality={GRID_PHOTO.quality}
             priority={priority}
             unoptimized={!isOptimizableImage(src)}
             className={cn("object-cover", className)}
