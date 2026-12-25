@@ -41,6 +41,12 @@ export const en: Record<string, string> = {
     "looks.tag.waiting": "In the editor",
     "looks.tag.picked": "Picked",
 
+    // Beside the wall and every open look: we change one for whoever asks.
+    "looks.ask": "Like a certain colour or look?",
+    "looks.ask.look": "Want another colour, or a change in it?",
+    "looks.ask.we": "We set it up for you.",
+    "looks.ask.go": "Message us",
+
     // One look, opened as a shop.
     "looks.all": "All looks",
     "looks.prev": "Previous look",

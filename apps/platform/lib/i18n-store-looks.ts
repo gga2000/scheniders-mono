@@ -41,6 +41,12 @@ export const ar: Record<string, string> = {
     "looks.tag.waiting": "بالمحرر",
     "looks.tag.picked": "اخترته",
 
+    // Beside the wall and every open look: we change one for whoever asks.
+    "looks.ask": "عاجبك لون أو شكل معيّن؟",
+    "looks.ask.look": "تريده بلون ثاني أو بيه تغيير؟",
+    "looks.ask.we": "احنا نرتبه إلك.",
+    "looks.ask.go": "راسلنا",
+
     // One look, opened as a shop.
     "looks.all": "كل الأشكال",
     "looks.prev": "الشكل السابق",

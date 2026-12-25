@@ -4,6 +4,7 @@ import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { WallLook } from "@/lib/look-shops/wall-looks";
 import { AboutLook } from "./about-look";
+import { AskForChange } from "./ask-for-change";
 import { KeptList } from "./kept-list";
 import { keptThings } from "./shop-things";
 
@@ -25,6 +26,7 @@ export function DemoPanel({ look, suits, locked, onTry }: { look: WallLook; suit
             }
         >
             <KeptList title={t("looks.stays")} things={keptThings(t)} />
+            <AskForChange look={look} className="mt-auto" />
         </AboutLook>
     );
 }

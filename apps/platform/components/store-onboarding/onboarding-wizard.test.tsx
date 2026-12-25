@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const authedFetch = vi.fn();
@@ -19,8 +19,9 @@ vi.mock("@/hooks/use-plan-feature", () => ({
     usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
 }));
 vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
-// The setup-help offer has its own tests; here it would need the support thread.
+// Both have their own tests; here they would need the support thread.
 vi.mock("./setup-help-offer", () => ({ SetupHelpOffer: () => null }));
+vi.mock("@/components/store-looks/ask-for-change", () => ({ AskForChange: () => null }));
 
 import { OnboardingWizard } from "./onboarding-wizard";
 import { FALLBACK_INDUSTRIES } from "@/lib/wizard-industry-types";
@@ -105,6 +106,8 @@ describe("the setup wizard's looks: a wall of shops to open (Ali, 25 Dec), by pl
     /** Beauty: its look is «beauty». */
     const TRADE = FALLBACK_INDUSTRIES[1];
 
+    // The window's code is fetched when a look first opens. Reading it here keeps a slow machine from timing that out.
+    beforeAll(() => import("@/components/store-looks/look-picker"));
     beforeEach(() => {
         stubElementSize(1084, 900);
         window.history.replaceState(null, "", "/store/onboarding");

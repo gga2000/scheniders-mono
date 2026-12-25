@@ -15,6 +15,7 @@ import { toast } from "@/hooks/use-toast";
 import { WALL_LOOKS, wallLook, type WallLook } from "@/lib/look-shops/wall-looks";
 import { quietUrl } from "@/lib/storefront-url";
 import { cn } from "@/lib/utils";
+import { AskForChange } from "./ask-for-change";
 import { CurrentLook } from "./current-look";
 import { closeLook, openLook, turnToLook, useLookAddress } from "./look-address";
 import { LookFilters } from "./look-filters";
@@ -83,8 +84,13 @@ export function LooksPage() {
                     </div>
                 </aside>
                 <div className="min-w-0 p-5 sm:p-7 sm:pb-10">
-                    <h1 dir={dir} className={cn(FERMI_DISPLAY, "text-left text-[34px] font-extrabold leading-[1.1]")}>{t("looks.title")}</h1>
-                    <p dir={dir} className="mt-1 text-left text-(--looks-soft)">{t("looks.subtitle")}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+                        <div>
+                            <h1 dir={dir} className={cn(FERMI_DISPLAY, "text-left text-[34px] font-extrabold leading-[1.1]")}>{t("looks.title")}</h1>
+                            <p dir={dir} className="mt-1 text-left text-(--looks-soft)">{t("looks.subtitle")}</p>
+                        </div>
+                        {role === "admin" && <AskForChange className="max-sm:w-full" />}
+                    </div>
                     {shop && !allLooks && <PlanLockedRow feature="store.looks" body={t("gate.store.looks.row", { total: WALL_LOOKS.length })} className="mt-4 max-w-xl" />}
                     <div className="mb-5 mt-4">
                         <LookFilters shelf={shelf} />

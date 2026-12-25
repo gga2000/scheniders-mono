@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-language", () => ({
     useTextDir: () => "ltr",
 }));
 const me = vi.hoisted(() => ({ role: "admin", allLooks: true }));
-vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "t1", role: me.role }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ user: { id: "u1" }, tenantId: "t1", role: me.role }) }));
 vi.mock("@/hooks/use-tenant", () => ({
     useTenant: () => ({ data: { id: "t1", slug: "dijla", business_name: "Dijla" } }),
     useBusinessTypes: () => ["perfume"],
@@ -32,7 +32,9 @@ vi.mock("@/components/layout/quiet-link", () => ({ QuietLink: (props: ComponentP
 import { lookShopPageShown } from "@scheniders/shared/look-shop";
 import type { LookChangeReply, LookChangeRequest, LookChoice, ShopLooksReply, TriedLookReply } from "@/lib/look-switch/contract";
 import { WALL_LOOKS } from "@/lib/look-shops/wall-looks";
+import { supportWhatsAppLink } from "@/lib/support/whatsapp";
 import { stubElementSize } from "@/lib/testing/element-size";
+import { useSupportStore } from "@/store/use-support-store";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { LooksPage } from "./looks-page";
 
@@ -59,6 +61,8 @@ const server = {
     try: vi.fn<(choice: LookChoice) => Promise<TriedLookReply>>(),
     change: vi.fn<(wanted: LookChangeRequest) => Promise<LookChangeReply>>(),
     back: vi.fn<() => Promise<LookChangeReply>>(),
+    /** Our support WhatsApp, as the help chat reads it. */
+    whatsApp: vi.fn<() => string | null>(),
 };
 /** Choosing, or going back, leaves the shop like this. */
 function leaves(step: "change" | "back", status: Partial<ShopLooksReply["status"]>, store_url: string | null = null) {
@@ -76,15 +80,19 @@ class Refused {
     ) {}
 }
 
+// The window's code is fetched when a look first opens. Reading it here keeps a slow machine from timing that out.
+beforeAll(() => import("./look-viewer"));
 beforeEach(() => {
     vi.clearAllMocks();
     server.read.mockResolvedValue(SHOP);
     server.try.mockResolvedValue(TRIED);
+    server.whatsApp.mockReturnValue(supportWhatsAppLink("07746128551", { name: "Dijla", displayId: 100123 }));
     authedFetch.mockImplementation(async (url, init) => {
+        if (url === "/api/support") return Response.json({ success: true, data: { whatsapp: server.whatsApp() } });
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
         const step = url.replace(/^\/api\/store-looks\/?/, "") || "read";
         try {
-            const data = await server[step as keyof typeof server](body);
+            const data = await server[step as "read" | "try" | "change" | "back"](body);
             return Response.json({ success: true, data });
         } catch (no) {
             if (!(no instanceof Refused)) throw no;
@@ -100,6 +108,7 @@ afterEach(() => {
     me.role = "admin";
     me.allLooks = true;
     useUpgradeStore.getState().hide();
+    useSupportStore.getState().close();
 });
 
 const open = () =>
@@ -235,6 +244,7 @@ describe("a look opened as a preview shop (Ali, 25 Dec)", () => {
         const shop = await openLook("t1_boxes");
         expect(within(shop).getByText("looks.admin")).toBeTruthy();
         expect(within(shop).queryByRole("button", { name: "looks.try" })).toBeNull();
+        expect(screen.queryByText("looks.ask.go")).toBeNull();
         expect(authedFetch).not.toHaveBeenCalled();
     });
 });
@@ -393,6 +403,37 @@ describe("choosing a look", () => {
         await chooseBoxes();
         await waitFor(() => expect(useUpgradeStore.getState().feature).toBe("store.looks"));
         expect(toast.error).not.toHaveBeenCalled();
+    });
+});
+
+describe("a look in another colour, or changed (Ali, 25 Dec)", () => {
+    /** What the button writes to us, once our number is read. */
+    const writes = async (where: HTMLElement) => {
+        const link = await within(where).findByRole("link", { name: "looks.ask.go" });
+        return new URL(link.getAttribute("href") ?? "").searchParams.get("text");
+    };
+
+    it("is ours to arrange: the button writes to us with the shop and the look already named", async () => {
+        open();
+        await readShop();
+        expect(await writes(document.body)).toBe("هلا، أنا من متجر «Dijla» رقم 100123. أريد ترتبولي شكل متجري: ");
+        const shop = await openLook("t3_mist");
+        const mist = "هلا، أنا من متجر «Dijla» رقم 100123. عاجبني شكل «بخّة» وأريد أغيّر بيه: ";
+        expect(await writes(shop)).toBe(mist);
+        // The same beside the merchant's own shop in the look.
+        press("looks.try");
+        await within(shop).findByRole("button", { name: "looks.colors.mine" });
+        expect(await writes(shop)).toBe(mist);
+    });
+
+    it("with no number of ours to write to, opens the help chat, once the look is out of its way", async () => {
+        server.whatsApp.mockReturnValue(null);
+        open();
+        await readShop();
+        await openLook("t3_mist");
+        press("looks.ask.go");
+        expect(useSupportStore.getState().isOpen).toBe(true);
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 });
 

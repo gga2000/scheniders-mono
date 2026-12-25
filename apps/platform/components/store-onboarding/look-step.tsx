@@ -4,6 +4,7 @@ import "@/components/store-looks/looks.css";
 import { balooArabic } from "@/app/fonts/baloo";
 import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { PlanLockedRow } from "@/components/plans/plan-gate";
+import { AskForChange } from "@/components/store-looks/ask-for-change";
 import { closeLook, openLook, turnToLook, useLookAddress } from "@/components/store-looks/look-address";
 import { LookFilters } from "@/components/store-looks/look-filters";
 import { LookGrid } from "@/components/store-looks/look-grid";
@@ -33,8 +34,13 @@ export function LookStep({ lookId, recommendedId, trades, onPick }: {
 
     return (
         <div className={cn("looks", balooArabic.variable)}>
-            <h2 className="text-lg font-bold">{t("wizard.template.heading")}</h2>
-            <p className="mt-1 text-(--looks-soft)">{t("wizard.template.subtitle")}</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+                <div>
+                    <h2 className="text-lg font-bold">{t("wizard.template.heading")}</h2>
+                    <p className="mt-1 text-(--looks-soft)">{t("wizard.template.subtitle")}</p>
+                </div>
+                <AskForChange className="max-sm:w-full" />
+            </div>
             {!allLooks && <PlanLockedRow feature="store.looks" body={t("gate.store.looks.row", { total: WALL_LOOKS.length })} className="mt-4" />}
             <div className="mb-5 mt-4">
                 <LookFilters shelf={shelf} />

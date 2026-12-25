@@ -4,6 +4,7 @@ import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { WallLook } from "@/lib/look-shops/wall-looks";
 import { AboutLook } from "./about-look";
+import { AskForChange } from "./ask-for-change";
 import { LookTurn } from "./look-turn";
 import { LookWindow } from "./look-window";
 import { ShopStage } from "./shop-stage";
@@ -66,7 +67,9 @@ export function LookPicker({ look, looks, suits, locked, onTurn, onClose, onPick
                             </>
                         )
                     }
-                />
+                >
+                    <AskForChange look={look} className="mt-auto" />
+                </AboutLook>
             }
         />
     );

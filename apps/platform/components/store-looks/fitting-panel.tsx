@@ -5,6 +5,7 @@ import { PlanLockedRow } from "@/components/plans/plan-gate";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { WallLook } from "@/lib/look-shops/wall-looks";
 import type { LookChoice, ShopLooksReply, TriedLookReply } from "@/lib/look-switch/contract";
+import { AskForChange } from "./ask-for-change";
 import { ColorChoice } from "./color-choice";
 import { LeftoverList } from "./leftover-list";
 import { LookLine } from "./look-line";
@@ -85,6 +86,7 @@ export function FittingPanel({ look, suits, shop, choice, worn, ready, failed, l
             )}
             {worn && worn.our_photos > 0 && <p dir={dir} className="text-left text-[15px] text-(--looks-soft)">{t("looks.photos", { count: worn.our_photos })}</p>}
             {unpublished && <p dir={dir} className="text-left text-[15px] text-(--looks-soft)">{t("looks.unpublished")}</p>}
+            <AskForChange look={look} className="mt-auto" />
         </LookPanel>
     );
 }

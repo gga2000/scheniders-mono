@@ -4,6 +4,7 @@ import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage } from "@/hooks/use-language";
 import type { WallLook } from "@/lib/look-shops/wall-looks";
 import { AboutLook } from "./about-look";
+import { AskForChange } from "./ask-for-change";
 
 /** Beside the look the shop has now. */
 export function NowPanel({ look, suits }: { look: WallLook; suits: boolean }) {
@@ -18,6 +19,8 @@ export function NowPanel({ look, suits }: { look: WallLook; suits: boolean }) {
                     <QuietLink href="/store/edit" className="looks-quiet w-full">{t("looks.edit")}</QuietLink>
                 </>
             }
-        />
+        >
+            <AskForChange look={look} className="mt-auto" />
+        </AboutLook>
     );
 }
