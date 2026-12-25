@@ -126,7 +126,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
       name: c.name_ar,
       slug: c.slug,
       description: null,
-      image_url: null,
+      image_url: file.category_photos ? exampleProduct(exampleOf(c.goods[0]), tenantId, "ar", i, false).image_url : null,
       parent_id: null,
       display_order: i,
     }),

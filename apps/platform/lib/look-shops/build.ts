@@ -69,6 +69,7 @@ export function buildLookShopFile(lookId: string, plan: LookPlan): LookShopFile 
             const goods = plan.shelves[c.slug];
             return goods ? [{ slug: c.slug, name_ar: c.name_i18n.ar ?? c.slug, name_en: c.name_i18n.en ?? c.slug, goods }] : [];
         }),
+        ...(plan.category_photos ? { category_photos: true } : {}),
         ...(plan.booking ? { minutes: plan.booking.minutes } : {}),
         config,
     };

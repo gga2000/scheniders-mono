@@ -51,6 +51,7 @@
    ]
   }
  ],
+ "category_photos": true,
  "config": {
   "schema_version": 2,
   "brand_kit": {

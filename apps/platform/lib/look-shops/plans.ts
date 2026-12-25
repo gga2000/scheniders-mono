@@ -31,6 +31,9 @@ export interface LookPlan {
     /** Which goods stand in which of the pack's categories. A category left
      *  out is not in the shop. The shop's own order is the order here. */
     shelves: Record<string, LookShopGood[]>;
+    /** Its merchant gave every category a photo (its first product's), for a
+     *  look whose category tiles wait for one. */
+    category_photos?: true;
     /** The merchant's own photo in an opening that waits for one. */
     opening_photo?: string;
     /** A shop that takes bookings: its week, and how long each service takes. */
@@ -88,6 +91,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         group: "any",
         pack: "electronics",
         shop_name: "سوق الباب",
+        category_photos: true,
         shelves: {
             phones: goods("t2_volt", "volt-phone", "volt-tablet"),
             audio: [
@@ -123,6 +127,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         group: "fashion",
         pack: "fashion",
         shop_name: "بوتيك رند",
+        category_photos: true,
         shelves: {
             women: [
                 ...four("fashion", 1, 3),

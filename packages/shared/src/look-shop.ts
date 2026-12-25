@@ -43,6 +43,8 @@ export interface LookShopFile {
   /** The name over the shop's door. */
   shop_name: string;
   categories: LookShopCategory[];
+  /** The shop gave each category a photo: its first product's. */
+  category_photos?: true;
   /** A booking shop's services: how long each one takes, in minutes. */
   minutes?: Record<LookShopGood, number>;
   config: StoreConfigV2;

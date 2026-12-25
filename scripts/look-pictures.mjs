@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+// Takes the pictures of the store looks for the merchant's wall of looks
+// (/store/looks and the first setup), from each look's preview shop.
+//
+//   node scripts/look-pictures.mjs t4_dar t4_sella    these looks
+//   node scripts/look-pictures.mjs                    every look
+//
+// It starts the storefront by itself, with an empty environment: a preview
+// shop needs no database and no key. A storefront that already runs can be
+// used instead: LOOK_PICTURES_PORT=3001 node scripts/look-pictures.mjs ...
+//
+// Each look gets two files in apps/platform/public/looks:
+//   <look id>.webp        its home page on a phone, long, for the glide
+//   <look id>-top.webp    the first screen of the same picture, for the wall
+// and the colour most of that first screen has, in
+// apps/platform/lib/look-shops/grounds.json: it holds the picture's place
+// until it comes, and stands behind the look's phone.
+// apps/platform/lib/look-shops/look-pictures.test.ts fails while one is missing.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const STORE = join(ROOT, "apps/storefront");
+const OUT = join(ROOT, "apps/platform/public/looks");
+const GROUNDS = join(ROOT, "apps/platform/lib/look-shops/grounds.json");
+
+// The browser of the test suite, and the picture tool Next itself uses.
+const { chromium } = createRequire(join(ROOT, "packages/e2e/package.json"))("@playwright/test");
+const sharp = createRequire(createRequire(join(STORE, "package.json")).resolve("next"))("sharp");
+const CLOUD_CHROMIUM = "/opt/pw-browsers/chromium";
+
+const PHONE = { width: 390, height: 844 };
+/** Twice the widest card on the wall. */
+const PICTURE_WIDTH = 560;
+/** The first screen, in the shape of a card on the wall. */
+const TOP_HEIGHT = 656;
+/** The long picture stops where a part of the page ends, between these two. */
+const LONG_FROM = 2600;
+const LONG_TO = 3600;
+const px = (css) => Math.round((css * PICTURE_WIDTH) / PHONE.width);
+
+const EVERY_LOOK = JSON.parse(readFileSync(join(STORE, "lib/look-shops/shops/index.json"), "utf8"));
+const asked = process.argv.slice(2);
+const unknown = asked.filter((id) => !EVERY_LOOK.includes(id));
+if (unknown.length > 0) {
+    console.error(`No preview shop for ${unknown.join(", ")}. Make it first: pnpm exec vitest run apps/platform/lib/look-shops -u`);
+    process.exit(1);
+}
+const looks = asked.length > 0 ? asked : EVERY_LOOK;
+
+const freePort = () =>
+    new Promise((resolve, reject) => {
+        const probe = createServer().once("error", reject);
+        probe.listen(0, () => {
+            const { port } = probe.address();
+            probe.close(() => resolve(port));
+        });
+    });
+
+/** Starts the storefront and waits until it answers. */
+async function openStore() {
+    const port = await freePort();
+    const passed = ["PATH", "HOME", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS"].filter((name) => process.env[name]);
+    const store = spawn("node_modules/.bin/next", ["dev", "--port", String(port)], {
+        cwd: STORE,
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: {
+            ...Object.fromEntries(passed.map((name) => [name, process.env[name]])),
+            NODE_ENV: "development",
+            NEXT_TELEMETRY_DISABLED: "1",
+            NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9",
+            NEXT_PUBLIC_SUPABASE_ANON_KEY: "none",
+            SUPABASE_SERVICE_ROLE_KEY: "none",
+            NEXT_PUBLIC_ROOT_DOMAIN: `localhost:${port}`,
+        },
+    });
+    let said = "";
+    for (const stream of [store.stdout, store.stderr]) stream.on("data", (chunk) => (said = (said + chunk).slice(-4000)));
+    const close = () => {
+        // The whole group: next starts workers of its own.
+        try {
+            process.kill(-store.pid, "SIGTERM");
+        } catch {
+            // It is gone already.
+        }
+    };
+    for (let i = 0; i < 240; i++) {
+        if (store.exitCode !== null) break;
+        const up = await fetch(`http://127.0.0.1:${port}/favicon.ico`).then(() => true, () => false);
+        if (up) return { port, close };
+        await new Promise((r) => setTimeout(r, 500));
+    }
+    close();
+    throw new Error(`The storefront did not start:\n${said}`);
+}
+
+/** Runs in the page: walks down it once so that every photo has started to
+ *  come. Says where the picture ends, and the places in between where one
+ *  part or one pinned scene hands over to the next. */
+async function walkDown({ step, from, to }) {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let y = 0; y < Math.min(to, document.documentElement.scrollHeight); y += step) {
+        scrollTo({ top: y, behavior: "instant" });
+        await wait(120);
+    }
+    await document.fonts.ready;
+    scrollTo({ top: 0, behavior: "instant" });
+    const at = (el, side) => Math.round(el.getBoundingClientRect()[side] + scrollY);
+    const parts = [...document.querySelectorAll("[data-section-id]:not([data-section-overlay]):not([data-section-chrome])")];
+    const scenes = [...document.querySelectorAll("body *")].filter((el) => getComputedStyle(el).position === "sticky" && el.offsetHeight > innerHeight / 2);
+    const ends = parts.map((el) => at(el, "bottom"));
+    return {
+        height: Math.min(document.documentElement.scrollHeight, ends.findLast((y) => y >= from && y <= to) ?? to),
+        starts: [...parts, ...scenes].map((el) => at(el, "top")).sort((a, b) => a - b),
+    };
+}
+
+/** Runs in the page: stands at one screen of it, as a shopper who scrolled
+ *  there would. What follows them over the page (the header, a row of
+ *  categories, a cart bar) stays in its own place or goes. Says which photos
+ *  never came and where the page really stands. */
+async function standAt(y) {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    scrollTo({ top: y, behavior: "instant" });
+    await wait(150);
+    for (const el of document.querySelectorAll("body *")) {
+        const { position } = getComputedStyle(el);
+        const bar = el.offsetHeight > 0 && el.offsetHeight < 200;
+        if (position === "sticky" && bar) {
+            el.style.setProperty("position", "relative", "important");
+            el.style.setProperty("inset", "auto", "important");
+        } else if (position === "fixed" && !(bar && y === 0 && el.getBoundingClientRect().top <= 0)) {
+            el.style.setProperty("visibility", "hidden", "important");
+        }
+    }
+    // A photo past the edge of a row that slides sideways is not in the picture.
+    const missing = () =>
+        [...document.images].filter((img) => {
+            const box = img.getBoundingClientRect();
+            return !img.complete && box.width > 0 && box.left < innerWidth && box.right > 0 && box.top < innerHeight && box.bottom > 0;
+        });
+    for (let i = 0; i < 50 && missing().length > 0; i++) await wait(100);
+    await wait(450);
+    return { stoodAt: scrollY, missing: missing().map((img) => img.currentSrc || img.src) };
+}
+
+/** The colour most of a picture has: the fullest of 512 boxes of colours, at
+ *  that box's own average. */
+async function groundOf(picture) {
+    const pixels = await picture.resize(70).removeAlpha().raw().toBuffer();
+    const boxes = new Map();
+    for (let i = 0; i < pixels.length; i += 3) {
+        const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        const key = rgb.reduce((k, v) => k * 8 + (v >> 5), 0);
+        const box = boxes.get(key) ?? [0, 0, 0, 0];
+        boxes.set(key, [box[0] + 1, box[1] + rgb[0], box[2] + rgb[1], box[3] + rgb[2]]);
+    }
+    const [count, ...sums] = [...boxes.values()].reduce((most, box) => (box[0] > most[0] ? box : most));
+    return `#${sums.map((sum) => Math.round(sum / count).toString(16).padStart(2, "0")).join("")}`;
+}
+
+const grounds = existsSync(GROUNDS) ? JSON.parse(readFileSync(GROUNDS, "utf8")) : {};
+
+async function takePictures(browser, port, look) {
+    const context = await browser.newContext({
+        viewport: PHONE,
+        deviceScaleFactor: PICTURE_WIDTH / PHONE.width,
+        isMobile: true,
+        hasTouch: true,
+        locale: "ar-IQ",
+        timezoneId: "Asia/Baghdad",
+        // Parts show at rest, not halfway through coming in.
+        reducedMotion: "reduce",
+    });
+    try {
+        const page = await context.newPage();
+        const problems = new Set();
+        page.on("pageerror", (error) => problems.add(error.message));
+        page.on("response", (res) => res.status() >= 400 && !res.url().includes("/_vercel/") && problems.add(`${res.status()} ${res.url()}`));
+        await page.goto(`http://preview-${look.replaceAll("_", "-")}.localhost:${port}/`, { waitUntil: "load", timeout: 120_000 });
+        await page.addStyleTag({ content: "nextjs-portal,[data-look-shop-bar]{display:none!important}" });
+        const { height, starts } = await page.evaluate(walkDown, { step: PHONE.height / 2, from: LONG_FROM, to: LONG_TO });
+        // Screen by screen: a part that is pinned, opens or turns while the
+        // shopper scrolls only looks like itself where they would see it.
+        const screens = [];
+        for (let y = 0, next; y < height; y = next) {
+            next = Math.min(height, starts.findLast((start) => start > y + PHONE.height / 3 && start <= y + PHONE.height) ?? y + PHONE.height);
+            const { stoodAt, missing } = await page.evaluate(standAt, y);
+            for (const src of missing) problems.add(`never loaded: ${src}`);
+            const clip = { x: 0, y: y - stoodAt, width: PHONE.width, height: next - y };
+            screens.push({ input: await page.screenshot({ animations: "disabled", clip }), left: 0, top: px(y) });
+        }
+        if (problems.size > 0) throw new Error([...problems].join("\n  "));
+        const picture = await sharp({ create: { width: PICTURE_WIDTH, height: px(height), channels: 3, background: "#fff" } })
+            .composite(screens)
+            .png({ compressionLevel: 1 })
+            .toBuffer();
+        const long = join(OUT, `${look}.webp`);
+        const top = join(OUT, `${look}-top.webp`);
+        const firstScreen = await sharp(picture).extract({ left: 0, top: 0, width: PICTURE_WIDTH, height: px(TOP_HEIGHT) }).png().toBuffer();
+        await Promise.all([
+            sharp(picture).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(long),
+            sharp(firstScreen).webp({ quality: 76, effort: 6, smartSubsample: true }).toFile(top),
+        ]);
+        grounds[look] = await groundOf(sharp(firstScreen));
+        const kb = (file) => Math.round(statSync(file).size / 1024);
+        console.log(`${look}  ${height} px  top ${kb(top)} KB  long ${kb(long)} KB`);
+    } finally {
+        await context.close();
+    }
+}
+
+mkdirSync(OUT, { recursive: true });
+const running = process.env.LOOK_PICTURES_PORT;
+const store = running ? { port: Number(running), close: () => {} } : await openStore();
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH ?? (existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined);
+const browser = await chromium.launch({ executablePath });
+const failed = [];
+try {
+    const queue = [...looks];
+    await Promise.all(
+        Array.from({ length: 3 }, async () => {
+            for (let look = queue.shift(); look; look = queue.shift()) {
+                await takePictures(browser, store.port, look).catch((error) => {
+                    failed.push(look);
+                    console.error(`${look}  FAILED\n  ${error.message}`);
+                });
+            }
+        }),
+    );
+} finally {
+    await browser.close();
+    store.close();
+}
+const kept = Object.entries(grounds).filter(([look]) => EVERY_LOOK.includes(look)).sort(([a], [b]) => (a < b ? -1 : 1));
+writeFileSync(GROUNDS, `${JSON.stringify(Object.fromEntries(kept), null, 4)}\n`);
+if (failed.length > 0) process.exit(1);
