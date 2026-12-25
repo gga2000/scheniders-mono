@@ -61,13 +61,14 @@ export function holdable(el: HTMLElement, way: Way, hold: Hold): () => void {
   el.addEventListener("touchcancel", end, { signal });
 
   // A mouse has its own wheel to scroll with, so a press is a hold at once.
-  let mouse = false;
+  let mouse: { x: number; y: number } | null = null;
+  let carried = false;
   el.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.pointerType === "touch" || e.button !== 0) return;
-      mouse = hold.take(e.clientX, e.clientY);
-      if (!mouse) return;
+      carried = false;
+      if (e.pointerType === "touch" || e.button !== 0 || !hold.take(e.clientX, e.clientY)) return;
+      mouse = { x: e.clientX, y: e.clientY };
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
     },
@@ -76,16 +77,31 @@ export function holdable(el: HTMLElement, way: Way, hold: Hold): () => void {
   el.addEventListener(
     "pointermove",
     (e) => {
-      if (mouse && e.pointerType !== "touch") hold.move(e.clientX, e.clientY);
+      if (!mouse || e.pointerType === "touch") return;
+      carried ||= Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) > 5;
+      hold.move(e.clientX, e.clientY);
     },
     { signal },
   );
   const let_go = (e: PointerEvent) => {
     if (!mouse || e.pointerType === "touch") return;
-    mouse = false;
+    mouse = null;
     hold.drop();
   };
   el.addEventListener("pointerup", let_go, { signal });
   el.addEventListener("pointercancel", let_go, { signal });
+  // A mouse that lets go of what it carried sends a click as well, however
+  // long it stood still first: that is the end of the carrying, not a press.
+  // A press of the keyboard has no detail.
+  el.addEventListener(
+    "click",
+    (e) => {
+      if (!carried || e.detail === 0) return;
+      carried = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    { signal, capture: true },
+  );
   return () => off.abort();
 }

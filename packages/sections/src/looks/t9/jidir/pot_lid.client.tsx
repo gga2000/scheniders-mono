@@ -90,7 +90,6 @@ export function PotLidClient({
   const nextUp = useRef(false);
   /** Whether the lid is off, for a drawing that comes after it was lifted. */
   const lifted = useRef(false);
-  const carriedAt = useRef(0);
   const rtl = readsRtl(locale);
   const dish = dishes[at % dishes.length];
   const after = dishes[(at + 1) % dishes.length];
@@ -143,10 +142,7 @@ export function PotLidClient({
         lid.current.grab();
         return true;
       },
-      move: (x: number, y: number) => {
-        if (Math.hypot(x - from.x, y - from.y) > 5) carriedAt.current = performance.now();
-        lid.current?.carry(x - from.x, y - from.y);
-      },
+      move: (x: number, y: number) => lid.current?.carry(x - from.x, y - from.y),
       drop: () => lid.current?.drop(),
     });
     const off = [holdable(pot, "up", hold(() => whole.dataset.open !== "true")), holdable(top, "any", hold(() => true))];
@@ -194,10 +190,6 @@ export function PotLidClient({
     nextUp.current = true;
     lid.current?.shut();
   };
-  const tapped = () => {
-    // A mouse that has just carried the lid lets go with a click as well.
-    if (performance.now() - carriedAt.current > 80) press();
-  };
   const size = (words: string) => ({ fontSize: largestType(words, { wide: "var(--wide)", high: "var(--high)", leading: 1.22, stretch: 1.04 }) });
   const beside = cn("lg:inset-x-auto lg:right-[4.5vw] lg:w-[47vw]", rtl ? "lg:text-right" : "lg:text-left");
 
@@ -219,8 +211,8 @@ export function PotLidClient({
           </div>
         </div>
         <div ref={place} aria-hidden="true" className="pointer-events-none absolute inset-0" />
-        <div ref={grip} aria-hidden="true" onClick={tapped} className="pot-grip absolute cursor-pointer" />
-        <div ref={cover} aria-hidden="true" onClick={tapped} className="pot-lid absolute cursor-grab active:cursor-grabbing" />
+        <div ref={grip} aria-hidden="true" onClick={press} className="pot-grip absolute cursor-pointer" />
+        <div ref={cover} aria-hidden="true" onClick={press} className="pot-lid absolute cursor-grab active:cursor-grabbing" />
       </div>
 
       <h1

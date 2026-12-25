@@ -73,7 +73,6 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
   const pull = useRef<HTMLImageElement>(null);
   const dusk = useRef<HTMLSpanElement>(null);
   const slider = useRef<Slider | null>(null);
-  const pulledAt = useRef(0);
   const add = useAddProducts();
   const rtl = readsRtl(locale);
   const thing = things[at % things.length];
@@ -153,18 +152,13 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
       const all = box.getBoundingClientRect();
       return [x - all.left, y - all.top] as const;
     };
-    let from = 0;
     const off = holdable(held, "down", {
       take: (x, y) => {
-        from = y;
         setTouched(true);
         slider.current?.grab(...inBox(x, y));
         return true;
       },
-      move: (x, y) => {
-        if (Math.abs(y - from) > 5) pulledAt.current = performance.now();
-        slider.current?.drag(...inBox(x, y));
-      },
+      move: (x, y) => slider.current?.drag(...inBox(x, y)),
       drop: () => slider.current?.drop(),
     });
     return () => {
@@ -187,8 +181,6 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
   }, [touched]);
 
   const tap = () => {
-    // A mouse that has just pulled it lets go with a click as well.
-    if (performance.now() - pulledAt.current < 80) return;
     setTouched(true);
     slider.current?.open();
   };

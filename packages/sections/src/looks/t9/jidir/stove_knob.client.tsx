@@ -61,7 +61,6 @@ export function StoveKnobClient({ heading, hint, marks, locale }: { heading: str
   const fire = useRef<Flame | null>(null);
   /** How far the gas is open, for a fire that is drawn anew. */
   const gas = useRef(0);
-  const turnedAt = useRef(0);
   const set = useRef<(mark: number) => void>(() => undefined);
   const rtl = readsRtl(locale);
   const now = at < 0 ? null : marks[at];
@@ -102,7 +101,6 @@ export function StoveKnobClient({ heading, hint, marks, locale }: { heading: str
         const by = ((to - last + 540) % 360) - 180;
         last = to;
         if (Math.abs(by) < 0.01) return;
-        turnedAt.current = performance.now();
         turn(Math.max(0, Math.min(END, angle + by)), true);
       },
       // It comes to rest on the nearest mark.
@@ -127,11 +125,7 @@ export function StoveKnobClient({ heading, hint, marks, locale }: { heading: str
   }, [wide]);
 
   /** A tap takes it to the next mark, and from the last one back to off. */
-  const next = () => {
-    // A mouse that has just turned it lets go with a click as well.
-    if (performance.now() - turnedAt.current < 80) return;
-    set.current(at + 1 >= count ? -1 : at + 1);
-  };
+  const next = () => set.current(at + 1 >= count ? -1 : at + 1);
 
   const spoken = now ? `${say(locale, "لحد", "Up to")} ${formatPriceParts(now.sum, locale).amount}` : hint;
   return (

@@ -81,7 +81,6 @@ export function RibbonPullClient({ heading, another, gifts, locale }: { heading:
   const reel = useRef<HTMLVideoElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
   const bow = useRef<Bow | null>(null);
-  const pulledAt = useRef(0);
   const later = useRef(0);
   const flowOnPage = useGiftFlow((s) => s.mounted > 0);
   const openFlow = useGiftFlow((s) => s.open);
@@ -127,7 +126,6 @@ export function RibbonPullClient({ heading, another, gifts, locale }: { heading:
         return true;
       },
       move: (_, y) => {
-        if (Math.abs(y - from) > 5) pulledAt.current = performance.now();
         if (made) made.drag(y);
         else if (y - from > 60) undone();
       },
@@ -144,8 +142,6 @@ export function RibbonPullClient({ heading, another, gifts, locale }: { heading:
   }, [mayRoll, film]);
 
   const pull = () => {
-    // A mouse that has just pulled it lets go with a click as well.
-    if (performance.now() - pulledAt.current < 80) return;
     setTouched(true);
     if (bow.current && rolling) bow.current.pull();
     else setMoment("open");
