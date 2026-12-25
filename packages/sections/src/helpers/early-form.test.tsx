@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { hydrateRoot } from "react-dom/client";
+import { Activity, act, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,6 +151,29 @@ describe("input before the page's scripts run", () => {
       await wakeAnd(tapOrder);
       expect(onOrder.mock.calls).toEqual([[{ name: "Ali", city: "" }]]);
     });
+  });
+
+  it("hands over once, also when the page is put aside and shown again", async () => {
+    const Page = ({ shown }: { shown: boolean }) => (
+      <Activity mode={shown ? "visible" : "hidden"}>
+        <Form />
+      </Activity>
+    );
+    host.innerHTML = renderToString(<Page shown />);
+    type("input", "Ali");
+    tapOrder();
+    let root: Root | undefined;
+    await act(async () => {
+      root = hydrateRoot(host, <Page shown />);
+    });
+    expect(onOrder.mock.calls).toEqual([[{ name: "Ali", city: "" }]]);
+
+    await act(async () => fireEvent.change(field("input"), { target: { value: "Noor" } }));
+    await act(async () => root?.render(<Page shown={false} />));
+    await act(async () => root?.render(<Page shown />));
+    expect(onOrder).toHaveBeenCalledTimes(1);
+    await act(async () => tapOrder());
+    expect(onOrder.mock.calls[1]).toEqual([{ name: "Noor", city: "" }]);
   });
 
   it("lets fresh typing win over a restored draft", async () => {

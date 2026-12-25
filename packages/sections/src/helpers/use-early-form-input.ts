@@ -36,8 +36,10 @@ function replayTyped({ field, text }: EarlyText): void {
  * that restore a draft or a remembered customer, so fresh typing wins.
  */
 export function useEarlyFormInput(formRef: RefObject<HTMLFormElement | null>): void {
-  const [early, setEarly] = useState<{ texts: EarlyText[]; submitted: boolean }>();
-  const [typedIn, setTypedIn] = useState(false);
+  // Both are emptied as they are used: a form that is put aside and shown
+  // again runs its effects again, and must not type or order a second time.
+  const [early, setEarly] = useState<{ texts: EarlyText[]; submitted: boolean } | null>(null);
+  const [submitWaiting, setSubmitWaiting] = useState(false);
 
   // State set in a layout effect makes React run every effect and draw again
   // before the browser may deliver another touch. Without it there is a moment
@@ -56,13 +58,17 @@ export function useEarlyFormInput(formRef: RefObject<HTMLFormElement | null>): v
 
   useEffect(() => {
     if (!early) return;
+    setEarly(null);
     // The form also missed the focus that says "the shopper has started".
     early.texts[0]?.field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     early.texts.forEach(replayTyped);
-    setTypedIn(true);
+    if (early.submitted) setSubmitWaiting(true);
   }, [early]);
 
+  // A step after the typing, so the order is sent with it.
   useEffect(() => {
-    if (early?.submitted && typedIn) formRef.current?.requestSubmit();
-  }, [early, typedIn, formRef]);
+    if (!submitWaiting) return;
+    setSubmitWaiting(false);
+    formRef.current?.requestSubmit();
+  }, [submitWaiting, formRef]);
 }
