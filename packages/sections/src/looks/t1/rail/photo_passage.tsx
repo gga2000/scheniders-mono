@@ -61,7 +61,7 @@ function PhotoPassage({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           fill
           sizes="(max-width: 1023px) 100vw, 60vw"
           unoptimized={!isOptimizableImageHost(src)}
-          className="object-cover object-[36%_62%] lg:object-[50%_64%]"
+          className="object-cover object-[36%_62%] lg:object-[50%_42%]"
         />
       </div>
       {words && (
