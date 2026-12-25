@@ -5,10 +5,10 @@ import { Pencil } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 
-export type OfferStep = "reward" | "scope" | "cond" | "when";
+export type OfferStep = "reward" | "scope" | "cond" | "when" | "how";
 
 export interface TicketFact {
-    step: Exclude<OfferStep, "reward">;
+    step: Exclude<OfferStep, "reward" | "how">;
     icon: ReactNode;
     label: string;
     /** The tile's picture: photos, a figure, a date line. */

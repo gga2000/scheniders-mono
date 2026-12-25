@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -12,15 +13,18 @@ import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
 import { EmptyState, PageHead, SkeletonRows, TABLE_HEAD } from "@/components/shared/kit";
+import { RiskCallList } from "@/components/health/risk-call-list";
+import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { ShopNameLink } from "@/components/shared/shop-name-link";
 import { NumberCell, NumberStrip } from "@/components/shared/number-strip";
-import { formatCount, formatIQD } from "@/lib/format";
+import { SHOPS_AR, countAr, formatCount, formatIQD } from "@/lib/format";
 import { shopFormHref } from "@/lib/shop-actions";
 import { shopsAtRiskLine } from "@/lib/merchant-health";
 import { useCan } from "@/hooks/use-admin-auth";
 import { cn } from "@/lib/utils";
 import { adminFetch } from "@/lib/admin-fetch";
-import { planLabel } from "@/types/admin";
+import { ConsoleLangProvider, useConsoleLang, useMerchantsLang, useT } from "@/lib/console-lang";
+import { HEALTH_KEY, type ShopAtRisk } from "@/lib/shops-at-risk";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -32,15 +36,6 @@ interface PlatformHealth {
   trialTenants: number;
   suspendedTenants: number;
   ordersLast24h: number;
-}
-
-interface RiskIndicator {
-  tenant_id: string;
-  business_name: string;
-  risk_score: number;
-  reasons: string[];
-  balance_iqd: number;
-  plan: string;
 }
 
 interface LowBalanceWallet {
@@ -57,28 +52,9 @@ interface TenantGrowth {
 
 interface HealthData {
   platformHealth: PlatformHealth;
-  riskIndicators: RiskIndicator[];
+  riskIndicators: ShopAtRisk[];
   lowBalanceWallets: LowBalanceWallet[];
   tenantGrowth: TenantGrowth;
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** The points behind each risk (app/api/health/route.ts). */
-const RISK_POINTS = "Wallet under its alert amount: 3. Locked: 3. No orders in 30 days: 2. On hold: 2.";
-
-/*
- * Every shop on this list scored 3 or more (app/api/health/route.ts), so none
- * is painted green as if it were safe: up to 6 amber, 7 and up red.
- */
-function getRiskBarColor(score: number): string {
-  return score <= 6 ? "bg-amber-500" : "bg-red-500";
-}
-
-function getRiskBarBg(score: number): string {
-  return score <= 6 ? "bg-amber-500/15" : "bg-red-500/15";
 }
 
 // ---------------------------------------------------------------------------
@@ -94,10 +70,27 @@ async function fetchHealth(): Promise<HealthData> {
 // Page
 // ---------------------------------------------------------------------------
 
+/**
+ * Shops at risk, in Arabic by default as its sister pages are, with the
+ * Merchants page's switch and the same kept choice. Left to right in both.
+ */
 export default function HealthPage() {
+  const [lang, setLang] = useMerchantsLang();
+  return (
+    <ConsoleLangProvider lang={lang}>
+      <div lang={lang}>
+        <HealthView langSwitch={<MerchantsLangSwitch lang={lang} onChange={setLang} />} />
+      </div>
+    </ConsoleLangProvider>
+  );
+}
+
+function HealthView({ langSwitch }: { langSwitch: ReactNode }) {
+  const t = useT();
+  const lang = useConsoleLang();
   const canTopUp = useCan()("top_up_wallet");
   const pageRead = useQuery<HealthData>({
-    queryKey: ["admin", "health"],
+    queryKey: HEALTH_KEY,
     queryFn: fetchHealth,
     staleTime: 30_000,
     refetchInterval: pollEvery(60_000),
@@ -107,8 +100,8 @@ export default function HealthPage() {
   if (isError && !data) {
     return (
       <div className="p-4 md:p-6 space-y-6">
-        <PageHead title="Shops at risk" />
-        <LoadError what="the health numbers" error={error} onRetry={() => refetch()} retrying={isFetching} />
+        <PageHead title={t("Shops at risk", "متاجر بخطر")}>{langSwitch}</PageHead>
+        <LoadError what={t("the health numbers", "أرقام صحة المتاجر")} error={error} onRetry={() => refetch()} retrying={isFetching} />
       </div>
     );
   }
@@ -129,8 +122,8 @@ export default function HealthPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header */}
-      <PageHead title="Shops at risk" />
-      <StaleLine read={pageRead} what="the health numbers" />
+      <PageHead title={t("Shops at risk", "متاجر بخطر")}>{langSwitch}</PageHead>
+      <StaleLine read={pageRead} what={t("the health numbers", "أرقام صحة المتاجر")} />
 
       {/* Platform Status Bar. While the read runs, a neutral bar of the same
           height holds its place, so the numbers under it do not drop 70 px when
@@ -141,7 +134,7 @@ export default function HealthPage() {
           className="rounded-2xl px-4 py-3 flex items-center gap-3 text-sm font-semibold border border-[var(--card-border)] text-foreground/70"
         >
           <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-          Checking shops...
+          {t("Checking shops...", "دا نشيّك المتاجر...")}
         </div>
       ) : !hasIssues && !health?.totalTenants ? null : (
         <div
@@ -154,127 +147,52 @@ export default function HealthPage() {
           {hasIssues ? (
             <>
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              {shopsAtRiskLine(riskIndicators, lowBalanceWallets)}
+              <p>{shopsAtRiskLine(riskIndicators, lowBalanceWallets, lang)}</p>
             </>
           ) : (
             <>
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              No shop needs a look right now
+              <p>{t("No shop needs a look right now", "ماكو متجر يحتاج نظرة هسه")}</p>
             </>
           )}
         </div>
       )}
 
       {/* Headline numbers, each naming its window (board v6: one surface). */}
-      <NumberStrip columns={4} label="Shop health numbers">
+      <NumberStrip columns={4} label={t("Shop health numbers", "أرقام صحة المتاجر")}>
         <NumberCell
-          label="Active shops, now"
+          label={t("Active shops, now", "متاجر فعّالة، هسه")}
           value={health ? formatCount(health.activeTenants) : "..."}
-          note={health ? `${activePercent}% of ${formatCount(health.totalTenants)} shops` : "..."}
+          note={health ? t(`${activePercent}% of ${formatCount(health.totalTenants)} shops`, `${activePercent}% من ${countAr(health.totalTenants, SHOPS_AR)}`) : "..."}
         />
-        <NumberCell label="Orders, last 24 hours" value={health ? formatCount(health.ordersLast24h) : "..."} />
+        <NumberCell label={t("Orders, last 24 hours", "الطلبات، آخر 24 ساعة")} value={health ? formatCount(health.ordersLast24h) : "..."} />
         <NumberCell
-          label="Shops at risk, now"
+          label={t("Shops at risk, now", "متاجر بخطر، هسه")}
           value={data ? formatCount(riskIndicators.length) : "..."}
           alert={riskIndicators.length > 0}
         />
         <NumberCell
-          label="New shops, this month"
+          label={t("New shops, this month", "متاجر جديدة، هذا الشهر")}
           value={growth ? formatCount(growth.thisMonth) : "..."}
-          note={growth ? `${formatCount(growth.lastMonth)} last month` : "..."}
+          note={growth ? t(`${formatCount(growth.lastMonth)} last month`, `${formatCount(growth.lastMonth)} الشهر الفات`) : "..."}
         />
       </NumberStrip>
 
-      {/* Risk Alerts */}
-      <div className="pastel-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-[var(--card-border)] flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-foreground/70" />
-          <h2 className="text-[15px] font-semibold text-foreground">Why they are at risk</h2>
-          <p className="ml-auto text-[13px] text-foreground/70" title={RISK_POINTS}>
-            Listed from 3 points, red from 7
-          </p>
-        </div>
-
-        {isLoading ? (
-          <SkeletonRows count={4} className="p-4" />
-        ) : riskIndicators.length === 0 ? (
-          <EmptyState icon={CheckCircle2} title="No shops at risk">
-            No shop meets a risk rule: a low wallet, a lock, a hold, or no orders in 30 days.
-          </EmptyState>
-        ) : (
-          <div className="divide-y divide-[var(--card-border)]">
-            {riskIndicators.map((ri) => (
-              <div
-                key={ri.tenant_id}
-                className="px-4 py-3 flex flex-col md:flex-row md:items-center gap-3"
-              >
-                {/* Business info */}
-                <div className="md:w-1/4 min-w-0">
-                  <ShopNameLink id={ri.tenant_id} name={ri.business_name} displayId={null} />
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-foreground/5 text-foreground/70 mt-1 inline-block">
-                    {planLabel(ri.plan)}
-                  </span>
-                </div>
-
-                {/* Risk score bar */}
-                <div className="md:w-1/4 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`flex-1 h-2.5 rounded-full ${getRiskBarBg(
-                        ri.risk_score
-                      )} overflow-hidden`}
-                    >
-                      <div
-                        className={`h-full rounded-full ${getRiskBarColor(
-                          ri.risk_score
-                        )} transition-all duration-500`}
-                        style={{
-                          width: `${Math.min(100, (ri.risk_score / 10) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs font-bold text-foreground/70 tabular-nums shrink-0" title={RISK_POINTS}>
-                      Risk {ri.risk_score} of 10
-                    </span>
-                  </div>
-                </div>
-
-                {/* Reason pills */}
-                <div className="md:flex-1 flex flex-wrap gap-1.5">
-                  {ri.reasons.map((reason) => (
-                    <span
-                      key={reason}
-                      className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-500/15 text-[var(--ink-red)]"
-                    >
-                      {reason}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Balance */}
-                <div className="md:w-32 text-right">
-                  <p className="text-[13px] text-foreground/70">Wallet</p>
-                  <p className="text-sm font-medium text-foreground tabular-nums">
-                    {formatIQD(ri.balance_iqd)}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* The call list */}
+      {isLoading ? <SkeletonRows count={5} row="h-[76px]" /> : <RiskCallList shops={riskIndicators} />}
 
       {/* Low Balance Wallets */}
       <div className="pastel-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--card-border)] flex items-center gap-2">
           <Wallet className="w-4 h-4 text-foreground/70" />
           <h2 className="text-[15px] font-semibold text-foreground">
-            Wallets under their alert amount
+            {t("Wallets under their alert amount", "محافظ تحت حد التنبيه")}
           </h2>
           {!isLoading && (
-            <span className="ml-auto text-xs text-foreground/70">
-              {lowBalanceWallets.length} wallet
-              {lowBalanceWallets.length !== 1 ? "s" : ""}
+            <span className="name-dir ml-auto text-xs text-foreground/70">
+              {lang === "ar"
+                ? countAr(lowBalanceWallets.length, { one: "محفظة", two: "محفظتين", few: "محافظ" })
+                : `${formatCount(lowBalanceWallets.length)} wallet${lowBalanceWallets.length !== 1 ? "s" : ""}`}
             </span>
           )}
         </div>
@@ -282,28 +200,28 @@ export default function HealthPage() {
         {isLoading ? (
           <SkeletonRows count={4} className="p-4" />
         ) : lowBalanceWallets.length === 0 ? (
-          <EmptyState icon={CheckCircle2} title="No wallet is under its alert amount" />
+          <EmptyState icon={CheckCircle2} title={t("No wallet is under its alert amount", "ماكو محفظة تحت حد التنبيه")} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--card-border)]">
                   <th className={TABLE_HEAD}>
-                    Shop
+                    {t("Shop", "المتجر")}
                   </th>
                   <th className={cn(TABLE_HEAD, "text-right")}>
-                    Balance
+                    {t("Balance", "الرصيد")}
                   </th>
                   <th className={cn(TABLE_HEAD, "text-right")}>
-                    Alert amount
+                    {t("Alert amount", "حد التنبيه")}
                   </th>
                   <th className={cn(TABLE_HEAD, "text-right")}>
-                    Short by
+                    {t("Short by", "الناقص")}
                   </th>
                   {/* The shop page's Add money form exists only for a login that may top up. */}
                   {canTopUp && (
                     <th className={TABLE_HEAD}>
-                      <span className="sr-only">Add money</span>
+                      <span className="sr-only">{t("Add money", "ضيف فلوس")}</span>
                     </th>
                   )}
                 </tr>
@@ -335,7 +253,7 @@ export default function HealthPage() {
                             className="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl bg-[var(--card-bg)] hover:bg-foreground/5 text-foreground text-xs font-semibold transition-colors border border-[var(--card-border)]"
                           >
                             <Wallet className="w-3 h-3" />
-                            Add money
+                            {t("Add money", "ضيف فلوس")}
                           </Link>
                         </td>
                       )}

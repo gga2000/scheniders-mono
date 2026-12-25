@@ -218,7 +218,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         { id: "refunded", label: t("orders.chip.refunded"), count: statusCounts.refunded || 0 },
         { id: "refund_pending", label: t("orders.chip.refundPending"), count: statusCounts.refund_pending || 0 },
         { id: "replacements", label: t("orders.chip.replacements"), count: statusCounts.replacements || 0 },
-        { id: "suspended", label: t("orders.chip.suspended"), count: statusCounts.suspended || 0 },
+        { id: "suspended", label: t("orders.status.suspended"), count: statusCounts.suspended || 0 },
         { id: "no_response", label: t("orders.status.noResponse"), count: statusCounts.no_response || 0 },
     ];
 
@@ -510,10 +510,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     );
     // Opening slides the row so «المزيد» sits at its start, with what it
     // opened beside it; closing slides back to «كل الطلبات».
+    const slidFor = useRef(moreOpen);
     useEffect(() => {
         const row = rowRef.current;
         const more = moreRef.current;
         if (isMobile || !row || !more) return;
+        // A row that has not been opened is already at its start.
+        if (slidFor.current === moreOpen) return;
+        slidFor.current = moreOpen;
         if (!moreOpen) {
             row.scrollLeft = 0;
             return;

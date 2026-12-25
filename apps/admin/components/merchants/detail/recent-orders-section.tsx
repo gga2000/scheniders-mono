@@ -7,6 +7,7 @@ import { formatIQD, formatWhen } from "@/lib/format";
 import { useConsoleLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { LoadFailedLine } from "@/components/shared/load-failed-line";
 import { StaleLine } from "@/components/shared/stale-line";
+import { isOrderStatus, ORDER_STATUS_WORDS, type OrderStatusKey } from "@scheniders/shared/order-status-words";
 import { REFUND_ORDER_WORDS, type RefundOrderStatus } from "@scheniders/shared/refund-words";
 
 interface RecentOrdersSectionProps {
@@ -31,28 +32,22 @@ function itemsWord(n: number, lang: ConsoleLang): string {
   return `${n} قطعة`;
 }
 
-/**
- * Each order status in words, with one of four tones. Every status a shop's
- * orders can hold has a word (a test checks it against the shared list,
- * STATUS_TO_STAGE): "suspended" and "refund_delivered" were printed raw
- * (round 18). The words are the merchant's own order list's, so staff and the
- * merchant name an order alike; "In transit" as on Home. The Arabic words are
- * the merchant app's (apps/platform lib/order-status-labels.ts).
- */
-export const ORDER_STATUS: Readonly<Record<string, { word: string; ar: string; tone: Tone }>> = {
-  new: { word: "New", ar: "جديد", tone: "neutral" },
-  contacted: { word: "Contacted", ar: "تم الاتصال", tone: "neutral" },
-  no_response: { word: "No answer", ar: "لم يرد", tone: "neutral" },
-  pending_checkout: { word: "Checkout not finished", ar: "متروكة", tone: "neutral" },
-  suspended: { word: "Suspended", ar: "معلق", tone: "neutral" },
-  confirmed: { word: "Confirmed", ar: "مؤكد", tone: "moving" },
-  in_transit: { word: "In transit", ar: "قيد التوصيل", tone: "moving" },
-  return_pending: { word: "Coming back", ar: "قيد الاسترجاع", tone: "moving" },
-  delivered: { word: "Delivered", ar: "تم التوصيل", tone: "done" },
-  completed: { word: "Completed", ar: "مكتمل", tone: "done" },
-  cancelled: { word: "Cancelled", ar: "ملغي", tone: "lost" },
-  rejected: { word: "Rejected", ar: "مرفوض", tone: "lost" },
-  refund_delivered: { word: "Refund delivered", ar: "تم الاسترجاع", tone: "lost" },
+/** The tone of each order status. Typed against the shared list, so no status can be left out. */
+const STATUS_TONE: Readonly<Record<OrderStatusKey, Tone>> = {
+  new: "neutral",
+  contacted: "neutral",
+  no_response: "neutral",
+  pending_checkout: "neutral",
+  suspended: "neutral",
+  confirmed: "moving",
+  in_transit: "moving",
+  return_pending: "moving",
+  delivered: "done",
+  completed: "done",
+  cancelled: "lost",
+  rejected: "lost",
+  refund_delivered: "lost",
+  refund_failed: "lost",
 };
 
 /**
@@ -79,8 +74,9 @@ export function orderStatus(
   if (order.is_return && isRefundStatus(order.status)) {
     return { word: REFUND_ORDER_WORDS[lang][order.status], tone: REFUND_TONE[order.status] };
   }
-  const known = ORDER_STATUS[order.status];
-  if (known) return { word: lang === "ar" ? known.ar : known.word, tone: known.tone };
+  if (isOrderStatus(order.status)) {
+    return { word: ORDER_STATUS_WORDS[lang][order.status], tone: STATUS_TONE[order.status] };
+  }
   return { word: order.status.replace(/_/g, " "), tone: "neutral" };
 }
 

@@ -44,6 +44,7 @@ vi.mock("@/components/celebrations/celebration-host", () => ({ CelebrationHost: 
 vi.mock("@/components/support/support-host", () => ({ SupportHost: Nothing }));
 vi.mock("@/components/plans/upgrade-panel-host", () => ({ UpgradePanelHost: Nothing }));
 vi.mock("@/components/support/support-view-banner", () => ({ SupportViewBanner: Nothing }));
+vi.mock("@/components/day-brief/day-brief-host", () => ({ DayBriefHost: Nothing }));
 vi.mock("@/components/merchant-guide/merchant-guide-host", () => ({ MerchantGuideHost: Nothing }));
 vi.mock("@/components/pwa/pwa-provider", () => ({ PWAProvider: Passthrough }));
 vi.mock("@/components/connection/connection-status", () => ({ ConnectionStatus: Nothing }));

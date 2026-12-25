@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ORDER_STATUSES, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
 import { changeWords, deliveredShare, governorateName, statusWords } from "./all-stores";
 import { parseCustomersQuery, parseOrdersQuery, revealBody, samePersonBody } from "./all-stores-server";
 
@@ -12,9 +13,12 @@ describe("All stores words", () => {
     expect(governorateName(null, "en")).toBe("No governorate");
   });
 
-  it("writes a status as the shop's Orders page does", () => {
-    expect(statusWords("rejected", "en")).toBe("Refused");
-    expect(statusWords("in_transit", "ar")).toBe("قيد التوصيل");
+  it("writes every status as the shop's Orders page does", () => {
+    for (const status of ORDER_STATUSES) {
+      expect(statusWords(status, "en")).toBe(ORDER_STATUS_WORDS.en[status]);
+      expect(statusWords(status, "ar")).toBe(ORDER_STATUS_WORDS.ar[status]);
+    }
+    expect(statusWords("not_a_status", "ar")).toBe("not_a_status");
   });
 
   it("compares today with the same time last week", () => {

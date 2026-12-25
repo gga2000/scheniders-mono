@@ -3,14 +3,12 @@ import { SHOP_IDENTITY_COLUMNS, shopIdentityFromRow, type ShopIdentityRow } from
 import { verifyAccessToken, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { withFailureReport } from "@/lib/job-monitor";
 import {
-    INVITE_REFUSAL_MESSAGE,
     hashInviteToken,
-    isInviteRefusal,
     isInviteToken,
     isTeamLimitError,
     teamLimitResponse,
-    type InviteRefusal,
 } from "@/lib/team-invites";
+import { INVITE_REFUSAL_MESSAGE, isInviteRefusal, type InviteRefusal } from "@/lib/team-invite-refusal";
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 

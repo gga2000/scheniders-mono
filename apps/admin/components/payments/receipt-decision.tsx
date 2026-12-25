@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, CheckCheck, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatIQD } from "@/lib/format";
 import { StaffReasonInput } from "@/components/shared/staff-reason-input";
@@ -30,6 +30,30 @@ class RepeatReceiptError extends Error {
   }
 }
 
+interface ReceiptDecisionProps {
+  row: TopupQueueItem;
+  canDecide: boolean;
+  canAddMore: boolean;
+  /** This is the receipt on screen. Off it, a failed decision is said in a toast. */
+  shown: boolean;
+  /** It opened by itself a moment ago: a press meant for the one before does nothing. */
+  resting: boolean;
+  /** It left the queue while it was open: nothing here can decide it any more. */
+  gone: boolean;
+  /** The decision is saved (by this press, or by one before it). */
+  onDecided: (id: string) => Promise<void>;
+  /** Puts a receipt that is gone away. */
+  onLeave: () => void;
+}
+
+const FIELD_BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold";
+const BACK = `${FIELD_BUTTON} border border-[var(--card-border)] hover:bg-foreground/5 disabled:opacity-50`;
+
+/** The first press of a double press only: the second landed on a button that had just taken its place. */
+const once = (act: () => void) => (event: MouseEvent) => {
+  if (event.detail <= 1) act();
+};
+
 /**
  * Approve what arrived, or refuse with a reason the shop reads.
  * `canAddMore`: the login may top up wallets (super admins). Without it,
@@ -37,7 +61,7 @@ class RepeatReceiptError extends Error {
  * The same logins alone may add a receipt that was already credited, with a
  * reason (the database checks admin_users too).
  */
-export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueueItem; canDecide: boolean; canAddMore: boolean }) {
+export function ReceiptDecision({ row, canDecide, canAddMore, shown, resting, gone, onDecided, onLeave }: ReceiptDecisionProps) {
   const t = useT();
   const lang = useConsoleLang();
   const queryClient = useQueryClient();
@@ -47,6 +71,7 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   const [confirming, setConfirming] = useState<"approve" | "refuse" | null>(null);
   const [overrideReason, setOverrideReason] = useState("");
   const [foundByServer, setFoundByServer] = useState<RepeatReceiptAnswer | null>(null);
+  const shop = row.business_name ?? t("this shop", "هذا المتجر");
   const decide = useMutation({
     mutationFn: async (decision: TopupDecision) => {
       // A dropped connection or a gateway's 502/504 says the decision may have
@@ -62,11 +87,17 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
       if (!answer.ok) throw failureOf(answer.status, answer.data, t("The decision was not saved.", "القرار ما انحفظ."));
       return null;
     },
-    onSuccess: (alreadyDecided) => {
-      setConfirming(null);
-      if (alreadyDecided) toast.info(alreadyDecided);
+    onSuccess: async (alreadyDecided, decision) => {
+      // The receipt leaves the screen with its answer, so the toast says what happened to it.
+      if (alreadyDecided) toast.info(`${shop}: ${alreadyDecided}`);
+      else if (decision.approve) {
+        const added = formatIQD(decision.amount ?? row.amount_iqd);
+        toast.success(t(`Added ${added} to ${shop}`, `انضاف ${added} لـ ${shop}`));
+      } else toast.success(t(`Refused the receipt from ${shop}`, `انرفض وصل ${shop}`));
+      await onDecided(row.id);
     },
     onError: (error) => {
+      if (!shown) toast.error(`${shop}: ${error.message}`);
       if (!(error instanceof RepeatReceiptError)) return;
       setFoundByServer(error.answer);
       setConfirming(null);
@@ -77,6 +108,24 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   });
 
   if (!canDecide) return <p className="text-xs text-foreground/70">{t("Your login can see receipts but not decide them.", "حسابك يشوف الوصولات بس ما يكدر يقرر بيها.")}</p>;
+
+  // While the answer is on its way the queue may already have dropped it: that is this press at work.
+  if (gone && !decide.isPending) {
+    return (
+      <div className="space-y-2.5 rounded-xl bg-foreground/[0.04] p-3" data-testid="receipt-gone">
+        <p className="flex items-start gap-1.5 text-[13px] font-semibold text-foreground">
+          <CheckCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="name-dir">{t("This receipt is no longer waiting", "هذا الوصل ما عاد ينتظر")}</span>
+        </p>
+        <p className="text-[13px] text-foreground/70">
+          {t("It was already decided, here or by a colleague, so there is nothing to add.", "انحسم من قبل، من هنا أو من زميل، فماكو شي ينضاف.")}
+        </p>
+        <button type="button" onClick={onLeave} className={`${FIELD_BUTTON} bg-foreground text-background hover:opacity-90`}>
+          {t("Go to the next one", "روح للي بعده")}
+        </button>
+      </div>
+    );
+  }
 
   const amountOk = Number.isInteger(amount) && amount >= TOPUP_MIN_IQD && amount <= TOPUP_MAX_IQD;
   // The rule line under the box counts letters; so does the button (round 21, UX new 7).
@@ -91,18 +140,18 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   if (confirming) {
     const approve = confirming === "approve";
     return (
-      <div className="flex flex-col items-end gap-2 text-right" data-testid="payment-confirm">
-        <p className="max-w-64 text-xs font-semibold text-foreground">
+      <div className="space-y-2.5" data-testid="payment-confirm">
+        <p className="text-sm font-semibold text-foreground">
           {approve
             ? t(
-                `Add ${formatIQD(amount)} to ${row.business_name ?? "this shop"}'s wallet?`,
-                `نضيف ${formatIQD(amount)} لمحفظة ${row.business_name ?? "هذا المتجر"}؟`,
+                `Add ${formatIQD(amount)} to ${shop}'s wallet?`,
+                `نضيف ${formatIQD(amount)} لمحفظة ${shop}؟`,
               )
             : t("Refuse this receipt?", "نرفض هذا الوصل؟")}
         </p>
-        {!approve && <p className="max-w-[16rem] text-xs text-foreground/70">{t("The shop will read:", "المتجر راح يقرا:")} “{reason.trim()}”</p>}
+        {!approve && <p className="name-dir break-words text-[13px] text-foreground/70">{t("The shop will read:", "المتجر راح يقرا:")} “{reason.trim()}”</p>}
         {approve && repeated && (
-          <div className="flex w-64 flex-col gap-1.5 text-left">
+          <div className="flex flex-col gap-1.5">
             <p className="text-xs text-[var(--ink-red)]">
               {t(
                 "It was already credited. Say why it is added again; this goes in the staff log.",
@@ -112,23 +161,23 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
             <StaffReasonInput value={overrideReason} onChange={setOverrideReason} placeholder={t("Why add it again?", "ليش تضيفه مرة ثانية؟")} />
           </div>
         )}
-        <div className="flex gap-1.5">
-          <button type="button" onClick={() => setConfirming(null)} className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs">
+        <div className="flex gap-2">
+          <button type="button" disabled={decide.isPending} onClick={() => setConfirming(null)} className={BACK}>
             {t("Back", "رجوع")}
           </button>
           <button
             type="button"
             disabled={decide.isPending || (approve && repeated && !overrideOk)}
-            onClick={() =>
+            onClick={once(() =>
               decide.mutate(
                 approve
                   ? { approve: true, amount, ...(repeated ? { override_reason: overrideReason.trim() } : {}) }
                   : { approve: false, reason: reason.trim() },
-              )
-            }
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50 ${approve ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800"}`}
+              ),
+            )}
+            className={`${FIELD_BUTTON} flex-1 text-white disabled:opacity-50 ${approve ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800"}`}
           >
-            {decide.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
+            {decide.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {approve ? t("Yes, add it", "إي، ضيفه") : t("Yes, refuse", "إي، ارفض")}
           </button>
         </div>
@@ -139,19 +188,19 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
 
   if (refusing) {
     return (
-      <div className="flex w-64 flex-col gap-2">
+      <div className="space-y-2.5">
         <StaffReasonInput rows={3} value={reason} onChange={setReason} placeholder={t("Why? The shop will read this", "ليش؟ المتجر راح يقرا هذا")} />
-        <div className="flex justify-end gap-1.5">
-          <button type="button" onClick={() => setRefusing(false)} className="rounded-lg border border-[var(--card-border)] px-2.5 py-1 text-xs">
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setRefusing(false)} className={BACK}>
             {t("Back", "رجوع")}
           </button>
           <button
             type="button"
             disabled={!reasonOk}
             onClick={() => setConfirming("refuse")}
-            className="inline-flex items-center gap-1 rounded-lg bg-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-40"
+            className={`${FIELD_BUTTON} flex-1 bg-rose-700 text-white hover:bg-rose-800 disabled:opacity-40`}
           >
-            <X className="w-3 h-3" />
+            <X className="h-3.5 w-3.5" />
             {t("Refuse", "ارفض")}
           </button>
         </div>
@@ -160,14 +209,18 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
   }
 
   return (
-    <div className="flex w-64 flex-col gap-2">
+    <div className="space-y-2">
       {repeated && <ReceiptRepeatPanel repeats={repeats} canOverride={canAddMore} />}
-      <label
-        className="text-xs font-semibold text-foreground/70"
-        htmlFor={`amount-${row.id}`}
-      >
-        {t("Amount that arrived", "المبلغ اللي وصل")}
-      </label>
+      <div className="flex items-baseline justify-between gap-2">
+        <label className="text-xs font-semibold text-foreground/70" htmlFor={`amount-${row.id}`}>
+          {t("Amount that arrived", "المبلغ اللي وصل")}
+        </label>
+        {amountOk && (
+          <p className="text-[13px] tabular-nums text-foreground/70" data-testid="amount-read">
+            {formatIQD(amount)}
+          </p>
+        )}
+      </div>
       <input
         id={`amount-${row.id}`}
         type="number"
@@ -177,13 +230,8 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
         step={1000}
         value={Number.isNaN(amount) ? "" : amount}
         onChange={(e) => setAmount(e.target.valueAsNumber)}
-        className="w-full rounded-xl bg-white/80 px-3 py-1.5 text-sm font-semibold tabular-nums ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+        className="w-full rounded-xl bg-white/80 px-3 py-1.5 text-base font-semibold tabular-nums ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
       />
-      {amountOk && (
-        <p className="text-right text-[13px] tabular-nums text-foreground/70" data-testid="amount-read">
-          {formatIQD(amount)}
-        </p>
-      )}
       {overAsked ? (
         <p className="text-xs text-[var(--ink-red)]">
           {t(
@@ -200,23 +248,24 @@ export function ReceiptDecision({ row, canDecide, canAddMore }: { row: TopupQueu
           </p>
       )}
       {!amountOk && <p className="text-xs text-[var(--ink-red)]">{t("Between 1,000 and 10,000,000 IQD.", "بين 1,000 و 10,000,000 IQD.")}</p>}
-      <div className="flex justify-end gap-1.5">
+      <div className="flex gap-2 pt-0.5">
         <button
           type="button"
+          disabled={resting}
           onClick={() => setRefusing(true)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-red)] hover:bg-red-500/10"
+          className={`${FIELD_BUTTON} border border-[var(--card-border)] text-[var(--ink-red)] hover:bg-red-500/10 disabled:opacity-40`}
         >
-          <X className="w-3 h-3" />
+          <X className="h-3.5 w-3.5" />
           {t("Refuse", "ارفض")}
         </button>
         <button
           type="button"
-          disabled={!amountOk || overAsked || (repeated && !canAddMore)}
+          disabled={resting || !amountOk || overAsked || (repeated && !canAddMore)}
           onClick={() => setConfirming("approve")}
-          className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background hover:opacity-90 disabled:opacity-40"
+          className={`${FIELD_BUTTON} flex-1 bg-foreground text-background hover:opacity-90 disabled:opacity-40`}
           data-testid="payment-approve"
         >
-          <Check className="w-3 h-3" />
+          <Check className="h-3.5 w-3.5" />
           {amountOk ? t(`Add ${formatIQD(amount)}`, `ضيف ${formatIQD(amount)}`) : t("Add", "ضيف")}
         </button>
       </div>

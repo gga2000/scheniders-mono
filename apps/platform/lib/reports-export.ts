@@ -134,7 +134,7 @@ function kpiLines(data: ReportsExportData): KpiLine[] {
         { label: t("reports.kpi.delivery"), value: pct(k.deliveryRate), change: k.deliveryRateChange, unit: "pp", higherIsBetter: true },
         { label: t("reports.kpi.contact"), value: pct(k.contactSuccessRate), change: k.contactSuccessChange, unit: "pp", higherIsBetter: true },
         { label: t("reports.kpi.rejection"), value: pct(k.rejectionRate), change: k.rejectionRateChange, unit: "pp", higherIsBetter: false },
-        { label: t("reports.kpi.noResponse"), value: pct(k.noResponseRate), change: k.noResponseChange, unit: "pp", higherIsBetter: false },
+        { label: t("orders.status.no_response"), value: pct(k.noResponseRate), change: k.noResponseChange, unit: "pp", higherIsBetter: false },
         {
             label: t("reports.kpi.processing"),
             value: k.avgProcessingTime === null ? "—" : t("reports.unit.hours", { n: k.avgProcessingTime.toFixed(0) }),
@@ -199,8 +199,8 @@ export function exportReportsToCSV(data: ReportsExportData): { success: boolean 
 
     rows.push([t("reports.city.title")]);
     rows.push([
-        t("reports.city.col.city"), t("reports.common.ordersCap"), t("reports.common.delivered"),
-        t("reports.common.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
+        t("reports.city.col.city"), t("reports.common.ordersCap"), t("orders.status.delivered"),
+        t("orders.status.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
     ]);
     data.cityPerformance.forEach(c => {
         rows.push([
@@ -300,8 +300,8 @@ export function exportReportsToExcel(data: ReportsExportData): { success: boolea
     // City Performance Sheet
     xml += `<Worksheet ss:Name="${sheetName(t("reports.city.title"))}">\n<Table>\n`;
     xml += headerRow([
-        t("reports.city.col.city"), t("reports.common.ordersCap"), t("reports.common.delivered"),
-        t("reports.common.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
+        t("reports.city.col.city"), t("reports.common.ordersCap"), t("orders.status.delivered"),
+        t("orders.status.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
     ]);
     data.cityPerformance.forEach(city => {
         xml += `<Row>`;
@@ -418,8 +418,8 @@ export function printOperationalReport(data: ReportsExportData) {
         <table>
             <thead>
                 ${thRow([
-                    t("reports.city.col.city"), t("reports.common.ordersCap"), t("reports.common.delivered"),
-                    t("reports.common.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
+                    t("reports.city.col.city"), t("reports.common.ordersCap"), t("orders.status.delivered"),
+                    t("orders.status.rejected"), t("reports.city.col.rate"), t("reports.city.col.days"),
                 ])}
             </thead>
             <tbody>

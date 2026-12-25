@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { resolveGovernorate } from "@scheniders/shared";
+import { isOrderStatus, ORDER_STATUS_WORDS } from "@scheniders/shared/order-status-words";
 import type { Tone } from "@/components/shared/kit";
 import { dayOf } from "./baghdad-day";
 import type { ConsoleLang } from "./console-lang";
@@ -51,26 +52,9 @@ export const GROUP_META: Readonly<Record<OrderChip, { en: string; ar: string; to
   returns: { en: "Returns", ar: "استرجاع", tone: "grey" },
 };
 
-/** The order's own status in words, as the shop's Orders page writes it. */
-const STATUS_WORDS: Readonly<Record<string, { en: string; ar: string }>> = {
-  new: { en: "New", ar: "جديد" },
-  contacted: { en: "Contacted", ar: "تم الاتصال" },
-  confirmed: { en: "Confirmed", ar: "مؤكد" },
-  in_transit: { en: "With courier", ar: "قيد التوصيل" },
-  return_pending: { en: "Coming back", ar: "قيد الاسترجاع" },
-  delivered: { en: "Delivered", ar: "تم التوصيل" },
-  completed: { en: "Completed", ar: "مكتمل" },
-  rejected: { en: "Refused", ar: "مرفوض" },
-  cancelled: { en: "Cancelled", ar: "ملغي" },
-  no_response: { en: "No answer", ar: "لم يرد" },
-  suspended: { en: "On hold", ar: "معلق" },
-  refund_delivered: { en: "Refunded", ar: "تم الاسترجاع" },
-};
-
+/** The order's own status, in the words of the shop's Orders page. */
 export function statusWords(status: string, lang: ConsoleLang): string {
-  const words = STATUS_WORDS[status];
-  if (!words) return status;
-  return lang === "ar" ? words.ar : words.en;
+  return isOrderStatus(status) ? ORDER_STATUS_WORDS[lang][status] : status;
 }
 
 export function groupTone(group: string): Tone {

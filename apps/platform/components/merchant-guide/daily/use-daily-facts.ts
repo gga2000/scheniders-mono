@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import type { GovernorateShippingConfig } from "@scheniders/shared";
 import { PRODUCTS_GOAL, type DailyStep } from "@/lib/merchant-guide/daily";
+import { readRings } from "@/lib/order-ring";
 import { shippingModeOf } from "@/lib/shipping-mode";
 import { supabase } from "@/lib/supabase";
 
@@ -51,17 +52,6 @@ async function readPricesSet(tenantId: string): Promise<boolean> {
     if (error) throw error;
     const shipping: GovernorateShippingConfig | null = shippingSchema.parse(data.shipping ?? null);
     return shippingModeOf(shipping ?? undefined) !== "unset";
-}
-
-async function readRings(tenantId: string, userId: string): Promise<boolean> {
-    const [browsers, phones] = await Promise.all([
-        supabase.from("chat_push_subscriptions").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("user_id", userId),
-        // Row security already keeps this to the person's own phones.
-        supabase.from("app_devices").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("alerts_on", true),
-    ]);
-    if (browsers.error) throw browsers.error;
-    if (phones.error) throw phones.error;
-    return (browsers.count ?? 0) + (phones.count ?? 0) > 0;
 }
 
 export function dailyShopKey(tenantId: string) {

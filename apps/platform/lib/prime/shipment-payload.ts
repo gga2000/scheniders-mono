@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { toOmsGovernorateCode } from "@scheniders/shared/governorates";
 import { computeCodAmount, computeRefundPayout, courierAmount } from "@/lib/order-money";
 import { labelReceiptNumber } from "@/lib/dispatch-label";
@@ -157,9 +156,4 @@ export function primeUpdateFields(payload: PrimeShipmentPayload): PrimeShipmentU
         haveReturnItems: payload.haveReturnItems,
         ...(payload.haveReturnItemsDesc ? { haveReturnItemsDesc: payload.haveReturnItemsDesc } : {}),
     };
-}
-
-/** What Prime holds for a shipment, as a short fingerprint: equal fingerprints need no update call. */
-export function primeShipmentHash(fields: PrimeShipmentUpdate): string {
-    return createHash("sha256").update(JSON.stringify(fields)).digest("hex").slice(0, 32);
 }

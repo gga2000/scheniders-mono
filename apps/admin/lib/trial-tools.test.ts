@@ -7,12 +7,12 @@ import {
   stuckStep,
   trackCircles,
   trackState,
-  trialDay,
   trialMessage,
   trialMessageKey,
   undatedSteps,
   type TrialTrack,
 } from "@/lib/trial-tracks";
+import { trialDay } from "@/lib/trial-day";
 
 // 16 Dec 2026, 12:00 in Baghdad (UTC+3).
 const NOW = new Date("2026-12-16T09:00:00Z");

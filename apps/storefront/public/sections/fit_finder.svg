@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="What fits my space section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#c9dfcf"/>
+  <rect x="126" y="12" width="68" height="24" rx="6" fill="#7c1f2c"/>
+  <rect x="60" y="48" width="200" height="4" rx="2" fill="#7c1f2c"/>
+  <circle cx="196" cy="50" r="9" fill="#7c1f2c"/>
+  <rect x="0" y="120" width="112" height="50" fill="#fbf5e6"/>
+  <rect x="208" y="120" width="112" height="50" fill="#fbf5e6"/>
+  <rect x="0" y="114" width="112" height="6" fill="#7c1f2c"/>
+  <rect x="208" y="114" width="112" height="6" fill="#7c1f2c"/>
+  <rect x="112" y="70" width="96" height="100" fill="#fbf5e6"/>
+  <rect x="128" y="78" width="64" height="92" rx="9" fill="#7c1f2c"/>
+  <rect x="111" y="70" width="2" height="100" fill="#7c1f2c"/>
+  <rect x="207" y="70" width="2" height="100" fill="#7c1f2c"/>
+  <rect x="0" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="16" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="32" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="48" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="64" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="80" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="96" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="112" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="128" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="144" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="160" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="176" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="192" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="208" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="224" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="240" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="256" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="272" y="185" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="288" y="170" width="16" height="15" fill="#7c1f2c"/>
+  <rect x="304" y="185" width="16" height="15" fill="#7c1f2c"/>
+</svg>

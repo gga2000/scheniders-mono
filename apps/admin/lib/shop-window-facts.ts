@@ -115,9 +115,6 @@ export function seenDays(activeDays: readonly boolean[]): number {
   return activeDays.filter(Boolean).length;
 }
 
-/** 07XXXXXXXXX, Latin digits: the only phone form the database takes. */
-export const OWNER_PHONE = /^07\d{9}$/;
-
 /** Baghdad has no summer time: always UTC+3. */
 const BAGHDAD_OFFSET_MS = 3 * 3_600_000;
 

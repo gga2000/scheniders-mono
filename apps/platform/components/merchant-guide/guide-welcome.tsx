@@ -8,6 +8,7 @@ import type { FoundationStep } from "@/lib/merchant-guide/foundation";
 import { lineText, type GuideLocale } from "@/lib/merchant-guide/script";
 import { firstName, welcomePath } from "@/lib/merchant-guide/welcome-path";
 import { cn } from "@/lib/utils";
+import { useCoversPageFilm } from "@/components/first-run/film";
 import { GuideCaption } from "./guide-caption";
 import { GuideSoundButton } from "./guide-sound-button";
 import { GuideTiles } from "./guide-tiles";
@@ -52,6 +53,7 @@ export function GuideWelcome({
     const modalRef = useModalFocus<HTMLElement>(true);
     const { t } = useLanguage();
     const dir = useTextDir();
+    useCoversPageFilm();
     const [name, setName] = useState(initialName);
     const [channel, setChannel] = useState<Channel | null>(initial?.channel ?? null);
     const [team, setTeam] = useState<Team | null>(initial?.staff === undefined ? null : initial.staff ? "staff" : "solo");
