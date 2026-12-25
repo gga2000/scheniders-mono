@@ -92,7 +92,9 @@ DO $$ BEGIN
   ASSERT (SELECT stock_quantity = 6 AND open_box_quantity = 0 FROM public.product_variants), 'the size too';
   ASSERT (SELECT sum(delta_stock) = 0 AND sum(delta_open_box) = 2 AND count(*) = 3 FROM public.inventory_ledger WHERE product_id IS NOT NULL), 'the ledger adds up';
   ASSERT (SELECT sum(delta_stock) = 1 AND sum(delta_open_box) = 0 AND count(*) = 3 FROM public.inventory_ledger WHERE variant_id IS NOT NULL), 'and for the size';
-  ASSERT (SELECT count(*) = 1 FROM public.inventory_ledger WHERE reason = 'undo_after_sale:restock'), 'an undo names what it took back';
+  ASSERT (SELECT count(*) = 1 FROM public.inventory_ledger WHERE reason = 'after_sale:undo_restock'), 'an undo names what it took back';
+  -- The Stock tab (stock_exit_rows) counts what left the shelf by this start.
+  ASSERT (SELECT bool_and(reason LIKE 'after_sale:%') FROM public.inventory_ledger), 'the Stock tab counts a take-back too';
   ASSERT (SELECT data = '{"name": "Envoy", "variant": null, "qty": 2, "condition": "sealed", "note": "box dented"}' AND actor_name = 'Karrar'
             FROM public.order_events WHERE kind = 'piece_received' AND actor_name <> 'Ali'), 'who took it in, and how';
   ASSERT (SELECT data->>'condition' = 'sealed' AND data->>'note' = 'box dented' FROM public.order_events

@@ -183,7 +183,7 @@ BEGIN
             VALUES (_tenant_id, CASE WHEN _was.variant_id IS NULL THEN _was.product_id END, _was.variant_id, _was.order_id, 0,
                     CASE WHEN _was.disposition = 'restock' THEN -_was.qty ELSE 0 END,
                     CASE WHEN _was.disposition = 'open_box' THEN -_was.qty ELSE 0 END,
-                    'undo_after_sale:' || _was.disposition);
+                    'after_sale:undo_' || _was.disposition);
         END IF;
     END IF;
 
