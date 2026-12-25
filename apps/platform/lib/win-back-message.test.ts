@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WIN_BACK_STOP_LINE, arabicMonths, greetingName, monthsSince, readyWinBackText, winBackMessage } from "./win-back-message";
+import { WIN_BACK_STOP_LINE, arabicMonths, monthsSince, readyWinBackText, winBackMessage } from "./win-back-message";
 
 const now = new Date("2026-12-24T12:00:00Z");
 const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -33,19 +33,10 @@ describe("the message to a quiet customer", () => {
     });
 
     it("greets without a name when there is none, and fills a value once", () => {
-        expect(winBackMessage({ ...customer, name: "07701234567" }, shop, now)).toMatch(/^هلا، وياك/);
+        for (const name of ["07701234567", "بدون اسم", null]) expect(winBackMessage({ ...customer, name }, shop, now)).toMatch(/^هلا، وياك/);
         // A product called «{المدة}» or with a dollar sign is text, not a slot.
         expect(winBackMessage({ ...customer, productName: "$& {المدة}" }, shop, now)).toContain("أخذت $& {المدة} قبل");
     });
-
-    it.each([
-        ["أبو علي حسن", "أبو علي"],
-        ["عبد الله محمد", "عبد الله"],
-        ["زينب", "زينب"],
-        ["م", ""],
-        ["", ""],
-        [null, ""],
-    ])("greets %s by %s", (full, first) => expect(greetingName(full)).toBe(first));
 
     it.each([[1, "شهر"], [2, "شهرين"], [3, "3\u00a0أشهر"], [10, "10\u00a0أشهر"], [11, "11\u00a0شهر"], [12, "سنة"], [23, "سنة"], [24, "سنتين"], [40, "3\u00a0سنوات"]])(
         "says %i months as «%s»",
