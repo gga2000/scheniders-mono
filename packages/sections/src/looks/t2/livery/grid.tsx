@@ -10,16 +10,19 @@ import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
-import { isCutOut, PhotoLink, Pic } from "../pic";
-import { PricePlate } from "./plate";
 import { Paint } from "../paint";
+import { isCutOut, PhotoLink, Pic } from "../pic";
+import { FitsMyCar } from "./car-badge.lazy";
 import { LIVERY_PARTS } from "./css";
+import { carFitLine } from "./fits";
+import { PricePlate } from "./plate";
 
 function LiveryCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
   const lead = index % 8 === 0;
   const wide = lead || index % 8 === 5;
   const own = !isCutOut(product.image_url);
+  const cars = carFitLine(product);
   // The odd one out on a phone takes the row.
   const odd = !wide && [1, 3, 6].includes(index % 8);
   const add = !f.soldOut && !f.needsChoice && (
@@ -45,6 +48,13 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
         />
         <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
+        {cars && (
+          <FitsMyCar
+            cars={cars}
+            locale={locale}
+            className="pointer-events-none absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-lg bg-bk-success px-2 py-1 font-bk-body text-[12px] font-bold text-[color:var(--bk-ink-on-success)] lg:bottom-3 lg:start-3 lg:px-3 lg:py-1.5 lg:text-[14px]"
+          />
+        )}
       </div>
       {!wide && add && <span className="absolute start-2.5 top-2.5 z-10">{add}</span>}
       <div className={cn("relative mt-auto p-4 pt-0", wide && "p-5 pt-0 lg:p-10 lg:pt-0")}>
@@ -73,6 +83,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
 
 export const liveryGrid: LookGrid = {
   Card: LiveryCard,
+  needsProductAttributes: true,
   gridClassName: "-mx-1.5 grid grid-flow-dense grid-cols-2 gap-2.5 lg:mx-0 lg:grid-cols-4 lg:gap-4",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",

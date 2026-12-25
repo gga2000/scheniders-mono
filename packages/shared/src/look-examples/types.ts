@@ -19,6 +19,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   ages?: [min: number, max: number];
   /** Outer size, for looks that draw products to scale. */
   size_cm?: PieceSize;
+  /** The cars it fits, as a shop writes them on a product (car-fit.ts). */
+  fits_i18n?: I18nString;
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

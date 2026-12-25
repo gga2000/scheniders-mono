@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
+import { CAR_FIT_KEY, showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { CarFitField } from "./car-fit-field";
 import { EditorChapter } from "./editor-chapter";
 import type { SpecChanges } from "./use-spec-changes";
 import { cn } from "@/lib/utils";
@@ -125,6 +126,7 @@ function AttributeField({
         }
 
         case "text": {
+            if (def.key === CAR_FIT_KEY) return <CarFitField name={name} value={value} onSave={onSave} onClear={onClear} />;
             const current = (value ?? {}) as Record<string, string>;
             const write = (lang: "ar" | "en", text: string) => {
                 const next = { ...current, [lang]: text };

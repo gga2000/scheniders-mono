@@ -34,6 +34,8 @@ export interface LookCardProps {
 /** How `product_grid` draws its cards for a look. */
 export interface LookGrid {
   Card: ComponentType<LookCardProps>;
+  /** The card reads the product's attributes (SectionDefinition.needsProductAttributes). */
+  needsProductAttributes?: boolean;
   /** The grid's own classes (columns, gaps). Reading direction is added. */
   gridClassName: string;
   /** Classes for the box around the whole grid; default `mx-auto max-w-6xl`. */

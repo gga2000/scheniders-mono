@@ -12,14 +12,16 @@
 
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { resolveI18n, type LocaleCode, type PlacedPart } from "@scheniders/shared";
+import { CAR_FIT_KEY, resolveI18n, type LocaleCode, type PlacedPart } from "@scheniders/shared";
+import { readCarFits, writeCarFits } from "@scheniders/shared/car-fit";
 import { i18nStringOptional } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
+import type { Product } from "../../types";
 import { partsAt } from "../../helpers/page-parts-block";
 import { RichText } from "../../helpers/rich-text";
 import { cn } from "../../helpers/utils";
-import { flow, productSpecs } from "./kit";
+import { flow, productSpecs, type Spec } from "./kit";
 import { Pic } from "./pic";
 
 const schema = z.object({
@@ -40,7 +42,7 @@ const defaultProps: Props = {
 type Style = Props["style"];
 
 const BOX: Record<Style, string> = {
-  tiles: "grid grid-cols-2 gap-1.5 [&>div:last-child:nth-child(odd)]:col-span-2",
+  tiles: "grid grid-cols-2 gap-1.5",
   rows: "border-t border-bk-ink/20",
   plate: "rounded-bk-card border-2 border-current p-1.5 [&>div:last-child]:border-0",
 };
@@ -70,6 +72,32 @@ function Chapter({ title, field, part, children }: { title: string; field?: stri
       {children}
     </div>
   );
+}
+
+/** The facts, the cars it fits said in the shopper's language, and left out
+ *  on a page where car_check lists them. */
+function factsOf(p: Product, { locale, page_section_types }: SectionRenderContext["runtime"]): Spec[] {
+  return productSpecs(p, locale, { lists: true })
+    .flatMap((s) => {
+      if (s.key !== CAR_FIT_KEY) return [s];
+      if (page_section_types?.includes("car_check")) return [];
+      const fits = readCarFits(s.value);
+      return fits ? [{ ...s, value: writeCarFits(fits, locale) }] : [];
+    })
+    .slice(0, 16);
+}
+
+/** Tiles stand in pairs: a long value takes the row, and so does a tile
+ *  with nothing beside it. */
+function wideTiles(specs: Spec[]): boolean[] {
+  const wide = specs.map((s) => s.value.length > 22);
+  let alone = -1;
+  wide.forEach((isWide, i) => {
+    if (isWide && alone >= 0) wide[alone] = true;
+    alone = isWide || alone >= 0 ? -1 : i;
+  });
+  if (alone >= 0) wide[alone] = true;
+  return wide;
 }
 
 function OwnTable({ rows, style }: { rows: string[][]; style: Style }) {
@@ -125,7 +153,8 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const p = ctx.product;
   if (!p) return null;
   const { locale } = ctx.runtime;
-  const specs = productSpecs(p, locale).slice(0, 16);
+  const specs = factsOf(p, ctx.runtime);
+  const wide = props.style === "tiles" ? wideTiles(specs) : [];
   const said = new Set(specs.map((s) => s.key));
   const notes = (p.feature_cards ?? []).filter((f) => f.title.trim() && f.body.trim() && !said.has(f.title.trim()));
   const text = props.show_description ? (p.description?.trim() ?? "") : "";
@@ -157,10 +186,10 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
         {specs.length > 0 && (
           <Chapter title={p.specs_title || resolveI18n(props.heading_i18n, locale).trim()} field="heading_i18n">
             <dl data-facts={props.style} className={BOX[props.style]}>
-              {specs.map((s) => (
-                <div key={s.key} className={ROW[props.style]}>
+              {specs.map((s, i) => (
+                <div key={s.key} className={cn(ROW[props.style], wide[i] && "col-span-2")}>
                   <dt className="shrink-0 font-bk-body text-[13px] opacity-70">{s.label}</dt>
-                  <dd className={cn("font-bk-display font-bold leading-snug", props.style === "tiles" ? "text-[20px]" : "text-end text-[16px]")}>
+                  <dd className={cn("font-bk-display font-bold leading-snug", props.style !== "tiles" ? "text-end text-[16px]" : s.value.length > 40 ? "text-[17px]" : "text-[20px]")}>
                     <bdi>{s.value}</bdi>
                   </dd>
                 </div>

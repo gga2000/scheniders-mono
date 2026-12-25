@@ -11,6 +11,7 @@
 // =====================================================================
 
 import {
+  CAR_FIT_KEY,
   EXAMPLE_PRODUCT_ID_PREFIX,
   exampleProductsFor,
   lookExamplesFor,
@@ -69,6 +70,22 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
   };
 }
 
+/** The cars an example fits, as the detail a shop would have filled in. */
+function exampleCars(e: LookExample): Pick<Product, "attributes"> {
+  if (!e.fits_i18n) return {};
+  const def = {
+    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${CAR_FIT_KEY}`,
+    key: CAR_FIT_KEY,
+    kind: "text" as const,
+    name_i18n: { ar: "يركب على", en: "Fits" },
+    is_filterable: false,
+    is_comparable: false,
+    display_order: 0,
+    category_ids: null,
+  };
+  return { attributes: [{ kind: "text", def, value: e.fits_i18n }] };
+}
+
 function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: number, live: boolean): Product {
   return {
     id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}`,
@@ -84,6 +101,7 @@ function toProduct(e: LookExample, tenantId: string, locale: LocaleCode, order: 
     ...exampleOptions(e, locale),
     ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
     ...(e.size_cm ? { dimensions: e.size_cm } : {}),
+    ...exampleCars(e),
     feature_cards: e.features.map((f) => ({
       title: pick(f.title_i18n, locale),
       body: pick(f.body_i18n, locale),

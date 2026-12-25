@@ -3777,6 +3777,12 @@ export const en: Record<string, string> = {
     "attributes.value.noTaxonomy": "You haven't defined any attributes yet.",
     "attributes.value.defineThem": "Define them",
     "attributes.value.manage": "Edit the specs list",
+    "attributes.cars.all": "All cars",
+    "attributes.cars.from": "From",
+    "attributes.cars.to": "To",
+    "attributes.cars.anyYear": "Any",
+    "attributes.cars.placeholder": "Write a car, like Kia Sportage 2016 to 2022",
+    "attributes.cars.help": "Shoppers write their car in the store and see whether this product fits it. A car that isn't on the list comes to you as a question.",
 
     // Sub-tabs
     // KPI header

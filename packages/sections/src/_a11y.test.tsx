@@ -125,6 +125,13 @@ const deviceShop: Partial<SectionRenderContext> = {
   category_product_ids: {},
 };
 
+/** A car part with the cars written on it. */
+const CARS_DEF = { ...steps[0].def, id: "a0000000-0000-4000-8000-0000000000c0", key: "fits_car", name_i18n: { ar: "يركب على" } };
+const carPart: Product = {
+  ...devices[0],
+  attributes: resolveProductAttributes([CARS_DEF], [{ product_id: devices[0].id, attribute_def_id: CARS_DEF.id, value: { ar: "كيا سبورتج 2016 لحد 2022، هيونداي توسان" } }]),
+};
+
 /** The page a section sits on, where the perfume's page would leave it empty. */
 const PAGES: Record<string, Partial<SectionRenderContext>> = {
   booking_service: { product: service },
@@ -134,6 +141,8 @@ const PAGES: Record<string, Partial<SectionRenderContext>> = {
   setup_builder: deviceShop,
   fit_finder: deviceShop,
   job_picker: deviceShop,
+  car_picker: { ...deviceShop, products: [carPart] },
+  car_check: { ...deviceShop, product: carPart },
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */
@@ -201,6 +210,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem("schn-my-car");
   vi.unstubAllGlobals();
 });
 
@@ -240,6 +250,17 @@ describe("states a shopper brings about", () => {
     const root = await show(section, props);
     refuse(root);
     await waitFor(() => expect(phone(root)?.getAttribute("aria-invalid")).toBe("true"));
+    expect(await violations(root)).toEqual([]);
+  });
+
+  it.each([
+    ["home", "car_picker"],
+    ["product", "car_check"],
+  ])("a car written on the %s page, with its answer", async (_page, type) => {
+    window.localStorage.setItem("schn-my-car", JSON.stringify({ name: "كيا سبورتج", year: "2018" }));
+    const section = BUILTIN_SECTIONS.find((s) => s.type === type) as AnySectionDefinition;
+    const root = await show(section, section.defaultProps, PAGES[type]);
+    expect(root.querySelector("[role=status]")?.textContent).toContain("يركب على كيا سبورتج 2018");
     expect(await violations(root)).toEqual([]);
   });
 

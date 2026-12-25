@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { CAR_FIT_KEY } from "@scheniders/shared";
 import { runHealthChecks } from "@scheniders/shared/health-rules";
 import { policyReviewState } from "@scheniders/shared/policy-pages";
+import { ATTRIBUTE_TEMPLATES } from "./business-types";
 import { buildStarterStoreConfigV2, recommendedTemplateForVertical, STARTER_TEMPLATES, STARTER_VERTICALS, starterTaxonomy } from "./starter-store";
 import { getStoreTemplate } from "./store-templates";
 import { CONTENT_PACKS } from "./store-templates/content-packs";
@@ -332,6 +334,14 @@ describe("buildStarterStoreConfigV2 — content packs (W6.1)", () => {
         expect(t.categories.map((c) => c.slug)).toContain("work");
         expect(t.attribute_defs.map((a) => a.key)).toContain("scent_family");
         expect(starterTaxonomy(undefined).pack.id).toBe("general");
+    });
+
+    // The car store reads one list of cars, wherever the shop got its details from.
+    it("seeds the cars a part fits as the same detail the product page offers", () => {
+        const seeded = starterTaxonomy("general", "t2_livery").attribute_defs.find((d) => d.key === CAR_FIT_KEY);
+        const offered = ATTRIBUTE_TEMPLATES.flatMap((t) => t.attributes).find((d) => d.key === CAR_FIT_KEY);
+        expect(seeded).toMatchObject({ kind: "text", name_i18n: { ar: "يركب على" } });
+        expect(offered).toMatchObject({ kind: "text", name_i18n: { ar: "يركب على" } });
     });
 
     // A template may word a trade's pack its own way (a tools shop's sections

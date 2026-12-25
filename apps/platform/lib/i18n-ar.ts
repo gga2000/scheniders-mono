@@ -4221,6 +4221,12 @@ export const ar: Record<string, string> = {
     "attributes.value.noTaxonomy": "لحد هسه ما عرّفت أي خاصية.",
     "attributes.value.defineThem": "عرّفها",
     "attributes.value.manage": "عدّل قائمة المواصفات",
+    "attributes.cars.all": "كل السيارات",
+    "attributes.cars.from": "من",
+    "attributes.cars.to": "لحد",
+    "attributes.cars.anyYear": "أي سنة",
+    "attributes.cars.placeholder": "اكتب سيارة، مثل: كيا سبورتج 2016 لحد 2022",
+    "attributes.cars.help": "الزبون يكتب سيارته بالمتجر، ونكله إذا هذا المنتج يركب عليها. وإذا سيارته مو بالقائمة، نخليه يسألك.",
 
     // Sub-tabs
     // KPI header

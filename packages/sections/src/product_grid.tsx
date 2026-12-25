@@ -902,10 +902,12 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: ProductGridRender,
-  // Only a catalog card with a key spec line reads attributes; every other
-  // grid keeps the home page free of the extra query.
+  // Only a catalog card with a key spec line and a look whose card says so
+  // read attributes; every other grid keeps the home page free of the extra query.
   needsProductAttributes: (raw) => {
-    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown } | null;
+    const p = raw as { look_id?: unknown; card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown } | null;
+    const look = lookGrid(typeof p?.look_id === "string" ? p.look_id : undefined);
+    if (look) return look.needsProductAttributes === true;
     if (p?.card_style !== "catalog") return false;
     // A merchant-picked tint, like a key spec, lives on an attribute.
     return p.card_tint === true || (typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "");
