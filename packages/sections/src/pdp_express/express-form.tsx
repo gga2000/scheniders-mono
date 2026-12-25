@@ -49,9 +49,8 @@ import {
   IRAQI_MOBILE_DIGITS,
   phoneDigits,
   phoneIssue,
-  type PhoneIssue,
 } from "./phone";
-import { firstName, readsRtl, xs } from "./text";
+import { firstName, phoneIssueLine, readsRtl, xs } from "./text";
 import { usePhoneInput } from "./use-phone-input";
 
 const inputCls =
@@ -59,16 +58,6 @@ const inputCls =
 const errorCls = "mt-1 font-bk-body text-xs font-bold text-bk-danger";
 /** Grouped phone digits read left to right in every locale. */
 const phoneInputCls = "pr-10 text-left tabular-nums";
-
-const ISSUE_KEY: Record<
-  PhoneIssue,
-  "phoneShort" | "phoneLong" | "phonePrefix" | "phoneOperator"
-> = {
-  short: "phoneShort",
-  long: "phoneLong",
-  prefix: "phonePrefix",
-  operator: "phoneOperator",
-};
 
 type StageStep = "name" | "address" | "extras";
 
@@ -367,7 +356,7 @@ export function ExpressForm({
   const altA11y = m.fieldA11yCore("alt_phone");
   // A live reason wins over the generic submit-time message.
   const phoneMessage = liveIssue
-    ? xs(ISSUE_KEY[liveIssue], locale, { count: digits.length })
+    ? phoneIssueLine(liveIssue, digits, locale)
     : (fieldErrors.phone ?? null);
   const hintId = `${phoneA11y.id}-next`;
   const showNextHint =

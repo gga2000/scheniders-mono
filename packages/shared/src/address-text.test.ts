@@ -50,6 +50,10 @@ describe("reading an address written like telling a driver", () => {
     expect(readAddress("قرب مول المنصور بغداد")).toMatchObject({ governorate: "BG", landmark: "قرب مول المنصور" });
   });
 
+  it("tells each thing the house is near apart", () => {
+    expect(readAddress("الكرادة داخل قرب ساحة الحرية مقابل صيدلية النور").landmark).toBe("قرب ساحة الحرية، مقابل صيدلية النور");
+  });
+
   it("keeps house numbers and landmarks away from the place", () => {
     expect(readAddress("بغداد الدورة محلة 822 زقاق 12 دار 5 يم جامع الرحمن")).toMatchObject({ where: "الدورة", landmark: "يم جامع الرحمن" });
     expect(readAddress("بغداد، زيونة، شارع الربيعي")).toMatchObject({ where: "زيونة", street: "شارع الربيعي" });

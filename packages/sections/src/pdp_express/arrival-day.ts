@@ -37,7 +37,7 @@ function baghdadDay(at: Date): number {
   return Date.UTC(get("year"), get("month") - 1, get("day")) / 86_400_000;
 }
 
-/** «باچر، الأربعاء 4 تشرين الثاني» — today/tomorrow named, then the date. */
+/** «باجر، الأربعاء 4 تشرين الثاني»: today/tomorrow named, then the date. */
 export function formatArrivalDay(now: Date, etaHours: number, locale: LocaleCode): string {
   const at = new Date(now.getTime() + etaHours * 3_600_000);
   const date = new Intl.DateTimeFormat(localeTag(locale), {
@@ -45,7 +45,11 @@ export function formatArrivalDay(now: Date, etaHours: number, locale: LocaleCode
     weekday: "long",
     day: "numeric",
     month: "long",
-  }).format(at);
+  })
+    .formatToParts(at)
+    // The one comma is after today/tomorrow, not after the weekday too.
+    .map((part) => (part.type === "literal" ? part.value.replace("،", "") : part.value))
+    .join("");
   const ahead = baghdadDay(at) - baghdadDay(now);
   if (ahead === 0) return xs("arrivalToday", locale, { date });
   if (ahead === 1) return xs("arrivalTomorrow", locale, { date });

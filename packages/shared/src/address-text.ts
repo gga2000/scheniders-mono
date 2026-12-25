@@ -131,6 +131,9 @@ function segmentsOf(text: string): Word[][] {
 }
 
 const spoken = (words: readonly Word[]) => words.map((w) => w.raw).join(" ");
+/** «قرب ساحة الحرية، مقابل صيدلية النور»: each thing the house is near, apart. */
+const spokenNear = (words: readonly Word[]) =>
+  words.map((w, i) => (i > 1 && NEAR_WORDS.has(w.plain) ? `، ${w.raw}` : i > 0 ? ` ${w.raw}` : w.raw)).join("");
 const isHouseNumber = (words: readonly Word[], at: number) => HOUSE_WORDS.has(words[at].plain) && /^\d/.test(words[at + 1]?.plain ?? "");
 const withoutHouseNumbers = (words: readonly Word[]) => words.filter((_, i) => !isHouseNumber(words, i) && !(i > 0 && isHouseNumber(words, i - 1)));
 
@@ -231,7 +234,7 @@ export function readAddress(text: string): AddressReading {
   const landmark = near
     .map((words) => {
       const end = words.findIndex((_, i) => i > 0 && isHouseNumber(words, i));
-      return spoken(end < 0 ? words : words.slice(0, end));
+      return spokenNear(end < 0 ? words : words.slice(0, end));
     })
     .find((said) => said.includes(" "));
 
