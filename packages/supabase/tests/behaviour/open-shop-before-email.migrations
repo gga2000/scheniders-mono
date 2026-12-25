@@ -1,4 +1,4 @@
 20261129215356_auth_step_up.sql
 20261129224752_auth_password_write_guard.sql
 20261224145548_auth_mailbox_proven.sql
-20261225134500_open_shop_before_email_proof.sql
+20261225233530_open_shop_before_email_proof.sql

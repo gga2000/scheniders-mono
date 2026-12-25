@@ -21,7 +21,7 @@ import type { createSupabaseServiceClient } from "@/lib/supabase-server";
  * password is set through a mailed link (recordMailboxProven), or when the
  * address's own Google account signs in (claimUnprovenAccount).
  *
- * Database side: migration 20261225134500_open_shop_before_email_proof.sql.
+ * Database side: migration 20261225233530_open_shop_before_email_proof.sql.
  */
 
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;

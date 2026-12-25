@@ -1,5 +1,5 @@
 -- Throwaway Postgres database shaped like the live objects
--- 20261225160500_completed_ticks_the_payment.sql reads, as live on 25 Dec 2026.
+-- 20261225233532_completed_ticks_the_payment.sql reads, as live on 25 Dec 2026.
 -- NEVER run this against Supabase: it creates roles and an auth schema.
 
 DO $roles$

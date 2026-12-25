@@ -1,5 +1,5 @@
 -- Throwaway Postgres database shaped like the live objects
--- 20261225134500_open_shop_before_email_proof.sql touches: auth.users with the
+-- 20261225233530_open_shop_before_email_proof.sql touches: auth.users with the
 -- columns it reads, auth.one_time_tokens (the auth server's own copy of a
 -- mailed link), auth.identities, auth.sessions, and the app's own ways in
 -- (passkeys, the devices order alerts ring on), as live on 25 Dec 2026.

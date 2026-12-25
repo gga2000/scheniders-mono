@@ -1,4 +1,4 @@
--- 20261225134500: a new shop opens before its owner confirms the email. The
+-- 20261225233530: a new shop opens before its owner confirms the email. The
 -- app calls every function here as the service role, which may not read
 -- auth.users itself.
 
