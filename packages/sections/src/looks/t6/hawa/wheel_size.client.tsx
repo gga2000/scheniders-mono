@@ -20,11 +20,13 @@ const CSS = `
 .wheel-size{--d:calc(var(--small) + (var(--large) - var(--small))*var(--t));--x:calc(var(--side) + (100cqw - 2*var(--side) - var(--d))*var(--t))}
 .wheel-place{width:var(--d);height:var(--d);bottom:calc(var(--ground)*.3)}
 .wheel-turn{transition:transform 140ms linear}
+.wheel-hint{animation:wheel-hint 300ms ease-out}
+@keyframes wheel-hint{from{opacity:0}}
 .wheel-range{-webkit-appearance:none;appearance:none;background:none;touch-action:pan-y;cursor:grab}
 .wheel-range:active{cursor:grabbing}
 .wheel-range::-webkit-slider-thumb{-webkit-appearance:none;width:var(--d);height:14rem;opacity:0}
 .wheel-range::-moz-range-thumb{width:var(--d);height:14rem;border:0;opacity:0}
-@media (prefers-reduced-motion:reduce){.wheel-turn{transition:none}}
+@media (prefers-reduced-motion:reduce){.wheel-turn{transition:none}.wheel-hint{animation:none}}
 `;
 
 export function WheelSizeClient({
@@ -48,6 +50,8 @@ export function WheelSizeClient({
   // It rolls without slipping: about three turns from one end to the other.
   const turn = t * 1100 * (rtl ? -1 : 1);
   const edge = rtl ? "right" : "left";
+  // The line stands on the half of the floor that the wheel leaves free.
+  const lineOnRight = t > 0.5 === rtl;
   const message = say(locale, `مرحبا، طولي ${cm} سم. شنو عدكم بعجل ${inches}؟`, `Hi, I am ${cm} cm tall. What do you have with ${inches} inch wheels?`);
   return (
     <section data-wheel-size="" className="wheel-size relative overflow-hidden" style={{ backgroundColor: LIME, color: TAR, ["--t" as string]: t }}>
@@ -86,7 +90,7 @@ export function WheelSizeClient({
           className={cn("wheel-range absolute inset-x-[var(--side)] bottom-2 h-56 lg:h-80", rtl && "[direction:rtl]")}
           style={{ width: "calc(100% - 2*var(--side))" }}
         />
-        {line && <p className={cn("pointer-events-none absolute bottom-4 text-base font-bold lg:bottom-7 lg:text-xl", rtl ? "left-5 lg:left-16" : "right-5 lg:right-16", t > 0.55 && "opacity-0", "transition-opacity duration-300")}>{line}</p>}
+        {line && <p key={String(lineOnRight)} className={cn("wheel-hint pointer-events-none absolute bottom-4 text-base font-bold lg:bottom-7 lg:text-xl", lineOnRight ? "right-5 lg:right-16" : "left-5 lg:left-16")}>{line}</p>}
       </div>
 
       {(found.length > 0 || ask) && (

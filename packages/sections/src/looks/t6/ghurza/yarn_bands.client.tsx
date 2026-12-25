@@ -17,13 +17,15 @@ const START = [0, 4, 3, 1];
 // One photo of white knitting, each colour a band of four rows dyed over
 // it. The photo is a tile of 8 stitches by 12 rows, every stitch 40 by 25,
 // so a band ends along the stitches themselves (the zigzag) and the next
-// one goes on in the same rows. `--k` scales all of it.
+// one goes on in the same rows. The zigzag's picture starts with a solid
+// strip under the band, or a hairline shows where the two meet. `--k`
+// scales all of it.
 const CSS = `
 .yarn-cloth{--k:1}
 @media (min-width:1024px){.yarn-cloth{--k:1.5}}
 .yarn-band{position:relative;height:calc(112.5px*var(--k));margin-bottom:calc(-12.5px*var(--k));background-image:url(${PHOTOS}/knit.webp);background-size:calc(320px*var(--k)) calc(300px*var(--k));background-position:0 calc(var(--row)*100px*var(--k));background-blend-mode:multiply;
--webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 12.4px*var(--k)) no-repeat,var(--edge) bottom left/calc(40px*var(--k)) calc(12.5px*var(--k)) repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 12.4px*var(--k)) no-repeat,var(--edge) bottom left/calc(40px*var(--k)) calc(12.5px*var(--k)) repeat-x;
---edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12.5' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40V12.5L20 0 0 12.5z'/%3E%3C/svg%3E")}
+-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 13px*var(--k)) no-repeat,var(--edge) bottom left/calc(40px*var(--k)) calc(14.5px*var(--k)) repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 13px*var(--k)) no-repeat,var(--edge) bottom left/calc(40px*var(--k)) calc(14.5px*var(--k)) repeat-x;
+--edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14.5' preserveAspectRatio='none'%3E%3Cpath d='M0 0H40V14.5L20 2 0 14.5z'/%3E%3C/svg%3E")}
 .yarn-knit{animation:yarn-knit 560ms steps(4,end)}
 .yarn-off{animation:yarn-off 560ms ease-in both}
 @keyframes yarn-knit{from{transform:translateY(calc(-100px*var(--k)))}}
@@ -76,7 +78,7 @@ export function YarnBandsClient({
               {bands.map((thread, i) => (
                 <div
                   key={knitted - i}
-                  className={cn("yarn-band", i === SHOWN && "yarn-off absolute! inset-x-0 top-[calc(400px*var(--k))]")}
+                  className={cn("yarn-band", i === SHOWN && "yarn-off !absolute inset-x-0 top-[calc(400px*var(--k))]")}
                   // A band keeps its own rows wherever it hangs.
                   style={{ backgroundColor: THREADS[thread].dye, "--row": (((knitted - i) % 3) + 3) % 3, zIndex: SHOWN + 1 - i } as CSSProperties}
                 />
