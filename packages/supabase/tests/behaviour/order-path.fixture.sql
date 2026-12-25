@@ -67,6 +67,7 @@ CREATE TABLE public.prime_shipments (
     order_id uuid, tenant_id uuid, push_needed_at timestamptz, cancel_needed_at timestamptz,
     cancelled_at timestamptz, cancel_refused_at timestamptz
 );
+CREATE TABLE public.whatsapp_logs (tenant_id uuid, order_uuid uuid, direction text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.notifications (
     tenant_id uuid, type text, category text, audience text, actor_name text, entity_type text, entity_id uuid,
     entity_label text, payload jsonb, priority text, group_key text, created_at timestamptz DEFAULT now()

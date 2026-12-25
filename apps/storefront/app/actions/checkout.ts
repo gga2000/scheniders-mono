@@ -445,6 +445,23 @@ export async function submitCheckout(
     });
   };
 
+  // EC17 replay: this key already placed an order (the response was lost and
+  // the shopper tapped again). Answer with THAT order: no new post-purchase
+  // proof, no second CAPI purchase, and its confirmation only if the first
+  // call never got to it. Asked before anything can refuse: the order exists,
+  // even when the store paused or the delivery window closed meanwhile.
+  if (existingRead) {
+    const { data: existing, error: existingErr } = existingRead;
+    if (existingErr) {
+      console.error("[checkout] idempotency lookup failed:", existingErr);
+      return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(existingErr) };
+    }
+    if (existing) {
+      queueMissedConfirmation(existing, tenant.id);
+      return replayResult(existing);
+    }
+  }
+
   // Inactive, or paused by an admin with new orders blocked.
   const blocked = tenantOrderBlock(tenant);
   if (blocked) {
@@ -465,22 +482,6 @@ export async function submitCheckout(
       return { success: false, error: "موعد التوصيل اللي اخترته ما بقى متوفر. اختار موعد ثاني." };
     }
     delivery = { date: option.date, slot: option.from };
-  }
-
-  // EC17 replay: this key already placed an order (the response was lost and
-  // the shopper tapped again). Answer with THAT order: no new post-purchase
-  // proof, no second CAPI purchase, and its confirmation only if the first
-  // call never got to it.
-  if (existingRead) {
-    const { data: existing, error: existingErr } = existingRead;
-    if (existingErr) {
-      console.error("[checkout] idempotency lookup failed:", existingErr);
-      return { success: false, error: "ما كدرنا نسجّل طلبك. جرّب مرة ثانية.", retryable: isTransientDbError(existingErr) };
-    }
-    if (existing) {
-      queueMissedConfirmation(existing, tenant.id);
-      return replayResult(existing);
-    }
   }
 
   // Invisible bot check (Vercel BotID): scripted fake orders are refused
@@ -513,7 +514,7 @@ export async function submitCheckout(
   const [productsRead, soldByVariantRead, variantsRead, tiersRead, bumpsRead, dealsRead, offersOnRead, priceTestsRead, visitorKey, liveOffersRead] = await Promise.all([
     supabase
       .from("products")
-      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
+      .select("id, tenant_id, name, short_name, price, website_price, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out, image_url, tag_color, box_slots, box_category_id, sell_unit, unit_step")
       .in("id", productIds)
       .eq("tenant_id", payload.tenantId),
     productsSoldByVariant(supabase, payload.tenantId, productIds).then(
@@ -792,7 +793,14 @@ export async function submitCheckout(
         continue;
       }
     }
-    if (!Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > 100) {
+    // Closed as on its page: by the merchant's own switch or number, never by
+    // the real count (lib/storefront-stock).
+    if (product && storefrontAvailable(product) <= 0) {
+      issue("unavailable");
+      continue;
+    }
+    const most = Math.min(100, product?.storefront_stock ?? 100);
+    if (!Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > most) {
       issue("invalid_quantity");
       continue;
     }

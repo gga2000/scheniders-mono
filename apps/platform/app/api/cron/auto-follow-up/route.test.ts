@@ -72,6 +72,15 @@ describe("auto follow-up", () => {
         expect(H.send).not.toHaveBeenCalled();
     });
 
+    it.each(["reminder", "discount"])("sends no %s to a customer who wrote back, until staff message them again", async (kind) => {
+        order({ last_contacted_at: "2026-12-06T10:00:00Z", contact_count: kind === "discount" ? 2 : 1 });
+        db.rows("whatsapp_logs").push({ id: "l1", tenant_id: SHOP, order_uuid: ORDER, direction: "inbound", created_at: "2026-12-06T11:00:00Z" });
+        expect((await run(kind)).body).toMatchObject({ skipped: true, reason: "customer_answered" });
+        expect(H.send).not.toHaveBeenCalled();
+        find().last_contacted_at = "2026-12-06T12:00:00Z";
+        expect((await run(kind)).body.reason).not.toBe("customer_answered");
+    });
+
     it("sends the reminder once, counts it and queues the discount", async () => {
         order();
         expect((await run("reminder")).body).toMatchObject({ success: true, newContactCount: 2 });

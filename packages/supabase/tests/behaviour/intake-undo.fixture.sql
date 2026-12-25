@@ -26,6 +26,9 @@ CREATE TABLE public.inventory_ledger (
     delta_reserved integer NOT NULL DEFAULT 0, delta_stock integer NOT NULL DEFAULT 0, delta_open_box integer NOT NULL DEFAULT 0,
     reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE public.orders (
+    id uuid PRIMARY KEY, tenant_id uuid NOT NULL, status text NOT NULL DEFAULT 'refund_delivered', deleted_at timestamptz
+);
 CREATE TABLE public.after_sale_items (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, order_id uuid NOT NULL, original_order_id uuid NOT NULL,
     direction text NOT NULL CHECK (direction IN ('back', 'out')), original_line_index integer,
@@ -52,3 +55,4 @@ VALUES ('e0000000-0000-4000-8000-000000000099', '10000000-0000-4000-8000-0000000
         'a0000000-0000-4000-8000-000000000098', 'back', 0, 'old', 1, true, '2026-12-01 09:00Z', 'damaged', 'write_off');
 
 GRANT USAGE ON SCHEMA public, auth TO anon, authenticated, service_role;
+GRANT ALL ON public.orders TO service_role;

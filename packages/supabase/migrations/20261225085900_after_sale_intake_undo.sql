@@ -52,6 +52,8 @@ DECLARE
     _row   public.after_sale_items%ROWTYPE;
     _disp  text;
     _actor text := nullif(btrim(_received_by), '');
+    _child_status     text;
+    _child_deleted_at timestamptz;
 BEGIN
     IF _tenant_id IS NULL THEN
         RAISE EXCEPTION 'receive_after_sale_item: tenant_id is required' USING ERRCODE = '22023';
@@ -74,11 +76,21 @@ BEGIN
         RAISE EXCEPTION 'condition must be sealed, opened_usable, damaged or missing' USING ERRCODE = '22023';
     END IF;
 
+    -- The refund or swap itself first, as a status change locks it: one that is
+    -- called off at this moment either waits for the piece or is seen here.
+    SELECT o.status, o.deleted_at INTO _child_status, _child_deleted_at
+      FROM public.orders o
+      JOIN public.after_sale_items a ON a.order_id = o.id
+     WHERE a.id = _item_id AND a.tenant_id = _tenant_id AND o.tenant_id = _tenant_id
+       FOR NO KEY UPDATE OF o;
     SELECT * INTO _row FROM public.after_sale_items
      WHERE id = _item_id AND tenant_id = _tenant_id
      FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'after-sale line % not found', _item_id USING ERRCODE = '23503';
+    END IF;
+    IF _child_deleted_at IS NOT NULL OR _child_status IN ('cancelled', 'refund_failed', 'rejected') THEN
+        RAISE EXCEPTION 'this refund or replacement was called off, so its piece is not expected' USING ERRCODE = '22023';
     END IF;
     IF _row.direction <> 'back' OR NOT _row.expects_back THEN
         RAISE EXCEPTION 'this line is not expected back' USING ERRCODE = '22023';
@@ -137,7 +149,13 @@ DECLARE
     _was public.after_sale_items%ROWTYPE;
     _row public.after_sale_items%ROWTYPE;
 BEGIN
-    -- The lock receive_after_sale_item takes: a second undo waits, then finds nothing to undo.
+    -- The locks receive_after_sale_item takes, in the same order: a second undo
+    -- waits, then finds nothing to undo.
+    PERFORM 1
+      FROM public.orders o
+      JOIN public.after_sale_items a ON a.order_id = o.id
+     WHERE a.id = _item_id AND a.tenant_id = _tenant_id AND o.tenant_id = _tenant_id
+       FOR NO KEY UPDATE OF o;
     SELECT * INTO _was FROM public.after_sale_items
      WHERE id = _item_id AND tenant_id = _tenant_id
      FOR UPDATE;

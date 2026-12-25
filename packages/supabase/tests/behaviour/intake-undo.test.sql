@@ -3,6 +3,7 @@
 --     line waits again, so it can be taken in the right way;
 --   * a piece marked "not returned" that turns up later can be undone too;
 --   * a second undo changes nothing; another shop cannot undo;
+--   * a refund or swap that was called off takes no piece in;
 --   * a piece sold in between leaves the real shortage, below 0;
 --   * both leave a line in the order's history, signed by who did it.
 \set ON_ERROR_STOP 1
@@ -22,6 +23,7 @@ INSERT INTO public.products (id, tenant_id, stock_quantity, open_box_quantity) V
   ('c0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 10, 2);
 INSERT INTO public.product_variants (id, tenant_id, stock_quantity, open_box_quantity) VALUES
   ('d0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 5, NULL);
+INSERT INTO public.orders (id, tenant_id) VALUES ('a0000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
 -- Line 1: two pieces of the product. Line 2: one of the size. Line 3: a product deleted since.
 INSERT INTO public.after_sale_items (id, tenant_id, order_id, original_order_id, direction, original_line_index, product_id, variant_id, name, variant_name, qty, expects_back)
 SELECT ('e0000000-0000-4000-8000-00000000000' || n)::uuid, '10000000-0000-4000-8000-000000000001',
@@ -52,6 +54,7 @@ BEGIN
   PERFORM pg_temp.refused(format('SELECT public.undo_receive_after_sale_item(%L, %L)', t, l1), 'is not received');
   -- The right answer now.
   PERFORM public.receive_after_sale_item(t, l1, 'opened_usable', NULL, 'Ali');
+  PERFORM pg_temp.refused(format('SELECT public.receive_after_sale_item(%L, %L, %L)', t, l1, 'sealed'), 'already received');
 
   -- A size, and a pile that was never counted.
   PERFORM public.receive_after_sale_item(t, l2, 'opened_usable', NULL, 'Ali');
@@ -69,6 +72,18 @@ BEGIN
   PERFORM public.undo_receive_after_sale_item(t, l3, 'Ali');
 
   PERFORM pg_temp.refused(format('SELECT public.undo_receive_after_sale_item(%L, %L)', '20000000-0000-4000-8000-000000000002', l1), 'not found');
+  PERFORM pg_temp.refused(format('SELECT public.receive_after_sale_item(%L, %L, %L)', '20000000-0000-4000-8000-000000000002', l3, 'sealed'), 'not found');
+
+  -- Called off, or in the trash: its piece belongs to the sale again.
+  UPDATE public.orders SET status = 'cancelled';
+  PERFORM pg_temp.refused(format('SELECT public.receive_after_sale_item(%L, %L, %L)', t, l3, 'sealed'), 'was called off');
+  UPDATE public.orders SET status = 'refund_failed';
+  PERFORM pg_temp.refused(format('SELECT public.receive_after_sale_item(%L, %L, %L)', t, l3, 'sealed'), 'was called off');
+  UPDATE public.orders SET status = 'rejected';
+  PERFORM pg_temp.refused(format('SELECT public.receive_after_sale_item(%L, %L, %L)', t, l3, 'sealed'), 'was called off');
+  UPDATE public.orders SET status = 'refund_delivered', deleted_at = now();
+  PERFORM pg_temp.refused(format('SELECT public.receive_after_sale_item(%L, %L, %L)', t, l3, 'sealed'), 'was called off');
+  UPDATE public.orders SET deleted_at = NULL;
 END $$;
 COMMIT;
 
