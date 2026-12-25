@@ -6,6 +6,7 @@ import {
     extractPhone,
     extractResponseText,
     matchResponse,
+    matchTyped,
     tappedMessageIds,
     wantsRedelivery,
     type InteraktInbound,
@@ -29,8 +30,9 @@ import type { Order } from "@/types/order";
  *   live, not trashed or archived.
  * - «تأكيد بالخصم» confirms at the price the discount message promised, in the
  *   same write, or confirms and asks a person to check the price.
+ * - A typed answer counts as a yes or no only when it is the whole message.
  * - Anything the order cannot follow (it moved on, another button, typed words)
- *   is kept on the order, and staff are told when it contradicts the status.
+ *   is kept on the order, and staff are told to read it.
  */
 
 type ServiceDb = ReturnType<typeof createSupabaseServiceClient>;
@@ -285,8 +287,11 @@ export async function handleCustomerReply(
     const text = extractResponseText(payload.data);
     if (!text) return done("No actionable text");
 
-    const action = matchResponse(text);
-    const { order, by } = await findReplyOrder(db, payload, ctx.scope, action !== null);
+    const action = ctx.typed && !extractCallbackData(payload.data) ? matchTyped(text) : matchResponse(text);
+    let { order, by } = await findReplyOrder(db, payload, ctx.scope, action !== null);
+    // No order waits for this yes or no: it is about the one that already moved
+    // on. Signed only, as for typed words: an unsigned body can name any phone.
+    if (!order && action && ctx.signed) ({ order, by } = await findReplyOrder(db, payload, ctx.scope, false));
 
     // How often real replies need the phone, and how many come unsigned: an
     // unsigned reply matched only by phone is the forgeable case.
@@ -303,10 +308,14 @@ export async function handleCustomerReply(
         // Signed deliveries only: an unsigned body can name any phone, and its
         // words would land on a real customer's order card.
         if (order && ctx.signed && !alreadySaved(await savedReplies(db, order), payload, text)) {
-            const again = !isClosed(order) && wantsRedelivery(text) && replyReasonOpen("reply_deliver_again", order.status);
-            if (again) await flagOrder(db, order, "reply_deliver_again");
+            const reason = isClosed(order) ? null
+                : wantsRedelivery(text) && replyReasonOpen("reply_deliver_again", order.status) ? "reply_deliver_again"
+                : replyReasonOpen("reply_wrote", order.status) ? "reply_wrote" : null;
+            // One bell for a conversation: while the note stands, more words only join it.
+            const ring = reason !== null && !(reason === "reply_wrote" && order.attention_reasons?.includes(reason));
+            if (reason) await flagOrder(db, order, reason);
             await saveReply(db, order, payload, text, { template: "customer_reply", status: ctx.typed ? "text" : "received" });
-            if (again) await ringStaff(db, order, "reply_deliver_again");
+            if (reason && ring) await ringStaff(db, order, reason);
         }
         return done("Manual handling required");
     }

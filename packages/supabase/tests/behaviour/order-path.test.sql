@@ -208,3 +208,37 @@ INSERT INTO public.orders (id, order_id, status, created_at, deleted_at, guide_p
   (pg_temp.oid(60), '60', 'new', now() - interval '4 hours', now(), false, false), (pg_temp.oid(61), '61', 'new', now() - interval '4 hours', NULL, true, false),
   (pg_temp.oid(62), '62', 'new', now() - interval '4 hours', NULL, false, true);
 SELECT pg_temp.check(public.check_order_sla() = 0, 'D7: trashed, practice and test orders are not waiting');
+
+-- ---- The plain way through, with and without a size -------------------------
+INSERT INTO public.products (id, tenant_id, stock_quantity) SELECT pg_temp.pid(n), '10000000-0000-4000-8000-000000000001', 10 FROM generate_series(70, 72) n;
+INSERT INTO public.product_variants (id, tenant_id, stock_quantity) VALUES (pg_temp.pid(80), '10000000-0000-4000-8000-000000000001', 10);
+CREATE FUNCTION pg_temp.shelf(n int) RETURNS text LANGUAGE sql AS $$
+  SELECT stock_quantity || ' in stock, ' || reserved_quantity || ' held'
+    FROM (SELECT id, stock_quantity, reserved_quantity FROM public.products
+          UNION ALL SELECT id, stock_quantity, reserved_quantity FROM public.product_variants) s
+   WHERE id = pg_temp.pid(n) $$;
+INSERT INTO public.orders (id, order_id, status, items) VALUES
+  (pg_temp.oid(70), '70', 'new', jsonb_build_array(pg_temp.line(70, 2))),
+  (pg_temp.oid(71), '71', 'new', jsonb_build_array(pg_temp.line(71, 2, jsonb_build_object('variant_id', pg_temp.pid(80)))));
+SELECT pg_temp.check(pg_temp.shelf(70) = '10 in stock, 0 held' AND pg_temp.shelf(80) = '10 in stock, 0 held', 'a new order holds nothing');
+UPDATE public.orders SET status = 'confirmed' WHERE id IN (pg_temp.oid(70), pg_temp.oid(71));
+SELECT pg_temp.check(pg_temp.shelf(70) = '10 in stock, 2 held', 'confirmed: the pieces are held');
+SELECT pg_temp.check(pg_temp.shelf(80) = '10 in stock, 2 held' AND pg_temp.shelf(71) = '10 in stock, 0 held', 'confirmed: the size is held, not its product');
+UPDATE public.orders SET status = 'in_transit' WHERE id IN (pg_temp.oid(70), pg_temp.oid(71));
+SELECT pg_temp.check(pg_temp.shelf(70) = '8 in stock, 0 held', 'shipped: the pieces are gone');
+SELECT pg_temp.check(pg_temp.shelf(80) = '8 in stock, 0 held', 'shipped: the size is gone');
+INSERT INTO public.orders (id, order_id, status, items) VALUES (pg_temp.oid(72), '72', 'confirmed', jsonb_build_array(pg_temp.line(72, 3)));
+UPDATE public.orders SET deleted_at = now() WHERE id = pg_temp.oid(72);
+SELECT pg_temp.check(pg_temp.shelf(72) = '10 in stock, 0 held', 'the trash lets go of the pieces');
+INSERT INTO public.orders (id, order_id, status, is_return, items) VALUES (pg_temp.oid(73), '73', 'confirmed', true, jsonb_build_array(pg_temp.line(72, 1)));
+SELECT public.recompute_inventory('10000000-0000-4000-8000-000000000001');
+SELECT pg_temp.check(pg_temp.shelf(72) = '10 in stock, 0 held', 'recalculate: a refund holds nothing');
+
+-- ---- An order that waits rings, one just contacted stays --------------------
+INSERT INTO public.orders (id, order_id, status, created_at) VALUES
+  (pg_temp.oid(74), '74', 'new', now() - interval '3 hours'), (pg_temp.oid(75), '75', 'confirmed', now() - interval '3 hours');
+SELECT pg_temp.check(public.check_order_sla() = 1, 'a waiting order rings');
+SELECT pg_temp.check((SELECT payload ->> 'count' FROM public.notifications WHERE type = 'order.sla_breached') = '1', 'and only the order that waits is counted');
+SELECT pg_temp.check(public.check_order_sla() = 0, 'and not again within the quiet hours');
+INSERT INTO public.orders (id, order_id, status, last_contacted_at) VALUES (pg_temp.oid(76), '76', 'contacted', now() - interval '1 minute');
+SELECT pg_temp.check(public.auto_move_to_no_response(48) = 0, 'contacted a minute ago: not "no answer" yet');

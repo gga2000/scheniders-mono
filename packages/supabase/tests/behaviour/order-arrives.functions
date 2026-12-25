@@ -1,0 +1,2 @@
+normalize_phone inv_phase resolve_order_creation_actor log_order_notification orders_abandoned_cart_after_insert
+use_order_supplies orders_use_supplies tenant_block_active enforce_order_tenant_lifecycle lookup_order
