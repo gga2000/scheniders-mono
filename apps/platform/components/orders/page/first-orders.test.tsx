@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({ user: null as { id: string } | null, tenantId: null as string | null }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => auth }));
 
-import { BOOT_ORDERS_MAX_AGE_MS, PAINT_ORDERS_GLOBAL } from "@/lib/boot/orders";
+import { BOOT_ORDERS_MAX_AGE_MS } from "@/lib/boot/orders";
+import { PAINT_FIRST_GLOBAL } from "@/lib/boot/first-text";
 import type { FirstRow } from "@/lib/boot/first-rows";
 import { BOOT_SCRIPT } from "@/lib/boot/script";
-import { useDropFirstOrders } from "./first-orders";
+import { useDropFirstText } from "@/hooks/use-first-text";
 import { OrderRowsSkeleton } from "./order-rows-skeleton";
 import { OrdersPageSkeleton } from "./orders-page-skeleton";
 
@@ -24,7 +25,7 @@ async function open(body: unknown = ANSWER) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 const lines = (field: keyof FirstRow) => [...document.querySelectorAll(`[data-line=${field}]`)].map((el) => el.textContent);
-const filled = () => document.querySelectorAll("[data-first-order][data-filled]").length;
+const filled = () => document.querySelectorAll("[data-first][data-filled]").length;
 
 beforeEach(() => {
     localStorage.clear();
@@ -34,7 +35,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     document.body.innerHTML = "";
-    delete window[PAINT_ORDERS_GLOBAL];
+    delete window[PAINT_FIRST_GLOBAL];
     vi.restoreAllMocks();
 });
 
@@ -91,7 +92,7 @@ describe("the first orders in the loading outlines", () => {
 
     it("are gone once the list has been on screen, even when the answer comes after it", async () => {
         function List() {
-            useDropFirstOrders(true);
+            useDropFirstText(true);
             return null;
         }
         await open();
@@ -103,7 +104,7 @@ describe("the first orders in the loading outlines", () => {
     it("leave an outline with no order the grey outline it always was", () => {
         const opening = render(<OrderRowsSkeleton variant="cards" firstOrders />).container;
         const plain = render(<OrderRowsSkeleton variant="cards" />).container;
-        const grey = opening.querySelector("[data-first-order] > .contents");
+        const grey = opening.querySelector("[data-first] > .contents");
         expect(grey).not.toBeNull();
         expect(grey?.innerHTML).toBe(plain.querySelector("[aria-busy] > div")?.innerHTML);
         expect(grey?.querySelector("[data-line]")).toBeNull();
@@ -112,7 +113,7 @@ describe("the first orders in the loading outlines", () => {
     it("never touch the outlines of a list that is not the opening one", async () => {
         await open();
         render(<OrderRowsSkeleton variant="cards" />);
-        expect(document.querySelectorAll("[data-first-order], [data-line]")).toHaveLength(0);
+        expect(document.querySelectorAll("[data-first], [data-line]")).toHaveLength(0);
     });
 
     it("are left out where the page shows something else", async () => {
@@ -124,11 +125,11 @@ describe("the first orders in the loading outlines", () => {
             localStorage.clear();
             localStorage.setItem(key, value);
             await open();
-            expect(window[PAINT_ORDERS_GLOBAL], `${key} ${value}`).toBeUndefined();
+            expect(window[PAINT_FIRST_GLOBAL], `${key} ${value}`).toBeUndefined();
         }
         localStorage.setItem("orders-ui-store", JSON.stringify({ state: { viewMode: "list", compactView: 0, primeQueue: null } }));
         await open();
-        expect(window[PAINT_ORDERS_GLOBAL]).toBeDefined();
+        expect(window[PAINT_FIRST_GLOBAL]).toBeDefined();
     });
 
     it("are left out on a phone, where the list is another page", async () => {
@@ -136,6 +137,6 @@ describe("the first orders in the loading outlines", () => {
         window.innerWidth = 390;
         await open();
         window.innerWidth = width;
-        expect(window[PAINT_ORDERS_GLOBAL]).toBeUndefined();
+        expect(window[PAINT_FIRST_GLOBAL]).toBeUndefined();
     });
 });

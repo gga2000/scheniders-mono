@@ -122,7 +122,7 @@ export const Waiting: Story = {
     args: {
         lines: [
             mine("1", "How do I print labels?"),
-            answer("2", "On the Printing page, pick the orders and print them in one batch.", [
+            answer("2", "On the Dispatch desk, pick the orders and print them in one batch.", [
                 { kind: "page", title: { ar: "شلون أطبع ملصقات الشحن؟", en: "How do I print shipping labels?" }, href: "/printing" },
             ]),
             mine("3", "وهسه؟"),

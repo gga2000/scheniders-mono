@@ -144,7 +144,7 @@ export function RoutineSwitchClient({
               <li key={s.id} className="w-[43vw] max-w-[15rem] shrink-0 snap-start lg:w-auto lg:max-w-none">
                 <StoreLink href={s.href} className={cn("group block", PRESSABLE)}>
                   <span className={cn("relative block aspect-[5/6] overflow-hidden rounded-2xl bg-bk-surface-alt", PHOTO_EDGE)}>
-                    {s.image && <FillPhoto src={s.image} alt={s.name} sizes="(min-width:1024px) 300px, 43vw" className="transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />}
+                    {s.image && <FillPhoto src={s.image} alt="" sizes="(min-width:1024px) 300px, 43vw" className="transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />}
                   </span>
                   <span className={cn("mt-3 block", rtl ? "text-right" : "text-left")}>
                     {now.ordered && (

@@ -50,6 +50,11 @@ describe("robots", () => {
 });
 
 describe("robots names a sitemap only where one exists", () => {
+    it("names none on our hosting provider's address, whose pages are noindex", async () => {
+        onHost("some-project.vercel.app");
+        expect((await robots()).sitemap).toBeUndefined();
+    });
+
     it("points a store on its own domain at its own sitemap", async () => {
         // There was no sitemap at all and robots named none, so every store's
         // products, categories and guides were left entirely to crawl

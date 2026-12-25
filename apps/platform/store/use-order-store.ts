@@ -100,7 +100,7 @@ interface FilterUISlice {
    * new orders waiting): that status over every date. Works whether the
    * orders page is open already or mounts next. Not persisted.
    */
-  ordersDrillRequest: { status: string; at: number } | null;
+  ordersDrillRequest: { status: string; at: number; keepDates?: boolean } | null;
   sortConfig: { key: string; direction: "asc" | "desc" } | null;
   sortConfigs: Array<{ key: string; direction: "asc" | "desc" }>;
   columnFilters: Record<string, string>;
@@ -127,7 +127,8 @@ interface FilterUISlice {
   setInTransitTodayOnly: (val: boolean) => void;
   setPrimeQueue: (val: PrimeQueueId | null) => void;
   requestReturnIntake: (orderId: string | null) => void;
-  requestOrdersDrill: (status: string | null) => void;
+  /** `keepDates`: only the status changes, as when its chip is pressed. */
+  requestOrdersDrill: (status: string | null, options?: { keepDates?: boolean }) => void;
   toggleSort: (key: string, shiftKey?: boolean) => void;
   setColumnFilters: (filters: Record<string, string>) => void;
   setOpenFilterColumn: (val: string | null) => void;
@@ -137,12 +138,24 @@ interface FilterUISlice {
   setActiveDateRange: (range: { startDate: string | null; endDate: string | null }) => void;
 }
 
+/** A customer already known when a new order starts. */
+export interface NewOrderCustomer {
+  phone: string;
+  customer_name?: string;
+  city?: string;
+  address_details?: string;
+}
+
 interface ModalsSlice {
   isModalOpen: boolean;
   selectedOrder: Order | null;
   isCreateModalOpen: boolean;
   /** A saved draft the New order dialog opens with (the drafts list, the "saved as draft" toast); cleared when it closes. */
   draftToOpen: SavedOrderDraft | null;
+  /** Who `/orders?new=1` is for, until that parameter is gone. Here and not in the URL, which is written to logs. */
+  newOrderFor: NewOrderCustomer | null;
+  /** Who the open New order dialog was started for; cleared when it closes. */
+  createPrefill: NewOrderCustomer | null;
   showDuplicateModal: boolean;
   duplicateOrder: Order | null;
   cancelDialogOpen: boolean;
@@ -165,6 +178,9 @@ interface ModalsSlice {
   setIsModalOpen: (val: boolean) => void;
   setIsCreateModalOpen: (val: boolean) => void;
   openSavedOrderDraft: (draft: SavedOrderDraft) => void;
+  requestNewOrderFor: (customer: NewOrderCustomer | null) => void;
+  /** Opens the New order dialog, filled for the customer asked for, if any. */
+  openRequestedNewOrder: () => void;
   openDuplicateModal: (order: Order) => void;
   closeDuplicateModal: () => void;
   setShowDuplicateModal: (val: boolean) => void;
@@ -333,7 +349,7 @@ export const useOrderStore = create<OrderStore>()(
       setInTransitTodayOnly: (val) => set({ inTransitTodayOnly: val }),
       setPrimeQueue: (val) => set({ primeQueue: val }),
       requestReturnIntake: (orderId) => set({ returnIntakeRequest: orderId ? { orderId, at: Date.now() } : null }),
-      requestOrdersDrill: (status) => set({ ordersDrillRequest: status ? { status, at: Date.now() } : null }),
+      requestOrdersDrill: (status, options) => set({ ordersDrillRequest: status ? { status, at: Date.now(), ...options } : null }),
       toggleSort: (key, shiftKey) =>
         set((s) => {
           if (shiftKey) {
@@ -373,6 +389,8 @@ export const useOrderStore = create<OrderStore>()(
       selectedOrder: null,
       isCreateModalOpen: false,
       draftToOpen: null,
+      newOrderFor: null,
+      createPrefill: null,
       showDuplicateModal: false,
       duplicateOrder: null,
       cancelDialogOpen: false,
@@ -395,8 +413,10 @@ export const useOrderStore = create<OrderStore>()(
         set({ isModalOpen: false, selectedOrder: null }),
       setSelectedOrder: (order) => set({ selectedOrder: order }),
       setIsModalOpen: (val) => set({ isModalOpen: val }),
-      setIsCreateModalOpen: (val) => set(val ? { isCreateModalOpen: true } : { isCreateModalOpen: false, draftToOpen: null }),
+      setIsCreateModalOpen: (val) => set(val ? { isCreateModalOpen: true } : { isCreateModalOpen: false, draftToOpen: null, createPrefill: null }),
       openSavedOrderDraft: (draft) => set({ isCreateModalOpen: true, draftToOpen: draft }),
+      requestNewOrderFor: (customer) => set({ newOrderFor: customer }),
+      openRequestedNewOrder: () => set((s) => ({ isCreateModalOpen: true, createPrefill: s.newOrderFor })),
       openDuplicateModal: (order) =>
         set({ showDuplicateModal: true, duplicateOrder: order }),
       closeDuplicateModal: () =>

@@ -36,6 +36,8 @@ export const dynamic = "force-dynamic";
 interface Entry {
     loc: string;
     lastmod?: string;
+    /** The page's main picture, for image search. */
+    image?: string;
     /** Relative priority within this store. Crawlers treat it as a hint. */
     priority: string;
 }
@@ -57,16 +59,25 @@ function isoDate(value: string | null | undefined): string | undefined {
     return new Date(t).toISOString().slice(0, 10);
 }
 
+/** A picture the sitemap can name: a full web address, nothing relative. */
+function webAddress(value: string | null): string | undefined {
+    const url = value?.trim();
+    return url && URL.canParse(url) && /^https?:/i.test(url) ? url : undefined;
+}
+
 function render(entries: Entry[]): string {
     const body = entries
         .map((e) => {
             const parts = [`    <loc>${xmlEscape(e.loc)}</loc>`];
             if (e.lastmod) parts.push(`    <lastmod>${e.lastmod}</lastmod>`);
+            if (e.image) {
+                parts.push(`    <image:image><image:loc>${xmlEscape(e.image)}</image:loc></image:image>`);
+            }
             parts.push(`    <priority>${e.priority}</priority>`);
             return `  <url>\n${parts.join("\n")}\n  </url>`;
         })
         .join("\n");
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body}\n</urlset>\n`;
 }
 
 /** A custom page is servable when it is neither hidden nor marked noindex. */
@@ -126,6 +137,7 @@ export async function GET(
         entries.push({
             loc: `${baseUrl}/products/${encodeURIComponent(slug)}`,
             lastmod: isoDate(p.updated_at),
+            image: webAddress(p.image_url),
             priority: "0.8",
         });
     }

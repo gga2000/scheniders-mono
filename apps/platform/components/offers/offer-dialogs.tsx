@@ -22,13 +22,15 @@ export function LossDialog({
     onCancel: () => void;
 }) {
     const { t } = useLanguage();
+    // Without the cost, the server warns early on purpose, so the words say "may".
+    const known = lossPerUnit !== null && lossPerUnit > 0;
     return (
         <Dialog open onOpenChange={(open) => !open && onCancel()}>
             <DialogContent className="md:max-w-md" data-testid="offers-loss-dialog">
                 <DialogHeader>
-                    <DialogTitle>{t("offers.loss.title")}</DialogTitle>
+                    <DialogTitle>{t(known ? "offers.loss.title" : "offers.loss.titleUnknown")}</DialogTitle>
                     <DialogDescription className="text-left" dir="auto">
-                        {lossPerUnit !== null && lossPerUnit > 0
+                        {known
                             ? t(kind === "ladder" ? "offers.qty.loss.body" : "offers.loss.body", { amount: formatIQD(lossPerUnit) })
                             : t(kind === "ladder" ? "offers.qty.loss.bodyUnknown" : "offers.loss.bodyUnknown")}
                     </DialogDescription>

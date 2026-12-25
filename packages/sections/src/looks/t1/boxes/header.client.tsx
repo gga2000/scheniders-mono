@@ -55,7 +55,7 @@ export function BoxesHeader({ props, ctx, categories }: LookHeaderProps) {
         {BOXES_SKIN_CSS}
       </style>
       <div className="relative z-10 bg-bk-primary pt-[env(safe-area-inset-top,0px)] text-bk-on-primary">
-        <div className={cn("mx-auto flex h-[58px] max-w-6xl items-center gap-1 px-2 sm:gap-2 sm:px-4 lg:h-[68px]", rtl && "[direction:rtl]")}>
+        <div className={cn("mx-auto flex h-[58px] max-w-[var(--look-room,72rem)] items-center gap-1 px-2 sm:gap-2 sm:px-4 lg:h-[68px]", rtl && "[direction:rtl]")}>
           {hasSheet && (
             <button
               ref={toggleRef}

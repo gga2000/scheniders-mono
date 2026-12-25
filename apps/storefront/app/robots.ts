@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { isLookShopSlug } from "@scheniders/shared/look-shop";
-import { extractSlug, storefrontRootDomain } from "@/lib/store-host";
+import { extractSlug, isDeploymentHost, storefrontRootDomain } from "@/lib/store-host";
 
 // Allow crawling of storefront content; keep API, preview, and the
 // non-indexable cart/checkout funnel out of the index.
@@ -13,13 +13,14 @@ import { extractSlug, storefrontRootDomain } from "@/lib/store-host";
  * `/sitemap.xml` — the proxy rewrites it to that tenant's route. On the
  * platform root the same file is shared by every path-based store at once, so
  * there is no single sitemap it could honestly point at, and it names none.
- * A preview shop (lib/look-shops) has none either: search never lists it.
+ * Nor does a deployment address (`*.vercel.app`), whose pages are noindex,
+ * nor a preview shop (lib/look-shops): search never lists either.
  */
 async function sitemapForHost(): Promise<string | undefined> {
   const h = await headers();
   const rawHost = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const host = rawHost.split(":")[0].toLowerCase();
-  if (!host) return undefined;
+  if (!host || isDeploymentHost(host)) return undefined;
   // Same reading as the proxy: only the bare root is path mode (no one store).
   const { slug } = extractSlug(rawHost, storefrontRootDomain());
   if (!slug || isLookShopSlug(slug)) return undefined;

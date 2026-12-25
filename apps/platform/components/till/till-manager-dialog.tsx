@@ -16,7 +16,7 @@ interface Props {
     reason: string;
     /** The price cuts + discount being allowed; null when no amount is involved (testers). */
     maxOff: number | null;
-    /** The one job this OK is for: a sale, a cash payout or a tester. */
+    /** The one job this OK is for: a sale, a cash payout, a tester or a refund. */
     purpose: TillApprovalPurpose;
     onApproved: (approval: { id: string; managerName: string }) => void;
     onClose: () => void;
@@ -72,7 +72,7 @@ export function TillManagerDialog({ sessionId, managers, reason, maxOff, purpose
                 </DialogHeader>
 
                 {managers.length === 0 ? (
-                    <p className="text-left text-sm text-muted" dir="auto">{t("till.manager.none")}</p>
+                    <p className="text-left text-sm text-muted" dir="auto">{t(purpose === "refund" ? "till.manager.noneRefund" : "till.manager.none")}</p>
                 ) : (
                     <>
                         <div className="flex flex-wrap gap-2">

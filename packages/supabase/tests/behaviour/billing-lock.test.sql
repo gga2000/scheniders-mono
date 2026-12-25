@@ -7,8 +7,13 @@
 --   a trial that ends unpaid, or a paid month that cannot be paid, LOCKS the
 --   shop (status stays trial / active, never suspended);
 --   a locked shop's storefront takes exactly lock_order_allowance more orders,
---   then refuses with hint BILLING_PAUSED; a failed insert, a replay or a
---   manual order uses no slot; a new lock period starts again at the allowance;
+--   then refuses with hint BILLING_PAUSED; a failed insert or a replay uses no
+--   slot; a new lock period starts again at the allowance;
+--   after an ended trial the orders the shop types in take from the same
+--   allowance (hint TRIAL_ORDERS_USED), a store order only once; refunds,
+--   replacements, stock taken in person, practice orders and open carts do not
+--   count, and a cart counts the first time it becomes an order; an unpaid
+--   month still limits the store alone (Ali, 25 Dec 2026);
 --   the month is paid only from money in the wallet (no overdraft), and a
 --   credit that covers it unlocks the shop at once;
 --   an order's billing phase is set at insert and never changes;
@@ -33,6 +38,16 @@
 CREATE TRIGGER trg_orders_billing_phase
     BEFORE INSERT OR UPDATE OF billing_phase ON public.orders
     FOR EACH ROW EXECUTE FUNCTION public.stamp_order_billing_phase();
+CREATE TRIGGER trg_orders_tenant_lifecycle
+    BEFORE INSERT ON public.orders
+    FOR EACH ROW EXECUTE FUNCTION public.enforce_order_tenant_lifecycle();
+CREATE TRIGGER trg_orders_cart_takes_lock_slot
+    BEFORE UPDATE OF status ON public.orders
+    FOR EACH ROW
+    WHEN (OLD.abandoned_cart_at IS NOT NULL
+          AND OLD.status IN ('pending_checkout', 'no_response', 'cancelled', 'rejected')
+          AND NEW.status NOT IN ('pending_checkout', 'no_response', 'cancelled', 'rejected'))
+    EXECUTE FUNCTION public.orders_cart_takes_lock_slot();
 CREATE TRIGGER trg_orders_charge_delivered
     AFTER INSERT OR UPDATE OF status ON public.orders
     FOR EACH ROW EXECUTE FUNCTION public.charge_delivered_order();
@@ -181,9 +196,62 @@ SELECT pg_temp.check(
   (pg_temp.shop_order('20000000-0000-4000-8000-00000000000a', 'T4'))->>'idempotent_replay' = 'true',
   'a replay is answered while paused');
 
--- 4d. A manual order from the dashboard is allowed and uses no slot.
-INSERT INTO public.orders (tenant_id, order_id) VALUES ('20000000-0000-4000-8000-00000000000a', 'TM');
-SELECT pg_temp.check(pg_temp.phase('TM') = 'trial_locked', 'a manual order in the lock is stamped trial_locked');
+-- 4d. The allowance is used, so an order typed in the dashboard is refused too.
+CREATE FUNCTION pg_temp.typed(p_tenant text, p_order text, p_extra text DEFAULT '', p_values text DEFAULT '') RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _hint text;
+BEGIN
+  EXECUTE format('INSERT INTO public.orders (tenant_id, order_id%s) VALUES (%L, %L%s)', p_extra, p_tenant, p_order, p_values);
+  RETURN NULL;
+EXCEPTION WHEN raise_exception THEN
+  GET STACKED DIAGNOSTICS _hint = PG_EXCEPTION_HINT;
+  RETURN _hint;
+END $$;
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM') = 'TRIAL_ORDERS_USED', 'a typed order after the allowance is refused');
+-- What is not a new sale still goes in, and uses nothing.
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM-r', ', is_return', ', true') IS NULL, 'a refund goes in');
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM-x', ', is_replacement', ', true') IS NULL, 'a replacement goes in');
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM-t', ', take_kind, status', ', ''staff'', ''completed''') IS NULL, 'stock taken in person goes in');
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM-g', ', guide_practice', ', true') IS NULL, 'a practice order goes in');
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM-c', ', status, abandoned_cart_at', ', ''pending_checkout'', now()') IS NULL, 'an open cart goes in');
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000b', 'FM') IS NULL AND pg_temp.left_('20000000-0000-4000-8000-00000000000b') IS NULL, 'a running trial counts nothing');
+-- A cart that becomes an order is a new order. Its first call without an answer is not.
+UPDATE public.orders SET status = 'no_response' WHERE order_id = 'TM-c';
+DO $$ BEGIN
+  UPDATE public.orders SET status = 'confirmed' WHERE order_id = 'TM-c';
+  RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'FAIL a cart became an order after the allowance';
+EXCEPTION WHEN raise_exception THEN
+  PERFORM pg_temp.check(SQLERRM LIKE 'The free trial has ended%', 'the cart is refused in words');
+END $$;
+-- Two more from support: one for the cart, one for a typed order, none counted twice.
+UPDATE public.tenants SET lock_orders_left = 2 WHERE id = '20000000-0000-4000-8000-00000000000a';
+UPDATE public.orders SET status = 'confirmed' WHERE order_id = 'TM-c';
+SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-00000000000a') = 1, 'the cart took one');
+INSERT INTO public.order_status_history SELECT id, 'confirmed' FROM public.orders WHERE order_id = 'TM-c';
+UPDATE public.orders SET status = 'no_response' WHERE order_id = 'TM-c';
+UPDATE public.orders SET status = 'confirmed' WHERE order_id = 'TM-c';
+SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-00000000000a') = 1, 'the same cart takes no second one');
+SELECT pg_temp.check(pg_temp.typed('20000000-0000-4000-8000-00000000000a', 'TM') IS NULL AND pg_temp.phase('TM') = 'trial_locked'
+  AND pg_temp.left_('20000000-0000-4000-8000-00000000000a') = 0, 'a typed order takes one and is stamped trial_locked');
+-- Restoring a backup writes orders that are already there with INSERT ... ON
+-- CONFLICT: those are no new orders and take nothing. One that is new takes one.
+UPDATE public.tenants SET lock_orders_left = 1 WHERE id = '20000000-0000-4000-8000-00000000000a';
+INSERT INTO public.orders (id, tenant_id, order_id)
+SELECT id, tenant_id, order_id FROM public.orders WHERE order_id IN ('TM', 'TM-c')
+    ON CONFLICT (id) DO UPDATE SET phone = '07700000000';
+SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-00000000000a') = 1
+  AND (SELECT count(*) FROM public.orders WHERE phone = '07700000000') = 2, 'orders written again take nothing');
+INSERT INTO public.orders (id, tenant_id, order_id) VALUES (gen_random_uuid(), '20000000-0000-4000-8000-00000000000a', 'TM-b')
+    ON CONFLICT (id) DO UPDATE SET phone = '07700000000';
+SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-00000000000a') = 0, 'a restored order that was gone takes one');
+-- Two orders typed in one transaction take two.
+UPDATE public.tenants SET lock_orders_left = 1 WHERE id = '20000000-0000-4000-8000-00000000000a';
+DO $$ BEGIN
+  INSERT INTO public.orders (tenant_id, order_id) VALUES ('20000000-0000-4000-8000-00000000000a', 'TM2'), ('20000000-0000-4000-8000-00000000000a', 'TM3');
+  RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'FAIL two typed orders took one slot';
+EXCEPTION WHEN raise_exception THEN NULL;
+END $$;
+SELECT pg_temp.check(pg_temp.left_('20000000-0000-4000-8000-00000000000a') = 1, 'refused together, nothing taken');
+UPDATE public.tenants SET lock_orders_left = 0 WHERE id = '20000000-0000-4000-8000-00000000000a';
 
 -- 5. The phase never changes after insert.
 UPDATE public.orders SET billing_phase = NULL WHERE order_id = 'T2';
@@ -1497,6 +1565,8 @@ SELECT pg_temp.check(
   'service_role: a super admin reaches the lock orders step');
 SELECT pg_temp.check(pg_temp.raises($$SELECT public.admin_add_lock_orders(gen_random_uuid(), 5, 'customer asked', '20000000-0000-4000-8000-0000000000fe')$$)
   LIKE '%not an active staff member%', 'service_role: support staff cannot add lock orders');
+-- The store's order step asks for a slot with these rights: a shop with no lock takes none.
+SELECT pg_temp.check(public.take_lock_order_slot(gen_random_uuid()), 'service_role: no lock, no slot to take');
 ROLLBACK;
 
 -- 24. The shop reads the fee its orders really pay (money audit B14): the one

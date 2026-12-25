@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { findingSettings, type StoreFindingConfig } from "@scheniders/shared";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { chunkIdsInLockOrder } from "@/lib/order-bulk-batches";
 import { supabase } from "@/lib/supabase";
 
 export interface ShopperQuestion {
@@ -26,6 +27,8 @@ export interface ShopperWish {
 }
 
 const PAGE = 1000;
+/** Ids changed by one request: they travel in its address, which has a limit. */
+const IDS_AT_ONCE = 100;
 
 /** Every question asked in this shop, newest first. */
 export function useShopperQuestions() {
@@ -119,19 +122,23 @@ export function useShopperMessageActions() {
         },
         onSuccess: refresh,
     });
-    const closeWish = useMutation({
-        mutationFn: async (v: { id: string; done: boolean }) => {
-            must(await supabase.from("product_wishes")
-                .update({ handled_at: v.done ? new Date().toISOString() : null })
-                .eq("id", v.id).eq("tenant_id", tenantId ?? "").select("id"));
+    // Many at once can stop halfway: the lists are read again either way.
+    const closeWishes = useMutation({
+        mutationFn: async (v: { ids: readonly string[]; done: boolean }) => {
+            const handled_at = v.done ? new Date().toISOString() : null;
+            for (const ids of chunkIdsInLockOrder(v.ids, IDS_AT_ONCE)) {
+                must(await supabase.from("product_wishes").update({ handled_at }).in("id", ids).eq("tenant_id", tenantId ?? "").select("id"));
+            }
         },
-        onSuccess: refresh,
+        onSettled: refresh,
     });
     const remove = useMutation({
-        mutationFn: async (v: { id: string; from: "product_questions" | "product_wishes" }) => {
-            must(await supabase.from(v.from).delete().eq("id", v.id).eq("tenant_id", tenantId ?? "").select("id"));
+        mutationFn: async (v: { ids: readonly string[]; from: "product_questions" | "product_wishes" }) => {
+            for (const ids of chunkIdsInLockOrder(v.ids, IDS_AT_ONCE)) {
+                must(await supabase.from(v.from).delete().in("id", ids).eq("tenant_id", tenantId ?? "").select("id"));
+            }
         },
-        onSuccess: refresh,
+        onSettled: refresh,
     });
-    return { answer, show, closeWish, remove, busy: answer.isPending || show.isPending || closeWish.isPending || remove.isPending };
+    return { answer, show, closeWishes, remove, busy: answer.isPending || show.isPending || closeWishes.isPending || remove.isPending };
 }

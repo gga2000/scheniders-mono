@@ -581,10 +581,17 @@ function pageOf<T>(rows: T[], { limit, offset = 0 }: { limit?: number; offset?: 
 /** PostgREST's row cap per request on Supabase; the sitemap pages past it. */
 const SITEMAP_PAGE_SIZE = 1000;
 
+export interface ProductSitemapEntry {
+  id: string;
+  slug: string | null;
+  updated_at: string | null;
+  image_url: string | null;
+}
+
 /**
- * Every listable product's URL key and last edit, for the sitemap.
+ * Every listable product's URL key, last edit and picture, for the sitemap.
  *
- * Its own query rather than `listProducts`: a sitemap needs two columns, not
+ * Its own query rather than `listProducts`: a sitemap needs these columns, not
  * the card payload, and none of the review / variant / attribute joins that
  * `listProducts` runs per batch. Same visibility filters, so the sitemap
  * lists exactly the products the storefront serves. Paged, because a single
@@ -594,13 +601,13 @@ const SITEMAP_PAGE_SIZE = 1000;
 export const listProductSitemapEntries = cache(
   (
     tenantId: string,
-  ): Promise<{ id: string; slug: string | null; updated_at: string | null }[]> =>
-    publicCache(["listProductSitemapEntries", tenantId], async (supabase) => {
-      const out: { id: string; slug: string | null; updated_at: string | null }[] = [];
+  ): Promise<ProductSitemapEntry[]> =>
+    publicCache(["listProductSitemapEntries", "picture", tenantId], async (supabase) => {
+      const out: ProductSitemapEntry[] = [];
       for (let from = 0; ; from += SITEMAP_PAGE_SIZE) {
         const { data, error } = await supabase
           .from("products")
-          .select("id, slug, updated_at")
+          .select("id, slug, updated_at, image_url")
           .eq("tenant_id", tenantId)
           .eq("is_visible", true)
           .eq("status", "active")

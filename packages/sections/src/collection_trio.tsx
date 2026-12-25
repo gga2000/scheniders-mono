@@ -199,7 +199,7 @@ function CollectionTrio({
                     {item.image_url ? (
                       <Image
                         src={item.image_url}
-                        alt={cardTitle}
+                        alt=""
                         fill
                         unoptimized={!isOptimizableImageHost(item.image_url)}
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

@@ -7,6 +7,7 @@ import {
 import { isLookShopSlug } from "@scheniders/shared/look-shop";
 import {
   extractSlug,
+  isDeploymentHost,
   legacyStoreSlug,
   storefrontLegacyRootDomains,
   storefrontRootDomain,
@@ -152,6 +153,18 @@ const TENANT_ROOT_FILES: ReadonlySet<string> = new Set([
   "/sitemap.xml",
 ]);
 
+/** Where a store's link-preview pictures live (lib/share-picture). */
+const SHARE_PICTURE_PATH = "/share-picture/";
+
+/**
+ * A store's documents and pictures, fetched by browsers and crawlers and never
+ * a visit. They carry no visitor cookies: an answer with a Set-Cookie is never
+ * kept by the CDN, so each ask for one ran the function and the database.
+ */
+function isStoreFile(storePagePath: string): boolean {
+  return TENANT_ROOT_FILES.has(storePagePath) || storePagePath.startsWith(SHARE_PICTURE_PATH);
+}
+
 /**
  * The visitor's path and query as received, before any rewrite. A renamed
  * store's old link 308s to its new slug from inside the route
@@ -247,6 +260,7 @@ function toStore(
   headers.set(FIRST_VISIT_HEADER, request.cookies.has(FIRST_SEEN_COOKIE) ? "0" : "1");
 
   const response = answer({ request: { headers } });
+  if (isStoreFile(request.nextUrl.pathname.slice(storeBase.length))) return response;
   for (const cookie of cookies) response.cookies.set(cookie);
   ensureFirstSeenCookie(request, response);
   ensureTrafficSourceCookie(request, response);
@@ -358,7 +372,11 @@ export function proxy(request: NextRequest) {
   // x-store-base = "" means links stay root-relative (proxy handles rewrites)
   const tenantKey = isCustom ? `__domain__${slug}` : slug;
   url.pathname = `/s/${tenantKey}${url.pathname}`;
-  return toStore(request, tenantKey, "", storePath, (init) => NextResponse.rewrite(url, init));
+  const response = toStore(request, tenantKey, "", storePath, (init) => NextResponse.rewrite(url, init));
+  // One store, one address in search results: the copy on our hosting
+  // provider's address stays out of them.
+  if (isDeploymentHost(host)) response.headers.set("X-Robots-Tag", "noindex");
+  return response;
 }
 
 export const config = {

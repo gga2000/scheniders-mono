@@ -8,6 +8,7 @@
  * of several real causes and is a guess rather than a reading of the error.
  */
 
+import { isTrialOrdersUsed } from "@/lib/billing/trial-orders";
 import { ExchangedOrderStatusError, isExchangedOriginalStatusViolation } from "@/lib/order-status-guard";
 
 /** A single failed row from a settled bulk operation. */
@@ -17,10 +18,10 @@ export type BulkFailure = {
 };
 
 /** Why a row was left behind. Drives the wording the operator sees. */
-export type BulkFailureReason = "conflict" | "permission" | "missing" | "network" | "exchanged" | "unknown";
+export type BulkFailureReason = "conflict" | "permission" | "missing" | "network" | "exchanged" | "trialUsed" | "unknown";
 
 /** Reasons a retry cannot fix: the same request is refused the same way. */
-const FINAL_REASONS: ReadonlySet<BulkFailureReason> = new Set(["permission", "missing", "exchanged"]);
+const FINAL_REASONS: ReadonlySet<BulkFailureReason> = new Set(["permission", "missing", "exchanged", "trialUsed"]);
 
 /** Minimum an order must expose to be named in a failure message. */
 export type BulkOrderLabel = {
@@ -47,7 +48,7 @@ function messageOf(error: unknown): string {
  * `CONFLICT_DETECTED` is thrown by the optimistic-concurrency guard in
  * order-repository; Postgres `42501` is an RLS/permission denial; the
  * exchanged-original guard refuses a delivered order that has an exchange or
- * return.
+ * return; an ended trial with no orders left takes no more carts as orders.
  */
 export function classifyBulkFailure(error: unknown): BulkFailureReason {
     const message = messageOf(error);
@@ -58,6 +59,7 @@ export function classifyBulkFailure(error: unknown): BulkFailureReason {
 
     if (message === "CONFLICT_DETECTED") return "conflict";
     if (error instanceof ExchangedOrderStatusError || isExchangedOriginalStatusViolation(error)) return "exchanged";
+    if (isTrialOrdersUsed(error)) return "trialUsed";
     if (code === "42501" || /permission denied|row-level security/i.test(message)) return "permission";
     if (/row not found|no rows/i.test(message)) return "missing";
     if (/network|fetch failed|timeout|aborted/i.test(message)) return "network";
