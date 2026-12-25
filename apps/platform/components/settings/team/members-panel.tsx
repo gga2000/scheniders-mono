@@ -68,7 +68,7 @@ export function MembersPanel({ members, loading, pendingInvites, onOpenInvites, 
                 ) : shown.length === 0 ? (
                     <p className="px-6 py-10 text-center text-sm text-muted"><bdi>{t(members.length === 0 ? "team.empty.none" : "team.empty.search")}</bdi></p>
                 ) : (
-                    <ul className="divide-y divide-[var(--card-border)]">
+                    <ul className="@container/members divide-y divide-[var(--card-border)]">
                         {shown.map((member) => (
                             <MemberRow key={member.id} member={member} onToggle={() => onToggle(member)} onManage={() => onManage(member)} />
                         ))}

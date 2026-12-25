@@ -45,7 +45,7 @@ body {
 
 /* The sidebar's brand colour: the logo mark and the open page's highlight.
    Neon yellow by default (Ali, 2026-11-29); Fermi red if the merchant picks
-   «فيرمي الأبيض» in the top bar's «المظهر» menu. The rest of the app stays red.
+   «فيرمي الأبيض» in the top bar's «المظهر» menu. The pages keep their own button colour.
    lib/nav-accent.ts sets data-accent before the first paint. */
 :root {
   --nav-accent: #EFFF00;
@@ -400,13 +400,13 @@ body {
 
 /* Pastel stat cards → deep glass with neon accent borders */
 .dark .pastel-card-yellow {
-  background: linear-gradient(135deg, rgba(229, 36, 59, 0.08) 0%, rgba(229, 36, 59, 0.03) 100%) !important;
-  border: 1px solid rgba(229, 36, 59, 0.15) !important;
+  background: linear-gradient(135deg, rgba(233, 185, 73, 0.08) 0%, rgba(233, 185, 73, 0.03) 100%) !important;
+  border: 1px solid rgba(233, 185, 73, 0.15) !important;
 }
 
 .dark .pastel-card-yellow h3,
 .dark .pastel-card-yellow .text-amber-900\/70 {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark .pastel-card-yellow p[class*="text-amber-950"],
@@ -419,12 +419,12 @@ body {
 }
 
 .dark .pastel-card-yellow span[class*="bg-amber-600"] {
-  background: rgba(229, 36, 59, 0.5) !important;
+  background: rgba(233, 185, 73, 0.5) !important;
 }
 
 .dark .pastel-card-yellow span[class*="text-amber-800"] {
-  color: #E5243B !important;
-  background: rgba(229, 36, 59, 0.1) !important;
+  color: #E9B949 !important;
+  background: rgba(233, 185, 73, 0.1) !important;
 }
 
 .dark .pastel-card-yellow div[class*="bg-white"] {
@@ -432,7 +432,7 @@ body {
 }
 
 .dark .pastel-card-yellow svg {
-  color: #E5243B !important;
+  color: #E9B949 !important;
 }
 
 .dark .pastel-card-green {
@@ -594,8 +594,8 @@ body {
 
 /* Product ranking badges */
 .dark span[class*="bg-amber-100"][class*="text-amber-700"] {
-  background: rgba(229, 36, 59, 0.12) !important;
-  color: #E5243B !important;
+  background: rgba(233, 185, 73, 0.12) !important;
+  color: #E9B949 !important;
 }
 
 .dark span[class*="bg-gray-200"][class*="text-gray-700"] {
@@ -1010,12 +1010,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* ---- Filter Chips ---- */
 
-/* Active chip → neon yellow in dark mode */
-.dark .customers-page .trust-filter-active {
-  background: var(--primary) !important;
-  color: var(--primary-fg) !important;
-}
-
 /* Inactive chips → flat charcoal */
 .dark .customers-page .trust-filter-chip {
   background: #2A2A2A !important;
@@ -1053,12 +1047,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark .customers-page .pagination-btn:hover {
   background: #333333 !important;
   color: #FFFFFF !important;
-}
-
-.dark .customers-page .pagination-btn-active {
-  background: var(--primary) !important;
-  color: var(--primary-fg) !important;
-  border-color: transparent !important;
 }
 
 /* ============================================
@@ -1114,17 +1102,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 .dark .customer-profile .customer-tag-pill {
   background: #1A1A1A !important;
   border: 1px solid #3F3F3F !important;
-}
-
-/* FAB → neon yellow */
-.dark .customer-profile .fab-shipment {
-  background: var(--primary) !important;
-  color: var(--primary-fg) !important;
-  box-shadow: 0 0 25px color-mix(in srgb, var(--primary) 25%, transparent), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
-}
-
-.dark .customer-profile .fab-shipment:hover {
-  box-shadow: 0 0 35px color-mix(in srgb, var(--primary) 35%, transparent), 0 12px 32px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* ============================================
@@ -1195,11 +1172,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 .dark .customer-modal-surface .reason-card:hover {
   border-color: #555555 !important;
-}
-
-.dark .customer-modal-surface .reason-card-selected {
-  border-color: var(--primary) !important;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 15%, transparent) !important;
 }
 
 /* Live score delta badge */
@@ -1289,16 +1261,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 45%, transparent) !important;
 }
 
-/* Modal primary action buttons → neon yellow */
-.dark .customer-modal-surface .btn-primary {
-  background: var(--primary) !important;
-  color: var(--primary-fg) !important;
-}
-
-.dark .customer-modal-surface .btn-primary:hover {
-  background: var(--button-primary-hover) !important;
-}
-
 /* Modal secondary/cancel buttons */
 .dark .customer-modal-surface .btn-secondary {
   background: #2A2A2A !important;
@@ -1329,12 +1291,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
   color: #FFFFFF !important;
 }
 
-/* Mobile active indicator — neon yellow */
-.dark .mobile-nav-item div[class*="bg-"][class*="pastel-yellow"] {
-  background: var(--primary) !important;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 40%, transparent) !important;
-}
-
 /* Mobile "More" bottom sheet */
 .dark div[class*="bg-"][class*="card-bg"][class*="rounded-t-3xl"] {
   background: #1A1A1A !important;
@@ -1345,13 +1301,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 /* Sheet handle */
 .dark div[class*="bg-"][class*="card-border"][class*="rounded-full"][class*="w-10"] {
   background: #555555 !important;
-}
-
-/* Active nav item in the bottom sheet. A plan's upgrade link keeps Team's
-   ink and accent (components/plans/plan-look.ts PLAN_BUTTON). */
-.dark a[class*="bg-"][class*="ink"][class*="rounded-2xl"]:not([data-plan-button]) {
-  background: color-mix(in srgb, var(--primary) 14%, transparent) !important;
-  color: var(--primary) !important;
 }
 
 /* Inactive nav items in the bottom sheet */

@@ -42,14 +42,9 @@ export function ExpensesView(range: ExpensesViewProps) {
     const pro = usePlanFeature("expenses.pro");
     const { expenses, loading, totals, canEdit, form, openAdd, openEdit, remove, exportCsv } = useExpensesLedger(range);
 
-    if (loading && expenses.length === 0) {
-        return (
-            <div className="animate-pulse space-y-5">
-                <div className="h-[126px] rounded-2xl bg-stone-900/80 dark:bg-[#1d1c1a]" />
-                <div className="h-[220px] rounded-2xl bg-[var(--card-bg)]" />
-            </div>
-        );
-    }
+    // Nothing read yet: the strip stands at its own height with a dash for each figure, so it does not jump.
+    const reading = loading && expenses.length === 0;
+    const money = (amount: number) => (reading ? "—" : <StripMoney value={amount} />);
 
     // What an integration posts every day repeats by nature: only the merchant's own costs are listed.
     const repeating = recurringExpenses(expenses.filter((e) => !isAutoExpense(e)), categoryLabel);
@@ -58,16 +53,16 @@ export function ExpensesView(range: ExpensesViewProps) {
     const change = totals.prev > 0 ? changePct(totals.current, totals.prev) : null;
 
     return (
-        <div className={cn("space-y-5 transition-opacity", loading && "opacity-60")} aria-busy={loading} data-testid="expenses-view">
+        <div className={cn("space-y-5 transition-opacity", loading && !reading && "opacity-60")} aria-busy={loading} data-testid="expenses-view">
             <TabStrip
                 name={t("finances.expense.ledger")}
                 testId="expenses-strip"
                 cells={4}
                 label={t("fin.exp.total")}
                 hint={t("fin.exp.total.hint")}
-                figure={<StripMoney value={totals.current} />}
+                figure={money(totals.current)}
                 note={
-                    isShownChange(change)
+                    reading ? null : isShownChange(change)
                         ? <><ChangeChip value={change} lowerIsBetter /><span>{t("fin.strip.vsBefore")}</span></>
                         : <bdi>{t("fin.exp.entries", { n: formatWhole(totals.count), count: totals.count })}</bdi>
                 }
@@ -83,14 +78,14 @@ export function ExpensesView(range: ExpensesViewProps) {
                     </button>
                 )}
             >
-                <StripCell order={1} testId="per_day" label={t("fin.exp.perDay")} hint={t("fin.exp.perDay.hint")} value={<StripMoney value={totals.dailyAvg} />} />
+                <StripCell order={1} testId="per_day" label={t("fin.exp.perDay")} hint={t("fin.exp.perDay.hint")} value={money(totals.dailyAvg)} />
                 <StripCell
                     order={2}
                     testId="before"
                     label={t("fin.exp.before")}
                     hint={t("fin.exp.before.hint")}
-                    value={totals.prev > 0 ? <StripMoney value={totals.prev} /> : "—"}
-                    note={totals.prev > 0 ? null : t("finances.expense.kpi.noPrior")}
+                    value={totals.prev > 0 ? money(totals.prev) : "—"}
+                    note={reading || totals.prev > 0 ? null : t("finances.expense.kpi.noPrior")}
                 />
                 <StripCell
                     order={3}
@@ -105,12 +100,14 @@ export function ExpensesView(range: ExpensesViewProps) {
                     testId="repeating"
                     label={t("fin.exp.repeating")}
                     hint={t("fin.exp.repeating.hint")}
-                    value={formatWhole(repeating.length)}
-                    note={repeating.length === 0 ? t("finances.expense.kpi.none") : null}
+                    value={reading ? "—" : formatWhole(repeating.length)}
+                    note={!reading && repeating.length === 0 ? t("finances.expense.kpi.none") : null}
                 />
             </TabStrip>
 
-            {expenses.length === 0 ? (
+            {reading ? (
+                <div className="h-[220px] animate-pulse rounded-2xl bg-[var(--card-bg)]" />
+            ) : expenses.length === 0 ? (
                 <SummaryCard title={t("finances.expense.emptyTitle")} textDir={dir} testId="expenses-empty">
                     <div className="flex flex-col items-center gap-4 py-6 text-center">
                         <Receipt className="size-9 text-muted" aria-hidden="true" />

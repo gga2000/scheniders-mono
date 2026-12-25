@@ -5,7 +5,7 @@ import { MapPin } from "lucide-react";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import { governorateLabel } from "@scheniders/shared";
 import type { GovernorateCollection } from "@/hooks/use-cash-position";
 
@@ -84,7 +84,7 @@ export function CollectionByCity({ rows }: Props) {
                                 <span><bdi>{t("finances.cash.cityDelivered", { delivered: r.delivered, attempted: r.attempted })}</bdi></span>
                                 {r.at_risk_value > 0 && (
                                     <span className="text-rose-500">
-                                        · <bdi dir={textDir}>{t("finances.cash.cityRisk", { value: formatAbbrev(r.at_risk_value) })}</bdi>
+                                        · <bdi dir={textDir}>{t("finances.cash.cityRisk", { value: formatIQD(r.at_risk_value) })}</bdi>
                                     </span>
                                 )}
                             </div>
@@ -99,11 +99,4 @@ export function CollectionByCity({ rows }: Props) {
             )}
         </SectionCard>
     );
-}
-
-function formatAbbrev(n: number): string {
-    const abs = Math.abs(n);
-    if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (abs >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
-    return `${n}`;
 }

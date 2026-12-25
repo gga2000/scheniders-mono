@@ -4,6 +4,7 @@ import { CheckCircle, RefreshCw, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Money, formatWhole } from "@/components/finances/summary/money";
 import { InfoTip } from "@/components/finances/summary/info-tip";
+import { APP_HEADER_SLIDE, useAppHeaderOffset } from "@/hooks/use-app-header-offset";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { OrderAttributionMode, PeriodMode } from "@/hooks/use-salaries";
 
@@ -54,9 +55,13 @@ export function SalariesCommandBar({
 }: SalariesCommandBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
+    const headerOffset = useAppHeaderOffset();
 
     return (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3 shadow-sm md:sticky md:top-2 md:z-20">
+        <div
+            style={{ top: headerOffset + 8 }}
+            className={cn("flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3 shadow-sm md:sticky md:z-20", APP_HEADER_SLIDE)}
+        >
             <div data-slide-pick="" className={segment} role="group" aria-label={t("payroll.period.label")}>
                 <button type="button" aria-pressed={periodMode === "since_last"} onClick={() => onPeriodModeChange("since_last")} className={segmentButton(periodMode === "since_last")}>
                     {t("payroll.period.sinceLast")}

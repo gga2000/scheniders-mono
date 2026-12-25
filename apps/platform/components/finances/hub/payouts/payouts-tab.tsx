@@ -193,7 +193,7 @@ export function PayoutsTab() {
             <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="grid grid-cols-2 md:grid-cols-4 gap-3"
+                className="grid grid-cols-2 xl:grid-cols-4 gap-3"
             >
                 {tiles.map((tile) => (
                     <div

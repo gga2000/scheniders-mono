@@ -202,6 +202,7 @@ export const en: Record<string, string> = {
     "team.stat.pausedHint": "Members whose login is paused, so they cannot get in",
     "team.stat.actionsHint": "Everything the team did in the app today",
     "team.neverIn": "Not signed in yet",
+    "team.memberSwitch": "{name} can sign in",
     "team.matrix.sub": "What each role may do. The admin has everything.",
     "team.invitesWaiting": "{count} invites not used yet",
     "team.invitesWaiting.one": "One invite not used yet",

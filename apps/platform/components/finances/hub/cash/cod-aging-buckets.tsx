@@ -5,7 +5,7 @@ import { Clock3 } from "lucide-react";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import { dayRange, type AgingBucket } from "@/hooks/use-cash-position";
 
 interface Props {
@@ -84,8 +84,8 @@ export function CODAgingBuckets({ buckets, oldestStuckDays }: Props) {
             {totalCount > 0 && (
                 <div className="mt-5 pt-4 border-t border-[var(--card-border)] grid grid-cols-3 gap-2 text-center">
                     <MiniStat label={t("finances.cash.avgHold")} value={calcAvgHold(buckets, unit)} />
-                    <MiniStat label={t("finances.cash.stuckIqd")} value={formatAbbrev(buckets.find((b) => b.id === "stuck")?.value || 0)} warning={buckets.find((b) => b.id === "stuck")?.count ? true : false} />
-                    <MiniStat label={t("finances.cash.staleIqd")} value={formatAbbrev(buckets.find((b) => b.id === "stale")?.value || 0)} />
+                    <MiniStat label={t("finances.cash.stuckIqd")} value={formatIQD(buckets.find((b) => b.id === "stuck")?.value || 0)} warning={buckets.find((b) => b.id === "stuck")?.count ? true : false} />
+                    <MiniStat label={t("finances.cash.staleIqd")} value={formatIQD(buckets.find((b) => b.id === "stale")?.value || 0)} />
                 </div>
             )}
         </SectionCard>
@@ -109,13 +109,6 @@ function calcAvgHold(buckets: AgingBucket[], unit: string): string {
     const midpoints: Record<string, number> = { fresh: 1.5, aging: 5.5, stale: 11, stuck: 20 };
     const weighted = buckets.reduce((s, b) => s + b.count * (midpoints[b.id] || 0), 0);
     return `${(weighted / total).toFixed(1)} ${unit}`;
-}
-
-function formatAbbrev(n: number): string {
-    const abs = Math.abs(n);
-    if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (abs >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
-    return `${n}`;
 }
 
 function toneText(t: AgingBucket["tone"]): string {

@@ -57,7 +57,7 @@ export function GuideList({
             role="dialog"
             aria-label={t("guide.name")}
             className={cn(
-                "merchant-guide-card absolute grid w-[min(340px,calc(100vw-32px))] gap-1 rounded-2xl bg-neutral-900 p-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)]",
+                "merchant-guide-card absolute grid max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-32px))] gap-1 overflow-y-auto overscroll-contain rounded-2xl bg-neutral-900 p-3 text-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.6)]",
                 inSideBar ? "bottom-0 left-[calc(100%+24px)]" : "bottom-[calc(100%+10px)] left-0",
             )}
         >

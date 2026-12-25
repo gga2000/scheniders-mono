@@ -14,7 +14,11 @@ interface MemberRowProps {
     onManage: () => void;
 }
 
-/** One member: who they are, what they may do, when they were last here, and whether they can get in. */
+/**
+ * One member: who they are, what they may do, when they were last here, and
+ * whether they can get in. The row takes its shape from the list's own width
+ * (members-panel.tsx), which the open side bar changes at any window size.
+ */
 export function MemberRow({ member, onToggle, onManage }: MemberRowProps) {
     const { t, language } = useLanguage();
     const name = member.display_name || member.email.split("@")[0];
@@ -25,7 +29,7 @@ export function MemberRow({ member, onToggle, onManage }: MemberRowProps) {
 
     return (
         <li
-            className="grid grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_auto] items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[var(--card-bg-hover)] max-lg:grid-cols-[minmax(0,1fr)_7rem_8rem_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-2.5 lg:px-6"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-5 py-3.5 transition-colors hover:bg-[var(--card-bg-hover)] lg:px-6 @min-[640px]/members:grid-cols-[minmax(0,1fr)_7rem_8rem_auto] @min-[860px]/members:grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_auto]"
             data-testid={`member-${member.id}`}
         >
             <div className={cn("flex min-w-0 items-center gap-3", !member.is_active && "opacity-55")}>
@@ -42,27 +46,27 @@ export function MemberRow({ member, onToggle, onManage }: MemberRowProps) {
                 <div className="min-w-0">
                     <p className="truncate text-[15px] font-semibold text-foreground"><bdi>{name}</bdi></p>
                     <p className="truncate text-[12.5px] text-muted" dir="ltr">{member.email}</p>
-                    <p className={cn("truncate text-[12px] lg:hidden", lastSeenColor)}><bdi>{lastSeen}</bdi></p>
+                    <p className={cn("truncate text-[12px] @min-[860px]/members:hidden", lastSeenColor)}><bdi>{lastSeen}</bdi></p>
                 </div>
             </div>
 
-            <span className={cn("inline-flex w-fit max-md:order-1 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium", color)}>
+            <span className={cn("inline-flex w-fit items-center gap-1.5 @max-[640px]/members:order-1 rounded-full px-2.5 py-1 text-[12px] font-medium", color)}>
                 <RoleIcon className="size-3.5" aria-hidden="true" />
                 {t(`team.role.${member.role}`)}
             </span>
 
             <span
-                className={cn("text-[13px] max-lg:hidden", lastSeenColor)}
+                className={cn("text-[13px] @max-[860px]/members:hidden", lastSeenColor)}
                 title={member.last_login_at ? `${formatBaghdadDate(member.last_login_at, language)} ${formatTime(member.last_login_at, language)}` : undefined}
             >
                 <bdi>{lastSeen}</bdi>
             </span>
 
             <label
-                className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-foreground max-md:order-1"
+                className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-foreground @max-[640px]/members:order-1"
                 title={t(member.is_active ? "team.status.deactivateHint" : "team.status.reactivateHint")}
             >
-                <Switch checked={member.is_active} onCheckedChange={onToggle} className="data-[state=checked]:bg-emerald-600" />
+                <Switch checked={member.is_active} onCheckedChange={onToggle} aria-label={t("team.memberSwitch", { name })} className="data-[state=checked]:bg-emerald-600" />
                 {t(member.is_active ? "team.status.active" : "team.status.inactive")}
             </label>
 

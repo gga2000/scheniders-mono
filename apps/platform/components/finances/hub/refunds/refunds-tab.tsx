@@ -12,7 +12,7 @@ import { FinanceValue } from "../primitives/finance-value";
 import { Delta } from "../primitives/delta";
 import { FinanceTooltip } from "../primitives/finance-tooltip";
 import { useRefundAnalytics, UNSPECIFIED_REASON } from "@/hooks/use-refund-analytics";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { Order } from "@/lib/supabase";
 
@@ -68,7 +68,7 @@ function RefundsHero({ data }: { data: ReturnType<typeof useRefundAnalytics> }) 
                 label={t("finances.refundsTab.count")}
                 accent="slate"
                 main={<span className="text-2xl font-bold text-foreground tabular-nums">{data.totalCount}</span>}
-                sub={<span className="text-[11px] text-muted">{data.avgRefundValue > 0 ? <bdi>{t("finances.refundsTab.avg", { value: Math.round(data.avgRefundValue / 1000) })}</bdi> : "—"}</span>}
+                sub={<span className="text-[11px] text-muted">{data.avgRefundValue > 0 ? <bdi>{t("finances.refundsTab.avg", { value: formatIQD(data.avgRefundValue) })}</bdi> : "—"}</span>}
             />
             <HeroTile
                 label={t("finances.refundsTab.rate")}

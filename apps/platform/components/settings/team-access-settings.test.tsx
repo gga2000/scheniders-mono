@@ -1,13 +1,13 @@
 // The strip on top of the Team settings: it never shows a number it did not read.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const auth = vi.hoisted(() => ({ role: "admin" }));
 const team = vi.hoisted(() => ({ members: [] as unknown[] }));
 const getActivityLogs = vi.hoisted(() => vi.fn());
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ role: auth.role, tenantId: "t1" }) }));
 vi.mock("@/components/ui/number-ticker", async (original) => ({
     ...(await original<typeof import("@/components/ui/number-ticker")>()),
@@ -40,6 +40,7 @@ const stat = (box: HTMLElement, id: string) => box.querySelector(`[data-stat="${
 
 beforeEach(() => {
     localStorage.setItem("schneiders_language", "en");
+    window.history.replaceState(null, "", "/settings?section=team");
     getActivityLogs.mockReset().mockResolvedValue({ data: [], count: 7 });
     auth.role = "admin";
     team.members = [{ id: "m1", is_active: false, last_login_at: null }];
@@ -64,5 +65,25 @@ describe("Team settings strip", () => {
     it("shows a dash, not 0, until the members are read", () => {
         team.members = [];
         expect(stat(show(), "paused")).toBe("—");
+    });
+});
+
+describe("Team settings tabs", () => {
+    const open = () => screen.getByRole("tab", { selected: true }).textContent;
+
+    it("keeps the open tab in the address, so a refresh returns to it", () => {
+        show();
+        expect(open()).toBe("Members");
+        fireEvent.click(screen.getByRole("tab", { name: "Who opens what" }));
+        expect(window.location.search).toBe("?section=team&tab=access");
+        cleanup();
+        show();
+        expect(open()).toBe("Who opens what");
+    });
+
+    it("opens the tab that holds the setting a link names", () => {
+        window.history.replaceState(null, "", "/settings?section=team&focus=support-activity");
+        show();
+        expect(open()).toBe("What happened");
     });
 });

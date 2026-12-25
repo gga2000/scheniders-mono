@@ -16,7 +16,7 @@ import { isRealizedRevenue } from "@/lib/order-revenue";
 import type { FinancePeriod } from "@/hooks/use-finance-period";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 
 const PENDING_STATUSES = new Set(["confirmed", "in_transit", "out_for_delivery"]);
 
@@ -159,7 +159,7 @@ function KpiStrip({
     ];
 
     return (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             {tiles.map((tile) => {
                 const Icon = tile.icon;
                 const ring = tile.tone === "emerald" ? "ring-emerald-500/20"
@@ -330,7 +330,7 @@ function ARAgingCard({
     return (
         <SectionCard
             title={t("finances.invoices.aging.title")}
-            subtitle={totalValue > 0 ? t("finances.invoices.aging.sub", { value: Math.round(totalValue / 1000) }) : t("finances.invoices.aging.none")}
+            subtitle={totalValue > 0 ? t("finances.invoices.aging.sub", { value: formatIQD(totalValue) }) : t("finances.invoices.aging.none")}
             icon={AlertCircle}
         >
             {totalValue === 0 ? (

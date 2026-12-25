@@ -389,4 +389,5 @@ export const en: Record<string, string> = {
     "fin.ret.missing.why": "Write why, so you know what to fix.",
     "fin.ret.missing.write": "Write the reasons",
     "fin.ret.missing.close": "Close the list",
+    "fin.ret.missing.pickFor": "Why {name}'s order came back",
 };

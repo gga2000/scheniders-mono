@@ -206,6 +206,7 @@ export const ar: Record<string, string> = {
     "team.stat.pausedHint": "أعضاء حسابهم موقوف وما يكدرون يدخلون",
     "team.stat.actionsHint": "كل اللي سواه الفريق اليوم بالتطبيق",
     "team.neverIn": "بعده ما دخل",
+    "team.memberSwitch": "{name} يكدر يدخل",
     "team.matrix.sub": "شنو يكدر يسوي كل دور. المدير عنده كل شي.",
     "team.invitesWaiting": "{count} دعوة بعدها ما انقبلت",
     "team.invitesWaiting.one": "دعوة وحدة بعدها ما انقبلت",

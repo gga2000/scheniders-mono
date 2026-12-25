@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Target, Pencil, Check, X } from "lucide-react";
 import { SectionCard } from "../primitives/section-card";
 import { FinanceValue } from "../primitives/finance-value";
@@ -29,19 +29,22 @@ type GoalsByPeriod = Partial<Record<PresetKey, Goals>>;
 
 const DEFAULTS: Goals = { revenue: 0, profit: 0, orders: 0 };
 
+/** The goals this browser keeps. The strip is drawn only once the page has mounted, so they are read with its first paint. */
+function storedGoals(): GoalsByPeriod {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? (JSON.parse(raw) as GoalsByPeriod) : {};
+    } catch {
+        // Blocked or broken storage only costs the goals.
+        return {};
+    }
+}
+
 export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
     const { t } = useLanguage();
-    const [allGoals, setAllGoals] = useState<GoalsByPeriod>({});
+    const [allGoals, setAllGoals] = useState(storedGoals);
     const [editing, setEditing] = useState<GoalKey | null>(null);
     const [draft, setDraft] = useState<string>("");
-
-    useEffect(() => {
-        if (typeof window === "undefined") return;
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) setAllGoals(JSON.parse(raw) as GoalsByPeriod);
-        } catch { /* ignore */ }
-    }, []);
 
     const goals: Goals = { ...DEFAULTS, ...(allGoals[presetKey] ?? {}) };
 
@@ -121,12 +124,14 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
                                                 save(it.key, isFinite(n) ? Math.max(0, n) : 0);
                                                 setEditing(null);
                                             }}
+                                            aria-label={t("common.save")}
                                             className="w-5 h-5 rounded flex items-center justify-center bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25"
                                         >
                                             <Check className="w-3 h-3" />
                                         </button>
                                         <button
                                             onClick={() => setEditing(null)}
+                                            aria-label={t("common.cancel")}
                                             className="w-5 h-5 rounded flex items-center justify-center bg-rose-500/15 text-rose-600 hover:bg-rose-500/25"
                                         >
                                             <X className="w-3 h-3" />
@@ -135,7 +140,7 @@ export function GoalsStrip({ data, presetKey }: GoalsStripProps) {
                                 )}
                             </div>
 
-                            <div className="flex items-baseline gap-2">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
                                 <FinanceValue
                                     value={it.actual}
                                     currency={it.currency}

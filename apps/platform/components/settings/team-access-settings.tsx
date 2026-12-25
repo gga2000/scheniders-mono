@@ -16,7 +16,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { activityLogger, type ActivityLogEntry } from "@/lib/activity-logger";
 import { isAdminRole } from "@/lib/permissions";
-import { resolveSettingsSection } from "@/lib/settings-sections";
+import { resolveSettingsSection, settingsHref } from "@/lib/settings-sections";
 import { supabase } from "@/lib/supabase";
 import { teamRangeStart } from "@/lib/team-time-window";
 import { cn } from "@/lib/utils";
@@ -52,11 +52,12 @@ export function TeamAccessSettings() {
     const team = useTeamMembers();
     const { members } = team;
 
+    // The address holds the open tab, so a refresh or the back button returns to it.
     const params = useSearchParams();
+    const asked = params.get("tab");
     const focus = params.get("focus") ?? resolveSettingsSection(params.get("section")).focus;
-    // A pick holds until a new link names another block.
-    const [picked, setPicked] = useState<{ tab: TeamTab; focus: string | null } | null>(null);
-    const tab = picked && picked.focus === focus ? picked.tab : FOCUS_TAB[focus ?? ""] ?? "members";
+    const tab = TABS.find((id) => id === asked) ?? FOCUS_TAB[focus ?? ""] ?? "members";
+    const openTab = (id: TeamTab) => window.history.replaceState(null, "", settingsHref("team", null, { tab: id }));
 
     const [open, setOpen] = useState<"add" | "login" | null>(null);
     const [editing, setEditing] = useState<UserProfile | null>(null);
@@ -135,7 +136,7 @@ export function TeamAccessSettings() {
                 {isAdmin && <StripCell order={2} testId="actions" label={t("team.stat.actions")} hint={t("team.stat.actionsHint")} value={actionsToday === null ? "—" : <NumberTicker value={actionsToday} />} />}
             </TabStrip>
 
-            <div role="tablist" className="flex flex-wrap items-center gap-1.5">
+            <div role="tablist" aria-label={t("team.settings.title")} className="flex flex-wrap items-center gap-1.5">
                 {TABS.map((id) => {
                     const Icon = TAB_ICONS[id];
                     const selected = id === tab;
@@ -145,11 +146,11 @@ export function TeamAccessSettings() {
                             type="button"
                             role="tab"
                             aria-selected={selected}
-                            onClick={() => setPicked({ tab: id, focus })}
+                            onClick={() => openTab(id)}
                             className={cn(
                                 "flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors",
                                 selected
-                                    ? "border-transparent bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900"
+                                    ? "border-transparent bg-stone-900 text-stone-50 dark:bg-primary dark:text-primary-foreground"
                                     : "border-[var(--card-border)] bg-[var(--card-bg)] text-muted hover:border-stone-400 hover:text-foreground",
                             )}
                         >

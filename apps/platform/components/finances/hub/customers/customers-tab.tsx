@@ -16,7 +16,7 @@ import { FinanceValue } from "../primitives/finance-value";
 import { CustomersSummary } from "./customers-summary";
 import { CustomersLtvDistribution } from "./customers-ltv-distribution";
 import { CustomersAcquisitionMix } from "./customers-acquisition-mix";
-import { cn } from "@/lib/utils";
+import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import type { CustomerSummary, DormantCustomer } from "@/hooks/use-finance-customers";
 
@@ -140,7 +140,7 @@ function TopSpendersTable({ rows }: { rows: CustomerSummary[] }) {
                                         className="text-[13px] font-semibold text-amber-700 dark:text-amber-400 tabular-nums block"
                                     />
                                     <div className="text-[10px] text-muted tabular-nums">
-                                        <bdi>{t("finances.cust.aovShort", { value: Math.round(c.aov / 1000) })}</bdi>
+                                        <bdi>{t("finances.cust.aovShort", { value: formatIQD(c.aov) })}</bdi>
                                     </div>
                                 </div>
                                 <Link
@@ -169,7 +169,7 @@ function DormantHighValueTable({ rows }: { rows: DormantCustomer[] }) {
             subtitle={
                 rows.length === 0
                     ? t("finances.cust.dormant.emptySub")
-                    : t("finances.cust.dormant.sub", { count: rows.length, value: Math.round(totalRevenue / 1000) })
+                    : t("finances.cust.dormant.sub", { count: rows.length, value: formatIQD(totalRevenue) })
             }
             icon={AlarmClock}
         >

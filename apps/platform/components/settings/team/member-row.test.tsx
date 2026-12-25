@@ -23,7 +23,7 @@ describe("MemberRow", () => {
         localStorage.setItem("schneiders_language", "en");
         const onToggle = vi.fn();
         render(<LanguageProvider><ul><MemberRow member={MEMBER} onToggle={onToggle} onManage={() => undefined} /></ul></LanguageProvider>);
-        const pause = screen.getByRole("switch");
+        const pause = screen.getByRole("switch", { name: "Sara can sign in" });
         for (let el: HTMLElement | null = pause; el; el = el.parentElement) {
             expect(el.className).not.toMatch(/(^|[\s:])hidden(\s|$)/);
         }

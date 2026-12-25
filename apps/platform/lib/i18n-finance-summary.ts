@@ -507,4 +507,5 @@ export const ar: Record<string, string> = {
     "fin.ret.missing.why": "اكتب السبب حتى تعرف شنو تصلّح.",
     "fin.ret.missing.write": "اكتب الأسباب",
     "fin.ret.missing.close": "سد القائمة",
+    "fin.ret.missing.pickFor": "ليش رجع طلب {name}",
 };

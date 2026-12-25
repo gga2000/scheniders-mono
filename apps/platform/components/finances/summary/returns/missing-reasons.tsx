@@ -50,7 +50,7 @@ export function MissingReasons({ rows }: { rows: readonly RefundOrderRow[] }) {
             // The row stays, unpicked, to be tried again.
             toast.error(orderWriteErrorMessage(error, t));
         } finally {
-            setSaving(({ [orderId]: _done, ...rest }) => rest);
+            setSaving((s) => Object.fromEntries(Object.entries(s).filter(([id]) => id !== orderId)));
         }
     };
 
@@ -86,7 +86,7 @@ export function MissingReasons({ rows }: { rows: readonly RefundOrderRow[] }) {
                             </div>
                             <Money value={row.price} className="text-[14px] font-semibold text-foreground" />
                             <div className={cn("max-md:col-span-2", saving[row.id] && "pointer-events-none opacity-60")} aria-busy={Boolean(saving[row.id])}>
-                                <ReturnReasonPicker value={saving[row.id] ?? ""} onChange={(label) => void save(row.id, label)} options={options} />
+                                <ReturnReasonPicker value={saving[row.id] ?? ""} onChange={(label) => void save(row.id, label)} options={options} label={t("fin.ret.missing.pickFor", { name: row.customer_name })} />
                             </div>
                         </li>
                     ))}
