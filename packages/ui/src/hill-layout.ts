@@ -18,7 +18,7 @@ export interface PlacedPoint {
     x: number;
     y: number;
     text: string;
-    /** Words above the line (a top or a slope) or inside the hill (a dip). */
+    /** Words above the line (a top or a slope) or inside the hill (a dip), or the other way round where the ridge is in their way. */
     above: boolean;
     /** Has room for its words. */
     named: boolean;
@@ -55,6 +55,8 @@ export interface HillFit {
 
 const COMPACT_BELOW = 560;
 const EDGE = 8;
+/** Air between the words and the ridge: half the line and a little. */
+const RIDGE_GAP = 6;
 /** On the way to a goal: the hill under a point is deep enough for the point's words, and the sky over it high enough. */
 const DEEP_ENOUGH = 110;
 const HIGH_ENOUGH = 62;
@@ -112,9 +114,15 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
         const p = placed[i];
         if (!p) continue;
         const half = halfWidth(p.text, points[i].label, compact);
-        const box = { from: p.textX - half, to: p.textX + half, above: p.above };
-        if (taken.some((t) => t.above === box.above && t.from < box.to && box.from < t.to)) continue;
-        taken.push(box);
+        const from = p.textX - half, to = p.textX + half;
+        const free = (above: boolean) => !taken.some((t) => t.above === above && t.from < to && from < t.to);
+        const clear = (above: boolean) => free(above) && !ridgeCrosses(placed, i, above, points[i].label, compact);
+        // An asked-for point is always named, on its own side if neither is clear of the ridge.
+        // On the way to a goal the side is settled: it says ahead or behind.
+        const above = (goal ? [p.above] : [p.above, !p.above]).find(clear) ?? (first.includes(i) && free(p.above) ? p.above : undefined);
+        if (above === undefined) continue;
+        taken.push({ from, to, above });
+        p.above = above;
         p.named = true;
     }
 
@@ -126,9 +134,44 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
     };
 }
 
+const numberWidth = (text: string, compact: boolean) => text.length * (compact ? 11 : 15);
+const labelWidth = (label: string, compact: boolean) => label.length * (compact ? 6.5 : 7.5);
+
 /** Half the room a point's words need, from their length. */
 function halfWidth(text: string, label: string, compact: boolean): number {
-    return Math.max(text.length * (compact ? 11 : 15), label.length * (compact ? 6.5 : 7.5)) / 2 + 5;
+    return Math.max(numberWidth(text, compact), labelWidth(label, compact)) / 2 + 5;
+}
+
+/** Where the words' two baselines stand from the point, by side. The chart draws them there. */
+export function wordRows(above: boolean, compact: boolean): { number: number; label: number } {
+    if (above) return { number: -18, label: compact ? -38 : -46 };
+    return compact ? { number: 30, label: 46 } : { number: 36, label: 56 };
+}
+
+const RIDGE_STEPS = 16;
+
+/** Whether the white ridge runs through a point's number or label, were they on this side. */
+function ridgeCrosses(placed: readonly PlacedPoint[], i: number, above: boolean, label: string, compact: boolean): boolean {
+    const p = placed[i];
+    const row = wordRows(above, compact);
+    // Each row: half its width, and its height from the baseline up.
+    const rows = [
+        { half: numberWidth(p.text, compact) / 2, bottom: p.y + row.number, tall: compact ? 15 : 20 },
+        { half: labelWidth(label, compact) / 2, bottom: p.y + row.label, tall: compact ? 10 : 12 },
+    ];
+    const reach = Math.max(...rows.map((r) => r.half)) + RIDGE_GAP;
+    for (let j = 1; j < placed.length; j++) {
+        const a = placed[j - 1], b = placed[j];
+        if (b.x < p.textX - reach || a.x > p.textX + reach) continue;
+        for (let k = 0; k <= RIDGE_STEPS; k++) {
+            // The same curve as hillPaths(): its two handles stand halfway, level with each end.
+            const t = k / RIDGE_STEPS;
+            const x = a.x + (b.x - a.x) * (1.5 * t * (1 - t) + t ** 3);
+            const y = a.y + (b.y - a.y) * (3 * t ** 2 - 2 * t ** 3);
+            if (rows.some((r) => Math.abs(x - p.textX) < r.half + RIDGE_GAP && y < r.bottom + RIDGE_GAP && y > r.bottom - r.tall - RIDGE_GAP)) return true;
+        }
+    }
+    return false;
 }
 
 /**

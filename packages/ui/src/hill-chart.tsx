@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@scheniders/shared";
-import { hillPaths, hillText, layoutHill, type HillFit, type HillPoint } from "./hill-layout";
+import { hillPaths, hillText, layoutHill, wordRows, type HillFit, type HillPoint } from "./hill-layout";
 import { useBend } from "./use-bend";
 import { useElementSize } from "./use-element-size";
 
@@ -96,14 +96,14 @@ export function HillChart({ points, label, tone = "red", highlight, draw = false
                         const was = before?.[i];
                         const rides = was?.named && was.above === p.above;
                         const stands = rides ? spot(i).y : p.y;
-                        const [numberY, wordsY] = p.above ? [stands - 18, stands - (hill.compact ? 38 : 46)] : [stands + (hill.compact ? 30 : 36), stands + (hill.compact ? 46 : 56)];
+                        const row = wordRows(p.above, hill.compact);
                         return (
                             <g key={i}>
                                 <circle cx={spot(i).x} cy={spot(i).y} r={(hill.compact ? 5 : 7) + (active || marked ? 2 : 0)} fill={marked ? look.mark : look.line} stroke={HILL_TONES.red.hill} strokeWidth={3} />
                                 {p.named && (
                                     <g style={bending && !rides ? { opacity: 0, transition: "none" } : { transition: "opacity var(--motion-base)" }}>
-                                        <text x={p.textX} y={numberY} textAnchor="middle" fill={marked ? look.mark : look.ink} style={{ ...number, ...clear(p.above) }}>{p.text}</text>
-                                        <text x={p.textX} y={wordsY} textAnchor="middle" fill={look.ink} style={{ ...words, ...clear(p.above), unicodeBidi: "plaintext" }}>{points[i].label}</text>
+                                        <text x={p.textX} y={stands + row.number} textAnchor="middle" fill={marked ? look.mark : look.ink} style={{ ...number, ...clear(p.above) }}>{p.text}</text>
+                                        <text x={p.textX} y={stands + row.label} textAnchor="middle" fill={look.ink} style={{ ...words, ...clear(p.above), unicodeBidi: "plaintext" }}>{points[i].label}</text>
                                     </g>
                                 )}
                             </g>
