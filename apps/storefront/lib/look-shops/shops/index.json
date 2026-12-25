@@ -127,6 +127,26 @@
   "en": "Warda",
   "ar": "وردة"
  },
+ "t5_dial": {
+  "en": "Tick",
+  "ar": "دقّة"
+ },
+ "t5_foam": {
+  "en": "Fresh",
+  "ar": "نعيماً"
+ },
+ "t5_iron": {
+  "en": "Iron",
+  "ar": "حديد"
+ },
+ "t5_lens": {
+  "en": "Glance",
+  "ar": "نظرة"
+ },
+ "t5_paw": {
+  "en": "Paw",
+  "ar": "أليف"
+ },
  "t6_ghurza": {
   "en": "Ghurza",
   "ar": "غرزة"
