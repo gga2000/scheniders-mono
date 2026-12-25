@@ -2,12 +2,12 @@
 
 import { pixelContentsFromItems, qtyLabel, type CartItem, type PriceListEntry } from "@scheniders/shared";
 import { MAX_LINE_QUANTITY, useCart, useCartHydrated } from "../helpers/cart-store";
-import { formatPriceParts } from "../helpers/format";
 import { isOptimizableImageHost } from "../helpers/image";
 import { trackPixel } from "../helpers/pixels";
 import { readsRtl } from "../helpers/reading";
 import { StoreLink } from "../helpers/store-context";
 import type { PriceListOrderable } from "./order";
+import { OrderWords } from "./order-words";
 import { Glyph, type PriceListSheet } from "./parts";
 import { PriceListPhone } from "./price-list-phone";
 import { SizeSheet } from "./size-sheet";
@@ -90,7 +90,6 @@ export function RetailPriceList({ sheet, products }: Props) {
   };
 
   const count = items.reduce((sum, i) => sum + i.quantity, 0);
-  const total = formatPriceParts(items.reduce((sum, i) => sum + i.price * i.quantity, 0), locale);
   // «3 قطع» is only true while nothing in the cart is sold by weight.
   const byAmount = items.some((i) => products[i.product_id]?.sell_unit);
 
@@ -105,9 +104,12 @@ export function RetailPriceList({ sheet, products }: Props) {
       bar={
         count > 0 && (
           <StoreLink href="/checkout">
-            <Glyph size={24}><path d="M5 8h14l1 12H4L5 8ZM8.5 10V7a3.5 3.5 0 0 1 7 0v3" /></Glyph>
-            {byAmount ? priceListString("orderPlain", locale) : priceListString("order", locale, { count: piecesText(count, locale) })}
-            <span className="pl-num pl-total">{total.amount}<small>{total.currency}</small></span>
+            <OrderWords
+              icon={<Glyph size={24}><path d="M5 8h14l1 12H4L5 8ZM8.5 10V7a3.5 3.5 0 0 1 7 0v3" /></Glyph>}
+              words={byAmount ? priceListString("orderPlain", locale) : priceListString("order", locale, { count: piecesText(count, locale) })}
+              sum={items.reduce((sum, i) => sum + i.price * i.quantity, 0)}
+              locale={locale}
+            />
           </StoreLink>
         )
       }

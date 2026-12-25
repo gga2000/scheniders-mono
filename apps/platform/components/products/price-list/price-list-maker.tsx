@@ -5,13 +5,14 @@ import {
     baghdadDate,
     isLocaleCode,
     priceListPath,
+    PRICE_LIST_LOOKS,
     priceListPictures,
     shopIdentityFromRow,
     type LiveOffers,
     type LocaleCode,
     type PriceListKind,
 } from "@scheniders/shared";
-import { PRICE_LIST_CSS, priceListDay, priceListString, type PriceListSheet } from "@scheniders/sections/price-list";
+import { priceListCss, priceListDay, priceListString, type PriceListSheet } from "@scheniders/sections/price-list";
 import { PRICE_LIST_FONTS } from "@scheniders/sections/price-list/fonts";
 import { useLanguage } from "@/hooks/use-language";
 import { usePermission } from "@/hooks/use-permission";
@@ -35,6 +36,9 @@ import { PriceListHeader } from "./price-list-header";
 import { SaveNote } from "./save-note";
 import { useListedProducts } from "./use-listed-products";
 import { usePriceListDrafts } from "./use-price-list-drafts";
+
+/** Every look is drawn on the page for the shop to pick from. */
+const CSS = priceListCss(...PRICE_LIST_LOOKS);
 
 /** Stands in the preview's code until the list has a link of its own. */
 const NO_CODE = "000000000000";
@@ -66,7 +70,7 @@ export function PriceListMaker({ lists, products, sold, live, tenant }: PriceLis
         look: draft.look,
         kind,
         locale: storeLocale,
-        shop: { name: shopName.name, logo: shopName.logoUrl },
+        shop: { name: shopName.name, logo: shopName.logoUrl, colour: tenant.store_colour ?? null },
         day: priceListDay(new Date(), storeLocale),
         entries: useMemo(() => draftItems(kind, draft).flatMap((item) => listed.get(item.product_id)?.entry(item) ?? []), [kind, draft, listed]),
         fontClass: PRICE_LIST_FONTS[draft.look],
@@ -113,8 +117,12 @@ export function PriceListMaker({ lists, products, sold, live, tenant }: PriceLis
 
     return (
         <>
-            <style dangerouslySetInnerHTML={{ __html: PRICE_LIST_CSS }} />
-            <PriceListHeader note={<SaveNote state={state} onRetry={flush} />}>
+            <style dangerouslySetInnerHTML={{ __html: CSS }} />
+            <PriceListHeader
+                numbers={saved && saved.opens_week > 0 && <ListNumbers opens={saved.opens_week} orders={kind === "retail" ? saved.orders_week : null} />}
+                note={<SaveNote state={state} onRetry={flush} />}
+            >
+                {kind === "wholesale" && saved && canEdit && <NewLinkButton />}
                 <ListActions
                     pictures={pictures.length}
                     disabled={sheet.entries.length === 0 || (!saved && !canEdit)}
@@ -127,15 +135,9 @@ export function PriceListMaker({ lists, products, sold, live, tenant }: PriceLis
                 <ListCard key={kind} kind={kind} onKind={setKind} draft={draft} products={listed} canEdit={canEdit} onChange={changeDraft} />
                 <section
                     aria-label={t("priceList.phone")}
-                    className="sticky top-4 flex h-[calc(100dvh-228px)] min-h-[560px] flex-col gap-5 rounded-[22px] border border-[var(--card-border)] bg-[#ebe3d4] p-5 dark:bg-[#26221d]"
+                    className="sticky top-4 flex h-[calc(100dvh-228px)] min-h-[560px] min-w-0 flex-col gap-4 rounded-[22px] border border-[var(--card-border)] bg-[#ebe3d4] p-5 dark:bg-[#26221d]"
                 >
-                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-                        <LookPicker sheet={shownSheet} canEdit={canEdit} onPick={(look) => changeDraft((current) => ({ ...current, look }))} />
-                        <div className="flex items-center gap-2">
-                            {kind === "wholesale" && saved && canEdit && <NewLinkButton />}
-                            {saved && saved.opens_week > 0 && <ListNumbers opens={saved.opens_week} orders={kind === "retail" ? saved.orders_week : null} />}
-                        </div>
-                    </div>
+                    <LookPicker sheet={shownSheet} canEdit={canEdit} onPick={(look) => changeDraft((current) => ({ ...current, look }))} />
                     <PreviewStage sheet={shownSheet} qr={qrOf(saved?.link_code ?? NO_CODE)} onCopyPicture={(page) => void copyPicture(page)} />
                 </section>
             </div>

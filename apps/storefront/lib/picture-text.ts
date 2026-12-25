@@ -2,6 +2,7 @@
 // Lettering for the pictures the store draws (server-only: sharp)
 // =====================================================================
 
+import path from "node:path";
 import sharp from "sharp";
 
 /** A face by its file (the server has no fonts of its own) and its name inside it. */
@@ -9,6 +10,9 @@ export interface PictureFont {
   file: string;
   name: string;
 }
+
+/** The store's own face: one file with Arabic, Kurdish and Latin letters. Listed in next.config.ts so the deploy carries it. */
+export const plainFont = (): PictureFont => ({ file: path.join(process.cwd(), "app/fonts/ibm-plex-sans-arabic/full-700.ttf"), name: "IBM Plex Sans Arabic Bold" });
 
 export interface Lettering {
   text: string;
