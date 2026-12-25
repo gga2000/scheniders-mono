@@ -369,7 +369,7 @@ export function StagePanel({
               </ul>
             </div>
           )}
-          <div ref={asks} className="t1s-asks" {...(rows.length > 0 && variantPickerAnchor(id))}>
+          <div ref={asks} className="t1s-asks" {...(rows.length > 0 && variantPickerAnchor(product.id))}>
             {questions.map((row) => {
               const picked = picks[row.name];
               const pictured = row.kind === "colour" && row.values.every((v) => v.image);
@@ -448,7 +448,7 @@ export function StagePanel({
         </div>
         <div data-stage-bar data-pinned={pinned || undefined} data-away={away || undefined} className="t1s-bar">
           {box ? (
-            <StoreLink href={boxBuilderPath(id)} className="t1-go">
+            <StoreLink href={boxBuilderPath(product.id)} className="t1-go">
               <span>{menuString("fill_box", locale)}</span>
               <Money amount={unitPrice} locale={locale} />
             </StoreLink>

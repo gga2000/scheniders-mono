@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="The piece in front of its name section preview">
+  <rect width="320" height="200" fill="#f0c4c6"/>
+  <path d="M212 0h108v200H212z" fill="#f7dcdc"/>
+  <path d="M10 20h192v46H10zM48 80h154v46H48zM10 140h192v46H10z" fill="#d92b14"/>
+  <path d="M74 34h22l16 9 16-9h22l34 40-18 18-14-12v96H72V80L58 92 40 74z" fill="#6d0f2c"/>
+  <path d="M232 22h72v12h-72zM262 42h42v8h-42z" fill="#6d0f2c"/>
+  <path d="M232 104h24v22h-24z" fill="#1d2a48"/>
+  <path d="M256 104h24v22h-24z" fill="#e59ca9"/>
+  <path d="M280 104h24v22h-24z" fill="#ffffff"/>
+  <path d="M232 136h15v15h-15zM251 136h15v15h-15zM270 136h15v15h-15zM289 136h15v15h-15z" fill="#f0c4c6"/>
+  <path d="M212 168h108v32H212z" fill="#d92b14"/>
+  <path d="M264 181h40v6h-40z" fill="#f7dcdc"/>
+</svg>
