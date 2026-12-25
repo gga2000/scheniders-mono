@@ -21,7 +21,7 @@ import {
  * 2026-11-04, and courier_name, 20261116192057, live 2026-11-16, and the gift
  * columns gift_message .. payer, 20261129120000, live 2026-12-02, and
  * parcel_count, 20261216075502, live 2026-12-16, and self_confirmed_at and
- * shopper_request and shopper_edited, 20261224185500) with:
+ * shopper_request and shopper_edited, 20261225071854) with:
  *
  *   select column_name from information_schema.columns
  *   where table_schema = 'public' and table_name = 'orders'

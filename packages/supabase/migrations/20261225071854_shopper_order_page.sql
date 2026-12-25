@@ -26,6 +26,9 @@
 -- which the order history already draws as the customer.
 -- =====================================================================
 
+-- lock_timeout: fail fast rather than queue live order traffic behind the orders lock.
+SET LOCAL lock_timeout = '3s';
+
 ALTER TABLE public.orders
     ADD COLUMN self_confirmed_at timestamptz,
     ADD COLUMN shopper_request text

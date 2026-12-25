@@ -21,7 +21,7 @@ import type { OrderPageError } from "@/lib/order-page-view";
 // The page says WHAT; the server works out every name and price from the
 // store's own rows. WHEN is decided twice: here for a clear answer, and again
 // inside the database function that writes, in the same statement
-// (20261224185500_shopper_order_page.sql).
+// (20261225071854_shopper_order_page.sql).
 // =====================================================================
 
 const governorates = IRAQ_GOVERNORATES.map((g) => g.code) as [string, ...string[]];

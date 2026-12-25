@@ -120,7 +120,7 @@ export function SupplyListRow({
                     />
                 </div>
                 {reserved > 0 && (
-                    <div className="text-[10px] text-muted mt-0.5 tabular-nums">
+                    <div className="text-[11px] text-muted mt-0.5 tabular-nums">
                         {t("supplies.reservedCount", { count: reserved })}
                     </div>
                 )}

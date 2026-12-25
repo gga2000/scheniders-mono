@@ -108,7 +108,7 @@ export function SupplyCard({
                         <span className="font-mono truncate max-w-[50%]">{supply.sku || t("supplies.sp.noSku")}</span>
                         {categoryName && (
                             <span
-                                className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-medium ring-1 ring-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30"
+                                className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[11px] font-medium ring-1 ring-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30"
                                 title={categoryName}
                             >
                                 {categoryName}
@@ -148,7 +148,7 @@ export function SupplyCard({
                     </div>
                     {supply.reorder_point != null && (
                         <span title={t("supplies.reorderPoint")}>
-                            {t("supplies.reorderPointShort")}: <span className="tabular-nums">{supply.reorder_point}</span>
+                            <bdi>{t("supplies.reorderPointShort")} <span className="tabular-nums">{supply.reorder_point}</span></bdi>
                         </span>
                     )}
                 </div>
@@ -157,7 +157,7 @@ export function SupplyCard({
             {/* Footer */}
             <div className="mt-3 pt-3 border-t border-[var(--card-border)] flex items-end justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="text-[10px] text-muted uppercase tracking-wide">{t("supplies.sc.unitCost")}</p>
+                    <p className="text-[11px] text-muted">{t("supplies.sc.unitCost")}</p>
                     <p className="font-semibold text-sm leading-tight">
                         {/* Hidden cost (null) is unknown; 0 is a cost nobody set, not a price. */}
                         {supply.cost == null ? "—" : supply.cost > 0 ? formatIQD(supply.cost) : <span className="text-muted font-medium">{t("supplies.sc.noCost")}</span>}
@@ -169,7 +169,7 @@ export function SupplyCard({
                     )}
                 </div>
                 <div className="text-right shrink-0">
-                    <p className="text-[10px] text-muted uppercase tracking-wide">{t("supplies.sc.onHandValue")}</p>
+                    <p className="text-[11px] text-muted">{t("supplies.sc.onHandValue")}</p>
                     <p className="font-semibold text-sm leading-tight tabular-nums">
                         {formatIQD(onHandValue)}
                     </p>
