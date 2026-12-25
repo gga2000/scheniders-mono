@@ -82,11 +82,12 @@ test("a tap on the photo opens the product in the templates with their own cards
         // One with a clip on its photo, and one without.
         for (const name of ["عطر الورد", "عطر بلا مقطع"]) {
             const photo = page.locator("article").filter({ hasText: name }).locator("img").first();
-            await photo.scrollIntoViewIfNeeded();
+            // To the middle of the screen, clear of the store's floating top bar.
+            await photo.evaluate((img) => img.scrollIntoView({ block: "center", behavior: "instant" }));
             const opens = () => photo.evaluate((img) => {
                 const box = img.getBoundingClientRect();
                 const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-                return hit?.closest("a")?.getAttribute("href") ?? null;
+                return hit?.closest("a")?.getAttribute("href") ?? `nothing: the tap lands on <${hit?.tagName.toLowerCase() ?? "no element"}>`;
             });
             await expect.poll(opens, { message: `${look}, ${name}` }).toMatch(/\/products\/.+/);
         }
