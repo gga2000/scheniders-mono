@@ -137,8 +137,10 @@ export function ZipOpenClient({ word, button, things, locale }: { word: string; 
     const stop = drawingIn(
       box,
       async (canvas, { w, h, dpr }) => {
+        // The word is made to fit even where the zip stays a photo.
+        const font = titleFont(box, word, 800).then(fitted);
         if (quiet()) return null;
-        const [picture] = await Promise.all([loadPhoto(`${PHOTOS}/zip.webp`), titleFont(box, word, 800)]);
+        const [picture] = await Promise.all([loadPhoto(`${PHOTOS}/zip.webp`), font]);
         const { opens, soon } = runs();
         const zip = zipOpening(canvas, { picture, ...STRIP }, { w, h, x: w / 2, strip: held.offsetWidth, opens: w * opens, soon: h * soon, ink: INK }, dpr);
         if (zip) press(zip);
