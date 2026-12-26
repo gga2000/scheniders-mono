@@ -10,7 +10,7 @@ import { aWindowIsOpen } from "./loaded";
 import { bump, CARD_RADIUS, cardShape, clamp, drain, knock, middleOf, soak, splash } from "./moves";
 import type { NewOrder, Teller } from "./new-order";
 import { showOnPill } from "./orders-pill";
-import { fall, RED, wellUp } from "./red-drop";
+import { DROP, fall, RED, wellUp } from "./red-drop";
 
 /** More at once and the list is only red: the others just come in. */
 const MOST_CARDS = 3;
@@ -42,6 +42,10 @@ async function openIntoCard(scene: Scene, order: NewOrder, id: string, teller: T
     if (!card) return showOnPill(scene, [order], teller, drop);
     try {
         const box = () => cardShape(card.element.getBoundingClientRect());
+        // The cards of a grid are not all under the middle.
+        const lane = box();
+        const room = lane.w - DROP * 2;
+        drop.go({ x: clamp(drop.x.at, lane.x - room, lane.x + room) }, 9, 1);
         await fall(pool, drop, () => box().y - box().h + 6);
         const { x, y, w, h } = box();
         // It hits the place the list has made for it, flat, and runs out to the edges.
