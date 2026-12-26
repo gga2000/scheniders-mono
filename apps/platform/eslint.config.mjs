@@ -21,7 +21,6 @@ const eslintConfig = defineConfig([
       "prefer-const": "warn",
       "react-hooks/exhaustive-deps": "warn",
       "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/rules-of-hooks": "warn",
       "react-hooks/purity": "warn",
       "react-hooks/static-components": "warn",
       "react-hooks/preserve-manual-memoization": "warn",
@@ -31,6 +30,9 @@ const eslintConfig = defineConfig([
       "react/no-unescaped-entities": "warn",
       "react/display-name": "warn",
       "react/no-children-prop": "warn",
+      // A hook under an early return stops the whole page for everybody, so
+      // this one is never only a warning.
+      "react-hooks/rules-of-hooks": "error",
     },
   },
   // PERF-D1. The order book (<OrdersProvider>) is mounted per route, by the
