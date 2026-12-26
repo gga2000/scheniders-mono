@@ -24,7 +24,7 @@ function signed(diff: number): string {
 /**
  * A statement's parcels as a bank statement reads: what needs a decision is
  * pinned on top with its difference and the way to settle it (accept Prime's
- * price, or ask Prime about its fee), the matching ones fold under one line.
+ * price or its fee, or ask Prime about the fee), the matching ones fold under one line.
  */
 export function PrimeStatementRows({
     paymentId,
@@ -51,13 +51,14 @@ export function PrimeStatementRows({
     const [openPick, setOpen] = useState<boolean | null>(null);
     const open = openPick ?? off.length === 0;
 
-    const acceptPrice = async (orderId: string) => {
+    const accept = async (what: "accept_price" | "accept_fee", orderId: string) => {
         setBusyOrder(orderId);
         try {
-            const answer = await action.mutateAsync({ action: "accept_price", id: paymentId, orderId });
+            const answer = await action.mutateAsync({ action: what, id: paymentId, orderId });
             const problem = problemOf(answer);
             if (problem) toast.error(problem);
             else if (answer.success && answer.outcome.kind === "accepted") toast.success(t("prime.cash.priceAccepted", { price: amount.format(answer.outcome.price) }));
+            else if (answer.success && answer.outcome.kind === "fee_accepted") toast.success(t("prime.cash.feeAccepted", { fee: amount.format(answer.outcome.fee) }));
         } catch {
             toast.error(t("prime.cash.error.failed"));
         } finally {
@@ -78,29 +79,36 @@ export function PrimeStatementRows({
         if (row.kind === "unknown" || !ours) return <span className={cn(chip, "bg-[#F1EFEA] text-[#4A4A4A] dark:bg-white/10 dark:text-white/70")}>{t("prime.cash.notOursChip")}</span>;
         if (primeCollectDiffers(row)) {
             return (
-                <button type="button" disabled={action.isPending} onClick={() => acceptPrice(ours.orderId)} className={small}>
+                <button type="button" disabled={action.isPending} onClick={() => accept("accept_price", ours.orderId)} className={small}>
                     {busyOrder === ours.orderId ? "…" : t("prime.cash.acceptPrice")}
                 </button>
             );
         }
-        if (primeFeeDiffers(row) && ours.linked && onAskPrime) {
+        if (primeFeeDiffers(row) && ours.linked) {
             return (
-                <button
-                    type="button"
-                    onClick={() =>
-                        onAskPrime(
-                            ours.orderId,
-                            {
-                                text: t("prime.cash.ticketDraft", { payment: paymentId, fee: amount.format(row.primeFee), expected: amount.format(ours.fee ?? 0) }),
-                                subject: PRIME_TICKET_SUBJECT.amount,
-                            },
-                            [ours.customerName, ours.orderNumber].filter(Boolean).join(" · "),
-                        )
-                    }
-                    className={small}
-                >
-                    {t("prime.page.askPrime")}
-                </button>
+                <span className="inline-flex items-center gap-1.5">
+                    {onAskPrime && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAskPrime(
+                                    ours.orderId,
+                                    {
+                                        text: t("prime.cash.ticketDraft", { payment: paymentId, fee: amount.format(row.primeFee), expected: amount.format(ours.fee ?? 0) }),
+                                        subject: PRIME_TICKET_SUBJECT.amount,
+                                    },
+                                    [ours.customerName, ours.orderNumber].filter(Boolean).join(" · "),
+                                )
+                            }
+                            className={small}
+                        >
+                            {t("prime.page.askPrime")}
+                        </button>
+                    )}
+                    <button type="button" disabled={action.isPending} onClick={() => accept("accept_fee", ours.orderId)} className={small}>
+                        {busyOrder === ours.orderId ? "…" : t("prime.cash.acceptFee")}
+                    </button>
+                </span>
             );
         }
         return <span className={cn(chip, "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/15 dark:text-amber-200")}>{t("prime.page.kind.different")}</span>;

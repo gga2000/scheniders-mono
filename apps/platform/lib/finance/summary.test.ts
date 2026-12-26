@@ -88,7 +88,21 @@ describe("buildStatement", () => {
         expect(paid.netProfit).toBe(statement.netProfit + 11_000);
     });
 
+    it("shows what came back to the shelf inside product cost, without taking it off twice", () => {
+        const s = summary();
+        expect(statement.lines.find((l) => l.id === "product_cost")?.parts).toEqual([]);
+        // The database already took the 12,000 off product_cost.
+        const back = buildStatement({ ...s, sales: { ...s.sales, product_cost: 138_000, restocked_cost: 12_000, restocked_units: 2 } });
+        expect(back.lines.find((l) => l.id === "product_cost")).toMatchObject({
+            amount: 138_000,
+            parts: [{ key: "sold", amount: 150_000 }, { key: "restocked", amount: -12_000 }],
+        });
+        expect(back.netProfit).toBe(statement.netProfit + 12_000);
+    });
+
     it("reads a summary from a database that does not send the new parts yet", () => {
+        const { restocked_cost: _c, restocked_units: _u, ...sales } = summary().sales;
+        expect(FinanceSummarySchema.parse({ ...summary(), sales }).sales).toEqual(summary().sales);
         const { customer_fee: _f, customer_orders: _o, refund_trip_fee: _r, refund_trips: _t, ...courier } = summary().courier;
         expect(FinanceSummarySchema.parse({ ...summary(), courier }).courier).toEqual(summary().courier);
     });
@@ -105,7 +119,7 @@ describe("buildStatement", () => {
     });
 
     it("reports a loss, and no margin when nothing was sold", () => {
-        const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } }));
+        const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
         expect(empty.netProfit).toBe(-180_000);
         expect(empty.margin).toBeNull();
         expect(empty.lines.every((l) => l.share === 0)).toBe(true);
@@ -186,7 +200,7 @@ describe("throughLens", () => {
     });
 
     it("has no per-order answer when nothing was delivered", () => {
-        const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } }));
+        const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
         expect(throughLens(60_000, empty, "total")).toBe(60_000);
         expect(throughLens(60_000, empty, "order")).toBeNull();
     });
@@ -240,7 +254,7 @@ describe("adsWithoutLift", () => {
     const withAds = (ads: number, revenue = 400_000) =>
         buildStatement(
             summary({
-                sales: { orders: 10, revenue, units: 12, product_cost: 150_000, missing_cost_units: 0, paid_orders: 0 },
+                sales: { orders: 10, revenue, units: 12, product_cost: 150_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
                 expenses: summary().expenses.map((e) => (e.category === "marketing" ? { ...e, amount: ads } : e)),
             }),
         );
@@ -388,7 +402,7 @@ describe("money still outside", () => {
         expect(refusedShare(summary())).toBeCloseTo(2 / 12);
         expect(
             refusedShare(summary({
-                sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
+                sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
                 failed: { refused_orders: 0, refused_value: 0, prime_returned_parcels: 0, prime_returned_fee: 0 },
             })),
         ).toBeNull();
@@ -397,7 +411,7 @@ describe("money still outside", () => {
 
 describe("lensChange", () => {
     const now = buildStatement(summary());
-    const before = buildStatement(summary({ sales: { orders: 20, revenue: 320_000, units: 22, product_cost: 120_000, missing_cost_units: 0, paid_orders: 0 } }));
+    const before = buildStatement(summary({ sales: { orders: 20, revenue: 320_000, units: 22, product_cost: 120_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
 
     it("compares the figure on screen with the same figure before", () => {
         // 150,000 against 120,000 in total; 15,000 an order against 6,000
@@ -408,13 +422,13 @@ describe("lensChange", () => {
     });
 
     it("compares no average against a period that delivered too few orders, only the totals", () => {
-        const thin = buildStatement(summary({ sales: { orders: 8, revenue: 320_000, units: 9, product_cost: 120_000, missing_cost_units: 0, paid_orders: 0 } }));
+        const thin = buildStatement(summary({ sales: { orders: 8, revenue: 320_000, units: 9, product_cost: 120_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
         expect(lensChange(150_000, now, 120_000, thin, "total")).toBe(25);
         expect(lensChange(150_000, now, 120_000, thin, "order")).toBeNull();
     });
 
     it("has no answer when the period before delivered nothing", () => {
-        const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } }));
+        const empty = buildStatement(summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
         expect(lensChange(150_000, now, 0, empty, "total")).toBeNull();
         expect(lensChange(150_000, now, 0, empty, "order")).toBeNull();
         expect(lensChange(150_000, empty, 120_000, before, "order")).toBeNull();
@@ -423,7 +437,7 @@ describe("lensChange", () => {
 
 describe("isComparablePeriod", () => {
     const now = buildStatement(summary());
-    const sold = (revenue: number) => buildStatement(summary({ sales: { orders: 20, revenue, units: 22, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } }));
+    const sold = (revenue: number) => buildStatement(summary({ sales: { orders: 20, revenue, units: 22, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
 
     it("takes a period before that sold a fair share of today's sales", () => {
         expect(isComparablePeriod(now, sold(320_000))).toBe(true);
@@ -459,12 +473,12 @@ describe("breakEven", () => {
     it("needs no orders when nothing is spent by the day, and has no answer when an order leaves nothing", () => {
         const free = summary({ expenses: [], salaries_paid: 0 });
         expect(breakEven(free, buildStatement(free))?.needed).toBe(0);
-        const losing = summary({ sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 400_000, missing_cost_units: 0, paid_orders: 0 } });
+        const losing = summary({ sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 400_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } });
         expect(breakEven(losing, buildStatement(losing))?.needed).toBeNull();
     });
 
     it("has nothing to say when nothing was delivered", () => {
-        const none = summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } });
+        const none = summary({ sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } });
         expect(breakEven(none, buildStatement(none))).toBeNull();
     });
 });

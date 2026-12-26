@@ -8,7 +8,7 @@ import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { pricePatch } from "@/lib/orders/order-total";
 import { buildStatusUpdate } from "@/lib/orders/status-update";
 import { finishDayPatch, primeFinishedAt } from "@/lib/prime/finish-day";
-import { PRIME_STATEMENTS_PAGE, primeRowClosable, type PrimeStatement, type PrimeStatementRow, type PrimeStatementSummary } from "@/lib/prime/statement";
+import { PRIME_STATEMENTS_PAGE, primeFeeDiffers, primeRowClosable, type PrimeStatement, type PrimeStatementRow, type PrimeStatementSummary } from "@/lib/prime/statement";
 import { matchPrimeCases, primeStatementEntry } from "@/lib/prime/statement-load";
 import { PRIME_ACTOR } from "@/lib/prime/actor";
 import { clearPrimeAttention, withoutAttention } from "@/lib/prime/status-map";
@@ -302,4 +302,47 @@ export async function acceptPrimePrice(
 
     await savePrimePaymentCheck(db, tenantId, paymentId, (await matchPrimeCases(db, tenantId, cases)).summary);
     return { kind: "accepted", price };
+}
+
+export type PrimeAcceptFeeOutcome =
+    | { kind: "fee_accepted"; fee: number }
+    | { kind: "not_on_payment" }
+    | { kind: "same" }
+    | { kind: "conflict" };
+
+/**
+ * Takes the fee Prime charged for one parcel of a payment as that parcel's
+ * fee, so the parcel matches and the payment can close it. The parcel's fee
+ * is also what Finances counts as its delivery cost, so the books then hold
+ * what was really paid. Read from Prime again here, never from the request,
+ * and written only over the fee the answer was compared with.
+ */
+export async function acceptPrimeFee(
+    db: ServiceDb,
+    client: PrimeClient,
+    tenantId: string,
+    connection: PrimeConnection,
+    paymentId: number,
+    orderId: string,
+): Promise<PrimeAcceptFeeOutcome> {
+    if (!(await isOwnPrimePayment(client, connection, paymentId))) return { kind: "not_on_payment" };
+    const cases = await client.paymentCases(connection.merchantLoginId, paymentId);
+    const before = await matchPrimeCases(db, tenantId, cases);
+    const row = before.rows.find((r) => r.ours?.orderId === orderId);
+    if (!row?.ours || row.caseId === null || row.ours.fee === null) return { kind: "not_on_payment" };
+    if (!primeFeeDiffers(row)) return { kind: "same" };
+
+    const { data: written, error } = await db
+        .from("prime_shipments")
+        .update({ shipment_charge: row.primeFee })
+        .eq("tenant_id", tenantId)
+        .eq("order_id", orderId)
+        .eq("case_id", row.caseId)
+        .eq("shipment_charge", row.ours.fee)
+        .select("id");
+    if (error) throw new Error(error.message);
+    if (!written || written.length === 0) return { kind: "conflict" };
+
+    await savePrimePaymentCheck(db, tenantId, paymentId, (await matchPrimeCases(db, tenantId, cases)).summary);
+    return { kind: "fee_accepted", fee: row.primeFee };
 }
