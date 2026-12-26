@@ -27,6 +27,9 @@ export type HelperCardState =
 
 interface HelperUIState {
     isOpen: boolean;
+    /** Bimo walks on the page, so his button is empty. */
+    isOut: boolean;
+    setOut: (isOut: boolean) => void;
     /** The person and shop the conversation belongs to: anyone else, or another shop, starts a new one. */
     owner: string | null;
     lines: HelperLine[];
@@ -46,6 +49,8 @@ interface HelperUIState {
 
 export const useHelperStore = create<HelperUIState>()((set) => ({
     isOpen: false,
+    isOut: false,
+    setOut: (isOut) => set({ isOut }),
     owner: null,
     lines: [],
     cardStates: {},
