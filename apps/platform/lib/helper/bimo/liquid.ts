@@ -173,6 +173,10 @@ export class Liquid {
     get size(): number {
         return max(0.01, this.at[SIZE]);
     }
+    /** How the whole of him is moved, pressed and leaning at this moment. */
+    get posture(): Required<Body> {
+        return { x: this.at[BODY_X], y: this.at[BODY_Y], squash: this.at[SQUASH], lean: this.at[LEAN] };
+    }
     /** A point in the room, in his own units from his middle. */
     toOwn(left: number, top: number): { x: number; y: number } {
         return { x: (left - this.at[LEFT]) / this.size, y: (top - this.at[TOP]) / this.size };
