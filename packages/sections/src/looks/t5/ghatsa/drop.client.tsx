@@ -104,7 +104,7 @@ export function Drop({ photos, splash, poster, heading, doneHeading, hint, ...wo
     const start = async () => {
       const title = box.current?.closest("section")?.querySelector<HTMLElement>(".bk-h5-title");
       const wide = window.matchMedia("(min-width:760px)").matches;
-      const [tiles, image] = await Promise.all([pictureOf(wide ? floorWide : floor), pictureOf(watch), title && lettersOf(title)]);
+      const [, tiles, image] = await Promise.all([title && lettersOf(title), pictureOf(wide ? floorWide : floor), pictureOf(watch)]);
       if (gone || !canvas.current) return;
       const water = fillPool(canvas.current, {
         floor: tiles,

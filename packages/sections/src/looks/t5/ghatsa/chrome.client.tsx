@@ -57,7 +57,7 @@ function NameOnTheFloor({ name }: { name: string }) {
     let gone = false;
     const start = async () => {
       const title = room.querySelector("h2");
-      const [floor] = await Promise.all([pictureOf(photo("floor-wide")), title && lettersOf(title)]);
+      const [, floor] = await Promise.all([title && lettersOf(title), pictureOf(photo("floor-wide"))]);
       if (gone || !canvas.current) return;
       pool.current = fillPool(canvas.current, { floor, sceneOf: (width, height) => Math.min(width, height * 1.3) });
       if (!pool.current) return;

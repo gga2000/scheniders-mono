@@ -13,7 +13,7 @@ export function wordsOf(title: HTMLElement, room: DOMRect): HTMLCanvasElement {
   pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   pen.direction = style.direction === "rtl" ? "rtl" : "ltr";
   pen.textAlign = "center";
-  pen.fillStyle = "#fff";
+  pen.fillStyle = style.color;
 
   const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
