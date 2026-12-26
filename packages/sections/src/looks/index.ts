@@ -12,10 +12,11 @@ import { trackLook } from "./t1/track";
 import { t2Looks } from "./t2";
 import { t3Looks } from "./t3";
 import { t4Looks } from "./t4";
+import { t5Looks } from "./t5";
 import { t6Looks } from "./t6";
 import { t7Looks } from "./t7";
 
-export const PACKS: readonly LookPack[] = [outfitLook, boxesLook, lapisLook, railLook, trackLook, t2Looks, t3Looks, t4Looks, t6Looks, t7Looks];
+export const PACKS: readonly LookPack[] = [outfitLook, boxesLook, lapisLook, railLook, trackLook, t2Looks, t3Looks, t4Looks, t5Looks, t6Looks, t7Looks];
 
 function pick<T>(id: string | undefined, of: (pack: LookPack) => Record<string, T> | undefined): T | null {
   if (!id) return null;
@@ -29,3 +30,9 @@ function pick<T>(id: string | undefined, of: (pack: LookPack) => Record<string, 
 export const lookGrid = (id: string | undefined): LookGrid | null => pick(id, (p) => p.grids);
 export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProps> | null => pick(id, (p) => p.headers);
 export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);
+
+/** The home page's first block runs up behind this header. `base`: the header as the store keeps it. */
+export const headerOverHero = (base: Record<string, unknown> | undefined): boolean =>
+  typeof base?.look_id === "string" && lookHeader(base.look_id)
+    ? PACKS.some((pack) => pack.headerOverHero?.includes(base.look_id as string))
+    : base?.layout === "floating_pill" && base.surface === "overlay";

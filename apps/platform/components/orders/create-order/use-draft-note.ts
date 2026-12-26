@@ -5,10 +5,10 @@ import type { CreateOrderModel } from "./use-create-order-model";
 import { useDraftSavedBy } from "./use-order-draft-row";
 
 export interface DraftNoteWords {
-    /** "device": put back from this device. "saved": a draft from the shop's list. */
-    from: "device" | "saved";
+    /** "basket": a basket sent to a customer, opened again. "device": put back from this device. "saved": a draft from the shop's list. */
+    from: "basket" | "device" | "saved";
     label: string;
-    /** Whose draft, or for whom, and when it was saved; a form put back from this device has none. */
+    /** Whose draft, or for whom, and when it was saved; a basket and a form put back from this device have none. */
     who: string | null;
     when: string | null;
     action: string;
@@ -16,15 +16,18 @@ export interface DraftNoteWords {
 }
 
 /**
- * Where a blank New order's fields came from: an order put back from this
+ * Where a blank New order's fields came from: a basket opened again, an order put back from this
  * device, a saved draft being continued, or (nothing typed yet) the merchant's
  * own last draft, one press away. Null when it is simply empty.
  */
 export function useDraftNote(m: CreateOrderModel): DraftNoteWords | null {
-    const { t, language, restored, openedDraft, lastOwnDraft, handleStartFresh, resumeSavedDraft } = m;
+    const { t, language, basketOpened, restored, openedDraft, lastOwnDraft, handleStartFresh, resumeSavedDraft } = m;
     const savedBy = useDraftSavedBy();
     const ago = (at: string) => formatRelativeTime(new Date(at), new Date(), language);
 
+    if (basketOpened) {
+        return { from: "basket", label: t("orders.baskets.editing"), who: null, when: null, action: t("orders.baskets.editingNew"), onAction: handleStartFresh };
+    }
     if (restored) {
         return { from: "device", label: t("orders.create.draftRestored"), who: null, when: null, action: t("orders.create.startFresh"), onAction: handleStartFresh };
     }

@@ -75,9 +75,7 @@ async function open({ style, fee = 5_000 }: { style?: "soft"; fee?: number } = {
   render(<Page style={style} fee={fee} />);
   set('input[name="name"]', "زينب");
   set('input[name="phone"]', "07802301677");
-  set('select[name="governorate"]', "BG");
-  set('input[name="city"]', "الكرادة");
-  set('textarea[name="address"]', "قرب الجسر");
+  set('textarea[name="address"]', "بغداد، الكرادة، قرب الجسر");
   await wait(700);
 }
 

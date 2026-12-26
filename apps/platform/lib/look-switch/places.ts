@@ -36,6 +36,7 @@ interface Place {
 const opening = (slots: Place["slots"], more: Partial<Place> = {}): Place => ({ role: "opening", slots, ...more });
 const works = (slots: Place["slots"]): Place => opening(slots, { givesOnly: true });
 const CTA = { words: "cta_label_i18n", link: "cta_href" } as const;
+const BUTTON = { words: "button_label_i18n", link: "button_href" } as const;
 const LINK = { words: "link_label_i18n", link: "link_href" } as const;
 const STEPS: Place["rows"] = { field: "steps", item: { title: "title_i18n", body: "body_i18n" } };
 /** The five drawings of `shop_promises`, by the icon the other rows use. */
@@ -57,14 +58,18 @@ export const PLACES: Readonly<Record<string, Place>> = {
     pegboard_hero: opening({ title: "headline_i18n", lead: "sub_i18n", ...CTA }),
     device_stage: opening({ title: "headline_i18n" }),
     clothes_rail: opening({ title: "headline_i18n" }),
-    patch_quilt: opening({ title: "heading_i18n", lead: "sub_i18n", words: "button_label_i18n", link: "button_href" }),
-    letter_blocks: opening({ title: "heading_i18n", lead: "sub_i18n", words: "button_label_i18n", link: "button_href" }),
+    patch_quilt: opening({ title: "heading_i18n", lead: "sub_i18n", ...BUTTON }),
+    letter_blocks: opening({ title: "heading_i18n", lead: "sub_i18n", ...BUTTON }),
     room_walk: opening({ title: "heading_i18n" }),
     sweet_tray_hero: opening({ title: "heading_i18n", lead: "subheading_i18n", ...CTA }),
     basket_list: opening({ title: "heading_i18n" }),
     book_world: opening({ title: "heading_i18n", lead: "subheading_i18n" }),
     hold_ride: opening({ title: "heading_i18n", lead: "body_i18n" }),
     camp_hours: opening({ title: "heading_i18n" }),
+    stroke_pet: opening({ title: "heading_i18n", ...BUTTON }),
+    load_bar: opening({ title: "heading_i18n", ...BUTTON }),
+    /** The merchant's photo is what the glasses look at. */
+    sun_glasses: opening({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     /** One photo with its words is one story; more of them stay together. */
     hero_stories: opening({}, { rows: { field: "slides", item: { kicker: "kicker_i18n", title: "headline_i18n", photo: "image_url", words: "cta_label_i18n", link: "href" } } }),
 
@@ -75,6 +80,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     box_stack: works({ title: "heading_i18n" }),
     car_picker: works({ title: "headline_i18n", photo: "image_url" }),
     dress_spin: works({ title: "heading_i18n", ...CTA }),
+    foam_shave: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     hero_color_field: works({}),
     jacket_zip: works({ title: "heading_i18n", lead: "inside_i18n", ...CTA }),
     jewel_tray: works({ title: "title_i18n" }),
@@ -115,6 +121,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     bento_links: { role: "tiles", slots: { title: "heading_i18n" }, rows: DOORS },
     category_spotlight_pair: { role: "tiles", slots: { kicker: "eyebrow_i18n", title: "title_i18n" }, rows: DOORS },
     collection_trio: { role: "tiles", slots: { kicker: "eyebrow_i18n", title: "title_i18n" }, rows: { field: "items", item: { title: "title_i18n", lead: "sub_i18n", words: "cta_label_i18n", link: "href", photo: "image_url" } } },
+    pet_doors: { role: "tiles", slots: { title: "heading_i18n" }, rows: DOORS },
     route_list: { role: "tiles", slots: { title: "heading_i18n" }, rows: DOORS },
 
     // ── Folded answers on the product page ──────────────────────────

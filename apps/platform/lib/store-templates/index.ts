@@ -29,6 +29,7 @@ import { T1_TEMPLATES } from "./t1";
 import { T2_TEMPLATES } from "./t2";
 import { T3_TEMPLATES } from "./t3";
 import { T4_TEMPLATES } from "./t4";
+import { T5_TEMPLATES } from "./t5";
 import { T6_TEMPLATES } from "./t6";
 import { T7_TEMPLATES } from "./t7";
 import type { StoreTemplate } from "./types";
@@ -42,6 +43,7 @@ export const LOOK_TEMPLATES: StoreTemplate[] = [
     ...T2_TEMPLATES,
     ...T3_TEMPLATES,
     ...T4_TEMPLATES,
+    ...T5_TEMPLATES,
     ...T6_TEMPLATES,
     ...T7_TEMPLATES,
 ];

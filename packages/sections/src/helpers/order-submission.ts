@@ -173,15 +173,17 @@ export function refusalMessage(refusal: OrderRefusal, locale: LocaleCode): strin
 }
 
 /** The new total the server answered with, once the shopper has been shown
- *  it. `basis` is what they were ordering then: change it and the form's own
- *  total counts again. */
-export function useAgreedTotal(basis: string): {
+ *  it. `basis` is what they were ordering then, and `governorate` where to:
+ *  change either and the form's own total counts again. The refused order
+ *  says itself where it was going, since the address box may have learned
+ *  that only at the tap. */
+export function useAgreedTotal(basis: string, governorate: string | null): {
   agreed: ChangedTotal | null;
-  setAgreed: (changed: ChangedTotal) => void;
+  setAgreed: (changed: ChangedTotal, sentTo: string) => void;
 } {
-  const [saved, setSaved] = useState<{ basis: string; changed: ChangedTotal } | null>(null);
+  const [saved, setSaved] = useState<{ basis: string; sentTo: string; changed: ChangedTotal } | null>(null);
   return {
-    agreed: saved?.basis === basis ? saved.changed : null,
-    setAgreed: (changed) => setSaved({ basis, changed }),
+    agreed: saved?.basis === basis && saved.sentTo === governorate ? saved.changed : null,
+    setAgreed: (changed, sentTo) => setSaved({ basis, sentTo, changed }),
   };
 }

@@ -722,6 +722,7 @@ export const ARABIC_GOOGLE_FONTS: readonly string[] = [
     "El Messiri",
     "Estedad",
     "Amiri",
+    "Playpen Sans Arabic",
     "Rubik",
 ];
 

@@ -17,6 +17,8 @@
 import type { ReactNode, RefObject } from "react";
 import { formatHours, resolveI18n, summarizeDelivery } from "@scheniders/shared";
 import type { DeliveryQuote, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
+import { GroupPart, StartTogether } from "./group-basket/cart-cards";
+import { useGroup } from "./group-basket/store";
 import { CenteredSectionHeader, ChunkyButton, ChunkyLink, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { useStoreBase } from "./helpers/store-context";
@@ -58,15 +60,19 @@ const DASHED_DIVIDER =
 export function CartSummaryRender({
   props,
   ctx,
+  groupBasket,
 }: {
   props: Props;
   ctx: ClientSectionContext;
+  /** Whether the shop lets several people fill one basket. */
+  groupBasket: boolean;
 }) {
   const locale = ctx.runtime.locale;
   const t = locale !== "en";
   const base = useStoreBase();
   const items = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
+  const tenantId = ctx.tenant.id;
   const heading = resolveI18n(props.heading_i18n, locale);
   const checkoutLabel = resolveI18n(props.checkout_label_i18n, locale);
 
@@ -89,10 +95,26 @@ export function CartSummaryRender({
   const needs = worksFrom(code);
   /** The default style's chrome: Arabic in every locale but English. */
   const chrome: LocaleCode = t ? "ar" : "en";
+  const framed = props.style !== "soft";
 
+  const group = useGroup();
+  // In a shared basket this cart is one part of an order: the basket's own page has the bill.
+  if (group) {
+    return (
+      <section className="px-4 py-bk-section-dense">
+        <GroupPart group={group} tenantId={tenantId} locale={locale} framed={framed} />
+      </section>
+    );
+  }
   // Nothing in the cart: the empty state above already says it and leads to
   // the products. A bill of zeros and a dead button under it only confuse.
   if (cartLoaded && empty) return null;
+  const together =
+    cartLoaded && groupBasket ? (
+      <div className="mt-bk-md">
+        <StartTogether tenantId={tenantId} locale={locale} framed={framed} />
+      </div>
+    ) : null;
 
   const applyCode = () => {
     ticket.asked();
@@ -167,6 +189,7 @@ export function CartSummaryRender({
         // A cart that has just been read in is not a change of its total.
         rollsSince={cartLoaded ? "cart" : "page"}
         waHref={waHref}
+        together={together}
         codeBox={
           props.show_promo_input ? (
             <CodeBox
@@ -407,6 +430,7 @@ export function CartSummaryRender({
           </>
         )}
       </div>
+      {together}
     </section>
   );
 }
@@ -447,6 +471,7 @@ function SoftCartSummary({
   couponCode,
   rollsSince,
   waHref,
+  together,
   codeBox,
 }: {
   locale: LocaleCode;
@@ -466,6 +491,8 @@ function SoftCartSummary({
   /** The total rolls from one amount to the next for as long as this stays the same. */
   rollsSince: string;
   waHref: string | null;
+  /** The card that makes this cart a shared basket. */
+  together: ReactNode;
   codeBox: ReactNode;
 }) {
   const rtl = readsRtl(locale);
@@ -535,6 +562,7 @@ function SoftCartSummary({
         )}
         {waHref && <SoftWhatsappLink href={waHref} label={cs("orderOnWhatsapp", locale)} rtl={rtl} />}
       </div>
+      {together}
     </section>
   );
 }

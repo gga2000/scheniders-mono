@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A cat to stroke section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#4e2aa8"/>
+  <path d="M70 96L78 46L108 74H152L182 46L190 96C196 150 214 190 220 200H40C46 190 64 150 70 96Z" fill="#d9832f"/>
+  <circle cx="106" cy="106" r="9" fill="#ffd23f"/>
+  <circle cx="154" cy="106" r="9" fill="#ffd23f"/>
+  <circle cx="106" cy="106" r="4" fill="#1b0b3a"/>
+  <circle cx="154" cy="106" r="4" fill="#1b0b3a"/>
+  <path d="M124 122H136L130 129Z" fill="#7a3413"/>
+  <rect x="214" y="34" width="82" height="18" rx="9" fill="#ffffff"/>
+  <rect x="232" y="60" width="64" height="18" rx="9" fill="#ffffff"/>
+  <rect x="222" y="150" width="74" height="28" rx="14" fill="#ff8a1f"/>
+</svg>

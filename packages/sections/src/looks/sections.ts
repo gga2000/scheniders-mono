@@ -7,7 +7,16 @@ import { t1Sections } from "./t1/sections";
 import { t2Sections } from "./t2/sections";
 import { t3Sections } from "./t3/sections";
 import { t4Sections } from "./t4/sections";
+import { t5Sections } from "./t5/sections";
 import { t6Sections } from "./t6/sections";
 import { t7Sections } from "./t7/sections";
 
-export const LOOK_SECTIONS: AnySectionDefinition[] = [...t1Sections, ...t2Sections, ...t3Sections, ...t4Sections, ...t6Sections, ...t7Sections];
+export const LOOK_SECTIONS: AnySectionDefinition[] = [
+  ...t1Sections,
+  ...t2Sections,
+  ...t3Sections,
+  ...t4Sections,
+  ...t5Sections,
+  ...t6Sections,
+  ...t7Sections,
+];

@@ -41,9 +41,7 @@ function mount(props: Props, locale: "ar" | "en" = "ar") {
 function fill(q: ReturnType<typeof mount>["q"]): void {
   fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "زبون تجريبي" } });
   fireEvent.change(q<HTMLInputElement>('input[name="phone"]'), { target: { value: "07802301677" } });
-  fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
-  fireEvent.change(q<HTMLInputElement>('input[name="city"]'), { target: { value: "الكرادة" } });
-  fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "قرب الجسر" } });
+  fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "بغداد، الكرادة، قرب الجسر" } });
 }
 
 describe("checkout_form props", () => {
@@ -81,10 +79,11 @@ describe("checkout_form soft", () => {
     expect(q("h1").className).toContain("text-bk-chapter");
   });
 
-  it("COD only, 18 governorates, the express fields reading from the right", () => {
+  it("COD only, the address in one box, the express fields reading from the right", () => {
     withCart(IRAQ_CART);
     const { container, q } = mount(SOFT);
-    expect(container.querySelectorAll('select[name="governorate"] option:not([disabled])')).toHaveLength(18);
+    expect(container.querySelector("select")).toBeNull();
+    expect(q('textarea[name="address"]').className).toContain("text-right");
     expect(container.textContent).toContain("الدفع عند الاستلام");
     expect(q('input[name="name"]').className).toContain("text-right");
     expect(q('input[name="name"]').className).toContain("rounded-bk-input");
@@ -124,8 +123,9 @@ describe("checkout_form soft", () => {
         fireEvent.submit(q<HTMLFormElement>("form"));
       });
       // The order POST, not the GET that warms the route when the form opens.
-      const call = fetchFn.mock.calls.find(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST");
-      const body = JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
+      const order = () => fetchFn.mock.calls.find(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST");
+      await waitFor(() => expect(order()).toBeDefined());
+      const body = JSON.parse(String(order()?.[1]?.body)) as Record<string, unknown>;
       cleanup();
       // The two per-submission random ids are minted fresh each time.
       return { ...body, idempotency_key: "k", event_id: "e" };

@@ -35,8 +35,8 @@ import type { Props } from "./site_header";
 import { OverlayHeader } from "./site_header.overlay";
 import { MobileMenuSheet, useMenuSheet, type NavLink } from "./site_header.menu";
 import type { DrawerCategory } from "./site_header.drawer";
-import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
-import { askLink, showroomString } from "./helpers/showroom-strings";
+import { resolveTenantWhatsapp, whatsappDigits, whatsappLink } from "./helpers/whatsapp";
+import { showroomString } from "./helpers/showroom-strings";
 
 /** Circular surface bento control (menu / back). 44px touch target. */
 const circleBtn =
@@ -136,7 +136,7 @@ export function SiteHeaderRender({
     // The «اسألنا» pill: the store's WhatsApp with a question typed in.
     const askLabel = props.ask_label_i18n ? resolveI18n(props.ask_label_i18n, locale) : "";
     const askHref = askLabel
-      ? askLink(
+      ? whatsappLink(
           resolveTenantWhatsapp(ctx.tenant),
           ctx.product
             ? showroomString("ask_message", locale, { name: ctx.product.name })
