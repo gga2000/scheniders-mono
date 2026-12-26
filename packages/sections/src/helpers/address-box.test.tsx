@@ -229,6 +229,36 @@ describe("the address box", () => {
     expect(shown).toEqual([]);
   });
 
+  it("stays as it is while something else on the page is pressed, so the button under it does not move", async () => {
+    const press = (type: string, on: Element) => act(async () => void on.dispatchEvent(new MouseEvent(type, { bubbles: true })));
+    await open();
+    await type("بغداد، المنصور، قرب جامع الرحمن");
+    const before = read();
+    expect(before).not.toContain("المنصور");
+    const button = document.body.appendChild(document.createElement("button"));
+    await press("mousedown", button);
+    await leave();
+    expect(read()).toBe(before);
+    await press("mouseup", button);
+    await press("click", button);
+    expect(read()).toContain("المنصور");
+
+    // A press that ends without a click lets go too, and so does one whose end is never told.
+    await type("بغداد، الكرادة");
+    await press("mousedown", button);
+    await leave();
+    expect(read()).not.toContain("الكرادة");
+    await press("mouseup", button);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(read()).toContain("الكرادة");
+    await type("بغداد، الجادرية");
+    await press("mousedown", button);
+    await leave();
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    expect(read()).toContain("الجادرية");
+    button.remove();
+  });
+
   it("falls back to the list when the places list cannot be reached", async () => {
     places["الكرادة"] = "down";
     await open();

@@ -20,7 +20,8 @@ import { ADDRESS_STRINGS } from "./address-strings";
 import { MaterialIcon } from "./primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "./reading";
 import { RoadNotice } from "./road-notice";
-import type { AddressFinder } from "./use-address-finder";
+import type { AddressFinder, AddressShown } from "./use-address-finder";
+import { useStillWhilePressed } from "./use-still-while-pressed";
 import { cn } from "./utils";
 
 /** A field drawn as one box with its name inside: spread on its <label>, so a
@@ -80,7 +81,10 @@ export interface AddressBoxProps {
 
 export function AddressBox({ finder, someoneElse, value, onChange, onBlur, locale, promises, barSaysFor, dress, field, error, governorateField, governorateError }: AddressBoxProps) {
   const side = readingTextClass(locale);
-  const found = finder.shown.state === "found" ? finder.shown.governorate : null;
+  const box = useRef<HTMLDivElement>(null);
+  // The order button under it must not move away from the finger pressing it.
+  const shown = useStillWhilePressed(finder.shown, box);
+  const found = shown.state === "found" ? shown.governorate : null;
   // A late road says the day itself, and why.
   const late = roadNoticeFor(promises, found) !== null && barSaysFor !== found;
   const day = useArrivalDay(found && !late ? governorateDeliveryHours(promises, found) : null, locale);
@@ -95,10 +99,10 @@ export function AddressBox({ finder, someoneElse, value, onChange, onBlur, local
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     card.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
   };
-  useEffect(showCard, [finder.shown.state]);
+  useEffect(showCard, [shown.state]);
 
   return (
-    <div data-address-box="">
+    <div ref={box} data-address-box="">
       <label className={dress ? "block" : FIELD_BOX}>
         <span className={cn(dress?.label ?? FIELD_BOX_NAME, side)}>{someoneElse ?? say("label")}</span>
         <textarea
@@ -143,7 +147,7 @@ export function AddressBox({ finder, someoneElse, value, onChange, onBlur, local
       </label>
       {error ? <p id={field["aria-describedby"]} role="alert" className={cn(FIELD_ERROR, side)}>{error}</p> : null}
       <div ref={card} aria-live="polite" className="scroll-mb-32">
-        <Understood finder={finder} locale={locale} day={day} someoneElse={someoneElse} cardClass={dress?.card} governorateField={governorateField} governorateError={governorateError} />
+        <Understood finder={finder} shown={shown} locale={locale} day={day} someoneElse={someoneElse} cardClass={dress?.card} governorateField={governorateField} governorateError={governorateError} />
         <RoadNotice settings={promises} governorate={found} barSaysFor={barSaysFor} locale={locale} className="mt-2" />
       </div>
     </div>
@@ -188,11 +192,12 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, clas
 }
 
 /** What the text was understood as, or the one question left. */
-function Understood({ finder, locale, day, someoneElse, cardClass, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "someoneElse" | "governorateField" | "governorateError"> & {
+function Understood({ finder, shown, locale, day, someoneElse, cardClass, governorateField, governorateError }: Pick<AddressBoxProps, "finder" | "locale" | "someoneElse" | "governorateField" | "governorateError"> & {
+  /** The finder's own, a moment late while the shopper presses something. */
+  shown: AddressShown;
   day: string | null;
   cardClass?: string;
 }) {
-  const { shown } = finder;
   const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
   if (shown.state === "quiet") return null;
 
