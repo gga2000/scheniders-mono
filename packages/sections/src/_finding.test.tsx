@@ -60,10 +60,12 @@ describe("nearMatches", () => {
 });
 
 describe("ProductStrip", () => {
+  // The clamped element itself takes the name's direction. With a <bdi> inside
+  // it the cut lands on the wrong side and eats the first word of a long name.
   it("keeps a name with a Latin word in its own order: «دعاسات جلد 5D», not «5 دعاسات جلدD»", () => {
     const mats = { id: "1", slug: "mats", name: "دعاسات جلد 5D", price: 85_000 } as unknown as Product;
     for (const products of [[mats], [mats, { ...mats, id: "2" }]]) {
-      expect(renderToStaticMarkup(<ProductStrip products={products} locale="ar" />)).toContain("<bdi>دعاسات جلد 5D</bdi>");
+      expect(renderToStaticMarkup(<ProductStrip products={products} locale="ar" />)).toMatch(/<span dir="auto" class="line-clamp-\d[^>]*>دعاسات جلد 5D<\/span>/);
     }
   });
 });

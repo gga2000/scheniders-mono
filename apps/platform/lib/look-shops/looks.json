@@ -27,6 +27,32 @@
   "product_path": "/products/lens-amber"
  },
  {
+  "id": "t9_janta",
+  "name_i18n": {
+   "en": "Janta",
+   "ar": "جنطة"
+  },
+  "made_for_i18n": {
+   "ar": "جنط واكسسوارات",
+   "en": "Bags and accessories"
+  },
+  "description_i18n": {
+   "en": "For bags and accessories: a leather bag whose zip opens under the shopper's finger, with one of your products inside. The small things hang from a strap and swing.",
+   "ar": "للجنط والاكسسوارات: جنطة جلد ينفتح سحّابها بإيد الزبون ويلگى جواها واحد من منتجاتك. والأغراض الصغيرة معلّگة بحزام وتتأرجح."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#3a2205",
+   "#2a1a02",
+   "#3a2205"
+  ],
+  "product_path": "/products/janta-handbag"
+ },
+ {
   "id": "t1_outfit",
   "name_i18n": {
    "en": "Outfit",
@@ -206,6 +232,58 @@
    "#7cc7ee"
   ],
   "product_path": "/products/foam-razor-set"
+ },
+ {
+  "id": "t9_humra",
+  "name_i18n": {
+   "en": "Humra",
+   "ar": "حمرة"
+  },
+  "made_for_i18n": {
+   "ar": "مكياج",
+   "en": "Makeup"
+  },
+  "description_i18n": {
+   "en": "For makeup: a big lipstick writes your word on a red wall and the shopper draws with it, every shade colours the whole wall, and your real shades are swiped on a hand in three skin tones.",
+   "ar": "للمكياج: حمرة چبيرة تكتب كلمتك على حايط أحمر والزبونة ترسم بيها، وكل درجة تلوّن الحايط كله، ودرجات منتجاتك ممسوحة على إيد بثلاث درجات بشرة."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#b50f26",
+   "#3a0610",
+   "#c8102a"
+  ],
+  "product_path": "/products/humra-lipstick"
+ },
+ {
+  "id": "t9_khusla",
+  "name_i18n": {
+   "en": "Khusla",
+   "ar": "خصلة"
+  },
+  "made_for_i18n": {
+   "ar": "عناية بالشعر",
+   "en": "Hair care"
+  },
+  "description_i18n": {
+   "en": "For hair care: long hair hangs over the screen and a comb parts it, it turns wavy or curly like the shopper's own, and three products braid into one set.",
+   "ar": "لمنتجات الشعر: شعر طويل يغطي الشاشة والمشط يفتحه، ويصير مموج لو كيرلي مثل شعر الزبونة، وثلاث منتجات تنجدل بطقم واحد."
+  },
+  "group": "beauty",
+  "suits": [
+   "beauty"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#5c2a10",
+   "#2c140a",
+   "#b5622b"
+  ],
+  "product_path": "/products/khusla-shampoo"
  },
  {
   "id": "t3_dawn",
@@ -564,6 +642,58 @@
    "#ffd23f"
   ],
   "product_path": "/products/paw-cat-food"
+ },
+ {
+  "id": "t9_jidir",
+  "name_i18n": {
+   "en": "Jidir",
+   "ar": "جدر"
+  },
+  "made_for_i18n": {
+   "ar": "مطبخ ومواعين",
+   "en": "Kitchen"
+  },
+  "description_i18n": {
+   "en": "For kitchen things: a steaming pot whose lid the shopper lifts and a dish comes up, a gas knob that raises the flame with the budget, and prices on blue enamel plates like Baghdad house numbers.",
+   "ar": "لأغراض المطبخ: جدر يطلع منه بخار والزبون يشيل غطاه وتطلع أكلة، وزر طباخ يعلّي النار ويا الميزانية، والأسعار على لوحات زرگ مثل أرقام بيوت بغداد."
+  },
+  "group": "home",
+  "suits": [
+   "home"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#0b3fc0",
+   "#071a55",
+   "#0b3fc0"
+  ],
+  "product_path": "/products/jidir-pot"
+ },
+ {
+  "id": "t9_qardeela",
+  "name_i18n": {
+   "en": "Qardeela",
+   "ar": "قرديلة"
+  },
+  "made_for_i18n": {
+   "ar": "هدايا",
+   "en": "Gifts"
+  },
+  "description_i18n": {
+   "en": "For gifts: the shopper pulls a real ribbon, the box opens and one of your products comes up to be sent as a gift. A box to fill with several things, and a satin bow on every photo.",
+   "ar": "للهدايا: الزبون يجرّ قرديلة حقيقية وتنفتح العلبة ويطلع واحد من منتجاتك حتى يهديه. وعلبة يترسها بأكثر من شي، وقرديلة ساتان على كل صورة."
+  },
+  "group": "home",
+  "suits": [
+   "gifts"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#0a6b3f",
+   "#06351f",
+   "#0a6b3f"
+  ],
+  "product_path": "/products/qardeela-candle"
  },
  {
   "id": "t6_ghurza",
