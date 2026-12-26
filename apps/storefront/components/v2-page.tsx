@@ -172,7 +172,7 @@ export async function V2Page({
       productId: runtime.product_id,
       seenCookie: c.get(SEEN_COOKIE)?.value,
     }),
-    menuCovers(renderCtx.tenant.id, v2.globals),
+    menuCovers(renderCtx.tenant.id, v2),
     renderCtx.picked_products ?? loadPickedProducts(renderCtx.tenant.id, page.sections, renderCtx.products, v2.commerce),
     // Read only for a phone whose cookie names a shared basket.
     quietView ? null : memberBasket(renderCtx.tenant.id),

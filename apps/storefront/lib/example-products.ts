@@ -23,6 +23,9 @@ import { exampleProduct, type ExampleOptions } from "@/lib/example-product";
 import { isLookShopId } from "@/lib/look-shops/look-shop";
 import { listCategories, storeProductCount } from "@/lib/queries";
 import type { Product } from "@/lib/types";
+import type { SectionRenderContext } from "@scheniders/sections";
+
+type CategoryCovers = NonNullable<SectionRenderContext["category_covers"]>;
 
 /** Examples fill the store up to this many products. */
 export const EXAMPLE_TOP_UP = 4;
@@ -75,4 +78,25 @@ export async function liveStoreExamples(
   if (count >= EXAMPLE_TOP_UP) return [];
   const categories = await listCategories(tenant.id);
   return examplesToShow(cfg, count, tenant.id, cfg.default_locale ?? "ar", { live: true, categories });
+}
+
+/** Which products each category holds, with the examples standing in it: an
+ *  example has no row in the placement table the list is read from. */
+export function placeExamples(placed: Record<string, string[]>, examples: readonly Product[]): Record<string, string[]> {
+  const all = { ...placed };
+  for (const { id, category_id } of examples) {
+    if (category_id) all[category_id] = [...(all[category_id] ?? []), id];
+  }
+  return all;
+}
+
+/** The same for what the menu says of each category. */
+export function coverExamples(covers: CategoryCovers, examples: readonly Product[]): CategoryCovers {
+  const all = { ...covers };
+  for (const { category_id, image_url } of examples) {
+    if (!category_id) continue;
+    const { count, image } = all[category_id] ?? { count: 0, image: null };
+    all[category_id] = { count: count + 1, image: image ?? image_url };
+  }
+  return all;
 }

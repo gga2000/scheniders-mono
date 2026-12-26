@@ -220,6 +220,7 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
             case "bento_links":
             case "enamel_hero":
             case "job_picker":
+            case "pet_doors":
             case "route_list":
             case "setup_builder": {
                 // A look's doors open the categories of its own trade (a desk's
