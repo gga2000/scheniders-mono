@@ -8,7 +8,7 @@ import { saveShopLookBody } from "@/lib/product-photos/shop-look";
 
 export const dynamic = "force-dynamic";
 
-/** POST /api/products/photo-edits/look { background, place, words, turn }: the look every new photo of the shop gets. */
+/** POST /api/products/photo-edits/look { background, place, words, turn, feel }: the look every new photo of the shop gets. */
 async function handlePOST(request: NextRequest): Promise<Response> {
     const caller = await requireMeteredCaller(request, {
         bucket: "product-photo-look",

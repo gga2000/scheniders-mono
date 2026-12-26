@@ -73,10 +73,10 @@ describe("POST /api/products/photo-edits/many", () => {
     });
 
     it("draws the shop's own place", async () => {
-        look.is = { background: "rose", place: "words", words: "يم الشط", turn: 0 };
+        look.is = { background: "rose", place: "words", words: "يم الشط", turn: 0, feel: "pro" };
         await send(POST, { photos: [photo(1)], background: "rose", look: "auto" });
         await Promise.all(later.map((task) => task()));
-        expect(vi.mocked(makePhotos).mock.calls[0][1]).toMatchObject([{ look: "words", words: "يم الشط" }]);
+        expect(vi.mocked(makePhotos).mock.calls[0][1]).toMatchObject([{ look: "words", words: "يم الشط", feel: "pro" }]);
     });
 
     it("reads the last day of a season from its own calendar, and refuses one that is over", async () => {
@@ -99,7 +99,7 @@ describe("POST /api/products/photo-edits/many", () => {
 });
 
 describe("POST /api/products/photo-edits/look", () => {
-    const mine = { background: "sand", place: "words", words: "يم الشباك", turn: 2 };
+    const mine = { background: "sand", place: "words", words: "يم الشباك", turn: 2, feel: "pro" };
 
     it("keeps the look for the caller's own shop", async () => {
         const response = await send(saveLook, { ...mine, tenant_id: "another" });
