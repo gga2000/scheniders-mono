@@ -33,7 +33,7 @@ export function PrimeNoRecordCard() {
                         >
                             <b className="shrink-0 font-semibold tabular-nums">{order.order_id}</b>
                             <span className="min-w-0 flex-1 truncate text-muted">{[order.customer_name, order.city].filter(Boolean).join(" · ")}</span>
-                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                            <ChevronRight className="rtl:-scale-x-100 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
                         </Link>
                     </li>
                 ))}

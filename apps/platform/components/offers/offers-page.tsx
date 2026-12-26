@@ -622,7 +622,7 @@ function NumbersBand({ stats, loading }: { stats: typeof EMPTY_STATS; loading: b
     );
     const lit = rate === null ? 0 : Math.min(TAKE_DOTS, Math.max(rate > 0 ? 1 : 0, Math.round(rate / TAKE_DOTS)));
     return (
-        <section className={cn("grid gap-4 md:grid-cols-2", stats.can_see_cost ? "xl:grid-cols-4" : "xl:grid-cols-3")} aria-busy={loading} data-testid="offers-strip">
+        <section className={cn("grid gap-4 max-md:grid-cols-2 max-md:gap-3 md:grid-cols-2", stats.can_see_cost ? "xl:grid-cols-4" : "xl:grid-cols-3")} aria-busy={loading} data-testid="offers-strip">
             {stats.can_see_cost && (
                 <NumberTile
                     testId="offers-strip-profit"
@@ -661,7 +661,7 @@ function NumbersBand({ stats, loading }: { stats: typeof EMPTY_STATS; loading: b
                 foot={
                     <span className="flex items-center gap-1.5" aria-hidden="true">
                         {Array.from({ length: TAKE_DOTS }, (_, i) => (
-                            <span key={i} className={cn("h-3 w-3 rounded-full", i < lit ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")} />
+                            <span key={i} className={cn("h-3 w-3 rounded-full", i < lit ? "bg-[var(--ink)] dark:bg-[#EFFF00] max-md:dark:bg-[#ffd29a]" : "bg-[var(--card-border)]")} />
                         ))}
                     </span>
                 }
@@ -684,7 +684,7 @@ function NumbersBand({ stats, loading }: { stats: typeof EMPTY_STATS; loading: b
                                 </span>
                                 <span className="h-2 overflow-hidden rounded-full bg-[var(--background-soft)]">
                                     <span
-                                        className={cn("block h-full rounded-full", bar.strong ? "bg-[var(--ink)] dark:bg-[#EFFF00]" : "bg-[var(--card-border)]")}
+                                        className={cn("block h-full rounded-full", bar.strong ? "bg-[var(--ink)] dark:bg-[#EFFF00] max-md:dark:bg-[#ffd29a]" : "bg-[var(--card-border)]")}
                                         style={{ width: `${Math.min(100, bar.v ?? 0)}%` }}
                                     />
                                 </span>
@@ -720,19 +720,19 @@ function NumberTile({
     return (
         <div
             className={cn(
-                "flex min-h-[164px] min-w-0 flex-col gap-3 rounded-[24px] border p-5",
-                yellow ? "border-[#121212]/10 bg-[#EFFF00] text-[#121212]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]",
+                "flex min-h-[164px] min-w-0 flex-col gap-3 rounded-[24px] border p-5 max-md:min-h-[148px] max-md:p-4",
+                yellow ? "border-[#121212]/10 bg-[#EFFF00] text-[#121212] max-md:border-transparent max-md:bg-[#1d1715] max-md:text-white" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]",
             )}
             data-testid={testId}
         >
             <div className="flex items-start gap-3">
-                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", yellow ? "bg-[#121212]/[0.08]" : "bg-[var(--background-soft)]")}>{icon}</span>
-                <p className={cn("line-clamp-2 min-w-0 flex-1 text-left text-xs font-semibold leading-5", yellow ? "text-[#121212]/70" : "text-muted")} dir="auto">
+                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl [&_svg]:h-4 [&_svg]:w-4", "max-md:hidden", yellow ? "bg-[#121212]/[0.08]" : "bg-[var(--background-soft)]")}>{icon}</span>
+                <p className={cn("line-clamp-2 min-w-0 flex-1 text-left text-xs font-semibold leading-5", yellow ? "text-[#121212]/70 max-md:text-white/70" : "text-muted")} dir="auto">
                     {label}
                 </p>
             </div>
             <p className={cn("flex min-w-0 items-baseline gap-1.5", loading && "opacity-40")}>
-                <span className="truncate text-[40px] font-black leading-none tracking-[-0.04em] tabular-nums">{figure}</span>
+                <span className="truncate text-[40px] font-black leading-none tracking-[-0.04em] tabular-nums max-md:text-[32px]">{figure}</span>
                 {unit && (
                     <span className="shrink-0 text-sm font-bold opacity-60" dir="auto">
                         {unit}
@@ -780,7 +780,7 @@ function Lane({
                 <span
                     className={cn(
                         "grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-black tabular-nums",
-                        on ? "bg-[#EFFF00] text-[#121212] ring-2 ring-[#121212]" : "bg-[var(--background-soft)] text-muted",
+                        on ? "bg-[#EFFF00] text-[#121212] ring-2 ring-[#121212] max-md:bg-[#ffd29a] max-md:text-[#1d1715] max-md:ring-0" : "bg-[var(--background-soft)] text-muted",
                     )}
                 >
                     {n}
@@ -799,7 +799,7 @@ function Lane({
                 <span
                     className={cn(
                         "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums",
-                        on ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "bg-[var(--background-soft)] text-muted",
+                        on ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] max-md:dark:bg-[#ffd29a] dark:text-[#121212]" : "bg-[var(--background-soft)] text-muted",
                     )}
                     dir="auto"
                 >
@@ -827,7 +827,7 @@ function Lane({
                             )}
                             data-testid={`${testId}-add`}
                         >
-                            <span className={cn("grid place-items-center rounded-full bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]", count === 0 ? "h-10 w-10" : "h-7 w-7")}>
+                            <span className={cn("grid place-items-center rounded-full bg-[var(--ink)] text-white dark:bg-[#EFFF00] max-md:dark:bg-[#ffd29a] dark:text-[#121212]", count === 0 ? "h-10 w-10" : "h-7 w-7")}>
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                             </span>
                             <span dir="auto">{t("offers.lane.add")}</span>

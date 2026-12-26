@@ -158,7 +158,7 @@ function Payment({ m }: { m: CreateOrderModel }) {
     const prepaid = isPrepaid(formData.payment_status);
 
     const half = (on: boolean, pick: () => void, icon: ReactNode, title: string, detail: string) => (
-        <button type="button" role="radio" aria-checked={on} aria-pressed={on} onClick={pick} className={cn("flex min-h-[72px] min-w-0 flex-col justify-center rounded-[20px] px-3.5 py-2 text-start [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0", on ? "bg-foreground text-background" : "bg-foreground/[0.05] text-foreground active:bg-foreground/[0.1]")}>
+        <button type="button" role="radio" aria-checked={on} onClick={pick} className={cn("flex min-h-[72px] min-w-0 flex-col justify-center rounded-[20px] px-3.5 py-2 text-start [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0", on ? "bg-foreground text-background" : "bg-foreground/[0.05] text-foreground active:bg-foreground/[0.1]")}>
             <span className="flex items-center gap-2 text-[16px] font-bold leading-tight">{icon}{title}</span>
             <span className={cn("mt-0.5 text-[14px] font-medium leading-snug tabular-nums", on ? "opacity-80" : "text-[var(--foreground-muted)]")}>{detail}</span>
         </button>

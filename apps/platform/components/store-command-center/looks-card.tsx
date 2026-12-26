@@ -29,7 +29,7 @@ export function LooksCard({ lookId, locale }: {
                     <SwatchBook className="h-4 w-4 text-rose-700" aria-hidden="true" />
                 </span>
                 <span className="text-base font-semibold text-foreground">{t(STRINGS.command_center.looks_heading, locale)}</span>
-                <ArrowRight className="ms-auto h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+                <ArrowRight className="rtl:-scale-x-100 ms-auto h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
             </span>
             <span className="mt-2 block text-sm text-muted-foreground">
                 {tFormat(STRINGS.command_center.looks_body, locale, { n: WALL_LOOKS.length })}

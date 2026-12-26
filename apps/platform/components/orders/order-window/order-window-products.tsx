@@ -331,7 +331,9 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
                                         editedDiscount > 0 && `${t("orderWindow.items.discount")} ${formatIQDChange(-editedDiscount)}`,
                                         editedCredit > 0 && `${t("credit.title")} ${formatIQDChange(-editedCredit)}`,
                                         delivery > 0 && `${t("orderDetail.deliveryFee")} ${formatIQD(delivery)}`,
-                                    ].filter(Boolean).join(" · ")}
+                                    ].filter((part) => part !== false).map((part, index) => (
+                                        <span key={part} className="max-md:block">{index > 0 && <span className="max-md:hidden"> · </span>}{part}</span>
+                                    ))}
                                 </bdi>
                             </div>
                             <OrderWindowTotal total={editedPrice + delivery} onTotal={(wanted) => setOrderTotal(wanted, delivery)} />

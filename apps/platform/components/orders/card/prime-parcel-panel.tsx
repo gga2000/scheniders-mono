@@ -62,7 +62,7 @@ export function PrimeParcelPanel({
     const answer = sent && primeAnswerFresh(sent, view) ? sent : null;
 
     return (
-        <div data-prime-panel={focus} className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-5 border-t border-[#EFECE6] px-6 pb-6 pt-5 dark:border-white/10">
+        <div data-prime-panel={focus} className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-5 border-t border-[#EFECE6] px-6 pb-6 pt-5 max-md:grid-cols-1 max-md:gap-4 max-md:px-4 max-md:pb-4 max-md:pt-4 dark:border-white/10">
             <PrimeJourneyList orderId={order.id} caseId={view.caseId} />
 
             <div className="flex min-w-0 flex-col gap-4">

@@ -72,7 +72,7 @@ export function PagesCard({ config, locale }: PagesCardProps) {
                                     </span>
                                 </span>
                                 <ArrowRight
-                                    className="h-3 w-3 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                                    className="h-3 w-3 shrink-0 rtl:-scale-x-100 text-muted-foreground transition-colors group-hover:text-foreground"
                                     aria-hidden="true"
                                 />
                             </Link>

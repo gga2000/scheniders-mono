@@ -7,6 +7,7 @@ import { FocusReturnContent } from "./focus-return";
 import { createContext, forwardRef, ComponentPropsWithoutRef, ElementRef, useContext, useState, useRef, useEffect } from "react";
 import { motion, useDragControls, useMotionValue, useTransform, PanInfo, AnimatePresence, type DragControls } from "framer-motion";
 import { DEFAULT_TRANSITION, EASE_MOVE, MOTION, SPRING_MOVE } from "./motion";
+import { useBackCloses } from "./use-back-closes";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -174,6 +175,7 @@ const BottomSheetContent = forwardRef<
     const dragControls = useDragControls();
     const [isDragging, setIsDragging] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    useBackCloses(onClose);
 
     // Calculate backdrop opacity based on drag position
     const backdropOpacity = useTransform(y, [0, 400], [0.4, 0]);

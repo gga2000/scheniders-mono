@@ -152,7 +152,7 @@ function TimelineItem({
             className="relative flex gap-3 pb-4 last:pb-2"
         >
             {/* Connector to the next item in the same hour */}
-            <div className="absolute top-9 bottom-0 left-4 w-px bg-[#F0ECE4] dark:bg-white/5 [:last-child>&]:hidden" aria-hidden="true" />
+            <div className="absolute top-9 bottom-0 start-4 w-px bg-[#F0ECE4] dark:bg-white/5 [:last-child>&]:hidden" aria-hidden="true" />
 
             <div
                 className={cn(
@@ -186,7 +186,7 @@ function TimelineItem({
                         <span className="px-1.5 py-0.5 rounded-md bg-[#F5F0E8] dark:bg-white/10 text-[#6B6B6B] dark:text-gray-400">
                             {statusLabel(details.from_status, t)}
                         </span>
-                        <ArrowRight className="w-3 h-3 text-[#6F6F6F] dark:text-gray-400" aria-hidden="true" />
+                        <ArrowRight className="rtl:-scale-x-100 w-3 h-3 text-[#6F6F6F] dark:text-gray-400" aria-hidden="true" />
                         <span className="px-1.5 py-0.5 rounded-md bg-[#1E1E1E] dark:bg-white text-white dark:text-[#1E1E1E] font-medium">
                             {statusLabel(details.to_status, t)}
                         </span>
