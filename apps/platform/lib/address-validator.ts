@@ -397,26 +397,6 @@ export function extractGovernorate(
 }
 
 /**
- * Get all governorate codes for dropdown
- */
-export function getAllGovernorateCodes(): Array<{ code: string; nameAr: string; nameEn: string; alternativeName?: string }> {
-    // Deduplicate by code
-    const seen = new Set<string>();
-    return GOVERNORATES
-        .filter(g => {
-            if (seen.has(g.code)) return false;
-            seen.add(g.code);
-            return true;
-        })
-        .map(g => ({
-            code: g.code,
-            nameAr: g.nameAr,
-            nameEn: g.nameEn,
-            alternativeName: g.alternativeName
-        }));
-}
-
-/**
  * Where each governorate sits in a list the merchant picks from: the shared
  * Iraq list (packages/shared IRAQ_GOVERNORATES), the order the shop's own
  * checkout and its delivery-fee settings already use. Baghdad and Basra lead,

@@ -14,6 +14,8 @@ import { teamAddRefusal } from "@/lib/team-invite-limit";
 import { isTeamLimitError, teamLimitResponse } from "@/lib/team-invites";
 import { bearerStepUpSession, withSpentProof } from "@/lib/auth/step-up";
 import { adminStepUpRequired, proofToGiveRole } from "@/lib/auth/step-up-admin";
+import { emailUnprovenRefusal } from "@/lib/auth/unproven-email";
+import { isEmailUnproven } from "@/lib/email-unproven";
 
 const createUserSchema = z.object({
     email: z.string().trim().toLowerCase().email().max(254),
@@ -88,6 +90,7 @@ async function handlePOST(request: Request) {
         if ((await activeTenantRole(user.id, resolvedTenantId)) !== "admin") {
             return NextResponse.json({ error: "هذا الشي بس لمدير المتجر" }, { status: 403 });
         }
+        if (isEmailUnproven(user)) return emailUnprovenRefusal();
 
         // Tenant pause guard — blocks team invites when admin has paused the merchant.
         try {

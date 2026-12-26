@@ -1,4 +1,4 @@
--- Behaviour of the baskets the team sends (20261225150500): who reads them,
+-- Behaviour of the baskets the team sends (20261226135100): who reads them,
 -- one order for each, when the link was opened, and when they go.
 \set ON_ERROR_STOP 1
 \set shop '''41000000-0000-4000-8000-00000000000a'''

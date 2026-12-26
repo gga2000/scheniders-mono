@@ -18,7 +18,7 @@ export function CreditStatePill({ credit }: { credit: Pick<CreditCard["credits"]
     const dir = useTextDir();
     const state = creditState(credit, baghdadDayKey());
     return (
-        <span className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums", TONE[state])} data-credit-state={state}>
+        <span className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-bold tabular-nums max-md:text-[13px]", TONE[state])} data-credit-state={state}>
             <bdi dir={dir}>{t(`credit.state.${state}`, { amount: formatIQD(credit.amount_iqd - credit.used_iqd) })}</bdi>
         </span>
     );

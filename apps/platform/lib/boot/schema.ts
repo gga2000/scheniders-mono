@@ -20,6 +20,8 @@ export const BootRequestSchema = z.object({
     financePeriod: z.string().max(200).optional(),
     /** "1" when the link carries a query: the page then opens on a list or a tab only it can work out. */
     linked: z.literal("1").optional(),
+    /** "1" when the window is a phone's: its pages open on reads of their own (lib/boot/first-phone.ts). */
+    phone: z.literal("1").optional(),
 });
 export type BootRequest = z.infer<typeof BootRequestSchema>;
 

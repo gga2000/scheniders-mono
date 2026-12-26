@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { moneyDaySchema, sourceRows } from "./money-in-day";
+import { moneyDaySchema, receiptsDecided, sourceRows } from "./money-in-day";
 
 /*
  * The Today tab (Ali's yes 29 Nov, r1) reads one Baghdad day: the day asked
@@ -35,4 +35,8 @@ describe("the day's money by how it came", () => {
       { source: "other", count: 0, iqd: 0 },
     ]);
   });
+});
+
+it("counts the transfer receipts decided that day, refused ones too, and no other money", () => {
+  expect(receiptsDecided({ by_source: [{ source: "qi_card", count: 2, iqd: 18000 }, { source: "zain_cash", count: 3, iqd: 27000 }, { source: "by_hand", count: 9, iqd: 1 }], refused_count: 4 })).toBe(9);
 });

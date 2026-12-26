@@ -14,8 +14,8 @@ import { join, relative } from "node:path";
 
 const API_DIR = join(__dirname, "..", "..", "app", "api");
 const WRITES = /export\s+(?:const|async\s+function)\s+(POST|PUT|PATCH|DELETE)\b/;
-/** The cookie session: the plain server client, or next/headers cookies. */
-const COOKIE_SESSION = /createSupabaseServerClient\(|from\s+["']next\/headers["']/;
+/** The cookie session: the plain server client, the helper that reads its Google account, or next/headers cookies. */
+const COOKIE_SESSION = /createSupabaseServerClient\(|readGoogleOwner\(|from\s+["']next\/headers["']/;
 
 function routeFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {

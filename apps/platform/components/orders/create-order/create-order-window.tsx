@@ -9,6 +9,7 @@ import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { FIELD_TONE, SectionTitle } from "../order-window/order-window-section";
 import { OW_BTN, OW_CARD, OW_FIELD, OW_OVERLAY, OW_WINDOW_FRAME, OW_WINDOW_VARS } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
+import type { CreateOrderMoney } from "./use-create-order-money";
 import { CreateOrderWindowHeader } from "./create-order-window-header";
 import { CreateOrderWindowProducts } from "./create-order-window-products";
 import { CreateOrderWindowCustomer } from "./create-order-window-customer";
@@ -31,7 +32,7 @@ const NOTE = "flex items-center gap-2 rounded-xl px-3 py-2 text-xs";
  * orders fit with no scrolling at 1512x833. Phones keep the sheet in
  * CreateOrderModal.
  */
-export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
+export function CreateOrderWindow({ m, money }: { m: CreateOrderModel; money: CreateOrderMoney }) {
     const dir = useTextDir();
     const {
         t, language, orderType, formData, updateField, limitBlocked, limitWarning, postponeTo, stockWarning,
@@ -72,7 +73,7 @@ export function CreateOrderWindow({ m }: { m: CreateOrderModel }) {
                     )}
                     {orderType === "shop" && <p className={cn(NOTE, "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-200")}><bdi dir={dir}>{t("orders.create.shopNote")}</bdi></p>}
 
-                    <CreateOrderWindowProducts m={m} />
+                    <CreateOrderWindowProducts m={m} money={money} />
 
                     {/* What the courier and the customer read on the invoice. */}
                     <section className={cn(OW_CARD, "shrink-0 px-[18px] py-3", FIELD_TONE.address)}>

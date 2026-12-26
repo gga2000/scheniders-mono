@@ -15,6 +15,8 @@ vi.mock("@/hooks/use-prime-queues", () => ({
     usePrimeQueueHandledIds: () => new Set<string>(),
     usePrimeQueuePending: () => false,
 }));
+vi.mock("@/components/orders/waiting-orders-line", () => ({ WaitingOrdersLine: () => null }));
+vi.mock("@/hooks/use-waiting-before", () => ({ useWaitingBeforePending: () => false }));
 
 type Search = OrdersPageModel["orderSearch"];
 

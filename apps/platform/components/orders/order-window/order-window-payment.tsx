@@ -43,7 +43,7 @@ export function OrderWindowPayment({ status, codAmount, isGift, onStatus, onGift
             aria-checked={selected}
             onClick={onPick}
             className={cn(
-                "flex min-w-[200px] flex-1 items-center gap-2.5 rounded-[13px] border px-3 py-2.5 text-left transition-colors",
+                "flex min-w-[200px] flex-1 items-center gap-2.5 rounded-[13px] border px-3 py-2.5 text-start transition-colors max-md:min-h-[60px] max-md:rounded-[18px] max-md:px-4",
                 selected
                     ? "border-green-700 bg-green-50/70 shadow-[inset_0_0_0_1px_#15803D] dark:border-green-500 dark:bg-green-400/10 dark:shadow-[inset_0_0_0_1px_#22c55e]"
                     : "border-[var(--ow-line)] bg-[var(--card-bg)] hover:bg-[var(--background)]",
@@ -53,8 +53,8 @@ export function OrderWindowPayment({ status, codAmount, isGift, onStatus, onGift
                 {selected && <span className="h-2 w-2 rounded-full bg-green-700 dark:bg-green-400" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[13px] font-bold text-foreground">{title}</span>
-                <bdi dir={dir} className="truncate text-xs tabular-nums text-muted">{detail}</bdi>
+                <span className="text-[13px] font-bold text-foreground max-md:text-[16px]">{title}</span>
+                <bdi dir={dir} className="truncate text-xs tabular-nums text-muted max-md:text-[14px]">{detail}</bdi>
             </span>
             <span aria-hidden="true" className={cn("shrink-0", selected ? "text-green-700 dark:text-green-400" : "text-muted")}>{icon}</span>
         </button>

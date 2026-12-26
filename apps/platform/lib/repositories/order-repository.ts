@@ -39,6 +39,7 @@ import {
     listPage,
     listQuery,
     pageRows,
+    readAllInStatus,
     readLatestUpdatedAt,
     readNarrowWindow,
     readPage,
@@ -116,24 +117,6 @@ export interface ListReadOptions {
      * sequential request per read, or the whole trust book on wide windows.
      */
     withRisk?: boolean;
-}
-
-/** Every live order in one of `statuses`, whatever day it arrived. Paged so a long tail never truncates at the server's row cap. */
-async function readAllInStatus(tenantId: string, statuses: Order["status"][]): Promise<Order[]> {
-    const rows: Order[] = [];
-    for (let i = 0; ; i++) {
-        const page = await readPage(() =>
-            listQuery(supabase, tenantId, null, LIST_COLUMNS)
-                .in("status", statuses)
-                .order("created_at", { ascending: false })
-                .order("id", { ascending: false })
-                .range(i * PAGE, i * PAGE + PAGE - 1),
-        );
-        const got = pageRows([page]);
-        rows.push(...got);
-        if (got.length < PAGE) break;
-    }
-    return rows;
 }
 
 /**
@@ -331,7 +314,7 @@ export const orderRepository = {
      * no date window (a confirmed order from last week still has to ship).
      */
     async findConfirmed(tenantId: string): Promise<Order[]> {
-        // The full read: labels need print_count, which list rows do not carry.
+        // The full read: a label prints fields that list rows do not carry.
         // Refund pickups wait in return_pending (create_after_sale_order), not confirmed,
         // but go out with the same courier run. Replacements are created confirmed.
         const { data, error } = await listQuery(supabase, tenantId, null, ORDER_READ_COLUMNS)
@@ -678,7 +661,16 @@ export const orderRepository = {
      * parcels never truncates at the server's row cap.
      */
     async findInTransit(tenantId: string): Promise<Order[]> {
-        return withRiskData(supabase, tenantId, await readAllInStatus(tenantId, ["in_transit"]));
+        return withRiskData(supabase, tenantId, await readAllInStatus(supabase, tenantId, ["in_transit"]));
+    },
+
+    /**
+     * Every live order in one status, whatever day it arrived: the orders a
+     * phone opens one after another (hooks/use-order-run.ts). Paged like
+     * findInTransit.
+     */
+    async findWaiting(tenantId: string, status: Order["status"]): Promise<Order[]> {
+        return withRiskData(supabase, tenantId, await readAllInStatus(supabase, tenantId, [status]));
     },
 
     /**
@@ -700,7 +692,7 @@ export const orderRepository = {
      * pickups and no label columns.
      */
     async findConfirmedForFinances(tenantId: string): Promise<Order[]> {
-        return readAllInStatus(tenantId, ["confirmed"]);
+        return readAllInStatus(supabase, tenantId, ["confirmed"]);
     },
 
     /** Fetch a single order by ID (all columns for detail view). */

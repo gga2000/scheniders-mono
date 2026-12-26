@@ -37,6 +37,8 @@ export type NavItem = {
     key: string;
     icon: ComponentType<{ className?: string }>;
     href: string;
+    /** The words of a small mark beside the name, for a page that waits for one thing before it can work (hooks/use-nav-sections.ts). */
+    mark?: string;
     /**
      * `feature`: the plan tool the page is; a lock shows beside it while the shop's plan does not open it.
      * `icon`: what the folded sidebar shows for the page in its place's stack.
@@ -86,7 +88,7 @@ export const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
             { key: "nav.printing", icon: Printer, href: "/printing" },
             // Returned parcels in three lanes (board layout A, 19 Dec); the Orders desk window stays too.
             { key: "nav.returns", icon: PackageOpen, href: "/returns" },
-            // Shown only while the tenant ships through the Prime API (see Sidebar).
+            // For a shop linked to Prime, and with "link it" beside it for an administrator of one that is not (hooks/use-nav-sections.ts).
             { key: "nav.prime", icon: Truck, href: "/prime" },
         ],
     },

@@ -1,0 +1,5 @@
+/* The notes to hand back come out of the drawer one by one, big ones first. */
+@media (prefers-reduced-motion: no-preference) {
+    .till-note { animation: till-note-out var(--motion-spread) var(--motion-ease-out) calc(var(--motion-slow) + var(--nth) * 110ms) backwards; }
+}
+@keyframes till-note-out { from { transform: translate(-50%, 110%) rotate(0deg); } }

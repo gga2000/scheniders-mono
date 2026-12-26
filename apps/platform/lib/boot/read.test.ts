@@ -11,6 +11,11 @@ import { monthGoalKey } from "@/lib/goals/month-goal";
 import { shopDayKey } from "@/lib/goals/shop-day";
 import { shopRoadKey } from "@/lib/goals/shop-road";
 import { ordersAggregatesKey, ordersAggregatesParams } from "@/lib/orders/aggregates-read";
+import { ordersPerDayKey } from "@/lib/orders/per-day-read";
+import { STUCK_ORDERS_HREF } from "@/lib/orders/stuck-in-transit";
+import { inTransitKey } from "@/lib/orders/stuck-in-transit-read";
+import { SHELF_PHOTO } from "@/lib/products/phone-shelf";
+import { phoneWeek } from "./first-phone";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { ProductThumb } from "@/components/products/product-thumb";
@@ -44,6 +49,12 @@ interface Fake {
     everOrders?: number;
     /** The shop's catalogue; unset: empty. */
     products?: Row[];
+    /** The shop's own row; unset: not found. */
+    shop?: Row;
+    /** Orders by Baghdad day; unset: two of them. */
+    perDay?: Record<string, number>;
+    /** The shop's parcels on the road; unset: none. */
+    onTheRoad?: Row[];
     /** The billing lock's answer; unset: that read fails. */
     locked?: boolean;
     calls: Array<{ kind: "from" | "rpc"; name: string; args: Record<string, unknown> }>;
@@ -66,6 +77,8 @@ function fakeClient(f: Fake): SupabaseClient {
             if (table === "user_permissions") return { data: [{ permission: "extra.perm", is_granted: true }], error: null };
             if (table === "store_month_goals") return { data: f.monthGoal ?? null, error: null };
             if (table === "products") return { data: f.products ?? [], error: null };
+            if (table === "orders") return { data: f.onTheRoad ?? [], error: null };
+            if (table === "tenants") return { data: f.shop ?? null, error: null };
             if (table === "categories") return { data: [{ id: "c-1", name: "عطور" }], error: null };
             return { data: null, error: null };
         };
@@ -88,9 +101,10 @@ function fakeClient(f: Fake): SupabaseClient {
         }
         if (name === "get_shop_day") return Promise.resolve({ data: f.shopDay ?? { day: "2026-12-25", goal: 15, orders: 3, hours: Array(24).fill(0), before: Array(14).fill(2), reached_at: null, last_order_at: null, first_order: null }, error: null });
         if (name === "get_shop_road") return Promise.resolve({ data: { delivered: 9, stages: [1, 25, 100, 500, 1000, 5000, 10000].map((at, i) => ({ at, reached_at: i ? null : "2026-12-01T09:00:00Z", noticed_at: i ? null : "2026-12-01T09:05:00Z" })) }, error: null });
-        if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
+        if (name === "get_orders_aggregates") return Promise.resolve({ data: { status_counts: { new: 3, contacted: 0, confirmed: 2, rejected: 0 }, stats: {}, cities: [], products: [], total_risk_count: 0 }, error: null });
         if (name === "get_finance_summary") return Promise.resolve({ data: financeSummaryFixture({ from: String(args._from), to: String(args._to) }), error: null });
         if (name === "get_cash_on_the_road") return Promise.resolve({ data: { in_transit: { count: 0, amount: 0 }, stuck: { count: 0, amount: 0 }, parcels: [], prime_held: { parcels: 0, collected: 0, fee: 0 } }, error: null });
+        if (name === "get_orders_per_day") return Promise.resolve({ data: f.perDay ?? { "1970-01-01": 2 }, error: null });
         if (name === "get_store_overview") return Promise.resolve({ data: { days: [{ day: "2026-12-25", visitors: 1240, orders: 31, sales: 900_000 }] }, error: null });
         if (name === "billing_lock_status" && f.locked !== undefined) return Promise.resolve({ data: { locked: f.locked, reason: null, since: null, orders_left: null, allowance: 50, plan: "team", price_iqd: 25000, balance_iqd: null, can_pay: false }, error: null });
         if (name === "get_paginated_customers") return Promise.resolve({ data: [{ phone: "9647801234567", name: "Ali", governorate: "baghdad", city: "الكرادة", total_orders: 8, completed_count: 7, total_spent: 278000, total_count: 30 }], error: null, status: 200 });
@@ -239,7 +253,9 @@ describe("first-load read", () => {
     describe("the page's top as text", () => {
         const open = async (q: Record<string, string>, over: Partial<Fake> = {}) => {
             const f: Fake = { profile: profileRow, memberRole: "viewer", locked: false, calls: [], ...over };
-            return (await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request(q), now)).first;
+            const { first } = await readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request(q), now);
+            if (!Array.isArray(first)) throw new Error("a phone's words on the computer's page");
+            return first;
         };
 
         it("words the first customers the way their cards do", async () => {
@@ -326,6 +342,82 @@ describe("first-load read", () => {
                 expect(await open({ path }, { products: CATALOGUE, locked: true })).toEqual([]);
                 expect(await open({ path }, { products: CATALOGUE, locked: undefined })).toEqual([]);
                 expect(await open({ path }, { products: CATALOGUE, memberRole: null })).toEqual([]);
+            }
+        });
+    });
+
+    describe("a phone's page", () => {
+        const read = (path: string, over: Partial<Fake> = {}, more: Record<string, string> = {}) => {
+            const shop = { id: SHOP, display_id: 100012, business_name: "شنايدر", branding: null, store_config_v2: null };
+            const f: Fake = { profile: profileRow, memberRole: "admin", locked: false, shop, products: CATALOGUE, calls: [], ...over };
+            return readBoot(fakeClient(f), { userId: USER, supportViewer: false }, request({ path, phone: "1", ...more }), now);
+        };
+        const words = async (path: string, over: Partial<Fake> = {}) => {
+            const { first } = await read(path, over);
+            if (Array.isArray(first)) throw new Error("the computer's words on a phone's page");
+            return first;
+        };
+        const hashes = (keys: readonly (readonly unknown[])[]) => new Set(keys.map((key) => hashKey(key)));
+
+        it("reads what its Home shows, and nothing only the computer's shows", async () => {
+            const { from, to } = phoneWeek(now());
+            expect(hashes(pageKeys(await read("/dashboard")))).toEqual(hashes([
+                dashboardMetricsKey("all", SHOP), ordersAggregatesKey(ordersAggregatesParams(SHOP, {})), inTransitKey(SHOP), ordersPerDayKey(SHOP, from, to),
+            ]));
+            expect(hashes(pageKeys(await read("/products")))).toEqual(hashes([productListKey(SHOP)]));
+            expect(pageKeys(await read("/products", {}, { linked: "1" }))).toEqual([]);
+        });
+
+        it("greets the person over the shop's name, for Home's title and More's account line", async () => {
+            const { shop } = await words("/dashboard");
+            expect(shop).toMatchObject({ name: "شنايدر", person: "A", initial: "A", number: "#100012" });
+            expect(shop.greeting).toContain("A");
+            expect((await words("/more")).shop).toEqual(shop);
+        });
+
+        it("words what waits on Home the way its lines do, late parcels last, and sends no sum", async () => {
+            const long = "1969-11-01T00:00:00Z";
+            const first = await words("/dashboard", { onTheRoad: [{ id: "o-1", updated_at: long }] });
+            expect(first.needs).toEqual({ look: "work", waiting: "6" });
+            expect([first["need-0"], first["need-1"], first["need-2"]]).toEqual([
+                { count: "3", label: "طلبات جديدة تنتظر اتصال", action: "ابدأ", href: "/orders" },
+                { count: "2", label: "مؤكدة وجاهزة للشحن", action: "افتح", href: expect.stringContaining("confirmed") },
+                { count: "1", label: "طرود متأخرة بالطريق", action: "افتح", href: STUCK_ORDERS_HREF },
+            ]);
+            expect(first["need-3"]).toBeUndefined();
+            expect(first.week).toEqual({ look: "orders" });
+            expect((await words("/dashboard", { perDay: {} })).week).toEqual({ look: "none" });
+            expect(first.today).toEqual({ orders: expect.stringMatching(/^\d+$/), yesterday: expect.any(String) });
+            expect(JSON.stringify(first)).not.toContain("د.ع");
+        });
+
+        it("words the shelf the way its rows do, and says what this person may not change", async () => {
+            const first = await words("/products");
+            expect(first).toMatchObject({
+                shelf: { look: "edit" },
+                list: { look: "rows" },
+                "tab-all": { look: "on", count: "3" },
+                "tab-low_stock": { look: "off", count: "1" },
+                "tab-out_of_stock": { look: "off", count: "1" },
+                "product-0": { name: "p-3", href: "/products/p-3", stock: "0", stockLabel: "نفد", price: formatIQD(25_000, "ar"), photo: "" },
+                "product-2": { name: "عطر ورد", stock: "4", stockLabel: "قليل" },
+            });
+            expect(first["product-3"]).toBeUndefined();
+            expect((await words("/products", { memberRole: "viewer" })).shelf).toEqual({ look: "read" });
+            expect((await words("/products", { products: [] })).list).toEqual({ look: "none" });
+            // Extra products alone: the page shows the row that opens them.
+            expect((await words("/products", { products: [product("filler", { is_filler: true })] })).list).toBeUndefined();
+        });
+
+        it("asks for a product's photo exactly as its row does", async () => {
+            const first = await words("/products");
+            const row = renderToString(createElement(ProductThumb, { src: PHOTO, alt: "", sizes: SHELF_PHOTO.sizes }));
+            expect(first["product-2"].photo).toBe(/srcSet="([^"]+)"/.exec(row)?.[1].replaceAll("&amp;", "&"));
+        });
+
+        it("is empty when the page will not open: a locked shop, an unread lock, no role in the shop", async () => {
+            for (const path of ["/dashboard", "/products", "/more"]) {
+                for (const shut of [{ locked: true }, { locked: undefined }, { memberRole: null }]) expect(await words(path, shut)).toEqual({});
             }
         });
     });

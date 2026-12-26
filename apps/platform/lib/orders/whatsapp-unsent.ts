@@ -29,6 +29,15 @@ export const WHATSAPP_UNSENT_REASONS = [
 
 export type WhatsAppUnsentReason = (typeof WHATSAPP_UNSENT_REASONS)[number];
 
+/** In the note the send path leaves on the order (`delivery_note`), what comes after the reason: the number, the order, the error's code. */
+export const WHATSAPP_NOTE_REST = " - رقم: ";
+
+/** The reason a WhatsApp message did not go out, in a sentence, from that note; undefined when the note is about something else. */
+export function whatsappUnsentSentence(note: string | null | undefined): string | undefined {
+    const end = note?.indexOf(WHATSAPP_NOTE_REST) ?? -1;
+    return end > 0 ? note?.slice(0, end) : undefined;
+}
+
 /** Still waiting for the customer's yes: the only orders a manual confirmation helps. */
 export const WHATSAPP_UNSENT_STATUSES = ["new", "contacted"] as const;
 

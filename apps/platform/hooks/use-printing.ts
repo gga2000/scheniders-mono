@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, Order, PrintBatch } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { exportOrdersToPrimeCSV } from "@/lib/export-utils";
+import { PRINT_BATCHES_KEY } from "@/lib/print-batches-key";
+import { recordPrintRun, type RecordedRun } from "@/lib/print-runs";
 
 /** Runs shown on the history tab. */
 const HISTORY_LIMIT = 50;
-const PRINT_BATCHES_KEY = ["print-batches"] as const;
 
 /**
  * Recorded runs of the dispatch desk: label prints and Prime hand-offs, both
@@ -32,29 +33,11 @@ export function usePrinting() {
     });
     const refreshBatches = () => queryClient.invalidateQueries({ queryKey: PRINT_BATCHES_KEY });
 
-    /**
-     * Record a run in one transaction: history rows, print counters and the batch
-     * row. A Prime hand-off is recorded the same way under a "Prime Export" name,
-     * so its labels count as printed and the run can be printed or exported again.
-     * The store comes from the session on the server, never from here.
-     */
-    async function recordPrint(
-        orderIds: string[],
-        batchName: string,
-        template: "dispatch" | "prime" = "dispatch"
-    ): Promise<{ success: true; batchId: string } | { success: false; error: string }> {
-        const { data, error } = await supabase.rpc("record_print_run", {
-            p_order_ids: orderIds,
-            p_print_type: "label",
-            p_label_size: "80x120",
-            p_batch_name: batchName,
-            p_invoice_template: template,
-        });
-        if (error || !data) {
-            return { success: false, error: error?.message ?? "Print run was not recorded" };
-        }
-        await refreshBatches();
-        return { success: true, batchId: data };
+    /** Record a run (lib/print-runs.ts); the history tab shows it at once. */
+    async function recordPrint(orderIds: string[], batchName: string, template: "dispatch" | "prime" = "dispatch"): Promise<RecordedRun> {
+        const run = await recordPrintRun(orderIds, batchName, template);
+        if (run.success) await refreshBatches();
+        return run;
     }
 
     const logExport = async (orderCount: number, succeeded: boolean, failureStage?: "file" | "batch_record", message?: string) => {

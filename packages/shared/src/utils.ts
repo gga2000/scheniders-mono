@@ -6,9 +6,15 @@ import { extendTailwindMerge } from "tailwind-merge";
  *  `border-<word>` under border COLOUR, so `border-bk border-bk-divider`
  *  lost its width and the hairline silently disappeared. Extending the
  *  `borderWidth` theme scale covers every group that reads it
- *  (`border-*`, `border-t-*`, `divide-x-*` …). */
+ *  (`border-*`, `border-t-*`, `divide-x-*` …).
+ *
+ *  And the merchant app's `text-page-side` (app/globals.css) is an ALIGNMENT:
+ *  stock tailwind-merge took it for a colour, so a text colour pushed it out. */
 const twMerge = extendTailwindMerge({
-  extend: { theme: { borderWidth: ["bk", "bk-bold"] } },
+  extend: {
+    theme: { borderWidth: ["bk", "bk-bold"] },
+    classGroups: { "text-alignment": [{ text: ["page-side"] }] },
+  },
 });
 
 /** Merge Tailwind CSS classes (clsx + tailwind-merge). */

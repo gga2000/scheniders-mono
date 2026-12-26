@@ -30,7 +30,7 @@ import {
 import type { StoreConfigV2, AnalyticsConfig } from "@scheniders/shared";
 import { cartLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
-import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
+import { isTenantOwnNumber, resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
 import { capiRequestContext } from "@/lib/capi-context";
@@ -386,7 +386,7 @@ export async function submitCheckout(
   const [tenantRead, existingRead, isBot] = await Promise.all([
     supabase
       .from("tenants")
-      .select("id, status, is_prospect, restrictions, store_config, store_config_v2")
+      .select("id, status, is_prospect, restrictions, contact_phone, store_config, store_config_v2")
       .eq("id", payload.tenantId)
       .maybeSingle(),
     idempotencyKey
@@ -1113,6 +1113,10 @@ export async function submitCheckout(
   // tenant is the merchant testing unpublished changes, not a shopper. Decided
   // from the httpOnly cookie (never the payload), so it covers every caller.
   const draftView = await isDraftViewRequest(tenant.id);
+  // The owner ordering from their own open store is trying it too (Ali, 25
+  // Dec): a test, kept out of the sales. Everything else about the order runs
+  // as for a shopper, so one press on its card makes it a real one.
+  const ownNumber = !draftView && isTenantOwnNumber(tenant, phone);
 
   const orderData = {
     customer_name: payload.customer.customer_name.trim(),
@@ -1169,7 +1173,10 @@ export async function submitCheckout(
     ...(adAttribution
       ? { attribution: adAttribution, ad_channel: adAttribution.channel }
       : {}),
-    ...(risk
+    // On the shop's own number the card says why it is a test; what the check
+    // makes of a customer (three orders in an hour) says nothing about the owner.
+    ...(ownNumber ? { risk_metadata: { own_number: true } } : null),
+    ...(risk && !ownNumber
       ? {
           risk_metadata: risk.risk_metadata,
           needs_attention: risk.needs_attention,
@@ -1207,13 +1214,14 @@ export async function submitCheckout(
     // cannot lose it: the chosen delivery day (the order waits in the order
     // book until then); the gift card, receiver and payer (the order's own
     // phone stays the sender's, who gets every confirmation); and the test
-    // mark of a draft-view order, which keeps it out of the public stats.
-    ...(delivery || gift || draftView
+    // mark of a draft-view order or the owner's own, which keeps it out of the
+    // sales, the fees and the public stats.
+    ...(delivery || gift || draftView || ownNumber
       ? {
           on_create: {
             ...(delivery ? { scheduled_date: delivery.date } : {}),
             ...(gift ? { gift } : {}),
-            ...(draftView ? { is_test: true } : {}),
+            ...(draftView || ownNumber ? { is_test: true } : {}),
           },
         }
       : {}),
@@ -1313,7 +1321,7 @@ export async function submitCheckout(
 
   // Instant WhatsApp confirmation, the same cod_order_confirm a Lightfunnels
   // order gets. Queued only for an order THIS call created (both replay paths
-  // returned above) and never for a draft-view test order. Only the id
+  // returned above) and never for a test order. Only the id
   // travels: the platform endpoint re-reads the row, takes the tenant from it
   // and applies every other gate. The publish runs after the response
   // (next/server `after`), so it never delays or fails the order.
@@ -1366,7 +1374,7 @@ export async function submitCheckout(
       .eq("tenant_id", tenant.id);
     if (windowErr) console.error("[checkout] could not save the offer clock:", windowErr);
   }
-  if (typeof createdRowId === "string" && !draftView) {
+  if (typeof createdRowId === "string" && !draftView && !ownNumber) {
     queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id }, { holdSeconds: dealHoldSeconds(openDeals) });
   }
 

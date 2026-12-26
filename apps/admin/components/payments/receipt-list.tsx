@@ -45,7 +45,7 @@ export function ReceiptList({ waiting, looks, openId, myId, now, onOpen }: Recei
   return (
     <section
       aria-label={t("Receipts", "الوصولات")}
-      className="pastel-card flex max-h-72 flex-col overflow-hidden lg:sticky lg:top-4 lg:max-h-[max(26rem,calc(100vh-18rem))]"
+      className="pastel-card flex max-h-72 flex-col overflow-hidden lg:max-h-[max(16rem,calc(100vh-28rem))]"
     >
       <div ref={boxRef} className="min-h-0 flex-1 overflow-y-auto" data-testid="payments-list">
         <h2 ref={headRef} className={HEAD}>

@@ -24,6 +24,9 @@ vi.mock("@/lib/open-whatsapp-chat", () => ({ openWhatsAppChat: chat.open }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ toast: toasts }));
 
+const phone = vi.hoisted(() => ({ is: false }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => phone.is }));
+
 import { CreditButton } from "./credit-button";
 
 const card = (over: Partial<CreditCard> = {}): CreditCard => ({ left_iqd: 0, days: 60, can_give: true, room_iqd: 5_000, credits: [], ...over });
@@ -34,7 +37,10 @@ const show = (over?: Partial<CreditCard>) => {
 const opener = () => document.querySelector<HTMLButtonElement>("[data-credit-button]");
 const reason = (name: string) => screen.getByRole("button", { name: `credit.reason.${name}` });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+    vi.clearAllMocks();
+    phone.is = false;
+});
 afterEach(cleanup);
 
 describe("sorry credit beside a customer's name", () => {
@@ -44,6 +50,15 @@ describe("sorry credit beside a customer's name", () => {
         fireEvent.click(reason("late"));
         expect(db.give).toHaveBeenCalledTimes(1);
         expect(db.give.mock.calls[0]?.[0]).toMatchObject({ phone: "07701234567", customerName: "زينب", amount: 5_000, reason: "late", orderId: "o1" });
+    });
+
+    it("opens as a sheet on a phone, with the same two presses", () => {
+        phone.is = true;
+        show();
+        fireEvent.click(opener()!);
+        expect(screen.getByRole("dialog", { name: "credit.title" })).toBeTruthy();
+        fireEvent.click(reason("late"));
+        expect(db.give.mock.calls[0]?.[0]).toMatchObject({ amount: 5_000, reason: "late", orderId: "o1" });
     });
 
     it("then offers the message with the link, and a way back", () => {

@@ -9,9 +9,9 @@ import { ReplaceSheet } from "./replace-sheet";
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 // The real picker loads the catalogue; this one offers a single product.
 vi.mock("./product-picker", () => ({
-    ProductPicker: ({ open, onSelect, onClose }: { open: boolean; onSelect: (p: { product_id: string; name: string; price: number; quantity: number }) => void; onClose: () => void }) =>
+    ProductPicker: ({ open, onPick, onClose }: { open: boolean; onPick: (lines: { product_id: string; name: string; price: number; quantity: number }[]) => void; onClose: () => void }) =>
         open ? (
-            <button type="button" onClick={() => { onSelect({ product_id: "p-new", name: "New perfume", price: 20000, quantity: 1 }); onClose(); }}>
+            <button type="button" onClick={() => { onPick([{ product_id: "p-new", name: "New perfume", price: 20000, quantity: 1 }]); onClose(); }}>
                 pick-new
             </button>
         ) : null,

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { baghdadDayKey, windowFromDateFilter, type OrderWindow } from "@/lib/order-window";
 import { windowWantsPreview } from "@/lib/orders/list-preview";
 import type { FirstRow } from "@/lib/boot/first-rows";
+import type { FirstPhone } from "@/lib/boot/first-text";
+import { RUN_STATUSES } from "@/lib/orders/order-run";
 import type { Order } from "@/types/order";
 
 /**
@@ -72,11 +74,13 @@ export const BootOrdersSchema = z.object({
     mark: z.string().nullable(),
     /** The list's rows as `readNarrowWindow` returns them. */
     rows: z.custom<Order[]>((value) => z.array(RowSchema).safeParse(value).success),
+    /** For a phone's page: how many orders wait for a call, whatever day they arrived. Absent on a tab without calls. */
+    calls: z.object({ status: z.enum(RUN_STATUSES), count: z.number() }).optional(),
 });
 export type BootOrders = z.infer<typeof BootOrdersSchema>;
 
-/** What the server answers: the list, and its top as text for the loading outlines (lib/boot/first-rows.ts), which the head script alone reads. */
-export type BootOrdersAnswer = BootOrders & { first: FirstRow[] };
+/** What the server answers: the list, and its top as text for the loading outlines (lib/boot/first-rows.ts, first-phone-orders.ts), which the head script alone reads. */
+export type BootOrdersAnswer = BootOrders & { first: FirstRow[] | FirstPhone };
 
 /** An answer older than this is not used: the list is opened long after the page load that asked for it. */
 export const BOOT_ORDERS_MAX_AGE_MS = 60_000;

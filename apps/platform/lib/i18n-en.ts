@@ -8,6 +8,7 @@ import { en as orderWhatsAppEn } from "@/lib/i18n-order-whatsapp.en";
 import { en as autoSendEn } from "@/lib/i18n-auto-send.en";
 import { en as errorEn } from "@/lib/i18n-errors.en";
 import { en as shieldEn } from "@/lib/i18n-shield.en";
+import { en as confirmEmailEn } from "@/lib/i18n-confirm-email.en";
 import { en as stepUpEn } from "@/lib/i18n-step-up.en";
 import { en as tillEn } from "@/lib/i18n-till.en";
 import { en as firstDaysEn } from "@/lib/i18n-first-days.en";
@@ -15,6 +16,7 @@ import { en as stayingEn } from "@/lib/i18n-staying.en";
 import { en as guideEn } from "@/lib/i18n-guide.en";
 import { en as computerSetupEn } from "@/lib/i18n-computer-setup.en";
 import { en as androidAppEn } from "@/lib/i18n-android-app.en";
+import { en as phoneAppEn } from "@/lib/i18n-phone-app.en";
 import { en as helperEn } from "@/lib/i18n-helper.en";
 import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
 import { en as winBackEn } from "@/lib/i18n-win-back.en";
@@ -37,6 +39,7 @@ import { en as offerBuilderEn } from "@/lib/i18n-offer-builder.en";
 import { en as offerResultsEn } from "@/lib/i18n-offer-results.en";
 import { en as offerCodesEn } from "@/lib/i18n-offer-codes.en";
 import { en as orderCodesEn } from "@/lib/i18n-order-codes.en";
+import { en as orderDeskEn } from "@/lib/i18n-order-desk.en";
 import { en as packingEn } from "@/lib/i18n-packing.en";
 import { en as productPhotosEn } from "@/lib/i18n-product-photos.en";
 import { en as productEditorEn } from "@/lib/i18n-product-editor.en";
@@ -59,12 +62,14 @@ export const en: Record<string, string> = {
     ...errorEn,
     ...shieldEn,
     ...stepUpEn,
+    ...confirmEmailEn,
     ...tillEn,
     ...firstDaysEn,
     ...stayingEn,
     ...guideEn,
     ...computerSetupEn,
     ...androidAppEn,
+    ...phoneAppEn,
     ...helperEn,
     ...manyItemsEn,
     ...winBackEn,
@@ -87,6 +92,7 @@ export const en: Record<string, string> = {
     ...offerResultsEn,
     ...offerCodesEn,
     ...orderCodesEn,
+    ...orderDeskEn,
     ...packingEn,
     ...productPhotosEn,
     ...productEditorEn,
@@ -110,6 +116,7 @@ export const en: Record<string, string> = {
     "nav.reports": "Reports",
     "nav.printing": "Dispatch desk",
     "nav.prime": "Prime",
+    "nav.primeLink": "Link it",
     "nav.till": "Till",
     "nav.tillShops": "Shops & rules",
     "nav.tillScreen": "Selling screen",
@@ -923,6 +930,8 @@ export const en: Record<string, string> = {
     "orders.toast.notFoundDesc": "This order may have been deleted.",
     "orders.toast.undone": "Undone",
     "orders.toast.nothingUndone": "Nothing was undone",
+    "orders.toast.undoOutdated": "This order changed after that, so it was left as it is.",
+    "orders.toast.undoFailed": "Could not undo. Try again.",
     "orders.ctx.phone": "phone",
     "orders.ctx.order": "order",
     "orders.ctx.orderId": "order ID",
@@ -1669,6 +1678,7 @@ export const en: Record<string, string> = {
     "orders.create.blocked": "Can't create the order",
     "orders.create.typeDelivery": "Delivery",
     "orders.create.deliveryNotAdded": "Not added to this order. Your store charges {fee} to {place}.",
+    "orders.create.deliveryTo": "Delivery to {place}",
     "orders.create.typeShop": "Shop",
     "orders.create.typeTake": "Taken",
     "orders.create.takeNote": "Stock goes down now. No courier, no WhatsApp, not counted in sales or ads.",
@@ -1692,10 +1702,7 @@ export const en: Record<string, string> = {
     "orders.create.orderIdOptional": "Order number (optional)",
     "orders.create.auto": "Automatic",
     "orders.create.exists": "Already exists",
-    "orders.create.source": "Order source",
     "orders.create.analyzing": "Reading the image…",
-    "orders.create.analyzed": "Read. Click to change the image",
-    "orders.create.uploadChat": "Upload a chat screenshot to fill the form",
     "orders.create.uploadChatHint": "Customer, address and products, from WhatsApp, Instagram or TikTok",
     "orders.create.win.image": "From screenshot",
     "orders.create.win.imageDone": "Filled, check it",
@@ -1720,7 +1727,6 @@ export const en: Record<string, string> = {
     "orders.create.date.futureNote": "Blue day = a coming day: the order is scheduled for it, its date stays today",
     "orders.create.date.done": "Done",
     "orders.create.bulkUpload": "Upload many orders at once",
-    "orders.create.customerInfo": "Customer",
     "orders.create.customerName": "Customer name",
     "orders.create.namePlaceholder": "Ahmed Mohammed",
     "orders.create.phone": "Phone",
@@ -1733,20 +1739,13 @@ export const en: Record<string, string> = {
     "orders.create.pickGovernorate": "Choose governorate…",
     "orders.create.fullAddress": "Full address",
     "orders.create.addressPlaceholder": "Street, area, landmark…",
-    "orders.create.payment": "Payment:",
-    "orders.create.cod": "Cash on delivery",
-    "orders.create.prepaid": "Paid online",
-    "orders.create.deliverySlot": "Delivery:",
     "orders.create.morning": "Morning",
     "orders.create.afternoon": "Afternoon",
     "orders.create.evening": "Evening",
     "orders.create.products": "Products",
-    "orders.create.add": "+ Add",
     "orders.create.clickToAdd": "Click to add a product",
     "orders.create.openBox": "Open box",
     "orders.create.newItem": "New",
-    "orders.create.subtotal": "Subtotal",
-    "orders.create.discount": "Discount",
     "orders.create.grandTotal": "Total",
     "orders.create.orderNotes": "Order notes",
     "orders.create.onInvoice": "(on invoice)",
@@ -1791,11 +1790,6 @@ export const en: Record<string, string> = {
     "orders.cxl.cancelDesc": "Used when an order is cancelled before it ships.",
     "orders.cxl.confirmReject": "Confirm rejection",
     "orders.cxl.keep": "No, keep it",
-    "orders.discountPreset.title": "Quick discounts",
-    "orders.discountPreset.none": "No discount",
-    "orders.discountPreset.firstOnly": "5% on the first piece",
-    "orders.discountPreset.tiered": "5% on the first piece, 15% on {count} more pieces",
-    "orders.discountPreset.tiered.one": "5% on the first piece, 15% on the second",
     "orders.cxl.confirmCancel": "Confirm cancellation",
     "orders.cxl.pickReject": "Choose a rejection reason",
     "orders.cxl.pickCancel": "Choose a cancellation reason",
@@ -2222,7 +2216,6 @@ export const en: Record<string, string> = {
     "intake.cockpit.alreadyHandled": "Already handled ({count})",
     "intake.cockpit.orderNotFound": "#{id} not found. Check the label or search manually.",
     "intake.cockpit.selectOne": "Select a scanned return from the list.",
-    "intake.phone.noToken": "The pairing code is missing. Scan the QR on the laptop again.",
     "intake.phone.signIn": "Sign in on this phone, then scan the QR on the laptop again.",
     "intake.phone.title": "Returns · linked",
     "intake.phone.torch": "Light",
@@ -5067,7 +5060,7 @@ export const en: Record<string, string> = {
     "printing.shipStepPrimeApi": "Send the orders to Prime directly",
     "printing.shipStepsNoteLinked": "The run is saved under Past runs. Any order Prime cannot take comes down in an Excel file. «Download files» sends nothing to Prime.",
     // A shop on another delivery company: the run is the labels PDF alone, no Prime file.
-    "printing.shipButtonPdf": "PDF · {count}",
+    "printing.shipButtonPdf": "Hand to my driver · {count}",
     "printing.shipTitleOther": "Ship {count} orders",
     "printing.shipTitleOther.one": "Ship 1 order",
     "printing.shipSubtitlePdf": "Check the run. Then the labels PDF downloads and the orders go out.",
@@ -5076,9 +5069,9 @@ export const en: Record<string, string> = {
     "printing.handedOffLabelsBody": "The labels PDF is in your downloads.",
     "printing.movedOutTitle": "{count} orders moved to In transit",
     "printing.movedOutTitle.one": "1 order moved to In transit",
-    "printing.courierLabel": "Delivery company",
+    "printing.courierLabel": "Who delivers?",
     "printing.courierPrime": "Prime",
-    "printing.courierOther": "Another company",
+    "printing.courierOther": "My driver or another company",
     "printing.courierSaveFailed": "Couldn't save the delivery company. Try again.",
     "printing.historySubtitlePdf": "Every saved run: print its labels again",
     "printing.history_emptyPdf": "No runs yet. Every label PDF shows up here.",
@@ -5906,6 +5899,10 @@ export const en: Record<string, string> = {
     "settings.fees.free": "Free",
     "settings.fees.never": "Never free",
     "settings.fees.note": "Fees are changed in the store editor, on the Shipping screen.",
+    "settings.fees.typed.title": "Delivery on orders you type",
+    "settings.fees.typed.on": "Added by itself at your store's price. You can take it off any order.",
+    "settings.fees.typed.off": "Not added by itself, because your prices include delivery. You can add it to any order.",
+    "settings.fees.typed.failed": "Could not change it, try again",
     "settings.print.saved": "Label saved",
     "settings.print.saveFailed": "Label not saved",
     "settings.messages.subtitle": "The message templates your customers get, and the order reminder.",
@@ -6627,6 +6624,7 @@ export const en: Record<string, string> = {
     "auth.missing.title": "Your account isn't linked to a shop yet",
     "auth.missing.body": "You signed in with this email, but we found no shop on it.",
     "auth.missing.help": "If you work with a shop, ask its owner to send you an invite from the Team page. If your internet is weak, try again.",
+    "auth.missing.openShop": "Open a new shop",
     "auth.missing.signOut": "Sign out and use another account",
     "auth.denied.title": "You can't open this page",
     "auth.denied.body": "Your account doesn't have access to it. Ask the shop owner to give you access on the Team page.",
@@ -7454,6 +7452,11 @@ export const en: Record<string, string> = {
     "toast.statusUpdatedDescCount": "{count} orders marked as {status}",
 
     // ── Map ──
+    "wall.open": "Show it on the shop screen",
+    "wall.empty": "Today's first order lights up its governorate here.",
+    "wall.week": "Orders in the last 7 days",
+    "wall.full": "Full screen",
+    "wall.small": "Leave full screen",
     "map.title": "Governorate Map",
     "map.description": "Order distribution across Iraqi governorates",
     "map.orders": "orders",
@@ -7677,7 +7680,6 @@ export const en: Record<string, string> = {
     "voice.order.listening": "Listening. Click to stop",
     "voice.order.reading": "Writing the order…",
     "voice.order.filled": "Filled from your voice. Check it before saving",
-    "voice.order.again": "Click to say it again",
     "voice.order.nothing": "We didn't hear any order details. Try again a bit clearer.",
     "voice.order.limit": "You've used today's {n} voice orders. They come back tomorrow.",
     "voice.order.failed": "Couldn't read the recording. Try again.",
@@ -7686,8 +7688,6 @@ export const en: Record<string, string> = {
     "aiReader.storeDay": "Couldn't read it: your store has used today's AI reads. They come back tomorrow; you can type it in meanwhile.",
     "aiReader.platformDay": "Couldn't read it: AI reading is paused for today. It's back tomorrow; you can type it in meanwhile.",
     "aiReader.unreadable": "Couldn't read it right now. Try again in a minute.",
-    "voice.order.listeningShort": "Listening",
-    "voice.order.filledShort": "Filled. Check it",
     "voice.order.cancel": "Cancel recording",
     "support.voice.attached": "Voice note",
     "support.voice.remove": "Remove the voice note",
@@ -8012,6 +8012,12 @@ export const en: Record<string, string> = {
     "signup.step.keep": "That's my shop, go on",
     "signup.step.back": "Back",
     "signup.step.at": "{at} of {of}",
+    "signup.google.button": "Continue with Google",
+    "signup.google.or": "or",
+    "signup.google.account": "Your Google account",
+    "signup.google.change": "Use another email",
+    "signup.google.failed": "We couldn't finish with Google. Try again, or go on with your email.",
+    "signup.google.gone": "You're signed out of Google. Press the button again.",
     "signup.look.title": "This is your shop",
     "signup.look.name": "Your shop's name",
     "signup.look.cash": "Pay on delivery",
@@ -8021,6 +8027,7 @@ export const en: Record<string, string> = {
     "signup.look.addressFree": "Link is free",
     "signup.look.addressChange": "Change it",
     "signup.shop.title": "Your shop is ready",
+    "signup.shop.opening": "Opening your shop…",
     "signup.shop.open": "Open your shop",
     "signup.wait.phoneTitle": "Opened the email on your phone?",
     "signup.wait.phoneBody": "Tap the confirm button there, and this page carries on by itself.",

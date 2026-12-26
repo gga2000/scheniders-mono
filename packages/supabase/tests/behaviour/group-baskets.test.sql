@@ -1,4 +1,4 @@
--- Behaviour of the basket several people fill (20261225151000): each change
+-- Behaviour of the basket several people fill (20261226135200): each change
 -- counts, a closed basket takes none, and it makes one order of exactly what
 -- the person who ordered saw.
 \set ON_ERROR_STOP 1

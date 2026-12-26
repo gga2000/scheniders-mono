@@ -12,32 +12,13 @@ import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
+import { nextStepOf } from "@/lib/orders/next-step";
 import { toast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@scheniders/ui/dropdown-menu";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /** The next-step button grows into the dock's spare room; its word shows once its inside is 4rem wide (button about 84 px). */
 const NEXT = "@container min-w-10 flex-1 gap-1.5 px-2.5";
-
-/** The status the card's main button moves the order to, or null when the card has none. */
-export function nextStepOf(order: Pick<Order, "status" | "is_test">, isReturn: boolean): Order["status"] | null {
-    switch (order.status) {
-        case "new":
-            return "contacted";
-        case "contacted":
-            return "confirmed";
-        case "confirmed":
-            return order.is_test ? null : "in_transit";
-        case "in_transit":
-            return "delivered";
-        case "delivered":
-            return "completed";
-        case "return_pending":
-            return isReturn ? "refund_delivered" : null;
-        default:
-            return null;
-    }
-}
 
 function NextWord({ step, t }: { step: string; t: OrderCardModel["t"] }) {
     return <span className="hidden min-w-0 truncate text-[13px] font-bold @min-[4rem]:inline">{t(`orders.card.next.${step}`)}</span>;
