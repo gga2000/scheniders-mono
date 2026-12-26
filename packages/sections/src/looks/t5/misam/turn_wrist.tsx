@@ -52,7 +52,7 @@ const CSS = `
 .bk-tw-under[data-touched] .bk-tw-dots{opacity:1}
 @container (max-height:540px) and (max-width:759px){.bk-tw .bk-h5-hint{display:none}.bk-tw-dots{opacity:1}}
 @media (min-width:760px){
-.bk-tw-film,.bk-tw-wall{--w:max(47cqw,62cqh);top:calc((100cqh - var(--h))*.55)}
+.bk-tw-film,.bk-tw-wall{--w:min(47cqw,98cqh);top:calc((100cqh - var(--h))*.55)}
 .bk-tw-film{left:auto;right:0;translate:none;-webkit-mask:linear-gradient(90deg,transparent,#000 24%);mask:linear-gradient(90deg,transparent,#000 24%)}
 .bk-tw-under{place-items:center start}
 }

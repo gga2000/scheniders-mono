@@ -27,7 +27,7 @@ const SUN = "linear-gradient(#c45239,#c74f32,#ca4c2d,#c7482a,#bf4023)";
 const CSS = `
 .bk-wr{--weight:700;--ground:#ae4633;--ink:#fff;--cta:#ffc22e;--cta-ink:#3a1206;--hint:#3a1206d9;--size:min(22cqw,13.2cqh);--size-wide:min(10.4cqw,24cqh);--line:1.08;background:${DAWN}}
 .bk-wr .bk-h5-title{padding-bottom:.1em;text-shadow:0 .03em .3em rgb(90 20 4/.35)}
-.bk-wr-scene{--h:max(106cqh,177.78cqw);position:absolute;left:50%;top:calc((var(--h) - 106cqh)*-.35);height:var(--h);aspect-ratio:9/16;translate:-50% 0;z-index:1}
+.bk-wr-scene{--h:max(106cqh,177.78cqw);position:absolute;left:50%;top:calc((var(--h) - 106cqh)*-.62);height:var(--h);aspect-ratio:9/16;translate:-50% 0;z-index:1}
 .bk-wr-bird{position:absolute;inset:0;transform-origin:50% 100%;animation:bk-wr-breath 3.6s ease-in-out infinite}
 .bk-wr-scene[data-touched] .bk-wr-bird{animation:none}
 .bk-wr-bird :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -39,6 +39,7 @@ const CSS = `
 .bk-wr-touch:focus-visible{outline-offset:-6px!important}
 .bk-wr-hint svg{width:24px!important;height:24px!important;stroke-width:1.9!important}
 .bk-h5 .bk-wr-hint[data-off]{opacity:0}
+@container (max-height:640px) and (max-width:759px){.bk-wr .bk-h5-title{--size:min(17.2cqw,13.2cqh)}}
 @keyframes bk-wr-breath{50%{scale:1.006 1.012}}
 @media (min-width:760px){
 .bk-wr-scene{--h:min(86cqw,168cqh);left:auto;right:0;top:calc(var(--h)*-.2);translate:none;transform:scaleX(-1);-webkit-mask:linear-gradient(270deg,transparent,#000 26%);mask:linear-gradient(270deg,transparent,#000 26%)}
