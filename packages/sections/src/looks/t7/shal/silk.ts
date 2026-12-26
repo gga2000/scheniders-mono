@@ -217,6 +217,7 @@ export async function movingSilk(
 
   const fit = () => {
     room = section.getBoundingClientRect();
+    if (!room.width) return;
     const dots = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(room.width * dots);
     canvas.height = Math.round(room.height * dots);

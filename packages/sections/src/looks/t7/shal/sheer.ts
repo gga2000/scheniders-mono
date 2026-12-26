@@ -329,6 +329,8 @@ export async function hangSheer(
 
   const fit = () => {
     room = section.getBoundingClientRect();
+    // A page kept out of sight, such as the one just left, has no room to draw in.
+    if (!room.width) return;
     const dots = Math.min(2, window.devicePixelRatio || 1);
     sized();
     if (sent !== photo.currentSrc) {
