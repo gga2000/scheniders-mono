@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { GIVE_UP_MS, type PhotoTry } from "./edit-groups";
 import type { PhotoLook } from "./looks";
-import { afterSetDecision, cleanOf, groupSets, priceOf, priceOfAll } from "./photo-sets";
+import { afterSetDecision, mainOf, groupSets, priceOf, priceOfAll } from "./photo-sets";
 
 const NOW = Date.parse("2026-12-25T09:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const row = (id: string, look: PhotoLook, over: Partial<PhotoTry> = {}): PhotoTry => ({
     id, product_id: "p1", source_url: "own.jpg", replaces_url: "own.jpg", background: "studio", status: "ready", result_url: `${id}.jpg`, failure: null,
-    created_at: ago(1), finished_at: ago(0), kept_at: null, price_iqd: 0, look, words: null, side_url: null, set_id: "s1", in_set: true, ...over,
+    created_at: ago(1), finished_at: ago(0), kept_at: null, price_iqd: 0, look, words: null, side_url: null, set_id: "s1", in_set: true, season_ends: null, ...over,
 });
 const working = { status: "working", result_url: null, finished_at: null } as const;
 const failed = { status: "failed", result_url: null, failure: "error" } as const;
@@ -90,7 +90,7 @@ describe("a set decided", () => {
 
     it("knows the clean one, which takes the place of the merchant's photo", () => {
         const list = [row("a", "clean"), row("b", "side")];
-        expect(cleanOf(list, ["a", "b"])?.id).toBe("a");
-        expect(cleanOf(list, ["b"])).toBeNull();
+        expect(mainOf(list, ["a", "b"])?.id).toBe("a");
+        expect(mainOf(list, ["b"])).toBeNull();
     });
 });

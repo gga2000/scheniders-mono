@@ -8,7 +8,7 @@ const NOW = Date.parse("2026-12-25T09:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const row = (id: string, product: string, over: Partial<PhotoTry> = {}): PhotoTry => ({
     id, product_id: product, source_url: `${product}.jpg`, replaces_url: `${product}.jpg`, background: "studio", status: "ready", result_url: `${id}.jpg`, failure: null,
-    created_at: ago(2), finished_at: ago(1), kept_at: null, price_iqd: 0, look: "clean", words: null, side_url: null, set_id: null, in_set: false, ...over,
+    created_at: ago(2), finished_at: ago(1), kept_at: null, price_iqd: 0, look: "clean", words: null, side_url: null, set_id: null, in_set: false, season_ends: null, ...over,
 });
 const working = { status: "working", result_url: null, finished_at: null } as const;
 const failed = { status: "failed", result_url: null, failure: "error" } as const;

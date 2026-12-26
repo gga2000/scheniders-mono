@@ -7418,6 +7418,44 @@ export type Database = {
           },
         ]
       }
+      photo_shop_looks: {
+        Row: {
+          background: string
+          place: string
+          tenant_id: string
+          turn: number
+          updated_at: string
+          updated_by: string | null
+          words: string | null
+        }
+        Insert: {
+          background: string
+          place: string
+          tenant_id: string
+          turn?: number
+          updated_at?: string
+          updated_by?: string | null
+          words?: string | null
+        }
+        Update: {
+          background?: string
+          place?: string
+          tenant_id?: string
+          turn?: number
+          updated_at?: string
+          updated_by?: string | null
+          words?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_shop_looks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_photo_edits: {
         Row: {
           background: string
@@ -7427,6 +7465,7 @@ export type Database = {
           failure: string | null
           fee_iqd: number
           finished_at: string | null
+          fix: string | null
           id: string
           in_set: boolean
           kept_at: string | null
@@ -7436,6 +7475,7 @@ export type Database = {
           product_id: string | null
           replaces_url: string
           result_url: string | null
+          season_ends: string | null
           set_id: string | null
           side_url: string | null
           source_url: string
@@ -7451,6 +7491,7 @@ export type Database = {
           failure?: string | null
           fee_iqd?: number
           finished_at?: string | null
+          fix?: string | null
           id: string
           in_set?: boolean
           kept_at?: string | null
@@ -7460,6 +7501,7 @@ export type Database = {
           product_id?: string | null
           replaces_url: string
           result_url?: string | null
+          season_ends?: string | null
           set_id?: string | null
           side_url?: string | null
           source_url: string
@@ -7475,6 +7517,7 @@ export type Database = {
           failure?: string | null
           fee_iqd?: number
           finished_at?: string | null
+          fix?: string | null
           id?: string
           in_set?: boolean
           kept_at?: string | null
@@ -7484,6 +7527,7 @@ export type Database = {
           product_id?: string | null
           replaces_url?: string
           result_url?: string | null
+          season_ends?: string | null
           set_id?: string | null
           side_url?: string | null
           source_url?: string
@@ -13158,14 +13202,27 @@ export type Database = {
       }
       buy_photo_pack: { Args: { p_id: string; p_photos: number; p_tenant: string; p_user: string }; Returns: Json }
       photo_edit_allowance: { Args: { p_tenant: string }; Returns: Json }
+      start_photo_edits: {
+        Args: {
+          p_background: string
+          p_look: string
+          p_photos: Json
+          p_season_ends?: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
       start_photo_edit: {
         Args: {
           p_background: string
+          p_fix?: string
           p_id: string
           p_in_set?: boolean
           p_look?: string
           p_photo: string
           p_product: string
+          p_season_ends?: string
           p_set?: string
           p_side?: string
           p_tenant: string

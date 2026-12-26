@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { refreshAfterPriceChange, refreshProductRows } from "@/hooks/use-products-query";
 import { SERIAL_PRODUCTS_KEY } from "@/hooks/use-order-serials";
 import { guideShopKey } from "@/components/merchant-guide/use-merchant-guide-data";
-import { photoEditKeys } from "@/hooks/use-photo-edits";
+import { photoEditKeys } from "@/hooks/use-photos-offered";
 import { toast } from "@/hooks/use-toast";
 import { makePhotosPath } from "@/lib/product-photos/links";
 import type { Product, VariantOptionType, OptionValueMetadata, CostBreakdown } from "@/types/product";

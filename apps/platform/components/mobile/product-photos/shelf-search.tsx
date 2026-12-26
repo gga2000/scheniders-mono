@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 export function ShelfSearch({ query, onChange }: { query: string; onChange: (query: string) => void }) {
     const { t } = useLanguage();
     return (
-        <label className="flex h-12 items-center gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 focus-within:border-foreground/40">
+        <label className="flex h-12 items-center gap-2.5 rounded-full border border-transparent bg-[var(--card-bg)] px-4 focus-within:border-foreground/40">
             <Search className="h-5 w-5 shrink-0 text-[var(--foreground-muted)]" aria-hidden />
             <input
                 type="search"

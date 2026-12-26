@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { useLanguage } from "@/hooks/use-language";
-import { usePhotosOffered } from "@/hooks/use-photo-edits";
+import { usePhotosOffered } from "@/hooks/use-photos-offered";
 import { useProductEditor, type EditorInvalidField } from "@/hooks/use-product-editor";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useStoreLooks } from "@/hooks/use-store-looks";

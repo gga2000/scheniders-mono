@@ -150,7 +150,7 @@ export function photoTiles(products: readonly ShelfProduct[], groups: readonly P
     const done = inUse.flatMap((row) => {
         const product = byId.get(row.product_id);
         // A photo beside the others is no other version of the merchant's: there is nothing to bring back in its place.
-        return product && row.result_url && row.look === "clean" ? [tile(product, row.result_url, row)] : [];
+        return product && row.result_url && (row.look === "clean" || row.season_ends !== null) ? [tile(product, row.result_url, row)] : [];
     });
     const professional = new Set(done.map(({ key }) => key));
     const own = products.flatMap((product) => (product.imageUrl ? [tile(product, product.imageUrl, null)] : [])).filter(({ key }) => !professional.has(key));
