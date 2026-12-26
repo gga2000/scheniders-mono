@@ -126,7 +126,7 @@ describe("SignupStage", () => {
         await waitFor(() => expect(cinema.dataset.scene).toBe("shop"));
         expect(cinema.textContent).toContain("signup.film.lastStep");
         // Their own kind of shop.
-        expect(cinema.querySelector('img[src="/onboarding/shop-clothing.jpg"]')).toBeTruthy();
+        expect(cinema.querySelector('img[src="/onboarding/shop-clothing-end.jpg"]')).toBeTruthy();
     });
 
     it("on a phone keeps the shop itself over the question", async () => {
