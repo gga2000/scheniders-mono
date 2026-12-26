@@ -310,7 +310,7 @@ async function readStock(caller: McpCaller): Promise<Stock> {
                 available: left(r),
                 soldBy,
                 low,
-                href: `/products/${p.id}`,
+                href: `/products/${p.id}/edit`,
                 search: `${name} ${p.sku ?? ""} ${sku ?? ""}`,
                 text:
                     `${name}: ${amount(left(r))} available (${amount(r.stock_quantity ?? 0)} on the shelf, ${amount(r.reserved_quantity ?? 0)} held by confirmed orders)${low ? ", low" : ""}, ` +

@@ -399,7 +399,7 @@ describe("first-load read", () => {
                 "tab-all": { look: "on", count: "3" },
                 "tab-low_stock": { look: "off", count: "1" },
                 "tab-out_of_stock": { look: "off", count: "1" },
-                "product-0": { name: "p-3", href: "/products/p-3", stock: "0", stockLabel: "نفد", price: formatIQD(25_000, "ar"), photo: "" },
+                "product-0": { name: "p-3", href: "/products/p-3/edit", stock: "0", stockLabel: "نفد", price: formatIQD(25_000, "ar"), photo: "" },
                 "product-2": { name: "عطر ورد", stock: "4", stockLabel: "قليل" },
             });
             expect(first["product-3"]).toBeUndefined();
