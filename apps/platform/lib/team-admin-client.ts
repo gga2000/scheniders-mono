@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { authedFetch } from "@/lib/authed-fetch";
+import { EMAIL_UNPROVEN } from "@/lib/email-unproven";
 import type { UserRole } from "@/lib/permissions";
 
 /**
@@ -16,6 +17,12 @@ const refusalReply = z.object({ code: z.string().optional() });
 export function asksForStepUp(body: unknown): boolean {
     const refusal = refusalReply.safeParse(body);
     return refusal.success && refusal.data.code === "step_up_required";
+}
+
+/** Whether a team route refuses because the owner's own email is not confirmed yet (the page then opens useConfirmEmailStore's window). */
+export function asksForOwnEmail(body: unknown): boolean {
+    const refusal = refusalReply.safeParse(body);
+    return refusal.success && refusal.data.code === EMAIL_UNPROVEN;
 }
 
 /** A request body with the step-up token added, when there is one. */

@@ -40,3 +40,17 @@ export function useFirstTextWasShown(page: FirstPage): boolean {
     const [shown] = useState(() => document.querySelector(`[data-first="${page}"][data-filled]`) !== null);
     return shown;
 }
+
+/**
+ * Whether a phone page is still opening: from its first draw until it is not
+ * `loading` for the first time. Its outlines hold the first text meanwhile;
+ * what loads later (other days, a search) is not an opening and stays grey.
+ */
+export function useOpening(loading: boolean): boolean {
+    const [opened, setOpened] = useState(!loading);
+    if (!opened && !loading) setOpened(true);
+    const opening = loading && !opened;
+    usePaintFirstText();
+    useDropFirstText(!opening);
+    return opening;
+}

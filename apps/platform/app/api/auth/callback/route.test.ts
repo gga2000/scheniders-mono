@@ -13,10 +13,18 @@ vi.mock("@/lib/env", () => ({
     env: { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" },
 }));
 const provision = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provision }));
+const recordMailboxProven = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/team-provisioning", () => ({ provisionInvitedUserIfNeeded: provision, recordMailboxProven }));
+const claim = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/unproven-email", () => ({ claimUnprovenAccount: claim }));
+vi.mock("@/lib/supabase-server", () => ({ createSupabaseServiceClient: () => "service" }));
+const hasProfile = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/has-profile", () => ({ hasProfile }));
 vi.mock("@/lib/report-error", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
+const refreshSession = vi.fn();
+const signOut = vi.fn();
 vi.mock("@supabase/ssr", () => ({
-    createServerClient: () => ({ auth: { exchangeCodeForSession, getUser } }),
+    createServerClient: () => ({ auth: { exchangeCodeForSession, getUser, refreshSession, signOut } }),
 }));
 
 import { accessTokenWith, TEST_SESSION_ID } from "@/lib/testing/signed-in-session";
@@ -29,6 +37,11 @@ beforeEach(() => {
     opened = { user: null, session: null };
     provision.mockResolvedValue({ provisioned: false, reason: "no-invite-logged" });
     signedIn = { id: "u1" };
+    recordMailboxProven.mockResolvedValue(undefined);
+    claim.mockResolvedValue(true);
+    hasProfile.mockResolvedValue(false);
+    refreshSession.mockResolvedValue({ error: null });
+    signOut.mockResolvedValue({ error: null });
 });
 
 async function callback(query: string): Promise<string | null> {
@@ -152,5 +165,122 @@ describe("a team invite taken by signing in with Google (audit S-1)", () => {
         signIn("oauth", { email: "hire@example.com", email_verified: true });
         await redirectFor("/orders");
         expect(provision).toHaveBeenCalledWith(expect.objectContaining({ byInvite: false }));
+    });
+});
+
+describe("Google signs in to a shop nobody had confirmed the email of", () => {
+    const own = { email: "owner@example.com", email_verified: true };
+    const open = (google: { email: string; email_verified: boolean } = own, mark: Record<string, unknown> = { email_unproven: true }) => {
+        opened = {
+            user: {
+                id: "u1",
+                email: "Owner@example.com",
+                email_confirmed_at: "2026-12-25T00:00:00Z",
+                app_metadata: mark,
+                identities: [{ provider: "google", identity_data: google }],
+            },
+            session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "oauth", timestamp: 1 }] }) },
+        };
+    };
+
+    it("takes the shop back from whoever signed up with this address, before letting anyone in", async () => {
+        signedIn = null;
+        open();
+        expect(await redirectFor("/orders")).toBe("https://app.test/orders");
+        expect(claim).toHaveBeenCalledWith("service", "u1", TEST_SESSION_ID);
+        expect(recordMailboxProven).not.toHaveBeenCalled();
+        expect(refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("only confirms the email when this browser was in the shop already, as after linking Google in Settings", async () => {
+        open();
+        expect(await callback(`${LINK_RETURN}&code=c`)).toBe("https://app.test/settings");
+        expect(recordMailboxProven).toHaveBeenCalledWith("service", "u1", "owner@example.com");
+        expect(claim).not.toHaveBeenCalled();
+    });
+
+    it("does not take the return from Settings at its word: another account's browser claims", async () => {
+        signedIn = { id: "somebody-else" };
+        open();
+        await callback(`${LINK_RETURN}&code=c`);
+        expect(claim).toHaveBeenCalledTimes(1);
+        expect(recordMailboxProven).not.toHaveBeenCalled();
+    });
+
+    it("lets nobody in when the shop could not be taken back", async () => {
+        signedIn = null;
+        claim.mockRejectedValue(new Error("db down"));
+        open();
+        expect(await redirectFor("/orders")).toBe("https://app.test/login");
+        expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+        expect(provision).not.toHaveBeenCalled();
+        expect(reportError).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a confirmed shop, and a Google account with another address, alone", async () => {
+        open(own, {});
+        await redirectFor("/orders");
+        open({ email: "other@example.com", email_verified: true });
+        await redirectFor("/orders");
+        expect(claim).not.toHaveBeenCalled();
+        expect(recordMailboxProven).not.toHaveBeenCalled();
+    });
+});
+
+describe("the way back from Google to the sign-up page", () => {
+    const SIGNUP = "/signup?google=account";
+    const google = { provider: "google", identity_data: { email: "owner@example.com", email_verified: true } };
+    const comeBack = (mark: Record<string, unknown> = {}) => {
+        opened = {
+            user: { id: "u1", email: "owner@example.com", email_confirmed_at: "2026-12-25T00:00:00Z", app_metadata: mark, identities: [google] },
+            session: { access_token: accessTokenWith({ session_id: TEST_SESSION_ID, amr: [{ method: "oauth", timestamp: 1 }] }) },
+        };
+    };
+
+    it("goes on to the page that makes the shop, taking no invite and asking no staff member", async () => {
+        comeBack();
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/signup?google=account");
+        expect(hasProfile).toHaveBeenCalledWith("service", "u1");
+        expect(provision).not.toHaveBeenCalled();
+    });
+
+    it("goes into the shop when the account has one", async () => {
+        comeBack();
+        hasProfile.mockResolvedValue(true);
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/orders");
+    });
+
+    it("takes back a shop somebody else opened with this address first", async () => {
+        signedIn = null;
+        comeBack({ email_unproven: true });
+        hasProfile.mockResolvedValue(true);
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/orders");
+        expect(claim).toHaveBeenCalledWith("service", "u1", TEST_SESSION_ID);
+    });
+
+    it("goes on to the page when the account could not be looked up, which asks again", async () => {
+        comeBack();
+        hasProfile.mockRejectedValue(new Error("db down"));
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/signup?google=account");
+        expect(reportError).toHaveBeenCalledTimes(1);
+    });
+
+    it("says nothing to somebody who turned back at Google", async () => {
+        // As the live auth server's version sends it.
+        expect(await callback(`error=access_denied&error_description=&next=${encodeURIComponent(SIGNUP)}`)).toBe("https://app.test/signup");
+    });
+
+    it.each([
+        ["the auth server refused", "error=access_denied&error_code=signup_disabled&error_description=x"],
+        ["Google's answer could not be used", "error=server_error&error_code=unexpected_failure"],
+        ["nothing came back at all", ""],
+    ])("stays on the sign-up page, which says so, when %s", async (_why, query) => {
+        expect(await callback(`${query}&next=${encodeURIComponent(SIGNUP)}`)).toBe("https://app.test/signup?google=failed");
+        expect(reportError).not.toHaveBeenCalled();
+    });
+
+    it("stays there too when the code opens nothing", async () => {
+        exchangeError = { message: "invalid flow state" };
+        expect(await redirectFor(SIGNUP)).toBe("https://app.test/signup?google=failed");
     });
 });

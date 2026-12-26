@@ -23,6 +23,19 @@ const PRIORITIES = [
     { value: "urgent", labelKey: "orderDetail.priority.urgent", icon: Flame, on: "bg-red-600 text-white", mark: "[--pick-bg:var(--color-red-600)]", edge: "bg-red-600" },
 ] as const;
 
+function statusBadgeStyle(status: Order["status"]): string {
+    switch (status) {
+        case "new": return "bg-orange-200 text-orange-900";
+        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900";
+        case "confirmed": return "bg-[var(--pastel-green)] text-green-900";
+        case "cancelled": return "bg-gray-200 text-gray-700";
+        case "in_transit": return "bg-blue-200 text-blue-900";
+        case "delivered": return "bg-[var(--pastel-mint)] text-teal-900";
+        case "rejected": return "bg-[var(--pastel-pink)] text-rose-900";
+        default: return "bg-gray-100 text-gray-700";
+    }
+}
+
 /**
  * Top row of the order window: which order this is and what state it is in on
  * the left; moving between orders, history, team chat, edit and close on the
@@ -30,7 +43,7 @@ const PRIORITIES = [
  */
 export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
     const dir = useTextDir();
-    const { closeByButton, onUpdate, order, setOrder, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, startOrderConv, activeTab, setActiveTab, handleDiscuss, getStatusBadgeStyle, pager } = m;
+    const { closeByButton, onUpdate, order, setOrder, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, startOrderConv, activeTab, setActiveTab, handleDiscuss, pager } = m;
 
     // One press saves the priority; the label moves at once and moves back if the save fails.
     const setPriority = async (priority: Order["priority"]) => {
@@ -77,7 +90,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
             {/* The order's status: a label, not a control (no border). */}
             <span
                 data-status={order.is_return ? "return" : order.status}
-                className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", getStatusBadgeStyle())}
+                className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", statusBadgeStyle(order.status))}
             >
                 <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-3.5 w-3.5" />
                 {orderStatusLabel(order.status, order.is_return)}

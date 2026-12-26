@@ -27,8 +27,13 @@ beforeEach(() => {
     consumeRateLimit.mockReset().mockResolvedValue(allowed);
 });
 
+/** What the server keeps on the caller's account; an owner who has not confirmed their email carries a mark. */
+let callerMark: Record<string, unknown> = {};
+beforeEach(() => {
+    callerMark = {};
+});
 vi.mock("@/lib/supabase-server", () => ({
-    verifyAccessToken: async () => ({ user: { id: "caller" }, error: null }),
+    verifyAccessToken: async () => ({ user: { id: "caller", app_metadata: callerMark }, error: null }),
     createSupabaseServiceClient: () => fake.client,
 }));
 vi.mock("@/lib/restrictions", () => ({
@@ -37,7 +42,7 @@ vi.mock("@/lib/restrictions", () => ({
     TenantBlockedError: class TenantBlockedError extends Error {},
 }));
 
-import { PATCH, POST } from "./route";
+import { DELETE, PATCH, POST } from "./route";
 import { hashInviteToken } from "@/lib/team-invites";
 
 function request(body: Record<string, unknown>) {
@@ -480,5 +485,36 @@ describe("making someone an admin needs a fresh proof (round 3, R3-01)", () => {
         }
         expect(fake.calls.some((c) => c.table === "team_invites" && c.op !== "select")).toBe(false);
         expect(fake.invited).toEqual([]);
+    });
+});
+
+describe("an owner who has not confirmed their email yet (Ali, 25 Dec)", () => {
+    const asAdmin = (call: FakeCall): FakeResult => {
+        if (call.table === "tenant_members") return { data: { role: "admin" } };
+        if (call.table === "user_profiles") return { data: { id: "caller", current_tenant_id: TENANT, is_active: true } };
+        return { data: { id: "invite-1", tenant_id: TENANT, status: "pending", email: "new@example.com", phone: null, role: "employee" } };
+    };
+    const writes = () => fake.calls.filter((call) => call.op !== "select");
+    beforeEach(() => {
+        callerMark = { email_unproven: true };
+        respond = asAdmin;
+        fake = fakeServiceClient((call) => respond(call));
+    });
+
+    it("cannot invite anyone, nor send an invite again", async () => {
+        const again = new Request("http://localhost/api/team/invite?id=invite-1", { method: "PATCH", headers: { Authorization: "Bearer t" } });
+        for (const res of [await POST(request({ email: "new@example.com" })), await PATCH(again)]) {
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({ code: "email_unproven" });
+        }
+        expect(writes()).toEqual([]);
+        expect(fake.invited).toEqual([]);
+        expect(fake.otps).toEqual([]);
+    });
+
+    it("can still take an invite back", async () => {
+        const res = await DELETE(new Request("http://localhost/api/team/invite?id=invite-1", { method: "DELETE", headers: { Authorization: "Bearer t" } }));
+        expect(res.status).toBe(200);
+        expect(writes().map((call) => call.payload)).toEqual([expect.objectContaining({ status: "revoked" })]);
     });
 });

@@ -1,184 +1,104 @@
 "use client";
 
-import { PERMISSIONS } from "@/lib/permissions";
-import { usePermission } from "@/hooks/use-permission";
-import React, { useState, useMemo, useEffect } from "react";
-import { orderMatchesRiskLevel } from "@/lib/order-filter-utils";
-import { countVisibility, listCountVisible } from "@/lib/orders/count-visibility";
-import { isScheduleDue } from "@/lib/order-format-utils";
-import { sortMobileList } from "@/lib/orders/list-sort";
-import { mobilePreviewRows } from "@/lib/orders/list-preview";
-import { perfTrace } from "@/lib/perf-trace";
-import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
-import { useOrdersContext } from "@/components/providers/orders-provider";
-import { useOrderStore } from "@/store/use-order-store";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
-import { useSidebar } from "@/components/layout/dashboard-layout";
-import { MobileOrdersList } from "./MobileOrdersList";
-import { MobileSearchModal } from "./MobileSearchModal";
-import { OrderSearchBanner } from "@/components/orders/order-search-banner";
+import { balooArabic } from "@/app/fonts/baloo";
+import { PhonePullRefresh } from "@/components/mobile/shell/phone-pull-refresh";
+import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
-import { MobileFilterModal } from "./MobileFilterModal";
-import { OrderDetailsModal } from "@/components/orders/order-details-modal";
-import { Order } from "@/lib/supabase";
-import { Search, Filter, Plus, Download, ChevronRight, ChevronLeft, Boxes } from "lucide-react";
-import { WhatsAppTemplatePanel } from "@/components/orders/whatsapp-template-panel";
-import { StickyFilterBar } from "@/components/orders/sticky-filter-bar";
-import { AdChannelFilter } from "@/components/orders/ad-channel-filter";
-import { AutoSendToggle } from "@/components/orders/auto-send-toggle";
-import { DuplicateConfirmDialog } from "@/components/orders/duplicate-confirm-dialog";
-import { useDuplicateDispatchGuard } from "@/hooks/use-duplicate-dispatch-guard";
-import { useLanguage } from "@/hooks/use-language";
-import { useStockShortfallGuard } from "@/hooks/use-stock-shortfall-guard";
-import { StockShortfallDialog } from "@/components/orders/stock-shortfall-dialog";
+import { WaitingOrdersLine } from "@/components/orders/waiting-orders-line";
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
-import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
+import { useOrdersContext } from "@/components/providers/orders-provider";
+import { useOpening } from "@/hooks/use-first-text";
+import { useTextDir } from "@/hooks/use-language";
+import { useOpenOrder } from "@/hooks/use-open-order";
+import { useOrderRun } from "@/hooks/use-order-run";
+import { useOrdersDrill } from "@/hooks/use-orders-drill";
+import { useOrdersNarrowing } from "@/hooks/use-orders-narrowing";
+import { usePermission } from "@/hooks/use-permission";
+import { usePhoneMarkFacts } from "@/hooks/use-phone-mark-facts";
+import { callsOn } from "@/lib/orders/order-run";
+import { PERMISSIONS } from "@/lib/permissions";
+import type { Order } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+import { useOrderStore } from "@/store/use-order-store";
+import { MobileOrdersList } from "./MobileOrdersList";
+import { OrdersGap } from "./orders-gap";
+import { OrdersHeader } from "./orders-header";
+import { dropAll } from "./orders-narrowing";
+import { OrdersOutline } from "./orders-outline";
+import { OrdersTools } from "./orders-tools";
+import { OpenOrderWindow, TemplatesWindow, useOrdersWindows } from "./orders-windows";
+import { PhoneStatusDialogs } from "./phone-status-dialogs";
+import { RunFinish } from "./run/run-finish";
+import { RunProgress } from "./run/run-progress";
+import { RunStrip } from "./run/run-strip";
+import { usePhoneOrdersList } from "./use-phone-orders-list";
+import { usePhoneStatusChanges } from "./use-phone-status-changes";
 
 export function MobileOrdersPage() {
-    const { t } = useLanguage();
+    useOrdersWindows();
+    const dir = useTextDir();
     const { can } = usePermission();
     const {
-        orders,
-        filteredOrders: hookFilteredOrders,
+        heldOrders,
+        filteredOrders,
         fetchOrders,
         updateOrderStatus,
         updateOrder,
-        addOrderNote,
         deleteOrder,
         checkOrderIdExists,
         messageTemplates,
         filters,
         setFilters,
-        statusCounts,
-        adChannelSummary,
-        countViewFacts,
-        listCovered,
-        listPreview,
-        loading,
-        ordersPending,
-        isRefreshing,
+        filtersSettled,
         orderSearch,
-        getCustomerArchivedCount,
-        getCustomerOrderCount,
-        hasDuplicates,
-        getDuplicateWindowAlert,
         getConfirmBlockingTwin,
         exportOrders,
     } = useOrdersContext();
 
-    // Same 48h confirm/ship guard as the desktop page.
-    const duplicateGuard = useDuplicateDispatchGuard(orders, getConfirmBlockingTwin);
-    // Same stock warning as the desktop page, asked after the duplicate question.
-    const { products } = useProductsCrud();
-    const stockGuard = useStockShortfallGuard(orders, products);
-    const holdStatusChange = (id: string, status: Order["status"], proceed: () => void): boolean =>
-        duplicateGuard.holdStatusChange(id, status, () => {
-            if (!stockGuard.holdStatusChange(id, status, proceed)) proceed();
-        }) || stockGuard.holdStatusChange(id, status, proceed);
-    const [isStockTodayOpen, setIsStockTodayOpen] = useState(false);
-    // Whether an order without a fee is worth a «توصيل مجاني» line (lib/orders/delivery-note).
-    const shopChargesDelivery = useShopChargesDelivery();
+    // What Home, a link or the bell asked this page to show, as on the computer.
+    useOrdersDrill({ filtersSettled, setFilters });
+    const narrowing = useOrdersNarrowing();
+    const list = usePhoneOrdersList(narrowing.length > 0);
+    const opening = useOpening(list.gap?.is === "loading");
 
-    // Selected through `useShallow`; a bare `useOrderStore()` subscribes to the
-    // whole store and re-renders this screen on every unrelated store change.
-    const {
-        localSearchQuery,
-        setLocalSearchQuery,
-        columnFilters,
-        filterDuplicatesOnly,
-        sortConfig,
-        setIsCreateModalOpen,
-        groupBy,
-        setGroupBy,
-        setFilterDuplicatesOnly,
-        filterDueToday,
-        setFilterDueToday,
-        isModalOpen,
-        selectedOrder,
-        openOrderDetails,
-        closeOrderDetails,
-    } = useOrderStore(
+    const callStatus = callsOn(filters.status || "all");
+    const run = useOrderRun(heldOrders, callStatus);
+
+    // The open order lives in the store, not here: a tapped phone alert
+    // (/orders?order=…, OrderSearchParamSync) opens it from outside this page.
+    const { isModalOpen, selectedOrder, openOrderDetails, closeOrderDetails, inQueue } = useOrderStore(
         useShallow((state) => ({
-            localSearchQuery: state.localSearchQuery,
-            setLocalSearchQuery: state.setLocalSearchQuery,
-            columnFilters: state.columnFilters,
-            filterDuplicatesOnly: state.filterDuplicatesOnly,
-            sortConfig: state.sortConfig,
-            setIsCreateModalOpen: state.setIsCreateModalOpen,
-            groupBy: state.groupBy,
-            setGroupBy: state.setGroupBy,
-            setFilterDuplicatesOnly: state.setFilterDuplicatesOnly,
-            filterDueToday: state.filterDueToday,
-            setFilterDueToday: state.setFilterDueToday,
-            // The open order lives in the store, not here: a tapped phone alert
-            // (/orders?order=…, OrderSearchParamSync) opens it from outside this page.
             isModalOpen: state.isModalOpen,
             selectedOrder: state.selectedOrder,
             openOrderDetails: state.openOrderDetails,
             closeOrderDetails: state.closeOrderDetails,
+            inQueue: state.primeQueue !== null || state.waitingBefore,
         })),
     );
+    // The order on screen: one the merchant opened, over the one the run is at.
+    const chosen = isModalOpen ? selectedOrder : null;
+    const chosenRow = chosen && ([...run.known, ...filteredOrders].find((o) => o.id === chosen.id) ?? chosen);
+    const openOrder = useOpenOrder(chosenRow ?? run.openOrder);
+    const openRun = chosen ? null : run.run;
+    const statusChanges = usePhoneStatusChanges({ orders: heldOrders, known: run.known, openOrder, getConfirmBlockingTwin, updateOrderStatus, follow: run.follow });
 
-    const { setMobileMenuOpen } = useSidebar();
-
-    const [searchModalOpen, setSearchModalOpen] = useState(false);
-    const [filterModalOpen, setFilterModalOpen] = useState(false);
+    const [toolsOpen, setToolsOpen] = useState(false);
+    const [stockTodayOpen, setStockTodayOpen] = useState(false);
+    const factsOf = usePhoneMarkFacts();
     const [templatePanelOpen, setTemplatePanelOpen] = useState(false);
     const [orderForTemplate, setOrderForTemplate] = useState<Order | null>(null);
+    const openTemplatePanel = (order: Order) => {
+        setOrderForTemplate(order);
+        setTemplatePanelOpen(true);
+    };
 
-
-    // Apply same filtering logic as desktop (Phase 4 placeholder/integration)
-    const filteredOrders = useMemo(() => {
-        let result = [...hookFilteredOrders];
-
-        // Search needs no step here: while `filters.searchQuery` is set,
-        // `hookFilteredOrders` already holds the server's matches across every
-        // date and status (useServerOrderSearch), shared with the desktop page.
-
-        // Risk / flagged filter — shared with the desktop page via
-        // orderMatchesRiskLevel so the two screens cannot disagree about what
-        // "flagged" means. This was the last predicate still duplicated here.
-        const riskLevel = filters.riskLevel;
-        if (riskLevel) {
-            result = result.filter((o) => orderMatchesRiskLevel(o, riskLevel));
-        }
-
-        // Due-today queue — same predicate as the desktop list and the chip count.
-        if (filterDueToday) {
-            result = result.filter((o) => isScheduleDue(o.status, o.scheduled_date));
-        }
-
-        // Default sorting: Newest first, with orders parked for a later day
-        // below the live queue, matching the desktop list (lib/orders/list-sort.ts).
-        return sortMobileList(result);
-    }, [hookFilteredOrders, filters.riskLevel, filterDueToday]);
-
-    // Postponed orders whose day has arrived, over the list the toggle narrows —
-    // the same rows and predicate as the filter, so the badge equals the list
-    // it opens. It used to count the raw cache, ignoring the status tab.
-    const dueTodayCount = useMemo(
-        () => hookFilteredOrders.filter((o: Order) => isScheduleDue(o.status, o.scheduled_date)).length,
-        [hookFilteredOrders],
-    );
-
-    // The risk badge, over the same list with the risk predicate. It read
-    // `statusCounts.flagged`, a key no count ever set, so it was always 0.
-    const riskCount = useMemo(
-        () => hookFilteredOrders.filter((o: Order) => orderMatchesRiskLevel(o, filters.riskLevel ?? "flagged")).length,
-        [hookFilteredOrders, filters.riskLevel],
-    );
-
-    // Same rule as desktop (lib/orders/count-visibility.ts). Mobile has no
-    // archive view or column filters, and its duplicates toggle does not filter.
-    const countVis = useMemo(() => countVisibility({
-        facts: countViewFacts,
-        archived: false,
-        columnFilter: false,
-        riskLevel: filters.riskLevel,
-        duplicatesOnly: false,
-        dueToday: filterDueToday,
-    }), [countViewFacts, filters.riskLevel, filterDueToday]);
+    const showAllDays = () => {
+        setFilters((prev) => ({ ...prev, dateFrom: undefined, dateTo: undefined }));
+        useOrderStore.getState().setDatePreset(null);
+    };
 
     // ARCH-6: the order store is module-level, so an open modal, a bulk
     // selection or a half-finished inline edit outlived this page and came back
@@ -190,243 +110,108 @@ export function MobileOrdersPage() {
         };
     }, []);
 
-    // The head of a wide list fetch while the window loads: the newest rows,
-    // read-only and never counted (lib/orders/list-preview.ts). Not with the
-    // risk or due-today filter, which over a partial list show the wrong rows.
-    const previewOrders = useMemo(() => {
-        if (!listPreview || filters.riskLevel || filterDueToday) return null;
-        return mobilePreviewRows(listPreview.rows, listPreview.newestCutoff);
-    }, [listPreview, filters.riskLevel, filterDueToday]);
-    const previewing = previewOrders !== null;
-    const shownOrders = previewOrders ?? filteredOrders;
-    // The number badge is the list's length only once the list is the whole
-    // window (or the server's search hits).
-    const listCountShown = listCountVisible({ listCovered, searching: orderSearch.active });
-    // An empty list while rows are still arriving is not "no orders".
-    const listLoading = shownOrders.length === 0 && (previewing || loading || ordersPending || isRefreshing);
-
-    useEffect(() => {
-        if (!previewing) return;
-        const frame = requestAnimationFrame(() => perfTrace.mark("orders:preview-paint"));
-        return () => cancelAnimationFrame(frame);
-    }, [previewing]);
-
-    const handleStatusUpdate = async (id: string, status: Order["status"]) => {
-        if (holdStatusChange(id, status, () => { void updateOrderStatus(id, status); })) return;
-        await updateOrderStatus(id, status);
-    };
-
-    /** The details modal's status changes, through the same guard. */
-    const guardedStatusUpdate = async (
-        id: string,
-        status: Order["status"],
-        reason?: string,
-    ): Promise<{ success: boolean; error?: string }> => {
-        if (holdStatusChange(id, status, () => { void updateOrderStatus(id, status, reason); })) {
-            return { success: false };
-        }
-        return updateOrderStatus(id, status, reason);
-    };
-
     return (
-        <div className="flex flex-col min-h-screen bg-background pb-safe">
-            {/* Sticky Header */}
-            <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-[var(--card-border)] px-4 pb-3 pt-safe flex flex-col gap-3">
+        <div dir={dir} className={cn(balooArabic.variable, "flex min-h-screen flex-col bg-background pb-safe")}>
+            <OrdersHeader listed={list.listed} countsHidden={list.countsHidden} narrowing={narrowing} opening={opening} onOpenTools={() => setToolsOpen(true)} />
 
-                {/* Unified Search Bar */}
-                <div className="flex flex-row-reverse items-center w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl shadow-sm overflow-hidden h-12 relative">
-
-                    {/* Create Order Button */}
-                    <button
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.create.title")}
-                    >
-                        <Plus className="w-[20px] h-[20px]" />
-                    </button>
-
-                    {/* Stock today */}
-                    <button
-                        type="button"
-                        onClick={() => setIsStockTodayOpen(true)}
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.stockToday.title")}
-                    >
-                        <Boxes className="w-[18px] h-[18px]" />
-                    </button>
-
-                    {/* Export Button */}
-                    <button
-                        onClick={() => exportOrders(filteredOrders.map(o => o.id))}
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.mobile.export")}
-                    >
-                        <Download className="w-[18px] h-[18px]" />
-                    </button>
-
-                    {/* Auto-Send WhatsApp Toggle */}
-                    <AutoSendToggle />
-
-                    {/* Sidebar Menu Button */}
-                    <button
-                        onClick={() => setMobileMenuOpen?.(true)}
-                        data-guide="nav-menu"
-                        className="h-full px-3.5 max-[430px]:px-2.5 flex items-center justify-center text-muted-foreground hover:bg-muted/50 transition-colors border-l border-[var(--card-border)] shrink-0"
-                        aria-label={t("orders.mobile.menu")}
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-
-                    {/* Search Segment (Middle/Right) */}
-                    <div
-                        className="min-w-0 flex-1 h-full px-3 max-[430px]:px-2 flex flex-row-reverse items-center gap-2 cursor-pointer text-muted-foreground hover:bg-muted/30 transition-colors text-right"
-                        onClick={() => setSearchModalOpen(true)}
-                    >
-                        <Search className="w-4 h-4 shrink-0" />
-                        <span className="text-sm font-medium truncate">
-                            {filters.searchQuery || localSearchQuery || t("orders.mobile.search")}
-                        </span>
-                    </div>
-
-                    {/* Number badge — clears the search and the status filter.
-                        MOB-1: this also called selectAll(), but mobile renders no
-                        bulk action bar and no per-row selection toggle, so the
-                        selection went into the store where nothing could act on
-                        it. Tapping a control labelled "Select All" and getting
-                        nothing is worse than the control not claiming to do it,
-                        so the dead call is gone and the label now matches the
-                        behaviour. Mobile bulk actions remain unbuilt. */}
-                    <button
-                        onClick={() => {
-                            setLocalSearchQuery('');
-                            setFilters({ ...filters, status: "all", searchQuery: undefined });
-                        }}
-                        className="h-full px-4 max-[430px]:px-2.5 flex items-center justify-center bg-gradient-to-l from-amber-500/10 to-transparent border-r border-[var(--card-border)] text-amber-600 hover:bg-amber-500/20 transition-colors"
-                        title={t("orders.mobile.clear")}
-                    >
-                        <span className="text-sm font-bold font-mono">{listCountShown ? filteredOrders.length : "—"}</span>
-                    </button>
-                </div>
-
-                {/* Sticky Filter Bar */}
-                <StickyFilterBar
-                    filters={filters as Parameters<typeof StickyFilterBar>[0]["filters"]}
-                    setFilters={(newFilters) => setFilters(newFilters as Parameters<typeof setFilters>[0])}
-                    statusCounts={statusCounts}
-                    totalRiskCount={riskCount}
-                    showFilters={filterModalOpen}
-                    setShowFilters={setFilterModalOpen}
-                    hasActiveFilters={Object.values(filters).some((v) => v !== "all" && v !== "")}
-                    groupBy={groupBy}
-                    setGroupBy={setGroupBy}
-                    filterDuplicatesOnly={filterDuplicatesOnly}
-                    setFilterDuplicatesOnly={setFilterDuplicatesOnly}
-                    filterDueToday={filterDueToday}
-                    setFilterDueToday={setFilterDueToday}
-                    dueTodayCount={dueTodayCount}
-                    countsHidden={!countVis.chips}
-                    dueTodayCountHidden={!countVis.dueTodayBadge}
-                    riskCountHidden={!countVis.riskBadge}
-                    isMobile={true}
-                    className="-mx-4 bg-transparent border-b-0 shadow-none sticky top-12"
-                />
-
-                {/* Which ad channel brought these orders in — same chips and
-                    counts as desktop, filtering through the shared hook. */}
-                <AdChannelFilter
-                    summary={adChannelSummary}
-                    selected={filters.adChannel}
-                    onSelect={(channel) => setFilters({ ...filters, adChannel: channel ?? undefined })}
-                    countsHidden={!countVis.chips}
-                    // Edge to edge, so the single scrollable line runs to the screen edge.
-                    className="-mx-4 px-4"
-                />
-            </div>
-
-            <div className="flex-1 mt-3">
-                <div className="px-3">
-                    <OrderSearchBanner count={filteredOrders.length} />
+            <PhonePullRefresh className="flex-1 pt-1" onRefresh={async () => { await fetchOrders(); }}>
+                <div className="px-4 empty:hidden">
                     <OrdersBlacklistNote />
+                    <WaitingOrdersLine />
                 </div>
-                {previewing && <OrderListPreviewStrip aboveMobileNav />}
-                {listLoading ? (
-                    <div className="space-y-3 px-4" aria-busy="true" aria-live="polite">
-                        {[0, 1, 2, 3].map((i) => (
-                            <div key={i} className="w-full h-36 animate-pulse bg-muted/20 rounded-2xl" />
-                        ))}
-                    </div>
+                {list.previewing && <OrderListPreviewStrip aboveMobileNav />}
+                {/* The orders to call, whatever day they arrived. */}
+                {!opening && (
+                    <AnimatePresence initial={false}>
+                        {callStatus && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due !== null && run.due > 1 && (
+                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4">
+                                <div className="pb-3">
+                                    <RunStrip status={callStatus} count={run.due} busy={run.starting} onStart={() => void run.start(callStatus)} />
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                )}
+                {opening ? (
+                    <OrdersOutline onAllDays={showAllDays} />
+                ) : list.gap ? (
+                    <OrdersGap
+                        gap={list.gap}
+                        onAllDays={showAllDays}
+                        onDropAll={narrowing.length > 0 && !orderSearch.active ? () => dropAll(narrowing) : undefined}
+                    />
                 ) : (
-                    // While previewing, every row is inert: no swipe, status
-                    // action or details until the window has loaded.
+                    // While previewing, every row is inert: no status action
+                    // or details until the window has loaded.
                     <div
-                        inert={previewing}
-                        aria-busy={previewing || undefined}
-                        className={previewing ? "pointer-events-none select-none" : undefined}
-                        data-orders-list-preview={previewing ? "" : undefined}
+                        inert={list.previewing}
+                        aria-busy={list.previewing || undefined}
+                        className={list.previewing ? "pointer-events-none select-none" : undefined}
+                        data-orders-list-preview={list.previewing ? "" : undefined}
                     >
                         <MobileOrdersList
-                            orders={shownOrders}
-                            onRefresh={async () => { await fetchOrders(); }}
+                            orders={list.rows}
+                            byDay={!inQueue && !orderSearch.active}
+                            partial={list.previewing}
                             onViewDetails={openOrderDetails}
-                            onStatusUpdate={handleStatusUpdate}
-                            getCustomerArchivedCount={getCustomerArchivedCount}
-                            getCustomerOrderCount={getCustomerOrderCount}
-                            hasDuplicates={hasDuplicates}
-                            getDuplicateWindowAlert={getDuplicateWindowAlert}
-                            onOpenTemplatePanel={(o) => {
-                                setOrderForTemplate(o);
-                                setTemplatePanelOpen(true);
-                            }}
-                            shopChargesDelivery={shopChargesDelivery}
+                            onOpenStatus={statusChanges.askStatus}
+                            onOpenTemplatePanel={openTemplatePanel}
+                            factsOf={factsOf}
                         />
                     </div>
                 )}
-            </div>
+            </PhonePullRefresh>
 
-            {/* Modals */}
-            <MobileSearchModal
-                open={searchModalOpen}
-                onClose={() => setSearchModalOpen(false)}
+            <OrdersTools
+                open={toolsOpen}
+                onClose={() => setToolsOpen(false)}
+                dueTodayCount={list.dueTodayCount}
+                riskCount={list.riskCount}
+                onStockToday={() => setStockTodayOpen(true)}
+                onExport={() => exportOrders(list.orders.map((order) => order.id))}
             />
-            <MobileFilterModal
-                open={filterModalOpen}
-                onClose={() => setFilterModalOpen(false)}
-            />
 
-            {/* Detail View Modal */}
-            {isModalOpen && selectedOrder && (
-                <OrderDetailsModal
-                    order={hookFilteredOrders.find(o => o.id === selectedOrder.id) ?? selectedOrder}
-                    open
-                    onClose={closeOrderDetails}
-                    onUpdate={updateOrder}
-                    onStatusUpdate={guardedStatusUpdate}
-                    onDelete={can(PERMISSIONS.DELETE_ORDERS) ? deleteOrder : undefined}
-                    checkOrderIdExists={checkOrderIdExists}
-                    messageTemplates={messageTemplates}
-                    onOpenTemplatePanel={(o) => {
-                        setOrderForTemplate(o);
-                        setTemplatePanelOpen(true);
-                    }}
-                />
-            )}
+            {/* The open order: one opened from the list or a link, or the one a run is at. */}
+            <AnimatePresence>
+                {openOrder && (
+                    <OpenOrderWindow
+                        key="open-order"
+                        order={openOrder}
+                        open
+                        onClose={() => (openRun ? run.leave(openOrder.id) : closeOrderDetails())}
+                        onUpdate={updateOrder}
+                        onStatusUpdate={statusChanges.change}
+                        onDelete={can(PERMISSIONS.DELETE_ORDERS) ? async (id) => {
+                            const result = await deleteOrder(id);
+                            if (result.success) run.drop(id);
+                            return result;
+                        } : undefined}
+                        checkOrderIdExists={checkOrderIdExists}
+                        messageTemplates={messageTemplates}
+                        onOpenTemplatePanel={openTemplatePanel}
+                        run={openRun ? { progress: <RunProgress run={openRun} />, waiting: openOrder.status === openRun.status, onNext: run.skip } : undefined}
+                    />
+                )}
+            </AnimatePresence>
+            <RunFinish run={openRun?.openId === null ? openRun : null} orders={run.known} rest={run.rest.length} onAgain={run.again} onClose={run.end} />
 
-            <DuplicateConfirmDialog {...duplicateGuard.dialogProps} />
-            <StockShortfallDialog {...stockGuard.dialogProps} />
-            <StockTodayDialog open={isStockTodayOpen} onOpenChange={setIsStockTodayOpen} />
+            <PhoneStatusDialogs changes={statusChanges} />
+            <StockTodayDialog open={stockTodayOpen} onOpenChange={setStockTodayOpen} />
 
             {/* WhatsApp Template Panel */}
             {orderForTemplate && (
-                <WhatsAppTemplatePanel
+                <TemplatesWindow
                     order={orderForTemplate}
                     open={templatePanelOpen}
                     onClose={() => {
                         setTemplatePanelOpen(false);
                     }}
                     templates={messageTemplates}
-                    onStatusUpdate={updateOrderStatus}
+                    // A message moves an order along, but does not answer it: a run stays on it.
+                    onStatusUpdate={(id, next) => {
+                        run.note(id, next);
+                        void updateOrderStatus(id, next);
+                    }}
                 />
             )}
         </div>

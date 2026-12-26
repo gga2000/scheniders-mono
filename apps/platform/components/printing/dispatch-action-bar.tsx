@@ -11,7 +11,7 @@ interface DispatchActionBarProps {
     shipping: boolean;
     /** The run goes to Prime through the API instead of the Excel file. */
     primeLinked: boolean;
-    /** False for a shop on another delivery company: the run is the labels PDF alone. */
+    /** False for a shop with its own driver or another company: the run is the labels PDF alone. */
     withPrime: boolean;
     /** Opens the ship dialog: labels PDF (+ Prime hand-off), then in transit. */
     onShip: () => void;

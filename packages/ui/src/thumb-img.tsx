@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import type { ComponentPropsWithRef, SyntheticEvent } from "react";
-import { getImageProps } from "next/image";
-import { isOptimizableImage } from "./optimizable-image";
-
-/** A wide photo cropped to a square needs more pixels than the square is wide, or it turns soft. */
-const CROP_ROOM = 1.5;
+import { thumbSrc } from "./thumb-src";
 
 export interface ThumbImgProps extends Omit<ComponentPropsWithRef<"img">, "src" | "srcSet" | "sizes" | "width" | "height"> {
     src: string | null | undefined;
@@ -24,9 +20,7 @@ export interface ThumbImgProps extends Omit<ComponentPropsWithRef<"img">, "src" 
 export function ThumbImg({ src, size, alt, onError, ...rest }: ThumbImgProps) {
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
     const original = src ?? undefined;
-    const resized = original && failedSrc !== original && isOptimizableImage(original)
-        ? getImageProps({ src: original, alt: alt ?? "", width: Math.ceil(size * CROP_ROOM), height: Math.ceil(size * CROP_ROOM) }).props
-        : null;
+    const resized = original && failedSrc !== original ? thumbSrc(original, size) : null;
 
     const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
         if (resized && original) {

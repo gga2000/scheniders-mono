@@ -133,10 +133,11 @@ describe("the first orders in the loading outlines", () => {
     });
 
     it("are left out on a phone, where the list is another page", async () => {
+        document.body.innerHTML = renderToString(<OrdersPageSkeleton />);
         const width = window.innerWidth;
         window.innerWidth = 390;
         await open();
         window.innerWidth = width;
-        expect(window[PAINT_FIRST_GLOBAL]).toBeUndefined();
+        expect(filled()).toBe(0);
     });
 });

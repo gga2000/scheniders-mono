@@ -1,4 +1,4 @@
-import { normalizeIraqiMobile } from "@scheniders/shared";
+import { IRAQ_GOVERNORATES, normalizeIraqiMobile, SHOP_NAME_MAX } from "@scheniders/shared";
 import { isBusinessTypeId, type BusinessTypeId } from "@/lib/business-types";
 
 /**
@@ -14,22 +14,26 @@ export interface SignupHandover {
     slug: string | null;
     /** «شنو تبيع؟» answers, in the order given, unknown ones dropped. */
     sells: BusinessTypeId[];
+    /** The governorate's Arabic name, or "". The sheet does not ask it; the form's own answer comes back this way (lib/signup-kept-answers.ts). */
+    city: string;
 }
 
-type SearchParams = Record<string, string | string[] | undefined>;
+export type SearchParams = Record<string, string | string[] | undefined>;
 
 /** A repeated parameter counts by its first value, as URLSearchParams.get reads it. */
-function first(params: SearchParams, key: string): string | null {
+export function firstValue(params: SearchParams, key: string): string | null {
     const value = params[key];
     return (Array.isArray(value) ? value[0] : value) ?? null;
 }
 
 export function readSignupHandover(params: SearchParams): SignupHandover {
-    const sells = (first(params, "sells") ?? "").split(",").map((id) => id.trim());
+    const sells = (firstValue(params, "sells") ?? "").split(",").map((id) => id.trim());
+    const city = firstValue(params, "city");
     return {
-        name: (first(params, "name") ?? "").trim().slice(0, 120),
-        phone: normalizeIraqiMobile(first(params, "phone")) ?? "",
-        slug: first(params, "slug"),
+        name: (firstValue(params, "name") ?? "").trim().slice(0, SHOP_NAME_MAX),
+        phone: normalizeIraqiMobile(firstValue(params, "phone")) ?? "",
+        slug: firstValue(params, "slug"),
         sells: [...new Set(sells.filter(isBusinessTypeId))],
+        city: IRAQ_GOVERNORATES.find((governorate) => governorate.name === city)?.name ?? "",
     };
 }

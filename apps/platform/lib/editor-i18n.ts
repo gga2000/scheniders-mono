@@ -1713,7 +1713,8 @@ export const STRINGS = {
         share_heading: { en: "Share your store", ar: "شارك متجرك", ku: "فرۆشگاکەت هاوبەش بکە" },
         share_qr_alt: { en: "Store QR code", ar: "رمز QR للمتجر", ku: "کۆدی QR ی فرۆشگا" },
         share_copied: { en: "Copied!", ar: "انتسخ!", ku: "کۆپی کرا!" },
-        share_copy: { en: "Copy", ar: "نسخ", ku: "کۆپی" },
+        share_copy: { en: "Copy link", ar: "انسخ الرابط", ku: "بەستەر کۆپی بکە" },
+        share_whatsapp: { en: "Send on WhatsApp", ar: "دزّه بالواتساب", ku: "بە واتساپ بینێرە" },
 
         /* Custom-domain dialog */
         domain_heading: { en: "Custom domain", ar: "دومين خاص", ku: "دۆمەینی تایبەت" },

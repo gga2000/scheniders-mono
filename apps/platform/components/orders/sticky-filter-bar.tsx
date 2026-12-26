@@ -61,7 +61,6 @@ interface StickyFilterBarProps {
     /** When false the contextual sub-filter rows (Type, Products) are collapsed. Owned by the parent so the search-bar toggle can drive it. */
     showSubFilters?: boolean;
     className?: string;
-    isMobile?: boolean;
     /**
      * Status-chip and product-chip numbers are hidden (the chips stay
      * clickable): the list on screen is not the one they would count — search,
@@ -80,23 +79,12 @@ interface StickyFilterBarProps {
 }
 
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { MAIN_ORDER_CHIP_IDS, ORDER_CHIP_COLOURS, ORDER_CHIP_IDS, ORDER_CHIP_LABEL_KEYS } from "@/lib/orders/order-chips";
 import { statusRowFit } from "@/lib/orders/status-row-fit";
 
-/** The statuses that stay on the desktop row, in order; the Prime queue chips
- *  («معالجة» / «راجع») sit right after «متروكة». Every other status and the
- *  tools live under «المزيد». */
-const MAIN_STATUS_IDS = ["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"] as const;
+/** The Prime queue chips («معالجة» / «راجع») sit right after «متروكة»; every
+ *  status that is not a main one, and the tools, live under «المزيد». */
 const PRIME_SLOT = "prime";
-// Chips that are not an order status of their own (or whose status badge is
-// grey) get a colour here, on the status row only; order badges keep theirs.
-const CHIP_COLOURS: Partial<Record<string, string>> = {
-    refunds: "bg-violet-200 text-violet-900",
-    refunded: "bg-purple-100 text-purple-800",
-    refund_pending: "bg-fuchsia-200 text-fuchsia-900",
-    replacements: "bg-cyan-200 text-cyan-900",
-    suspended: "bg-indigo-200 text-indigo-900",
-    no_response: "bg-lime-200 text-lime-900",
-};
 const ROW_GAP_PX = 8; // gap-2
 
 export const StickyFilterBar = memo(function StickyFilterBar({
@@ -121,7 +109,6 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     dueTodayCount = 0,
     showSubFilters = false,
     className,
-    isMobile = false,
     countsHidden = false,
     transitCountPending = false,
     dueTodayCountHidden = false,
@@ -139,8 +126,10 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         if (filtersLocked && !on) showUpgrade("orders.filters");
         else run();
     };
-    // A Prime queue chip («معالجة» / «راجع») replaces the status chips while on.
+    // A Prime queue chip («معالجة» / «راجع») replaces the status chips while on,
+    // and so does the line that opens the orders waiting from before today.
     const primeQueue = useOrderStore((s) => s.primeQueue);
+    const queueOpen = useOrderStore((s) => s.primeQueue !== null || s.waitingBefore);
     const setPrimeQueue = useOrderStore((s) => s.setPrimeQueue);
     // Queue toggles that live under «المزيد» on desktop.
     const queueFilterOn = useOrderStore((s) =>
@@ -157,7 +146,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     // Last seen width of each main chip: a chip under «المزيد» keeps the width
     // it had on the row, so the row can tell when it fits again.
     const mainWidths = useRef<Record<string, number>>({});
-    const mainKeys = [...MAIN_STATUS_IDS.slice(0, 6), PRIME_SLOT, ...MAIN_STATUS_IDS.slice(6)];
+    const mainKeys = [...MAIN_ORDER_CHIP_IDS.slice(0, 6), PRIME_SLOT, ...MAIN_ORDER_CHIP_IDS.slice(6)];
     const [fitCount, setFitCount] = useState<number>(mainKeys.length);
     const [moreOpen, setMoreOpen] = useState(false);
     const measureRow = useRef<() => void>(() => {});
@@ -179,15 +168,15 @@ export const StickyFilterBar = memo(function StickyFilterBar({
             const available = row.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
             setFitCount(statusRowFit(mainKeys.map((k) => mainWidths.current[k] ?? 0), available, ROW_GAP_PX, more.offsetWidth));
         };
-        if (!isMobile) measureRow.current();
+        measureRow.current();
     });
     useEffect(() => {
         const row = rowRef.current;
-        if (isMobile || !row) return;
+        if (!row) return;
         const observer = new ResizeObserver(() => measureRow.current());
         observer.observe(row);
         return () => observer.disconnect();
-    }, [isMobile]);
+    }, []);
 
     // Contextual product sub-filters: show the most common products in the
     // current view as chips, with the long tail tucked into a "more" menu.
@@ -204,27 +193,10 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     const toggleOrderType = (type: 'refund' | 'replacement' | 'abandoned_cart' | 'take' | 'offer') =>
         setFilters({ ...filters, orderType: filters.orderType === type ? undefined : type });
 
-    const filterOptions = [
-        { id: "all", label: t("orders.status.all"), fullLabel: t("orders.status.all"), count: statusCounts.all },
-        { id: "new", label: t("orders.status.new"), count: statusCounts.new || 0 },
-        { id: "contacted", label: t("orders.status.contacted"), count: statusCounts.contacted || 0 },
-        { id: "confirmed", label: t("orders.status.confirmed"), count: statusCounts.confirmed || 0 },
-        { id: "in_transit", label: t("orders.status.inTransit"), count: statusCounts.in_transit || 0 },
-        { id: "pending_checkout", label: t("orders.status.pendingCheckout"), count: statusCounts.pending_checkout || 0 },
-        { id: "delivered", label: t("orders.status.delivered"), count: statusCounts.delivered || 0 },
-        { id: "completed", label: t("orders.status.completed"), count: statusCounts.completed || 0 },
-        { id: "cancelled", label: t("orders.status.cancelled"), count: statusCounts.cancelled || 0 },
-        { id: "rejected", label: t("orders.status.rejected"), count: statusCounts.rejected || 0 },
-        { id: "refunds", label: t("orders.chip.refunds"), count: statusCounts.refunds || 0 },
-        { id: "refunded", label: t("orders.chip.refunded"), count: statusCounts.refunded || 0 },
-        { id: "refund_pending", label: t("orders.chip.refundPending"), count: statusCounts.refund_pending || 0 },
-        { id: "replacements", label: t("orders.chip.replacements"), count: statusCounts.replacements || 0 },
-        { id: "suspended", label: t("orders.status.suspended"), count: statusCounts.suspended || 0 },
-        { id: "no_response", label: t("orders.status.noResponse"), count: statusCounts.no_response || 0 },
-    ];
+    const filterOptions = ORDER_CHIP_IDS.map((id) => ({ id, label: t(ORDER_CHIP_LABEL_KEYS[id]), count: id === "all" ? statusCounts.all : statusCounts[id] || 0 }));
 
     const statusChip = (option: (typeof filterOptions)[number]) => {
-        const selected = primeQueue === null && (filters.status === option.id || (option.id === "all" && !filters.status));
+        const selected = !queueOpen && (filters.status === option.id || (option.id === "all" && !filters.status));
         const countPending = !countsHidden && transitCountPending && option.id === "in_transit";
         const countClass = cn(
             "px-2 py-0.5 rounded-full text-[12px] font-black min-w-[24px] text-center",
@@ -247,18 +219,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 }}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0 border",
-                    // Mobile: Larger touch targets (48px min height for better accessibility)
-                    isMobile
-                        ? "min-h-[48px] px-5 py-3 text-sm font-semibold"
-                        : "px-4 py-2 text-sm font-medium",
-
+                    "px-4 py-2 text-sm font-medium",
                     selected
                         ? "bg-primary text-(--primary-fg) border-primary font-bold shadow-[0_0_15px_rgba(229,36,59,0.2)] scale-105 dark:shadow-none"
                         : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:border-[rgba(0,255,255,0.4)] dark:hover:text-white dark:hover:bg-[#242424]",
 
                     // Status specific colors when enabled
                     useStatusColors && option.id !== "all" && [
-                        CHIP_COLOURS[option.id] ?? getStatusBadgeStyle(option.id as OrderStatus),
+                        ORDER_CHIP_COLOURS[option.id] ?? getStatusBadgeStyle(option.id as OrderStatus),
                         selected
                             ? "ring-2 ring-current ring-offset-2 border-current! scale-105 font-bold shadow-lg"
                             // The badge style of «مكتمل» and «بانتظار الاسترجاع» carries its own ring
@@ -268,7 +236,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 )}
             >
                 <OrderStatusIcon status={option.id} className="h-3.5 w-3.5" />
-                <span>{isMobile ? option.label : (option.fullLabel || option.label)}</span>
+                <span>{option.label}</span>
                 {countPending ? (
                     <span aria-hidden className={cn(countClass, "animate-pulse")}>{"\u00a0"}</span>
                 ) : !countsHidden && (
@@ -288,14 +256,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 onClick={teamFilter(showFilters || hasActiveFilters, () => setShowFilters(!showFilters))}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 shrink-0 border",
-                    isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                    "px-4 py-2 text-sm font-medium",
                     showFilters || hasActiveFilters
                         ? "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
                         : "bg-background text-muted-foreground border-border/50 hover:bg-muted dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
                 )}
             >
                 <Filter className="w-4 h-4" />
-                {!isMobile && t("orders.toolbar.filter")}
+                {t("orders.toolbar.filter")}
                 {hasActiveFilters && (
                     <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                 )}
@@ -308,15 +276,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     <button
                         className={cn(
                             "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                            isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                            "px-4 py-2 text-sm font-medium",
                             groupBy !== 'none'
                                 ? "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-400/15 dark:text-purple-200 dark:border-purple-400/35"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
                         )}
                     >
                         <Layers className="w-4 h-4" />
-                        {!isMobile && `${t("common.group")}: ${groupBy === 'none' ? t("common.none") : t(`common.${groupBy}`)}`}
-                        {isMobile && groupBy !== 'none' && t(`common.${groupBy}`)}
+                        {`${t("common.group")}: ${groupBy === 'none' ? t("common.none") : t(`common.${groupBy}`)}`}
                         <ChevronDown className="w-3 h-3 opacity-50" />
                     </button>
                 </DropdownMenuTrigger>
@@ -333,7 +300,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 onClick={teamFilter(!!filters.isReturn, () => setFilters({ ...filters, isReturn: filters.isReturn ? undefined : true }))}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                    isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                    "px-4 py-2 text-sm font-medium",
                     filters.isReturn
                         ? "bg-purple-100 text-purple-700 border-purple-300 shadow-sm dark:bg-purple-400/15 dark:text-purple-200 dark:border-purple-400/35"
                         : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
@@ -356,7 +323,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                         <path d="M3 3v5h5" />
                     </svg>
-                    <span>{!isMobile && t("orders.filter.refunds")}</span>
+                    <span>{t("orders.filter.refunds")}</span>
                     <PlanTabLock feature="orders.filters" />
                 </div>
             </button>
@@ -367,14 +334,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     onClick={teamFilter(!!filterDuplicatesOnly, () => setFilterDuplicatesOnly(!filterDuplicatesOnly))}
                     className={cn(
                         "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                        "px-4 py-2 text-sm font-medium",
                         filterDuplicatesOnly
                             ? "bg-orange-100 text-orange-700 border-orange-300 shadow-sm dark:bg-[rgba(255,106,0,0.15)] dark:text-[#FF8C42] dark:border-[rgba(255,106,0,0.3)]"
                             : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
                     )}
                 >
                     <Copy className="w-4 h-4" />
-                    <span>{!isMobile && t("orders.filter.duplicates")}</span>
+                    <span>{t("orders.filter.duplicates")}</span>
                     <PlanTabLock feature="orders.filters" />
                 </button>
             )}
@@ -390,14 +357,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                     aria-label={t("orders.filter.dueToday")}
                     className={cn(
                         "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                        isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                        "px-4 py-2 text-sm font-medium",
                         filterDueToday
                             ? "bg-blue-100 text-blue-700 border-blue-300 shadow-sm dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
                             : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
                     )}
                 >
                     <CalendarClock className="w-4 h-4" />
-                    <span>{!isMobile && t("orders.filter.dueToday")}</span>
+                    <span>{t("orders.filter.dueToday")}</span>
                     {!dueTodayCountHidden && <span data-badge="due-today" className={cn(
                         "px-1.5 py-0.5 rounded-full text-[11px] font-bold",
                         filterDueToday ? "bg-blue-200/70 text-blue-800" : "bg-muted text-muted-foreground"
@@ -427,14 +394,14 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 })}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
-                    isMobile ? "px-4 py-2.5 text-sm" : "px-4 py-2 text-sm font-medium",
+                    "px-4 py-2 text-sm font-medium",
                     filters.riskLevel
                         ? "bg-red-100 text-red-700 border-red-300 shadow-sm dark:bg-red-400/15 dark:text-red-200 dark:border-red-400/35"
                         : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:hover:bg-white/5 dark:hover:border-[#4a5f87]"
                 )}
             >
                 <ShieldCheck className="w-4 h-4" />
-                <span>{!isMobile && t("orders.filter.risk")}</span>
+                <span>{t("orders.filter.risk")}</span>
                 {!riskCountHidden && totalRiskCount !== undefined && totalRiskCount > 0 && (
                     <span data-badge="risk" className={cn(
                         "px-2 py-0.5 rounded-full text-[11px] font-bold min-w-[24px] text-center",
@@ -485,8 +452,8 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         </>
     );
 
-    const mainOptions = MAIN_STATUS_IDS.map((id) => filterOptions.find((o) => o.id === id)).filter((o) => o !== undefined);
-    const extraOptions = filterOptions.filter((o) => !(MAIN_STATUS_IDS as readonly string[]).includes(o.id));
+    const mainOptions = MAIN_ORDER_CHIP_IDS.map((id) => filterOptions.find((o) => o.id === id)).filter((o) => o !== undefined);
+    const extraOptions = filterOptions.filter((o) => !(MAIN_ORDER_CHIP_IDS as readonly string[]).includes(o.id));
     // One main chip (or the Prime queue pair) in a box the row can measure.
     const mainNode = (key: string) => {
         const option = mainOptions.find((o) => o.id === key);
@@ -502,23 +469,22 @@ export const StickyFilterBar = memo(function StickyFilterBar({
     };
     // Something under «المزيد» is narrowing the list: the button turns blue
     // with a dot, and names the status when the pick is one.
-    const hiddenMainKeys = isMobile ? [] : mainKeys.slice(fitCount);
+    const hiddenMainKeys = mainKeys.slice(fitCount);
     const selectedStatus = filters.status ?? "all";
-    const hiddenStatus = primeQueue === null
+    const hiddenStatus = !queueOpen
         ? [...extraOptions, ...mainOptions.filter((o) => hiddenMainKeys.includes(o.id))].find((o) => o.id === selectedStatus)
         : undefined;
-    const hiddenActive = !isMobile && (
+    const hiddenActive =
         !!hiddenStatus
         || (primeQueue !== null && hiddenMainKeys.includes(PRIME_SLOT))
-        || !!filters.isReturn || !!filterDuplicatesOnly || filterDueToday || !!filters.riskLevel || queueFilterOn
-    );
+        || !!filters.isReturn || !!filterDuplicatesOnly || filterDueToday || !!filters.riskLevel || queueFilterOn;
     // Opening slides the row so «المزيد» sits at its start, with what it
     // opened beside it; closing slides back to «كل الطلبات».
     const slidFor = useRef(moreOpen);
     useEffect(() => {
         const row = rowRef.current;
         const more = moreRef.current;
-        if (isMobile || !row || !more) return;
+        if (!row || !more) return;
         // A row that has not been opened is already at its start.
         if (slidFor.current === moreOpen) return;
         slidFor.current = moreOpen;
@@ -528,92 +494,75 @@ export const StickyFilterBar = memo(function StickyFilterBar({
         }
         const padLeft = parseFloat(getComputedStyle(row).paddingLeft) || 0;
         row.scrollLeft += more.getBoundingClientRect().left - row.getBoundingClientRect().left - padLeft;
-    }, [moreOpen, isMobile]);
+    }, [moreOpen]);
 
     return (
         <div
             className={cn(
                 "group/filters orders-sticky-filter transition-all duration-300 z-30",
-                // Mobile Sticky Styles
-                isMobile ? "sticky top-[78px] -mx-4 px-4 py-2 backdrop-blur-xl bg-background/80 border-b border-white/10 shadow-sm" : "",
                 className
             )}
         >
-            {isMobile ? (
-                /* Phones: one row a finger swipes sideways, every chip in order. scroll-pl-8 matches
-                   pl-8, so the row loads at «كل الطلبات» instead of snapping 30 px in. */
-                <div data-guide="order-status-tabs" className="flex items-center gap-2 overflow-x-auto scrollbar-hide scroll-pl-8 py-6 pl-8 pr-6 min-h-[50px] snap-x">
-                    {mainKeys.map(mainNode)}
-                    {extraOptions.map(statusChip)}
-                    {tools}
-                </div>
-            ) : (
-                <div data-guide="order-status-tabs">
-                    <div
-                        ref={rowRef}
+            <div data-guide="order-status-tabs">
+                <div
+                    ref={rowRef}
+                    className={cn(
+                        "flex items-center gap-2 pt-5 pb-1 pl-1 pr-1 min-w-0",
+                        moreOpen && "overflow-x-auto scrollbar-hide scroll-smooth"
+                    )}
+                >
+                    {mainKeys.slice(0, fitCount).map(mainNode)}
+                    <button
+                        ref={moreRef}
+                        type="button"
+                        data-testid="status-more"
+                        aria-expanded={moreOpen}
+                        aria-controls="orders-status-more"
+                        title={t("orders.status.moreTip")}
+                        onClick={() => setMoreOpen((open) => !open)}
                         className={cn(
-                            "flex items-center gap-2 pt-5 pb-1 pl-1 pr-1 min-w-0",
-                            moreOpen && "overflow-x-auto scrollbar-hide scroll-smooth"
+                            "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border px-4 py-2 text-sm font-medium",
+                            moreOpen || hiddenActive
+                                ? "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
+                                : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
                         )}
                     >
-                        {mainKeys.slice(0, fitCount).map(mainNode)}
-                        <button
-                            ref={moreRef}
-                            type="button"
-                            data-testid="status-more"
-                            aria-expanded={moreOpen}
-                            aria-controls="orders-status-more"
-                            title={t("orders.status.moreTip")}
-                            onClick={() => setMoreOpen((open) => !open)}
-                            className={cn(
-                                "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border px-4 py-2 text-sm font-medium",
-                                moreOpen || hiddenActive
-                                    ? "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-400/15 dark:text-blue-200 dark:border-blue-400/35"
-                                    : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
-                            )}
-                        >
-                            {hiddenActive && <span aria-hidden className="w-2 h-2 rounded-full bg-blue-500" />}
-                            <span>{t("common.more")}</span>
-                            {hiddenStatus && <span data-testid="status-more-pick" className="font-bold">· {hiddenStatus.label}</span>}
-                            {/* Points to the side the rest opens on; back the other way to close. */}
-                            {moreOpen
-                                ? <ChevronLeft aria-hidden className="w-4 h-4" />
-                                : <ChevronRight aria-hidden className="w-4 h-4" />}
-                        </button>
-                        {/* Always mounted, only hidden: the queue toggles in here end their own
-                            filter when the tab changes, which needs them mounted. Open, its
-                            chips are part of the row («contents»). */}
-                        <div
-                            id="orders-status-more"
-                            data-testid="status-more-row"
-                            className={moreOpen ? "contents" : "hidden"}
-                        >
-                            {mainKeys.slice(fitCount).map(mainNode)}
-                            {extraOptions.map(statusChip)}
-                            {tools}
-                        </div>
+                        {hiddenActive && <span aria-hidden className="w-2 h-2 rounded-full bg-blue-500" />}
+                        <span>{t("common.more")}</span>
+                        {hiddenStatus && <span data-testid="status-more-pick" className="font-bold">· {hiddenStatus.label}</span>}
+                        {/* Points to the side the rest opens on; back the other way to close. */}
+                        {moreOpen
+                            ? <ChevronLeft aria-hidden className="w-4 h-4" />
+                            : <ChevronRight aria-hidden className="w-4 h-4" />}
+                    </button>
+                    {/* Always mounted, only hidden: the queue toggles in here end their own
+                        filter when the tab changes, which needs them mounted. Open, its
+                        chips are part of the row («contents»). */}
+                    <div
+                        id="orders-status-more"
+                        data-testid="status-more-row"
+                        className={moreOpen ? "contents" : "hidden"}
+                    >
+                        {mainKeys.slice(fitCount).map(mainNode)}
+                        {extraOptions.map(statusChip)}
+                        {tools}
                     </div>
                 </div>
-            )}
+            </div>
 
             {/* Refund / Replacement Sub-Filter — only in Confirmed & All tabs */}
             {showSubFilters && showOrderTypeFilter && (
-                <div className={cn(
-                    "flex items-center gap-2 overflow-x-auto scrollbar-hide",
-                    isMobile ? "px-4 pb-2 -mt-1" : "pl-1 pr-1 pt-4 pb-1"
-                )}>
+                <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pl-1 pr-1 pt-4 pb-1">
                     <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground/70 pr-1">
                         <Filter className="w-3.5 h-3.5" />
-                        {!isMobile && (
-                            <span className="text-[11px] font-bold uppercase tracking-widest">{t("orders.toolbar.orderType")}</span>
-                        )}
+                        <span className="text-[11px] font-bold uppercase tracking-widest">{t("orders.toolbar.orderType")}</span>
                     </div>
 
                     <button
                         onClick={() => toggleOrderType("refund")}
                         className={cn(
                             "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border",
-                            isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                            "px-3 py-1.5 text-xs font-medium",
                             filters.orderType === "refund"
                                 ? "bg-rose-600 text-white border-rose-600 shadow-sm"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
@@ -627,7 +576,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         onClick={() => toggleOrderType("replacement")}
                         className={cn(
                             "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border",
-                            isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                            "px-3 py-1.5 text-xs font-medium",
                             filters.orderType === "replacement"
                                 ? "bg-purple-600 text-white border-purple-600 shadow-sm"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
@@ -641,7 +590,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         onClick={() => toggleOrderType("abandoned_cart")}
                         className={cn(
                             "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border",
-                            isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                            "px-3 py-1.5 text-xs font-medium",
                             filters.orderType === "abandoned_cart"
                                 ? "bg-[#B4533F] text-white border-[#B4533F] shadow-sm"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
@@ -657,7 +606,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         data-testid="orders-filter-offer"
                         className={cn(
                             "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border",
-                            isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                            "px-3 py-1.5 text-xs font-medium",
                             filters.orderType === "offer"
                                 ? "bg-[#121212] text-[#EFFF00] border-[#121212] shadow-sm dark:bg-[#EFFF00] dark:text-[#121212] dark:border-[#EFFF00]"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
@@ -671,7 +620,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                         onClick={() => toggleOrderType("take")}
                         className={cn(
                             "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 border",
-                            isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                            "px-3 py-1.5 text-xs font-medium",
                             filters.orderType === "take"
                                 ? "bg-slate-600 text-white border-slate-600 shadow-sm"
                                 : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:text-white dark:hover:bg-[#242424]"
@@ -687,15 +636,11 @@ export const StickyFilterBar = memo(function StickyFilterBar({
             {showSubFilters && (productsInView.length > 0 || showProductRowEnd) && (
                 <div className={cn(
                     "flex items-center gap-2 overflow-x-auto scrollbar-hide snap-x",
-                    showOrderTypeFilter
-                        ? (isMobile ? "px-4 pb-3" : "pl-1 pr-1 pt-3 pb-1")
-                        : (isMobile ? "px-4 pb-3 -mt-1" : "pl-1 pr-1 pt-4 pb-1")
+                    showOrderTypeFilter ? "pl-1 pr-1 pt-3 pb-1" : "pl-1 pr-1 pt-4 pb-1"
                 )}>
                     <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground/70 pr-1">
                         <Package className="w-3.5 h-3.5" />
-                        {!isMobile && (
-                            <span className="text-[11px] font-bold uppercase tracking-widest">{t("orders.toolbar.products")}</span>
-                        )}
+                        <span className="text-[11px] font-bold uppercase tracking-widest">{t("orders.toolbar.products")}</span>
                     </div>
 
                     {visibleProducts.map((product) => {
@@ -709,7 +654,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                                 title={product.name}
                                 className={cn(
                                     "rounded-full whitespace-nowrap transition-all flex items-center gap-1.5 snap-start shrink-0 border",
-                                    isMobile ? "px-4 py-2 text-xs font-semibold" : "px-3 py-1.5 text-xs font-medium",
+                                    "px-3 py-1.5 text-xs font-medium",
                                     isActive
                                         ? "bg-blue-600 text-white border-blue-600 shadow-sm dark:bg-primary dark:text-black dark:border-primary"
                                         : "bg-background text-muted-foreground border-border/50 hover:bg-muted hover:border-border hover:text-foreground active:scale-95 dark:bg-[#1E1E1E] dark:text-[#A1A1A1] dark:border-[#3F3F3F] dark:hover:border-[rgba(0,255,255,0.4)] dark:hover:text-white dark:hover:bg-[#242424]"
