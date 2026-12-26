@@ -26,6 +26,7 @@ import { QuietLink } from "./quiet-link";
 import { TransitionLink } from "./transition-link";
 import { NavInkIcon } from "./nav-ink-icon";
 import { NavMark } from "./nav-mark";
+import { NavArrivedOrders } from "./nav-arrived-orders";
 import { NavItemsLoading } from "./sidebar-loading";
 import { RailStack, RailStackToggle, RailTip, railPageClass, useRailStacks } from "@scheniders/ui/rail-stack";
 
@@ -185,6 +186,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
                     )}
                     {/* Folded there is no room for the words: a dot on the icon, the words in its title. */}
                     {item.mark && collapsed && <span aria-hidden="true" className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-[#ffd29a]" />}
+                    {item.href === "/orders" && <NavArrivedOrders collapsed={collapsed} />}
                 </TransitionLink>
                 {stacked && (
                     <RailStackToggle

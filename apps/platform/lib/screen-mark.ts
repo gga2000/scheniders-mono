@@ -24,3 +24,5 @@ function screenMark(name: string) {
 export const markOrdersScreen = screenMark("orders");
 /** Ref for the till and its customer screen (toast placement in app/globals.css). */
 export const markTillScreen = screenMark("till");
+/** Ref for the orders wall, a TV in the shop: no money may show on it (components/orders/liquid/arrivals.ts). */
+export const markWallScreen = screenMark("wall");
