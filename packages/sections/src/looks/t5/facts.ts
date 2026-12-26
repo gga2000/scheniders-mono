@@ -1,5 +1,4 @@
-// What the t5 scenes read off the shop's own products: the width of a watch
-// case, the numbers inside a pair of glasses, the weight of a bag or a plate.
+// What the t5 scenes read off the shop's own products: the numbers inside a pair of glasses, the weight of a bag or a plate.
 // A merchant writes them as a fact on the product or in its name; a product
 // without them is never guessed at. Server-safe.
 
@@ -52,21 +51,6 @@ const bareNumber = (text: string): number | null => {
 };
 
 const within = (n: number | null, low: number, high: number): n is number => n !== null && n >= low && n <= high;
-
-const CASE = /قطر|علبة|حجم|قياس|case|diameter|size|قەبارە|تیرە/i;
-/** Millimetres on a watch that are not its case. */
-const NOT_CASE = /سير|سوار|حزام|سمك|سماكة|strap|band|lug|thick|قایش|ئەستوور/i;
-
-/** Width of a watch's case in whole millimetres. */
-export function caseWidth(p: Product, locale: LocaleCode): number | null {
-  for (const { label, value } of productSpecs(p, locale)) {
-    if (NOT_CASE.test(label)) continue;
-    const mm = amountIn(value, "mm") ?? (CASE.test(label) ? bareNumber(value) : null);
-    if (within(mm, 18, 60)) return Math.round(mm);
-  }
-  const named = amountIn(p.name, "mm");
-  return within(named, 18, 60) ? Math.round(named) : null;
-}
 
 /** Lens, bridge and arm, as they are printed inside the arm: «52-18-145». */
 export interface FrameNumbers {

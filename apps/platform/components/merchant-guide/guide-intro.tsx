@@ -100,7 +100,8 @@ export function GuideIntro({
             role="dialog"
             aria-modal="true"
             aria-labelledby="merchant-guide-intro-title"
-            className={cn(balooArabic.variable, "fixed inset-0 z-[60] overflow-hidden bg-[#0b0907] text-[#F4EFE9]")}
+            // Its own colours in dark mode too: the Orders page under it repaints glass buttons (orders-dark.css).
+            className={cn(balooArabic.variable, "own-colours fixed inset-0 z-[60] overflow-hidden bg-[#0b0907] text-[#F4EFE9]")}
             data-testid="merchant-guide-value"
         >
             {/* The film: the chapters around the current one stacked, the current one in front. A clip

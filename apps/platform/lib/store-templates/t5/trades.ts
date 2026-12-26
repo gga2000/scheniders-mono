@@ -1,5 +1,5 @@
 // The categories and product facts a t5 shop opens with. No content pack
-// exists for these five trades, so each stands on the general shop's words.
+// exists for these four trades, so each stands on the general shop's words.
 
 import { generalPack } from "../content-packs/general";
 import { packShelves, type Shelves } from "../content-packs/shelves";
@@ -7,22 +7,6 @@ import type { ContentPack, PackAttribute } from "../content-packs/types";
 import { num, text } from "../t2/trade";
 
 const tradeOf = (shelves: Shelves, attributes: PackAttribute[]): ContentPack => ({ ...generalPack, ...packShelves(shelves), attributes });
-
-export const watches = tradeOf(
-    [
-        ["men", "رجالي", "Men", "پیاوان"],
-        ["women", "نسائي", "Women", "ژنان"],
-        ["classic", "كلاسيك", "Classic", "کلاسیک"],
-        ["sport", "رياضية", "Sport", "وەرزشی"],
-        ["digital", "رقمية", "Digital", "دیجیتاڵ"],
-    ],
-    [
-        num("case_width", "قطر العلبة", "Case width", "ملم", "mm", 60, 1),
-        text("dial", "الوجه", "Dial", 2),
-        text("strap", "السير", "Strap", 3),
-        text("movement", "الحركة", "Movement", 4),
-    ],
-);
 
 export const eyewear = tradeOf(
     [

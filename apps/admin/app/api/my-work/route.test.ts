@@ -32,7 +32,7 @@ const empty = (person: { id: string; name: string; role: string } | null) => ({
   calls: { count: 0, late: 0, unowned: 0, items: [] },
   chats: { count: 0, items: [] },
   shops: { count: 0, items: [] },
-  receipts: { count: 0, mine: 0, items: [] },
+  receipts: { count: 0, mine: 0, again: 0, items: [] },
   done: { count: 0, items: [] },
   team: [],
 });

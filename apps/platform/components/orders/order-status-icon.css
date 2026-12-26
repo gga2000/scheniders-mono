@@ -1,0 +1,45 @@
+/* A status that has just changed plays its picture once: the tick draws, the
+   truck drives in, the pin drops, the arrow turns back. The class comes from
+   OrderStatusIcon, only for a change seen on this page; at rest there is none
+   of this. The word beside the picture comes in with it. */
+@media (prefers-reduced-motion: no-preference) {
+    .status-plays { animation: motion-pop-in var(--motion-slow) var(--motion-ease-pop); }
+    /* The word stays the same element, so its animation needs another name to start again. */
+    .status-plays + span { animation: status-word var(--motion-slow) var(--motion-ease-out); }
+    .status-plays[data-turn="0"] + span { animation-name: status-word-again; }
+
+    /* The tick is the last stroke of all three. */
+    .status-plays:is([data-status-icon="confirmed"], [data-status-icon="delivered"], [data-status-icon="completed"]) path:last-of-type,
+    .status-plays[data-status-icon="cancelled"] path {
+        animation: status-stroke var(--motion-spread) var(--motion-ease-move) var(--motion-fast) backwards;
+    }
+    .status-plays[data-status-icon="cancelled"] path:last-of-type { animation-delay: calc(var(--motion-fast) + var(--motion-base)); }
+    .status-plays[data-status-icon="in_transit"] { animation: status-drives-in var(--motion-spread) var(--motion-ease-out); }
+    .status-plays[data-status-icon="delivered"] { animation: status-drops var(--motion-spread) var(--motion-ease-out); }
+    .status-plays:is([data-status-icon="return"], [data-status-icon="refunds"]) { animation: status-turns-back var(--motion-spread) var(--motion-ease-out); }
+    .status-plays[data-status-icon="return_pending"] { animation: status-swaps var(--motion-spread) var(--motion-ease-out); }
+    .status-plays:is([data-status-icon="no_response"], [data-status-icon="contacted"]) { animation: status-rings var(--motion-spread) linear; }
+}
+
+@keyframes status-word { from { opacity: 0; transform: translateY(60%); } }
+@keyframes status-word-again { from { opacity: 0; transform: translateY(60%); } }
+/* Long enough for any of these strokes; the dashes are gone once it is drawn. */
+@keyframes status-stroke {
+    from { stroke-dasharray: 20; stroke-dashoffset: 20; }
+    to { stroke-dasharray: 20; stroke-dashoffset: 0; }
+}
+@keyframes status-drives-in {
+    from { opacity: 0; transform: translateX(-130%); }
+    70% { opacity: 1; transform: translateX(8%); }
+}
+@keyframes status-drops {
+    from { opacity: 0; transform: translateY(-90%); }
+    55% { opacity: 1; transform: translateY(10%) scaleY(0.88); }
+    78% { transform: translateY(-6%); }
+}
+@keyframes status-turns-back { from { transform: rotate(300deg); } }
+@keyframes status-swaps { from { transform: rotate(180deg); } }
+@keyframes status-rings {
+    20%, 60% { transform: rotate(-14deg); }
+    40%, 80% { transform: rotate(12deg); }
+}

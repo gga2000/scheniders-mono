@@ -1,8 +1,5 @@
 import { lookSections } from "../types";
 import bigFacts from "./big_facts";
-import crownDial from "./dial/crown_dial";
-import minuteStory from "./dial/minute_story";
-import wristRing from "./dial/wrist_ring";
 import beardLength from "./foam/beard_length";
 import foamShave from "./foam/foam_shave";
 import loadBar from "./iron/load_bar";
@@ -15,9 +12,6 @@ import petDoors from "./paw/pet_doors";
 import strokePet from "./paw/stroke_pet";
 
 export const t5Sections = lookSections(
-  crownDial,
-  wristRing,
-  minuteStory,
   sunGlasses,
   lensColours,
   frameNumbers,

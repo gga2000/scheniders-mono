@@ -18,7 +18,7 @@ const refund = {
 
 function editing(order: Order) {
     const hook = renderHook(() =>
-        useOrderDetailsForm({ order, setOrder: vi.fn(), onUpdate: vi.fn(), t: (k) => k, discountFollowsItems: true }),
+        useOrderDetailsForm({ order, setOrder: vi.fn(), onUpdate: vi.fn(), t: (k) => k }),
     );
     act(() => hook.result.current.handleEdit());
     return hook;

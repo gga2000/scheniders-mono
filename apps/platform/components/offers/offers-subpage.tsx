@@ -17,26 +17,26 @@ export const WINE_SOFT = "bg-[var(--background)] text-[#6A2A35] dark:bg-white/10
 
 /** The frame of a page under «العروض»: its picture, title, way back and actions.
  *  Parts size themselves by its width (@…), not the screen's: the app's menu
- *  takes 88 or 272px of it. */
+ *  takes 88 or 272px of it. A phone has the title and the way back in its top bar. */
 export function OffersSubpage({ icon: Icon, title, subtitle, actions, testId, children }: { icon: LucideIcon; title: string; subtitle: string; actions?: ReactNode; testId: string; children: ReactNode }) {
     const { t } = useLanguage();
     return (
-        <div className="min-h-screen w-full px-6 pb-8 pt-4" data-testid={testId}>
+        <div className="min-h-screen w-full px-6 pb-8 pt-4 max-md:px-4 max-md:pt-1" data-testid={testId}>
             <div className="@container flex w-full flex-col gap-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <span className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-2xl", WINE)} aria-hidden="true">
+                        <span className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-2xl max-md:hidden", WINE)} aria-hidden="true">
                             <Icon className="h-6 w-6" />
                         </span>
                         <div className="flex flex-col gap-1">
-                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground">{title}</h1>
+                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground max-md:hidden">{title}</h1>
                             <p className="text-left text-sm text-muted" dir="auto">
                                 {subtitle}
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <Link href="/offers" className={cn(QUIET_BTN, "bg-[var(--card-bg)]")}>
+                        <Link href="/offers" className={cn(QUIET_BTN, "bg-[var(--card-bg)] max-md:hidden")}>
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                             {t("offers.cd.back")}
                         </Link>

@@ -28,7 +28,7 @@ export function LineNoteText({ note, className }: { note?: string; className?: s
 export function LineNoteButton({ onOpen }: { onOpen: () => void }) {
     const { t } = useLanguage();
     return (
-        <button type="button" onClick={onOpen} className={cn(OW_CHIP_BTN, "h-[22px] gap-1 rounded-[7px] px-2 text-[11.5px]")} data-testid="line-note-add">
+        <button type="button" onClick={onOpen} className={cn(OW_CHIP_BTN, "h-[22px] gap-1 rounded-[7px] px-2 text-[11.5px] max-md:h-9 max-md:rounded-[12px] max-md:px-3 max-md:text-[14px]")} data-testid="line-note-add">
             <StickyNote className="h-3 w-3" aria-hidden="true" />
             {t("manyItems.note.add")}
         </button>
@@ -47,7 +47,7 @@ export function LineNoteField({ note, onChange }: { note: string; onChange: (not
             onChange={(e) => onChange(e.target.value)}
             placeholder={t("manyItems.note.placeholder")}
             aria-label={t("manyItems.note.label")}
-            className={cn(OW_FIELD, "mt-1.5 h-8 w-full rounded-lg px-2.5 text-[12.5px]")}
+            className={cn(OW_FIELD, "mt-1.5 h-8 w-full rounded-lg px-2.5 text-[12.5px] max-md:h-12 max-md:rounded-[14px] max-md:px-3.5 max-md:text-[16px]")}
             data-testid="line-note-field"
         />
     );

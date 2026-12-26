@@ -6,7 +6,7 @@ import { Dialog, DialogDescription, DialogTitle, DialogWindowContent } from "@sc
 import { useLanguage } from "@/hooks/use-language";
 import { useOfferResultDetail, type ResultOrder } from "@/hooks/use-offer-results";
 import { useStatusLabel } from "@/hooks/use-status-label";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { shortDay } from "@/lib/offers/offer-dates";
 import { baghdadDay } from "@/lib/offers/builder-model";
 import { dayBars, type ResultPeriod, type ResultRow } from "@/lib/offers/offer-results";

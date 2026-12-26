@@ -9,7 +9,7 @@
 // dev where modules are re-evaluated on edit.
 // =====================================================================
 
-import type { PageId, SectionInstance } from "@scheniders/shared";
+import type { PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import type { AnySectionDefinition, SectionDefinition } from "./_types";
 
 const REGISTRY = new Map<string, AnySectionDefinition>();
@@ -73,12 +73,13 @@ export function pageNeedsFullCatalogue(
  */
 export function pagePicks(
   sections: readonly SectionInstance[] | null | undefined,
+  commerce?: StoreConfigV2["commerce"] | null,
 ): string[] {
   if (!Array.isArray(sections)) return [];
   const keys = (sections as readonly SectionInstance[]).flatMap((s) => {
     const picks = s.enabled ? getSection(s.type)?.picks : undefined;
     if (!picks) return [];
-    return [s.base, ...(s.variants ?? []).map((v) => ({ ...s.base, ...v.override }))].flatMap((props) => picks(props));
+    return [s.base, ...(s.variants ?? []).map((v) => ({ ...s.base, ...v.override }))].flatMap((props) => picks(props, commerce));
   });
   return [...new Set(keys)];
 }

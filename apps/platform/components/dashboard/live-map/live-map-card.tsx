@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import { Expand, MapPin } from "lucide-react";
+import { Expand, MapPin, Tv } from "lucide-react";
 import { balooArabic, balooDigits, FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { BentoCard } from "@/components/dashboard/bento/bento-card";
+import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { GovernorateStats } from "@/lib/analytics/governorate-metrics";
 import { placeOf, type MapOrder } from "@/lib/analytics/map-arrivals";
@@ -91,7 +92,8 @@ export function LiveMapCard({ ref, governorates, unknownCount, period, newest, k
                         />
                     </div>
 
-                    <button type="button" onClick={onOpen} className="absolute left-6 top-6 inline-flex items-center gap-2 text-[13px] font-medium text-[var(--foreground-muted)] hover:text-white">
+                    <div className="absolute left-6 top-6 flex items-center gap-3" onClick={(event) => event.stopPropagation()}>
+                    <button type="button" onClick={onOpen} className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--foreground-muted)] hover:text-white">
                         {/* Over the card the pin turns into what a press does. */}
                         <span aria-hidden="true" className="grid [&>*]:size-4 [&>*]:[grid-area:1/1]">
                             <MapPin className="group-hover:opacity-0" />
@@ -99,6 +101,10 @@ export function LiveMapCard({ ref, governorates, unknownCount, period, newest, k
                         </span>
                         {t("map.title")}
                     </button>
+                    <QuietLink href="/dashboard/wall" aria-label={t("wall.open")} title={t("wall.open")} className="grid size-7 place-items-center rounded-full text-[var(--foreground-muted)] hover:bg-white/10 hover:text-white">
+                        <Tv className="size-4" aria-hidden="true" />
+                    </QuietLink>
+                    </div>
 
                     {/* Below the desert there is only the sky: room for the small print. */}
                     <div dir={dir} className="absolute bottom-6 left-6 grid justify-items-start gap-1 text-left text-xs text-[var(--foreground-muted)]">

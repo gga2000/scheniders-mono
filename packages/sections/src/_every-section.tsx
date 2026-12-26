@@ -120,7 +120,6 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   setup_builder: deviceShop,
   fit_finder: deviceShop,
   job_picker: deviceShop,
-  wrist_ring: measured("ساعة 36 ملم", "ساعة 42 ملم"),
   frame_numbers: measured("إطار 50-20-145", "إطار 54-18-145"),
   feed_days: measured("أكل بزازين 3 كغم", "أكل چلاب 15 كغم"),
   car_picker: { ...deviceShop, products: [carPart] },

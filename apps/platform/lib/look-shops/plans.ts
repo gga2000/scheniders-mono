@@ -71,20 +71,6 @@ const PERFUME_SHELVES: LookPlan["shelves"] = {
 };
 
 export const LOOK_PLANS: Record<string, LookPlan> = {
-    t5_dial: {
-        made_for_i18n: { ar: "ساعات", en: "Watches" },
-        group: "fashion",
-        suits: ["accessories"],
-        pack: "general",
-        shop_name: "دقّة",
-        shelves: {
-            men: goods("t5_dial", "dial-classic", "dial-chrono", "dial-navy", "dial-square", "dial-digital"),
-            women: goods("t5_dial", "dial-rose", "dial-gold", "dial-day"),
-            classic: goods("t5_dial", "dial-day", "dial-classic", "dial-square"),
-            sport: goods("t5_dial", "dial-chrono", "dial-digital"),
-            digital: goods("t5_dial", "dial-digital"),
-        },
-    },
     t5_lens: {
         made_for_i18n: { ar: "نظارات", en: "Glasses" },
         group: "fashion",

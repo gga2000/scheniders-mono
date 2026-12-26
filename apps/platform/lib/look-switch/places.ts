@@ -66,7 +66,6 @@ export const PLACES: Readonly<Record<string, Place>> = {
     book_world: opening({ title: "heading_i18n", lead: "subheading_i18n" }),
     hold_ride: opening({ title: "heading_i18n", lead: "body_i18n" }),
     camp_hours: opening({ title: "heading_i18n" }),
-    crown_dial: opening({ title: "heading_i18n", ...BUTTON }),
     stroke_pet: opening({ title: "heading_i18n", ...BUTTON }),
     load_bar: opening({ title: "heading_i18n", ...BUTTON }),
     /** The merchant's photo is what the glasses look at. */

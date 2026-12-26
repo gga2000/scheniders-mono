@@ -15,6 +15,13 @@
   }
 }
 
+/* For a `dir="auto"` name: it reads, and is cut, the way its own letters run, but
+   stands on the page's side. Chrome knows the value under its -webkit- name. */
+@utility text-page-side {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 /* The Orders toolbar on a small laptop: its tools stand closer together, so
    none of them hides past the edge of the strip. */
 @utility orders-toolbar-close {
@@ -218,7 +225,21 @@ body {
               0 10px 24px -14px color-mix(in srgb, var(--foreground) 32%, transparent);
 }
 .app-header[data-hidden="true"] { transform: translateY(-115%); }
-@media (prefers-reduced-motion: reduce) { .app-header { transition: none; } }
+/* A phone page's own row that stays under the top bar (PhoneBarTail). It sits
+   exactly at the bar's foot, over the bar's line and shadow, and casts the same
+   ones itself, so the two read as one surface. */
+.phone-bar-tail {
+  position: sticky;
+  top: calc(var(--mobile-header-height) + var(--safe-area-top));
+  z-index: var(--z-page-sticky);
+  background: var(--background);
+  transition: box-shadow .2s ease;
+}
+.phone-bar-tail[data-stuck="true"] {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
+              0 10px 24px -14px color-mix(in srgb, var(--foreground) 32%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .app-header, .phone-bar-tail { transition: none; } }
 
 /* Recessed design canvas: warm surface + faint dot grid, like a pro design tool. */
 /*
@@ -713,6 +734,14 @@ body {
   background-size: 60px 60px;
 }
 
+/* A phone shows only strips of the page between its cards: there the lines read as scratches. */
+@media (width < 48rem) {
+  .dark main,
+  .dark .page-grid {
+    background-image: none;
+  }
+}
+
 .dark .orders-page {
   background-color: transparent !important;
 }
@@ -1075,17 +1104,18 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 
 /* In dark, a rule further down this file ("Pastel action buttons", for any button
    inside a [role=dialog]) also matches the shared dialog's close button through its
-   focus-ring classes, so the X wears a permanent tile. In the customers' confirm the
-   X is a plain muted icon with a quiet ring on keyboard focus. */
-.dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"] {
+   focus-ring classes, so the X wears a permanent tile. In the customers' confirm and
+   in the window that stops the monthly renewal the X is a plain muted icon with a
+   quiet ring on keyboard focus. */
+.dark [role="dialog"]:is(.customer-confirm-dialog, .renewal-stop-dialog) button[class*="ring-"][class*="foreground"] {
   background: transparent !important;
   color: var(--foreground-muted) !important;
 }
-.dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"]:hover {
+.dark [role="dialog"]:is(.customer-confirm-dialog, .renewal-stop-dialog) button[class*="ring-"][class*="foreground"]:hover {
   background: var(--background) !important;
   color: var(--foreground) !important;
 }
-.dark [role="dialog"].customer-confirm-dialog button[class*="ring-"][class*="foreground"]:focus-visible {
+.dark [role="dialog"]:is(.customer-confirm-dialog, .renewal-stop-dialog) button[class*="ring-"][class*="foreground"]:focus-visible {
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--foreground) 45%, transparent) !important;
 }
 
@@ -1861,149 +1891,6 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 /* ============================================
-   Create Order Modal — Dark Mode Overrides
-   ============================================ */
-
-/* Order type toggle buttons */
-.dark .create-order-modal button[class*="border-green-500"] {
-  border-color: rgba(0, 255, 100, 0.5) !important;
-  background: rgba(0, 255, 100, 0.1) !important;
-  color: #66FFAA !important;
-}
-
-.dark .create-order-modal button[class*="border-amber-500"] {
-  border-color: rgba(233, 185, 73, 0.5) !important;
-  background: rgba(233, 185, 73, 0.1) !important;
-  color: #E9B949 !important;
-}
-
-.dark .create-order-modal button[class*="border-gray-200"] {
-  border-color: #3F3F3F !important;
-  background: #2A2A2A !important;
-  color: #A1A1A1 !important;
-}
-
-.dark .create-order-modal button[class*="border-gray-200"]:hover {
-  border-color: #555 !important;
-  color: #D4D4D4 !important;
-}
-
-/* Shop order notice */
-.dark .create-order-modal p[class*="bg-amber-50"] {
-  background: rgba(233, 185, 73, 0.06) !important;
-  color: #E9B949 !important;
-}
-
-/* Header icon */
-.dark .create-order-modal div[class*="bg-"][class*="pastel-green"] {
-  background: rgba(0, 255, 100, 0.15) !important;
-}
-
-.dark .create-order-modal div[class*="bg-"][class*="pastel-green"] svg {
-  color: #66FFAA !important;
-}
-
-/* Source selector buttons */
-.dark .create-order-modal button[class*="bg-"][class*="pastel-green-light"] {
-  background: rgba(0, 255, 100, 0.12) !important;
-  border-color: rgba(0, 255, 100, 0.3) !important;
-}
-
-.dark .create-order-modal button[class*="bg-white"][class*="border-"][class*="card-border"] {
-  background: #2A2A2A !important;
-}
-
-.dark .create-order-modal button[class*="bg-white"][class*="border-"][class*="card-border"]:hover {
-  background: #3F3F3F !important;
-}
-
-/* Order ID — error & success states */
-.dark .create-order-modal input[class*="border-red-300"] {
-  border-color: rgba(255, 80, 100, 0.5) !important;
-  background: rgba(255, 80, 100, 0.08) !important;
-}
-
-.dark .create-order-modal input[class*="border-green-300"] {
-  border-color: rgba(0, 255, 100, 0.5) !important;
-  background: rgba(0, 255, 100, 0.08) !important;
-}
-
-/* Error text */
-.dark .create-order-modal p[class*="text-red-500"][class*="bg-red-50"] {
-  background: rgba(255, 80, 100, 0.08) !important;
-  color: #FF8899 !important;
-}
-
-/* Product item icon */
-.dark .create-order-modal div[class*="bg-purple-100"] {
-  background: rgba(147, 51, 234, 0.15) !important;
-}
-
-.dark .create-order-modal div[class*="bg-purple-100"] svg {
-  color: #C084FC !important;
-}
-
-/* Product item quantity controls — white bg */
-.dark .create-order-modal div[class*="bg-white"][class*="border"][class*="rounded-lg"] {
-  background: #2A2A2A !important;
-  border-color: #3F3F3F !important;
-}
-
-.dark .create-order-modal button[class*="text-gray-500"][class*="hover:text-gray-700"]:hover {
-  color: white !important;
-}
-
-/* Remove item button */
-.dark .create-order-modal button[class*="bg-red-100"] {
-  background: rgba(255, 80, 100, 0.15) !important;
-  color: #FF8899 !important;
-}
-
-/* Add product button */
-.dark .create-order-modal button[class*="bg-green-50"] {
-  background: rgba(0, 255, 100, 0.1) !important;
-  color: #66FFAA !important;
-  border-color: rgba(0, 255, 100, 0.2) !important;
-}
-
-/* Discount input */
-.dark .create-order-modal input[class*="bg-white"] {
-  background: #1E1E1E !important;
-  border-color: #3F3F3F !important;
-  color: white !important;
-}
-
-/* Delivery fee area */
-.dark .create-order-modal div[class*="bg-blue-50"] {
-  background: rgba(0, 150, 255, 0.06) !important;
-  border-color: rgba(0, 150, 255, 0.15) !important;
-}
-
-.dark .create-order-modal span[class*="text-blue-800"] {
-  color: #66BBFF !important;
-}
-
-.dark .create-order-modal p[class*="text-blue-600"] {
-  color: rgba(0, 150, 255, 0.6) !important;
-}
-
-.dark .create-order-modal input[class*="border-blue-200"] {
-  background: #1E1E1E !important;
-  border-color: rgba(0, 150, 255, 0.3) !important;
-  color: white !important;
-}
-
-/* Total — green text */
-.dark .create-order-modal span[class*="text-green-700"] {
-  color: #66FFAA !important;
-}
-
-/* Empty products placeholder */
-.dark .create-order-modal div[class*="border-dashed"] {
-  border-color: #3F3F3F !important;
-}
-
-/* ============================================
    Product Picker — Dark Mode Overrides
    ============================================ */
 
@@ -2319,23 +2206,6 @@ html[data-screen="till"] .toast-card {
   }
 }
 
-/* Mobile overlay backdrop */
-.mobile-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  z-index: 40;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-.mobile-overlay.active {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 /* Bottom sheet animation */
 @keyframes slideUpSheet {
   from {
@@ -2607,60 +2477,6 @@ html[data-screen="till"] .toast-card {
 /* Full height minus nav */
 .h-screen-nav {
   height: calc(100vh - var(--mobile-nav-height) - var(--safe-area-bottom));
-}
-
-/* Mobile bottom navigation styles */
-.mobile-bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: var(--mobile-nav-height);
-  padding-bottom: var(--safe-area-bottom);
-  background: var(--card-bg);
-  border-top: 1px solid var(--card-border);
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-}
-
-.mobile-nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  flex: 1;
-  padding: 0.5rem;
-  color: var(--foreground-muted);
-  transition: color 0.2s ease;
-}
-
-.mobile-nav-item.active {
-  color: var(--foreground);
-}
-
-.mobile-nav-item span {
-  font-size: 0.625rem;
-  font-weight: 500;
-}
-
-/* Mobile sidebar drawer */
-.mobile-sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 280px;
-  max-width: 85vw;
-  z-index: 60;
-  transform: translateX(-100%);
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.mobile-sidebar.open {
-  transform: translateX(0);
 }
 
 /* Responsive text scales */
@@ -3364,27 +3180,3 @@ html[lang="ar"] .till-screen .tracking-wide {
   mask-image: linear-gradient(to right, transparent var(--fill-wipe), #000 calc(var(--fill-wipe) + 35%));
 }
 
-/* «احجي الطلب» floating at the bottom of New Order while the merchant scrolls
-   down (create-order-voice-float.tsx). */
-.voice-float {
-  opacity: 0;
-  transform: translateY(10px) scale(0.96);
-  pointer-events: none;
-  background: #fff;
-  border-color: var(--card-border);
-  box-shadow: 0 12px 32px -12px rgb(17 24 39 / 0.35), 0 2px 6px rgb(17 24 39 / 0.08);
-  transition: opacity 180ms ease, transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.voice-float[data-shown="true"] {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-.dark .voice-float {
-  background: #1e1e1e;
-  border-color: #3f3f3f;
-  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
-}
-@media (prefers-reduced-motion: reduce) {
-  .voice-float { transition: opacity 120ms ease; transform: none; }
-}

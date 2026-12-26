@@ -2,8 +2,6 @@ import type { LookLabels } from "./types";
 
 export const T5_LABELS: LookLabels = {
     fields: {
-        dial_name: { en: "Name on the dial", ar: "الاسم على وجه الساعة", ku: "ناوی سەر ڕووی کاتژمێر" },
-        glow_at_night: { en: "Dark after sunset, glowing hands", ar: "تظلم بعد المغرب والعقارب تضوي", ku: "دوای خۆرئاوا تاریک، میلەکان دەدرەوشێنەوە" },
         colours: { en: "Lens colours", ar: "ألوان العدسات", ku: "ڕەنگی هاوێنەکان" },
         shade: { en: "Colour", ar: "اللون", ku: "ڕەنگ" },
         pets: { en: "Animals", ar: "الحيوانات", ku: "ئاژەڵەکان" },

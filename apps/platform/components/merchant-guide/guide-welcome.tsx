@@ -251,7 +251,7 @@ export function GuideWelcome({
                             if (ready && channel && team) onStart({ channel, staff: team === "staff" }, owner);
                         }}
                         data-testid="merchant-guide-start"
-                        className="h-12 shrink-0 rounded-xl bg-[#E5243B] px-7 text-sm font-bold text-white hover:brightness-95 disabled:bg-neutral-900 disabled:text-white disabled:opacity-40 dark:disabled:bg-primary dark:disabled:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                        className="h-12 shrink-0 rounded-xl bg-[#E5243B] px-7 text-sm font-bold text-white hover:brightness-95 disabled:bg-neutral-900 disabled:text-white disabled:opacity-40 dark:disabled:bg-neutral-700 dark:disabled:text-neutral-300 dark:disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                     >
                         {t("guide.welcome.start")}
                     </button>

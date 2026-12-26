@@ -201,6 +201,26 @@ export function listPage(client: SupabaseClient, tenantId: string, window: Order
         .range(i * PAGE, i * PAGE + PAGE - 1);
 }
 
+/** Every live order in one of `statuses`, whatever day it arrived. Paged so a long tail never truncates at the server's row cap. */
+export async function readAllInStatus(
+    client: SupabaseClient, tenantId: string, statuses: readonly Order["status"][], columns = LIST_COLUMNS,
+): Promise<Order[]> {
+    const rows: Order[] = [];
+    for (let i = 0; ; i++) {
+        const page = await readPage(() =>
+            listQuery(client, tenantId, null, columns)
+                .in("status", statuses)
+                .order("created_at", { ascending: false })
+                .order("id", { ascending: false })
+                .range(i * PAGE, i * PAGE + PAGE - 1),
+        );
+        const got = pageRows([page]);
+        rows.push(...got);
+        if (got.length < PAGE) break;
+    }
+    return rows;
+}
+
 /** Every row of settled list reads, normalized, in order. Throws the first error. */
 export function pageRows(pages: ReadonlyArray<{ data: unknown; error: unknown }>): Order[] {
     const rows: Order[] = [];

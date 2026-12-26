@@ -1,32 +1,5 @@
 [
  {
-  "id": "t5_dial",
-  "name_i18n": {
-   "en": "Tick",
-   "ar": "دقّة"
-  },
-  "made_for_i18n": {
-   "ar": "ساعات",
-   "en": "Watches"
-  },
-  "description_i18n": {
-   "en": "For watches and jewellery: a green wall in the sun, a watch that shows Baghdad's time and turns by its crown, and a wrist to see each size on.",
-   "ar": "للساعات والإكسسوارات: حايط أخضر بالشمس، ساعة على وقت بغداد تدوّرها من تاجها، وإيد تشوف عليها كل ساعة بحجمها.",
-   "ku": "بۆ کاتژمێر و ئێکسسوار: دیوارێکی سەوز لەبەر خۆر، کاتژمێرێک بە کاتی بەغدا کە بە تاجەکەی دەیسووڕێنیت، و دەستێک هەر قەبارەیەکی لەسەر ببینیت."
-  },
-  "group": "fashion",
-  "suits": [
-   "accessories"
-  ],
-  "orders": "cart",
-  "colors": [
-   "#0e4633",
-   "#0b3527",
-   "#c8a15a"
-  ],
-  "product_path": "/products/dial-classic"
- },
- {
   "id": "t5_lens",
   "name_i18n": {
    "en": "Glance",

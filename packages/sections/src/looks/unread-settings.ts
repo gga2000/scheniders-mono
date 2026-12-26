@@ -26,7 +26,7 @@ const ONLY: Partial<Record<LookSection, Record<string, readonly string[]>>> = {
 /** Every look but these uses the setting. */
 const EXCEPT: Partial<Record<LookSection, Record<string, readonly string[]>>> = {
   site_footer: {
-    show_cod_badge: ["t4_dar", "t4_siniya", "t4_sella", "t4_warda", "t4_daftar", "t5_dial", "t5_lens", "t5_paw", "t5_iron", "t5_foam"],
+    show_cod_badge: ["t4_dar", "t4_siniya", "t4_sella", "t4_warda", "t4_daftar", "t5_lens", "t5_paw", "t5_iron", "t5_foam"],
   },
   product_grid: {
     low_stock_threshold: ["t4_siniya", "t4_sella", "t4_warda", "t4_daftar"],

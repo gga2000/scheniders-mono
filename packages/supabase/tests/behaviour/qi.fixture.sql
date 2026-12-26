@@ -64,7 +64,8 @@ CREATE TABLE public.subscriptions (
     plan public.plan_tier NOT NULL,
     status text NOT NULL,
     current_period_end timestamptz,
-    pending_plan public.plan_tier
+    pending_plan public.plan_tier,
+    auto_renew boolean NOT NULL DEFAULT true
 );
 
 CREATE TABLE public.plan_limits (

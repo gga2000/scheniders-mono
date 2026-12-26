@@ -29,9 +29,10 @@ function track(over: Partial<TrialTrack> = {}, done: Partial<Record<(typeof STEP
     created_at: "2026-12-14T07:00:00Z",
     trial_ends_at: "2026-12-21T07:00:00Z",
     owner_phone: "07701234567",
+    setup_call_by: null,
     plan_price_iqd: 9000,
     steps: STEPS.map((key) => ({ key, done: key in done, at: done[key] ?? null })),
-    check: { logo: true, products: 5, products_without_photo: 0, delivery_prices: true, store_visitors: 12 },
+    check: { logo: true, products: 5, products_without_photo: 0, delivery_prices: true, store_visitors: 12, store_order: false, link_sent: false },
     orders: 0,
     delivered: 0,
     lock_reason: null,
@@ -89,7 +90,7 @@ describe("the store check", () => {
   it("lists what a new store lacks, worst first, and nothing for a ready store", () => {
     expect(storeGaps(track().check)).toEqual([]);
     expect(
-      storeGaps({ logo: false, products: 2, products_without_photo: 1, delivery_prices: false, store_visitors: 0 }).map((g) => g.key),
+      storeGaps({ logo: false, products: 2, products_without_photo: 1, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false }).map((g) => g.key),
     ).toEqual(["few_products", "no_photo", "no_logo", "no_delivery_prices", "no_visitors"]);
     expect(storeGaps({ ...track().check, products: 0 })[0]).toEqual({ key: "no_products" });
   });

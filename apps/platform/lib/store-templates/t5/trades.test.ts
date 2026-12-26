@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { lookExamplesFor } from "@scheniders/shared";
 import { CONTENT_PACKS, resolveContentPack } from "../content-packs";
-import { dialTemplate } from "./dial";
 import { foamTemplate } from "./foam";
 import { ironTemplate } from "./iron";
 import { lensTemplate } from "./lens";
 import { pawTemplate } from "./paw";
 
 const LOOKS = [
-    ["watches", dialTemplate, ["fashion", "general"]],
     ["eyewear", lensTemplate, ["fashion", "general"]],
     ["pets", pawTemplate, ["general"]],
     ["gym", ironTemplate, ["general"]],

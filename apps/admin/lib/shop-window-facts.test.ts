@@ -105,7 +105,9 @@ describe("the database's answer", () => {
       receipt: { waiting: 2, id: "33333333-3333-4333-8333-333333333333", amount_iqd: 25000, sent_at: "2026-12-16T11:20:00Z" },
       chat: null,
       call_back: null,
+      renewal_call: { due_at: "2026-12-16T15:00:00Z", topic: "renewal_price" },
     });
+    expect(parsed.renewal_call?.topic).toBe("renewal_price");
     expect(parsed.owner.other_shops[0]?.code).toBe("100102");
   });
 });

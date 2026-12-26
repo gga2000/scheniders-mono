@@ -23,7 +23,7 @@ import { freshAccessToken } from "@/lib/authed-fetch";
  * of the order is still open the button reads "Refund in progress" and is
  * disabled: a second refund waits until the first one settles.
  */
-export function RefundEntry({ order }: { order: Order }) {
+export function RefundEntry({ order, className }: { order: Order; /** Another look for the button. */ className?: string }) {
     const { t } = useLanguage();
     const statusLabel = useStatusLabel();
     const { role, tenantId } = useAuth();
@@ -72,7 +72,7 @@ export function RefundEntry({ order }: { order: Order }) {
                 onClick={() => setOpen(true)}
                 disabled={!data || inProgress || !!data.blocked}
                 title={error ? t("refund.error") : data?.blocked ? t(AFTER_SALE_BLOCK_TEXT[data.blocked]) : undefined}
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-medium text-rose-700 transition-all hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                className={className ?? "flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-medium text-rose-700 transition-all hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"}
             >
                 <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {inProgress ? t("refund.inProgressButton") : t("orderDetail.return")}

@@ -186,7 +186,6 @@ const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
     "camp_hours",
     "car_picker",
     "clothes_rail",
-    "crown_dial",
     "device_stage",
     "enamel_hero",
     "foam_shave",

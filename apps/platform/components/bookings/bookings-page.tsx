@@ -81,11 +81,11 @@ export function BookingsPage() {
     const noServices = services.isSuccess && services.data.length === 0;
 
     return (
-        <div className="min-h-screen p-6 md:p-8" data-testid="bookings-page">
+        <div className="min-h-screen p-6 max-md:px-4 max-md:pt-1 md:p-8" data-testid="bookings-page">
             <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("bookings.title")}</h1>
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("bookings.title")}</h1>
                         <p className="mt-0.5 text-left text-sm text-muted" dir="auto">
                             {t("bookings.subtitle")}
                         </p>

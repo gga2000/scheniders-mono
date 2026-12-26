@@ -403,15 +403,15 @@ export function OffersPage() {
     };
 
     return (
-        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4" data-testid="offers-page">
+        <div className="bidi-text min-h-screen w-full px-6 pb-8 pt-4 max-md:px-4 max-md:pt-1" data-testid="offers-page">
             <div className="flex w-full flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#EFFF00] text-[#121212] ring-1 ring-[#121212]/10" aria-hidden="true">
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#EFFF00] text-[#121212] ring-1 ring-[#121212]/10 max-md:hidden" aria-hidden="true">
                             <Gift className="h-6 w-6" />
                         </span>
                         <div className="flex flex-col gap-1">
-                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground">{t("offers.title")}</h1>
+                            <h1 className="text-left text-[32px] font-black leading-tight tracking-[-0.03em] text-foreground max-md:hidden">{t("offers.title")}</h1>
                             <p className="text-left text-sm text-muted" dir="auto">
                                 {t("offers.subtitle")}
                             </p>

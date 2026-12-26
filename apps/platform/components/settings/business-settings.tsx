@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { SaveMark, savesOf } from "@scheniders/ui/save-mark";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     ArrowUpRight,
     Building2,
-    Save,
     Palette,
     Phone,
     MessageCircle,
@@ -284,7 +284,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                     disabled={saveMutation.isPending || !businessName.trim()}
                     className="inline-flex h-9 items-center gap-2 rounded-xl bg-(--ink) px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <SaveMark saving={saveMutation.isPending} saves={savesOf(saveMutation)} />
                     {t("settings.biz.save")}
                 </button>
             </div>

@@ -1,6 +1,6 @@
-// Example products of the five t5 looks: watches, eyewear, pets, gym gear and
+// Example products of the t5 looks: eyewear, pets, gym gear and
 // men's grooming. Each look's set is one photo shoot. A feature with a short
-// body is a fact («قطر العلبة»: «40 ملم»); the looks draw some of them.
+// body is a fact («المقاس»: «52-18-145»); the looks draw some of them.
 
 import { lookExampleImage, type LookExample } from "./types";
 
@@ -11,7 +11,6 @@ type Row = [photo: string, ar: string, en: string, price: number, descAr: string
  *  shelves filled. The categories are the look's own
  *  (apps/platform/lib/store-templates/t5/trades.ts). */
 const SHELVES: Record<string, Record<string, string[]>> = {
-  t5_dial: { men: ["navy", "square"], women: ["rose", "gold"], classic: ["classic", "day"], sport: ["chrono"], digital: ["digital"] },
   t5_lens: { sunglasses: ["amber", "black", "round", "pilot", "cat-eye"], frames: ["crystal", "wire"], sport: ["sport"] },
   t5_paw: {
     cats: ["cat-food", "scratcher", "litter", "toys"],
@@ -47,10 +46,6 @@ function set(templateId: string, rows: Row[]): LookExample[] {
   }));
 }
 
-const caseOf = (mm: number): Feature => ["قطر العلبة", `${mm} ملم`, "Case width", `${mm} mm`];
-const strap = (ar: string, en: string): Feature => ["السير", ar, "Strap", en];
-const dial = (ar: string, en: string): Feature => ["الوجه", ar, "Dial", en];
-
 const inside = (lens: number, bridge: number, arm: number): Feature => ["المقاس", `${lens}-${bridge}-${arm}`, "Size", `${lens}-${bridge}-${arm}`];
 const frame = (ar: string, en: string): Feature => ["الإطار", ar, "Frame", en];
 const lens = (ar: string, en: string): Feature => ["العدسة", ar, "Lens", en];
@@ -58,16 +53,6 @@ const lens = (ar: string, en: string): Feature => ["العدسة", ar, "Lens", e
 const weighs = (kilos: number): Feature => ["الوزن", `${kilos} كغم`, "Weight", `${kilos} kg`];
 
 export const T5_EXAMPLES: Record<string, LookExample[]> = {
-  t5_dial: set("t5_dial", [
-    ["classic", "كلاسيك خضرا", "Green classic", 95000, "وجه أخضر يلمع ويا الشمس، وسير ستيل. تنلبس للدوام وللعزيمة.", "A green dial that catches the sun, on a steel bracelet. For work and for dinner.", [caseOf(40), dial("أخضر", "Green"), strap("ستيل", "Steel")]],
-    ["gold", "ليل ذهبي", "Golden night", 120000, "وجه أسود وذهب من كل صوب. كافية وحدها، ما تحتاج شي وياها.", "A black dial with gold all around. Enough on its own.", [caseOf(38), dial("أسود", "Black"), strap("ذهبي", "Gold tone")]],
-    ["day", "نهار", "Daylight", 85000, "وجه أبيض بدون زحمة، وسير جلد بني. خفيفة وتمشي ويا كل لبس.", "A clean white dial on a brown leather strap. Light, and goes with everything.", [caseOf(36), dial("أبيض", "White"), strap("جلد بني", "Brown leather")]],
-    ["chrono", "سباق", "Chrono", 165000, "سودة مطفية من العلبة للسير، وبوجهها ثلاث عدادات صغار.", "Matt black from case to strap, with three small counters on the dial.", [caseOf(43), dial("أسود بثلاث عدادات", "Black, three counters"), strap("أسود", "Black")]],
-    ["rose", "وردة", "Rose", 75000, "علبة صغيرة ووجه يلمع مثل الصدف، وسير شبك ناعم.", "A small case, a dial that shines like shell, and a soft mesh strap.", [caseOf(30), dial("لؤلؤي", "Pearly"), strap("شبك وردي", "Rose mesh")]],
-    ["navy", "بحر", "Navy", 145000, "أزرق غامق، وستيل يتشابك ويا الذهبي. ساعة تبين من بعيد.", "Deep blue, with steel and gold side by side. You notice it from across the room.", [caseOf(42), dial("أزرق غامق", "Deep blue"), strap("ستيل وذهبي", "Steel and gold tone")]],
-    ["square", "مستطيلة", "Tank", 90000, "علبة مستطيلة وعقارب زرق، على سير جلد أسود رفيع.", "A rectangular case and blue hands on a slim black leather strap.", [caseOf(28), dial("أبيض", "White"), strap("جلد أسود", "Black leather")]],
-    ["digital", "رقمية", "Digital", 60000, "شاشة أرقام من أيام الثمانينات، خفيفة وما تحس بيها.", "A number display straight from the eighties, so light you forget it.", [caseOf(36), dial("شاشة أرقام", "Digital display"), strap("ستيل", "Steel")]],
-  ]),
   t5_lens: set("t5_lens", [
     ["amber", "عسلية مربعة", "Amber square", 45000, "إطار شفاف بلون العسل، والشمس من تعبر منه تصير ذهب.", "A see-through honey frame that turns the sun to gold.", [inside(52, 18, 145), frame("عسلي شفاف", "Clear honey"), lens("عسلي", "Amber")]],
     ["black", "سودة مربعة", "Black square", 45000, "سودة وثخينة وواثقة. هاي اللي تلبسها وتطلع.", "Black, thick and sure of itself. Put it on and go.", [inside(50, 20, 145), frame("أسود", "Black"), lens("رمادي", "Grey")]],

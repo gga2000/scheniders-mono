@@ -176,6 +176,7 @@ $$;
 
 CREATE SCHEMA IF NOT EXISTS auth;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
     SELECT coalesce(nullif(current_setting('test.role', true), ''), 'service_role')
 $$;
@@ -214,6 +215,9 @@ CREATE FUNCTION cron.schedule(job_name text, schedule text, command text) RETURN
     INSERT INTO cron.job VALUES (job_name, schedule, command)
     ON CONFLICT (jobname) DO UPDATE SET schedule = excluded.schedule, command = excluded.command;
     SELECT 1::bigint
+$$;
+CREATE FUNCTION cron.unschedule(job_name text) RETURNS boolean LANGUAGE sql AS $$
+    DELETE FROM cron.job WHERE jobname = job_name; SELECT true
 $$;
 
 -- As 20261116092201 ships it; the function body comes from the newest definition.

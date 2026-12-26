@@ -50,6 +50,11 @@ describe("cn", () => {
     expect(cn("border-2", "border-bk-bold")).toBe("border-bk-bold");
     expect(cn("border-bk border-bk-divider", "border-bk-ink")).toBe("border-bk border-bk-ink");
   });
+
+  it("keeps the merchant app's text-page-side next to a text colour, and lets another alignment win", () => {
+    expect(cn("text-page-side text-white")).toBe("text-page-side text-white");
+    expect(cn("text-page-side", "text-center")).toBe("text-center");
+  });
 });
 
 describe("isCanonicalSlug", () => {

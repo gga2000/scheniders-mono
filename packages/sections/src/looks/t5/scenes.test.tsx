@@ -1,13 +1,12 @@
-// These scenes count for the shopper: kilos on a bar, days in a bag, the
-// width of a watch. What they count is read off what the merchant wrote, and
+// These scenes count for the shopper: kilos on a bar, days in a bag.
+// What they count is read off what the merchant wrote, and
 // a product that says nothing is never guessed at.
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AnySectionDefinition, SectionRenderContext } from "../../_types";
 import type { Product } from "../../types";
-import { nightAt } from "./dial/watch.client";
-import { caseWidth, frameNumbers, kilosOf, weightsOf } from "./facts";
+import { frameNumbers, kilosOf, weightsOf } from "./facts";
 import { kilosOn } from "./iron/bar.client";
 import { daysOf } from "./paw/walk.client";
 import { t5Sections } from "./sections";
@@ -40,14 +39,6 @@ describe("a shop that has just opened", () => {
 });
 
 describe("what is read off a product", () => {
-  it("the width of a watch's case, and not the width of its strap", () => {
-    expect(caseWidth(says("قطر العلبة", "٤٠ ملم"), "ar")).toBe(40);
-    expect(caseWidth(says("Case", "41.6"), "en")).toBe(42);
-    expect(caseWidth(product("ساعة جلد 38 ملم"), "ar")).toBe(38);
-    expect(caseWidth(says("عرض السير", "20 ملم"), "ar")).toBeNull();
-    expect(caseWidth(product("ساعة موديل 40"), "ar")).toBeNull();
-  });
-
   it("the three numbers printed inside a pair of glasses", () => {
     expect(frameNumbers(says("المقاس", "52-18-145"), "ar")).toEqual({ lens: 52, bridge: 18, arm: 145 });
     expect(frameNumbers(says("Lens width", "54 mm"), "en")).toEqual({ lens: 54 });
@@ -76,10 +67,6 @@ describe("what the scenes count", () => {
     expect(daysOf(10, 4, 1.2)).toBeGreaterThan(daysOf(2, 4, 1.2));
     expect(daysOf(2, 8, 1.2)).toBeLessThan(daysOf(2, 4, 1.2));
     expect(daysOf(0.05, 50, 1.6)).toBe(1);
-  });
-
-  it("the watch glows at night and not at noon", () => {
-    expect([12 * 60, 23 * 60, 26 * 60].map(nightAt)).toEqual([0, 1, 1]);
   });
 });
 
