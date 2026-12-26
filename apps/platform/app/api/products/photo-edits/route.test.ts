@@ -117,7 +117,7 @@ describe("POST /api/products/photo-edits", () => {
         await Promise.all(later.map((task) => task()));
         expect(vi.mocked(makePhoto).mock.calls).toEqual([[
             { name: "google", key: "google-key" },
-            { id: EDIT.id, productId: EDIT.productId, background: "studio", tenantId: SHOP, sourceUrl: `${FOLDER}/original.jpg`, sideUrl: null, look: "clean", words: null, style: null, fix: null },
+            { id: EDIT.id, productId: EDIT.productId, background: "studio", tenantId: SHOP, sourceUrl: `${FOLDER}/original.jpg`, sideUrl: null, look: "clean", words: null, style: null, feel: "real", fix: null },
         ]]);
     });
 

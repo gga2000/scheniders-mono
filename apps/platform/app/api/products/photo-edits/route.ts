@@ -10,6 +10,7 @@ import { noAi, photosOn } from "@/lib/product-photos/ai/offered";
 import { photoAi } from "@/lib/product-photos/ai/provider";
 import { photoAllowance, photoRefusal, readShopLook, startTry } from "@/lib/product-photos/ai/records";
 import { startPhotoEditBody, type PhotoEditOffer } from "@/lib/product-photos/edits";
+import { isInPlace } from "@/lib/product-photos/looks";
 import { endOf } from "@/lib/product-photos/seasons";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ async function handlePOST(request: NextRequest): Promise<Response> {
     if (!opened.run) return NextResponse.json({ status: opened.status }, { status: 202 });
 
     const { id, productId, background, look, words = null, fix = null } = edit;
-    const drawn = drawnAs(look, words, caller.tenantId, look === "auto" ? await readShopLook(caller.tenantId) : null);
+    const drawn = drawnAs(look, words, caller.tenantId, isInPlace(look) ? await readShopLook(caller.tenantId) : null);
     after(() => makePhoto(ai, { id, productId, background, fix, ...drawn, tenantId: caller.tenantId, sourceUrl: opened.source_url, sideUrl: opened.side_url ?? null }));
     return NextResponse.json({ status: "working" }, { status: 202 });
 }

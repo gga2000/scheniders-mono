@@ -13,6 +13,11 @@ import { isScene, PHOTO_BACKGROUNDS, placeWords, type Scene } from "./looks";
  *   scene  always the same one of our scenes.
  */
 
+/** How the photos in a place are taken: as they are, or like a photographer's (Ali, 26 Dec 2026). */
+export const PHOTO_FEELS = ["real", "pro"] as const;
+export type PhotoFeel = (typeof PHOTO_FEELS)[number];
+const FIRST_FEEL: PhotoFeel = "real";
+
 /** A place as it is stored: `auto`, `words`, or a scene's name. */
 const place = z.custom<"words" | Scene>((value) => value === "words" || (typeof value === "string" && isScene(value)));
 
@@ -21,14 +26,19 @@ export const shopLook = z.object({
     place,
     words: z.string().nullable(),
     turn: z.number().int().min(0).max(9999),
+    feel: z.enum(PHOTO_FEELS),
 });
 export type ShopLook = z.infer<typeof shopLook>;
 
 export const saveShopLookBody = shopLook
-    .extend({ words: placeWords.nullable() })
+    .extend({
+        words: placeWords.nullable(),
+        // A page that was open since before the choice existed does not send it.
+        feel: z.enum(PHOTO_FEELS).default(FIRST_FEEL),
+    })
     .refine((look) => (look.place === "words") === (look.words !== null), "words go with the place of that name");
 
-export const FIRST_SHOP_LOOK: ShopLook = { background: "studio", place: "auto", words: null, turn: 0 };
+export const FIRST_SHOP_LOOK: ShopLook = { background: "studio", place: "auto", words: null, turn: 0, feel: FIRST_FEEL };
 
 export const TONES = ["sand", "sage", "rose", "burgundy", "slate", "clay", "olive", "charcoal"] as const;
 export const SURFACES = ["travertine", "walnut", "marble", "concrete", "linen", "tile", "slate", "oak"] as const;

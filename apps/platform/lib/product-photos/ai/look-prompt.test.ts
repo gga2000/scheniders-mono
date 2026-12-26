@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PHOTO_LOOKS, type PhotoLook } from "../looks";
+import { PHOTO_FEELS } from "../shop-look";
 import { isOnPlain, lookPrompt, sampleImage, type LookRequest } from "./look-prompt";
 
-const ask = (look: LookRequest["look"], over: Partial<LookRequest> = {}) => lookPrompt({ look, words: null, hasSide: false, background: "studio", style: null, fix: null, ...over });
+const ask = (look: LookRequest["look"], over: Partial<LookRequest> = {}) => lookPrompt({ look, words: null, hasSide: false, background: "studio", style: null, feel: "real", fix: null, ...over });
 const others = PHOTO_LOOKS.filter((look): look is Exclude<PhotoLook, "clean"> => look !== "clean");
 
 describe("what the AI is asked for a photo of a set", () => {
@@ -11,6 +12,15 @@ describe("what the AI is asked for a photo of a set", () => {
         expect(prompt).toContain("every word, letter, number and logo on it unchanged");
         expect(prompt).toMatch(/No people.*no alcohol.*no added text, price/);
         expect(prompt).not.toMatch(/undefined|null/);
+    });
+
+    it("is a photograph of a real place, with a photographer's light only where the shop wants it or a studio is the place", () => {
+        expect(ask("kitchen")).toContain("only the light that this place really has");
+        expect(ask("kitchen", { feel: "pro" })).toContain("experienced product photographer");
+        expect(ask("black")).toContain("experienced product photographer");
+        for (const feel of PHOTO_FEELS) {
+            for (const look of others) expect(ask(look, { feel, words: "يم البحر" })).not.toMatch(/advertis|cinematic|ultra|masterpiece|stunning/i);
+        }
     });
 
     it("quotes the merchant's words as a place, and says what to ignore in them", () => {

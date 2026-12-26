@@ -7421,6 +7421,7 @@ export type Database = {
       photo_shop_looks: {
         Row: {
           background: string
+          feel: string
           place: string
           tenant_id: string
           turn: number
@@ -7430,6 +7431,7 @@ export type Database = {
         }
         Insert: {
           background: string
+          feel?: string
           place: string
           tenant_id: string
           turn?: number
@@ -7439,6 +7441,7 @@ export type Database = {
         }
         Update: {
           background?: string
+          feel?: string
           place?: string
           tenant_id?: string
           turn?: number

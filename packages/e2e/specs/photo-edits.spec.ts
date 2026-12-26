@@ -226,9 +226,10 @@ test("the whole shop gets photos in the place the merchant wrote once, with the 
     await page.getByRole("radio", { name: "وردي" }).click();
     await page.getByRole("radio", { name: "اكتبه بنفسك" }).click();
     await page.getByLabel("شلون تتخيل المكان؟").fill("على طاولة خشب يم الشباك");
+    await page.getByRole("radio", { name: "احترافية" }).click();
     await page.getByRole("button", { name: "خلّيه لكل صوري الجديدة" }).click();
     await expect(page.getByTestId("pro-photos")).toBeVisible();
-    expect(await rows(db.from("photo_shop_looks").select("background, place, words").eq("tenant_id", shop.id))).toEqual([{ background: "rose", place: "words", words: "على طاولة خشب يم الشباك" }]);
+    expect(await rows(db.from("photo_shop_looks").select("background, place, words, feel").eq("tenant_id", shop.id))).toEqual([{ background: "rose", place: "words", words: "على طاولة خشب يم الشباك", feel: "pro" }]);
 
     // Back from choosing the look, the products are picked as before.
     await expect(page.getByTestId("many-price")).toContainText("3 مجانية");

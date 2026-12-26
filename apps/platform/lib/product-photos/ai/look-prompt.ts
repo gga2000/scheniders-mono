@@ -1,6 +1,6 @@
 import { BACKGROUND_COLOR, type PhotoBackground, type PhotoFix } from "../edits";
 import { isAngle, type Angle, type PhotoLook, type Scene } from "../looks";
-import type { ShopStyle } from "../shop-look";
+import type { PhotoFeel, ShopStyle } from "../shop-look";
 import { fixLines } from "./fix-prompt";
 import { hasColorSample } from "./prompt";
 
@@ -15,25 +15,66 @@ import { hasColorSample } from "./prompt";
  * it came as a second picture, and then right down to its zip; asked to "fill
  * the frame", a close-up still showed the whole product, so it is told to let
  * the picture cut the product off.
+ *
+ * Rewritten so that the photos look taken, not made (27 Dec 2026, old beside
+ * new on the same photos). What gave the AI away: "advertising photo" with
+ * "warm" light turned the whole picture orange; "softly out of focus" made a
+ * cream blur with balls of light; smoke, splashes and pine cones came from our
+ * own scenes. What helped: a real place in plain words, the light that place
+ * has, a lens and an opening that keep the background readable, and the wear
+ * that real things show. "Iraq" alone put prayer beads beside everything, so
+ * they are ruled out. Praise ("beautiful", "tasteful") is left out: it adds
+ * nothing but gloss.
  */
 
+/** A real place where the photo could be taken. */
 const SCENE: Record<Scene, string> = {
-    auto: "choose the one real place where a customer would most want to own this product, and show it with two or three fitting objects around it, some space between them. Warm, tasteful and believable, right for a shop in Iraq",
-    stone: "on a rough block of pale travertine stone in front of a warm sand-coloured wall, low afternoon sun from the left throwing the soft shadow of palm leaves on the wall",
-    black: "on polished black marble in the dark, one narrow warm golden light from behind and the side, a faint reflection under the product, deep black background",
-    oud: "on a dark carved wooden table in a traditional Iraqi sitting room, a small brass incense burner with a thin line of smoke and a few chips of oud beside it, a deep red patterned carpet softly out of focus behind, warm lamp light",
-    water: "on wet dark stone, clear water splashing up behind and beside it and frozen in the air, cool blue light from behind, no drop covering the product's writing",
-    gift: "on soft ivory satin, a cream gift box with a gold ribbon and two white roses behind it, bright soft window light",
-    eid: "an Eid evening in an Iraqi home: a dark wooden table, a brass tray with date biscuits and small glasses of tea, a lit brass lantern behind, warm lantern light from the left",
-    floating: "in mid-air in front of a plain studio wall in a warm colour that suits the product, a few light things that belong to this kind of product floating around it and none of them covering it, large soft light from the upper left and a soft shadow on the wall",
-    garden: "on a pale stone garden table among white roses and green leaves, fresh morning light through the leaves",
-    cafe: "on a small round marble table in a bright cafe, one cup of coffee behind it, daylight from a large window",
-    street: "on a clean concrete step in a sunlit city street, plain pale walls behind, clear afternoon light and a sharp natural shadow",
-    kitchen: "on a wooden worktop in a bright, tidy home kitchen, a folded linen cloth and one bowl of fresh fruit behind it, morning window light",
-    desk: "on a tidy wooden desk, a closed plain notebook, a pen and a small green plant around it, soft window light from the left",
-    ramadan: "a calm Ramadan evening in an Iraqi home: a wooden table with a plate of dates, a small glass of water and a lit brass lantern behind, a window with the deep blue sky after sunset and a thin crescent moon out of focus, warm lantern light",
-    newroz: "a Newroz picnic in spring: on a woven colourful cloth over fresh green grass, red poppies and yellow wild flowers around it, green hills far behind, bright clear spring sun",
-    winter: "a cosy winter evening indoors: on a wooden table beside a thick knitted cream blanket, a glass of steaming tea and two pine cones, a rainy window with soft warm lights out of focus behind",
+    auto: "the one real place where a customer would keep or use this product, right for a home, a shop or a street in Iraq, with one or two ordinary things around it that belong to this kind of product. No prayer beads and nothing else religious",
+    stone: "outdoors on a rough block of pale travertine stone, against a sand-coloured plaster wall, afternoon sun from the left and the shadow of a palm leaf on the wall",
+    black: "a photo studio: on a slab of black marble with fine grey veins, in front of a black backdrop, one soft light from the side that shows every edge of the product, a faint reflection under it",
+    oud: "a sitting room in an old Iraqi house: on a dark carved wooden table that has been used for years, a small brass incense burner and a few chips of oud beside it, a deep red patterned carpet behind, one lamp at the side",
+    water: "on dark river stone that has just been wetted, a thin film of water around the product and a few drops on the stone, none on the product, daylight from the side. No splash, no water in the air",
+    gift: "on a table with an ivory cotton cloth, a plain cream gift box tied with a ribbon and one white rose behind it, window light",
+    eid: "Eid at an Iraqi home: on a wooden table, a brass tray with date biscuits and two small glasses of tea behind it, a lamp on in the room and the last daylight from a window",
+    floating: "a photo studio: held in mid-air in front of a plain painted wall in a calm colour that suits the product, nothing else in the picture, one large soft light from the upper left and the product's soft shadow on the wall",
+    garden: "on an old stone garden table, a white rose bush and green leaves behind it, open shade in the morning",
+    cafe: "on a small marble table in a neighbourhood cafe, a cup of coffee and a chair behind it, daylight from a large window",
+    street: "on a concrete step in a quiet Baghdad street, a pale plastered wall behind, clear afternoon sun and a sharp shadow",
+    kitchen: "on the wooden worktop of a home kitchen that is in use, a linen cloth and a bowl of fruit behind it, morning light from a window at the side",
+    desk: "on a wooden desk that someone works at, a closed plain notebook, a pen and a small green plant around it, window light from the left",
+    ramadan: "a Ramadan evening at an Iraqi home: on a wooden table, a plate of dates and a small glass of water behind it, a brass lantern further back, a window with the blue sky just after sunset, a lamp on in the room",
+    newroz: "a Newroz picnic: on a woven colourful cloth laid on spring grass, a few red poppies beside it, green hills behind, clear spring daylight",
+    winter: "a winter day at home: on a wooden table by a window with rain on it, a knitted cream blanket and a glass of tea behind it, grey daylight from the window",
+};
+
+/** Places that only a photo studio has: they are shot like one, also when the shop wants its photos real. */
+const STUDIO: readonly string[] = ["black", "floating"] satisfies Scene[];
+
+/**
+ * How the photo is taken. `real` as a shop owner with a good eye and a good
+ * camera would; `pro` as a photographer with lights would. Both are photographs.
+ */
+const TAKEN: Record<PhotoFeel, { ask: string; how: string[] }> = {
+    real: {
+        ask: "Make a real, unretouched photograph of exactly this product in a new place: it was set down there and photographed once with a camera.",
+        how: [
+            "Light: only the light that this place really has, from one side, enough of it to read the product's label easily. The same light falls on the product and on everything around it: the side away from it is darker, glass and metal reflect the room, and there is a thin dark line of shadow where the product touches the surface, softer further away. No glow, no rim of light around the product, no haze, no smoke, no light beams, no balls of light.",
+            "Colours: as the eye sees them, whites close to white, natural contrast. No golden or orange tint over the picture.",
+            "The things around it are real and used: uneven grain, small scratches, creases in cloth. They are few and ordinary, not arranged for the photo, and one is cut off by the edge of the picture.",
+            "Camera: full-frame, 50 mm lens at f/5.6, held straight, a little above the product. The background is a little soft, but everything in it can still be recognised. Fine natural grain, no smoothing.",
+            "Framing: square, the whole product in sharp focus, slightly off the centre, 60% of the height of the picture, nothing in front of it.",
+        ],
+    },
+    pro: {
+        ask: "Make a real commercial photograph of exactly this product in a new place, the way an experienced product photographer shoots a catalogue on location: careful, clean and calm, and plainly a photograph.",
+        how: [
+            "Light: one large soft light from the side and a white card on the other side, so that the product is well shaped and its label easy to read. The same light falls on everything around it. Clean, controlled reflections on glass and metal, a clear shadow where the product touches the surface. No glow, no rim of light, no haze, no smoke, no light beams, no balls of light.",
+            "Colours: accurate and neutral, true whites, natural saturation. No golden or orange tint over the picture.",
+            "The things around it keep their real texture. They are few and stand with space between them.",
+            "Camera: medium format, 80 mm lens at f/8, at the height of the product. The background is a little soft, but everything in it can still be recognised. Fine detail, no smoothing.",
+            "Framing: square, the whole product in sharp focus, about 65% of the height of the picture, nothing in front of it.",
+        ],
+    },
 };
 
 /** The style of a shop that lets us choose: it goes on top of the place that suits the product. */
@@ -58,9 +99,9 @@ const SURFACE: Record<ShopStyle["surface"], string> = {
     oak: "light oak wood",
 };
 const LIGHT: Record<ShopStyle["light"], string> = {
-    golden: "low golden afternoon sun from the left",
+    golden: "late afternoon sun from the left",
     morning: "soft morning window light from the right",
-    lamp: "warm evening lamp light",
+    lamp: "a lamp in the room, in the evening",
     noon: "bright clear daylight with crisp shadows",
 };
 const styleLine = ({ tone, surface, light }: ShopStyle): string =>
@@ -78,7 +119,7 @@ const CLOSE_FRAME =
     "Framing: square. The camera is very near, at a slight angle, on the part that shows the product's quality best: its main label, or its material and finish. That part alone fills the picture, and the rest of the product is cut off by the edges of the picture on at least two sides. Do not show the whole product. The nearest part is in sharp focus.";
 
 const KEEP = "Keep the product exactly as it is: the same item, shape, proportions, materials and colours, and every word, letter, number and logo on it unchanged and sharp. Add nothing to the product that the photos do not show.";
-const LEVEL = "It stands or lies the way such a product naturally does, perfectly level and not tilted.";
+const LEVEL = "It stands or lies the way such a product naturally does, with its real weight on the surface, perfectly level and not tilted.";
 const ALONE = "If a person is wearing or holding it, show the product alone.";
 const NOTHING_ELSE = "No people, no hands, no animals, no alcohol and no wine glasses, no other product of the same kind, no other branded items, no added text, price, sticker or watermark.";
 
@@ -91,6 +132,8 @@ export interface LookRequest {
     background: PhotoBackground;
     /** With look `auto`: the style that is this shop's own. */
     style: ShopStyle | null;
+    /** How the shop likes its photos taken. */
+    feel: PhotoFeel;
     fix: PhotoFix | null;
 }
 
@@ -111,9 +154,10 @@ export function lookPrompt(request: LookRequest): string {
     return [...pictures, ...(isAngle(look) ? angleLines(look, request) : sceneLines(look, request)), ...fixLines(request.fix)].join("\n");
 }
 
-function sceneLines(look: Exclude<LookRequest["look"], Angle>, { words, style }: LookRequest): string[] {
+function sceneLines(look: Exclude<LookRequest["look"], Angle>, { words, style, feel }: LookRequest): string[] {
+    const taken = TAKEN[STUDIO.includes(look) ? "pro" : feel];
     return [
-        "Make a professional advertising photo of exactly this product in a new place.",
+        taken.ask,
         KEEP,
         look === "floating" ? "The product is upright." : LEVEL,
         ALONE,
@@ -123,8 +167,7 @@ function sceneLines(look: Exclude<LookRequest["look"], Angle>, { words, style }:
                   `Owner's words: "${words ?? ""}"`,
               ]
             : [`Place: ${SCENE[look]}.`, ...(look === "auto" && style ? [styleLine(style)] : [])]),
-        "Light: one clear source of light, with a natural shadow. The background softly out of focus.",
-        "Framing: square, the product is the clear hero, whole and in sharp focus, about 60% of the frame height, nothing in front of it.",
+        ...taken.how,
         NOTHING_ELSE,
     ];
 }
