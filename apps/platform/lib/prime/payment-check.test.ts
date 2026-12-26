@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrimeClient, PrimePaymentReceipt } from "./client";
 import type { PrimeStatement, PrimeStatementRow } from "./statement";
-import { acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals } from "./payment-check";
+import { acceptPrimeFee, acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals } from "./payment-check";
 
 const statement = vi.hoisted(() => ({ current: null as PrimeStatement | null }));
 
@@ -296,5 +296,41 @@ describe("acceptPrimePrice", () => {
         useRows([row({ kind: "different", primeCollect: 30_000 })]);
         expect(await acceptPrimePrice(fakeDb({ orders: order({ payment_status: "prepaid" }) }).db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "prepaid" });
         expect(await acceptPrimePrice(fakeDb({ orders: order() }, { updated: 0 }).db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "conflict" });
+    });
+});
+
+describe("acceptPrimeFee", () => {
+    it("takes the fee Prime charged as the parcel's fee, only over the fee it was compared with", async () => {
+        useRows([row({ kind: "different", primeFee: 6_500, primeNet: 29_500, diff: -1_500 })]);
+        const { db, calls } = fakeDb();
+
+        expect(await acceptPrimeFee(db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "fee_accepted", fee: 6_500 });
+        const update = calls.find((c) => c.op === "update");
+        expect(update?.table).toBe("prime_shipments");
+        expect(update?.payload).toEqual({ shipment_charge: 6_500 });
+        expect(update?.filters).toEqual([
+            ["eq", "tenant_id", "t1"],
+            ["eq", "order_id", "o1"],
+            ["eq", "case_id", 1],
+            ["eq", "shipment_charge", 5_000],
+        ]);
+        // The list's remembered match is refreshed.
+        expect(calls.some((c) => c.table === "prime_payment_checks" && c.op === "upsert")).toBe(true);
+    });
+
+    it("writes nothing for a fee that already matches, a parcel not on the payment or somebody else's payment", async () => {
+        useRows([row({})]);
+        const { db, calls } = fakeDb();
+        expect(await acceptPrimeFee(db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "same" });
+        expect(await acceptPrimeFee(db, primeClient(), "t1", connection, 88014, "o9")).toEqual({ kind: "not_on_payment" });
+        expect(await acceptPrimeFee(db, primeClient([receipt(1, 10)]), "t1", connection, 88014, "o1")).toEqual({ kind: "not_on_payment" });
+        expect(calls).toEqual([]);
+    });
+
+    it("says so when the parcel's fee moved meanwhile", async () => {
+        useRows([row({ kind: "different", primeFee: 6_500 })]);
+        const { db, calls } = fakeDb({}, { updated: 0 });
+        expect(await acceptPrimeFee(db, primeClient(), "t1", connection, 88014, "o1")).toEqual({ kind: "conflict" });
+        expect(calls.some((c) => c.op === "upsert")).toBe(false);
     });
 });

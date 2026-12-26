@@ -23,6 +23,7 @@ import type { OrderDetailsView } from "../order-details/use-order-details-model"
 import { sourceMark } from "./order-window-source";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD, OW_LABEL, OW_ON, revealOnOpen } from "./ui";
 import { FIELD_TONE, SectionTitle } from "./order-window-section";
+import { OrderWindowFeeChoice } from "./order-window-fee-choice";
 import { OrderWindowGovernorate } from "./order-window-governorate";
 
 const SECTION = "border-t border-[var(--card-border)] px-[18px] py-2.5 first:border-t-0 max-md:py-4";
@@ -102,8 +103,9 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
 
     const source: OrderSource = valueOf("source") || "other";
 
-    /** Picking the governorate fills its code. */
+    /** Picking the governorate fills its code; a fee picked for the governorate before it goes back to the order's own. */
     const pickGovernorate = (gov: Governorate) => {
+        if (formData.delivery_fee !== undefined && gov.nameAr !== formData.city) m.setDeliveryFee(Number(order.delivery_fee) || 0);
         updateFormData("city", gov.nameAr);
         updateFormData("governorate_code", gov.code);
     };
@@ -205,6 +207,7 @@ export function OrderWindowRailEdit({ m }: { m: OrderDetailsView }) {
                         onChange={(district) => updateFormData("prime_district", district)}
                     />
                 </div>
+                <OrderWindowFeeChoice m={m} />
 
                 <label className="block">
                     <span className={OW_LABEL}>{t("orderDetail.fullAddress")}</span>

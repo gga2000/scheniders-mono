@@ -8,7 +8,8 @@ import { z } from "zod";
  * The rules, in one place:
  *   sale           a delivered or completed order, on the Baghdad day it was
  *                  delivered (the same rule as the orders bar)
- *   product cost   what the sold goods cost, frozen at delivery
+ *   product cost   what the sold goods cost, frozen at delivery, less the cost
+ *                  of returned pieces on the day they went back on the shelf
  *   ads            `marketing` expenses (Meta spend is synced into them, so it
  *                  is never added a second time)
  *   delivery       what the courier kept on delivered orders, read from the
@@ -68,6 +69,9 @@ export const FinanceSummarySchema = z.object({
         revenue: z.number(),
         units: z.number(),
         product_cost: z.number(),
+        /** Already taken off product_cost: pieces that came back onto the shelf. Zero from a server older than the field. */
+        restocked_cost: z.number().catch(0),
+        restocked_units: z.number().catch(0),
         missing_cost_units: z.number(),
         /** Delivered orders of the period a courier payment already covers. */
         paid_orders: z.number(),
@@ -207,7 +211,7 @@ export type CostLineId = (typeof COST_LINE_IDS)[number];
 
 /** What a cost line is made of, shown when the merchant opens the line. */
 export interface CostPart {
-    /** `file_fee`, `prime_fee`, `customer_fee` (negative), `refund_trip_fee`, `courier_bills` or an expense category. */
+    /** `sold`, `restocked` (negative), `file_fee`, `prime_fee`, `customer_fee` (negative), `refund_trip_fee`, `courier_bills` or an expense category. */
     key: string;
     amount: number;
 }
@@ -259,7 +263,17 @@ export function buildStatement(summary: FinanceSummary): ProfitStatement {
     const other = otherParts.reduce((sum, p) => sum + p.amount, 0);
 
     const amounts: Record<CostLineId, { amount: number; parts: CostPart[] }> = {
-        product_cost: { amount: summary.sales.product_cost, parts: [] },
+        product_cost: {
+            amount: summary.sales.product_cost,
+            // One figure needs no parts; a returned piece on the shelf does.
+            parts:
+                summary.sales.restocked_cost > 0
+                    ? [
+                          { key: "sold", amount: summary.sales.product_cost + summary.sales.restocked_cost },
+                          { key: "restocked", amount: -summary.sales.restocked_cost },
+                      ]
+                    : [],
+        },
         ads: { amount: ads, parts: [] },
         delivery: {
             amount: summary.courier.file_fee + summary.courier.prime_fee - summary.courier.customer_fee + summary.courier.refund_trip_fee + courierBills,

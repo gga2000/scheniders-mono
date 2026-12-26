@@ -83,7 +83,7 @@ function shelfText(cache: QueryClient, { tenantId, role, permissions }: BootSess
     shown.slice(0, FIRST_PHONE_PRODUCTS).forEach((product, index) => {
         first[`product-${index}`] = {
             look: product.is_visible ? "" : "hidden",
-            href: `/products/${product.id}`,
+            href: `/products/${product.id}/edit`,
             photo: photoSet(product, SHELF_PHOTO),
             name: product.name,
             ...shelfRow(product, text, "ar"),

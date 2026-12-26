@@ -186,6 +186,15 @@ describe("PrimePaymentDetail", () => {
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith("This order just changed. Try again."));
     });
 
+    it("accepts the fee Prime charged, beside asking Prime about it", async () => {
+        mutateAsync.mockResolvedValue({ success: true, outcome: { kind: "fee_accepted", fee: 5_500 } });
+        show();
+        // Only the parcel whose fee differs offers it.
+        fireEvent.click(screen.getByRole("button", { name: "Accept fee" }));
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ action: "accept_fee", id: 88014, orderId: "id-Duaa" }));
+        await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Parcel fee changed to 5,500."));
+    });
+
     it("shows a closed payment as closed, with no second approval", () => {
         show({ at: new Date().toISOString(), source: "pdf", importId: "imp-3", closed: 5 });
         expect(screen.queryByRole("button", { name: /^Approve/ })).toBeNull();

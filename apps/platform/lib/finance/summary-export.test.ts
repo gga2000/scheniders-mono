@@ -5,7 +5,7 @@ import type { FinanceSummary } from "./summary";
 const summary: FinanceSummary = {
     from: "2026-11-01",
     to: "2026-11-02",
-    sales: { orders: 2, revenue: 80_000, units: 2, product_cost: 30_000, missing_cost_units: 0, paid_orders: 0 },
+    sales: { orders: 2, revenue: 80_000, units: 2, product_cost: 30_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
     refunds: { count: 0, amount: 0 },
     expenses: [{ category: "marketing", amount: 10_000 }],
     salaries_paid: 0,

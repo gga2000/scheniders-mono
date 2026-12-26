@@ -50,10 +50,10 @@ describe("get_finance_summary gate", () => {
         expect(core).toMatch(/o\.take_kind IS NULL/);
     });
 
-    it("counts Prime's fee once per parcel: delivered ones on the delivery day, returned ones on the day they came back", () => {
+    it("counts Prime's fee on delivered parcels only: the customer pays a returned one's (Ali, 24 Dec 2026)", () => {
         expect(core).toMatch(/prime_fee AS \([\s\S]*?ps\.shipment_status IS DISTINCT FROM 'FAILED_DELIVER_RETURNED_TO_SENDER'/);
         expect(core).toMatch(/prime_returned AS \(\s*SELECT \(ps\.status_changed_at AT TIME ZONE 'Asia\/Baghdad'\)::date AS day/);
-        expect(core).toMatch(/'courier', COALESCE\(pf\.fee, 0\) \+ COALESCE\(prt\.fee, 0\)/);
+        expect(core).toMatch(/'courier', COALESCE\(pf\.fee, 0\) - COALESCE\(cp\.fee, 0\) \+ COALESCE\(rt\.fee, 0\)/);
     });
 
     it("counts what the courier kept in the shop's confirmed payment files once per order, and never on a Prime parcel", () => {
@@ -111,7 +111,9 @@ describe("get_finance_summary gate", () => {
 
     it("splits the period's delivered sales into what reached the shop, the delivery fee and what is not paid yet", () => {
         // one fee per order: Prime's on a Prime parcel that was not sent back, else the courier's from the payment file
-        expect(core).toMatch(/sold_fee AS \([\s\S]*?AND ps\.shipment_status IS DISTINCT FROM 'FAILED_DELIVER_RETURNED_TO_SENDER'\), 0\)\s+\+ CASE WHEN NOT EXISTS \(SELECT 1 FROM public\.prime_shipments ps\s+WHERE ps\.order_id = s\.id AND ps\.tenant_id = _tenant_id\)\s+THEN GREATEST\(COALESCE\(fr\.fee, 0\), 0\) ELSE 0 END AS fee/);
+        expect(core).toMatch(/sold_charge AS \([\s\S]*?AND ps\.shipment_status IS DISTINCT FROM 'FAILED_DELIVER_RETURNED_TO_SENDER'\), 0\)\s+\+ CASE WHEN NOT EXISTS \(SELECT 1 FROM public\.prime_shipments ps\s+WHERE ps\.order_id = s\.id AND ps\.tenant_id = _tenant_id\)\s+THEN GREATEST\(COALESCE\(fr\.fee, 0\), 0\) ELSE 0 END AS charge/);
+        // and what the customer paid for delivery comes off it
+        expect(core).toMatch(/sold_fee AS \(\s*SELECT sc\.\*, sc\.charge - CASE WHEN sc\.charge > 0 THEN sc\.customer_fee ELSE 0 END AS fee/);
         // the three parts are cut from the same delivered orders, so they add up to the sales
         expect(core).toMatch(/money_split AS \(\s*SELECT COALESCE\(sum\(price - fee\) FILTER \(WHERE paid\), 0\) AS reached,[\s\S]*?COALESCE\(sum\(fee\), 0\) AS fee,\s+COALESCE\(sum\(price - fee\) FILTER \(WHERE NOT paid\), 0\) AS unpaid,[\s\S]*?FROM sold_fee\s+\)/);
     });
@@ -131,7 +133,7 @@ describe("get_finance_summary gate", () => {
     });
 
     it("counts an order the customer paid up front as paid, apart while no payment file names it", () => {
-        expect(core).toMatch(/COALESCE\(o\.payment_status = 'prepaid', false\) AS prepaid/);
+        expect(core).toMatch(/COALESCE\(o\.payment_status IN \('prepaid', 'paid'\), false\) AS prepaid/);
         expect(core).toMatch(/\(s\.prepaid OR s\.id IN \(SELECT id FROM paid_ids\)\) AS paid/);
         expect(core).toMatch(/sum\(price - fee\) FILTER \(WHERE prepaid\), 0\) AS reached_prepaid/);
         expect(core).toMatch(/sum\(price - fee\) FILTER \(WHERE settled AND NOT prepaid AND NOT file_before AND file_now\), 0\) AS reached_now/);
