@@ -20,13 +20,14 @@ import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp
 import { chooseProducts, slim } from "../../t3/shared";
 import { HandSpansClient } from "./hand_spans.lazy";
 import { FEWEST, MOST, SPAN, sizesOf, spansIn } from "./kid-size";
+import { finished } from "../finished";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
   /** The child measured first, in centimetres. */
   height_cm: z.number().int().min(FEWEST * SPAN).max(MOST * SPAN),
   /** Each size and the height it is worn up to. */
-  sizes: z.array(z.object({ size: z.string().trim().min(1).max(12), up_to_cm: z.number().int().min(40).max(200) })).min(1).max(10),
+  sizes: z.array(z.object({ size: z.string().trim().max(12), up_to_cm: z.number().int().min(40).max(200) })).min(1).max(10),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -49,18 +50,19 @@ const defaultProps: Props = {
 function HandSpansRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const digits = whatsappDigits(resolveTenantWhatsapp(ctx.tenant) ?? "");
-  const own = ctx.product ? sizesOf(ctx.product, props.sizes) : null;
+  const table = finished(props.sizes, (s) => s.size !== "", defaultProps.sizes);
+  const own = ctx.product ? sizesOf(ctx.product, table) : null;
   if (own?.length === 0) return null;
   const pieces = chooseProducts([], ctx, ctx.products.length)
     .filter((p) => p.id !== ctx.product?.id)
-    .map((p) => ({ product: slim(p), sizes: sizesOf(p, props.sizes).filter((s) => s.available).map((s) => s.size) }))
+    .map((p) => ({ product: slim(p), sizes: sizesOf(p, table).filter((s) => s.available).map((s) => s.size) }))
     .filter((p) => p.sizes.length > 0)
     .slice(0, 24);
   return (
     <HandSpansClient
       heading={resolveI18n(props.heading_i18n, locale)}
       start={spansIn(props.height_cm)}
-      table={props.sizes}
+      table={table}
       pieces={pieces}
       own={own && ctx.product ? { id: ctx.product.id, sizes: own } : null}
       number={digits || null}

@@ -17,12 +17,13 @@ import { productHref, searchHref } from "../../t3/shared";
 import { tell } from "../tell";
 import { namedIn } from "./named";
 import { SilkTouchClient } from "./silk_touch.lazy";
+import { finished, hexOrEmpty } from "../finished";
 
 const schema = z.object({
   /** Dyed into the silk. One word is best. */
   heading_i18n: i18nStringSchema,
   /** The silk takes the next one with every touch. */
-  colours: z.array(z.object({ label_i18n: i18nStringSchema, hex: z.string().regex(/^#[0-9a-fA-F]{6}$/) })).min(1).max(6),
+  colours: z.array(z.object({ label_i18n: i18nStringSchema, hex: hexOrEmpty })).min(1).max(6),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
 });
@@ -49,7 +50,7 @@ function SilkTouchRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
   return (
     <SilkTouchClient
       word={resolveI18n(props.heading_i18n, locale)}
-      colours={props.colours.map((c) => {
+      colours={finished(props.colours, (c) => c.hex !== "", defaultProps.colours).map((c) => {
         const name = resolveI18n(c.label_i18n, locale);
         const ours = ctx.products.filter((p) => p.image_url && namedIn(p, c.label_i18n, locale));
         const found = ours.length === 1 ? productHref(ours[0]) : searchHref((ours[0] && namedIn(ours[0], c.label_i18n, locale)) ?? name);

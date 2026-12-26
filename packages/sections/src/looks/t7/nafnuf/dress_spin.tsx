@@ -14,12 +14,13 @@ import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { DressSpinClient } from "./dress_spin.lazy";
+import { finished, hexOrEmpty } from "../finished";
 
 const schema = z.object({
   /** On the wall behind the dress. One word is best. */
   heading_i18n: i18nStringSchema,
   /** The dress comes round in the next one with every turn. */
-  colours: z.array(z.object({ label_i18n: i18nStringSchema, hex: z.string().regex(/^#[0-9a-fA-F]{6}$/) })).min(1).max(5),
+  colours: z.array(z.object({ label_i18n: i18nStringSchema, hex: hexOrEmpty })).min(1).max(5),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
 });
@@ -43,7 +44,7 @@ function DressSpinRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
   return (
     <DressSpinClient
       word={resolveI18n(props.heading_i18n, locale)}
-      colours={props.colours.map((c) => ({ label: resolveI18n(c.label_i18n, locale), hex: c.hex }))}
+      colours={finished(props.colours, (c) => c.hex !== "", defaultProps.colours).map((c) => ({ label: resolveI18n(c.label_i18n, locale), hex: c.hex }))}
       shop={label && props.cta_href ? { label, href: props.cta_href } : null}
       locale={locale}
     />

@@ -19,6 +19,7 @@ import { chooseProducts, slim } from "../../t3/shared";
 import { tell } from "../tell";
 import { FabricSheerClient } from "./fabric_sheer.lazy";
 import { namedIn } from "./named";
+import { finished, hexOrEmpty } from "../finished";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -29,7 +30,7 @@ const schema = z.object({
         label_i18n: i18nStringSchema,
         /** How much is seen through it: 0 nothing, 100 nearly everything. */
         shows: z.number().int().min(0).max(100),
-        hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        hex: hexOrEmpty,
       }),
     )
     .min(2)
@@ -57,12 +58,13 @@ export function answerOf(shows: number, locale: LocaleCode): string {
 
 function FabricSheerRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const names = props.fabrics.map((f) => resolveI18n(f.label_i18n, locale));
+  const filled = finished(props.fabrics, (f) => f.hex !== "" && resolveI18n(f.label_i18n, locale) !== "", defaultProps.fabrics, 2);
+  const names = filled.map((f) => resolveI18n(f.label_i18n, locale));
   // On a product's page it speaks about that product's cloth, or not at all.
-  const own = ctx.product ? props.fabrics.findIndex((f) => ctx.product && namedIn(ctx.product, f.label_i18n, locale)) : 0;
+  const own = ctx.product ? filled.findIndex((f) => ctx.product && namedIn(ctx.product, f.label_i18n, locale)) : 0;
   if (own < 0) return null;
   const ours = chooseProducts([], ctx, ctx.products.length).filter((p) => p.id !== ctx.product?.id);
-  const fabrics = props.fabrics.map((f, i) => {
+  const fabrics = filled.map((f, i) => {
     const found = ours.find((p) => namedIn(p, f.label_i18n, locale));
     return { name: names[i], hex: f.hex, shows: f.shows, answer: answerOf(f.shows, locale), product: found ? slim(found) : null };
   });

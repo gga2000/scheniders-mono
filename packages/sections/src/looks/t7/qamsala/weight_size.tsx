@@ -21,6 +21,7 @@ import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp
 import { chooseProducts, slim } from "../../t3/shared";
 import { HEAVIEST, LIGHTEST, sizesOf } from "./sizes";
 import { WeightSizeClient } from "./weight_size.lazy";
+import { finished } from "../finished";
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -28,7 +29,7 @@ const schema = z.object({
   /** Where the dial stands at first. */
   weight_kg: z.number().int().min(LIGHTEST).max(HEAVIEST),
   /** Each size and the weight it is worn up to. */
-  sizes: z.array(z.object({ size: z.string().trim().min(1).max(12), up_to_kg: z.number().int().min(LIGHTEST).max(200) })).min(1).max(8),
+  sizes: z.array(z.object({ size: z.string().trim().max(12), up_to_kg: z.number().int().min(LIGHTEST).max(200) })).min(1).max(8),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -49,11 +50,12 @@ const defaultProps: Props = {
 function WeightSizeRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const digits = whatsappDigits(resolveTenantWhatsapp(ctx.tenant) ?? "");
-  const own = ctx.product ? sizesOf(ctx.product, props.sizes) : null;
+  const table = finished(props.sizes, (s) => s.size !== "", defaultProps.sizes);
+  const own = ctx.product ? sizesOf(ctx.product, table) : null;
   if (own?.length === 0) return null;
   const pieces = chooseProducts([], ctx, ctx.products.length)
     .filter((p) => p.id !== ctx.product?.id)
-    .map((p) => ({ product: slim(p), sizes: sizesOf(p, props.sizes).filter((s) => s.available).map((s) => s.size) }))
+    .map((p) => ({ product: slim(p), sizes: sizesOf(p, table).filter((s) => s.available).map((s) => s.size) }))
     .filter((p) => p.sizes.length > 0)
     .slice(0, 24);
   return (
@@ -61,7 +63,7 @@ function WeightSizeRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       heading={resolveI18n(props.heading_i18n, locale)}
       result={resolveI18n(props.result_i18n, locale)}
       start={props.weight_kg}
-      table={props.sizes}
+      table={table}
       pieces={pieces}
       own={own && ctx.product ? { id: ctx.product.id, sizes: own } : null}
       number={digits || null}
