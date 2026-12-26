@@ -69,6 +69,8 @@
     "./helpers/order-road": "./src/helpers/order-road.tsx",
     "./helpers/van-shape": "./src/helpers/van-shape.ts",
     "./helpers/when-idle": "./src/helpers/when-idle.ts",
+    "./looks/t3/mist/mist.client": "./src/looks/t3/mist/mist.client.ts",
+    "./looks/t3/mist/letters": "./src/looks/t3/mist/letters.ts",
     "./looks/unread-settings": "./src/looks/unread-settings.ts",
     "./piece-check/strings": "./src/piece-check/strings.ts",
     "./looks": "./src/looks/index.ts",

@@ -4,7 +4,6 @@ import type { GoogleAtSignup } from "@/hooks/use-signup-google";
 import type { SignupHandover } from "@/lib/signup-handover";
 import { KEPT_ANSWERS_COOKIE, openingAnswers } from "@/lib/signup-kept-answers";
 import { signupShopLooks } from "@/lib/signup-shop-looks";
-import { signupTemplates } from "@/lib/signup-templates";
 import { SignupStage } from "@/app/(auth)/signup/signup-stage";
 
 const router = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() };
@@ -29,7 +28,6 @@ vi.mock("@/hooks/use-leaked-password", () => ({ useLeakedPassword: () => false }
 vi.mock("@/components/auth/auth-hero", () => ({ AuthHero: () => <div data-testid="promise" /> }));
 
 const LOOKS = signupShopLooks("usefermi.com");
-const TEMPLATES = signupTemplates();
 const EMPTY: SignupHandover = { name: "", phone: "", slug: null, sells: [], city: "" };
 const NOON: SignupHandover = { name: "Noon", phone: "", slug: "noon", sells: ["clothing"], city: "" };
 const GOOGLE: GoogleAtSignup = { offered: true, email: null, failed: false };
@@ -42,7 +40,7 @@ const step = () => screen.getByTestId("signup-steps").dataset.step;
 const next = () => fireEvent.submit(document.querySelector("form") as HTMLFormElement);
 const type = (id: string, value: string) => fireEvent.change(document.getElementById(id) as HTMLElement, { target: { value } });
 const open = (handover: SignupHandover = EMPTY, google: Partial<GoogleAtSignup> = {}) =>
-    render(<SignupStage handover={handover} google={{ ...GOOGLE, ...google }} looks={LOOKS} templates={TEMPLATES} />);
+    render(<SignupStage handover={handover} google={{ ...GOOGLE, ...google }} looks={LOOKS} />);
 const addressIsFree = () => waitFor(() => expect(screen.getByTestId("signup-store-address-line").dataset.state).toBe("available"));
 /** The answers of a visitor who comes from usefermi.com, up to the button of the last question. */
 async function answerAll() {
@@ -83,6 +81,7 @@ beforeEach(() => {
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() }));
     window.innerWidth = 1440;
     Element.prototype.scrollIntoView = vi.fn();
+    HTMLImageElement.prototype.decode = vi.fn().mockResolvedValue(undefined);
 });
 afterEach(() => {
     cleanup();
@@ -93,7 +92,6 @@ describe("SignupStage", () => {
     it("asks one question at a time and does not move on without its answer", async () => {
         open();
         expect(step()).toBe("sells");
-        expect(screen.getByTestId("promise")).toBeTruthy();
         next();
         expect(step()).toBe("sells");
         expect(screen.getByTestId("signup-sells-error").textContent).toContain("signup.err.sells");
@@ -112,24 +110,23 @@ describe("SignupStage", () => {
         expect(signupCalls()).toHaveLength(0);
     });
 
-    it("plays one scene of film a question, with templates for what they sell and the name up in lights", async () => {
-        const inScene = (template: string) => document.querySelector(`[data-template="${template}"]`);
+    it("fills the side with ready shops from the first question, and writes the name on the bottle", async () => {
         open();
+        const cinema = screen.getByTestId("signup-cinema");
+        expect(cinema.dataset.scene).toBe("books");
+        expect(screen.queryByTestId("promise")).toBeNull();
         fireEvent.click(screen.getByTestId("signup-sells-clothing"));
-        const film = await screen.findByTestId("signup-cinema");
-        expect(film.dataset.scene).toBe("sells");
-        expect(TEMPLATES.byTrade.clothing?.slice(0, 3).every(({ id }) => inScene(id))).toBe(true);
-        // The first kind ticked decides, as it does for the shop itself.
-        fireEvent.click(screen.getByTestId("signup-sells-perfume"));
-        expect(inScene("t3_mist")).toBeNull();
         next();
-        expect(film.dataset.scene).toBe("shop");
+        await waitFor(() => expect(cinema.dataset.scene).toBe("bottle"));
+        expect(screen.getByTestId("signup-bottle-name").textContent).toBe("signup.look.name");
         type("signup-business-name", "Noon");
-        expect(film.textContent).toContain("Noon");
-        expect(film.textContent).toContain("noon.");
+        expect(screen.getByTestId("signup-bottle-name").textContent).toBe("Noon");
+        await waitFor(() => expect(cinema.textContent).toContain("noon.usefermi.com"), { timeout: 4000 });
         next();
-        expect(film.dataset.scene).toBe("account");
-        expect(film.textContent).toContain("signup.film.account");
+        await waitFor(() => expect(cinema.dataset.scene).toBe("shop"));
+        expect(cinema.textContent).toContain("signup.film.lastStep");
+        // Their own kind of shop.
+        expect(cinema.querySelector('img[src="/onboarding/shop-clothing.jpg"]')).toBeTruthy();
     });
 
     it("on a phone keeps the shop itself over the question", async () => {

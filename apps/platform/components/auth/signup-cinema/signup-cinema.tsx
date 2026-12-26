@@ -1,116 +1,86 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { balooArabic, FERMI_DISPLAY } from "@/app/fonts/baloo";
-import { FilmClip, FilmFinish } from "@/components/first-run/film";
-import { KineticTitle } from "@/components/first-run/kinetic-title";
+import { useState, type ReactNode } from "react";
+import { balooArabic } from "@/app/fonts/baloo";
+import { useReducedMotion } from "@/components/first-run/film";
 import { useLanguage } from "@/hooks/use-language";
-import type { BusinessTypeId } from "@/lib/business-types";
 import { signupShopFilm } from "@/lib/merchant-guide/intro-films";
-import type { SignupStep, SignupTemplates } from "@/lib/signup-draft";
+import type { SignupStep } from "@/lib/signup-draft";
 import { cn } from "@/lib/utils";
-import { TemplateFan } from "./template-fan";
-import { TemplateStreet } from "./template-street";
-import { TemplateWall } from "./template-wall";
+import type { SceneId } from "./reel";
+import { SceneBooks } from "./scene-books";
+import { SceneBottle } from "./scene-bottle";
+import { SceneCar } from "./scene-car";
+import { SceneDesk } from "./scene-desk";
+import { SceneFilm } from "./scene-film";
+import { SceneGold } from "./scene-gold";
+import { SceneOranges } from "./scene-oranges";
+import { SceneRoses } from "./scene-roses";
+import { SceneTray } from "./scene-tray";
+import { useReel, type Layer } from "./use-reel";
 import "./signup-cinema.css";
-
-/** The lit street at night, and the first parcel packed as the phone lights up (public/onboarding). */
-const STREET_FILM = "day-done";
-const PARCEL_FILM = "day-order";
-const TITLE = "text-[clamp(44px,8.4cqw,92px)] font-extrabold leading-[1.15]";
 
 interface SignupCinemaProps {
     step: SignupStep;
-    /** What they sell first: it picks the film and the templates. */
-    trade: BusinessTypeId;
-    templates: SignupTemplates;
+    /** What they sell first, once ticked: it picks the shop beside the last question. */
+    trade: string | undefined;
     name: string;
     /** `noon.usefermi.com`, or null until there is a name to make one from. */
     address: string | null;
 }
 
 /**
- * Beside the sign-up questions on a wide screen: one scene of Fermi's film for
- * each question, with ready templates standing in it (Ali, 26 Dec: "replace it
- * with our cinematic videos, and some of the templates shown in a cinematic
- * way"). What they sell: a shop of that kind, and templates drawn for it. The
- * name: up in lights over a street of shops. The account: a wall of templates
- * above the first parcel, packed.
+ * Beside the sign-up questions on a wide screen: Fermi's best ready shops,
+ * one at a time and filling the whole side, cut together with Fermi's own film
+ * (Ali, 26 Dec: "replace it with our cinematic videos, and some of the
+ * templates shown in a cinematic way", then "Yes, build it in"). What they
+ * sell: five shops, then «هذا محلك». The name: written on a perfume bottle's
+ * label as they type it. The account: a shop of their own trade, then two more.
+ *
+ * Each scene is the template's own photos and letters moved by the page, not a
+ * recording, so it is sharp and whole in a window of any shape.
  */
-export function SignupCinema({ step, trade, templates, name, address }: SignupCinemaProps) {
+export function SignupCinema({ step, trade, name, address }: SignupCinemaProps) {
     const { t } = useLanguage();
-    const theirs = templates.byTrade[trade] ?? [];
-    const scenes: Record<SignupStep, ReactNode> = {
-        sells: (
-            <Scene film={signupShopFilm(trade)} shade="bg-[linear-gradient(180deg,rgba(11,9,7,0.78)_0%,rgba(11,9,7,0.35)_34%,rgba(11,9,7,0.1)_60%,rgba(11,9,7,0.6)_100%)]">
-                <TemplateFan templates={theirs} />
-                <h2 className={cn(TITLE, "absolute inset-x-0 top-[13cqw] px-[6cqw] text-center")}>
-                    <KineticTitle text={t("signup.film.sells")} delay={0.4} />
-                </h2>
-            </Scene>
-        ),
-        shop: (
-            <Scene film={STREET_FILM} shade="bg-[linear-gradient(180deg,rgba(11,9,7,0.6)_0%,rgba(11,9,7,0.15)_45%,rgba(11,9,7,0.35)_100%)]">
-                <TemplateStreet templates={theirs} />
-                <div className="absolute inset-x-0 top-[17cqw] flex flex-col items-center gap-[2.4cqw] px-[6cqw]">
-                    <h2 dir="auto" className={cn("signup-sign max-w-full truncate px-[0.3em] text-center text-[clamp(52px,11cqw,120px)] font-extrabold leading-[1.35]", name === "" ? "text-white/30" : "signup-sign-lit")}>
-                        {name === "" ? t("signup.look.name") : name}
-                    </h2>
-                    {/* Holds its place, so nothing moves when the address comes. */}
-                    <span className="flex h-11 max-w-full items-center">
-                        {address !== null && (
-                            <span dir="ltr" className="inline-flex h-11 max-w-full animate-pop-in items-center truncate rounded-full bg-white px-5 font-sans text-[15px] font-semibold text-[#1d1715]">
-                                {address}
-                            </span>
-                        )}
-                    </span>
-                </div>
-            </Scene>
-        ),
-        account: (
-            <Scene film={PARCEL_FILM} shade="bg-[linear-gradient(180deg,rgba(11,9,7,0.85)_0%,rgba(11,9,7,0.2)_55%,rgba(11,9,7,0.9)_100%)]">
-                <TemplateWall templates={templates.wall} />
-                {/* Fermi's own name stays readable over whatever slides under it. */}
-                <div className="absolute left-0 top-0 h-[30cqw] w-[52cqw] bg-[radial-gradient(closest-side_at_22%_28%,rgba(11,9,7,0.92),transparent)]" />
-                <h2 className={cn(TITLE, "absolute inset-x-0 bottom-[7cqw] px-[6cqw] text-center [text-shadow:0_6px_40px_rgba(0,0,0,0.6)]")}>
-                    <KineticTitle text={t("signup.film.account", { count: templates.count })} delay={0.6} />
-                </h2>
-            </Scene>
-        ),
+    const { off, on, next, started, onRef, nextRef } = useReel(step, useReducedMotion());
+    const [cloud, setCloud] = useState(false);
+
+    const scenes: Record<SceneId, (live: boolean) => ReactNode> = {
+        books: () => <SceneBooks />,
+        roses: (live) => <SceneRoses live={live} />,
+        desk: () => <SceneDesk />,
+        tray: () => <SceneTray />,
+        oranges: (live) => <SceneOranges live={live} />,
+        opened: (live) => <SceneFilm film="opened" live={live} title={t("signup.look.title")} delay={1.5} className="sc-title-opened" />,
+        bottle: (live) => <SceneBottle live={live} name={name} address={address} onCloud={setCloud} />,
+        shop: (live) => <SceneFilm {...signupShopFilm(trade)} live={live} title={t("signup.film.lastStep")} delay={1} className="sc-title-shop" />,
+        car: () => <SceneCar />,
+        gold: () => <SceneGold />,
     };
+    const layers: { layer: Layer; is: "off" | "on" | "next" }[] = [];
+    if (off) layers.push({ layer: off, is: "off" });
+    layers.push({ layer: on, is: "on" });
+    if (next) layers.push({ layer: next, is: "next" });
     return (
         <section
             aria-label={name || t("signup.look.title")}
             data-testid="signup-cinema"
-            data-scene={step}
-            className={cn(balooArabic.variable, FERMI_DISPLAY, "relative isolate h-full overflow-hidden bg-[#0b0907] text-white [container-type:inline-size]")}
+            data-scene={on.id}
+            className={cn(balooArabic.variable, "relative isolate h-full overflow-hidden bg-[#0b0907] [container-type:size]")}
         >
-            <AnimatePresence>
-                <motion.div
-                    key={step === "sells" ? `sells-${trade}` : step}
-                    className="absolute inset-0"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, scale: 1.12, filter: "blur(10px)" }}
-                    transition={{ duration: 0.9, ease: [0.4, 0, 0.2, 1] }}
+            {layers.map(({ layer: { n, id }, is }) => (
+                <div
+                    key={n}
+                    ref={is === "on" ? onRef : is === "next" ? nextRef : undefined}
+                    className={`sc-scene sc-${is}`}
+                    data-first={n === 0 || undefined}
+                    data-waits={is === "next" || !started || undefined}
                 >
-                    {scenes[step]}
-                </motion.div>
-            </AnimatePresence>
-            <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={92} height={28} unoptimized className="absolute left-12 top-10 z-10 brightness-0 invert" />
+                    {scenes[id](is !== "next" && started)}
+                </div>
+            ))}
+            <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={92} height={28} unoptimized className="sc-mark absolute z-10 h-auto" data-cloud={cloud || undefined} data-waits={!started || undefined} />
         </section>
-    );
-}
-
-function Scene({ film, shade, children }: { film: string; shade: string; children: ReactNode }) {
-    return (
-        <>
-            <FilmClip name={film} active still="end" />
-            <div className={cn("absolute inset-0", shade)} />
-            <FilmFinish />
-            {children}
-        </>
     );
 }

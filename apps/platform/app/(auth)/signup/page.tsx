@@ -7,11 +7,9 @@ import { firstValue, type SearchParams } from "@/lib/signup-handover";
 import { KEPT_ANSWERS_COOKIE, openingAnswers } from "@/lib/signup-kept-answers";
 import { GOOGLE_FAILED, GOOGLE_HELD, SIGNUP_GOOGLE_PARAM } from "@/lib/signup-paths";
 import { signupShopLooks } from "@/lib/signup-shop-looks";
-import { signupTemplates } from "@/lib/signup-templates";
 import { SignupStage } from "./signup-stage";
 
 const LOOKS = signupShopLooks(publicEnv.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN);
-const TEMPLATES = signupTemplates();
 
 /**
  * Rendered on the server for each visit, with what the owner typed on
@@ -32,7 +30,6 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
                 handover={openingAnswers(params, jar.get(KEPT_ANSWERS_COOKIE)?.value)}
                 google={{ offered: !isEmbeddedBrowser(sent.get("user-agent")), email: owner?.email ?? null, failed: cameBack === GOOGLE_FAILED }}
                 looks={LOOKS}
-                templates={TEMPLATES}
             />
         </>
     );
