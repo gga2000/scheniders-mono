@@ -276,7 +276,7 @@ function CustomerProfileContent({ phone }: { phone: string }) {
                     timeline are Team's customer insights, behind one card. */}
                 {!insights.allowed ? (
                     <div className="col-span-12">
-                        <PlanLockedTile feature="customers.insights" title={t("gate.name.customers.insights")} className="min-h-[160px]" />
+                        <PlanLockedTile feature="customers.insights" sample="customer" title={t("gate.name.customers.insights")} className="min-h-[160px]" />
                     </div>
                 ) : (
                     <>
