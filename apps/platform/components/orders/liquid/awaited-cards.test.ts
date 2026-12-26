@@ -41,6 +41,14 @@ describe("the card of a new order", () => {
         expect(shown).toHaveBeenCalledTimes(1);
     });
 
+    it("does not blink away when it could be seen already", async () => {
+        const row = drawCard("a", 200);
+        const card = await awaitCard("a", 900);
+        listHasChanged();
+        expect(card?.element).toBe(row);
+        expect(row.animate).not.toHaveBeenCalled();
+    });
+
     it("is not waited for forever, nor hidden after that", async () => {
         const coming = awaitCard("a", 900);
         vi.advanceTimersByTime(901);

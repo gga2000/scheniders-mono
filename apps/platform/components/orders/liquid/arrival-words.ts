@@ -42,10 +42,10 @@ export function arrivalWords(orders: readonly NewOrder[], { t, dir }: Teller, si
     const said = document.createElement("span");
     said.className = "flex min-w-0 flex-1 flex-col text-start leading-tight";
     said.append(
-        text("truncate font-bold", px.name, several ? t("orders.arrival.many", { count: orders.length }) : newest.name),
+        text("truncate font-bold", px.name, several ? t("orders.arrival.count", { count: orders.length }) : newest.name),
         text("truncate opacity-85", px.line, several
             ? t("orders.arrival.newest", { name: newest.name })
-            : newest.city ? t("orders.arrival.from", { city: newest.city }) : t("orders.arrival.many", { count: 1 })),
+            : newest.city ? t("orders.arrival.from", { city: newest.city }) : t("orders.arrival.count", { count: 1 })),
     );
 
     const sum = text("font-extrabold tabular-nums", px.amount, formatCount(Math.round(sumOf(orders))));

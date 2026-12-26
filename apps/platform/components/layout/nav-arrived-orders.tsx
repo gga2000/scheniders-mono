@@ -19,7 +19,7 @@ export function NavArrivedOrders({ collapsed }: { collapsed: boolean }) {
             )}
         >
             <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
-            <span className="sr-only">{t("orders.arrival.many", { count })}</span>
+            <span className="sr-only">{t("orders.arrival.count", { count })}</span>
         </span>
     );
 }
