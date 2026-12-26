@@ -112,7 +112,7 @@ export const MENU: readonly MenuSection[] = [
       { label: "Wallets", labelAr: "المحافظ", href: "/billing", needs: "adjust_balance" },
       { label: "WhatsApp costs", labelAr: "كلفة الواتساب", href: "/whatsapp" },
       // Build plan package 6: what each plan costs and holds. Only Ali changes it.
-      { label: "Plans and prices", labelAr: "الخطط والأسعار", href: "/plans", needs: "update_settings" },
+      { label: "Plans and prices", labelAr: "الباقات والأسعار", href: "/plans", needs: "update_settings" },
     ],
   },
   {

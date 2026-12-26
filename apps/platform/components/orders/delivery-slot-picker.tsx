@@ -54,11 +54,11 @@ export function DeliverySlotPicker({ value, onChange, className }: DeliverySlotP
         requestAnimationFrame(() => timeRef.current?.focus());
     };
 
-    const chip = "flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all";
+    const chip = "flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all max-md:min-h-11 max-md:gap-1.5 max-md:rounded-[14px] max-md:px-3.5 max-md:text-[15px] max-md:[&_svg]:h-4 max-md:[&_svg]:w-4";
     const idle = "bg-white border-[var(--card-border)] text-muted hover:bg-gray-50 dark:bg-transparent dark:hover:bg-white/5";
 
     return (
-        <div className={cn("flex flex-wrap items-center gap-1", className)} role="group" aria-label={t("orders.slot.label")}>
+        <div className={cn("flex flex-wrap items-center gap-1 max-md:gap-1.5", className)} role="group" aria-label={t("orders.slot.label")}>
             {DELIVERY_SLOT_PRESETS.map((preset) => {
                 const Icon = PRESET_ICON[preset];
                 const active = value === preset;
@@ -98,14 +98,14 @@ export function DeliverySlotPicker({ value, onChange, className }: DeliverySlotP
                             const v = e.target.value;
                             onChange(isExactTime(v) ? v : undefined);
                         }}
-                        className="h-7 rounded-lg border border-[var(--card-border)] bg-white px-2 text-[12px] tabular-nums dark:bg-transparent"
+                        className="h-7 rounded-lg border border-[var(--card-border)] bg-white px-2 text-[12px] tabular-nums dark:bg-transparent max-md:h-11 max-md:rounded-[14px] max-md:px-3 max-md:text-[16px]"
                     />
                     {exact && (
                         <button
                             type="button"
                             onClick={() => { onChange(undefined); setFieldOpen(false); }}
                             aria-label={t("orders.slot.clear")}
-                            className="p-1 rounded-md text-muted hover:text-foreground hover:bg-black/5"
+                            className="p-1 rounded-md text-muted hover:text-foreground hover:bg-black/5 max-md:grid max-md:h-11 max-md:w-11 max-md:place-items-center max-md:[&_svg]:h-5 max-md:[&_svg]:w-5"
                         >
                             <X className="h-3 w-3" aria-hidden="true" />
                         </button>

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, StickyNote } from "lucide-react";
 import { z } from "zod";
+import { FIELD, MAIN_BUTTON } from "@/components/shared/kit";
 import { formatWhen } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { SAVED_ONCE_UNSURE, SAVED_ONCE_UNSURE_AR } from "@/lib/answer-lost";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { TOPUP_NOTE_MAX, TOPUP_QUEUE_KEY, topupNoteSchema, type TopupQueueItem } from "@/lib/topup-queue";
@@ -84,15 +86,16 @@ export function ReceiptNotes({ row, canWrite, now }: { row: TopupQueueItem; canW
             maxLength={TOPUP_NOTE_MAX}
             placeholder={t("Add a note for the team", "اكتب ملاحظة للفريق")}
             aria-label={t("Add a note for the team", "اكتب ملاحظة للفريق")}
-            className="name-dir min-w-0 flex-1 resize-none rounded-xl bg-white/80 px-3 py-1.5 text-sm ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+            className={cn(FIELD, "name-dir min-w-0 flex-1 resize-none px-3 py-1.5 text-sm")}
           />
           <button
             type="button"
             onClick={submit}
             disabled={!words || add.isPending}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-semibold text-background disabled:opacity-40"
+            aria-busy={add.isPending}
+            className={cn(MAIN_BUTTON, "shrink-0")}
           >
-            {add.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
+            {add.isPending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             {t("Add note", "ضيف ملاحظة")}
           </button>
         </div>

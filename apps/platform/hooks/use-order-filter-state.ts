@@ -95,8 +95,9 @@ export function useOrderFilterState() {
         // must not close a Prime queue a reload restored.
         if (updated === prev) return;
         filtersRef.current = updated;
-        // A Prime queue («معالجة» / «راجع») is a view across every date; picking
-        // any filter leaves it, so every chip count is the list its click opens.
+        // A Prime queue («معالجة» / «راجع») is a view across every date, and so
+        // are the orders waiting from before today; picking any filter leaves
+        // it, so every chip count is the list its click opens.
         setPrimeQueue(null);
         setFiltersState(updated);
         if (userIdRef.current) {

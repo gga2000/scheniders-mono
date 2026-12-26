@@ -1,12 +1,13 @@
-import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import type { User } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { env } from '@/lib/env';
-import { inviteLinkIsFresh, provisionInvitedUserIfNeeded } from '@/lib/team-provisioning';
-import { supabaseServerFetch } from '@scheniders/shared/supabase-fetch';
+import { inviteLinkIsFresh, provisionInvitedUserIfNeeded, recordMailboxProven } from '@/lib/team-provisioning';
 import { safeRedirectPath } from '@scheniders/shared/safe-redirect-path';
 import { withFailureReport } from "@/lib/job-monitor";
+import { EMAIL_CONFIRMED_PARAM, isEmailUnproven } from '@/lib/email-unproven';
+import { redirectClient } from '@/lib/auth/redirect-client';
 import { recordEmailLinkGrant, sessionClaims } from '@/lib/auth/step-up';
+import { proveEmailByLink } from '@/lib/auth/unproven-email';
 import { createSupabaseServiceClient } from '@/lib/supabase-server';
 import { reportOrderError } from '@/lib/order-telemetry';
 import { DASHBOARD_HOSTS, dashboardRedirectUrl } from '@/lib/dashboard-host';
@@ -32,7 +33,10 @@ const otpTypeSchema = z.enum(['recovery', 'signup', 'email', 'email_change', 'in
  */
 const INVITE_LINKS: ReadonlySet<z.infer<typeof otpTypeSchema>> = new Set(['invite', 'magiclink', 'email']);
 
-type LinkClient = ReturnType<typeof createServerClient>;
+/** The links of a confirm mail. A new shop is open before one is pressed (lib/auth/unproven-email.ts). */
+const CONFIRM_LINKS: ReadonlySet<z.infer<typeof otpTypeSchema>> = new Set(['email', 'signup']);
+
+type LinkClient = ReturnType<typeof redirectClient>;
 type OpenedSession = { access_token: string } | null;
 
 /**
@@ -56,6 +60,47 @@ async function linkGrantRecorded(supabase: LinkClient, session: OpenedSession, u
     }
 }
 
+/** Where a confirm link that opens no session leaves whoever pressed it: login says the email is confirmed. */
+const confirmedAtLogin = (origin: string) => NextResponse.redirect(`${origin}/login?link=confirmed`);
+
+/**
+ * The confirm link of a shop that is already open. It proves the email and
+ * signs nobody in: when the address was mistyped, the one who pressed it is a
+ * stranger. Null for any other link, which the auth server is then asked about.
+ */
+async function answerConfirmLink(request: NextRequest, origin: string, tokenHash: string, next: string): Promise<NextResponse | null> {
+    const pressed = await proveEmailByLink(createSupabaseServiceClient(), tokenHash).catch((error: unknown) => {
+        reportOrderError(error, { operation: 'confirm-link' });
+        return null;
+    });
+    if (!pressed || pressed.link === 'unknown') return null;
+    if (pressed.link === 'stale') return NextResponse.redirect(`${origin}/login?link=old`);
+
+    // On the browser the owner is signed in on, the app opens and says so.
+    const page = new URL(next, origin);
+    page.searchParams.set(EMAIL_CONFIRMED_PARAM, 'confirmed');
+    const response = NextResponse.redirect(page);
+    const supabase = redirectClient(request, response);
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id !== pressed.user_id) return confirmedAtLogin(origin);
+    // The session's own copy of the account still says "not confirmed" until it is renewed.
+    const { error } = await supabase.auth.refreshSession();
+    if (error) reportOrderError(new Error(`Session not renewed after the confirm link: ${error.message}`), { operation: 'confirm-link-session' });
+    return response;
+}
+
+/**
+ * The auth server knew this confirm link and signed its presser in, but the
+ * shop is open already: a mail so late that its link was not moved yet. The
+ * same answer as for one that was: the email is proven, and nobody is let in.
+ */
+async function proveWithoutSession(supabase: LinkClient, origin: string, user: User): Promise<NextResponse> {
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) reportOrderError(new Error(`confirm link session not ended: ${error.message}`), { operation: 'confirm-link-signout' });
+    if (user.email) await recordMailboxProven(createSupabaseServiceClient(), user.id, user.email);
+    return confirmedAtLogin(origin);
+}
+
 async function handleGET(request: NextRequest) {
     // A link to an old dashboard address (the staff console's support view
     // and demo store, an email sent before the move) opens on the new one
@@ -75,25 +120,13 @@ async function handleGET(request: NextRequest) {
     const next = safeRedirectPath(searchParams.get('next'));
 
     if (tokenHash && type.success) {
-        const response = NextResponse.redirect(`${origin}${next}`);
+        if (CONFIRM_LINKS.has(type.data)) {
+            const answer = await answerConfirmLink(request, origin, tokenHash, next);
+            if (answer) return answer;
+        }
 
-        const supabase = createServerClient(
-            env.NEXT_PUBLIC_SUPABASE_URL,
-            env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-            {
-                global: { fetch: supabaseServerFetch() },
-                cookies: {
-                    getAll() {
-                        return request.cookies.getAll();
-                    },
-                    setAll(cookiesToSet) {
-                        cookiesToSet.forEach(({ name, value, options }) => {
-                            response.cookies.set(name, value, options);
-                        });
-                    },
-                },
-            }
-        );
+        const response = NextResponse.redirect(`${origin}${next}`);
+        const supabase = redirectClient(request, response);
 
         // Asked first: opening an invite stores a password on the account.
         const freshInvite = type.data === 'invite' && (await inviteLinkIsFresh(createSupabaseServiceClient(), tokenHash));
@@ -101,6 +134,7 @@ async function handleGET(request: NextRequest) {
 
         if (!error) {
             const u = data.user;
+            if (u && CONFIRM_LINKS.has(type.data) && isEmailUnproven(u)) return proveWithoutSession(supabase, origin, u);
             if (u) {
                 const meta = u.user_metadata as { full_name?: string; name?: string } | undefined;
                 const { reason } = await provisionInvitedUserIfNeeded({

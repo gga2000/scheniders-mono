@@ -4,11 +4,14 @@ import { useOrderStore } from "@/store/use-order-store";
 import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrderSearchBanner } from "@/components/orders/order-search-banner";
 import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
+import { QueueDone } from "@/components/orders/queue-done";
+import { WaitingOrdersLine } from "@/components/orders/waiting-orders-line";
 import { EmptyState } from "@/components/ui/empty-states";
 import { OrdersFirstRunPreview } from "@/components/first-run/previews-on-demand";
 import { PrimeQueueEmpty } from "@/components/orders/prime-queue-empty";
 import { PrimeHandledFold } from "@/components/orders/prime-handled-fold";
 import { usePrimeQueueHandledIds, usePrimeQueuePending } from "@/hooks/use-prime-queues";
+import { useWaitingBeforePending } from "@/hooks/use-waiting-before";
 import { useMemo } from "react";
 import { EASE_CHROME } from "@/components/layout/page-transition";
 import { motion } from "framer-motion";
@@ -39,7 +42,10 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
     useWarmWhenQuiet(loadPrimeParcelPanel);
     useWarmWhenQuiet(loadBlacklistDialog);
     const primeQueue = useOrderStore((s) => s.primeQueue);
+    const setPrimeQueue = useOrderStore((s) => s.setPrimeQueue);
     const primeQueuePending = usePrimeQueuePending(primeQueue);
+    const waitingBefore = useOrderStore((s) => s.waitingBefore);
+    const waitingPending = useWaitingBeforePending(waitingBefore);
     // In a «معالجة» / «راجع» list the handled orders leave the cards and
     // gather in one closed green bar at the bottom.
     const handledIds = usePrimeQueueHandledIds(primeQueue);
@@ -58,7 +64,7 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
     // window's rows landing and the list's deferred render catching up
     // (`listIsCurrent`): 1.5 s of «لا توجد طلبات مطابقة» above 9 orders.
     const listLoading = listOrders.length === 0
-        && (isRefreshing || ordersPending || previewing || primeQueuePending || (!showArchived && (!listIsCurrent || orderSearch.pending)));
+        && (isRefreshing || ordersPending || previewing || primeQueuePending || waitingPending || (!showArchived && (!listIsCurrent || orderSearch.pending)));
     const handledFold = (
         <PrimeHandledFold orders={handledOrders} renderCard={(order) => <VirtualizedOrderList {...cardListProps} orders={[order]} />} />
     );
@@ -101,6 +107,7 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                     {/* While searching, the list is a lookup across every date and status. */}
                     {!showArchived && <OrderSearchBanner count={filteredOrders.length} />}
                     <OrdersBlacklistNote />
+                    {!showArchived && <WaitingOrdersLine />}
 
                             {previewing && <OrderListPreviewStrip />}
 
@@ -119,6 +126,8 @@ export function OrdersPageList({ m }: { m: OrdersPageModel }) {
                                         <OrderRowsSkeleton variant="cards" />
                                     ) : searchFailedEmpty ? null : listOrders.length === 0 && primeQueue !== null ? (
                                         <PrimeQueueEmpty queue={primeQueue} />
+                                    ) : listOrders.length === 0 && waitingBefore && !showArchived ? (
+                                        <QueueDone title={t("orders.waiting.done")} hint={t("orders.waiting.doneHint")} onBack={() => setPrimeQueue(null)} />
                                     ) : listOrders.length === 0 && isFirstRun ? (
                                         <OrdersFirstRunPreview onNewOrder={() => setIsCreateModalOpen(true)} />
                                     ) : listOrders.length === 0 ? (

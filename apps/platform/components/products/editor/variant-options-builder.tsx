@@ -173,13 +173,13 @@ function SortableValueChip({
         <div
             ref={setNodeRef}
             style={style}
-            className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--pastel-blue)] text-blue-800 rounded-lg text-sm font-medium ${isDragging ? "shadow-lg opacity-90 z-50" : ""}`}
+            className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 max-md:min-h-11 max-md:gap-2.5 max-md:text-[16px] bg-[var(--pastel-blue)] text-blue-800 rounded-lg text-sm font-medium ${isDragging ? "shadow-lg opacity-90 z-50" : ""}`}
         >
             {/* Drag handle — visible on hover */}
             {!disabled && (
                 <button
                     type="button"
-                    className="opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none text-blue-500 hover:text-blue-700 -ml-1 transition-opacity"
+                    className="opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none text-blue-500 hover:text-blue-700 -ml-1 transition-opacity max-md:hidden"
                     {...attributes}
                     {...listeners}
                 >
@@ -218,7 +218,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={onRemove}
-                    className="text-blue-600 hover:text-blue-900"
+                    className="text-blue-600 hover:text-blue-900 max-md:-m-2 max-md:p-2 max-md:[&_svg]:h-4 max-md:[&_svg]:w-4"
                 >
                     <X className="w-3 h-3" />
                 </button>
@@ -319,7 +319,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={() => setEditingMeasurement(true)}
-                    className="text-blue-600 transition-colors hover:text-blue-900"
+                    className="text-blue-600 transition-colors hover:text-blue-900 max-md:-m-2 max-md:p-2 max-md:[&_svg]:h-4 max-md:[&_svg]:w-4"
                     title={t("products.variants.editMeasurement")}
                     aria-label={`${t("products.variants.editMeasurement")}: ${value}`}
                 >
@@ -443,7 +443,7 @@ function SortableOptionGroup({
                 {!disabled && (
                     <button
                         type="button"
-                        className="mt-2 cursor-grab active:cursor-grabbing touch-none text-muted hover:text-foreground transition-colors"
+                        className="mt-2 cursor-grab active:cursor-grabbing touch-none text-muted hover:text-foreground transition-colors max-md:hidden"
                         {...attributes}
                         {...listeners}
                     >
@@ -451,7 +451,7 @@ function SortableOptionGroup({
                     </button>
                 )}
 
-                <div className="flex-1 space-y-3">
+                <div className="flex-1 space-y-3 max-md:min-w-0">
                     {/* Type selector + name input row */}
                     <div className="flex items-center gap-2">
                         {/* Option type dropdown */}
@@ -506,7 +506,7 @@ function SortableOptionGroup({
                                 t("products.variants.optionNamePlaceholder")
                             }
                             readOnly={disabled}
-                            className="flex-1 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                            className="flex-1 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] max-md:min-w-0 max-md:text-[16px]"
                         />
                     </div>
 
@@ -556,12 +556,12 @@ function SortableOptionGroup({
                                                 placeholder={
                                                     t("products.variants.typeAndPress")
                                                 }
-                                                className="min-w-[140px] px-3 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                                                className="min-w-[140px] max-md:min-h-11 max-md:text-[16px] px-3 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => onAddValue(valueInput)}
-                                                className="p-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg hover:bg-[var(--pastel-green)] transition-colors"
+                                                className="p-1.5 max-md:grid max-md:h-11 max-md:w-11 max-md:place-items-center bg-[var(--pastel-mint)] text-teal-700 rounded-lg hover:bg-[var(--pastel-green)] transition-colors"
                                                 title={t("products.variants.addValue")}
                                             >
                                                 <Plus className="w-3.5 h-3.5" />
@@ -579,7 +579,7 @@ function SortableOptionGroup({
                     <button
                         type="button"
                         onClick={onRemoveGroup}
-                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors mt-1 dark:hover:bg-rose-500/15"
+                        className="p-1.5 max-md:-m-2 max-md:p-3.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors mt-1 dark:hover:bg-rose-500/15"
                         title={t("products.variants.removeOption")}
                     >
                         <Trash2 className="w-4 h-4" />

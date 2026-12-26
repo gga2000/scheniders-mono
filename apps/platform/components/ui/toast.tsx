@@ -45,7 +45,7 @@ ToastViewport.displayName = "ToastViewport";
    Variant Configuration — Warm Palette
    Uses the app's pastel status colors
    ============================================ */
-const variantConfig: Record<ToastVariant, {
+export const variantConfig: Record<ToastVariant, {
     icon: React.ReactNode;
     accentColor: string;
     iconBg: string;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { StatusView } from "@/components/status/status-view";
-import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
+import { ConsoleLangProvider, useMerchantsLang, type ConsoleLang } from "@/lib/console-lang";
 import type { CheckDetail, Part, PartState } from "@/lib/system-status";
 import type { BoardPart, StatusAnswer } from "@/lib/system-status-board";
 
@@ -21,15 +21,16 @@ function part(part: Part, state: PartState, fact: string, detail: CheckDetail, s
 
 /**
  * Invented numbers for «System status» on the Previews page: Prime refusing
- * our login for the last 90 minutes, one slow hour of the hourly jobs in the
- * night, WhatsApp off on purpose, a quiet receipts queue.
+ * our login for the last 90 minutes, two receipts waiting too long, one slow
+ * hour of the hourly jobs in the night, WhatsApp not watched.
  */
-export function sampleStatus(nowMs: number): StatusAnswer {
+export function sampleStatus(nowMs: number, lang: ConsoleLang): StatusAnswer {
   const at = (minutesAgo: number) => new Date(nowMs - minutesAgo * MIN).toISOString();
   const primeFrom = new Date(Math.floor(nowMs / SLOT) * SLOT - 5 * SLOT + 3 * MIN).toISOString();
   return {
     now: new Date(nowMs).toISOString(),
     gates: { paying: 11, shops: 63, couriers: 1, first_paid_at: new Date(nowMs - 75 * 24 * 60 * MIN).toISOString() },
+    demo_store: "https://demo.example/",
     orders: {
       last_order_at: at(4),
       last_hour: 38,
@@ -40,23 +41,23 @@ export function sampleStatus(nowMs: number): StatusAnswer {
     },
     board: {
       checked_at: at(2),
-      month_up_pct: 99.6,
+      month_up_pct: 99.3,
       parts: [
         part("orders", "ok", "last order 4 min ago", { code: "orders_ok", minutes: 4, lastHour: 38, usualHour: 34 }, day("ok"), nowMs, 100),
         part("store", "ok", "opens in 1.2 s", { code: "store_ok", ms: 1240 }, day("ok", [30, 31, "warn"]), nowMs, 99.9),
         part("prime", "down", "Prime refuses our login", { code: "prime_login_refused", links: 4 }, day("ok", [90, 95, "down"]), nowMs, 97.1),
         part("hourly_jobs", "ok", "every job ran", { code: "jobs_ok" }, day("ok", [20, 20, "warn"]), nowMs, 100),
         part("admin_lists", "ok", "slowest 0.6 s", { code: "lists_ok", total: 9, slowestMs: 640 }, day("ok"), nowMs, 99.8),
-        part("receipts", "ok", "longest 12 min", { code: "receipts_waiting", waiting: 2, oldestMinutes: 12 }, day("ok"), nowMs, 100),
+        part("receipts", "warn", "longest 2 h 25 min", { code: "receipts_long", waiting: 2, oldestMinutes: 145 }, day("ok", [94, 95, "warn"]), nowMs, 100),
         part("phone_alerts", "ok", "last sent 10:41", { code: "phone_ok", lastSentAt: at(1), sentHour: 41 }, day("ok"), nowMs, 100),
         part("whatsapp", "off", "silent, no alerts", { code: "off" }, day("off"), nowMs, null),
       ],
       incidents: [
-        { part: "prime", started_at: primeFrom, ended_at: null, fact: "Prime refuses our login" },
-        { part: "admin_lists", started_at: "2026-12-14T19:53:00Z", ended_at: "2026-12-15T23:01:00Z", fact: "could not load: Subscriptions" },
-        { part: "prime", started_at: "2026-11-22T08:10:00Z", ended_at: "2026-11-26T09:30:00Z", fact: "Prime refuses our login" },
+        { part: "prime", started_at: primeFrom, ended_at: null, fact: "Prime refuses our login", detail: { code: "prime_login_refused", links: 4 } },
+        { part: "admin_lists", started_at: "2026-12-14T19:53:00Z", ended_at: "2026-12-14T22:33:00Z", fact: "could not load: Subscriptions", detail: { code: "lists_failed", total: 9, failed: ["Subscriptions"] } },
+        { part: "prime", started_at: "2026-11-22T08:10:00Z", ended_at: "2026-11-26T09:30:00Z", fact: "Prime refuses our login", detail: { code: "prime_login_refused", links: 4 } },
       ],
-      off: [{ part: "whatsapp", off_since: "2026-12-14T09:00:00Z", note: "Switched off on purpose by Ali, 14 Dec 2026" }],
+      off: [{ part: "whatsapp", off_since: "2026-12-14T09:00:00Z", note: lang === "ar" ? "وكفه Ali عن قصد" : "Ali stopped it on purpose" }],
     },
   };
 }
@@ -69,7 +70,7 @@ export function StatusSample() {
   return (
     <ConsoleLangProvider lang={lang}>
       <StatusView
-        answer={sampleStatus(nowMs)}
+        answer={sampleStatus(nowMs, lang)}
         nowMs={nowMs}
         langSwitch={<MerchantsLangSwitch lang={lang} onChange={setLang} />}
         admin={{
@@ -90,7 +91,7 @@ export function StatusSample() {
               ],
               few: [
                 { page: "/usage", label: "Orders by hour", opens: 2, people: ["Ali"] },
-                { page: "/whatsapp-costs", label: "WhatsApp costs", opens: 0, people: [] },
+                { page: "/whatsapp", label: "WhatsApp costs", opens: 0, people: [] },
               ],
             },
           },

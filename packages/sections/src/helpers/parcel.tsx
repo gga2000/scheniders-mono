@@ -77,7 +77,9 @@ export function Parcel({ orderNumber, stage, children }: ParcelProps) {
   );
 }
 
-/* W 150, H 90, D 108: every plane is placed from the middle of the box. */
+/* W 150, H 90, D 108: every plane is placed from the middle of the box. The
+   label is as wide as its number, which some shops' faces set 15px wider than
+   others, and stays on the side it is stuck to. */
 const CSS = `
 .bk-parcel{--w:150px;--h:90px;--d:108px;--red:#e5243b;--land:cubic-bezier(.22,1,.36,1);--fold:cubic-bezier(.45,.05,.3,1.12);--move:cubic-bezier(.4,0,.2,1);position:relative;height:202px;margin:0 auto;max-width:300px;direction:ltr;contain:layout style;pointer-events:none}
 .bk-parcel i,.bk-parcel div{position:absolute;display:block}
@@ -113,7 +115,7 @@ const CSS = `
 .p-roll i{opacity:0;animation:p-roll-seen .96s linear 1.22s backwards;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,transparent 0 8.5px,#d8b183 9px 11.5px,#b9142a 12px 13px,var(--red) 13.5px)}
 .p-roll i:last-child{background:conic-gradient(from 20deg,rgb(255 255 255/.2),transparent 18% 50%,rgb(255 255 255/.14) 58%,transparent 72%),radial-gradient(circle,transparent 0 8.5px,#ecca9c 9px 11.5px,#c4162d 12px 13px,var(--red) 13.5px);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
 .p-marks{position:absolute;right:9px;bottom:7px;width:40px;color:#7d5227;opacity:.55}
-.p-label{position:absolute;left:12px;top:15px;width:104px;padding:7px 8px 6px;border-radius:3px;background:#fff;color:#1c1a17;box-shadow:0 1px 1.5px rgb(60 38 14/.35);font:800 14.5px/1 var(--bk-font-body,system-ui),system-ui,sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;transform:rotate(-2.5deg);animation:p-label .3s cubic-bezier(.5,0,.3,1) 2.14s backwards}
+.p-label{position:absolute;left:12px;top:15px;min-width:104px;max-width:126px;padding:7px 7.5px 6px 8px;border-radius:3px;background:#fff;color:#1c1a17;box-shadow:0 1px 1.5px rgb(60 38 14/.35);font:800 14.5px/1 var(--bk-font-body,system-ui),system-ui,sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums;text-align:left;white-space:nowrap;transform:rotate(-2.5deg);animation:p-label .3s cubic-bezier(.5,0,.3,1) 2.14s backwards}
 .p-label bdi{display:block;max-width:100%;overflow:hidden;text-overflow:clip}
 .p-bars{display:block;height:13px;margin-bottom:6px;background:repeating-linear-gradient(90deg,#1c1a17 0 2px,transparent 2px 3px,#1c1a17 3px 4px,transparent 4px 7px,#1c1a17 7px 10px,transparent 10px 11px,#1c1a17 11px 12px,transparent 12px 14px)}
 @keyframes p-view{from{transform:translateY(-14px) rotateX(-39deg) rotateY(-50deg)}}

@@ -9,7 +9,7 @@ import { IqdInput } from "./iqd-input";
 import { SellUnitFields } from "./sell-unit-fields";
 import { FloorPriceField } from "./floor-price-field";
 import { UnitPriceInput } from "./unit-price-input";
-import { pricePerUnit, productSoldBy } from "@scheniders/shared";
+import { usePriceState } from "./use-price-state";
 import { CardTitle, EditCue, FieldError, editorCard, fieldBox, fieldLabel, invalidBox } from "./editor-card";
 
 interface ProductPriceCardProps {
@@ -60,8 +60,7 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
         focusAfter.current = null;
     }, [open]);
     // Sold by the kilo (idea 18): the boxes show and take the price of one kilo; the stored price is one step's.
-    const by = productSoldBy(formData);
-    const shown = (stepPrice: number) => (by && stepPrice > 0 ? pricePerUnit(stepPrice, by.step) : stepPrice);
+    const { by, shown, before, cost, floor, profit: earned } = usePriceState({ formData, profitAmount, showCost, showFloor });
     const perUnit = by ? ` / ${t(`sellUnit.${by.unit}`)}` : "";
     const iqd = <span className="shrink-0 pt-2 text-[15px] font-medium text-muted">{t("products.ed.iqd")}{perUnit}</span>;
     // The example is light type: a grey bold number read as a price already set.
@@ -83,29 +82,20 @@ export function ProductPriceCard({ formData, updateField, profitAmount, discount
     }
 
     const refused = !!priceError && formData.price <= 0;
-    const before = shown(formData.compare_at_price);
-    const cost = showCost ? shown(formData.cost) : 0;
-    const floor = showFloor ? shown(formData.floor_price) : 0;
     const anyExtra = before > 0 || cost > 0 || floor > 0;
-    const profitShown = profitAmount === null ? null : by ? Math.round(profitAmount / by.step) : profitAmount;
-    const profit =
-        showCost && profitShown !== null && formData.price > 0 ? (
-            <span
-                dir={textDir}
-                className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[13px] font-semibold tabular-nums",
-                    profitShown < 0
-                        ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
-                        : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-                )}
-            >
-                {by
-                    ? t(profitShown < 0 ? "sellUnit.loss" : "sellUnit.profit", { amount: formatCount(Math.abs(profitShown)), unit: t(`sellUnit.${by.unit}`) })
-                    : profitShown < 0
-                    ? t("productEditor.price.loss", { amount: formatCount(-profitShown) })
-                    : t("productEditor.price.profit", { amount: formatCount(profitShown) })}
-            </span>
-        ) : null;
+    const profit = earned && (
+        <span
+            dir={textDir}
+            className={cn(
+                "rounded-full px-2.5 py-0.5 text-[13px] font-semibold tabular-nums",
+                earned.loss
+                    ? "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                    : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+            )}
+        >
+            {earned.text}
+        </span>
+    );
     const extrasTitle = showFloor ? t("floor.extras") : showCost ? t("productEditor.price.extras") : t("productEditor.price.extrasNoCost");
     const saved = showCost ? (
         t("productEditor.price.summary", { before: before > 0 ? formatCount(before) : "-", cost: cost > 0 ? formatCount(cost) : "-" })

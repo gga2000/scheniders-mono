@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { SaveMark } from "@scheniders/ui/save-mark";
 import Link from "next/link";
-import { Loader2, Save } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { RULE_ICONS, WARNING_ICONS } from "@/components/settings/label-mark-icons";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
 import { labelBrandFromSettings, labelRuleKind, labelWarningsFromSettings, useLabelLogo } from "@/hooks/use-label-brand";
@@ -45,6 +46,7 @@ export function PrintingSettings() {
     // The fields as edited; null = nothing changed, so they show what is saved.
     const [draft, setDraft] = useState<SettingValue<"print_settings"> | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [saves, setSaves] = useState(0);
     const printSettings = draft ?? readSetting(settings, "print_settings");
     const change = (patch: Partial<SettingValue<"print_settings">>) => setDraft({ ...printSettings, ...patch });
 
@@ -54,6 +56,7 @@ export function PrintingSettings() {
         setIsSaving(false);
         if (result.success) {
             setDraft(null);
+            setSaves((n) => n + 1);
             toast.success(t("settings.print.saved"));
         } else toast.error(t("settings.print.saveFailed"), result.error);
     };
@@ -289,7 +292,7 @@ export function PrintingSettings() {
                             disabled={isSaving}
                             className="inline-flex h-9 items-center gap-2 rounded-xl bg-(--ink) px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                         >
-                            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                            <SaveMark saving={isSaving} saves={saves} />
                             <bdi>{isSaving ? t("common.saving") : t("settings.print.save")}</bdi>
                         </button>
                     </div>

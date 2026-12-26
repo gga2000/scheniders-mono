@@ -1,15 +1,13 @@
 "use client";
 
-import { CheckCircle2, Clock, Inbox, Lightbulb, ThumbsDown, ThumbsUp } from "lucide-react";
-import { supportWaitMinutes } from "@scheniders/shared/support-hours";
+import { CheckCircle2, Inbox, Lightbulb, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ChatWaitChip } from "@/components/support/chat-wait-chip";
 import { cn } from "@/lib/utils";
 import { useLiveTick } from "@/hooks/use-live-tick";
 import { formatDayTime } from "@/lib/format";
-import { waitTone } from "@/lib/wait-tone";
 import {
   changeRequestClock,
   changeRequestDueAt,
-  formatWait,
   SUPPORT_REASON_LABELS,
   SUPPORT_REASON_LABELS_AR,
   type SupportInboxRow,
@@ -92,15 +90,7 @@ export function SupportCaseList({ cases, selectedId, onSelect, isLoading, emptyL
                 {c.tenants?.business_name ?? t("Unknown shop", "متجر مو معروف")}
               </span>
               {c.status === "waiting_us" && c.waiting_since ? (
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-                    waitTone(supportWaitMinutes(Date.parse(c.waiting_since), now)),
-                  )}
-                >
-                  <Clock className="h-3 w-3" />
-                  <span className="name-dir">{formatWait(c.waiting_since, now, lang)}</span>
-                </span>
+                <ChatWaitChip since={c.waiting_since} now={now} short />
               ) : c.status === "solved" ? (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground/70">
                   {c.rating === "yes" && <ThumbsUp className="h-3 w-3 text-[var(--ink-green)]" />}

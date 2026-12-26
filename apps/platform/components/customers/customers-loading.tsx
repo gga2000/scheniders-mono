@@ -50,9 +50,9 @@ export function CustomerCardsLoading() {
 export function CustomersLoading() {
     const { t } = useLanguage();
     return (
-        <div className="customers-page min-h-screen px-6 md:px-8 pt-4 pb-8 bg-background">
+        <div className="customers-page min-h-screen px-6 max-md:px-4 md:px-8 pt-4 max-md:pt-1 pb-8 bg-background">
             <div className="max-w-[1920px] mx-auto space-y-3">
-                <h1 className="flex h-10 items-center text-3xl font-bold tracking-tight text-foreground">{t("customers.title")}</h1>
+                <h1 className="flex h-10 items-center text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("customers.title")}</h1>
                 <CustomerViewsLoading />
                 <div aria-hidden className="py-1.5">
                     <div className="h-[58px] rounded-2xl border border-(--card-border) bg-(--card-bg) animate-pulse" />

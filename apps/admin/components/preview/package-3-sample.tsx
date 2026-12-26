@@ -49,6 +49,7 @@ const NEEDS_ACTION: WindowFacts = {
     preview: "شلون أطبع اللاصقات؟",
   },
   call_back: { task_id: "00000000-0000-4000-8000-0000000000d1", due_at: "2026-12-17T07:00:00Z" },
+  renewal_call: { due_at: "2026-12-16T15:00:00Z", topic: "renewal_price" },
   my_recent_call: { id: "00000000-0000-4000-8000-0000000000e1", outcome: "no_answer", note: "", created_at: minutesAgo(3), call_back_at: null },
   take_back: { tx_id: TAKE_BACK_TX, amount_iqd: 25_000, at: minutesAgo(4), by: "Ali" },
 };
@@ -60,6 +61,7 @@ const ALL_WELL: WindowFacts = {
   receipt: null,
   chat: null,
   call_back: null,
+  renewal_call: null,
 };
 
 const NEW_SHOP: WindowFacts = {
@@ -123,6 +125,7 @@ export function Package3Sample() {
               desk={null}
               facts={NEEDS_ACTION}
               steps={{ canSendLink: true, canChangeLogin: true, open: null, waiting: false, onOpen: () => undefined }}
+              now={NOW}
             />
           </Block>
           <Block title="Log a call">
@@ -132,6 +135,7 @@ export function Package3Sample() {
                 shopName="عطور الرافدين"
                 recent={NEEDS_ACTION.my_recent_call}
                 promised={NEEDS_ACTION.call_back?.due_at ?? null}
+                renewalTopic={NEEDS_ACTION.renewal_call?.topic ?? null}
                 now={NOW}
                 onDone={() => undefined}
               />

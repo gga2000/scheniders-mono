@@ -12,7 +12,7 @@ import { FloorRoomLine } from "./floor-room-line";
 type CustomMode = "amount" | "percent" | "final";
 const CUSTOM_MODES: readonly CustomMode[] = ["amount", "percent", "final"];
 
-const CHIP = cn(OW_CHIP_BTN, "h-8 rounded-[10px] px-3 text-[12.5px] tabular-nums");
+const CHIP = cn(OW_CHIP_BTN, "h-8 rounded-[10px] px-3 text-[12.5px] tabular-nums max-md:h-11 max-md:rounded-[14px] max-md:px-4 max-md:text-[15px]");
 
 const plain = (amount: number) => amount.toLocaleString("en-US");
 const isQuickAmount = (amount: number) => DISCOUNT_QUICK_AMOUNTS.some((quick) => quick === amount);
@@ -125,7 +125,7 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
 
             {boxOpen && (
                 <div className="flex flex-wrap items-center gap-2">
-                    <div role="group" aria-label={t("orderWindow.discount.other")} data-slide-pick="" className="inline-flex h-9 items-center rounded-xl border border-[var(--ow-line)] p-0.5 [--pick-bg:var(--ow-on)] [--pick-radius:10px]">
+                    <div role="group" aria-label={t("orderWindow.discount.other")} data-slide-pick="" className="inline-flex h-9 items-center rounded-xl border border-[var(--ow-line)] p-0.5 [--pick-bg:var(--ow-on)] [--pick-radius:10px] max-md:h-[52px] max-md:rounded-[16px]">
                         {CUSTOM_MODES.map((option) => (
                             <button
                                 key={option}
@@ -133,7 +133,7 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
                                 aria-pressed={mode === option}
                                 onClick={() => { setMode(option); setDraft(null); }}
                                 className={cn(
-                                    "h-full rounded-[10px] px-3 text-xs font-semibold transition-colors",
+                                    "h-full rounded-[10px] px-3 text-xs font-semibold transition-colors max-md:rounded-[13px] max-md:text-[15px]",
                                     mode === option ? "bg-[var(--ow-on)] text-[var(--ow-on-text)]" : "text-foreground hover:bg-[var(--background)]",
                                 )}
                             >
@@ -150,15 +150,15 @@ export function OrderWindowDiscount({ subtotal, delivery, discount, rule, onRule
                         onBlur={() => setDraft(null)}
                         aria-label={t(`orderWindow.discount.mode.${mode}`)}
                         placeholder="0"
-                        className={cn(OW_FIELD, "w-32 text-right font-bold tabular-nums")}
+                        className={cn(OW_FIELD, "w-32 text-right font-bold tabular-nums max-md:w-36")}
                     />
-                    <span className="text-xs text-muted">{mode === "percent" ? "%" : t("common.iqd")}</span>
+                    <span className="text-xs text-muted max-md:text-[15px]">{mode === "percent" ? "%" : t("common.iqd")}</span>
                 </div>
             )}
 
             {discount > 0 && (
-                <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted" data-discount-result="">
-                    <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold tabular-nums text-red-700 dark:bg-red-400/15 dark:text-red-300">
+                <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted max-md:text-[14px]" data-discount-result="">
+                    <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold tabular-nums text-red-700 max-md:text-[14px] dark:bg-red-400/15 dark:text-red-300">
                         {formatIQDChange(-discount)}
                     </span>
                     <bdi dir={dir}>

@@ -9,7 +9,7 @@ import { HelperChangeCard } from "@/components/helper/helper-change-card";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import type { HelperCard } from "@/lib/helper/protocol";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { cn } from "@/lib/utils";
 
 const BOX = "w-full overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)]";

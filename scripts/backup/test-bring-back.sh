@@ -21,7 +21,7 @@ sign_in() { curl -fsS "$api/auth/v1/token?grant_type=password" -H "apikey: $ANON
 
 "$stack/up.sh" >"$work/up.log" 2>&1 || { tail -20 "$work/up.log"; exit 1; }
 sign_in || fail "the owner should be able to sign in before the copy"
-psql "$admin" -qc "drop function public.e2e_refresh_customers()" # the stack's own helper, only a superuser can make it
+psql "$admin" -qc "drop function public.e2e_refresh_customers(), public.e2e_google_code(uuid, text)" # the stack's own helpers, only a superuser can make them
 sql >/dev/null <<'SQL'
 insert into tenants (id, business_name, slug) values ('00000000-0000-4000-8000-000000000001', 'متجر', 'copy-test');
 insert into products (tenant_id, name, price) values ('00000000-0000-4000-8000-000000000001', 'عطر', 25000);

@@ -61,7 +61,7 @@ export function OrderWindowTotal({ total, onTotal, className }: { total: number;
                 data-order-total-input=""
                 className={cn(
                     size,
-                    "h-11 w-[170px] shrink-0 rounded-xl border-2 border-foreground bg-[var(--card-bg)] px-3 text-right shadow-none outline-none ring-4 ring-foreground/[0.08] focus:shadow-none! focus-visible:outline-none!",
+                    "h-11 w-[170px] shrink-0 rounded-xl border-2 border-foreground bg-[var(--card-bg)] px-3 text-end shadow-none outline-none ring-4 ring-foreground/[0.08] focus:shadow-none! focus-visible:outline-none!",
                     className,
                 )}
             />
@@ -75,7 +75,7 @@ export function OrderWindowTotal({ total, onTotal, className }: { total: number;
             title={t("orderWindow.total.editHint")}
             data-order-total-edit=""
             className={cn(
-                "group/total -mr-2 inline-flex shrink-0 items-center gap-2 rounded-xl px-2 py-0.5 transition-colors hover:bg-[var(--background)]",
+                "group/total -me-2 inline-flex shrink-0 items-center gap-2 rounded-xl px-2 py-0.5 transition-colors hover:bg-[var(--background)]",
                 className,
             )}
         >

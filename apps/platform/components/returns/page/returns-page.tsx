@@ -3,11 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { ArrowLeftRight, ExternalLink, Loader2, PackageCheck, PackageOpen, RotateCcw, Smartphone, Truck, Undo2, X, Zap } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowLeftRight, ExternalLink, Loader2, PackageCheck, PackageOpen, RotateCcw, ScanLine, Smartphone, Truck, Undo2, X, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
 import { Switch } from "@scheniders/ui/switch";
 import { useAuth } from "@/components/auth/auth-provider";
+import { PHONE_LOOK } from "@/components/mobile/shell/phone-look";
+import { PhonePills } from "@/components/mobile/shell/phone-pills";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "@/hooks/use-toast";
 import { useReturnsSession, type ScannedReturn } from "@/hooks/use-returns-session";
 import { useProcessReturn, useUndoReturn } from "@/hooks/use-process-return";
@@ -15,6 +19,7 @@ import { useBulkTakeIn, type TakeInResult } from "@/hooks/use-bulk-take-in";
 import { usePrimeQueues } from "@/hooks/use-prime-queues";
 import { usePrimeOpenReturns } from "@/hooks/use-prime-open-returns";
 import { useReturnsToday } from "@/hooks/use-returns-today";
+import { useUnpackedReturns } from "@/hooks/use-unpacked-returns";
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { orderRepository } from "@/lib/repositories/order-repository";
@@ -23,6 +28,7 @@ import { courierReturnReason } from "@/lib/returns/courier-reason";
 import { returnLanes, ageTone } from "@/lib/returns/lanes";
 import { takeInTargets } from "@/lib/returns/take-in-targets";
 import type { TodayReturn } from "@/lib/returns/today";
+import type { UnpackedParcel } from "@/lib/returns/unpacked";
 import { isAfterSaleRefusal, type ReturnDestination, type ReturnItemDestination } from "@/lib/returns/process-return";
 import { primeTrack } from "@/lib/prime/track";
 import { extractScannedOrderId } from "@/lib/scan-utils";
@@ -35,6 +41,15 @@ import { useAfterSaleIntake } from "@/hooks/use-after-sale-intake";
 import { ReturnReasonPicker } from "@/components/returns/return-reason-picker";
 import { ReturnsLane } from "./returns-lane";
 import { ReturnsTodayLane } from "./returns-today-lane";
+import { ReturnUnpack } from "./unpack/return-unpack";
+
+const ReturnsCamera = dynamic(() => import("@/components/mobile/returns/returns-camera").then((m) => ({ default: m.ReturnsCamera })), { ssr: false });
+
+/** The desk's small print and buttons at a finger's size. */
+const PHONE_SIZES = "[&_button:not([role=switch])]:min-h-11 [&_input[type=checkbox]]:size-6 [&_.text-xs]:text-[14px] [&_.text-sm]:text-[16px]";
+
+const LANES = ["onTheWay", "ready", "today"] as const;
+type Lane = (typeof LANES)[number];
 
 const FAST_KEY = "returns:fastIntake";
 /** How long the fast intake's undo strip stays after a scan (board idea b3). */
@@ -45,14 +60,23 @@ interface FastDone {
     orderNumber: string;
 }
 
+const unpackedParcel = (order: Order, destinations: ReturnItemDestination[]): UnpackedParcel =>
+    ({ orderId: order.id, orderNumber: order.order_id, items: order.items ?? [], destinations });
+
 /**
  * The returns page (board layout A, Ali 19 Dec): three lanes, «بالطريق»,
  * «عند برايم، جاهزة تستلمها» and «استلمتها اليوم», with the scan box always
  * on top. A scan anywhere on the page takes the parcel off the Prime lanes;
  * with «استلام سريع» on it goes straight back on the shelf. The desk window
- * on the Orders page stays as it is.
+ * on the Orders page stays as it is. A phone scans with its own camera and
+ * shows one lane at a time.
  */
-export function ReturnsPage({ initialOrder = "" }: { /** An order number to start with in the scan box. */ initialOrder?: string }) {
+export function ReturnsPage({ initialOrder = "", scanning = false }: {
+    /** An order number to start with in the scan box. */
+    initialOrder?: string;
+    /** Opens with the phone's camera on. */
+    scanning?: boolean;
+}) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const { profile, user, tenantId } = useAuth();
@@ -69,6 +93,8 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const processReturn = useProcessReturn();
     const undoReturn = useUndoReturn();
     const bulk = useBulkTakeIn();
+    const unpacked = useUnpackedReturns();
+    const { add: unpack } = unpacked;
     const { reasons } = useOrderReasons("reject", { enabledOnly: true });
     const reasonOptions = useMemo(() => reasons.map((r) => r.label_ar), [reasons]);
     const dayCardAllowed = usePlanFeature("orders.pro").allowed;
@@ -92,6 +118,12 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const [qr, setQr] = useState("");
     const [undoingId, setUndoingId] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const isMobile = useIsMobile();
+    const [camera, setCamera] = useState(scanning);
+    const [cameraSays, setCameraSays] = useState<string | null>(null);
+    const [lastLabel, setLastLabel] = useState<string | null>(null);
+    const [pickedLane, setPickedLane] = useState<Lane | null>(null);
+    const [ticking, setTicking] = useState(false);
 
     useEffect(() => { primeOnFirstGesture(); }, []);
     useEffect(() => {
@@ -149,6 +181,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             fastChain.current = fastChain.current.then(async () => {
                 const result = await bulk.run([{ order, reasonLabel }], changedBy);
                 if (result.done.length > 0) {
+                    unpack(result.done.map((d) => unpackedParcel(d.order, d.destinations)));
                     markProcessed(item.orderId);
                     setFastDone({ orderId: order.id, orderNumber: order.order_id });
                 } else {
@@ -158,7 +191,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 }
             });
         }
-    }, [fastQueue, session.items, reasonFor, bulk, changedBy, markProcessed, t]);
+    }, [fastQueue, session.items, reasonFor, bulk, changedBy, markProcessed, unpack, t]);
 
     useEffect(() => {
         if (!fastDone) return;
@@ -183,6 +216,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             { orderId: current.order!.id, tenantId, reasonLabel, changedByName: changedBy.name, changedByAvatar: changedBy.avatar, destinations },
             {
                 onSuccess: () => {
+                    unpack([unpackedParcel(current.order!, destinations)]);
                     toast.success(t("intake.toast.processed", { order: current.order!.order_id }));
                     finishLook(current);
                 },
@@ -214,6 +248,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
         setUndoingId(orderId);
         undoReturn.mutate(orderId, {
             onSuccess: () => {
+                unpacked.remove(orderId);
                 toast.success(t("returnsPage.undone", { order: orderNumber }));
                 const scanned = session.items.find((i) => i.order?.id === orderId);
                 if (scanned) session.removeItem(scanned.key);
@@ -253,6 +288,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             // The next lot is asked again: this reason was about these parcels.
             setTickedReason("");
             setHandedReason("");
+            unpack(result.done.map((d) => unpackedParcel(d.order, d.destinations)));
             report(result, noReason);
         } catch {
             toast.error(t("intake.toast.processFailed"));
@@ -269,18 +305,53 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
     const handedNoReason = handedBack.filter((p) => !reasonFor(p.orderId)).length;
     const filing = takingIn || bulk.running;
 
+    const flipFast = (on: boolean) => { setFast(on); window.localStorage.setItem(FAST_KEY, on ? "true" : "false"); };
+
+    const hasAfterSale = afterSaleWaiting > 0 || (afterSale?.takenIn.length ?? 0) > 0;
+
+    // ── On a phone ──
+    const laneCounts: Record<Lane, number> = { onTheWay: onTheWay.length, ready: ready.length + handedBack.length, today: today.length };
+    // The parcels that can be fetched now, else the ones coming, else what is done. Without Prime the first two stay empty.
+    const lane: Lane = pickedLane ?? (laneCounts.ready > 0 ? "ready" : laneCounts.onTheWay > 0 ? "onTheWay" : "today");
+    const pickLane = (id: Lane) => {
+        setPickedLane(id);
+        // Nothing is ticked among the ones already taken in.
+        if (id === "today") { setTicking(false); setTicked(new Set()); }
+    };
+    const inLane = (id: Lane) => cn("contents", lane !== id && "max-md:hidden", prime.connected && "max-md:[&>section>header]:hidden");
+    /** The camera waits while a parcel is being looked at, and is back for the next one. */
+    const scanLabel = (orderNumber: string) => {
+        setLastLabel(orderNumber);
+        const before = session.items.find((item) => item.orderId === orderNumber || item.order?.order_id === orderNumber);
+        if (before && before.result !== "done") { setLookKey(before.key); return; }
+        setCameraSays(before ? t("phone.returns.already", { order: orderNumber }) : t("phone.returns.read", { order: orderNumber }));
+        void session.addByOrderId(orderNumber);
+    };
+
     const atPrime = lanes?.atPrime;
     // «ماكو شي هنا» is only said once Prime's board has been read.
     const laneState = prime.failed ? "failed" : (prime.connected || !prime.checked) && !lanes ? "loading" : "ready";
 
     return (
-        <div className="bidi-text flex h-full min-h-0 flex-col gap-4 p-6 md:p-8">
-            <header className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-1">
+        <div className={cn("bidi-text flex h-full min-h-0 flex-col gap-4 p-6 max-md:px-4 max-md:pb-8 max-md:pt-1 md:p-8", isMobile && PHONE_SIZES)}>
+            {isMobile && (
+                <button
+                    type="button"
+                    dir={dir}
+                    onClick={() => { setCameraSays(null); setLastLabel(null); setCamera(true); }}
+                    className="flex h-[84px] shrink-0 items-center gap-4 rounded-[28px] px-5 text-start text-[21px] font-extrabold text-white active:scale-[0.99]"
+                    style={{ background: PHONE_LOOK.red }}
+                >
+                    <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-[#d91f36]"><ScanLine className="h-6 w-6" /></span>
+                    {t("phone.returns.scan")}
+                </button>
+            )}
+            <header dir={isMobile ? dir : undefined} className={cn("flex flex-wrap items-center gap-3", !hasAfterSale && !fast && "max-md:hidden")}>
+                <div className="min-w-0 flex-1 max-md:hidden">
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("returnsPage.title")}</h1>
                     <p className="mt-1 text-sm text-muted">{t("returnsPage.sub")}</p>
                 </div>
-                {(afterSaleWaiting > 0 || (afterSale?.takenIn.length ?? 0) > 0) && (
+                {hasAfterSale && (
                     <button
                         type="button"
                         data-after-sale-waiting
@@ -298,7 +369,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     onClick={() => setShowPair((s) => !s)}
                     title={t("intake.cockpit.pairTip")}
                     className={cn(
-                        "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold",
+                        "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold max-md:hidden",
                         session.phoneConnected ? "bg-[var(--pastel-green)] text-green-700" : "bg-[var(--pastel-yellow)] text-amber-700",
                     )}
                 >
@@ -307,12 +378,12 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 </button>
                 {/* Before the switch, so the switch stays under the mouse when it opens this. */}
                 {fast && noPrime && <ReturnReasonPicker value={scanReason} onChange={setScanReason} options={reasonOptions} className="h-9" />}
-                <label title={t(noPrime ? "returnsPage.fastTipNoPrime" : "returnsPage.fastTip")} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground">
+                <label title={t(noPrime ? "returnsPage.fastTipNoPrime" : "returnsPage.fastTip")} className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-(--card-border) px-3 text-xs font-semibold text-foreground", !fast && "max-md:hidden")}>
                     <Zap className={cn("h-3.5 w-3.5", fast ? "text-amber-500" : "text-muted")} aria-hidden="true" />
                     {t("returnsPage.fast")}
                     <Switch
                         checked={fast}
-                        onCheckedChange={(on) => { setFast(on); window.localStorage.setItem(FAST_KEY, on ? "true" : "false"); }}
+                        onCheckedChange={flipFast}
                         aria-label={t("returnsPage.fast")}
                     />
                 </label>
@@ -333,7 +404,7 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             )}
 
             {prime.connected && (
-                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white dark:bg-white/[0.06]">
+                <div data-returns-stats dir={dir} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[var(--ink)] px-5 py-3 text-white max-md:gap-x-3 max-md:gap-y-1 dark:bg-white/[0.06]">
                     {prime.failed ? (
                         <>
                             <span role="alert" className="text-sm font-semibold">{t("returnsPage.primeFailed")}</span>
@@ -367,11 +438,13 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                     const ref = extractScannedOrderId(manual);
                     if (ref) { void session.addByOrderId(ref); setManual(""); }
                 }}
+                dir={isMobile ? dir : undefined}
                 className="flex items-center gap-2"
             >
                 <input
                     ref={inputRef}
-                    autoFocus
+                    // On a phone the keyboard would cover the page before anything is read.
+                    autoFocus={!isMobile}
                     value={manual}
                     onChange={(e) => setManual(e.target.value)}
                     placeholder={t("intake.cockpit.manualPlaceholder")}
@@ -397,76 +470,106 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             )}
 
             {/* Lanes read in the page's language: right to left in Arabic, parcels moving toward «استلمتها اليوم».
-                A phone stacks them: three lanes side by side are too narrow to read there. */}
+                A phone shows the one picked over them. */}
+            {isMobile && prime.connected && (
+                <PhonePills
+                    className="-mx-4 shrink-0"
+                    data-testid="phone-returns-lanes"
+                    pills={LANES.map((id) => ({ id, label: t(`returnsPage.lane.${id}`), count: laneCounts[id], on: lane === id, pick: () => pickLane(id) }))}
+                />
+            )}
+            {isMobile && lane !== "today" && laneCounts[lane] > 1 && (
+                <button type="button" dir={dir} onClick={() => { setTicking((on) => !on); setTicked(new Set()); }} className="-my-2 self-end px-2 text-[15px] font-bold text-foreground underline underline-offset-4">
+                    {t(ticking ? "phone.number.done" : "phone.returns.several")}
+                </button>
+            )}
             <div dir={dir} className="grid grid-cols-1 gap-4 md:h-[calc(100vh-21rem)] md:min-h-[480px] md:grid-cols-3">
-                <ReturnsLane
-                    title={t("returnsPage.lane.onTheWay")}
-                    hint={prime.connected ? t("returnsPage.lane.onTheWayHint") : undefined}
-                    icon={<Truck className="h-4 w-4 text-sky-600" aria-hidden="true" />}
-                    parcels={onTheWay}
-                    ticked={ticked}
-                    onTick={toggleTick}
-                    onArrived={(n) => void session.addByOrderId(n, { exact: true })}
-                    state={laneState}
-                    empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
-                />
-                <ReturnsLane
-                    title={t("returnsPage.lane.ready")}
-                    hint={prime.connected ? t("returnsPage.lane.readyHint") : undefined}
-                    icon={<PackageOpen className="h-4 w-4 text-orange-600" aria-hidden="true" />}
-                    parcels={ready}
-                    count={ready.length + handedBack.length}
-                    ticked={ticked}
-                    onTick={toggleTick}
-                    onArrived={(n) => void session.addByOrderId(n, { exact: true })}
-                    state={laneState}
-                    empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
-                    top={handedBack.length > 0 ? (
-                        <div data-lane-group="handed-back" className="flex flex-col gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
-                            <div className="flex items-center gap-2">
-                                <b dir={dir} className="min-w-0 flex-1 truncate text-start text-xs text-emerald-900 dark:text-emerald-200">
-                                    {t("intake.primeBack.handedBack")} · {handedBack.length}
-                                </b>
-                                <button
-                                    type="button"
-                                    onClick={() => void takeIn(handedBack.map((p) => p.orderId), "restock", handedReason)}
-                                    disabled={filing}
-                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-                                >
-                                    <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                    {t("intake.primeBack.takeAllIn")}
-                                </button>
+                <div className={inLane("onTheWay")}>
+                    <ReturnsLane
+                        title={t("returnsPage.lane.onTheWay")}
+                        hint={prime.connected ? t("returnsPage.lane.onTheWayHint") : undefined}
+                        icon={<Truck className="h-4 w-4 text-sky-600" aria-hidden="true" />}
+                        parcels={onTheWay}
+                        ticked={ticked}
+                        onTick={toggleTick}
+                        ticking={ticking}
+                        onArrived={(n) => void session.addByOrderId(n, { exact: true })}
+                        state={laneState}
+                        empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
+                    />
+                </div>
+                <div className={inLane("ready")}>
+                    <ReturnsLane
+                        title={t("returnsPage.lane.ready")}
+                        hint={prime.connected ? t("returnsPage.lane.readyHint") : undefined}
+                        icon={<PackageOpen className="h-4 w-4 text-orange-600" aria-hidden="true" />}
+                        parcels={ready}
+                        count={ready.length + handedBack.length}
+                        ticked={ticked}
+                        onTick={toggleTick}
+                        ticking={ticking}
+                        onArrived={(n) => void session.addByOrderId(n, { exact: true })}
+                        state={laneState}
+                        empty={prime.connected ? t("returnsPage.lane.empty") : t("returnsPage.lane.noPrime")}
+                        top={handedBack.length > 0 ? (
+                            <div data-lane-group="handed-back" className="flex flex-col gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+                                <div className="flex items-center gap-2">
+                                    <b dir={dir} className="min-w-0 flex-1 truncate text-start text-xs text-emerald-900 dark:text-emerald-200">
+                                        {t("intake.primeBack.handedBack")} · {handedBack.length}
+                                    </b>
+                                    <button
+                                        type="button"
+                                        onClick={() => void takeIn(handedBack.map((p) => p.orderId), "restock", handedReason)}
+                                        disabled={filing}
+                                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                    >
+                                        <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                        {t("intake.primeBack.takeAllIn")}
+                                    </button>
+                                </div>
+                                {handedNoReason > 0 && (
+                                    <div data-handed-reason className="flex flex-col gap-1">
+                                        <span className="text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">{t("returnsPage.bulk.noReason", { count: handedNoReason })}</span>
+                                        <ReturnReasonPicker value={handedReason} onChange={setHandedReason} options={reasonOptions} className="h-9 w-full min-w-0 max-w-none" />
+                                    </div>
+                                )}
+                                {handedBack.map((p) => (
+                                    <div key={p.orderId} dir={dir} className="truncate text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">
+                                        #{p.order.order_id} · {p.order.customer_name}
+                                    </div>
+                                ))}
                             </div>
-                            {handedNoReason > 0 && (
-                                <div data-handed-reason className="flex flex-col gap-1">
-                                    <span className="text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">{t("returnsPage.bulk.noReason", { count: handedNoReason })}</span>
-                                    <ReturnReasonPicker value={handedReason} onChange={setHandedReason} options={reasonOptions} className="h-9 w-full min-w-0 max-w-none" />
-                                </div>
-                            )}
-                            {handedBack.map((p) => (
-                                <div key={p.orderId} dir={dir} className="truncate text-start text-xs text-emerald-900/80 dark:text-emerald-200/80">
-                                    #{p.order.order_id} · {p.order.customer_name}
-                                </div>
-                            ))}
-                        </div>
-                    ) : undefined}
-                />
-                <ReturnsTodayLane
-                    look={pendingScans}
-                    onLook={setLookKey}
-                    today={today}
-                    todayLoading={todayQuery.isPending}
-                    todayFailed={todayQuery.isError && !todayQuery.data}
-                    onRetryToday={() => void todayQuery.refetch()}
-                    onUndo={(entry: TodayReturn) => undo(entry.orderId, entry.orderNumber)}
-                    undoingId={undoingId}
-                    showDayCard={dayCardAllowed}
-                    stillOpen={stillOpen}
-                />
+                        ) : undefined}
+                    />
+                </div>
+                <div className={inLane("today")}>
+                    <ReturnsTodayLane
+                        look={pendingScans}
+                        onLook={setLookKey}
+                        today={today}
+                        todayLoading={todayQuery.isPending}
+                        todayFailed={todayQuery.isError && !todayQuery.data}
+                        onRetryToday={() => void todayQuery.refetch()}
+                        onUndo={(entry: TodayReturn) => undo(entry.orderId, entry.orderNumber)}
+                        undoingId={undoingId}
+                        showDayCard={dayCardAllowed}
+                        stillOpen={stillOpen}
+                        unpacking={unpacked.batch && (
+                            <ReturnUnpack
+                                key={unpacked.batch.id}
+                                parcels={unpacked.batch.parcels}
+                                totals={unpacked.totals}
+                                waiting={look !== null}
+                                onStart={unpacked.started}
+                                onDone={unpacked.done}
+                            />
+                        )}
+                    />
+                </div>
             </div>
 
             {(tickedIds.length > 0 || filing) && (
-                <div data-bulk-bar dir={dir} className="sticky bottom-4 z-10 mx-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 py-2.5 text-white shadow-xl dark:border dark:border-white/15 dark:bg-[#2d2c29]">
+                <div data-bulk-bar dir={dir} className="sticky bottom-4 max-md:bottom-[calc(var(--mobile-nav-height)+20px)] z-10 mx-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl bg-[var(--ink)] px-4 py-2.5 text-white shadow-xl dark:border dark:border-white/15 dark:bg-[#2d2c29]">
                     {filing ? (
                         <span className="inline-flex items-center gap-2 text-sm font-semibold">
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -492,8 +595,10 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
                 </div>
             )}
 
+            {isMobile && camera && !look && <ReturnsCamera onScan={scanLabel} onClose={() => setCamera(false)} says={cameraSays} seen={lastLabel} fast={fast} onFast={flipFast} />}
+
             <Dialog open={showAfterSale} onOpenChange={setShowAfterSale}>
-                <DialogContent className="md:max-w-4xl">
+                <DialogContent dir={isMobile ? dir : undefined} className={cn("md:max-w-4xl", isMobile && PHONE_SIZES)}>
                     <DialogHeader>
                         <DialogTitle>{t("intake.tab.afterSale")}</DialogTitle>
                     </DialogHeader>
@@ -502,16 +607,16 @@ export function ReturnsPage({ initialOrder = "" }: { /** An order number to star
             </Dialog>
 
             <Dialog open={look !== null} onOpenChange={(o) => { if (!o) { setLookKey(null); inputRef.current?.focus(); } }}>
-                <DialogContent className="md:max-w-4xl">
+                <DialogContent onOpenAutoFocus={isMobile ? (e) => e.preventDefault() : undefined} dir={isMobile ? dir : undefined} className={cn("md:max-w-4xl", isMobile && PHONE_SIZES, "max-md:[&>.overflow-y-auto]:flex max-md:[&>.overflow-y-auto]:flex-col max-md:[&>.overflow-y-auto]:gap-4")}>
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-3">
+                        <DialogTitle className="flex items-center gap-3 max-md:pr-10">
                             {t("returnsPage.lookTitle")}
                             {look?.order && (
                                 <a
                                     href={`/orders?order=${look.order.id}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="me-10 ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-foreground"
+                                    className="me-10 max-md:me-2 whitespace-nowrap ms-auto inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-foreground"
                                 >
                                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t("returnsPage.openOrder")}

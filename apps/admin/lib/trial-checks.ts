@@ -338,7 +338,7 @@ const MATCH_WHAT_AR: Record<IdentifierSource, string> = {
   owner_phone: "رقم صاحب المتجر",
   contact_email: "إيميل المتجر",
   member_email: "إيميل واحد من الفريق",
-  prime_account: "حساب Prime",
+  prime_account: "حساب برايم",
 };
 
 /** A store's status in Arabic, as the Merchants page words it; a status it does not know is shown as written. */

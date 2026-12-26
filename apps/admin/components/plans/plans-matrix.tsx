@@ -85,11 +85,11 @@ export function PlansMatrix({
     });
 
   return (
-    <section aria-label={t("Plans side by side", "الخطط جنب بعض")} className="pastel-card overflow-hidden p-0">
+    <section aria-label={t("Plans side by side", "الباقات جنب بعض")} className="pastel-card overflow-hidden p-0">
       {/* Plan heads */}
       <div className={cn(GRID, "border-b border-[var(--card-border)]")}>
         <div className="px-5 py-4">
-          <p className="name-dir text-[13px] text-foreground/70">{t("Click a cell to change it", "دوس على أي خانة حتى تغيرها")}</p>
+          <p className="name-dir text-[13px] text-foreground/70">{t("Click a cell to change it", "اضغط على أي خانة حتى تغيرها")}</p>
         </div>
         {plans.map((plan) => (
           <div key={plan.plan} className={cn("border-l border-[var(--card-border)] px-4 py-4", plan.plan === "growth" && "bg-[#EFFF00]/25")}>
@@ -128,7 +128,7 @@ export function PlansMatrix({
       ))}
 
       <SectionHead
-        title={t(`Tools in each plan · ${board.features.length} switches`, `الأدوات بكل خطة · ${board.features.length} مفتاح`)}
+        title={t(`Tools in each plan · ${board.features.length} switches`, `الأدوات بكل باقة · ${board.features.length} مفتاح`)}
         aside={
           <button
             type="button"

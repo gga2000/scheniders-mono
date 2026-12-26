@@ -10,6 +10,8 @@ import type { ReturnDestination, ReturnItemDestination } from "@/lib/returns/pro
 import { useOrderReasons } from "@/hooks/use-order-reasons";
 import { RiskBadge } from "@/components/orders/risk-badge";
 import type { RiskLevel } from "@/lib/fraud-detector";
+import { DOCK_GOLD, goldStyle } from "@/components/mobile/shell/phone-dock";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { totalPieces } from "@/lib/orders/fold-lines";
 import { backCount, missingPieces, returnDestinations } from "@/lib/returns/piece-count";
@@ -41,6 +43,9 @@ const DEST_STYLE: Record<ReturnDestination, { on: string; off: string }> = {
     write_off: { on: "bg-rose-500 text-white border-rose-500",       off: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100" },
 };
 
+/** Up to this many reasons are all shown on a phone; more are searched. */
+const FEW_REASONS = 12;
+
 export function ReturnDetailPanel({
     order, isAnomaly, onConfirm, onSkip, isProcessing, defaultReasonLabel, courierReason, primeReturning, onOpenOrder,
 }: {
@@ -61,6 +66,7 @@ export function ReturnDetailPanel({
     const { can } = usePermission();
     const { t } = useLanguage();
     const amount = useLineAmount();
+    const isMobile = useIsMobile();
     const canBlock = can(PERMISSIONS.BLOCK_CUSTOMERS);
     // The odd-return alert and blocking from this screen are Team's
     // (orders.pro, round 8). Taking the return in stays open on every plan.
@@ -137,7 +143,18 @@ export function ReturnDetailPanel({
             <span className="text-sm text-muted">
                 {t("intake.detail.reason")}{!reasonLabel && <span className="text-rose-500"> *</span>}
             </span>
-            <ReturnReasonPicker value={reasonLabel} onChange={setPicked} options={reasonOptions} courierReason={courierReason} />
+            {isMobile && !courierReason && reasonOptions.length <= FEW_REASONS ? (
+                <div role="group" aria-label={t("intake.detail.reason")} data-testid="return-reason-chips" className="flex basis-full flex-wrap gap-2">
+                    {reasonOptions.map((label) => (
+                        <button key={label} type="button" aria-pressed={reasonLabel === label} onClick={() => setPicked(label)}
+                            className={cn("min-h-11 rounded-full px-4 text-[16px] font-bold", reasonLabel === label ? "bg-foreground text-background" : "bg-foreground/[0.06] text-foreground")}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            ) : (
+                <ReturnReasonPicker value={reasonLabel} onChange={setPicked} options={reasonOptions} courierReason={courierReason} />
+            )}
             {courierReason && reasonLabel === courierReason && (
                 <span data-testid="return-courier-reason" title={t("intake.detail.courierReasonTip")}
                     className="text-xs font-semibold text-muted">
@@ -147,12 +164,20 @@ export function ReturnDetailPanel({
         </div>
     );
 
+    const blockButton = (canBlock || blacklisted) && (
+        <button type="button" onClick={pro ? handleBlacklist : () => showUpgrade("orders.pro")} disabled={blacklisting || blacklisted || !order.phone}
+            className={cn("inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border max-md:self-start max-md:border-0 max-md:px-0",
+                blacklisted ? "bg-gray-900 text-white border-gray-900 dark:border-white/20 max-md:px-3" : "border-rose-200 text-rose-600 hover:bg-rose-50 max-md:bg-transparent!")}>
+            {blacklisted ? <><Ban className="w-3.5 h-3.5" /> {t("intake.detail.blacklisted")}</> : <><ShieldAlert className="w-3.5 h-3.5" /> {t("intake.detail.blacklist")}<PlanTabLock feature="orders.pro" className="size-4" /></>}
+        </button>
+    );
+
     return (
-        <div className="bidi-text flex flex-col gap-2.5">
+        <div className="bidi-text flex flex-col gap-2.5 max-md:grow max-md:gap-5">
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <div className="font-bold truncate">{t("intake.detail.heading", { id: order.order_id, name: order.customer_name })}</div>
+                    <div className="font-bold truncate max-md:whitespace-normal max-md:text-[20px] max-md:leading-snug">{t("intake.detail.heading", { id: order.order_id, name: order.customer_name })}</div>
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         <span className={cn("text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wide", primeReturning && order.status === "in_transit" ? getStatusBadgeStyle("rejected") : getStatusBadgeStyle(order.status))}>
                             {statusLabel}
@@ -179,26 +204,20 @@ export function ReturnDetailPanel({
                             <ExternalLink className="w-3.5 h-3.5" /> {t("intake.detail.openOrder")}
                         </button>
                     )}
-                    {(canBlock || blacklisted) && (
-                        <button type="button" onClick={pro ? handleBlacklist : () => showUpgrade("orders.pro")} disabled={blacklisting || blacklisted || !order.phone}
-                            className={cn("inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border",
-                                blacklisted ? "bg-gray-900 text-white border-gray-900 dark:border-white/20" : "border-rose-200 text-rose-600 hover:bg-rose-50")}>
-                            {blacklisted ? <><Ban className="w-3.5 h-3.5" /> {t("intake.detail.blacklisted")}</> : <><ShieldAlert className="w-3.5 h-3.5" /> {t("intake.detail.blacklist")}<PlanTabLock feature="orders.pro" className="size-4" /></>}
-                        </button>
-                    )}
+                    {!isMobile && blockButton}
                 </div>
             </div>
 
-            <div className="flex gap-4">
-                <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+            <div className="flex gap-4 max-md:grow">
+                <div className="flex-1 min-w-0 flex flex-col gap-2.5 max-md:gap-5">
                     {!courierReason && reasonRow}
 
                     {/* Order-level destination */}
                     <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm text-muted">{t("intake.detail.allItems")}</span>
+                        <span className="text-sm text-muted max-md:basis-full">{t("intake.detail.allItems")}</span>
                         {DESTS.map((d) => (
                             <button key={d.key} type="button" onClick={() => { setOrderDest(d.key); setPerItem({}); }}
-                                className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors",
+                                className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors max-md:flex-1",
                                     orderDest === d.key ? DEST_STYLE[d.key].on : DEST_STYLE[d.key].off)}>
                                 {t(d.label)}
                             </button>
@@ -212,8 +231,8 @@ export function ReturnDetailPanel({
                             const short = Math.max(0, Math.round(it.quantity)) - back;
                             return (
                             <Fragment key={idx}>
-                            <div data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
-                                <span className="flex min-w-0 flex-1 items-center gap-2">
+                            <div data-testid="return-line" className={cn("flex items-center justify-between gap-2 border rounded-xl px-3 py-1.5 max-md:flex-wrap max-md:py-3", short > 0 ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/40 dark:bg-rose-500/10" : "border-[var(--card-border)]")}>
+                                <span className="flex min-w-0 flex-1 items-center gap-2 max-md:basis-full">
                                     <span className="text-sm truncate">
                                         {it.name}{it.variant_name ? ` · ${it.variant_name}` : ""} {amount.qty(it)}
                                         {!it.product_id && <span className="text-rose-500 text-xs"> {t("intake.detail.notTracked")}</span>}
@@ -232,9 +251,10 @@ export function ReturnDetailPanel({
                                             className="h-6 w-6 rounded-md border border-[var(--card-border)] text-sm font-bold leading-none disabled:opacity-30">+</button>
                                     </span>
                                 )}
+                                {/* One line on a phone: the three buttons above already say it. */}
                                 <select value={destFor(idx)} disabled={!it.product_id}
                                     onChange={(e) => setPerItem((p) => ({ ...p, [idx]: e.target.value as ReturnDestination }))}
-                                    className="text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#2a2926] disabled:opacity-50 shrink-0 ml-2">
+                                    className={cn("text-xs border border-[var(--card-border)] rounded-lg px-2 py-1 bg-white dark:bg-[#2a2926] disabled:opacity-50 shrink-0 ml-2 max-md:ms-auto max-md:me-0 max-md:min-h-11 max-md:text-[16px]", items.length === 1 && "max-md:hidden")}>
                                     {DESTS.map((d) => <option key={d.key} value={d.key}>{t(d.label)}</option>)}
                                 </select>
                             </div>
@@ -251,18 +271,21 @@ export function ReturnDetailPanel({
 
                     {courierReason && reasonRow}
 
-                    <div className="flex items-center justify-end gap-2 pt-1">
+                    {isMobile && blockButton}
+
+                    <div className="flex items-center justify-end gap-2 pt-1 max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:pb-[env(safe-area-inset-bottom)]">
                         {isAnomaly && <button onClick={onSkip} className="px-3 py-2 rounded-lg text-sm border border-[var(--card-border)]">{t("intake.detail.skip")}</button>}
                         <button onClick={handleConfirm} disabled={isProcessing || !reasonLabel}
-                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-sm hover:from-emerald-600 hover:to-teal-600 hover:-translate-y-0.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:translate-y-0 disabled:from-gray-400 disabled:to-gray-400">
+                            style={isMobile ? goldStyle : undefined}
+                            className={isMobile ? DOCK_GOLD : "px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-sm hover:from-emerald-600 hover:to-teal-600 hover:-translate-y-0.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:translate-y-0 disabled:from-gray-400 disabled:to-gray-400"}>
                             {isProcessing ? t("intake.detail.saving") : t("intake.detail.confirmNext")}
                         </button>
                     </div>
                 </div>
 
-                {/* Delivery-app QR — beside the controls so it's always visible */}
+                {/* Delivery-app QR — beside the controls so it's always visible. Not on a phone: it cannot scan its own screen. */}
                 {orderQr && (
-                    <div className="shrink-0 w-[156px] flex flex-col items-center gap-1.5 border-l border-[var(--card-border)] pl-4">
+                    <div className="shrink-0 w-[156px] flex flex-col items-center max-md:hidden gap-1.5 border-l border-[var(--card-border)] pl-4">
                         <span className="text-[10px] text-muted uppercase tracking-wide text-center leading-tight">{t("intake.detail.scanInApp")}</span>
                         <div className="inline-flex rounded-lg border border-[var(--card-border)] overflow-hidden text-[10px] font-semibold">
                             <button type="button" onClick={() => setQrMode("order")}

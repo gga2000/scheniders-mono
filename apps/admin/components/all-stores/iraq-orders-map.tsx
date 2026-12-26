@@ -86,7 +86,7 @@ export function IraqOrdersMap({
             </span>
           </>
         ) : lang === "ar" ? (
-          "دوس على محافظة حتى تشوف طلباتها بس"
+          "اضغط على محافظة حتى تشوف طلباتها بس"
         ) : (
           "Click a governorate to see only its orders"
         )}

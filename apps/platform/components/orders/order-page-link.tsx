@@ -9,6 +9,7 @@ import { useTenant } from "@/hooks/use-tenant";
 import { toast } from "@/hooks/use-toast";
 import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
 import { PERMISSIONS } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { OW_CHIP_BTN } from "./order-window/ui";
 
@@ -30,12 +31,12 @@ export function OrderPageLink({ order }: { order: Order }) {
     };
 
     return (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[var(--card-border)] pt-2.5" data-order-page-link="">
-            <span className="mr-auto text-xs text-muted" title={t("orders.pageLink.tip")}>{t("orders.pageLink.title")}</span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-[var(--card-border)] pt-2.5 max-md:pt-4" data-order-page-link="">
+            <span className="me-auto text-xs text-muted max-md:w-full max-md:pb-1 max-md:text-[15px]" title={t("orders.pageLink.tip")}>{t("orders.pageLink.title")}</span>
             <button
                 type="button"
                 disabled={busy}
-                className={OW_CHIP_BTN}
+                className={cn(OW_CHIP_BTN, "max-md:h-12 max-md:flex-1 max-md:justify-center")}
                 onClick={() =>
                     void withLink(async (url) => {
                         await navigator.clipboard.writeText(url);
@@ -47,7 +48,7 @@ export function OrderPageLink({ order }: { order: Order }) {
                 {t("orders.pageLink.copy")}
             </button>
             {order.phone && (
-                <button type="button" disabled={busy} className={OW_CHIP_BTN} onClick={() => void withLink((url) => openWhatsAppChat(order.phone, t("orders.pageLink.message", { order: order.order_id, url }), t))}>
+                <button type="button" disabled={busy} className={cn(OW_CHIP_BTN, "max-md:h-12 max-md:flex-1 max-md:justify-center")} onClick={() => void withLink((url) => openWhatsAppChat(order.phone, t("orders.pageLink.message", { order: order.order_id, url }), t))}>
                     <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     {t("orders.pageLink.send")}
                 </button>

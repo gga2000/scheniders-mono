@@ -9,7 +9,7 @@ import { PageHead } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ConsoleLangProvider, useMerchantsLang } from "@/lib/console-lang";
+import { ConsoleLangProvider, inLang, useMerchantsLang } from "@/lib/console-lang";
 import { okOrLoadFailure } from "@/lib/load-failure";
 import {
   applyAnswerSchema,
@@ -46,7 +46,7 @@ export default function PlansPage() {
   });
   const version = read.data?.version ?? 0;
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: BOARD_KEY }), [queryClient]);
-  const t = useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
+  const t = useCallback((en: string, ar: string) => inLang(lang, en, ar), [lang]);
 
   const send = useCallback(
     async (changes: PendingChange[], reason: string, apply: boolean) =>
@@ -100,20 +100,20 @@ export default function PlansPage() {
         {!read.data ? (
           <div className="space-y-5">
             <PageHead
-              title={t("Plans and prices", "الخطط والأسعار")}
-              note={t("What each plan costs and holds. A new price reaches each shop at its next renewal.", "شكد تكلف كل خطة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي.")}
+              title={t("Plans and prices", "الباقات والأسعار")}
+              note={t("What each plan costs and holds. A new price reaches each shop at its next renewal.", "شكد تكلف كل باقة وشنو بيها. السعر الجديد يوصل كل متجر بتجديده الجاي.")}
             >
               <MerchantsLangSwitch lang={lang} onChange={setLang} />
             </PageHead>
             {read.isError && !read.data ? (
-              <LoadError what={t("the plans", "الخطط")} onRetry={() => void read.refetch()} retrying={read.isFetching} error={read.error} />
+              <LoadError what={t("the plans", "الباقات")} onRetry={() => void read.refetch()} retrying={read.isFetching} error={read.error} />
             ) : (
               <PlansSkeleton />
             )}
           </div>
         ) : (
           <>
-            <StaleLine read={read} what={t("the plans", "الخطط")} className="mb-4" />
+            <StaleLine read={read} what={t("the plans", "الباقات")} className="mb-4" />
             <PlansView board={read.data} nowMs={nowMs} actions={actions} langSwitch={langSwitch} />
           </>
         )}
