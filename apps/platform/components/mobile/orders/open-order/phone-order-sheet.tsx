@@ -17,6 +17,7 @@ import { RefundBanner } from "@/components/orders/refund-banner";
 import { RefundEntry } from "@/components/orders/refund-entry";
 import { ReplaceEntry } from "@/components/orders/replace-entry";
 import { ReplacementBanner } from "@/components/orders/replacement-banner";
+import { OwnTestBand } from "@/components/orders/card/own-test-band";
 import { ShopperRequests } from "@/components/orders/shopper-requests";
 import { OrderStatusSheet } from "@/components/mobile/orders/order-status-sheet";
 import { PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
@@ -149,6 +150,7 @@ export function PhoneOrderSheet({ m, run }: PhoneOrderSheetProps) {
                     <div className="flex-1 rounded-t-[28px] bg-[var(--card-bg)] pb-12 text-foreground">
                         <div className="space-y-2.5 px-4 pt-4 empty:hidden">
                             <OrderAlerts marks={marks} twins={facts.duplicateAlert} />
+                            <OwnTestBand order={order} />
                             <ShopperRequests order={order} onCancel={() => setCloseDialog({ status: "cancelled", open: true })} />
                             <RefundBanner order={order} />
                             <ReplacementBanner order={order} />

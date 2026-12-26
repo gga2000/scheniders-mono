@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useLineFloors } from "@/hooks/use-floor-prices";
-import { discountForRule, inferDiscountRule, NO_DISCOUNT, type DiscountRule } from "@/lib/orders/discount-rule";
+import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
 import { floorRoom } from "@/lib/orders/floor-room";
-import { discountForTotal, linesForTotal } from "@/lib/orders/order-total";
 import type { OrderItem, PickedOrderLine } from "@/types/order";
 import type { CreateOrderModel } from "./use-create-order-model";
 
@@ -17,7 +16,7 @@ const lineSum = (lines: readonly Pick<OrderItem, "price" | "quantity">[]) =>
  * The computer's window and the phone's form both change lines through this.
  */
 export function useCreateOrderMoney(m: CreateOrderModel) {
-    const { orderType, formData, setFormData, updateItem, removeItem, handleProductSelect, discount, setDiscount, subtotal, actualDeliveryFee, credit } = m;
+    const { orderType, formData, updateItem, removeItem, handleProductSelect, discount, setDiscount, subtotal, actualDeliveryFee, agreeTotal } = m;
     const items = formData.items;
     // «آخر سعر»: how low staff may go. Handing stock out has no price to bargain over.
     const floors = useLineFloors(items, orderType !== "take");
@@ -34,19 +33,8 @@ export function useCreateOrderMoney(m: CreateOrderModel) {
         setDiscount(discountForRule(next, subtotal, actualDeliveryFee));
     };
 
-    /** The total typed by hand: lower is a discount, higher raises the product prices (lib/orders/order-total). */
-    const setOrderTotal = (typed: number) => {
-        // The customer's credit comes off on top of what is agreed here.
-        const wanted = typed + credit.applied;
-        const products = wanted - actualDeliveryFee;
-        if (products > subtotal) {
-            setFormData((f) => ({ ...f, items: linesForTotal(f.items, products) }));
-            setPicked(NO_DISCOUNT);
-            setDiscount(0);
-        } else {
-            applyRule({ kind: "amount", amount: discountForTotal(wanted, subtotal, actualDeliveryFee) });
-        }
-    };
+    /** The total typed by hand: lower is a discount, higher raises the product prices (use-agreed-total). */
+    const setOrderTotal = (typed: number) => setPicked({ kind: "amount", amount: agreeTotal(typed) });
 
     // A rule that follows the order (a percent, "round the total") moves with each changed line.
     const followRule = (nextSubtotal: number) => {

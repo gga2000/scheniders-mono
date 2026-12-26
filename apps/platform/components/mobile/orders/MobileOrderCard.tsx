@@ -6,6 +6,7 @@ import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { WhatsAppGlyph } from "@/components/orders/auto-send/whatsapp-glyph";
 import { ChannelGlyph } from "@/components/orders/ad-channel-badge";
 import { NeedsYouRing } from "@/components/orders/card/needs-you-ring";
+import { OwnTestBand } from "@/components/orders/card/own-test-band";
 import { ShopperBand } from "@/components/orders/card/shopper-band";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useLinePhoto } from "@/hooks/use-product-photos";
@@ -106,8 +107,9 @@ export const MobileOrderCard = memo(function MobileOrderCard({ order, onViewDeta
             )}
         >
             {order.shopper_request && <NeedsYouRing />}
-            {/* What the shopper asked or changed on their own page */}
+            {/* The owner's own test, and what the shopper asked or changed on their own page */}
             <div className="relative z-10 flex flex-col gap-2 empty:hidden">
+                <OwnTestBand order={order} />
                 <ShopperBand order={order} onOpen={() => onViewDetails(order)} />
             </div>
         </OrderCardFrame>

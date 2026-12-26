@@ -126,6 +126,18 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     // next change to the same order waits for it before reading its version.
     const catchUpRef = useRef(new Map<string, Promise<void>>());
 
+    /**
+     * A write of ours to this order has landed (a status change, a printed
+     * label): read its final row back. Never rejects.
+     */
+    function catchUpOrder(orderId: string, source: string, since?: string): Promise<void> {
+        const catchUp = catchUpAfterOwnWrite(queryClient, tenantId, { source, since });
+        catchUpRef.current.set(orderId, catchUp);
+        return catchUp.then(() => {
+            if (catchUpRef.current.get(orderId) === catchUp) catchUpRef.current.delete(orderId);
+        });
+    }
+
     const { bulkUpdateStatus, bulkReschedule, bulkArchive, bulkUnarchive, bulkDelete } = createBulkActions({
         orders,
         tenantId,
@@ -309,14 +321,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     // one delta from the sync watermark (floored at our PATCH, so
                     // it always includes the trigger's second write of this row),
                     // then the active search / duplicate-margin queries.
-                    const catchUp = catchUpAfterOwnWrite(queryClient, tenantId, {
-                        source: "statusSettled",
-                        since: written.updated_at,
-                    });
-                    catchUpRef.current.set(orderId, catchUp);
-                    void catchUp.then(() => {
-                        if (catchUpRef.current.get(orderId) === catchUp) catchUpRef.current.delete(orderId);
-                    });
+                    void catchUpOrder(orderId, "statusSettled", written.updated_at);
 
                     // Log activity
                     if (previousOrder && previousOrder.status !== status) {
@@ -1202,6 +1207,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         toggleReviewed,
         markAsVerifiedCustomer,
         deleteOrder,
+        catchUpOrder,
 
         // Bulk operations
         bulkUpdateStatus,

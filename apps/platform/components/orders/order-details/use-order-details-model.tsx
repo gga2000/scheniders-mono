@@ -367,6 +367,7 @@ export function useOrderDetailsModel(props: OrderDetailsModalProps) {
             address_details: order.address_details || "",
             items: [line],
             internal_notes: t("manyItems.short.laterNote").replace("{id}", order.order_id),
+            delivery_paid_elsewhere: true,
             payment_status: "cod" as const,
             source: order.source || "whatsapp" as const,
         });

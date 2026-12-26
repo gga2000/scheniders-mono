@@ -8,6 +8,7 @@ import { ar as orderWhatsAppAr } from "@/lib/i18n-order-whatsapp";
 import { ar as autoSendAr } from "@/lib/i18n-auto-send";
 import { ar as errorAr } from "@/lib/i18n-errors";
 import { ar as shieldAr } from "@/lib/i18n-shield";
+import { ar as confirmEmailAr } from "@/lib/i18n-confirm-email";
 import { ar as stepUpAr } from "@/lib/i18n-step-up";
 import { ar as tillAr } from "@/lib/i18n-till";
 import { ar as firstDaysAr } from "@/lib/i18n-first-days";
@@ -38,6 +39,7 @@ import { ar as offerBuilderAr } from "@/lib/i18n-offer-builder";
 import { ar as offerResultsAr } from "@/lib/i18n-offer-results";
 import { ar as offerCodesAr } from "@/lib/i18n-offer-codes";
 import { ar as orderCodesAr } from "@/lib/i18n-order-codes";
+import { ar as orderDeskAr } from "@/lib/i18n-order-desk";
 import { ar as packingAr } from "@/lib/i18n-packing";
 import { ar as productPhotosAr } from "@/lib/i18n-product-photos";
 import { ar as productEditorAr } from "@/lib/i18n-product-editor";
@@ -59,6 +61,7 @@ export const ar: Record<string, string> = {
     ...errorAr,
     ...shieldAr,
     ...stepUpAr,
+    ...confirmEmailAr,
     ...tillAr,
     ...firstDaysAr,
     ...stayingAr,
@@ -88,6 +91,7 @@ export const ar: Record<string, string> = {
     ...offerResultsAr,
     ...offerCodesAr,
     ...orderCodesAr,
+    ...orderDeskAr,
     ...packingAr,
     ...productPhotosAr,
     ...productEditorAr,
@@ -110,6 +114,7 @@ export const ar: Record<string, string> = {
     "nav.reports": "التقارير",
     "nav.printing": "مكتب الشحن",
     "nav.prime": "برايم",
+    "nav.primeLink": "اربطه",
     "nav.till": "الكاشير",
     "nav.tillShops": "المحلات والقواعد",
     "nav.tillScreen": "شاشة البيع",
@@ -1384,7 +1389,7 @@ export const ar: Record<string, string> = {
     "orders.primeQueue.fix.emptyHint": "كل طرد ما وصل أو تأجل أو توقف، انحلّ.",
     "orders.primeQueue.back.empty": "ماكو طرد راجع",
     "orders.primeQueue.back.emptyHint": "برايم ما يرجّع أي طرد هسه.",
-    "orders.primeQueue.backToList": "العودة إلى الطلبات",
+    "orders.primeQueue.backToList": "ارجع للطلبات",
     "orders.primeQueue.field.status": "المشكلة",
     "orders.primeQueue.field.step": "خطوة برايم",
     "orders.primeQueue.field.answer": "رد برايم",
@@ -1878,6 +1883,7 @@ export const ar: Record<string, string> = {
     "orders.create.blocked": "ما يصير نضيف الطلب",
     "orders.create.typeDelivery": "توصيل",
     "orders.create.deliveryNotAdded": "مو مضافة على الطلب. سعر متجرك: {place} {fee}",
+    "orders.create.deliveryTo": "التوصيل {place}",
     "orders.create.typeShop": "محل",
     "orders.create.typeTake": "مأخوذ",
     "orders.create.takeNote": "المخزون ينقص هسه. بدون مندوب أو واتساب، وما ينحسب بالمبيعات أو الإعلانات.",
@@ -5692,7 +5698,7 @@ export const ar: Record<string, string> = {
     "printing.shipStepPrimeApi": "إرسال الطلبات لبرايم مباشرة",
     "printing.shipStepsNoteLinked": "الشحنة تنحفظ بـ«التشغيلات السابقة». أي طلب برايم ما يقبله ينزل بملف إكسل. «تنزيل الملفات» ما يدز شي لبرايم.",
     // A shop on another delivery company: the run is the labels PDF alone, no Prime file.
-    "printing.shipButtonPdf": "PDF · {count}",
+    "printing.shipButtonPdf": "سلّم للمندوب · {count}",
     "printing.shipTitleOther": "شحن {count} طلب",
     "printing.shipTitleOther.two": "شحن طلبين",
     "printing.shipTitleOther.few": "شحن {count} طلبات",
@@ -5706,9 +5712,9 @@ export const ar: Record<string, string> = {
     "printing.movedOutTitle.two": "طلبين صاروا «قيد التوصيل»",
     "printing.movedOutTitle.few": "{count} طلبات صارت «قيد التوصيل»",
     "printing.movedOutTitle.many": "{count} طلب صار «قيد التوصيل»",
-    "printing.courierLabel": "شركة التوصيل",
+    "printing.courierLabel": "منو يوصّل؟",
     "printing.courierPrime": "برايم",
-    "printing.courierOther": "شركة ثانية",
+    "printing.courierOther": "مندوبي أو شركة ثانية",
     "printing.courierSaveFailed": "ما كدرنا نحفظ شركة التوصيل. جرّب مرة ثانية.",
     "printing.historySubtitlePdf": "كل تشغيلة محفوظة: اطبع ملصقاتها مرة ثانية",
     "printing.history_emptyPdf": "ماكو تشغيلات بعد. كل PDF ملصقات يطلع هنا.",
@@ -6682,6 +6688,10 @@ export const ar: Record<string, string> = {
     "settings.fees.free": "مجاني",
     "settings.fees.never": "ما يصير مجاني",
     "settings.fees.note": "الأجور تتغيّر من محرر المتجر، شاشة الشحن.",
+    "settings.fees.typed.title": "التوصيل على الطلبات اللي تكتبها",
+    "settings.fees.typed.on": "ينضاف وحده بنفس سعر متجرك، وتكدر تشيله من أي طلب.",
+    "settings.fees.typed.off": "ما ينضاف وحده، لأن أسعارك شاملة التوصيل. تكدر تضيفه لأي طلب.",
+    "settings.fees.typed.failed": "ما كدرنا نغيّره، جرّب مرة ثانية",
     "settings.print.saved": "انحفظ الملصق",
     "settings.print.saveFailed": "ما كدرنا نحفظ الملصق، جرّب مرة ثانية",
     "settings.messages.subtitle": "قوالب الرسائل اللي توصل لزباينك، وتذكير الطلب.",
@@ -7458,6 +7468,7 @@ export const ar: Record<string, string> = {
     "auth.missing.title": "حسابك بعده مو مربوط بمتجر",
     "auth.missing.body": "دخلت بهذا الإيميل، بس ما لكينا متجر عليه.",
     "auth.missing.help": "إذا تشتغل ويا متجر، اطلب من صاحبه يدزلك دعوة من صفحة الفريق. وإذا النت ضعيف، جرّب مرة ثانية.",
+    "auth.missing.openShop": "افتح متجر جديد",
     "auth.missing.signOut": "اطلع وادخل بحساب ثاني",
     "auth.denied.title": "ما عندك صلاحية لهاي الصفحة",
     "auth.denied.body": "حسابك ما يكدر يفتحها. اطلب من صاحب المتجر يعطيك صلاحية من صفحة الفريق.",
@@ -8941,6 +8952,12 @@ export const ar: Record<string, string> = {
     "signup.step.keep": "هذا محلي، كمّل",
     "signup.step.back": "رجوع",
     "signup.step.at": "{at} من {of}",
+    "signup.google.button": "كمّل بـ Google",
+    "signup.google.or": "أو",
+    "signup.google.account": "حسابك على Google",
+    "signup.google.change": "استعمل إيميل ثاني",
+    "signup.google.failed": "ما كدرنا نكمّل ويا Google. جرّب مرة ثانية، أو كمّل بإيميلك.",
+    "signup.google.gone": "طلعت من حساب Google. اضغط الزر مرة ثانية.",
     "signup.look.title": "هذا محلك",
     "signup.look.name": "اسم محلك",
     "signup.look.cash": "الدفع عند الاستلام",
@@ -8950,6 +8967,7 @@ export const ar: Record<string, string> = {
     "signup.look.addressFree": "الرابط متاح",
     "signup.look.addressChange": "غيّره",
     "signup.shop.title": "محلك جاهز",
+    "signup.shop.opening": "دا نفتح محلك…",
     "signup.shop.open": "افتح محلك",
     "signup.wait.phoneTitle": "فتحت الإيميل على موبايلك؟",
     "signup.wait.phoneBody": "اضغط زر التأكيد هناك، وهاي الصفحة تكمّل وحدها.",

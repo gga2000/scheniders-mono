@@ -15,6 +15,7 @@ import { WaitingPhotos } from "@/components/mobile/product-photos/waiting-photos
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TenantPausedBanner } from "@/components/billing/tenant-paused-banner";
 import { PasswordReminderBanner } from "@/components/auth/password-reminder-banner";
+import { ConfirmEmailStrip } from "@/components/auth/confirm-email-strip";
 import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
@@ -149,6 +150,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TrialBanner />
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
+                    <ConfirmEmailStrip className="mx-auto max-w-[1800px] px-4 pt-3 md:px-8" />
                     <AppPhoneLine />
                     <WaitingPhotos />
                     {!isMobile ? <TopBar /> : phoneBars && (

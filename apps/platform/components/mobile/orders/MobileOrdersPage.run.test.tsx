@@ -118,7 +118,7 @@ let saves: { id: string; status: string; reasonId?: string; done: (result: Saved
 
 function show(over: Record<string, unknown> = {}, counted?: number) {
     H.ctx = {
-        orders: [],
+        heldOrders: [],
         filteredOrders: [],
         fetchOrders: vi.fn(),
         updateOrderStatus: vi.fn((id: string, status: string, _reason?: string, reasonId?: string) =>
@@ -182,12 +182,12 @@ describe("orders called one after another", () => {
         const pending = () => new Promise<Order[]>((resolve) => { read = resolve as typeof read; });
         vi.mocked(orderRepository.findWaiting).mockImplementationOnce(pending);
         // Two of today's are on the list; how many wait on other days is not read yet.
-        show({ orders: [order("2", 0), order("3", 0)] });
+        show({ heldOrders: [order("2", 0), order("3", 0)] });
         expect(screen.queryByTestId("phone-run-start")).toBeNull();
         cleanup();
 
         vi.mocked(orderRepository.findWaiting).mockImplementationOnce(pending);
-        show({ orders: [order("2", 0), order("3", 0)] }, 4);
+        show({ heldOrders: [order("2", 0), order("3", 0)] }, 4);
         expect(screen.getByTestId("phone-run-start").textContent).toContain("4");
         await act(async () => { read(H.waiting); });
         await waitFor(() => expect(screen.getByTestId("phone-run-start").textContent).toContain("3"));
@@ -310,7 +310,7 @@ describe("a status picked on a card", () => {
     const listed = [order("4", 0)];
 
     it("is saved, told by the customer's name, and can be undone", async () => {
-        show({ orders: listed, filteredOrders: listed });
+        show({ heldOrders: listed, filteredOrders: listed });
         await press("card 4");
         await press("pick confirmed");
         await saved(0);
@@ -320,7 +320,7 @@ describe("a status picked on a card", () => {
     });
 
     it("a cancelled one asks why, and the reason is saved with its id", async () => {
-        show({ orders: listed, filteredOrders: listed });
+        show({ heldOrders: listed, filteredOrders: listed });
         await press("card 4");
         await press("pick cancelled");
         expect(saves).toHaveLength(0);

@@ -54,6 +54,16 @@ export function OrdersGap({ gap, onAllDays, onDropAll }: OrdersGapProps) {
                     action={{ label: t("orders.primeQueue.backToList"), onClick: () => useOrderStore.getState().setPrimeQueue(null) }}
                 />
             );
+        case "waitingDone":
+            return (
+                <PhoneEmpty
+                    name="waitingDone"
+                    icon={CheckCircle2}
+                    title={t("orders.waiting.done")}
+                    text={t("orders.waiting.doneHint")}
+                    action={{ label: t("orders.primeQueue.backToList"), onClick: () => useOrderStore.getState().setPrimeQueue(null) }}
+                />
+            );
         case "period":
             return <PhoneEmpty name="period" icon={CalendarSearch} title={t("orders.emptyState.period.title")} action={{ label: t("phone.orders.period.showAll"), onClick: onAllDays }} />;
         case "noOrders":

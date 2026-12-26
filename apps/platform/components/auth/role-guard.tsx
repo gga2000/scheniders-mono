@@ -16,6 +16,7 @@ import {
     hasRole,
     hasPermission
 } from "@/lib/permissions";
+import { googleEmailOf } from "@/lib/auth/own-google";
 import { canAccessRoute, isRestrictedRoute } from "@/lib/route-permissions";
 
 export interface RoleGuardProps {
@@ -112,7 +113,7 @@ export function PageGuard({
     // Invite-only: signed in (e.g. via Google) but no account is provisioned —
     // show the branded "not set up yet" screen with a contact-admin path.
     if (user && profileMissing) {
-        return <AccountNotProvisioned email={user.email} onSignOut={() => { void signOut(); }} />;
+        return <AccountNotProvisioned email={user.email} withGoogle={googleEmailOf(user) !== null} onSignOut={() => { void signOut(); }} />;
     }
 
     let allowed = true;

@@ -8,9 +8,10 @@ import { supabase, type Order } from "@/lib/supabase";
 import { activityLogger } from "@/lib/activity-logger";
 import { MAX_ORDER_IDS_PER_REQUEST } from "@/lib/order-api-schemas";
 import { toast } from "@/hooks/use-toast";
-import { catchUpAfterOwnWrite, orderKeys } from "@/hooks/use-orders-query";
+import { catchUpAfterOwnWrite, orderKeys, waitingBeforeKeys } from "@/hooks/use-orders-query";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { keepsReason } from "@/lib/orders/status-update";
+import type { WaitingOrder } from "@/lib/orders/waiting-before";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderStore } from "@/store/use-order-store";
 import type { BatchOutcome, BulkProgress } from "@/lib/order-bulk-batches";
@@ -329,8 +330,10 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, re
                 }, tenantId);
             }
 
-            // Remove archived orders from active list in cache
-            optimisticUpdate((prev) => prev.filter((order) => !archivedIds.includes(order.id)));
+            // Archived orders leave the active list, and no longer wait for the shop
+            const stays = (order: { id: string }) => !archivedIds.includes(order.id);
+            optimisticUpdate((prev) => prev.filter(stays));
+            queryClient.setQueriesData<WaitingOrder[]>({ queryKey: waitingBeforeKeys.all }, (waiting) => waiting?.filter(stays));
             return { success: true as const, archivedIds };
         } catch (err) {
             console.error("Error archiving orders:", err);

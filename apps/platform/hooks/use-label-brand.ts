@@ -1,12 +1,14 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { usePrimeConnection } from "@/hooks/use-prime-link";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { primeConnectionRead, usePrimeConnection } from "@/hooks/use-prime-link";
 import { readSetting, useSettings, type SettingValue } from "@/hooks/use-settings";
-import { useStoreSnapshot } from "@/hooks/use-settings-attention";
+import { snapshotOf, useStoreSnapshot } from "@/hooks/use-settings-attention";
 import { LABEL_MAX_WARNINGS, LABEL_RULE_KINDS, LABEL_RULES, LABEL_TEXT_LIMITS, LABEL_WARNING_KEYS, type LabelRuleKind, type LabelWarningKey } from "@/lib/dispatch-label";
+import { appSettingsKey, readAppSettings, readTenant, tenantKey } from "@/lib/frame-reads";
 import { loadLabelLogo } from "@/lib/label-logo";
 import type { LabelBrand } from "@/lib/shipping-labels";
+import { supabase } from "@/lib/supabase";
 
 /** The tape warnings saved, known keys only, at most three; before they could be picked, the fragile switch meant glass. */
 export function labelWarningsFromSettings(print: SettingValue<"print_settings">): LabelWarningKey[] {
@@ -55,15 +57,16 @@ export function labelBrandFromSettings(
     };
 }
 
+const labelLogoRead = (url: string) => ({
+    queryKey: ["label-logo", url],
+    queryFn: () => loadLabelLogo(url),
+    staleTime: Infinity,
+    retry: 1,
+});
+
 /** The shop logo as a label-ready data URL; null while loading, when there is none, or when it could not be read. */
 export function useLabelLogo(url: string | null) {
-    return useQuery({
-        queryKey: ["label-logo", url],
-        enabled: Boolean(url),
-        staleTime: Infinity,
-        retry: 1,
-        queryFn: () => loadLabelLogo(url as string),
-    });
+    return useQuery({ ...labelLogoRead(url ?? ""), enabled: Boolean(url) });
 }
 
 /** This shop's label marks, as its print settings say. */
@@ -75,4 +78,23 @@ export function useLabelBrand(): LabelBrand {
     const store = useStoreSnapshot();
     const logo = useLabelLogo(wantsLogo ? (store.data?.logoUrl ?? null) : null);
     return labelBrandFromSettings(print, { primeLinked: prime.connected, shopLogo: logo.data ?? null, store: store.data ?? null });
+}
+
+/**
+ * The same marks, read once for one label (lib/orders/print-order-label.ts).
+ * What the page has already read is used as it is; the logo is only fetched by
+ * a shop that prints it. Without an answer from Prime, or without a readable
+ * logo, the label goes out without that mark, as on the desk.
+ */
+export async function readLabelBrand(queryClient: QueryClient, tenantId: string): Promise<LabelBrand> {
+    const [prime, settings, row] = await Promise.all([
+        queryClient.ensureQueryData(primeConnectionRead(tenantId)).catch(() => null),
+        queryClient.ensureQueryData({ queryKey: appSettingsKey(tenantId), queryFn: () => readAppSettings(supabase, tenantId) }),
+        queryClient.ensureQueryData({ queryKey: tenantKey(tenantId), queryFn: () => readTenant(supabase, tenantId) }),
+    ]);
+    const print = readSetting(settings, "print_settings");
+    const store = snapshotOf(row);
+    const logoUrl = print.shop_logo === true ? store.logoUrl : null;
+    const shopLogo = logoUrl ? await queryClient.ensureQueryData(labelLogoRead(logoUrl)).catch(() => null) : null;
+    return labelBrandFromSettings(print, { primeLinked: prime?.connected === true, shopLogo, store });
 }

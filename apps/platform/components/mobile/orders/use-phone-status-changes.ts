@@ -15,7 +15,7 @@ import type { Order } from "@/types/order";
 type StatusWriter = (id: string, status: Order["status"], reason?: string, reasonId?: string) => Promise<StatusUpdateResult>;
 
 interface PhoneStatusChangesOptions {
-    /** The loaded list. */
+    /** Every order the page holds (heldOrders). */
     orders: Order[];
     /** The list's orders and the ones a run brings from other days (useOrderRun). */
     known: Order[];

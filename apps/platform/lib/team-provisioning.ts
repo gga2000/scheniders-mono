@@ -53,11 +53,15 @@ export async function inviteLinkIsFresh(admin: ServiceClient, tokenHash: string)
 }
 
 /**
- * Records that the owner of `email` set this account's password through a link
- * sent to that address. Bound to the address: it says nothing once it changes.
+ * Records that whoever holds this account owns `email`: they set its password
+ * through a link sent there, say. Bound to the address: it says nothing once
+ * it changes. A shop that opened before its email was confirmed is confirmed
+ * by this too (lib/auth/unproven-email.ts).
  */
 export async function recordMailboxProven(admin: ServiceClient, userId: string, email: string): Promise<void> {
-    const { error } = await admin.auth.admin.updateUserById(userId, { app_metadata: { mailbox_proven: email.toLowerCase() } });
+    const { error } = await admin.auth.admin.updateUserById(userId, {
+        app_metadata: { mailbox_proven: email.toLowerCase(), email_unproven: null },
+    });
     if (error) throw new Error(`mailbox proof not saved: ${error.message}`);
 }
 

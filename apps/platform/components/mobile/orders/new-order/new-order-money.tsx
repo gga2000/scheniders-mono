@@ -3,6 +3,7 @@
 import { Banknote, CircleCheck, Mic, Pencil } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { governorateLabel } from "@scheniders/shared";
+import { CreateOrderDeliveryStop } from "@/components/orders/create-order/create-order-delivery-stop";
 import { FillMark } from "@/components/orders/create-order/fill-effect";
 import { PrimeFeeLine } from "@/components/orders/create-order/prime-fee-line";
 import type { CreateOrderModel } from "@/components/orders/create-order/use-create-order-model";
@@ -13,6 +14,7 @@ import { BigSwitch } from "@/components/mobile/shell/big-switch";
 import { PhoneNote } from "@/components/mobile/shell/phone-note";
 import { PhoneNumberSheet } from "@/components/mobile/shell/phone-number-sheet";
 import { PhonePills, type PhonePill } from "@/components/mobile/shell/phone-pills";
+import { arabicTo } from "@/lib/arabic-to";
 import { isPrepaid } from "@/lib/order-money";
 import { DISCOUNT_QUICK_AMOUNTS, discountForRule, discountShare, NO_DISCOUNT, roundOffDiscount } from "@/lib/orders/discount-rule";
 import { cn, formatCount, formatIQD, formatIQDChange } from "@/lib/utils";
@@ -120,13 +122,16 @@ function Discount({ m, money: { rule, applyRule, floorRoom } }: { m: CreateOrder
 
 /** The fee the customer pays on top of the products, when the shop charges one. */
 function DeliveryFee({ m }: { m: CreateOrderModel }) {
-    const { t, language, formData, shopFee, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee } = m;
+    const { t, language, formData, shopFee, deliveryFee, setDeliveryFee, includeDeliveryFee, setIncludeDeliveryFee, shopAddsDelivery } = m;
     const [typing, setTyping] = useState(false);
     const label = t("orderDetail.deliveryFee");
+    const place = formData.city ? governorateLabel(formData.city, language) : "";
     return (
         <div data-testid="phone-order-delivery-fee">
             <div className="flex min-h-14 items-center gap-1 ps-2">
-                <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug text-[var(--foreground-muted)]">{label}</span>
+                <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug text-[var(--foreground-muted)]">
+                    {includeDeliveryFee && place ? t("orders.create.deliveryTo", { place: language === "ar" ? arabicTo(place) : place }) : label}
+                </span>
                 {includeDeliveryFee && (
                     <button type="button" onClick={() => setTyping(true)} aria-label={`${label}: ${formatIQD(deliveryFee)}`} className="flex min-h-11 items-center gap-2 rounded-full bg-foreground/[0.06] px-4 text-[17px] font-bold tabular-nums text-foreground active:bg-foreground/[0.12]">
                         <bdi>{formatIQD(deliveryFee)}</bdi>
@@ -135,11 +140,12 @@ function DeliveryFee({ m }: { m: CreateOrderModel }) {
                 )}
                 <BigSwitch label={label} on={includeDeliveryFee} onFlip={setIncludeDeliveryFee} />
             </div>
-            {!includeDeliveryFee && formData.city && shopFee > 0 && (
+            {!includeDeliveryFee && place && shopFee > 0 && shopAddsDelivery && (
                 <p className="px-2 pb-2 text-[14px] leading-snug text-[var(--foreground-muted)]">
-                    {t("orders.create.deliveryNotAdded", { place: governorateLabel(formData.city, language), fee: formatIQD(shopFee) })}
+                    {t("orders.create.deliveryNotAdded", { place, fee: formatIQD(shopFee) })}
                 </p>
             )}
+            <CreateOrderDeliveryStop m={m} className="flex min-h-11 w-full items-center px-2 text-start text-[15px] leading-snug" />
             <PrimeFeeLine m={m} />
             <PhoneNumberSheet open={typing} onClose={() => setTyping(false)} title={label} value={deliveryFee} thousands onDone={setDeliveryFee} />
         </div>

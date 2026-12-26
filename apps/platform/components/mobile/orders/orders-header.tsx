@@ -37,7 +37,7 @@ export function OrdersHeader({ listed, countsHidden, narrowing, opening, onOpenT
     const { t } = useLanguage();
     const { filters, setFilters, statusCounts, orderSearch } = useOrdersContext();
     const [text, setText] = useOrderSearchText(setFilters);
-    const primeQueue = useOrderStore((state) => state.primeQueue);
+    const primeQueue = useOrderStore((state) => state.waitingBefore ? "waiting" : state.primeQueue);
     const field = useRef<HTMLInputElement>(null);
     const [typing, setTyping] = useState(false);
     const searching = typing || text !== "";

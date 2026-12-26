@@ -122,6 +122,7 @@ export const SETTINGS_SEARCH: readonly SettingsSearchEntry[] = [
     { focus: "reminder", section: "messages", label: "settings.orders.reminder", keywords: ["reminder", "follow up", "تذكير", "متابعة"] },
     { focus: "custom-whatsapp", section: "messages", label: "customWa.title", keywords: ["custom", "own wording", "interakt", "خاصة", "بكلامك", "رسالتك", "تأكيد", "خصم"] },
     { focus: "delivery-fees", section: "delivery-fees", label: "settings.orders.fees", keywords: ["delivery", "fee", "price", "shipping", "free delivery", "توصيل", "دلفري", "اجور", "سعر التوصيل", "اسعار التوصيل", "شحن", "مجاني"] },
+    { focus: "typed-order-delivery", section: "delivery-fees", label: "settings.fees.typed.title", keywords: ["typed order", "new order", "add delivery", "prices include delivery", "طلب جديد", "شاملة التوصيل", "اضافة التوصيل"] },
     { focus: "blacklist", section: "blacklist", label: "settings.nav.blacklist", keywords: ["block", "ban", "blacklist", "fraud", "حظر", "بلوك", "سوداء", "محظور"] },
     { focus: "waseet", section: "waseet", label: "settings.nav.waseet", keywords: ["waseet", "alwaseet", "courier", "sync", "الوسيط", "مندوب", "مزامنة", "شركة توصيل"] },
     { focus: "label-fragile", section: "label", label: "settings.print.fragileWarning", keywords: ["fragile", "glass", "warning", "cool", "label", "كسر", "زجاج", "تحذير", "بارد", "ملصق"] },

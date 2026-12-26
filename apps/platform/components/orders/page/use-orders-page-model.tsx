@@ -33,6 +33,7 @@ import { desktopPreviewRows } from "@/lib/orders/list-preview";
 import { perfTrace } from "@/lib/perf-trace";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderBulkOperations } from "@/hooks/use-order-bulk-operations";
+import { useOrderLabelPrint } from "@/hooks/use-order-label-print";
 import { PAGE_SELECT_LIMIT } from "@/lib/order-bulk-scope";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { useSidebar } from "@/components/layout/dashboard-layout";
@@ -96,6 +97,7 @@ export function useOrdersPageModel() {
     const {
 
         orders,
+        heldOrders,
         filteredOrders: hookFilteredOrders,
         loading,
         isRefreshing,
@@ -307,7 +309,8 @@ export function useOrdersPageModel() {
     const debouncedColumnFilters = useDebounce(columnFilters, 300);
 
     // Domain state (stays local — not UI state)
-    const { splitOrder } = useOrdersContext();
+    const { splitOrder, catchUpOrder } = useOrdersContext();
+    const printLabel = useOrderLabelPrint(catchUpOrder);
 
     const handleSplitOrder = async (keptItems: OrderItem[], returnedItems: OrderItem[]) => {
         if (!splitOrderDialog.order) return false;
@@ -655,7 +658,7 @@ export function useOrdersPageModel() {
     // previous list. Hidden counts render "—" (search, archive, a refinement,
     // or rows still loading for the window).
     const defShowArchived = React.useDeferredValue(showArchived);
-    const defPrimeQueue = React.useDeferredValue(useOrderStore((s) => s.primeQueue));
+    const defQueueOpen = React.useDeferredValue(useOrderStore((s) => s.primeQueue !== null || s.waitingBefore));
     const countVis = useMemo(() => countVisibility({
         facts: countViewFacts,
         archived: defShowArchived,
@@ -669,8 +672,8 @@ export function useOrdersPageModel() {
         lockTime: defFilterLockTime,
         whatsappUnsent: defFilterWhatsAppUnsent,
         primeBucket: defFilterPrimeBucket !== null,
-        primeQueue: defPrimeQueue !== null,
-    }), [countViewFacts, defShowArchived, defColumnFilters, defRiskLevel, defFilterDuplicatesOnly, defFilterDueToday, defFilterStuckTransit, defFilterScheduledLater, defFilterPaymentUnchecked, defFilterLockTime, defFilterWhatsAppUnsent, defFilterPrimeBucket, defPrimeQueue]);
+        queueOpen: defQueueOpen,
+    }), [countViewFacts, defShowArchived, defColumnFilters, defRiskLevel, defFilterDuplicatesOnly, defFilterDueToday, defFilterStuckTransit, defFilterScheduledLater, defFilterPaymentUnchecked, defFilterLockTime, defFilterWhatsAppUnsent, defFilterPrimeBucket, defQueueOpen]);
 
     // The head of a wide list fetch, while the window loads — rows in under a
     // second instead of a skeleton for the whole book. Only for the plain list:
@@ -718,13 +721,13 @@ export function useOrdersPageModel() {
      * The courier export warns inside its own
      * confirmation dialog instead (see ShipExportConfirmationDialog).
      */
-    const duplicateGuard = useDuplicateDispatchGuard(orders, getConfirmBlockingTwin);
+    const duplicateGuard = useDuplicateDispatchGuard(heldOrders, getConfirmBlockingTwin);
     /**
      * A confirm that needs more stock than is free is held too (a warning, not
      * a block). It is asked after the duplicate question, so a confirm the
      * operator already pushed past one guard still meets the other.
      */
-    const stockGuard = useStockShortfallGuard(orders, products);
+    const stockGuard = useStockShortfallGuard(heldOrders, products);
     const holdStatusChange = (orderId: string, status: Order["status"], proceed: () => void): boolean =>
         duplicateGuard.holdStatusChange(orderId, status, () => {
             if (!stockGuard.holdStatusChange(orderId, status, proceed)) proceed();
@@ -761,7 +764,7 @@ export function useOrdersPageModel() {
         setLoadingId(orderId);
         // The status before the change, so the success toast can undo it (a
         // swipe on mobile commits with no other acknowledgement).
-        const order = orders.find((o) => o.id === orderId);
+        const order = heldOrders.find((o) => o.id === orderId);
         const previousStatus = order?.status;
         if (order) expectMove(order, resolveStatusForOrder(order, status));
         try {
@@ -861,7 +864,7 @@ export function useOrdersPageModel() {
         if (holdStatusChange(orderId, status, () => { void updateOrderStatus(orderId, status, reason); })) {
             return { success: false };
         }
-        const order = orders.find((o) => o.id === orderId);
+        const order = heldOrders.find((o) => o.id === orderId);
         if (order) expectMove(order, resolveStatusForOrder(order, status));
         return updateOrderStatus(orderId, status, reason);
     };
@@ -1065,6 +1068,7 @@ export function useOrdersPageModel() {
         getDuplicateWindowAlert,
         onContactRecorded: recordContact,
         onSplitOrder: openSplitDialog,
+        onPrintLabel: printLabel,
         shopChargesDelivery,
     } satisfies Partial<React.ComponentProps<typeof VirtualizedOrderList>>;
 

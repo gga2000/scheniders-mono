@@ -6,6 +6,7 @@ import { useOrdersContext } from "@/components/providers/orders-provider";
 import { usePrimeQueuePending, usePrimeQueues } from "@/hooks/use-prime-queues";
 import { useStuckInTransit } from "@/hooks/use-stuck-in-transit";
 import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
+import { useWaitingBeforePending } from "@/hooks/use-waiting-before";
 import { orderMatchesRiskLevel } from "@/lib/order-filter-utils";
 import { isScheduleDue } from "@/lib/order-format-utils";
 import { countVisibility, listCountVisible } from "@/lib/orders/count-visibility";
@@ -24,6 +25,8 @@ export type PhoneOrdersGap =
     | { is: "searchFailed" }
     /** The Prime queue has nothing left to do. */
     | { is: "queueDone"; queue: PrimeQueueId }
+    /** Every order from before today is answered. */
+    | { is: "waitingDone" }
     /** No order at all yet, none in these days, none that fits what was picked, or none that a search found. */
     | { is: "noOrders" | "period" | "noResults" | "notFound" };
 
@@ -65,18 +68,21 @@ export function usePhoneOrdersList(narrowed: boolean): PhoneOrdersList {
         fetchOrders,
         getCustomerOrderCount,
     } = useOrdersContext();
-    const { dueToday, duplicatesOnly, stuckOnly, primeQueue } = useOrderStore(
+    const { dueToday, duplicatesOnly, stuckOnly, primeQueue, waitingBefore } = useOrderStore(
         useShallow((state) => ({
             dueToday: state.filterDueToday,
             duplicatesOnly: state.filterDuplicatesOnly,
             stuckOnly: state.filterStuckTransit,
             primeQueue: state.primeQueue,
+            waitingBefore: state.waitingBefore,
         })),
     );
     const { riskLevel } = filters;
     const stuck = useStuckInTransit({ enabled: stuckOnly });
     const prime = usePrimeQueues();
     const queuePending = usePrimeQueuePending(primeQueue);
+    const waitingPending = useWaitingBeforePending(waitingBefore);
+    const queueOpen = primeQueue !== null || waitingBefore;
     const hasAnyOrder = useTenantHasOrders();
     const searching = orderSearch.active;
 
@@ -84,11 +90,11 @@ export function usePhoneOrdersList(narrowed: boolean): PhoneOrdersList {
     const { stuckIds } = stuck;
     const orders = useMemo(
         () => phoneOrdersList(listed, picks, {
-            rowsAre: searching ? "found" : primeQueue !== null ? "queue" : "days",
+            rowsAre: searching ? "found" : queueOpen ? "queue" : "days",
             stuckIds: new Set(stuckIds),
             ordersOf: getCustomerOrderCount,
         }),
-        [listed, picks, searching, primeQueue, stuckIds, getCustomerOrderCount],
+        [listed, picks, searching, queueOpen, stuckIds, getCustomerOrderCount],
     );
 
     // The head of a wide list fetch while the window loads (lib/orders/list-preview.ts).
@@ -115,7 +121,7 @@ export function usePhoneOrdersList(narrowed: boolean): PhoneOrdersList {
         duplicatesOnly,
         dueToday,
         stuckTransit: stuckOnly,
-        primeQueue: primeQueue !== null,
+        queueOpen,
     });
 
     const rows = preview ?? orders;
@@ -136,6 +142,7 @@ export function usePhoneOrdersList(narrowed: boolean): PhoneOrdersList {
             if (prime.failed) return { is: "failed", error: null, retry: prime.retry };
             return queuePending || !listIsCurrent ? { is: "loading" } : { is: "queueDone", queue: primeQueue };
         }
+        if (waitingBefore) return { is: waitingPending || !listIsCurrent ? "loading" : "waitingDone" };
         if (error && !isRefreshing) return { is: "failed", error, retry: () => void fetchOrders() };
         if (stuckOnly && stuck.state === "failed") return { is: "failed", error: null, retry: stuck.retry };
         // Nothing is "no orders" while rows are still arriving.

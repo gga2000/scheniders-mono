@@ -28,6 +28,13 @@ describe("useOrderFilterState", () => {
         expect(result.current.filters.status).toBe("new");
     });
 
+    it("closes the orders waiting from before today when any filter is picked", () => {
+        useOrderStore.getState().openWaitingBefore();
+        const { result } = renderHook(() => useOrderFilterState());
+        act(() => result.current.setFilters((prev) => ({ ...prev, status: "confirmed" })));
+        expect(useOrderStore.getState().waitingBefore).toBe(false);
+    });
+
     it("chains two changes made in one tick", () => {
         const { result } = renderHook(() => useOrderFilterState());
         act(() => {

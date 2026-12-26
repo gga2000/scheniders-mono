@@ -15,7 +15,7 @@ const H = vi.hoisted(() => ({
     hasAnyOrder: true as boolean | undefined,
     stuck: { stuckIds: [] as string[], state: "ready", retry: () => {} },
     prime: { failed: false, retry: () => {} },
-    queuePending: false,
+    queuePending: false, waitingPending: false,
 }));
 
 vi.mock("@/components/providers/orders-provider", () => ({ useOrdersContext: () => H.ctx }));
@@ -50,6 +50,8 @@ vi.mock("./use-phone-status-changes", () => ({ usePhoneStatusChanges: () => ({})
 vi.mock("./phone-status-dialogs", () => ({ PhoneStatusDialogs: () => null }));
 vi.mock("./run/run-finish", () => ({ RunFinish: () => null }));
 vi.mock("@/components/orders/stock-today-on-demand", () => ({ StockTodayDialog: () => null }));
+vi.mock("@/components/orders/waiting-orders-line", () => ({ WaitingOrdersLine: () => null }));
+vi.mock("@/hooks/use-waiting-before", () => ({ useWaitingBeforePending: () => H.waitingPending }));
 
 import { useOrderStore } from "@/store/use-order-store";
 import { MobileOrdersPage } from "./MobileOrdersPage";
@@ -59,7 +61,7 @@ const o = (id: string, at: string, extra: Partial<Order> = {}) =>
 
 function context(over: Record<string, unknown>): Record<string, unknown> {
     return {
-        orders: [],
+        heldOrders: [],
         filteredOrders: [],
         fetchOrders: vi.fn(),
         updateOrderStatus: vi.fn(),
@@ -102,6 +104,7 @@ beforeEach(() => {
     H.stuck = { stuckIds: [], state: "ready", retry: () => {} };
     H.prime = { failed: false, retry: () => {} };
     H.queuePending = false;
+    H.waitingPending = false;
 });
 afterEach(() => {
     cleanup();
@@ -224,6 +227,19 @@ describe("MobileOrdersPage without orders", () => {
         cleanup();
         H.prime = { failed: true, retry: () => {} };
         expect(shownFor({ filters: TODAY })).toBe("failed");
+    });
+
+    it("the orders from before today: loading, then all answered, and back to the list", () => {
+        act(() => useOrderStore.getState().openWaitingBefore());
+        H.waitingPending = true;
+        expect(shownFor({ filters: TODAY })).toBe("loading");
+        cleanup();
+        H.waitingPending = false;
+        // Leaving the page before closed them.
+        act(() => useOrderStore.getState().openWaitingBefore());
+        expect(shownFor({ filters: TODAY })).toBe("waitingDone");
+        press("orders.primeQueue.backToList");
+        expect(useOrderStore.getState().waitingBefore).toBe(false);
     });
 
     it("a search that found nothing says it looked everywhere; one that did not run leaves the word to the line over the list", () => {

@@ -7,6 +7,7 @@ import { balooArabic } from "@/app/fonts/baloo";
 import { PhonePullRefresh } from "@/components/mobile/shell/phone-pull-refresh";
 import { OrderListPreviewStrip } from "@/components/orders/order-list-preview-strip";
 import { OrdersBlacklistNote } from "@/components/orders/orders-blacklist-note";
+import { WaitingOrdersLine } from "@/components/orders/waiting-orders-line";
 import { StockTodayDialog } from "@/components/orders/stock-today-on-demand";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useOpening } from "@/hooks/use-first-text";
@@ -41,7 +42,7 @@ export function MobileOrdersPage() {
     const dir = useTextDir();
     const { can } = usePermission();
     const {
-        orders,
+        heldOrders,
         filteredOrders,
         fetchOrders,
         updateOrderStatus,
@@ -64,7 +65,7 @@ export function MobileOrdersPage() {
     const opening = useOpening(list.gap?.is === "loading");
 
     const callStatus = callsOn(filters.status || "all");
-    const run = useOrderRun(orders, callStatus);
+    const run = useOrderRun(heldOrders, callStatus);
 
     // The open order lives in the store, not here: a tapped phone alert
     // (/orders?order=…, OrderSearchParamSync) opens it from outside this page.
@@ -74,7 +75,7 @@ export function MobileOrdersPage() {
             selectedOrder: state.selectedOrder,
             openOrderDetails: state.openOrderDetails,
             closeOrderDetails: state.closeOrderDetails,
-            inQueue: state.primeQueue !== null,
+            inQueue: state.primeQueue !== null || state.waitingBefore,
         })),
     );
     // The order on screen: one the merchant opened, over the one the run is at.
@@ -82,7 +83,7 @@ export function MobileOrdersPage() {
     const chosenRow = chosen && ([...run.known, ...filteredOrders].find((o) => o.id === chosen.id) ?? chosen);
     const openOrder = useOpenOrder(chosenRow ?? run.openOrder);
     const openRun = chosen ? null : run.run;
-    const statusChanges = usePhoneStatusChanges({ orders, known: run.known, openOrder, getConfirmBlockingTwin, updateOrderStatus, follow: run.follow });
+    const statusChanges = usePhoneStatusChanges({ orders: heldOrders, known: run.known, openOrder, getConfirmBlockingTwin, updateOrderStatus, follow: run.follow });
 
     const [toolsOpen, setToolsOpen] = useState(false);
     const [stockTodayOpen, setStockTodayOpen] = useState(false);
@@ -116,6 +117,7 @@ export function MobileOrdersPage() {
             <PhonePullRefresh className="flex-1 pt-1" onRefresh={async () => { await fetchOrders(); }}>
                 <div className="px-4 empty:hidden">
                     <OrdersBlacklistNote />
+                    <WaitingOrdersLine />
                 </div>
                 {list.previewing && <OrderListPreviewStrip aboveMobileNav />}
                 {/* The orders to call, whatever day they arrived. */}

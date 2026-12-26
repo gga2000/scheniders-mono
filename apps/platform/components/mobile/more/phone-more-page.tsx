@@ -19,6 +19,7 @@ import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
 import { useTenant } from "@/hooks/use-tenant";
 import { COMPUTER_TOOL_KEYS } from "@/lib/phone-app";
+import { isAdminRole } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 const PairCodeScanner = dynamic(() => import("@/components/computer-setup/pair-code-scanner").then((m) => ({ default: m.PairCodeScanner })), { ssr: false });
@@ -33,12 +34,14 @@ export function PhoneMorePage() {
     const { t, language } = useLanguage();
     const dir = useTextDir();
     const router = useRouter();
-    const { user, profile, signOut } = useAuth();
+    const { user, profile, role, signOut } = useAuth();
     const mayOpen = useMayOpen();
     const { data: tenant, isPending } = useTenant();
     const opening = useOpening(isPending);
     const shop = useTenantBrand();
     const prime = usePrimeConnection();
+    // A shop not linked yet: an administrator links it on its page.
+    const canLinkPrime = prime.checked && isAdminRole(role);
     const bookingStore = useIsBookingStore();
     const [scanning, setScanning] = useState(false);
     const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
@@ -48,7 +51,7 @@ export function PhoneMorePage() {
         { href: "/returns?scan=1", labelKey: "phone.more.returnsScan", icon: ScanBarcode },
         { href: "/returns", labelKey: "phone.more.returns", icon: PackageOpen },
         { href: "/finances", labelKey: "phone.more.money", icon: Wallet },
-        { href: "/prime", labelKey: "nav.prime", icon: Truck, show: prime.connected },
+        { href: "/prime", labelKey: "nav.prime", icon: Truck, show: prime.connected || canLinkPrime },
         { href: "/store", labelKey: "phone.more.myStore", icon: Store },
         { href: "/offers", labelKey: "nav.offers", icon: Gift },
         { href: "/bookings", labelKey: "nav.bookings", icon: CalendarClock, show: bookingStore },

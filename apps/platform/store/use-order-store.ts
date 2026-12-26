@@ -102,6 +102,8 @@ interface FilterUISlice {
   inTransitTodayOnly: boolean;
   /** The «معالجة» / «راجع» chip: the list shows that Prime queue across every date (lib/prime/queues.ts). Persisted. */
   primeQueue: PrimeQueueId | null;
+  /** The list shows the orders waiting from before today (lib/orders/waiting-before.ts). Not persisted: the page opens on today. */
+  waitingBefore: boolean;
   /** An order a card asked the returns desk to take in; the orders page opens the desk with it. */
   returnIntakeRequest: { orderId: string; at: number } | null;
   /**
@@ -136,7 +138,10 @@ interface FilterUISlice {
   setFilterWhatsAppUnsent: (val: boolean) => void;
   setFilterPrimeBucket: (val: PrimeRowFilter | null) => void;
   setInTransitTodayOnly: (val: boolean) => void;
+  /** Opens a Prime queue, or with null goes back to the filtered list: the orders waiting from before today close either way. */
   setPrimeQueue: (val: PrimeQueueId | null) => void;
+  /** Shows them alone: whatever narrows the list goes off, or fewer would show than the line counts. */
+  openWaitingBefore: () => void;
   requestReturnIntake: (orderId: string | null) => void;
   /** `keepDates`: only the status changes, as when its chip is pressed. */
   requestOrdersDrill: (status: string | null, options?: { keepDates?: boolean }) => void;
@@ -331,6 +336,7 @@ export const useOrderStore = create<OrderStore>()(
       filterPrimeBucket: null,
       inTransitTodayOnly: false,
       primeQueue: null,
+      waitingBefore: false,
       returnIntakeRequest: null,
       ordersDrillRequest: null,
       orderRunRequest: null,
@@ -358,7 +364,22 @@ export const useOrderStore = create<OrderStore>()(
       setFilterWhatsAppUnsent: (val) => set({ filterWhatsAppUnsent: val }),
       setFilterPrimeBucket: (val) => set({ filterPrimeBucket: val }),
       setInTransitTodayOnly: (val) => set({ inTransitTodayOnly: val }),
-      setPrimeQueue: (val) => set({ primeQueue: val }),
+      setPrimeQueue: (val) => set({ primeQueue: val, waitingBefore: false }),
+      openWaitingBefore: () => set({
+        waitingBefore: true,
+        primeQueue: null,
+        filterDuplicatesOnly: false,
+        filterDueToday: false,
+        filterStuckTransit: false,
+        filterScheduledLater: false,
+        filterAfterSale: false,
+        filterBigOrders: false,
+        filterPaymentUnchecked: false,
+        filterLockTime: false,
+        filterWhatsAppUnsent: false,
+        filterPrimeBucket: null,
+        columnFilters: {},
+      }),
       requestReturnIntake: (orderId) => set({ returnIntakeRequest: orderId ? { orderId, at: Date.now() } : null }),
       requestOrdersDrill: (status, options) => set({ ordersDrillRequest: status ? { status, at: Date.now(), ...options } : null }),
       requestOrderRun: (status) => set({ orderRunRequest: status }),
@@ -521,6 +542,7 @@ export const useOrderStore = create<OrderStore>()(
         selectedOrders: new Set<string>(),
         loadingId: null,
         editingCell: null,
+        waitingBefore: false,
         // Animation latches
         isFilterPanelAnimating: false,
         isHeaderAnimating: false,
