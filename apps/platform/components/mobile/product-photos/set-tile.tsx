@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage } from "@/hooks/use-language";
 import type { SetPhoto } from "@/lib/product-photos/photo-sets";
 import { cn } from "@/lib/utils";
 import { LightSweep } from "./light-sweep";
+import { PickTick } from "./pick-tick";
 
 const BOX = "relative block aspect-square w-full overflow-hidden rounded-3xl bg-foreground/8";
 
@@ -29,14 +30,12 @@ export function SetTile({ photo, original, ticked, busy, onTick, onView, onAgain
             <div className="relative">
                 {photo.url && (
                     <>
-                        <button type="button" onClick={onView} aria-label={t("photos.set.open", { name })} className={cn(BOX, "animate-fade-in", ticked && "ring-[3px] ring-[#d91f36]")}>
+                        <button type="button" onClick={onView} aria-label={t("photos.set.open", { name })} className={cn(BOX, "animate-fade-in")}>
                             <ThumbImg src={photo.url} size={220} alt="" className="h-full w-full object-cover" />
                         </button>
                         {/* As large as a thumb needs, around a smaller circle. */}
                         <button type="button" aria-pressed={ticked} aria-label={t("photos.set.tick", { name })} disabled={busy} onClick={onTick} className="absolute end-0 top-0 grid h-14 w-14 place-items-center">
-                            <span className={cn("grid h-9 w-9 place-items-center rounded-full border-2 border-white shadow-[0_2px_8px_rgba(29,23,21,0.35)]", ticked ? "bg-[#d91f36] text-white" : "bg-[#1d1715]/35")}>
-                                {ticked && <Check className="h-5 w-5 animate-pop-in" strokeWidth={3} aria-hidden />}
-                            </span>
+                            <PickTick on={ticked} className="h-9 w-9" />
                         </button>
                     </>
                 )}

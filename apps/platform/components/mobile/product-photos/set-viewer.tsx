@@ -52,7 +52,7 @@ export function SetViewer({ set, first, ticked, busy, onTick, onAgain, onClose }
             <div className="grid min-h-0 flex-1 place-items-center px-4 [container-type:size]">
                 <CompareStage key={photo.id} pictures={pictures} shown={shown} entering={false} onEntered={() => undefined} making={false} />
             </div>
-            <div className="overflow-x-auto px-4 pb-1 pt-3 scrollbar-hide [&>div]:min-w-max [&_button]:w-[68px]">
+            <div className="overflow-x-auto px-4 pb-1 pt-2 scrollbar-hide [&>div]:min-w-max [&_button]:w-[68px]">
                 <CompareThumbs
                     pictures={[pictures[0], ...ready]}
                     shown={shown}
@@ -68,7 +68,7 @@ export function SetViewer({ set, first, ticked, busy, onTick, onAgain, onClose }
             <footer className="mx-auto w-full max-w-xl space-y-2.5 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 text-center">
                 <p className="text-sm leading-relaxed text-foreground">{t("photos.compare.check")}</p>
                 <button type="button" aria-pressed={on} onClick={() => onTick(photo.id)} className={cn("flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-bold", on ? "bg-foreground/8 text-foreground" : "bg-[#d91f36] text-white")}>
-                    {on && <Check className="h-5 w-5 text-[#d91f36]" strokeWidth={3} aria-hidden />}
+                    {on && <Check className="h-5 w-5" strokeWidth={3} aria-hidden />}
                     {t(on ? "photos.set.chosen" : "photos.set.choose")}
                 </button>
                 <button type="button" disabled={busy} onClick={() => setWrong(true)} className="h-12 w-full rounded-2xl border border-foreground/20 text-base font-bold text-foreground active:bg-foreground/5 disabled:opacity-50">

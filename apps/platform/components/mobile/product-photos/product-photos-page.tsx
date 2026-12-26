@@ -24,7 +24,7 @@ import { ComparePhotos } from "./compare-photos";
 import { GalleryPhotos } from "./gallery-photos";
 import { MakePage } from "./make-page";
 import type { PreviewPhoto } from "./photo-previews";
-import { PhotosHome } from "./photos-home";
+import { PhotosHome, WallSkeleton } from "./photos-home";
 import { PhotoSetPage } from "./photo-set-page";
 import { NOTHING_CHOSEN, ProPhotos, type ManyDraft } from "./pro-photos";
 import { ReviewPhotos } from "./review-photos";
@@ -248,7 +248,7 @@ export function ProductPhotosPage() {
             return <ReviewPhotos products={shelf.products} edits={edits} onLook={({ set, productId: id }) => go(set ? "set" : "compare", id)} onBack={goHome} />;
         }
         if (edits && step === "make" && opened === null && product?.imageUrl) {
-            return <MakePage key={product.id} productId={product.id} name={product.name} photo={product.imageUrl} edits={edits} open={open} onStarting={setStarting} onStarted={leave} onLook={() => go("look")} onBack={leave} />;
+            return <MakePage key={product.id} productId={product.id} name={product.name} photo={product.imageUrl} edits={edits} open={open} onStarting={setStarting} onStarted={leave} season={season} onLook={() => go("look")} onAdd={(files) => addFiles(files, product.id)} onShoot={computer ? null : () => go("camera", product.id)} onBack={leave} />;
         }
         if (edits && product && (step === "set" || (step === "make" && opened === "set"))) {
             const set = edits.sets.find((one) => one.productId === product.id) ?? null;
@@ -356,11 +356,9 @@ function Notice({ text, children }: { text: string; children?: ReactNode }) {
 
 export function PhotosSkeleton() {
     return (
-        <div aria-hidden className="mx-auto max-w-xl space-y-5 px-4 pt-3">
-            <div className="h-12 w-40 animate-pulse rounded-2xl bg-foreground/8" />
-            <div className="h-44 animate-pulse rounded-[28px] bg-foreground/8" />
-            <div className="h-12 animate-pulse rounded-2xl bg-foreground/8" />
-            <div className="h-72 animate-pulse rounded-3xl bg-foreground/8" />
+        <div aria-hidden className="mx-auto max-w-xl space-y-5 px-4 pt-3 md:max-w-[1480px]">
+            <div className="h-12 w-52 animate-pulse rounded-2xl bg-foreground/8" />
+            <WallSkeleton />
         </div>
     );
 }

@@ -75,6 +75,7 @@ const open = (count: number, groups: PhotoEdits["groups"] = [], season: Season =
         </LanguageProvider>,
     );
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
+const clean = () => fireEvent.click(screen.getByRole("radio", { name: "صور نظيفة" }));
 const picked = () => screen.queryAllByRole("button", { pressed: true }).length;
 
 // jsdom has no matchMedia. A phone: no mouse.
@@ -92,18 +93,22 @@ afterEach(() => {
 describe("picking photos to make professional", () => {
     it("takes the whole shop at once, and tells the full price first", () => {
         open(30);
-        expect(button("اختار صور").disabled).toBe(true);
-        fireEvent.click(button("الكل (30)"));
         expect(button("سوّي 30 صورة").disabled).toBe(false);
-        // Twenty are free, ten cost 100 each.
-        expect(screen.getByTestId("many-price").textContent).toContain("1,000");
-        fireEvent.click(screen.getByRole("radio", { name: "بستايل متجرك" }));
-        expect(picked()).toBe(30);
+        // Twenty are free, ten cost 250 each.
         expect(screen.getByTestId("many-price").textContent).toContain("2,500");
+        clean();
+        expect(picked()).toBe(30);
+        expect(screen.getByTestId("many-price").textContent).toContain("1,000");
+        fireEvent.click(button("شيل الكل"));
+        expect(button("اختار صور").disabled).toBe(true);
+        expect(screen.getByTestId("many-price").textContent).not.toMatch(/\d/);
+        fireEvent.click(button("الكل (30)"));
+        expect(picked()).toBe(30);
     });
 
     it("takes a hundred at most, and says why not one more", () => {
         open(102);
+        fireEvent.click(button("شيل الكل"));
         fireEvent.click(button("أول 100"));
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "عطر 101" } });
         fireEvent.click(button("عطر 101"));
@@ -124,8 +129,8 @@ describe("picking photos to make professional", () => {
 
     it("starts the picked ones on one background, and goes to look at them", async () => {
         open(3);
-        fireEvent.click(button("عطر 1"));
-        fireEvent.click(button("عطر 3"));
+        clean();
+        fireEvent.click(button("عطر 2"));
         fireEvent.click(screen.getByRole("radio", { name: "رملي" }));
         fireEvent.click(button("سوّي الصورتين"));
         await waitFor(() => expect(onStarted).toHaveBeenCalledOnce());
@@ -136,7 +141,6 @@ describe("picking photos to make professional", () => {
         vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
         startMany.mockRejectedValueOnce(new TypeError("Failed to fetch"));
         open(3);
-        fireEvent.click(button(/^الكل/));
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(toast.error.mock.calls).toEqual([["ما وصلنا جواب. اختيارك باقي، جرّب مرة ثانية."]]));
         expect(picked()).toBe(3);
@@ -146,7 +150,6 @@ describe("picking photos to make professional", () => {
     it("tells how many stayed as they are and why, and goes on with the rest", async () => {
         open(3);
         startMany.mockResolvedValueOnce(["tries"]);
-        fireEvent.click(button(/^الكل/));
         fireEvent.click(button("سوّي 3 صور"));
         await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
         expect(toast.error.mock.calls).toEqual([["صورة وحدة بقت مثل ما هي", "خلصت المرات لهاي الصورة هذا الشهر."]]);
@@ -162,13 +165,13 @@ describe("picking photos to make professional", () => {
         open(3, [waiting]);
         fireEvent.click(button(/عطر 2/));
         expect(onCompare.mock.calls).toEqual([["p2"]]);
-        fireEvent.click(button(/^الكل/));
         expect(picked()).toBe(2);
     });
 
     it("brings the merchant's own photo back, and the new one again", async () => {
         inUse.photos = [kept];
         open(3);
+        clean();
         expect(screen.getByText("صارت احترافية")).toBeTruthy();
         fireEvent.click(button("رجّع صورتي"));
         await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));

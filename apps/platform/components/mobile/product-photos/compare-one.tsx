@@ -10,7 +10,9 @@ import { toast } from "@/hooks/use-toast";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
 import type { PhotoGroup, ReadyTry } from "@/lib/product-photos/edit-groups";
 import type { PhotoBackground, PhotoEditOffer, PhotoFix } from "@/lib/product-photos/edits";
+import type { PhotoLook } from "@/lib/product-photos/looks";
 import { cn, formatIQD } from "@/lib/utils";
+import { AddLookSheet } from "./add-look-sheet";
 import { CompareStage, type StagePicture } from "./compare-stage";
 import { CompareThumbs } from "./compare-thumbs";
 import { DISPLAY } from "./display-font";
@@ -27,7 +29,7 @@ const MINE = "mine";
 const CURRENT = "current";
 const MAKING = "making";
 
-const OUTLINED = "min-h-14 rounded-2xl border border-foreground/20 px-3 text-base font-bold leading-tight text-foreground active:bg-foreground/5 disabled:opacity-50";
+const SECOND = "min-h-13 rounded-2xl bg-[var(--card-bg)] px-3 text-[15px] font-bold leading-tight text-foreground active:bg-foreground/8 disabled:opacity-50";
 
 /** New photos that made their entrance since the app was opened: each makes it once. */
 const entered = new Set<string>();
@@ -38,6 +40,7 @@ interface CompareOneProps {
     /** The other photos being made or waiting for a choice. */
     others: readonly PhotoGroup[];
     start: PhotoEdits["start"];
+    startSet: PhotoEdits["startSet"];
     keep: PhotoEdits["keep"];
     /** A new one is being put on its product: this photo stays on the screen until that is told. */
     onDeciding: (deciding: boolean) => void;
@@ -46,7 +49,7 @@ interface CompareOneProps {
 }
 
 /** One photo of the merchant beside the new ones made of it: use one, have another made, or leave everything as it is. */
-export function CompareOne({ group, offer, others, start, keep, onDeciding, onUsed, onTurnDown }: CompareOneProps) {
+export function CompareOne({ group, offer, others, start, startSet, keep, onDeciding, onUsed, onTurnDown }: CompareOneProps) {
     const { t } = useLanguage();
     const { ready, state } = group;
     const newest = ready[ready.length - 1];
@@ -55,6 +58,7 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
     const [tapped, setTapped] = useState<{ id: string; over: string } | null>(null);
     const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set(entered));
     const [sheetOpen, setSheetOpen] = useState(false);
+    const [adding, setAdding] = useState(false);
     const [starting, setStarting] = useState(false);
     const [keeping, setKeeping] = useState(false);
     const [short, setShort] = useState(false);
@@ -90,6 +94,25 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
         }
     };
 
+    /** A scene of the same photo, beside this one: it waits for its own choice. */
+    const addScene = async (look: PhotoLook, words: string | null) => {
+        setStarting(true);
+        try {
+            const [refusal] = await startSet([{ productId: group.productId, photoUrl: group.replaces, background: group.background, look, setId: crypto.randomUUID(), inSet: false, ...(words ? { words } : {}) }]);
+            if (refusal) {
+                toast.error(t(`photos.pro.refused.${refusal}`));
+                return;
+            }
+            toast.success(t("photos.make.started"), t("photos.make.startedHow"));
+            setAdding(false);
+        } catch (error) {
+            console.error("[product-photos] scene not started", error);
+            toast.error(t("photos.pro.noAnswer"));
+        } finally {
+            setStarting(false);
+        }
+    };
+
     const use = async (one: ReadyTry) => {
         setKeeping(true);
         setShort(false);
@@ -117,12 +140,6 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
         const timer = setTimeout(() => goOn(used), TICK_MS);
         return () => clearTimeout(timer);
     }, [used]);
-
-    const keepOld = (
-        <button type="button" onClick={onTurnDown} disabled={busy || starting} className={OUTLINED}>
-            {t(overNew ? "photos.compare.keepCurrent" : "photos.compare.keepMine")}
-        </button>
-    );
 
     return (
         <>
@@ -166,6 +183,13 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
                 {state === "ready" && toUse && (
                     <>
                         <p className="text-sm leading-relaxed text-foreground">{t(group.failure ? "photos.compare.failedAgain" : "photos.compare.check")}</p>
+                        <div className="grid grid-cols-[1.6fr_1fr] gap-2.5">
+                            <button type="button" onClick={() => setSheetOpen(true)} disabled={busy || group.working || group.triesLeft === 0} className={SECOND}>
+                                {t("photos.studio.redo")}
+                                <span className="mt-0.5 block text-[13px] font-medium text-[var(--foreground-muted)]">{t("photos.compare.left", { count: group.triesLeft })}</span>
+                            </button>
+                            <button type="button" onClick={() => setAdding(true)} disabled={busy || starting} className={SECOND}>{t("photos.studio.scene")}</button>
+                        </div>
                         {short && <WalletShort />}
                         <button
                             type="button"
@@ -177,13 +201,9 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
                             {nameOf(toUse, "photos.compare.use", "photos.compare.useNumber")}
                             {fee && <bdi className="rounded-full bg-white/20 px-2.5 text-base">{fee}</bdi>}
                         </button>
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <button type="button" onClick={() => setSheetOpen(true)} disabled={busy || group.working || group.triesLeft === 0} className={OUTLINED}>
-                                {t("photos.compare.again")}
-                                <span className="mt-0.5 block text-[13px] font-medium text-[var(--foreground-muted)]">{t("photos.compare.left", { count: group.triesLeft })}</span>
-                            </button>
-                            {keepOld}
-                        </div>
+                        <button type="button" onClick={onTurnDown} disabled={busy || starting} className="h-11 w-full rounded-2xl text-base font-bold text-foreground active:bg-foreground/5 disabled:opacity-50">
+                            {t(overNew ? "photos.compare.keepCurrent" : "photos.compare.keepMine")}
+                        </button>
                         <p className="text-[13px] leading-relaxed text-[var(--foreground-muted)]">
                             {fee && `${t("photos.compare.fee", { fee })} `}
                             {t("photos.compare.safe")}
@@ -221,12 +241,15 @@ export function CompareOne({ group, offer, others, start, keep, onDeciding, onUs
                                 {starting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
                                 {t("photos.compare.again")}
                             </button>
-                            {keepOld}
+                            <button type="button" onClick={onTurnDown} disabled={busy || starting} className={SECOND}>
+                                {t(overNew ? "photos.compare.keepCurrent" : "photos.compare.keepMine")}
+                            </button>
                         </div>
                     </>
                 )}
             </footer>
 
+            {adding && <AddLookSheet offer={offer} hasSide={false} busy={starting} onMake={addScene} onClose={() => setAdding(false)} />}
             {sheetOpen && (
                 <ProSheet
                     title={t("photos.compare.again")}

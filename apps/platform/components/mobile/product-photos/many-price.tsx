@@ -15,7 +15,7 @@ interface ManyPriceProps {
     open: number;
 }
 
-/** The whole price before anything is made: the most it can come to, large, and what it is made of. */
+/** The whole price before anything is made: what it is made of, and the most it can come to, large. */
 export function ManyPrice({ offer, count, clean, open }: ManyPriceProps) {
     const { t } = useLanguage();
     const fee = clean ? offer.feeIqd : offer.lookFeeIqd;
@@ -29,17 +29,17 @@ export function ManyPrice({ offer, count, clean, open }: ManyPriceProps) {
         ...(paid > 0 ? [t("photos.many.paid", { count: paid, fee: formatIQD(fee) })] : []),
     ];
     return (
-        <div aria-live="polite" data-testid="many-price" className="flex items-center justify-between gap-3 px-1">
-            <p className="min-w-0 text-[13px] leading-relaxed text-[var(--foreground-muted)]">
-                {parts.map((part) => (
-                    <span key={part} className="block font-medium text-foreground">{part}</span>
-                ))}
+        <div aria-live="polite" data-testid="many-price" className="flex items-end justify-between gap-3">
+            <p className="min-w-0 text-sm leading-snug text-[var(--foreground-muted)]">
+                <span className="block font-medium text-foreground">{parts.join(t("photos.many.and"))}</span>
                 {t("photos.many.onlyUsed")}
             </p>
-            <p className="shrink-0 text-end">
-                <span className="block text-[13px] text-[var(--foreground-muted)]">{t("photos.many.most")}</span>
-                <bdi className={cn(DISPLAY, "block text-[28px] leading-tight text-foreground")}>{formatIQD(price.iqd)}</bdi>
-            </p>
+            {count > 0 && (
+                <p className="flex shrink-0 items-baseline gap-1.5">
+                    <span className="text-sm text-[var(--foreground-muted)]">{t("photos.many.upTo")}</span>
+                    <bdi className={cn(DISPLAY, "text-[26px] leading-none text-foreground")}>{formatIQD(price.iqd)}</bdi>
+                </p>
+            )}
         </div>
     );
 }
