@@ -6,7 +6,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 describe("findingSettings", () => {
   it("shows the parts that need nobody, and waits for a yes on questions", () => {
     expect(findingSettings(undefined)).toEqual({
-      adsShelf: true, pinnedAdProducts: [], seenLately: true, moreProducts: true, wishes: true, questions: false,
+      adsShelf: true, pinnedAdProducts: [], seenLately: true, moreProducts: true, wishes: true, questions: false, groupBasket: true, reorder: true,
     });
   });
   it("shows no other products in a one-product store, or once switched off", () => {
@@ -15,8 +15,8 @@ describe("findingSettings", () => {
   });
   it("follows the merchant's switches and keeps at most eight pinned products, once each", () => {
     const pinned = [id(1), id(1), ...Array.from({ length: 12 }, (_, i) => id(i + 2))];
-    const s = findingSettings({ finding: { ads_shelf: false, seen_lately: false, wishes: false, questions: true, ads_products: pinned } });
-    expect(s).toMatchObject({ adsShelf: false, seenLately: false, wishes: false, questions: true });
+    const s = findingSettings({ finding: { ads_shelf: false, seen_lately: false, wishes: false, questions: true, group_basket: false, reorder: false, ads_products: pinned } });
+    expect(s).toMatchObject({ adsShelf: false, seenLately: false, wishes: false, questions: true, groupBasket: false, reorder: false });
     expect(s.pinnedAdProducts).toEqual(Array.from({ length: 8 }, (_, i) => id(i + 1)));
   });
 });

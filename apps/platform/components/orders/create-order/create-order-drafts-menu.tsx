@@ -36,6 +36,7 @@ export function CreateOrderDraftsMenu({ m }: { m: CreateOrderModel }) {
             <PopoverTrigger asChild>
                 <button
                     type="button"
+                    data-drafts-menu=""
                     title={t("orders.drafts.buttonTip")}
                     aria-label={`${t("orders.drafts.button")} ${count}`}
                     className="px-2 py-1 flex items-center gap-1.5 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 transition-all"

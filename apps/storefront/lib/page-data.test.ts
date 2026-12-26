@@ -21,7 +21,7 @@ vi.mock("@/lib/queries", () => ({
   getProductVariants: async () => reads.variants,
   getTenantPublicStats: async () => null,
   listApprovedReviews: async () => [{ id: "r1" }],
-  listCategories: async () => [{ id: "c1", slug: "lips" }, { id: "c2", slug: "eyes" }],
+  listCategories: async () => [{ id: "c1", slug: "frames" }, { id: "c2", slug: "sunglasses" }],
   listCategoryCovers: () => listCategoryCovers(),
   listCategoryProductIds: async () => ({ c1: ["p1", "p2"] }),
   listProducts: (tenant: string, opts?: object) => listProducts(tenant, opts),
@@ -116,14 +116,14 @@ describe("menuCovers", () => {
   });
 
   it("counts a new store's examples in the categories they stand in", async () => {
-    const template = { direction_id: "t9_humra", pack_id: "beauty", version: 1, applied_at: "2026-12-25", source: "signup" as const };
-    const covers = await menuCovers("t1", store({ look_id: "t9_humra" }, template));
+    const template = { direction_id: "t5_lens", pack_id: "general", version: 1, applied_at: "2026-12-25", source: "signup" as const };
+    const covers = await menuCovers("t1", store({ look_id: "t5_lens" }, template));
     expect(covers?.c1).toEqual({ count: 4, image: "/p1.jpg" });
-    expect(covers?.c2).toEqual({ count: 3, image: expect.stringContaining("/looks/t9_humra/") });
+    expect(covers?.c2).toEqual({ count: 5, image: expect.stringContaining("/looks/t5_lens/") });
   });
 
   it("counts the examples the editor's canvas shows, before the store has them", async () => {
     const example = product("example", { category_id: "c9" });
-    expect(await menuCovers("t1", store({ look_id: "t9_humra" }), [example])).toMatchObject({ c9: { count: 1, image: "/example.jpg" } });
+    expect(await menuCovers("t1", store({ look_id: "t5_lens" }), [example])).toMatchObject({ c9: { count: 1, image: "/example.jpg" } });
   });
 });

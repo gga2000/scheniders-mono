@@ -45,6 +45,8 @@ const TOP_HEIGHT = 656;
 const LONG_FROM = 2600;
 const LONG_TO = 3600;
 const px = (css) => Math.round((css * PICTURE_WIDTH) / PHONE.width);
+/** What the pages take for now: a look that follows the hour shows its day. */
+const MORNING = new Date("2026-12-25T10:09:00+03:00");
 
 const EVERY_LOOK = Object.keys(JSON.parse(readFileSync(join(STORE, "lib/look-shops/shops/index.json"), "utf8")));
 const asked = process.argv.slice(2);
@@ -186,6 +188,7 @@ async function visit(browser, port, look, window, take) {
         ...window,
     });
     try {
+        await context.clock.setFixedTime(MORNING);
         const page = await context.newPage();
         const problems = new Set();
         page.on("pageerror", (error) => problems.add(error.message));

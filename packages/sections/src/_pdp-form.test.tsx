@@ -77,27 +77,26 @@ function whatsappOrders(html: string): string[] {
 }
 
 describe("pdp_direct_order form labels (P1-3)", () => {
-  it("renders a visible label for each of the six fields, each linked to its control", () => {
+  it("renders a visible label for each of the five fields, each linked to its control", () => {
     const html = render();
     const targets = labelTargets(html);
-    expect(targets).toHaveLength(6);
+    expect(targets).toHaveLength(4);
     const rendered = ids(html);
     for (const target of targets) expect(rendered.has(target)).toBe(true);
     expect(html).toContain("الاسم الكامل");
     expect(html).toContain("رقم الموبايل");
     expect(html).toContain("رقم بديل");
-    expect(html).toContain("المحافظة");
-    expect(html).toContain("العنوان");
     expect(html).toContain("ملاحظات على الطلب");
+    // The address box is its own label.
+    expect(html).toMatch(/<label[^>]*><span[^>]*>عنوانك<\/span><textarea[^>]*name="address"/);
   });
 
-  it("uses dir=auto on name/address and autocomplete tokens on every field", () => {
+  it("lets name and address read their own way, with autocomplete tokens on every field", () => {
     const html = render();
     const name = html.match(/<input[^>]*name="name"[^>]*>/)?.[0];
     const phone = html.match(/<input[^>]*name="phone"[^>]*>/)?.[0];
     const alt = html.match(/<input[^>]*name="alt_phone"[^>]*>/)?.[0];
-    const gov = html.match(/<select[^>]*>/)?.[0];
-    const address = html.match(/<input[^>]*name="address"[^>]*>/)?.[0];
+    const address = html.match(/<textarea[^>]*name="address"[^>]*>/)?.[0];
     // React's static renderer keeps the camelCase attribute spelling
     // (autoComplete / inputMode); browsers read them case-insensitively.
     expect(name).toContain('dir="auto"');
@@ -107,25 +106,16 @@ describe("pdp_direct_order form labels (P1-3)", () => {
     expect(phone).not.toContain("pattern=");
     expect(alt).toMatch(/autocomplete="tel"/i);
     expect(alt).not.toContain("pattern=");
-    expect(gov).toMatch(/autocomplete="address-level1"/i);
-    expect(gov).toContain("required");
-    expect(address).toContain('dir="auto"');
+    expect(address).toContain("[unicode-bidi:plaintext]");
     expect(address).toMatch(/autocomplete="street-address"/i);
   });
 });
 
 describe("pdp_direct_order governorate (P1-2)", () => {
-  it("starts on a disabled, selected placeholder — never a silent Baghdad", () => {
+  it("asks nothing and assumes nothing before the address is written — never a silent Baghdad", () => {
     const html = render();
-    const placeholder = html.match(
-      /<option[^>]*value=""[^>]*>[^<]*<\/option>/,
-    )?.[0];
-    expect(placeholder).toBeDefined();
-    expect(placeholder).toContain("disabled");
-    expect(placeholder).toContain("selected");
-    expect(placeholder).toContain("اختار المحافظة");
-    // Only the placeholder is selected.
-    expect(html.match(/<option[^>]*\bselected\b/g)).toHaveLength(1);
+    // The address says it; the list comes only when it does not.
+    expect(html).not.toContain("<select");
     // "Never a silent Baghdad" means never ASSUME a governorate's rate. With
     // no shipping config the fee is the legacy flat one — the same
     // everywhere — so stating it upfront assumes nothing, and a shopper
@@ -195,17 +185,19 @@ describe("pdp_direct_order governorate (P1-2)", () => {
     expect(html).toContain("بدون التوصيل");
   });
 
-  it("prefills from the runtime governorate (sb_gov cookie) when present", () => {
-    const html = render({}, { runtime: { ...runtime, governorate: "BA" } });
-    const selected = html.match(/<option[^>]*\bselected\b[^>]*>/)?.[0];
-    expect(selected).toContain('value="BA"');
-    expect(html).not.toMatch(/data-delivery-fee[^>]*>—</);
-  });
-
-  it("shows the select's chevron alongside the map pin", () => {
-    const html = render();
-    expect(html).toContain("expand_more");
-    expect(html).toContain("location_on");
+  it("prices delivery for the governorate of the last order (sb_gov cookie) when present", () => {
+    const html = render({}, {
+      runtime: { ...runtime, governorate: "BA" },
+      tenant: {
+        ...tenant,
+        store_config_v2: {
+          commerce: { shipping: { default_rate: { fee_iqd: 5000 }, rates: { BA: { fee_iqd: 8000 } } } },
+        },
+      } as never,
+    });
+    expect(html).toMatch(/data-delivery-fee[^>]*>[\s\S]*?8,000/);
+    expect(html).not.toContain("حسب المحافظة");
+    expect(html).not.toContain("بدون التوصيل");
   });
 });
 

@@ -5,6 +5,7 @@ import { T1_EXAMPLES } from "./t1";
 import { T2_EXAMPLES } from "./t2";
 import { T3_EXAMPLES } from "./t3";
 import { T4_EXAMPLES } from "./t4";
+import { T5_EXAMPLES } from "./t5";
 import { T6_EXAMPLES } from "./t6";
 import { T9_EXAMPLES } from "./t9";
 
@@ -15,6 +16,7 @@ export const LOOK_EXAMPLES: Record<string, LookExample[]> = {
   ...T2_EXAMPLES,
   ...T3_EXAMPLES,
   ...T4_EXAMPLES,
+  ...T5_EXAMPLES,
   ...T6_EXAMPLES,
   ...T9_EXAMPLES,
 };

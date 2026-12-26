@@ -19,10 +19,11 @@ import { xs } from "./text";
 
 const DAY_MS = 86_400_000;
 
-/** «باچر، الأربعاء 4 تشرين الثاني» — today/tomorrow named, then the date. */
+/** «باجر، الأربعاء 4 تشرين الثاني»: today/tomorrow named, then the date. */
 export function formatArrivalDay(now: Date, etaHours: number, locale: LocaleCode): string {
   const at = new Date(now.getTime() + etaHours * 3_600_000);
-  const date = dateText(at, locale, "weekday and date");
+  // The one comma is after today/tomorrow, not after the weekday too.
+  const date = dateText(at, locale, "weekday and date").replace("،", "");
   const ahead = (baghdadDay(at).getTime() - baghdadDay(now).getTime()) / DAY_MS;
   if (ahead === 0) return xs("arrivalToday", locale, { date });
   if (ahead === 1) return xs("arrivalTomorrow", locale, { date });

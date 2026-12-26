@@ -15,14 +15,18 @@
 // =====================================================================
 
 import { IRAQ_GOVERNORATES } from "@scheniders/shared";
+import { resolveGovernorate } from "@scheniders/shared/governorates";
 
-export interface CustomerMemory {
+export interface CustomerDetails {
   customer_name: string;
   phone: string;
   alt_phone?: string;
   governorate_code: string;
-  city?: string;
+  /** The whole address as the shopper wrote it. */
   address_details: string;
+}
+
+export interface CustomerMemory extends CustomerDetails {
   /** Epoch ms of the order that wrote this record. */
   saved_at: number;
 }
@@ -49,6 +53,15 @@ function governorate(v: unknown): string {
   return IRAQ_GOVERNORATES.some((g) => g.code === code) ? code : "";
 }
 
+/** The address with the area in front of it: the checkout kept the two apart
+ *  before the address was one box. */
+export function addressWithArea(address: string, area: string): string {
+  const said = address.trim();
+  const where = area.trim();
+  if (!where || said.includes(where) || resolveGovernorate(where)) return said;
+  return [where, said].filter(Boolean).join(/[\u0600-\u06ff]/.test(where) ? "، " : ", ");
+}
+
 /** The remembered details, or null when absent, expired, or unreadable. */
 export function readCustomerMemory(
   tenantId: string,
@@ -68,8 +81,7 @@ export function readCustomerMemory(
       phone,
       alt_phone: str(parsed.alt_phone) || undefined,
       governorate_code: governorate(parsed.governorate_code),
-      city: str(parsed.city) || undefined,
-      address_details: str(parsed.address_details),
+      address_details: addressWithArea(str(parsed.address_details), str(parsed.city)),
       saved_at,
     };
   } catch {
@@ -80,7 +92,7 @@ export function readCustomerMemory(
 /** Remember the details of an order this browser just placed. */
 export function writeCustomerMemory(
   tenantId: string,
-  memory: Omit<CustomerMemory, "saved_at">,
+  memory: CustomerDetails,
   now: number = Date.now(),
 ): void {
   try {
@@ -104,11 +116,13 @@ export function clearCustomerMemory(tenantId: string): void {
 
 /**
  * Fill only the blank fields of a form from memory, so a shopper who has
- * already started typing is never overwritten.
+ * already started typing is never overwritten. The address and its governorate
+ * are one thing: a remembered address brings its own, and one that was typed
+ * never gets another's.
  */
 export function prefillFromMemory<T extends Record<string, unknown>>(
   form: T,
-  memory: CustomerMemory,
+  memory: Partial<CustomerDetails>,
 ): { next: T; filled: boolean } {
   const next: Record<string, unknown> = { ...form };
   let filled = false;
@@ -120,8 +134,10 @@ export function prefillFromMemory<T extends Record<string, unknown>>(
   fill("customer_name", memory.customer_name);
   fill("phone", memory.phone);
   fill("alt_phone", memory.alt_phone);
-  fill("governorate_code", memory.governorate_code);
-  fill("city", memory.city);
-  fill("address_details", memory.address_details);
+  if (next.address_details === "") {
+    if (memory.address_details && memory.governorate_code) next.governorate_code = memory.governorate_code;
+    else fill("governorate_code", memory.governorate_code);
+    fill("address_details", memory.address_details);
+  }
   return { next: next as T, filled };
 }

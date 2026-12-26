@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { db, rows, storeUrl } from "../src/backend";
 import { haveCodes, haveCreatorCode, haveOffer, savedByOffers } from "../src/offers";
-import { ordersOf, type OrderRow } from "../src/orders";
+import { HOME, ordersOf, type OrderRow } from "../src/orders";
 import { addProduct, openShop, uniquePhone, type Product, type Shop } from "../src/shop";
 import { expect, test, type } from "../src/test";
 
@@ -30,9 +30,7 @@ async function checkOut(page: Page, shop: Shop, phone: string, total: string): P
     await page.goto(storeUrl(shop.slug, "/checkout"));
     await type(page.getByLabel("الاسم الكامل"), "علي حسن");
     await type(page.getByLabel(/رقم الموبايل/), phone);
-    await page.getByLabel("المحافظة").selectOption("بغداد");
-    await type(page.getByLabel("المنطقة"), "المنصور");
-    await type(page.getByLabel("العنوان بالتفصيل"), "شارع 14 رمضان");
+    await type(page.getByLabel("عنوانك"), HOME);
     const order = orderButton(page);
     await expect(order).toContainText(total);
     // The bar that follows the shopper says the same sum.

@@ -60,7 +60,13 @@ const product = (name: string): Product => ({
   image_url: `https://x.example/${name}.jpg`,
   stock_quantity: 5,
   category_id: "c1",
-  feature_cards: [{ title: "القدرة", body: "900 واط" }],
+  // The scenes that draw to size, or count by weight, read it off the product.
+  feature_cards: [
+    { title: "القدرة", body: "900 واط" },
+    { title: "الوزن", body: "10 كغم" },
+    { title: "قطر العلبة", body: "40 ملم" },
+    { title: "القياس", body: "52-18-145" },
+  ],
 });
 const FIRST_OF_THE_SHOP = ["Alpha", "Beta", "Gamma", "Delta"].map(product);
 const PICKED = ["Quartz", "Zircon", "Opal", "Topaz"].map(product);
@@ -78,6 +84,10 @@ const shop = (over: Partial<SectionRenderContext> = {}): SectionRenderContext =>
 const READ_WHEN: Record<string, Record<string, unknown>> = {
   "product_grid manual_product_ids": { mode: "manual" },
   "product_grid pinned_product_ids": { mode: "mixed" },
+  // The merchant's own photo takes the bar's place, plates and all.
+  "load_bar product_ids": { image_url: undefined },
+  // The slider opens on a week.
+  "beard_length picks[].product_id": { picks: [{ product_id: "", length: "week" }] },
 };
 
 /** The section with four products picked at `path`. */
@@ -108,6 +118,7 @@ const OPENED_BY: Record<string, string> = {
   "hair_part curly_product_ids": "كيرلي",
   "pot_lid dishes[].product_ids": "شيل الغطا",
   "stove_knob product_ids": "شكد ميزانيتك؟ دوّر الزر",
+  "load_bar product_ids": "ضيف قرص",
   "ribbon_pull product_ids": "جرّ القرديلة",
 };
 
@@ -195,7 +206,7 @@ describe("pagePicks", () => {
 });
 
 describe("a tile that opens a product", () => {
-  const doors = ["bento_links", "route_list", "enamel_hero"];
+  const doors = ["bento_links", "route_list", "enamel_hero", "pet_doors"];
   const tiles = (type: string, first: object) => {
     const { schema, defaultProps } = getSection(type)!;
     return schema.parse({

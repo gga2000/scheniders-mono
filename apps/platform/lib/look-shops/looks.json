@@ -1,5 +1,32 @@
 [
  {
+  "id": "t5_lens",
+  "name_i18n": {
+   "en": "Glance",
+   "ar": "نظرة"
+  },
+  "made_for_i18n": {
+   "ar": "نظارات",
+   "en": "Glasses"
+  },
+  "description_i18n": {
+   "en": "For eyewear: a wall in blinding sun and a pair of glasses the shopper moves over it, lenses that change the light, and sizes read from an old pair.",
+   "ar": "للنظارات: حايط بشمس تعمي ونظارة يحركها الزبون عليه، عدسات تغيّر الجو، ومقاس ينقرا من ذراع نظارته القديمة.",
+   "ku": "بۆ چاویلکە: دیوارێک لەبەر خۆرێکی بەهێز و چاویلکەیەک کڕیار بەسەریدا دەیجووڵێنێت، هاوێنەی ڕووناکی دەگۆڕن، و قەبارە لە چاویلکە کۆنەکەوە."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#15130f",
+   "#f7f2e8",
+   "#ffb84d"
+  ],
+  "product_path": "/products/lens-amber"
+ },
+ {
   "id": "t9_janta",
   "name_i18n": {
    "en": "Janta",
@@ -180,6 +207,31 @@
    "#dde5d6"
   ],
   "product_path": "/products/fashion-1"
+ },
+ {
+  "id": "t5_foam",
+  "name_i18n": {
+   "en": "Fresh",
+   "ar": "نعيماً"
+  },
+  "made_for_i18n": {
+   "ar": "عناية رجالية",
+   "en": "Men's grooming"
+  },
+  "description_i18n": {
+   "en": "For men's grooming: the shopper shaves a face full of foam with a finger, finds what suits the length of his beard, and every page ends in foam.",
+   "ar": "للعناية الرجالية: الزبون يحلق وجه مليان رغوة بإصبعه، يلكه اللي يناسب طول لحيته، وكل صفحة تنتهي برغوة.",
+   "ku": "بۆ جوانکاری پیاوان: کڕیار بە پەنجەی ڕوویەکی پڕ لە کەف دەتاشێت، ئەوەی بۆ درێژی ڕیشی دەگونجێت دەدۆزێتەوە، و هەر پەڕەیەک بە کەف کۆتایی دێت."
+  },
+  "group": "beauty",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#f5fbff",
+   "#04324f",
+   "#7cc7ee"
+  ],
+  "product_path": "/products/foam-razor-set"
  },
  {
   "id": "t9_humra",
@@ -364,6 +416,31 @@
   "product_path": "/products/perfume-1"
  },
  {
+  "id": "t5_iron",
+  "name_i18n": {
+   "en": "Iron",
+   "ar": "حديد"
+  },
+  "made_for_i18n": {
+   "ar": "أجهزة رياضية",
+   "en": "Gym equipment"
+  },
+  "description_i18n": {
+   "en": "For gym and sports gear: a bar the shopper loads plate by plate while the total climbs, gear by today's muscle, and every weight in giant numbers.",
+   "ar": "لمعدات الرياضة: بار يحمّله الزبون قرص قرص والوزن يصعد، معدات حسب عضلة اليوم، وكل وزن برقم عملاق.",
+   "ku": "بۆ کەرەستەی وەرزش: باڕێک کڕیار پلێت بە پلێت بارى دەکات و کێشەکە بەرز دەبێتەوە، کەرەستە بەپێی ماسولکەی ئەمڕۆ، و هەر کێشێک بە ژمارەیەکی زەبەلاح."
+  },
+  "group": "devices",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#c63c17",
+   "#8a2413",
+   "#ff7a45"
+  ],
+  "product_path": "/products/iron-plate-20"
+ },
+ {
   "id": "t2_volt",
   "name_i18n": {
    "ar": "فولت",
@@ -540,6 +617,31 @@
    "#ffd9bf"
   ],
   "product_path": "/products/road-roofbox"
+ },
+ {
+  "id": "t5_paw",
+  "name_i18n": {
+   "en": "Paw",
+   "ar": "أليف"
+  },
+  "made_for_i18n": {
+   "ar": "حيوانات أليفة",
+   "en": "Pets"
+  },
+  "description_i18n": {
+   "en": "For pet shops: a cat that purrs when it is stroked, a door for each animal, and how many days a bag of food lasts, in paw prints.",
+   "ar": "لمتاجر الحيوانات: بزونة تخرخر من تمسّد عليها، باب لكل حيوان، وجيس الأكل شكد يوم يكفي بطبعات الرجل.",
+   "ku": "بۆ دوکانی ئاژەڵی ماڵی: پشیلەیەک کە دەستی پێدا بهێنیت خڕەخڕ دەکات، دەرگایەک بۆ هەر ئاژەڵێک، و کیسەی خۆراک چەند ڕۆژ بەش دەکات."
+  },
+  "group": "home",
+  "suits": [],
+  "orders": "cart",
+  "colors": [
+   "#ff8a1f",
+   "#4e2aa8",
+   "#ffd23f"
+  ],
+  "product_path": "/products/paw-cat-food"
  },
  {
   "id": "t9_jidir",

@@ -127,21 +127,7 @@ function CtaProof({ quote, source, rtl }: { quote: string; source: string; rtl: 
   );
 }
 
-export function CheckoutRow({
-  m,
-  locale,
-  waHref,
-  waFallbackHref,
-}: {
-  m: ExpressModel;
-  locale: LocaleCode;
-  /** The WhatsApp order link — built by the express view, which owns the
-   *  landmark the message must carry. Null = no WhatsApp tile. */
-  waHref: string | null;
-  /** The same order on WhatsApp, offered when a submit ends `unconfirmed`
-   *  (landmark included). Null = the store has no WhatsApp number. */
-  waFallbackHref: string | null;
-}) {
+export function CheckoutRow({ m, locale }: { m: ExpressModel; locale: LocaleCode }) {
   const rtl = readsRtl(locale);
   // While a form-aware sticky bar watches this product, the receipt and the
   // submit carry the marks it scrolls to and focuses (spec §1.8). Never in
@@ -297,7 +283,7 @@ export function CheckoutRow({
         <ExpressDock
           m={m}
           locale={locale}
-          waHref={waHref}
+          waHref={m.waHref}
           submitId={watched ? EXPRESS_SUBMIT_ID : undefined}
           submitLabel={submitLabel}
           cart={cart}
@@ -310,9 +296,9 @@ export function CheckoutRow({
           data-layer="submit"
           data-layer-label="Order buttons"
         >
-          {waHref && (
+          {m.waHref && (
             <a
-              href={waHref}
+              href={m.waHref}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={xs("whatsapp", locale)}
@@ -426,9 +412,9 @@ export function CheckoutRow({
           <p className="text-center font-bk-body text-sm font-bold text-bk-danger">
             {m.errorMsg ?? m.s("orderUnconfirmed")}
           </p>
-          {waFallbackHref && (
+          {m.waFallbackHref && (
             <a
-              href={waFallbackHref}
+              href={m.waFallbackHref}
               target="_blank"
               rel="noopener noreferrer"
               data-wa-fallback="true"

@@ -22,7 +22,7 @@ const PAGES = "diagnostics/route-bundle-stats.json";
 const ZOD_MARK = "$ZodType";
 /** These draw a screen of their own and none of the shop's sections, so the
  *  names beside those sections are never used there. */
-const OWN_SCREEN = new Set(["/s/[tenant]/my-order", "/s/[tenant]/l/[code]"]);
+const OWN_SCREEN = new Set(["/s/[tenant]/my-order", "/s/[tenant]/l/[code]", "/s/[tenant]/b/[code]", "/s/[tenant]/g/[code]"]);
 
 const stop = (why) => {
   console.error(`✗ ${why}`);

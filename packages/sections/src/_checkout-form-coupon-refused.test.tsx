@@ -74,9 +74,7 @@ function renderForm(locale: LocaleCode) {
   };
   fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "زبون تجريبي" } });
   fireEvent.change(q<HTMLInputElement>('input[name="phone"]'), { target: { value: "07802301677" } });
-  fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
-  fireEvent.change(q<HTMLInputElement>('input[name="city"]'), { target: { value: "الكرادة" } });
-  fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "قرب الجسر" } });
+  fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "بغداد، الكرادة، قرب الجسر" } });
   const submit = () =>
     act(async () => {
       fireEvent.submit(q<HTMLFormElement>("form"));

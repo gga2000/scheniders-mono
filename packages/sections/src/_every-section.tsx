@@ -98,6 +98,12 @@ const deviceShop: Partial<SectionRenderContext> = {
   category_product_ids: {},
 };
 
+/** Things with their measure in their names, for the scenes that draw them to size. */
+const measured = (...names: string[]): Partial<SectionRenderContext> => ({
+  product: undefined,
+  products: names.map((name, i) => ({ ...plainProduct, id: `measured-${i}`, slug: `measured-${i}`, name })),
+});
+
 /** A car part with the cars written on it. */
 const CARS_DEF = { ...steps[0].def, id: "a0000000-0000-4000-8000-0000000000c0", key: "fits_car", name_i18n: { ar: "يركب على" } };
 const carPart: Product = {
@@ -123,6 +129,8 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   setup_builder: deviceShop,
   fit_finder: deviceShop,
   job_picker: deviceShop,
+  frame_numbers: measured("إطار 50-20-145", "إطار 54-18-145"),
+  feed_days: measured("أكل بزازين 3 كغم", "أكل چلاب 15 كغم"),
   car_picker: { ...deviceShop, products: [carPart] },
   car_check: { ...deviceShop, product: carPart },
   hand_swatch: { product: lipstick, products: [lipstick] },
