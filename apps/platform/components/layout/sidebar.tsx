@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import {
     Settings,
     ChevronRight,
-    X,
     LogOut,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -39,9 +38,6 @@ function navGuideId(href: string): string {
 interface SidebarProps {
     collapsed: boolean;
     setCollapsed: (v: boolean) => void;
-    isMobile?: boolean;
-    mobileMenuOpen?: boolean;
-    setMobileMenuOpen?: (v: boolean) => void;
 }
 
 /**
@@ -57,13 +53,8 @@ const PAGE_TABS: ReadonlyArray<readonly [path: string, tab: string]> = [
     ["/customers", "customers"],
 ];
 
-export function Sidebar({
-    collapsed,
-    setCollapsed,
-    isMobile = false,
-    mobileMenuOpen = false,
-    setMobileMenuOpen
-}: SidebarProps) {
+/** The computer's side menu. A phone has the bottom bar and its More page instead (components/mobile/shell). */
+export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -74,8 +65,7 @@ export function Sidebar({
     const navSections = useNavSections();
     // Until the role is known, filtering keeps only the ungated links, which
     // then jump to the full list. Hold placeholder rows in their place instead.
-    const folded = collapsed && !isMobile;
-    const navPlaceholder = <NavItemsLoading rowClassName={folded ? "justify-center" : "gap-3 px-3"} nameClassName={folded ? "hidden" : ""} />;
+    const navPlaceholder = <NavItemsLoading rowClassName={collapsed ? "justify-center" : "gap-3 px-3"} nameClassName={collapsed ? "hidden" : ""} />;
     const canOpenSettings = canAccessRoute("/settings", role, permissions);
     // The number on the gear: Settings items that need the shop (wallet running
     // out, no staff alert number, no WhatsApp number). See lib/settings-attention.ts.
@@ -90,22 +80,12 @@ export function Sidebar({
     // "more this way", not as a broken stray mark. Desktop (xl) keeps its look.
     const { ref: navScrollRef, edges: navEdges } = useScrollEdgeFade();
 
-    // On mobile, always show expanded sidebar in the drawer
-    const isCollapsed = isMobile ? false : collapsed;
-
     // The setup guide draws its button inside this bar, above the bell.
     const setGuideSlot = useGuideSetup((s) => s.setSideSlot);
     const setGuideFolded = useGuideSetup((s) => s.setSideFolded);
     useEffect(() => {
-        if (!isMobile) setGuideFolded(collapsed);
-    }, [isMobile, collapsed, setGuideFolded]);
-
-    // Handle nav click on mobile - close menu
-    const handleNavClick = () => {
-        if (isMobile && setMobileMenuOpen) {
-            setMobileMenuOpen(false);
-        }
-    };
+        setGuideFolded(collapsed);
+    }, [collapsed, setGuideFolded]);
 
     // Handle logout
     const handleLogout = async () => {
@@ -137,7 +117,7 @@ export function Sidebar({
 
     const renderNavItem = (item: NavItem) => {
         const isActive = isItemActive(item);
-        const stacked = collapsed && !isMobile && (item.subItems?.length ?? 0) > 1;
+        const stacked = collapsed && (item.subItems?.length ?? 0) > 1;
         const stackOpen = stacked && stacks.isOpen(item.href, isActive);
         return (
             <div key={item.href} className="flex flex-col">
@@ -242,7 +222,7 @@ export function Sidebar({
 
                 {/* Sub Navigation for Desktop Sidebar */}
                 <AnimatePresence initial={false}>
-                    {item.subItems && isActive && !collapsed && !isMobile && (
+                    {item.subItems && isActive && !collapsed && (
                         <motion.div
                             key="subnav"
                             initial={{ opacity: 0, height: 0 }}
@@ -302,340 +282,220 @@ export function Sidebar({
         );
     };
 
-    // Desktop sidebar
-    if (!isMobile) {
-        return (
-            <motion.aside
-                initial={false}
-                animate={{
-                    width: collapsed ? 72 : 256,
-                    paddingLeft: collapsed ? 0 : 24,
-                    paddingRight: collapsed ? 0 : 24,
-                }}
-                transition={sidebarSpring}
-                // Paints over the setup guide's card, so the card keeps clear of it (merchant-guide/card-spot.ts).
-                data-guide-keep-clear=""
-                className="fixed left-4 top-4 bottom-4 w-[256px] px-6 bg-[#1E1E1E] rounded-[32px] flex flex-col py-6 text-white shadow-lg shadow-black/20 z-50 border border-white/5"
+    return (
+        <motion.aside
+            initial={false}
+            animate={{
+                width: collapsed ? 72 : 256,
+                paddingLeft: collapsed ? 0 : 24,
+                paddingRight: collapsed ? 0 : 24,
+            }}
+            transition={sidebarSpring}
+            // Paints over the setup guide's card, so the card keeps clear of it (merchant-guide/card-spot.ts).
+            data-guide-keep-clear=""
+            className="fixed left-4 top-4 bottom-4 w-[256px] px-6 bg-[#1E1E1E] rounded-[32px] flex flex-col py-6 text-white shadow-lg shadow-black/20 z-50 border border-white/5"
+        >
+            {/* Collapse Toggle Button */}
+            <motion.button
+                onClick={() => setCollapsed(!collapsed)}
+                data-guide="nav-toggle"
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
+                className="absolute -right-3 top-16 z-10 w-8 h-8 rounded-full bg-[#E4B5D1] hover:bg-[#d9a0c4] flex items-center justify-center shadow-md hover:shadow-lg border-[3px] border-[#1E1E1E]"
+                aria-label={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")}
             >
-                {/* Collapse Toggle Button */}
-                <motion.button
-                    onClick={() => setCollapsed(!collapsed)}
-                    data-guide="nav-toggle"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.92 }}
-                    className="absolute -right-3 top-16 z-10 w-8 h-8 rounded-full bg-[#E4B5D1] hover:bg-[#d9a0c4] flex items-center justify-center shadow-md hover:shadow-lg border-[3px] border-[#1E1E1E]"
-                    aria-label={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")}
+                <motion.span
+                    animate={{ rotate: collapsed ? 0 : 180 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                    className="flex"
                 >
-                    <motion.span
-                        animate={{ rotate: collapsed ? 0 : 180 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 24 }}
-                        className="flex"
-                    >
-                        <ChevronRight className="w-4 h-4 text-zinc-800" strokeWidth={2.5} />
-                    </motion.span>
-                </motion.button>
+                    <ChevronRight className="w-4 h-4 text-zinc-800" strokeWidth={2.5} />
+                </motion.span>
+            </motion.button>
 
-                {/* Logo Section */}
-                <motion.div
+            {/* Logo Section */}
+            <motion.div
+                initial={false}
+                // Folded, the 36px mark sits in the middle of the 72px rail.
+                animate={{ paddingLeft: collapsed ? 18 : 8 }}
+                transition={sidebarSpring}
+                role="img"
+                aria-label="Fermi"
+                className="flex items-center h-9 mb-8 overflow-hidden pl-2"
+            >
+                <FermiMark className="w-[36px] h-[32px] flex-shrink-0" />
+                {/* The space before the name lives inside the folding span (framer
+                    does not animate `gap`), so it folds away with the name. */}
+                <motion.span
                     initial={false}
-                    // Folded, the 36px mark sits in the middle of the 72px rail.
-                    animate={{ paddingLeft: collapsed ? 18 : 8 }}
-                    transition={sidebarSpring}
-                    role="img"
-                    aria-label="Fermi"
-                    className="flex items-center h-9 mb-8 overflow-hidden pl-2"
+                    animate={collapsed ? "collapsed" : "expanded"}
+                    variants={labelVariants}
+                    className="overflow-hidden inline-block flex-shrink-0"
                 >
-                    <FermiMark className="w-[36px] h-[32px] flex-shrink-0" />
-                    {/* The space before the name lives inside the folding span (framer
-                        does not animate `gap`), so it folds away with the name. */}
-                    <motion.span
+                    <FermiName className="block ml-2.5 w-[58px] h-[32px]" />
+                </motion.span>
+            </motion.div>
+
+            {/* Navigation */}
+            <nav
+                ref={navScrollRef}
+                className={cn(
+                    "flex-1 space-y-0 overflow-y-auto overflow-x-hidden scrollbar-hide px-2",
+                    navEdges.top && navEdges.bottom && "max-xl:[mask-image:linear-gradient(to_bottom,transparent,black_28px,black_calc(100%-28px),transparent)]",
+                    navEdges.top && !navEdges.bottom && "max-xl:[mask-image:linear-gradient(to_bottom,transparent,black_28px)]",
+                    !navEdges.top && navEdges.bottom && "max-xl:[mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]"
+                )}
+            >
+                {!profileLoaded ? navPlaceholder : (
+                    <>
+                        {navSections.map((section, sectionIndex) => (
+                            <div key={section.titleKey} className={sectionIndex > 0 ? (collapsed ? "mt-2" : "mt-5") : undefined}>
+                                <motion.div
+                                    initial={false}
+                                    animate={collapsed ? "collapsed" : "expanded"}
+                                    variants={headerVariants}
+                                    className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest px-1 overflow-hidden mb-3"
+                                >
+                                    {t(section.titleKey)}
+                                </motion.div>
+                                {section.items.map(renderNavItem)}
+                            </div>
+                        ))}
+                    </>
+                )}
+            </nav>
+
+            {/* User Section */}
+            {user && (
+                <div className={cn(
+                    "mt-4 pt-4 border-t border-white/10 px-2",
+                    collapsed ? "flex flex-col items-center" : ""
+                )}>
+                    <motion.div
                         initial={false}
                         animate={collapsed ? "collapsed" : "expanded"}
-                        variants={labelVariants}
-                        className="overflow-hidden inline-block flex-shrink-0"
+                        variants={headerVariants}
+                        className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest px-1 overflow-hidden mb-3"
                     >
-                        <FermiName className="block ml-2.5 w-[58px] h-[32px]" />
-                    </motion.span>
-                </motion.div>
+                        {t("nav.account")}
+                    </motion.div>
 
-                {/* Navigation */}
-                <nav
-                    ref={navScrollRef}
-                    className={cn(
-                        "flex-1 space-y-0 overflow-y-auto overflow-x-hidden scrollbar-hide px-2",
-                        navEdges.top && navEdges.bottom && "max-xl:[mask-image:linear-gradient(to_bottom,transparent,black_28px,black_calc(100%-28px),transparent)]",
-                        navEdges.top && !navEdges.bottom && "max-xl:[mask-image:linear-gradient(to_bottom,transparent,black_28px)]",
-                        !navEdges.top && navEdges.bottom && "max-xl:[mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]"
-                    )}
-                >
-                    {!profileLoaded ? navPlaceholder : (
-                        <>
-                            {navSections.map((section, sectionIndex) => (
-                                <div key={section.titleKey} className={sectionIndex > 0 ? (collapsed ? "mt-2" : "mt-5") : undefined}>
-                                    <motion.div
-                                        initial={false}
-                                        animate={collapsed ? "collapsed" : "expanded"}
-                                        variants={headerVariants}
-                                        className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest px-1 overflow-hidden mb-3"
-                                    >
-                                        {t(section.titleKey)}
-                                    </motion.div>
-                                    {section.items.map(renderNavItem)}
-                                </div>
-                            ))}
-                        </>
-                    )}
-                </nav>
-
-                {/* User Section */}
-                {user && (
+                    {/* User Info */}
                     <div className={cn(
-                        "mt-4 pt-4 border-t border-white/10 px-2",
-                        collapsed ? "flex flex-col items-center" : ""
+                        "flex items-center gap-3 mb-3",
+                        collapsed ? "justify-center" : "px-3"
                     )}>
-                        <motion.div
-                            initial={false}
-                            animate={collapsed ? "collapsed" : "expanded"}
-                            variants={headerVariants}
-                            className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest px-1 overflow-hidden mb-3"
-                        >
-                            {t("nav.account")}
-                        </motion.div>
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            {profile?.avatar_url ? (
+                                <ThumbImg size={32} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
+                            ) : (
+                                <span className="text-[#1E1E1E] font-semibold text-sm">
+                                    {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}
+                                </span>
+                            )}
+                        </div>
+                        <AnimatePresence initial={false}>
+                            {!collapsed && (
+                                <motion.div
+                                    key="user-info"
+                                    initial={{ opacity: 0, width: 0 }}
+                                    animate={{ opacity: 1, width: "auto" }}
+                                    exit={{ opacity: 0, width: 0 }}
+                                    transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                                    className="flex-1 min-w-0 overflow-hidden"
+                                >
+                                    <p className="text-white text-sm font-medium truncate">
+                                        {profile?.display_name || user.email?.split("@")[0]}
+                                    </p>
+                                    <p className="text-zinc-500 text-xs truncate">
+                                        {user.email}
+                                    </p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
 
-                        {/* User Info */}
+                    {/* The setup guide's button lands here (merchant-guide/guide-side-button.tsx). */}
+                    <div ref={setGuideSlot} className={cn("mb-1.5 flex empty:hidden", collapsed ? "justify-center" : "mx-1")} />
+
+                    {/* Action Group: Notifications · Settings · Logout */}
+                    {!showLogoutConfirm ? (
                         <div className={cn(
-                            "flex items-center gap-3 mb-3",
-                            collapsed ? "justify-center" : "px-3"
+                            collapsed
+                                ? "flex flex-col items-center gap-1.5"
+                                : "flex items-stretch bg-white/4 rounded-2xl border border-white/6 p-1 mx-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
                         )}>
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                {profile?.avatar_url ? (
-                                    <ThumbImg size={32} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-[#1E1E1E] font-semibold text-sm">
-                                        {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}
+                            <div className={cn(
+                                collapsed ? "" : "flex-1 flex items-center justify-center [&>button]:w-full [&>button]:bg-transparent [&>button]:border-0 [&>button]:rounded-xl [&>button]:h-9"
+                            )}>
+                                <NotificationCenter />
+                            </div>
+                            {canOpenSettings && !collapsed && <div className="w-px self-center h-5 bg-white/8" />}
+                            {canOpenSettings && <QuietLink
+                                href="/settings"
+                                className={cn(
+                                    "relative flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/6 transition-all",
+                                    collapsed ? "w-10 h-10" : "flex-1 h-9"
+                                )}
+                                title={settingsAttention > 0 ? t("nav.settingsAttention", { count: settingsAttention }) : t("nav.settings")}
+                            >
+                                <Settings className="w-[18px] h-[18px]" />
+                                {settingsAttention > 0 && (
+                                    <span className="absolute right-1 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-[#1F1F1F]">
+                                        {settingsAttention}
                                     </span>
                                 )}
-                            </div>
-                            <AnimatePresence initial={false}>
-                                {!collapsed && (
-                                    <motion.div
-                                        key="user-info"
-                                        initial={{ opacity: 0, width: 0 }}
-                                        animate={{ opacity: 1, width: "auto" }}
-                                        exit={{ opacity: 0, width: 0 }}
-                                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                                        className="flex-1 min-w-0 overflow-hidden"
-                                    >
-                                        <p className="text-white text-sm font-medium truncate">
-                                            {profile?.display_name || user.email?.split("@")[0]}
-                                        </p>
-                                        <p className="text-zinc-500 text-xs truncate">
-                                            {user.email}
-                                        </p>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-
-                        {/* The setup guide's button lands here (merchant-guide/guide-side-button.tsx). */}
-                        <div ref={setGuideSlot} className={cn("mb-1.5 flex empty:hidden", collapsed ? "justify-center" : "mx-1")} />
-
-                        {/* Action Group: Notifications · Settings · Logout */}
-                        {!showLogoutConfirm ? (
-                            <div className={cn(
-                                collapsed
-                                    ? "flex flex-col items-center gap-1.5"
-                                    : "flex items-stretch bg-white/4 rounded-2xl border border-white/6 p-1 mx-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
-                            )}>
-                                <div className={cn(
-                                    collapsed ? "" : "flex-1 flex items-center justify-center [&>button]:w-full [&>button]:bg-transparent [&>button]:border-0 [&>button]:rounded-xl [&>button]:h-9"
-                                )}>
-                                    <NotificationCenter />
-                                </div>
-                                {canOpenSettings && !collapsed && <div className="w-px self-center h-5 bg-white/8" />}
-                                {canOpenSettings && <QuietLink
-                                    href="/settings"
-                                    className={cn(
-                                        "relative flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/6 transition-all",
-                                        collapsed ? "w-10 h-10" : "flex-1 h-9"
-                                    )}
-                                    title={settingsAttention > 0 ? t("nav.settingsAttention", { count: settingsAttention }) : t("nav.settings")}
-                                >
-                                    <Settings className="w-[18px] h-[18px]" />
-                                    {settingsAttention > 0 && (
-                                        <span className="absolute right-1 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold leading-none text-[#1F1F1F]">
-                                            {settingsAttention}
-                                        </span>
-                                    )}
-                                </QuietLink>}
-                                {!collapsed && <div className="w-px self-center h-5 bg-white/8" />}
-                                <button
-                                    onClick={() => setShowLogoutConfirm(true)}
-                                    className={cn(
-                                        "flex items-center justify-center rounded-xl text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-all",
-                                        collapsed ? "w-10 h-10" : "flex-1 h-9"
-                                    )}
-                                    title={t("nav.logout")}
-                                >
-                                    <LogOut className="w-[18px] h-[18px]" />
-                                </button>
-                            </div>
-                        ) : (
-                            <div className={cn(
-                                "space-y-2",
-                                collapsed ? "w-full" : ""
-                            )}>
-                                {!collapsed && (
-                                    <p className="text-xs text-zinc-400 px-3">{t("nav.logoutConfirm")}</p>
-                                )}
-                                <div className={cn(
-                                    "flex gap-2",
-                                    collapsed ? "flex-col px-1" : "px-3"
-                                )}>
-                                    <button
-                                        onClick={handleLogout}
-                                        disabled={authLoading}
-                                        className={cn(
-                                            "flex-1 py-2 rounded-xl text-xs font-medium transition-colors",
-                                            "bg-red-500/20 text-red-400 hover:bg-red-500/30",
-                                            collapsed ? "px-2" : ""
-                                        )}
-                                    >
-                                        {collapsed ? t("common.yes") : t("nav.logout")}
-                                    </button>
-                                    <button
-                                        onClick={() => setShowLogoutConfirm(false)}
-                                        className={cn(
-                                            "flex-1 py-2 rounded-xl text-xs font-medium transition-colors",
-                                            "bg-white/10 text-zinc-400 hover:bg-white/20",
-                                            collapsed ? "px-2" : ""
-                                        )}
-                                    >
-                                        {collapsed ? t("common.no") : t("common.cancel")}
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </motion.aside>
-        );
-    }
-
-    // Mobile sidebar drawer
-    return (
-        <AnimatePresence>
-            {mobileMenuOpen && (
-                <>
-                    {/* Backdrop */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => setMobileMenuOpen?.(false)}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
-                    />
-
-                    {/* Drawer */}
-                    <motion.aside
-                        initial={{ x: "-100%" }}
-                        animate={{ x: 0 }}
-                        exit={{ x: "-100%" }}
-                        transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                        className="fixed left-0 top-0 bottom-0 w-[280px] max-w-[85vw] bg-[#1E1E1E] flex flex-col py-6 px-4 text-white shadow-2xl z-60"
-                        style={{ paddingTop: "calc(var(--safe-area-top) + 1.5rem)" }}
-                    >
-                        {/* Header with Close Button */}
-                        <div className="flex items-center justify-between mb-8 px-2">
-                            <div role="img" aria-label="Fermi" className="flex items-center gap-2.5">
-                                <FermiMark className="w-[36px] h-[32px] flex-shrink-0" />
-                                <FermiName className="w-[58px] h-[32px]" />
-                            </div>
+                            </QuietLink>}
+                            {!collapsed && <div className="w-px self-center h-5 bg-white/8" />}
                             <button
-                                onClick={() => setMobileMenuOpen?.(false)}
-                                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+                                onClick={() => setShowLogoutConfirm(true)}
+                                className={cn(
+                                    "flex items-center justify-center rounded-xl text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-all",
+                                    collapsed ? "w-10 h-10" : "flex-1 h-9"
+                                )}
+                                title={t("nav.logout")}
                             >
-                                <X className="w-4 h-4" />
+                                <LogOut className="w-[18px] h-[18px]" />
                             </button>
                         </div>
-
-                        {/* Navigation */}
-                        <nav className="flex-1 space-y-1 overflow-y-auto scrollbar-hide">
-                            {!profileLoaded ? navPlaceholder : navSections.map((section, sectionIndex) => (
-                                <div key={section.titleKey} className={sectionIndex > 0 ? "mt-5" : undefined}>
-                                    <div className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-3 px-3">
-                                        {t(section.titleKey)}
-                                    </div>
-                                    {section.items.map((item) => {
-                                        const isActive = pathname === item.href;
-                                        return (
-                                        <TransitionLink
-                                            key={item.href}
-                                            href={item.href}
-                                            data-guide={navGuideId(item.href)}
-                                            onClick={handleNavClick}
-                                            onMouseEnter={() => {
-                                                // Intent-based rigorous prefetching
-                                                if (["/products", "/finances"].includes(item.href)) prefetchProducts();
-                                            }}
-                                            className={cn(
-                                                "flex items-center gap-4 py-4 px-4 rounded-2xl transition-all duration-200",
-                                                isActive
-                                                    ? "bg-white/10 text-white"
-                                                    : "text-zinc-400 hover:text-white hover:bg-white/5"
-                                            )}
-                                        >
-                                            <item.icon className="w-5 h-5 flex-shrink-0" />
-                                            <span className="font-medium text-base">
-                                                {t(item.key)}
-                                            </span>
-                                            {item.mark && <span className="ml-auto flex"><NavMark>{t(item.mark)}</NavMark></span>}
-                                            {isActive && (
-                                                <div className={cn("w-2 h-2 rounded-[2px] bg-[var(--nav-accent)] shadow-[0_0_10px_color-mix(in_srgb,var(--nav-accent)_60%,transparent)]", !item.mark && "ml-auto")} />
-                                            )}
-                                        </TransitionLink>
-                                        );
-                                    })}
-                                </div>
-                            ))}
-                        </nav>
-
-                        {/* Mobile User Section */}
-                        {user && (
-                            <div className="mt-auto border-t border-white/10 p-4">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FBE38E] to-[#F4C7CF] flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                        {profile?.avatar_url ? (
-                                            <ThumbImg size={40} loading="lazy" decoding="async" src={profile.avatar_url} alt={profile.display_name || "User"} className="w-full h-full object-cover" />
-                                        ) : (
-                                            <span className="text-[#1E1E1E] font-semibold text-base">
-                                                {(profile?.display_name || user.email)?.charAt(0).toUpperCase()}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-white text-base font-medium truncate">
-                                            {profile?.display_name || user.email?.split("@")[0]}
-                                        </p>
-                                        <p className="text-zinc-500 text-sm truncate">
-                                            {user.email}
-                                        </p>
-                                    </div>
-                                </div>
-
+                    ) : (
+                        <div className={cn(
+                            "space-y-2",
+                            collapsed ? "w-full" : ""
+                        )}>
+                            {!collapsed && (
+                                <p className="text-xs text-zinc-400 px-3">{t("nav.logoutConfirm")}</p>
+                            )}
+                            <div className={cn(
+                                "flex gap-2",
+                                collapsed ? "flex-col px-1" : "px-3"
+                            )}>
                                 <button
                                     onClick={handleLogout}
                                     disabled={authLoading}
-                                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 transition-colors"
+                                    className={cn(
+                                        "flex-1 py-2 rounded-xl text-xs font-medium transition-colors",
+                                        "bg-red-500/20 text-red-400 hover:bg-red-500/30",
+                                        collapsed ? "px-2" : ""
+                                    )}
                                 >
-                                    <LogOut className="w-5 h-5" />
-                                    <span>{t("nav.logout")}</span>
+                                    {collapsed ? t("common.yes") : t("nav.logout")}
+                                </button>
+                                <button
+                                    onClick={() => setShowLogoutConfirm(false)}
+                                    className={cn(
+                                        "flex-1 py-2 rounded-xl text-xs font-medium transition-colors",
+                                        "bg-white/10 text-zinc-400 hover:bg-white/20",
+                                        collapsed ? "px-2" : ""
+                                    )}
+                                >
+                                    {collapsed ? t("common.no") : t("common.cancel")}
                                 </button>
                             </div>
-                        )}
-                    </motion.aside>
-                </>
+                        </div>
+                    )}
+                </div>
             )}
-        </AnimatePresence>
+        </motion.aside>
     );
 }

@@ -30,6 +30,7 @@ import {
     useUpdateOrderMutation,
     useCreateOrderMutation,
     orderKeys,
+    orderRunKeys,
     catchUpAfterOwnWrite,
 } from "@/hooks/use-orders-query";
 import { orderRepository } from "@/lib/repositories/order-repository";
@@ -97,6 +98,21 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             if (!old) return old;
             return updater(old);
         });
+    };
+
+    /**
+     * An order as this device holds it: the list's row, or the row of a phone's
+     * run of orders, whose days the list may not have loaded.
+     */
+    const cachedOrder = (orderId: string): Order | undefined => {
+        const has = (o: Order) => o.id === orderId;
+        const listed = queryClient.getQueryData<Order[]>(orderKeys.lists())?.find(has);
+        if (listed) return listed;
+        for (const [, rows] of queryClient.getQueriesData<Order[]>({ queryKey: orderRunKeys.all })) {
+            const row = rows?.find(has);
+            if (row) return row;
+        }
+        return undefined;
     };
 
     // Mutations
@@ -199,8 +215,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
 
         // ── INSTANT OPTIMISTIC UPDATE ──
         // Apply optimistic UI immediately (no debounce) so the user sees feedback.
-        const currentCache = queryClient.getQueryData<Order[]>(orderKeys.lists());
-        const previousOrder = currentCache?.find(o => o.id === orderId) || orders.find(o => o.id === orderId);
+        const previousOrder = cachedOrder(orderId) || orders.find(o => o.id === orderId);
 
         // Auto-redirect: return orders marked as "delivered" should use "refund_delivered"
         if (previousOrder) status = resolveStatusForOrder(previousOrder, status);
@@ -279,9 +294,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     // a preceding write by this same user may already have advanced
                     // the version. Using the stale snapshot produced a false
                     // "modified elsewhere" conflict against ourselves.
-                    const freshOrder = queryClient
-                        .getQueryData<Order[]>(orderKeys.lists())
-                        ?.find(o => o.id === orderId);
+                    const freshOrder = cachedOrder(orderId);
 
                     const { data: written } = await updateStatusMutation.mutateAsync({
                         orderId,

@@ -3,54 +3,11 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, CircleCheck, CircleHelp, Circle, Plus } from "lucide-react";
-import type { ProductEditorFormData, useProductEditor } from "@/hooks/use-product-editor";
+import type { useProductEditor } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
+import { useSaveState } from "./use-save-state";
 import { SAVE_BAR, SAVE_BAR_QUIET, SAVE_BAR_SAVE } from "./save-bar-look";
-
-/** Which plain name each changed field shows under in the bar; any other field is «خيارات أكثر». */
-const FIELD_NAME: Partial<Record<keyof ProductEditorFormData, string>> = {
-    image_url: "photo",
-    clip: "clip",
-    name: "name",
-    price: "price",
-    stock_quantity: "stock",
-    compare_at_price: "compareAt",
-    cost: "cost",
-    floor_price: "floor",
-    low_stock_threshold: "alert",
-    storefront_stock: "storeShows",
-    storefront_sold_out: "storeShows",
-    is_visible: "visible",
-    status: "visible",
-    category_id: "category",
-    short_description: "short",
-    description: "description",
-    feature_cards: "cards",
-    part_values: "parts",
-    dimensions_width: "size",
-    dimensions_depth: "size",
-    dimensions_height: "size",
-    variant_options: "sizes",
-    variants: "sizes",
-    track_serials: "serials",
-    check_by: "pieceCheck",
-};
-
-/** The changed fields as the merchant names them, each once, in the order they were found. */
-export function changedNames(fields: readonly (keyof ProductEditorFormData)[]): string[] {
-    return [...new Set(fields.map((f) => FIELD_NAME[f] ?? "more"))];
-}
-
-/** One thing a new product shows in the bar; a click lands in its field. */
-interface Need {
-    key: string;
-    done: boolean;
-    required: boolean;
-    focus: string;
-    /** Open it instead of focusing it (the photo's drop zone opens the file picker). */
-    click?: boolean;
-}
 
 interface ProductSaveBarProps {
     editor: ReturnType<typeof useProductEditor>;
@@ -77,8 +34,6 @@ interface ProductSaveBarProps {
     onJump?: (key: string) => void;
 }
 
-/** The dark bar at the bottom that holds unsaved changes; «جدول تعديل» uses the same one. */
-
 /**
  * One save for every field (round 3 rule): a dark bar at the bottom says what
  * changed, with «رجّعه» and «احفظ». A new product shows what it still needs
@@ -87,43 +42,12 @@ interface ProductSaveBarProps {
 export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, photosChanged = 0, specsChanged = 0, photosSaving = false, onSave: save, onDiscard, onSaveNext, withCategory = false, onJump }: ProductSaveBarProps) {
     const { t } = useLanguage();
     const textDir = useTextDir();
-    const { formData: f } = editor;
-    const saving = editor.saving || photosSaving;
-    const saveLabel = saving ? t("productEditor.bar.saving") : mode === "create" ? t("productEditor.bar.add") : t("productEditor.bar.save");
+    const { saving, saveLabel, needs, missing, noPhoto, head, added, changes, changed } = useSaveState({ editor, mode, hasStock, priceToCheck, photosChanged, specsChanged, photosSaving, withCategory });
 
     let content: React.ReactNode = null;
     // Said once by a screen reader when it changes: the bar itself comes and goes, so it cannot be the live region.
     let status = "";
     if (mode === "create") {
-        const all: (Need | false)[] = [
-            // The photo's target is its drop zone: a click there opens the file picker, a focus alone did nothing.
-            !f.is_supply && { key: "photo", done: !!f.image_url, required: false, focus: "product-photo", click: true },
-            { key: "name", done: !!f.name.trim(), required: true, focus: "product-name" },
-            // Optional like the photo: a plus until picked, and a click opens its list.
-            withCategory && !f.is_supply && { key: "category", done: !!f.category_id, required: false, focus: "product-category", click: true },
-            !f.is_supply && { key: "price", done: f.price > 0, required: true, focus: "product-price" },
-            hasStock && { key: "stock", done: f.stock_quantity > 0, required: false, focus: "product-stock" },
-        ];
-        const needs = all.filter((n): n is Need => !!n);
-        const missing = needs.filter((n) => n.required && !n.done).length;
-        // Ready: say where it goes, since «ضيف المنتج» puts a shown product on the store at once.
-        const live = f.status === "active" && f.is_visible;
-        const head =
-            missing === 0
-                ? t(
-                      priceToCheck
-                          ? "productEditor.bar.checkPrice"
-                          : live && !f.is_supply && !f.image_url
-                            ? "productEditor.bar.readyNoPhoto"
-                            : live
-                              ? "productEditor.bar.readyLive"
-                              : "productEditor.bar.ready",
-                  )
-                : missing === 1
-                  ? t("productEditor.bar.left")
-                  : t("productEditor.bar.needs");
-        // Right after «ضيف وواحد ثاني», until a new name is typed: what was added, and a way to it.
-        const added = editor.lastAdded && !f.name.trim() ? editor.lastAdded : null;
         status = added ? `${t("productEditor.addedNext", { name: added.name })}` : head;
         content = (
             // One width in every state: the two buttons never move under the cursor between products.
@@ -139,7 +63,7 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
                     </p>
                 ) : (
                     // Amber when it is about to go on the store without a photo: allowed, but worth a look.
-                    <p dir={textDir} className={cn("shrink-0 text-sm font-semibold", missing === 0 && live && !f.is_supply && !f.image_url && "text-amber-300")}>{head}</p>
+                    <p dir={textDir} className={cn("shrink-0 text-sm font-semibold", missing === 0 && noPhoto && "text-amber-300")}>{head}</p>
                 )}
                 <ul hidden={!!added} className="flex min-w-0 flex-1 items-center gap-1.5">
                     {/* Ready, the ticks have said their part: only what is still open (the photo, a category,
@@ -198,28 +122,22 @@ export function ProductSaveBar({ editor, mode, hasStock, priceToCheck = false, p
             </div>
         );
     } else if (editor.isDirty || photosChanged > 0 || specsChanged > 0) {
-        // With the small photos changed too, the main photo goes under the one word «الصور».
-        const fields = photosChanged > 0 ? [...new Set([...changedNames(editor.changedFields).map((k) => (k === "photo" ? "photos" : k)), "photos"])] : changedNames(editor.changedFields);
-        const keys = specsChanged > 0 ? [...fields, "specs"] : fields;
-        const names = keys.map((k) => t(`productEditor.field.${k}`));
         const comma = textDir === "rtl" ? "، " : ", ";
-        // Each photo and spec change counts on its own: «الصور» can stand for a new photo and a swap.
-        const changed = names.length + Math.max(0, photosChanged - 1) + Math.max(0, specsChanged - 1);
-        status = `${t("productEditor.bar.changed", { count: changed })} ${names.join(comma)}`;
+        status = `${t("productEditor.bar.changed", { count: changed })} ${changes.map((c) => c.name).join(comma)}`;
         content = (
             <div key="edit" className={SAVE_BAR}>
                 <p dir={textDir} className="min-w-0 truncate text-left text-sm">
                     <span className="font-semibold">{t("productEditor.bar.changed", { count: changed })}</span>{" "}
                     {/* Each name is a way back to what changed. */}
-                    {keys.map((k, i) => (
-                        <span key={k} className="text-white/70">
+                    {changes.map(({ key, name }, i) => (
+                        <span key={key} className="text-white/70">
                             {i > 0 && comma}
                             {onJump ? (
-                                <button type="button" onClick={() => onJump(k)} className="rounded underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white">
-                                    {names[i]}
+                                <button type="button" onClick={() => onJump(key)} className="rounded underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white">
+                                    {name}
                                 </button>
                             ) : (
-                                names[i]
+                                name
                             )}
                         </span>
                     ))}

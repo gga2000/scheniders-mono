@@ -7,8 +7,8 @@ import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthHero } from "@/components/auth/auth-hero";
 import { WaitingShop, type NewShop } from "@/components/auth/waiting-shop";
 import { useSignupDraft } from "@/hooks/use-signup-draft";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { GoogleAtSignup } from "@/hooks/use-signup-google";
-import { useViewport } from "@/hooks/use-viewport";
 import { packIdFor } from "@/lib/business-types";
 import { publicEnv } from "@/lib/env-public";
 import type { ShopLooks } from "@/lib/signup-draft";
@@ -41,7 +41,7 @@ const ShopInTheMakingBand = dynamic(() => import("@/components/auth/shop-in-the-
 export function SignupStage({ handover, google, looks }: { handover: SignupHandover; google: GoogleAtSignup; looks: ShopLooks }) {
     const draft = useSignupDraft(handover);
     const [shop, setShop] = useState<NewShop | null>(null);
-    const { isDesktop } = useViewport();
+    const isDesktop = !useIsMobile(1024);
 
     const look = looks[packIdFor(draft.sells) ?? ""];
     const making = { name: draft.name.trim(), named: draft.step === "account" };

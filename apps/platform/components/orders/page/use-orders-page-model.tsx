@@ -18,8 +18,8 @@ import { useShallow } from "zustand/react/shallow";
 import { useProductsCrud } from "@/hooks/use-products-crud";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Order, OrderItem } from "@/lib/supabase";
-import type { OrderFilters } from "@/types/order";
 import { orderMatchesRiskLevel } from "@/lib/order-filter-utils";
+import { announceStatus } from "@/lib/orders/announce-status";
 import { countVisibility, listCountVisible } from "@/lib/orders/count-visibility";
 import { isScheduleDue } from "@/lib/order-format-utils";
 import { sortDesktopList } from "@/lib/orders/list-sort";
@@ -37,14 +37,13 @@ import { useOrderLabelPrint } from "@/hooks/use-order-label-print";
 import { PAGE_SELECT_LIMIT } from "@/lib/order-bulk-scope";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { useSidebar } from "@/components/layout/dashboard-layout";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { dropFirstLoadHold, raiseFirstLoadHold } from "@/lib/first-load-hold";
 import { usePermission } from "@/hooks/use-permission";
 import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
 import { PERMISSIONS } from "@/lib/permissions";
-import { drillDays } from "@/lib/orders-date-label";
+import { useOrdersDrill } from "@/hooks/use-orders-drill";
 import { useRecordContact } from "@/hooks/use-record-contact";
 import { useShopChargesDelivery } from "@/hooks/use-shop-delivery-habit";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
@@ -150,62 +149,8 @@ export function useOrdersPageModel() {
         messageTemplates,
     } = useOrdersContext();
 
-    // Apply drill-through params from the dashboard (?status=, ?city=, ?product=)
-    // once the saved filter has loaded. Applied any earlier, they were overwritten
-    // by the saved filter (the link did nothing) and, before auth, persisted under
-    // the anonymous key. DV-D2: city and product exist in OrderFilters but were
-    // never read from the URL, so the dashboard could only hand over a status.
-    // `?search=` is applied by OrderSearchParamSync.
-    const drillParamsApplied = useRef(false);
-    useEffect(() => {
-        if (!filtersSettled || drillParamsApplied.current || typeof window === 'undefined') return;
-        drillParamsApplied.current = true;
-        const params = new URLSearchParams(window.location.search);
-        const statusParam = params.get('status');
-        const cityParam = params.get('city');
-        const productParam = params.get('product');
-        // `?stuck=1` (the Finances page's stuck parcels): the In transit tab over
-        // every date, with the stuck filter on, as the chip's own toggle does.
-        const stuckParam = params.get('stuck') === '1';
-        // `?queue=back` (the Finances page's refused parcels Prime is bringing
-        // back): the «راجع» queue, which already spans every date.
-        const backParam = params.get('queue') === 'back';
-        // The days the dashboard counted (ordersDrillQuery). Without them the
-        // list kept the merchant's own date filter and opened empty.
-        const days = drillDays(params);
-        if (stuckParam) {
-            setFilters(prev => ({ ...prev, status: 'in_transit', dateFrom: undefined, dateTo: undefined }));
-            useOrderStore.getState().setFilterStuckTransit(true);
-            return;
-        }
-        if (backParam) {
-            useOrderStore.getState().setPrimeQueue('back');
-            return;
-        }
-        if (!statusParam && !cityParam && !productParam && !days) return;
-        setFilters(prev => ({
-            ...prev,
-            ...(statusParam ? { status: statusParam as OrderFilters['status'] } : {}),
-            ...(cityParam ? { city: cityParam } : {}),
-            ...(productParam ? { product: productParam } : {}),
-            ...(days ? { dateFrom: days.from, dateTo: days.to } : {}),
-        }));
-        if (days) useOrderStore.getState().setDatePreset(days.preset);
-    }, [filtersSettled, setFilters]);
-
-    // The same from inside the app (the bell's «افتحها» on new orders waiting):
-    // a URL the page already holds would not apply again, a request does.
-    const ordersDrillRequest = useOrderStore(s => s.ordersDrillRequest);
-    useEffect(() => {
-        if (!filtersSettled || !ordersDrillRequest) return;
-        useOrderStore.getState().requestOrdersDrill(null);
-        setFilters(prev => ({
-            ...prev,
-            status: ordersDrillRequest.status as OrderFilters['status'],
-            ...(ordersDrillRequest.keepDates ? {} : { dateFrom: undefined, dateTo: undefined }),
-        }));
-        if (!ordersDrillRequest.keepDates) useOrderStore.getState().setDatePreset(null);
-    }, [filtersSettled, ordersDrillRequest, setFilters]);
+    // What a link or the bell asked this page to show.
+    useOrdersDrill({ filtersSettled, setFilters });
 
     // Products for Excel import matching, and the oversold count on Stock today.
     const { products } = useProductsCrud();
@@ -214,7 +159,6 @@ export function useOrdersPageModel() {
             && ((p.stock_quantity ?? 0) - (p.reserved_quantity ?? 0) < 0 || (p.open_box_quantity ?? 0) < 0)).length,
         [products]
     );
-    const isMobile = useIsMobile();
     const { t, language } = useLanguage();
     const datePreset = useOrderStore((s) => s.datePreset);
     const { can } = usePermission();
@@ -829,12 +773,9 @@ export function useOrdersPageModel() {
             const result = await updateOrderStatus(orderId, status, reason, reasonId);
             if (result && !result.success) forgetMove(orderId);
             if (announce && (result?.success || result === undefined)) {
-                toast.success(t("toast.statusUpdated"), {
-                    description: t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${status}`)),
-                    action: previousStatus && previousStatus !== status
-                        ? { label: t("toast.undo"), onClick: () => { void updateOrderStatus(orderId, previousStatus); } }
-                        : undefined,
-                });
+                announceStatus(t, status, previousStatus && previousStatus !== status
+                    ? () => { void updateOrderStatus(orderId, previousStatus); }
+                    : undefined);
             }
             return result;
         } finally {
@@ -1195,10 +1136,8 @@ export function useOrdersPageModel() {
         listPreview,
         filtersSettled,
         messageTemplates,
-        drillParamsApplied,
         products,
         oversoldCount,
-        isMobile,
         t,
         language,
         datePreset,

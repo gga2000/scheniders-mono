@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AccessDenied } from "@/components/auth/access-denied";
+import { useAppPath } from "@/hooks/use-app-path";
 import { useLanguage } from "@/hooks/use-language";
 import { ConnectionLost } from "@/components/auth/connection-lost";
 import { AccountNotProvisioned } from "@/components/auth/account-not-provisioned";
@@ -73,7 +74,7 @@ export function PageGuard({
 }) {
     const { user, role: contextRole, permissions, isLoading, profileLoaded, profileMissing, connectionLost, retryAuth, signOut } = useAuth();
     const router = useRouter();
-    const pathname = usePathname();
+    const pathname = useAppPath();
     const [isRetrying, setIsRetrying] = useState(false);
     const { t } = useLanguage();
 

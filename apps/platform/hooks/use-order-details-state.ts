@@ -1,61 +1,67 @@
 import { useState, useEffect } from "react";
 import { Order, OrderItem } from "@/lib/supabase";
 import { toast } from "@/hooks/use-toast";
-import { useLanguage } from "@/hooks/use-language";
-import { getBaseOrderId } from "@/lib/utils";
+import { announceStatus } from "@/lib/orders/announce-status";
+
+/** What a status change came to. */
+export interface StatusUpdateResult {
+    success: boolean;
+    error?: string;
+    /** A newer change of the same order took this one's place. */
+    superseded?: boolean;
+    /** The duplicate or stock question is on screen and carries the change from here. */
+    held?: boolean;
+}
 
 interface UseOrderDetailsStateProps {
     order: Order | null;
     open: boolean;
     onClose: () => void;
-    onUpdate: (orderId: string, updates: Partial<Order>) => Promise<{ success: boolean; error?: string }>;
-    onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string) => Promise<{ success: boolean; error?: string; superseded?: boolean }>;
+    onStatusUpdate?: (orderId: string, status: Order["status"], reason?: string) => Promise<StatusUpdateResult>;
     onDelete?: (orderId: string) => Promise<{ success: boolean; error?: string }>;
     splitOrder?: (orderId: string, keptItems: OrderItem[], returnedItems: OrderItem[]) => Promise<{ success: boolean; error?: string }>;
-    promptUser: (options: { title: string; description?: string; placeholder?: string; confirmLabel?: string; cancelLabel?: string }) => Promise<string | null>;
+    /** Phones: the next order can be on screen when a change is told, so it says whose order changed. */
+    namesCustomer?: boolean;
     t: (key: string) => string;
 }
+
+/** Seconds the last delete button stays shut. */
+const DELETE_WAIT = 5;
 
 export function useOrderDetailsState({
     order,
     open,
     onClose,
-    onUpdate,
     onStatusUpdate,
     onDelete,
     splitOrder,
-    promptUser,
+    namesCustomer = false,
     t
 }: UseOrderDetailsStateProps) {
-
     // Tab state; the history tab loads its own data (OrderHistory).
     const [activeTab, setActiveTab] = useState<"details" | "timeline">("details");
-
-
-    // Status State
-    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-
-    // Delete State
+    // The order a status change is on its way for. The window can move on to
+    // another order before the answer comes, and that one is not busy.
+    const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const [deleteCountdown, setDeleteCountdown] = useState(5);
+    const [deleteCountdown, setDeleteCountdown] = useState(DELETE_WAIT);
     const [isDeleting, setIsDeleting] = useState(false);
-
-    // Return State
-
-    // Replacement State
-
-    // Split Order State
     const [showSplitDialog, setShowSplitDialog] = useState(false);
 
     // Reset when closed
     useEffect(() => {
         if (!open) {
             setActiveTab("details");
-            setShowDeleteConfirm(false);
-            setDeleteCountdown(5);
             setShowSplitDialog(false);
         }
     }, [open]);
+
+    // "Delete this order?" was asked about one order: it does not follow to the next.
+    const orderId = order?.id;
+    useEffect(() => {
+        setShowDeleteConfirm(false); // eslint-disable-line react-hooks/set-state-in-effect -- it closes with the order it was asked about
+        setDeleteCountdown(DELETE_WAIT);
+    }, [open, orderId]);
 
     // Delete countdown timer
     useEffect(() => {
@@ -69,7 +75,7 @@ export function useOrderDetailsState({
     // Handlers
     const handleDeleteClick = () => {
         setShowDeleteConfirm(true);
-        setDeleteCountdown(5);
+        setDeleteCountdown(DELETE_WAIT);
     };
 
     const handleDeleteConfirm = async () => {
@@ -88,7 +94,7 @@ export function useOrderDetailsState({
 
     const handleCancelDelete = () => {
         setShowDeleteConfirm(false);
-        setDeleteCountdown(5);
+        setDeleteCountdown(DELETE_WAIT);
     };
 
     const handleSplitOrder = async (kept: OrderItem[], returned: OrderItem[]) => {
@@ -102,66 +108,41 @@ export function useOrderDetailsState({
         return result.success;
     };
 
-
     const handleStatusChangeForm = async (
         newStatus: Order["status"],
         setOrderLocal: React.Dispatch<React.SetStateAction<Order | null>>
     ) => {
         if (!onStatusUpdate || !order) return;
+        const { id, status: previousStatus, customer_name } = order;
+        // The answer, or an Undo pressed later, can come while another order is open: only this one is touched.
+        const putStatus = (status: Order["status"]) =>
+            setOrderLocal((current) => (current?.id === id ? { ...current, status } : current));
 
-        setIsUpdatingStatus(true);
-        const previousStatus = order.status;
-
-        // Optimistic update
-        setOrderLocal(prev => prev ? { ...prev, status: newStatus } : null);
-
-        let rejectionReason: string | undefined;
-        if (newStatus === "cancelled") {
-            const promptResult = await promptUser({
-                title: t("orderDetail.cancelTitle"),
-                description: t("orderDetail.cancelReason"),
-                placeholder: t("orders.cxl.typeCancel"),
-                confirmLabel: t("orderDetail.cancelConfirm"),
-                cancelLabel: t("orders.cxl.keep"),
-            });
-            if (promptResult === null) {
-                // User cancelled, revert
-                setOrderLocal(prev => prev ? { ...prev, status: previousStatus } : null);
-                setIsUpdatingStatus(false);
-                return;
-            }
-            rejectionReason = promptResult;
-        }
-
-        const result = await onStatusUpdate(order.id, newStatus, rejectionReason);
+        setUpdatingId(id);
+        putStatus(newStatus);
+        const result = await onStatusUpdate(id, newStatus);
+        setUpdatingId((current) => (current === id ? null : current));
 
         if (!result.success) {
-            if (!result.superseded) {
-                toast.error(t("toast.statusFailed"), result.error || t("orderDetail.statusFailed"));
-                // Revert on failure
-                setOrderLocal(prev => prev ? { ...prev, status: previousStatus } : null);
-            }
-        } else {
-            // Same toast as a status change from the list: it says what happened and can undo it.
-            const undo = async () => {
-                const undone = await onStatusUpdate(order.id, previousStatus);
-                if (undone.success) setOrderLocal(prev => prev ? { ...prev, status: previousStatus } : null);
-            };
-            toast.success(t("toast.statusUpdated"), {
-                description: t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${newStatus}`)),
-                action: previousStatus !== newStatus
-                    ? { label: t("toast.undo"), onClick: () => { void undo(); } }
-                    : undefined,
-            });
+            if (result.superseded) return;
+            putStatus(previousStatus);
+            // Held is not failed: the question on screen makes the change, or the merchant leaves it.
+            if (!result.held) toast.error(t("toast.statusFailed"), result.error || t("orderDetail.statusFailed"));
+            return;
         }
 
-        setIsUpdatingStatus(false);
+        // Same toast as a status change from the list: it says what happened and can undo it.
+        const undo = async () => {
+            const undone = await onStatusUpdate(id, previousStatus);
+            if (undone.success) putStatus(previousStatus);
+        };
+        announceStatus(t, newStatus, previousStatus !== newStatus ? () => { void undo(); } : undefined, namesCustomer ? customer_name : undefined);
     };
-
 
     return {
         activeTab, setActiveTab,
-        isUpdatingStatus, handleStatusChangeForm,
+        isUpdatingStatus: updatingId !== null && updatingId === orderId,
+        handleStatusChangeForm,
         showDeleteConfirm, deleteCountdown, isDeleting,
         handleDeleteClick, handleDeleteConfirm, handleCancelDelete,
         showSplitDialog, setShowSplitDialog, handleSplitOrder,

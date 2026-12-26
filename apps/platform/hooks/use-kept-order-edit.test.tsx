@@ -19,7 +19,7 @@ const t = (key: string) => key;
 
 interface WindowProps { order: Order | null; onUpdate: () => Promise<{ success: boolean }>; creditTaken?: number }
 function useWindow({ order, onUpdate, creditTaken }: WindowProps) {
-    const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t, discountFollowsItems: true, creditTaken });
+    const form = useOrderDetailsForm({ order, setOrder: () => undefined, onUpdate, t, creditTaken });
     return { ...form, ...useKeptOrderEdit({ order, open: order !== null, ...form }) };
 }
 async function openWindow(order: Order | null = ORDER, onUpdate = async () => ({ success: true }), creditTaken?: number) {

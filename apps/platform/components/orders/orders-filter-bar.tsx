@@ -14,7 +14,6 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useOrderStore } from "@/store/use-order-store";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { EASE_PANEL } from "@/components/layout/page-transition";
@@ -85,7 +84,6 @@ export function OrdersFilterBar({
     onOpenScanner,
 }: OrdersFilterBarProps) {
     const { t } = useLanguage();
-    const isMobile = useIsMobile();
     // Team opens the filters and saved views (orders.filters).
     const filtersLocked = !usePlanFeature("orders.filters").allowed;
 
@@ -179,46 +177,43 @@ export function OrdersFilterBar({
                             {/* Sort dropdown removed in favor of column sorting */}
                         </div>
 
-                        {!isMobile && (
-                            <StickyFilterBar
-                                filters={filters}
-                                setFilters={setFilters}
-                                statusCounts={chipCounts}
-                                productsInView={chipProducts}
-                                totalRiskCount={totalRiskCount}
-                                showFilters={showFilters}
-                                setShowFilters={setShowFilters}
-                                hasActiveFilters={hasActiveFilters}
-                                groupBy={groupBy}
-                                setGroupBy={setGroupBy}
-                                filterDuplicatesOnly={filterDuplicatesOnly}
-                                setFilterDuplicatesOnly={setFilterDuplicatesOnly}
-                                filterDueToday={filterDueToday}
-                                afterAbandonedChips={<PrimeQueueChips />}
-                                productRowEnd={<>
-                                    <ScheduledLaterChip filters={filters} setFilters={setFilters} />
-                                    <AfterSaleChip
-                                        count={afterSaleCounts.inList}
-                                        countHidden={countsHidden}
-                                        counted={countAfterSale}
-                                        toggleCounted={toggleCountAfterSale}
-                                    />
-                                    <BigOrderChip count={bigOrderCount} countHidden={countsHidden} />
-                                </>}
-                                showProductRowEnd
-                                queueChips={<><StuckTransitChip filters={filters} setFilters={setFilters} /><PaymentUncheckedChip filters={filters} setFilters={setFilters} /><LockTimeChip filters={filters} setFilters={setFilters} /><WhatsAppUnsentChip filters={filters} setFilters={setFilters} /></>}
-                                setFilterDueToday={setFilterDueToday}
-                                dueTodayCount={dueTodayCount}
-                                countsHidden={countsHidden}
-                                transitCountPending={transitCountPending}
-                                dueTodayCountHidden={dueTodayCountHidden}
-                                riskCountHidden={riskCountHidden}
-                                showSubFilters={showSubFilters}
-                                isMobile={false}
-                            />
-                        )}
+                        <StickyFilterBar
+                            filters={filters}
+                            setFilters={setFilters}
+                            statusCounts={chipCounts}
+                            productsInView={chipProducts}
+                            totalRiskCount={totalRiskCount}
+                            showFilters={showFilters}
+                            setShowFilters={setShowFilters}
+                            hasActiveFilters={hasActiveFilters}
+                            groupBy={groupBy}
+                            setGroupBy={setGroupBy}
+                            filterDuplicatesOnly={filterDuplicatesOnly}
+                            setFilterDuplicatesOnly={setFilterDuplicatesOnly}
+                            filterDueToday={filterDueToday}
+                            afterAbandonedChips={<PrimeQueueChips />}
+                            productRowEnd={<>
+                                <ScheduledLaterChip filters={filters} setFilters={setFilters} />
+                                <AfterSaleChip
+                                    count={afterSaleCounts.inList}
+                                    countHidden={countsHidden}
+                                    counted={countAfterSale}
+                                    toggleCounted={toggleCountAfterSale}
+                                />
+                                <BigOrderChip count={bigOrderCount} countHidden={countsHidden} />
+                            </>}
+                            showProductRowEnd
+                            queueChips={<><StuckTransitChip filters={filters} setFilters={setFilters} /><PaymentUncheckedChip filters={filters} setFilters={setFilters} /><LockTimeChip filters={filters} setFilters={setFilters} /><WhatsAppUnsentChip filters={filters} setFilters={setFilters} /></>}
+                            setFilterDueToday={setFilterDueToday}
+                            dueTodayCount={dueTodayCount}
+                            countsHidden={countsHidden}
+                            transitCountPending={transitCountPending}
+                            dueTodayCountHidden={dueTodayCountHidden}
+                            riskCountHidden={riskCountHidden}
+                            showSubFilters={showSubFilters}
+                        />
 
-                        {!isMobile && <PrimeTransitRow filters={filters} />}
+                        <PrimeTransitRow filters={filters} />
 
                         {/* Which ad channel brought these orders in. Hidden until the
                             search-bar toggle turns it on, except while a channel is

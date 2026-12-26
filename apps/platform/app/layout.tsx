@@ -5,6 +5,7 @@ import "./globals.css";
 // Fail-fast: validate all environment variables at app startup
 import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { PhoneRoute } from "@/components/layout/phone-route";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
 import { HelperHost } from "@/components/helper/helper-host";
@@ -125,6 +126,7 @@ export default function RootLayout({
                     <FinancialVisibilityProvider>
                       <LanguageProvider>
                         <MotionProvider>
+                        <PhoneRoute>
                         {/* Inside the Fermi Android app: links the phone so new orders ring it. */}
                         <AppDeviceLink />
                         <SupportViewBanner />
@@ -152,6 +154,7 @@ export default function RootLayout({
                         <Toaster />
                         <ConnectionStatus />
                         <OutboxSender />
+                        </PhoneRoute>
                         </MotionProvider>
                       </LanguageProvider>
                     </FinancialVisibilityProvider>

@@ -197,7 +197,7 @@ export function PrimePage() {
                             <span className="h-3.5 w-[46px] bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
                         </span>
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("prime.page.title")}</h1>
+                            <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("prime.page.title")}</h1>
                             <p className="mt-0.5 text-sm text-muted">
                                 {connection.branchName ?? t("orders.prime.stop.branch")} ·{" "}
                                 {late ? (

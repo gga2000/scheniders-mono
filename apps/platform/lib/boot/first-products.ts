@@ -39,9 +39,10 @@ export type FirstProducts = [FirstProductsHead, ...FirstProduct[]];
 
 const STOCK_LOOK = { in_stock: "in", low_stock: "low", out_of_stock: "out" } as const satisfies Record<StockStatus, string>;
 
-function photo(product: Product): string {
+/** The `srcset` next/image makes for a photo that fills its box; nothing for one that is shown as it is. */
+export function photoSet(product: Product, asked: { sizes: string; quality: number }): string {
     if (!product.image_url || !isOptimizableImage(product.image_url)) return "";
-    return getImageProps({ src: product.image_url, alt: "", fill: true, ...GRID_PHOTO }).props.srcSet ?? "";
+    return getImageProps({ src: product.image_url, alt: "", fill: true, ...asked }).props.srcSet ?? "";
 }
 
 function productText(product: Product, categories: ReadonlyMap<string, string>): FirstProduct {
@@ -53,7 +54,7 @@ function productText(product: Product, categories: ReadonlyMap<string, string>):
         price: unitPriceText(product.price, { unit: product.sell_unit, unit_step: product.unit_step }, text),
         category: (product.category_id && categories.get(product.category_id)) || text("products.category.uncategorized"),
         stock: `${text(stockLabelKey(status, available))} (${productCountText(product, available, "ar") ?? formatStockCount(available)})`,
-        photo: photo(product),
+        photo: photoSet(product, GRID_PHOTO),
     };
 }
 

@@ -2,13 +2,11 @@
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLineAmount } from "@/hooks/use-line-amount";
-import { useState } from "react";
 import { Minus, Mic, Package, Plus, Trash2, Truck } from "lucide-react";
 import { governorateLabel } from "@scheniders/shared";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toWholeIqd } from "@/lib/order-money";
 import { orderItemLabel } from "@/lib/orders/item-label";
-import { discountForRule, inferDiscountRule, type DiscountRule } from "@/lib/orders/discount-rule";
 import { arabicTo } from "@/lib/arabic-to";
 import { cn, formatIQD, formatIQDChange } from "@/lib/utils";
 import { QuickAddRow } from "../quick-add-row";
@@ -18,13 +16,12 @@ import { OrderWindowPayment } from "../order-window/order-window-payment";
 import { SectionTitle } from "../order-window/order-window-section";
 import { OW_CARD, OW_CHIP_BTN, OW_FIELD } from "../order-window/ui";
 import type { CreateOrderModel } from "./use-create-order-model";
+import type { CreateOrderMoney } from "./use-create-order-money";
 import { describedByError, FieldError } from "./field-error";
 import { CreateOrderDeliveryStop } from "./create-order-delivery-stop";
 import { PrimeFeeLine } from "./prime-fee-line";
 import { FillMark } from "./fill-effect";
 import { LineFloor } from "../order-window/line-floor";
-import { useLineFloors } from "@/hooks/use-floor-prices";
-import { floorRoom } from "@/lib/orders/floor-room";
 import { LineNoteButton, LineNoteField, useOpenNotes } from "../order-window/line-note";
 import { LINE_TABLE_FROM, totalPieces } from "@/lib/orders/fold-lines";
 
@@ -36,13 +33,13 @@ const PHOTO_DENSE = "h-10 w-10 shrink-0 rounded-[10px]";
  * same as the order window while editing. The lines, the shop's usual few
  * products in one press, the discount, how it is paid and the total.
  */
-export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
+export function CreateOrderWindowProducts({ m, money }: { m: CreateOrderModel; money: CreateOrderMoney }) {
     const dir = useTextDir();
     const { language } = useLanguage();
     const amount = useLineAmount();
     const {
-        t, orderType, formData, errors, updateField, setShowProductPicker, handleProductSelect, updateItem, removeItem,
-        editingPriceIndex, setEditingPriceIndex, discount, setDiscount, shopFee, deliveryFee, setDeliveryFee, shopAddsDelivery, agreeTotal,
+        t, orderType, formData, errors, updateField, setShowProductPicker, updateItem,
+        editingPriceIndex, setEditingPriceIndex, discount, shopFee, deliveryFee, setDeliveryFee, shopAddsDelivery,
         includeDeliveryFee, setIncludeDeliveryFee, subtotal, actualDeliveryFee, total, prepaidHeard, confirmPrepaidHeard, joinedAt, setItemNote, credit,
     } = m;
     const items = formData.items;
@@ -50,33 +47,8 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
     // Ideas 6 and 19: a tight table from four lines, a note per line.
     const dense = items.length >= LINE_TABLE_FROM;
     const notes = useOpenNotes();
-    // «آخر سعر»: how low staff may go. Handing stock out has no price to bargain over.
-    const floors = useLineFloors(items, !isTake);
-
-    // The rule the discount chips show. A discount set from elsewhere (a reader,
-    // a draft, «مسح») does not match the remembered rule, so the chips then
-    // show what the amount itself reads as.
-    const [rule, setRule] = useState<DiscountRule | null>(null);
-    const shownRule = rule && discountForRule(rule, subtotal, actualDeliveryFee) === discount
-        ? rule
-        : inferDiscountRule(discount, subtotal, actualDeliveryFee);
-    const applyRule = (next: DiscountRule) => {
-        setRule(next);
-        setDiscount(discountForRule(next, subtotal, actualDeliveryFee));
-    };
-    const setOrderTotal = (typed: number) => setRule({ kind: "amount", amount: agreeTotal(typed) });
+    const { floors, floorRoom, rule, applyRule, setOrderTotal, setQuantity, setPrice, removeLine, addLines } = money;
     const place = formData.city ? governorateLabel(formData.city, language) : "";
-
-    // A rule that follows the order (a percent, "round the total") moves with each added line.
-    const followRule = (nextSubtotal: number) => {
-        if (shownRule.kind !== "amount") setDiscount(discountForRule(shownRule, nextSubtotal, actualDeliveryFee));
-    };
-    const lineSum = (lines: typeof items) => lines.reduce((sum, line) => sum + (Number(line.price) || 0) * (Number(line.quantity) || 0), 0);
-    const setQuantity = (index: number, quantity: number) => {
-        updateItem(index, "quantity", quantity);
-        followRule(lineSum(items.map((line, i) => (i === index ? { ...line, quantity } : line))));
-    };
-
     const prepaid = formData.payment_status === "prepaid";
 
     return (
@@ -145,7 +117,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                                 type="number"
                                                 min={0}
                                                 value={item.price}
-                                                onChange={(e) => updateItem(index, "price", toWholeIqd(e.target.value))}
+                                                onChange={(e) => setPrice(index, toWholeIqd(e.target.value))}
                                                 onBlur={() => setEditingPriceIndex(null)}
                                                 onKeyDown={(e) => e.key === "Enter" && setEditingPriceIndex(null)}
                                                 autoFocus
@@ -193,10 +165,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
                                 <span className={cn("shrink-0 text-right font-bold tabular-nums text-foreground", dense ? "w-[92px] text-[13.5px]" : "w-[104px] text-[15px]")}>{formatIQD(item.price * item.quantity)}</span>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        removeItem(index);
-                                        followRule(lineSum(items.filter((_, i) => i !== index)));
-                                    }}
+                                    onClick={() => removeLine(index)}
                                     className={cn("flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400", dense ? "h-8 w-8" : "h-9 w-9")}
                                     title={t("orderDetail.deleteItem")}
                                     aria-label={t("orderDetail.deleteItem")}
@@ -213,10 +182,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
             {/* The shop's usual few products in one press; «إضافة منتج» above opens the whole list. */}
             <QuickAddRow
                 items={items}
-                onAdd={(line) => {
-                    handleProductSelect(line);
-                    followRule(lineSum([...items, line]));
-                }}
+                onAdd={(line) => addLines([line])}
                 onQuantity={setQuantity}
                 onBrowse={() => setShowProductPicker(true)}
                 className="border-t border-[var(--card-border)] bg-[var(--ow-tint)] px-[18px] py-2.5"
@@ -225,7 +191,7 @@ export function CreateOrderWindowProducts({ m }: { m: CreateOrderModel }) {
             {!isTake && items.length > 0 && (
                 <>
                     <div className="border-t border-[var(--card-border)] px-[18px] py-2.5">
-                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={shownRule} onRule={applyRule} floorRoom={floorRoom(items, floors, discount)} />
+                        <OrderWindowDiscount subtotal={subtotal} delivery={actualDeliveryFee} discount={discount} rule={rule} onRule={applyRule} floorRoom={floorRoom} />
                     </div>
                     <div className="relative isolate border-t border-[var(--card-border)] px-[18px] py-2.5">
                         <OrderWindowPayment

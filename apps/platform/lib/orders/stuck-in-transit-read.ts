@@ -5,6 +5,9 @@ const PAGE = 1000;
 /** Ids go in the request URL; chunks keep each one well under the gateway's URL limit. */
 const ID_CHUNK = 150;
 
+/** Under the orders lists (orderKeys.lists() in hooks/use-orders-query.ts): a status change refreshes those, so a delivered order drops out of the stuck ones. */
+export const inTransitKey = (tenantId: string | null) => ["orders", "list", "stuck-in-transit", tenantId] as const;
+
 /** When each of the shop's live in-transit orders went out, whatever day it was made. Read as the client's user. */
 export async function readInTransitSince(client: SupabaseClient, tenantId: string): Promise<Map<string, string>> {
     const orders: InTransitRow[] = [];
@@ -37,4 +40,9 @@ export async function readInTransitSince(client: SupabaseClient, tenantId: strin
         }),
     );
     return inTransitSince(orders, history.flat());
+}
+
+/** The same as plain pairs, the form the first-load answer can carry (lib/boot/read.ts). */
+export async function readInTransitPairs(client: SupabaseClient, tenantId: string): Promise<[id: string, since: string][]> {
+    return [...await readInTransitSince(client, tenantId)];
 }

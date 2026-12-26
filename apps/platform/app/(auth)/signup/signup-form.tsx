@@ -48,7 +48,7 @@ import { useSecondsUntil } from "@/hooks/use-seconds-until";
 import type { SignupDraft } from "@/hooks/use-signup-draft";
 import { useSignupGoogle, type GoogleAtSignup } from "@/hooks/use-signup-google";
 import { WaitingShopCard, type NewShop } from "@/components/auth/waiting-shop";
-import { useViewport } from "@/hooks/use-viewport";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { FIRST_PAGE } from "@/lib/first-page";
 import { takeShopOpening } from "@/lib/shop-opening";
 import { sendSignupConfirmMail } from "@/lib/signup-confirm-mail";
@@ -216,7 +216,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
     /** The shop exists: the page shows it beside the form. */
     onShopReady: (shop: NewShop) => void;
 }) {
-    const { isDesktop } = useViewport();
+    const isDesktop = !useIsMobile(1024);
     const [shop, setShop] = useState<NewShop | null>(null);
     const { t, language } = useLanguage();
     const dir = useTextDir();

@@ -236,7 +236,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
 
     const edit = async (change: (form: ReturnType<typeof useOrderDetailsForm>) => void, creditTaken = 5_000, was = credited) => {
         const onUpdate = vi.fn().mockResolvedValue({ success: true });
-        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t, discountFollowsItems: true, creditTaken }));
+        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t, creditTaken }));
         act(() => hook.result.current.handleEdit());
         act(() => change(hook.result.current));
         await act(() => hook.result.current.handleSave());
@@ -244,7 +244,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
     };
 
     it("is not the shop's discount", () => {
-        const { result } = renderHook(() => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate: vi.fn(), t, discountFollowsItems: true, creditTaken: 5_000 }));
+        const { result } = renderHook(() => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate: vi.fn(), t, creditTaken: 5_000 }));
         expect(result.current.credit).toBe(5_000);
         act(() => result.current.handleEdit());
         expect(result.current.discountRule).toEqual({ kind: "amount", amount: 1_000 });
@@ -272,7 +272,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
 
     it("known only after Edit was pressed, it is never counted twice", async () => {
         const onUpdate = vi.fn().mockResolvedValue({ success: true });
-        const hook = renderHook(({ creditTaken }) => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate, t, discountFollowsItems: true, creditTaken }), { initialProps: { creditTaken: 0 } });
+        const hook = renderHook(({ creditTaken }) => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate, t, creditTaken }), { initialProps: { creditTaken: 0 } });
         act(() => hook.result.current.handleEdit());
         hook.rerender({ creditTaken: 5_000 });
         act(() => hook.result.current.handleUpdateItemQuantity(0, 3));
@@ -282,7 +282,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
 
     it("is what the discount still holds, when the discount was lowered since", () => {
         const lowered = { ...credited, price: 38_000, discount_amount: 2_000 } as Order;
-        const { result } = renderHook(() => useOrderDetailsForm({ order: lowered, setOrder: vi.fn(), onUpdate: vi.fn(), t, discountFollowsItems: true, creditTaken: 5_000 }));
+        const { result } = renderHook(() => useOrderDetailsForm({ order: lowered, setOrder: vi.fn(), onUpdate: vi.fn(), t, creditTaken: 5_000 }));
         expect(result.current.credit).toBe(2_000);
     });
 });

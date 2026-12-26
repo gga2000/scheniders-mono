@@ -6,6 +6,8 @@ import {
 } from "@/lib/customers/list-read";
 import { readStoreOverview, storeOverviewKey } from "@/lib/analytics/store-overview";
 import { ordersAggregatesKey, ordersAggregatesParams, readOrdersAggregates } from "@/lib/orders/aggregates-read";
+import { ordersPerDayKey, readOrdersPerDay } from "@/lib/orders/per-day-read";
+import { inTransitKey, readInTransitPairs } from "@/lib/orders/stuck-in-transit-read";
 import { financeSummaryKey, readFinanceSummary } from "@/lib/finance/summary-read";
 import { readCashOnTheRoad, type CashOnTheRoad } from "@/lib/finance/cash-on-the-road";
 import { openingSummaryDays, parseStoredPeriod } from "@/lib/finance/period";
@@ -17,6 +19,7 @@ import { readShopDay, shopDayKey } from "@/lib/goals/shop-day";
 import { readShopRoad, shopRoadKey } from "@/lib/goals/shop-road";
 import { readProfileRow, readTenantAccess } from "@/lib/session-context";
 import { firstOfPage } from "@/lib/boot/first-page";
+import { firstOfPhone, phoneWeek } from "@/lib/boot/first-phone";
 import { readFrame } from "@/lib/boot/frame";
 import { BootSessionSchema, bootDashboardRange, type BootPayload, type BootRequest, type BootSession } from "@/lib/boot/schema";
 
@@ -28,7 +31,7 @@ export interface BootUser {
 }
 
 /** What the server answers: the first load, and the page's top as text for its loading outlines, which the head script alone reads. */
-export type BootAnswer = BootPayload & { first: ReturnType<typeof firstOfPage> };
+export type BootAnswer = BootPayload & { first: ReturnType<typeof firstOfPage> | ReturnType<typeof firstOfPhone> };
 
 /**
  * The reads a page opens with, under the keys its hooks use, for `tenantId`:
@@ -36,10 +39,19 @@ export type BootAnswer = BootPayload & { first: ReturnType<typeof firstOfPage> }
  * keeps successful reads only): the page then asks for it itself and shows its
  * failure the usual way.
  */
-async function readPageQueries(client: SupabaseClient, userId: string, tenantId: string, request: BootRequest): Promise<QueryClient> {
+async function readPageQueries(client: SupabaseClient, userId: string, tenantId: string, request: BootRequest, now: number): Promise<QueryClient> {
     const queryClient = new QueryClient();
     const reads: Promise<void>[] = [readFrame(queryClient, client, userId, tenantId)];
-    if (request.path === "/dashboard") {
+    if (request.path === "/dashboard" && request.phone) {
+        const params = ordersAggregatesParams(tenantId, {});
+        const { from, to } = phoneWeek(now);
+        reads.push(
+            queryClient.prefetchQuery({ queryKey: dashboardMetricsKey("all", tenantId), queryFn: () => readDashboardMetrics(client, "all", tenantId) }),
+            queryClient.prefetchQuery({ queryKey: ordersAggregatesKey(params), queryFn: () => readOrdersAggregates(client, params) }),
+            queryClient.prefetchQuery({ queryKey: inTransitKey(tenantId), queryFn: () => readInTransitPairs(client, tenantId) }),
+            queryClient.prefetchQuery({ queryKey: ordersPerDayKey(tenantId, from, to), queryFn: () => readOrdersPerDay(client, tenantId, from, to) }),
+        );
+    } else if (request.path === "/dashboard") {
         const range = bootDashboardRange(request);
         reads.push(queryClient.prefetchQuery({
             queryKey: dashboardMetricsKey("all", tenantId),
@@ -98,6 +110,8 @@ async function readPageQueries(client: SupabaseClient, userId: string, tenantId:
             }),
             queryClient.prefetchQuery({ queryKey: customerStatsKey(tenantId), queryFn: () => readCustomerStats(client) }),
         );
+    } else if (request.path === "/products" && request.phone && !request.linked) {
+        reads.push(queryClient.prefetchQuery({ queryKey: productListKey(tenantId), queryFn: () => readProductsForFirstLoad(client, tenantId) }));
     } else if (request.path === "/products" && !request.linked) {
         reads.push(
             queryClient.prefetchQuery({ queryKey: productListKey(tenantId), queryFn: () => readProductsForFirstLoad(client, tenantId) }),
@@ -139,7 +153,7 @@ export async function readBoot(client: SupabaseClient, user: BootUser, request: 
             platformRole: profile.role,
             isSupportViewer: async () => user.supportViewer,
         }),
-        tenantId ? readPageQueries(client, userId, tenantId, request) : Promise.resolve(null),
+        tenantId ? readPageQueries(client, userId, tenantId, request, now()) : Promise.resolve(null),
     ]);
     const session: BootSession = { userId, profile, tenantId, ...access };
     return {
@@ -147,6 +161,6 @@ export async function readBoot(client: SupabaseClient, user: BootUser, request: 
         serverNow: now(),
         session,
         queries: cache && dehydrate(cache),
-        first: cache ? firstOfPage(cache, request, session) : [],
+        first: !cache ? [] : request.phone ? firstOfPhone(cache, request, session, now()) : firstOfPage(cache, request, session),
     };
 }

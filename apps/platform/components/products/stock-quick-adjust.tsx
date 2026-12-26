@@ -7,6 +7,7 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { useAdjustStockMutation } from "@/hooks/use-products-query";
 import { productWriteErrorKey } from "@/lib/product-write-error";
+import { STOCK_REASONS } from "./stock-reasons";
 
 interface StockQuickAdjustProps {
     productId: string;
@@ -17,14 +18,6 @@ interface StockQuickAdjustProps {
     onClose: () => void;
     anchorRef?: React.RefObject<HTMLElement | null>;
 }
-
-const REASONS = [
-    { value: "received", labelKey: "products.stockAdjust.received" },
-    { value: "sold", labelKey: "products.stockAdjust.sold" },
-    { value: "damaged", labelKey: "products.stockAdjust.damaged" },
-    { value: "count", labelKey: "products.stockAdjust.count" },
-    { value: "other", labelKey: "products.stockAdjust.other" },
-] as const;
 
 export function StockQuickAdjust({ productId, productName, currentStock, reserved = 0, onClose }: StockQuickAdjustProps) {
     const { t } = useLanguage();
@@ -155,7 +148,7 @@ export function StockQuickAdjust({ productId, productName, currentStock, reserve
                     onChange={(e) => setReason(e.target.value)}
                     className="w-full px-3 py-2 bg-[var(--background)] border border-[var(--card-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                 >
-                    {REASONS.map((r) => (
+                    {STOCK_REASONS.map((r) => (
                         <option key={r.value} value={r.value}>
                             {t(r.labelKey)}
                         </option>
