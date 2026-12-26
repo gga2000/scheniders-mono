@@ -69,8 +69,8 @@ html.dark[data-screen="orders"] .orders-page [role="table"] [class*="bg-slate-2"
 html.dark[data-screen="orders"] .orders-page [role="table"] [class*="bg-blue-50"]:not(.cursor-col-resize){background:rgba(163,176,236,.12)!important;color:#a3b0ec!important}
 /* --- i13 --- */
 /* i13 "back to top" gets a solid surface (today its see-through fill fails to build) */
-html.dark[data-screen="orders"] button[class*="backdrop-blur-xl"][class*="px-6"][class*="rounded-full"]{background:#2d2c29!important;border-color:#3a3833!important;box-shadow:0 8px 24px -8px rgba(0,0,0,.8)!important;backdrop-filter:none!important}
-html.dark[data-screen="orders"] button[class*="backdrop-blur-xl"][class*="px-6"][class*="rounded-full"] *{color:#e8e6e1!important}
+html.dark[data-screen="orders"] button[class*="backdrop-blur-xl"][class*="px-6"][class*="rounded-full"]:not(:where(.own-colours *)){background:#2d2c29!important;border-color:#3a3833!important;box-shadow:0 8px 24px -8px rgba(0,0,0,.8)!important;backdrop-filter:none!important}
+html.dark[data-screen="orders"] button[class*="backdrop-blur-xl"][class*="px-6"][class*="rounded-full"]:not(:where(.own-colours *)) *{color:#e8e6e1!important}
 /* --- i14 --- */
 /* i14 table: numbers neutral; meaning kept by the small arrow / mark beside them */
 html.dark[data-screen="orders"] .orders-page [role="table"] span[class*="font-mono"][class*="font-bold"][class*="text-emerald-600"],html.dark[data-screen="orders"] .orders-page [role="table"] span[class*="font-mono"][class*="font-bold"][class*="text-amber-600"],html.dark[data-screen="orders"] .orders-page [role="table"] span[class*="font-mono"][class*="font-bold"][class*="text-blue-600"]{color:#f0eee9!important}
