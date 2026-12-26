@@ -82,7 +82,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     if (pathname === "/till/customer") {
         return <PageGuard>{children}</PageGuard>;
     }
-    const isImmersivePage = pathname.startsWith("/store/edit") || pathname === "/till";
+    const isImmersivePage = pathname.startsWith("/store/edit") || pathname === "/till" || pathname === "/dashboard/wall";
     // A new shop's owner on a phone sets up on a computer first
     // (lib/computer-setup-gate.ts): ComputerSetupGate shows that screen in
     // place of the app until the basics are done. Everyone else: the app.

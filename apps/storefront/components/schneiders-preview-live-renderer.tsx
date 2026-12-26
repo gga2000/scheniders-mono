@@ -136,7 +136,7 @@ export function SchneidersPreviewLiveRenderer({
   const [globals, setGlobals] = useState<GlobalSections | null>(initialGlobals ?? null);
   const [commerce, setCommerce] = useState<StoreConfigV2["commerce"] | null>(null);
   const loaded = useMemo(() => [...loadedCtx.products, ...(loadedCtx.picked_products ?? [])], [loadedCtx]);
-  const newPicks = useEditorPicks({ url: productsUrl, sections: pageConfig.sections, loaded });
+  const newPicks = useEditorPicks({ url: productsUrl, sections: pageConfig.sections, commerce: commerce ?? loadedCtx.tenant.store_config_v2?.commerce, loaded });
   const renderCtx = useMemo(() => {
     const v2 = loadedCtx.tenant.store_config_v2;
     return {

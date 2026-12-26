@@ -6,7 +6,7 @@ import { AbandonedCartBadge } from "@/components/orders/abandoned-cart-badge";
 import type { OrderDetailsView } from "@/components/orders/order-details/use-order-details-model";
 import { BIG_DIGITS, PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
 import { orderListTotal } from "@/lib/order-money";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { OPEN_ORDER_PLACE, type PhoneMark } from "@/lib/orders/phone-marks";
 import { cn } from "@/lib/utils";
 

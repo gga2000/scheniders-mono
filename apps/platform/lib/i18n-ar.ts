@@ -1072,6 +1072,8 @@ export const ar: Record<string, string> = {
     "orders.toast.notFoundDesc": "يمكن هذا الطلب انحذف.",
     "orders.toast.undone": "تراجعنا",
     "orders.toast.nothingUndone": "ماكو شي نتراجع عنه",
+    "orders.toast.undoOutdated": "الطلب تغيّر بعدها، فتركناه على حاله.",
+    "orders.toast.undoFailed": "ما كدرنا نتراجع. جرّب مرة ثانية.",
     "orders.ctx.phone": "رقم الموبايل",
     "orders.ctx.order": "الطلب",
     "orders.ctx.orderId": "رقم الطلب",
@@ -8383,6 +8385,11 @@ export const ar: Record<string, string> = {
     "toast.statusUpdatedDescCount.many": "{count} طلب صار {status}",
 
     // ── Map ──
+    "wall.open": "اعرضها على شاشة المحل",
+    "wall.empty": "أول طلب اليوم يضوّي محافظته هنا.",
+    "wall.week": "الطلبات بآخر 7 أيام",
+    "wall.full": "شاشة كاملة",
+    "wall.small": "اطلع من الشاشة الكاملة",
     "map.title": "خريطة المحافظات",
     "map.description": "توزيع الطلبات على المحافظات العراقية",
     "map.orders": "طلب",

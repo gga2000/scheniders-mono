@@ -11,7 +11,7 @@ import { ShopperBand } from "@/components/orders/card/shopper-band";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useLinePhoto } from "@/hooks/use-product-photos";
 import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import type { PhotoLine } from "@/lib/orders/line-photo";
 import { ORDER_PHOTO_PX, phoneCard } from "@/lib/orders/phone-card";
 import type { PhoneMarkFacts } from "@/lib/orders/phone-marks";

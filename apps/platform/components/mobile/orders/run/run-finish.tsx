@@ -11,7 +11,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { getDropdownItemStyle } from "@/lib/order-format-utils";
 import { orderListTotal } from "@/lib/order-money";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { runResults, type OrderRun } from "@/lib/orders/order-run";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";

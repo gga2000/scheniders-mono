@@ -928,6 +928,8 @@ export const en: Record<string, string> = {
     "orders.toast.notFoundDesc": "This order may have been deleted.",
     "orders.toast.undone": "Undone",
     "orders.toast.nothingUndone": "Nothing was undone",
+    "orders.toast.undoOutdated": "This order changed after that, so it was left as it is.",
+    "orders.toast.undoFailed": "Could not undo. Try again.",
     "orders.ctx.phone": "phone",
     "orders.ctx.order": "order",
     "orders.ctx.orderId": "order ID",
@@ -7448,6 +7450,11 @@ export const en: Record<string, string> = {
     "toast.statusUpdatedDescCount": "{count} orders marked as {status}",
 
     // ── Map ──
+    "wall.open": "Show it on the shop screen",
+    "wall.empty": "Today's first order lights up its governorate here.",
+    "wall.week": "Orders in the last 7 days",
+    "wall.full": "Full screen",
+    "wall.small": "Leave full screen",
     "map.title": "Governorate Map",
     "map.description": "Order distribution across Iraqi governorates",
     "map.orders": "orders",

@@ -8,7 +8,7 @@ import { formatPrice } from "./format";
 /**
  * Cart upsell stripe — shows when free_gift is enabled.
  * Progress bar fills as the subtotal approaches the threshold.
- * Switches to a "🎉 Free gift unlocked!" state when met.
+ * Switches to a "unlocked" state when met.
  */
 export function FreeGiftStripe({
   config,
@@ -24,7 +24,7 @@ export function FreeGiftStripe({
   const remaining = Math.max(0, threshold - subtotal);
   const unlocked = remaining === 0;
   const progress = Math.min(100, Math.round((subtotal / threshold) * 100));
-  const label = config.label ?? "Free Gift with this order 🎁";
+  const label = config.label ?? "Free Gift with this order";
 
   return (
     <BentoCard bg={unlocked ? "mint" : "butter"} rotate={unlocked ? -1 : 1} className="p-4 space-y-3">
@@ -34,8 +34,8 @@ export function FreeGiftStripe({
             <Image src={config.image_url} alt="" fill className="object-cover" sizes="48px" />
           </div>
         ) : (
-          <div className="w-12 h-12 rounded-xl border-[3px] border-bk-ink flex items-center justify-center bg-white text-2xl shrink-0">
-            🎁
+          <div className="w-12 h-12 rounded-xl border-[3px] border-bk-ink flex items-center justify-center bg-white shrink-0">
+            <MaterialIcon name="redeem" className="text-2xl" />
           </div>
         )}
         <div className="flex-1 min-w-0">

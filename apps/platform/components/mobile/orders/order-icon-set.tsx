@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChannelGlyph } from "@/components/orders/ad-channel-badge";
-import { ORDER_STATUS_ICONS, OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
+import { ORDER_STATUS_ICONS } from "@/lib/order-status-icons";
 import { AD_GLYPHS, adIconId, markIconId, statusIconId } from "@/lib/orders/order-icon-ids";
 import type { PhoneMarkId } from "@/lib/orders/phone-marks";
 import { cn } from "@/lib/utils";

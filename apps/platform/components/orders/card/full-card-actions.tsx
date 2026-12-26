@@ -15,7 +15,7 @@ import { PlanTabLock } from "@/components/plans/plan-gate";
 import { nextStepOf } from "@/lib/orders/next-step";
 import { toast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@scheniders/ui/dropdown-menu";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /** The next-step button grows into the dock's spare room; its word shows once its inside is 4rem wide (button about 84 px). */
 const NEXT = "@container min-w-10 flex-1 gap-1.5 px-2.5";

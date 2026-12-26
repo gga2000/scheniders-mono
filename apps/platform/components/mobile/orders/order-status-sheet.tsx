@@ -6,7 +6,7 @@ import { PhoneActionRow, PhoneActionSheet } from "@/components/mobile/shell/phon
 import { useLanguage } from "@/hooks/use-language";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { getDropdownItemStyle } from "@/lib/order-format-utils";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { offersStatus } from "@/lib/orders/offered-status";
 import type { Order } from "@/types/order";
 

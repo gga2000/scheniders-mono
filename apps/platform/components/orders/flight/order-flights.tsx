@@ -3,13 +3,16 @@
 import { Component } from "react";
 import type { Order } from "@/lib/supabase";
 import { findCard, pictureOf, placeOf } from "./card-on-page";
-import { expectedMoves, flyMove, forgetMove, watchPresses } from "./order-flight";
+import { expectedMoves, flyAway, flyHome, forgetMove, watchPresses, type ExpectedMove } from "./order-flight";
 
 interface Props {
     /** The orders the list shows, in its order. */
     orders: readonly Order[];
 }
-type Leaving = { id: string; card: { copy: HTMLElement; place: DOMRect } | null };
+type Moved = { move: ExpectedMove } & (
+    | { how: "left"; card: { copy: HTMLElement; place: DOMRect } | null }
+    | { how: "came" | "stayed" }
+);
 
 /**
  * Watches the orders list for a card the merchant has just moved. A class,
@@ -25,26 +28,33 @@ export class OrderFlights extends Component<Props> {
 
     componentWillUnmount() {
         this.stop?.();
-        for (const id of [...expectedMoves().keys()]) forgetMove(id);
+        expectedMoves().forEach(forgetMove);
     }
 
     shouldComponentUpdate(next: Props) {
         return next.orders !== this.props.orders;
     }
 
-    getSnapshotBeforeUpdate(previous: Props): Leaving[] {
-        const moves: Leaving[] = [];
-        for (const [id, move] of expectedMoves()) {
-            if (!previous.orders.some((order) => order.id === id)) continue;
-            const now = this.props.orders.find((order) => order.id === id);
-            if (!now) moves.push({ id, card: copyCard(id) });
-            else if (now.status === move.status) moves.push({ id, card: null });
+    getSnapshotBeforeUpdate(previous: Props): Moved[] {
+        const moves: Moved[] = [];
+        for (const move of expectedMoves()) {
+            const was = previous.orders.some((order) => order.id === move.id);
+            const now = this.props.orders.find((order) => order.id === move.id);
+            if (was && !now) moves.push({ move, how: "left", card: copyCard(move.id) });
+            else if (now?.status === move.status) moves.push({ move, how: was ? "stayed" : "came" });
         }
         return moves;
     }
 
-    componentDidUpdate(_: Props, __: unknown, moves: Leaving[]) {
-        for (const { id, card } of moves) flyMove(id, card);
+    componentDidUpdate(_: Props, __: unknown, moves: Moved[]) {
+        for (const moved of moves) {
+            const { move, how } = moved;
+            // It is in the list, back where it was: the tag goes to the card. A card out of view is not looked for.
+            const element = how === "came" || (how === "stayed" && move.undo) ? findCard(move.id) : null;
+            const place = element && placeOf(element);
+            if (element && place) flyHome(move, { element, place, hidden: how === "came" });
+            else flyAway(move, how === "left" ? moved.card : null);
+        }
     }
 
     render() {
@@ -53,7 +63,7 @@ export class OrderFlights extends Component<Props> {
 }
 
 /** The card as it stands on the page, if it is in view. */
-function copyCard(id: string): Leaving["card"] {
+function copyCard(id: string): { copy: HTMLElement; place: DOMRect } | null {
     const card = findCard(id);
     const place = card && placeOf(card);
     if (!card || !place) return null;

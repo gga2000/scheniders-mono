@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Lock } from "lucide-react";
 import { formatIQD, formatWhen } from "@/lib/format";
-import { billingLine, creditedRepeatsOf, lockedChip, METHOD_NAME, notCredited, topupWarnings, type TopupQueueItem } from "@/lib/topup-queue";
+import { billingLine, creditedRepeatsOf, lockedChip, METHOD_NAME, notCredited, topupWarnings, type TopupDecision, type TopupQueueItem } from "@/lib/topup-queue";
 import { ReceiptFile } from "@/components/payments/receipt-file";
 import { ReceiptReadFacts } from "@/components/payments/receipt-read-facts";
 import { ReceiptDecision } from "@/components/payments/receipt-decision";
@@ -34,7 +34,7 @@ interface ReceiptRowProps {
   shown: boolean;
   resting: boolean;
   gone: boolean;
-  onDecided: (id: string) => Promise<void>;
+  onDecided: (id: string, decision: TopupDecision | null) => Promise<void>;
   onLeave: () => void;
 }
 
@@ -59,7 +59,7 @@ export function ReceiptRow({ row, canDecide, canAddMore, myId, now, photo, read,
   return (
     <article className="pastel-card space-y-4 p-4" aria-label={name} data-testid="payment-row">
       <div className="grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="h-[max(26rem,calc(100vh-20rem))] md:sticky md:top-4">
+        <div data-receipt-photo="" className="h-[max(26rem,calc(100vh-20rem))] md:sticky md:top-4">
           <ReceiptFile row={row} />
         </div>
         <div className="min-w-0 space-y-2.5">

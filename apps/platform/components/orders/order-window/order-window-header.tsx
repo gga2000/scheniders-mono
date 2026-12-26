@@ -10,7 +10,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OW_BTN, OW_ICON_BTN } from "./ui";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /**
  * Each importance in the colour of its mark on the order card (amber «مهم»,
@@ -93,7 +93,7 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                 className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", statusBadgeStyle(order.status))}
             >
                 <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-3.5 w-3.5" />
-                {orderStatusLabel(order.status, order.is_return)}
+                <span>{orderStatusLabel(order.status, order.is_return)}</span>
             </span>
 
             <div

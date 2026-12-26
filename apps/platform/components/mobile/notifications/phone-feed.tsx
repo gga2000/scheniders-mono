@@ -11,7 +11,7 @@ import type { FeedNotification } from "@/hooks/use-notification-feed";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
 import { getOrderAge, getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 
