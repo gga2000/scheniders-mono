@@ -3,20 +3,12 @@
 import { useState } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { Popover, PopoverContent, PopoverTrigger } from "@scheniders/ui/popover";
-import { useBasketDraft, useBasketLinks } from "@/hooks/use-basket-links";
-import { useClock } from "@/hooks/use-quiet-moment";
 import { useTextDir } from "@/hooks/use-language";
-import { toast } from "@/hooks/use-toast";
-import { openWhatsAppChat } from "@/lib/open-whatsapp-chat";
-import { reportOrderError } from "@/lib/order-telemetry";
-import { basketAgo, basketState, type BasketRow, type BasketState } from "@/lib/orders/basket-list";
-import { formatPhoneGrouped } from "@/lib/order-utils";
+import type { BasketRow, BasketState } from "@/lib/orders/basket-list";
 import { cn, formatIQD } from "@/lib/utils";
 import { OW_CHIP_BTN } from "../order-window/ui";
-import { copyBasketLink, useBasketChat } from "./use-basket-chat";
 import type { CreateOrderModel } from "./use-create-order-model";
-
-const minuteNow = () => Math.floor(Date.now() / 60_000);
+import { useBasketRow, useSentBaskets } from "./use-sent-baskets";
 
 /**
  * «السلال» in the New order header: the baskets the team sent, newest first,
@@ -27,12 +19,9 @@ export function CreateOrderBasketsMenu({ m }: { m: CreateOrderModel }) {
     const { t, canSaveDraft } = m;
     const [open, setOpen] = useState(false);
     const dir = useTextDir();
-    const now = useClock(minuteNow) * 60_000;
-    const { data: rows = [], isError, refetch } = useBasketLinks({ enabled: canSaveDraft, watching: open });
+    const { rows, waiting, waitingText, now, isError, refetch } = useSentBaskets(m, open);
     if (!canSaveDraft || (rows.length === 0 && !open)) return null;
 
-    const waiting = rows.filter((row) => ["sent", "opened"].includes(basketState(row, now))).length;
-    const waitingText = t("orders.baskets.waiting", { count: waiting });
     return (
         <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) void refetch(); }}>
             <PopoverTrigger asChild>
@@ -77,37 +66,7 @@ const CHIP: Record<BasketState, string> = {
 
 function BasketItem({ m, row, now, onLeave }: { m: CreateOrderModel; row: BasketRow; now: number; onLeave: () => void }) {
     const { t } = m;
-    const readDraft = useBasketDraft();
-    const chat = useBasketChat(m.viewOrder);
-    const [opening, setOpening] = useState(false);
-    const busy = chat.pending || opening || m.busy;
-    const state = basketState(row, now);
-    const photos = [...new Set(row.lines.map((line) => line.image_url).filter((url) => url !== null))].slice(0, 3);
-    const phone = row.phone ? formatPhoneGrouped(row.phone) || row.phone : null;
-
-    /** The basket in the form, to change it or make it an order here. */
-    const open = async () => {
-        setOpening(true);
-        try {
-            if (await m.openBasket(row.id, await readDraft(row.id))) onLeave();
-        } catch (err) {
-            reportOrderError(err, { operation: "basket-link-open" });
-            toast.warning(t("orders.baskets.openFailed"));
-        } finally {
-            setOpening(false);
-        }
-    };
-
-    /** «ذكّره» and «جددها»: the same link once more, for three more days. */
-    const sendAgain = async () => {
-        const card = await chat.renew(row);
-        if (!card || card.chat === "opened") return;
-        if (row.phone && card.chat === "blocked") openWhatsAppChat(row.phone, card.basket.message, t);
-        else copyBasketLink(card.basket.url, t);
-    };
-
-    const orderId = row.order_id;
-    const press = state === "ordered" ? (orderId ? () => m.viewOrder(orderId) : null) : () => void open();
+    const { state, photos, name, items, ago, busy, orderId, press, sendAgain } = useBasketRow(m, row, now, onLeave);
     return (
         <li className="flex items-center gap-3 border-t border-[var(--card-border)] px-2.5 py-[11px]">
             <button
@@ -123,20 +82,20 @@ function BasketItem({ m, row, now, onLeave }: { m: CreateOrderModel; row: Basket
                     ))}
                 </span>
                 <span className="min-w-0 flex-1">
-                    <bdi className="block truncate text-[14.5px] font-bold text-foreground">{row.customer_name || phone || t("orders.baskets.noName")}</bdi>
-                    <bdi className="block truncate text-[12.5px] text-muted">{row.lines.map((line) => line.name).join("، ")}</bdi>
+                    <bdi className="block truncate text-[14.5px] font-bold text-foreground">{name}</bdi>
+                    <bdi className="block truncate text-[12.5px] text-muted">{items}</bdi>
                 </span>
                 <bdi className="shrink-0 text-[14.5px] font-bold tabular-nums text-foreground">{formatIQD(row.total)}</bdi>
             </button>
             <span className="flex w-[196px] shrink-0 items-center justify-end gap-2">
                 <span className={cn("whitespace-nowrap rounded-full px-[11px] py-1 text-[12.5px] font-bold", CHIP[state])}>
-                    {t(`orders.baskets.state.${state}`, row.last_opened_at ? { ago: basketAgo(row.last_opened_at, now, t) } : undefined)}
+                    {t(`orders.baskets.state.${state}`, ago)}
                 </span>
                 {state === "ordered" && orderId && (
                     <button type="button" onClick={() => m.viewOrder(orderId)} className={ACTION}>{t("orders.baskets.viewOrder")}</button>
                 )}
                 {(state === "opened" || state === "ended") && (
-                    <button type="button" onClick={() => void sendAgain()} disabled={busy} title={t(state === "opened" ? "orders.baskets.remindTip" : "orders.baskets.renewTip")} className={ACTION}>
+                    <button type="button" onClick={sendAgain} disabled={busy} title={t(state === "opened" ? "orders.baskets.remindTip" : "orders.baskets.renewTip")} className={ACTION}>
                         {t(state === "opened" ? "orders.baskets.remind" : "orders.baskets.renew")}
                     </button>
                 )}

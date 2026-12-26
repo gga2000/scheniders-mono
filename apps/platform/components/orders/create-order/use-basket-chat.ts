@@ -46,12 +46,20 @@ export function copyBasketLink(url: string, t: (key: string) => string): void {
 }
 
 /**
+ * How the chat opens. A computer opens its tab inside the click and fills it
+ * later. A phone would leave Fermi for that empty tab and come back to it
+ * from WhatsApp, so there the chat opens once the link is ready; a phone that
+ * no longer allows it by then shows the button that opens it ("blocked").
+ */
+export type ChatOpens = "tab-first" | "when-ready";
+
+/**
  * A basket and the chat it goes to: «دزها سلة للزبون», and in the «السلال»
  * list «ذكّره» and «جددها». Fermi sends nothing itself; the chat opens with
  * the message written and the person presses send. `viewOrder` opens the order
  * a refused basket already became.
  */
-export function useBasketChat(viewOrder: (id: string) => void) {
+export function useBasketChat(viewOrder: (id: string) => void, opens: ChatOpens = "tab-first") {
     const { t } = useLanguage();
     const { mutateAsync, isPending } = useBasketLink();
 
@@ -61,7 +69,7 @@ export function useBasketChat(viewOrder: (id: string) => void) {
     };
 
     const ask = async (body: Parameters<typeof mutateAsync>[0], hasPhone: boolean): Promise<SentBasketCard | null> => {
-        const tab = hasPhone ? openWaitingTab(t("orders.baskets.preparing")) : null;
+        const tab = hasPhone && opens === "tab-first" ? openWaitingTab(t("orders.baskets.preparing")) : null;
         try {
             const answer = await mutateAsync(body);
             if (!answer.ok) {
@@ -70,8 +78,9 @@ export function useBasketChat(viewOrder: (id: string) => void) {
                 return null;
             }
             const { basket } = answer;
-            if (!tab || !basket.phone) return { basket, chat: "none" };
-            return { basket, chat: tab.write(basket.phone, basket.message) ? "opened" : "blocked" };
+            if (!hasPhone || !basket.phone) return { basket, chat: "none" };
+            const opened = tab ? tab.write(basket.phone, basket.message) : window.open(generateWhatsAppLink(basket.phone, basket.message), "_blank") !== null;
+            return { basket, chat: opened ? "opened" : "blocked" };
         } catch (err) {
             tab?.close();
             reportOrderError(err, { operation: `basket-link-${body.action}` });
