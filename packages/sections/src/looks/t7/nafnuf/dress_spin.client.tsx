@@ -30,7 +30,7 @@ const CSS = `
 .dress-canvas{width:calc(var(--dress)*${part(VIEW.w)});height:calc(var(--dress)*${part(VIEW.h)});margin-left:calc(var(--dress)*-${part((AT_REST[0] + AT_REST[2]) / 2 - VIEW.left)});margin-bottom:calc(var(--dress)*-${part(VIEW.top + VIEW.h - AT_REST[3])})}
 .dress-still{width:calc(var(--dress)*${part(AT_REST[2] - AT_REST[0])});height:var(--dress);transform:translateX(-50%)}
 .dress-word{position:absolute;inset-inline:0;bottom:calc(var(--foot) + var(--dress) - .29em);display:flex;justify-content:center;font-size:var(--big);line-height:1.3;white-space:nowrap;transform:scale(calc(var(--wide)/(var(--wide) + var(--open,0)*.9)));transform-origin:50% 87%}
-.dress-line{width:calc(var(--gap) + .06em);margin-inline:-.03em;overflow:hidden}
+.dress-line{width:calc(var(--gap) + var(--apart,.06em));margin-inline:-.03em;overflow:hidden}
 @media (min-width:1024px){
 .dress-spin{--tall:clamp(36rem,calc(100svh - var(--above,2.25rem)),64rem);--foot:4.5rem;--dress:min(74svh,44vw,46rem);--big:min(calc((45vw - var(--dress)*.24) / var(--side)),36svh);--gap:auto}
 .dress-word{justify-content:space-between;padding-inline:calc(5.5vw - var(--open,0)*2.5vw);bottom:calc(var(--foot) + min(var(--dress)*.62,var(--tall) - var(--foot) - 6.5rem - 1em) - .425em);transform:none}
@@ -167,7 +167,7 @@ export function DressSpinClient({
       <div className="dress-room absolute inset-0 overflow-hidden bg-[#a3070a]">
         <ScenePhoto src={`${PHOTOS}/room.webp`} wide={`${PHOTOS}/room-wide.webp`} priority className="object-bottom" />
       </div>
-      <h1 aria-label={word} className="dress-word font-bk-display font-extrabold [direction:ltr]">
+      <h1 aria-label={word} className="dress-word font-bk-display font-extrabold [direction:ltr]" style={joined || !/\s/.test(word.trim()) ? undefined : ({ "--apart": ".3em" } as React.CSSProperties)}>
         {parts.map((text, i) => (
           <span key={i} aria-hidden="true" className={cn(arabic && "[direction:rtl]", i === 0 ? "justify-self-end" : i === 1 ? "dress-line" : "justify-self-start")}>
             {text}
