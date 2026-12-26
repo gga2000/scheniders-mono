@@ -13,6 +13,8 @@
 // that category that is not sold out today.
 // =====================================================================
 
+import { GIFT_WRAP_LINE_KEY } from "./kids";
+
 /** Slots in order; null = empty. Holds piece product ids. */
 export type BoxSlots = ReadonlyArray<string | null>;
 
@@ -74,6 +76,12 @@ export function boxContents(box: BoxSlots): string[] {
 /** The cart's key for a box line: the box and its exact contents. */
 export function boxLineKey(boxProductId: string, pieces: readonly string[]): string {
   return `box:${boxProductId}:${[...pieces].sort().join(",")}`;
+}
+
+/** What sets two lines of one product and size apart: a box's contents, or the gift wrap. None for a plain line. */
+export function cartLineKey(line: { product_id: string; box_pieces?: readonly string[]; gift_wrap?: boolean }): string | undefined {
+  if (line.box_pieces) return boxLineKey(line.product_id, line.box_pieces);
+  return line.gift_wrap === true ? GIFT_WRAP_LINE_KEY : undefined;
 }
 
 /** «3 بقلاوة، 2 معمول» — the contents counted, in first-seen order. */

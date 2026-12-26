@@ -13,5 +13,6 @@ import { SangeenFooter, SangeenHeader } from "./sangeen/chrome.lazy";
 export const t6Looks: LookPack = {
   grids: { t6_sangeen: sangeenGrid, t6_ghurza: ghurzaGrid, t6_sandana: sandanaGrid, t6_hawa: hawaGrid, t6_kashta: kashtaGrid },
   headers: { t6_sangeen: SangeenHeader, t6_ghurza: GhurzaHeader, t6_sandana: SandanaHeader, t6_hawa: HawaHeader, t6_kashta: KashtaHeader },
+  headerOverHero: ["t6_sangeen", "t6_ghurza", "t6_sandana", "t6_hawa", "t6_kashta"],
   footers: { t6_sangeen: SangeenFooter, t6_ghurza: GhurzaFooter, t6_sandana: SandanaFooter, t6_hawa: HawaFooter, t6_kashta: KashtaFooter },
 };

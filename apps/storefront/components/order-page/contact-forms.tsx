@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { IRAQ_GOVERNORATES, governorateLabel, type LocaleCode } from "@scheniders/shared";
+import { useState } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { AddressBox } from "@scheniders/sections/helpers/address-box";
+import { addressWithArea } from "@scheniders/sections/helpers/customer-memory";
 import { SOFT_FIELD, SOFT_LABEL } from "@scheniders/sections/helpers/soft-commerce";
 import { readingTextClass } from "@scheniders/sections/helpers/reading";
+import { useAddressBox } from "@scheniders/sections/helpers/use-address-box";
 import { cn } from "@scheniders/sections/helpers/utils";
 import type { OrderPageAction } from "@/lib/order-page-actions";
 import type { OrderPageError, OrderPageOrder } from "@/lib/order-page-view";
@@ -21,37 +24,29 @@ export interface FormProps {
 
 export function AddressForm({ order, locale, t, busy, error, submit }: FormProps) {
   const [governorate, setGovernorate] = useState(order.address?.governorate ?? "");
-  const [city, setCity] = useState(order.address?.city ?? "");
-  const [details, setDetails] = useState(order.address?.details ?? "");
-  const side = readingTextClass(locale);
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    submit({ action: "address", governorate, city, details });
-  };
+  const [details, setDetails] = useState(() => (order.address ? addressWithArea(order.address.details, order.address.city) : ""));
+  const [finding, setFinding] = useState(false);
+  const address = useAddressBox({ text: details, governorate, setGovernorate, locale });
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
-      <label className="block">
-        <span className={cn(SOFT_LABEL, side)}>{t(S.governorate)}</span>
-        <select required value={governorate} onChange={(e) => setGovernorate(e.target.value)} className={cn(SOFT_FIELD, side)}>
-          <option value="" disabled>
-            {t(S.pickGovernorate)}
-          </option>
-          {IRAQ_GOVERNORATES.map((g) => (
-            <option key={g.code} value={g.code}>
-              {governorateLabel(g.code, locale)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block">
-        <span className={cn(SOFT_LABEL, side)}>{t(S.area)}</span>
-        <input required minLength={2} maxLength={120} value={city} onChange={(e) => setCity(e.target.value)} className={cn(SOFT_FIELD, side)} />
-      </label>
-      <label className="block">
-        <span className={cn(SOFT_LABEL, side)}>{t(S.addressDetails)}</span>
-        <textarea required minLength={3} maxLength={500} rows={3} value={details} onChange={(e) => setDetails(e.target.value)} className={cn(SOFT_FIELD, side)} />
-      </label>
-      <SubmitRow label={t(S.save)} busy={busy} error={error} locale={locale} />
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setFinding(true);
+        const place = await address.place();
+        setFinding(false);
+        if (place) submit({ action: "address", governorate: place, details });
+      }}
+    >
+      <AddressBox
+        {...address.box}
+        value={details}
+        onChange={setDetails}
+        locale={locale}
+        // The page itself says when the order arrives.
+        promises={null}
+        dress={{ label: SOFT_LABEL, input: SOFT_FIELD }}
+      />
+      <SubmitRow label={t(S.save)} busy={busy || finding} error={error} locale={locale} />
     </form>
   );
 }

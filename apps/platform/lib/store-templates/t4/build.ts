@@ -1,5 +1,5 @@
-// The pages every t4 shop shares: browsing, the product page, the story
-// pages, the cart and the order form. Each look draws them its own way
+// The pages every t4 and t5 shop shares: browsing, the product page, the
+// story pages, the cart and the order form. Each look draws them its own way
 // (`look_id`, its page skin); its home page is its own, in its own file.
 
 import type { I18nString, SectionInstance } from "@scheniders/shared";
@@ -18,6 +18,11 @@ export interface T4Look {
     /** The look's own trade: a shop of it, or of none in particular, opens
      *  with these categories and attributes. Its words are replaced. */
     pack: ContentPack;
+    /** The kind of shop such a trade is often set up as, when no pack is made
+     *  for it. That one opens as the look's own trade too, and its way of
+     *  speaking goes with its categories: the beauty pack talks to women, and
+     *  nobody shaves with its words. */
+    nearest?: ContentPack["id"];
     tagline: I18nString;
     story: ContentPack["story"];
     shopLabel: I18nString;
@@ -26,8 +31,16 @@ export interface T4Look {
     /** Extra sections: a cart bar while browsing, a gift button on the product page … */
     browseExtras?: (s: SectionFactory) => SectionInstance[];
     productExtras?: (s: SectionFactory) => SectionInstance[];
-    /** How the product's own words are drawn on its page (piece_story). */
-    story_style: "wall" | "syrup" | "panel" | "tags" | "page";
+    /** The line under «كل المنتجات». Left out, the storefront writes its own;
+     *  empty, the title stands alone. */
+    catalogLine?: I18nString;
+    /** The product fact its cards show, by its key. */
+    cardFact?: string;
+    /** A product cheaper by the pair or more shows its prices as cards. */
+    quantityPrices?: boolean;
+    /** How the product's own words are drawn on its page (piece_story); left
+     *  out, the look tells them itself in `productAfter`. */
+    story_style?: "wall" | "syrup" | "panel" | "tags" | "page";
     /** The look's own sections after the product's story. */
     productAfter?: (s: SectionFactory) => SectionInstance[];
     /** The photo on the page about the shop. */
@@ -45,7 +58,8 @@ export function buildT4(look: T4Look): StoreTemplate {
 
     // No trade's pack can promise a check, a date or a return window here:
     // the shop's own words are only what every store does.
-    const adaptPack = (pack: ContentPack): ContentPack => {
+    const adaptPack = (given: ContentPack): ContentPack => {
+        const pack = given.id === look.nearest ? { ...look.pack, id: given.id, name_i18n: given.name_i18n } : given;
         const trade = pack.id === look.pack.id || pack.id === generalPack.id ? look.pack : pack;
         return {
             ...pack,
@@ -71,6 +85,7 @@ export function buildT4(look: T4Look): StoreTemplate {
             // The look draws the card; the style name only says that this
             // grid's heading is the template's own (applyContentPack).
             card_style: "catalog",
+            ...(look.cardFact ? { key_spec_attribute: look.cardFact } : {}),
             query: { sort: "newest", limit: 10, sold_out_last: true },
             ...overrides,
         });
@@ -78,6 +93,7 @@ export function buildT4(look: T4Look): StoreTemplate {
         grid({
             query: { sort: "newest", limit: 48, sold_out_last: true },
             heading_i18n: undefined,
+            ...(look.catalogLine ? { subheading_i18n: look.catalogLine } : {}),
             catalog_controls: true,
             catalog_page_size: 15,
             ...overrides,
@@ -127,6 +143,7 @@ export function buildT4(look: T4Look): StoreTemplate {
                     primary_label_i18n: ADD_TO_CART,
                     whatsapp_label_i18n: ORDER_WHATSAPP,
                     show_quantity_picker: true,
+                    ...(look.quantityPrices ? { show_price_breaks: true } : {}),
                     sticky_on_mobile: true,
                 }),
                 ...(look.productExtras?.(s) ?? []),
@@ -136,7 +153,7 @@ export function buildT4(look: T4Look): StoreTemplate {
                     column: true,
                     items: POLICIES.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
                 }),
-                s("piece_story", { story_style: look.story_style }),
+                ...(look.story_style ? [s("piece_story", { story_style: look.story_style })] : []),
                 ...(look.productAfter?.(s) ?? []),
                 grid({
                     query: {

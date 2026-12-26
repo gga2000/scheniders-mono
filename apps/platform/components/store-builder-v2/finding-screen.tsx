@@ -1,7 +1,7 @@
 "use client";
 
 // =====================================================================
-// FindingScreen — the parts that help a shopper find and ask
+// FindingScreen — the parts that help a shopper find, ask and order
 // =====================================================================
 // Edits config.commerce.finding. The store reads it through
 // `findingSettings`, and so does this screen, so a switch never shows
@@ -47,6 +47,8 @@ export function FindingScreen({ builder, onClose }: FindingScreenProps): React.R
         { key: "more_products", on: settings.moreProducts, title: S.more, hint: S.more_hint },
         { key: "wishes", on: settings.wishes, title: S.wishes, hint: S.wishes_hint },
         { key: "questions", on: settings.questions, title: S.questions, hint: S.questions_hint },
+        { key: "group_basket", on: settings.groupBasket, title: S.group, hint: S.group_hint },
+        { key: "reorder", on: settings.reorder, title: S.reorder, hint: S.reorder_hint },
     ] as const;
 
     return (

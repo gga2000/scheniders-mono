@@ -15,6 +15,8 @@ import { motionSpeed } from "./motion-speed";
 
 /** The cart as the page shows it now: a header's icon, the live search row's, or the bar at the bottom. */
 const CART = 'header a[href$="/cart"], a[data-header-cart], a[data-search-live-cart], [data-cart-bar] a[href$="/cart"]';
+/** In a shared basket, the people in it: the piece goes to all of them. */
+const TOGETHER = "[data-group-bar] [data-group-faces]";
 
 /** Flight time at the kit's normal speed (--bk-duration-base 250ms). */
 const FLIGHT_MS = 620;
@@ -40,7 +42,7 @@ export function watchCartAdds(): () => void {
 function fly(item: CartItem): void {
   const speed = motionSpeed();
   if (speed === 0 || inAir >= MOST) return;
-  const cart = visible(document.querySelectorAll<HTMLElement>(CART))[0];
+  const cart = [TOGETHER, CART].flatMap((place) => visible(document.querySelectorAll<HTMLElement>(place)))[0];
   const photo = photoOf(item);
   if (!cart || !photo) return;
 

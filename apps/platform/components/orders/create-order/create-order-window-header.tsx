@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { SECTION_TONE } from "../order-window/order-window-section";
 import { OW_BTN, OW_ICON_BTN } from "../order-window/ui";
 import type { CreateOrderModel, OrderType } from "./use-create-order-model";
+import { CreateOrderBasketsMenu } from "./create-order-baskets-menu";
 import { CreateOrderDraftsMenu } from "./create-order-drafts-menu";
 import { CreateOrderTestFill } from "./create-order-test-fill";
 import { CreateOrderDateField } from "./create-order-date-field";
@@ -20,13 +21,14 @@ const TYPES: readonly { type: OrderType; icon: typeof Truck; labelKey: string }[
 /**
  * Top of the New order window: the title, what kind of order it is (one
  * switch), when it was placed; then the ways to fill it without typing
- * (voice, screenshot, many at once), the drafts list, «مسح» and the X.
+ * (voice, screenshot, many at once), the drafts list, the baskets list,
+ * «مسح» and the X. One row on a computer; an iPad held upright takes two.
  */
 export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; onClose: () => void }) {
-    const { t, language, orderType, handleOrderTypeChange, customCreatedAt, setCustomCreatedAt, handleClearFields } = m;
+    const { t, language, orderType, handleOrderTypeChange, customCreatedAt, setCustomCreatedAt, handleClearFields, voiceRecorder } = m;
 
     return (
-        <header className="flex shrink-0 items-center gap-2 border-b border-[var(--card-border)] px-6 py-3.5 max-[960px]:flex-wrap">
+        <header className="group/head flex shrink-0 items-center gap-2 border-b border-[var(--card-border)] px-6 py-3.5 max-[960px]:flex-wrap">
             <div className="flex shrink-0 items-center gap-2">
                 <span aria-hidden="true" className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", SECTION_TONE.products)}>
                     <Package className="h-[18px] w-[18px]" />
@@ -61,7 +63,13 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
                 <span className="flex-1" />
                 {orderType !== "take" && <CreateOrderWindowFill m={m} />}
                 <CreateOrderTestFill m={m} />
-                <CreateOrderDraftsMenu m={m} />
+                {/* A voice order being said shows its length and its stop, and needs their room. */}
+                {!voiceRecorder.recording && (
+                    <>
+                        <CreateOrderDraftsMenu m={m} />
+                        <CreateOrderBasketsMenu m={m} />
+                    </>
+                )}
             </div>
 
             <div className="ml-auto flex shrink-0 items-center gap-2">

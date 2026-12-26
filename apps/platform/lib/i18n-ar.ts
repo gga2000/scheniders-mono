@@ -47,6 +47,7 @@ import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 import { ar as stockTabAr } from "@/lib/i18n-stock-tab";
+import { ar as basketsAr } from "@/lib/i18n-baskets";
 import { ar as storeLooksAr } from "@/lib/i18n-store-looks";
 import { ar as creditAr } from "@/lib/i18n-credit";
 import { ar as pieceCheckAr } from "@/lib/i18n-piece-check";
@@ -100,6 +101,7 @@ export const ar: Record<string, string> = {
     ...storeLooksAr,
     ...productToolsAr,
     ...stockTabAr,
+    ...basketsAr,
     ...creditAr,
     ...pieceCheckAr,
     ...priceListAr,

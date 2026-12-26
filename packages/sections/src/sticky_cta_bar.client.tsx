@@ -252,7 +252,7 @@ export function StickyCtaBarRender({
     return (
       <>
         {/* In-flow spacer so the fixed bar never covers the last section. */}
-        <div aria-hidden="true" className="h-20 sm:hidden" />
+        <div aria-hidden="true" data-bottom-bar="" className="h-20 sm:hidden" />
         <div
           className={cn(
             "fixed inset-x-0 bottom-0 flex items-center gap-2 border-t border-bk-divider bg-bk-surface px-bk-xs pt-bk-xs sm:hidden",
@@ -268,6 +268,7 @@ export function StickyCtaBarRender({
           role="region"
           aria-label={ss("region", locale)}
           data-sticky-style="soft"
+          data-bottom-bar=""
         >
           {!primaryWaits && (
             <SoftPrimary
@@ -310,7 +311,7 @@ export function StickyCtaBarRender({
   return (
     <>
       {/* In-flow spacer so the fixed bar never covers the last section. */}
-      <div aria-hidden="true" className="h-20 sm:hidden" />
+      <div aria-hidden="true" data-bottom-bar="" className="h-20 sm:hidden" />
     <div
       className={cn(
         "fixed bottom-0 inset-x-0 sm:hidden backdrop-blur px-bk-xs pt-bk-xs flex items-center gap-bk-xs shadow-[0_-6px_0_0_rgba(26,26,26,0.06)]",
@@ -331,6 +332,7 @@ export function StickyCtaBarRender({
       }}
       role="region"
       aria-label={ss("region", locale)}
+      data-bottom-bar=""
     >
       {props.show_total && (
         <div className="flex flex-col leading-tight pl-1">

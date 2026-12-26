@@ -26,7 +26,7 @@ vi.mock("@upstash/qstash", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServiceClient: vi.fn() }));
 
-import { queueOrderConfirmation, CONFIRMATION_NOT_QUEUED_REASON } from "./order-confirmation-queue";
+import { queueOrderConfirmation, queueTeamAlert, CONFIRMATION_NOT_QUEUED_REASON } from "./order-confirmation-queue";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 const TENANT = "f1e2d3c4-b5a6-4789-8f12-cd34ef567890";
@@ -183,5 +183,36 @@ describe("queueOrderConfirmation", () => {
 
   it("uses a whatsapp_* reason, which the order card shows as «فشل واتساب»", () => {
     expect(CONFIRMATION_NOT_QUEUED_REASON.startsWith("whatsapp_")).toBe(true);
+  });
+});
+
+describe("queueTeamAlert", () => {
+  it("hands the order over after the response, under its own name", async () => {
+    configure();
+    H.publishJSON.mockResolvedValue({ messageId: "msg_1" });
+    queueTeamAlert(ORDER);
+    expect(H.publishJSON).not.toHaveBeenCalled();
+    await respondThenRunAfter();
+    expect(H.publishJSON).toHaveBeenCalledWith({
+      url: ENDPOINT,
+      body: { order_id: ORDER },
+      retries: 3,
+      deduplicationId: `basket-order-alert-${ORDER}`,
+    });
+  });
+
+  it("leaves the order as it is when the alert cannot be queued: nobody waits for a message", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    unconfigure();
+    queueTeamAlert(ORDER);
+    expect(H.afterCallbacks).toHaveLength(0);
+    configure();
+    const db = installOrders([{ id: ORDER, tenant_id: TENANT }]);
+    H.publishJSON.mockRejectedValue(new Error("qstash down"));
+    queueTeamAlert(ORDER);
+    await respondThenRunAfter();
+    expect(db.writes).toHaveLength(0);
+    expect(error).toHaveBeenCalledTimes(2);
+    error.mockRestore();
   });
 });

@@ -8,7 +8,7 @@
 // Everything stored is decided here, never by the caller's request:
 //   * every line must be one of the store's orderable products, by the
 //     checkout's own rule (lib/catalogue-line); its name and price come from
-//     the catalogue, at the price this shopper pays (lib/shopper-price and
+//     the catalogue, at the price this shopper pays (lib/shopper-catalogue and
 //     the quantity breaks), because the cart may become an order.
 //   * volume is bounded per IP and per (store, phone). This fails closed: a
 //     row here can later drive a WhatsApp to that number, and when the
@@ -29,19 +29,14 @@ import {
   type GovernorateShippingConfig,
   type LiveOffers,
   type LocaleCode,
-  type PriceTier,
 } from "@scheniders/shared";
 import { consentVersion } from "@scheniders/shared/consent-version";
-import { catalogueUnitPrice, type CatalogueVariant } from "@/lib/catalogue-line";
+import { catalogueUnitPrice } from "@/lib/catalogue-line";
 import { DUPLICATE_ORDER_WINDOW_MINUTES } from "@/lib/order-duplicate-guard";
-import { currentVisitorKey, runningPriceTestsFresh, visitorPrices } from "@/lib/price-tests";
 import { clientIp, consumeRateLimit, type RateLimitResult } from "@/lib/rate-limit";
-import { basketDeliveryFee, shopperProduct, shopperVariant } from "@/lib/shopper-price";
-import { visitorOffers } from "@/lib/offer-key";
-import { liveOffersFresh } from "@/lib/store-offers";
+import { readShopperCatalogue } from "@/lib/shopper-catalogue";
+import { basketDeliveryFee } from "@/lib/shopper-price";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
-import { readOrFailure } from "@/lib/transient-db-error";
-import { productsSoldByVariant, VariantReadError } from "@/lib/variant-products";
 
 /** A shopper editing the form beacons a handful of times. The per-IP cap is
  *  loose because Iraqi carriers put many shoppers behind one CGNAT address. */
@@ -116,8 +111,7 @@ async function captureRateLimited(headers: Headers, tenantId: string, phone: str
 }
 
 /** The lines that are this store's orderable products, named from the
- *  catalogue and priced as the checkout prices them: this visitor's test
- *  price, the shop's plain price offers, then the quantity break. A repeated
+ *  catalogue and priced as the checkout prices them. A repeated
  *  product + variant keeps its first line only, as the checkout refuses
  *  repeats. Null when a read failed: a lead with a wrong price would have
  *  staff quote more than the shopper saw. Rescued carts are not counted in a
@@ -129,68 +123,9 @@ async function catalogueLines(
   items: readonly CaptureItem[],
   now: Date,
 ): Promise<{ lines: CaptureLine[]; offers: LiveOffers; visitorKey: string | undefined } | null> {
-  const productIds = Array.from(new Set(items.map((i) => i.product_id)));
-  const variantIds = items.map((i) => i.variant_id).filter((v): v is string => typeof v === "string");
-  const [productsRead, soldByVariant, variantsRead, tiersRead, priceTests, offers, visitorKey] = await Promise.all([
-    svc
-      .from("products")
-      .select("id, name, price, website_price, status, is_visible, is_archived, is_supply")
-      .in("id", productIds)
-      .eq("tenant_id", tenantId),
-    productsSoldByVariant(svc, tenantId, productIds).then(
-      (ids) => ({ ids, failure: null }),
-      (failure: unknown) => {
-        if (!(failure instanceof VariantReadError)) throw failure;
-        return { ids: null, failure };
-      },
-    ),
-    variantIds.length > 0
-      ? svc
-          .from("product_variants")
-          .select("id, product_id, price, is_enabled")
-          .in("id", variantIds)
-          .eq("tenant_id", tenantId)
-      : null,
-    svc
-      .from("product_tiered_pricing")
-      .select("product_id, min_quantity, max_quantity, price")
-      .in("product_id", productIds)
-      .eq("tenant_id", tenantId),
-    readOrFailure(runningPriceTestsFresh(tenantId)),
-    readOrFailure(visitorOffers(tenantId).then((visitor) => liveOffersFresh(tenantId, visitor))),
-    currentVisitorKey(),
-  ]);
-  const failure =
-    productsRead.error ??
-    soldByVariant.failure ??
-    variantsRead?.error ??
-    tiersRead.error ??
-    priceTests.failure ??
-    offers.failure;
-  if (
-    failure ||
-    !productsRead.data ||
-    !tiersRead.data ||
-    soldByVariant.ids === null ||
-    priceTests.value === null ||
-    offers.value === null
-  ) {
-    console.error("[cart-capture] catalogue read failed:", failure?.message);
-    return null;
-  }
-
-  const live = offers.value;
-  const testPrices = visitorPrices(priceTests.value, visitorKey);
-  const products = new Map(productsRead.data.map((p) => [p.id, shopperProduct(p, testPrices, live, now).product]));
-  const variants = new Map<string, CatalogueVariant>(
-    (variantsRead?.data ?? []).map((v) => [v.id, shopperVariant(v, live, now).variant]),
-  );
-  const tiers = new Map<string, PriceTier[]>();
-  for (const row of tiersRead.data) {
-    const list = tiers.get(row.product_id) ?? [];
-    list.push({ min_quantity: row.min_quantity, max_quantity: row.max_quantity, price: Number(row.price) });
-    tiers.set(row.product_id, list);
-  }
+  const catalogue = await readShopperCatalogue(svc, tenantId, items, now);
+  if (catalogue === null) return null;
+  const { products, variants, soldByVariant, tiers, offers, visitorKey } = catalogue;
 
   const kept: Array<{ item: CaptureItem; name: string; unitPrice: number }> = [];
   const seen = new Set<string>();
@@ -198,7 +133,7 @@ async function catalogueLines(
     const lineKey = `${item.product_id}:${item.variant_id ?? ""}`;
     if (seen.has(lineKey)) continue;
     const product = products.get(item.product_id);
-    const unitPrice = catalogueUnitPrice(item, product, variants, soldByVariant.ids);
+    const unitPrice = catalogueUnitPrice(item, product, variants, soldByVariant);
     if (product === undefined || unitPrice === null) continue;
     seen.add(lineKey);
     kept.push({ item, name: product.name, unitPrice });
@@ -221,7 +156,7 @@ async function catalogueLines(
       quantity: item.quantity,
       price: prices[idx],
     })),
-    offers: live,
+    offers,
     visitorKey,
   };
 }
@@ -291,4 +226,37 @@ export async function captureCart(
     return { kind: "failed" };
   }
   return { kind: written === false ? "recovered" : "stored" };
+}
+
+/** This phone ordered: its open cart leaves the team's list and no reminder
+ *  goes out for it. What the same visit left under a number the shopper
+ *  corrected is no lead either. A failed write costs only that, never the
+ *  order. */
+export async function markCartRecovered(
+  svc: ReturnType<typeof createSupabaseServiceClient>,
+  { tenantId, phone, visitorKey, orderId }: {
+    tenantId: string;
+    phone: string;
+    visitorKey: string | undefined;
+    orderId: string | null;
+  },
+): Promise<void> {
+  const [recovered, dropped] = await Promise.all([
+    svc
+      .from("abandoned_carts")
+      .update({ recovered_at: new Date().toISOString() })
+      .eq("tenant_id", tenantId)
+      .eq("phone", phone)
+      .is("recovered_at", null),
+    visitorKey
+      ? svc.rpc("drop_visit_carts", { _tenant_id: tenantId, _visitor_key: visitorKey, _keep_phone: phone })
+      : null,
+  ]);
+  const order = orderId ?? "(no id)";
+  if (recovered.error) {
+    console.error(`[cart-capture] could not mark abandoned cart recovered for order ${order}:`, recovered.error);
+  }
+  if (dropped?.error) {
+    console.error(`[cart-capture] could not drop the visit's other carts for order ${order}:`, dropped.error);
+  }
 }
