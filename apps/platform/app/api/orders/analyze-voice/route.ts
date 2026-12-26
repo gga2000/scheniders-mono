@@ -2,10 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireMeteredCaller } from "@/lib/auth/require-metered-caller";
 import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
-import type { CatalogueLine } from "@/lib/orders/order-catalogue";
-import { loadShopCatalogue } from "@/lib/orders/shop-catalogue";
+import { callerCatalogue } from "@/lib/orders/caller-catalogue";
 import { voiceKind } from "@/lib/support/voice";
-import { createSupabaseServerClientWithToken } from "@/lib/supabase-server";
 import { declaresTooLarge } from "@/lib/voice/declared-size";
 import { extractOrderFromVoice, numberedForBrowser, VoiceCatalogue } from "@/lib/voice/order-from-voice";
 import { recordingLength, tooLong } from "@/lib/voice/recording-length";
@@ -31,24 +29,6 @@ function browserListOf(form: FormData): string[] {
         return VoiceCatalogue.parse(JSON.parse(raw));
     } catch {
         // Not JSON: the recording is still worth reading without products.
-        return [];
-    }
-}
-
-/**
- * The store's products for Gemini to pick from, as the screenshot reader
- * reads them: the store the session belongs to, read with the caller's own
- * token, never a list from the request (audit N-04: the browser's list went
- * into the prompt, so its size, not the recording's, set the bill). A
- * recording is still worth reading without them, so when the products cannot
- * be read the failure is logged and the products said go to the notes.
- */
-async function catalogueFor(request: NextRequest, tenantId: string): Promise<CatalogueLine[]> {
-    const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    try {
-        return await loadShopCatalogue(createSupabaseServerClientWithToken(token), tenantId);
-    } catch (err) {
-        console.error("[analyze-voice] could not read the store's products:", err);
         return [];
     }
 }
@@ -113,7 +93,7 @@ async function handlePOST(request: NextRequest) {
         return NextResponse.json({ error: "Recording too long" }, { status: 413 });
     }
 
-    const catalogue = await catalogueFor(request, caller.tenantId);
+    const catalogue = await callerCatalogue(request, caller.tenantId, "analyze-voice");
 
     const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
     if (!spend.ok) return geminiRefusalResponse(spend);
