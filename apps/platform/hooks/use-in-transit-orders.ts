@@ -16,6 +16,12 @@ export interface InTransitOrders {
 
 const NONE: InTransitOrders = { extras: [], loaded: true };
 
+/** Under the list prefix, so a status change reaches these rows too. */
+export const inTransitKeys = {
+    all: [...orderKeys.lists(), "in-transit"] as const,
+    tenant: (tenantId: string | null) => [...inTransitKeys.all, tenantId] as const,
+};
+
 /**
  * Every in-transit order of the tenant, whatever day it arrived. The orders
  * list holds one date window, but a parcel on the road is work for the desk
@@ -26,7 +32,7 @@ const NONE: InTransitOrders = { extras: [], loaded: true };
 export function useInTransitOrders(enabled: boolean, liveOrders: readonly Order[]): InTransitOrders {
     const { session, clientReady, tenantId } = useAuth();
     const query = useQuery({
-        queryKey: [...orderKeys.lists(), "in-transit", tenantId],
+        queryKey: inTransitKeys.tenant(tenantId),
         enabled: enabled && !!session && clientReady && !!tenantId,
         staleTime: 15_000,
         queryFn: () => {

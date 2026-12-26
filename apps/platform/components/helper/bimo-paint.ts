@@ -1,7 +1,7 @@
 import { emptyDrawing, PIECES, type Drawing } from "@/lib/helper/bimo/liquid";
 
 /** More dots than this in one of the page's own only costs battery. */
-const SHARPEST = 2;
+export const SHARPEST = 2;
 
 const VERTEX = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
 /**
@@ -9,11 +9,7 @@ const VERTEX = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
  * point. Two distances joined by a soft minimum look like two drops that touch
  * and melt; an eyelid cuts its piece off with round corners.
  */
-const FRAGMENT = `#extension GL_OES_standard_derivatives : enable
-precision highp float;
-uniform float height,sharp,melt;
-uniform vec4 boxes[${PIECES}],shapes[${PIECES}],forms[${PIECES}];
-float join(float a,float b,float reach){float h=max(reach-abs(a-b),0.)/reach;return min(a,b)-h*h*h*reach/6.;}
+export const PIECE_SHADER = `float join(float a,float b,float reach){float h=max(reach-abs(a-b),0.)/reach;return min(a,b)-h*h*h*reach/6.;}
 float star(vec2 p,float r){
   const vec2 a=vec2(.809017,-.587785),b=vec2(-.809017,-.587785);
   p=vec2(abs(p.x),-p.y);
@@ -27,7 +23,7 @@ float piece(vec2 p,vec4 box,vec4 shape,vec4 form){
   p-=box.xy;
   p=vec2(shape.z*p.x+shape.w*p.y,shape.z*p.y-shape.w*p.x);
   if(abs(shape.y)>.0015){
-    float r=1./abs(shape.y),a=min(box.z/r,3.);
+    float r=1./abs(shape.y),a=min(box.z/r,3.1416);
     p=vec2(abs(p.x),shape.y<0.?-p.y:p.y);
     p.y+=r*.5*(1.-cos(a));
     vec2 q=p-vec2(0.,r);
@@ -46,12 +42,16 @@ float piece(vec2 p,vec4 box,vec4 shape,vec4 form){
   }
   return d;
 }
+// Where two drops are about to touch, the distance hardly changes: without this the edge there is a blur.
+float inkOf(float d,float sharp){return clamp(.5-d*sharp/clamp(length(vec2(dFdx(d),dFdy(d)))*sharp,.2,1.),0.,1.);}`;
+const FRAGMENT = `uniform float height,sharp,melt;
+uniform vec4 boxes[${PIECES}],shapes[${PIECES}],forms[${PIECES}];
+${PIECE_SHADER}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,height-gl_FragCoord.y)/sharp;
   float d=1e3;
   for(int i=0;i<${PIECES};i++)if(shapes[i].x>.2)d=join(d,piece(p,boxes[i],shapes[i],forms[i]),melt);
-  // Where two drops are about to touch, the distance hardly changes: without this the edge there is a blur.
-  float ink=clamp(.5-d*sharp/clamp(length(vec2(dFdx(d),dFdy(d)))*sharp,.2,1.),0.,1.);
+  float ink=inkOf(d,sharp);
   gl_FragColor=vec4(vec3(.937,1.,0.)*ink,ink);
 }`;
 
@@ -69,12 +69,13 @@ function around({ boxes, shapes, melt }: Drawing): [number, number, number, numb
     return [left, top, right, bottom];
 }
 
-/** Paints Bimo on the canvas. Null where the browser can't, or could only do it on the processor. */
-export function brushFor(canvas: HTMLCanvasElement): { paint: (face: { write: (into: Drawing) => void }) => void; end: () => void } | null {
+/** Starts a drawing that covers the whole canvas with this shader. Null where the browser can't, or could only do it on the processor. */
+export function startShader(canvas: HTMLCanvasElement, fragment: string): { gl: WebGLRenderingContext; at: (name: string) => WebGLUniformLocation | null } | null {
     const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
     if (!gl?.getExtension("OES_standard_derivatives")) return null;
     const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+    const head = "#extension GL_OES_standard_derivatives : enable\nprecision highp float;\n";
+    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, head + fragment]] as const) {
         const shader = gl.createShader(type);
         if (!shader) return null;
         gl.shaderSource(shader, source);
@@ -89,8 +90,14 @@ export function brushFor(canvas: HTMLCanvasElement): { paint: (face: { write: (i
     const corner = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+    return { gl, at: (name) => gl.getUniformLocation(program, name) };
+}
 
-    const at = (name: string) => gl.getUniformLocation(program, name);
+/** Paints Bimo on the canvas. Null where the browser can't. */
+export function brushFor(canvas: HTMLCanvasElement): { paint: (face: { write: (into: Drawing) => void }) => void; end: () => void } | null {
+    const shader = startShader(canvas, FRAGMENT);
+    if (!shader) return null;
+    const { gl, at } = shader;
     const uniform = { height: at("height"), sharp: at("sharp"), melt: at("melt"), boxes: at("boxes"), shapes: at("shapes"), forms: at("forms") };
     const drawing = emptyDrawing();
     return {

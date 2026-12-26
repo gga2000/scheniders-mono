@@ -5,6 +5,8 @@ export const en: Record<string, string> = {
     "helper.open": "Ask Bimo",
     "helper.close": "Close",
     "helper.restart": "Start over",
+    "helper.walk": "Let Bimo walk on the Orders page",
+    "helper.stay": "Keep Bimo in his button",
     "helper.hello": "Hi, I'm Bimo",
     "helper.helloBody": "Type or talk the way you like. I answer from your real numbers and change nothing until you tap.",
     "helper.listening": "I'm listening",
