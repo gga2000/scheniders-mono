@@ -66,13 +66,14 @@ export function useSupportPush() {
     };
   }, []);
 
-  const turnOn = useCallback(async () => {
+  /** Answers whether alerts are on: a person can close the browser's question or say no. */
+  const turnOn = useCallback(async (): Promise<boolean> => {
     setBusy(true);
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         setState(permission === "denied" ? "blocked" : "off");
-        return;
+        return false;
       }
       const registration = await navigator.serviceWorker.register(WORKER_URL);
       await navigator.serviceWorker.ready;
@@ -84,6 +85,7 @@ export function useSupportPush() {
         }));
       await send("POST", subscription.toJSON());
       setState("on");
+      return true;
     } finally {
       setBusy(false);
     }

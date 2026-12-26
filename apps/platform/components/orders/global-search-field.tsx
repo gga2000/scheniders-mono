@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { ChevronsDownUp, ChevronsUpDown, Megaphone, ScanBarcode, Search } from "lucide-react";
-import { useOrderStore } from "@/store/use-order-store";
-import { useDebounce } from "@/hooks/use-debounce";
 import { useLanguage } from "@/hooks/use-language";
-import { extractScannedOrderId } from "@/lib/scan-utils";
+import { useOrderSearchText } from "@/hooks/use-order-search-text";
 import { cn } from "@/lib/utils";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 
@@ -29,21 +27,8 @@ interface GlobalSearchFieldProps {
 }
 
 export const GlobalSearchField = React.memo(function GlobalSearchField({ setFilters, inputClassName = "w-full pl-10 pr-12 py-2.5 text-sm bg-[var(--background)] border border-[var(--card-border)] rounded-xl text-foreground placeholder:text-[var(--foreground-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] transition-all", onScannerOpen, subFiltersOpen, onToggleSubFilters, adChannelsOpen, onToggleAdChannels }: GlobalSearchFieldProps) {
-    const localSearchQuery = useOrderStore((s) => s.localSearchQuery);
-    const setLocalSearchQuery = useOrderStore((s) => s.setLocalSearchQuery);
-    const debouncedSearchQuery = useDebounce(localSearchQuery, 300);
+    const [localSearchQuery, setLocalSearchQuery] = useOrderSearchText(setFilters);
     const { t } = useLanguage();
-
-    // Search is a server lookup across every date and status (see
-    // useServerOrderSearch), so it no longer touches the date filter. It used to
-    // wipe the date range when a search started — so the client could filter the
-    // whole book — and reset it to TODAY when the search was cleared, throwing
-    // away whatever range the merchant had been working in.
-    useEffect(() => {
-        // Normalize scanned/pasted QR ("QR:{id}|PHONE:..") down to the order id; plain text passes through.
-        const next = extractScannedOrderId(debouncedSearchQuery) || undefined;
-        setFilters((prev) => (prev.searchQuery === next ? prev : { ...prev, searchQuery: next }));
-    }, [debouncedSearchQuery, setFilters]);
 
     return (
         <div className="relative flex-1">

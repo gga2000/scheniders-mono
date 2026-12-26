@@ -154,7 +154,9 @@ BEGIN
       'public.topup_alert_recipients()',
       'public.topup_alert_waiting(timestamptz)',
       'public.admin_shops_needing_money(timestamptz)',
-      'public.admin_money_in_day(date)'] LOOP
+      'public.admin_money_in_day(date)',
+      'public.admin_money_close(date)',
+      'public.admin_money_close_save(uuid, date, bigint, bigint, text)'] LOOP
     PERFORM pg_temp.check(NOT has_function_privilege('anon', fn, 'EXECUTE'), 'anon runs ' || fn);
     PERFORM pg_temp.check(NOT has_function_privilege('authenticated', fn, 'EXECUTE'), 'authenticated runs ' || fn);
     PERFORM pg_temp.check(has_function_privilege('service_role', fn, 'EXECUTE'), 'the service role cannot run ' || fn);
@@ -1258,3 +1260,75 @@ ROLLBACK;
 SELECT pg_temp.check(NOT has_table_privilege('anon', 'public.admin_money_in_facts', 'SELECT')
                      AND NOT has_table_privilege('authenticated', 'public.admin_money_in_facts', 'SELECT'),
   'no shop reads the money in view');
+
+-- Close the day (20261224190300): 5 Dec 2025 in Baghdad. A receipt sent at 23:50
+-- and approved the next morning is the first day's, one still waiting and one
+-- refused are told apart, and an old day keeps the last seven beside it.
+INSERT INTO public.wallet_topup_requests (id, tenant_id, requested_by, amount_iqd, method, receipt_path, created_at) VALUES
+  ('d9000000-0000-4000-8000-000000000071', 'f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 25000, 'qi_card',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000071.jpg', '2025-12-05 23:50+03'),
+  ('d9000000-0000-4000-8000-000000000072', 'f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 9000, 'zain_cash',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000072.jpg', '2025-12-05 12:00+03');
+INSERT INTO public.wallet_topup_requests (tenant_id, requested_by, amount_iqd, method, receipt_path, created_at, decided_at, decided_by, outcome, reject_reason) VALUES
+  ('f3000000-0000-4000-8000-000000000402', 'e3000000-0000-4000-8000-0000000000a1', 7000, 'qi_card',
+   'f3000000-0000-4000-8000-000000000402/d9000000-0000-4000-8000-000000000073.jpg', '2025-12-05 13:00+03', '2025-12-05 14:00+03',
+   'e3000000-0000-4000-8000-000000000002', 'rejected', 'Photo is unclear');
+SELECT pg_temp.check((public.decide_wallet_topup_request('d9000000-0000-4000-8000-000000000071', true, 'e3000000-0000-4000-8000-000000000001'))->>'success' = 'true', 'approved the next day');
+CREATE FUNCTION pg_temp.close_day(_day text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT d FROM jsonb_array_elements(public.admin_money_close(_day::date)->'days') d WHERE d->>'day' = _day $$;
+SELECT pg_temp.check(pg_temp.close_day('2025-12-05')->'ours' = '{"qi": {"in_iqd": 25000, "waiting_iqd": 0, "refused_iqd": 7000}, "zain": {"in_iqd": 0, "waiting_iqd": 9000, "refused_iqd": 0}}'
+    AND pg_temp.close_day('2025-12-05')->'close' = 'null', 'the day the shop sent it: ' || pg_temp.close_day('2025-12-05')::text);
+-- The day's receipts one by one, in the order the shops sent them, each as its sum counts it and with its own file.
+SELECT pg_temp.check((SELECT array_agg(concat_ws(' ', r->>'shop', r->>'app', r->>'state', r->>'iqd', right(r->>'receipt_path', 7)) ORDER BY n)
+                        FROM jsonb_array_elements(public.admin_money_close('2025-12-05')->'receipts') WITH ORDINALITY a(r, n))
+    = ARRAY['Shop B zain waiting 9000 072.jpg', 'Shop B qi refused 7000 073.jpg', 'Shop B qi in 25000 071.jpg'],
+  'the receipts behind the day: ' || (public.admin_money_close('2025-12-05')->'receipts')::text);
+-- Money added by hand names no app: told beside them, as the day's own page counts it. A card payment is a line of the Qi app.
+SELECT pg_temp.check(pg_temp.close_day('2025-11-20')->'by_hand_iqd' =
+      (SELECT s->'iqd' FROM jsonb_array_elements(public.admin_money_in_day('2025-11-20')->'by_source') s WHERE s->>'source' = 'by_hand')
+    AND pg_temp.close_day('2025-12-05')->>'by_hand_iqd' = '0', 'added by hand: ' || pg_temp.close_day('2025-11-20')::text);
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_money_close('2025-11-20')->'receipts') r
+                              WHERE r @> '{"online": true, "app": "qi", "state": "in", "iqd": 15000, "shop": "Shop A", "receipt_path": null}'), 'a card payment is in the list, with no file');
+SELECT pg_temp.check(jsonb_array_length(public.admin_money_close('2025-12-05')->'days') = 8
+    AND jsonb_array_length(public.admin_money_close()->'days') = 7, 'the last seven days, and the day asked');
+
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.admin_money_close_save('e3000000-0000-4000-8000-000000000002', '2025-12-05', 50000, 9000, '  Someone sent no receipt ');
+COMMIT;
+SELECT pg_temp.check(pg_temp.close_day('2025-12-05')->'close' @> '{"qi_iqd": 50000, "zain_iqd": 9000, "note": "Someone sent no receipt", "closed_by": "sara"}',
+  'closed: ' || pg_temp.close_day('2025-12-05')::text);
+SELECT public.admin_money_close_save('e3000000-0000-4000-8000-000000000001', '2025-12-05', 25000, 9000);
+SELECT pg_temp.check((SELECT count(*) = 1 AND bool_and(qi_iqd = 25000 AND note IS NULL) FROM public.money_day_closes)
+    AND (SELECT count(*) = 2 AND bool_or(details @> '{"day": "2025-12-05", "apps_iqd": 59000, "ours_iqd": 25000, "matches": false}')
+           FROM public.admin_activity_logs WHERE action = 'money_day_closed'), 'closing again corrects it, each time in the staff log');
+-- The same total with each app off by as much is no match; each app right is.
+SELECT public.admin_money_close_save('e3000000-0000-4000-8000-000000000001', '2025-12-05', 0, 25000);
+SELECT public.admin_money_close_save('e3000000-0000-4000-8000-000000000001', '2025-12-05', 25000, 0);
+SELECT pg_temp.check((SELECT array_agg((details ->> 'matches')::boolean ORDER BY (details ->> 'matches')) = '{f,f,f,t}' AND count(*) = 4
+                        FROM public.admin_activity_logs WHERE action = 'money_day_closed'), 'an app with its own difference is not covered by the other');
+-- What the photo says wins over when and as what the shop sent it: paid on the
+-- 4th by Zain Cash, sent after midnight as Qi. A day far off is a misread.
+INSERT INTO public.wallet_topup_reads (request_id, state, model, app, paid_on) VALUES
+  ('d9000000-0000-4000-8000-000000000071', 'read', 'test', 'zain_cash', '2025-12-04'),
+  ('d9000000-0000-4000-8000-000000000072', 'read', 'test', 'other', '2025-05-12');
+SELECT pg_temp.check(pg_temp.close_day('2025-12-04')->'ours'->'zain'->>'in_iqd' = '25000'
+    AND pg_temp.close_day('2025-12-05')->'ours'->'qi'->>'in_iqd' = '0'
+    AND pg_temp.close_day('2025-12-05')->'ours'->'zain'->>'waiting_iqd' = '9000', 'by the day and the app on the photo');
+DELETE FROM public.wallet_topup_reads WHERE request_id IN ('d9000000-0000-4000-8000-000000000071', 'd9000000-0000-4000-8000-000000000072');
+DO $$
+BEGIN
+  PERFORM public.admin_money_close_save('e3000000-0000-4000-8000-000000000001', current_date + 2, 0, 0);
+  RAISE EXCEPTION 'FAILED: a day to come was closed';
+EXCEPTION WHEN SQLSTATE 'P0001' THEN
+  PERFORM pg_temp.check(SQLERRM = 'close_day_not_yet', SQLERRM);
+END $$;
+DO $$
+BEGIN
+  PERFORM public.admin_money_close_save('e3000000-0000-4000-8000-000000000003', '2025-12-05', 0, 0);
+  RAISE EXCEPTION 'FAILED: a removed staff member closed a day';
+EXCEPTION WHEN insufficient_privilege OR SQLSTATE 'P0001' THEN
+  PERFORM pg_temp.check(SQLERRM NOT LIKE 'FAILED%', SQLERRM);
+END $$;
+SELECT pg_temp.check(NOT has_table_privilege('authenticated', 'public.money_day_closes', 'SELECT')
+    AND NOT has_table_privilege('anon', 'public.money_day_closes', 'SELECT'), 'no shop reads the closes');

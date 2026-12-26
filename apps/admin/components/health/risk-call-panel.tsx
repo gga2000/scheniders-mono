@@ -65,6 +65,7 @@ export function RiskCallPanel({ shop, message, onClose }: { shop: ShopAtRisk; me
           shopName={shop.business_name}
           recent={mine}
           promised={facts?.call_back?.due_at ?? null}
+          renewalTopic={facts?.renewal_call?.topic ?? null}
           now={now}
           onDone={saved}
         />

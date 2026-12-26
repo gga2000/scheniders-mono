@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   CalendarX,
-  FileText,
   Flag,
   Headset,
   Link2,
@@ -10,7 +9,9 @@ import {
   MessageSquareText,
   PauseCircle,
   Phone,
+  ReceiptText,
   Scale,
+  ScanText,
   TimerOff,
   type LucideIcon,
 } from "lucide-react";
@@ -39,7 +40,7 @@ export interface BellFacts {
   receipts?: ReadonlyArray<Pick<TopupQueueItem, "tenant_id" | "business_name" | "created_at" | "billing">>;
   /** Support chats waiting on us, as the menu's badge counts them. */
   chats?: number;
-  work?: Pick<MyWork, "calls" | "tasks">;
+  work?: Pick<MyWork, "calls" | "tasks" | "receipts">;
   prime?: readonly PrimeLinkRequest[];
   whatsapp?: WhatsAppHealth;
   billing?: BillingCheck;
@@ -95,7 +96,7 @@ export function bellRows(facts: BellFacts, { can, lang, now }: { can: (action: A
     rows.push({
       key: "receipts",
       source: "receipts",
-      icon: FileText,
+      icon: ReceiptText,
       tone: "amber",
       title: t(many(receipts.length, "receipt to check", "receipts to check"), `${countAr(receipts.length, RECEIPTS_AR)} للفحص`),
       facts: [
@@ -104,6 +105,25 @@ export function bellRows(facts: BellFacts, { can, lang, now }: { can: (action: A
         locked > 0 ? t(many(locked, "shop locked", "shops locked"), locked === 1 ? "متجر مقفول" : `${countAr(locked, SHOPS_AR)} مقفولة`) : shopName(oldest),
       ],
       count: receipts.length,
+      mine: can("check_payments"),
+      href: "/payments?tab=receipts",
+    });
+  }
+
+  // Added by the receipt reader: the shop has its money, and a person still looks at the photo.
+  const again = facts.work?.receipts.again ?? 0;
+  if (again > 0) {
+    rows.push({
+      key: "second-looks",
+      source: "work",
+      icon: ScanText,
+      tone: "blue",
+      title: t(
+        `${many(again, "receipt", "receipts")} added automatically`,
+        again === 1 ? "وصل انضاف وحده" : again === 2 ? "وصلين انضافوا وحدهم" : `${countAr(again, RECEIPTS_AR)} انضافت وحدها`,
+      ),
+      facts: [t("Look at the photo once more", "شوف الصورة مرة ثانية")],
+      count: again,
       mine: can("check_payments"),
       href: "/payments?tab=receipts",
     });

@@ -14,7 +14,7 @@ interface SummaryAlertsProps {
     onOpenTab: (tab: FinanceTab) => void;
 }
 
-interface Alert {
+export interface SummaryAlert {
     key: string;
     icon: LucideIcon;
     text: string;
@@ -32,13 +32,12 @@ const BANNER =
  * profit read too high), refunds the courier paid that the shop has not
  * marked (profit reads too high until it does), and a courier fee that may be counted twice (in the
  * payment files and again as a typed courier bill, which makes it read too
- * low). Nothing shows when none applies.
+ * low).
  */
-export function SummaryAlerts({ summary, onOpenTab }: SummaryAlertsProps) {
+export function useSummaryAlerts(summary: FinanceSummary): SummaryAlert[] {
     const { t } = useLanguage();
-    const dir = useTextDir();
     const money = useMoneyText();
-    const alerts: Alert[] = [];
+    const alerts: SummaryAlert[] = [];
     if (summary.cash.stuck.count > 0) {
         alerts.push({
             key: "stuck",
@@ -77,6 +76,13 @@ export function SummaryAlerts({ summary, onOpenTab }: SummaryAlertsProps) {
             action: t("fin.alert.deliveryTwice.open"),
         });
     }
+    return alerts;
+}
+
+/** Those alerts as banners. Nothing shows when none applies. */
+export function SummaryAlerts({ summary, onOpenTab }: SummaryAlertsProps) {
+    const dir = useTextDir();
+    const alerts = useSummaryAlerts(summary);
     if (alerts.length === 0) return null;
 
     return (

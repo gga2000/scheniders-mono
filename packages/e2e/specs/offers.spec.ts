@@ -17,8 +17,8 @@ async function fillCart(page: Page, shop: Shop, product: Product, pieces = 1): P
 }
 
 async function typeCode(page: Page, code: string, answer = "انطبق الكود"): Promise<void> {
-    await type(page.getByLabel("كود الخصم"), code);
-    await page.getByRole("button", { name: "تطبيق" }).click();
+    await type(page.getByLabel("عندك كود خصم؟"), code);
+    await page.getByRole("button", { name: "طبّق" }).click();
     await expect(page.getByText(answer)).toBeVisible();
 }
 
@@ -220,7 +220,7 @@ test("a code with one use left goes to one shopper", async ({ people }) => {
     expect(orders.map((order) => order.discount_amount)).toEqual([5_000]);
 });
 
-test("wrong, ended and too-small-basket codes are refused in the cart", async ({ people }) => {
+test("wrong and ended codes are refused in the cart, and one for a bigger basket waits for it", async ({ people }) => {
     const shop = await openShop();
     const product = await addProduct(shop, { price: 25_000 });
     await haveCodes(shop, [
@@ -229,9 +229,16 @@ test("wrong, ended and too-small-basket codes are refused in the cart", async ({
     ]);
     const page = await people.shopper();
     await fillCart(page, shop, product);
-    for (const code of ["NOPE", "OLD", "BIG"]) {
+    for (const code of ["NOPE", "OLD"]) {
         await typeCode(page, code, "الكود مو صحيح");
     }
+    await typeCode(page, "BIG", "يشتغل من 50,000 د.ع وفوق");
+    const bill = page.locator("[data-receipt-soft]");
+    await expect(bill).toContainText("30,000");
+    await page.getByRole("button", { name: "زيادة الكمية" }).click();
+    await expect(bill).toContainText("خصم الكود−25,000 د.ع");
+    await page.getByRole("button", { name: "تقليل الكمية" }).click();
+    await expect(bill).not.toContainText("خصم الكود");
     await checkOut(page, shop, uniquePhone(), "30,000");
     expect(await onlyOrder(page, shop)).toMatchObject({ price: 25_000, discount_amount: 0 });
 });

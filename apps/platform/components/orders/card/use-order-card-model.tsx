@@ -76,6 +76,8 @@ export interface OrderCardProps {
     onToggleSelection?: (orderId: string) => void;
     // Split functionality
     onSplit?: (order: Order) => void;
+    // Prints a confirmed order's label (hooks/use-order-label-print.ts)
+    onPrintLabel?: (order: Order) => Promise<void>;
     // Archive info
     archivedOrderCount?: number;
     // Blacklist management
@@ -124,6 +126,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     isSelected = false,
     onToggleSelection,
     onSplit,
+    onPrintLabel,
     isVirtualized = false,
     hasDuplicates = false,
     onContactRecorded,
@@ -282,7 +285,7 @@ export function useOrderCardModel(props: OrderCardProps) {
     const items = getItemsDisplay(order.items || []);
     const statusAvatarUrl = order.last_status_changed_by_avatar && !failedImageUrls.has(order.last_status_changed_by_avatar) ? order.last_status_changed_by_avatar : null;
 
-    return { actionDock, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, statusAvatarUrl, t, totalBeforeDiscount };
+    return { actionDock, actualInternalNotes, actualNotes, ageUrgency, archivedOrderCount, blacklistDialogMode, blacklistDialogOpen, blacklistEntry, cardBodyOpensDetails, compact, confirmByHand, customerOrderCount, delivery, discountAmount, duplicateAlert, editClickTimerRef, editable, failedImageUrls, fullAddress, getLayoutId, governorateCode, gridMode, hasDuplicates, hasRefund, inlineEdit, isBlacklisted, isDelivered, isHighPriority, isLoading, isNew, isPinned, isReturn, isSelected, isShopOrder, isUrgent, isVerifiedCustomer, isVirtualized, items, language, linkedOriginalOrder, linkedRefundOrder, listTotal, loadingId, localSearchQuery, markImageFailed, messageTemplates, onAddToBlacklist, onCancelWithReason, onCloneOrder, onContactRecorded, onOpenTemplatePanel, onPrintLabel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onShowDuplicates, onSplit, onStatusUpdate, onTogglePin, onToggleReviewed, onToggleSelection, onViewDetails, openWhatsApp, opensMessageWindow, order, orderAge, orderReasonInfo, orderStatusLabel, originalOrderInfo, previousOrder, primaryIsWhatsApp, returnOrderInfo, riskAssessment, riskLevel, scheduledBadgeClass, scheduledLabel, scheduledState, secondaryIsWhatsApp, setBlacklistDialogMode, setBlacklistDialogOpen, setFailedImageUrls, statusAvatarUrl, t, totalBeforeDiscount };
 }
 
 export type OrderCardModel = ReturnType<typeof useOrderCardModel>;

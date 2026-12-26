@@ -164,6 +164,28 @@ describe("POST /api/auth/password", () => {
         expect(session.auth.updateUser).not.toHaveBeenCalled();
     });
 
+    describe("an owner who has not confirmed their email yet (Ali, 25 Dec)", () => {
+        const unproven = { ...TEST_USER, app_metadata: { email_unproven: true } };
+
+        it("keeps their password, however fresh the sign-in, and spends no proof", async () => {
+            signIn({ user: unproven, passwordSignedInAt: Date.now() });
+            proof = { token: "tok" };
+            const res = await POST(request({ password: "Layla2024!", step_up_token: "tok" }));
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({ code: "email_unproven" });
+            expect(session.auth.updateUser).not.toHaveBeenCalled();
+            expect(fake.calls.some(isProofSpend)).toBe(false);
+        });
+
+        it("sets a new one through a mailed link, which confirms the email too", async () => {
+            signIn({ user: unproven });
+            grant = { method: "recovery" };
+            const res = await POST(request({ password: "Layla2024!" }));
+            expect(res.status).toBe(200);
+            expect(recordMailboxProven).toHaveBeenCalledWith(fake.client, TEST_USER_ID, TEST_USER.email);
+        });
+    });
+
     describe("step-up (audit A-03)", () => {
         it("asks a session with no proof to prove it is the owner, and changes nothing", async () => {
             // A computer (QR) or passkey sign-in: its token says "otp", like an email link.

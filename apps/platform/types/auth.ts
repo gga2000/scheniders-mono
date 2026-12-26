@@ -44,7 +44,8 @@ export interface AuthContextType {
     signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: AuthError | null }>;
     signOut: () => Promise<void>;
     resetPassword: (email: string, captchaToken?: string) => Promise<{ error: AuthError | null }>;
-    signInWithGoogle: (returnTo?: string) => Promise<{ error: AuthError | null }>;
+    /** `pickAccount`: Google asks which of its accounts, also where it would go straight on with the last one. */
+    signInWithGoogle: (returnTo?: string, options?: { pickAccount?: boolean }) => Promise<{ error: AuthError | null }>;
     /**
      * Links Google to this account, once the session proved it is the owner
      * (lib/link-google-client.ts): `step_up` asks for the "Confirm it's you"

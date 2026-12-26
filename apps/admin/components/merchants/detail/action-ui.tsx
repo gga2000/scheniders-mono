@@ -46,7 +46,7 @@ export function FieldInput({ className, ...props }: InputHTMLAttributes<HTMLInpu
   return (
     <input
       className={cn(
-        "name-dir w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
+        "name-dir w-full rounded-xl border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40 disabled:cursor-wait disabled:opacity-60",
         className,
       )}
       {...props}
@@ -66,6 +66,10 @@ export function WillHappen({ children }: { children: ReactNode }) {
   return <p className="mb-3 text-[13px] leading-snug text-foreground/75">{children}</p>;
 }
 
+/**
+ * The button that does it. While something is missing it is flat grey; while
+ * its own save runs (the form's fieldset is off) it keeps its colour.
+ */
 export function ConfirmButton({
   tone = "go",
   className,
@@ -75,8 +79,10 @@ export function ConfirmButton({
     <button
       type="button"
       className={cn(
-        "w-full rounded-lg px-4 py-2.5 text-[13px] font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        tone === "go" ? "bg-emerald-700 hover:bg-emerald-800" : "bg-rose-700 hover:bg-rose-800",
+        "w-full rounded-xl px-4 py-2.5 text-[13px] font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:bg-foreground/10 disabled:text-foreground/60 [fieldset:disabled_&]:text-white",
+        tone === "go"
+          ? "bg-emerald-700 hover:bg-emerald-800 [fieldset:disabled_&]:bg-emerald-700"
+          : "bg-rose-700 hover:bg-rose-800 [fieldset:disabled_&]:bg-rose-700",
         className,
       )}
       {...props}

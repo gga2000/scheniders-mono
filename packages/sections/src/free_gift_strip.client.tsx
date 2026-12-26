@@ -1,99 +1,76 @@
 // =====================================================================
-// Section — free_gift_strip
-// =====================================================================
-// Progress strip used on the cart page: "Spend X more to unlock a free
-// gift." Reads the live cart subtotal from the shared `useCart()` store
-// (the same source every other cart section uses) so the bar updates as
-// the customer adds items.
-// =====================================================================
-// Client half of `free_gift_strip` — the component (hooks / browser APIs). The
+// Client half of `free_gift_strip`: the strip itself, over the live cart. The
 // schema, defaults and registry entry live in `./free_gift_strip.tsx` so the
 // definition is server-safe; only this module ships to the browser.
 // =====================================================================
 
 "use client";
 
-import {
-  freeGiftProgress,
-  resolveI18n,
-  type StoreConfigV2,
-} from "@scheniders/shared";
-import { BentoCard, Section } from "./helpers/primitives";
-import { formatPrice } from "./helpers/format";
-import { useCart } from "./helpers/cart-store";
+import { useState } from "react";
+import { freeGiftProgress, resolveI18n } from "@scheniders/shared";
+import type { ClientSectionContext } from "./_types";
+import { cs } from "./cart_checkout.strings";
 import type { Props } from "./free_gift_strip";
+import { GiftBar } from "./gift-box/gift-bar";
+import { GiftBox } from "./gift-box/gift-box";
+import { GiftWords } from "./gift-box/gift-words";
+import { useCart, useCartHydrated } from "./helpers/cart-store";
+import { Section } from "./helpers/primitives";
+import { readingTextClass, readsRtl } from "./helpers/reading";
+import { SOFT_RECEIPT } from "./helpers/soft-commerce";
+import { cn } from "./helpers/utils";
 
-export function FreeGiftStrip({
-  props,
-  ctx,
-}: {
-  props: Props;
-  ctx: import("./_types").ClientSectionContext;
-}) {
+/** The product the checkout adds. */
+interface Gift {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+export function FreeGiftStrip({ props, gift, ctx }: { props: Props; gift: Gift; ctx: ClientSectionContext }) {
   const locale = ctx.runtime.locale;
+  const rtl = readsRtl(locale);
   const subtotal = useCart((s) => s.getTotal());
+  // The checkout gives no second one of what the shopper already pays for.
+  const pays = useCart((s) => s.items.some((item) => item.product_id === gift.id));
+  const loaded = useCartHydrated();
+  const progress = freeGiftProgress(ctx.tenant.store_config_v2?.commerce?.free_gift, subtotal);
 
-  // The threshold and the gift itself come from `commerce.free_gift`, which
-  // is what the checkout server reads when it adds the line. The section's
-  // own `threshold_iqd` prop is kept for schema back-compat but deliberately
-  // NOT used: two thresholds would let the strip promise a gift at one number
-  // while the server granted it at another.
-  //
-  // No gift configured means no strip. This section spent a long time telling
-  // shoppers a gift would be "added at checkout" while nothing added one, and
-  // an unkept promise is worse than a missing banner.
-  const commerce = (
-    ctx.tenant as { store_config_v2?: StoreConfigV2 | null } | undefined
-  )?.store_config_v2?.commerce;
-  const progress = freeGiftProgress(commerce?.free_gift, subtotal);
-  if (!progress) return null;
+  // A cart remembered from before simply stands there; what the shopper adds
+  // or takes out now moves the bar and the box.
+  const [seen, setSeen] = useState({ loaded, subtotal });
+  const [moves, setMoves] = useState(false);
+  if (seen.loaded !== loaded || seen.subtotal !== subtotal) {
+    setSeen({ loaded, subtotal });
+    setMoves(seen.loaded && loaded);
+  }
 
-  const { remainingIqd: remaining, unlocked, percent: pct } = progress;
-  const headingTemplate = resolveI18n(props.heading_i18n, locale);
-  const unlockedLabel = resolveI18n(props.unlocked_label_i18n, locale);
-
-  const headingResolved = headingTemplate.replace(
-    /\{remaining\}/g,
-    formatPrice(remaining, locale),
-  );
+  if (!progress || pays) return null;
+  const { remainingIqd, unlocked, percent } = progress;
+  const words = resolveI18n(unlocked ? props.unlocked_label_i18n : props.heading_i18n, locale);
 
   return (
     <Section density="dense">
-      <BentoCard bg={unlocked ? "mint" : "butter"} size="sm" className="p-bk-sm sm:p-bk-md">
-        <div className="flex items-center gap-bk-sm">
-          <div
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-bk-input border-bk border-bk-ink shrink-0 bg-bk-surface-alt overflow-hidden"
-            aria-hidden="true"
+      <div className={cn(SOFT_RECEIPT, "flex items-center gap-3 py-2 pe-4 ps-2")}>
+        <GiftBox
+          open={unlocked}
+          moves={moves}
+          image={props.gift_image_url || gift.image}
+          anyHost={Boolean(props.gift_image_url)}
+        />
+        <div className={cn("flex min-w-0 flex-1 flex-col gap-2", readingTextClass(locale))}>
+          <div role="status">
+            <GiftWords key={unlocked ? "here" : "left"} text={words} remaining={remainingIqd} gift={gift.name} says={moves && unlocked} locale={locale} />
+          </div>
+          <GiftBar percent={percent} moves={moves} rtl={rtl} />
+          <p
+            key={unlocked ? "adds" : "name"}
+            className={cn("truncate text-sm leading-normal text-bk-ink-soft", moves && unlocked && "bk-gift-said")}
           >
-            {props.gift_image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts
-              <img
-                src={props.gift_image_url}
-                alt=""
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-2xl">
-                🎁
-              </div>
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-display font-black text-sm sm:text-base uppercase leading-tight">
-              {unlocked ? unlockedLabel : headingResolved}
-            </p>
-            <div className="mt-bk-2xs h-2.5 rounded-full bg-bk-surface-alt border-bk border-bk-ink overflow-hidden">
-              <div
-                className="h-full bg-bk-primary transition-[width] duration-bk-base motion-reduce:transition-none"
-                style={{
-                  width: `${pct}%`,
-                  backgroundColor: "var(--bk-primary, #ff5a8a)",
-                }}
-              />
-            </div>
-          </div>
+            {unlocked ? cs("giftComesWith", locale) : <bdi>{gift.name}</bdi>}
+          </p>
         </div>
-      </BentoCard>
+      </div>
     </Section>
   );
 }

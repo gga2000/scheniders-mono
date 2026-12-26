@@ -122,9 +122,9 @@ export function useStoreAddress(businessName: string, initialAddress?: string | 
     };
 }
 
-/** True when the form may be sent: a check that failed is left to the server. */
+/** True when the form may be sent. The server checks the address again, so one whose check failed or still runs is left to it. */
 export function storeAddressSendable(state: StoreAddressState): boolean {
-    return state === "available" || state === "check_failed";
+    return state === "available" || state === "checking" || state === "check_failed";
 }
 
 /** The address as it stands, on one line: made from the name, and one press away from being changed. */

@@ -53,6 +53,7 @@ import { CancellationReasonDialog } from "@/components/orders/cancellation-reaso
 import { CreateOrderWindowCustomer } from "@/components/orders/create-order/create-order-window-customer";
 import { CreateOrderWindowProducts } from "@/components/orders/create-order/create-order-window-products";
 import { useCreateOrderModel } from "@/components/orders/create-order/use-create-order-model";
+import { useCreateOrderMoney } from "@/components/orders/create-order/use-create-order-money";
 import { OrderCard } from "@/components/orders/order-card";
 import { ProductPicker } from "@/components/orders/product-picker";
 import { VirtualizedOrderTable } from "@/components/orders/virtualized-order-table";
@@ -130,7 +131,7 @@ describe("windows", () => {
         ["the phone's bottom sheet", <BottomSheet key="b" open onOpenChange={noop} title="Sort"><button type="button">Newest</button></BottomSheet>],
         ["the customer windows' shell", <ModalShell key="m" isOpen onClose={noop} title="Edit customer">fields</ModalShell>],
         ["why an order is cancelled", <CancellationReasonDialog key="c" open onClose={noop} onConfirm={noop} order={order} />],
-        ["pick a product", <ProductPicker key="p" open onClose={noop} onSelect={noop} />],
+        ["pick a product", <ProductPicker key="p" open onClose={noop} onPick={noop} />],
         [
             "move products to a category",
             <BulkCategoryConfirmDialog key="k" open onOpenChange={noop} productIds={["p1"]} targetCategoryId="c1" targetCategoryName="Perfume" previewNames={["Oud"]} />,
@@ -203,12 +204,13 @@ describe("orders", () => {
     it("New order after it is refused", async () => {
         function NewOrder() {
             const m = useCreateOrderModel({ open: true, onClose: noop, onCreate: async () => ({ success: true }) });
+            const money = useCreateOrderMoney(m);
             return (
                 <>
                     <button type="button" onClick={() => m.handleOrderTypeChange("delivery")}>by courier</button>
                     <button type="button" onClick={() => void m.handleCreate()}>refuse it</button>
                     <CreateOrderWindowCustomer m={m} />
-                    <CreateOrderWindowProducts m={m} />
+                    <CreateOrderWindowProducts m={m} money={money} />
                 </>
             );
         }

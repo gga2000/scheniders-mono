@@ -157,7 +157,7 @@ export async function V2Page({
       seenCookie: c.get(SEEN_COOKIE)?.value,
     }),
     menuCovers(renderCtx.tenant.id, v2),
-    renderCtx.picked_products ?? loadPickedProducts(renderCtx.tenant.id, page.sections, renderCtx.products),
+    renderCtx.picked_products ?? loadPickedProducts(renderCtx.tenant.id, page.sections, renderCtx.products, v2.commerce),
   ]);
   const sectionCtx: Omit<SectionRenderContext, "runtime"> = {
     ...renderCtx,

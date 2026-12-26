@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, ChevronLeft, ChevronRight, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { adminFetch } from "@/lib/admin-fetch";
-import { okOrLoadFailure, pollEvery } from "@/lib/load-failure";
-import { addDays } from "@/lib/baghdad-day";
+import { useMoneyInDay } from "@/hooks/use-money-in-day";
+import { addDays, dayOf } from "@/lib/baghdad-day";
 import { countAr, daysAr, type ArabicCount, formatCount, formatDateKey, formatIQD, formatTime } from "@/lib/format";
 import { moneyFaults } from "@/lib/money-check";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { MONEY_IN_DAY_KEY, MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, moneyInDaySchema, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
+import { MONEY_SOURCE_LABELS, MONEY_SOURCE_LABELS_AR, sourceRows, type MoneyInDay } from "@/lib/money-in-day";
+import { CloseDay } from "@/components/payments/close-day";
 import { BillingCheckAlert, useBillingCheck } from "@/components/shared/billing-check-alert";
 import { SkeletonRows } from "@/components/shared/kit";
 import { LoadError } from "@/components/shared/load-error";
@@ -30,14 +29,7 @@ export function TodayTab() {
   const t = useT();
   // null is today, as the database counts it; a past day is its key.
   const [day, setDay] = useState<string | null>(null);
-  const read = useQuery({
-    queryKey: [...MONEY_IN_DAY_KEY, day ?? "today"],
-    queryFn: async () => {
-      const res = okOrLoadFailure(await adminFetch(`/api/money-desk/today${day ? `?day=${day}` : ""}`), "the day's money");
-      return moneyInDaySchema.parse(await res.json());
-    },
-    refetchInterval: day === null ? pollEvery(60_000) : false,
-  });
+  const read = useMoneyInDay(day);
   const { data, error, isLoading, isError, isFetching, refetch } = read;
   const walk = (from: MoneyInDay, by: number) => {
     const next = addDays(from.day, by);
@@ -54,6 +46,7 @@ export function TodayTab() {
       ) : (
         <Day data={data} onWalk={(by) => walk(data, by)} />
       )}
+      <CloseDay day={day} onPickDay={(picked) => setDay(picked === dayOf(Date.now()) ? null : picked)} />
       <MoneyCheckLine />
     </div>
   );
@@ -86,7 +79,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
           <button
             type="button"
             onClick={() => onWalk(-1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-foreground/5"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
             {t("Previous", "اللي قبله")}
@@ -100,7 +93,7 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
             type="button"
             onClick={() => onWalk(1)}
             disabled={isToday}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-[13px] font-semibold text-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--card-border)] px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t("Next", "اللي بعده")}
             <ChevronRight className="h-4 w-4" aria-hidden />
@@ -108,8 +101,8 @@ function Day({ data, onWalk }: { data: MoneyInDay; onWalk: (by: number) => void 
         </div>
         <p className="text-[13px] text-foreground/70">
           {t(
-            "Baghdad day, midnight to midnight. Match it to the Qi and Zain apps before closing.",
-            "يوم بغداد، من نص الليل لنص الليل. طابقه ويا تطبيقات Qi و Zain قبل لا تسكّر.",
+            "What staff added this Baghdad day, midnight to midnight. Match it with Qi and Zain Cash below.",
+            "اللي ضافه الموظفين بهذا اليوم، من نص الليل لنص الليل. المطابقة ويا Qi و Zain Cash جوه.",
           )}
         </p>
       </div>

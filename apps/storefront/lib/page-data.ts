@@ -104,9 +104,10 @@ export function loadPickedProducts(
   tenantId: string,
   sections: readonly SectionInstance[] | null | undefined,
   loaded: readonly { id: string; slug?: string | null }[],
+  commerce?: StoreConfigV2["commerce"] | null,
 ): Promise<Product[]> {
   const have = new Set(loaded.flatMap((p) => [p.id, p.slug]));
-  const missing = pagePicks(sections).filter((key) => !have.has(key));
+  const missing = pagePicks(sections, commerce).filter((key) => !have.has(key));
   return listProductsByKeys(tenantId, missing, { withReviews: true, withAttributes: pageNeedsProductAttributes(sections) });
 }
 

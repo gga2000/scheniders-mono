@@ -198,6 +198,17 @@ SELECT pg_temp.check(pg_temp.found('transfer_not_credited') = ARRAY['d0000000-00
   'an approval credited a different amount');
 SELECT pg_temp.check(pg_temp.found('transfer_rejected_credited') = ARRAY['d0000000-0000-4000-8000-000000000003'],
   'a refused transfer that was credited');
+-- One added by itself and taken back on the second look: refused, credited, and right.
+INSERT INTO public.wallet_topup_requests (id, tenant_id, amount_iqd, outcome, credited_iqd, decided_at) VALUES
+  ('d0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-00000000000f', 15000, 'rejected', NULL, now());
+SELECT pg_temp.credit('topup_request:d0000000-0000-4000-8000-000000000005', 15000);
+SELECT pg_temp.check(cardinality(pg_temp.found('transfer_rejected_credited')) = 2, 'refused, the money still in: reported');
+UPDATE public.wallet SET balance_iqd = balance_iqd - 15000 WHERE tenant_id = 'a0000000-0000-4000-8000-00000000000f';
+INSERT INTO public.wallet_transactions (tenant_id, type, amount_iqd, balance_after_iqd, reference_id)
+SELECT w.tenant_id, 'adjustment', -15000, w.balance_iqd, 'take_back:' || t.id
+  FROM public.wallet w JOIN public.wallet_transactions t ON t.tenant_id = w.tenant_id AND t.reference_id = 'topup_request:d0000000-0000-4000-8000-000000000005'
+ WHERE w.tenant_id = 'a0000000-0000-4000-8000-00000000000f';
+SELECT pg_temp.check(pg_temp.found('transfer_rejected_credited') = ARRAY['d0000000-0000-4000-8000-000000000003'], 'taken back: no alarm');
 SELECT pg_temp.check(pg_temp.found('card_not_credited') = ARRAY['e0000000-0000-4000-8000-000000000002'], 'a paid card top-up never credited');
 SELECT pg_temp.check(pg_temp.found('card_credited_unpaid') = ARRAY['e0000000-0000-4000-8000-000000000003'], 'a failed card payment that was credited');
 SELECT pg_temp.check(pg_temp.found('wallet_sum') = ARRAY[(SELECT id::text FROM public.wallet WHERE tenant_id = 'a0000000-0000-4000-8000-000000000011')],

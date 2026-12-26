@@ -286,14 +286,15 @@ function carried(same: SectionInstance, part: Part): Base | null {
     return isValid(same.type, base) ? base : null;
 }
 
-/** What hangs on a part besides its words: hidden or shown by hand, its name
- *  in the editor, who sees it, and the tests running on it (which look for it
- *  by its id). */
+/** What hangs on a part besides its words: on or off, its name in the editor,
+ *  who sees it, and the tests running on it (which look for it by its id).
+ *  On or off is the new look's own only for a part the merchant never touched:
+ *  one they added, wrote in or turned stays the way customers see it today. */
 function heldBy(part: Part, same: SectionInstance, was: SectionInstance | undefined, pageId?: PageId): Partial<SectionInstance> {
-    const { section } = part;
-    const turned = section.enabled !== (was?.enabled ?? true) && (section.enabled || isOptional(section.type, pageId));
+    const { section, own, added } = part;
+    const theirs = added || own.content.size > 0 || section.enabled !== (was?.enabled ?? true);
     return {
-        enabled: turned ? section.enabled : same.enabled,
+        enabled: theirs && (section.enabled || isOptional(section.type, pageId)) ? section.enabled : same.enabled,
         ...(section.label ? { label: section.label } : {}),
         ...(section.visibility?.length ? { visibility: deepCloneJson(section.visibility) } : {}),
         ...(section.variants?.length ? { id: section.id, variants: deepCloneJson(section.variants) } : {}),

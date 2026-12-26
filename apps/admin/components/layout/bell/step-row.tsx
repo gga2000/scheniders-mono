@@ -6,6 +6,7 @@ import type { RecentStep } from "@/hooks/use-recent-steps";
 import { activityKind } from "@/lib/activity-kinds";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { formatWhen } from "@/lib/format";
+import { whoWords } from "@/lib/shop-timeline";
 import { staffActionText } from "@/lib/staff-actions";
 import { staffStepTextAr } from "@/lib/staff-step-words-ar";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,7 @@ export function StepRow({ step, isNew, onLeave }: { step: RecentStep; isNew: boo
       <Icon className={cn("mt-[3px] h-4 w-4 shrink-0", ink)} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] text-foreground">
-          {step.actor && <span className="font-semibold">{step.actor} · </span>}
+          {step.actor && <span className="font-semibold">{whoWords(step.actor, lang)} · </span>}
           {lang === "ar" ? staffStepTextAr(step.action, step.details) : staffActionText(step.action, step.details)}
         </p>
         <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-[13px] text-foreground/70">

@@ -10,7 +10,7 @@ import { orderListTotal } from "@/lib/order-money";
 import { Phone, MapPin, FileText, Package, Clock } from "lucide-react";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { useLanguage } from "@/hooks/use-language";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 interface HoverPreviewProps {
     order: Order;

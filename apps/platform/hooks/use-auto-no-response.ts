@@ -18,9 +18,7 @@ const NO_RESPONSE_THRESHOLD_MS = 48 * 60 * 60 * 1000; // 48 hours
  * Show contacted orders whose last contact is older than 48h as no_response.
  * Pure: the database change is made by the server job.
  */
-export function resolveStaleContacted(orders: Order[]): Order[] {
-    const now = Date.now();
-
+export function resolveStaleContacted(orders: Order[], now: number = Date.now()): Order[] {
     return orders.map((order) => {
         if (order.status !== "contacted") return order;
 
@@ -35,7 +33,7 @@ export function resolveStaleContacted(orders: Order[]): Order[] {
         return {
             ...order,
             status: "no_response" as Order["status"],
-            updated_at: new Date().toISOString(),
+            updated_at: new Date(now).toISOString(),
         };
     });
 }

@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { getOrderStatusLabel } from "@/lib/order-status-labels";
 import { TABLE_STATUS_OPTIONS } from "./status-options";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { canMoveToTrash } from "@/lib/order-trash";
 
 
