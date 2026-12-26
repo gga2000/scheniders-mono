@@ -25,6 +25,7 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
+import { MESSAGE_ORDER_MAX_CHARS } from "@/lib/orders/message-order-limits";
 import { VOICE_ORDER_DAILY_LIMIT, VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
 import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode, readGeminiRefusal } from "@/lib/gemini-refusal";
 import { filledFields, NO_FILL, type AutoFill, type FillSource } from "./fill-effect";
@@ -168,6 +169,12 @@ export interface SentBasketCard {
     chat: "opened" | "blocked" | "none";
 }
 
+/** What each reader says of its answer. Whole names: a page is sent only the texts its code names (lib/page-texts.ts). */
+const READER_TEXTS = {
+    voice: { limit: "voice.order.limit", failed: "voice.order.failed", nothing: "voice.order.nothing", unchanged: "voice.order.unchanged", filled: "voice.order.filled" },
+    paste: { limit: "paste.order.limit", failed: "paste.order.failed", nothing: "paste.order.nothing", unchanged: "paste.order.unchanged", filled: "paste.order.filled" },
+} as const;
+
 /** State, data and handlers of CreateOrderModal; the component and its sections render from this. */
 export function useCreateOrderModel(props: CreateOrderModalProps) {
     const {
@@ -263,6 +270,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isAnalyzingVoice, setIsAnalyzingVoice] = useState(false);
     const [voiceFilled, setVoiceFilled] = useState(false);
+    const [isReadingMessage, setIsReadingMessage] = useState(false);
+    const [messageFilled, setMessageFilled] = useState(false);
     /**
      * Voice heard that the customer already paid. That is never filled in by
      * itself (audit E-03: a misheard «مو مدفوع» made the cash to collect 0);
@@ -778,6 +787,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         });
         setUploadedImage(null);
         setVoiceFilled(false);
+        setMessageFilled(false);
         setPrepaidHeard(false);
         setDiscount(0);
         delivery.reset();
@@ -945,13 +955,58 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     /**
-     * «احجي الطلب»: the recording goes to Gemini, with the shop's product
-     * names so it can pick the ones said, and what it heard fills the form
-     * (fillFromRead). A product already in the order gets the quantity said
-     * instead of a second line (withVoiceLines). "Paid on delivery" fills in;
-     * "already paid" only asks (prepaidHeard), however many times the order
-     * is said.
+     * What a reader («احجي الطلب», «الصق رسالة») made of an order fills the
+     * form (fillFromRead). A product already in the order gets the quantity
+     * said instead of a second line (withVoiceLines). "Paid on delivery"
+     * fills in; "already paid" only asks (prepaidHeard), however many times
+     * the order is read. True when it filled something.
      */
+    const fillFromReader = async (response: Response, catalogue: ReturnType<typeof orderCatalogue>, origin: keyof typeof READER_TEXTS): Promise<boolean> => {
+        const says = READER_TEXTS[origin];
+        const refused = await readGeminiRefusal(response);
+        if (refused) {
+            toast.error(t(GEMINI_REFUSAL_MESSAGE_KEY[refused]));
+            return false;
+        }
+        if (response.status === 429) {
+            // The store's own allowance, which is smaller for a trial store's first day.
+            toast.error(t(says.limit, { n: response.headers.get("X-RateLimit-Limit") ?? String(VOICE_ORDER_DAILY_LIMIT) }));
+            return false;
+        }
+        if (!response.ok) {
+            toast.error(t(says.failed));
+            return false;
+        }
+        const result: { data: VoiceOrder } = await response.json();
+        const heard = result.data;
+        if (Object.values(heard).every((value) => value.length === 0)) {
+            toast.warning(t(says.nothing));
+            return false;
+        }
+        // Only cash on delivery fills in by itself: it is the safe guess,
+        // the courier still collects the order's price.
+        const payment = heard.payment === "cod" ? "cod" : "";
+        const asksPrepaid = heard.payment === "prepaid" && latestForm.current.payment_status !== "prepaid";
+        const { items, ...fields } = heard;
+        const fill = fillFromRead({
+            ...fields,
+            payment,
+            withLines: (have) => withVoiceLines(catalogue, items, have),
+            phoneIssue: phoneIssue(heard.phone),
+            secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
+        }, origin);
+        if (heard.payment === "cod") setPrepaidHeard(false);
+        else if (asksPrepaid) setPrepaidHeard(true);
+        if (!fill.filled) {
+            // Nothing in the form changed: say so, or ask the one thing read.
+            if (!sayFillPhones(fill)) toast.warning(t(asksPrepaid ? "voice.order.prepaidConfirm" : says.unchanged));
+            return false;
+        }
+        if (!sayFillPhones(fill)) toast.success(t(says.filled));
+        return true;
+    };
+
+    /** «احجي الطلب»: the recording goes to Gemini, with the shop's product names so it can pick the ones said. */
     const handleVoiceOrder = async (recording: Blob) => {
         setIsAnalyzingVoice(true);
         try {
@@ -960,52 +1015,37 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             body.append("audio", recording, "order");
             body.append("catalogue", JSON.stringify(catalogue.map((line) => line.label)));
             const response = await authedFetch("/api/orders/analyze-voice", { method: "POST", body });
-            const refused = await readGeminiRefusal(response);
-            if (refused) {
-                toast.error(t(GEMINI_REFUSAL_MESSAGE_KEY[refused]));
-                return;
-            }
-            if (response.status === 429) {
-                // The store's own allowance, which is smaller for a trial store's first day.
-                toast.error(t("voice.order.limit", { n: response.headers.get("X-RateLimit-Limit") ?? String(VOICE_ORDER_DAILY_LIMIT) }));
-                return;
-            }
-            if (!response.ok) {
-                toast.error(t("voice.order.failed"));
-                return;
-            }
-            const result: { data: VoiceOrder } = await response.json();
-            const heard = result.data;
-            if (Object.values(heard).every((value) => value.length === 0)) {
-                toast.warning(t("voice.order.nothing"));
-                return;
-            }
-            // Only cash on delivery fills in by itself: it is the safe guess,
-            // the courier still collects the order's price.
-            const payment = heard.payment === "cod" ? "cod" : "";
-            const asksPrepaid = heard.payment === "prepaid" && latestForm.current.payment_status !== "prepaid";
-            const { items, ...fields } = heard;
-            const fill = fillFromRead({
-                ...fields,
-                payment,
-                withLines: (have) => withVoiceLines(catalogue, items, have),
-                phoneIssue: phoneIssue(heard.phone),
-                secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
-            }, "voice");
-            if (heard.payment === "cod") setPrepaidHeard(false);
-            else if (asksPrepaid) setPrepaidHeard(true);
-            if (!fill.filled) {
-                // Nothing in the form changed: say so, or ask the one thing heard.
-                if (!sayFillPhones(fill)) toast.warning(t(asksPrepaid ? "voice.order.prepaidConfirm" : "voice.order.unchanged"));
-                return;
-            }
-            setVoiceFilled(true);
-            if (!sayFillPhones(fill)) toast.success(t("voice.order.filled"));
+            if (await fillFromReader(response, catalogue, "voice")) setVoiceFilled(true);
         } catch (error) {
             console.error("Error reading the voice order:", error);
             toast.error(t("voice.order.failed"));
         } finally {
             setIsAnalyzingVoice(false);
+        }
+    };
+
+    /** «الصق رسالة»: the customer's copied chat is read the same way. */
+    const handlePastedOrder = async (text: string) => {
+        const message = text.trim();
+        if (!message) return;
+        if (message.length > MESSAGE_ORDER_MAX_CHARS) {
+            toast.warning(t("paste.order.tooLong"));
+            return;
+        }
+        setIsReadingMessage(true);
+        try {
+            const catalogue = orderCatalogue(products);
+            const response = await authedFetch("/api/orders/analyze-message", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message, catalogue: catalogue.map((line) => line.label) }),
+            });
+            if (await fillFromReader(response, catalogue, "paste")) setMessageFilled(true);
+        } catch (error) {
+            console.error("Error reading the pasted message:", error);
+            toast.error(t("paste.order.failed"));
+        } finally {
+            setIsReadingMessage(false);
         }
     };
 
@@ -1375,6 +1415,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         prepaidHeard,
         confirmPrepaidHeard,
         handleVoiceOrder,
+        isReadingMessage,
+        messageFilled,
+        handlePastedOrder,
         voiceRecorder,
         autoFill,
         showBulkUpload,

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { SECTION_TONE } from "../order-window/order-window-section";
 import { OW_BTN, OW_ICON_BTN } from "../order-window/ui";
 import type { CreateOrderModel, OrderType } from "./use-create-order-model";
+import { useRoomForWords } from "./use-room-for-words";
 import { CreateOrderBasketsMenu } from "./create-order-baskets-menu";
 import { CreateOrderDraftsMenu } from "./create-order-drafts-menu";
 import { CreateOrderTestFill } from "./create-order-test-fill";
@@ -26,9 +27,10 @@ const TYPES: readonly { type: OrderType; icon: typeof Truck; labelKey: string }[
  */
 export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; onClose: () => void }) {
     const { t, language, orderType, handleOrderTypeChange, customCreatedAt, setCustomCreatedAt, handleClearFields, voiceRecorder } = m;
+    const { header, strip } = useRoomForWords();
 
     return (
-        <header className="group/head flex shrink-0 items-center gap-2 border-b border-[var(--card-border)] px-6 py-3.5 max-[960px]:flex-wrap">
+        <header ref={header} className="group/head flex data-[room=lines]:flex-wrap shrink-0 items-center gap-2 border-b border-[var(--card-border)] px-6 py-3.5 max-[960px]:flex-wrap">
             <div className="flex shrink-0 items-center gap-2">
                 <span aria-hidden="true" className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", SECTION_TONE.products)}>
                     <Package className="h-[18px] w-[18px]" />
@@ -58,7 +60,7 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
             </div>
 
             {/* A line of its own where the window is too narrow for one (an iPad held upright). */}
-            <div className="flex min-w-0 flex-1 items-center gap-2 max-[960px]:order-1 max-[960px]:basis-full">
+            <div ref={strip} className="flex min-w-0 flex-1 items-center gap-2 group-data-[room=tight]/head:gap-1.5 max-[960px]:order-1 max-[960px]:basis-full group-data-[room=lines]/head:order-1 group-data-[room=lines]/head:basis-full">
                 <CreateOrderDateField value={customCreatedAt} onChange={setCustomCreatedAt} t={t} language={language} />
                 <span className="flex-1" />
                 {orderType !== "take" && <CreateOrderWindowFill m={m} />}
@@ -75,7 +77,7 @@ export function CreateOrderWindowHeader({ m, onClose }: { m: CreateOrderModel; o
             <div className="ml-auto flex shrink-0 items-center gap-2">
                 <button type="button" onClick={handleClearFields} title={t("orders.create.clearAllTip")} className={cn(OW_BTN, "text-muted")}>
                     <RefreshCw className="h-3.5 w-3.5" />
-                    {t("orders.create.clear")}
+                    <span className="group-data-[room=tight]/head:hidden group-data-[room=icons]/head:hidden">{t("orders.create.clear")}</span>
                 </button>
                 <button type="button" onClick={onClose} className={cn(OW_ICON_BTN, "border-transparent bg-[var(--ow-soft)]")} aria-label={t("common.close")} title={t("common.close")}>
                     <X className="h-4 w-4" />

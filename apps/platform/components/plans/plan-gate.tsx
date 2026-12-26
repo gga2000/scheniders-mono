@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { ChevronLeft, Lock } from "lucide-react";
 import type { PlanFeature } from "@scheniders/shared/plan-features";
@@ -11,6 +12,10 @@ import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanBadge } from "./plan-badge";
 import { PlanLockedCard } from "./plan-locked-card";
 import { PLAN_BUTTON, PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
+import type { PlanSampleKind } from "./plan-sample";
+
+// Only a shop with a locked card downloads its picture.
+const PlanSample = dynamic(() => import("./plan-sample").then((mod) => ({ default: mod.PlanSample })), { ssr: false });
 
 /**
  * A page or tab that a plan opens (phase 2, Ali 2026-12-11 "go"): the tool
@@ -132,18 +137,21 @@ export function PlanTabLock({ feature, className }: { feature: PlanFeature; clas
 
 /**
  * A dashboard or page widget whose tool the plan does not open: the widget's
- * own card, light like Home's, with its title, one line on what opens, and
- * the ink button to the upgrade panel. Several can sit on one page without
+ * own card, light like Home's, with its title, one line on what opens, a pale
+ * sample of it marked «مثال», and the ink button to the upgrade panel. Several can sit on one page without
  * turning it dark. Google Play's copy: the lock and the title only.
  */
 export function PlanLockedTile({
     feature,
     title,
+    sample,
     className,
 }: {
     feature: PlanFeature;
     /** The widget's own title, already in the shop's language. */
     title: string;
+    /** The picture of what the plan opens. */
+    sample: PlanSampleKind;
     className?: string;
 }) {
     const { t } = useLanguage();
@@ -169,6 +177,14 @@ export function PlanLockedTile({
                     {playApp ? t("gate.play.body") : t(`gate.tile.${feature}`)}
                 </p>
             </div>
+            {!playApp && (
+                <div className={cn("flex flex-1 flex-col gap-2", sample === "year" ? "min-h-[240px]" : "min-h-[150px]")}>
+                    <span dir={dir} className="self-start rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-600 dark:bg-white/10 dark:text-stone-300">{t("gate.tile.sample")}</span>
+                    <div className="relative min-h-0 flex-1">
+                        <div className="absolute inset-0"><PlanSample kind={sample} /></div>
+                    </div>
+                </div>
+            )}
             {!playApp && (
                 <button
                     type="button"

@@ -9,16 +9,12 @@ import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import type { CreateOrderModel } from "./use-create-order-model";
-
-const FILL_BTN = "flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed px-3 text-[13px] font-semibold transition-colors";
-const IDLE = "border-violet-300 bg-violet-50/70 text-violet-700 hover:bg-violet-100/70 dark:border-violet-400/40 dark:bg-violet-400/10 dark:text-violet-300";
-/** Narrow windows (under ~1200 px) keep only the icons, and so does a header with both lists in it (drafts, baskets), so it stays on one line. */
-const LABEL = "hidden min-[1200px]:inline group-has-[[data-drafts-menu]~[data-baskets-menu]]/head:hidden";
-const DONE = "border-violet-400 bg-violet-50 text-violet-800 dark:border-violet-400/60 dark:bg-violet-400/15 dark:text-violet-200";
+import { CreateOrderPasteButton } from "./create-order-paste-button";
+import { FILL_BTN, FILL_DONE as DONE, FILL_IDLE as IDLE, FILL_LABEL as LABEL } from "./fill-button-look";
 
 /**
  * The ways to fill the order without typing, in the window's header: say the
- * order, or read a chat screenshot. Each shows what it is doing (listening
+ * order, paste the customer's message, or read a chat screenshot. Each shows what it is doing (listening
  * with the time, reading, filled). Then a small button to upload many orders
  * at once. On Start the photo reader counts down its 10 reads a month from
  * the 8th, and once they are used it opens the upgrade moment instead.
@@ -40,7 +36,7 @@ export function CreateOrderWindowFill({ m }: { m: CreateOrderModel }) {
             : t(voiceFilled ? "orders.create.win.voiceAgain" : "orders.create.win.voice");
 
     return (
-        <div className="flex shrink-0 items-center gap-2" data-create-order-fill="">
+        <div className="flex shrink-0 items-center gap-2 group-data-[room=tight]/head:gap-1" data-create-order-fill="">
             {/* The reader looks the input up by this id (use-create-order-model). */}
             <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" id="chat-image-upload" disabled={isAnalyzingImage} />
             {recorder.supported && (
@@ -80,6 +76,7 @@ export function CreateOrderWindowFill({ m }: { m: CreateOrderModel }) {
                     )}
                 </div>
             )}
+            <CreateOrderPasteButton m={m} />
             {readsUsed && !uploadedImage ? (
                 <button
                     type="button"

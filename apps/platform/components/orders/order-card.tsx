@@ -180,17 +180,12 @@ function FullOrderCard(props: OrderCardProps) {
                     keeps its one line on every computer that has room for it. */}
                 <div
                     className={cn(
-                        "flex-1 flex items-center gap-4 overflow-hidden cursor-pointer md:cursor-default",
+                        "flex-1 flex items-center gap-4 overflow-hidden md:cursor-pointer md:[&_button:enabled]:cursor-pointer",
                         compact === 1 ? "p-2.5" : "p-4",
                         newLook ? "@container/new-card" : (!room || compact === 0) && "md:@container/card-row",
                         onToggleSelection && "pl-10 md:pl-4" // Extra left padding on mobile for checkbox
                     )}
-                    onClick={(e) => {
-                        if (!onToggleSelection) {
-                            e.stopPropagation();
-                            onViewDetails(order);
-                        }
-                    }}
+                    {...m.cardPress}
                     data-card-row=""
                 >
                     <div data-card-grid="" data-card-look={newLook ? "new" : undefined} className="contents">

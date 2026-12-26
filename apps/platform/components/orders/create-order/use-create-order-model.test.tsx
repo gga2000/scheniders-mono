@@ -228,6 +228,34 @@ describe("voice order fill", () => {
         shop.products = [];
     });
 
+    it("«الصق رسالة» fills the form from the copied chat, and only asks about prepaid", async () => {
+        const { result } = open();
+        heard({ ...empty, customer_name: "زينب كاظم", phone: "07701234567", city: "بغداد", address: "الكرادة", payment: "prepaid" });
+        await act(async () => { await result.current.handlePastedOrder("  زينب كاظم بغداد الكرادة 07701234567 محوّلة  "); });
+
+        const sent = fetched.authedFetch.mock.calls.at(-1);
+        expect(sent?.[0]).toBe("/api/orders/analyze-message");
+        expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ message: "زينب كاظم بغداد الكرادة 07701234567 محوّلة", catalogue: [] });
+        expect(result.current.formData).toMatchObject({ customer_name: "زينب كاظم", phone: "07701234567", city: "بغداد", payment_status: "cod" });
+        expect(result.current.prepaidHeard).toBe(true);
+        expect(result.current.autoFill.source).toBe("paste");
+        expect(result.current.messageFilled).toBe(true);
+        expect(result.current.voiceFilled).toBe(false);
+        expect(toasts.success).toHaveBeenCalledWith("paste.order.filled");
+    });
+
+    it("a message with no order, or a very long one, changes nothing and says so", async () => {
+        const { result } = open();
+        heard(empty);
+        await act(async () => { await result.current.handlePastedOrder("شلونك"); });
+        expect(toasts.warning).toHaveBeenLastCalledWith("paste.order.nothing");
+        const calls = fetched.authedFetch.mock.calls.length;
+        await act(async () => { await result.current.handlePastedOrder("ا".repeat(4_001)); });
+        expect(toasts.warning).toHaveBeenLastCalledWith("paste.order.tooLong");
+        expect(fetched.authedFetch.mock.calls.length).toBe(calls);
+        expect(result.current.messageFilled).toBe(false);
+    });
+
     /**
      * Audit E-03: a misheard «مو مدفوع» used to set "prepaid", which makes the
      * cash to collect 0. Voice only asks; the merchant's press sets it, and
