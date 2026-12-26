@@ -8,7 +8,7 @@
 // shipping policy said 5,000 and the checkout charged it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { IRAQ_GOVERNORATES, type GovernorateShippingConfig } from "@scheniders/shared";
 import { buildPolicyPage } from "@scheniders/shared/policy-pages";
 import cart_summary, { type Props as CartSummaryProps } from "./cart_summary";
@@ -33,6 +33,12 @@ const OWN_RATE_EVERYWHERE: GovernorateShippingConfig = {
 };
 /** Baghdad 4,000, every other governorate 6,000. */
 const BY_GOVERNORATE: GovernorateShippingConfig = { default_rate: { fee_iqd: 6000 }, rates: { BG: { fee_iqd: 4000 } } };
+
+function writeAddress(page: HTMLElement): void {
+  const box = page.querySelector<HTMLTextAreaElement>('textarea[name="address"]');
+  if (!box) throw new Error("missing the address box");
+  fireEvent.change(box, { target: { value: "بغداد، الكرادة، قرب الجسر" } });
+}
 
 function shop(shipping: GovernorateShippingConfig): Tenant {
   const v2 = IRAQ_CHECKOUT_TENANT.store_config_v2;
@@ -162,18 +168,16 @@ describe("a shop whose governorates pay differently, before one is picked", () =
     }
   });
 
-  it("the checkout's order button names no total until a governorate is picked", () => {
+  it("the checkout's order button names no total until the address says its governorate", async () => {
     const Form = checkout_form.render;
     const view = mountInStore(<Form props={IRAQ_DRAFT_CHECKOUT_FORM_BASE} ctx={pageCtx("checkout", "ar", shop(BY_GOVERNORATE))} />);
     const submit = () => view.container.querySelector('button[type="submit"]')?.textContent ?? "";
     expect(submit()).not.toContain("د.ع");
-    const governorate = view.container.querySelector<HTMLSelectElement>('select[name="governorate"]');
-    if (!governorate) throw new Error("missing the governorate select");
-    fireEvent.change(governorate, { target: { value: "BG" } });
-    expect(submit()).toContain("132,500 د.ع");
+    writeAddress(view.container);
+    await waitFor(() => expect(submit()).toContain("132,500 د.ع"));
   });
 
-  it("the checkout's WhatsApp order marks its total before delivery until a governorate is picked, in either style", () => {
+  it("the checkout's WhatsApp order marks its total before delivery until the address says its governorate, in either style", async () => {
     // The order the shop gets on WhatsApp says what the summary says: no
     // 128,500 «المجموع» that leaves the fee out unmarked.
     const Form = checkout_form.render;
@@ -186,18 +190,16 @@ describe("a shop whose governorates pay differently, before one is picked", () =
         expect(order, String(style)).toContain("\nالمجموع بدون التوصيل: 128,500 د.ع");
         expect(order, String(style)).not.toContain("\nالمجموع: ");
       }
-      const governorate = view.container.querySelector<HTMLSelectElement>('select[name="governorate"]');
-      if (!governorate) throw new Error("missing the governorate select");
-      fireEvent.change(governorate, { target: { value: "BG" } });
+      writeAddress(view.container);
+      await waitFor(() => expect(whatsappOrders(view.container)[0], String(style)).toContain("\nالمحافظة: بغداد"));
       const after = whatsappOrders(view.container);
       expect(after.length, String(style)).toBeGreaterThan(0);
       for (const order of after) {
         expect(order, String(style)).toContain("\nالمجموع: 132,500 د.ع");
-        expect(order, String(style)).toContain("\nالمحافظة: بغداد");
         expect(order, String(style)).not.toContain("بدون التوصيل");
       }
       cleanup();
-      // The next style is another shopper: this one's tab keeps what they picked.
+      // The next style is another shopper: this one's tab keeps what they wrote.
       window.sessionStorage.clear();
       act(() => useCart.setState({ governorate: null }));
     }

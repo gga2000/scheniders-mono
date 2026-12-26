@@ -4,8 +4,8 @@
 // =====================================================================
 // The submit carries the action only (no amount), with a nudging arrow
 // and a light sweep that only exist while it can be pressed; the WhatsApp
-// tile is a labelled secondary tile whose message carries the landmark the
-// order posts; the quantity/payment tags are full 44px targets; the
+// tile is a labelled secondary tile whose message carries the address as
+// the order posts it; the quantity/payment tags are full 44px targets; the
 // reassurance line flips its icon in Arabic; and the scroll hint shows
 // once, a moment after load, until the first scroll — never over a form
 // already on screen, mounted at the tenant root so no transformed section
@@ -20,7 +20,6 @@ import pdp_direct_order from "./pdp_direct_order";
 import type { Props } from "./pdp_direct_order";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
-import type { FormState } from "./pdp_direct_order.client";
 import {
   EXPRESS_IRAQ_PDP_PROPS,
   SIGNATURE_PDP_PROPS,
@@ -30,7 +29,6 @@ import {
   soldOutProduct,
 } from "./_pdp-fixtures";
 import { SCROLL_HINT_DELAY_MS, ScrollHint } from "./pdp_express/scroll-hint";
-import { addressWithLandmark, expressWhatsappHref } from "./pdp_express/whatsapp-href";
 
 const Section = pdp_direct_order.render;
 
@@ -144,61 +142,6 @@ describe("express WhatsApp tile", () => {
   it("is absent when the merchant turns WhatsApp off", () => {
     const html = render({ ...EXPRESS_IRAQ_PDP_PROPS, show_whatsapp: false }, saleProduct);
     expect(html).not.toContain("https://wa.me/");
-  });
-});
-
-describe("express WhatsApp message", () => {
-  const form: FormState = {
-    customer_name: "علي",
-    phone: "0780 123 4567",
-    alt_phone: "",
-    governorate_code: "BG",
-    address_details: "المنصور شارع 14",
-  };
-  const base = {
-    waHref: "https://wa.me/9647701234567?text=model",
-    ctx: productCtx(saleProduct),
-    product: saleProduct,
-    qty: 2,
-    form,
-    delivery: 5000,
-    total: 50000,
-    locale: "ar" as const,
-  };
-  const text = (href: string | null) =>
-    href ? decodeURIComponent(href.split("text=")[1] ?? "") : null;
-
-  it("joins the landmark the way the order posts it", () => {
-    expect(addressWithLandmark("المنصور", "")).toBe("المنصور");
-    expect(addressWithLandmark("المنصور", "  ")).toBe("المنصور");
-    expect(addressWithLandmark(" المنصور ", " قرب المصرف ")).toBe("المنصور - قرب المصرف");
-    expect(addressWithLandmark("", "قرب المصرف")).toBe("قرب المصرف");
-  });
-
-  it("without a landmark it is the model's link, untouched", () => {
-    expect(expressWhatsappHref(base, "")).toBe(base.waHref);
-    expect(expressWhatsappHref(base, "   ")).toBe(base.waHref);
-  });
-
-  it("with a landmark the address line carries it", () => {
-    const msg = text(expressWhatsappHref(base, "قرب مصرف الرافدين"));
-    expect(msg).toContain("العنوان: المنصور شارع 14 - قرب مصرف الرافدين");
-    expect(msg).toContain("المحافظة: بغداد");
-    expect(msg).toContain("× 2");
-    expect(msg).toContain("الاسم: علي");
-  });
-
-  it("stays off when the model has no link", () => {
-    expect(expressWhatsappHref({ ...base, waHref: null }, "قرب")).toBeNull();
-  });
-
-  it("marks the total before delivery while the model's total leaves delivery out, as the model's link does", () => {
-    // Governorates that pay differently and none picked: `delivery` is null.
-    const unpicked = { ...base, delivery: null, total: 45000, form: { ...form, governorate_code: "" } };
-    const msg = text(expressWhatsappHref(unpicked, "قرب مصرف الرافدين"));
-    expect(msg).toContain("\nالمجموع بدون التوصيل: 45,000 د.ع");
-    expect(msg).not.toContain("\nالمجموع: ");
-    expect(text(expressWhatsappHref(base, "قرب مصرف الرافدين"))).toContain("\nالمجموع: 50,000 د.ع");
   });
 });
 
@@ -491,7 +434,7 @@ describe("express scroll hint — behaviour", () => {
   });
 });
 
-describe("express view wiring — scroll hint and WhatsApp landmark", () => {
+describe("express view wiring — scroll hint and WhatsApp message", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
@@ -546,30 +489,24 @@ describe("express view wiring — scroll hint and WhatsApp landmark", () => {
     expect(hint()).toBeNull();
   });
 
-  it("a typed landmark reaches the WhatsApp tile, and only the address line changes", () => {
+  it("the WhatsApp tile carries what is typed: the address as written, and its governorate once it is found", async () => {
     const view = mountSection(EXPRESS_IRAQ_PDP_PROPS, saleProduct);
-    const field = (sel: string) => {
-      const el = view.container.querySelector<HTMLInputElement | HTMLSelectElement>(sel);
+    vi.useRealTimers();
+    const type = (sel: string, value: string) => {
+      const el = view.container.querySelector<HTMLInputElement | HTMLTextAreaElement>(sel);
       if (!el) throw new Error(`missing ${sel}`);
-      return el;
+      fireEvent.change(el, { target: { value } });
     };
     const tile = () => {
       const a = view.container.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]');
       if (!a) throw new Error("missing WhatsApp tile");
       return decodeURIComponent(a.href.split("text=")[1] ?? "");
     };
-    fireEvent.change(field('input[name="phone"]'), { target: { value: "0770 123 4567" } });
-    fireEvent.change(field('input[name="name"]'), { target: { value: "علي" } });
-    fireEvent.change(field('select[name="governorate"]'), { target: { value: "BG" } });
-    fireEvent.change(field('input[name="address"]'), { target: { value: "المنصور شارع 14" } });
-    // Without a landmark the tile is the shared model's link (the classic
-    // builder); with one, express rebuilds it — and the two must agree on
-    // everything but the address line.
-    const before = tile();
-    expect(before).toContain("العنوان: المنصور شارع 14");
-    fireEvent.change(field('input[name="landmark"]'), { target: { value: "قرب مصرف الرافدين" } });
-    const after = tile();
-    expect(after).toContain("العنوان: المنصور شارع 14 - قرب مصرف الرافدين");
-    expect(after.replace(" - قرب مصرف الرافدين", "")).toBe(before);
+    type('input[name="phone"]', "0770 123 4567");
+    type('input[name="name"]', "علي");
+    type('textarea[name="address"]', "بغداد، المنصور شارع 14، قرب مصرف الرافدين");
+    await vi.waitFor(() => expect(tile()).toContain("المحافظة: بغداد"));
+    expect(tile()).toContain("العنوان: بغداد، المنصور شارع 14، قرب مصرف الرافدين");
+    expect(tile()).toContain("الاسم: علي");
   });
 });

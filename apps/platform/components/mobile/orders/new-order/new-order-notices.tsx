@@ -1,10 +1,12 @@
 "use client";
 
-import { Ban, CalendarClock, FilePen, History, Store, TriangleAlert } from "lucide-react";
+import { Ban, CalendarClock, FilePen, History, Link2, Store, TriangleAlert } from "lucide-react";
 import type { CreateOrderModel } from "@/components/orders/create-order/use-create-order-model";
 import { useDraftNote } from "@/components/orders/create-order/use-draft-note";
 import { PhoneNote } from "@/components/mobile/shell/phone-note";
 import { formatScheduledDate } from "@/lib/order-format-utils";
+
+const DRAFT_ICONS = { basket: Link2, device: History, saved: FilePen } as const;
 
 /** What is worth knowing before the order is typed: where its fields came from, what the plan still allows, when it leaves. Nothing at all on a plain new order. */
 export function NewOrderNotices({ m }: { m: CreateOrderModel }) {
@@ -15,7 +17,7 @@ export function NewOrderNotices({ m }: { m: CreateOrderModel }) {
         <div className="space-y-2 px-3 pt-3">
             {draft && (
                 <PhoneNote
-                    icon={draft.from === "device" ? History : FilePen}
+                    icon={DRAFT_ICONS[draft.from]}
                     title={draft.label}
                     text={(draft.who || draft.when) && <bdi>{[draft.who, draft.when].filter(Boolean).join(" · ")}</bdi>}
                     action={{ label: draft.action, onClick: draft.onAction }}

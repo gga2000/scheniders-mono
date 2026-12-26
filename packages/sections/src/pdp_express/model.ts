@@ -9,11 +9,11 @@ import type {
   LocaleCode,
   StoreContactConfig,
 } from "@scheniders/shared";
-import type { GovernorateCode } from "@scheniders/shared/governorates";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import type { ClientSectionContext } from "../_types";
 import type { Product } from "../types";
 import type { OrderPress } from "../helpers/order-press";
+import type { AddressFinder } from "../helpers/use-address-finder";
 import type { SorryCredit } from "../helpers/use-sorry-credit";
 import type { SelectedVariant } from "../helpers/variant-store";
 import type { Props } from "../pdp_direct_order";
@@ -33,8 +33,8 @@ import type {
 export const EXPRESS_FIELD_ORDER: readonly FieldKey[] = [
   "phone",
   "customer_name",
-  "governorate_code",
   "address_details",
+  "governorate_code",
   "alt_phone",
 ];
 
@@ -95,14 +95,15 @@ export interface ExpressModel {
    *  picked governorate's, else the slowest when every governorate has one
    *  (governorateDeliveryHours); null = the shop set none. */
   arrivalHours: number | null;
-  /** The settings the road notice under the governorate reads. */
+  /** The settings the address box reads: the delivery times and late roads. */
   promises: PromiseSettings;
-  governorate: GovernorateCode | null;
   /** The one the store knew before this visit: the road bar on top speaks to it. */
   rememberedGovernorate: string | undefined;
   reviewCount: number;
   avgRating: number;
   form: FormState;
+  /** Where the address is: it fills `form.governorate_code` by itself. */
+  finder: AddressFinder;
   set: (k: FieldKey, v: string) => void;
   /** The optional note for the merchant, posted as `notes`. */
   notes: string;
@@ -133,9 +134,11 @@ export interface ExpressModel {
    *  count yet, so callers must not treat a placeholder as real. */
   stockLeft: number | null;
   urgency: string | null;
+  /** The order prefilled to the store's WhatsApp; null = no WhatsApp tile. */
   waHref: string | null;
   /** The same order, prefilled, to the store's WhatsApp — offered when a
-   *  submit ends `unconfirmed`, even where the WhatsApp tile is off. */
+   *  submit ends `unconfirmed`, even where the WhatsApp tile is off. Null =
+   *  the store has no WhatsApp number. */
   waFallbackHref: string | null;
   galleryImages: string[];
   priceRowRef: RefObject<HTMLDivElement | null>;

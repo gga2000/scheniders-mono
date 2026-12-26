@@ -1,16 +1,21 @@
-// An order that is moved to another status travels there: its card closes into
-// a small tag in the status's own colour, the tag flies to that status's chip,
-// and the chip's number rolls as it lands. It answers «where did it go?» for a
-// card that leaves the list the moment it is confirmed. An undo is the same way
-// back: the tag leaves the chip and opens into the card, in its old place.
+// An order that is moved to another status travels there: the status's colour
+// floods its card, the card gathers into a drop, the drop dives into that
+// status's chip, and the chip's number rolls as it lands. It answers «where did
+// it go?» for a card that leaves the list the moment it is confirmed. An undo is
+// the same way back: the drop leaves the chip and opens into the card.
+//
+// The liquid is components/orders/liquid. Until it has loaded, on a device that
+// cannot paint it and while a window is open, the flight is a plain one: the
+// card closes into a small tag in the status's colour, and the tag flies.
 //
 // Drawn on copies above the page, so the list itself never waits: the next
-// card is already in place, and can be pressed, while the tag is in the air.
+// card is already in place, and can be pressed, while the order is in the air.
 // Someone confirming one order after another gets a shorter version.
 
 import { springEasing } from "@scheniders/ui/motion";
 import type { OrderChipId } from "@/lib/orders/order-chips";
 import type { Order, OrderStatus } from "@/types/order";
+import { aWindowIsOpen, liquidNow } from "@/components/orders/liquid/loaded";
 import { awaitOn, land } from "./awaited-chips";
 import { closeCard, openCard } from "./card-door";
 import { isStill, pictureLayer } from "./card-on-page";
@@ -95,23 +100,44 @@ function take(move: ExpectedMove): boolean {
     return expected.get(move.id) === move && expected.delete(move.id);
 }
 
-/** `card`: a copy of the card that has left the list and the place it had; without it only the tag flies. */
-export function flyAway(move: ExpectedMove, card: { copy: HTMLElement; place: DOMRect } | null): void {
+/** The liquid moves, unless a window would be painted over. */
+const liquid = () => (aWindowIsOpen() ? null : liquidNow());
+
+/** A copy of the card as it was, and the place it had. `stays`: the card itself, still in the list with its new status. */
+export interface MovedCard {
+    copy: HTMLElement;
+    place: DOMRect;
+    stays: HTMLElement | null;
+}
+
+/** Without a card in view only the drop, or the tag, flies. */
+export function flyAway(move: ExpectedMove, card: MovedCard | null): void {
     if (!take(move)) return;
     const chip = chipOnScreen(move.chip);
     if (!chip) return land(move.chip);
 
-    const ms = pace();
+    const quick = isQuick();
+    const pour = liquid()?.pourAway;
+    if (pour) return pour({ status: move.status, tab: chip, press: startOf(move), quick, land: () => land(move.chip) }, card);
+    flyTag(move, chip, card?.stays ? null : card, quick ? QUICK_MS : FLIGHT_MS);
+}
+
+/** The merchant's press; an undo starts from the chip the order was on. */
+function startOf(move: ExpectedMove): Point {
+    const left = move.undo ? chipOnScreen(chipOf(move.before)) : null;
+    return left ? centreOf(left) : move.press;
+}
+
+function flyTag(move: ExpectedMove, chip: HTMLElement, card: MovedCard | null, ms: number): void {
     const layer = pictureLayer("data-order-flight", 45);
     const tag = tagFor(move.status, move.name);
     layer.append(tag.across);
     const width = tag.face.offsetWidth;
     const height = tag.face.offsetHeight;
 
-    const left = move.undo ? chipOnScreen(chipOf(move.before)) : null;
     const start = card
         ? { x: clamp(move.press.x, card.place.left + width / 2 + 16, card.place.right - width / 2 - 16), y: middleInView(card.place) }
-        : left ? centreOf(left) : move.press;
+        : startOf(move);
     const goal = centreOf(chip);
     if (card) closeCard(layer, card, move.status, { centre: start, width, height }, ms);
 
@@ -142,9 +168,12 @@ export function flyAway(move: ExpectedMove, card: { copy: HTMLElement; place: DO
     removeAfter(landing, layer);
 }
 
-/** `hidden`: the card has just come back into the list, and shows only once the tag is there. */
+/** `hidden`: the card has just come back into the list, and shows only once the drop, or the tag, is there. */
 export function flyHome(move: ExpectedMove, card: { element: HTMLElement; place: DOMRect; hidden: boolean }): void {
     if (!take(move)) return;
+    const pour = liquid()?.pourHome;
+    const { status, before, press } = move;
+    if (pour) return pour({ status, before, tab: chipOnScreen(chipOf(before)), press, land: () => land(move.chip) }, card);
     // An undo is one press on purpose, however soon it comes: it always takes its time.
     const ms = FLIGHT_MS;
     const layer = pictureLayer("data-order-flight", 45);
@@ -192,12 +221,12 @@ function removeAfter(landing: Animation, layer: HTMLElement): void {
     landing.finished.then(done, done);
 }
 
-/** How long this flight takes. */
-function pace(): number {
+/** Whether this one follows the last so soon that the merchant is working through a list. */
+function isQuick(): boolean {
     const now = performance.now();
-    const ms = now - lastFlightAt < QUICK_WITHIN_MS ? QUICK_MS : FLIGHT_MS;
+    const quick = now - lastFlightAt < QUICK_WITHIN_MS;
     lastFlightAt = now;
-    return ms;
+    return quick;
 }
 
 /** A chip that is scrolled away is still a direction: the tag leaves, or comes in, by the top. */

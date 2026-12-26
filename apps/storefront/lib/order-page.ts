@@ -7,10 +7,12 @@ import { SHOPPER_REQUEST_KINDS } from "@scheniders/shared/order-page";
 import {
   ORDER_PAGE_COOKIE,
   addToOrderPageCookie,
+  forgetInOrderPageCookie,
   orderPageCookieOptions,
   orderPageSecret,
   readOrderPageCookie,
   signOrderPageToken,
+  type NewOrderPageGrant,
   type OrderPageGrant,
 } from "@scheniders/shared/order-page-token";
 import type { Json } from "@scheniders/supabase";
@@ -38,11 +40,19 @@ export async function orderPageGrants(tenantId: string): Promise<OrderPageGrant[
 }
 
 /** Lets this browser open one more order: the cookie goes on `res`. */
-export async function grantOrderPage(res: NextResponse, grant: Pick<OrderPageGrant, "tenantId" | "orderId" | "level">): Promise<void> {
+export async function grantOrderPage(res: NextResponse, grant: NewOrderPageGrant): Promise<void> {
   const secret = orderPageSecret();
   if (!secret) return;
   const held = (await cookies()).get(ORDER_PAGE_COOKIE)?.value;
   res.cookies.set(ORDER_PAGE_COOKIE, addToOrderPageCookie(held, signOrderPageToken(grant, secret), secret), orderPageCookieOptions);
+}
+
+/** This browser opens none of this store's orders any more: the cookie goes on `res`. */
+export async function forgetOrderPages(res: NextResponse, tenantId: string): Promise<void> {
+  const secret = orderPageSecret();
+  const held = (await cookies()).get(ORDER_PAGE_COOKIE)?.value;
+  const left = secret ? forgetInOrderPageCookie(held, tenantId, secret) : "";
+  res.cookies.set(ORDER_PAGE_COOKIE, left, left ? orderPageCookieOptions : { ...orderPageCookieOptions, maxAge: 0 });
 }
 
 const ORDER_COLUMNS =

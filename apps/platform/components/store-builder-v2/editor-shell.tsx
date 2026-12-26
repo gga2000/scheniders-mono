@@ -53,9 +53,7 @@ import {
 } from "./preview-as-controls";
 import { BREAKPOINT_WIDTH_PX, PreviewFrame } from "./preview-frame";
 import { CanvasSubjectPicker } from "./canvas-subject";
-import { SectionPicker } from "./section-picker";
 import { sectionTypesInUse } from "./setting-plan";
-import { PageTemplatePicker } from "./page-template-picker";
 import { useSectionPresets } from "@/hooks/use-section-presets";
 import { templatesForPage } from "@/lib/page-templates";
 import { checkCopyMessage } from "@/lib/health-check-copy";
@@ -129,6 +127,9 @@ import {
  *  lines a store with no number shows. */
 /** Every settings screen (~145 kB): downloaded when the first one opens. */
 const loadSystemScreens = () => import("./system-screen-router").then((m) => m.SystemScreenRouter);
+/** The two windows to choose from, a section and a whole page: downloaded when one first opens. */
+const loadSectionPicker = () => import("./section-picker").then((m) => m.SectionPicker);
+const loadPageTemplatePicker = () => import("./page-template-picker").then((m) => m.PageTemplatePicker);
 
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
 
@@ -1955,34 +1956,47 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 )}
 
                 {/* Section picker overlay (full-screen on mobile via its own breakpoints) */}
-                <SectionPicker
-                    open={picker_open}
-                    onClose={() => {
+                <LazyPart
+                    load={loadSectionPicker}
+                    when={picker_open}
+                    props={{
+                        open: picker_open,
+                        onClose: () => {
+                            set_picker_open(false);
+                            set_picker_insert_at(null);
+                        },
+                        pageId: library_page_id,
+                        pageLabel: page_label,
+                        storefrontUrl,
+                        preview: store_preview,
+                        lookId: look_id,
+                        onAdd: (instance) => {
+                            handleAddSection(instance, picker_insert_at ?? undefined);
+                            set_picker_insert_at(null);
+                        },
+                        presets: sectionPresets.presets,
+                        typesInUse: sectionTypesOnStore,
+                        onDeletePreset: (id) => {
+                            void handleDeletePreset(id);
+                        },
+                    }}
+                    onFail={() => {
                         set_picker_open(false);
                         set_picker_insert_at(null);
                     }}
-                    pageId={library_page_id}
-                    pageLabel={page_label}
-                    storefrontUrl={storefrontUrl}
-                    preview={store_preview}
-                    lookId={look_id}
-                    onAdd={(instance) => {
-                        handleAddSection(instance, picker_insert_at ?? undefined);
-                        set_picker_insert_at(null);
-                    }}
-                    presets={sectionPresets.presets}
-                    typesInUse={sectionTypesOnStore}
-                    onDeletePreset={(id) => {
-                        void handleDeletePreset(id);
-                    }}
                 />
 
-                <PageTemplatePicker
-                    open={template_picker_open}
-                    activePageId={library_page_id}
-                    onClose={() => set_template_picker_open(false)}
-                    currentSectionCount={activeSections.length}
-                    onApply={handleApplyTemplate}
+                <LazyPart
+                    load={loadPageTemplatePicker}
+                    when={template_picker_open}
+                    props={{
+                        open: template_picker_open,
+                        activePageId: library_page_id,
+                        onClose: () => set_template_picker_open(false),
+                        currentSectionCount: activeSections.length,
+                        onApply: handleApplyTemplate,
+                    }}
+                    onFail={() => set_template_picker_open(false)}
                 />
 
                 <PublishConfirmSheet
@@ -2455,38 +2469,51 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             </div>
 
             {/* Section picker overlay */}
-            <SectionPicker
-                open={picker_open}
-                onClose={() => {
+            <LazyPart
+                load={loadSectionPicker}
+                when={picker_open}
+                props={{
+                    open: picker_open,
+                    onClose: () => {
+                        set_picker_open(false);
+                        set_picker_insert_at(null);
+                    },
+                    pageId: library_page_id,
+                    pageLabel: page_label,
+                    storefrontUrl,
+                    preview: store_preview,
+                    lookId: look_id,
+                    onAdd: (instance) => {
+                        handleAddSection(
+                            instance,
+                            picker_insert_at ?? undefined,
+                        );
+                        set_picker_insert_at(null);
+                    },
+                    presets: sectionPresets.presets,
+                    typesInUse: sectionTypesOnStore,
+                    onDeletePreset: (id) => {
+                        void handleDeletePreset(id);
+                    },
+                }}
+                onFail={() => {
                     set_picker_open(false);
                     set_picker_insert_at(null);
-                }}
-                pageId={library_page_id}
-                pageLabel={page_label}
-                storefrontUrl={storefrontUrl}
-                preview={store_preview}
-                lookId={look_id}
-                onAdd={(instance) => {
-                    handleAddSection(
-                        instance,
-                        picker_insert_at ?? undefined,
-                    );
-                    set_picker_insert_at(null);
-                }}
-                presets={sectionPresets.presets}
-                typesInUse={sectionTypesOnStore}
-                onDeletePreset={(id) => {
-                    void handleDeletePreset(id);
                 }}
             />
 
             {/* Page-template picker overlay */}
-            <PageTemplatePicker
-                open={template_picker_open}
-                activePageId={library_page_id}
-                onClose={() => set_template_picker_open(false)}
-                currentSectionCount={activeSections.length}
-                onApply={handleApplyTemplate}
+            <LazyPart
+                load={loadPageTemplatePicker}
+                when={template_picker_open}
+                props={{
+                    open: template_picker_open,
+                    activePageId: library_page_id,
+                    onClose: () => set_template_picker_open(false),
+                    currentSectionCount: activeSections.length,
+                    onApply: handleApplyTemplate,
+                }}
+                onFail={() => set_template_picker_open(false)}
             />
 
             {/* Publish confirm sheet — opens when Publish has health warnings */}

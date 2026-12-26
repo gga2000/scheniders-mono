@@ -134,6 +134,9 @@ const ANSWERS: Record<string, (call: LookShopCall) => Answer> = {
   "GET my-order": () => ({ order: null, orders: [] }),
   "GET booking": calendar,
   "POST booking": book,
+  // The real list of places is in the database: the form asks for the governorate itself.
+  "POST address/find": () => ({ places: [] }),
+  "POST forget-me": () => null,
   "POST cart/abandoned": () => ({ success: true }),
   "GET coupon/validate": () => ({ valid: false }) satisfies CouponValidation,
   "DELETE offer-key": () => null,

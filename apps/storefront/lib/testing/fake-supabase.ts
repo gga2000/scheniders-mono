@@ -20,8 +20,8 @@ export type Row = Record<string, unknown>;
 
 interface Result {
   data: unknown;
-  /** `code` is the SQLSTATE / PostgREST code a real error carries. */
-  error: { message: string; code?: string } | null;
+  /** `code` is the SQLSTATE / PostgREST code a real error carries, `hint` a trigger's own. */
+  error: { message: string; code?: string; hint?: string } | null;
 }
 
 export interface RpcCall {
@@ -31,7 +31,7 @@ export interface RpcCall {
 
 export interface WriteCall {
   table: string;
-  op: "update" | "insert";
+  op: "update" | "insert" | "delete";
   payload: Row;
   matched: number;
 }
@@ -44,6 +44,8 @@ export interface FakeSupabaseOptions {
   /** Runs just before an update matches rows — lets a test model another
    *  writer changing the row between the code's read and its write. */
   beforeUpdate?: (table: string, tables: Record<string, Row[]>) => void;
+  /** A trigger's no: what this insert, update or delete fails with, or null. */
+  refuseWrite?: (table: string, op: WriteCall["op"]) => Result["error"];
 }
 
 export interface FakeSupabase {
@@ -73,7 +75,7 @@ export function createFakeSupabase(
 
   function from(table: string) {
     const predicates: Array<(r: Row) => boolean> = [];
-    let op: "select" | "update" | "insert" | "upsert" = "select";
+    let op: "select" | "update" | "insert" | "upsert" | "delete" = "select";
     let payload: Row = {};
     let upsertRows: Row[] = [];
     let conflictCols: string[] = [];
@@ -86,6 +88,8 @@ export function createFakeSupabase(
       if (options.failingTables?.includes(table)) {
         return { data: null, error: { message: `${table} unavailable` } };
       }
+      const refused = op === "select" || op === "upsert" ? null : options.refuseWrite?.(table, op);
+      if (refused) return { data: null, error: refused };
       if (op === "insert") {
         const list = tables[table] ?? (tables[table] = []);
         list.push({ ...payload });
@@ -113,6 +117,11 @@ export function createFakeSupabase(
           if (typeof r.version === "number") r.version += 1;
         }
         writes.push({ table, op, payload, matched: rows.length });
+      }
+      if (op === "delete") {
+        const list = tables[table] ?? [];
+        for (const r of rows) list.splice(list.indexOf(r), 1);
+        writes.push({ table, op, payload: {}, matched: rows.length });
       }
       const answered = page ? rows.slice(page[0], page[1] + 1) : rows;
       return { data: answered.map((r) => ({ ...r })), error: null };
@@ -160,6 +169,10 @@ export function createFakeSupabase(
       insert: (values: Row) => {
         op = "insert";
         payload = values;
+        return chain;
+      },
+      delete: () => {
+        op = "delete";
         return chain;
       },
       upsert: (values: Row | Row[], opts?: { onConflict?: string }) => {

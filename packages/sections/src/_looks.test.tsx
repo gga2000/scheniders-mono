@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { SectionRenderContext } from "./_types";
 import { getSection } from "./index";
-import { lookFooter, lookGrid, lookHeader } from "./looks";
+import { headerOverHero, lookFooter, lookGrid, lookHeader, PACKS } from "./looks";
 import type { Category } from "./types";
 
 describe("looks", () => {
@@ -16,6 +16,15 @@ describe("looks", () => {
       expect(find("no_such_look")).toBeNull();
       expect(find("toString")).toBeNull();
     }
+  });
+
+  it("knows whose header lies over the first block of the home page", () => {
+    expect(headerOverHero({ look_id: "t3_dawn" })).toBe(true);
+    expect(headerOverHero({ look_id: "t2_volt" })).toBe(false);
+    expect(headerOverHero({ layout: "floating_pill", surface: "overlay" })).toBe(true);
+    expect(headerOverHero({ layout: "floating_pill" })).toBe(false);
+    expect(headerOverHero(undefined)).toBe(false);
+    for (const id of PACKS.flatMap((pack) => pack.headerOverHero ?? [])) expect(lookHeader(id), id).not.toBeNull();
   });
 
   it("the three sections keep a look id, and a broken one never drops the section", () => {

@@ -196,6 +196,11 @@ export function whatsappDigits(phone: string): string {
   return internationalPhoneDigits(phone);
 }
 
+/** The store's chat with `message` already typed; null when the store has no number. */
+export function whatsappLink(phone: string | null, message: string): string | null {
+  return phone && `https://wa.me/${whatsappDigits(phone)}?text=${encodeURIComponent(message)}`;
+}
+
 /**
  * Returns a `https://wa.me/...` URL with a pre-filled order message.
  * Returns `null` when no usable phone number is provided (caller should

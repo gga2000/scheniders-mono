@@ -131,7 +131,7 @@ describe("states a shopper brings about", () => {
     form.querySelector = () => null;
     for (const field of form.querySelectorAll(":required")) fireEvent.invalid(field);
     const refused = [...root.querySelectorAll('[aria-invalid="true"]')].map((field) => field.getAttribute("name"));
-    expect(refused).toEqual(["name", "phone", "governorate", "city", "address"]);
+    expect(refused).toEqual(["name", "phone", "address"]);
     expect(await violations(root)).toEqual([]);
   });
 
