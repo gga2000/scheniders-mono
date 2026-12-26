@@ -32,8 +32,9 @@ const frameAt = (ms: number) => {
   return f0 + ((f1 - f0) * (ms - t0)) / (t1 - t0);
 };
 
-/** A canvas that can spray. `load` fetches the frames ahead of the press. */
-export function useMist(canvasRef: RefObject<HTMLCanvasElement | null>) {
+/** A canvas that can spray. `load` fetches the frames ahead of the press. An
+ *  app that is not the storefront serves the picture from its own `src`. */
+export function useMist(canvasRef: RefObject<HTMLCanvasElement | null>, src: string = SHEET) {
   const sheet = useRef<Promise<HTMLImageElement> | null>(null);
   const raf = useRef(0);
 
@@ -42,10 +43,10 @@ export function useMist(canvasRef: RefObject<HTMLCanvasElement | null>) {
       const img = new window.Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = SHEET;
+      img.src = src;
     });
     return sheet.current;
-  }, []);
+  }, [src]);
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 

@@ -1,0 +1,580 @@
+/* The scenes beside the sign-up form.
+   In a file of their own, unlayered: the app's rule for every element
+   (app/globals.css) outweighs Tailwind's transition classes.
+   Every scene was drawn on a side of 754 by 900: --u is one of its pixels, the
+   largest that keeps the whole scene in this window. Photos hold on to the
+   bottom edge and grow with the window instead (cqw, cqh). What a scene looks
+   like without its animations is how it ends, so less motion shows that. */
+.sc-scene,
+.sc-mark {
+  --u: min(100cqw / 754, 100cqh / 900);
+}
+.sc-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sc-scene[data-waits],
+.sc-scene[data-waits] *,
+.sc-mark[data-waits] {
+  animation-play-state: paused !important;
+}
+.sc-next {
+  visibility: hidden;
+}
+
+/* The change of scene: the old one goes up like a shutter, the new one is
+   already playing in the dark under it. */
+.sc-off {
+  z-index: 2;
+  overflow: visible;
+  clip-path: inset(0 0 -10cqh);
+  animation: sc-lift 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.sc-off::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--u) * 60);
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+}
+.sc-on:not([data-first]) {
+  animation: sc-under 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.sc-on:not([data-first])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  animation: sc-dawn 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes sc-lift {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes sc-under {
+  from {
+    transform: translateY(16%);
+  }
+}
+@keyframes sc-dawn {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* Fermi's name, dark over the light scenes and white over the dark ones. */
+.sc-mark {
+  top: calc(var(--u) * 40);
+  left: calc(var(--u) * 48);
+  width: max(76px, var(--u) * 92);
+  filter: brightness(0) invert(1);
+  transition: filter 0.4s 0.5s;
+}
+[data-scene="roses"] .sc-mark,
+[data-scene="tray"] .sc-mark,
+[data-scene="oranges"] .sc-mark,
+[data-scene="car"] .sc-mark,
+.sc-mark[data-cloud] {
+  filter: brightness(0) invert(0);
+}
+.sc-mark[data-cloud] {
+  transition-delay: 0s;
+}
+[data-scene="roses"] .sc-mark {
+  animation: sc-mark-light 0.5s 4s forwards;
+}
+@keyframes sc-mark-light {
+  to {
+    filter: brightness(0) invert(1);
+  }
+}
+
+.sc-ready {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--u) * 31);
+  text-align: center;
+  font-family: var(--font-fermi-display), var(--font-geist-sans);
+  font-size: max(15px, calc(var(--u) * 21));
+  font-weight: 600;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.92);
+  animation: sc-fade 0.6s 0.75s ease-out backwards;
+}
+@keyframes sc-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Books */
+.sc-books {
+  background: linear-gradient(color-mix(in srgb, #004cc7 88%, black), #004cc7 45%);
+}
+.sc-city {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 60cqh;
+  animation: sc-city 1.1s cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+}
+.sc-moon {
+  left: 52%;
+  bottom: calc(60cqh - 35.1cqw);
+  width: calc(var(--u) * 336);
+  animation: sc-moon 1.9s 0.25s cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+}
+.sc-books-foot {
+  height: 38cqh;
+  background: linear-gradient(transparent, rgb(0 18 80 / 0.58));
+}
+@keyframes sc-city {
+  from {
+    transform: translateY(9%);
+  }
+}
+@keyframes sc-moon {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+/* Roses */
+.sc-roses {
+  background: #f5de84;
+  transition: background-color 0.7s;
+}
+.sc-roses[data-at="1"] {
+  background: #cdbbea;
+}
+.sc-roses[data-at="2"] {
+  background: #1f4a3a;
+}
+.sc-stage {
+  bottom: calc(var(--u) * 60);
+}
+.sc-roses:not([data-at="0"]) .sc-roses-word {
+  animation: sc-word 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sc-word {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 45));
+  }
+}
+.sc-bouquet {
+  inset: 18% -4% calc(var(--u) * -24);
+  filter: drop-shadow(0 calc(var(--u) * 24) calc(var(--u) * 24) rgb(0 0 0 / 0.18));
+}
+.sc-bouquet[data-is="up"] {
+  transition: transform 1s 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sc-bouquet[data-is="down"] {
+  transform: translateY(108%);
+  transition: transform 0.55s cubic-bezier(0.6, 0, 0.8, 0.3);
+}
+.sc-ribbon {
+  height: calc(var(--u) * 60);
+  gap: calc(var(--u) * 33.6);
+  background: linear-gradient(
+    #8e1230 0 calc(var(--u) * 5),
+    #bc6e56 calc(var(--u) * 5) calc(var(--u) * 5 + 1px),
+    #8e1230 calc(var(--u) * 5 + 1px) calc(100% - var(--u) * 5 - 1px),
+    #bc6e56 calc(100% - var(--u) * 5 - 1px) calc(100% - var(--u) * 5),
+    #8e1230 calc(100% - var(--u) * 5)
+  );
+}
+.sc-ribbon-label img {
+  bottom: calc(var(--u) * 21);
+}
+.sc-ribbon-label::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--u) * 13.6);
+  height: 2px;
+  background: #f5de84;
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sc-ribbon-label[data-on]::after {
+  transform: none;
+}
+
+/* The desk */
+.sc-desk {
+  background: #120709;
+}
+.sc-lights {
+  animation: sc-lights 1.5s 0.45s linear backwards;
+}
+@keyframes sc-lights {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.55;
+  }
+  13% {
+    opacity: 0.08;
+  }
+  24% {
+    opacity: 0.8;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  52%,
+  100% {
+    opacity: 1;
+  }
+}
+.sc-desk-shade {
+  background:
+    linear-gradient(to top, #120709 0%, rgb(18 7 9 / 0.55) 15.6%, transparent 31.2%),
+    linear-gradient(to bottom, rgb(18 7 9 / 0.88) 0%, rgb(18 7 9 / 0.62) 42%, transparent 72%);
+}
+.sc-desk-words {
+  animation: sc-rise 0.8s 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+/* The tray */
+.sc-tray {
+  background: #c6d68f;
+}
+.sc-plate {
+  --plate: max(var(--u) * 960, 118cqw);
+  top: calc(var(--u) * 427);
+  left: calc(50% - var(--plate) / 2);
+  width: calc(var(--plate));
+  aspect-ratio: 1;
+  filter: drop-shadow(0 calc(var(--u) * 24) calc(var(--u) * 26) rgb(51 16 31 / 0.45));
+}
+.sc-spin {
+  animation: sc-spin 9s linear both;
+}
+@keyframes sc-spin {
+  to {
+    rotate: -100deg;
+  }
+}
+
+/* Oranges */
+.sc-oranges {
+  background: #f56a06;
+}
+.sc-list {
+  top: calc(var(--u) * 216);
+  left: calc(50% - var(--u) * 304);
+  width: calc(var(--u) * 608);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 30.4);
+  background: #fff8f0;
+  color: #3b0d10;
+  box-shadow: 0 calc(var(--u) * 16) calc(var(--u) * 25.6) calc(var(--u) * -19.2) rgb(60 13 0 / 0.55);
+  font-family: var(--font-rubik-words);
+  font-size: calc(var(--u) * 17);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.sc-list-field {
+  height: calc(var(--u) * 61);
+  padding-inline: calc(var(--u) * 22) calc(var(--u) * 7);
+}
+.sc-list-field[data-empty] {
+  color: rgb(59 13 16 / 0.7);
+}
+.sc-list-plus {
+  width: calc(var(--u) * 47);
+  height: calc(var(--u) * 47);
+  background: #3b0d10;
+  color: #fff8f0;
+  transition: scale 0.14s ease-out;
+}
+.sc-list-plus[data-down] {
+  scale: 0.88;
+}
+.sc-list-plus svg {
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+}
+.sc-list-line {
+  gap: calc(var(--u) * 11);
+  height: calc(var(--u) * 72);
+  padding: calc(var(--u) * 10) calc(var(--u) * 16) 0 calc(var(--u) * 22);
+  font-size: calc(var(--u) * 16);
+  font-weight: 600;
+  animation: sc-line 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes sc-line {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -9.6));
+  }
+}
+.sc-list-x {
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 22);
+  opacity: 0.7;
+}
+.sc-list-photo {
+  width: calc(var(--u) * 50);
+  height: calc(var(--u) * 50);
+  border-radius: calc(var(--u) * 14.4);
+}
+.sc-list-price {
+  font-size: calc(var(--u) * 18.4);
+  font-weight: 800;
+}
+.sc-list-price small {
+  font-size: 0.6em;
+  font-weight: 600;
+}
+.sc-list-go {
+  height: calc(var(--u) * 58);
+  margin: 0 calc(var(--u) * 7) calc(var(--u) * 7);
+  padding-inline: calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 24.8);
+  background: #c23a08;
+  color: #fff8f0;
+  font-size: calc(var(--u) * 18);
+  font-weight: 800;
+}
+
+/* Fermi's own film */
+.sc-film-shade {
+  height: 67%;
+  background: linear-gradient(rgb(20 8 0 / 0.6), rgb(20 8 0 / 0.48) 38%, transparent);
+  animation: sc-fade 0.8s ease-out backwards;
+}
+.sc-title-opened {
+  top: calc(var(--u) * 250);
+  font-size: calc(var(--u) * 128);
+}
+.sc-title-shop {
+  top: calc(var(--u) * 112);
+  font-size: calc(var(--u) * 88);
+}
+
+/* The bottle: --pu is a hundredth of the width it was photographed at. */
+.sc-bottle {
+  --pu: min(100cqw / 19.2, 100cqh / 22.9);
+  background: #f8eddb;
+  color: #2b1505;
+  font-family: var(--font-zain);
+  font-weight: 900;
+}
+.sc-camera {
+  transform-origin: 50% calc(var(--pu) * 6.39);
+  transition: transform 1.3s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.sc-camera[data-close] {
+  transform: scale(1.62);
+}
+.sc-wall {
+  left: calc(50% - var(--pu) * 20.51);
+  width: calc(var(--pu) * 41.02);
+  height: calc(var(--pu) * 21.58);
+}
+.sc-wall-end {
+  top: calc(var(--pu) * 18.18);
+  bottom: 0;
+  background: linear-gradient(transparent, #f8eddb calc(var(--pu) * 3.26));
+}
+.sc-box {
+  top: calc(var(--pu) * 2.1);
+  left: calc(50% - var(--pu) * 3.707);
+  width: calc(var(--pu) * 7.4);
+  height: calc(var(--pu) * 15.85);
+}
+.sc-pump {
+  transition: translate 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.sc-pump[data-down] {
+  translate: 0 11.5%;
+  transition: translate 0.08s ease-out;
+}
+.sc-hint {
+  margin-top: calc(var(--pu) * 0.2);
+  font-size: calc(var(--pu) * 0.35);
+  line-height: 1.25;
+}
+.sc-ask {
+  font-size: calc(var(--pu) * 0.5);
+  line-height: 1;
+}
+.sc-drops {
+  margin-top: 4.5%;
+  row-gap: calc(var(--pu) * 0.22);
+}
+.sc-drop {
+  filter: drop-shadow(0 calc(var(--pu) * 0.14) calc(var(--pu) * 0.2) rgb(90 38 0 / 0.4));
+}
+.sc-drop-name {
+  margin-top: calc(var(--pu) * 0.06);
+  line-height: 1;
+}
+.sc-mist {
+  --w: calc(var(--pu) * 17);
+  left: calc(50% - var(--pu) * 0.987 - var(--w) * 0.68);
+  top: calc(var(--pu) * 2.96 - var(--w) * 1.0667);
+  width: var(--w);
+  height: auto;
+  rotate: -48deg;
+  mix-blend-mode: screen;
+}
+.sc-perfume {
+  opacity: 0;
+  filter: blur(8px);
+  translate: 0 calc(var(--u) * 8);
+  transition: opacity 0.7s, filter 0.7s, translate 0.7s;
+  pointer-events: none;
+}
+.sc-perfume[data-on] {
+  opacity: 1;
+  filter: none;
+  translate: none;
+}
+.sc-address {
+  bottom: calc(var(--u) * 32);
+  padding-inline: 1.5rem;
+  font-size: max(15px, calc(var(--u) * 20));
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: #3a1804;
+  animation: sc-fade 0.6s 0.95s ease-out backwards;
+}
+
+/* The car */
+.sc-car {
+  background: #9cc3dd;
+}
+.sc-car-photo {
+  /* In a wide window the car is large: it stands lower, so its roof stays under the words. */
+  bottom: min(0px, 100cqh - 61.5cqw - var(--u) * 345);
+  object-position: 42% 100%;
+  transform-origin: 50% 75%;
+  animation: sc-zoom 1.6s 0.35s cubic-bezier(0.16, 0.9, 0.25, 1) backwards;
+}
+@keyframes sc-zoom {
+  from {
+    transform: scale(1.14);
+  }
+}
+.sc-car-words {
+  animation: sc-side 0.8s 0.35s cubic-bezier(0.16, 0.9, 0.25, 1) backwards;
+}
+@keyframes sc-side {
+  from {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}
+
+/* The gold tray: as wide as the window, so its own unit is a pixel of 754 across. */
+.sc-gold {
+  background: #050d2c;
+}
+@property --sc-x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 365;
+}
+@property --sc-y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 108;
+}
+.sc-gold-tray {
+  --t: 100cqw / 754;
+  top: calc(var(--u) * 103);
+  left: calc(var(--t) * 12);
+  width: calc(var(--t) * 730);
+  height: calc(var(--t) * 910);
+  overflow: hidden;
+  border-radius: calc(var(--t) * 12);
+  animation: sc-look 6.6s 0.7s both;
+}
+.sc-loupe {
+  width: calc(var(--t) * 124);
+  height: calc(var(--t) * 124);
+  margin: calc(var(--t) * -62) 0 0 calc(var(--t) * -62);
+  background: #07133a;
+  box-shadow: 0 16px 26px -4px rgb(0 1 14 / 0.8), 0 5px 8px rgb(0 1 14 / 0.55);
+  transform: translate(calc(var(--t) * var(--sc-x)), calc(var(--t) * var(--sc-y)));
+}
+.sc-loupe-view {
+  width: calc(var(--t) * 1898);
+  height: calc(var(--t) * 2366);
+  transform: translate(calc(var(--t) * (62 - var(--sc-x) * 2.6)), calc(var(--t) * (62 - var(--sc-y) * 2.6)));
+}
+.sc-loupe-rim {
+  border: calc(var(--t) * 4) solid;
+  border-color: #f1d894 #ecc873 #957b45 #d1ae64;
+  box-shadow:
+    inset 0 0 0 1px rgb(40 24 0 / 0.55),
+    inset 0 6px 16px rgb(1 4 20 / 0.55),
+    inset 0 -8px 18px rgb(190 208 255 / 0.13),
+    0 0 0 1px rgb(40 24 0 / 0.5);
+}
+@keyframes sc-look {
+  0%,
+  4% {
+    --sc-x: 365;
+    --sc-y: 108;
+  }
+  20%,
+  26% {
+    --sc-x: 607;
+    --sc-y: 250;
+  }
+  42%,
+  48% {
+    --sc-x: 607;
+    --sc-y: 520;
+  }
+  62%,
+  66% {
+    --sc-x: 402;
+    --sc-y: 400;
+  }
+  80%,
+  85% {
+    --sc-x: 88;
+    --sc-y: 105;
+  }
+  100% {
+    --sc-x: 365;
+    --sc-y: 108;
+  }
+}
+.sc-gold-tray {
+  animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-scene,
+  .sc-scene *,
+  .sc-scene::after,
+  .sc-mark {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sc-off {
+    display: none;
+  }
+  .sc-camera[data-close] {
+    transform: none;
+  }
+}

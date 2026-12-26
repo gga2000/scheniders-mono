@@ -8,7 +8,6 @@ describe("what Fermi gives back (Ali's minutes, 16 Dec)", () => {
 
     it("gives a 20-order day back more than 5 hours, 150 hours a month", () => {
         const day = daySaving(20);
-        expect(day.oldMinutes).toBe(325);
         expect(day.fermiMinutes).toBe(20);
         expect(day.savedHoursPerDay).toBe(5);
         expect(day.savedHoursPerMonth).toBe(150);

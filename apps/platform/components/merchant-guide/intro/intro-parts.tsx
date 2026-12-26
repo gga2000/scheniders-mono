@@ -5,9 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, animate, motion } from "framer-motion";
 import { FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { hoursAndMinutes } from "@/lib/merchant-guide/value";
 import { cn, formatIQD } from "@/lib/utils";
-import { ExampleOrders } from "@/components/first-run/scenes/example-orders";
 import { useReducedMotion } from "@/components/first-run/film";
 
 export { GOLD_TEXT, KineticTitle } from "@/components/first-run/kinetic-title";
@@ -38,90 +36,11 @@ export function useRunUp(to: number, duration = 1.6, delay = 0.3): number {
 
 const glass = "border border-white/15 bg-white/[0.08] shadow-[0_20px_60px_-20px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-2xl";
 
-/** Chapter 1: the hours the old way eats, counting up in red. */
-export function OldDayClock({ minutes }: { minutes: number }) {
-    const { t } = useLanguage();
-    const dir = useTextDir();
-    const shown = hoursAndMinutes(useRunUp(minutes, 2.6, 0.6));
-    return (
-        // The pill reads in the reader's direction: in Arabic the hours come first, then the words (Ali, 16 Dec).
-        <motion.div
-            dir={dir}
-            initial={{ opacity: 0, y: 18, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ delay: 0.4, duration: 0.8, ease: EASE }}
-            className={cn("inline-flex items-center gap-3 rounded-full py-2.5 pl-5 pr-5 text-[#F4EFE9]", glass)}
-        >
-            {/* A ticking dot, not an icon (Ali, 16 Dec: no icons here). */}
-            <span className="relative h-2.5 w-2.5 rounded-full bg-[#E5243B]">
-                <span className="absolute inset-0 animate-ping rounded-full bg-[#E5243B]/60" />
-            </span>
-            <span className="text-[34px] font-extrabold leading-none tabular-nums" data-testid="intro-old-clock">
-                {shown.hours}:{String(shown.minutes).padStart(2, "0")}
-            </span>
-            <span className="text-[15px] font-semibold text-white/75">{t("guide.intro.old.clock")}</span>
-        </motion.div>
-    );
-}
-
-/**
- * Chapter 2, after the light: the Orders page itself, with the real order
- * cards, rising out of the glow and settling flat.
- */
-export function RisingApp() {
-    const { t } = useLanguage();
-    const dir = useTextDir();
-    const chips = [
-        { id: "all", n: 24, on: true },
-        { id: "new", n: 3 },
-        { id: "confirmed", n: 5 },
-        { id: "courier", n: 7 },
-        { id: "delivered", n: 9 },
-    ];
-    return (
-        <div className="relative [perspective:2200px]">
-            <motion.div
-                aria-hidden="true"
-                className="absolute -inset-x-24 -bottom-16 top-10 rounded-full bg-[radial-gradient(closest-side,rgba(255,196,120,0.55),rgba(255,140,60,0.18)_55%,transparent)] blur-3xl"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 1.4, ease: EASE }}
-            />
-            <motion.div
-                initial={{ opacity: 0, y: 140, rotateX: 24, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-                transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
-                className="relative w-[1180px] max-w-[90vw] overflow-hidden rounded-[30px] border border-white/40 bg-[var(--background)] p-5 shadow-[0_90px_140px_-40px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.04)]"
-            >
-                <div className="mb-4 flex items-center gap-3">
-                    <Image src="/brand/fermi-symbol.svg" alt="" width={30} height={26} unoptimized />
-                    <span dir={dir} className={cn("text-xl font-extrabold text-neutral-900 dark:text-foreground", DISPLAY)}>{t("guide.intro.magic.page")}</span>
-                    <span className="flex-1" />
-                    {chips.map((chip) => (
-                        <span
-                            key={chip.id}
-                            className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold",
-                                chip.on ? "bg-neutral-900 text-white dark:bg-primary dark:text-primary-foreground" : "bg-white text-neutral-700 dark:bg-white/10 dark:text-foreground",
-                            )}
-                        >
-                            <span dir={dir}>{t(`guide.intro.chip.${chip.id}`)}</span>
-                            <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", chip.on ? "bg-white/20 dark:bg-black/10" : "bg-neutral-100 dark:bg-white/10")}>{chip.n}</span>
-                        </span>
-                    ))}
-                </div>
-                <ExampleOrders count={3} />
-                <span className="fr-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
-            </motion.div>
-        </div>
-    );
-}
-
 /** When, into the night chapter, the customer taps to order and the clock turns to the minute of the first notice. */
 const NIGHT_ORDER_MS = 2600;
 
 /**
- * Chapter 3: the shop's night. A quiet clock that turns over to 2:14 as
+ * Chapter 1: the shop's night. A quiet clock that turns over to 2:14 as
  * the customer orders: the minute of the first notice the morning shows.
  */
 export function NightClock() {
@@ -169,7 +88,7 @@ const NIGHT: readonly { time: string; who: number; price: number }[] = [
     { time: "5:05", who: 3, price: 42000 },
 ];
 
-/** Chapter 3: the night's orders waiting on the phone in the morning, like lock-screen notices.
+/** Chapter 2: the night's orders waiting on the phone in the morning, like lock-screen notices.
  *  Corners in rem on purpose: globals.css greys out white boxes with 24px corners in dark mode, and a notice stays white. */
 export function MorningNotices() {
     const { t } = useLanguage();
@@ -202,7 +121,7 @@ export function MorningNotices() {
 
 const STEPS = ["new", "confirmed", "courier", "delivered"] as const;
 
-/** Chapter 4: one order walking through its steps by itself while the courier rides. One gold line; only the end is named. */
+/** Chapter 3: one order walking through its steps by itself while the courier rides. One gold line; only the end is named. */
 export function RoadTracker() {
     const { t } = useLanguage();
     const dir = useTextDir();

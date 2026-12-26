@@ -37,6 +37,15 @@ export function shopFilmFor(businessTypes: readonly string[]): string {
     return DEFAULT_SHOP_FILM;
 }
 
+/** A keeper dressing the window at night: a shop of no one trade. */
+const ANY_SHOP_FILM = "day-look";
+
+/** The shop beside the last sign-up question: the trade's own morning, else the window. `at` is the part a narrow frame keeps. */
+export function signupShopFilm(trade: string | undefined): { film: string; at: string } {
+    const own = trade && SHOP_FILM_BY_TYPE[trade];
+    return own ? { film: own, at: "object-[6%_50%]" } : { film: ANY_SHOP_FILM, at: "object-[72%_50%]" };
+}
+
 const SEEN_KEY = "fermiGuideIntro";
 const seenSchema = z.object({ band: z.enum(ORDERS_BANDS).nullable() });
 
