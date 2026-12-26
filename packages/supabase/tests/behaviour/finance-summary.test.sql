@@ -127,3 +127,10 @@ SELECT pg_temp.eq((SELECT jsonb_object_agg(d->>'day', d->'product_cost') FROM js
 UPDATE public.after_sale_items SET disposition = NULL, settled_at = NULL WHERE id = 'b1000000-0000-4000-8000-000000000001';
 SELECT pg_temp.eq(pg_temp.sales('2027-01-01', '2027-01-31', 'product_cost'), 36000::numeric, 'an undone intake puts the cost back');
 SELECT pg_temp.eq(pg_temp.sales('2026-12-01', '2026-12-31', 'restocked_cost'), 0::numeric, 'nothing came back in December');
+-- The server reads it with the service role's own rights.
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.finance_summary_core('50000000-0000-4000-8000-00000000000a', '2027-01-01', '2027-01-31')->'sales'->>'product_cost' AS cost \gset
+RESET ROLE;
+SELECT pg_temp.eq(:'cost'::numeric, 36000::numeric, 'the service role reads the same');
+COMMIT;
