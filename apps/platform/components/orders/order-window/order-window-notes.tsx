@@ -40,8 +40,8 @@ export function OrderWindowNotes({ m }: { m: OrderDetailsView }) {
                 title={isEditing ? undefined : t("orderWindow.quickEdit")}
             >
                 <span className={cn("flex items-baseline gap-1.5", tone.title)}>
-                    <span className="text-[12.5px] font-bold">{t(titleKey)}</span>
-                    <span className="text-[11.5px] font-medium">{t(hintKey)}</span>
+                    <span className="text-[12.5px] font-bold max-md:text-[16px]">{t(titleKey)}</span>
+                    <span className="text-[11.5px] font-medium max-md:text-[14px]">{t(hintKey)}</span>
                 </span>
                 {isEditing ? (
                     <div className="relative flex-1">
@@ -51,9 +51,9 @@ export function OrderWindowNotes({ m }: { m: OrderDetailsView }) {
                             data-edit-field={key}
                             placeholder={t(placeholderKey)}
                             aria-label={t(titleKey)}
-                            className={cn("h-full min-h-[44px] w-full resize-none rounded-[10px] border bg-[var(--card-bg)] py-2 pl-3 pr-10 text-[13.5px] font-medium text-foreground focus:outline-none focus:ring-2", tone.field)}
+                            className={cn("h-full min-h-[44px] w-full resize-none rounded-[10px] border bg-[var(--card-bg)] py-2 ps-3 pe-10 text-[13.5px] font-medium text-foreground focus:outline-none focus:ring-2 max-md:min-h-[88px] max-md:rounded-[16px] max-md:ps-4 max-md:pe-14 max-md:text-[16px]", tone.field)}
                         />
-                        <VoiceMicButton value={value} onValueChange={(next) => updateFormData(key, next)} className="right-1.5 top-1.5" />
+                        <VoiceMicButton value={value} onValueChange={(next) => updateFormData(key, next)} className="end-1.5 top-1.5" />
                     </div>
                 ) : value ? (
                     // dir="auto": a note takes the direction of its own first letter.
@@ -69,7 +69,7 @@ export function OrderWindowNotes({ m }: { m: OrderDetailsView }) {
     };
 
     return (
-        <div className={cn("grid shrink-0 grid-cols-2 gap-3", isEditing && "min-h-[84px] flex-1")}>
+        <div className={cn("grid shrink-0 grid-cols-2 gap-3 max-md:grid-cols-1", isEditing && "min-h-[84px] flex-1")}>
             {note("notes", "orderDetail.orderNotes", "orderDetail.invoiceNote", "orderDetail.orderNotesPlaceholder", "orderDetail.noNotes")}
             {note("internal_notes", "orderDetail.internalNotes", "orderDetail.employeesOnly", "orderDetail.internalNotesPlaceholder", "orderDetail.noInternalNotes")}
         </div>

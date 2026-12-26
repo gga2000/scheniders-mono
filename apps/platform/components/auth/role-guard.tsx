@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { PageSkeleton } from "@scheniders/ui/skeletons";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { AccessDenied } from "@/components/auth/access-denied";
+import { useAppPath } from "@/hooks/use-app-path";
 import { useLanguage } from "@/hooks/use-language";
 import { ConnectionLost } from "@/components/auth/connection-lost";
 import { AccountNotProvisioned } from "@/components/auth/account-not-provisioned";
@@ -15,6 +16,7 @@ import {
     hasRole,
     hasPermission
 } from "@/lib/permissions";
+import { googleEmailOf } from "@/lib/auth/own-google";
 import { canAccessRoute, isRestrictedRoute } from "@/lib/route-permissions";
 
 export interface RoleGuardProps {
@@ -72,7 +74,7 @@ export function PageGuard({
 }) {
     const { user, role: contextRole, permissions, isLoading, profileLoaded, profileMissing, connectionLost, retryAuth, signOut } = useAuth();
     const router = useRouter();
-    const pathname = usePathname();
+    const pathname = useAppPath();
     const [isRetrying, setIsRetrying] = useState(false);
     const { t } = useLanguage();
 
@@ -111,7 +113,7 @@ export function PageGuard({
     // Invite-only: signed in (e.g. via Google) but no account is provisioned —
     // show the branded "not set up yet" screen with a contact-admin path.
     if (user && profileMissing) {
-        return <AccountNotProvisioned email={user.email} onSignOut={() => { void signOut(); }} />;
+        return <AccountNotProvisioned email={user.email} withGoogle={googleEmailOf(user) !== null} onSignOut={() => { void signOut(); }} />;
     }
 
     let allowed = true;

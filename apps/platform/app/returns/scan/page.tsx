@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useContinuousScanner } from "@/hooks/use-continuous-scanner";
@@ -104,9 +104,12 @@ function ReturnsScanInner() {
     });
     const [manual, setManual] = useState("");
 
-    if (!token || !returnsPairingTopic(storeId, token)) {
-        return <div dir="auto" style={{ padding: 24, color: "#fff", background: "#0e0e10", minHeight: "100dvh" }}>{t("intake.phone.noToken")}</div>;
-    }
+    // Opened without a computer to answer to: the phone takes the returns in by itself.
+    const router = useRouter();
+    const paired = returnsPairingTopic(storeId, token) !== null;
+    useEffect(() => { if (!paired) router.replace("/returns?scan=1"); }, [paired, router]);
+
+    if (!paired) return <Loading />;
     if (!user) {
         return <div dir="auto" style={{ padding: 24, color: "#fff", background: "#0e0e10", minHeight: "100dvh" }}>{t("intake.phone.signIn")}</div>;
     }

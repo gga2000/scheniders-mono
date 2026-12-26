@@ -7,7 +7,7 @@ import { PrimeQueueEmpty } from "./prime-queue-empty";
 
 const state: { value: PrimeQueues } = { value: { connected: true, checked: true, failed: false, retry: () => {}, data: null, queues: null } };
 vi.mock("@/hooks/use-prime-queues", () => ({ usePrimeQueues: () => state.value }));
-vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key }), useTextDir: () => "rtl" }));
 
 const queue = (orderIds: string[]) => ({ problems: [], orderIds, waiting: orderIds.length, byOrder: new Map() });
 

@@ -1,4 +1,5 @@
 import {
+    AlertOctagon,
     ArchiveRestore,
     ArrowLeftRight,
     BadgeCheck,
@@ -16,9 +17,11 @@ import {
     ThumbsDown,
     TriangleAlert,
     Truck,
+    Undo2,
     type LucideIcon,
 } from "lucide-react";
 import type { OrderStatusKey } from "@/lib/order-status-labels";
+import type { PrimeQueueId } from "@/lib/prime/queues";
 
 /**
  * The one picture for each order status, used by every place a status shows:
@@ -51,6 +54,9 @@ const FILTER_CHIP_ICONS: Record<string, LucideIcon> = {
     refund_pending: ArrowLeftRight,
     replacements: Repeat,
 };
+
+/** The two Prime queues beside the statuses («معالجة», «راجع»). */
+export const PRIME_QUEUE_ICONS: Record<PrimeQueueId, LucideIcon> = { fix: AlertOctagon, back: Undo2 };
 
 /** Both together, by the key the page carries. */
 export const ICON_BY_KEY: Partial<Record<string, LucideIcon>> = { ...ORDER_STATUS_ICONS, ...FILTER_CHIP_ICONS };

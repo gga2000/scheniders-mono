@@ -24,6 +24,8 @@ import { BasicsList } from "./basics-list";
 import { PairCodeScanner } from "./pair-code-scanner";
 
 export interface PhoneSetupScreenProps {
+    /** A line above everything (the email still to confirm). */
+    top?: React.ReactNode;
     /** The basics read from the shop; null while they load. */
     status: FoundationStatus | null;
     /** The shop could not be read. */
@@ -40,7 +42,7 @@ export interface PhoneSetupScreenProps {
 // The page's own address does not change while it is open.
 const neverChanges = () => () => {};
 
-export function PhoneSetupScreen({ status, loadFailed, onRetry, computerOpen, saving, onUsePhone, onSignOut }: PhoneSetupScreenProps) {
+export function PhoneSetupScreen({ top, status, loadFailed, onRetry, computerOpen, saving, onUsePhone, onSignOut }: PhoneSetupScreenProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const [scanning, setScanning] = useState(false);
@@ -57,6 +59,7 @@ export function PhoneSetupScreen({ status, loadFailed, onRetry, computerOpen, sa
     return (
         <div className="min-h-dvh bg-background text-foreground" data-testid="phone-setup-screen">
             <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))]">
+                {top}
                 <header dir={dir} className="flex items-center justify-between gap-3">
                     <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={84} height={26} unoptimized priority className="dark:invert" />
                     <button

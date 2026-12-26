@@ -27,12 +27,12 @@ import { ShieldDangerPanel } from "@/components/orders/shield/shield-danger-pane
 import { notificationService } from "@/lib/notification-service";
 import { toast } from "@/hooks/use-toast";
 import { useCardLook } from "@/hooks/use-card-look";
-import { OrdersDatePicker, SavedViewsTabs, StickyFilterBar } from "@/components/orders/page/lazy";
+import { OrdersDatePicker, SavedViewsTabs } from "@/components/orders/page/lazy";
 import type { OrdersPageModel } from "./use-orders-page-model";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
-    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastMove, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, displayedOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastMove, canUndo, statusCounts, attentionCounts, oversoldCount, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, displayedOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
     const allSelected = displayedOrders.length > 0 && selectedOrders.size === displayedOrders.length;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
@@ -698,31 +698,6 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                 toggleAdChannels={toggleAdChannels}
                                 onOpenScanner={() => setIsScannerOpen(true)}
                             />
-
-                            {/* Mobile Sticky Filter Bar - Rendered outside overflow-hidden container */}
-                            {isMobile && showSearchBar && (
-                                <StickyFilterBar
-                                    filters={filters}
-                                    setFilters={setFilters}
-                                    statusCounts={statusCounts}
-                                    totalRiskCount={totalRiskCount}
-                                    showFilters={showFilters}
-                                    setShowFilters={setShowFilters}
-                                    hasActiveFilters={hasActiveFilters}
-                                    groupBy={groupBy}
-                                    setGroupBy={setGroupBy}
-                                    filterDuplicatesOnly={filterDuplicatesOnly}
-                                    setFilterDuplicatesOnly={setFilterDuplicatesOnly}
-                                    filterDueToday={filterDueToday}
-                                    setFilterDueToday={setFilterDueToday}
-                                    dueTodayCount={dueTodayCount}
-                                    countsHidden={!countVis.chips}
-                                    dueTodayCountHidden={!countVis.dueTodayBadge}
-                                    riskCountHidden={!countVis.riskBadge}
-                                    showSubFilters={showSubFilters}
-                                    isMobile={true}
-                                />
-                            )}
 
                         </motion.div>
                     )}

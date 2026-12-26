@@ -1,10 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, Suspense } from "react";
-import { usePathname } from "next/navigation";
+import React, { createContext, useContext, Suspense } from "react";
+import dynamic from "next/dynamic";
 import { Sidebar } from "./sidebar";
 import { SidebarLoading } from "./sidebar-loading";
 import { TopBar } from "./global-search";
+import { useAppPath } from "@/hooks/use-app-path";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { setSidebarCollapsed, useHydrated, useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import { cn } from "@/lib/utils";
@@ -14,19 +15,28 @@ import { WaitingPhotos } from "@/components/mobile/product-photos/waiting-photos
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TenantPausedBanner } from "@/components/billing/tenant-paused-banner";
 import { PasswordReminderBanner } from "@/components/auth/password-reminder-banner";
+import { ConfirmEmailStrip } from "@/components/auth/confirm-email-strip";
 import { BillingLockGate } from "@/components/billing/billing-lock-gate";
 import { ComputerSetupGate } from "@/components/computer-setup/computer-setup-gate";
 import { AmbientBackdrop } from "./ambient-backdrop";
 import { OrderRingCard } from "./order-ring-card";
+import { PhoneBar } from "./phone-bar";
 import { usePageTabTitle } from "@/hooks/use-page-tab-title";
 import { useJustChanged } from "@/hooks/use-just-changed";
+import { PhonePageGate } from "@/components/mobile/shell/phone-page-gate";
+import { hidesPhoneTabBar } from "@/lib/phone-app";
+
+// The phone app's two bars (lib/phone-app.ts). Only phones render them, so the
+// computer view never downloads them. The server draws them on the phone's own pages.
+const PhoneTabBar = dynamic(() => import("@/components/mobile/shell/phone-tab-bar").then((m) => ({ default: m.PhoneTabBar })));
+const PhoneTopBar = dynamic(() => import("@/components/mobile/shell/phone-top-bar").then((m) => ({ default: m.PhoneTopBar })));
 
 // Sidebar state context — lets child pages know if the sidebar is expanded
-const SidebarContext = createContext<{ sidebarExpanded: boolean; setMobileMenuOpen?: (open: boolean) => void }>({ sidebarExpanded: false });
+const SidebarContext = createContext<{ sidebarExpanded: boolean }>({ sidebarExpanded: false });
 export function useSidebar() { return useContext(SidebarContext); }
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname();
+    const pathname = useAppPath();
     usePageTabTitle();
     // The first page shows at once; pages opened from it fade in.
     const moved = useJustChanged(pathname);
@@ -35,33 +45,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // default by a fresh mount, not by an animation on every page load.
     const isCollapsed = useSidebarCollapsed();
     const hydrated = useHydrated();
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const isMobile = useIsMobile();
     // Living dot backdrop: the orders list only, for now.
     const ambient = pathname === "/orders";
 
-    const handleSetMobileMenuOpen = useCallback((open: boolean) => {
-        setMobileMenuOpen(open);
-    }, []);
-
-    /* eslint-disable react-hooks/set-state-in-effect -- closes the mobile menu when the screen grows past mobile */
-    useEffect(() => {
-        if (!isMobile && mobileMenuOpen) {
-            setMobileMenuOpen(false);
-        }
-    }, [isMobile, mobileMenuOpen]);
-    /* eslint-enable react-hooks/set-state-in-effect */
-
     // Check if we are on an auth page
-    const isAuthPage = pathname?.startsWith('/login') ||
-        pathname?.startsWith('/forgot-password') ||
-        pathname?.startsWith('/reset-password') ||
-        pathname?.startsWith('/signup') ||
-        pathname?.startsWith('/join/') ||
-        pathname?.startsWith('/pair/') ||
-        pathname?.startsWith('/landing') ||
-        pathname?.startsWith('/legal/') ||
+    const isAuthPage = pathname.startsWith('/login') ||
+        pathname.startsWith('/forgot-password') ||
+        pathname.startsWith('/reset-password') ||
+        pathname.startsWith('/signup') ||
+        pathname.startsWith('/join/') ||
+        pathname.startsWith('/pair/') ||
+        pathname.startsWith('/landing') ||
+        pathname.startsWith('/legal/') ||
         // The Android app's install page: opened from a QR on a phone that may not be signed in.
         pathname === '/android';
 
@@ -85,7 +82,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     if (pathname === "/till/customer") {
         return <PageGuard>{children}</PageGuard>;
     }
-    const isImmersivePage = pathname?.startsWith("/store/edit") || pathname === "/till" || pathname === "/dashboard/wall";
+    const isImmersivePage = pathname.startsWith("/store/edit") || pathname === "/till" || pathname === "/dashboard/wall";
     // A new shop's owner on a phone sets up on a computer first
     // (lib/computer-setup-gate.ts): ComputerSetupGate shows that screen in
     // place of the app until the basics are done. Everyone else: the app.
@@ -102,13 +99,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                         <TenantPausedBanner />
                     </div>
                     <div key={pathname} className="min-h-0 flex-1">
-                        <BillingLockGate>{children}</BillingLockGate>
+                        <BillingLockGate>
+                            <PhonePageGate pathname={pathname} isPhone={isMobile}>{children}</PhonePageGate>
+                        </BillingLockGate>
                     </div>
                 </div>
             </PageGuard>
             </ComputerSetupGate>
         );
     }
+
+    // Full-screen phone pages (the photo page's shutter) bring their own title and keep both edges for themselves.
+    const phoneBars = isMobile && !hidesPhoneTabBar(pathname);
 
     const getMainMargin = () => {
         if (!hydrated) return "0px";
@@ -121,28 +123,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // restricted page waits for the member's role (audit R2 speed #3).
     return (
         <ComputerSetupGate>
-        <SidebarContext.Provider value={{ sidebarExpanded: !isCollapsed && !isMobile, setMobileMenuOpen: handleSetMobileMenuOpen }}>
+        <SidebarContext.Provider value={{ sidebarExpanded: !isCollapsed && !isMobile }}>
             {/* `isolate` gives the backdrop its own stacking floor: at -z-10 it paints
                 above this root's background and below everything else. */}
             <div className={cn("flex min-h-screen bg-background text-foreground", ambient && "ambient-page isolate")}>
                 {ambient && <AmbientBackdrop />}
-                {isMobile && mobileMenuOpen && (
-                    <div
-                        className="mobile-overlay active"
-                        onClick={() => handleSetMobileMenuOpen(false)}
-                    />
+                {!isMobile && (
+                    <Suspense fallback={<SidebarLoading />}>
+                        <Sidebar key={hydrated ? "client" : "server"} collapsed={isCollapsed} setCollapsed={setSidebarCollapsed} />
+                    </Suspense>
                 )}
-
-                <Suspense fallback={<SidebarLoading />}>
-                    <Sidebar
-                        key={hydrated ? "client" : "server"}
-                        collapsed={isCollapsed}
-                        setCollapsed={setSidebarCollapsed}
-                        isMobile={isMobile}
-                        mobileMenuOpen={mobileMenuOpen}
-                        setMobileMenuOpen={handleSetMobileMenuOpen}
-                    />
-                </Suspense>
 
                 <main
                     className={cn(
@@ -150,7 +140,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     )}
                     style={{
                         marginLeft: getMainMargin(),
-                        paddingBottom: "0",
+                        // Room for the phone app's bottom bar; a computer has none.
+                        paddingBottom: phoneBars ? "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" : "0",
                         // Exposes the sidebar offset to the sticky header so its
                         // surface can bleed full-width behind the floating sidebar.
                         ["--app-sidebar-gutter" as string]: getMainMargin(),
@@ -159,21 +150,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     <TrialBanner />
                     <TenantPausedBanner />
                     <PasswordReminderBanner />
+                    <ConfirmEmailStrip className="mx-auto max-w-[1800px] px-4 pt-3 md:px-8" />
                     <AppPhoneLine />
                     <WaitingPhotos />
-                    <TopBar
-                        onMenuClick={() => handleSetMobileMenuOpen(true)}
-                        isMobile={isMobile}
-                    />
+                    {!isMobile ? <TopBar /> : phoneBars && (
+                        <PhoneBar meanwhile={<div className="h-[calc(var(--mobile-header-height)+var(--safe-area-top))]" />}><PhoneTopBar /></PhoneBar>
+                    )}
 
                     <OrderRingCard />
 
                     <div key={pathname} className={cn("max-w-[1800px] mx-auto", moved && "motion-page-in")}>
                         <PageGuard>
-                            <BillingLockGate>{children}</BillingLockGate>
+                            <BillingLockGate>
+                                <PhonePageGate pathname={pathname} isPhone={isMobile}>{children}</PhonePageGate>
+                            </BillingLockGate>
                         </PageGuard>
                     </div>
                 </main>
+                {phoneBars && <PhoneBar><PhoneTabBar /></PhoneBar>}
             </div>
         </SidebarContext.Provider>
         </ComputerSetupGate>

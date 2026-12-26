@@ -28,6 +28,7 @@
     "./turnstile": "./src/turnstile.tsx",
     "./google-mark": "./src/google-mark.tsx",
     "./thumb-img": "./src/thumb-img.tsx",
+    "./thumb-src": "./src/thumb-src.ts",
     "./optimizable-image": "./src/optimizable-image.ts",
     "./drawn-tick": "./src/drawn-tick.tsx",
     "./save-mark": "./src/save-mark.tsx",

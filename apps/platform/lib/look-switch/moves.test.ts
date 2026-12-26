@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { STORE_TEMPLATES } from "@/lib/store-templates";
+import { sameValue } from "./fields";
 import { switchLook, type ShopFacts, type SwitchOptions } from "./switch-look";
 
 const FACTS: ShopFacts = { packId: "general", categories: [], has: { reviews: false, afterOrderOffers: false } };
@@ -152,14 +153,42 @@ describe("the other parts", () => {
     });
 
     it("the line over the header stays the merchant's, up or down", () => {
-        const shop = open("scheniders_original");
-        shop.globals.promo_bar = { id: "bar", type: "announcement_bar", enabled: true, base: { messages_i18n: [words("عيدكم مبارك")], bg: "ink", speed: "slow" } };
-        expect(change(shop, "t4_dar").config.globals.promo_bar?.base.messages_i18n).toEqual([words("عيدكم مبارك")]);
-        const [first, second] = STORE_TEMPLATES.filter((t) => t.globals.promo_bar);
-        const withBar = open(first.id);
-        expect(change(withBar, second.id).config.globals.promo_bar?.enabled).toBe(true);
-        delete withBar.globals.promo_bar;
-        expect(change(withBar, second.id).config.globals.promo_bar).toBeUndefined();
+        const offer = words("توصيل مجاني فوق ٥٠ ألف");
+        const wrong: string[] = [];
+        // One look to leave for each way a look starts: no line, its line on, its line off.
+        const starts = new Map(STORE_TEMPLATES.map((t) => [JSON.stringify([t.globals.promo_bar?.type, t.globals.promo_bar?.enabled]), t]));
+        for (const from of starts.values()) {
+            for (const enabled of [true, false]) {
+                const shop = open(from.id);
+                // Written on the look's own line, or on one the merchant added.
+                const line = shop.globals.promo_bar ?? { id: "bar", type: "announcement_bar", enabled, base: { bg: "ink", speed: "slow" } };
+                shop.globals.promo_bar = { ...line, enabled, base: { ...line.base, messages_i18n: [offer] } };
+                for (const to of STORE_TEMPLATES) {
+                    const bar = change(shop, to.id).config.globals.promo_bar;
+                    if (bar?.enabled !== enabled || !sameValue(bar.base.messages_i18n, [offer])) wrong.push(`${from.id} to ${to.id}, ${enabled ? "on" : "off"}`);
+                }
+            }
+        }
+        expect(wrong).toEqual([]);
+    });
+
+    it("a line over the header nobody wrote on is the look's, unless the merchant turned it", () => {
+        const shown = open("t1_track");
+        const hidden = open("t2_volt");
+        expect([shown, hidden].map((s) => s.globals.promo_bar?.enabled)).toEqual([true, false]);
+        expect(change(shown, "t2_volt").config.globals.promo_bar?.enabled).toBe(false);
+        expect(change(hidden, "t1_track").config.globals.promo_bar?.enabled).toBe(true);
+        if (shown.globals.promo_bar) shown.globals.promo_bar.enabled = false;
+        expect(change(shown, "t1_track").config.globals.promo_bar?.enabled).toBe(false);
+        delete shown.globals.promo_bar;
+        expect(change(shown, "t2_volt").config.globals.promo_bar).toBeUndefined();
+    });
+
+    it("a part the merchant put up stays up in a look that keeps its own hidden", () => {
+        const shop = open("kids");
+        on(shop, "home").push({ id: "mine", type: "promo_banner", enabled: true, base: { ...part(open("souq"), "home", "promo_banner").base, heading_i18n: words("خصم العيد") } });
+        expect(part(open("souq"), "home", "promo_banner").enabled).toBe(false);
+        expect(part(change(shop, "souq").config, "home", "promo_banner")).toMatchObject({ enabled: true, base: { heading_i18n: words("خصم العيد") } });
     });
 
     it("customers' reviews keep their place when the shop has some", () => {

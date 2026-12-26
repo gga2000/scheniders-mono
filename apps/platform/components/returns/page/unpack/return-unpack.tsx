@@ -91,7 +91,7 @@ export function ReturnUnpack({ parcels, totals, waiting, onStart, onDone }: {
             onClick={() => setLeaving(true)}
             className={cn("unpack absolute inset-x-3 bottom-3 z-10 flex cursor-pointer justify-center overflow-hidden rounded-2xl border border-(--card-border) bg-(--card-bg) p-4 shadow-lg", leaving && "unpack-leaving")}
         >
-            <div dir="ltr" className="relative shrink-0" style={SCENE}>
+            <div dir="ltr" className="relative shrink-0 max-md:[zoom:0.8]" style={SCENE}>
                 {places.map((place) => (
                     <div
                         key={place}
