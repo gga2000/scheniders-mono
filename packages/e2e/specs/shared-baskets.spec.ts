@@ -93,7 +93,11 @@ test("three phones fill one basket and one of them orders it all", async ({ peop
         await expect.poll(async () => (await friend.goto(link)) && (await friend.getByText("عطر الورد").count())).toBeGreaterThan(0);
     }
 
-    await ali.reload();
+    // The last piece may still be on its way to the store: the order is for the total Ali saw.
+    await expect(async () => {
+        await ali.reload();
+        await expect(ali.getByText("70,000").first()).toBeVisible({ timeout: 2_000 });
+    }).toPass();
     await expect(ali.getByText("زينب").first()).toBeVisible();
     await expect(ali.getByText("نور").first()).toBeVisible();
     await ali.getByRole("button", { name: "اطلبها كلها سوا" }).click();
