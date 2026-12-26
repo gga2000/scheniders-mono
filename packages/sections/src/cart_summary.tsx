@@ -9,11 +9,12 @@
 // =====================================================================
 
 import { z } from "zod";
+import { findingSettings } from "@scheniders/shared";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
+import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { CartSummaryRender } from "./cart_summary.lazy";
-import { withClientContext } from "./helpers/client-context";
+import { toClientContext } from "./helpers/client-context";
 import { CART_SUMMARY_COPY, withCurrentCartSummaryCopy } from "./cart_summary.copy";
 
 const schema = z.object({
@@ -37,6 +38,10 @@ const defaultProps: Props = {
   show_promo_input: false,
 };
 
+function CartSummarySection({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  return <CartSummaryRender props={props} ctx={toClientContext(ctx)} groupBasket={findingSettings(ctx.tenant.store_config_v2?.commerce).groupBasket} />;
+}
+
 const definition: SectionDefinition<Props> = {
   type: "cart_summary",
   category: "page",
@@ -49,7 +54,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: withClientContext(CartSummaryRender),
+  render: CartSummarySection,
   withCurrentCopy: withCurrentCartSummaryCopy,
 };
 

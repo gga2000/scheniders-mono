@@ -1039,9 +1039,9 @@ export const STRINGS = {
     },
     finding: {
         intro: {
-            en: "Small parts that help a shopper reach the product they want, and ask you about it.",
-            ar: "أجزاء صغيرة توصّل الزبون للمنتج اللي يريده، وتخلّيه يسألك عنه.",
-            ku: "بەشی بچووک کە یارمەتی کڕیار دەدەن بگاتە بەرهەمەکە و پرسیارت لێ بکات.",
+            en: "Small parts that help a shopper reach the product they want, ask you about it, and order it more easily.",
+            ar: "أجزاء صغيرة توصّل الزبون للمنتج اللي يريده، وتخلّيه يسألك عنه ويطلب أسهل.",
+            ku: "بەشی بچووک کە یارمەتی کڕیار دەدەن بگاتە بەرهەمەکە، پرسیارت لێ بکات و ئاسانتر داوا بکات.",
         },
         ads: { en: "Saw it in an ad?", ar: "شفته بالإعلان؟", ku: "لە ڕیکلامدا بینیت؟" },
         ads_hint: {
@@ -1078,6 +1078,18 @@ export const STRINGS = {
             en: "Shoppers ask on the product page and you answer from Store, Questions & requests. Switch it on if somebody answers every day.",
             ar: "الزبون يسأل بصفحة المنتج وتجاوبه من المتجر، الأسئلة والطلبات. شغّله إذا أكو أحد يجاوب كل يوم.",
             ku: "کڕیار لە پەڕەی بەرهەم پرسیار دەکات و تۆ وەڵام دەدەیتەوە. ئەگەر کەسێک هەموو ڕۆژ وەڵام دەداتەوە پێی بکە.",
+        },
+        group: { en: "One basket for everyone", ar: "سلة وحدة للكل", ku: "یەک سەبەتە بۆ هەمووان" },
+        group_hint: {
+            en: "A family or an office shares one link from the cart, and everyone adds from their own phone. It reaches you as one order, and one person pays at the door.",
+            ar: "العائلة أو المكتب يدزون رابط واحد من السلة، وكلمن يضيف من موبايله. يوصلك طلب واحد، وواحد يدفع عند الباب.",
+            ku: "ماڵەوە یان نووسینگە یەک بەستەر لە سەبەتەکەوە دەنێرن، هەر یەکە لە مۆبایلی خۆیەوە زیاد دەکات. یەک داواکاریت پێ دەگات.",
+        },
+        reorder: { en: "Same order again", ar: "نفس الطلب مرة ثانية", ku: "هەمان داواکاری دووبارە" },
+        reorder_hint: {
+            en: "A customer who comes back on the same phone sees their last order on your home page and in the empty cart, and orders it again with one button. It shows once that order was delivered.",
+            ar: "الزبون اللي يرجع بنفس الموبايل يشوف آخر طلب إله بالصفحة الرئيسية وبالسلة الفارغة، ويطلبه مرة ثانية بزر واحد. تطلع بعد ما يوصله الطلب.",
+            ku: "کڕیارێک کە بە هەمان مۆبایل دەگەڕێتەوە دوایین داواکاری دەبینێت و بە یەک دوگمە دووبارە داوای دەکات. دوای گەیشتنی داواکارییەکە دەردەکەوێت.",
         },
     },
     single_product: {
