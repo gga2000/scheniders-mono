@@ -7,8 +7,8 @@
  * re-checked with the Arabic entries 2026-10-20; every Arabic entry also
  * ships an `arabic` subset. Beiruti checked 2026-12-24;
  * Alyamama, Marhey and Playpen Sans Arabic checked 2026-12-25 (Marhey stops at 700,
- * Playpen Sans Arabic at 800), and so were Lemonada (stops at 700), Mada and
- * Vazirmatn.
+ * Playpen Sans Arabic at 800), and so were Alan Sans, Lemonada (stops at 700),
+ * Mada and Vazirmatn.
  *
  * The storefront fetches most families through the multi-weight css2 URL
  * that buildBrandKitFontsUrl (packages/shared) builds. Because that request
@@ -41,6 +41,7 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
     "Playfair Display",
     "Space Grotesk",
     // Arabic
+    "Alan Sans",
     "Alexandria",
     "Alyamama",
     "Baloo Bhaijaan 2",
@@ -66,8 +67,13 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
  * Families for titles only. Google serves them in 400, 700 and 800 (Zain in
  * 900 too) and not in 500 or 600: a title set in 600 comes out as 700, which
  * a display face carries well, while labels and body copy would lose their
- * steps. A preset may use one for `display`, never for `body`. Both checked
- * 2026-12-25 the way described above; of the two only Zain has the Kurdish
- * letters in its Arabic (the store takes a missing one from Noto Sans Arabic).
+ * steps. A preset may use one for `display`, never for `body`. All checked
+ * 2026-12-25 the way described above; of Almarai and Zain only Zain has the
+ * Kurdish letters in its Arabic (the store takes a missing one from Noto Sans
+ * Arabic).
+ *
+ * Lalezar comes in 400 alone, which is as heavy as other faces' 900: a preset
+ * that takes it must also turn off font-synthesis, or the browser smears it
+ * bolder still, and must set Kurdish in another face.
  */
-export const TITLE_ONLY_FONTS: ReadonlySet<string> = new Set(["Almarai", "Zain"]);
+export const TITLE_ONLY_FONTS: ReadonlySet<string> = new Set(["Almarai", "Lalezar", "Zain"]);

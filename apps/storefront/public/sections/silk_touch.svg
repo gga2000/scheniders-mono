@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Touch the silk section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#c7a6ee"/>
+  <path d="M0 40Q80 0 160 36T320 30V0H0Z" fill="#e0ccf7"/>
+  <path d="M0 96Q70 60 150 92T320 80V52Q240 84 160 58T0 66Z" fill="#b28ee2"/>
+  <path d="M0 156Q90 116 170 150T320 134V112Q240 140 160 114T0 128Z" fill="#a47dd8"/>
+  <path d="M0 200V178Q90 146 180 176T320 164V200Z" fill="#8c62c6"/>
+  <rect x="70" y="72" width="180" height="50" rx="22" fill="#52179a"/>
+  <circle cx="226" cy="138" r="22" fill="#f6f0fd" fill-opacity=".45"/>
+  <path d="M218 176V136Q218 128 226 128T234 136V152Q256 152 256 168V184H226Z" fill="#f1cbb0"/>
+  <circle cx="30" cy="176" r="10" fill="#7d1530"/>
+  <circle cx="56" cy="176" r="10" fill="#f6f0fd"/>
+  <circle cx="82" cy="176" r="10" fill="#2b0c4d"/>
+</svg>

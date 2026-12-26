@@ -120,7 +120,7 @@ describe("the look card right after the logo (Ali's vote, 25 Dec)", () => {
         show();
         expect(screen.getByRole("dialog", { name: "guide.look.title" })).toBeTruthy();
         await readShop();
-        expect(shown()).toEqual(["boutique", "t1_outfit", "t1_boxes"]);
+        expect(shown()).toEqual(["boutique", "t7_nafnuf", "t7_qamsala"]);
         expect(tile("boutique").querySelector("img")?.getAttribute("src")).toBe("/looks/boutique-top.webp");
         expect(screen.getByText("guide.look.forTrade: Clothes, shoes & bags")).toBeTruthy();
     });
@@ -132,27 +132,27 @@ describe("the look card right after the logo (Ali's vote, 25 Dec)", () => {
         expect(shown().map(tagOf)).toEqual([null, null, null]);
 
         cleanup();
-        server.read.mockResolvedValue({ ...SHOP, status: { ...SHOP.status, look: "t1_outfit" } });
+        server.read.mockResolvedValue({ ...SHOP, status: { ...SHOP.status, look: "t7_nafnuf" } });
         show();
         await readShop();
-        await waitFor(() => expect(tagOf("t1_outfit")).toBe("now"));
+        await waitFor(() => expect(tagOf("t7_nafnuf")).toBe("now"));
         expect(screen.queryByTestId("merchant-guide-look-kept")).toBeNull();
     });
 
     it("opens a look as its preview shop, and picking it there puts it on the shop's draft", async () => {
         const { onDone, invalidated } = show();
         await readShop();
-        fireEvent.click(tile("t1_outfit"));
-        const shop = await screen.findByRole("dialog", { name: /Outfit/ });
-        expect(window.location.search).toBe("?look=t1_outfit");
+        fireEvent.click(tile("t7_nafnuf"));
+        const shop = await screen.findByRole("dialog", { name: /Nafnuf/ });
+        expect(window.location.search).toBe("?look=t7_nafnuf");
         // The card steps aside for the look's own window.
         expect(screen.queryByTestId("merchant-guide-look")).toBeNull();
 
         fireEvent.click(within(shop).getByText("looks.pick"));
-        await waitFor(() => expect(server.change).toHaveBeenCalledWith({ look: "t1_outfit", how: "draft" }));
+        await waitFor(() => expect(server.change).toHaveBeenCalledWith({ look: "t7_nafnuf", how: "draft" }));
         await waitFor(() => expect(window.location.search).toBe(""));
         expect(await screen.findByTestId("merchant-guide-look")).toBeTruthy();
-        await waitFor(() => expect(tagOf("t1_outfit")).toBe("now"));
+        await waitFor(() => expect(tagOf("t7_nafnuf")).toBe("now"));
         expect(screen.queryByTestId("merchant-guide-look-kept")).toBeNull();
         // The guide reads the shop again; the card itself waits for «التالي».
         expect(invalidated).toHaveBeenCalledWith({ queryKey: guideShopKey("t1") });
@@ -174,8 +174,8 @@ describe("the look card right after the logo (Ali's vote, 25 Dec)", () => {
         server.change.mockRejectedValueOnce(new Refused(500, "internal"));
         show();
         await readShop();
-        fireEvent.click(tile("t1_boxes"));
-        fireEvent.click(within(await screen.findByRole("dialog", { name: /Boxes/ })).getByText("looks.pick"));
+        fireEvent.click(tile("t7_qamsala"));
+        fireEvent.click(within(await screen.findByRole("dialog", { name: /Qamsala/ })).getByText("looks.pick"));
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith("looks.error.change"));
         expect(screen.getByTestId("merchant-guide-look-kept").textContent).toBe("guide.look.kept: The original");
     });
@@ -190,11 +190,11 @@ describe("the look card right after the logo (Ali's vote, 25 Dec)", () => {
         );
         const { onDone } = show();
         await readShop();
-        fireEvent.click(tile("t1_outfit"));
-        fireEvent.click(within(await screen.findByRole("dialog", { name: /Outfit/ })).getByText("looks.pick"));
+        fireEvent.click(tile("t7_nafnuf"));
+        fireEvent.click(within(await screen.findByRole("dialog", { name: /Nafnuf/ })).getByText("looks.pick"));
         const next = await screen.findByTestId("merchant-guide-look-next");
         await waitFor(() => expect((next as HTMLButtonElement).disabled).toBe(true));
-        expect(within(tile("t1_outfit")).getByText("looks.choose.busy")).toBeTruthy();
+        expect(within(tile("t7_nafnuf")).getByText("looks.choose.busy")).toBeTruthy();
         finish();
         await waitFor(() => expect((next as HTMLButtonElement).disabled).toBe(false));
         fireEvent.click(next);
@@ -222,9 +222,9 @@ describe("the look card right after the logo (Ali's vote, 25 Dec)", () => {
         me.allLooks = false;
         show();
         await readShop();
-        expect(tiles().filter((each) => each.dataset.locked !== undefined).map((each) => each.dataset.look)).toEqual(["t1_outfit", "t1_boxes"]);
-        fireEvent.click(tile("t1_outfit"));
-        const shop = await screen.findByRole("dialog", { name: /Outfit/ });
+        expect(tiles().filter((each) => each.dataset.locked !== undefined).map((each) => each.dataset.look)).toEqual(["t7_nafnuf", "t7_qamsala"]);
+        fireEvent.click(tile("t7_nafnuf"));
+        const shop = await screen.findByRole("dialog", { name: /Nafnuf/ });
         expect(within(shop).queryByText("looks.pick")).toBeNull();
         expect(within(shop).getByTestId("plan-locked-row-store.looks")).toBeTruthy();
     });

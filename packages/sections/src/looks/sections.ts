@@ -9,6 +9,7 @@ import { t3Sections } from "./t3/sections";
 import { t4Sections } from "./t4/sections";
 import { t5Sections } from "./t5/sections";
 import { t6Sections } from "./t6/sections";
+import { t7Sections } from "./t7/sections";
 import { t9Sections } from "./t9/sections";
 
 export const LOOK_SECTIONS: AnySectionDefinition[] = [
@@ -18,5 +19,6 @@ export const LOOK_SECTIONS: AnySectionDefinition[] = [
   ...t4Sections,
   ...t5Sections,
   ...t6Sections,
+  ...t7Sections,
   ...t9Sections,
 ];

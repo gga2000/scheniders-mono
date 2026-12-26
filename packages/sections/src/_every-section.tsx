@@ -111,6 +111,18 @@ const carPart: Product = {
   attributes: resolveProductAttributes([CARS_DEF], [{ product_id: devices[0].id, attribute_def_id: CARS_DEF.id, value: { ar: "كيا سبورتج 2016 لحد 2022، هيونداي توسان" } }]),
 };
 
+/** A clothes shop: letters, a child's ages, two cloths and three prices, for the sections that ask which one is worn or how much there is to spend. */
+const SIZES = ["M", "L", "3-4"];
+const clothes: Product[] = ["قميص حرير", "قميص شيفون", "دشداشة"].map((name, i) => ({
+  ...plainProduct,
+  id: `clothes-${i}`,
+  slug: `clothes-${i}`,
+  name,
+  price: [8_000, 15_000, 40_000][i],
+  options: [{ name: "المقاس", option_type: "size", values: SIZES }],
+  variant_summary: SIZES.map((size) => ({ id: `clothes-${i}-${size}`, option_values: { المقاس: size }, available: 3, image_url: null })),
+}));
+const clothesShop: Partial<SectionRenderContext> = { product: undefined, products: clothes };
 /** A lipstick sold in two shades. */
 const lipstick: Product = {
   ...plainProduct,
@@ -133,6 +145,11 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   feed_days: measured("أكل بزازين 3 كغم", "أكل چلاب 15 كغم"),
   car_picker: { ...deviceShop, products: [carPart] },
   car_check: { ...deviceShop, product: carPart },
+  hem_length: clothesShop,
+  weight_size: clothesShop,
+  hand_spans: clothesShop,
+  fabric_sheer: clothesShop,
+  price_baskets: clothesShop,
   hand_swatch: { product: lipstick, products: [lipstick] },
 };
 
@@ -143,6 +160,8 @@ const RECORDS: Record<string, Record<string, unknown>> = {
   dish_basket: {
     dishes: [{ name_i18n: { ar: "ريوك" }, ingredients_i18n: { ar: `${product.name}، ${extra.name}` }, image_url: "https://cdn.example.com/dish.jpg" }],
   },
+  // An amount is money, never the three that a number is filled with.
+  price_baskets: { amounts: [{ amount: 20_000 }, { amount: 50_000 }] },
   // Only shows words that a product in `ctx` carries.
   stage_tape: {
     items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),
