@@ -98,7 +98,7 @@ export function SchneidersSearchView({ products, whatsappNumber, schneidersConfi
                   rel="noreferrer"
                   className="bento-card bg-white text-bk-ink font-display font-black text-base px-5 py-3 inline-flex items-center gap-2 rounded-xl uppercase hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none transition-all"
                 >
-                  <WhatsAppIcon className="w-5 h-5 text-bk-success-mark" />
+                  <WhatsAppIcon shadow className="w-5 h-5 text-bk-success-mark" />
                   Ask us
                 </a>
               )}

@@ -11,9 +11,9 @@
 
 import type { PriceListLook } from "@scheniders/shared";
 import { priceListString } from "@scheniders/sections/price-list";
-import { COVER_PHOTOS } from "@scheniders/sections/price-list/cover";
+import { coverPhotos } from "@scheniders/sections/price-list/cover";
 import { drawableName } from "./made-share-picture";
-import type { PriceListPageData } from "./price-list";
+import { storeColour, type PriceListPageData } from "./price-list";
 import { storeDisplayName } from "./seo";
 import { sharePictureVersion, storagePictureUrl, type SharePicture } from "./share-picture";
 import type { Tenant } from "./types";
@@ -24,8 +24,10 @@ export interface PriceListCover {
   name: string;
   /** «قائمة الأسعار», in the store's own language. */
   line: string;
-  /** Product photos in our storage, as many as a cover has room for. */
+  /** Product photos in our storage, as many as the look's cover shows. */
   photos: string[];
+  /** The store's main colour, which one look is painted with. */
+  colour: string | null;
 }
 
 /** Raise when the drawing changes, so every list's picture gets a new address. */
@@ -37,12 +39,13 @@ export function priceListCover(tenant: Tenant, { look, kind, entries }: Pick<Pri
     look,
     name: drawableName(storeDisplayName(tenant)),
     line: priceListString(kind === "wholesale" ? "wholesale" : "title", tenant.store_config_v2?.default_locale ?? "ar"),
-    photos: photos.slice(0, COVER_PHOTOS),
+    photos: photos.slice(0, coverPhotos(look)),
+    colour: storeColour(tenant),
   };
 }
 
-export const priceListCoverVersion = ({ look, name, line, photos }: PriceListCover): string =>
-  sharePictureVersion(JSON.stringify([DRAWING, look, name, line, photos]));
+export const priceListCoverVersion = ({ look, name, line, photos, colour }: PriceListCover): string =>
+  sharePictureVersion(JSON.stringify([DRAWING, look, name, line, photos, colour]));
 
 /** The picture's address, or none on a request without a host. */
 export function priceListSharePicture(baseUrl: string, code: string, cover: PriceListCover): SharePicture | undefined {

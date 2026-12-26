@@ -57,10 +57,14 @@ export function LiveShopPhone({ url, name, title, width, stroll = false, covered
             <div className="absolute left-0 top-0 origin-top-left" style={{ width: SCREEN_W, transform: `scale(${scale})` }}>
                 {url !== null && (
                     <iframe
+                        // Another address is another frame: a frame sent on would leave a step of its own in the browser's Back.
+                        key={url}
                         ref={page}
                         src={url}
                         title={title}
                         tabIndex={-1}
+                        // Only looked at: a computer that draws its scroll bars would draw one on the phone.
+                        scrolling="no"
                         onLoad={() => setLoadedUrl(url)}
                         className="pointer-events-none block border-0"
                         style={{ width: SCREEN_W, height: stroll ? STROLL_H : SCREEN_H }}

@@ -1,50 +1,53 @@
 // An order that is moved to another status travels there: its card closes into
 // a small tag in the status's own colour, the tag flies to that status's chip,
 // and the chip's number rolls as it lands. It answers «where did it go?» for a
-// card that leaves the list the moment it is confirmed.
+// card that leaves the list the moment it is confirmed. An undo is the same way
+// back: the tag leaves the chip and opens into the card, in its old place.
 //
 // Drawn on copies above the page, so the list itself never waits: the next
 // card is already in place, and can be pressed, while the tag is in the air.
 // Someone confirming one order after another gets a shorter version.
 
-import { getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { cn } from "@/lib/utils";
 import { springEasing } from "@scheniders/ui/motion";
-import { isOrderChipId, type OrderChipId } from "@/lib/orders/order-chips";
+import type { OrderChipId } from "@/lib/orders/order-chips";
 import type { Order, OrderStatus } from "@/types/order";
+import { awaitOn, land } from "./awaited-chips";
+import { closeCard, openCard } from "./card-door";
 import { isStill, pictureLayer } from "./card-on-page";
+import { centreOf, chipOf, chipOnScreen, tagFor, type Point } from "./status-tag";
 
 const FLIGHT_MS = 660;
 const QUICK_MS = 400;
 /** A second order this soon after the last one means the merchant is working through a list. */
 const QUICK_WITHIN_MS = 1600;
-/** A change that has not reached the list by now (refused, or a question is open) is not animated. */
+/** How much of a flight home is the way, before the card opens. */
+const WAY = 0.6;
+/** How far under the status chips the tag goes when it only changes chip. */
+const HOP = 44;
+/** A change that has not been saved by now is not animated. */
 const EXPIRES_MS = 4000;
+/** The list draws a change a moment after it is saved, at the latest. */
+const LIST_IS_LATE_MS = 300;
 
 export interface ExpectedMove {
+    id: string;
+    name: string;
+    /** The status it takes, and the chip that counts it there. */
     status: OrderStatus;
     chip: OrderChipId;
-    name: string;
-    at: number;
-    /** Where the merchant pressed: the tag forms there. */
-    from: { x: number; y: number };
+    /** The status it had. */
+    before: OrderStatus;
+    /** It goes straight back to where its last flight began. */
+    undo: boolean;
+    /** Where the merchant pressed. */
+    press: Point;
 }
 
 const expected = new Map<string, ExpectedMove>();
-/** Chips whose number waits for a tag that is on its way. */
-const waiting = new Set<OrderChipId>();
-const listeners = new Set<() => void>();
+/** Each order's last move on this visit, by which an undo is known. */
+const lastMoves = new Map<string, { from: OrderStatus; to: OrderStatus }>();
 let lastFlightAt = -Infinity;
-let press = { x: 0, y: 0 };
-
-const changed = () => listeners.forEach((listener) => listener());
-
-/** For the chips: subscribe, then ask `isAwaited`. */
-export function onAwaitedChange(listener: () => void): () => void {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-}
-export const isAwaited = (chip: string): boolean => isOrderChipId(chip) && waiting.has(chip);
+let press: Point = { x: 0, y: 0 };
 
 /** Remembers the latest press on the page. Returns what stops it. */
 export function watchPresses(): () => void {
@@ -53,76 +56,67 @@ export function watchPresses(): () => void {
     return () => window.removeEventListener("pointerdown", remember, { capture: true });
 }
 
-/** The chip an order of this status is counted on, if it has one. */
-export function chipOf(status: OrderStatus): OrderChipId | null {
-    // A return awaiting pickup is confirmed work (ORDER_CHIP_PREDICATES).
-    if (status === "return_pending") return "confirmed";
-    return isOrderChipId(status) ? status : null;
-}
-
-/** Called when the merchant moves one order. Its card flies once the list has changed. */
-export function expectMove(order: Pick<Order, "id" | "status" | "customer_name">, status: OrderStatus): void {
+/**
+ * Called when the merchant moves one order; its card flies once the list has
+ * changed. Returns what to call with the answer of the save. Saved with nothing
+ * to show in the list (another tab is open), the tag goes on its own.
+ */
+export function expectMove(order: Pick<Order, "id" | "status" | "customer_name">, status: OrderStatus): (saved: boolean) => void {
     const chip = chipOf(status);
-    if (!chip || chip === chipOf(order.status) || isStill()) return;
-    const move: ExpectedMove = { status, chip, name: order.customer_name, at: performance.now(), from: press };
+    if (!chip || chip === chipOf(order.status) || isStill()) return () => undefined;
+    const last = lastMoves.get(order.id);
+    const move: ExpectedMove = {
+        id: order.id,
+        name: order.customer_name,
+        status,
+        chip,
+        before: order.status,
+        undo: last?.from === status && last.to === order.status,
+        press,
+    };
+    lastMoves.set(order.id, { from: order.status, to: status });
     expected.set(order.id, move);
-    waiting.add(chip);
-    changed();
-    window.setTimeout(() => {
-        if (expected.get(order.id) === move) forgetMove(order.id);
-    }, EXPIRES_MS);
+    awaitOn(chip);
+    window.setTimeout(() => forgetMove(move), EXPIRES_MS);
+    return (saved) => {
+        if (saved) window.setTimeout(() => flyAway(move, null), LIST_IS_LATE_MS);
+        else forgetMove(move);
+    };
 }
 
-export function forgetMove(orderId: string): void {
-    const move = expected.get(orderId);
-    if (!move) return;
-    expected.delete(orderId);
-    land(move.chip);
+export const expectedMoves = (): readonly ExpectedMove[] => [...expected.values()];
+
+export function forgetMove(move: ExpectedMove): void {
+    if (take(move)) land(move.chip);
 }
 
-export const expectedMoves = (): ReadonlyMap<string, ExpectedMove> => expected;
+/** False when it has flown already, or a newer move of the same order replaced it. */
+function take(move: ExpectedMove): boolean {
+    return expected.get(move.id) === move && expected.delete(move.id);
+}
 
 /** `card`: a copy of the card that has left the list and the place it had; without it only the tag flies. */
-export function flyMove(orderId: string, card: { copy: HTMLElement; place: DOMRect } | null): void {
-    const move = expected.get(orderId);
-    if (!move) return;
-    expected.delete(orderId);
+export function flyAway(move: ExpectedMove, card: { copy: HTMLElement; place: DOMRect } | null): void {
+    if (!take(move)) return;
     const chip = chipOnScreen(move.chip);
     if (!chip) return land(move.chip);
 
-    const now = performance.now();
-    const ms = now - lastFlightAt < QUICK_WITHIN_MS ? QUICK_MS : FLIGHT_MS;
-    lastFlightAt = now;
-
+    const ms = pace();
     const layer = pictureLayer("data-order-flight", 45);
-    const tag = tagFor(move);
+    const tag = tagFor(move.status, move.name);
     layer.append(tag.across);
-
     const width = tag.face.offsetWidth;
     const height = tag.face.offsetHeight;
+
+    const left = move.undo ? chipOnScreen(chipOf(move.before)) : null;
     const start = card
-        ? {
-            x: clamp(move.from.x, card.place.left + width / 2 + 16, card.place.right - width / 2 - 16),
-            y: clamp(card.place.top + card.place.height / 2, 40, innerHeight - 40),
-        }
-        : { x: move.from.x, y: move.from.y };
-    const goal = chip.getBoundingClientRect();
-    // A chip that is scrolled away is still a direction: the tag leaves by the top.
-    const end = { x: goal.x + goal.width / 2, y: Math.max(goal.y + goal.height / 2, -height) };
+        ? { x: clamp(move.press.x, card.place.left + width / 2 + 16, card.place.right - width / 2 - 16), y: middleInView(card.place) }
+        : left ? centreOf(left) : move.press;
+    const goal = centreOf(chip);
+    if (card) closeCard(layer, card, move.status, { centre: start, width, height }, ms);
 
-    if (card) closeCard(layer, card, move.status, start, { width, height }, ms);
-
-    // Across and up run on their own curves; that is what bends the path.
     const lift = card ? 0.24 : 0;
-    const travel: KeyframeAnimationOptions = { duration: ms * (1 - lift), delay: ms * lift, fill: "both" };
-    tag.across.animate(
-        { transform: [`translate3d(${start.x}px,0,0)`, `translate3d(${end.x}px,0,0)`] },
-        { ...travel, easing: "cubic-bezier(.55,0,.35,1)" },
-    );
-    tag.up.animate(
-        { transform: [`translate3d(0,${start.y}px,0)`, `translate3d(0,${end.y}px,0)`] },
-        { ...travel, easing: "cubic-bezier(.5,-.18,.3,1)" },
-    );
+    travel(tag, start, { x: goal.x, y: overTheTop(goal.y, height) }, { duration: ms * (1 - lift), delay: ms * lift }, ["cubic-bezier(.55,0,.35,1)", "cubic-bezier(.5,-.18,.3,1)"]);
     const landing = tag.face.animate(
         card
             ? [
@@ -145,76 +139,68 @@ export function flyMove(orderId: string, card: { copy: HTMLElement; place: DOMRe
 
     window.setTimeout(() => land(move.chip), ms * 0.9);
     chip.animate({ transform: ["none", "scale(1.1)", "none"] }, { duration: 420, delay: ms * 0.88, easing: springEasing() });
+    removeAfter(landing, layer);
+}
+
+/** `hidden`: the card has just come back into the list, and shows only once the tag is there. */
+export function flyHome(move: ExpectedMove, card: { element: HTMLElement; place: DOMRect; hidden: boolean }): void {
+    if (!take(move)) return;
+    // An undo is one press on purpose, however soon it comes: it always takes its time.
+    const ms = FLIGHT_MS;
+    const layer = pictureLayer("data-order-flight", 45);
+    const tag = tagFor(move.before, move.name);
+    layer.append(tag.across);
+    const width = tag.face.offsetWidth;
+    const height = tag.face.offsetHeight;
+
+    const left = chipOnScreen(chipOf(move.before));
+    const from = left ? centreOf(left) : move.press;
+    const centre = { x: card.place.left + card.place.width / 2, y: middleInView(card.place) };
+    travel(tag, { x: from.x, y: overTheTop(from.y, height) }, centre, { duration: ms * WAY }, ["cubic-bezier(.65,0,.45,1)", "cubic-bezier(.7,0,.5,1.18)"]);
+    const landing = tag.face.animate(
+        [
+            { transform: "translate(-50%,-50%) scale(.5)", opacity: 0 },
+            { transform: "translate(-50%,-50%) scale(.62)", opacity: 1, offset: 0.08 },
+            { transform: "translate(-50%,-50%)", opacity: 1, offset: 0.36 },
+            { transform: "translate(-50%,-50%)", opacity: 1, offset: WAY },
+            { transform: "translate(-50%,-50%) scale(1.04)", opacity: 0, offset: WAY + 0.09 },
+            { transform: "translate(-50%,-50%) scale(1.04)", opacity: 0 },
+        ],
+        { duration: ms, fill: "both" },
+    );
+    left?.animate({ transform: ["none", "scale(.94)", "none"] }, { duration: 300, easing: "ease-out" });
+    openCard(layer, card, move.before, { centre, width, height }, { delay: ms * WAY, ms: ms * (1 - WAY) });
+    window.setTimeout(() => land(move.chip), ms * WAY);
+    removeAfter(landing, layer);
+}
+
+/** Across and up run on their own curves; that is what bends the path. */
+function travel(tag: { across: HTMLElement; up: HTMLElement }, from: Point, to: Point, timing: KeyframeAnimationOptions, [across, up]: [string, string]): void {
+    const level = Math.abs(to.y - from.y) < HOP;
+    tag.across.animate({ transform: [`translate3d(${from.x}px,0,0)`, `translate3d(${to.x}px,0,0)`] }, { ...timing, easing: across, fill: "both" });
+    tag.up.animate(
+        // From one chip to another the tag goes under the row, not over the chips between them.
+        level
+            ? { transform: [from.y, from.y + HOP, to.y].map((y) => `translate3d(0,${y}px,0)`), easing: ["cubic-bezier(.3,.6,.6,1)", "cubic-bezier(.4,0,.7,.4)"] }
+            : { transform: [`translate3d(0,${from.y}px,0)`, `translate3d(0,${to.y}px,0)`], easing: up },
+        { ...timing, fill: "both" },
+    );
+}
+
+function removeAfter(landing: Animation, layer: HTMLElement): void {
     const done = () => layer.remove();
     landing.finished.then(done, done);
 }
 
-/** The card takes the status's colour and closes around the place where the tag forms. */
-function closeCard(
-    layer: HTMLElement,
-    card: { copy: HTMLElement; place: DOMRect },
-    status: OrderStatus,
-    centre: { x: number; y: number },
-    tag: { width: number; height: number },
-    ms: number,
-): void {
-    const { place, copy } = card;
-    const box = document.createElement("div");
-    box.style.cssText = `position:absolute;left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`;
-    const flood = document.createElement("div");
-    flood.className = cn(getStatusBadgeStyle(status), "border-0 ring-0 shadow-none");
-    flood.style.cssText = "position:absolute;inset:0";
-    box.append(copy, flood);
-    layer.prepend(box);
-
-    const left = centre.x - place.left - tag.width / 2;
-    const top = centre.y - place.top - tag.height / 2;
-    const shut = `inset(${top}px ${place.width - left - tag.width}px ${place.height - top - tag.height}px ${left}px round ${tag.height / 2}px)`;
-    box.animate(
-        [
-            { clipPath: "inset(0px 0px 0px 0px round 20px)", opacity: 1, easing: "cubic-bezier(.6,0,.15,1)" },
-            { clipPath: shut, opacity: 1, offset: 0.32 },
-            { clipPath: shut, opacity: 0, offset: 0.36 },
-            { clipPath: shut, opacity: 0 },
-        ],
-        { duration: ms, fill: "both" },
-    );
-    // The colour is full before the shape is small, so no cut-off words show at its edges.
-    flood.animate([{ opacity: 0 }, { opacity: 1, offset: 0.11 }, { opacity: 1 }], { duration: ms, fill: "both" });
+/** How long this flight takes. */
+function pace(): number {
+    const now = performance.now();
+    const ms = now - lastFlightAt < QUICK_WITHIN_MS ? QUICK_MS : FLIGHT_MS;
+    lastFlightAt = now;
+    return ms;
 }
 
-/** The status's own sign and colour with the customer's name, as the chips draw them. */
-function tagFor(move: ExpectedMove) {
-    const across = document.createElement("div");
-    const up = document.createElement("div");
-    const face = document.createElement("div");
-    across.style.cssText = up.style.cssText = "position:absolute;left:0;top:0;will-change:transform";
-    face.className = cn(
-        "absolute flex max-w-60 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap will-change-transform",
-        getStatusBadgeStyle(move.status),
-        "border-0 ring-0 shadow-[0_8px_20px_-6px_rgb(0_0_0/0.28)]",
-    );
-    const sign = document.querySelector(`[data-chip="${move.chip}"] svg`)?.cloneNode(true);
-    if (sign) face.append(sign);
-    const name = document.createElement("span");
-    name.className = "truncate";
-    name.textContent = move.name;
-    face.append(name);
-    up.append(face);
-    across.append(up);
-    return { across, up, face };
-}
-
-/** The status's chip, or «المزيد» while the chip is folded under it. */
-function chipOnScreen(chip: OrderChipId): HTMLElement | null {
-    const wanted = document.querySelector<HTMLElement>(`[data-chip="${chip}"]`);
-    if (wanted && wanted.offsetWidth > 0) return wanted;
-    const more = document.querySelector<HTMLElement>('[aria-controls="orders-status-more"]');
-    return more && more.offsetWidth > 0 ? more : null;
-}
-
-function land(chip: OrderChipId): void {
-    if (waiting.delete(chip)) changed();
-}
-
+/** A chip that is scrolled away is still a direction: the tag leaves, or comes in, by the top. */
+const overTheTop = (y: number, height: number) => Math.max(y, -height);
+const middleInView = (place: DOMRect) => clamp(place.top + place.height / 2, 40, innerHeight - 40);
 const clamp = (value: number, low: number, high: number) => (low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value)));

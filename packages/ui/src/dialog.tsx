@@ -5,8 +5,8 @@ import { X } from "lucide-react";
 import { cn } from "@scheniders/shared";
 import { FocusReturnContent } from "./focus-return";
 import { createContext, forwardRef, ComponentPropsWithoutRef, ElementRef, useContext, useState, useRef, useEffect } from "react";
-import { motion, useMotionValue, useTransform, PanInfo, AnimatePresence } from "framer-motion";
-import { DEFAULT_TRANSITION, SPRING_MOVE } from "./motion";
+import { motion, useDragControls, useMotionValue, useTransform, PanInfo, AnimatePresence, type DragControls } from "framer-motion";
+import { DEFAULT_TRANSITION, EASE_MOVE, MOTION, SPRING_MOVE } from "./motion";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -147,13 +147,31 @@ DialogWindowContent.displayName = "DialogWindowContent";
 interface BottomSheetContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
     onClose?: () => void;
     hideCloseButton?: boolean;
+    /**
+     * The sheet's own parts lay out its header, scrolling body and footer and
+     * run to its edges: no handle, close button, inner scroller or padding.
+     * Only a BottomSheetGrip inside it pulls the sheet down, so the body
+     * scrolls without the sheet moving under the thumb. It is force-mounted:
+     * render it inside <AnimatePresence> while the dialog is open, and it
+     * slides away on close instead of vanishing.
+     */
+    flush?: boolean;
+}
+
+const BottomSheetDragContext = createContext<DragControls | null>(null);
+
+/** The part of a `flush` bottom sheet that pulls it down: its header. */
+function BottomSheetGrip({ className, ...props }: ComponentPropsWithoutRef<"div">) {
+    const drag = useContext(BottomSheetDragContext);
+    return <div onPointerDown={(event) => drag?.start(event)} className={cn("touch-none", className)} {...props} />;
 }
 
 const BottomSheetContent = forwardRef<
     ElementRef<typeof DialogPrimitive.Content>,
     BottomSheetContentProps
->(({ className, children, onClose, hideCloseButton = false, ...props }, ref) => {
+>(({ className, children, onClose, hideCloseButton = false, flush = false, ...props }, ref) => {
     const y = useMotionValue(0);
+    const dragControls = useDragControls();
     const [isDragging, setIsDragging] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -177,10 +195,10 @@ const BottomSheetContent = forwardRef<
     };
 
     return (
-        <DialogPortal>
+        <DialogPortal forceMount={flush || undefined}>
             {/* Custom Overlay with animated opacity */}
             <motion.div
-                className="fixed inset-0 z-50 bg-black backdrop-blur-sm"
+                className={cn("fixed inset-0 z-50 bg-black", !flush && "backdrop-blur-sm")}
                 style={{ opacity: backdropOpacity }}
                 onClick={onClose}
                 initial={{ opacity: 0 }}
@@ -190,8 +208,11 @@ const BottomSheetContent = forwardRef<
 
             <FocusReturnContent
                 ref={ref}
+                forceMount={flush || undefined}
                 aria-describedby={props["aria-describedby"] ?? undefined}
                 asChild
+                // A sheet full of buttons opens with the focus on itself, not with a ring around its first button.
+                onOpenAutoFocus={flush ? (e) => { e.preventDefault(); containerRef.current?.focus({ preventScroll: true }); } : undefined}
                 // Prevent dialog from closing when clicking on portal-rendered components (like DateTimePicker)
                 onPointerDownOutside={(e) => {
                     const target = e.target as HTMLElement;
@@ -211,6 +232,7 @@ const BottomSheetContent = forwardRef<
             >
                 <motion.div
                     ref={containerRef}
+                    data-modal-focus={flush ? "" : undefined}
                     className={cn(
                         // Bottom sheet positioning
                         "fixed bottom-0 left-0 right-0 z-50",
@@ -222,48 +244,57 @@ const BottomSheetContent = forwardRef<
                         "max-h-[92vh]",
                         // Overflow
                         "overflow-hidden flex flex-col",
+                        flush && "outline-none",
                         className
                     )}
                     style={{
                         y,
-                        paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+                        paddingBottom: flush ? undefined : "max(1rem, env(safe-area-inset-bottom))",
                     }}
                     initial={{ y: "100%" }}
                     animate={{ y: 0 }}
-                    exit={{ y: "100%" }}
+                    exit={{ y: "100%", transition: { duration: MOTION.base, ease: EASE_MOVE } }}
                     transition={SPRING_MOVE}
                     drag="y"
+                    dragListener={!flush}
+                    dragControls={dragControls}
                     dragConstraints={{ top: 0, bottom: 0 }}
                     dragElastic={{ top: 0, bottom: 0.5 }}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
                 >
-                    {/* Drag Handle */}
-                    <div className="flex-shrink-0 pt-3 pb-2 cursor-grab active:cursor-grabbing">
-                        <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />
-                    </div>
+                    {flush ? (
+                        <BottomSheetDragContext.Provider value={dragControls}>{children}</BottomSheetDragContext.Provider>
+                    ) : (
+                        <>
+                            {/* Drag Handle */}
+                            <div className="flex-shrink-0 pt-3 pb-2 cursor-grab active:cursor-grabbing">
+                                <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto" />
+                            </div>
 
-                    {/* Close button - positioned absolutely */}
-                    {!hideCloseButton && (
-                        <DialogPrimitive.Close className="absolute right-3 top-3 rounded-xl p-2.5 text-[var(--foreground-muted)] transition-all hover:text-foreground hover:bg-[var(--background)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] disabled:pointer-events-none z-10">
-                            <X className="h-5 w-5" />
-                            <CloseButtonLabel />
-                        </DialogPrimitive.Close>
+                            {/* Close button - positioned absolutely */}
+                            {!hideCloseButton && (
+                                <DialogPrimitive.Close className="absolute right-3 top-3 rounded-xl p-2.5 text-[var(--foreground-muted)] transition-all hover:text-foreground hover:bg-[var(--background)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] disabled:pointer-events-none z-10">
+                                    <X className="h-5 w-5" />
+                                    <CloseButtonLabel />
+                                </DialogPrimitive.Close>
+                            )}
+
+                            {/* Scrollable content */}
+                            <div
+                                className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
+                                onTouchStart={(e) => {
+                                    // Prevent drag from interfering with scroll
+                                    const target = e.currentTarget;
+                                    if (target.scrollTop > 0) {
+                                        e.stopPropagation();
+                                    }
+                                }}
+                            >
+                                {children}
+                            </div>
+                        </>
                     )}
-
-                    {/* Scrollable content */}
-                    <div
-                        className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
-                        onTouchStart={(e) => {
-                            // Prevent drag from interfering with scroll
-                            const target = e.currentTarget;
-                            if (target.scrollTop > 0) {
-                                e.stopPropagation();
-                            }
-                        }}
-                    >
-                        {children}
-                    </div>
                 </motion.div>
             </FocusReturnContent>
         </DialogPortal>
@@ -382,6 +413,7 @@ export {
     DialogContent,
     DialogWindowContent,
     BottomSheetContent,
+    BottomSheetGrip,
     SheetContent,
     DialogHeader,
     DialogFooter,

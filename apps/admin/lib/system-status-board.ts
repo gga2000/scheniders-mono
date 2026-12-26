@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { SlotState } from "@/components/shared/kit/slot-strip";
 import type { ConsoleLang } from "@/lib/console-lang";
-import { formatTime } from "@/lib/format";
+import { formatTime, spanWords } from "@/lib/format";
 import { gatesSchema } from "@/lib/build-gates";
 import { detailSchema, PARTS, partSchema, stateSchema, signalsSchema, type Part, type PartState } from "@/lib/system-status";
 
@@ -21,6 +21,8 @@ export const incidentSchema = z.object({
   started_at: z.string(),
   ended_at: z.string().nullable(),
   fact: z.string(),
+  /** What its first check found: a row from before details were kept has none. */
+  detail: z.unknown().optional(),
 });
 
 /** system_status_board: what the page draws, in one read. */
@@ -38,6 +40,8 @@ export const statusAnswerSchema = z.object({
   orders: signalsSchema.shape.orders,
   /** null: the counts could not be read; the status itself still shows. */
   gates: gatesSchema.nullable(),
+  /** The demo store's address, where staff can try an order; null when there is none. */
+  demo_store: z.url().nullable(),
   now: z.string(),
 });
 export type StatusAnswer = z.infer<typeof statusAnswerSchema>;
@@ -78,9 +82,10 @@ export function slotLabels(nowMs: number, lang: ConsoleLang): string[] {
   });
 }
 
-/** Every part in the page's order, with its newest check, or null before its first check. */
+/** Every part with its newest check, or null before its first one: what needs someone first, the rest in the page's order. */
 export function partsInOrder(board: z.infer<typeof boardSchema>): Array<{ part: Part; row: BoardPart | null }> {
-  return PARTS.map((part) => ({ part, row: board.parts.find((p) => p.part === part) ?? null }));
+  const rank = (row: BoardPart | null) => (row?.state === "down" ? 0 : row?.state === "warn" ? 1 : 2);
+  return PARTS.map((part) => ({ part, row: board.parts.find((p) => p.part === part) ?? null })).sort((a, b) => rank(a.row) - rank(b.row));
 }
 
 export interface BoardLead {
@@ -108,30 +113,7 @@ export function openSince(board: z.infer<typeof boardSchema>, part: Part): strin
   return board.incidents.find((i) => i.part === part && i.ended_at === null)?.started_at ?? null;
 }
 
-/** An Iraqi count: "دقيقة", "دقيقتين", "3 دقايق", "11 دقيقة". */
-function arCount(n: number, [one, two, few, many]: readonly [string, string, string, string]): string {
-  if (n === 1) return one;
-  if (n === 2) return two;
-  return n <= 10 ? `${n} ${few}` : `${n} ${many}`;
-}
-const AR_MINUTES = ["دقيقة", "دقيقتين", "دقايق", "دقيقة"] as const;
-const AR_HOURS = ["ساعة", "ساعتين", "ساعات", "ساعة"] as const;
-const AR_DAYS = ["يوم", "يومين", "أيام", "يوم"] as const;
-
-/** "25 min", "3 h 10 min", "1 day 3 h": how long a red stretch lasted. */
+/** How long a red stretch lasted, a minute at least. */
 export function lastedWords(fromMs: number, toMs: number, lang: ConsoleLang): string {
-  const minutes = Math.max(1, Math.round((toMs - fromMs) / 60_000));
-  const ar = lang === "ar";
-  if (minutes < 60) return ar ? arCount(minutes, AR_MINUTES) : `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) {
-    const rest = minutes % 60;
-    if (ar) return rest === 0 ? arCount(hours, AR_HOURS) : `${arCount(hours, AR_HOURS)} و${arCount(rest, AR_MINUTES)}`;
-    return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
-  }
-  const days = Math.floor(hours / 24);
-  const restHours = hours % 24;
-  if (ar) return restHours === 0 ? arCount(days, AR_DAYS) : `${arCount(days, AR_DAYS)} و${arCount(restHours, AR_HOURS)}`;
-  const dayWord = days === 1 ? "day" : "days";
-  return restHours === 0 ? `${days} ${dayWord}` : `${days} ${dayWord} ${restHours} h`;
+  return spanWords(Math.max(1, Math.round((toMs - fromMs) / 60_000)), lang);
 }

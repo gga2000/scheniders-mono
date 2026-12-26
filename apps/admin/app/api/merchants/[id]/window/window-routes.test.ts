@@ -53,6 +53,7 @@ const facts = (owner: { user_id: string | null; email: string | null }) => ({
     receipt: null,
     chat: null,
     call_back: null,
+    renewal_call: null,
   },
   error: null,
 });

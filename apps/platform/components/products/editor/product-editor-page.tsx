@@ -1,43 +1,21 @@
 "use client";
 
-import { pricePerUnit, productSoldBy } from "@scheniders/shared";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useProductEditor, type EditorInvalidField, type EditorRefusal } from "@/hooks/use-product-editor";
-import { useSupplyRecipeUses } from "@/hooks/use-supply-recipe-uses";
+import type { EditorInvalidField, EditorRefusal } from "@/hooks/use-product-editor";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import { usePhotosOffered } from "@/hooks/use-photos-offered";
-import { useTenant } from "@/hooks/use-tenant";
-import { useStorefrontUrl } from "@/hooks/use-storefront-url";
-import { useStoreLooks } from "@/hooks/use-store-looks";
-import { LOOKS_THAT_DRAW_SIZES } from "@/lib/store-templates/size-looks";
-import { useAuth } from "@/components/auth/auth-provider";
-import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
-import { makePhotosPath } from "@/lib/product-photos/links";
-import type { Product } from "@/types/product";
 import { ProductEditorHeader } from "./product-editor-header";
 import { ProductMainCard } from "./product-main-card";
 import { ProductPriceCard } from "./product-price-card";
 import { ProductStockCard } from "./product-stock-card";
-import { ProductStoreParts, PART } from "./product-store-parts";
-import { ProductMoreOptions, MORE_ROW } from "./product-more-options";
+import { ProductStoreParts } from "./product-store-parts";
+import { ProductMoreOptions } from "./product-more-options";
 import { ProductSaveBar } from "./product-save-bar";
-import { useMoreRows } from "./more-options";
-import { usePhotoChanges } from "./use-photo-changes";
-import { useSpecChanges } from "./use-spec-changes";
+import { MORE_ROW, PART } from "./part-ids";
+import { useProductEditorPage, type ProductEditorPageProps, type SaveOutcome } from "./use-product-editor-page";
 import { DigitalFieldsSection } from "./digital-fields-section";
 import { ServiceFieldsSection } from "./service-fields-section";
 import { BundleBuilderSection } from "./bundle-builder-section";
-
-interface ProductEditorPageProps {
-    product?: Product | null;
-    mode: "create" | "edit";
-    /** Create mode: start as an internal supply (Supplies tab → Add). */
-    defaultIsSupply?: boolean;
-    /** A member without products.edit: everything reads, nothing saves. */
-    readOnly?: boolean;
-}
 
 /** Where a refused save sends the merchant: the folded row to open, then the field to focus. */
 const REFUSAL_TARGETS: Record<EditorInvalidField, { row?: string; focus: string }> = {
@@ -57,44 +35,14 @@ const REFUSAL_TARGETS: Record<EditorInvalidField, { row?: string; focus: string 
  * on screen: price, stock and only the options the product uses. Every value
  * sits in a box, and one bar at the bottom saves every change.
  */
-export function ProductEditorPage({ product, mode, defaultIsSupply = false, readOnly = false }: ProductEditorPageProps) {
-    const editor = useProductEditor({ product, mode, defaultIsSupply });
-    const { formData, updateField } = editor;
+export function ProductEditorPage(props: ProductEditorPageProps) {
+    const p = useProductEditorPage(props);
+    const { editor, mode, productId, readOnly, formData, updateField, rows: moreRows, photos, specs, changed, anyChanged, refusedWith, asksSize, unsaved, guideFocus, hasStock, priceToCheck, archived, product } = p;
     const { t } = useLanguage();
     const textDir = useTextDir();
-    // A supply used in recipes cannot be unticked (the database refuses it).
-    const checkRecipeUses = mode === "edit" && !!product?.is_supply;
-    const { data: recipeUsesCount, isError: recipeUsesFailed } = useSupplyRecipeUses(product?.id, checkRecipeUses);
-    // null while the count loads: the toggle stays locked until it is known. If
-    // the count cannot be read, the database still refuses a bad untick.
-    const recipeUses = checkRecipeUses ? (recipeUsesCount ?? (recipeUsesFailed ? 0 : null)) : 0;
-    const productId = mode === "edit" ? product?.id : undefined;
-
-    // The saved product's store page, for «شوف بالمتجر»: only once it is saved,
-    // shown and active, or the link would open a missing page.
-    const { tenantId } = useAuth();
-    const storefrontUrl = useStorefrontUrl(useTenant().data?.slug ?? "", tenantId);
-    const hasStorePage = !!product && !product.is_supply && product.is_visible !== false && product.status === "active";
-    const storeUrl = hasStorePage && storefrontUrl ? `${storefrontUrl}/products/${encodeURIComponent(product.slug || product.id)}` : undefined;
-
-    // The setup guide's first product: only the fields a first sale needs
-    // show (name, photo, price, stock), and the guide follows what is typed.
-    const guideStep = useGuideSetup((s) => s.step);
-    const setProductDraft = useGuideSetup((s) => s.setProductDraft);
-    const guideFollows = guideStep === "product" && !formData.is_supply;
-    const guideFocus = guideFollows && mode === "create";
-    const { name: draftName, image_url: draftImage, price: draftPrice, stock_quantity: draftStock } = formData;
-    useEffect(() => {
-        setProductDraft(guideFollows ? { name: draftName, imageUrl: draftImage, price: draftPrice, stock: draftStock } : null);
-    }, [guideFollows, draftName, draftImage, draftPrice, draftStock, setProductDraft]);
-    useEffect(() => () => setProductDraft(null), [setProductDraft]);
 
     // A refused save opens the folded row that holds the field, then focuses it,
     // so a save never fails on a field the merchant cannot see.
-    // One open-state for every folding row. Every store page part starts as its
-    // tile: a filled one shows what it holds with «عدّل», an empty one says «أضف»
-    // (an empty part left open only repeated "nothing yet" beside its own fields).
-    const moreRows = useMoreRows([]);
     const { openRows, open: openRow } = moreRows;
     const handledRefusal = useRef<EditorRefusal | null>(null);
     useEffect(() => {
@@ -111,9 +59,6 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.focus({ preventScroll: true });
     }, [editor.refusal, openRows, openRow]);
 
-    const hasStock = formData.product_type !== "digital" && formData.product_type !== "service";
-    const asksSize = useStoreLooks().some((id) => LOOKS_THAT_DRAW_SIZES.has(id));
-
     // A line elsewhere on the page opens a folded row and lands in its field, once the row has drawn it.
     const [reveal, setReveal] = useState<{ row: string; focus: string } | null>(null);
     useEffect(() => {
@@ -128,79 +73,14 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         setReveal({ row, focus });
     };
 
-    // Gallery photos and specs wait for the bar with every other change; they go once the product saved.
-    const photos = usePhotoChanges(productId);
-    const specs = useSpecChanges(productId);
-    const [sendingHeld, setSendingHeld] = useState(false);
-    // Closing the tab warns while they wait or are going up, like the editor does for its fields.
-    const held = photos.count > 0 || specs.count > 0 || sendingHeld;
-    const unsaved = editor.isDirty || photos.count > 0 || specs.count > 0;
-    useEffect(() => {
-        if (!held) return;
-        const warn = (e: BeforeUnloadEvent) => {
-            e.preventDefault();
-            e.returnValue = "";
-        };
-        window.addEventListener("beforeunload", warn);
-        return () => window.removeEventListener("beforeunload", warn);
-    }, [held]);
-    /** True when every held photo and spec went up. */
-    const sendHeld = async (createdId?: string) => {
-        setSendingHeld(true);
-        const photosSent = await photos.apply(createdId, editor.swapMainPhoto);
-        const specsSent = await specs.apply(createdId);
-        setSendingHeld(false);
-        return photosSent && specsSent;
-    };
-    // A price under 1,000 is asked about once before it saves («35» meant 35,000); «لا، 35 صحيح» keeps that number.
-    const [smallPriceOk, setSmallPriceOk] = useState<number | null>(null);
-    // Sold by the kilo: the price people read and type is the kilo's (idea 18).
-    const soldByUnit = productSoldBy(formData);
-    const unitPrice = soldByUnit ? pricePerUnit(formData.price, soldByUnit.step) : formData.price;
-    const [priceAsked, setPriceAsked] = useState(false);
-    const priceToCheck =
-        !formData.is_supply && formData.price > 0 && unitPrice < 1000 && smallPriceOk !== formData.price && (mode === "create" || editor.changedFields.includes("price"));
-    /** `next`: a new product is added and the page clears for the one after it (shops add several in a row). */
-    const saveAll = async (next = false): Promise<boolean> => {
-        if (priceToCheck) {
-            setPriceAsked(true);
-            document.getElementById("product-price")?.scrollIntoView({ behavior: "smooth", block: "center" });
-            return false;
-        }
-        setPriceAsked(false);
-        // A new product's photos and specs go under the id the save makes, before its edit page opens.
-        if (mode === "create") {
-            let heldSent = true;
-            const saved = await editor.save({ afterCreate: async (id) => (heldSent = await sendHeld(id)), next });
-            // A held photo or spec that did not go up opens the new product (the toast says what to add again)
-            // instead of being cleared away for the next one.
-            if (!saved || !next || !heldSent) return saved;
-            photos.clear();
-            specs.clear();
-            // The part the last product used stays open for the next one (shops fill the same specs for each perfume).
-            const parts = Object.values(PART) as string[];
-            moreRows.openRows.forEach((id) => !parts.includes(id) && moreRows.close(id));
-            window.scrollTo({ top: 0, behavior: "smooth" });
-            document.getElementById("product-name")?.focus({ preventScroll: true });
-            return true;
-        }
-        return (await editor.save()) && (await sendHeld());
+    /** What the page does once a save ended: it goes to the price that waits for an answer, or back to the top for the next product. */
+    const follow = (outcome: SaveOutcome) => {
+        if (outcome === "price") document.getElementById("product-price")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (outcome !== "next") return;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        document.getElementById("product-name")?.focus({ preventScroll: true });
     };
 
-    // Asked for a new product too: the message that it was added offers them (useProductEditor).
-    const photosOffered = usePhotosOffered(!readOnly && !guideFocus && !formData.is_supply);
-    const router = useRouter();
-    /** They are made of the photo as it is saved, so what waits for the bar is saved first. */
-    const makeProfessional = async () => {
-        if (!productId) return;
-        if ((editor.isDirty || photos.count > 0 || specs.count > 0) && !(await saveAll())) return;
-        router.push(makePhotosPath(productId));
-    };
-
-    // What changed since the last save gets a dot where it sits, and the bar's names lead to it.
-    // A new product is all new: dots there would only repeat the bar's list of what it needs.
-    const changed = new Set<string>(mode === "edit" ? [...editor.changedFields, ...(specs.count > 0 ? ["specs"] : [])] : []);
-    const anyChanged = (...keys: (keyof typeof formData)[]) => keys.some((k) => changed.has(k));
     const FOCUS_OF: Record<string, string> = {
         name: "product-name",
         short: "product-short-description",
@@ -228,25 +108,6 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
         el?.scrollIntoView({ behavior: "smooth", block: "center" });
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement) el.focus({ preventScroll: true });
     };
-    const discardAll = () => {
-        editor.discard();
-        photos.clear();
-        specs.clear();
-    };
-    // The name and price say a refused save under their own box.
-    const refusedWith = (field: EditorInvalidField) => {
-        const r = editor.refusal;
-        return r ? ([r, ...(r.also ?? [])].find((x) => x.field === field)?.message ?? null) : null;
-    };
-
-    // One switch for «ظاهر بالمتجر» (Ali, 6 Dec): the store shows a product that
-    // is active and visible. Drafts are gone; an old one turns active when shown.
-    const archived = formData.status === "archived";
-    const shownInStore = formData.status === "active" && formData.is_visible;
-    const setShownInStore = (on: boolean) => {
-        updateField("is_visible", on);
-        if (on && formData.status !== "active") updateField("status", "active");
-    };
 
     return (
         <div className="bidi-text min-h-screen bg-[var(--background)] [&_:focus-visible]:outline-[color:var(--foreground)]!">
@@ -258,8 +119,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                 onDuplicate={mode === "edit" ? editor.duplicateProduct : undefined}
                 onArchive={archived ? undefined : () => updateField("status", "archived")}
                 onRestore={archived ? () => updateField("status", "active") : undefined}
-                visible={formData.is_supply || archived ? undefined : { on: shownInStore, onChange: setShownInStore }}
-                storeUrl={storeUrl}
+                visible={formData.is_supply || archived ? undefined : { on: p.shownInStore, onChange: p.setShownInStore }}
+                storeUrl={p.storeUrl}
                 reportUrl={productId && !formData.is_supply ? `/products/${productId}/report` : undefined}
                 readOnly={readOnly}
             />
@@ -313,7 +174,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                             readOnly={readOnly}
                             nameError={refusedWith("name")}
                             photoChanges={photos.changes}
-                            onProfessional={photosOffered ? () => void makeProfessional() : undefined}
+                            onProfessional={p.photosOffered ? () => void p.makeProfessional().then(follow) : undefined}
                             changed={changed}
                         />
 
@@ -346,13 +207,8 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 priceError={refusedWith("price")}
                                 onWebsitePrice={guideFocus ? undefined : () => revealRow(MORE_ROW.storePrice, "product-website-price")}
                                 changed={anyChanged("price", "compare_at_price", "cost", "floor_price")}
-                                shortPrice={priceToCheck ? { asked: priceAsked, onKeep: () => setSmallPriceOk(formData.price) } : null}
-                                sellUnit={formData.product_type === "physical" && !formData.is_supply ? {
-                                    stickersFor: product?.check_by === "sticker" ? productId : undefined,
-                                    lockedReason: formData.variants.length > 0
-                                        ? t("sellUnit.lockedSizes")
-                                        : (product?.reserved_quantity ?? 0) > 0 ? t("sellUnit.lockedReserved") : null,
-                                } : undefined}
+                                shortPrice={priceToCheck ? { asked: p.priceAsked, onKeep: p.keepSmallPrice } : null}
+                                sellUnit={p.sellUnit}
                             />
                             {hasStock && (
                                 <div id="section-stock" className="scroll-mt-36">
@@ -372,7 +228,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                     editor={editor}
                                     mode={mode}
                                     productId={productId}
-                                    recipeUses={recipeUses}
+                                    recipeUses={p.recipeUses}
                                     rows={moreRows}
                                     readOnly={readOnly}
                                     asksSize={asksSize}
@@ -391,7 +247,7 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                                 readOnly={readOnly}
                                 changed={changed}
                                 asksSize={asksSize}
-                                hasStorePage={hasStorePage}
+                                hasStorePage={p.hasStorePage}
                                 unsaved={unsaved}
                             />
                         </div>
@@ -406,12 +262,12 @@ export function ProductEditorPage({ product, mode, defaultIsSupply = false, read
                         priceToCheck={priceToCheck}
                         photosChanged={photos.count}
                         specsChanged={specs.count}
-                        photosSaving={sendingHeld}
-                        onSave={() => void saveAll()}
-                        onSaveNext={mode === "create" && !guideFocus ? () => void saveAll(true) : undefined}
+                        photosSaving={p.sendingHeld}
+                        onSave={() => void p.saveAll().then(follow)}
+                        onSaveNext={mode === "create" && !guideFocus ? () => void p.saveAll(true).then(follow) : undefined}
                         withCategory={!guideFocus}
                         onJump={jumpTo}
-                        onDiscard={discardAll}
+                        onDiscard={p.discardAll}
                     />
                 )}
             </div>

@@ -43,7 +43,8 @@ import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
  */
 export function useOrderBulkOperations() {
     const {
-        orders,
+        // A tick can be on any row on screen, the ones from outside the date window too.
+        heldOrders: orders,
         filteredOrders,
         bulkUpdateStatus,
         bulkReschedule,

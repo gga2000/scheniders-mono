@@ -87,7 +87,8 @@ import { PreviewBrandSurface } from "@/components/preview-brand-surface";
 import { PreviewSettingSpot } from "@/components/preview-setting-spot";
 import { PreviewSectionPictures } from "@/components/preview-section-pictures";
 import { PreviewExamplesBar } from "@/components/preview-examples-bar";
-import { exampleMaxDiscount, exampleProducts, examplesToShow } from "@/lib/example-products";
+import { exampleMaxDiscount } from "@/lib/example-product";
+import { exampleProducts, examplesToShow } from "@/lib/example-products";
 import { sampleProducts } from "@/lib/section-picture-samples";
 import { getTemplate } from "@/templates/registry";
 import type { Product, Category } from "@/lib/types";
@@ -540,7 +541,7 @@ export default async function PreviewPage({
     );
   }
 
-  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products);
+  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products, v2.commerce);
 
   const renderCtx = {
     // Pruned: the live renderer is a client component, so this

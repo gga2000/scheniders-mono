@@ -17,8 +17,10 @@ import { FullCardPrice } from "./card/full-card-price";
 import { FullCardMobile } from "./card/full-card-mobile";
 import { FullCardActions } from "./card/full-card-actions";
 import { PrimeChip } from "./card/prime-chip";
+import { PrintLabelButton } from "./card/print-label-button";
 import { WhatsAppStepsStrip } from "./card/whatsapp-steps-strip";
 import { PrimeBands } from "./card/prime-bands";
+import { OwnTestBand } from "./card/own-test-band";
 import { ShopperBand } from "./card/shopper-band";
 import { NeedsYouRing } from "./card/needs-you-ring";
 import { NewCardRow } from "./card/new/new-card-row";
@@ -41,7 +43,7 @@ function FullOrderCard(props: OrderCardProps) {
     // useNewCardRoom); tablets, phones and the semi-compact list keep the classic one. One click in the
     // toolbar brings the classic card back on any device.
     const newLook = look === "new" && room && props.compact !== 1;
-    const { blacklistDialogMode, blacklistDialogOpen, blacklistEntry, compact, duplicateAlert, getLayoutId, hasDuplicates, hasRefund, isBlacklisted, isNew, isReturn, isSelected, isShopOrder, isUrgent, items, onAddToBlacklist, onCancelWithReason, onRemoveFromBlacklist, onShowDuplicates, onToggleSelection, onViewDetails, order, setBlacklistDialogOpen } = m;
+    const { blacklistDialogMode, blacklistDialogOpen, blacklistEntry, compact, duplicateAlert, getLayoutId, hasDuplicates, hasRefund, isBlacklisted, isNew, isReturn, isSelected, isShopOrder, isUrgent, items, onAddToBlacklist, onCancelWithReason, onPrintLabel, onRemoveFromBlacklist, onShowDuplicates, onToggleSelection, onViewDetails, order, setBlacklistDialogOpen } = m;
     return (
         <>
         <motion.div
@@ -212,6 +214,7 @@ function FullOrderCard(props: OrderCardProps) {
                     <div data-card-area="actions" className="hidden flex-shrink-0 flex-col items-end gap-2 md:flex">
                         <div className="flex flex-wrap items-center justify-end gap-1.5 empty:hidden">
                             <PrimeChip order={order} />
+                            {onPrintLabel && compact === 0 && <PrintLabelButton order={order} onPrint={onPrintLabel} />}
                         </div>
                         {/* WhatsApp line in the buttons' tray (Minors #3: Ali 12-06 steps, 12-07 one tray + dots); no wider than the buttons */}
                         <FullCardActions m={m} footer={<WhatsAppStepsStrip order={order} docked={m.actionDock} onOpenHistory={() => onViewDetails(order)} />} />
@@ -219,8 +222,9 @@ function FullOrderCard(props: OrderCardProps) {
                     </>}
                     </div>
                 </div>
-                {/* What the shopper asked or changed on their own page, as tiles inside the card */}
+                {/* The owner's own test, and what the shopper asked or changed on their own page, as tiles inside the card */}
                 <div className={cn("flex flex-col gap-2 empty:hidden", compact === 1 ? "px-2.5 pb-2.5" : "px-4 pb-4")}>
+                    <OwnTestBand order={order} />
                     <ShopperBand order={order} onCancel={() => onCancelWithReason?.(order)} />
                 </div>
                 <PrimeBands m={m} />

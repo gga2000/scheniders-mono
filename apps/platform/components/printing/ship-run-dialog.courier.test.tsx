@@ -37,7 +37,8 @@ function renderDialog(props: { primeLinked?: boolean; withPrime: boolean; onCour
             primeLinked={props.primeLinked ?? false}
             withPrime={props.withPrime}
             courierChoice={props.onCourier ? { courier: props.withPrime ? "prime" : "other", onChange: props.onCourier } : undefined}
-            onShip={() => {}}
+            onShip={async () => true}
+            onShipped={() => {}}
         />,
     );
 }
@@ -52,8 +53,9 @@ describe("ShipRunDialog follows who delivers", () => {
         expect(screen.getByText("printing.linkPrime")).toBeTruthy();
     });
 
-    it("another company: the labels PDF alone, no Prime file or Prime link", () => {
+    it("own driver or another company: the labels PDF alone, no Prime file or Prime link", () => {
         renderDialog({ withPrime: false });
+        expect(screen.getByText("printing.shipButtonPdf")).toBeTruthy();
         expect(screen.getByText("printing.shipTitleOther")).toBeTruthy();
         expect(screen.getByText("printing.shipSubtitlePdf")).toBeTruthy();
         expect(primeFileStep()).toBeNull();
@@ -61,9 +63,10 @@ describe("ShipRunDialog follows who delivers", () => {
         expect(screen.getByText("printing.shipStepsNotePdf")).toBeTruthy();
     });
 
-    it("an admin can switch the company from the dialog", () => {
+    it("an admin can switch who delivers from the dialog, their own driver first", () => {
         const onCourier = vi.fn();
         renderDialog({ withPrime: false, onCourier });
+        expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["printing.courierOther", "printing.courierPrime"]);
         expect(screen.getByTestId("ship-courier-other").getAttribute("aria-checked")).toBe("true");
         fireEvent.click(screen.getByTestId("ship-courier-prime"));
         expect(onCourier).toHaveBeenCalledWith("prime");
@@ -79,7 +82,7 @@ describe("DispatchActionBar ship button", () => {
     const renderBar = (primeLinked: boolean, withPrime: boolean) =>
         render(<DispatchActionBar selectedCount={2} shipping={false} primeLinked={primeLinked} withPrime={withPrime} onShip={() => {}} onPrint={() => {}} />);
 
-    it("says just PDF for a shop on another company", () => {
+    it("hands to the driver in a shop without Prime", () => {
         renderBar(false, false);
         expect(screen.getByText("printing.shipButtonPdf")).toBeTruthy();
     });

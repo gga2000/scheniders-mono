@@ -3,11 +3,8 @@
 import { PhoneCall, UserCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import { orderSelfConfirm } from "@/lib/orders/self-confirm";
+import { waitingSelfConfirm } from "@/lib/orders/self-confirm";
 import type { Order } from "@/types/order";
-
-/** Before the shop confirmed it itself. */
-const WAITING: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]);
 
 /**
  * The shopper confirmed their own details on the thank-you page. Always its
@@ -17,8 +14,8 @@ const WAITING: ReadonlySet<string> = new Set(["new", "contacted", "no_response"]
  */
 export function SelfConfirmedChip({ order, className }: { order: Order; className?: string }) {
     const { t } = useLanguage();
-    const trust = orderSelfConfirm(order);
-    if (!trust || !WAITING.has(order.status)) return null;
+    const trust = waitingSelfConfirm(order);
+    if (!trust) return null;
     const call = trust === "call";
     const Icon = call ? PhoneCall : UserCheck;
     return (

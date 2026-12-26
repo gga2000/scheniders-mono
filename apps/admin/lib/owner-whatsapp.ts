@@ -13,6 +13,13 @@ export function ownerWhatsAppNumber(raw: string | null | undefined): string | nu
   return local ? `964${local.slice(1)}` : null;
 }
 
+/** A link that rings the owner, or null without a number. A landline still rings; only WhatsApp needs an Iraqi mobile. */
+export function ownerDialLink(raw: string | null | undefined): string | null {
+  const mobile = ownerWhatsAppNumber(raw);
+  if (mobile) return `tel:+${mobile}`;
+  return raw ? `tel:${raw.replace(/\s+/g, "")}` : null;
+}
+
 /** A WhatsApp chat with `number`, the message `text` ready to send. */
 export function whatsAppChatLink(number: string, text: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

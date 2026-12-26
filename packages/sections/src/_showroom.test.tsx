@@ -297,6 +297,13 @@ describe("order timeline", () => {
     expect(words).not.toMatch(/قبل ما تدفع|before you pay|تشوفه|see it|افتح|inspect/i);
   });
 
+  it("gives a step's title and its words a line each, so both start on the reading side", () => {
+    const html = renderSection(order_timeline, order_timeline.defaultProps);
+    const lines = html.match(/<(?:b|span) data-i18n-field="steps\[\d\][^>]*>/g) ?? [];
+    expect(lines).toHaveLength(6);
+    for (const line of lines) expect(line).toMatch(/class="block[ "]/);
+  });
+
   it("keeps the light block to the product page's column and the band to the content box", () => {
     const light = renderSection(order_timeline, { ...order_timeline.defaultProps, tone: "light" }, { product: sofa });
     expect(light).toContain("max-w-xl");

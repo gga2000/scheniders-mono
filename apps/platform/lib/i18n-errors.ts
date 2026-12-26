@@ -46,6 +46,8 @@ export const ar: Record<string, string> = {
     "errorText.duplicate": "هذا موجود من قبل. غيّره وجرّب مرة ثانية.",
     "errorText.inUse": "بعده اكو شي يستعمله، فما ينحذف. شيله من هناك أول.",
     "errorText.invalid": "اكو معلومة مو صحيحة. راجعها وجرّب مرة ثانية.",
+    "errorText.justSent": "هاي الرسالة توها انرسلت للزبون. شوف الطلب قبل ما ترسلها مرة ثانية.",
+    "errorText.noPriceToDiscount": "هذا الطلب ما بيه مبلغ حتى نخصم منه.",
     "errorText.notFound": "ما لكيناه. ممكن انحذف، حدّث الصفحة.",
     "errorText.timeout": "الجواب تأخر. جرّب مرة ثانية بعد شوية.",
     "errorText.tooLarge": "الملف كبير. اختار ملف أصغر.",

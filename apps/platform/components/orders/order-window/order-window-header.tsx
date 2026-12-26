@@ -10,7 +10,7 @@ import { PresenceAvatarGroup } from "../presence-avatar-group";
 import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import type { OrderDetailsView } from "../order-details/use-order-details-model";
 import { OW_BTN, OW_ICON_BTN } from "./ui";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /**
  * Each importance in the colour of its mark on the order card (amber «مهم»,
@@ -23,6 +23,19 @@ const PRIORITIES = [
     { value: "urgent", labelKey: "orderDetail.priority.urgent", icon: Flame, on: "bg-red-600 text-white", mark: "[--pick-bg:var(--color-red-600)]", edge: "bg-red-600" },
 ] as const;
 
+function statusBadgeStyle(status: Order["status"]): string {
+    switch (status) {
+        case "new": return "bg-orange-200 text-orange-900";
+        case "contacted": return "bg-[var(--pastel-yellow)] text-amber-900";
+        case "confirmed": return "bg-[var(--pastel-green)] text-green-900";
+        case "cancelled": return "bg-gray-200 text-gray-700";
+        case "in_transit": return "bg-blue-200 text-blue-900";
+        case "delivered": return "bg-[var(--pastel-mint)] text-teal-900";
+        case "rejected": return "bg-[var(--pastel-pink)] text-rose-900";
+        default: return "bg-gray-100 text-gray-700";
+    }
+}
+
 /**
  * Top row of the order window: which order this is and what state it is in on
  * the left; moving between orders, history, team chat, edit and close on the
@@ -30,7 +43,7 @@ const PRIORITIES = [
  */
 export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
     const dir = useTextDir();
-    const { closeByButton, onUpdate, order, setOrder, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, startOrderConv, activeTab, setActiveTab, handleDiscuss, getStatusBadgeStyle, pager } = m;
+    const { closeByButton, onUpdate, order, setOrder, t, orderStatusLabel, isEditing, handleEdit, isEditingId, tempOrderId, idError, isCheckingId, showIdWarning, setShowIdWarning, idCountdown, isSavingId, startIdEdit, cancelIdEdit, handleIdChange, initiateIdSave, confirmIdSave, startOrderConv, activeTab, setActiveTab, handleDiscuss, pager } = m;
 
     // One press saves the priority; the label moves at once and moves back if the save fails.
     const setPriority = async (priority: Order["priority"]) => {
@@ -43,7 +56,8 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
     const edge = PRIORITIES.find((p) => p.value === order.priority)?.edge;
 
     return (
-        <div className="relative flex shrink-0 items-center gap-3 px-6 py-4">
+        // The X keeps its corner (the wide right padding); a row without room takes a second line, never the window's edge.
+        <div className="relative flex shrink-0 flex-wrap items-center gap-3 py-4 pl-6 pr-[72px]">
             {edge && <span aria-hidden="true" data-priority-edge={order.priority} className={cn("absolute inset-x-0 top-0 h-1", edge)} />}
             <div className="group/id flex items-center gap-1.5">
                 <DialogTitle className="flex items-center gap-1.5 font-mono text-[21px] font-extrabold leading-none tracking-tight tabular-nums text-foreground">
@@ -70,15 +84,16 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                 )}
             </div>
 
-            <AbandonedCartBadge order={order} withDetail className="px-2 py-1 text-[11px]" />
+            {/* The one part that gives way when the row is full. When the cart was left and who took it: in the source card. */}
+            <AbandonedCartBadge order={order} className="min-w-7 max-w-max flex-[999_1_28px] px-2 py-1 text-[11px]" />
 
             {/* The order's status: a label, not a control (no border). */}
             <span
                 data-status={order.is_return ? "return" : order.status}
-                className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", getStatusBadgeStyle())}
+                className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold", statusBadgeStyle(order.status))}
             >
                 <OrderStatusIcon status={order.status} isReturn={order.is_return} className="h-3.5 w-3.5" />
-                {orderStatusLabel(order.status, order.is_return)}
+                <span>{orderStatusLabel(order.status, order.is_return)}</span>
             </span>
 
             <div
@@ -119,60 +134,63 @@ export function OrderWindowHeader({ m }: { m: OrderDetailsView }) {
                 </span>
             )}
 
-            <span className="flex-1" />
+            <span className="h-9 flex-1" />
 
-            <PresenceAvatarGroup orderId={order.id} className="hidden sm:flex" />
+            <PresenceAvatarGroup orderId={order.id} className="hidden shrink-0 sm:flex" />
 
-            {/* Stepping to another order would drop an edit in progress, so the pager waits. */}
-            {!isEditing && pager && (
-                <>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                        <button type="button" className={OW_ICON_BTN} onClick={pager.onPrev} disabled={!pager.onPrev} title={t("orderWindow.pager.prev")} aria-label={t("orderWindow.pager.prev")}>
-                            <ChevronLeft className="h-[17px] w-[17px]" />
-                        </button>
-                        <span className="px-0.5 text-[12.5px] tabular-nums text-muted">
-                            <bdi dir={dir}>{t("orderWindow.pager.position", { n: pager.position, total: pager.total })}</bdi>
-                        </span>
-                        <button type="button" className={OW_ICON_BTN} onClick={pager.onNext} disabled={!pager.onNext} title={t("orderWindow.pager.next")} aria-label={t("orderWindow.pager.next")}>
-                            <ChevronRight className="h-[17px] w-[17px]" />
-                        </button>
-                    </div>
-                    <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--card-border)]" />
-                </>
-            )}
+            {/* From 1140px, where the window has two columns, on the row's end; below it a line of their own, up to under the X. */}
+            <div className="flex shrink-0 items-center gap-3 max-[1140px]:-mr-12 max-[1140px]:w-[calc(100%+48px)]">
+                {/* Stepping to another order would drop an edit in progress, so the pager waits. */}
+                {!isEditing && pager && (
+                    <>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                            <button type="button" className={OW_ICON_BTN} onClick={pager.onPrev} disabled={!pager.onPrev} title={t("orderWindow.pager.prev")} aria-label={t("orderWindow.pager.prev")}>
+                                <ChevronLeft className="h-[17px] w-[17px]" />
+                            </button>
+                            <span className="px-0.5 text-[12.5px] tabular-nums text-muted">
+                                <bdi dir={dir}>{t("orderWindow.pager.position", { n: pager.position, total: pager.total })}</bdi>
+                            </span>
+                            <button type="button" className={OW_ICON_BTN} onClick={pager.onNext} disabled={!pager.onNext} title={t("orderWindow.pager.next")} aria-label={t("orderWindow.pager.next")}>
+                                <ChevronRight className="h-[17px] w-[17px]" />
+                            </button>
+                        </div>
+                        <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--card-border)] max-[1140px]:hidden" />
+                    </>
+                )}
 
-            <button
-                type="button"
-                onClick={() => setActiveTab(activeTab === "timeline" ? "details" : "timeline")}
-                aria-pressed={activeTab === "timeline"}
-                className={cn(OW_BTN, activeTab === "timeline" && "border-[var(--ink)] bg-[var(--ink)] text-white hover:bg-[var(--ink)]")}
-            >
-                <History className="h-4 w-4" />
-                {t("orderDetail.history")}
-            </button>
-            <button type="button" onClick={handleDiscuss} disabled={startOrderConv.isPending} className={OW_BTN}>
-                <MessageCircle className="h-4 w-4" />
-                {t("chat.discussOrder", "Discuss")}
-                <PlanTabLock feature="team.chat" />
-            </button>
-            {!isEditing && (
                 <button
                     type="button"
-                    onClick={() => {
-                        // Editing happens on the details view; from «السجل» there is nothing to edit.
-                        setActiveTab("details");
-                        handleEdit();
-                    }}
-                    className={cn(OW_BTN, "border-[1.5px] border-foreground")}
+                    onClick={() => setActiveTab(activeTab === "timeline" ? "details" : "timeline")}
+                    aria-pressed={activeTab === "timeline"}
+                    className={cn(OW_BTN, "max-[1140px]:ml-auto", activeTab === "timeline" && "border-[var(--ink)] bg-[var(--ink)] text-white hover:bg-[var(--ink)]")}
                 >
-                    <Pencil className="h-[15px] w-[15px]" />
-                    {t("orderDetail.edit")}
+                    <History className="h-4 w-4" />
+                    {t("orderDetail.history")}
                 </button>
-            )}
+                <button type="button" onClick={handleDiscuss} disabled={startOrderConv.isPending} className={OW_BTN}>
+                    <MessageCircle className="h-4 w-4" />
+                    {t("chat.discussOrder", "Discuss")}
+                    <PlanTabLock feature="team.chat" />
+                </button>
+                {!isEditing && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            // Editing happens on the details view; from «السجل» there is nothing to edit.
+                            setActiveTab("details");
+                            handleEdit();
+                        }}
+                        className={cn(OW_BTN, "border-[1.5px] border-foreground")}
+                    >
+                        <Pencil className="h-[15px] w-[15px]" />
+                        {t("orderDetail.edit")}
+                    </button>
+                )}
+            </div>
             <button
                 type="button"
                 onClick={closeByButton}
-                className={cn(OW_ICON_BTN, "border-transparent bg-[var(--background)] hover:bg-[var(--card-border)]")}
+                className={cn(OW_ICON_BTN, "absolute right-6 top-4 border-transparent bg-[var(--background)] hover:bg-[var(--card-border)]")}
                 title={t("orders.tip.close")}
                 aria-label={t("orders.tip.close")}
             >

@@ -12,15 +12,14 @@ import { join, relative } from "node:path";
  *
  * Only the files below may build one, each for a reason the factory can't
  * serve: the factory itself, the middleware (refreshes cookies on the
- * response), the browser auth provider, and the two auth routes that turn an
- * email link into a session (they must write cookies on their own response).
+ * response), the browser auth provider, and the client of the two auth routes
+ * that turn a link into a session (they write cookies on their own response).
  */
 const ALLOWED = new Set([
     "lib/supabase-server.ts",
     "middleware.ts",
     "components/auth/auth-provider.tsx",
-    "app/api/auth/callback/route.ts",
-    "app/api/auth/confirm/route.ts",
+    "lib/auth/redirect-client.ts",
     "e2e/perf/session.ts",
 ]);
 

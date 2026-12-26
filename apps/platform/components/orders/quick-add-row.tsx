@@ -1,14 +1,10 @@
 "use client";
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import { useMemo } from "react";
 import { Layers, Package, Plus, Zap } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
-import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useRecentOrderLines } from "@/hooks/use-recent-order-lines";
-import { foldUnitsSold, topSellers } from "@/lib/product-recent-sales";
-import { pickedLine, plainLineIndex, sellableVariants } from "@/lib/orders/order-catalogue";
+import { useQuickAdd } from "@/hooks/use-quick-add";
 import type { OrderItem, PickedOrderLine } from "@/types/order";
 
 /** How many products the row offers: four sit on one line of the order window's products card. */
@@ -34,39 +30,17 @@ interface QuickAddRowProps {
  */
 export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: QuickAddRowProps) {
     const { t } = useLanguage();
-    const { products } = useProductsCrud();
-    const { data: recentLines } = useRecentOrderLines(true);
-
-    const top = useMemo(() => {
-        if (!recentLines) return [];
-        // Sales are attributed across everything on sale, as the list does, then the everyday stock is offered.
-        const active = products.filter((product) => !product.is_archived && !product.is_supply);
-        return topSellers(active.filter((product) => !product.is_filler), foldUnitsSold(recentLines, active), QUICK_ADD_LIMIT);
-    }, [products, recentLines]);
-
+    const top = useQuickAdd({ items, onAdd, onQuantity, onBrowse, limit: QUICK_ADD_LIMIT });
     if (top.length === 0) return null;
 
     return (
         <div data-quick-add="" className={cn("flex flex-wrap items-center gap-2", className)}>
-            <span title={t("orders.quickAdd.hint")} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted">
+            <span title={t("orders.quickAdd.hint")} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted max-md:basis-full max-md:text-[14px]">
                 <Zap aria-hidden="true" className="h-3.5 w-3.5" />
                 {t("orders.quickAdd.title")}
             </span>
 
-            {top.map((product) => {
-                const label = product.short_name?.trim() || product.name;
-                const inOrder = items.reduce((sum, item) => sum + (item.product_id === product.id ? Number(item.quantity) || 0 : 0), 0);
-                // A size has to be chosen, which one press cannot do: the list opens instead.
-                const sized = sellableVariants(product).length > 0;
-                const add = () => {
-                    if (sized) {
-                        onBrowse();
-                        return;
-                    }
-                    const index = plainLineIndex(items, product.id);
-                    if (index >= 0) onQuantity(index, (Number(items[index].quantity) || 0) + 1);
-                    else onAdd(pickedLine(product, null, 1, false));
-                };
+            {top.map(({ product, label, inOrder, sized, add }) => {
                 return (
                     <button
                         key={product.id}
@@ -77,7 +51,7 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
                         title={product.name}
                         aria-label={t("orders.quickAdd.add", { name: label })}
                         className={cn(
-                            "inline-flex h-[46px] min-w-[118px] max-w-[190px] flex-1 basis-0 items-center gap-2.5 rounded-[14px] border py-1 pl-1 pr-2.5 text-left transition-colors",
+                            "inline-flex h-[46px] min-w-[118px] max-w-[190px] flex-1 basis-0 items-center gap-2.5 rounded-[14px] border py-1 ps-1 pe-2.5 text-start transition-colors max-md:h-[56px] max-md:min-w-[45%] max-md:max-w-none",
                             inOrder > 0
                                 ? "border-green-600 bg-green-50 shadow-[inset_0_0_0_1px_#16a34a] dark:bg-green-400/10"
                                 : "border-[var(--card-border)] bg-[var(--card-bg)] hover:border-green-500",
@@ -100,8 +74,8 @@ export function QuickAddRow({ items, onAdd, onQuantity, onBrowse, className }: Q
                             </span>
                         </span>
                         <span className="flex min-w-0 flex-col">
-                            <span dir="auto" className="truncate text-left text-[12.5px] font-bold leading-tight text-foreground">{label}</span>
-                            <span className="text-[11px] leading-tight text-muted tabular-nums">{formatIQD(product.price)}</span>
+                            <span dir="auto" className="truncate text-left text-[12.5px] font-bold leading-tight text-foreground max-md:text-start max-md:text-[14px]">{label}</span>
+                            <span className="text-[11px] leading-tight text-muted tabular-nums max-md:text-[13px]">{formatIQD(product.price)}</span>
                         </span>
                     </button>
                 );

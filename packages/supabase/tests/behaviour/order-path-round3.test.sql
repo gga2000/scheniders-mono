@@ -215,3 +215,35 @@ RESET ROLE;
 SELECT pg_temp.check((SELECT needs_attention AND attention_reasons = '{duplicate_order,reply_new_address}' FROM public.orders WHERE id = pg_temp.oid(66)), 'the order is marked, once');
 SELECT pg_temp.check((SELECT count(*) = 1 AND min(entity_label) = '#66' AND min(payload ->> 'reason') = 'reply_new_address' AND min(payload ->> 'customer') = 'Ali'
     FROM public.notifications WHERE type = 'order.customer_reply'), 'one bell, and none for a parcel that arrived');
+
+-- ---- An edit takes its pieces in one order, old and new lines together ------
+-- Piece 5 is swapped for piece 4 while someone else holds 4: the edit waits
+-- for 4 without holding 5 (it used to, and two edits could stop each other).
+CREATE EXTENSION IF NOT EXISTS dblink;
+CREATE FUNCTION pg_temp.wait_for(p_pid integer, p_label text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  FOR i IN 1..200 LOOP
+    IF cardinality(pg_blocking_pids(p_pid)) > 0 THEN RETURN; END IF;
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+  RAISE EXCEPTION '%: the second move never had to wait', p_label;
+END $$;
+INSERT INTO public.orders (id, order_id, status, items, price) VALUES (pg_temp.oid(70), '70', 'confirmed', jsonb_build_array(pg_temp.line(5, 1)), 10000);
+DO $$
+DECLARE
+  conn text := format('host=%s port=%s dbname=%s user=%s', split_part(current_setting('unix_socket_directories'), ',', 1), current_setting('port'), current_database(), current_user);
+  b_pid integer; free integer; done text;
+BEGIN
+  PERFORM dblink_connect('a', conn), dblink_connect('b', conn);
+  SELECT pid INTO b_pid FROM dblink('b', 'SELECT pg_backend_pid()') AS x(pid integer);
+  PERFORM dblink_exec('a', 'BEGIN');
+  PERFORM * FROM dblink('a', format('SELECT 1 FROM public.products WHERE id = %L FOR UPDATE', pg_temp.pid(4))) AS x(n integer);
+  PERFORM dblink_send_query('b', format('UPDATE public.orders SET items = %L WHERE id = %L', jsonb_build_array(pg_temp.line(4, 1)), pg_temp.oid(70)));
+  PERFORM pg_temp.wait_for(b_pid, 'edit');
+  SELECT n INTO free FROM dblink('a', format('WITH p AS (SELECT 1 FROM public.products WHERE id = %L FOR UPDATE SKIP LOCKED) SELECT count(*) FROM p', pg_temp.pid(5))) AS x(n integer);
+  PERFORM pg_temp.check(free = 1, 'the edit waits without holding its other piece');
+  PERFORM dblink_exec('a', 'COMMIT');
+  SELECT r INTO done FROM dblink_get_result('b') AS x(r text);
+  PERFORM pg_temp.check(done = 'UPDATE 1', 'and then goes through');
+  PERFORM dblink_disconnect('a'), dblink_disconnect('b');
+END $$;

@@ -10,6 +10,8 @@ import { provisionInvitedUserIfNeeded, recordMailboxProven } from "@/lib/team-pr
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase-server";
 import { isSupportViewer, refuseCrossSiteWrite, SUPPORT_VIEWER_ACCOUNT } from "@/lib/auth/own-page-write";
 import { allowPasswordWrite, reportRefusedPasswordWrite, withdrawPasswordWrite } from "@/lib/auth/password-write";
+import { emailUnprovenRefusal } from "@/lib/auth/unproven-email";
+import { isEmailUnproven } from "@/lib/email-unproven";
 import {
     readSignedInSession,
     releaseStepUpProof,
@@ -36,14 +38,17 @@ type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 /** Why this session may set the password: "recovery" is the forgot-password link. */
 type ChangeProof = { via: "recovery" | "invite" | "step_up"; id: string } | { via: "fresh_sign_in"; id: null };
 
-/**
- * Whether this session may set the password now (lib/auth/step-up.ts): the
- * reset or invite link it was opened with, a proof it was just handed, or a
- * password sign-in moments ago. The first two are spent here.
- */
-async function proofForChange(service: ServiceClient, session: SignedInSession, token: string | undefined): Promise<ChangeProof | null> {
+/** The reset or invite link this session was opened with, spent here; null when it came another way. */
+async function proofByMailedLink(service: ServiceClient, session: SignedInSession): Promise<ChangeProof | null> {
     const grant = await spendEmailLinkGrant(service, session);
-    if (grant) return { via: grant.kind, id: grant.id };
+    return grant ? { via: grant.kind, id: grant.id } : null;
+}
+
+/**
+ * Whether any other session may set the password now (lib/auth/step-up.ts): a
+ * proof it was just handed, spent here, or a password sign-in moments ago.
+ */
+async function proofByOwner(service: ServiceClient, session: SignedInSession, token: string | undefined): Promise<ChangeProof | null> {
     if (token) {
         const spent = await spendStepUpProof(service, session, token);
         if (spent) return { via: "step_up", id: spent };
@@ -175,7 +180,12 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     }
 
     const service = createSupabaseServiceClient();
-    const proof = await proofForChange(service, session, stepUpToken);
+    const mailed = await proofByMailedLink(service, session);
+    // The new password of a mailed link confirms the email too. Any other
+    // change waits for the email: with a mistyped one, a forgotten new
+    // password could not be reset (lib/auth/unproven-email.ts).
+    if (!mailed && isEmailUnproven(user)) return emailUnprovenRefusal();
+    const proof = mailed ?? (await proofByOwner(service, session, stepUpToken));
     if (!proof) return NextResponse.json({ success: false, code: STEP_UP_REQUIRED }, { status: 403 });
 
     const recovered = proof.via === "recovery";

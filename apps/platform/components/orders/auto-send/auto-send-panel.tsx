@@ -128,18 +128,19 @@ function PanelBody({
             <div className="flex items-center gap-3 px-[18px] pb-3.5 pt-4">
                 <span
                     className={cn(
-                        "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                        "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl max-md:h-11 max-md:w-11 max-md:rounded-full",
                         on ? "bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400" : "bg-stone-100 text-stone-500 dark:bg-white/10 dark:text-stone-400",
                     )}
                 >
                     <WhatsAppGlyph className="h-5 w-5" />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[17px] font-extrabold leading-snug">{t("orders.bot.title")}</span>
+                    {/* On a phone the sheet it opens in carries the title. */}
+                    <span className="text-[17px] font-extrabold leading-snug max-md:hidden">{t("orders.bot.title")}</span>
                     <span
                         data-testid="auto-send-state"
                         className={cn(
-                            "inline-flex items-center gap-1.5 text-[13px] font-semibold",
+                            "inline-flex items-center gap-1.5 text-[13px] font-semibold max-md:text-[16px]",
                             !on ? "text-muted-foreground" : problem ? "text-amber-700 dark:text-amber-400" : "text-green-700 dark:text-green-400",
                         )}
                     >
@@ -158,7 +159,7 @@ function PanelBody({
                     type="button"
                     data-testid="auto-send-plan-locked"
                     onClick={() => showUpgrade("whatsapp.auto")}
-                    className="mx-[18px] mb-3 flex w-[calc(100%-36px)] items-center gap-2 rounded-xl bg-(--ink) px-3 py-2.5 text-start text-[12.5px] font-semibold text-(--ink-contrast) transition-colors hover:bg-(--ink-hover)"
+                    className="mx-[18px] mb-3 flex w-[calc(100%-36px)] items-center gap-2 rounded-xl bg-(--ink) px-3 py-2.5 text-start text-[12.5px] font-semibold text-(--ink-contrast) transition-colors hover:bg-(--ink-hover) max-md:min-h-13 max-md:text-[15px]"
                 >
                     <span className="min-w-0 flex-1">{t("gate.whatsapp.auto.title")}</span>
                     <PlanBadge plan={plan.needs} onInk />
@@ -168,7 +169,7 @@ function PanelBody({
             {problem && <AutoSendProblemBox problem={problem} failedInRow={status.data?.failedInRow ?? 0} onAction={onNavigate} />}
 
             {!canEdit && (
-                <div className="mx-[18px] mb-3 flex items-center gap-2 rounded-xl bg-stone-50 px-3 py-2 text-[12.5px] font-semibold text-stone-600 dark:bg-white/5 dark:text-stone-300">
+                <div className="mx-[18px] mb-3 flex items-center gap-2 rounded-xl bg-stone-50 px-3 py-2 text-[12.5px] font-semibold text-stone-600 max-md:text-[15px] dark:bg-white/5 dark:text-stone-300">
                     <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {t("orders.bot.ownerOnly")}
                 </div>
@@ -267,7 +268,7 @@ function PanelBody({
                         line={false}
                     />
                 )}
-                <p className="px-[18px] pb-1.5 pt-0.5 text-[12px] text-muted-foreground">{t("orders.bot.timingNote")}</p>
+                <p className="px-[18px] pb-1.5 pt-0.5 text-[12px] text-muted-foreground max-md:text-[14px]">{t("orders.bot.timingNote")}</p>
             </div>
 
             <AutoSendHours window={settings.reminder_window} onChange={(reminder_window) => patch({ reminder_window })} disabled={rowsLocked} />
@@ -275,7 +276,7 @@ function PanelBody({
             <Link
                 href="/settings?section=messages"
                 onClick={onNavigate}
-                className="flex items-center justify-between border-t border-(--card-border) px-[18px] py-3 text-[13.5px] font-bold text-foreground hover:bg-stone-50 dark:hover:bg-white/5"
+                className="flex items-center justify-between border-t border-(--card-border) px-[18px] py-3 text-[13.5px] font-bold text-foreground hover:bg-stone-50 max-md:min-h-14 max-md:text-[16px] dark:hover:bg-white/5"
             >
                 {t("orders.bot.settingsLink")}
                 <Forward className="h-4 w-4 text-muted-foreground" aria-hidden="true" />

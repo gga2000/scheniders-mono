@@ -16,7 +16,7 @@ const AGE_STYLE = {
 
 /** One lane of the returns page: a head, an optional top part, and the parcels with a tick box and «وصل». */
 export function ReturnsLane({
-    title, hint, icon, parcels, ticked, onTick, onArrived, top, footer, empty, count, state = "ready",
+    title, hint, icon, parcels, ticked, onTick, onArrived, top, footer, empty, count, state = "ready", ticking = true,
 }: {
     title: string;
     hint?: string;
@@ -32,6 +32,8 @@ export function ReturnsLane({
     count?: number;
     /** Only a lane that has been read may say it is empty or count its parcels. */
     state?: "ready" | "loading" | "failed";
+    /** On a phone the tick boxes come only when someone wants many at once. */
+    ticking?: boolean;
 }) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -66,7 +68,7 @@ export function ReturnsLane({
                                 checked={isTicked}
                                 onChange={() => onTick(parcel.orderId)}
                                 aria-label={t("returnsPage.tick", { order: parcel.order.order_id })}
-                                className="h-4 w-4 shrink-0 cursor-pointer accent-foreground"
+                                className={cn("h-4 w-4 shrink-0 cursor-pointer accent-foreground", !ticking && "max-md:hidden")}
                             />
                             <div dir={dir} className="min-w-0 flex-1 text-start">
                                 <div className="flex min-w-0 items-center gap-1.5">
@@ -83,7 +85,7 @@ export function ReturnsLane({
                             <button
                                 type="button"
                                 onClick={() => onArrived(parcel.order.order_id)}
-                                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-orange-500 px-3 text-xs font-bold text-white transition-colors hover:bg-orange-600"
+                                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-orange-500 px-3 text-xs font-bold text-white transition-colors hover:bg-orange-600 max-md:bg-foreground max-md:text-background"
                             >
                                 <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("intake.primeBack.arrived")}

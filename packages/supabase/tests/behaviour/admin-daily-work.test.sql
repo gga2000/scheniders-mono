@@ -7,9 +7,15 @@
 --   a promised call rings its person 10 minutes before, once, again when moved;
 --   the 9 AM list goes to people with something waiting, with their own counts,
 --   free receipts dealt out in turn;
+--   a call due at night rings at 9 AM and says so;
+--   a receipt added by itself waits for a second look in My work and the 9 AM
+--   list, behind the shops that wait for their money;
 --   a repeating task lands once on its day, not on top of an unfinished one;
---   the set-up call: one open call, finishing ticks the welcome call, delivery
---   prices only when the shop has none, in the live store and the draft;
+--   one ticked off late does not cost the next day's, and counts for a day
+--   whose time it passed; the first one, landing today, rings the person;
+--   the set-up call: one open call, finishing ticks the welcome call and the
+--   help the shop asked for, delivery prices only when the shop has none, in
+--   the live store and the draft;
 --   the browser roles can touch none of it.
 
 BEGIN;
@@ -43,6 +49,9 @@ DECLARE
     shop2 constant uuid := 'b0000000-0000-4000-8000-000000000002';
     c1 constant uuid := 'c0000000-0000-4000-8000-000000000001';
     c2 constant uuid := 'c0000000-0000-4000-8000-000000000002';
+    r1 constant uuid := 'd0000000-0000-4000-8000-000000000001';
+    r2 constant uuid := 'd0000000-0000-4000-8000-000000000002';
+    r3 constant uuid := 'd0000000-0000-4000-8000-000000000003';
     noon timestamptz := '2026-12-24 12:00+03';
     j jsonb;
     n integer;
@@ -97,6 +106,17 @@ BEGIN
     UPDATE public.support_tasks SET due_at = noon + interval '1 hour' WHERE kind = 'call_back';
     IF public.staff_calls_ring(noon + interval '50 minutes') <> 1 THEN RAISE EXCEPTION 'a moved call should ring again'; END IF;
 
+    -- A "no answer" at 11 PM comes back at 2 AM: it rings at 9, once. One that
+    -- was due in the evening and is hours old does not.
+    DELETE FROM public.test_pushes;
+    DELETE FROM public.support_tasks;
+    INSERT INTO public.support_tasks (tenant_id, kind, due_at, topic) VALUES (shop, 'staff_call_back', '2026-12-25 02:00+03', NULL), (shop2, 'staff_call_back', '2026-12-24 21:00+03', NULL);
+    IF public.staff_calls_ring('2026-12-25 02:00+03') <> 0 THEN RAISE EXCEPTION 'a call rang at 2 AM'; END IF;
+    IF public.staff_calls_ring('2026-12-25 09:00+03') <> 1 THEN RAISE EXCEPTION 'the night''s call did not ring at 9'; END IF;
+    IF (SELECT body->>'due_time' FROM public.test_pushes) IS DISTINCT FROM '09:00' THEN RAISE EXCEPTION 'the night''s call says %', (SELECT body->>'due_time' FROM public.test_pushes); END IF;
+    IF public.staff_calls_ring('2026-12-25 09:01+03') <> 0 THEN RAISE EXCEPTION 'the night''s call rang twice'; END IF;
+    INSERT INTO public.support_tasks (tenant_id, kind, due_at, topic) VALUES (shop, 'call_back', noon + interval '1 hour', 'Prime');
+
     -- ── The 9 AM list ──
     DELETE FROM public.test_pushes;
     DELETE FROM public.support_cases;
@@ -109,6 +129,24 @@ BEGIN
     IF (SELECT (body->>'calls')::integer FROM public.test_pushes WHERE body->>'name' = 'Noor') <> 1 THEN RAISE EXCEPTION 'Noor has one call'; END IF;
     IF (SELECT count(*) FROM public.wallet_topup_checks) <> 0 THEN RAISE EXCEPTION 'a turn must not take the receipt'; END IF;
     DELETE FROM public.wallet_topup_requests;
+    -- Added by itself at night, the money is in: it waits for a second look, behind a shop that waits for its money.
+    INSERT INTO public.wallet_topup_requests (id, tenant_id, amount_iqd, created_at, decided_at) VALUES
+        (r1, shop, 9000, '2026-12-24 01:00+03', '2026-12-24 01:02+03'),
+        (r2, shop, 25000, '2026-12-24 01:05+03', '2026-12-24 01:06+03'),
+        (r3, shop2, 5000, '2026-12-24 08:00+03', NULL);
+    RESET ROLE;
+    INSERT INTO public.wallet_topup_reads (request_id, state, credited_at, second_at, second_ok) VALUES
+        (r1, 'read', '2026-12-24 01:02+03', NULL, NULL), (r2, 'read', '2026-12-24 01:06+03', '2026-12-24 08:00+03', true), (r3, 'read', NULL, NULL, NULL);
+    SET LOCAL ROLE service_role;
+    j := public.admin_my_work(noor, '2026-12-24 09:00+03') -> 'receipts';
+    IF (j->>'count')::integer <> 2 OR (j->>'again')::integer <> 1 THEN RAISE EXCEPTION 'one waits and one needs a second look: %', j; END IF;
+    IF j #>> '{items,0,id}' <> r3::text OR j #>> '{items,0,second_look}' <> 'false' OR j #>> '{items,1,id}' <> r1::text OR j #>> '{items,1,second_look}' <> 'true' THEN
+        RAISE EXCEPTION 'who waits for money comes first: %', j;
+    END IF;
+    DELETE FROM public.test_pushes;
+    PERFORM public.staff_day_list('2026-12-24 09:00+03');
+    IF (SELECT sum((body->>'receipts')::integer) FROM public.test_pushes) <> 2 THEN RAISE EXCEPTION 'the 9 AM list leaves out a second look'; END IF;
+    DELETE FROM public.wallet_topup_requests;
     DELETE FROM public.support_tasks;
     IF public.staff_day_list('2026-12-24 09:00+03') <> 0 THEN RAISE EXCEPTION 'an empty day rang'; END IF;
 
@@ -118,7 +156,7 @@ BEGIN
     IF NOT public.staff_task_repeat_day('week', 0, NULL, '2026-12-27') OR public.staff_task_repeat_day('week', 0, NULL, '2026-12-28') THEN RAISE EXCEPTION 'weekday wrong'; END IF;
     j := public.admin_staff_repeat_add(ali, noor, ' Check the new stores ', NULL, 'week', 0, NULL, '10:00');
     rid := (j->>'id')::uuid;
-    UPDATE public.staff_task_repeats SET created_at = '2026-12-20 00:00+03' WHERE id = rid;
+    UPDATE public.staff_task_repeats SET created_at = '2026-12-20 12:00+03' WHERE id = rid;
     DELETE FROM public.staff_tasks;
     IF public.staff_task_repeats_land('2026-12-26 00:05+03') <> 0 THEN RAISE EXCEPTION 'landed on a Saturday'; END IF;
     IF public.staff_task_repeats_land('2026-12-27 00:05+03') <> 1 THEN RAISE EXCEPTION 'did not land on its Sunday'; END IF;
@@ -138,11 +176,67 @@ BEGIN
     PERFORM public.admin_staff_repeat_end(ali, rid);
     IF jsonb_array_length(public.admin_staff_repeats()) <> 0 THEN RAISE EXCEPTION 'a stopped job still shows'; END IF;
 
+    -- Every day at 10, from the 28th. Ticked off half an hour after midnight: that day's still comes.
+    DELETE FROM public.staff_tasks;
+    rid := (public.admin_staff_repeat_add(ali, noor, 'Count the till', NULL, 'day', NULL, NULL, '10:00')->>'id')::uuid;
+    DELETE FROM public.staff_tasks;
+    UPDATE public.staff_task_repeats SET created_at = '2026-12-28 08:00+03' WHERE id = rid;
+    IF public.staff_task_repeats_land('2026-12-28 08:10+03') <> 1 THEN RAISE EXCEPTION 'the first day did not land'; END IF;
+    IF public.staff_task_repeats_land('2026-12-29 00:00+03') <> 0 THEN RAISE EXCEPTION 'landed on top of yesterday''s'; END IF;
+    UPDATE public.staff_tasks SET done_at = '2026-12-29 00:30+03' WHERE repeat_id = rid AND done_at IS NULL;
+    IF public.staff_task_repeats_land('2026-12-29 00:40+03') <> 1 THEN RAISE EXCEPTION 'ticked off after midnight, the day''s turn was lost'; END IF;
+    -- Ticked off before its time: not again that day.
+    UPDATE public.staff_tasks SET done_at = '2026-12-29 08:00+03' WHERE repeat_id = rid AND done_at IS NULL;
+    IF public.staff_task_repeats_land('2026-12-29 08:10+03') <> 0 OR public.staff_task_repeats_land('2026-12-29 23:50+03') <> 0 THEN RAISE EXCEPTION 'ticked off early, it came again the same day'; END IF;
+    IF public.staff_task_repeats_land('2026-12-30 00:00+03') <> 1 THEN RAISE EXCEPTION 'the 30th did not land'; END IF;
+    -- Left until 11 the next day, past that day's 10 o'clock: it stands for both.
+    UPDATE public.staff_tasks SET done_at = '2026-12-31 11:00+03' WHERE repeat_id = rid AND done_at IS NULL;
+    IF public.staff_task_repeats_land('2026-12-31 11:10+03') <> 0 THEN RAISE EXCEPTION 'done at 11, the same job came back at 11:10'; END IF;
+    IF public.staff_task_repeats_land('2027-01-01 00:00+03') <> 1 THEN RAISE EXCEPTION 'the day after did not land'; END IF;
+    IF (SELECT count(*) FROM public.staff_tasks WHERE repeat_id = rid) <> 4 THEN RAISE EXCEPTION 'wanted 4 tasks in 5 days'; END IF;
+    PERFORM public.admin_staff_repeat_end(ali, rid);
+    IF public.staff_task_repeats_land('2027-01-05 00:00+03') <> 0 THEN RAISE EXCEPTION 'a stopped job landed'; END IF;
+
+    -- Every month on the 31st, the last day of a shorter one.
+    rid := (public.admin_staff_repeat_add(ali, noor, 'Close the month', NULL, 'month', NULL, 31, '18:00')->>'id')::uuid;
+    DELETE FROM public.staff_tasks;
+    UPDATE public.staff_task_repeats SET created_at = '2027-01-05 08:00+03' WHERE id = rid;
+    IF public.staff_task_repeats_land('2027-01-30 23:50+03') <> 0 OR public.staff_task_repeats_land('2027-01-31 00:00+03') <> 1 THEN RAISE EXCEPTION 'the 31st of January'; END IF;
+    UPDATE public.staff_tasks SET done_at = '2027-02-02 09:00+03' WHERE repeat_id = rid;
+    IF public.staff_task_repeats_land('2027-02-02 09:10+03') <> 0 OR public.staff_task_repeats_land('2027-02-27 23:50+03') <> 0 THEN RAISE EXCEPTION 'a month done late came back'; END IF;
+    IF public.staff_task_repeats_land('2027-02-28 00:00+03') <> 1 THEN RAISE EXCEPTION 'the end of February did not land'; END IF;
+    IF (SELECT max(due_at) FROM public.staff_tasks) <> '2027-02-28 18:00+03'::timestamptz THEN RAISE EXCEPTION 'the end of February at the wrong time'; END IF;
+    PERFORM public.admin_staff_repeat_end(ali, rid);
+
+    -- A person whose access was off on the day gets it when they are back.
+    rid := (public.admin_staff_repeat_add(ali, karrar, 'Call the new shops', NULL, 'week', 0, NULL, '10:00')->>'id')::uuid;
+    DELETE FROM public.staff_tasks;
+    UPDATE public.staff_task_repeats SET created_at = '2026-12-22 12:00+03' WHERE id = rid;
+    UPDATE public.admin_users SET is_active = false WHERE user_id = karrar;
+    IF public.staff_task_repeats_land('2026-12-27 00:00+03') <> 0 THEN RAISE EXCEPTION 'a task for someone without access'; END IF;
+    UPDATE public.admin_users SET is_active = true WHERE user_id = karrar;
+    IF public.staff_task_repeats_land('2026-12-29 09:00+03') <> 1 THEN RAISE EXCEPTION 'back again, the week''s job did not land'; END IF;
+    IF (SELECT due_at FROM public.staff_tasks) <> '2026-12-27 10:00+03'::timestamptz THEN RAISE EXCEPTION 'the week''s job carries its own day'; END IF;
+    PERFORM public.admin_staff_repeat_end(ali, rid);
+
+    -- The first one, when it lands today, rings the person; not whoever gives it to themselves, nor one whose time passed.
+    DELETE FROM public.staff_tasks;
+    DELETE FROM public.test_pushes;
+    rid := (public.admin_staff_repeat_add(ali, karrar, 'Answer the comments', NULL, 'day', NULL, NULL, '23:59:59')->>'id')::uuid;
+    SELECT body INTO j FROM public.test_pushes;
+    IF (SELECT count(*) FROM public.test_pushes) <> 1 OR j->>'kind' <> 'task' OR j->>'title' <> 'Answer the comments' OR j->>'from' <> 'Ali' OR j->'recipients' <> jsonb_build_array(karrar)
+       OR j->>'task_id' <> (SELECT id::text FROM public.staff_tasks WHERE repeat_id = rid) THEN RAISE EXCEPTION 'the first task of a job did not ring: %', j; END IF;
+    PERFORM public.admin_staff_repeat_add(ali, ali, 'Mine', NULL, 'day', NULL, NULL, '23:59:59');
+    PERFORM public.admin_staff_repeat_add(ali, karrar, 'Tomorrow', NULL, 'day', NULL, NULL, '00:00');
+    IF (SELECT count(*) FROM public.test_pushes) <> 1 THEN RAISE EXCEPTION 'a job rang for nothing'; END IF;
+    IF (SELECT count(*) FROM public.staff_tasks) <> 2 THEN RAISE EXCEPTION 'a job whose time passed landed today'; END IF;
+
     -- ── Set-up call ──
     INSERT INTO public.support_tasks (tenant_id, kind, due_at) VALUES (shop, 'welcome_call', noon);
+    INSERT INTO public.support_tasks (tenant_id, kind, topic, phone, due_at) VALUES (shop, 'call_back', 'setup', '07701234567', noon);
     INSERT INTO public.products (tenant_id, is_archived) VALUES (shop, false), (shop, true);
     j := public.admin_setup_facts(shop);
-    IF (j->>'products')::integer <> 1 OR (j->>'delivery_prices')::boolean OR (j->>'logo')::boolean OR j->>'store_order_at' IS NOT NULL OR j->>'call' IS NOT NULL THEN
+    IF (j->>'products')::integer <> 1 OR (j->>'delivery_prices')::boolean OR (j->>'delivery_in_draft')::boolean OR j->>'delivery_from_iqd' IS NOT NULL OR (j->>'logo')::boolean OR j->>'store_order_at' IS NOT NULL OR j->>'call' IS NOT NULL THEN
         RAISE EXCEPTION 'fresh shop facts wrong: %', j;
     END IF;
     -- A logo set in the store editor counts: the store shows that one.
@@ -156,6 +250,15 @@ BEGIN
     PERFORM public.admin_setup_call_step(karrar, shop, 'start');
     IF (SELECT count(*) FROM public.shop_setup_calls) <> 1 THEN RAISE EXCEPTION 'two open calls on one shop'; END IF;
     PERFORM public.admin_setup_call_step(noor, shop, 'link_sent');
+
+    -- Prices the owner set in the store editor and did not publish: the store has none yet.
+    UPDATE public.tenants SET store_config_v2_draft = store_config_v2_draft || '{"commerce":{"shipping":{"rates":{"BG":{"fee_iqd":5000}}}}}' WHERE id = shop;
+    j := public.admin_setup_facts(shop);
+    IF (j->>'delivery_prices')::boolean OR NOT (j->>'delivery_in_draft')::boolean THEN RAISE EXCEPTION 'prices waiting in the draft are not seen: %', j; END IF;
+    refused := false;
+    BEGIN PERFORM public.admin_setup_delivery_prices(noor, shop, 4000, 6000); EXCEPTION WHEN raise_exception THEN refused := SQLERRM = 'setup_prices_already_set'; END;
+    IF NOT refused THEN RAISE EXCEPTION 'the owner''s unpublished prices were written over'; END IF;
+    UPDATE public.tenants SET store_config_v2_draft = store_config_v2_draft - 'commerce' WHERE id = shop;
 
     PERFORM public.admin_setup_delivery_prices(noor, shop, 4000, 6000);
     IF (SELECT store_config_v2 FROM public.tenants WHERE id = shop) <>
@@ -176,10 +279,12 @@ BEGIN
     IF public.admin_setup_facts(shop)->>'store_order_at' IS NOT NULL THEN RAISE EXCEPTION 'a practice order ticked the step'; END IF;
     INSERT INTO public.orders (tenant_id, order_id, source, is_test) VALUES (shop, 'T1', 'storefront', true);
     j := public.admin_setup_facts(shop);
-    IF j->>'store_order_at' IS NULL OR NOT (j->>'delivery_prices')::boolean OR j->'call'->>'link_sent_at' IS NULL THEN RAISE EXCEPTION 'facts after the steps wrong: %', j; END IF;
+    IF j->>'store_order_at' IS NULL OR NOT (j->>'delivery_prices')::boolean OR (j->>'delivery_in_draft')::boolean
+       OR (j->>'delivery_from_iqd')::integer IS DISTINCT FROM 4000 OR (j->>'delivery_to_iqd')::integer IS DISTINCT FROM 6000 OR j->'call'->>'link_sent_at' IS NULL THEN RAISE EXCEPTION 'facts after the steps wrong: %', j; END IF;
 
     PERFORM public.admin_setup_call_step(noor, shop, 'finish');
-    IF (SELECT done_by FROM public.support_tasks WHERE tenant_id = shop AND kind = 'welcome_call') IS DISTINCT FROM noor THEN RAISE EXCEPTION 'the welcome call was not ticked off'; END IF;
+    IF (SELECT count(*) FROM public.support_tasks WHERE tenant_id = shop AND done_by = noor AND done_at IS NOT NULL AND kind IN ('welcome_call', 'call_back')) <> 2 THEN RAISE EXCEPTION 'the welcome call and the help the shop asked for were not both ticked off'; END IF;
+    IF (SELECT jsonb_agg(t.topic) FROM public.support_calls c JOIN public.support_tasks t ON t.id = c.task_id WHERE c.tenant_id = shop) IS DISTINCT FROM '["setup"]'::jsonb THEN RAISE EXCEPTION 'one call, logged once, on what the shop asked for'; END IF;
     IF public.admin_setup_facts(shop)->>'last_finished_at' IS NULL THEN RAISE EXCEPTION 'finished call not kept'; END IF;
 
     -- Service role only.

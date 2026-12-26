@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, Check, Copy, PackageCheck, FileSpreadsheet, FileText, Link2, Printer, RefreshCw, Send, ShieldOff, Truck } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@scheniders/ui/dialog";
 import { Switch } from "@scheniders/ui/switch";
+import { LazyPart } from "@/components/layout/lazy-part";
+import { isStill } from "@/components/orders/flight/card-on-page";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { doorCash, labelReceiptNumber } from "@/lib/dispatch-label";
@@ -14,6 +16,10 @@ import { findDuplicateDispatchPairs, type DuplicateDispatchPair } from "@/lib/du
 import { runFileNames } from "@/lib/shipping-labels";
 import type { Order } from "@/lib/supabase";
 import type { DispatchCourier } from "@/hooks/use-dispatch-courier";
+import type { LabelsFile } from "@/hooks/use-dispatch-run";
+import type { PrinterEnd } from "./label-printer/printer-scene";
+
+const loadLabelPrinter = () => import("./label-printer/label-printer").then((mod) => mod.LabelPrinter);
 
 interface ShipRunDialogProps {
     open: boolean;
@@ -31,16 +37,20 @@ interface ShipRunDialogProps {
     /** Orders checked at the packing station. Left out until the shop has packed something on this desk, so a shop that does not use the station sees no new line. */
     packedIds?: ReadonlySet<string>;
     shipping: boolean;
+    /** The run's labels file while it ships. */
+    labelsFile?: LabelsFile | null;
     /** The orders go to Prime through the API (else in the Prime Excel file). */
     primeLinked: boolean;
-    /** False for a shop on another delivery company: the run is the labels PDF alone. */
+    /** False for a shop with its own driver or another company: the run is the labels PDF alone. */
     withPrime: boolean;
     /** Without the Prime link, a shop admin picks who delivers here. */
     courierChoice?: { courier: DispatchCourier; onChange: (courier: DispatchCourier) => void };
     /** While the run is handed to Prime: parcels answered so far of the run. */
     primeProgress?: { done: number; total: number; retry?: { attempt: number; of: number } } | null;
-    /** Ship exactly these orders: labels PDF, Prime hand-off (with Prime), in transit. */
-    onShip: (orders: Order[], options: { moveToTransit: boolean }) => void;
+    /** Ship exactly these orders: labels PDF, Prime hand-off (with Prime), in transit. True once that is done. */
+    onShip: (orders: Order[], options: { moveToTransit: boolean }) => Promise<boolean>;
+    /** The run went out and the window has nothing more to show. */
+    onShipped: () => void;
 }
 
 const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -62,13 +72,20 @@ export function ShipRunDialog({
     onRemove,
     packedIds,
     shipping,
+    labelsFile = null,
     primeLinked,
     withPrime,
     courierChoice,
     primeProgress,
     onShip,
+    onShipped,
 }: ShipRunDialogProps) {
     const { t } = useLanguage();
+    const shipButton = useRef<HTMLButtonElement>(null);
+    const shipWindow = useRef<HTMLDivElement>(null);
+    const printer = useRef<PrinterEnd>(null);
+    // Set from the press until the run goes wrong or the window is gone, unless motion is off. As it was at the press: the run's orders leave the desk, and this window, meanwhile.
+    const [printing, setPrinting] = useState<{ height: number; packed: boolean } | null>(null);
     // Off on every open: shipping a postponed order early has to be a decision.
     const [includeLater, setIncludeLater] = useState(false);
     // On by default: the hand-off is what normally follows the labels. Off
@@ -122,6 +139,30 @@ export function ShipRunDialog({
     const names = runFileNames(shipNow.length);
     const count = shipNow.length;
     const risky = duplicates.length > 0;
+    const busy = shipping || printing !== null;
+
+    const handing =
+        shipping && primeProgress && (primeProgress.retry || primeProgress.total > 0)
+            ? {
+                  text: primeProgress.retry
+                      ? t("printing.prime.retrying", primeProgress.retry)
+                      : t("printing.prime.handing", { done: primeProgress.done, total: primeProgress.total }),
+                  share: primeProgress.total > 0 ? primeProgress.done / primeProgress.total : 0,
+              }
+            : null;
+
+    const ship = async () => {
+        if (shipWindow.current && !isStill()) setPrinting({ height: shipWindow.current.offsetHeight, packed: packedIds !== undefined && unchecked === 0 });
+        let shipped = false;
+        try {
+            shipped = await onShip(shipNow, { moveToTransit });
+            // The file is here before every label is out: a moment for the last ones.
+            if (shipped) await printer.current?.end();
+        } finally {
+            if (!shipped) setPrinting(null);
+        }
+        if (shipped) onShipped();
+    };
 
     const handleOpenChange = (next: boolean) => {
         if (shipping) return;
@@ -130,7 +171,7 @@ export function ShipRunDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent flush hideCloseButton className="bidi-text gap-0 md:max-w-[600px]">
+            <DialogContent ref={shipWindow} flush hideCloseButton style={{ height: printing?.height }} className="bidi-text gap-0 data-[state=closed]:animate-fade-out md:max-w-[600px]">
                 <div className="flex items-start gap-4 px-6 pb-4 pt-6">
                     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white dark:bg-white/10">
                         <Truck className="h-5 w-5" />
@@ -145,7 +186,7 @@ export function ShipRunDialog({
 
                 <div className="max-h-[min(62vh,620px)] space-y-4 overflow-y-auto px-6 pb-5">
                     {/* The run at a glance */}
-                    <dl className="grid grid-cols-3 divide-x divide-[var(--card-border)] rounded-2xl border border-[var(--card-border)] bg-[var(--background)]">
+                    <dl className="grid grid-cols-[1fr_1fr_1.7fr] sm:grid-cols-3 divide-x divide-[var(--card-border)] rounded-2xl border border-[var(--card-border)] bg-[var(--background)]">
                         <Stat label={t("printing.statOrders")} value={numberFormat.format(count)} />
                         <Stat label={t("printing.statPieces")} value={numberFormat.format(totals.pieces)} />
                         <Stat label={t("printing.statCollect")} value={numberFormat.format(totals.collect)} unit={t("common.iqd")} />
@@ -253,7 +294,7 @@ export function ShipRunDialog({
                     <button
                         type="button"
                         onClick={() => handleOpenChange(false)}
-                        disabled={shipping}
+                        disabled={busy}
                         className={cn(
                             "h-11 rounded-xl border border-[var(--card-border)] px-4 text-sm font-medium text-foreground hover:bg-[var(--card-bg)] disabled:opacity-50",
                             !risky && "ms-auto"
@@ -262,24 +303,22 @@ export function ShipRunDialog({
                         {t("common.cancel")}
                     </button>
                     <button
+                        ref={shipButton}
                         type="button"
-                        onClick={() => onShip(shipNow, { moveToTransit })}
-                        disabled={count === 0 || shipping}
+                        onClick={() => void ship()}
+                        disabled={count === 0 || busy}
                         className={cn(
                             "flex h-11 min-w-[190px] items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white transition-colors disabled:opacity-50",
                             risky ? "bg-rose-600 hover:bg-rose-700" : "bg-[var(--ink)] hover:opacity-90"
                         )}
                     >
                         {shipping ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
-                        {shipping && primeProgress?.retry
-                            ? t("printing.prime.retrying", primeProgress.retry)
-                            : shipping && primeProgress && primeProgress.total > 0
-                            ? t("printing.prime.handing", { done: primeProgress.done, total: primeProgress.total })
-                            : shipping
-                            ? t("printing.shipping")
-                            : t(!moveToTransit ? (withPrime ? "printing.shipFilesOnly" : "printing.shipLabelsOnly") : risky ? "printing.shipAnyway" : "printing.shipConfirm", { count })}
+                        {shipping
+                            ? (handing?.text ?? t("printing.shipping"))
+                            : t(!moveToTransit ? (withPrime ? "printing.shipFilesOnly" : "printing.shipLabelsOnly") : risky ? "printing.shipAnyway" : withPrime ? "printing.shipConfirm" : "printing.shipButtonPdf", { count })}
                     </button>
                 </div>
+                <LazyPart load={loadLabelPrinter} when={open} props={{ ref: printer, printing: printing !== null, file: labelsFile, packed: printing?.packed ?? false, progress: handing, from: shipButton }} silent />
             </DialogContent>
         </Dialog>
     );
@@ -287,10 +326,10 @@ export function ShipRunDialog({
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
     return (
-        <div className="px-4 py-3">
+        <div className="px-3 py-3 sm:px-4">
             <dt className="text-xs text-muted">{label}</dt>
-            <dd className="mt-0.5 flex items-baseline gap-1">
-                <span className="font-mono text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</span>
+            <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+                <span className="font-mono text-xl sm:text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</span>
                 {unit && <span className="text-xs text-muted">{unit}</span>}
             </dd>
         </div>
@@ -371,7 +410,7 @@ function DuplicateLine({
     );
 }
 
-/** Prime or another company; the steps under it follow the pick. */
+/** The shop's own driver (or another company), or Prime; the steps under it follow the pick. */
 function CourierPicker({
     choice,
     disabled,
@@ -381,10 +420,10 @@ function CourierPicker({
 }) {
     const { t } = useLanguage();
     return (
-        <div className="mt-2.5 flex items-center justify-between gap-3">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-sm font-medium text-foreground">{t("printing.courierLabel")}</span>
             <div role="radiogroup" aria-label={t("printing.courierLabel")} className="flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-1">
-                {(["prime", "other"] as const).map((courier) => (
+                {(["other", "prime"] as const).map((courier) => (
                     <button
                         key={courier}
                         type="button"

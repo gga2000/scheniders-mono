@@ -27,7 +27,7 @@ describe("countVisibility", () => {
     });
 
     it("keeps the chips but hides Flagged and risk while a Prime queue is open", () => {
-        expect(v({ primeQueue: true })).toEqual({ chips: true, transitChip: true, dueTodayBadge: true, riskBadge: false, flaggedCard: false });
+        expect(v({ queueOpen: true })).toEqual({ chips: true, transitChip: true, dueTodayBadge: true, riskBadge: false, flaggedCard: false });
     });
 
     it.each([

@@ -147,6 +147,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                 case "wallet.topup_rejected": {
                     // Our team's reason, when they gave one (every refusal since Fermi B3 has one).
                     const reason = payloadText(n, "reason");
+                    // Money already in the wallet that staff took back out (admin_receipt_second_look).
+                    if (reason && n.payload.taken_back === true) {
+                        return t("notifications.wallet.topupTakenBack", { amount: money(payloadNumber(n, "amount")), reason });
+                    }
                     return reason
                         ? t("notifications.wallet.topupRejectedReason", { amount: money(payloadNumber(n, "amount")), reason })
                         : t("notifications.wallet.topupRejected", { amount: money(payloadNumber(n, "amount")) });

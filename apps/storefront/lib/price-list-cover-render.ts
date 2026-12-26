@@ -4,8 +4,8 @@
 
 import path from "node:path";
 import sharp from "sharp";
-import { COVER, COVER_ART } from "@scheniders/sections/price-list/cover";
-import { drawLetters } from "./picture-text";
+import { COVER, coverArt, type CoverFont } from "@scheniders/sections/price-list/cover";
+import { drawLetters, plainFont, type Lettering } from "./picture-text";
 import type { PriceListCover } from "./price-list-cover";
 import { lightJpeg, readUpload } from "./share-picture-render";
 
@@ -18,8 +18,14 @@ const LINE_HEIGHT = 0.78;
 /** The longest side a photo is drawn at on a cover. */
 const PHOTO = 640;
 
-/** A look's own lettering. Listed in next.config.ts so the deploy carries the files. */
-const fontFile = (folder: string): string => path.join(process.cwd(), "../../packages/sections/src/price-list/fonts", folder, "full.ttf");
+/** The letters only Kurdish uses. A face without them would leave holes in the name. */
+const KURDISH_LETTERS = /[ڕڵۆێە]/;
+
+/** Text in a look's own face, or in the store's where the look's lacks its letters. The files are listed in next.config.ts so the deploy carries them. */
+function lettering(text: string, sizes: readonly number[], { file, name, kurdish, scale = 1, leading = LINE_HEIGHT }: CoverFont): Pick<Lettering, "text" | "font" | "sizes" | "lineHeight"> {
+  if (!kurdish && KURDISH_LETTERS.test(text)) return { text, sizes, font: plainFont(), lineHeight: LINE_HEIGHT };
+  return { text, sizes: sizes.map((size) => Math.round(size * scale)), font: { file: path.join(process.cwd(), "../../packages/sections/src/price-list/fonts", file), name }, lineHeight: leading };
+}
 
 /** An upload as an address the drawing can hold, or null when it can't be read as a photo. */
 async function photoHref(url: string): Promise<string | null> {
@@ -38,18 +44,17 @@ async function photoHref(url: string): Promise<string | null> {
 }
 
 /** The cover, and whether every photo is on it: one that is short a photo is not to be kept. */
-export async function drawPriceListCover({ look, name, line, photos }: PriceListCover): Promise<{ jpeg: Buffer; whole: boolean }> {
+export async function drawPriceListCover({ look, name, line, photos, colour }: PriceListCover): Promise<{ jpeg: Buffer; whole: boolean }> {
   const hrefs = (await Promise.all(photos.map(photoHref))).flatMap((href) => href ?? []);
-  const { font, ink, quiet, scene, words } = COVER_ART[look];
+  const { font, ink, quiet, scene, words } = coverArt(look, colour);
   const box = words(hrefs.length);
-  const face = { file: fontFile(font.folder), name: font.name };
   const lines = await Promise.all(
     [
-      { text: name, ink, height: box.height - GAP - LINE_ROOM, sizes: NAME_SIZES },
-      { text: line, ink: quiet, height: LINE_ROOM, sizes: LINE_SIZES },
+      { ...lettering(name, NAME_SIZES, font), ink, height: box.height - GAP - LINE_ROOM },
+      { ...lettering(line, LINE_SIZES, font), ink: quiet, height: LINE_ROOM },
     ]
       .filter(({ text }) => text) // a name of emoji alone has nothing to letter
-      .map(({ height, ...lettering }) => drawLetters({ ...lettering, font: face, box: { width: box.width, height }, lineHeight: LINE_HEIGHT })),
+      .map(({ height, ...letters }) => drawLetters({ ...letters, box: { width: box.width, height } })),
   );
   let top = box.top + Math.round((box.height - lines.reduce((sum, { height }) => sum + height, GAP * (lines.length - 1))) / 2);
   const layers = lines.map(({ data, width, height }) => {

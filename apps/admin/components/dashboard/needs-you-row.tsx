@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { NeedCell, type Need } from "@/components/dashboard/need-cell";
+import { useBellWork } from "@/components/layout/bell/use-bell-work";
 import { lateCalls, needState, nothingWaits } from "@/components/dashboard/needs-you";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { useLiveTick } from "@/hooks/use-live-tick";
@@ -24,6 +25,8 @@ export function NeedsYouRow() {
   const { role } = useAdminAuth();
   const nowMs = useLiveTick(60_000);
   const receipts = useReceiptsQueue();
+  // The ones added by themselves wait for a second look, on the same page.
+  const secondLooks = useBellWork().data?.receipts.again ?? 0;
   const calls = useSupportTasks();
   const money = useNeedsMoney();
   const status = useSystemStatus();
@@ -41,8 +44,13 @@ export function NeedsYouRow() {
       key: "receipts",
       label: "Receipts to check",
       href: "/payments",
-      state: needState(receipts, (rows) => rows.length),
-      note: oldestReceipt === null ? "None waiting" : `Oldest ${formatWhen(oldestReceipt, now)}`,
+      state: needState(receipts, (rows) => rows.length + secondLooks),
+      note:
+        oldestReceipt !== null
+          ? `Oldest ${formatWhen(oldestReceipt, now)}`
+          : secondLooks > 0
+            ? `Added by ${secondLooks === 1 ? "itself" : "themselves"}, look again`
+            : "None waiting",
       tone: "waiting",
       onRetry: () => void receipts.refetch(),
     },

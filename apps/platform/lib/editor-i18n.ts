@@ -1685,6 +1685,10 @@ export const STRINGS = {
         health_full_checklist: { en: "Full checklist in editor", ar: "القائمة الكاملة بالمحرّر", ku: "لیستی تەواو لە دەستکاریکەردا" },
 
         /* Pages card */
+        /* Looks card */
+        looks_heading: { en: "Your store's look", ar: "شكل متجرك", ku: "شێوەی فرۆشگاکەت" },
+        // tFormat: {n}
+        looks_body: { en: "{n} looks, each one a whole shop you can open and walk around in.", ar: "{n} شكل، كل واحد متجر كامل تفتحه وتتمشّى بيه.", ku: "{n} شێوە، هەریەکەیان فرۆشگایەکی تەواوە، بیکەرەوە و تێیدا بگەڕێ." },
         pages_heading: { en: "Pages", ar: "الصفحات", ku: "پەڕەکان" },
         // tFormat: {n}
         pages_count: { en: "{n} pages", ar: "العدد: {n}", ku: "{n} پەڕە" },
@@ -1709,7 +1713,8 @@ export const STRINGS = {
         share_heading: { en: "Share your store", ar: "شارك متجرك", ku: "فرۆشگاکەت هاوبەش بکە" },
         share_qr_alt: { en: "Store QR code", ar: "رمز QR للمتجر", ku: "کۆدی QR ی فرۆشگا" },
         share_copied: { en: "Copied!", ar: "انتسخ!", ku: "کۆپی کرا!" },
-        share_copy: { en: "Copy", ar: "نسخ", ku: "کۆپی" },
+        share_copy: { en: "Copy link", ar: "انسخ الرابط", ku: "بەستەر کۆپی بکە" },
+        share_whatsapp: { en: "Send on WhatsApp", ar: "دزّه بالواتساب", ku: "بە واتساپ بینێرە" },
 
         /* Custom-domain dialog */
         domain_heading: { en: "Custom domain", ar: "دومين خاص", ku: "دۆمەینی تایبەت" },

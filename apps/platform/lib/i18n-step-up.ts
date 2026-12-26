@@ -16,6 +16,7 @@ export const ar: Record<string, string> = {
     "stepup.why.adminRevoke": "قبل ما نشيل صلاحية المدير من أحد، لازم نتأكد إنه انت.",
     "stepup.why.memberGoogleLink": "قبل ما نسوي رابط دخول بكوكل لموظف، لازم نتأكد إنه انت.",
     "stepup.why.accessApprove": "قبل ما ندخّل أحد على متجر، لازم نتأكد إنه انت.",
+    "stepup.why.email": "قبل ما نغيّر إيميلك، لازم نتأكد إنه انت.",
     "stepup.password": "كلمة المرور الحالية",
     "stepup.confirm": "تأكيد",
     "stepup.checking": "دا نتأكد…",

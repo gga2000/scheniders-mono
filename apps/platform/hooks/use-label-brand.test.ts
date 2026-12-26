@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { labelBrandFromSettings } from "./use-label-brand";
+import { QueryClient } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/supabase", async () =>
+    (await import("@/lib/__fixtures__/recording-supabase")).recordingSupabaseModule());
+const authedFetch = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/authed-fetch", () => ({ authedFetch }));
+const loadLabelLogo = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/label-logo", () => ({ loadLabelLogo }));
+
+import { appSettingsKey, tenantKey } from "@/lib/frame-reads";
+import { primeConnectionRead } from "./use-prime-link";
+import { labelBrandFromSettings, readLabelBrand } from "./use-label-brand";
 
 const store = { name: "متجر شنايدرز", whatsappNumber: "07700000000" };
 const linked = { primeLinked: true, shopLogo: "data:image/png;base64,AAAA", store };
@@ -66,5 +77,45 @@ describe("labelBrandFromSettings", () => {
     it("prints the shop logo only when the shop switched it on", () => {
         expect(labelBrandFromSettings({ shop_logo: true }, linked).shopLogo).toBe(linked.shopLogo);
         expect(labelBrandFromSettings({ shop_logo: false }, linked).shopLogo).toBeNull();
+    });
+});
+
+describe("readLabelBrand", () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    /** The page's cache, as it stands when a label is asked for from an order's card. */
+    function page(print: Record<string, unknown>, primeKnown = true) {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        queryClient.setQueryData(appSettingsKey("t1"), { print_settings: print });
+        queryClient.setQueryData(tenantKey("t1"), { business_name: "متجر شنايدرز", whatsapp: "07700000000", branding_logo_url: "https://x.test/logo.png" });
+        if (primeKnown) queryClient.setQueryData(primeConnectionRead("t1").queryKey, { connected: true });
+        return queryClient;
+    }
+
+    it("gives the desk's own marks from what the page has read, asking for nothing", async () => {
+        const brand = await readLabelBrand(page({ customer_note: "شكراً" }), "t1");
+        expect(brand).toEqual(labelBrandFromSettings({ customer_note: "شكراً" }, { primeLinked: true, shopLogo: null, store }));
+        expect(authedFetch).not.toHaveBeenCalled();
+        expect(loadLabelLogo).not.toHaveBeenCalled();
+    });
+
+    it("fetches the logo for a shop that prints it, and goes on without one that cannot be read", async () => {
+        const queryClient = page({ shop_logo: true });
+        loadLabelLogo.mockResolvedValueOnce("data:image/png;base64,AAAA");
+        expect((await readLabelBrand(queryClient, "t1")).shopLogo).toBe("data:image/png;base64,AAAA");
+
+        const other = page({ shop_logo: true });
+        other.setQueryDefaults(["label-logo"], { retry: false });
+        loadLabelLogo.mockRejectedValue(new Error("404"));
+        vi.useFakeTimers();
+        const brand = readLabelBrand(other, "t1");
+        await vi.runAllTimersAsync();
+        vi.useRealTimers();
+        expect((await brand).shopLogo).toBeNull();
+    });
+
+    it("leaves Prime's mark off when Prime does not answer", async () => {
+        authedFetch.mockResolvedValue({ ok: false, status: 503 });
+        expect((await readLabelBrand(page({}, false), "t1")).primeLogo).toBe(false);
     });
 });

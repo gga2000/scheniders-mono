@@ -9610,6 +9610,44 @@ export type Database = {
           },
         ]
       }
+      store_looks: {
+        Row: {
+          changed_at: string | null
+          previous_draft: Json | null
+          previous_live: Json | null
+          tenant_id: string
+          tried_at: string | null
+          tried_config: Json | null
+          tried_look: string | null
+        }
+        Insert: {
+          changed_at?: string | null
+          previous_draft?: Json | null
+          previous_live?: Json | null
+          tenant_id: string
+          tried_at?: string | null
+          tried_config?: Json | null
+          tried_look?: string | null
+        }
+        Update: {
+          changed_at?: string | null
+          previous_draft?: Json | null
+          previous_live?: Json | null
+          tenant_id?: string
+          tried_at?: string | null
+          tried_config?: Json | null
+          tried_look?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_looks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_month_goals: {
         Row: {
           amount: number
@@ -11948,8 +11986,21 @@ export type Database = {
         }
         Returns: number
       }
+      auth_claim_unproven_account: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      auth_close_unproven_account: {
+        Args: { p_new_address: boolean; p_user_id: string }
+        Returns: boolean
+      }
       auth_invite_link_is_fresh: { Args: { p_token_hash: string }; Returns: boolean }
       auth_mailbox_proven: { Args: { p_user_id: string }; Returns: boolean }
+      auth_open_unproven_account: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
+      auth_prove_email_by_link: { Args: { p_token: string }; Returns: Json }
       book_slot: {
         Args: {
           _booking: Json
@@ -12018,6 +12069,17 @@ export type Database = {
       change_price_list_link: {
         Args: { p_kind: string; p_tenant_id: string }
         Returns: string
+      }
+      change_store_look: {
+        Args: {
+          p_draft: Json
+          p_expected_sync_rev: number
+          p_keep_earlier?: boolean
+          p_live: Json
+          p_old_label?: string
+          p_tenant_id: string
+        }
+        Returns: number
       }
       charge_wallet_atomic: {
         Args: {

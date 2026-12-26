@@ -213,7 +213,7 @@ export function DeleteShopDialog({ shopId, shopName, open, onClose }: DeleteShop
               <button
                 type="button"
                 onClick={() => close(false)}
-                className="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-foreground hover:bg-foreground/[0.05]"
+                className="rounded-xl px-3.5 py-2 text-[13px] font-semibold text-foreground hover:bg-foreground/[0.05]"
               >
                 {t("Cancel", "إلغاء")}
               </button>
@@ -230,7 +230,7 @@ export function DeleteShopDialog({ shopId, shopName, open, onClose }: DeleteShop
                   })
                 }
                 onClick={() => remove.mutate()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" aria-hidden />
                 {remove.isPending ? t("Deleting...", "دا نحذف…") : t("Delete for good", "احذف نهائياً")}
