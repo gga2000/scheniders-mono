@@ -361,10 +361,9 @@ export async function heapOf(
     f.depth = ++top;
     const place = section.querySelector<HTMLElement>("[data-place]");
     const spot = place ? { x: place.offsetLeft, y: place.offsetTop } : { x: room.width / 2, y: room.height * 0.55 };
-    if (held?.piece !== f) {
-      f.home = { ...spot, turn: -0.07 };
-      f.homing = true;
-    }
+    f.home = { ...spot, turn: -0.07 };
+    // Still in a hand, it goes to its place when it is let go.
+    f.homing = held?.piece !== f;
     f.toSize = place ? Math.min(1.35, place.offsetWidth / f.wide, (place.offsetHeight || Infinity) / f.long) : 1.1;
     f.awake = true;
     for (const p of pieces) {
