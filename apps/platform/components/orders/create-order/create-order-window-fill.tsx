@@ -36,7 +36,7 @@ export function CreateOrderWindowFill({ m }: { m: CreateOrderModel }) {
             : t(voiceFilled ? "orders.create.win.voiceAgain" : "orders.create.win.voice");
 
     return (
-        <div className="flex shrink-0 items-center gap-2" data-create-order-fill="">
+        <div className="flex shrink-0 items-center gap-2 group-data-[room=tight]/head:gap-1" data-create-order-fill="">
             {/* The reader looks the input up by this id (use-create-order-model). */}
             <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" id="chat-image-upload" disabled={isAnalyzingImage} />
             {recorder.supported && (
