@@ -80,6 +80,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     box_stack: works({ title: "heading_i18n" }),
     car_picker: works({ title: "headline_i18n", photo: "image_url" }),
     dress_spin: works({ title: "heading_i18n", ...CTA }),
+    drop_watch: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     foam_shave: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     hair_part: works({ title: "heading_i18n", lead: "body_i18n", ...CTA }),
     hero_color_field: works({}),
@@ -97,6 +98,8 @@ export const PLACES: Readonly<Record<string, Place>> = {
     size_lanes: works({ title: "heading_i18n", lead: "sub_i18n" }),
     stitch_name: works({ title: "heading_i18n" }),
     tea_strength: works({ title: "heading_i18n" }),
+    turn_wrist: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
+    wake_rooster: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     water_grow: works({ title: "heading_i18n", lead: "body_i18n", ...CTA }),
     zip_open: works({ title: "heading_i18n" }),
 

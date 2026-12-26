@@ -8,7 +8,10 @@ export const T5_LABELS: LookLabels = {
         picks: { en: "Your picks", ar: "اختياراتك", ku: "هەڵبژاردنەکانت" },
         muscle: { en: "Muscle", ar: "العضلة", ku: "ماسولکە" },
         length: { en: "Beard length", ar: "طول اللحية", ku: "درێژی ڕیش" },
-        done_heading: { en: "Title after the shave", ar: "العنوان بعد الحلاقة", ku: "ناونیشان دوای تاشین" },
+        done_heading: { en: "Title that comes after", ar: "العنوان اللي يطلع بعده", ku: "ناونیشانی دوای ئەوە" },
+        hour: { en: "Waking time", ar: "وقت الگعدة", ku: "کاتی هەستان" },
+        depth: { en: "Depth in metres", ar: "العمق بالمتر", ku: "قووڵایی بە مەتر" },
+        who: { en: "For whom", ar: "المن", ku: "بۆ کێ" },
     },
     options: {
         amber: { en: "Amber", ar: "عسلي", ku: "هەنگوینی" },
@@ -26,6 +29,10 @@ export const T5_LABELS: LookLabels = {
         day: { en: "One day", ar: "يوم", ku: "یەک ڕۆژ" },
         week: { en: "One week", ar: "أسبوع", ku: "هەفتەیەک" },
         month: { en: "One month", ar: "شهر", ku: "مانگێک" },
+        you: { en: "The shopper", ar: "إله", ku: "بۆ خۆی" },
+        her: { en: "Her", ar: "إلها", ku: "بۆ ئەو" },
+        father: { en: "Dad", ar: "للأب", ku: "بۆ باوک" },
+        brother: { en: "Little brother", ar: "للأخ الصغير", ku: "بۆ برای بچووک" },
         king: { en: "King", ar: "ملك", ku: "پاشا" },
     },
 };

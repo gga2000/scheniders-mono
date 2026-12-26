@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Wake the rooster section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#c8431a"/>
+  <path d="M56 200C56 150 74 128 78 92C80 66 96 54 112 54S142 66 142 86C142 104 156 112 178 108C206 104 214 140 200 200Z" fill="#fff3df"/>
+  <path d="M92 56C88 40 100 36 104 46C106 32 120 32 120 46C128 36 138 44 132 58Z" fill="#a9330f"/>
+  <path d="M80 82L58 90L80 98Z" fill="#ffc22e"/>
+  <path d="M90 82Q98 90 106 82" fill="none" stroke="#3a1206" stroke-width="4" stroke-linecap="round"/>
+  <rect x="78" y="124" width="82" height="16" rx="8" fill="#3a1206"/>
+  <circle cx="112" cy="134" r="20" fill="#ffffff" stroke="#ffc22e" stroke-width="6"/>
+  <path d="M112 124V134L120 138" fill="none" stroke="#3a1206" stroke-width="3" stroke-linecap="round"/>
+  <rect x="222" y="40" width="76" height="24" rx="6" fill="#ffffff"/>
+  <rect x="222" y="146" width="76" height="28" rx="14" fill="#ffc22e"/>
+</svg>

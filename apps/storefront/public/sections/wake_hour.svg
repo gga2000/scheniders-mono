@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="When do you get up section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#e0752c"/>
+  <circle cx="250" cy="70" r="30" fill="#ffc22e"/>
+  <path d="M30 164C30 124 46 110 50 84C52 66 64 58 76 58S98 68 98 82C98 96 110 104 126 100C146 98 152 130 142 164Z" fill="#fff3df"/>
+  <path d="M62 60C60 48 68 46 72 52C74 42 84 42 84 52C90 46 96 52 92 62Z" fill="#a9330f"/>
+  <rect x="24" y="168" width="272" height="10" rx="5" fill="#ffffff"/>
+  <circle cx="206" cy="173" r="13" fill="#3a1206" stroke="#ffffff" stroke-width="5"/>
+</svg>

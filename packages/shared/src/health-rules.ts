@@ -189,6 +189,7 @@ const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
     "clothes_rail",
     "device_stage",
     "dress_spin",
+    "drop_watch",
     "enamel_hero",
     "foam_shave",
     "hair_part",
@@ -216,6 +217,8 @@ const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
     "sun_glasses",
     "sweet_tray_hero",
     "tea_strength",
+    "turn_wrist",
+    "wake_rooster",
     "water_grow",
     "zip_open",
 ]);
