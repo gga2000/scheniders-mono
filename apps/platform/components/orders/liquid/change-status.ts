@@ -28,7 +28,7 @@ interface Way {
     tab: HTMLElement | null;
     press: Point;
     quick: boolean;
-    /** The drop is in: the tab may count. Called once, whatever happens. */
+    /** The drop is in: the tab may count. Called again at the end, whatever happened on the way. */
     land: () => void;
 }
 export interface LeavingCard {
