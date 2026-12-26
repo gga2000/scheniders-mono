@@ -286,3 +286,35 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
         expect(result.current.credit).toBe(2_000);
     });
 });
+
+describe("useOrderDetailsForm — the delivery fee", () => {
+    // 40,400 of products rounded to 45,000 with 5,000 delivery.
+    const rounded = {
+        ...order, price: 40_000, discount_amount: 400, delivery_fee: 5_000,
+        items: [{ product_id: "p1", name: "Serum", quantity: 1, price: 40_400 }],
+    } as unknown as Order;
+
+    const edit = async (was: Order, change: (form: ReturnType<typeof useOrderDetailsForm>) => void) => {
+        const onUpdate = vi.fn().mockResolvedValue({ success: true });
+        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t }));
+        act(() => hook.result.current.handleEdit());
+        act(() => change(hook.result.current));
+        await act(() => hook.result.current.handleSave());
+        return onUpdate.mock.calls[0]?.[1] as Partial<Order> | undefined;
+    };
+
+    it("is saved when it was changed, and only then", async () => {
+        const saved = await edit(rounded, (f) => f.setDeliveryFee(8_000));
+        expect(saved).toMatchObject({ delivery_fee: 8_000 });
+        expect(saved).not.toHaveProperty("price");
+        expect(await edit(rounded, (f) => f.setDeliveryFee(5_000)) ?? {}).not.toHaveProperty("delivery_fee");
+    });
+
+    it("keeps a rounded total round with the new fee", async () => {
+        expect(await edit(rounded, (f) => f.setDeliveryFee(5_250))).toMatchObject({ delivery_fee: 5_250, discount_amount: 650, price: 39_750 });
+    });
+
+    it("is not touched on a refund, whose fee is what the shop keeps", async () => {
+        expect(await edit({ ...rounded, is_return: true, price: -40_000 } as Order, (f) => f.setDeliveryFee(8_000)) ?? {}).not.toHaveProperty("delivery_fee");
+    });
+});

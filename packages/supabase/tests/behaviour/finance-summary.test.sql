@@ -10,6 +10,9 @@
 --   beyond the fee kept from the refund;
 --   an advance is cash out on its Baghdad day, a carried shortfall is not;
 --   the days add up to the period, and reached + fee + unpaid is always sales;
+--   a piece back on the shelf takes its cost off the day it was taken in, at the
+--   cost its sale was counted with; one written off, never returned, not taken
+--   in yet or whose sale is not counted takes nothing off;
 --   another shop's rows are never read.
 
 \set ON_ERROR_STOP 1
@@ -85,3 +88,42 @@ SELECT pg_temp.eq((SELECT sum((d->>'courier')::numeric + (d->>'courier_file')::n
                   'daily delivery = 10,000 + 4,000 - 8,000 + 1,000, without the returned parcel''s fee') FROM f;
 SELECT pg_temp.eq((s->'failed'->>'prime_returned_fee')::numeric, 5000::numeric, 'the returned parcel''s fee is still reported') FROM f;
 SELECT pg_temp.eq(has_function_privilege('authenticated', 'public.finance_summary_core(uuid,date,date)', 'EXECUTE'), false, 'closed to members');
+
+-- Pieces that came back (order path audit E9). January: nothing else happens in it.
+\set P '''c5000000-0000-4000-8000-000000000001'''
+INSERT INTO public.products (id, tenant_id, name, cost) VALUES (:P, :S, 'Perfume', 9000);
+INSERT INTO public.orders (id, tenant_id, order_id, status, price, items, item_unit_costs, is_return, is_test, delivered_at) VALUES
+  -- Two lines: 3 x 6,000 frozen, 2 with no frozen cost (9,000 on file).
+  ('e1000000-0000-4000-8000-000000000001', :S, 'S-sale', 'completed', 100000,
+   '[{"name":"a","price":20000,"quantity":3,"product_id":"c5000000-0000-4000-8000-000000000001"},{"name":"b","price":20000,"quantity":2,"product_id":"c5000000-0000-4000-8000-000000000001"}]',
+   '{6000,null}', false, false, '2027-01-05 12:00+03'),
+  ('e1000000-0000-4000-8000-000000000002', :S, 'RTN-S-sale', 'refund_delivered', -40000, '[]', null, true, false, null),
+  -- Moved out of sales by hand: its cost was never counted.
+  ('e1000000-0000-4000-8000-000000000003', :S, 'S-gone', 'rejected', 20000, '[]', '{6000}', false, false, '2027-01-05 12:00+03'),
+  ('f1000000-0000-4000-8000-000000000001', :T, 'T-sale', 'completed', 50000, '[]', '{7000}', false, false, '2027-01-05 12:00+03');
+INSERT INTO public.after_sale_items (id, tenant_id, order_id, original_order_id, direction, original_line_index, product_id, qty, disposition, settled_at) VALUES
+  ('b1000000-0000-4000-8000-000000000001', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'back', 0, :P, 2, 'restock', '2027-01-09 22:30+00'),
+  ('b1000000-0000-4000-8000-000000000002', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'back', 1, :P, 1, 'open_box', '2027-02-02 12:00+03'),
+  ('b1000000-0000-4000-8000-000000000003', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'back', 1, :P, 1, 'write_off', '2027-01-10 12:00+03'),
+  ('b1000000-0000-4000-8000-000000000004', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'back', 0, :P, 1, 'not_returned', '2027-01-10 12:00+03'),
+  ('b1000000-0000-4000-8000-000000000005', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'back', 0, :P, 1, null, null),
+  ('b1000000-0000-4000-8000-000000000006', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'out', null, :P, 1, null, null),
+  ('b1000000-0000-4000-8000-000000000007', :S, 'e1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000003', 'back', 0, :P, 1, 'restock', '2027-01-10 12:00+03'),
+  ('b1000000-0000-4000-8000-000000000008', :T, 'f1000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000001', 'back', 0, null, 1, 'restock', '2027-01-10 12:00+03');
+
+CREATE FUNCTION pg_temp.sales(p_from date, p_to date, p_key text) RETURNS numeric LANGUAGE sql AS $$
+  SELECT (public.finance_summary_core('50000000-0000-4000-8000-00000000000a', p_from, p_to)->'sales'->>p_key)::numeric $$;
+
+SELECT pg_temp.eq(pg_temp.sales('2027-01-01', '2027-01-31', 'product_cost'), 24000::numeric, '3 x 6,000 + 2 x 9,000 sold, less 2 x 6,000 back on the shelf');
+SELECT pg_temp.eq(pg_temp.sales('2027-01-01', '2027-01-31', 'restocked_cost'), 12000::numeric, 'what came back, at its sale''s frozen cost');
+SELECT pg_temp.eq(pg_temp.sales('2027-01-01', '2027-01-31', 'restocked_units'), 2::numeric, 'pieces that came back');
+-- Taken in the month after the sale, at the cost on file the sale was counted with.
+SELECT pg_temp.eq(pg_temp.sales('2027-02-01', '2027-02-28', 'product_cost'), -9000::numeric, 'the credit is on the day of the intake');
+-- 22:30 UTC on the 9th is the 10th in Baghdad.
+SELECT pg_temp.eq((SELECT jsonb_object_agg(d->>'day', d->'product_cost') FROM jsonb_array_elements(public.finance_summary_core(:S, '2027-01-01', '2027-01-31')->'daily') d
+                    WHERE (d->>'product_cost')::numeric <> 0),
+                  '{"2027-01-05": 36000, "2027-01-10": -12000}'::jsonb, 'the days add up to the period');
+-- An undone intake clears its day: the cost is back.
+UPDATE public.after_sale_items SET disposition = NULL, settled_at = NULL WHERE id = 'b1000000-0000-4000-8000-000000000001';
+SELECT pg_temp.eq(pg_temp.sales('2027-01-01', '2027-01-31', 'product_cost'), 36000::numeric, 'an undone intake puts the cost back');
+SELECT pg_temp.eq(pg_temp.sales('2026-12-01', '2026-12-31', 'restocked_cost'), 0::numeric, 'nothing came back in December');

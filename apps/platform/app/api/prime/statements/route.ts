@@ -4,7 +4,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { requireRequestCaller } from "@/lib/auth/require-request-caller";
 import { isPrimeUnreachable, PrimeApiError } from "@/lib/prime/client";
 import { loadPrimeLink } from "@/lib/prime/connection";
-import { acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals, loadPrimePayment, loadPrimePaymentChecks } from "@/lib/prime/payment-check";
+import { acceptPrimeFee, acceptPrimePrice, approvePrimePayment, isOwnPrimePayment, loadPrimeApprovals, loadPrimePayment, loadPrimePaymentChecks } from "@/lib/prime/payment-check";
 import { PRIME_RECEIVED_METHODS } from "@/lib/prime/money-state";
 import { loadPrimeReceived, markPrimeReceived, unmarkPrimeReceived } from "@/lib/prime/payment-received";
 import { PRIME_STATEMENTS_PAGE } from "@/lib/prime/statement";
@@ -18,6 +18,7 @@ const querySchema = z.object({ id: z.coerce.number().int().positive().optional()
 const bodySchema = z.discriminatedUnion("action", [
     z.object({ action: z.literal("approve"), id: z.number().int().positive() }),
     z.object({ action: z.literal("accept_price"), id: z.number().int().positive(), orderId: z.string().uuid() }),
+    z.object({ action: z.literal("accept_fee"), id: z.number().int().positive(), orderId: z.string().uuid() }),
     z.object({ action: z.literal("received"), id: z.number().int().positive(), on: z.iso.date(), method: z.enum(PRIME_RECEIVED_METHODS) }),
     z.object({ action: z.literal("not_received"), id: z.number().int().positive() }),
 ]);
@@ -87,6 +88,7 @@ async function handleGET(request: NextRequest) {
  * POST /api/prime/statements — {action:"approve", id} closes a payment's
  * matched orders as paid; {action:"accept_price", id, orderId} takes what
  * Prime collected for one of the payment's parcels as the order's price;
+ * {action:"accept_fee", id, orderId} takes the fee Prime charged for it;
  * {action:"received", id, on, method} notes that the payment's money arrived
  * and {action:"not_received", id} takes that back.
  * Administrators only; every amount is read from Prime again here.
@@ -117,6 +119,12 @@ async function handlePOST(request: NextRequest) {
         if (parsed.data.action === "not_received") {
             await unmarkPrimeReceived(db, caller.tenantId, parsed.data.id);
             return NextResponse.json({ success: true, outcome: { kind: "not_received" } });
+        }
+        if (parsed.data.action === "accept_fee") {
+            const outcome = await acceptPrimeFee(db, client, caller.tenantId, connection, parsed.data.id, parsed.data.orderId);
+            if (outcome.kind === "not_on_payment") return NextResponse.json({ success: false, reason: "not_on_payment" }, { status: 404 });
+            if (outcome.kind === "conflict") return NextResponse.json({ success: false, reason: "conflict" }, { status: 409 });
+            return NextResponse.json({ success: true, outcome });
         }
         const outcome = await acceptPrimePrice(db, client, caller.tenantId, connection, parsed.data.id, parsed.data.orderId);
         if (outcome.kind === "not_on_payment") return NextResponse.json({ success: false, reason: "not_on_payment" }, { status: 404 });

@@ -96,11 +96,11 @@ export function OrderWindowProducts({ m, onZoom }: { m: OrderDetailsView; onZoom
     const editedPrice = Number(formData.price ?? order.price) || 0;
     const editedSubtotal = itemsSubtotal(currentItems());
     // A refund order hands money back; its pickup fee is not something the customer pays on top.
-    const delivery = order.is_return ? 0 : receipt.delivery;
+    const delivery = order.is_return ? 0 : isEditing && formData.delivery_fee != null ? Math.round(Number(formData.delivery_fee)) : receipt.delivery;
     const paymentStatus = (isEditing ? formData.payment_status : undefined) || order.payment_status;
     const isGift = formData.is_gift ?? order.is_gift ?? false;
     /** What the courier would collect on delivery, with the edits as they stand. */
-    const codAmount = computeCodAmount({ ...order, price: editedPrice, is_gift: isGift, payment_status: "cod" });
+    const codAmount = computeCodAmount({ ...order, delivery_fee: isEditing ? formData.delivery_fee ?? order.delivery_fee : order.delivery_fee, price: editedPrice, is_gift: isGift, payment_status: "cod" });
     const savedDiscountIsRoundOff = inferDiscountRule(shopDiscount, receipt.subtotal, receipt.delivery).kind === "round";
 
     // A refund or replacement is edited by its amount, not by a discount (Ali, 14 Dec 2026).

@@ -26,9 +26,14 @@ const STILL_IN_THE_SHOP: ReadonlySet<Order["status"]> = new Set<Order["status"]>
     "new", "contacted", "confirmed", "no_response", "suspended", "pending_checkout",
 ]);
 
+/** The parcel has not left yet, so what the courier collects can still change. */
+export function inTheShop(status: Order["status"]): boolean {
+    return STILL_IN_THE_SHOP.has(status);
+}
+
 /** The order left the shop, or was closed, while the form was open. */
 export function leftWhileEditing(base: Order, fresh: Order): boolean {
-    return STILL_IN_THE_SHOP.has(base.status) && !STILL_IN_THE_SHOP.has(fresh.status);
+    return inTheShop(base.status) && !inTheShop(fresh.status);
 }
 
 function groupOf(field: OrderField): readonly OrderField[] {
@@ -108,6 +113,7 @@ export const HISTORY_FIELD: Partial<Record<OrderField, string>> = {
     items: "items",
     price: "price",
     discount_amount: "discount",
+    delivery_fee: "delivery_fee",
     notes: "notes",
     internal_notes: "internal_notes",
     scheduled_date: "scheduled_date",
