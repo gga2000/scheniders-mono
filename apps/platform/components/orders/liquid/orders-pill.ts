@@ -46,6 +46,8 @@ class OrdersPill {
     private left = STAY;
     private held = false;
     private readonly button = document.createElement("button");
+    /** Sets it off from what it lies on: the first card of the phone's Home is as red as it is. */
+    private readonly shade = document.createElement("div");
     private words: ArrivalWords;
 
     constructor(
@@ -67,6 +69,7 @@ class OrdersPill {
         } finally {
             if (open === this) open = null;
             this.button.remove();
+            this.shade.remove();
         }
         await this.goHome();
     }
@@ -127,7 +130,7 @@ class OrdersPill {
         });
         if (open === this) open = null;
         this.button.style.pointerEvents = "none";
-        this.words.line.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: "forwards" });
+        for (const part of [this.words.line, this.shade]) part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: "forwards" });
         await pool.wait(0.08);
         body.go({ w: 19, h: 19, r: 19 }, 15, 0.8);
         await pool.wait(0.24);
@@ -135,7 +138,7 @@ class OrdersPill {
 
     /** The words are cut off where the red ends, however it moves. */
     private putWords(): void {
-        const { button, words, half, body } = this;
+        const { button, shade, words, half, body } = this;
         button.type = "button";
         button.className = "absolute left-0 top-0 block cursor-pointer overflow-hidden rounded-full";
         const holder = document.createElement("span");
@@ -152,12 +155,17 @@ class OrdersPill {
             this.held = false;
             this.left = 0;
         });
+        shade.className = "absolute left-0 top-0 rounded-full shadow-[0_8px_26px_rgb(48_6_14/0.42)]";
+        shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+        this.scene.below.append(shade);
         this.scene.above.append(button);
         this.scene.pool.each(() => {
             const { x, y, w, h } = body;
-            button.style.width = `${w.at * 2}px`;
-            button.style.height = `${h.at * 2}px`;
-            button.style.transform = `translate(${x.at - w.at}px,${y.at - h.at}px)`;
+            for (const { style } of [button, shade]) {
+                style.width = `${w.at * 2}px`;
+                style.height = `${h.at * 2}px`;
+                style.transform = `translate(${x.at - w.at}px,${y.at - h.at}px)`;
+            }
         });
     }
 
