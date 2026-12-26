@@ -213,6 +213,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
                 data-chip={option.id}
                 data-chip-count={countsHidden || countPending ? undefined : option.count}
                 aria-busy={countPending || undefined}
+                aria-pressed={selected}
                 onClick={() => {
                     setPrimeQueue(null);
                     setFilters({ ...filters, status: option.id === "all" ? undefined : option.id as Order["status"] });

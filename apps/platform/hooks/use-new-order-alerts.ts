@@ -5,14 +5,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
-import { useLanguage } from "@/hooks/use-language";
+import { showArrival } from "@/components/orders/liquid/arrivals";
+import { warmLiquid } from "@/components/orders/liquid/loaded";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { notificationService } from "@/lib/notification-service";
+import { whenPageQuiet } from "@/lib/page-quiet";
 import { formatIQD } from "@/lib/utils";
 import { diag } from "@/lib/diag";
 import { DASHBOARD_KEY } from "@/lib/analytics/dashboard-metrics-read";
 import { shopDayKey } from "@/lib/goals/shop-day";
+import { useArrivedOrders } from "@/store/use-arrived-orders";
 
 /** The part of a realtime INSERT payload the alert reads. */
 const NewOrderRowSchema = z.object({
@@ -26,6 +30,10 @@ const NewOrderRowSchema = z.object({
     priority: z.enum(["normal", "high", "urgent"]).nullish(),
     is_archived: z.boolean().nullish(),
     created_at: z.string().nullish(),
+    /** Who typed it into the app; nobody for an order from the store. */
+    entered_by: z.string().nullish(),
+    // Only for the photo: whatever else may be in it, the order is announced.
+    items: z.array(z.object({ image_url: z.string().nullish() })).nullish().catch(null),
 });
 type NewOrderRow = z.infer<typeof NewOrderRowSchema>;
 
@@ -53,18 +61,28 @@ async function browserHasPush(): Promise<boolean> {
     return (await registration.pushManager.getSubscription()) !== null;
 }
 
+const nameOf = (order: NewOrderRow, t: (key: string) => string): string => order.customer_name?.trim() || t("notifications.popup.customer");
+
+const hrefOf = (order: NewOrderRow): string =>
+    order.id ? `/orders?order=${order.id}` : `/orders?search=${encodeURIComponent(order.order_id)}`;
+
 /** "Sara · الكرادة · #4261207011" */
 function orderLine(order: NewOrderRow, t: (key: string) => string): string {
-    const who = order.customer_name?.trim() || t("notifications.popup.customer");
-    return [who, order.city?.trim(), `#${order.order_id}`].filter(Boolean).join(" · ");
+    return [nameOf(order, t), order.city?.trim(), `#${order.order_id}`].filter(Boolean).join(" · ");
 }
 
 /**
  * The new-order pop-up from an open tab, on every route, for browsers that do
  * not have web push switched on (most shops). Worded like the server push and
  * the phone card: «طلب جديد · 34,000 د.ع», customer and place. Pressing it
- * opens the order. Where pop-ups are not allowed the same words show inside the
- * app, except on Orders, where the order itself lands in the list.
+ * opens the order.
+ *
+ * Inside the app the order is seen arriving, pop-up or push or neither: a red
+ * drop that opens into its card on Orders and into a pill anywhere else, and
+ * ends in the menu's Orders button, which counts it. Not for an order the
+ * person here has just typed. Where that cannot be drawn and pop-ups are not
+ * allowed, the same words show in a notice, except on Orders, where the order
+ * lands in the list.
  *
  * Scoped to the active tenant: RLS admits every tenant the user belongs to, and
  * another tenant's orders must not be announced here. Archived inserts and
@@ -77,21 +95,29 @@ function orderLine(order: NewOrderRow, t: (key: string) => string): string {
  * Home, whose thin lines open with the order they waited for; push or no push.
  */
 export function useNewOrderAlerts(): void {
-    const { tenantId } = useAuth();
+    const { tenantId, user } = useAuth();
     const { t } = useLanguage();
+    const dir = useTextDir();
     const queryClient = useQueryClient();
     const instanceId = useId();
     // Read at alert time, so a language switch applies without resubscribing.
     const tRef = useRef(t);
+    const dirRef = useRef(dir);
+    const meRef = useRef(user?.id);
     useEffect(() => {
         tRef.current = t;
-    }, [t]);
+        dirRef.current = dir;
+        meRef.current = user?.id;
+    }, [t, dir, user?.id]);
     const router = useRouter();
     const pathname = usePathname();
     const pathRef = useRef(pathname);
     useEffect(() => {
         pathRef.current = pathname;
+        if (pathname?.startsWith("/orders")) useArrivedOrders.getState().seen();
     }, [pathname]);
+
+    useEffect(() => (tenantId ? whenPageQuiet(queryClient, warmLiquid) : undefined), [tenantId, queryClient]);
 
     useEffect(() => {
         if (!tenantId) return;
@@ -115,10 +141,16 @@ export function useNewOrderAlerts(): void {
             if (at > seenUpTo) seenUpTo = Math.min(at, Math.max(seenUpTo, Date.now()));
         };
 
-        const show = ({ href, ...alert }: { title: string; body: string; tag: string; requireInteraction?: boolean; href: string }) => {
+        const onOrders = () => pathRef.current?.startsWith("/orders") ?? false;
+        const countInMenu = (orders: number) => {
+            if (!onOrders()) useArrivedOrders.getState().add(orders);
+        };
+
+        /** `seen`: it is shown arriving in the app already. */
+        const show = ({ href, seen = false, ...alert }: { title: string; body: string; tag: string; requireInteraction?: boolean; href: string; seen?: boolean }) => {
             const onClick = () => router.push(href);
             if (notificationService.isEnabled()) return notificationService.showNotification({ ...alert, onClick });
-            if (pathRef.current?.startsWith("/orders")) return;
+            if (seen || onOrders()) return;
             toast({
                 title: alert.title,
                 description: alert.body,
@@ -127,7 +159,24 @@ export function useNewOrderAlerts(): void {
             });
         };
 
-        const announceOne = (order: NewOrderRow) => {
+        const arrive = (order: NewOrderRow): boolean => {
+            if (order.entered_by && order.entered_by === meRef.current) return false;
+            const shown = showArrival(
+                {
+                    id: order.id ?? null,
+                    name: nameOf(order, tRef.current),
+                    city: order.city?.trim() || null,
+                    total: orderTotal(order),
+                    photo: order.items?.find((item) => item.image_url)?.image_url ?? null,
+                    href: hrefOf(order),
+                },
+                { t: tRef.current, dir: dirRef.current, open: (href) => router.push(href), landed: countInMenu },
+            );
+            if (!shown) countInMenu(1);
+            return shown;
+        };
+
+        const announceOne = (order: NewOrderRow, seen = false) => {
             const tr = tRef.current;
             const total = orderTotal(order);
             return show({
@@ -137,7 +186,8 @@ export function useNewOrderAlerts(): void {
                 body: orderLine(order, tr),
                 tag: `order:${order.id ?? order.order_id}`,
                 requireInteraction: order.priority === "urgent",
-                href: order.id ? `/orders?order=${order.id}` : `/orders?search=${encodeURIComponent(order.order_id)}`,
+                href: hrefOf(order),
+                seen,
             });
         };
 
@@ -190,9 +240,10 @@ export function useNewOrderAlerts(): void {
                     if (order.is_archived) return;
                     if (!RINGING_STATUSES.has(order.status ?? "new")) return;
                     refreshFigures();
+                    const seen = arrive(order);
                     void browserHasPush().then((hasPush) => {
                         if (hasPush) return;
-                        return announceOne(order);
+                        return announceOne(order, seen);
                     });
                 },
             )
