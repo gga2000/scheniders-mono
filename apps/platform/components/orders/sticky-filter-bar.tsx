@@ -297,7 +297,7 @@ export const StickyFilterBar = memo(function StickyFilterBar({
 
             {/* Return Filter Toggle */}
             <button
-                onClick={teamFilter(!!filters.isReturn, () => setFilters({ ...filters, isReturn: !filters.isReturn }))}
+                onClick={teamFilter(!!filters.isReturn, () => setFilters({ ...filters, isReturn: filters.isReturn ? undefined : true }))}
                 className={cn(
                     "rounded-full whitespace-nowrap transition-all flex items-center gap-2 border",
                     "px-4 py-2 text-sm font-medium",
