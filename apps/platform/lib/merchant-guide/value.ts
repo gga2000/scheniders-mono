@@ -36,7 +36,6 @@ export const OLD_PER_ORDER = Object.values(OLD_MINUTES_PER_ORDER).reduce((sum, m
 
 export interface DaySaving {
     orders: number;
-    oldMinutes: number;
     fermiMinutes: number;
     savedMinutes: number;
     /** Whole hours given back each day, rounded down so the promise is never over. */
@@ -51,7 +50,6 @@ export function daySaving(orders: number): DaySaving {
     const savedMinutes = oldMinutes - fermiMinutes;
     return {
         orders,
-        oldMinutes,
         fermiMinutes,
         savedMinutes,
         savedHoursPerDay: Math.floor(savedMinutes / 60),

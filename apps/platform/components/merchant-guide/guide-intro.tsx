@@ -2,7 +2,7 @@
 
 import "@/components/first-run/first-run.css";
 import { useModalFocus } from "@scheniders/ui/focus-return";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -11,19 +11,17 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { ORDERS_BANDS, bandSaving, type OrdersBand } from "@/lib/merchant-guide/value";
 import { DEFAULT_SHOP_FILM } from "@/lib/merchant-guide/intro-films";
 import { cn } from "@/lib/utils";
+import { useOverPages } from "@/components/layout/over-pages";
 import { FilmClip, FilmFinish, useCoversPageFilm, useReducedMotion } from "@/components/first-run/film";
-import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, NightClock, OldDayClock, RisingApp, RoadTracker, useRunUp } from "./intro/intro-parts";
+import { DISPLAY, GOLD_TEXT, KineticTitle, MorningNotices, NightClock, RoadTracker, useRunUp } from "./intro/intro-parts";
 
 /**
  * The chapters of the film, in order, and how long each holds before the next begins.
  * Each clip plays at its own speed and to its end, then its last frame holds a moment
  * before the next fades in (Ali, 25 Dec: the clips take their time, never cut short,
- * never slowed). Clips: old, night and shop 6 s, road 7 s. Magic's 4 s clip ends in a
- * burst of light and the app rises out of it, so that chapter is the app's time.
+ * never slowed). Clips: night and shop 6 s, road 7 s.
  */
 export const INTRO_CHAPTERS = [
-    { id: "old", ms: 6600 },
-    { id: "magic", ms: 8200 },
     { id: "night", ms: 6600 },
     { id: "shop", ms: 6600 },
     { id: "road", ms: 7600 },
@@ -31,18 +29,15 @@ export const INTRO_CHAPTERS = [
 ] as const;
 export type IntroChapter = (typeof INTRO_CHAPTERS)[number]["id"];
 
-/** When, into the magic chapter, the light gives way to the app (the clip ends in a burst of light). */
-const MAGIC_REVEAL_MS = 2300;
-
 /**
  * The first thing a new owner sees, before the app (Ali, 16 Dec: "show
  * them, don't tell them", and it must look like nothing they have used).
- * Fermi's own film plays full screen in six chapters: the old day at night,
- * the papers swirling into the phone and the app rising out of the light,
- * a customer ordering from the shop at two in the morning, the morning with
- * the night's orders waiting, the courier taking an order to the customer's
- * door, and the sunset, which asks their orders a day (optional) and answers
- * with the hours that come back.
+ * Fermi's own film plays full screen in four chapters: a customer ordering
+ * from the shop at two in the morning, the morning with the night's orders
+ * waiting, the courier taking an order to the customer's door, and the sunset,
+ * which asks their orders a day (optional) and answers with the hours that
+ * come back. It follows the shop's opening at sign-up, so it starts with the
+ * shop already selling, not with the old day (Ali, 26 Dec).
  * One line each. It runs by itself like a story; «التالي» moves on sooner.
  */
 export function GuideIntro({
@@ -63,15 +58,13 @@ export function GuideIntro({
     const [at, setAt] = useState(0);
     const [from, setFrom] = useState(0);
     const [band, setBand] = useState<OrdersBand | null>(initial ?? null);
-    const [revealed, setRevealed] = useState(false);
     const chapter = INTRO_CHAPTERS[at] ?? INTRO_CHAPTERS[0];
     const last = at === INTRO_CHAPTERS.length - 1;
-    // Nobody has answered yet when the old day plays: it is a middle shop's day.
-    const oldMinutes = bandSaving(band ?? "10_30").oldMinutes;
 
-    // Every chapter opens with the app not yet risen.
+    // At sign-up the shop's opening still stands in front: it may go now.
+    useEffect(() => useOverPages.getState().leave(), []);
+
     const go = (to: number): void => {
-        setRevealed(false);
         setFrom(at);
         setAt(Math.max(0, Math.min(to, INTRO_CHAPTERS.length - 1)));
     };
@@ -80,19 +73,11 @@ export function GuideIntro({
     useEffect(() => {
         if (reduced || chapter.ms === 0) return;
         const id = window.setTimeout(() => {
-            setRevealed(false);
             setFrom(at);
             setAt(Math.min(at + 1, INTRO_CHAPTERS.length - 1));
         }, chapter.ms);
         return () => window.clearTimeout(id);
     }, [at, chapter.ms, reduced]);
-
-    // In the magic chapter the app rises when the light peaks.
-    useEffect(() => {
-        if (chapter.id !== "magic") return;
-        const id = window.setTimeout(() => setRevealed(true), reduced ? 0 : MAGIC_REVEAL_MS);
-        return () => window.clearTimeout(id);
-    }, [chapter.id, reduced]);
 
     return (
         <div
@@ -119,31 +104,6 @@ export function GuideIntro({
                     {(Math.abs(i - at) <= 1 || i === from) && <ChapterFilm name={c.id === "shop" ? shopFilm : c.id} ms={c.ms} active={i === at} />}
                 </motion.div>
             ))}
-
-            {/* After the light, the frame dims and softens so the app can stand in front of it. */}
-            <AnimatePresence>
-                {chapter.id === "magic" && revealed && (
-                    <motion.div
-                        key="dim"
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-[#0b0907]/55 backdrop-blur-[10px]"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.9 }}
-                    />
-                )}
-                {chapter.id === "magic" && revealed && !reduced && (
-                    <motion.div
-                        key="flash"
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-[radial-gradient(circle_at_50%_70%,#fff7e6,rgba(255,210,154,0.6)_40%,transparent_75%)]"
-                        initial={{ opacity: 0.95 }}
-                        animate={{ opacity: 0 }}
-                        transition={{ duration: 1.1, ease: "easeOut" }}
-                    />
-                )}
-            </AnimatePresence>
 
             {/* Light for the words: dark at the foot of the frame, darker still at the end. */}
             <div
@@ -199,19 +159,15 @@ export function GuideIntro({
                         <DuskEnd band={band} onBand={setBand} onContinue={() => onContinue(band)} />
                     ) : (
                         <div className="flex h-full flex-col items-center justify-end gap-7 px-10 pb-32">
-                            {chapter.id === "magic" && (
-                                <FitBox className="min-h-0 w-full flex-1 pt-20">{revealed && <RisingApp />}</FitBox>
-                            )}
                             {chapter.id === "shop" && (
                                 <div className="flex w-full flex-1 items-start justify-end pr-[6vw] pt-28">
                                     <MorningNotices />
                                 </div>
                             )}
-                            {chapter.id === "old" && <OldDayClock minutes={oldMinutes} />}
                             {chapter.id === "night" && <NightClock />}
                             {chapter.id === "road" && <RoadTracker />}
                             <h2 id="merchant-guide-intro-title" className={cn("max-w-[18ch] text-center text-[clamp(44px,5.6vw,84px)] font-extrabold leading-[1.12] [text-shadow:0_6px_40px_rgba(0,0,0,0.55)]", DISPLAY)}>
-                                <KineticTitle text={t(`guide.intro.${chapter.id}.title`)} delay={chapter.id === "magic" ? 0.15 : 0.35} />
+                                <KineticTitle text={t(`guide.intro.${chapter.id}.title`)} delay={0.35} />
                             </h2>
                         </div>
                     )}
@@ -395,43 +351,6 @@ function ChapterFilm({ name, ms, active }: { name: string; ms: number; active: b
     return (
         <div ref={ref} className="h-full w-full scale-[1.03]">
             <FilmClip name={name} active={active} still={active ? "end" : "first"} />
-        </div>
-    );
-}
-
-/**
- * Shrinks what it holds to the room it is given, never grows it. On a
- * laptop screen the Orders page rising in chapter 2 was taller than the room
- * above the title and covered the top bar (Ali, 16 Dec).
- */
-function FitBox({ className, children }: { className?: string; children: ReactNode }) {
-    const room = useRef<HTMLDivElement>(null);
-    const inner = useRef<HTMLDivElement>(null);
-    const [scale, setScale] = useState(1);
-    useLayoutEffect(() => {
-        const outer = room.current;
-        const box = inner.current;
-        if (!outer || !box || typeof ResizeObserver === "undefined") return;
-        const fit = (): void => {
-            // offsetWidth/Height leave the scale out, so this never feeds on itself.
-            const h = box.offsetHeight;
-            const w = box.offsetWidth;
-            if (!h || !w) return;
-            const style = getComputedStyle(outer);
-            const roomH = outer.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-            setScale(Math.min(1, roomH / h, outer.clientWidth / w));
-        };
-        fit();
-        const watch = new ResizeObserver(fit);
-        watch.observe(outer);
-        watch.observe(box);
-        return () => watch.disconnect();
-    }, []);
-    return (
-        <div ref={room} className={cn("flex items-center justify-center", className)}>
-            <div ref={inner} style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>
-                {children}
-            </div>
         </div>
     );
 }

@@ -5,6 +5,7 @@ import "./globals.css";
 // Fail-fast: validate all environment variables at app startup
 import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { OverPagesHost } from "@/components/layout/over-pages";
 import { PhoneRoute } from "@/components/layout/phone-route";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
@@ -151,6 +152,7 @@ export default function RootLayout({
                         <ConfirmEmailHost />
                         {/* Inside the language provider so toast chrome
                             (the close button's name) follows the app language. */}
+                        <OverPagesHost />
                         <Toaster />
                         <ConnectionStatus />
                         <OutboxSender />

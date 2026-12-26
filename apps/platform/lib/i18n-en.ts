@@ -8016,6 +8016,8 @@ export const en: Record<string, string> = {
     "signup.google.change": "Use another email",
     "signup.google.failed": "We couldn't finish with Google. Try again, or go on with your email.",
     "signup.google.gone": "You're signed out of Google. Press the button again.",
+    "signup.film.sells": "Shops *ready* for your trade",
+    "signup.film.account": "{count} looks, *ready*",
     "signup.look.title": "This is your shop",
     "signup.look.name": "Your shop's name",
     "signup.look.cash": "Pay on delivery",

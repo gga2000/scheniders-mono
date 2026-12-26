@@ -37,6 +37,14 @@ export function shopFilmFor(businessTypes: readonly string[]): string {
     return DEFAULT_SHOP_FILM;
 }
 
+/** A keeper dressing the window at night: a shop of no one trade. */
+const ANY_SHOP_FILM = "day-look";
+
+/** The shop beside the sign-up questions: the trade's own morning, else the window. */
+export function signupShopFilm(trade: string): string {
+    return SHOP_FILM_BY_TYPE[trade] ?? ANY_SHOP_FILM;
+}
+
 const SEEN_KEY = "fermiGuideIntro";
 const seenSchema = z.object({ band: z.enum(ORDERS_BANDS).nullable() });
 

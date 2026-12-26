@@ -8965,6 +8965,8 @@ export const ar: Record<string, string> = {
     "signup.google.change": "استعمل إيميل ثاني",
     "signup.google.failed": "ما كدرنا نكمّل ويا Google. جرّب مرة ثانية، أو كمّل بإيميلك.",
     "signup.google.gone": "طلعت من حساب Google. اضغط الزر مرة ثانية.",
+    "signup.film.sells": "محلات *جاهزة* لشغلك",
+    "signup.film.account": "{count} شكل *جاهز*",
     "signup.look.title": "هذا محلك",
     "signup.look.name": "اسم محلك",
     "signup.look.cash": "الدفع عند الاستلام",

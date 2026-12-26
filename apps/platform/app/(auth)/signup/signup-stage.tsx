@@ -11,7 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { GoogleAtSignup } from "@/hooks/use-signup-google";
 import { packIdFor } from "@/lib/business-types";
 import { publicEnv } from "@/lib/env-public";
-import type { ShopLooks } from "@/lib/signup-draft";
+import type { ShopLooks, SignupTemplates } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
 import { SignupForm } from "./signup-form";
 
@@ -21,8 +21,8 @@ const Drawing = () => (
         <AuthHero variant="signup" />
     </div>
 );
-// Fetched once a kind of shop is picked, so the first question does not wait for the drawing.
-const ShopInTheMaking = dynamic(() => import("@/components/auth/shop-in-the-making").then((m) => m.ShopInTheMaking), {
+// Fetched once a kind of shop is picked, so the first question does not wait for the film.
+const SignupCinema = dynamic(() => import("@/components/auth/signup-cinema/signup-cinema").then((m) => m.SignupCinema), {
     ssr: false,
     loading: Drawing,
 });
@@ -32,25 +32,32 @@ const ShopInTheMakingBand = dynamic(() => import("@/components/auth/shop-in-the-
 });
 
 /**
- * The sign-up page: the promise beside the first question, then the owner's
- * own shop, changing with every answer, and once it exists the live shop while
+ * The sign-up page: the promise beside the first question, then a scene
+ * of film for every question with ready templates in it, and once it exists the live shop while
  * they open the email. A phone gets the shop over the question from the second
  * one on (the first is a long list, and nothing may move under the thumb), and
  * the live one under the email card (SignupForm).
  */
-export function SignupStage({ handover, google, looks }: { handover: SignupHandover; google: GoogleAtSignup; looks: ShopLooks }) {
+export function SignupStage({ handover, google, looks, templates }: {
+    handover: SignupHandover;
+    google: GoogleAtSignup;
+    looks: ShopLooks;
+    templates: SignupTemplates;
+}) {
     const draft = useSignupDraft(handover);
     const [shop, setShop] = useState<NewShop | null>(null);
     const isDesktop = !useIsMobile(1024);
 
+    const trade = draft.sells[0];
     const look = looks[packIdFor(draft.sells) ?? ""];
     const making = { name: draft.name.trim(), named: draft.step === "account" };
     const { slug } = draft.address;
     let aside: ReactNode = <AuthHero variant="signup" />;
     if (shop && isDesktop) {
         aside = <WaitingShop {...shop} />;
-    } else if (look && isDesktop) {
-        aside = <ShopInTheMaking look={look} {...making} address={slug === "" ? null : storeAddress(slug, publicEnv.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)} />;
+    } else if (trade && isDesktop) {
+        const address = slug === "" ? null : storeAddress(slug, publicEnv.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN);
+        aside = <SignupCinema step={draft.step} trade={trade} templates={templates} name={making.name} address={address} />;
     } else if (look && !shop && draft.step !== "sells") {
         aside = <ShopInTheMakingBand look={look} {...making} />;
     }
