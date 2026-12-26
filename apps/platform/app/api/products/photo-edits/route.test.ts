@@ -7,7 +7,7 @@ vi.mock("@/lib/billing/lock-refusal", async () => {
     const { NextResponse } = await import("next/server");
     return { billingLockRefusal: async () => (locked.is ? NextResponse.json({ code: "billing_locked" }, { status: 402 }) : null) };
 });
-const db = vi.hoisted(() => ({ rpc: vi.fn() }));
+const db = vi.hoisted(() => ({ rpc: vi.fn(), from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }));
 vi.mock("@/lib/supabase-server", () => ({
     verifyAccessToken: async (token: string) => (token === "good" ? { user: { id: "user-1" }, error: null } : { user: null, error: "bad" }),
     createTypedSupabaseServiceClient: () => db,
@@ -22,7 +22,7 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 const later = vi.hoisted(() => [] as (() => unknown)[]);
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (task: () => unknown) => later.push(task) }));
-vi.mock("@/lib/product-photos/ai/make-photo", () => ({ makePhoto: vi.fn(async () => undefined) }));
+vi.mock("@/lib/product-photos/ai/make-photo", async (original) => ({ ...(await original<typeof import("@/lib/product-photos/ai/make-photo")>()), makePhoto: vi.fn(async () => undefined) }));
 
 import { callerHasPermission } from "@/lib/auth/caller-has-permission";
 import { env } from "@/lib/env";
@@ -61,7 +61,7 @@ afterEach(() => void Object.assign(env, before));
 
 describe("GET /api/products/photo-edits", () => {
     it("tells a shop that has the tool what it may still have made", async () => {
-        expect(await answer(get())).toEqual({ status: 200, body: { on: true, freeLeft: 12, planPhotos: 20, packLeft: 3, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 } });
+        expect(await answer(get())).toEqual({ status: 200, body: { on: true, freeLeft: 12, planPhotos: 20, packLeft: 3, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null } });
         expect(db.rpc).toHaveBeenCalledWith("photo_edit_allowance", { p_tenant: SHOP });
         env.AI_PHOTO_TENANT_IDS = "*";
         expect((await answer(get())).body.on).toBe(true);
@@ -69,7 +69,7 @@ describe("GET /api/products/photo-edits", () => {
 
     it.each([undefined, "44444444-4444-4444-8444-444444444444"])("is off for everybody not on the list (%s), and asks the database nothing", async (list) => {
         env.AI_PHOTO_TENANT_IDS = list;
-        expect(await answer(get())).toEqual({ status: 200, body: { on: false, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0 } });
+        expect(await answer(get())).toEqual({ status: 200, body: { on: false, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 0, lookFeeIqd: 0, setFeeIqd: 0, triesEach: 0, shopLook: null } });
         expect(db.rpc).not.toHaveBeenCalled();
     });
 
@@ -117,7 +117,7 @@ describe("POST /api/products/photo-edits", () => {
         await Promise.all(later.map((task) => task()));
         expect(vi.mocked(makePhoto).mock.calls).toEqual([[
             { name: "google", key: "google-key" },
-            { id: EDIT.id, productId: EDIT.productId, background: "studio", tenantId: SHOP, sourceUrl: `${FOLDER}/original.jpg`, sideUrl: null, look: "clean", words: null },
+            { id: EDIT.id, productId: EDIT.productId, background: "studio", tenantId: SHOP, sourceUrl: `${FOLDER}/original.jpg`, sideUrl: null, look: "clean", words: null, style: null, fix: null },
         ]]);
     });
 
@@ -135,6 +135,19 @@ describe("POST /api/products/photo-edits", () => {
         }
         expect(await answer(post({ ...EDIT, look: "side", setId, sideUrl: "http://169.254.169.254/x" }))).toMatchObject({ body: { code: "gone" } });
         expect(db.rpc).not.toHaveBeenCalled();
+    });
+
+    it("tells the AI what was wrong with the last try, and a season's photo when it goes", async () => {
+        vi.useFakeTimers({ now: Date.parse("2026-12-25T09:00:00Z"), toFake: ["Date"] });
+        db.rpc.mockResolvedValue({ data: opened, error: null });
+        const again = { ...EDIT, look: "winter", season: "winter", fix: "writing", setId: "55555555-5555-4555-8555-555555555555" };
+        expect((await post(again)).status).toBe(202);
+        expect(db.rpc.mock.calls[0][1]).toMatchObject({ p_look: "winter", p_fix: "writing", p_season_ends: "2027-03-01" });
+        await Promise.all(later.map((task) => task()));
+        expect(vi.mocked(makePhoto).mock.calls[0][1]).toMatchObject({ look: "winter", fix: "writing" });
+        expect((await post({ ...again, look: "oud" })).status).toBe(400);
+        expect(await answer(post({ ...again, look: "eid", season: "eid" }))).toMatchObject({ body: { code: "season" } });
+        vi.useRealTimers();
     });
 
     it("makes nothing twice: the same try sent again only hears how it stands", async () => {

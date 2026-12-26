@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { MAX_LINE_QUANTITY, cartKeyFor, useCart } from "./cart-store";
+import { MAX_LINE_QUANTITY, useCart } from "./cart-store";
+import { cartKeyFor } from "./phone-storage";
 
 const BASE = "scheniders-cart";
 

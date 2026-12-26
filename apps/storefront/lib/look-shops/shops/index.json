@@ -127,6 +127,22 @@
   "en": "Warda",
   "ar": "وردة"
  },
+ "t5_foam": {
+  "en": "Fresh",
+  "ar": "نعيماً"
+ },
+ "t5_iron": {
+  "en": "Iron",
+  "ar": "حديد"
+ },
+ "t5_lens": {
+  "en": "Glance",
+  "ar": "نظرة"
+ },
+ "t5_paw": {
+  "en": "Paw",
+  "ar": "أليف"
+ },
  "t6_ghurza": {
   "en": "Ghurza",
   "ar": "غرزة"
@@ -146,5 +162,45 @@
  "t6_sangeen": {
   "en": "Sangeen",
   "ar": "سنكين"
+ },
+ "t7_lakta": {
+  "en": "Lakta",
+  "ar": "لكطة"
+ },
+ "t7_nafnuf": {
+  "en": "Nafnuf",
+  "ar": "نفنوف"
+ },
+ "t7_qamsala": {
+  "en": "Qamsala",
+  "ar": "قمصلة"
+ },
+ "t7_shal": {
+  "en": "Shal",
+  "ar": "شال"
+ },
+ "t7_shibr": {
+  "en": "Shibr",
+  "ar": "شبر ونص"
+ },
+ "t9_humra": {
+  "en": "Humra",
+  "ar": "حمرة"
+ },
+ "t9_janta": {
+  "en": "Janta",
+  "ar": "جنطة"
+ },
+ "t9_jidir": {
+  "en": "Jidir",
+  "ar": "جدر"
+ },
+ "t9_khusla": {
+  "en": "Khusla",
+  "ar": "خصلة"
+ },
+ "t9_qardeela": {
+  "en": "Qardeela",
+  "ar": "قرديلة"
  }
 }

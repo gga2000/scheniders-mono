@@ -144,7 +144,7 @@ export function ExpensesView(range: ExpensesViewProps) {
                             {repeating.length > 0 && <RepeatingExpenses rows={repeating} />}
                         </div>
                     ) : (
-                        <PlanLockedTile feature="expenses.pro" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
+                        <PlanLockedTile feature="expenses.pro" sample="spending" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
                     )}
                     <ExpenseWeeks expenses={expenses} days={range.dateRangeStrings} canEdit={canEdit} onEdit={openEdit} onDelete={(id) => void remove(id)} onExport={exportCsv} />
                 </>

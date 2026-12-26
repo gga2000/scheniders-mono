@@ -47,6 +47,7 @@ import { en as productClipEn } from "@/lib/i18n-product-clip.en";
 import { en as goalsEn } from "@/lib/i18n-goals.en";
 import { en as productToolsEn } from "@/lib/i18n-product-tools.en";
 import { en as stockTabEn } from "@/lib/i18n-stock-tab.en";
+import { en as basketsEn } from "@/lib/i18n-baskets.en";
 import { en as storeLooksEn } from "@/lib/i18n-store-looks.en";
 import { en as creditEn } from "@/lib/i18n-credit.en";
 import { en as pieceCheckEn } from "@/lib/i18n-piece-check.en";
@@ -100,6 +101,7 @@ export const en: Record<string, string> = {
     ...storeLooksEn,
     ...productToolsEn,
     ...stockTabEn,
+    ...basketsEn,
     ...creditEn,
     ...pieceCheckEn,
     ...priceListEn,
@@ -4977,6 +4979,7 @@ export const en: Record<string, string> = {
     "printing.previewNext": "Next label",
     "printing.previewPrev": "Previous label",
     "printing.previewTitle": "Label for {name}",
+    "printing.print": "Print",
     "printing.printDirect": "Print directly",
     "printing.reprintAll": "Print all anyway",
     "printing.reprintNewOnly": "Print new only (skip reprints)",
@@ -6948,6 +6951,10 @@ export const en: Record<string, string> = {
     "notifications.clearAll": "Clear my feed",
     "notifications.orderPushOn": "Push notifications: on",
     "notifications.orderPushOff": "Push notifications: off",
+    "orders.arrival.from": "New order from {city}",
+    "orders.arrival.count": "{count} new orders",
+    "orders.arrival.count.one": "New order",
+    "orders.arrival.newest": "Newest: {name}",
     "notifications.popup.newOrder": "New order",
     "notifications.popup.newOrderAmount": "New order · {amount}",
     "notifications.popup.missed": "New orders: {count}",
@@ -7687,6 +7694,19 @@ export const en: Record<string, string> = {
     "aiReader.platformDay": "Couldn't read it: AI reading is paused for today. It's back tomorrow; you can type it in meanwhile.",
     "aiReader.unreadable": "Couldn't read it right now. Try again in a minute.",
     "voice.order.cancel": "Cancel recording",
+    "paste.order.title": "Copy the customer's message and click here, we fill the order in",
+    "paste.order.button": "Paste",
+    "paste.order.again": "Another",
+    "paste.order.boxTitle": "Paste the customer's message here",
+    "paste.order.boxHint": "The name, phone, address and product fill in, and you check them.",
+    "paste.order.boxFill": "Fill the order",
+    "paste.order.reading": "Reading the message…",
+    "paste.order.filled": "Filled from the message. Check it before saving",
+    "paste.order.nothing": "No order details in that message. Copy the customer's message and try again.",
+    "paste.order.limit": "You've used today's {n} order reads. They come back tomorrow.",
+    "paste.order.failed": "Couldn't read the message. Try again.",
+    "paste.order.unchanged": "We read it, but the order already has all of that. Nothing changed.",
+    "paste.order.tooLong": "That message is very long. Copy only the part with the order.",
     "support.voice.attached": "Voice note",
     "support.voice.remove": "Remove the voice note",
     "support.voice.body": "Voice note",

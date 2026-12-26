@@ -25,11 +25,13 @@ function report(
   phoneComplete = true,
   locale: "ar" | "en" = "ar",
   variant: { needed: boolean; targetId: string | null } = { needed: false, targetId: null },
+  governorateAsked = false,
 ) {
   return formProgressReport({
     form: { ...EMPTY, ...form },
     fieldError,
     phoneComplete,
+    governorateAsked,
     fieldId: (k) => `f-${k}`,
     submitLabel: locale === "ar" ? "ثبّت طلبي" : "Place my order",
     variant: { ...variant, label: locale === "ar" ? "اختار الخيار" : "Choose an option" },
@@ -43,19 +45,29 @@ const stageOf = (r: ReturnType<typeof report>) =>
 describe("formProgressReport", () => {
   it("untouched: every required field missing, the phone first", () => {
     const r = report({}, false);
-    expect(r.missing).toEqual(["phone", "customer_name", "governorate_code", "address_details"]);
+    expect(r.missing).toEqual(["phone", "customer_name", "address_details"]);
     expect(r.firstMissingId).toBe("f-phone");
     expect(r.firstMissingLabel).toBe("رقم الموبايل");
     expect(stageOf(r)).toBe("untouched");
   });
 
   it("partial: names the first missing field in the shopper's locale", () => {
-    const r = report({ phone: "0770 123 4567", customer_name: "علي", governorate_code: "BG" });
+    const r = report({ phone: "0770 123 4567", customer_name: "علي" });
     expect(r.missing).toEqual(["address_details"]);
     expect(r.firstMissingId).toBe("f-address_details");
-    expect(r.firstMissingLabel).toBe("المنطقة والشارع");
+    expect(r.firstMissingLabel).toBe("عنوانك");
     expect(stageOf(r)).toBe("partial");
     expect(report({ phone: "0770 123 4567" }, true, "en").firstMissingLabel).toBe("Your name");
+  });
+
+  it("the governorate is owed only while the address box asks for it", () => {
+    const filled = { phone: "0770 123 4567", customer_name: "علي", address_details: "حي الجامعة" };
+    expect(report(filled).missing).toEqual([]);
+    const asked = report(filled, true, "ar", undefined, true);
+    expect(asked.missing).toEqual(["governorate_code"]);
+    expect(asked.firstMissingId).toBe("f-governorate_code");
+    expect(asked.firstMissingLabel).toBe("المحافظة");
+    expect(stageOf(asked)).toBe("partial");
   });
 
   it("a phone the express check refuses is still missing, even when the shared one passes", () => {
@@ -95,7 +107,7 @@ describe("formProgressReport", () => {
 
     it("the option comes first, as the submit asks for it first; the fields still count for untouched", () => {
       const r = report({}, false, "en", pills);
-      expect(r.missing).toEqual(["variant", "phone", "customer_name", "governorate_code", "address_details"]);
+      expect(r.missing).toEqual(["variant", "phone", "customer_name", "address_details"]);
       expect(r.firstMissingId).toBe("direct-order-variants");
       expect(r.firstMissingLabel).toBe("Choose an option");
       expect(stageOf(r)).toBe("untouched");

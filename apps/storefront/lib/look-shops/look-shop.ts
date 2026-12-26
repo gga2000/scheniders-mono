@@ -194,7 +194,8 @@ export function buildLookShop(file: LookShopFile): LookShop {
       status: "active",
       branding: {},
       store_config: null,
-      store_config_v2: file.config,
+      // One basket for several people is kept by the shop, and this one keeps nothing.
+      store_config_v2: { ...file.config, commerce: { ...file.config.commerce, finding: { ...file.config.commerce?.finding, group_basket: false } } },
       // The order form then says that an order here is only a try.
       is_demo: true,
     },

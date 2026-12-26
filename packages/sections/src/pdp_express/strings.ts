@@ -47,20 +47,7 @@ export const EXPRESS_STRINGS = {
   nameLabel: { en: "Your name", ar: "اسمك", ku: "ناوت" },
   phoneLabel: { en: "Phone number", ar: "رقم الموبايل", ku: "ژمارەی مۆبایل" },
   phoneHint: { en: "WhatsApp preferred", ar: "يفضّل عليه واتساب", ku: "واتسئاپ پەسەندترە" },
-  governorateLabel: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  addressLabel: { en: "Area and street", ar: "المنطقة والشارع", ku: "ناوچە و شەقام" },
-  addressPlaceholder: {
-    en: "e.g. Mansour, 14th Ramadan street",
-    ar: "مثل: المنصور، شارع 14 رمضان",
-    ku: "نموونە: مەنسوور، شەقامی ١٤ی ڕەمەزان",
-  },
-  landmarkLabel: { en: "Nearest landmark", ar: "أقرب نقطة دالة", ku: "نزیکترین شوێنی ناسراو" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
-  landmarkPlaceholder: {
-    en: "e.g. next to the Al-Rafidain bank",
-    ar: "مثل: قرب مصرف الرافدين",
-    ku: "نموونە: نزیک بانکی ڕافیدەین",
-  },
   notesLabel: { en: "Order notes", ar: "ملاحظات على الطلب", ku: "تێبینی لەسەر داواکاری" },
   notesPlaceholder: {
     en: "e.g. call before delivery, gift wrap",
@@ -104,7 +91,7 @@ export const EXPRESS_STRINGS = {
   arrivalRow: { en: "Expected arrival", ar: "الوصول المتوقع", ku: "گەیشتنی چاوەڕوانکراو" },
   arrivalToday: { en: "Today, {date}", ar: "اليوم، {date}", ku: "ئەمڕۆ، {date}" },
   arrivalTomorrow: { en: "Tomorrow, {date}", ar: "باجر، {date}", ku: "سبەی، {date}" },
-  deliveryPending: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
+  deliveryPending: { en: "By governorate", ar: "حسب المحافظة", ku: "بەپێی پارێزگا" },
   savingsRow: { en: "Your saving", ar: "توفيرك", ku: "پاشەکەوتەکەت" },
   /** The shop's offer the order meets ("each at 25,000 from 2 pieces"). */
   offerRow: { en: "Offer", ar: "خصم العرض", ku: "داشکاندنی ئۆفەر" },

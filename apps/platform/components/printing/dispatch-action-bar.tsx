@@ -105,10 +105,10 @@ export function DispatchActionBar({ selectedCount, shipping, primeLinked, withPr
                     onClick={onPrint}
                     disabled={none}
                     title={t("printing.printDirect")}
-                    aria-label={t("printing.printDirect")}
-                    className="grid h-10 w-10 place-items-center rounded-xl border border-white/25 hover:bg-white/10 disabled:opacity-40"
+                    className="flex h-10 items-center gap-2 rounded-xl border border-white/25 px-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
                 >
-                    <Printer className="h-4 w-4" />
+                    <Printer className="h-4 w-4 max-[1400px]:hidden" />
+                    {t("printing.print")}
                 </button>
                 <button
                     type="button"

@@ -1,4 +1,5 @@
-import { BACKGROUND_COLOR, type PhotoBackground } from "../edits";
+import { BACKGROUND_COLOR, type PhotoBackground, type PhotoFix } from "../edits";
+import { fixLines } from "./fix-prompt";
 
 /**
  * What the AI is asked to make of a merchant's photo.
@@ -9,7 +10,7 @@ import { BACKGROUND_COLOR, type PhotoBackground } from "../edits";
  * rest); "do not make it brighter" stopped dark bottles from turning light;
  * "one shadow directly under the product" stopped long studio shadows.
  */
-export function photoPrompt(background: PhotoBackground): string {
+export function photoPrompt(background: PhotoBackground, fix: PhotoFix | null = null): string {
     const color = BACKGROUND_COLOR[background].toUpperCase();
     const sample = hasColorSample(background);
     const fill = sample
@@ -26,6 +27,7 @@ export function photoPrompt(background: PhotoBackground): string {
         "Light: soft, even studio light, with one small soft natural shadow directly under the product. Every edge of the product stays clearly visible against the background, also where the product is white or clear.",
         "Framing: square, the whole product in view, centred, filling about three quarters of the frame.",
         "Do not add any text, prop, sticker or decoration.",
+        ...fixLines(fix),
     ].join("\n");
 }
 

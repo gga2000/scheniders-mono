@@ -90,6 +90,10 @@ CREATE TABLE public.notifications (
     CHECK (audience <> 'user' OR recipient_id IS NOT NULL)
 );
 
+-- pg_cron, as far as a migration needs it.
+CREATE SCHEMA cron;
+CREATE FUNCTION cron.schedule(text, text, text) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
+
 CREATE FUNCTION public.get_user_tenant_ids() RETURNS SETOF uuid LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('test.member_of', true), '')::uuid
 $$;

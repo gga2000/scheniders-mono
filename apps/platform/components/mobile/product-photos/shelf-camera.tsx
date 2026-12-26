@@ -8,6 +8,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PhotoEdits } from "@/hooks/use-photo-edits";
 import { toast } from "@/hooks/use-toast";
 import type { PhotoBackground } from "@/lib/product-photos/edits";
+import { checkPhoto, type PhotoFlaw } from "@/lib/product-photos/photo-check";
 import { keepCode } from "@/lib/product-photos/keep-code";
 import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
 import { canTakeCode, codeKey, productForCode, type ShelfProduct } from "@/lib/product-photos/shelf";
@@ -16,6 +17,7 @@ import { playErrorBuzz, playScanBeep, primeOnFirstGesture } from "@/lib/returns/
 import { cn } from "@/lib/utils";
 import { BlobImg } from "./blob-img";
 import { BottomSheet } from "./bottom-sheet";
+import { FlawNote } from "./flaw-note";
 import { PhotoPreviews } from "./photo-previews";
 import { ProSheet } from "./pro-sheet";
 import { ShelfList } from "./shelf-list";
@@ -56,6 +58,7 @@ export function ShelfCamera({ products, startWith, queue, waiting, edits, open, 
     const [keep, setKeep] = useState(true);
     const [taking, setTaking] = useState(false);
     const [improving, setImproving] = useState<string | null>(null);
+    const [flawed, setFlawed] = useState<{ id: string; flaw: PhotoFlaw } | null>(null);
     const lastCode = useRef<{ key: string; at: number } | null>(null);
     const flash = useRef<HTMLDivElement>(null);
     const phoneCamera = useRef<HTMLInputElement>(null);
@@ -123,12 +126,16 @@ export function ShelfCamera({ products, startWith, queue, waiting, edits, open, 
     const add = async (make: () => Promise<Blob>[]) => {
         if (!product || taking) return;
         setTaking(true);
+        setFlawed(null);
         try {
             const blobs = await Promise.all(make());
-            await queue.add(product.id, blobs, { held: true }).catch((error: unknown) => {
+            const kept = await queue.add(product.id, blobs, { held: true }).catch((error: unknown) => {
                 console.error("[product-photos] photo not kept", error);
                 toast.error(t("photos.noRoom"));
+                return [];
             });
+            // Looked at while the camera goes on: it never makes him wait.
+            for (const { id, blob } of kept) void checkPhoto(blob).then((flaw) => flaw && setFlawed({ id, flaw }));
         } catch (error) {
             console.error("[product-photos] photo not taken", error);
             toast.error(t("photos.camera.failed"));
@@ -206,6 +213,25 @@ export function ShelfCamera({ products, startWith, queue, waiting, edits, open, 
                 </div>
                 <div ref={flash} aria-hidden className="pointer-events-none absolute inset-0 bg-white opacity-0" />
 
+                {flawed && held.some(({ id }) => id === flawed.id) && (
+                    <div className="absolute inset-x-4 bottom-4 z-[1] mx-auto max-w-md animate-window-in">
+                        <FlawNote flaw={flawed.flaw}>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        void queue.drop(flawed.id);
+                                        setFlawed(null);
+                                    }}
+                                    className="min-h-12 rounded-2xl bg-[#1d1715] px-2 text-[15px] font-bold text-white"
+                                >
+                                    {t("photos.flaw.again")}
+                                </button>
+                                <button type="button" onClick={() => setFlawed(null)} className="min-h-12 rounded-2xl border border-[#1d1715]/30 px-2 text-[15px] font-bold">{t("photos.flaw.goOn")}</button>
+                            </div>
+                        </FlawNote>
+                    </div>
+                )}
                 {status !== "active" && !cameraProblem && (
                     <p role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-black text-base">
                         <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

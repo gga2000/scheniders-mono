@@ -19,6 +19,7 @@ import { revenueCardFigures } from "@/lib/analytics/dashboard-bento";
 import { periodOrderWindow } from "@/lib/analytics/dashboard-calculations";
 import { calculateGovernorateMetrics } from "@/lib/analytics/governorate-metrics";
 import { placeOf } from "@/lib/analytics/map-arrivals";
+import { markWallScreen } from "@/lib/screen-mark";
 import { cn, formatCount } from "@/lib/utils";
 import { NewestOrderCard } from "./newest-order-card";
 import { useWallScreen } from "./use-wall-screen";
@@ -86,7 +87,7 @@ export function OrdersWall() {
     if (!facts) {
         const failed = [today, week].find((query) => query.isError && !query.data);
         return (
-            <div className="grid h-full min-h-screen place-items-center text-white" style={{ background: HILL_TONES.red.sky }} aria-busy={!failed}>
+            <div ref={markWallScreen} className="grid h-full min-h-screen place-items-center text-white" style={{ background: HILL_TONES.red.sky }} aria-busy={!failed}>
                 {failed && <WidgetLoadError onRetry={() => void failed.refetch()} />}
             </div>
         );
@@ -111,7 +112,7 @@ export function OrdersWall() {
     const points = days.map(({ label, value }, i) => ({ label, value: i === days.length - 1 ? total : value }));
 
     return (
-        <div dir="ltr" className={cn(balooArabic.variable, balooDigits.variable, "relative flex h-full min-h-screen flex-col overflow-hidden text-white", !touched && "cursor-none")} style={{ background: HILL_TONES.red.sky }}>
+        <div ref={markWallScreen} dir="ltr" className={cn(balooArabic.variable, balooDigits.variable, "relative flex h-full min-h-screen flex-col overflow-hidden text-white", !touched && "cursor-none")} style={{ background: HILL_TONES.red.sky }}>
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-[3vw] px-[4vw] pt-[4vh] max-md:grid-cols-1 max-md:grid-rows-[minmax(0,1fr)_auto] max-md:gap-4 max-md:px-5 max-md:pt-16">
                 <div className="grid min-h-0 place-items-center [container-type:size]">
                     <CountryMap

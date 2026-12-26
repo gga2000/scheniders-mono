@@ -1,6 +1,7 @@
-// The parts of a store that help a shopper find a product and ask about it:
-// the ads shelf, the products seen lately, more products under a product, the empty search that takes a
-// request, and the questions on the product page.
+// The parts of a store that help a shopper find a product, ask about it and
+// order it more easily: the ads shelf, the products seen lately, more products
+// under a product, the empty search that takes a request, the questions on the
+// product page, one basket for several people, and the last order again.
 
 import { normalizeIraqiMobile } from "./phone";
 import type { StoreCommerceConfig } from "./types/store-config-v2";
@@ -15,6 +16,8 @@ export interface FindingSettings {
   moreProducts: boolean;
   wishes: boolean;
   questions: boolean;
+  groupBasket: boolean;
+  reorder: boolean;
 }
 
 /**
@@ -33,6 +36,8 @@ export function findingSettings(commerce: StoreCommerceConfig | null | undefined
     moreProducts: f?.more_products !== false && !commerce?.single_product_id,
     wishes: f?.wishes !== false,
     questions: f?.questions === true,
+    groupBasket: f?.group_basket !== false,
+    reorder: f?.reorder !== false,
   };
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isBuilderConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
-import { liveStoreExamples } from "@/lib/example-products";
+import { liveStoreExamples, placeExamples } from "@/lib/example-products";
 import {
   getProductBySlug,
   listProducts,
@@ -138,7 +138,8 @@ export default async function StorefrontHome({
   const ownProducts = loaded.slice(0, productLimit);
   const productsPartial = loaded.length > productLimit;
   // A new store is filled with marked examples until it has a few products.
-  const products = [...ownProducts, ...(await optionalPart(liveStoreExamples(tenant), []))];
+  const examples = await optionalPart(liveStoreExamples(tenant), []);
+  const products = [...ownProducts, ...examples];
 
   // Allow ?preview_template=<name> to temporarily override the saved template
   // (used by the admin template picker's live preview iframe).
@@ -182,7 +183,7 @@ export default async function StorefrontHome({
       products_partial: productsPartial,
       picked_products: await loadPickedProducts(tenant.id, homePage.sections, products),
       categories,
-      category_product_ids: categoryProductIds,
+      category_product_ids: placeExamples(categoryProductIds, examples),
       max_discount_percent: maxDiscountPct ?? undefined,
       public_stats: publicStats ?? undefined,
     };

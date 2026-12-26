@@ -13,6 +13,7 @@ import { useTextDir } from "@/hooks/use-language";
 import { formatVoiceLength } from "@/lib/support/voice";
 import { cn, formatIQD } from "@/lib/utils";
 import { VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
+import { NewOrderBasketButton } from "./new-order-basket-button";
 
 /**
  * The bottom of the form: what the customer pays beside the one gold button.
@@ -77,7 +78,9 @@ export function NewOrderDock({ m, money }: { m: CreateOrderModel; money: CreateO
                         </li>
                     ))}
                 </ul>
-                <CreateButton m={m} label={t("phone.newOrder.anyway")} onCreate={() => void handleCreate()} />
+                {stockWarning?.asked === "basket"
+                    ? <NewOrderBasketButton m={m} anyway />
+                    : <CreateButton m={m} label={t("phone.newOrder.anyway")} onCreate={() => void handleCreate()} />}
             </div>
         );
     }
@@ -92,9 +95,9 @@ export function NewOrderDock({ m, money }: { m: CreateOrderModel; money: CreateO
     );
 }
 
-function CreateButton({ m: { isCreating, limitBlocked }, label, onCreate }: { m: CreateOrderModel; label: string; onCreate: () => void }) {
+function CreateButton({ m: { isCreating, busy, limitBlocked }, label, onCreate }: { m: CreateOrderModel; label: string; onCreate: () => void }) {
     return (
-        <button type="button" onClick={onCreate} disabled={isCreating || Boolean(limitBlocked)} aria-busy={isCreating} className={cn(DOCK_GOLD, "w-full")} style={goldStyle} data-testid="phone-order-create">
+        <button type="button" onClick={onCreate} disabled={busy || Boolean(limitBlocked)} aria-busy={isCreating} className={cn(DOCK_GOLD, "w-full")} style={goldStyle} data-testid="phone-order-create">
             {isCreating && <Loader2 className="animate-spin" aria-hidden="true" />}
             {label}
         </button>
@@ -114,22 +117,25 @@ function CreateFace({ m, money }: { m: CreateOrderModel; money: CreateOrderMoney
         </>
     );
     return (
-        <div className="flex items-center gap-3">
-            {hasTotal && (isTake ? <div className="shrink-0 ps-2">{amount}</div> : (
-                <button type="button" onClick={() => setTyping(true)} aria-label={`${t("orderWindow.total.edit")}: ${formatIQD(total)}`} className="min-h-[62px] shrink-0 rounded-[22px] pe-1 ps-2 text-start active:opacity-75">{amount}</button>
-            ))}
-            <CreateButton m={m} label={t(isTake ? "orders.create.takeCreate" : "orders.create.create")} onCreate={() => void handleCreate()} />
-            <PhoneNumberSheet
-                open={typing}
-                onClose={() => setTyping(false)}
-                title={t("orderWindow.total.edit")}
-                value={total}
-                thousands
-                hint={(typed) => (typed === total ? t("phone.newOrder.totalHint")
-                    : typed < total ? t("phone.newOrder.totalLess", { amount: formatIQD(total - typed) })
-                    : t("phone.newOrder.totalMore", { amount: formatIQD(typed - total) }))}
-                onDone={(typed) => { if (typed !== total) money.setOrderTotal(typed); }}
-            />
-        </div>
+        <>
+            {orderType === "delivery" && formData.items.length > 0 && <NewOrderBasketButton m={m} />}
+            <div className="flex items-center gap-3">
+                {hasTotal && (isTake ? <div className="shrink-0 ps-2">{amount}</div> : (
+                    <button type="button" onClick={() => setTyping(true)} aria-label={`${t("orderWindow.total.edit")}: ${formatIQD(total)}`} className="min-h-[62px] shrink-0 rounded-[22px] pe-1 ps-2 text-start active:opacity-75">{amount}</button>
+                ))}
+                <CreateButton m={m} label={t(isTake ? "orders.create.takeCreate" : "orders.create.create")} onCreate={() => void handleCreate()} />
+                <PhoneNumberSheet
+                    open={typing}
+                    onClose={() => setTyping(false)}
+                    title={t("orderWindow.total.edit")}
+                    value={total}
+                    thousands
+                    hint={(typed) => (typed === total ? t("phone.newOrder.totalHint")
+                        : typed < total ? t("phone.newOrder.totalLess", { amount: formatIQD(total - typed) })
+                        : t("phone.newOrder.totalMore", { amount: formatIQD(typed - total) }))}
+                    onDone={(typed) => { if (typed !== total) money.setOrderTotal(typed); }}
+                />
+            </div>
+        </>
     );
 }

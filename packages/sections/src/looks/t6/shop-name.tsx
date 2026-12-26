@@ -5,15 +5,16 @@
 import { cn } from "../../helpers/utils";
 import { Wordmark, type LookHeaderState } from "../t3/chrome.client";
 
-/** Half a phone's width, in vw: what the menu and the cart leave free. */
-const ROOM = 50;
+/** Half a phone's width: what the menu and the cart leave free. A look whose
+ *  names should be fitted on a computer too gives `--room` there. */
+const ROOM = "var(--room, 50vw)";
 
 export function ShopName({ h, className }: { h: LookHeaderState; className?: string }) {
   const letters = Math.max(h.wordmark.length, 1);
   const arabic = /\p{Script=Arabic}/u.test(h.wordmark);
   return (
     <div className={cn("min-w-0 max-w-[52vw] [direction:ltr] lg:max-w-[30vw]", className)}>
-      <div style={{ fontSize: `min(1em, max(1.05rem, ${(ROOM / (letters * 0.56)).toFixed(2)}vw))` }}>
+      <div style={{ fontSize: `min(1em, max(1.05rem, calc(${ROOM} / ${(letters * 0.56).toFixed(2)})))` }}>
         <Wordmark h={h} className={arabic ? "[&>span]:[direction:rtl]" : undefined} />
       </div>
     </div>

@@ -16,8 +16,11 @@
 --   the functions;
 --   the ceilings: 15 photos made for a shop that never paid for one, then 15
 --   a month (three more for each it paid for, and once the free ones are
---   used), 60 runs a day for a shop, 500 for all, 250 of them for the shops
+--   used), 120 runs a day for a shop, 500 for all, 250 of them for the shops
 --   that never paid;
+--   money in the wallet opens one more photo for each product it can pay for;
+--   a season's photo stands in for the product's photo and goes by itself on
+--   its day, when the photo behind it comes back; many photos start in one go;
 --   two taps at once never pass a limit or pay twice;
 --   a set: a clean photo takes the original's place, every other look is added
 --   beside it; 100 and 250 IQD, the four never more than 500 together, all paid
@@ -110,7 +113,7 @@ $$;
 DO $$
 DECLARE
     v_ours constant text[] := ARRAY[
-        'photo_edit_allowance(uuid)', 'start_photo_edit(uuid,uuid,uuid,uuid,text,text,text,text,text,uuid,boolean)', 'finish_photo_edit(uuid,text,text)',
+        'photo_edit_allowance(uuid)', 'start_photo_edit(uuid,uuid,uuid,uuid,text,text,text,text,text,uuid,boolean,text,date)', 'finish_photo_edit(uuid,text,text)',
         'keep_photo_edits(uuid,uuid[])', 'keep_photo_edit(uuid,uuid)', 'dismiss_photo_edit(uuid,uuid)', 'restore_photo_edit(uuid,uuid)',
         'buy_photo_pack(uuid,uuid,uuid,integer)'];
     v_inner constant text[] := ARRAY[
@@ -870,11 +873,12 @@ END $$;
 -- What is paid for opens tries: a shop that made its 15 goes on once it has a pack.
 DO $$
 DECLARE
-    v_a constant uuid := pg_temp.shop(10000);
+    v_a constant uuid := pg_temp.shop();
     v_p constant uuid := pg_temp.product(v_a, 'x-main');
 BEGIN
     PERFORM pg_temp.earlier(v_a, 15, 'dismissed', public.plan_month_start());
     PERFORM pg_temp.check(pg_temp.start(v_a, v_p, 'x-main') = pg_temp.no('free'), 'tries: 15 made and nothing used');
+    UPDATE public.wallet SET balance_iqd = 2000 WHERE tenant_id = v_a;
     PERFORM public.buy_photo_pack(v_a, NULL, gen_random_uuid(), 10);
     PERFORM pg_temp.check((pg_temp.start(v_a, v_p, 'x-main') ->> 'run')::boolean, 'tries: a pack opens more');
     PERFORM pg_temp.earlier(v_a, 29, 'dismissed', public.plan_month_start());
@@ -965,15 +969,15 @@ BEGIN
         -- None of these is a paid month.
         (v_new, 'topup', 50000, 'admin_topup:' || v_new), (v_new, 'charge', -55, 'delivered:' || v_new), (v_new, 'gift', 0, 'gift:' || v_new);
 
-    -- One shop: 60 runs a day, failed ones too.
-    PERFORM pg_temp.earlier(v_a, 60, 'failed', v_today - interval '1 second');
-    PERFORM pg_temp.earlier(v_a, 59, 'failed', v_today);
-    PERFORM pg_temp.check((pg_temp.start(v_a, v_pa, 'y-main') ->> 'run')::boolean, 'day: the 60th run of a shop, yesterday''s do not count');
-    PERFORM pg_temp.check(pg_temp.start(v_a, v_pa, 'y-main') = pg_temp.no('busy'), 'day: the 61st is refused');
+    -- One shop: 120 runs a day, failed ones too.
+    PERFORM pg_temp.earlier(v_a, 120, 'failed', v_today - interval '1 second');
+    PERFORM pg_temp.earlier(v_a, 119, 'failed', v_today);
+    PERFORM pg_temp.check((pg_temp.start(v_a, v_pa, 'y-main') ->> 'run')::boolean, 'day: the 120th run of a shop, yesterday''s do not count');
+    PERFORM pg_temp.check(pg_temp.start(v_a, v_pa, 'y-main') = pg_temp.no('busy'), 'day: the 121st is refused');
     PERFORM pg_temp.check((pg_temp.start(v_new, v_pnew, 'y-main') ->> 'run')::boolean, 'day: another shop is not');
 
-    -- The shops that never paid share 250 of the day: 61 used, 189 left.
-    PERFORM pg_temp.earlier(v_crowd, 188, 'failed', v_today);
+    -- The shops that never paid share 250 of the day: 121 used, 129 left.
+    PERFORM pg_temp.earlier(v_crowd, 128, 'failed', v_today);
     PERFORM pg_temp.check((pg_temp.start(v_new, v_pnew, 'y-main') ->> 'run')::boolean, 'never paid: the 250th run');
     PERFORM pg_temp.check(pg_temp.start(v_new, v_pnew, 'y-main') = pg_temp.no('busy'), 'never paid: the 251st is refused; a top-up or an order fee is not a paid month');
     PERFORM pg_temp.check((pg_temp.start(v_payer, v_ppayer, 'y-main') ->> 'run')::boolean, 'never paid: a shop that paid a month still runs');
@@ -1172,6 +1176,92 @@ BEGIN
     PERFORM set_config('test.role', 'authenticated', true);
     PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.tell_photos_ready(%L)', v_one)) IS NOT NULL, 'told: only by the server');
     PERFORM set_config('test.role', '', true);
+END $$;
+
+-- A season's photo, and many at one go.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(10000);
+    v_b constant uuid := pg_temp.shop();
+    v_p constant uuid := pg_temp.product(v_a, 's-main', '{s-side}');
+    v_p2 constant uuid := pg_temp.product(v_a, 's-two');
+    v_today constant date := (now() AT TIME ZONE 'Asia/Baghdad')::date;
+    v_clean uuid;
+    v_one constant uuid := gen_random_uuid();
+    v_two constant uuid := gen_random_uuid();
+    v_eid constant uuid := gen_random_uuid();
+    v_said jsonb;
+    v_ended integer;
+BEGIN
+    v_clean := pg_temp.made(v_a, v_p, 's-main', 'ai-s-clean');
+    PERFORM public.keep_photo_edit(v_a, v_clean);
+
+    SET LOCAL ROLE service_role;
+    v_said := public.start_photo_edits(v_a, NULL, jsonb_build_array(
+        jsonb_build_object('id', v_one, 'product', v_p, 'photo', 'ai-s-clean'),
+        jsonb_build_object('id', v_two, 'product', v_p2, 'photo', 's-gone')), 'sage', 'ramadan', v_today + 5);
+    RESET ROLE;
+    PERFORM pg_temp.check(v_said -> 0 ->> 'id' = v_one::text AND (v_said -> 0 ->> 'run')::boolean AND v_said -> 0 ->> 'source_url' = 's-main', 'many: the first runs, from its original');
+    PERFORM pg_temp.check(v_said -> 1 ->> 'id' = v_two::text AND v_said -> 1 ->> 'why' = 'gone', 'many: one that cannot stops no other');
+    PERFORM pg_temp.check((SELECT set_id = id AND NOT in_set AND background = 'sage' FROM public.product_photo_edits WHERE id = v_one), 'many: a look is a sitting of its own');
+
+    PERFORM public.finish_photo_edit(v_one, 'ai-ramadan', NULL);
+    PERFORM pg_temp.check((public.keep_photo_edit(v_a, v_one) ->> 'ok')::boolean, 'season: used');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'ai-ramadan s-side', 'season: it takes the main place, got ' || pg_temp.photos(v_p));
+    PERFORM pg_temp.check(public.end_season_photos() = 0, 'season: it stays until its day');
+
+    -- The next season over it: the photo behind both comes back.
+    PERFORM public.start_photo_edit(v_a, NULL, v_eid, v_p, 'ai-ramadan', 'studio', 'eid', p_set => v_eid, p_season_ends => v_today + 9);
+    PERFORM public.finish_photo_edit(v_eid, 'ai-eid', NULL);
+    PERFORM public.keep_photo_edit(v_a, v_eid);
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'ai-eid s-side', 'season: the next one takes its place');
+    UPDATE public.product_photo_edits SET season_ends = v_today WHERE id = v_eid;
+    SET LOCAL ROLE service_role;
+    v_ended := public.end_season_photos();
+    RESET ROLE;
+    PERFORM pg_temp.check(v_ended = 1 AND pg_temp.photos(v_p) = 'ai-s-clean s-side', 'season: over, the clean photo is back, got ' || pg_temp.photos(v_p));
+    PERFORM pg_temp.check((SELECT status FROM public.product_photo_edits WHERE id = v_clean) = 'kept', 'season: and in use again');
+    PERFORM pg_temp.check((SELECT status FROM public.product_photo_edits WHERE id = v_eid) = 'restored', 'season: the photo of the season is off');
+    PERFORM pg_temp.check(public.end_season_photos() = 0, 'season: ends once');
+
+    -- By hand, before its day. The photo was paid for already.
+    PERFORM public.keep_photo_edit(v_a, v_eid);
+    PERFORM pg_temp.check((public.restore_photo_edit(v_b, v_eid) ->> 'why') = 'gone', 'season: not by another shop');
+    PERFORM pg_temp.check((public.restore_photo_edit(v_a, v_eid) ->> 'ok')::boolean AND (public.restore_photo_edit(v_a, v_eid) ->> 'ok')::boolean, 'season: taken down by hand, twice is once');
+
+    -- The main photo was changed meanwhile: it is left alone.
+    PERFORM public.keep_photo_edit(v_a, v_eid);
+    UPDATE public.products SET image_url = 's-new' WHERE id = v_p;
+    UPDATE public.product_images SET image_url = 's-side' WHERE product_id = v_p;
+    UPDATE public.product_photo_edits SET season_ends = v_today WHERE id = v_eid;
+    PERFORM public.end_season_photos();
+    PERFORM pg_temp.check(pg_temp.photos(v_p) LIKE 's-new%' AND pg_temp.photos(v_p) NOT LIKE '%ai-eid%', 'season: a photo changed by hand stays, got ' || pg_temp.photos(v_p));
+
+    PERFORM pg_temp.check(pg_temp.error_of(format('INSERT INTO public.product_photo_edits (id, tenant_id, product_id, source_url, replaces_url, background, season_ends) VALUES (gen_random_uuid(), %L, %L, %L, %L, %L, current_date)', v_a, v_p2, 's-two', 's-two', 'studio')) = '23514', 'season: never a clean photo');
+    PERFORM set_config('test.role', 'authenticated', true);
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_photo_edits(%L, NULL, %L, %L, %L)', v_a, '[]', 'studio', 'clean')) IS NOT NULL, 'many: only by the server');
+    PERFORM set_config('test.role', '', true);
+    PERFORM pg_temp.check(NOT has_function_privilege('authenticated', 'public.end_season_photos()', 'EXECUTE')
+        AND NOT has_function_privilege('service_role', 'public.end_season_photo(uuid)', 'EXECUTE'), 'season: ended by the server only');
+    PERFORM pg_temp.check(NOT has_table_privilege('authenticated', 'public.photo_shop_looks', 'SELECT') AND has_table_privilege('service_role', 'public.photo_shop_looks', 'UPDATE'), 'the look of a shop goes through the server');
+END $$;
+
+-- A whole shop in one go: the wallet that can pay opens one photo for each product.
+DO $$
+DECLARE
+    v_poor constant uuid := pg_temp.shop(50);
+    v_rich constant uuid := pg_temp.shop(1800);
+    v_shop uuid;
+    v_said jsonb;
+    v_runs integer[] := '{}';
+BEGIN
+    FOREACH v_shop IN ARRAY ARRAY[v_poor, v_rich] LOOP
+        PERFORM pg_temp.product(v_shop, 'w-' || v_shop || n) FROM generate_series(1, 40) n;
+        SELECT public.start_photo_edits(v_shop, NULL, jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'product', p.id, 'photo', p.image_url)), 'studio', 'clean')
+          INTO v_said FROM public.products p WHERE p.tenant_id = v_shop;
+        v_runs := v_runs || (SELECT count(*)::integer FROM jsonb_array_elements(v_said) one WHERE (one ->> 'run')::boolean);
+    END LOOP;
+    PERFORM pg_temp.check(v_runs = '{15,33}', 'whole shop: 15 without money, 18 more with 1,800 IQD, got ' || v_runs::text);
 END $$;
 
 SELECT 'PHOTO EDITS PASSED' AS status;

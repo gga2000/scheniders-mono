@@ -1,6 +1,7 @@
 import sharp from "sharp";
-import { BACKGROUND_COLOR, type PhotoBackground } from "../edits";
+import { BACKGROUND_COLOR, type PhotoBackground, type PhotoFix } from "../edits";
 import type { PhotoLook } from "../looks";
+import { FIRST_SHOP_LOOK, shopStyle, type ShopLook, type ShopStyle } from "../shop-look";
 import { aiPhotoUrl, deleteAiPhotos, readPhoto, saveAiPhoto, type AiPhoto } from "./files";
 import { finishPhoto, finishScene } from "./finish";
 import { isOnPlain, lookPrompt, sampleImage } from "./look-prompt";
@@ -16,9 +17,20 @@ export interface PhotoJob extends AiPhoto {
     /** A second photo of the merchant's, of another side. */
     sideUrl: string | null;
     background: PhotoBackground;
+    /** What is drawn: with `auto` asked for, the place this shop chose (drawnAs). */
     look: PhotoLook;
     /** The merchant's own words for the place, with the look `words`. */
     words: string | null;
+    /** The style that is this shop's own, with the look `auto`. */
+    style: ShopStyle | null;
+    fix: PhotoFix | null;
+}
+
+/** `auto` is the shop's own place: its words, one scene for all its photos, or one that suits the product in a style of its own. */
+export function drawnAs(look: PhotoLook, words: string | null, tenantId: string, chosen: ShopLook | null): Pick<PhotoJob, "look" | "words" | "style"> {
+    if (look !== "auto") return { look, words, style: null };
+    const { place, words: own, turn } = chosen ?? FIRST_SHOP_LOOK;
+    return { look: place, words: own, style: place === "auto" ? shopStyle(tenantId, turn) : null };
 }
 
 /** The longest side of the photo the AI gets, as large as the largest it draws. */
@@ -63,14 +75,14 @@ async function writeDown(id: string, url: string, failure: "refused" | "error"):
     }
 }
 
-async function drawPhoto(ai: PhotoAi, { sourceUrl, sideUrl, background, look, words, tenantId }: PhotoJob): Promise<Buffer> {
+async function drawPhoto(ai: PhotoAi, { sourceUrl, sideUrl, background, look, words, style, fix, tenantId }: PhotoJob): Promise<Buffer> {
     const color = BACKGROUND_COLOR[background];
     // A clean photo keeps the angle of the merchant's own: another side would only confuse it.
     const sides = look === "clean" || !sideUrl ? [sourceUrl] : [sourceUrl, sideUrl];
     const pictures = await Promise.all(sides.map(async (url) => toSend(await readPhoto(url))));
-    const request = look === "clean" ? null : { look, words, background, hasSide: sides.length > 1 };
+    const request = look === "clean" ? null : { look, words, style, fix, background, hasSide: sides.length > 1 };
     if (request ? sampleImage(request) : hasColorSample(background)) pictures.push(await colorSample(color));
-    const drawn = await askForPhoto(ai, { prompt: request ? lookPrompt(request) : photoPrompt(background), pictures, shop: tenantId });
+    const drawn = await askForPhoto(ai, { prompt: request ? lookPrompt(request) : photoPrompt(background, fix), pictures, shop: tenantId });
     return isOnPlain(look) ? (await finishPhoto(drawn, color)).jpeg : finishScene(drawn);
 }
 

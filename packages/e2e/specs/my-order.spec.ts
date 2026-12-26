@@ -1,10 +1,8 @@
 import type { Page } from "@playwright/test";
 import { db, rows, storeUrl } from "../src/backend";
-import { cardOf, expectStatus, fillOrder, orderById, ordersOf, type OrderRow } from "../src/orders";
+import { cardOf, expectStatus, fillOrder, HOME, orderById, ordersOf, type OrderRow } from "../src/orders";
 import { addProduct, openShop, uniquePhone, type Shop } from "../src/shop";
 import { expect, test, type } from "../src/test";
-
-const HOME = "المنصور، شارع 14 رمضان";
 
 /** Orders one piece on this phone and stays on the thank-you page. */
 async function placeOrder(page: Page, shop: Shop, phone = uniquePhone()): Promise<OrderRow> {
@@ -31,7 +29,7 @@ const push = (page: Page, shop: Shop, order: OrderRow, change: object): Promise<
         return answer.status;
     }, { tenant_id: shop.id, order_id: order.id, ...change });
 
-const NEW_ADDRESS = { action: "address", governorate: "BG", city: "الكرادة", details: "عنوان غريب" };
+const NEW_ADDRESS = { action: "address", governorate: "BG", details: "عنوان غريب" };
 
 test("a shopper confirms, corrects the address and cancels from their own page", async ({ people }) => {
     const shop = await openShop();
@@ -49,11 +47,10 @@ test("a shopper confirms, corrects the address and cancels from their own page",
     await page.goto(storeUrl(shop.slug, "/my-order"));
     await page.getByRole("button", { name: "غيّر العنوان" }).click();
     const sheet = page.getByRole("dialog");
-    await type(sheet.getByLabel("المنطقة", { exact: true }), "الكرادة");
-    await type(sheet.getByLabel("العنوان وأقرب نقطة دالة"), "شارع 62، يم الصيدلية");
+    await type(sheet.getByLabel("عنوانك"), "بغداد، الكرادة، شارع 62، يم الصيدلية");
     await sheet.getByRole("button", { name: "احفظ" }).click();
     await expect(page.getByText("انحفظ التعديل")).toBeVisible();
-    expect(await addressOf(order)).toBe("شارع 62، يم الصيدلية");
+    expect(await addressOf(order)).toBe("بغداد، الكرادة، شارع 62، يم الصيدلية");
 
     await page.getByRole("button", { name: "ألغي الطلب" }).click();
     await sheet.getByRole("button", { name: "غيّرت رأيي" }).click();

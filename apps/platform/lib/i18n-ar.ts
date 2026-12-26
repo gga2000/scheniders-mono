@@ -47,6 +47,7 @@ import { ar as productClipAr } from "@/lib/i18n-product-clip";
 import { ar as goalsAr } from "@/lib/i18n-goals";
 import { ar as productToolsAr } from "@/lib/i18n-product-tools";
 import { ar as stockTabAr } from "@/lib/i18n-stock-tab";
+import { ar as basketsAr } from "@/lib/i18n-baskets";
 import { ar as storeLooksAr } from "@/lib/i18n-store-looks";
 import { ar as creditAr } from "@/lib/i18n-credit";
 import { ar as pieceCheckAr } from "@/lib/i18n-piece-check";
@@ -100,6 +101,7 @@ export const ar: Record<string, string> = {
     ...storeLooksAr,
     ...productToolsAr,
     ...stockTabAr,
+    ...basketsAr,
     ...creditAr,
     ...pieceCheckAr,
     ...priceListAr,
@@ -5574,6 +5576,7 @@ export const ar: Record<string, string> = {
     "printing.previewNext": "الملصق التالي",
     "printing.previewPrev": "الملصق السابق",
     "printing.previewTitle": "ملصق {name}",
+    "printing.print": "اطبع",
     "printing.printDirect": "طباعة مباشرة",
     "printing.reprintAll": "اطبع الكل على كل حال",
     "printing.reprintNewOnly": "اطبع الجديد بس (عبّر المطبوع)",
@@ -7819,6 +7822,12 @@ export const ar: Record<string, string> = {
     "notifications.clearAll": "مسح إشعاراتي",
     "notifications.orderPushOn": "الإشعارات الفورية: مفعّلة",
     "notifications.orderPushOff": "الإشعارات الفورية: متوقفة",
+    "orders.arrival.from": "طلب جديد من {city}",
+    "orders.arrival.count": "{count} طلب جديد",
+    "orders.arrival.count.one": "طلب جديد",
+    "orders.arrival.count.two": "طلبين جديدة",
+    "orders.arrival.count.few": "{count} طلبات جديدة",
+    "orders.arrival.newest": "آخرها طلب {name}",
     "notifications.popup.newOrder": "طلب جديد",
     "notifications.popup.newOrderAmount": "طلب جديد · {amount}",
     "notifications.popup.missed": "طلبات جديدة: {count}",
@@ -8636,6 +8645,19 @@ export const ar: Record<string, string> = {
     "aiReader.platformDay": "ما كدرنا نقرا هسه: قراءة الذكاء الاصطناعي واكفة لليوم. ترجع باجر، وهسه تكدر تكتب بإيدك.",
     "aiReader.unreadable": "ما كدرنا نقرا هسه. جرّب مرة ثانية بعد دقيقة.",
     "voice.order.cancel": "إلغاء التسجيل",
+    "paste.order.title": "انسخ رسالة الزبون واضغط هنا، واحنا نعبّي الطلب",
+    "paste.order.button": "الصق رسالة",
+    "paste.order.again": "رسالة ثانية",
+    "paste.order.boxTitle": "الصق رسالة الزبون هنا",
+    "paste.order.boxHint": "الاسم والرقم والعنوان والمنتج يتعبّون وحدهم، وأنت تراجعهم.",
+    "paste.order.boxFill": "عبّي الطلب",
+    "paste.order.reading": "دا نقرا الرسالة...",
+    "paste.order.filled": "عبّيناه من الرسالة، راجعه قبل الحفظ",
+    "paste.order.nothing": "ما لكينا معلومات طلب بالرسالة. انسخ رسالة الزبون وجرّب مرة ثانية.",
+    "paste.order.limit": "خلصت {n} محاولة اليوم. ترجع باجر.",
+    "paste.order.failed": "ما كدرنا نقرا الرسالة. جرّب مرة ثانية.",
+    "paste.order.unchanged": "قرينا الرسالة، بس الطلب بيه هذا الشي من قبل. ما تغيّر شي.",
+    "paste.order.tooLong": "الرسالة طويلة هواي. انسخ بس الجزء اللي بيه الطلب.",
     "support.voice.attached": "رسالة صوتية",
     "support.voice.remove": "احذف الرسالة الصوتية",
     "support.voice.body": "رسالة صوتية",

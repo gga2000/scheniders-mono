@@ -10,7 +10,9 @@
 //
 // Only the id travels. submitCheckout calls this for an order that call
 // created: never a replay, never a draft-view test order. The upsell route
-// calls it again when the shopper ends the deal step early (below).
+// calls it again when the shopper ends the deal step early (below). An order
+// made from a basket the team sent takes the same road, for the team's alert
+// only (queueTeamAlert).
 //
 // The publish runs in next/server `after`, once the buyer has their answer,
 // so a slow or failing queue never delays or fails the order. A publish that
@@ -126,19 +128,51 @@ export function queueOrderConfirmation(order: QueuedOrder, timing: ConfirmationT
   after(() => publishOrderConfirmation(order, timing, cfg.config));
 }
 
+/**
+ * An order made from a basket the team sent (/b/<code>): the platform sends
+ * the team its new-order alert and the customer nothing, because they agreed
+ * to the order in the chat. Never throws, never delays the response. An alert
+ * that cannot be queued is only logged: the order rings in the merchant app
+ * all the same.
+ */
+export function queueTeamAlert(orderId: string): void {
+  const cfg = queueConfig();
+  if (!cfg.ok) {
+    console.error(`[order-confirmation] order ${orderId}: team alert not queued, storefront env missing or invalid: ${cfg.problem}`);
+    return;
+  }
+  after(async () => {
+    try {
+      await publish(cfg.config, orderId, { holdSeconds: 0, deduplicationId: `basket-order-alert-${orderId}` });
+    } catch (err) {
+      console.error(`[order-confirmation] order ${orderId}: team alert could not be queued:`, err);
+    }
+  });
+}
+
+async function publish(
+  config: QueueConfig,
+  orderId: string,
+  { holdSeconds, deduplicationId }: { holdSeconds: number; deduplicationId: string },
+): Promise<void> {
+  await new Client({ token: config.token, baseUrl: config.baseUrl }).publishJSON({
+    url: config.endpointUrl,
+    body: { order_id: orderId },
+    retries: DELIVERY_RETRIES,
+    ...(holdSeconds > 0 ? { delay: holdSeconds } : {}),
+    // One message per order and kind, even if a caller ever repeated one.
+    deduplicationId,
+  });
+}
+
 async function publishOrderConfirmation(
   order: QueuedOrder,
   timing: ConfirmationTiming,
   config: QueueConfig,
 ): Promise<void> {
-  const client = new Client({ token: config.token, baseUrl: config.baseUrl });
   try {
-    await client.publishJSON({
-      url: config.endpointUrl,
-      body: { order_id: order.id },
-      retries: DELIVERY_RETRIES,
-      ...(timing.holdSeconds > 0 ? { delay: timing.holdSeconds } : {}),
-      // One message per order and kind, even if a caller ever repeated one.
+    await publish(config, order.id, {
+      holdSeconds: timing.holdSeconds,
       deduplicationId: `storefront-order-confirmation-${order.id}${timing.dealSettled ? "-deal-settled" : ""}`,
     });
   } catch (err) {

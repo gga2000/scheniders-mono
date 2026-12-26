@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/auth-provider";
-import { photoEditKeys } from "@/hooks/use-photo-edits";
+import { photoEditKeys } from "@/hooks/use-photos-offered";
 import { photoShelfKey } from "@/hooks/use-photo-shelf";
 import { productImageKeys } from "@/hooks/use-product-images-query";
 import { refreshProductRows } from "@/hooks/use-products-query";

@@ -17,6 +17,7 @@ import { NewOrderHead } from "./new-order-head";
 import { NewOrderMoney } from "./new-order-money";
 import { NewOrderNotices } from "./new-order-notices";
 import { NewOrderProducts } from "./new-order-products";
+import { NewOrderSentBasket } from "./new-order-sent-basket";
 import { NewOrderTake } from "./new-order-take";
 
 /** How far the page scrolls before the two big buttons on the ink are gone, and the mic moves into the head. */
@@ -60,6 +61,7 @@ export function PhoneNewOrder({ m, money }: { m: CreateOrderModel; money: Create
                 </div>
             </div>
             <NewOrderDock m={m} money={money} />
+            <NewOrderSentBasket m={m} />
         </BottomSheetContent>
     );
 }

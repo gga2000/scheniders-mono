@@ -34,9 +34,10 @@ export const EXPRESS_VARIANTS_ID = "direct-order-variants";
 export type ExpressRequirement = FieldKey | "variant";
 
 /** The fields a shopper must fill before the order can go: the express
- *  field order without the optional backup number. */
+ *  field order without the optional backup number, and without the
+ *  governorate, which the address box finds (or asks for when it cannot). */
 export const EXPRESS_REQUIRED_FIELDS: readonly FieldKey[] = EXPRESS_FIELD_ORDER.filter(
-  (k) => k !== "alt_phone",
+  (k) => k !== "alt_phone" && k !== "governorate_code",
 );
 
 export interface ExpressFormProgress {
@@ -44,7 +45,8 @@ export interface ExpressFormProgress {
   registered: boolean;
   /** What is still owed, in the order the submit asks for it: the option
    *  first (unchosen variant), then required fields that are empty or
-   *  invalid, in express field order. */
+   *  invalid, in express field order, then a governorate the address box
+   *  had to ask for. */
   missing: readonly ExpressRequirement[];
   /** DOM id of the first missing thing — a field, or the option group the
    *  form owns — or null when none is missing or it has no id here (the

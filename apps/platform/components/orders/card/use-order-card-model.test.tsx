@@ -19,10 +19,12 @@ const order = { id: "o1", order_id: "7682", customer_name: "Hussein", status: "i
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     cleanup();
 });
 
-function clickName(opts: { selectable: boolean; opensDetails?: boolean }) {
+function clickName(opts: { wide: boolean; compact?: 0 | 1 | 2; opensDetails?: boolean }) {
+    vi.stubGlobal("matchMedia", () => ({ matches: opts.wide }));
     const onViewDetails = vi.fn();
     const { result } = renderHook(() =>
         useOrderCardModel({
@@ -30,7 +32,8 @@ function clickName(opts: { selectable: boolean; opensDetails?: boolean }) {
             loadingId: null,
             onStatusUpdate: () => {},
             onViewDetails,
-            onToggleSelection: opts.selectable ? () => {} : undefined,
+            onToggleSelection: () => {},
+            compact: opts.compact,
         }),
     );
     const { getByText } = render(<>{result.current.editable("customer_name", "Hussein", "Hussein", undefined, opts.opensDetails)}</>);
@@ -40,16 +43,20 @@ function clickName(opts: { selectable: boolean; opensDetails?: boolean }) {
 }
 
 describe("editable field click on the order card", () => {
-    it("opens the details from a customer name whose wrapper opens them, in a selectable list", () => {
+    it("opens the details on a computer, as a press anywhere on the card does", () => {
+        expect(clickName({ wide: true })).toHaveBeenCalledWith(order);
+    });
+
+    it("does nothing on a phone, where the card has no press of its own", () => {
+        expect(clickName({ wide: false })).not.toHaveBeenCalled();
+    });
+
+    it("opens the details on a phone from a customer name whose wrapper opens them", () => {
         // The full card's name wrapper opens the details itself; this span stops the click reaching it.
-        expect(clickName({ selectable: true, opensDetails: true })).toHaveBeenCalledWith(order);
+        expect(clickName({ wide: false, opensDetails: true })).toHaveBeenCalledWith(order);
     });
 
-    it("keeps a selectable list's other fields from opening the details", () => {
-        expect(clickName({ selectable: true })).not.toHaveBeenCalled();
-    });
-
-    it("still opens the details by default outside a selectable list", () => {
-        expect(clickName({ selectable: false })).toHaveBeenCalledWith(order);
+    it("opens the details on a phone from an ultra-compact card", () => {
+        expect(clickName({ wide: false, compact: 2 })).toHaveBeenCalledWith(order);
     });
 });

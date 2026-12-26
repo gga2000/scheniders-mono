@@ -41,6 +41,11 @@ const FILES = [
   "lib/coupon-limits.ts",
   // The shopper's own order page.
   "components/order-page/strings.ts",
+  // The baskets sent as a link.
+  "components/baskets/strings.ts",
+  "components/baskets/group-strings.ts",
+  // The last order made again.
+  "components/reorder/strings.ts",
   "components/storefront/AddressForm.tsx",
 ] as const;
 
@@ -55,6 +60,12 @@ const FORMS = [
   // The piece counts the cart, the sticky bar and the tracker print.
   "helpers/format.ts",
   "helpers/road-notice.tsx",
+  // The one address box and the short order pages that use it.
+  "helpers/address-strings.ts",
+  "helpers/recipient-fields.tsx",
+  "helpers/order-button.tsx",
+  // The basket several people fill.
+  "group-basket/strings.ts",
   "checkout_form.client.tsx",
   "checkout_form/order-bar.client.tsx",
   "checkout_order_summary.client.tsx",

@@ -16,13 +16,8 @@ const store = () => useExpressOrderStore.getState();
 beforeEach(() => useExpressOrderStore.setState({ forms: {}, watchers: {} }));
 
 describe("EXPRESS_REQUIRED_FIELDS", () => {
-  it("is the express field order without the backup number", () => {
-    expect(EXPRESS_REQUIRED_FIELDS).toEqual([
-      "phone",
-      "customer_name",
-      "governorate_code",
-      "address_details",
-    ]);
+  it("is the express field order without the backup number and the governorate the address box finds", () => {
+    expect(EXPRESS_REQUIRED_FIELDS).toEqual(["phone", "customer_name", "address_details"]);
   });
 });
 

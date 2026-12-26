@@ -25,6 +25,7 @@ import { authedFetch } from "@/lib/authed-fetch";
 import { appendSpoken } from "@/lib/voice/speech-text";
 import type { VoiceOrder } from "@/lib/voice/order-from-voice";
 import { useVoiceRecorder } from "@/hooks/use-voice-recorder";
+import { MESSAGE_ORDER_MAX_CHARS } from "@/lib/orders/message-order-limits";
 import { VOICE_ORDER_DAILY_LIMIT, VOICE_ORDER_MAX_SECONDS } from "@/lib/voice/voice-order-limits";
 import { GEMINI_REFUSAL_MESSAGE_KEY, geminiRefusalCode, readGeminiRefusal } from "@/lib/gemini-refusal";
 import { filledFields, NO_FILL, type AutoFill, type FillSource } from "./fill-effect";
@@ -35,6 +36,8 @@ import { ScreenshotOrderSchema } from "@/lib/orders/screenshot-order";
 import { readPhoneMessage } from "@/lib/orders/read-phone-message";
 import { clearCreateOrderDraft, clearCreateOrderDraftIf, createOrderDraftKey, draftHasContent, readCreateOrderDraft, writeCreateOrderDraft, type CreateOrderDraft } from "@/lib/orders/create-order-draft";
 import { isOrderDraftsFull, type SavedOrderDraft } from "@/lib/orders/order-drafts";
+import type { SentBasket } from "@/lib/orders/basket-list";
+import { basketIdOfKey, basketOrderKey } from "@scheniders/shared/basket-link";
 import { useOrderDraftActions, useOrderDrafts } from "@/hooks/use-order-drafts";
 import { useTypedDelivery, saidDelivery } from "./use-typed-delivery";
 import { useAgreedTotal } from "./use-agreed-total";
@@ -160,6 +163,18 @@ function draftFingerprint(draft: CreateOrderDraft): string {
             : value);
 }
 
+/** A basket this form was just sent as, and how its chat went: it opened, the browser kept its tab shut, or there is no phone to open one for. */
+export interface SentBasketCard {
+    basket: SentBasket;
+    chat: "opened" | "blocked" | "none";
+}
+
+/** What each reader says of its answer. Whole names: a page is sent only the texts its code names (lib/page-texts.ts). */
+const READER_TEXTS = {
+    voice: { limit: "voice.order.limit", failed: "voice.order.failed", nothing: "voice.order.nothing", unchanged: "voice.order.unchanged", filled: "voice.order.filled" },
+    paste: { limit: "paste.order.limit", failed: "paste.order.failed", nothing: "paste.order.nothing", unchanged: "paste.order.unchanged", filled: "paste.order.filled" },
+} as const;
+
 /** State, data and handlers of CreateOrderModal; the component and its sections render from this. */
 export function useCreateOrderModel(props: CreateOrderModalProps) {
     const {
@@ -207,10 +222,18 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     }, [formData]);
     const [errors, setErrors] = useState<ValidationErrors>({});
     const [isCreating, setIsCreating] = useState(false);
+    /** «دزها سلة للزبون» is saving this form as a basket. */
+    const [sendingBasket, setSendingBasket] = useState(false);
+    /** While the form is on its way to the server it neither closes nor turns into another order. */
+    const busy = isCreating || sendingBasket;
+    /** The basket just sent, shown over the window. */
+    const [sentBasket, setSentBasket] = useState<SentBasketCard | null>(null);
+    /** Whether the form shows a basket opened from the «السلال» list. */
+    const [basketOpened, setBasketOpened] = useState(false);
     const { products } = useProductsCrud();
-    // Set when the items need more than is free to sell. Creating again with
+    // Set when the items need more than is free to sell. Pressing again with
     // the same items goes ahead (a warning, not a block); changing them asks again.
-    const [stockWarning, setStockWarning] = useState<{ items: string; shortfalls: StockShortfall[] } | null>(null);
+    const [stockWarning, setStockWarning] = useState<{ items: string; shortfalls: StockShortfall[]; asked: "order" | "basket" } | null>(null);
     const [showProductPicker, setShowProductPicker] = useState(false);
     const [discount, setDiscount] = useState(0);
     // Sorry credit waiting on the typed number: it comes off by itself, apart
@@ -247,6 +270,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const [uploadedImage, setUploadedImage] = useState<string | null>(null);
     const [isAnalyzingVoice, setIsAnalyzingVoice] = useState(false);
     const [voiceFilled, setVoiceFilled] = useState(false);
+    const [isReadingMessage, setIsReadingMessage] = useState(false);
+    const [messageFilled, setMessageFilled] = useState(false);
     /**
      * Voice heard that the customer already paid. That is never filled in by
      * itself (audit E-03: a misheard «مو مدفوع» made the cash to collect 0);
@@ -508,6 +533,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     const resetForm = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
         setSavedEarlier(null);
+        setSentBasket(null);
+        setBasketOpened(false);
         draftIdRef.current = crypto.randomUUID();
         setFormDraftId(draftIdRef.current);
         draftMayBeSaved.current = false;
@@ -552,10 +579,10 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         onClose();
     };
 
-    /** The X, a click outside, Esc: a blank New order with anything typed goes to the saved drafts. */
+    /** The X, a click outside, Esc: a blank New order with anything typed goes to the saved drafts, unless a basket just sent holds it. */
     const handleClose = () => {
-        if (isCreating) return;
-        if (keepsDraft && hasTyped) {
+        if (busy) return;
+        if (keepsDraft && hasTyped && !sentBasket) {
             const draft = currentDraft();
             if (draftFingerprint(draft) !== draftAsOpened.current) keepSavedDraft(draft, true);
             // Only the customer it was started for, and nothing typed: no order to bring back.
@@ -566,7 +593,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
 
     /** «احفظه مسودة»: save the order on purpose and close. */
     const handleSaveDraft = () => {
-        if (isCreating || !keepsDraft || !hasTyped) return;
+        if (busy || !keepsDraft || !hasTyped) return;
         keepSavedDraft(currentDraft(), true);
         closeDialog();
     };
@@ -576,7 +603,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
      * can bring it back (as a new saved draft, so it never races the delete).
      */
     const handleCancel = () => {
-        if (isCreating) return;
+        if (busy) return;
         const dropped = keepsDraft && hasTyped ? currentDraft() : null;
         discardDraft();
         closeDialog();
@@ -588,13 +615,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     /**
-     * «كمّل» in the dialog's drafts list: the form switches to that draft.
-     * What is typed here goes to the saved drafts first (unless it is a draft
-     * that was opened and not changed); when that save fails the form stays
-     * as it is, so nothing typed is lost. Resolves to whether it switched.
+     * Empties the form for another order to take its place. What is typed here
+     * goes to the saved drafts first (unless it was opened and not changed);
+     * when that save fails the form stays as it is, so nothing typed is lost.
+     * Resolves to whether the form is free.
      */
-    const switchToSavedDraft = async (saved: SavedOrderDraft): Promise<boolean> => {
-        if (isCreating || !keepsDraft) return false;
+    const makeRoom = async (): Promise<boolean> => {
+        if (busy || !keepsDraft) return false;
         if (hasTyped) {
             const draft = currentDraft();
             if (draftFingerprint(draft) !== draftAsOpened.current) {
@@ -609,7 +636,25 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             }
         }
         resetForm();
+        return true;
+    };
+
+    /** «كمّل» in the dialog's drafts list: the form switches to that draft. Resolves to whether it switched. */
+    const switchToSavedDraft = async (saved: SavedOrderDraft): Promise<boolean> => {
+        if (!(await makeRoom())) return false;
         resumeSavedDraft(saved);
+        return true;
+    };
+
+    /**
+     * A basket pressed in the «السلال» list: the form as it was sent, so it
+     * can be changed and sent again under the same link, or made an order
+     * here, which closes the basket. Resolves to whether it opened.
+     */
+    const openBasket = async (id: string, form: CreateOrderDraft): Promise<boolean> => {
+        if (!(await makeRoom())) return false;
+        applyDraft({ ...form, idempotencyKey: basketOrderKey(id) });
+        setBasketOpened(true);
         return true;
     };
 
@@ -714,9 +759,13 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     // «مسح» starts the order over: what was said about the old fields (a fill's
-    // phone line, a create's errors, the low-stock note, the fill light) goes too.
+    // phone line, a create's errors, the low-stock note, the fill light) goes too,
+    // and its key: the next order typed here is not the one that was cleared.
     const handleClearFields = () => {
         discardDraft();
+        idempotencyKeyRef.current = crypto.randomUUID();
+        setSavedEarlier(null);
+        setBasketOpened(false);
         setErrors({});
         setStockWarning(null);
         setEditingPriceIndex(null);
@@ -738,6 +787,7 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         });
         setUploadedImage(null);
         setVoiceFilled(false);
+        setMessageFilled(false);
         setPrepaidHeard(false);
         setDiscount(0);
         delivery.reset();
@@ -905,13 +955,58 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     };
 
     /**
-     * «احجي الطلب»: the recording goes to Gemini, with the shop's product
-     * names so it can pick the ones said, and what it heard fills the form
-     * (fillFromRead). A product already in the order gets the quantity said
-     * instead of a second line (withVoiceLines). "Paid on delivery" fills in;
-     * "already paid" only asks (prepaidHeard), however many times the order
-     * is said.
+     * What a reader («احجي الطلب», «الصق رسالة») made of an order fills the
+     * form (fillFromRead). A product already in the order gets the quantity
+     * said instead of a second line (withVoiceLines). "Paid on delivery"
+     * fills in; "already paid" only asks (prepaidHeard), however many times
+     * the order is read. True when it filled something.
      */
+    const fillFromReader = async (response: Response, catalogue: ReturnType<typeof orderCatalogue>, origin: keyof typeof READER_TEXTS): Promise<boolean> => {
+        const says = READER_TEXTS[origin];
+        const refused = await readGeminiRefusal(response);
+        if (refused) {
+            toast.error(t(GEMINI_REFUSAL_MESSAGE_KEY[refused]));
+            return false;
+        }
+        if (response.status === 429) {
+            // The store's own allowance, which is smaller for a trial store's first day.
+            toast.error(t(says.limit, { n: response.headers.get("X-RateLimit-Limit") ?? String(VOICE_ORDER_DAILY_LIMIT) }));
+            return false;
+        }
+        if (!response.ok) {
+            toast.error(t(says.failed));
+            return false;
+        }
+        const result: { data: VoiceOrder } = await response.json();
+        const heard = result.data;
+        if (Object.values(heard).every((value) => value.length === 0)) {
+            toast.warning(t(says.nothing));
+            return false;
+        }
+        // Only cash on delivery fills in by itself: it is the safe guess,
+        // the courier still collects the order's price.
+        const payment = heard.payment === "cod" ? "cod" : "";
+        const asksPrepaid = heard.payment === "prepaid" && latestForm.current.payment_status !== "prepaid";
+        const { items, ...fields } = heard;
+        const fill = fillFromRead({
+            ...fields,
+            payment,
+            withLines: (have) => withVoiceLines(catalogue, items, have),
+            phoneIssue: phoneIssue(heard.phone),
+            secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
+        }, origin);
+        if (heard.payment === "cod") setPrepaidHeard(false);
+        else if (asksPrepaid) setPrepaidHeard(true);
+        if (!fill.filled) {
+            // Nothing in the form changed: say so, or ask the one thing read.
+            if (!sayFillPhones(fill)) toast.warning(t(asksPrepaid ? "voice.order.prepaidConfirm" : says.unchanged));
+            return false;
+        }
+        if (!sayFillPhones(fill)) toast.success(t(says.filled));
+        return true;
+    };
+
+    /** «احجي الطلب»: the recording goes to Gemini, with the shop's product names so it can pick the ones said. */
     const handleVoiceOrder = async (recording: Blob) => {
         setIsAnalyzingVoice(true);
         try {
@@ -920,52 +1015,37 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             body.append("audio", recording, "order");
             body.append("catalogue", JSON.stringify(catalogue.map((line) => line.label)));
             const response = await authedFetch("/api/orders/analyze-voice", { method: "POST", body });
-            const refused = await readGeminiRefusal(response);
-            if (refused) {
-                toast.error(t(GEMINI_REFUSAL_MESSAGE_KEY[refused]));
-                return;
-            }
-            if (response.status === 429) {
-                // The store's own allowance, which is smaller for a trial store's first day.
-                toast.error(t("voice.order.limit", { n: response.headers.get("X-RateLimit-Limit") ?? String(VOICE_ORDER_DAILY_LIMIT) }));
-                return;
-            }
-            if (!response.ok) {
-                toast.error(t("voice.order.failed"));
-                return;
-            }
-            const result: { data: VoiceOrder } = await response.json();
-            const heard = result.data;
-            if (Object.values(heard).every((value) => value.length === 0)) {
-                toast.warning(t("voice.order.nothing"));
-                return;
-            }
-            // Only cash on delivery fills in by itself: it is the safe guess,
-            // the courier still collects the order's price.
-            const payment = heard.payment === "cod" ? "cod" : "";
-            const asksPrepaid = heard.payment === "prepaid" && latestForm.current.payment_status !== "prepaid";
-            const { items, ...fields } = heard;
-            const fill = fillFromRead({
-                ...fields,
-                payment,
-                withLines: (have) => withVoiceLines(catalogue, items, have),
-                phoneIssue: phoneIssue(heard.phone),
-                secondaryPhoneIssue: phoneIssue(heard.secondary_phone),
-            }, "voice");
-            if (heard.payment === "cod") setPrepaidHeard(false);
-            else if (asksPrepaid) setPrepaidHeard(true);
-            if (!fill.filled) {
-                // Nothing in the form changed: say so, or ask the one thing heard.
-                if (!sayFillPhones(fill)) toast.warning(t(asksPrepaid ? "voice.order.prepaidConfirm" : "voice.order.unchanged"));
-                return;
-            }
-            setVoiceFilled(true);
-            if (!sayFillPhones(fill)) toast.success(t("voice.order.filled"));
+            if (await fillFromReader(response, catalogue, "voice")) setVoiceFilled(true);
         } catch (error) {
             console.error("Error reading the voice order:", error);
             toast.error(t("voice.order.failed"));
         } finally {
             setIsAnalyzingVoice(false);
+        }
+    };
+
+    /** «الصق رسالة»: the customer's copied chat is read the same way. */
+    const handlePastedOrder = async (text: string) => {
+        const message = text.trim();
+        if (!message) return;
+        if (message.length > MESSAGE_ORDER_MAX_CHARS) {
+            toast.warning(t("paste.order.tooLong"));
+            return;
+        }
+        setIsReadingMessage(true);
+        try {
+            const catalogue = orderCatalogue(products);
+            const response = await authedFetch("/api/orders/analyze-message", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message, catalogue: catalogue.map((line) => line.label) }),
+            });
+            if (await fillFromReader(response, catalogue, "paste")) setMessageFilled(true);
+        } catch (error) {
+            console.error("Error reading the pasted message:", error);
+            toast.error(t("paste.order.failed"));
+        } finally {
+            setIsReadingMessage(false);
         }
     };
 
@@ -975,6 +1055,38 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         onDone: handleVoiceOrder,
         onFailure: (failure) => toast.error(t(failure === "blocked" ? "voice.blocked" : "voice.failed")),
     });
+
+    /** What stops the order's products: there are none, or one was typed and not picked from the shop's list. */
+    const wrongItems = (): string | undefined => {
+        if (formData.items.length === 0) return t("orders.create.errNoItems");
+        return formData.items.some(item => !item.product_id) ? t("orders.create.errItemNotPicked") : undefined;
+    };
+
+    const showErrors = (found: ValidationErrors) => {
+        setErrors(found);
+
+        // Scroll to the first error and put the cursor in it.
+        setTimeout(() => {
+            const firstErrorField = document.querySelector<HTMLElement>('.field-error, [data-error="true"]');
+            if (!firstErrorField) return;
+            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // The governorate marks the box around its button, not the button itself.
+            const control = 'input, select, textarea, button';
+            const target = firstErrorField.matches(control) ? firstErrorField : firstErrorField.querySelector<HTMLElement>(control);
+            target?.focus({ preventScroll: true });
+        }, 100);
+    };
+
+    /** Warns once when the stock does not cover the items; true when it just did. */
+    const warnsOfStock = (asked: "order" | "basket"): boolean => {
+        const stockItems = formData.items.filter(item => item.name.trim());
+        const itemsKey = stockKeyOf(formData.items);
+        if (stockWarning?.items === itemsKey) return false;
+        const shortfalls = findStockShortfalls([{ status: "new", items: stockItems }], products);
+        if (shortfalls.length === 0) return false;
+        setStockWarning({ items: itemsKey, shortfalls, asked });
+        return true;
+    };
 
     /** Create the order; `andNew` keeps the window open on an empty form for the next one. */
     const handleCreate = async (andNew = false) => {
@@ -996,11 +1108,6 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         const isTake = orderType === "take";
         if (isTake) {
             if (takeKind !== "sample" && !takenBy.trim()) newErrors.taken_by = t("orders.create.errTakenBy");
-            if (formData.items.length === 0) {
-                newErrors.items = t("orders.create.errNoItems");
-            } else if (formData.items.some(item => !item.product_id)) {
-                newErrors.items = t("orders.create.errItemNotPicked");
-            }
         } else if (!formData.customer_name.trim()) {
             newErrors.customer_name = t("orders.create.errName");
         }
@@ -1019,11 +1126,8 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
             // For shop orders, validate phone only if provided
             newErrors.phone = t("orders.create.errPhoneInvalid");
         }
-        if (!isTake && formData.items.length === 0) {
-            newErrors.items = t("orders.create.errNoItems");
-        } else if (!isTake && formData.items.some(item => !item.product_id)) {
-            newErrors.items = t("orders.create.errItemNotPicked");
-        }
+        const items = wrongItems();
+        if (items) newErrors.items = items;
 
         if (orderType === "delivery") {
             if (!formData.city) {
@@ -1035,30 +1139,12 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
 
         if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-
-            // Scroll to the first error and put the cursor in it.
-            setTimeout(() => {
-                const firstErrorField = document.querySelector<HTMLElement>('.field-error, [data-error="true"]');
-                if (!firstErrorField) return;
-                firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                // The governorate marks the box around its button, not the button itself.
-                const control = 'input, select, textarea, button';
-                const target = firstErrorField.matches(control) ? firstErrorField : firstErrorField.querySelector<HTMLElement>(control);
-                target?.focus({ preventScroll: true });
-            }, 100);
+            showErrors(newErrors);
             return;
         }
-
-        const stockItems = formData.items.filter(item => item.name.trim());
-        const itemsKey = stockKeyOf(formData.items);
-        if (stockWarning?.items !== itemsKey) {
-            const shortfalls = findStockShortfalls([{ status: "new", items: stockItems }], products);
-            if (shortfalls.length > 0) {
-                setStockWarning({ items: itemsKey, shortfalls });
-                setCreateAndNew(false);
-                return;
-            }
+        if (warnsOfStock("order")) {
+            setCreateAndNew(false);
+            return;
         }
 
         setIsCreating(true);
@@ -1173,18 +1259,57 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         }
     };
 
-    /** The order the earlier press saved. What is typed here goes to the drafts, as on any close. */
-    const openSavedEarlier = () => {
-        if (!savedEarlier) return;
-        const { id } = savedEarlier;
+    /** Leaves for an order already made. What is typed here goes to the drafts, as on any close. */
+    const viewOrder = (id: string) => {
         handleClose();
         router.push(`/orders?order=${id}`);
+    };
+
+    /** The order the earlier press saved. */
+    const openSavedEarlier = () => {
+        if (savedEarlier) viewOrder(savedEarlier.id);
     };
 
     /** The form as it is now becomes an order of its own, next to the one already saved. */
     const saveAsNewOrder = () => {
         idempotencyKeyRef.current = crypto.randomUUID();
         return handleCreate();
+    };
+
+    /**
+     * «دزها سلة للزبون»: this form as a basket its customer orders from a link
+     * (lib/orders/basket-links.ts). The address is the customer's to write;
+     * the name and the phone may wait for them too. `send` saves it and opens
+     * the chat, starting inside the click; null when it was not sent, and the
+     * form stays as it is.
+     */
+    const sendAsBasket = async (send: (id: string, form: CreateOrderDraft, credit: number) => Promise<SentBasketCard | null>) => {
+        if (busy) return;
+        const phone = normalizeIraqiPhone(formData.phone);
+        const items = wrongItems();
+        const found: ValidationErrors = {
+            ...(phone.trim() && !validatePhoneDetailed(phone).isValid ? { phone: t("orders.create.errPhoneInvalid") } : {}),
+            ...(items ? { items } : {}),
+        };
+        if (Object.keys(found).length > 0) {
+            showErrors(found);
+            return;
+        }
+        if (warnsOfStock("basket")) return;
+
+        const id = basketIdOfKey(idempotencyKeyRef.current) ?? idempotencyKeyRef.current;
+        setErrors({});
+        setSendingBasket(true);
+        try {
+            const card = await send(id, currentDraft(), creditApplied);
+            if (!card) return;
+            // The basket holds this order now: its drafts go, and an order made from this form closes the basket.
+            idempotencyKeyRef.current = basketOrderKey(id);
+            discardDraft();
+            setSentBasket(card);
+        } finally {
+            setSendingBasket(false);
+        }
     };
 
     // Keep ref in sync for keyboard shortcut
@@ -1194,14 +1319,14 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
     useEffect(() => {
         if (!open) return;
         const handler = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isCreating) {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !busy && !sentBasket) {
                 e.preventDefault();
                 handleCreateRef.current?.();
             }
         };
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
-    }, [open, isCreating]);
+    }, [open, busy, sentBasket]);
 
     const total = Math.max(0, subtotal - discount - creditApplied + actualDeliveryFee);
 
@@ -1235,9 +1360,16 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         setErrors,
         isCreating,
         setIsCreating,
+        busy,
+        sendingBasket,
+        sentBasket,
+        sendAsBasket,
+        basketOpened,
+        openBasket,
         products,
         stockWarning,
         savedEarlier,
+        viewOrder,
         openSavedEarlier,
         saveAsNewOrder,
         setStockWarning,
@@ -1283,6 +1415,9 @@ export function useCreateOrderModel(props: CreateOrderModalProps) {
         prepaidHeard,
         confirmPrepaidHeard,
         handleVoiceOrder,
+        isReadingMessage,
+        messageFilled,
+        handlePastedOrder,
         voiceRecorder,
         autoFill,
         showBulkUpload,

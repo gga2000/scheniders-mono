@@ -7,9 +7,9 @@ import { LanguageProvider } from "@/components/providers/language-provider";
 import type { ScreenshotOrder } from "@/lib/orders/screenshot-order";
 import type { CreateOrderInput } from "@/types/order";
 
-const shop = vi.hoisted(() => ({ products: [] as unknown[], drafts: [] as unknown[] }));
+const shop = vi.hoisted(() => ({ products: [] as unknown[], drafts: [] as unknown[], baskets: [] as unknown[], ask: vi.fn(), member: {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: null, ...shop.member }) }));
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: shop.products, loading: false, pending: false, error: null, refetch: vi.fn() }) }));
 vi.mock("@/hooks/use-recent-order-lines", () => ({ useRecentOrderLines: () => ({ data: [] }) }));
 vi.mock("@/hooks/use-floor-prices", () => ({ useLineFloors: (lines: readonly unknown[]) => lines.map(() => null), useFloorPrices: () => ({ data: undefined }) }));
@@ -21,6 +21,11 @@ vi.mock("@/hooks/use-plan-allowance", async (orig) => ({ ...(await orig<typeof i
 vi.mock("@/hooks/use-order-drafts", () => ({
     useOrderDrafts: () => ({ data: shop.drafts }),
     useOrderDraftActions: () => ({ save: async () => undefined, remove: async () => undefined }),
+}));
+vi.mock("@/hooks/use-basket-links", () => ({
+    useBasketLinks: () => ({ data: shop.baskets, isError: false, refetch: vi.fn() }),
+    useBasketLink: () => ({ mutateAsync: shop.ask, isPending: false }),
+    useBasketDraft: () => vi.fn(),
 }));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ allowed: true })) }));
 vi.mock("@/hooks/use-toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
@@ -47,6 +52,9 @@ beforeEach(() => {
     localStorage.setItem("schneiders_language", "ar");
     shop.products = [product("oud", "عود ملكي", 40_000, 9), product("rose", "عطر الورد", 25_000, 1)];
     shop.drafts = [];
+    shop.baskets = [];
+    shop.member = {};
+    shop.ask.mockReset();
 });
 afterEach(cleanup);
 
@@ -300,5 +308,102 @@ describe("a phone number read from a chat photo", () => {
         fireEvent.blur(phone);
         expect(phone.value).toBe("0770 000 0003");
         expect(phone.getAttribute("aria-invalid")).not.toBe("true");
+    });
+});
+
+describe("a basket for the customer, sent from a phone", () => {
+    const link = "https://shop.usefermi.com/b/x7k2m9qp4d";
+    const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+    const saved = (phone: string | null) => ({
+        ok: true,
+        basket: { id: "b1", url: link, picture: "https://shop.usefermi.com/p.png", title: "سلتك جاهزة", line: "قطعة وحدة", message: `هلا ${link}`, phone, customerName: null, expiresAt: hours(72) },
+    });
+    const row = (id: string, change: object) => ({
+        id, customer_name: id, phone: "07701234567", total: 40_000, sent_at: hours(-2), expires_at: hours(70), last_opened_at: null, order_id: null, ordered_at: null,
+        lines: [{ name: "عود ملكي", image_url: null }], ...change,
+    });
+    const open = vi.fn();
+    beforeEach(() => { vi.stubGlobal("open", open.mockReset()); });
+    afterEach(() => { vi.unstubAllGlobals(); });
+    const send = () => fireEvent.click(screen.getByTestId("phone-order-basket"));
+
+    it("offers it once a delivery has a product, and opens the chat only when the link is ready", async () => {
+        newOrder();
+        expect(screen.queryByTestId("phone-order-basket")).toBeNull();
+        add(/عود ملكي/);
+        type("رقم الموبايل", "07701234567");
+        let answer = (_: unknown) => {};
+        shop.ask.mockReturnValue(new Promise((done) => { answer = done; }));
+        open.mockReturnValue({});
+        send();
+        expect(open).not.toHaveBeenCalled();
+        await waitFor(() => expect(shop.ask).toHaveBeenCalledTimes(1));
+        expect((screen.getByTestId("phone-order-create") as HTMLButtonElement).disabled).toBe(true);
+        answer(saved("07701234567"));
+        const sheet = await screen.findByTestId("phone-sent-basket");
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(open.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/9647701234567\?text=/);
+        expect(within(sheet).getByRole("heading").textContent).toBe("بس اضغط إرسال بالمحادثة");
+        tap("سلة جديدة", sheet);
+        await waitFor(() => expect(screen.queryByTestId("phone-sent-basket")).toBeNull());
+        expect(screen.queryByTestId("phone-order-basket")).toBeNull();
+    });
+
+    it("gives a button for the chat the phone did not open, and the link when there is no number", async () => {
+        const { onClose } = newOrder();
+        add(/عود ملكي/);
+        type("رقم الموبايل", "07701234567");
+        shop.ask.mockResolvedValueOnce(saved("07701234567"));
+        open.mockReturnValue(null);
+        send();
+        const sheet = await screen.findByTestId("phone-sent-basket");
+        open.mockReturnValue({});
+        tap("افتح المحادثة", sheet);
+        expect(open).toHaveBeenCalledTimes(2);
+        tap("إغلاق", sheet);
+        expect(onClose).toHaveBeenCalled();
+        cleanup();
+
+        newOrder();
+        add(/عود ملكي/);
+        open.mockClear();
+        shop.ask.mockResolvedValueOnce(saved(null));
+        send();
+        const linkOnly = await screen.findByTestId("phone-sent-basket");
+        expect(open).not.toHaveBeenCalled();
+        expect(within(linkOnly).queryByRole("button", { name: /المحادثة/ })).toBeNull();
+        button("انسخ الرابط", linkOnly);
+    });
+
+    it("asks once more when the shelf does not hold that many, about the basket and not the order", async () => {
+        newOrder();
+        add(/عطر الورد/);
+        add(/عطر الورد/);
+        send();
+        await waitFor(() => expect(screen.getByTestId("phone-new-order-dock").dataset.face).toBe("short"));
+        expect(shop.ask).not.toHaveBeenCalled();
+        shop.ask.mockResolvedValue(saved(null));
+        tap("دزها على كل حال");
+        await screen.findByTestId("phone-sent-basket");
+    });
+
+    it("lists the sent ones with how far each got and the one thing to do", async () => {
+        shop.member = { tenantId: "t1", user: { id: "u1" } };
+        shop.baskets = [
+            row("زينب", { last_opened_at: hours(-1) }), row("حسين", {}),
+            row("نور", { ordered_at: hours(-1), order_id: "o1" }), row("سارة", { expires_at: hours(-1) }),
+        ];
+        newOrder();
+        const badge = screen.getByTestId("phone-order-baskets");
+        expect(badge.textContent).toBe("2");
+        fireEvent.click(badge);
+        const rows = within(await screen.findByTestId("phone-order-baskets-sheet")).getAllByRole("listitem");
+        const actions = rows.map((item) => within(item).getAllByRole("button").slice(1).map((b) => b.textContent));
+        expect(actions).toEqual([["ذكّره"], [], ["شوف الطلب"], ["جددها"]]);
+        shop.ask.mockResolvedValue(saved("07701234567"));
+        open.mockReturnValue({});
+        tap("ذكّره", rows[0]);
+        await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+        expect(shop.ask).toHaveBeenCalledWith({ action: "renew", id: "زينب" });
     });
 });

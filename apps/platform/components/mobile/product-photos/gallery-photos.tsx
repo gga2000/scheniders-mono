@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, WandSparkles } from "lucide-react";
+import { ImagePlus, Loader2, WandSparkles } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Switch } from "@scheniders/ui/switch";
 import { usePhotoBackground } from "@/hooks/use-photo-background";
@@ -9,6 +9,8 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PhotoBackground } from "@/lib/product-photos/edits";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { BackgroundPicker } from "./background-picker";
+import { FlawNote } from "./flaw-note";
+import { PhotosHeader } from "./photos-header";
 import { PhotoPreviews, type PreviewPhoto } from "./photo-previews";
 import { ProCost } from "./pro-cost";
 import { SetFooter } from "./set-footer";
@@ -33,16 +35,16 @@ interface GalleryPhotosProps {
 
 /** Photos the merchant already had: picked here, or sent with the phone's Share button. Then: which product? */
 export function GalleryPhotos({ photos, preparing, products, startWith, edits, open, onAdd, onRemove, onSave, onBack }: GalleryPhotosProps) {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     const dir = useTextDir();
     const [chosen, setChosen] = useState(startWith);
     // The one chosen beforehand is in sight, however long the list.
     const list = useMemo(() => [...products].sort((a, b) => Number(b.id === startWith) - Number(a.id === startWith)), [products, startWith]);
     const [saving, setSaving] = useState(false);
     const [pro, setPro] = useState(false);
-    const [background, setBackground] = usePhotoBackground();
+    const [background, setBackground] = usePhotoBackground(edits?.offer.shopLook);
+    const flaw = photos.find((photo) => photo.flaw)?.flaw;
     const picker = useRef<HTMLInputElement>(null);
-    const Back = language === "ar" ? ArrowRight : ArrowLeft;
 
     const save = async () => {
         if (!chosen || saving) return;
@@ -53,15 +55,11 @@ export function GalleryPhotos({ photos, preparing, products, startWith, edits, o
 
     return (
         <div dir={dir} data-testid="gallery-photos" className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3 md:min-h-0 md:pb-6">
-            <header className="flex items-center gap-2">
-                <button type="button" onClick={onBack} aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full active:bg-foreground/5">
-                    <Back className="h-6 w-6" aria-hidden />
-                </button>
-                <h1 className="text-2xl font-bold text-foreground">{t("photos.add.title")}</h1>
-            </header>
+            <PhotosHeader title={t("photos.add.title")} onBack={onBack} />
 
             <div className="space-y-3">
                 <PhotoPreviews photos={pro ? photos.map((photo) => ({ ...photo, pro: { background } })) : photos} removeKey="photos.add.remove" onRemove={onRemove} className="grid grid-cols-4 gap-2" />
+                {flaw && <FlawNote flaw={flaw} />}
                 {preparing && (
                     <p role="status" className="flex items-center gap-2 px-1 text-base text-[var(--foreground-muted)]">
                         <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

@@ -437,7 +437,7 @@ export default function Home() {
           {
             key: "order-waves", span: 7, className: "min-h-[400px]",
             quiet: history.allowed && noOrdersLately && { icon: Clock, title: t("dashboard.bento.hourlyTitle"), why: t("dashboard.quiet.nextOrder") },
-            children: <WidgetBoundary label="bento-order-waves">{history.allowed ? <OrderWavesCard /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.hourlyTitle")} />}</WidgetBoundary>,
+            children: <WidgetBoundary label="bento-order-waves">{history.allowed ? <OrderWavesCard /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.hourlyTitle")} sample="hours" />}</WidgetBoundary>,
           },
         ]} />
 
@@ -472,7 +472,7 @@ export default function Home() {
           {
             key: "month-forecast", span: 4, className: "min-h-[240px]",
             quiet: history.allowed && quietForecast(dashboardMetrics.monthForecast) && { icon: CalendarDays, title: t("dashboard.forecast.title"), why: t("dashboard.quiet.month") },
-            children: <WidgetBoundary label="month-forecast">{history.allowed ? <MonthForecast forecast={dashboardMetrics.monthForecast} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.forecast.title")} />}</WidgetBoundary>,
+            children: <WidgetBoundary label="month-forecast">{history.allowed ? <MonthForecast forecast={dashboardMetrics.monthForecast} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.forecast.title")} sample="forecast" />}</WidgetBoundary>,
           },
           {
             key: "rejection-breakdown", span: 4, className: "min-h-[240px]",
@@ -492,12 +492,12 @@ export default function Home() {
           {
             key: "governorates", span: 7,
             quiet: history.allowed && noOrdersLately && { icon: MapPin, title: t("dashboard.bento.govTitle"), why: t("dashboard.quiet.nextOrder") },
-            children: <WidgetBoundary label="bento-governorates">{history.allowed ? <GovernorateCard range={dateRange} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.govTitle")} />}</WidgetBoundary>,
+            children: <WidgetBoundary label="bento-governorates">{history.allowed ? <GovernorateCard range={dateRange} /> : <PlanLockedTile feature="analytics.history" title={t("dashboard.bento.govTitle")} sample="places" />}</WidgetBoundary>,
           },
           {
             key: "seasonality", span: 5,
             quiet: seasonality.allowed && (monthlySales ? quietMonths(monthlySales) : noOrdersYet) && { icon: CalendarRange, title: t("dashboard.bento.seasonTitle"), why: t("dashboard.quiet.months") },
-            children: <WidgetBoundary label="bento-seasonality">{seasonality.allowed ? <SeasonalityCard /> : <PlanLockedTile feature="analytics.pro" title={t("dashboard.bento.seasonTitle")} />}</WidgetBoundary>,
+            children: <WidgetBoundary label="bento-seasonality">{seasonality.allowed ? <SeasonalityCard /> : <PlanLockedTile feature="analytics.pro" sample="year" title={t("dashboard.bento.seasonTitle")} />}</WidgetBoundary>,
           },
         ]} />
 
