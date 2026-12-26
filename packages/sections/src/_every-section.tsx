@@ -123,6 +123,14 @@ const clothes: Product[] = ["قميص حرير", "قميص شيفون", "دشد�
   variant_summary: SIZES.map((size) => ({ id: `clothes-${i}-${size}`, option_values: { المقاس: size }, available: 3, image_url: null })),
 }));
 const clothesShop: Partial<SectionRenderContext> = { product: undefined, products: clothes };
+/** A lipstick sold in two shades. */
+const lipstick: Product = {
+  ...plainProduct,
+  id: "lipstick",
+  slug: "lipstick",
+  has_variants: true,
+  variant_summary: ["أحمر", "وردي"].map((colour) => ({ option_values: { اللون: colour }, available: 3, image_url: null })),
+};
 
 /** The page a section sits on, where the perfume's page would leave it empty. */
 export const PAGES: Record<string, Partial<SectionRenderContext>> = {
@@ -142,6 +150,7 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   hand_spans: clothesShop,
   fabric_sheer: clothesShop,
   price_baskets: clothesShop,
+  hand_swatch: { product: lipstick, products: [lipstick] },
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */

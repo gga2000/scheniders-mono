@@ -242,16 +242,20 @@ function onComputer(browser, port, look) {
     });
 }
 
+/** Saves a picture under `most` bytes, the most look-pictures.test.ts allows:
+ *  leather or cloth that fills the screen weighs far more than a flat wall. */
+async function save(picture, file, quality, most) {
+    const data = await sharp(picture).webp({ quality, effort: 6, smartSubsample: true }).toBuffer();
+    if (data.length >= most && quality > 40) return save(picture, file, quality - 6, most);
+    writeFileSync(file, data);
+}
+
 async function takePictures(browser, port, look) {
     const picture = await onPhone(browser, port, look);
     const computer = await onComputer(browser, port, look);
     const file = (kind) => join(OUT, `${look}${kind}.webp`);
     const firstScreen = await sharp(picture).extract({ left: 0, top: 0, width: PICTURE_WIDTH, height: px(TOP_HEIGHT) }).png().toBuffer();
-    await Promise.all([
-        sharp(picture).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(file("")),
-        sharp(firstScreen).webp({ quality: 76, effort: 6, smartSubsample: true }).toFile(file("-top")),
-        sharp(computer).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(file("-wide")),
-    ]);
+    await Promise.all([save(picture, file(""), 72, 260_000), save(firstScreen, file("-top"), 76, 60_000), save(computer, file("-wide"), 72, 80_000)]);
     grounds[look] = await groundOf(sharp(firstScreen));
     const sizes = ["-top", "", "-wide"].map((kind) => `${Math.round(statSync(file(kind)).size / 1024)} KB`);
     console.log(`${look}  top, long, wide: ${sizes.join(", ")}`);

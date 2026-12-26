@@ -182,5 +182,25 @@
  "t7_shibr": {
   "en": "Shibr",
   "ar": "شبر ونص"
+ },
+ "t9_humra": {
+  "en": "Humra",
+  "ar": "حمرة"
+ },
+ "t9_janta": {
+  "en": "Janta",
+  "ar": "جنطة"
+ },
+ "t9_jidir": {
+  "en": "Jidir",
+  "ar": "جدر"
+ },
+ "t9_khusla": {
+  "en": "Khusla",
+  "ar": "خصلة"
+ },
+ "t9_qardeela": {
+  "en": "Qardeela",
+  "ar": "قرديلة"
  }
 }
