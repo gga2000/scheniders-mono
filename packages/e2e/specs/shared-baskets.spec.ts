@@ -88,6 +88,8 @@ test("three phones fill one basket and one of them orders it all", async ({ peop
         await expect(friend).not.toHaveURL(/\/g\//);
         await friend.goto(storeUrl(shop.slug, `/products/${rose.id}`));
         await friend.getByRole("button", { name: "ضيفها للسلة" }).click();
+        // The press waits for the page's scripts: leaving before it lands leaves the cart empty.
+        await expect(friend.getByRole("link", { name: /\(1\)/ })).toBeVisible();
         await expect.poll(async () => (await friend.goto(link)) && (await friend.getByText("عطر الورد").count())).toBeGreaterThan(0);
     }
 
