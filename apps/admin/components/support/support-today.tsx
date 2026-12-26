@@ -114,7 +114,7 @@ function TaskRow({ task, isMine, now }: { task: SupportTask; isMine: boolean; no
               ? t(`${label.title} done`, `${label.title}: تم`)
               : outcome === "no_answer"
                 ? t("Back in 3 hours", "يرجع بعد 3 ساعات")
-                : t("Back tomorrow", "يرجع باچر"),
+                : t("Back tomorrow", "يرجع باجر"),
           );
         },
         onError: (error) => toast.error(error.message),

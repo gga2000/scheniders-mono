@@ -13,6 +13,7 @@ import {
 } from "@scheniders/shared";
 import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
+import { TypedDeliverySwitch } from "@/components/settings/typed-delivery-switch";
 import { useLanguage } from "@/hooks/use-language";
 import { useStoreShipping } from "@/hooks/use-store-shipping";
 import { cn, formatIQD } from "@/lib/utils";
@@ -116,6 +117,9 @@ export function DeliveryFeesSummary() {
                     <bdi>{t("settings.fees.standard", { fee: formatIQD(FLAT_DELIVERY_FEE_IQD) })}</bdi>
                 </p>
             )}
+
+            {/* Only a price the shop set is ever added to an order typed by hand (use-typed-delivery). */}
+            {shipping && fees.some((g) => g.fee > 0) && <TypedDeliverySwitch />}
 
             <SettingsWithPreview
                 preview={

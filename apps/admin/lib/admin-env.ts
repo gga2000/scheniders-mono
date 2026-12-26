@@ -10,6 +10,9 @@ const envSchema = z.object({
   // The bearer token Vercel's scheduler sends to /api/cron/* (lib/cron-auth.ts).
   // Server-only. Unset, every scheduled check refuses to run and says so.
   CRON_SECRET: z.string().optional(),
+  // Reads the shops' transfer receipts (lib/receipt-reader.ts). Server-only.
+  // Unset, nothing is read and staff check every receipt themselves.
+  ANTHROPIC_API_KEY: z.string().optional(),
 });
 
 function getEnv() {
@@ -20,6 +23,7 @@ function getEnv() {
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
     PLATFORM_URL: process.env.PLATFORM_URL?.trim() || undefined,
     CRON_SECRET: process.env.CRON_SECRET?.trim() || undefined,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
   };
 
   // Only validate at runtime (not during build)

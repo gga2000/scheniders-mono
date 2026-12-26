@@ -14,7 +14,6 @@ const access: QuickFindAccess = {
     canEditProducts: true,
     canOpenSettings: true,
     canSeeMoney: true,
-    canLinkPrime: false,
     settingIcons: SETTINGS_SECTION_ICONS,
 };
 const all = quickFindEntries(access);
@@ -138,7 +137,8 @@ describe("quick find", () => {
         expect(ids({ canSeeMoney: false })).not.toContain("/offers/partners");
         expect(ids({ canSeeMoney: false })).toContain("/offers/codes");
         expect(ids({})).not.toContain("link-prime");
-        const unlinked = quickFindEntries({ ...access, canLinkPrime: true, sections: NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => i.href !== "/prime") })) });
+        const unlinked = quickFindEntries({ ...access, sections: NAV_SECTIONS.map((s) => ({ ...s, items: s.items.map((i) => (i.href === "/prime" ? { ...i, mark: "nav.primeLink" } : i)) })) });
+        expect(unlinked.filter((e) => e.href === "/prime").map((e) => e.id)).toEqual(["link-prime"]);
         for (const word of ["برايم", "سايق", "prime"]) expect(matchQuickFind(word, unlinked, ar)[0]?.entry.id, word).toBe("link-prime");
         // Without a page no word leads into it.
         const noStore = quickFindEntries({ ...access, sections: NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => i.href !== "/store" && i.href !== "/orders" && i.href !== "/offers") })) });

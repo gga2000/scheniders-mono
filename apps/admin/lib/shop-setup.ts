@@ -18,6 +18,11 @@ export const setupFactsSchema = z.object({
   products: z.number().int().min(0),
   logo: z.boolean(),
   delivery_prices: z.boolean(),
+  /** What a customer pays, from the cheapest governorate to the dearest; null without prices. */
+  delivery_from_iqd: z.number().nullable(),
+  delivery_to_iqd: z.number().nullable(),
+  /** Set in the store editor and not published: customers see none yet. */
+  delivery_in_draft: z.boolean(),
   store_order_at: z.string().nullable(),
   call: z
     .object({ id: z.string().uuid(), started_at: z.string(), link_sent_at: z.string().nullable(), admin_name: z.string() })
@@ -50,25 +55,41 @@ export function currentSetupStep(facts: SetupFacts): SetupStepKey | null {
   return SETUP_STEPS.find((step) => !setupStepDone(facts, step)) ?? null;
 }
 
-/** What a trial shop still lacks before it can sell, out of the four its trial track knows. */
-export function setupLeft(track: TrialTrack): SetupStepKey[] {
-  const left: SetupStepKey[] = [];
-  if (track.check.products === 0) left.push("products");
-  if (!track.check.logo) left.push("logo");
-  if (!track.check.delivery_prices) left.push("delivery");
-  if (track.orders === 0) left.push("test_order");
-  return left;
+/** The steps a trial shop still lacks, by the desk's own rules (admin_trial_tracks reads them for every shop at once). */
+export function setupLeft({ check }: TrialTrack): SetupStepKey[] {
+  const has: Record<SetupStepKey, boolean> = {
+    products: check.products > 0,
+    logo: check.logo,
+    delivery: check.delivery_prices,
+    test_order: check.store_order,
+    store_link: check.link_sent,
+  };
+  return SETUP_STEPS.filter((step) => !has[step]);
 }
 
-/** Trial shops still to set up, newest first: the sooner the call, the likelier the shop starts. */
-export function setupQueue(tracks: readonly TrialTrack[], now: Date): { track: TrialTrack; left: SetupStepKey[] }[] {
+export interface SetupQueueRow {
+  track: TrialTrack;
+  left: SetupStepKey[];
+}
+
+/** A shop can sell without our message with its link, so the link alone keeps no shop on the list. */
+export function cannotSellYet(row: SetupQueueRow): boolean {
+  return row.left.some((step) => step !== "store_link");
+}
+
+/**
+ * Trial shops still to set up, newest first: the sooner the call, the likelier
+ * the shop starts. `open` is the shop on the desk: its row stays when its last
+ * thing is there, so it does not vanish while the owner is still on the phone.
+ */
+export function setupQueue(tracks: readonly TrialTrack[], now: Date, open: string | null = null): SetupQueueRow[] {
   return tracks
     .filter((track) => {
       const state = trackState(track, now);
       return state !== "ended" && state !== "locked";
     })
     .map((track) => ({ track, left: setupLeft(track) }))
-    .filter((row) => row.left.length > 0)
+    .filter((row) => cannotSellYet(row) || row.track.tenant_id === open)
     .sort((a, b) => Date.parse(b.track.created_at) - Date.parse(a.track.created_at) || a.track.tenant_id.localeCompare(b.track.tenant_id));
 }
 
@@ -94,10 +115,17 @@ export function storeLinkMessage(facts: Pick<SetupFacts, "name" | "slug">, overr
 }
 
 export const SETUP_PRICE_MAX = 50_000;
-/** What the boxes start with; staff confirm both with the owner before saving. */
-export const SETUP_PRICE_START = 5_000;
+/** The smallest note there is: under it, "5" was typed for 5,000. */
+const SETUP_PRICE_MIN = 250;
+/** The usual price, only as a grey hint: what a customer pays is the owner's to say. */
+export const SETUP_PRICE_HINT = 5_000;
 
-const price = z.number().int().min(0).max(SETUP_PRICE_MAX);
+/** What a customer can pay for delivery: nothing, or a real amount. */
+export function isSetupPrice(amount: number): boolean {
+  return Number.isInteger(amount) && (amount === 0 || (amount >= SETUP_PRICE_MIN && amount <= SETUP_PRICE_MAX));
+}
+
+const price = z.number().refine(isSetupPrice);
 export const setupPricesSchema = z.object({ baghdad: price, others: price });
 export const setupStepSchema = z.object({ step: z.enum(["start", "link_sent", "finish"]) });
 

@@ -25,6 +25,42 @@ export const ORDER_CHIP_IDS = [
 export type OrderChipId = (typeof ORDER_CHIP_IDS)[number];
 export type OrderChipCounts = Record<OrderChipId, number>;
 
+/** The words on each chip, the same on the computer's row and the phone's. */
+export const ORDER_CHIP_LABEL_KEYS: { readonly [K in OrderChipId]: string } = {
+    all: "orders.status.all",
+    new: "orders.status.new",
+    contacted: "orders.status.contacted",
+    confirmed: "orders.status.confirmed",
+    in_transit: "orders.status.inTransit",
+    pending_checkout: "orders.status.pendingCheckout",
+    delivered: "orders.status.delivered",
+    completed: "orders.status.completed",
+    cancelled: "orders.status.cancelled",
+    rejected: "orders.status.rejected",
+    refunds: "orders.chip.refunds",
+    refunded: "orders.chip.refunded",
+    refund_pending: "orders.chip.refundPending",
+    replacements: "orders.chip.replacements",
+    suspended: "orders.status.suspended",
+    no_response: "orders.status.noResponse",
+};
+
+/** The chips that are always on the row; the others come after them. */
+export const MAIN_ORDER_CHIP_IDS = ["all", "new", "contacted", "confirmed", "in_transit", "pending_checkout", "delivered", "completed"] as const satisfies readonly OrderChipId[];
+
+/**
+ * Colours of the chips that are not an order status of their own, or whose
+ * order badge is grey. For the status row only; order badges keep theirs.
+ */
+export const ORDER_CHIP_COLOURS: Partial<Record<OrderChipId, string>> = {
+    refunds: "bg-violet-200 text-violet-900",
+    refunded: "bg-purple-100 text-purple-800",
+    refund_pending: "bg-fuchsia-200 text-fuchsia-900",
+    replacements: "bg-cyan-200 text-cyan-900",
+    suspended: "bg-indigo-200 text-indigo-900",
+    no_response: "bg-lime-200 text-lime-900",
+};
+
 /** The row fields a chip predicate may read. Pinned by order-chips.test.ts and order-columns.test.ts. */
 export const CHIP_PREDICATE_FIELDS = ["status", "refund_status", "is_replacement", "is_return", "order_id"] as const satisfies readonly (keyof Order)[];
 

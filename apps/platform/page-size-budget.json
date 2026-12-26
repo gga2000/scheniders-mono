@@ -1,14 +1,14 @@
 {
-  "_comment": "JavaScript a first visit downloads per page, gzipped KB. Set on 24 Dec 2026 about 6% above the size measured that day (/login 535, /dashboard 561, /orders 716, /products 604, /products/new 690, /customers 561, /finances 563, /settings 689, /store/edit 915). Raising a number is a decision: say why in the commit.",
+  "_comment": "JavaScript a first visit downloads per page, gzipped KB. Set on 24 Dec 2026 about 6% above the size measured that day (/login 535, /dashboard 561, /orders 716, /products 604, /products/new 690, /customers 561, /finances 563, /settings 689, /store/edit 915). Raised on 26 Dec for the phone app: its words and its frame travel with every page (about 11 KB), and the product editor was split so both of its forms share one set of rules (about 9 KB more). Raising a number is a decision: say why in the commit.",
   "first_load_gzip_kb": {
     "/login": 565,
-    "/dashboard": 595,
-    "/orders": 760,
+    "/dashboard": 610,
+    "/orders": 770,
     "/products": 640,
-    "/products/new": 730,
-    "/customers": 595,
+    "/products/new": 750,
+    "/customers": 600,
     "/finances": 595,
-    "/settings": 730,
+    "/settings": 740,
     "/store/edit": 920
   }
 }

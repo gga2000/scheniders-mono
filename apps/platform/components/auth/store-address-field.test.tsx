@@ -46,6 +46,14 @@ describe("the store address at signup (B11)", () => {
         expect(screen.getByTestId("sendable").textContent).toBe("true");
     });
 
+    it("does not hold the form while the address is still being checked: the server checks it again", async () => {
+        serve({});
+        render(<Harness initialName="Noor" />);
+        expect(status()).not.toContain("signup.addressFree");
+        expect(screen.getByTestId("sendable").textContent).toBe("true");
+        await waitFor(() => expect(status()).toContain("signup.addressFree"));
+    });
+
     it("moves an offered address that is taken to the free one the server suggests", async () => {
         serve({ noor: { available: false, reason: "taken", suggestion: "noor-2" } });
         render(<Harness initialName="Noor" />);

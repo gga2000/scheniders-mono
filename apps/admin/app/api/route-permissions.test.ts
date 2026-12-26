@@ -158,6 +158,13 @@ const SUPER_ADMIN_ONLY: Case[] = [
     },
   },
   {
+    name: "PUT /api/receipt-reads (top_up_wallet)",
+    call: async (t) => {
+      const { PUT } = await import("./receipt-reads/route");
+      return PUT(req("/api/receipt-reads", "PUT", t, { mode: "off" }));
+    },
+  },
+  {
     name: "POST /api/billing/topup (top_up_wallet)",
     call: async (t) => {
       const { POST } = await import("./billing/topup/route");
@@ -438,6 +445,34 @@ const ANY_ADMIN: Case[] = [
     call: async (t) => {
       const { GET } = await import("./money-desk/today/route");
       return GET(req("/api/money-desk/today?day=2026-11-28", "GET", t));
+    },
+  },
+  {
+    name: "GET /api/money-desk/close (check_payments)",
+    call: async (t) => {
+      const { GET } = await import("./money-desk/close/route");
+      return GET(req("/api/money-desk/close?day=2026-11-28", "GET", t));
+    },
+  },
+  {
+    name: "POST /api/money-desk/close (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./money-desk/close/route");
+      return POST(req("/api/money-desk/close", "POST", t, { day: "2026-11-28", qi_iqd: 0, zain_iqd: 0, note: null }));
+    },
+  },
+  {
+    name: "GET /api/receipt-reads (check_payments)",
+    call: async (t) => {
+      const { GET } = await import("./receipt-reads/route");
+      return GET(req("/api/receipt-reads", "GET", t));
+    },
+  },
+  {
+    name: "POST /api/receipt-reads/[id] (check_payments)",
+    call: async (t) => {
+      const { POST } = await import("./receipt-reads/[id]/route");
+      return POST(req("/api/receipt-reads/x", "POST", t, { ok: true }), { params: Promise.resolve({ id: "7a1c2d3e-0000-4000-8000-000000000001" }) });
     },
   },
   {

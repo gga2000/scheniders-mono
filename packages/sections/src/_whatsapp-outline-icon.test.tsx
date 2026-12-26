@@ -1,10 +1,10 @@
-// The outline WhatsApp mark (ring + handset, no filled disc) for a light
-// glyph on a dark surface — the express dock's WhatsApp segment. The
-// filled WhatsAppIcon keeps every existing caller (primitives baseline).
+// The two WhatsApp marks: the outline one (ring + handset, no filled disc) for
+// a light glyph on a dark surface, the express dock's WhatsApp segment, and
+// the filled one of every other button.
 
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { WhatsAppIcon, WhatsAppOutlineIcon } from "./helpers/primitives";
+import { WhatsAppButton, WhatsAppIcon, WhatsAppOutlineIcon } from "./helpers/primitives";
 
 describe("WhatsAppOutlineIcon", () => {
   const html = renderToStaticMarkup(<WhatsAppOutlineIcon className="h-5 w-5" />);
@@ -19,8 +19,22 @@ describe("WhatsAppOutlineIcon", () => {
 
   it("draws the outline mark, not the filled one", () => {
     expect(html).toContain('d="M17.472 14.382');
-    const filled = renderToStaticMarkup(<WhatsAppIcon shadow={false} />);
+    const filled = renderToStaticMarkup(<WhatsAppIcon />);
     expect(filled).toContain('d="M12.031 6.172');
     expect(filled).not.toBe(html);
+  });
+});
+
+describe("WhatsAppIcon", () => {
+  it("casts the first design's hard shadow only where it is asked to: under a dark icon it fills in the handset", () => {
+    expect(renderToStaticMarkup(<WhatsAppIcon className="h-5 w-5" />)).toContain('class="h-5 w-5"');
+    expect(renderToStaticMarkup(<WhatsAppIcon shadow className="h-5 w-5" />)).toContain("drop-shadow-[1px_1px_0px_#1a1a1a]");
+  });
+});
+
+describe("WhatsAppButton", () => {
+  it("writes on the green in the ink that reads on it, and on the surface in the shop's own", () => {
+    expect(renderToStaticMarkup(<WhatsAppButton href="#" tone="solid">x</WhatsAppButton>)).toContain("color:var(--bk-ink-on-success");
+    expect(renderToStaticMarkup(<WhatsAppButton href="#">x</WhatsAppButton>)).toContain("color:var(--bk-ink,");
   });
 });

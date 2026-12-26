@@ -1,4 +1,4 @@
-import { formatDay, formatIQD } from "@/lib/format";
+import { formatDay, formatIQD, iqdAr } from "@/lib/format";
 import type { ConsoleLang } from "@/lib/console-lang";
 
 /** The billing lock as the Merchants list carries it: why the shop is locked and since when. */
@@ -53,7 +53,7 @@ export function lockSentence(lock: ListBillingLock, now: Date = new Date(), lang
  */
 export function renewalOffOpens(priceIqd: number | null = null, lang: ConsoleLang = "en"): string {
   if (lang === "ar") {
-    const month = priceIqd === null ? "الشهر" : formatIQD(priceIqd);
+    const month = priceIqd === null ? "الشهر" : iqdAr(priceIqd);
     return `المتجر يدفع ${month} من شاشة القفل، أو الموظفين يشغّلون التجديد والمحفظة تدفعه`;
   }
   const month = priceIqd === null ? "the month" : formatIQD(priceIqd);

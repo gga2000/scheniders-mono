@@ -70,7 +70,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
 
     return (
         <div className={cn("space-y-1.5", className)} data-prime-district title={compact ? t("orders.prime.newOrder.hint") : undefined}>
-            <Label className="flex items-center gap-1.5 text-[11px] text-muted">
+            <Label className="flex items-center gap-1.5 text-[11px] text-muted max-md:text-[14px]">
                 <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded bg-[#315EA8]">
                     <span className="h-1.5 w-3 bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
                 </span>
@@ -79,17 +79,17 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
             </Label>
 
             {picked ? (
-                <div className="flex h-9 items-center justify-between gap-3 rounded-lg border border-[#C9D6EC] bg-[#F3F6FC] px-3 dark:border-sky-400/30 dark:bg-sky-400/10">
-                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[#1F3F75] dark:text-sky-200">
+                <div className="flex h-9 items-center justify-between gap-3 rounded-lg border border-[#C9D6EC] max-md:h-[52px] max-md:rounded-[16px] bg-[#F3F6FC] px-3 dark:border-sky-400/30 dark:bg-sky-400/10">
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-[#1F3F75] dark:text-sky-200 max-md:text-[16px]">
                         <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                        <span dir={dir} className="truncate text-left">
+                        <span dir={dir} className="truncate text-left max-md:text-start">
                             {picked.name}
                         </span>
                     </span>
                     <button
                         type="button"
                         onClick={() => onChange(null)}
-                        className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-[#315EA8] hover:bg-white dark:text-sky-300 dark:hover:bg-white/10"
+                        className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-[#315EA8] max-md:min-h-11 max-md:text-[15px] hover:bg-white dark:text-sky-300 dark:hover:bg-white/10"
                     >
                         {t("orders.prime.newOrder.change")}
                     </button>
@@ -105,7 +105,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
                                     type="button"
                                     onClick={() => pick(d)}
                                     dir={dir}
-                                    className="rounded-full border border-[#C9D6EC] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#1F3F75] hover:bg-[#F3F6FC] dark:border-sky-400/30 dark:bg-transparent dark:text-sky-200"
+                                    className="rounded-full border border-[#C9D6EC] bg-white px-2.5 py-0.5 text-xs font-semibold max-md:min-h-10 max-md:px-4 max-md:text-[15px] text-[#1F3F75] hover:bg-[#F3F6FC] dark:border-sky-400/30 dark:bg-transparent dark:text-sky-200"
                                 >
                                     {d.name}
                                 </button>
@@ -113,7 +113,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
                         </div>
                     )}
                     <div className="relative">
-                        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                        <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
                         <input
                             value={query}
                             onChange={(e) => {
@@ -133,7 +133,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
                             role="combobox"
                             aria-expanded={open}
                             aria-controls={listId}
-                            className="h-9 w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] pl-8 pr-3 text-left text-sm outline-none transition-all focus:ring-2 focus:ring-[var(--card-border)]"
+                            className="h-9 w-full rounded-lg border border-[var(--card-border)] bg-[var(--background)] pl-8 pr-3 text-left text-sm outline-none max-md:h-[52px] max-md:rounded-[16px] max-md:px-10 max-md:text-start max-md:text-[16px] transition-all focus:ring-2 focus:ring-[var(--card-border)]"
                         />
                         {open && (
                             <ul
@@ -157,7 +157,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
                                                 onClick={() => pick(d)}
                                                 dir={dir}
                                                 className={cn(
-                                                    "block w-full px-3 py-1.5 text-left text-sm hover:bg-[#F3F6FC] dark:hover:bg-white/5",
+                                                    "block w-full px-3 py-1.5 text-left text-sm hover:bg-[#F3F6FC] max-md:min-h-11 max-md:text-start max-md:text-[16px] dark:hover:bg-white/5",
                                                     i === 0 && searching && "bg-[#F7F9FD] dark:bg-white/[0.03]",
                                                 )}
                                             >
@@ -172,7 +172,7 @@ function PrimeDistrictPicker({ city, address, value, onChange, className, compac
                 </>
             )}
             {!compact && (
-                <p dir={dir} className="text-left text-[11px] text-muted">
+                <p dir={dir} className="text-left text-[11px] text-muted max-md:text-start max-md:text-[14px]">
                     {t("orders.prime.newOrder.hint")}
                 </p>
             )}

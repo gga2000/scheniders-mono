@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountForTotal, doorPricePatch, linesForTotal, orderDiscount, pricePatch } from "./order-total";
+import { discountForTotal, doorPricePatch, linesForTotal, orderDiscount, pricePatch, splitAgreedTotal } from "./order-total";
 
 const sum = (lines: { price: number; quantity: number }[]) => lines.reduce((s, l) => s + l.price * l.quantity, 0);
 
@@ -34,6 +34,24 @@ describe("linesForTotal", () => {
     it("changes nothing when the total is not higher", () => {
         const lines = [{ price: 10_000, quantity: 1 }];
         expect(linesForTotal(lines, 9_000)).toEqual(lines);
+    });
+});
+
+describe("splitAgreedTotal", () => {
+    const lines = [{ price: 48_000, quantity: 1 }];
+
+    it("is a discount when the products come to more than is left after delivery, and the lines are not touched", () => {
+        const { items, discount } = splitAgreedTotal(lines, 50_000, 7_000);
+        expect(items).toBe(lines);
+        expect(discount).toBe(5_000);
+    });
+
+    it("raises the prices when they come to less", () => {
+        expect(splitAgreedTotal(lines, 60_000, 7_000)).toEqual({ items: [{ price: 53_000, quantity: 1 }], discount: 0 });
+    });
+
+    it("gives the products away before it goes under the delivery", () => {
+        expect(splitAgreedTotal(lines, 5_000, 7_000)).toEqual({ items: lines, discount: 48_000 });
     });
 });
 

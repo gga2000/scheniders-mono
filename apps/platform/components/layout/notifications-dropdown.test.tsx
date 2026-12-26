@@ -304,13 +304,13 @@ describe("NotificationsDropdown kind buttons and «يحتاجك»", () => {
 
     it("asks the feed for the kind picked, and for unread lines only when switched", async () => {
         await renderBell();
-        expect(lastQuery()).toEqual({ filter: "all", unreadOnly: false });
+        expect(lastQuery()).toEqual({ filter: "all", unreadOnly: false, actor: null });
 
         fireEvent.click(screen.getByText("notifications.kind.new_orders"));
-        expect(lastQuery()).toEqual({ filter: "new_orders", unreadOnly: false });
+        expect(lastQuery()).toEqual({ filter: "new_orders", unreadOnly: false, actor: null });
 
         fireEvent.click(screen.getByText("notifications.unreadOnly"));
-        expect(lastQuery()).toEqual({ filter: "new_orders", unreadOnly: true });
+        expect(lastQuery()).toEqual({ filter: "new_orders", unreadOnly: true, actor: null });
     });
 
     it("remembers the button for next time", async () => {

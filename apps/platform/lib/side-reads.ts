@@ -8,6 +8,7 @@ import { chargesDeliveryNormally, DELIVERY_HABIT_SAMPLE } from "@/lib/orders/del
 import { PAYMENT_CHECK_STATUSES, paymentCheckSince } from "@/lib/orders/payment-check";
 import { scheduledLaterFrom, type ScheduledLater, type ScheduledLaterRow } from "@/lib/orders/scheduled-later";
 import { parseStockPins, STOCK_PINS_KEY } from "@/lib/orders/stock-pins";
+import { WAITING_STATUSES, waitingBeforeRange, type WaitingOrder } from "@/lib/orders/waiting-before";
 import { WHATSAPP_UNSENT_REASONS, WHATSAPP_UNSENT_STATUSES, whatsappUnsentSince } from "@/lib/orders/whatsapp-unsent";
 import type { ChatConversation, ChatMember } from "@/types/chat";
 import type { FilterPreset, MessageTemplate } from "@/types/order";
@@ -203,6 +204,29 @@ export const SIDE_READS = {
             .eq("is_archived", false);
         if (error) throw error;
         return scheduledLaterFrom((data ?? []) as ScheduledLaterRow[]);
+    },
+
+    /** Orders from before today still waiting for the shop, newest first (lib/orders/waiting-before.ts). */
+    waitingBefore: async (client: SupabaseClient, tenantId: string): Promise<WaitingOrder[]> => {
+        const today = baghdadDayKey();
+        const { from, until } = waitingBeforeRange(today);
+        const { data, error } = await client
+            .from("orders")
+            .select("id, status, scheduled_date")
+            .eq("tenant_id", tenantId)
+            .in("status", [...WAITING_STATUSES])
+            .gte("created_at", from)
+            .lt("created_at", until)
+            // One parked for today is in today's list, one parked for later is not due.
+            .or(`scheduled_date.is.null,scheduled_date.lt.${today}`)
+            .is("take_kind", null)
+            .not("is_test", "is", true)
+            .not("guide_practice", "is", true)
+            .is("deleted_at", null)
+            .eq("is_archived", false)
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+        return (data ?? []) as WaitingOrder[];
     },
 } satisfies Record<string, SideReadFn>;
 

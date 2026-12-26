@@ -85,7 +85,7 @@ function FirstProductCard({ row }: { row: number }) {
                 <Skeleton className="absolute inset-0 rounded-none in-data-filled:hidden" />
                 {/* The script gives it its srcset; React never does. */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- filled before React is here, with the srcset next/image makes */}
-                <img data-line="photo" alt="" loading="lazy" fetchPriority="low" sizes={GRID_PHOTO.sizes} suppressHydrationWarning className="absolute inset-0 hidden h-full w-full object-cover [&[srcset]]:block" />
+                <img data-line="photo" data-into="srcset" alt="" loading="lazy" fetchPriority="low" sizes={GRID_PHOTO.sizes} suppressHydrationWarning className="absolute inset-0 hidden h-full w-full object-cover [&[srcset]]:block" />
             </div>
             <div className="p-3 space-y-2">
                 <div className="space-y-1.5">

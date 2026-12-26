@@ -63,7 +63,8 @@ export function revenueWindowShown(range: DateRangeKey, pick: RevenueWindowPick)
 
 export interface RevenueCardFigures {
     /** One point per Baghdad day, oldest first, `window` long: a week by its day names, longer by the date. */
-    series: { label: string; value: number }[];
+    /** `day` is the whole name of the day: "Wednesday 16/12". */
+    series: { label: string; day: string; value: number }[];
     total: number;
     previousTotal: number;
     deltaPct: number | null;
@@ -113,7 +114,7 @@ export function revenueCardFigures(
     return {
         series: current.map((p, i) => {
             const day = new Date(windowStart + i * DAY_MS);
-            return { label: window === 7 ? formatChartDayName(day, locale) : formatChartDate(day), value: pick(p) };
+            return { label: window === 7 ? formatChartDayName(day, locale) : formatChartDate(day), day: `${formatChartDayName(day, locale)} ${formatChartDate(day)}`, value: pick(p) };
         }),
         total,
         previousTotal,

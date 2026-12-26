@@ -1,30 +1,21 @@
 "use client";
 
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@scheniders/ui/dialog";
-import { formatIQD } from "@/lib/utils";
-import { Package, Save, X, FileText, AlertTriangle, RefreshCw, Ban, FilePen } from "lucide-react";
-import { ProductPicker } from "./product-picker";
-import { BulkUploadModal } from "./bulk-upload-modal";
-import { useCreateOrderModel, type CreateOrderModalProps } from "./create-order/use-create-order-model";
-import { CreateOrderDetailsSection } from "./create-order/create-order-details-section";
-import { CreateOrderCustomerSection } from "./create-order/create-order-customer-section";
-import { CreateOrderProductsSection } from "./create-order/create-order-products-section";
-import { CreateOrderTakeSection } from "./create-order/create-order-take-section";
+import { AnimatePresence } from "framer-motion";
+import { Dialog } from "@scheniders/ui/dialog";
+import { PhoneNewOrder } from "@/components/mobile/orders/new-order/phone-new-order";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { VoiceMicButton } from "@/components/voice/voice-mic-button";
-import { FillMark } from "./create-order/fill-effect";
-import { CreateOrderScrollArea } from "./create-order/create-order-scroll-area";
-import { CreateOrderDraftNotes } from "./create-order/create-order-draft-notes";
-import { CreateOrderDraftsMenu } from "./create-order/create-order-drafts-menu";
-import { CreateOrderTestFill } from "./create-order/create-order-test-fill";
+import { BulkUploadModal } from "./bulk-upload-modal";
 import { CreateOrderWindow } from "./create-order/create-order-window";
-import { CreateOrderSavedEarlier } from "./create-order/create-order-saved-earlier";
+import { useCreateOrderModel, type CreateOrderModalProps } from "./create-order/use-create-order-model";
+import { useCreateOrderMoney } from "./create-order/use-create-order-money";
+import { ProductPicker } from "./product-picker";
 export type { CreateOrderModalInitialData } from "./create-order/use-create-order-model";
 
+/** New order. Wide screens get the two-column window, phones a full sheet; both work on the same model. */
 export function CreateOrderModal(props: CreateOrderModalProps) {
     const m = useCreateOrderModel(props);
-    const { open, onCreate, t, limitWarning, limitBlocked, formData, isCreating, stockWarning, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, createAndNew, handleClose, handleCancel, handleSaveDraft, canSaveDraft, hasTyped, updateField, handleProductSelect, handleClearFields, handleCreate, total } = m;
-    // Wide screens get the two-column window (create-order-window.tsx); phones keep this sheet.
+    const money = useCreateOrderMoney(m);
+    const { open, onCreate, showProductPicker, setShowProductPicker, showBulkUpload, setShowBulkUpload, handleClose } = m;
     const isMobile = useIsMobile();
 
     return (
@@ -34,208 +25,15 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
                 form and threw its scroll back to the top after every added product. The
                 picker is a Radix dialog of its own and stacks on top of this one. */}
             <Dialog open={open} onOpenChange={() => { if (!showProductPicker) handleClose(); }}>
-                {!isMobile ? <CreateOrderWindow m={m} /> : (
-                <DialogContent className="max-w-2xl bg-white border border-[var(--card-border)] !rounded-2xl overflow-hidden p-0 create-order-modal">
-                    {/* Header */}
-                    <DialogHeader className="px-6 py-4 border-b border-[var(--card-border)] bg-[var(--background)]">
-                        <DialogTitle className="flex items-center justify-between text-foreground">
-                            <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-[var(--pastel-green)] flex items-center justify-center">
-                                    <Package className="h-4 w-4 text-green-700" />
-                                </div>
-                                <div>
-                                    <span className="text-lg font-bold">{t("orders.create.title")}</span>
-                                    <p className="text-xs font-normal text-muted mt-0.5">{t("orders.create.subtitle")}</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <CreateOrderDraftsMenu m={m} />
-                                <button
-                                    type="button"
-                                    onClick={handleClearFields}
-                                    className="px-2 py-1 flex items-center gap-1 text-[11px] font-medium text-gray-600 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 transition-all opacity-70 hover:opacity-100"
-                                    title={t("orders.create.clearAllTip")}
-                                >
-                                    <RefreshCw className="h-3 w-3" />
-                                    {t("orders.create.clear")}
-                                </button>
-                                <CreateOrderTestFill m={m} />
-                            </div>
-                        </DialogTitle>
-                    </DialogHeader>
-
-                    <CreateOrderScrollArea m={m}>
-                        {/* Where the form came from: put back from this device, a saved draft, or the way back to the last one. */}
-                        <CreateOrderDraftNotes m={m} />
-                        {/* Plan Limit Block */}
-                        {limitBlocked && (
-                            <div className="flex items-center gap-3 p-3 rounded-xl bg-red-50 border border-red-200">
-                                <Ban className="w-5 h-5 text-red-500 shrink-0" />
-                                <div>
-                                    <p className="text-sm font-medium text-red-800">{t("orders.create.blocked")}</p>
-                                    <p className="text-xs text-red-600">{limitBlocked}</p>
-                                </div>
-                            </div>
-                        )}
-                        {/* Plan Limit Warning */}
-                        {limitWarning && !limitBlocked && (
-                            <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
-                                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                                <p className="text-xs text-amber-700">{limitWarning}</p>
-                            </div>
-                        )}
-                        <CreateOrderDetailsSection m={m} />
-
-                        {m.orderType === "take" ? <CreateOrderTakeSection m={m} /> : <CreateOrderCustomerSection m={m} />}
-
-                        <CreateOrderProductsSection m={m} />
-
-                        {/* Notes — Compact Two-Column */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-1.5 px-1">
-                                    <FileText className="h-3 w-3 text-amber-500" />
-                                    <span className="text-[11px] font-semibold text-amber-700">{t("orders.create.orderNotes")}</span>
-                                    <span className="text-[11px] text-amber-400">{t("orders.create.onInvoice")}</span>
-                                </div>
-                                <div className="relative isolate">
-                                    <textarea
-                                        value={formData.notes}
-                                        onChange={(e) => updateField("notes", e.target.value)}
-                                        placeholder={t("orders.create.orderNotesPlaceholder")}
-                                        rows={2}
-                                        className="w-full pl-3 pr-10 py-2 bg-amber-50/40 border border-amber-200/80 rounded-lg text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-amber-200 resize-none"
-                                    />
-                                    <FillMark field="notes" />
-                                    <VoiceMicButton
-                                        value={formData.notes ?? ""}
-                                        onValueChange={(next) => updateField("notes", next)}
-                                        className="right-1.5 top-1.5"
-                                    />
-                                </div>
-                            </div>
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-1.5 px-1">
-                                    <FileText className="h-3 w-3 text-blue-500" />
-                                    <span className="text-[11px] font-semibold text-blue-700">{t("orders.create.internalNotes")}</span>
-                                    <span className="text-[11px] text-blue-400">{t("orders.create.staffOnly")}</span>
-                                </div>
-                                <div className="relative isolate">
-                                    <textarea
-                                        value={formData.internal_notes || ""}
-                                        onChange={(e) => updateField("internal_notes", e.target.value)}
-                                        placeholder={t("orders.create.internalNotesPlaceholder")}
-                                        rows={2}
-                                        className="w-full pl-3 pr-10 py-2 bg-blue-50/40 border border-blue-200/80 rounded-lg text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-blue-200 resize-none"
-                                    />
-                                    <FillMark field="internal_notes" />
-                                    <VoiceMicButton
-                                        value={formData.internal_notes || ""}
-                                        onValueChange={(next) => updateField("internal_notes", next)}
-                                        className="right-1.5 top-1.5"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </CreateOrderScrollArea>
-
-                    <CreateOrderSavedEarlier m={m} />
-                    {stockWarning && (
-                        <div role="alert" className="mx-6 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-right text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                            <p className="font-bold">{t("orders.create.lowStock")}</p>
-                            <ul className="mt-1 space-y-0.5">
-                                {stockWarning.shortfalls.map(s => (
-                                    <li key={s.key}>
-                                        {s.name}{s.isOpenBox ? ` (${t("orders.create.openBox")})` : ""}: {t("orders.create.needs", { count: s.need })}{" "}
-                                        {s.left < 0 ? t("orders.create.oversold", { count: Math.abs(s.left) }) : t("orders.create.onlyLeft", { count: s.left })}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-
-                    {/* Sticky Footer */}
-                    <DialogFooter className="sticky bottom-0 z-10 flex items-center justify-between gap-3 px-6 py-3 bg-[var(--background)] border-t border-[var(--card-border)] shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-                        <div className="flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                disabled={isCreating}
-                                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted hover:text-foreground transition-colors disabled:opacity-50"
-                            >
-                                <X className="h-4 w-4" />
-                                {t("common.cancel")}
-                            </button>
-                            {/* Only a blank New order is kept as a draft (use-create-order-model). */}
-                            {canSaveDraft && (
-                                <button
-                                    type="button"
-                                    onClick={handleSaveDraft}
-                                    disabled={isCreating || !hasTyped}
-                                    title={t("orders.drafts.saveTip")}
-                                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition-colors disabled:opacity-50 disabled:hover:bg-blue-50"
-                                >
-                                    <FilePen className="h-3.5 w-3.5" />
-                                    {t("orders.drafts.saveButton")}
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Live Total */}
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50/80 rounded-lg border border-green-100">
-                            <span className="text-[11px] text-green-600">{t("orders.create.total")}</span>
-                            <span className="text-sm font-mono font-bold text-green-700">{formatIQD(total)}</span>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            {/* Create & New */}
-                            <button
-                                type="button"
-                                onClick={() => handleCreate(true)}
-                                disabled={isCreating || !!limitBlocked}
-                                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl border border-gray-200 transition-all disabled:opacity-50"
-                            >
-                                {isCreating && createAndNew ? (
-                                    <div className="w-3.5 h-3.5 border-2 border-gray-400/30 border-t-gray-500 rounded-full animate-spin" />
-                                ) : (
-                                    <RefreshCw className="h-3.5 w-3.5" />
-                                )}
-                                {t("orders.create.createAndNew")}
-                            </button>
-
-                            {/* Create */}
-                            <button
-                                type="button"
-                                onClick={() => handleCreate()}
-                                disabled={isCreating || !!limitBlocked}
-                                className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[var(--button-success)] hover:bg-[var(--button-success-hover)] rounded-xl shadow-md transition-all disabled:opacity-50"
-                            >
-                                {isCreating && !createAndNew ? (
-                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                ) : (
-                                    <Save className="h-4 w-4" />
-                                )}
-                                {m.orderType === "take" ? t("orders.create.takeCreate") : t("orders.create.create")}
-                            </button>
-                        </div>
-                    </DialogFooter>
-                </DialogContent>
-                )}
+                {isMobile
+                    ? <AnimatePresence>{open && <PhoneNewOrder m={m} money={money} />}</AnimatePresence>
+                    : <CreateOrderWindow m={m} money={money} />}
             </Dialog>
 
-            {/* Product Picker */}
-            <ProductPicker
-                open={showProductPicker}
-                onClose={() => setShowProductPicker(false)}
-                onSelect={handleProductSelect}
-            />
+            <ProductPicker open={showProductPicker} onClose={() => setShowProductPicker(false)} onPick={money.addLines} />
 
-            {/* Bulk Upload Modal: each ready row is created like a New Order. */}
-            <BulkUploadModal
-                open={showBulkUpload}
-                onClose={() => setShowBulkUpload(false)}
-                onCreate={onCreate}
-            />
+            {/* Each ready row is created like a New order. */}
+            <BulkUploadModal open={showBulkUpload} onClose={() => setShowBulkUpload(false)} onCreate={onCreate} />
         </>
     );
 }

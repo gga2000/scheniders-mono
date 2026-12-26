@@ -1,6 +1,6 @@
 import { createSupabaseServiceClient } from "./supabase-server";
 import type { SendTemplateResult } from "./interakt";
-import { WHATSAPP_UNDELIVERABLE } from "./orders/whatsapp-unsent";
+import { WHATSAPP_NOTE_REST, WHATSAPP_UNDELIVERABLE } from "./orders/whatsapp-unsent";
 import { writeOrReport } from "./write-or-report";
 import {
     SHOP_DAILY_CAP_REACHED,
@@ -81,7 +81,7 @@ export function categorizeWhatsAppFailure(
     }
 
     // Build a clean, human-readable delivery note (no raw error dumps)
-    const deliveryNote = `${notePrefix} - رقم: ${phone} - طلب: ${orderId} (رمز الخطأ ${statusCode || 'N/A'})`;
+    const deliveryNote = `${notePrefix}${WHATSAPP_NOTE_REST}${phone} - طلب: ${orderId} (رمز الخطأ ${statusCode || 'N/A'})`;
 
     return {
         needs_attention: true,

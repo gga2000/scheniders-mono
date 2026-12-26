@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pageKey } from "./page-opens";
 import {
   baghdadHour,
+  checkoutFaultWords,
   factLine,
   judgeJobs,
   judgeLists,
@@ -13,7 +14,9 @@ import {
   judgeWhatsapp,
   PARTS,
   PART_WORDS,
+  routeFault,
   stateWord,
+  storedFact,
   type CheckDetail,
   type Signals,
 } from "./system-status";
@@ -97,7 +100,16 @@ describe("store pages", () => {
   it("is red at any hour when the store opens but takes no order", () => {
     const judged = judgeStore([{ status: 200, ms: 400 }], "P0001 boom");
     expect(judged).toMatchObject({ state: "down", detail: { code: "store_no_checkout" } });
-    expect(factLine(judged.detail, "en")).toBe("opens but takes no order: P0001 boom");
+    expect(factLine(judged.detail, "en")).toBe("opens but takes no order");
+    // The phone alert has no row under it, so it carries the reason.
+    expect(storedFact(judged.detail)).toBe("opens but takes no order: P0001 boom");
+  });
+
+  it("says why an order failed: our own words in Arabic, the database's as they came", () => {
+    expect(checkoutFaultWords("P0001 boom", "ar")).toBe("P0001 boom");
+    expect(checkoutFaultWords(routeFault(null), "ar")).toBe("مسار الطلب ما يجاوب");
+    expect(checkoutFaultWords(routeFault(500), "ar")).toBe("مسار الطلب يرجع خطأ 500");
+    expect(checkoutFaultWords(routeFault(500), "en")).toBe("the order route answers error 500");
   });
 
   it("has nothing to check with no demo store", () => {
@@ -137,7 +149,10 @@ describe("Prime courier link", () => {
 describe("hourly jobs, admin lists, receipts, phone alerts, WhatsApp", () => {
   it("jobs: any failed job is red", () => {
     expect(judgeJobs([])).toMatchObject({ state: "ok" });
-    expect(judgeJobs([{ label: "Renewals" }, { label: "Clean-up" }])).toMatchObject({ state: "down", detail: { problems: 2, first: "Renewals" } });
+    expect(judgeJobs([{ job: "lift-ended-pauses" }, { job: "clean-up" }])).toMatchObject({
+      state: "down",
+      detail: { problems: 2, first: "The pause lift", job: "lift-ended-pauses" },
+    });
   });
 
   it("lists: one list with an error is red (the 14 Dec outage), a slow one needs a look", () => {
@@ -180,10 +195,39 @@ describe("words", () => {
     }
   });
 
-  it("says off on purpose and never red words for a part switched off", () => {
+  it("never says a part is off when we only stopped watching it", () => {
     const off: CheckDetail = { code: "off" };
-    expect(stateWord("off", off, "en")).toBe("Off on purpose");
+    expect(stateWord("off", off, "en")).toBe("Not watched");
+    expect(stateWord("off", off, "ar")).toBe("ما نراقبه");
     expect(factLine(off, "en")).toBe("silent, no alerts");
+  });
+
+  it("keeps the reason out of the chip, which stands beside it", () => {
+    const refused: CheckDetail = { code: "prime_login_refused", links: 4 };
+    expect(stateWord("down", refused, "en")).toBe("Not working");
+    expect(factLine(refused, "en")).toBe("Prime refuses our login");
+    // A check that broke is not "nothing to check".
+    expect(stateWord("unknown", { code: "check_failed" }, "en")).toBe("Not checked");
+  });
+
+  it("names a stopped job and a broken list in the page's language", () => {
+    const job: CheckDetail = { code: "jobs_failed", problems: 1, first: "The pause lift", job: "lift-ended-pauses" };
+    expect(factLine(job, "en")).toBe("The pause lift did not run");
+    expect(factLine(job, "ar")).toBe("شغلة رفع الإيقاف ما اشتغلت");
+    // A row from before the job's key was kept.
+    expect(factLine({ code: "jobs_failed", problems: 1, first: "The pause lift" }, "en")).toBe("The pause lift did not run");
+    expect(factLine({ code: "lists_failed", total: 11, failed: ["Subscriptions", "Trials"] }, "ar")).toBe("ما تفتح: الاشتراكات، التجارب");
+  });
+
+  it("says how long ago, never a clock time that can stand after the check's own", () => {
+    const now = baghdad(20);
+    const sent: CheckDetail = { code: "phone_ok", lastSentAt: minutesBefore(now, 2), sentHour: 9 };
+    expect(factLine(sent, "en", now)).toBe("last sent 2 min ago");
+    expect(factLine(sent, "ar", now)).toBe("آخر تنبيه قبل دقيقتين");
+    expect(factLine({ ...sent, lastSentAt: null }, "en", now)).toBe("none sent in 2 days");
+    const read: CheckDetail = { code: "prime_ok", syncedAt: minutesBefore(now, 180), links: 4 };
+    expect(factLine(read, "en", now)).toBe("last read 3 h ago");
+    expect(factLine(read, "ar", now)).toBe("آخر قراءة قبل 3 ساعات");
   });
 
   it("writes the stopped-orders fact a person can act on", () => {

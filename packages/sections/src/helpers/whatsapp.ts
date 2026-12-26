@@ -15,6 +15,7 @@ import {
   firstPlausiblePhone,
   internationalPhoneDigits,
   isPlausiblePhone,
+  normalizeIraqiMobile,
   parseStoreContact,
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
@@ -165,6 +166,25 @@ export function resolveTenantPhone(
     t.store_config?.contact?.whatsapp_number,
     t.store_config_v2?.commerce?.whatsapp_number,
   );
+}
+
+/**
+ * Whether `phone` is one of the shop's own numbers: the one its owner signed
+ * up with, or one the store shows its shoppers. An order placed with it is the
+ * owner trying the store, not a sale. Compared as Iraqi mobiles, however each
+ * was typed.
+ */
+export function isTenantOwnNumber(tenant: unknown, phone: string | null | undefined): boolean {
+  const mobile = normalizeIraqiMobile(phone);
+  if (!mobile) return false;
+  const t = (tenant ?? {}) as TenantContactShape;
+  return [
+    t.contact_phone,
+    t.store_config_v2?.commerce?.whatsapp_number,
+    parseStoreContact(t.store_config_v2?.commerce?.contact)?.call_number,
+    t.store_config?.contact?.whatsapp_number,
+    t.store_config?.contact?.phone_number,
+  ].some((own) => normalizeIraqiMobile(own) === mobile);
 }
 
 /**

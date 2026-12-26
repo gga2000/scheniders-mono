@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAppPath } from "@/hooks/use-app-path";
 import { parseCustomerSort, type PaginatedCustomerFilters } from "@/hooks/use-paginated-customers";
 import type { CustomerViewMode } from "@/store/use-customer-store";
 
@@ -43,7 +44,7 @@ interface CustomerUrlState extends Pick<PaginatedCustomerFilters, "search" | "so
  */
 export function useCustomerUrlState() {
     const router = useRouter();
-    const pathname = usePathname();
+    const pathname = useAppPath();
     const searchParams = useSearchParams();
 
     // 1. Derive active state directly from the URL on every render
