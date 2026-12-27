@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, useState } from "react";
+import { act, useLayoutEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FoundPlace } from "@scheniders/shared/address-text";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import { AddressBox } from "./address-box";
 import { useAddressFinder, type SettledAddress } from "./use-address-finder";
+import { useStillWhilePressed } from "./use-still-while-pressed";
 
 const place = (governorate_code: string, name: string, chars: number, confidence = "contains"): FoundPlace => ({
   governorate_code,
@@ -257,6 +258,21 @@ describe("the address box", () => {
     await act(async () => vi.advanceTimersByTimeAsync(1_000));
     expect(read()).toContain("الجادرية");
     button.remove();
+  });
+
+  it("keeps what it just drew when the press comes in the same moment", async () => {
+    // Drawn, and pressed before anything else has run.
+    function Pressed({ says }: { says: string }) {
+      const part = useRef<HTMLParagraphElement>(null);
+      const still = useStillWhilePressed(says, part);
+      useLayoutEffect(() => {
+        if (says === "after") document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      }, [says]);
+      return <p ref={part}>{still}</p>;
+    }
+    await act(async () => root.render(<Pressed says="before" />));
+    await act(async () => root.render(<Pressed says="after" />));
+    expect(host.textContent).toBe("after");
   });
 
   it("falls back to the list when the places list cannot be reached", async () => {
