@@ -15,7 +15,7 @@ import { clock, useNow } from "../clock";
 import type { Folder, FolderKind } from "./folders";
 
 export const DESKTOP_CSS = `
-.desk-folder{animation:desk-pop 460ms cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(1900ms + var(--i)*90ms)}
+.desk-folder{animation:desk-pop 460ms cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(1500ms + var(--i)*90ms)}
 .desk-folder .desk-shape{transition:translate 220ms cubic-bezier(.2,1.4,.4,1),filter 220ms}
 .desk-folder:is([data-under],:hover,:focus-visible) .desk-shape{translate:0 -6%;filter:brightness(1.16)}
 .desk-window{animation:desk-window 340ms cubic-bezier(.2,.9,.25,1) backwards}

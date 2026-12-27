@@ -1,9 +1,9 @@
 // =====================================================================
 // Section — laptop_open
 // =====================================================================
-// A closed laptop on a desk in a blue room, a line of light round its lid. It
-// opens, the screen lights the room, and on the screen is a desktop: one
-// folder for each thing people buy a laptop for. A folder opens its laptops
+// A closed laptop on a blue table in hard sun, painted the blue of the wall. It
+// opens, its shadow grows out over the table, and on the screen is a desktop:
+// one folder for each thing people buy a laptop for. A folder opens its laptops
 // in a window. The photographed trackpad works: a finger on it moves the big
 // arrow, a tap opens what is under it. A mouse over the screen is that arrow.
 // =====================================================================

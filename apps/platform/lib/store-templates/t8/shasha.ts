@@ -1,11 +1,11 @@
 // =====================================================================
 // Store template — Shasha («شاشة»), laptops and what goes with them
 // =====================================================================
-// A dark blue room and a closed laptop with a line of light round its lid.
-// It opens, the screen lights the room, and on its desktop is a folder for
-// each thing people buy a laptop for: study, work, design, games. The
-// trackpad in the photo works. Further down the laptop comes apart, and each
-// part says in one plain sentence what it does for you.
+// A blue room with the sun coming in, and a closed laptop on its table. It
+// opens, and on its desktop is a folder for each thing people buy a laptop
+// for: study, work, design, games. The trackpad in the photo works. Further
+// down the laptop comes apart, and each part says in one plain sentence what
+// it does for you.
 //
 // Honesty: a folder holds only products whose names say what the folder
 // says, or the ones the shop put there; an empty folder is not shown.
@@ -72,8 +72,8 @@ export const shashaTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { en: "Shasha", ar: "شاشة" },
     description_i18n: {
-        en: "For laptops and computers: a laptop opens in a dark blue room, and its desktop has a folder for study, work, design and games. Shoppers move its arrow with the trackpad in the photo.",
-        ar: "للابتوبات والحاسبات: لابتوب يفتح بغرفة زرگة، وعلى شاشته فولدر للدراسة والشغل والتصميم والألعاب. الزبون يحرّك السهم بالماوس پاد اللي بالصورة.",
+        en: "For laptops and computers: a laptop opens in a sunny blue room, and its desktop has a folder for study, work, design and games. Shoppers move its arrow with the trackpad in the photo.",
+        ar: "للابتوبات والحاسبات: لابتوب يفتح بغرفة زرگة مشمسة، وعلى شاشته فولدر للدراسة والشغل والتصميم والألعاب. الزبون يحرّك السهم بالماوس پاد اللي بالصورة.",
     },
     adaptPack: adapt,
     brand_kit: {

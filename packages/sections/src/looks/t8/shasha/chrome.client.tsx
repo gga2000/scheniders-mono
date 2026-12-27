@@ -1,6 +1,6 @@
 "use client";
 
-// Shasha's header and footer. On the home page the bar lies on the dark wall
+// Shasha's header and footer. On the home page the bar lies on the blue wall
 // over the laptop; everywhere else it is a line on the same blue.
 
 import { cn } from "../../../helpers/utils";
