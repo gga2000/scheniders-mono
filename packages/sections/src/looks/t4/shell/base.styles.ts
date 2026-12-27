@@ -67,7 +67,7 @@ ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} ${LIST_TITLE}{direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
 ${T4_ROOT} ${TOP_LINE}{border:0!important;padding-block:.5rem}
-${T4_ROOT} ${TOP_LINE}[style*="--bk-accent"]{color:var(--bk-words-on-accent)!important}
+${T4_ROOT} ${TOP_LINE}[style*="--bk-accent"]{background:var(--bk-accent)!important;color:var(--bk-words-on-accent)!important}
 ${T4_ROOT} ${TOP_LINE} .font-label{font-family:var(--bk-font-body);font-size:.8125rem;letter-spacing:0;text-transform:none}
 ${T4_ROOT} ${TOP_LINE}>div>span{min-width:100vw;justify-content:space-around}
 ${T4_ROOT}${RTL} ${TOP_LINE}{display:flex;justify-content:flex-end}

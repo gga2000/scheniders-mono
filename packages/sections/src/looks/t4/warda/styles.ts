@@ -47,7 +47,7 @@ export const WARDA_CSS = `${MOODS_CSS}
 .t4w-tag [data-t4-price]{position:relative;display:grid;justify-items:center;gap:.1rem;background:var(--bk-surface-alt);color:var(--bk-primary-text);font-weight:700;font-size:1.05rem;line-height:1.25;padding:1.15rem .7rem .55rem;clip-path:polygon(28% 0,72% 0,100% .8rem,100% 100%,0 100%,0 .8rem);white-space:nowrap}
 .t4w-tag [data-t4-price]::before{content:"";position:absolute;top:.4rem;left:calc(50% - .2rem);width:.4rem;height:.4rem;border-radius:50%;background:var(--bk-primary)}
 .t4w-tag small{display:block;text-align:center;font-size:.68em;font-weight:500}
-.t4w-tag s{font-size:.75em;font-weight:500;opacity:.8}
+.t4w-tag s{font-size:.75em;font-weight:500;opacity:.9}
 .t4w-name{margin-top:.7rem;font-family:var(--bk-font-display);font-weight:700;font-size:1.25rem;line-height:1.55;text-wrap:balance}
 .t4w-name a::after{content:"";position:absolute;inset:0}
 .t4w-act{position:absolute;z-index:2;inset-inline-start:.6rem;bottom:.6rem}

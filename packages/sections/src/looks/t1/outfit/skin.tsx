@@ -5,15 +5,16 @@
 // light type beside small medium text, and one tomato red square. The
 // brand kit carries the colours, so a merchant's own palette repaints all
 // of it. Printed once per page (React joins equal hrefs), by whichever of
-// the look's pieces is on it; rules for the shared sections hang on
-// `[data-store-root]`, so nothing leaks into the editor around the store.
+// the look's pieces is on it; rules for the shared sections hang on a
+// store that wears this look's header or footer, so nothing leaks into the
+// editor around it, nor into another look that keeps the outfit builder.
 // =====================================================================
 
 /** The self-hosted faces are declared from 400 up, but the files are
  *  variable from 200, so the light weight is set on the axis itself. */
 const LIGHT = `font-weight:400;font-variation-settings:"wght" 230`;
 const TOMATO = "var(--bk-accent,#d92b14)";
-const ROOT = "[data-store-root]";
+const ROOT = "[data-store-root]:where(:has(.t1o-header,.t1o-footer))";
 
 const BUILDER = `
 .t1o-builder{--head:5.75rem;--bar:4rem;--H:clamp(26rem,calc(100svh - var(--head) - 3.25rem - 4.75rem - var(--bar)),56rem);--W:min(100vw,calc(var(--H) / var(--sum)));display:grid;grid-template-columns:repeat(var(--rows),minmax(0,1fr));overflow:clip;color:var(--bk-ink)}

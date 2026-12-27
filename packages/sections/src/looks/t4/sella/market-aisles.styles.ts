@@ -6,9 +6,9 @@ import { AFTER_OWN } from "./laps";
 // Each room slides up over the one before it, or simply follows it where motion
 // is off. On a phone a room's photo fades into the room's own colour at its
 // foot, so the colour is one piece. On a computer one wide photo is the whole
-// room: its goods on the far side, the name and the products on its empty wall,
-// which gets a shade deeper where small light words lie on it. A room with no
-// wide photo fades the tall one in from its lit side. A plain wall with only a
+// room: its goods on the far side, the name and the products on its empty wall.
+// The wall gets a shade deeper where small light words lie on it. A room with
+// no wide photo fades the tall one in from its lit side. A plain wall with only a
 // product or two has them large beside its name, or most of a wide screen
 // would be empty. On a phone a room's only product lies across.
 const FEW = ".t4ai-plain .t4ai-goods:not(:has(.t4ai-row>:nth-child(3)))";
@@ -33,7 +33,7 @@ ${AFTER_OWN} .t4ai-room:first-child{margin-top:calc(var(--lap)*-1)}
 .t4ai-row .t4m-card h3 a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .t4ai-plain .t4ai-name{position:static;padding-bottom:1.25rem}
 .t4ai-plain .t4ai-row>*{flex-basis:62vw;max-width:17rem}
-@media (max-width:899.98px){${LONE}>*{flex:1 1 auto;max-width:none}${sellaAcross(LONE)}}
+@media (max-width:899.98px){.t4ai-room[data-text=light]{background:linear-gradient(var(--tone) calc(100% - 17rem),color-mix(in srgb,var(--tone) 90%,black) calc(100% - 9rem))}${LONE}>*{flex:1 1 auto;max-width:none}${sellaAcross(LONE)}}
 @media (min-height:38rem){.t4ai-room{min-height:100svh}.t4ai-plain{justify-content:center}}
 @media (min-height:38rem) and (prefers-reduced-motion:no-preference){.t4ai-room{position:sticky;top:0}}
 [data-bk-motion=reduce] .t4ai-room{position:relative}

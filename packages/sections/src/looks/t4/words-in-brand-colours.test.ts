@@ -1,7 +1,8 @@
 // A shop wears any colours: a ready theme, a random set, its own. One of them
 // written straight on another may not read, so in these looks words only take
 // the colours the kit has measured (`--bk-words-on-…`, `--bk-…-on-…`, `-text`,
-// `-display`). A drawn shape may be the plain colour.
+// `-display`). A drawn shape may be the plain colour, and so may words on that
+// same colour's own words: a measured pair reads either way round.
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -16,7 +17,10 @@ const files = readdirSync(HERE, { recursive: true, encoding: "utf8" }).filter((f
 
 const rawWords = (css: string) =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, , body]) => /(?:^|;)color:var\(--bk-(?:primary|secondary|accent)\)/.test(body ?? ""))
+    .filter(([, , body = ""]) => {
+      const raw = /(?:^|;)color:var\(--bk-(primary|secondary|accent)\)/.exec(body)?.[1];
+      return raw !== undefined && !body.includes(`background:var(--bk-words-on-${raw})`);
+    })
     .map(([, selector]) => (selector ?? "").trim());
 
 describe("words in the shop's own colours", () => {
@@ -26,6 +30,10 @@ describe("words in the shop's own colours", () => {
 
   it("sees a raw brand colour on words, and not one on a ground or a line", () => {
     expect(rawWords(".a{color:var(--bk-primary)}.b{background:var(--bk-primary);color:var(--bk-on-primary)}.c{border-color:var(--bk-accent)}")).toEqual([".a"]);
+  });
+
+  it("lets a measured pair be turned around, and no other", () => {
+    expect(rawWords(".a{background:var(--bk-words-on-accent);color:var(--bk-accent)}.b{background:var(--bk-words-on-accent);color:var(--bk-primary)}")).toEqual([".b"]);
   });
 
   it.each(files)("%s writes in measured colours only", (file) => {
