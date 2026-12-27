@@ -92,7 +92,9 @@ export function PhoneTabBar() {
             className="pointer-events-none fixed inset-x-0 bottom-0 z-[42] flex items-end pb-[max(0.5rem,var(--safe-area-bottom))] pl-[max(0.75rem,var(--safe-area-left))] pr-[max(0.75rem,var(--safe-area-right))]"
             style={{ height: "calc(var(--mobile-nav-height) + var(--safe-area-bottom))" }}
         >
-            {/* A floating ink bar: the page shows round its corners. */}
+            {/* What scrolls under the bar fades into the page, so no cut-off line of it shows below. */}
+            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-full bg-linear-to-t from-(--background) from-30% to-transparent" />
+            {/* A floating ink bar: the page shows round its upper corners. */}
             <div
                 className="pointer-events-auto flex h-16 w-full items-stretch rounded-[26px] px-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.55)] ring-1 ring-white/10"
                 style={{ background: PHONE_LOOK.ink }}

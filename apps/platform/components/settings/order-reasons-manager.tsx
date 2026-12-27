@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useOrderReasons, useReasonUsage } from "@/hooks/use-order-reasons";
 import { ReasonListEditor } from "@/components/orders/reason-list-editor";
 import { PlanGate } from "@/components/plans/plan-gate";
+import { useLanguage } from "@/hooks/use-language";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import type { ReasonKind } from "@/lib/order-reasons";
 
@@ -17,13 +18,14 @@ import type { ReasonKind } from "@/lib/order-reasons";
  * the picker can surface the most-used reason first.
  */
 
-const TABS: { kind: ReasonKind; label: string; stage: string; accent: "rose" | "orange"; icon: typeof XCircle }[] = [
-    { kind: "cancel", label: "أسباب الإلغاء", stage: "قبل الشحن", accent: "rose", icon: XCircle },
-    { kind: "reject", label: "أسباب الرفض", stage: "بعد الشحن", accent: "orange", icon: PackageX },
-    { kind: "refund", label: "أسباب الاسترجاع", stage: "بعد الاستلام", accent: "rose", icon: Undo2 },
+const TABS: { kind: ReasonKind; labelKey: string; stageKey: string; accent: "rose" | "orange"; icon: typeof XCircle }[] = [
+    { kind: "cancel", labelKey: "settings.reasons.cancel", stageKey: "settings.reasons.beforeShipping", accent: "rose", icon: XCircle },
+    { kind: "reject", labelKey: "settings.reasons.reject", stageKey: "settings.reasons.afterShipping", accent: "orange", icon: PackageX },
+    { kind: "refund", labelKey: "settings.reasons.refund", stageKey: "settings.reasons.afterDelivery", accent: "rose", icon: Undo2 },
 ];
 
 export function OrderReasonsManager() {
+    const { t } = useLanguage();
     const [active, setActive] = useState<ReasonKind>("cancel");
 
     return (
@@ -37,24 +39,24 @@ export function OrderReasonsManager() {
                             key={tab.kind}
                             onClick={() => setActive(tab.kind)}
                             className={cn(
-                                "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                                "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all max-md:min-w-0 max-md:flex-col max-md:gap-1 max-md:px-1 max-md:text-[13px]",
                                 isActive
                                     ? tab.accent === "orange"
                                         ? "bg-orange-500 text-white shadow-sm"
-                                        : "bg-rose-500 text-white shadow-sm"
+                                        : "bg-rose-500 text-white shadow-sm max-md:bg-[#d91f36]"
                                     : "text-muted hover:text-foreground",
                             )}
                         >
-                            <Icon className="w-4 h-4" />
-                            {tab.label}
+                            <Icon className="w-4 h-4 max-md:hidden" />
+                            {t(tab.labelKey)}
                             <span
                                 className={cn(
-                                    "inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full",
+                                    "inline-flex items-center gap-0.5 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded-full max-md:text-[11px]",
                                     isActive ? "bg-white/20 text-white" : "bg-[var(--card-bg)] text-muted",
                                 )}
                             >
-                                <Truck className="w-2.5 h-2.5" />
-                                {tab.stage}
+                                <Truck className="w-2.5 h-2.5 max-md:hidden" />
+                                {t(tab.stageKey)}
                             </span>
                         </button>
                     );
@@ -71,6 +73,7 @@ export function OrderReasonsManager() {
 }
 
 function ReasonsTabPanel({ kind, accent }: { kind: ReasonKind; accent: "rose" | "orange" }) {
+    const { t } = useLanguage();
     const { reasons, isFallback, isLoading } = useOrderReasons(kind);
     // Editing the reasons and their counts is Team's (orders.pro, round 8);
     // the reasons the shop already set keep showing in the dialogs.
@@ -78,13 +81,13 @@ function ReasonsTabPanel({ kind, accent }: { kind: ReasonKind; accent: "rose" | 
     const { usage } = useReasonUsage(kind, { enabled: pro });
 
     if (isLoading) {
-        return <div className="text-sm text-muted py-6 text-center">دا نحمّل...</div>;
+        return <div className="text-sm text-muted py-6 text-center">{t("common.loading")}</div>;
     }
 
     return (
         <div className="space-y-3">
             <p className="text-xs text-muted leading-relaxed">
-                <bdi>اسحب حتى تغيّر الترتيب، عدّل النص مباشرة، أو ضيف أسباب جديدة. الأرقام تبيّن كم مرة انستعمل كل سبب.</bdi>
+                <bdi>{t("settings.reasons.howTo")}</bdi>
             </p>
             <PlanGate feature="orders.pro" variant="row">
                 <ReasonListEditor

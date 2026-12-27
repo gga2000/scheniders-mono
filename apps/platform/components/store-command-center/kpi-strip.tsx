@@ -23,14 +23,15 @@ interface KpiCardProps {
     tint: string;
     sub?: string;
     loading: boolean;
+    className?: string;
 }
 
-function KpiCard({ label, value, icon, tint, sub, loading }: KpiCardProps) {
+function KpiCard({ label, value, icon, tint, sub, loading, className }: KpiCardProps) {
     return (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-(--card-bg) p-5 shadow-(--card-shadow) transition-all duration-150 hover:-translate-y-0.5 hover:shadow-(--card-shadow-hover)">
-            <div className="flex items-center justify-between">
+        <div className={cn("flex flex-col gap-3 rounded-2xl border border-border bg-(--card-bg) p-5 shadow-(--card-shadow) transition-all duration-150 hover:-translate-y-0.5 hover:shadow-(--card-shadow-hover) max-md:gap-2 max-md:p-4", className)}>
+            <div className="flex items-center justify-between max-md:gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
-                <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg", tint)}>
+                <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", tint)}>
                     {icon}
                 </div>
             </div>
@@ -56,7 +57,8 @@ export function KpiStrip({ analytics, isLoading, isError = false, locale }: KpiS
         `${Math.round(amount).toLocaleString("en-US")} ${t(STRINGS.advanced_chrome.seg_iqd, locale)}`;
 
     return (
-        <div className="grid grid-cols-3 gap-3">
+        // Three sums side by side do not fit a phone: the money takes the first row.
+        <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
             <KpiCard
                 label={t(STRINGS.command_center.kpi_orders, locale)}
                 value={isLoading || isError ? "—" : String(orderCount)}
@@ -70,6 +72,7 @@ export function KpiStrip({ analytics, isLoading, isError = false, locale }: KpiS
                 value={isLoading || isError ? "—" : formatMoney(revenue)}
                 icon={<Banknote className="h-4 w-4" />}
                 tint="bg-emerald-100 text-emerald-700"
+                className="max-md:order-first max-md:col-span-2"
                 sub={last7Days}
                 loading={isLoading}
             />

@@ -113,7 +113,7 @@ export function HealthCard({ config, healthContext, isBrandNew = false, locale }
                     href="/store/onboarding"
                     className="inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-(--card-shadow) transition-all duration-150 hover:-translate-y-px hover:shadow-(--card-shadow-hover)"
                 >
-                    {t(STRINGS.command_center.health_get_started, locale)} <ArrowRight className="w-3.5 h-3.5" />
+                    {t(STRINGS.command_center.health_get_started, locale)} <ArrowRight className="w-3.5 h-3.5 rtl:-scale-x-100" />
                 </Link>
             </div>
         );
@@ -233,7 +233,7 @@ export function HealthCard({ config, healthContext, isBrandNew = false, locale }
                 href="/store/edit?tab=health"
                 className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
-                {t(STRINGS.command_center.health_full_checklist, locale)} <ArrowRight className="w-3 h-3" />
+                {t(STRINGS.command_center.health_full_checklist, locale)} <ArrowRight className="w-3 h-3 rtl:-scale-x-100" />
             </Link>
         </div>
     );

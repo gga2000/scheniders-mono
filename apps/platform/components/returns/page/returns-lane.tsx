@@ -38,14 +38,14 @@ export function ReturnsLane({
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
-        <section className="flex min-h-0 flex-col rounded-2xl border border-(--card-border) bg-white dark:bg-white/[0.03]">
+        <section className="flex min-h-0 flex-col rounded-2xl border border-(--card-border) bg-white max-md:border-0 max-md:bg-transparent dark:bg-white/[0.03] max-md:dark:bg-transparent">
             <header dir={dir} className="flex items-center gap-2 border-b border-(--card-border) px-4 py-3 text-start">
                 {icon}
                 <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{title}</h2>
                 <span className="rounded-full bg-foreground/10 px-2 text-xs font-bold tabular-nums text-foreground">{state === "ready" ? count ?? parcels.length : "–"}</span>
             </header>
             {hint && <p dir={dir} className="px-4 pt-2 text-start text-xs text-muted">{hint}</p>}
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 max-md:px-0">
                 {top}
                 {state === "loading" && [0, 1, 2].map((i) => <div key={i} aria-hidden="true" className="h-[72px] shrink-0 animate-pulse rounded-xl bg-foreground/[0.05]" />)}
                 {state === "failed" && <p className="py-8 text-center text-xs text-muted">{t("returnsPage.lane.notRead")}</p>}
@@ -59,8 +59,8 @@ export function ReturnsLane({
                             key={parcel.orderId}
                             data-lane-parcel={parcel.order.order_id}
                             className={cn(
-                                "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
-                                isTicked ? "border-foreground/40 bg-foreground/[0.04]" : "border-(--card-border)",
+                                "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors max-md:rounded-[24px] max-md:bg-(--card-bg) max-md:px-4 max-md:py-3.5",
+                                isTicked ? "border-foreground/40 bg-foreground/[0.04]" : "border-(--card-border) max-md:border-transparent",
                             )}
                         >
                             <input
@@ -74,7 +74,7 @@ export function ReturnsLane({
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     <b className="truncate text-sm text-foreground">{parcel.order.customer_name || parcel.order.order_id}</b>
                                     <span className={cn("shrink-0 rounded-full px-1.5 text-[11px] font-semibold tabular-nums", AGE_STYLE[tone])}>
-                                        {parcel.ageDays === 0 ? t("returnsPage.age.today") : t("returnsPage.age.days", { days: parcel.ageDays })}
+                                        {parcel.ageDays === 0 ? t("returnsPage.age.today") : t("returnsPage.age.days", { count: parcel.ageDays })}
                                     </span>
                                 </div>
                                 <div className="truncate text-xs text-muted">
