@@ -115,7 +115,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
                   style={{ left: s.left, top: s.top, width: s.width, animationDelay: s.wait, ["--sw" as string]: s.sw }}
                 >
                   <Hung src={p.image_url} priority={i < 2} sizes="(max-width:1024px) 68vw, 38vw" />
-                  <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[3%] -translate-x-1/2" />
+                  <span aria-hidden="true" className="ws-hook" />
                 </StoreLink>
               );
             })}
@@ -124,7 +124,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           tools[0] && (
             <StoreLink href={productHref(tools[0])} aria-label={cardName(tools[0])} className="ws-swing relative mx-8 mt-4 block aspect-square lg:mx-0 lg:mt-0 lg:flex-1">
               <Hung src={tools[0].image_url} priority sizes="(max-width:1024px) 90vw, 55vw" />
-              <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[2%] -translate-x-1/2" />
+              <span aria-hidden="true" className="ws-hook" />
             </StoreLink>
           )
         )}

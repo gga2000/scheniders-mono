@@ -48,7 +48,8 @@ export const ENAMEL_CSS = `
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
 [data-section-type="pdp_gallery"] section{padding-inline:16px}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
-[data-gallery-stage]{background-color:transparent}
+/* No tile, but the page's colour again: on a computer the gallery sticks, and a photo melts only into what is painted inside it. */
+[data-gallery-stage]{background-color:var(--bk-surface)}
 [data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:4%}
 /* A shop's own photo is a plate of its own: the double rim goes round it, and slides with it. */
 [data-gallery-stage]>div>div:has(img:not(${CUT_OUT})){border-radius:var(--t2-stage)}

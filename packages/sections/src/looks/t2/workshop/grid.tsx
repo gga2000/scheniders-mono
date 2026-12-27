@@ -21,13 +21,13 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
     <article className="group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8">
       <Paint look="workshop" css={WORKSHOP_PARTS} />
       {index === 0 && <LiftFilter />}
-      <span aria-hidden="true" className="ws-hook mx-auto block" />
-      <div className="relative -mt-2.5 aspect-square">
+      <div className="relative mt-1.5 aspect-square">
         <div className="ws-nudge absolute inset-0">
           <Hung src={product.image_url} name={f.name} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
             <CardClip product={product} locale={locale} />
           </Hung>
         </div>
+        <span aria-hidden="true" className="ws-hook" />
         <PhotoLink href={f.href} />
       </div>
       <div className={cn("ws-tag relative -mt-1 flex flex-1 flex-col px-3.5 pb-3.5 pt-7 text-center lg:px-5 lg:pb-5")}>

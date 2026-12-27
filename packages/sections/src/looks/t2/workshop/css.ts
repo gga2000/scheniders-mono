@@ -7,7 +7,8 @@ import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const WORKSHOP_PARTS = `
 .ws-board{background-color:var(--bk-surface);background-image:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--bk-ink) 62%,var(--bk-surface)) 0 2.4px,color-mix(in srgb,var(--bk-surface) 40%,white) 2.8px 3.6px,transparent 4px);background-size:28px 28px;background-position:50% 0}
-.ws-hook{width:9px;height:16px;border-radius:2px 2px 5px 5px;background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)}
+/* Over the top edge of what hangs in a square box: a print starts 6% down, an example tool 6.9%. */
+.ws-hook{position:absolute;left:50%;top:calc(6.9% - 10px);width:9px;height:16px;margin-left:-4.5px;border-radius:2px 2px 5px 5px;background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)}
 .ws-hazard{background:repeating-linear-gradient(-45deg,var(--bk-primary) 0 22px,var(--bk-ink) 22px 44px)}
 .ws-tape{background-color:var(--bk-primary);background-image:linear-gradient(var(--bk-ink),var(--bk-ink)),repeating-linear-gradient(90deg,var(--bk-ink) 0 1.5px,transparent 1.5px 50px),repeating-linear-gradient(90deg,var(--bk-ink) 0 1px,transparent 1px 10px);background-size:100% 1.5px,100% 11px,100% 6px;background-position:0 100%,0 100%,0 100%;background-repeat:no-repeat}
 .ws-tag{background:var(--bk-surface-alt);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
@@ -44,9 +45,10 @@ export const WORKSHOP_CSS = `
 /* A shop's own photo hangs there as a print on paper, from one hook. */
 [data-gallery-stage]{padding:10px;background-color:var(--bk-surface-alt);box-shadow:0 1px 1px rgb(0 0 0/.22),0 18px 26px -16px rgb(0 0 0/.55)}
 [data-section-type="pdp_gallery"] section::before{content:"";position:absolute;z-index:1;top:16px;left:50%;width:11px;height:20px;margin-left:-5.5px;border-radius:2px 2px 6px 6px;background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)}
-/* Our cut-outs hang bare: off their white ground and solid, so the board never shows through (LiftFilter). */
-[data-gallery-stage]:has(img${CUT_OUT}){background-color:transparent;box-shadow:none}
-[data-section-type="pdp_gallery"] img${CUT_OUT}{filter:url(#t2-lift)}
+/* Our cut-outs hang bare: off their white ground and solid, so the board never shows through (LiftFilter),
+   and by the hook: each file has 6.9% of white above its tool. */
+[data-gallery-stage]:has(img${CUT_OUT}){padding-top:0;background-color:transparent;box-shadow:none}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{filter:url(#t2-lift);object-position:50% 0;transform:translateY(-6.9%)}
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}
 [data-facts="plate"]{border-radius:4px}

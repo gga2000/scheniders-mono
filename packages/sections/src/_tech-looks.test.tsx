@@ -18,8 +18,11 @@ import { wordWidth } from "./helpers/name-width";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { t2Looks } from "./looks/t2";
 import { t2Sections } from "./looks/t2/sections";
+import { ENAMEL_CSS } from "./looks/t2/enamel/css";
 import { longLine, wholeWords } from "./looks/t2/kit";
+import { LIVERY_CSS } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
+import { CUT_OUT } from "./looks/t2/page-skin";
 import spec_compare from "./looks/t2/volt/spec_compare";
 import product_grid from "./product_grid";
 import type { Category, Product } from "./types";
@@ -141,6 +144,26 @@ describe("an opening's place on the page", () => {
 
   it("goes on behind the header of Night desk and Livery, right under it", () => {
     expect(openings.filter(([, section]) => marginOver(section, 0) < 0).map(([type]) => type).sort()).toEqual(["car_picker", "scene_hero"]);
+  });
+});
+
+describe("an example photo on the product page", () => {
+  it.each([
+    ["Enamel", ENAMEL_CSS],
+    ["Livery", LIVERY_CSS],
+  ])("%s: melts into a ground the stage paints itself, for the gallery sticks on a computer", (_, css) => {
+    expect(css).toMatch(/"pdp_gallery"\] img[^{]*\{mix-blend-mode:multiply/);
+    expect(css).not.toMatch(/\[data-gallery-stage\]\{background-color:transparent/);
+  });
+
+  it("fills the stage from edge to edge in Night desk, whose photos have a room of their own", () => {
+    const photo = (look: string) => {
+      const img = document.createElement("img");
+      img.setAttribute("src", `/_next/image?url=${encodeURIComponent(`/example-products/looks/${look}/a.webp`)}&w=828`);
+      return img.matches(CUT_OUT);
+    };
+    expect(["t2_volt", "t2_enamel", "t2_livery", "t2_workshop"].filter((look) => !photo(look))).toEqual([]);
+    expect(photo("t2_nightdesk")).toBe(false);
   });
 });
 

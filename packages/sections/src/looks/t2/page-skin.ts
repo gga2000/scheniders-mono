@@ -42,8 +42,9 @@ const LAST_BOX = [
 const LAST_ROWS = 60;
 
 /** Our own cut-out example photos in a page's CSS, plain or through the image
- *  optimizer (see `isCutOut` in pic.tsx). */
-export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"])';
+ *  optimizer (see `isCutOut` in pic.tsx). Night desk's stand in a room of their
+ *  own, so its product page treats them like a shop's photos. */
+export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"]):not([src*="t2_nightdesk"])';
 
 /** An opening that goes on behind the header. Only right under it: further down
  *  the page it would lie over the end of the section above. */

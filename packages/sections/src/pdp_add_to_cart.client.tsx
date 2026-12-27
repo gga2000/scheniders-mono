@@ -40,6 +40,8 @@ import type { Props } from "./pdp_add_to_cart";
 const ADDED_MS = 1800;
 /** Nearly all of the button in view: a share of 1 is never met at half pixels. */
 const WHOLE = 0.97;
+/** The room a header that stays in place takes from the page, as every anchor on it counts it (`scroll-mt-24`). */
+const HEADER_PX = 96;
 
 export function PdpAddToCartRender({
   props,
@@ -83,11 +85,12 @@ export function PdpAddToCartRender({
   useEffect(() => {
     const el = inlineRef.current;
     if (!pinned || !el || typeof IntersectionObserver === "undefined") return;
-    // The bar steps aside once the whole button stands above it. At the button's first pixel, a short phone had
-    // neither within reach.
+    // The bar steps aside once the whole button stands as high as the bar's own: the one goes, the other is behind it.
+    // Any later and the two show together; at the button's first pixel, a short phone had neither within reach.
+    const under = barRef.current ? Number.parseFloat(getComputedStyle(barRef.current).paddingBottom) || 0 : 0;
     const io = new IntersectionObserver((entries) => setInlineOnScreen((entries.at(-1)?.intersectionRatio ?? 0) >= WHOLE), {
       threshold: WHOLE,
-      rootMargin: `0px 0px -${barRef.current?.offsetHeight ?? 0}px 0px`,
+      rootMargin: `-${HEADER_PX}px 0px -${under}px 0px`,
     });
     io.observe(el);
     return () => io.disconnect();

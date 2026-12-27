@@ -196,7 +196,7 @@ describe("the add button", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps the pinned bar up until the whole button stands above it", () => {
+  it("keeps the pinned bar up until the whole button is in reach", () => {
     let share: (ratio: number) => void = () => undefined;
     vi.stubGlobal(
       "IntersectionObserver",
