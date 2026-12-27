@@ -39,6 +39,17 @@ describe("the big switch", () => {
     expect(now).toEqual({ angle: -47, strikes: [true, false] });
   });
 
+  it("lies where it was when the page takes the finger to scroll", () => {
+    const { lever, now } = box();
+    lever.onPointerDown(on(-47));
+    lever.onPointerCancel();
+    lever.onPointerDown(on(-47));
+    lever.onPointerMove(on(-20));
+    lever.onPointerCancel();
+    vi.advanceTimersByTime(3000);
+    expect(now).toEqual({ angle: -47, strikes: [] });
+  });
+
   it("falls over once it is dragged past the middle, and back when it is not", () => {
     const { lever, now } = box();
     lever.onPointerDown(on(-47));

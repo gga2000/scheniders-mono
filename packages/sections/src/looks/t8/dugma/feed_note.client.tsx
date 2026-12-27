@@ -72,7 +72,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
   const [tray, setTray] = useState<number | null>(null);
   const [held, setHeld] = useState<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const grip = useRef<{ x: number; y: number; far: number } | null>(null);
+  const grip = useRef<{ x: number; y: number; far: number; up: number } | null>(null);
   const touched = useRef(false);
   const dragged = useRef(false);
 
@@ -89,7 +89,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     touched.current = true;
     dragged.current = false;
-    grip.current = { x: e.clientX, y: e.clientY, far: 0 };
+    grip.current = { x: e.clientX, y: e.clientY, far: 0, up: 0 };
   };
   const move = (i: number) => (e: PointerEvent<HTMLButtonElement>) => {
     const g = grip.current;
@@ -97,6 +97,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
     const dx = e.clientX - g.x;
     const dy = e.clientY - g.y;
     g.far = Math.max(g.far, Math.hypot(dx, dy));
+    g.up = -dy;
     if (g.far < 6) return;
     dragged.current = true;
     if (held !== i) {
@@ -106,20 +107,24 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
     e.currentTarget.style.setProperty("--dx", `${dx}px`);
     e.currentTarget.style.setProperty("--dy", `${dy}px`);
   };
-  const up = (i: number) => (e: PointerEvent<HTMLButtonElement>) => {
+  /** Let go this far on its way up, and the slot takes it. A finger the page
+   *  took over to scroll (it says no more where it is) counts by its way. */
+  const up = (i: number, enough: number) => (e: PointerEvent<HTMLButtonElement>) => {
     const g = grip.current;
     grip.current = null;
     if (!g || g.far < 6) return;
-    // Let go on its way up, and the slot takes it.
-    if (e.clientY - g.y < -36) feed(i);
-    else setHeld(null);
     const note = e.currentTarget;
     const rest = () => {
       note.style.removeProperty("--dx");
       note.style.removeProperty("--dy");
     };
-    if (e.clientY - g.y < -36) window.setTimeout(rest, 900);
-    else rest();
+    if (g.up > enough) {
+      feed(i);
+      window.setTimeout(rest, 900);
+    } else {
+      setHeld(null);
+      rest();
+    }
   };
 
   // Once, when the scene comes up and nobody has touched it, the middle note
@@ -203,8 +208,8 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
                 data-back={back === i && fed !== i ? "" : undefined}
                 onPointerDown={down}
                 onPointerMove={move(i)}
-                onPointerUp={up(i)}
-                onPointerCancel={up(i)}
+                onPointerUp={up(i, 36)}
+                onPointerCancel={up(i, 0)}
                 onClick={() => {
                   // The press that ends a drag has said its word already.
                   if (!dragged.current) feed(i);

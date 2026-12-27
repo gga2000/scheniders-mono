@@ -112,7 +112,7 @@ export function PowerBackClient({
           onPointerDown={lever.onPointerDown}
           onPointerMove={lever.onPointerMove}
           onPointerUp={lever.onPointerUp}
-          onPointerCancel={lever.onPointerUp}
+          onPointerCancel={lever.onPointerCancel}
           // A press of a key has no pointer.
           onClick={(e) => e.detail === 0 && lever.toggle()}
           className="absolute left-[calc(var(--hub-x)-var(--r)*6.4)] top-[calc(var(--hub-y)-var(--r)*7.4)] h-[calc(var(--r)*10)] w-[calc(var(--r)*12.8)] cursor-grab touch-pan-y rounded-[2rem] active:cursor-grabbing"

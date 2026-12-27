@@ -18,6 +18,8 @@ export interface Lever {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerUp: () => void;
+  /** The page took the finger to scroll: it falls back to where it lay. */
+  onPointerCancel: () => void;
 }
 
 /** `on` is the side where the light is: 1 to the right, -1 to the left. */
@@ -123,6 +125,11 @@ export function makeLever(on: 1 | -1, hub: () => HTMLElement | null, draw: (angl
       held = null;
       if (pressed) toggle();
       else fall();
+    },
+    onPointerCancel: () => {
+      if (!held) return;
+      held = null;
+      fall();
     },
   };
 }

@@ -71,6 +71,23 @@ describe("the volume knob", () => {
     free();
   });
 
+  it("stays as loud as it was when the page takes the finger to scroll", () => {
+    const { knob, now, free } = booth(4);
+    vi.advanceTimersByTime(3000);
+    for (const finger of [on(90), on(0, 0.1)]) {
+      knob.onPointerDown(finger);
+      knob.onPointerCancel();
+      vi.advanceTimersByTime(3000);
+      expect(now).toMatchObject({ at: 4, level: 4 });
+    }
+    knob.onPointerDown(on(0));
+    knob.onPointerMove(on(60));
+    knob.onPointerCancel();
+    vi.advanceTimersByTime(3000);
+    expect(now).toMatchObject({ at: 4, level: 4 });
+    free();
+  });
+
   it("goes where its rim is pressed, and one louder from its middle", () => {
     const { knob, now, free } = booth(0);
     knob.onPointerDown(on(angleOf(7)));

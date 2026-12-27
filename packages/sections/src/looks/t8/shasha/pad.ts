@@ -17,6 +17,7 @@ export interface Pad {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerUp: (e: PointerEvent<HTMLElement>) => void;
+  onPointerCancel: () => void;
   /** The mouse, or a finger, on the screen itself. */
   over: (e: PointerEvent<HTMLElement>) => void;
 }
@@ -119,6 +120,9 @@ export function makePad(parts: () => { screen: HTMLElement | null; arrow: HTMLEl
       navigator.vibrate?.(8);
       parts().arrow?.animate([{ scale: 1 }, { scale: 0.8 }, { scale: 1 }], 180);
       under()?.click();
+    },
+    onPointerCancel: () => {
+      held = null;
     },
     over: (e) => {
       const box = parts().screen?.getBoundingClientRect();

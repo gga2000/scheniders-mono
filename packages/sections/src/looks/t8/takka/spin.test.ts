@@ -36,6 +36,18 @@ describe("turning the phone", () => {
     expect(seen).toEqual({ angle: 360, worn: [1] });
   });
 
+  it("keeps its cover when the page takes the finger to scroll", () => {
+    const { spin, seen } = phone();
+    spin.onPointerDown(at(100));
+    spin.onPointerCancel();
+    spin.onPointerDown(at(100));
+    vi.advanceTimersByTime(16);
+    spin.onPointerMove(at(130));
+    spin.onPointerCancel();
+    vi.advanceTimersByTime(4000);
+    expect(seen).toEqual({ angle: 0, worn: [] });
+  });
+
   it("a push to the left turns it back, and it always stops facing forward", () => {
     const { spin, seen } = phone();
     spin.onPointerDown(at(300));

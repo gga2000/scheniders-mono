@@ -21,6 +21,8 @@ export interface Booth {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerUp: () => void;
+  /** The page took the finger to scroll: it stays as loud as it was. */
+  onPointerCancel: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
 }
 
@@ -35,7 +37,7 @@ export function makeBooth(draw: (at: number, beat: number, still: boolean) => vo
   let seen = false;
   let touched = false;
   let last = 0;
-  let held: { angle: number; x: number; middle: boolean; far: number } | null = null;
+  let held: { angle: number; x: number; middle: boolean; far: number; was: number } | null = null;
 
   const step = (t: number) => {
     const dt = since(last, t, 0.05);
@@ -89,7 +91,7 @@ export function makeBooth(draw: (at: number, beat: number, still: boolean) => vo
     onPointerDown: (e) => {
       touched = true;
       const { angle, middle } = angleAt(e);
-      held = { angle, middle, x: e.clientX, far: 0 };
+      held = { angle, middle, x: e.clientX, far: 0, was: Math.round(to) };
       to = at;
       e.currentTarget.setPointerCapture(e.pointerId);
       wake();
@@ -101,7 +103,7 @@ export function makeBooth(draw: (at: number, beat: number, still: boolean) => vo
       const by = held.middle ? ((e.clientX - held.x) / half) * 60 : turned(held.angle, angle);
       at = clamp(at + by / EACH);
       to = at;
-      held = { angle, middle: held.middle, x: e.clientX, far: held.far + Math.abs(by) };
+      held = { ...held, angle, x: e.clientX, far: held.far + Math.abs(by) };
     },
     onPointerUp: () => {
       if (!held) return;
@@ -111,6 +113,12 @@ export function makeBooth(draw: (at: number, beat: number, still: boolean) => vo
       // press in the middle is one louder, or silent after the loudest.
       if (far < 4) to = middle ? (Math.round(at) >= LOUDEST ? 0 : Math.round(at) + 1) : clamp(Math.round((angle - FIRST) / EACH));
       else to = Math.round(at);
+      wake();
+    },
+    onPointerCancel: () => {
+      if (!held) return;
+      to = held.was;
+      held = null;
       wake();
     },
     onKeyDown: (e) => {

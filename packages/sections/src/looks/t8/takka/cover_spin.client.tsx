@@ -108,7 +108,7 @@ export function CoverSpinClient({
         onPointerDown={phone.onPointerDown}
         onPointerMove={phone.onPointerMove}
         onPointerUp={phone.onPointerUp}
-        onPointerCancel={phone.onPointerUp}
+        onPointerCancel={phone.onPointerCancel}
       >
         <div aria-hidden="true" className="tk-lit absolute inset-0">
           <ScenePhoto src="/example-products/looks/t8_takka/studio.webp" wide="/example-products/looks/t8_takka/studio-wide.webp" priority className="object-[50%_100%]" />

@@ -133,7 +133,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
           onPointerDown={booth.onPointerDown}
           onPointerMove={booth.onPointerMove}
           onPointerUp={booth.onPointerUp}
-          onPointerCancel={booth.onPointerUp}
+          onPointerCancel={booth.onPointerCancel}
           onKeyDown={booth.onKeyDown}
           className="loud-knob absolute cursor-grab touch-pan-y rounded-full outline-offset-4 active:cursor-grabbing"
         >

@@ -56,6 +56,16 @@ describe("the trackpad", () => {
     expect(used).toHaveBeenCalledOnce();
   });
 
+  it("presses nothing when the finger is taken from it", () => {
+    const { screen, arrow, pressed } = desk();
+    const pad = makePad(() => ({ screen, arrow }), vi.fn());
+    pad.over(on(70, 70, 0));
+    pad.onPointerDown(on(225, 454, 1000));
+    pad.onPointerCancel();
+    pad.onPointerUp(on(225, 454, 1100));
+    expect(pressed.folder).not.toHaveBeenCalled();
+  });
+
   it("does not press what lies behind an open window", () => {
     const { screen, arrow, pressed } = desk();
     const pad = makePad(() => ({ screen, arrow }), vi.fn());

@@ -23,6 +23,8 @@ export interface Spin {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerUp: () => void;
+  /** The page took the finger to scroll: the phone stays in its cover. */
+  onPointerCancel: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
 }
 
@@ -144,6 +146,10 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
       const to = from + (tapped ? 1 : turns);
       if (to !== from) navigator.vibrate?.(8);
       settle(to * TURN);
+    },
+    onPointerCancel: () => {
+      if (held?.sure) settle(held.from * TURN);
+      held = null;
     },
     onKeyDown: (e) => {
       const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;

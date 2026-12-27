@@ -86,7 +86,7 @@ export function LaptopOpenClient({ heading, body, line, folders, shop, locale }:
             onPointerDown={pad.onPointerDown}
             onPointerMove={pad.onPointerMove}
             onPointerUp={pad.onPointerUp}
-            onPointerCancel={pad.onPointerUp}
+            onPointerCancel={pad.onPointerCancel}
             className="lap-pad absolute flex touch-none cursor-pointer select-none items-center justify-center"
           >
             {!used && <span className="lap-hint text-[.95rem] font-bold text-[#f7f9ff] opacity-0 [text-shadow:0_0_12px_#001a8a] lg:text-lg">{say(locale, "حرّك إصبعك هنا", "Slide your finger here", "پەنجەت لێرە بجوڵێنە")}</span>}
