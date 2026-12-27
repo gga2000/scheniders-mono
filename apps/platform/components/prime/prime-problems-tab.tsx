@@ -127,7 +127,7 @@ export function sortPrimeWork(
 
 const pill = (on: boolean) =>
   cn(
-    "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors",
+    "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold transition-colors max-md:h-10 max-md:text-[14px]",
     on
       ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-white dark:bg-white dark:text-[var(--ink)]"
       : "border-[#E7E5E4] bg-white text-foreground hover:bg-[#F5F3EF] dark:border-white/10 dark:bg-transparent dark:hover:bg-white/10",
@@ -288,7 +288,7 @@ export function PrimeProblemsTab({
               </b>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-md:w-full max-md:flex-wrap">
             {calls.length > 0 && (
               <button
                 type="button"
@@ -381,11 +381,11 @@ export function PrimeProblemsTab({
               e.preventDefault();
               find();
             }}
-            className="relative flex items-center"
+            className="relative flex items-center max-md:w-full"
           >
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted"
+              className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-muted"
             />
             <input
               dir="auto"
@@ -397,7 +397,7 @@ export function PrimeProblemsTab({
               }}
               placeholder={t("prime.problems.search")}
               aria-label={t("prime.problems.search")}
-              className="h-8 w-[250px] rounded-full border border-[#E7E5E4] bg-white pl-8 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] dark:border-white/10 dark:bg-transparent"
+              className="h-8 w-[250px] rounded-full border border-[#E7E5E4] bg-white ps-8 pe-3 text-[13px] max-md:h-11 max-md:w-full max-md:px-9 max-md:text-page-side text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] dark:border-white/10 dark:bg-transparent"
             />
           </form>
         </div>
@@ -432,7 +432,7 @@ export function PrimeProblemsTab({
             type="button"
             disabled={bulkBusy}
             onClick={() => void markChosen()}
-            className="inline-flex h-9 items-center rounded-full bg-[#EFFF00] px-4 text-[13px] font-bold text-[#1E1E1E] disabled:opacity-60"
+            className="inline-flex h-9 items-center rounded-full bg-[#EFFF00] max-md:bg-[#ffd29a] px-4 text-[13px] font-bold text-[#1E1E1E] disabled:opacity-60"
           >
             {t("prime.problems.markSelected", { count: chosen.length })}
           </button>
@@ -544,7 +544,7 @@ function WhatsAppChip() {
           type="button"
           data-prime-wa-chip={notice.loaded ? (on ? "on" : "off") : "loading"}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors",
+            "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold transition-colors max-md:h-10 max-md:text-[14px]",
             on
               ? "border-[#CFE6D8] bg-[#E3F2E9] text-[#165C39] dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300"
               : "border-[#E7E5E4] bg-white text-muted hover:text-foreground dark:border-white/10 dark:bg-transparent",
@@ -665,7 +665,7 @@ const KIND_LOOK: Record<PrimeWorkKind, { edge: string; icon: LucideIcon }> =
 
 // Full height between the card's columns, like the Orders page card.
 const DIVIDER =
-  "w-px shrink-0 self-stretch bg-[var(--card-border)] dark:bg-white/5";
+  "w-px shrink-0 self-stretch bg-[var(--card-border)] dark:bg-white/5 max-md:hidden";
 
 /**
  * One parcel as a card in the Orders page's style: a coloured status edge,
@@ -761,7 +761,7 @@ function ProblemRow({
           problem.handled ? "bg-[#1F8A50]" : look.edge,
         )}
       />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 py-4 pl-3 pr-4">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 py-4 ps-3 pe-4">
         {onPick ? (
           <input
             type="checkbox"
@@ -779,14 +779,14 @@ function ProblemRow({
         {/* Who: name, order and case number, status */}
         <div
           data-card-area="customer"
-          className="flex w-[210px] shrink-0 flex-col items-start gap-1.5"
+          className="flex w-[210px] shrink-0 flex-col items-start gap-1.5 max-md:w-[calc(100%-2rem)]"
         >
           <button
             type="button"
             onClick={() => onToggle("journey")}
             aria-haspopup="dialog"
             title={order.customer_name || order.order_id}
-            className="-ml-1 flex max-w-full items-center gap-1 rounded px-1 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+            className="-ms-1 flex max-w-full items-center gap-1 rounded px-1 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
           >
             <b
               data-prime-name
@@ -797,7 +797,7 @@ function ProblemRow({
             </b>
             <ChevronRight
               aria-hidden="true"
-              className="h-4 w-4 shrink-0 text-[#A8A29E] transition-transform group-hover:translate-x-0.5"
+              className="h-4 w-4 shrink-0 rtl:-scale-x-100 text-[#A8A29E] transition-transform group-hover:translate-x-0.5"
             />
           </button>
           <span className="flex items-center gap-1.5 font-mono text-xs text-muted">
@@ -832,7 +832,7 @@ function ProblemRow({
           type="button"
           onClick={() => onToggle("journey")}
           aria-haspopup="dialog"
-          className="flex min-w-0 flex-1 flex-col items-start gap-1.5 text-left @max-[760px]/prime-card:order-last @max-[760px]/prime-card:basis-full @max-[760px]/prime-card:border-t @max-[760px]/prime-card:border-black/[0.06] @max-[760px]/prime-card:pt-3 @max-[760px]/prime-card:pl-8 dark:@max-[760px]/prime-card:border-white/10"
+          className="flex min-w-0 flex-1 flex-col items-start gap-1.5 text-left @max-[760px]/prime-card:order-last @max-[760px]/prime-card:basis-full @max-[760px]/prime-card:border-t @max-[760px]/prime-card:border-black/[0.06] @max-[760px]/prime-card:pt-3 @max-[760px]/prime-card:ps-8 dark:@max-[760px]/prime-card:border-white/10"
         >
           <span className="flex max-w-full flex-wrap items-center gap-1.5">
             <PrimeReasonTag view={view} />
@@ -970,7 +970,7 @@ function ProblemRow({
         {/* Money and wait */}
         <span
           data-prime-row-money
-          className="flex w-[112px] shrink-0 flex-col items-end gap-1.5 text-right"
+          className="flex w-[112px] shrink-0 flex-col items-end gap-1.5 text-right max-md:w-auto max-md:items-start max-md:ps-8"
         >
           {cash !== undefined && (
             <b className="whitespace-nowrap text-[19px] font-bold leading-none tracking-tight tabular-nums text-foreground">

@@ -81,7 +81,7 @@ export function useNotificationWords() {
                 ? t("notifications.today", "Today")
                 : section.bucket === "yesterday"
                     ? t("notifications.yesterday", "Yesterday")
-                    : format(section.date, "EEEE, d MMMM", { locale: dateLocale }),
+                    : format(section.date, language === "ar" ? "EEEE، d MMMM" : "EEEE, d MMMM", { locale: dateLocale }),
         /** "9:00 – 10:00 AM", in the reader's language. */
         hourRange: (start: Date): string => {
             const end = new Date(start.getTime() + 3_600_000);

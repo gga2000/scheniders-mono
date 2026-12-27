@@ -22,13 +22,13 @@ export function ReminderSettingsForm() {
     const { t } = useLanguage();
     // Edits live in `edited` until saved; until then the saved values show.
     const [edited, setDraft] = useState<ReminderSettings | null>(null);
+    const [saves, setSaves] = useState(0);
     const draft: ReminderSettings = edited ?? settings ?? { enabled: true, window: DEFAULT_FOLLOW_UP_WINDOW };
 
     if (isLoading) return <div className="text-sm text-muted"><bdi>{t("common.loading")}</bdi></div>;
 
     const invalid = draft.window.end_hour <= draft.window.start_hour;
 
-    const [saves, setSaves] = useState(0);
     const handleSave = async () => {
         try {
             await save(draft);

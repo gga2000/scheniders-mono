@@ -4,14 +4,16 @@ import { Bell } from "lucide-react";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useWaitingBeforeCount } from "@/hooks/use-waiting-before";
+import { cn } from "@/lib/utils";
 import { useOrderStore } from "@/store/use-order-store";
 
 /**
  * «3 طلبات تنتظرك من قبل اليوم · شوفها»: the page opens on today, so an order
  * from last night is not on it. One tap shows the waiting ones in place of
  * the list, another goes back to the list as it was. Not there while none wait.
+ * `inside`: the foot of the phone's strip of orders to call (RunStrip), not a bar of its own.
  */
-export function WaitingOrdersLine() {
+export function WaitingOrdersLine({ inside = false }: { inside?: boolean }) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const { filters, setFilters, orderSearch } = useOrdersContext();
@@ -36,7 +38,12 @@ export function WaitingOrdersLine() {
             data-count={count}
             aria-pressed={open}
             onClick={press}
-            className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-[#d91f36] px-4 py-3 text-left text-[15px] font-bold text-white transition-colors hover:bg-[#c01a30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]"
+            className={cn(
+                "flex w-full items-center gap-3 px-4 text-left text-[15px] font-bold text-white",
+                inside
+                    ? "-mt-6 min-h-[70px] rounded-b-[24px] bg-[#d91f36] pt-6 active:bg-[#c01a30]"
+                    : "mb-3 rounded-2xl bg-[#d91f36] py-3 transition-colors hover:bg-[#c01a30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]",
+            )}
         >
             <Bell className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span dir={dir} className="min-w-0 flex-1 text-left">{t("orders.waiting.line", { count })}</span>

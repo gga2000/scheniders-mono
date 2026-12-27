@@ -74,7 +74,7 @@ export function PhoneCustomersPage() {
                 </QuietLink>
             </div>
             <PhonePills
-                className="-mx-4 -my-2"
+                className="-mx-4 -mt-2 mb-1"
                 pills={views.map((view) => ({ id: view.id, label: segmentLabel(view.id, t), count: stats ? view.count(stats) : null, on: view.id === active, pick: () => pick(view) }))}
             />
             <PhonePullRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: ["customers"] })}>{list()}</PhonePullRefresh>

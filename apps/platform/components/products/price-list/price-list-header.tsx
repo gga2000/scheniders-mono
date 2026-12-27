@@ -15,12 +15,12 @@ export function PriceListHeader({ numbers, note, children }: { numbers?: ReactNo
                 href="/products"
                 aria-label={t("priceList.back")}
                 title={t("priceList.back")}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors hover:border-[var(--ink)] hover:text-foreground"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-muted transition-colors hover:border-[var(--ink)] hover:text-foreground max-md:hidden"
             >
                 <ArrowLeft className="h-4 w-4" aria-hidden />
             </Link>
             <div>
-                <h1 dir={dir} className="text-left text-[30px] font-black leading-tight tracking-[-0.03em] text-foreground">{t("priceList.title")}</h1>
+                <h1 dir={dir} className="text-left text-[30px] font-black leading-tight tracking-[-0.03em] text-foreground max-md:sr-only">{t("priceList.title")}</h1>
                 <p dir={dir} className="text-left text-sm text-muted">{t("priceList.sub")}</p>
             </div>
             {numbers}

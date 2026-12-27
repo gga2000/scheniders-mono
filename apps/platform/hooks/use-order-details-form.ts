@@ -265,12 +265,13 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
     /**
      * The money fields for a set of lines. Under a rule the shop's discount
      * follows the lines and the customer's credit comes off beside it; without
-     * one only the price moves and the stored discount stays.
+     * one only the price moves and the stored discount stays. `form` is the
+     * edit as it stands, for its delivery: rounding is of the whole total.
      */
-    const moneyFor = (items: OrderItem[], storedDiscount: number, rule: DiscountRule | null): Partial<Order> => {
+    const moneyFor = (items: OrderItem[], storedDiscount: number, rule: DiscountRule | null, form: Partial<Order>): Partial<Order> => {
         const subtotal = linesSubtotal(items);
         if (!rule) return { price: Math.max(0, subtotal - storedDiscount) };
-        const discount = Math.min(subtotal, discountForRule(rule, subtotal, Number(order?.delivery_fee) || 0) + credit);
+        const discount = Math.min(subtotal, discountForRule(rule, subtotal, Number(form.delivery_fee ?? order?.delivery_fee) || 0) + credit);
         return { discount_amount: discount, price: subtotal - discount };
     };
 
@@ -280,7 +281,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
         setFormData((prev) => {
             const items = change([...((prev.items || order.items || []) as OrderItem[])]);
             if (isAfterSale) return { ...prev, items };
-            return { ...prev, items, ...moneyFor(items, Number(prev.discount_amount) || 0, discountRule) };
+            return { ...prev, items, ...moneyFor(items, Number(prev.discount_amount) || 0, discountRule, prev) };
         });
     };
 
@@ -340,7 +341,17 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
     const applyDiscountRule = (rule: DiscountRule) => {
         if (!order || isAfterSale) return;
         setDiscountRule(rule);
-        setFormData((prev) => ({ ...prev, ...moneyFor((prev.items || order.items || []) as OrderItem[], 0, rule) }));
+        setFormData((prev) => ({ ...prev, ...moneyFor((prev.items || order.items || []) as OrderItem[], 0, rule, prev) }));
+    };
+
+    /** The delivery the customer pays; a total that is kept round is rounded again with it. */
+    const setDeliveryFee = (fee: number) => {
+        if (!order || isAfterSale) return;
+        setFormData((prev) => {
+            const next = { ...prev, delivery_fee: fee };
+            if (discountRule?.kind !== "round") return next;
+            return { ...next, ...moneyFor((prev.items || order.items || []) as OrderItem[], 0, discountRule, next) };
+        });
     };
 
     /**
@@ -356,7 +367,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
         if (wanted - delivery > subtotal) {
             const raised = linesForTotal(items, wanted - delivery);
             setDiscountRule(NO_DISCOUNT);
-            setFormData((prev) => ({ ...prev, items: raised, ...moneyFor(raised, 0, NO_DISCOUNT) }));
+            setFormData((prev) => ({ ...prev, items: raised, ...moneyFor(raised, 0, NO_DISCOUNT, prev) }));
         } else {
             applyDiscountRule({ kind: "amount", amount: discountForTotal(wanted, subtotal, delivery) });
         }
@@ -389,6 +400,7 @@ export function useOrderDetailsForm({ order, setOrder, onUpdate, t, creditTaken 
         applyDiscountRule,
         credit,
         setOrderTotal,
+        setDeliveryFee,
         showProductPicker,
         setShowProductPicker,
         orderDateError,

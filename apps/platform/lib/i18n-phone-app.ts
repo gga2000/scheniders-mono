@@ -114,6 +114,8 @@ export const ar: Record<string, string> = {
     "phone.home.ordersToday": "طلبات اليوم",
     "phone.home.yesterday": "البارحة: {count}",
     "phone.home.salesToday": "مبيعات اليوم",
+    "phone.block.pickReason": "اختار السبب أول",
+    "phone.home.salesFrom": "طلبات توصلت اليوم",
     "phone.home.pipeline": "وين وصلت الطلبات",
     "phone.home.loadFailed": "ما كدرنا نحمّل أرقام اليوم",
     "phone.home.retry": "جرّب مرة ثانية",

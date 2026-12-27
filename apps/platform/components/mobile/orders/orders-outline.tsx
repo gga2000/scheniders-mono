@@ -54,13 +54,15 @@ function FirstCard() {
                     <PhoneLine field="moreMarks" colour="moreColour" className={MARK_SHAPES.card} />
                 </OrderCardMarks>
             )}
-            actions={(
+            status={(
+                <span data-colour="statusColour" suppressHydrationWarning className={ORDER_CARD.status}>
+                    <FirstIcon field="statusIcon" className="h-4 w-4" />
+                    <PhoneLine field="status" />
+                    <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+                </span>
+            )}
+            reach={(
                 <>
-                    <span data-colour="statusColour" suppressHydrationWarning className={ORDER_CARD.status}>
-                        <FirstIcon field="statusIcon" className="h-4 w-4" />
-                        <PhoneLine field="status" />
-                        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
-                    </span>
                     <a data-line="tel" data-into="href" suppressHydrationWarning aria-label={t("phone.orders.call")} className={cn(ORDER_CARD.call, "not-[[href]]:hidden")}>
                         <Phone className="h-5 w-5" aria-hidden="true" />
                     </a>

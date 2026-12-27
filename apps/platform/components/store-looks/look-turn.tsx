@@ -15,10 +15,10 @@ export function LookTurn({ look, looks, onTurn }: { look: WallLook; looks: reado
     return (
         <div className="flex gap-2">
             <button type="button" aria-label={t("looks.prev")} title={t("looks.prev")} onClick={() => onTurn(before)} className="looks-pill">
-                <ChevronLeft className="size-5" aria-hidden="true" />
+                <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden="true" />
             </button>
             <button type="button" aria-label={t("looks.next")} title={t("looks.next")} onClick={() => onTurn(after)} className="looks-pill">
-                <ChevronRight className="size-5" aria-hidden="true" />
+                <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden="true" />
             </button>
         </div>
     );

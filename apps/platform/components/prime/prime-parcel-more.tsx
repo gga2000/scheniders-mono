@@ -17,7 +17,7 @@ const DAY_MS = 86_400_000;
 const CHAT_LINES = 3;
 
 const button =
-    "inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-white px-3.5 text-[13px] font-semibold text-[#1E1E1E] transition-colors hover:bg-[#F5F3EF] dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10";
+    "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E7E5E4] bg-white px-3.5 text-[13px] font-semibold text-[#1E1E1E] transition-colors hover:bg-[#F5F3EF] dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10";
 
 /**
  * The rest of a parcel's story, under its journey and money in the delivery
@@ -51,13 +51,13 @@ export function PrimeParcelMore({
     const days = Math.max(0, Math.floor((readAt - Date.parse(view.statusChangedAt ?? view.sentAt)) / DAY_MS));
 
     return (
-        <div data-prime-more-panel className="flex flex-col gap-3 px-6 pb-6">
+        <div data-prime-more-panel className="flex flex-col gap-3 px-6 pb-6 max-md:px-4">
             <PrimeTellCustomer order={order} view={view} cash={cash} readAt={readAt} />
             <PrimeNote icon={ReceiptText} title={paymentId === null ? t("prime.paidBy.none") : t("prime.paidBy.payment", { id: paymentId })}>
                 {paymentId === null ? t(state === "delivered" ? "prime.paidBy.soon" : "prime.paidBy.notDelivered") : null}
             </PrimeNote>
             <section className="flex flex-col gap-3 rounded-[18px] border border-[#EFECE6] bg-white p-[18px] dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3 max-md:flex-wrap">
                     <h3 className="text-sm font-bold text-foreground">{t("prime.more.chat")}</h3>
                     <div className="flex gap-2">
                         {onRoad && (

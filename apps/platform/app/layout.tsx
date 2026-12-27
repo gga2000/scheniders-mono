@@ -102,7 +102,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Fermi" />
         <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-        <link rel="apple-touch-startup-image" href="/icons/splash.png" />
       </head>
       <body
         style={geistFontVars}

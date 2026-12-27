@@ -121,6 +121,7 @@ const actionAnswer = z.union([
             z.object({ kind: z.literal("approved"), completed: z.number(), importId: z.string() }),
             z.object({ kind: z.literal("already"), approval: approvalSchema }),
             z.object({ kind: z.literal("accepted"), price: z.number() }),
+            z.object({ kind: z.literal("fee_accepted"), fee: z.number() }),
             z.object({ kind: z.literal("same") }),
             z.object({ kind: z.literal("received"), received: receivedSchema }),
             z.object({ kind: z.literal("not_received") }),
@@ -137,12 +138,13 @@ export type PrimeStatementActionAnswer = z.infer<typeof actionAnswer>;
 export type PrimeStatementAction =
     | { action: "approve"; id: number }
     | { action: "accept_price"; id: number; orderId: string }
+    | { action: "accept_fee"; id: number; orderId: string }
     | { action: "received"; id: number; on: string; method: PrimeReceivedMethod }
     | { action: "not_received"; id: number };
 
 /**
  * Closes a payment's matched orders as paid, takes Prime's collected amount
- * as one order's price, or notes that the payment's money arrived. Each
+ * as one order's price or its charge as the parcel's fee, or notes that the payment's money arrived. Each
  * refreshes the payment and its list.
  */
 export function usePrimeStatementAction() {

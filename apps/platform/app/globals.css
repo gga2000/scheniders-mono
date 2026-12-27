@@ -88,6 +88,15 @@ body {
   --nav-accent-fg: #FFFFFF;
   --nav-accent-deep: #E5243B;
 }
+/* The phone app has no sidebar and one bright colour of its own: its gold
+   (components/mobile/shell/phone-look.ts). */
+@media (max-width: 767px) {
+  :root, :root[data-accent] {
+    --nav-accent: #FFD29A;
+    --nav-accent-fg: #1D1715;
+    --nav-accent-deep: #B4690E;
+  }
+}
 
 /* ---- Static design-system tokens (NOT per-tenant) ----
    Mirror of apps/storefront/app/globals.css. The store-builder live preview

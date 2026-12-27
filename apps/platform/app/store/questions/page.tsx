@@ -48,7 +48,7 @@ export default function ShopperMessagesPage() {
     return (
         <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
             <header className="mb-6">
-                <h1 className="text-2xl font-bold text-foreground">{t("shopperMsgs.title")}</h1>
+                <h1 className="text-2xl font-bold text-foreground max-md:sr-only">{t("shopperMsgs.title")}</h1>
                 <p dir={dir} className="mt-1 text-left text-sm text-muted-foreground">{t("shopperMsgs.subtitle")}</p>
             </header>
 

@@ -65,8 +65,8 @@ export function WinBackPersonCard({ person, message, replaced, hasNext, onSend, 
                             <Undo2 className="h-4 w-4" aria-hidden="true" />{t("winBack.undoSend")}
                         </button>
                         {hasNext && (
-                            <button type="button" onClick={onNext} className="ml-auto inline-flex min-h-14 items-center gap-2 rounded-[18px] bg-[#1f7a4a] px-6 text-lg font-bold text-white hover:bg-[#186239]">
-                                {t("winBack.next")}<ArrowRight className="h-5 w-5" aria-hidden="true" />
+                            <button type="button" onClick={onNext} className="ms-auto inline-flex min-h-14 items-center gap-2 rounded-[18px] bg-[#1f7a4a] px-6 text-lg font-bold text-white hover:bg-[#186239]">
+                                {t("winBack.next")}<ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
                             </button>
                         )}
                     </div>
