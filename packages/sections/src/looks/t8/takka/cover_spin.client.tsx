@@ -100,7 +100,14 @@ export function CoverSpinClient({
     // `data-worn` dresses the whole page (./tones).
     <section data-worn={tintPage ? worn.tone : undefined} data-cover-spin="" className="bg-bk-surface text-[var(--tk-ink,var(--bk-ink))]">
       <style href="bk-cover-spin" precedence="bk-sections">{CSS}</style>
-      <div className="spin-stage relative h-[var(--high)] select-none overflow-hidden">
+      {/* A thumb often begins its push on the samples or a word: the whole stage listens. */}
+      <div
+        className="spin-stage relative h-[var(--high)] touch-pan-y touch-pinch-zoom select-none overflow-hidden"
+        onPointerDown={phone.onPointerDown}
+        onPointerMove={phone.onPointerMove}
+        onPointerUp={phone.onPointerUp}
+        onPointerCancel={phone.onPointerUp}
+      >
         <div aria-hidden="true" className="tk-lit absolute inset-0">
           <ScenePhoto src="/example-products/looks/t8_takka/studio.webp" wide="/example-products/looks/t8_takka/studio-wide.webp" priority className="object-[50%_100%]" />
         </div>
@@ -210,12 +217,8 @@ function SpinningPhone({
         aria-valuemax={covers.length}
         aria-valuenow={on + 1}
         aria-valuetext={covers[on]?.word}
-        onPointerDown={phone.onPointerDown}
-        onPointerMove={phone.onPointerMove}
-        onPointerUp={phone.onPointerUp}
-        onPointerCancel={phone.onPointerUp}
         onKeyDown={phone.onKeyDown}
-        className="absolute -inset-x-16 -inset-y-4 cursor-grab touch-pan-y outline-offset-[-1rem] active:cursor-grabbing lg:-inset-x-40"
+        className="absolute -inset-x-16 -inset-y-4 cursor-grab outline-offset-[-1rem] active:cursor-grabbing lg:-inset-x-40"
       />
     </div>
   );
@@ -271,7 +274,7 @@ function Samples({ covers, on, onPick, rtl }: { covers: Cover[]; on: number; onP
           aria-pressed={i === on}
           className={cn("relative h-12 w-12 overflow-hidden rounded-full ring-[3px] transition-[box-shadow,scale] duration-300 lg:h-[min(5rem,11svh)] lg:w-[min(5rem,11svh)]", i === on ? "scale-110 ring-white" : "ring-white/35")}
         >
-          <span className="absolute inset-0 scale-[1.6]">
+          <span className="pointer-events-none absolute inset-0 scale-[1.6]">
             <FillPhoto src={c.image} sizes="140px" className="object-[50%_78%]" />
           </span>
         </button>

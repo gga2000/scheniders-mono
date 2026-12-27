@@ -8,6 +8,10 @@ import { quiet, since } from "../motion";
 const TURN = 360;
 /** Finger or mouse: this many degrees for every pixel. */
 const PER_PIXEL = 0.62;
+/** A push this far, in degrees, brings the next cover even when it was slow. */
+const ENOUGH = 60;
+/** A press that began on a sample or a word is a push after this many pixels. */
+const SLACK = 12;
 
 export const around = (i: number, n: number) => ((i % n) + n) % n;
 
@@ -29,7 +33,8 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
   let cover = 0;
   let next: number | null = null;
   let frame = 0;
-  let held: { x: number; at: number; moved: number } | null = null;
+  /** `from` is the turn it began on; `sure` once it is a push, not a press on something else. */
+  let held: { x: number; at: number; moved: number; from: number; sure: boolean } | null = null;
   let touched = false;
 
   const show = () => {
@@ -79,6 +84,13 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
     settle((turn + 1) * TURN, 46, 11.5);
   };
 
+  const take = (e: PointerEvent<HTMLElement>) => {
+    touched = true;
+    cancelAnimationFrame(frame);
+    speed = 0;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
   return {
     start: () => {
       show();
@@ -96,33 +108,41 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
     },
     wear,
     onPointerDown: (e) => {
-      touched = true;
-      cancelAnimationFrame(frame);
-      speed = 0;
-      held = { x: e.clientX, at: performance.now(), moved: 0 };
-      e.currentTarget.setPointerCapture(e.pointerId);
+      const sure = (e.target as Element).closest("[role=slider]") !== null;
+      held = { x: e.clientX, at: performance.now(), moved: 0, from: turn, sure };
+      if (sure) take(e);
     },
     onPointerMove: (e) => {
       if (!held) return;
-      const by = (e.clientX - held.x) * PER_PIXEL;
-      const t = performance.now();
-      const dt = Math.max(8, t - held.at) / 1000;
-      angle += by;
-      speed = speed * 0.55 + (by / dt) * 0.45;
-      held = { x: e.clientX, at: t, moved: held.moved + Math.abs(by) };
-      show();
+      // Let go outside the scene, before it was a push.
+      if (e.buttons === 0) held = null;
+      else if (!held.sure) {
+        if (Math.abs(e.clientX - held.x) < SLACK) return;
+        held = { x: e.clientX, at: performance.now(), moved: SLACK, from: turn, sure: true };
+        take(e);
+      } else {
+        const by = (e.clientX - held.x) * PER_PIXEL;
+        const t = performance.now();
+        const dt = Math.max(8, t - held.at) / 1000;
+        angle += by;
+        speed = speed * 0.55 + (by / dt) * 0.45;
+        held = { ...held, x: e.clientX, at: t, moved: held.moved + Math.abs(by) };
+        show();
+      }
     },
     onPointerUp: () => {
       if (!held) return;
-      const { at, moved } = held;
+      const { at, moved, from, sure } = held;
       held = null;
+      if (!sure) return;
       if (performance.now() - at > 90) speed = 0;
       // A press that never moved means «next»; a push carries on as far as it was hard.
       const tapped = moved < 4;
       if (tapped) speed = 560;
-      const reach = Math.round((angle + speed * 0.42) / TURN);
-      const to = tapped ? turn + 1 : Math.min(turn + 3, Math.max(turn - 3, reach));
-      if (to !== turn) navigator.vibrate?.(8);
+      const far = angle + speed * 0.42 - from * TURN;
+      const turns = Math.abs(far) < ENOUGH ? 0 : Math.sign(far) * Math.min(3, Math.max(1, Math.round(Math.abs(far) / TURN)));
+      const to = from + (tapped ? 1 : turns);
+      if (to !== from) navigator.vibrate?.(8);
       settle(to * TURN);
     },
     onKeyDown: (e) => {

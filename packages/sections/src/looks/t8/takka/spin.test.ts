@@ -3,7 +3,12 @@ import type { PointerEvent } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeSpin } from "./spin";
 
-const at = (clientX: number) => ({ clientX, pointerId: 1, currentTarget: { setPointerCapture: () => {} } }) as unknown as PointerEvent<HTMLElement>;
+/** A finger at `clientX`, begun on the phone unless `target` says otherwise. */
+const at = (clientX: number, target = '<i role="slider"></i>', buttons = 1) => {
+  document.body.innerHTML = target;
+  return { clientX, buttons, pointerId: 1, target: document.body.firstElementChild, currentTarget: { setPointerCapture: () => {} } } as unknown as PointerEvent<HTMLElement>;
+};
+const SAMPLE = "<button></button>";
 
 let still = false;
 beforeEach(() => {
@@ -43,6 +48,62 @@ describe("turning the phone", () => {
     expect(seen.worn[0]).toBe(4);
     expect(seen.angle).toBeLessThan(0);
     expect(Math.abs(seen.angle % 360)).toBe(0);
+  });
+
+  /** A finger that goes from one place to the other and rests there before it lets go. */
+  const slowly = (spin: ReturnType<typeof phone>["spin"], from: number, to: number, target?: string) => {
+    spin.onPointerDown(at(from, target));
+    for (let i = 1; i <= 30; i++) {
+      vi.advanceTimersByTime(16);
+      spin.onPointerMove(at(from + ((to - from) * i) / 30, target));
+    }
+    vi.advanceTimersByTime(200);
+    spin.onPointerUp();
+    vi.advanceTimersByTime(5000);
+  };
+
+  it("a slow push of a third of the screen is enough, either way", () => {
+    const right = phone();
+    slowly(right.spin, 100, 230);
+    expect(right.seen).toEqual({ angle: 360, worn: [1] });
+    const left = phone();
+    slowly(left.spin, 330, 200);
+    expect(left.seen).toEqual({ angle: -360, worn: [4] });
+  });
+
+  it("a short push lets the phone fall back, and so does one that comes back", () => {
+    const { spin, seen } = phone();
+    slowly(spin, 100, 170);
+    expect(seen).toEqual({ angle: 0, worn: [] });
+    spin.onPointerDown(at(100));
+    for (const x of [200, 300, 420, 300, 200, 110]) {
+      vi.advanceTimersByTime(16);
+      spin.onPointerMove(at(x));
+    }
+    vi.advanceTimersByTime(200);
+    spin.onPointerUp();
+    vi.advanceTimersByTime(5000);
+    expect(seen).toEqual({ angle: 0, worn: [1, 0] });
+  });
+
+  it("a push may begin on a sample; a press on one is left to it", () => {
+    const { spin, seen } = phone();
+    slowly(spin, 340, 180, SAMPLE);
+    expect(seen).toEqual({ angle: -360, worn: [4] });
+    spin.onPointerDown(at(340, SAMPLE));
+    spin.onPointerMove(at(346, SAMPLE));
+    spin.onPointerUp();
+    vi.advanceTimersByTime(4000);
+    expect(seen).toEqual({ angle: -360, worn: [4] });
+  });
+
+  it("a mouse let go outside the scene does not come back holding the phone", () => {
+    const { spin, seen } = phone();
+    spin.onPointerDown(at(340, SAMPLE));
+    spin.onPointerMove(at(60, SAMPLE, 0));
+    spin.onPointerMove(at(200, SAMPLE, 0));
+    vi.advanceTimersByTime(2000);
+    expect(seen).toEqual({ angle: 0, worn: [] });
   });
 
   it("a chosen cover goes on in one turn, past all the others", () => {
