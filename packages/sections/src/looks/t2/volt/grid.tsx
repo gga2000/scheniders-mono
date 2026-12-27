@@ -40,11 +40,11 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
         <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
         {!f.soldOut && (
-          <div className={cn("absolute end-3 z-10 lg:end-4", own ? "bottom-3 lg:bottom-4" : "bottom-0 lg:bottom-1")}>
+          <div className={cn("vt-put absolute end-3 z-10 lg:end-4", own ? "bottom-3 lg:bottom-4" : "bottom-0 lg:bottom-1")}>
             {f.needsChoice ? (
               <span aria-hidden="true" className={cn(ADD, "pointer-events-none bg-bk-ink text-bk-surface")}>
-                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
                 <span>{t2String("options", locale)}</span>
+                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
               </span>
             ) : (
               <AddButton

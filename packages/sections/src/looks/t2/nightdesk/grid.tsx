@@ -69,8 +69,8 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
         {f.soldOut ? null : f.needsChoice ? (
           // The whole tile opens the product: an arrow stands where the others have a plus.
           <span aria-hidden="true" className={cn(ADD, "pointer-events-none inline-flex shrink-0 border border-bk-ink/60 text-bk-ink [&>span]:hidden")}>
-            <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
             <span>{t2String("options", locale)}</span>
+            <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
           </span>
         ) : (
           <span className="relative z-10">

@@ -74,8 +74,8 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
             <span className={cn("lv-put absolute start-2.5 top-2.5 z-10", f.needsChoice && "pointer-events-none")}>
               {f.needsChoice ? (
                 <span aria-hidden="true" className={cn(ADD, "bg-bk-ink text-bk-surface-alt")}>
-                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
                   <span>{t2String("options", locale)}</span>
+                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
                 </span>
               ) : (
                 <AddButton

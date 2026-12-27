@@ -31,6 +31,7 @@ const LARGE = `
 & .vt-specs{display:block}`;
 const BESIDE = `${LARGE}
 & .vt-photo{position:absolute;inset-block:0;inset-inline-end:0;width:54%;aspect-ratio:auto}
+& .vt-put{bottom:var(--put,12px);inset-inline-end:var(--put,12px)}
 & .vt-words{width:54%}
 &[data-own] .vt-words{width:46%}`;
 
@@ -43,7 +44,7 @@ const WALL = wallCss(".volt-wall", VOLT_WALL, {
 & .vt-price{font-size:21px;font-size:clamp(20px,calc((46cqi - 62px)/var(--len)*1.62),clamp(28px,7cqi,44px))}`,
   },
   computer: {
-    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px}${BESIDE}
+    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--put:20px}${BESIDE}
 & .vt-words{padding:28px}
 & .vt-name{font-size:30px;font-size:clamp(21px,4.9cqi,36px)}
 & .vt-specs{margin-top:16px;font-size:15px;line-height:2.5}
@@ -56,7 +57,7 @@ const WALL = wallCss(".volt-wall", VOLT_WALL, {
 & .vt-name{font-size:34px;font-size:clamp(24px,5.2cqi,38px)}
 & .vt-price{font-size:42px;font-size:clamp(30px,6.4cqi,48px)}
 & .vt-add,& .vt-step{height:56px;font-size:18px}`,
-    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px}${BESIDE}
+    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px;--put:clamp(20px,2.2cqi,32px)}${BESIDE}
 & .vt-words{padding:clamp(28px,3.4cqi,52px)}
 & .vt-name{font-size:50px;font-size:clamp(34px,4.3cqi,64px);line-height:1.25}
 & .vt-specs{max-width:30rem;margin-top:clamp(12px,2cqi,28px);font-size:17px;line-height:2.7}
