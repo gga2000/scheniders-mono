@@ -269,6 +269,6 @@ export const BUILTIN_SECTIONS = [
   ...LOOK_SECTIONS,
 ];
 
-export { RenderSection, RenderPage, pageRuntime } from "./RenderSection";
+export { RenderSection, RenderPage, pageRuntime, shownSections } from "./RenderSection";
 export { parseSectionProps } from "./_parse-props";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";
