@@ -15,7 +15,7 @@ import { NIGHT_CSS } from "./night";
  *  that its hub is there, and so are the lever and the words beside it. On an
  *  upright iPad the stage is lower than the screen, or those words run out. */
 const CSS = `${NIGHT_CSS}
-.fuse{--high:max(33rem,min(100svh - 2.25rem,54rem));--w:max(100vw,calc(var(--high)/1.1517));--hub-x:50%;--hub-y:calc(var(--high) - var(--w)*.4653);--r:calc(var(--w)*.0415);--beside:calc(var(--w)*.208);height:var(--high)}
+.fuse{--high:max(33rem,min(100svh - var(--above,2.25rem),54rem));--w:max(100vw,calc(var(--high)/1.1517));--hub-x:50%;--hub-y:calc(var(--high) - var(--w)*.4653);--r:calc(var(--w)*.0415);--beside:calc(var(--w)*.208);height:var(--high)}
 .fuse-photo{left:calc(var(--hub-x) - var(--w)*.5);top:calc(var(--hub-y) - var(--w)*.68637);width:var(--w);height:calc(var(--w)*1.1517)}
 .fuse-lever{left:calc(var(--hub-x) - var(--r));top:calc(var(--hub-y) - var(--r)*6.8);width:calc(var(--r)*2);height:calc(var(--r)*7.8125);transform-origin:50% 87.06%}
 .fuse-glow{left:calc(var(--hub-x) - var(--r)*8);top:calc(var(--hub-y) - var(--r)*10);width:calc(var(--r)*16);height:calc(var(--r)*14);background:radial-gradient(closest-side,rgb(255 200 40/.3),rgb(255 190 0/0));transition:opacity 300ms}
@@ -30,7 +30,7 @@ const CSS = `${NIGHT_CSS}
 @keyframes fuse-word{from{opacity:0;scale:.55}30%{opacity:1}}
 @keyframes fuse-pull{to{translate:calc(var(--on)*.7rem) 0}}
 @media (min-width:1024px){
-.fuse{--high:max(34rem,min(100svh - 2.25rem,60rem,68vw));--w:max(126vw,calc(var(--high)*3.2));--hub-x:27%;--hub-y:calc(var(--high)*.6);--r:calc(var(--w)*.0162);--beside:calc(var(--w)*.083);--side:max(3rem,calc(50% - 43rem))}
+.fuse{--high:max(34rem,min(100svh - var(--above,2.25rem),60rem,68vw));--w:max(126vw,calc(var(--high)*3.2));--hub-x:27%;--hub-y:calc(var(--high)*.6);--r:calc(var(--w)*.0162);--beside:calc(var(--w)*.083);--side:max(3rem,calc(50% - 43rem))}
 .fuse[data-turned]{--hub-x:73%}
 .fuse-photo{left:calc(var(--hub-x) - var(--w)*.3851);top:calc(var(--hub-y) - var(--w)*.2277);height:calc(var(--w)*.40667)}
 .fuse[data-turned] .fuse-photo{left:calc(var(--hub-x) - var(--w)*.6149);scale:-1 1}

@@ -17,7 +17,7 @@ import { makePad } from "./pad";
  *  wide one with the laptop in the half the words leave free. The lid's shadow
  *  is a photo of its own, so it can grow out as the lid goes up. */
 const CSS = `
-.lap{--high:max(30rem,min(100svh - 2.25rem,58rem));--lap:min(131vw,(var(--high) - 15rem)*1.44);--photo:calc(var(--lap)*1.97656);--hinge:calc(var(--photo)*.2421);height:var(--high)}
+.lap{--high:max(30rem,min(100svh - var(--above,2.25rem),58rem));--lap:min(131vw,(var(--high) - 15rem)*1.44);--photo:calc(var(--lap)*1.97656);--hinge:calc(var(--photo)*.2421);height:var(--high)}
 .lap-room{width:var(--lap);height:var(--photo);left:calc(50% - var(--lap)*.4987);bottom:calc(var(--photo)*-.1446 + 2.25rem);perspective:calc(var(--hinge)*4.914);perspective-origin:48.5% 36.3%;-webkit-mask-image:linear-gradient(transparent,#000 10%),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 10%),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .lap-lid{left:14.583%;top:50.395%;width:70.573%;height:24.21%;transform-origin:50% 100%;transform-style:preserve-3d;animation:lap-open 1500ms 450ms cubic-bezier(.5,0,.12,1) both}
 .lap-pad{left:27%;top:79%;width:46%;height:8%}
@@ -35,7 +35,7 @@ const CSS = `
 @keyframes lap-shade{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes lap-hint{to{opacity:1}}
 @media (min-width:1024px){
-.lap{--high:max(33rem,min(100svh - 2.25rem,60rem));--lap:min(204.8vw,(var(--high) - 8.5rem)*4.99);--photo:calc(var(--lap)*.36782);--hinge:calc(var(--photo)*.37305)}
+.lap{--high:max(33rem,min(100svh - var(--above,2.25rem),60rem));--lap:min(204.8vw,(var(--high) - 8.5rem)*4.99);--photo:calc(var(--lap)*.36782);--hinge:calc(var(--photo)*.37305)}
 .lap-room{left:calc(var(--at) - var(--lap)*.498);bottom:calc(var(--photo)*-.134 + 3rem);perspective:calc(var(--hinge)*4.43);perspective-origin:49.6% 11.8%;-webkit-mask-image:linear-gradient(transparent,#000 9%);mask-image:linear-gradient(transparent,#000 9%)}
 .lap-lid{left:39.152%;top:32.161%;width:21.36%;height:37.305%}
 .lap-pad{left:43%;top:77%;width:14%;height:10.5%}

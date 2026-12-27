@@ -32,8 +32,8 @@ const RIM_COLOUR: Record<Tone, readonly [number, number, number]> = {
 };
 
 const CSS = `${TONE_CSS}
-.spin-stage{--high:max(31rem,min(100svh - 2.25rem,54rem));--foot:max(5.6rem,13svh);--ph:min(53svh,80svh - 11.6rem,120vw,33rem);--free:calc(var(--high) - var(--foot) - var(--ph) - 4.2rem);--side:calc((100vw - var(--ph) / ${TALL / 100}) / 2 - 1.4rem)}
-@media (min-width:1024px){.spin-stage{--high:max(33rem,min(100svh - 2.25rem,58rem));--foot:8svh;--ph:min(74svh,38vw,44rem)}}
+.spin-stage{--high:max(31rem,min(100svh - var(--above,2.25rem),54rem));--foot:max(5.6rem,13svh);--ph:min(53svh,80svh - 11.6rem,120vw,33rem);--free:calc(var(--high) - var(--foot) - var(--ph) - 4.2rem);--side:calc((100vw - var(--ph) / ${TALL / 100}) / 2 - 1.4rem)}
+@media (min-width:1024px){.spin-stage{--high:max(33rem,min(100svh - var(--above,2.25rem),58rem));--foot:8svh;--ph:min(74svh,38vw,44rem)}}
 .spin-phone{container-type:inline-size;height:var(--ph);width:calc(var(--ph) / ${TALL / 100});perspective:calc(var(--ph) * 2.6);animation:spin-float 5.5s ease-in-out infinite alternate}
 .spin-body,.spin-body *{transform-style:preserve-3d}
 .spin-body{position:absolute;inset:0;will-change:transform}
