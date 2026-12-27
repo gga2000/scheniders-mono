@@ -20,17 +20,13 @@ import {
     Tag,
     Loader2,
 } from "lucide-react";
-import {
-    useCategoriesQuery,
-    useAddCategoryMutation,
-} from "@/hooks/use-categories-query";
+import { useCategoriesQuery } from "@/hooks/use-categories-query";
+import { useCreateCategory } from "@/hooks/use-create-category";
 import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
-import { slugify } from "@scheniders/shared";
 import type { Category } from "@/types/product";
-import { toast } from "@/hooks/use-toast";
-import { categoryWriteErrorKey } from "@/lib/product-write-error";
 import { ReadFailed } from "@/components/ui/read-failed";
+import { categoryTree } from "./category-tree";
 
 export interface CategoryComboboxProps {
     value: string | null;
@@ -54,39 +50,6 @@ type ListRow =
     | { kind: "category"; category: Category; depth: number }
     | { kind: "create"; query: string };
 
-function buildTreeRows(categories: Category[]): ListRow[] {
-    const byParent = new Map<string | null, Category[]>();
-    for (const c of categories) {
-        const key = c.parent_id ?? null;
-        const arr = byParent.get(key) ?? [];
-        arr.push(c);
-        byParent.set(key, arr);
-    }
-    for (const arr of byParent.values()) {
-        arr.sort((a, b) => {
-            const d = (a.display_order ?? 0) - (b.display_order ?? 0);
-            return d !== 0 ? d : a.name.localeCompare(b.name);
-        });
-    }
-    const rows: ListRow[] = [];
-    const visit = (parent: string | null, depth: number) => {
-        const kids = byParent.get(parent) ?? [];
-        for (const c of kids) {
-            rows.push({ kind: "category", category: c, depth });
-            visit(c.id, depth + 1);
-        }
-    };
-    visit(null, 0);
-    // Orphans (parent_id referencing missing category) — show as top-level.
-    const known = new Set(categories.map((c) => c.id));
-    for (const c of categories) {
-        if (c.parent_id && !known.has(c.parent_id) && !rows.find((r) => r.kind === "category" && r.category.id === c.id)) {
-            rows.push({ kind: "category", category: c, depth: 0 });
-        }
-    }
-    return rows;
-}
-
 export function CategoryCombobox({
     value,
     onChange,
@@ -103,7 +66,7 @@ export function CategoryCombobox({
 }: CategoryComboboxProps) {
     const { t } = useLanguage();
     const { data: categories = [], isLoading, isLoadingError, refetch } = useCategoriesQuery();
-    const addMutation = useAddCategoryMutation();
+    const { create, creating } = useCreateCategory();
 
     const [internalOpen, setInternalOpen] = useState(false);
     const isAnchored = variant === "anchored";
@@ -123,7 +86,6 @@ export function CategoryCombobox({
 
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
-    const [creating, setCreating] = useState(false);
 
     const rootRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -150,7 +112,7 @@ export function CategoryCombobox({
         const out: ListRow[] = [];
         if (!trimmed) {
             if (allowUncategorized) out.push({ kind: "uncategorized" });
-            out.push(...buildTreeRows(categories));
+            out.push(...categoryTree(categories).map((row) => ({ kind: "category" as const, ...row })));
             return out;
         }
         const results = fuse.search(trimmed).map((r) => r.item);
@@ -209,28 +171,13 @@ export function CategoryCombobox({
                 return;
             }
             if (row.kind === "create") {
-                if (creating) return;
-                setCreating(true);
-                try {
-                    const created = await addMutation.mutateAsync({
-                        name: row.query,
-                        slug: slugify(row.query),
-                        description: null,
-                        image_url: null,
-                        parent_id: null,
-                        display_order: 0,
-                        is_visible: true,
-                    });
-                    onChange(created.id);
-                    setOpen(false);
-                } catch (error) {
-                    toast.error(t(categoryWriteErrorKey(error)));
-                } finally {
-                    setCreating(false);
-                }
+                const id = await create(row.query);
+                if (!id) return;
+                onChange(id);
+                setOpen(false);
             }
         },
-        [addMutation, creating, onChange, setOpen, t]
+        [create, onChange, setOpen]
     );
 
     const handleKeyDown = useCallback(

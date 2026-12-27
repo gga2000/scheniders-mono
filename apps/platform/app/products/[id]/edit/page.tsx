@@ -1,9 +1,8 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useProductsCrud } from "@/hooks/use-products-crud";
-import { useProductDetails } from "@/hooks/use-products-query";
+import { useEditedProduct } from "@/hooks/use-edited-product";
 import { useLanguage } from "@/hooks/use-language";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -19,26 +18,13 @@ export default function EditProductPage() {
 }
 
 function EditProductContent() {
-    const params = useParams();
     const router = useRouter();
-    const productId = params.id as string;
-    const { products, loading, pending, error } = useProductsCrud({ withSales: true });
     const { t } = useLanguage();
+    const { state, product } = useEditedProduct(useParams().id as string);
 
-    const listRow = products.find((p) => p.id === productId);
-    // The list leaves out the long fields; the editor starts only once they are here.
-    const details = useProductDetails(listRow ? productId : null);
-    const product = useMemo(
-        () => (listRow && details.data ? { ...listRow, ...details.data } : undefined),
-        [listRow, details.data],
-    );
-    const detailsFailed = !!listRow && details.isError;
+    if (state === "loading") return <EditorSkeleton />;
 
-    if (loading || (pending && !error) || (listRow && !product && !detailsFailed && details.data !== null)) {
-        return <EditorSkeleton />;
-    }
-
-    if (!product && (error || detailsFailed)) {
+    if (state === "failed") {
         return (
             <div className="bidi-text min-h-screen bg-[var(--background)] flex items-center justify-center">
                 <div className="text-center">

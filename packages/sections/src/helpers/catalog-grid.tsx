@@ -30,6 +30,7 @@ import { useCatalogQuery } from "./catalog-query";
 import { SearchWish } from "./search-wish.lazy";
 import { StoreLink } from "./store-context";
 import { readsRtl } from "./reading";
+import { useGlidingCards } from "./use-gliding-cards";
 
 const SORT_LABELS: Record<CatalogSort, Record<"ar" | "en", string>> = {
   bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling" },
@@ -269,6 +270,8 @@ export function CatalogGrid({
   const [selectedFacets, setSelectedFacets] = useState<ReadonlySet<FacetId>>(
     () => new Set(),
   );
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const { remember } = useGlidingCards(cardsRef);
   const [shown, setShown] = useState(pageSize);
   const [shownFor, setShownFor] = useState(() =>
     viewKey(null, "bestsellers", null, pageSize, "", new Set()),
@@ -645,7 +648,10 @@ export function CatalogGrid({
               id="catalog-sort"
               data-catalog-sort
               value={sort}
-              onChange={(e) => setSort(e.target.value as CatalogSort)}
+              onChange={(e) => {
+                remember();
+                setSort(e.target.value as CatalogSort);
+              }}
               className="min-h-11 border px-3 font-body text-sm font-semibold"
               style={{
                 backgroundColor: "var(--bk-surface, #ffffff)",
@@ -684,14 +690,20 @@ export function CatalogGrid({
             label={t("all", locale)}
             count={allCount}
             active={categoryId === null}
-            onClick={() => setCategoryHandle(null)}
+            onClick={() => {
+              remember();
+              setCategoryHandle(null);
+            }}
           />
           {stockChip && stockCount > 0 && (
             <Chip
               label={t("in_stock", locale)}
               count={stockCount}
               active={inStockOnly}
-              onClick={() => setInStockOnly((on) => !on)}
+              onClick={() => {
+                remember();
+                setInStockOnly((on) => !on);
+              }}
             />
           )}
           {chips.map((c) => (
@@ -700,9 +712,10 @@ export function CatalogGrid({
               label={c.label}
               count={c.count}
               active={categoryId === c.id}
-              onClick={() =>
-                setCategoryHandle(categoryId === c.id ? null : c.handle)
-              }
+              onClick={() => {
+                remember();
+                setCategoryHandle(categoryId === c.id ? null : c.handle);
+              }}
             />
           ))}
         </div>
@@ -931,7 +944,7 @@ export function CatalogGrid({
           )}
         </div>
       ) : (
-        <div className={cn(cardsGrid, main)}>
+        <div ref={cardsRef} className={cn(cardsGrid, main)}>
           {page.map((product) => (
             <Fragment key={product.id}>{cardById.get(product.id)}</Fragment>
           ))}

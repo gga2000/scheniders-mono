@@ -1,4 +1,4 @@
-import type { PhotoGroup, PhotoTry } from "./edit-groups";
+import type { PhotoGroup, PhotoTile, PhotoTry } from "./edit-groups";
 import type { PhotoSet } from "./photo-sets";
 import type { ShelfProduct } from "./shelf";
 
@@ -39,6 +39,19 @@ export function nextSteps(products: readonly ShelfProduct[], { groups, sets }: M
     return products
         .map((product) => ({ product, step: stepOf(product) }))
         .sort((a, b) => PLACE[a.step] - PLACE[b.step] || sold(b.product.id) - sold(a.product.id));
+}
+
+/** Every product that has a photo, by its main one: what a new look can be made of, the best sellers first. */
+export function mainPhotos(products: readonly ShelfProduct[], { groups, sets }: Made, sold: (productId: string) => number): PhotoTile[] {
+    const state = new Map<string, "working" | "ready">();
+    for (const set of sets) {
+        const now = stateOfSet(set);
+        if (now !== "failed") state.set(set.productId, now);
+    }
+    for (const group of groups) if (group.state !== "failed" && !state.has(group.productId)) state.set(group.productId, group.state);
+    return products
+        .flatMap((product): PhotoTile[] => (product.imageUrl ? [{ key: `${product.id} ${product.imageUrl}`, product, photo: product.imageUrl, state: state.get(product.id) ?? null, from: null }] : []))
+        .sort((a, b) => sold(b.product.id) - sold(a.product.id));
 }
 
 /** Finished photos that are decided together. */

@@ -23,6 +23,7 @@ import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { QuantityNumber } from "./helpers/quantity-number";
+import { SoftStepper, STEPPER_STRINGS } from "./helpers/soft-stepper";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { EmptyCartState } from "./helpers/empty-cart";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
@@ -33,10 +34,7 @@ import type { Props } from "./cart_line_items";
  *  storefront's ku → ar → en chain instead of an English-only `aria-label`. */
 const STRINGS = {
   heading: { en: "Your cart", ar: "سلتك", ku: "سەبەتەکەت" },
-  decrease: { en: "Decrease quantity", ar: "تقليل الكمية", ku: "کەمکردنەوەی بڕ" },
-  increase: { en: "Increase quantity", ar: "زيادة الكمية", ku: "زیادکردنی بڕ" },
   remove: { en: "Remove", ar: "شيل", ku: "لابردن" },
-  quantity: { en: "Quantity", ar: "الكمية", ku: "بڕ" },
 } as const;
 
 /** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them. */
@@ -176,7 +174,7 @@ export function CartLineItemsRender({
               <div className={cn("flex flex-col gap-bk-xs", readsRtl(locale) ? "items-start" : "items-end")}>
                 <div
                   role="group"
-                  aria-label={resolveI18n(STRINGS.quantity, locale)}
+                  aria-label={resolveI18n(STEPPER_STRINGS.quantity, locale)}
                   className="flex items-center"
                   style={{
                     backgroundColor: "var(--bk-surface, #ffffff)",
@@ -196,7 +194,7 @@ export function CartLineItemsRender({
                         item.line_key,
                       )
                     }
-                    aria-label={resolveI18n(STRINGS.decrease, locale)}
+                    aria-label={resolveI18n(STEPPER_STRINGS.decrease, locale)}
                     className={cn("min-w-11 min-h-11 flex items-center justify-center", PRESSABLE)}
                   >
                     <MaterialIcon name="remove" className="text-base" />
@@ -217,7 +215,7 @@ export function CartLineItemsRender({
                         item.line_key,
                       )
                     }
-                    aria-label={resolveI18n(STRINGS.increase, locale)}
+                    aria-label={resolveI18n(STEPPER_STRINGS.increase, locale)}
                     className={cn("min-w-11 min-h-11 flex items-center justify-center", PRESSABLE)}
                   >
                     <MaterialIcon name="add" className="text-base" />
@@ -331,31 +329,7 @@ function SoftCartLines({
                 </p>
               </div>
               <div className={large ? "flex items-center justify-between gap-2 self-end sm:justify-start sm:gap-4" : cn("flex shrink-0 flex-col gap-1", rtl ? "items-start" : "items-end")}>
-                <div
-                  role="group"
-                  aria-label={resolveI18n(STRINGS.quantity, locale)}
-                  className={cn("flex items-center rounded-bk-input border-bk border-bk-divider bg-bk-surface", large && "[direction:ltr]")}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onQuantity(item, item.quantity - 1)}
-                    aria-label={resolveI18n(STRINGS.decrease, locale)}
-                    className={cn("flex min-h-11 min-w-11 items-center justify-center text-bk-ink", PRESSABLE)}
-                  >
-                    <MaterialIcon name="remove" className="text-base" />
-                  </button>
-                  <span aria-live="polite" className="min-w-7 text-center font-bk-display text-sm font-black tabular-nums text-bk-ink">
-                    <QuantityNumber value={item.quantity} />
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onQuantity(item, item.quantity + 1)}
-                    aria-label={resolveI18n(STRINGS.increase, locale)}
-                    className={cn("flex min-h-11 min-w-11 items-center justify-center text-bk-ink", PRESSABLE)}
-                  >
-                    <MaterialIcon name="add" className="text-base" />
-                  </button>
-                </div>
+                <SoftStepper value={item.quantity} onChange={(qty) => onQuantity(item, qty)} locale={locale} className={large ? "[direction:ltr]" : undefined} />
                 <button
                   type="button"
                   onClick={() => onRemove(item)}

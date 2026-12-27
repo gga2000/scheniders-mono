@@ -6,7 +6,7 @@ import { OrderPlacementBadge } from "@/components/orders/order-placement-badge";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useStatusLabel } from "@/hooks/use-status-label";
 import { getStatusBadgeStyle } from "@/lib/order-format-utils";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
 import { formatStockCount } from "@/types/product";

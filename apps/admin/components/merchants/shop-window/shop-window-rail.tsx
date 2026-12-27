@@ -1,17 +1,18 @@
 "use client";
 
-import { CalendarClock, Info, KeyRound, Lock, MessageCircle, Phone, Pin, User } from "lucide-react";
+import { Info, KeyRound, MessageCircle, Pencil, Phone, Pin, User } from "lucide-react";
 import type { MerchantDetail } from "@/hooks/use-merchant-detail";
 import type { DeskShop } from "@/lib/subscription-desk";
 import { CopyableText } from "@/components/shared/copyable-text";
 import { outcomeWords } from "@/components/merchants/subscriptions/shop-facts";
 import { cityName } from "@/lib/shop-city";
 import { ownerWhatsAppNumber } from "@/lib/owner-whatsapp";
-import { formatCount, formatDay, formatDayTime, formatWhen } from "@/lib/format";
+import { formatCount, formatDay, formatWhen } from "@/lib/format";
 import type { WindowFacts } from "@/lib/shop-window-facts";
 import { useShopWindow } from "@/store/use-shop-window";
 import { cn } from "@/lib/utils";
 import { useConsoleLang, useT } from "@/lib/console-lang";
+import { NextCall } from "./next-call";
 import { SectionTitle } from "./section-title";
 import type { RailForm } from "./shop-window-forms";
 import { SW_CARD, SW_ICON_BTN, SW_LABEL, SW_ROW, SW_VALUE } from "./ui";
@@ -37,7 +38,7 @@ export interface OwnerSteps {
 }
 
 const STEP_BTN =
-  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--card-border)] px-1.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-wait disabled:opacity-60 aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground";
+  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-foreground/[0.05] px-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-foreground/10 hover:text-foreground disabled:cursor-wait disabled:opacity-60 aria-pressed:text-foreground aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-foreground";
 
 /** Who to call: the shop's number and email, our own staff member on the account, and the last call. */
 export function OwnerCard({
@@ -45,12 +46,14 @@ export function OwnerCard({
   desk,
   facts = null,
   steps,
+  now,
 }: {
   tenant: Pick<MerchantDetail["tenant"], "contact_phone" | "contact_email">;
   desk: DeskShop | null;
   /** The window's facts: the owner's login email, other shops it opens, a promised call. */
   facts?: WindowFacts | null;
   steps?: OwnerSteps;
+  now: Date;
 }) {
   const goTo = useShopWindow((s) => s.open);
   const number = ownerWhatsAppNumber(tenant.contact_phone);
@@ -113,8 +116,8 @@ export function OwnerCard({
         </p>
       )}
       {facts && facts.owner.other_shops.length > 0 && (
-        <div className="mt-1.5 text-[13px] text-foreground/70">
-          {t("This login also opens:", "هذا الحساب يفتح هم:")}{" "}
+        <div className="name-dir mt-1.5 text-[13px] text-foreground/70">
+          {t("This login also opens:", "هذا الحساب هم يفتح:")}{" "}
           {facts.owner.other_shops.map((shop, i) => (
             <span key={shop.id}>
               {i > 0 && "، "}
@@ -122,9 +125,13 @@ export function OwnerCard({
                 type="button"
                 onClick={() => goTo(shop.id)}
                 title={shop.name}
-                className="font-semibold text-foreground underline decoration-foreground/25 underline-offset-2 hover:decoration-foreground"
+                className="group"
               >
-                <bdi>{shop.name}</bdi> <span className="tabular-nums">#{shop.code}</span>
+                {/* The name's own letters set the direction, so its number follows it as one reads. */}
+                <span className="font-semibold text-foreground underline decoration-foreground/25 underline-offset-2 group-hover:decoration-foreground">{shop.name}</span>{" "}
+                <bdi dir="ltr" className="tabular-nums">
+                  #{shop.code}
+                </bdi>
               </button>
             </span>
           ))}
@@ -154,7 +161,7 @@ export function OwnerCard({
                 title={onlyAli}
                 className={STEP_BTN}
               >
-                <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
                 {t("Change phone", "غيّر الرقم")}
               </button>
               <button
@@ -165,25 +172,20 @@ export function OwnerCard({
                 title={onlyAli}
                 className={STEP_BTN}
               >
-                <Lock className="h-3 w-3 text-foreground/60" aria-hidden />
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
                 {t("Change email", "غيّر الإيميل")}
               </button>
             </>
           )}
         </div>
       )}
-      {facts?.call_back && (
-        <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[13px] font-semibold text-[var(--ink-blue)] dark:bg-indigo-400/10">
-          <CalendarClock className="h-4 w-4 shrink-0" aria-hidden />
-          {t(`Call back promised: ${formatDayTime(facts.call_back.due_at)}`, `وعدناه نتصل: ${formatDayTime(facts.call_back.due_at, new Date(), "ar")}`)}
-        </p>
-      )}
+      {facts && <NextCall renewal={facts.renewal_call} promised={facts.call_back} formOpen={steps?.open === "call"} now={now} />}
       {desk && (
         <p className="mt-2.5 border-t border-[var(--card-border)] pt-2.5 text-[13px] text-foreground/75">
           {desk.last_call ? (
             <>
               {t("Last call", "آخر اتصال")}{" "}
-              <span className="font-semibold text-foreground">{formatWhen(desk.last_call.at, new Date(), lang)}</span>
+              <span className="font-semibold text-foreground">{formatWhen(desk.last_call.at, now, lang)}</span>
               {t(", by ", "، من ")}
               {desk.last_call.by}
               {desk.last_call.outcome && <>: {outcomeWords(desk.last_call.outcome, lang)}</>}

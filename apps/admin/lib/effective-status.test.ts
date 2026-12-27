@@ -112,7 +112,7 @@ const RAW_ON_PURPOSE: Record<string, { count: number; why: string }> = {
     count: 1,
     why: "the shop page's rule: free days from the trial end only for a trial that is not paused",
   },
-  "components/my-work/my-work-view.tsx": { count: 1, why: "shop_status comes from admin_my_work, which reads tenant_effective_status" },
+  "components/my-work/entry-row.tsx": { count: 1, why: "shop_status comes from admin_my_work, which reads tenant_effective_status" },
   "components/support/support-today.tsx": { count: 1, why: "shop_status comes from support_tasks_due, which reads tenant_effective_status" },
   "lib/needs-money.ts": {
     count: 1,

@@ -178,8 +178,12 @@ CREATE TABLE public.support_tasks (
     requested_by_name text,
     topic text,
     CONSTRAINT support_tasks_kind_check CHECK (kind = ANY (ARRAY['welcome_call', 'store_check', 'first_order', 'trial_end', 'call_back'])),
-    CONSTRAINT support_tasks_call_back_has_phone CHECK ((kind = 'call_back') = (phone IS NOT NULL))
+    CONSTRAINT support_tasks_call_back_has_phone CHECK ((kind = 'call_back') = (phone IS NOT NULL)),
+    CONSTRAINT support_tasks_topic_check CHECK (topic = 'setup'),
+    CONSTRAINT support_tasks_topic_on_call_back CHECK (topic IS NULL OR kind = 'call_back')
 );
+-- What 20261224190000 hangs its trigger on; its own suite is shop-renewal.
+CREATE TABLE public.subscriptions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, auto_renew boolean NOT NULL DEFAULT true);
 CREATE UNIQUE INDEX support_tasks_one_kind ON public.support_tasks USING btree (tenant_id, kind) WHERE kind <> 'call_back';
 CREATE UNIQUE INDEX support_tasks_one_open_call_back ON public.support_tasks USING btree (tenant_id) WHERE kind = 'call_back' AND done_at IS NULL;
 
@@ -223,3 +227,6 @@ CREATE TABLE public.admin_activity_logs (
 
 -- As live: the service role holds every public table.
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+
+-- 20261224190000 is loaded whole: check bodies only when they run.
+DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET check_function_bodies = off', current_database()); END $$;

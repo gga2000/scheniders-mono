@@ -127,6 +127,34 @@
   "en": "Warda",
   "ar": "وردة"
  },
+ "t5_deech": {
+  "en": "Rooster",
+  "ar": "ديچ"
+ },
+ "t5_foam": {
+  "en": "Fresh",
+  "ar": "نعيماً"
+ },
+ "t5_ghatsa": {
+  "en": "Plunge",
+  "ar": "غطسة"
+ },
+ "t5_iron": {
+  "en": "Iron",
+  "ar": "حديد"
+ },
+ "t5_lens": {
+  "en": "Glance",
+  "ar": "نظرة"
+ },
+ "t5_misam": {
+  "en": "Wrist",
+  "ar": "معصم"
+ },
+ "t5_paw": {
+  "en": "Paw",
+  "ar": "أليف"
+ },
  "t6_ghurza": {
   "en": "Ghurza",
   "ar": "غرزة"
@@ -147,6 +175,26 @@
   "en": "Sangeen",
   "ar": "سنكين"
  },
+ "t7_lakta": {
+  "en": "Lakta",
+  "ar": "لكطة"
+ },
+ "t7_nafnuf": {
+  "en": "Nafnuf",
+  "ar": "نفنوف"
+ },
+ "t7_qamsala": {
+  "en": "Qamsala",
+  "ar": "قمصلة"
+ },
+ "t7_shal": {
+  "en": "Shal",
+  "ar": "شال"
+ },
+ "t7_shibr": {
+  "en": "Shibr",
+  "ar": "شبر ونص"
+ },
  "t8_dugma": {
   "en": "Dugma",
   "ar": "دكمة"
@@ -166,5 +214,25 @@
  "t8_takka": {
   "en": "Takka",
   "ar": "طكة"
+ },
+ "t9_humra": {
+  "en": "Humra",
+  "ar": "حمرة"
+ },
+ "t9_janta": {
+  "en": "Janta",
+  "ar": "جنطة"
+ },
+ "t9_jidir": {
+  "en": "Jidir",
+  "ar": "جدر"
+ },
+ "t9_khusla": {
+  "en": "Khusla",
+  "ar": "خصلة"
+ },
+ "t9_qardeela": {
+  "en": "Qardeela",
+  "ar": "قرديلة"
  }
 }

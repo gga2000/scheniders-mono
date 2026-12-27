@@ -296,6 +296,30 @@ $review$;
 
 RESET ROLE;
 
+-- Audit of 25 Dec: a tick taken back is not work done, and neither is taking
+-- it back. A task ticked again counts once.
+CREATE TEMP TABLE before_ticks AS
+    SELECT (public.admin_my_work('00000000-0000-0000-0000-0000000000a1', current_setting('test.now')::timestamptz) #>> '{done,count}')::int AS done;
+INSERT INTO public.admin_activity_logs (admin_user_id, tenant_id, action, details, created_at)
+SELECT '00000000-0000-0000-0000-0000000000a1', NULL, v.action, jsonb_build_object('task_id', v.task),
+       current_setting('test.now')::timestamptz - v.ago * interval '1 minute'
+  FROM (VALUES ('staff_task_done', 'back', 30), ('staff_task_reopened', 'back', 29),
+               ('staff_task_done', 'again', 20), ('staff_task_reopened', 'again', 19), ('staff_task_done', 'again', 18),
+               ('staff_task_done', 'plain', 10)) AS v(action, task, ago);
+DO $ticks$
+DECLARE
+    w jsonb := public.admin_my_work('00000000-0000-0000-0000-0000000000a1', current_setting('test.now')::timestamptz);
+BEGIN
+    IF (w #>> '{done,count}')::int <> (SELECT done FROM before_ticks) + 2 THEN
+        RAISE EXCEPTION 'ticks taken back were counted: % before, % now', (SELECT done FROM before_ticks), w #>> '{done,count}';
+    END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(w #> '{done,items}') e
+                WHERE e ->> 'action' = 'staff_task_reopened' OR e #>> '{details,task_id}' = 'back') THEN
+        RAISE EXCEPTION 'a tick taken back is on the done list: %', w #> '{done,items}';
+    END IF;
+END;
+$ticks$;
+
 -- Grants: service role only.
 DO $grants$
 BEGIN

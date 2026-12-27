@@ -5,7 +5,7 @@
 // =====================================================================
 // Beside its points, delivery fees and discount screens the editor shows
 // the shop's real checkout. This plays the shopper there: it puts the
-// merchant's code on the cart, picks a governorate in the form, brings the
+// merchant's code on the cart, writes a governorate in the address, brings the
 // line the screen changes into view with a ring around it, and tells the
 // editor whether that line is on the page at all (`part_shown`), so the
 // editor can say why when it is not.
@@ -16,6 +16,7 @@
 
 import { useEffect } from "react";
 import type { DiscountCode } from "@scheniders/shared";
+import { governorateLabel } from "@scheniders/shared/governorates";
 import { useCart } from "@/lib/cart-store";
 import { isAllowedParentOrigin, platformTargetOrigin } from "@/lib/preview-origin";
 
@@ -53,15 +54,16 @@ function readSpot(data: unknown): SpotMessage | null {
   };
 }
 
-/** Picks the governorate the way a shopper does, in the form's own list, so
- *  every price on the page follows it. */
-function pickGovernorate(code: string): void {
-  const select = document.querySelector<HTMLSelectElement>('select[name="governorate"]');
-  if (!select || select.value === code) return;
-  // React reads a change event only when the value was set past its own
+/** Writes the governorate the way a shopper does, in the form's address box,
+ *  so every price on the page follows it. */
+function writeGovernorate(code: string): void {
+  const box = document.querySelector<HTMLTextAreaElement>('textarea[name="address"]');
+  const name = governorateLabel(code, "ar");
+  if (!box || box.value === name) return;
+  // React reads an input event only when the value was set past its own
   // tracking, on the element's prototype.
-  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(select, code);
-  select.dispatchEvent(new Event("change", { bubbles: true }));
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, name);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 export function PreviewSettingSpot(): null {
@@ -117,7 +119,7 @@ export function PreviewSettingSpot(): null {
       spot = next;
       told = null;
       useCart.getState().setCoupon(next.coupon);
-      if (next.governorate) pickGovernorate(next.governorate);
+      if (next.governorate) writeGovernorate(next.governorate);
       soon();
     };
     window.addEventListener("message", onMessage);

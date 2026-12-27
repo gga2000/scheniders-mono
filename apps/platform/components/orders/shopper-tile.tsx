@@ -5,8 +5,8 @@ import type { LucideIcon } from "lucide-react";
 import { useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 
-/** Waiting for the shop, agreed with the shopper, changed by the shopper, or over and only a record. */
-export type ShopperTileTone = "waiting" | "agreed" | "edited" | "closed";
+/** Waiting for the shop, agreed with the shopper, changed by the shopper, over and only a record, or the owner's own test. */
+export type ShopperTileTone = "waiting" | "agreed" | "edited" | "closed" | "test";
 
 const TONE: Record<ShopperTileTone, { box: string; icon: string; soft: string }> = {
     waiting: {
@@ -29,6 +29,11 @@ const TONE: Record<ShopperTileTone, { box: string; icon: string; soft: string }>
         icon: "bg-[var(--background)] text-muted",
         soft: "text-foreground/80",
     },
+    test: {
+        box: "border-dashed border-purple-300 bg-purple-50 text-purple-950 dark:border-purple-400/40 dark:bg-purple-500/10 dark:text-purple-50",
+        icon: "bg-purple-600 text-white dark:bg-purple-500",
+        soft: "text-purple-900 dark:text-purple-100/85",
+    },
 };
 
 const MARK = "relative flex items-center justify-center";
@@ -50,6 +55,7 @@ interface ShopperTileProps {
  * One thing the shopper did on their own order page, the same tile on the order
  * card and in the order window. With room the words sit under the title; in a
  * phone's width they take their own line under it, never squeezed beside the button.
+ * The owner's own test order says so in the same tile (card/own-test-band.tsx).
  */
 export function ShopperTile({ tone, icon: Icon, title, mark, words, action, children }: ShopperTileProps) {
     const look = TONE[tone];

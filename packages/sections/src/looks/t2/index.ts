@@ -16,5 +16,6 @@ import { voltGrid } from "./volt/grid";
 export const t2Looks: LookPack = {
   grids: { [VOLT_ID]: voltGrid, [NIGHTDESK_ID]: nightGrid, [ENAMEL_ID]: enamelGrid, [LIVERY_ID]: liveryGrid, [WORKSHOP_ID]: workshopGrid },
   headers: { [VOLT_ID]: VoltHeader, [NIGHTDESK_ID]: NightHeader, [ENAMEL_ID]: EnamelHeader, [LIVERY_ID]: LiveryHeader, [WORKSHOP_ID]: WorkshopHeader },
+  headerOverHero: [NIGHTDESK_ID, LIVERY_ID],
   footers: { [VOLT_ID]: VoltFooter, [NIGHTDESK_ID]: NightFooter, [ENAMEL_ID]: EnamelFooter, [LIVERY_ID]: LiveryFooter, [WORKSHOP_ID]: WorkshopFooter },
 };

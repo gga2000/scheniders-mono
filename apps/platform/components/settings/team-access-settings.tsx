@@ -150,7 +150,7 @@ export function TeamAccessSettings() {
                             className={cn(
                                 "flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors",
                                 selected
-                                    ? "border-transparent bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900"
+                                    ? "border-transparent bg-stone-900 text-stone-50 dark:bg-[#dcfb3a] dark:text-stone-900 max-md:dark:bg-white"
                                     : "border-[var(--card-border)] bg-[var(--card-bg)] text-muted hover:border-stone-400 hover:text-foreground",
                             )}
                         >

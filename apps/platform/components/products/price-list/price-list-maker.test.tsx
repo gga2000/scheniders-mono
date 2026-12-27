@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { NO_LIVE_OFFERS } from "@scheniders/shared";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { NO_LIVE_OFFERS, PRICE_LIST_LOOKS } from "@scheniders/shared";
 import type { PriceListToSave } from "@/hooks/use-price-lists";
 import type { MyPriceLists } from "@/lib/price-list";
 import type { TenantRow } from "@/lib/frame-reads";
@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-price-lists", () => ({
 }));
 vi.mock("@/lib/open-whatsapp-chat", () => ({ openWhatsAppChat: openChat }));
 vi.mock("@/hooks/use-toast", () => ({ toast: { warning: warn, error: vi.fn(), success: vi.fn() } }));
-vi.mock("@scheniders/sections/price-list/fonts", () => ({ PRICE_LIST_FONTS: { menu: "", shanasheel: "", poster: "" } }));
+vi.mock("@scheniders/sections/price-list/fonts", () => ({ PRICE_LIST_FONTS: {} }));
 
 import { PriceListMaker } from "./price-list-maker";
 
@@ -85,6 +85,24 @@ describe("the price list maker", () => {
         ]);
         expect(stoodOn).toEqual([NINE]);
         expect(screen.getByText("priceList.saved")).toBeTruthy();
+    });
+
+    it("shows every look with the shop's own products, and saves the one picked large", async () => {
+        show();
+        const looks = (place: HTMLElement) => within(place).getAllByRole("radio");
+        const picked = (place: HTMLElement) => looks(place).filter((look) => look.getAttribute("aria-checked") === "true").map((look) => look.textContent);
+        const row = screen.getByRole("radiogroup", { name: "priceList.look.label" });
+        expect(looks(row)).toHaveLength(PRICE_LIST_LOOKS.length);
+        expect(picked(row)).toEqual([expect.stringMatching(/Envoy.*priceList\.look\.menu$/)]);
+        fireEvent.click(screen.getByRole("button", { name: /priceList\.looks\.all/ }));
+        const gallery = screen.getByRole("dialog", { name: "priceList.looks.title" });
+        expect(looks(gallery)).toHaveLength(PRICE_LIST_LOOKS.length);
+        expect(picked(gallery)).toEqual([expect.stringContaining("priceList.look.menu")]);
+        fireEvent.click(within(gallery).getByRole("radio", { name: /priceList\.look\.velvet/ }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(picked(row)).toEqual([expect.stringMatching(/priceList\.look\.velvet$/)]);
+        await later(800);
+        expect(save.mock.calls).toEqual([[expect.objectContaining({ kind: "retail", look: "velvet" })]]);
     });
 
     it("keeps a change when the page is left before it was saved", () => {
@@ -214,6 +232,8 @@ describe("the price list maker", () => {
         show();
         expect(tick("Fusion").matches(":disabled")).toBe(true);
         expect(screen.queryByRole("button", { name: "priceList.tickAll" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /priceList\.looks\.all/ })).toBeNull();
+        expect(screen.getAllByRole("radio").every((look) => look.matches(":disabled"))).toBe(true);
         expect((screen.getByRole("button", { name: "priceList.copyLink" }) as HTMLButtonElement).disabled).toBe(false);
         cleanup();
         show({});

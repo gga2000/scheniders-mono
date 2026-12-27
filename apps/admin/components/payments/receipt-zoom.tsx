@@ -45,13 +45,13 @@ export function ReceiptZoom({ open, onOpenChange, src, alt, onError }: ReceiptZo
             <button
               type="button"
               onClick={() => setClose(!close)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-[13px] font-semibold hover:bg-foreground/5"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--card-border)] px-3 py-1.5 text-xs font-semibold hover:bg-foreground/5"
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
             </button>
             <Dialog.Close
-              aria-label={t("Close", "سكّر")}
+              aria-label={t("Close", "سد")}
               className="shrink-0 rounded-lg p-1.5 text-foreground/70 transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
               <X className="h-4 w-4" />

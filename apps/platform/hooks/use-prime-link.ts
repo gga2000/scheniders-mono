@@ -93,6 +93,23 @@ export interface PrimeSendProgress {
     retry?: { attempt: number; of: number };
 }
 
+/** The read behind usePrimeConnection, for code that needs the answer once (hooks/use-label-brand.ts). */
+export const primeConnectionRead = (tenantId: string | null) => ({
+    queryKey: ["prime-link", "connection", tenantId],
+    queryFn: async (): Promise<PrimeConnectionState> => {
+        const res = await authedFetch("/api/prime/connection", { });
+        if (!res.ok) throw new Error(`Prime link status failed: ${res.status}`);
+        const answer = connectionSchema.parse(await res.json());
+        return {
+            connected: answer.connected,
+            branchName: answer.branchName ?? null,
+            checked: true,
+            failed: false,
+            syncLateMinutes: primeSyncLateMinutes(answer.syncedAt ?? null, Date.now()),
+        };
+    },
+});
+
 /**
  * Whether the tenant ships through the Prime API (a switched-on
  * prime_connections row). One request per page, shared by every caller.
@@ -102,23 +119,11 @@ export function usePrimeConnection(): PrimeConnectionState {
     const { session, tenantId } = useAuth();
     const token = session?.access_token ?? "";
     const connection = useQuery({
-        queryKey: ["prime-link", "connection", tenantId],
+        ...primeConnectionRead(tenantId),
         // Keyed by tenant, so asking before the tenant is known only fetched the
         // same answer twice (once under an empty key) during the first load.
         enabled: token !== "" && !!tenantId,
         staleTime: 5 * 60_000,
-        queryFn: async (): Promise<PrimeConnectionState> => {
-            const res = await authedFetch("/api/prime/connection", { });
-            if (!res.ok) throw new Error(`Prime link status failed: ${res.status}`);
-            const answer = connectionSchema.parse(await res.json());
-            return {
-                connected: answer.connected,
-                branchName: answer.branchName ?? null,
-                checked: true,
-                failed: false,
-                syncLateMinutes: primeSyncLateMinutes(answer.syncedAt ?? null, Date.now()),
-            };
-        },
     });
     if (connection.data) return connection.data;
     return connection.isError ? { ...NOT_CONNECTED, failed: true } : NOT_CONNECTED;

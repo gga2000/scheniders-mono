@@ -29,6 +29,15 @@ describe("thank-you parcel", () => {
     expect(page.querySelector("code")?.textContent).toBe("SH-0001");
   });
 
+  it("has a label as wide as the number, whatever face the shop is set in, that stays on the side it is stuck to", () => {
+    const css = readFileSync(join(__dirname, "helpers/parcel.tsx"), "utf8").split("const CSS = `")[1] ?? "";
+    const label = css.match(/^\.p-label\{.*$/m)?.[0] ?? "";
+    const px = (name: string) => Number(label.match(new RegExp(`[{;]${name}:(\\d+)px`))?.[1]);
+    expect(label).not.toMatch(/[{;]width:/);
+    expect(px("min-width")).toBeGreaterThan(0);
+    expect(px("left") + px("max-width")).toBeLessThan(150);
+  });
+
   it("goes when the merchant hides it", () => {
     expect(thankYou({ hide_parcel: true }).querySelector("[data-parcel]")).toBeNull();
   });

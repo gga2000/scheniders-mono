@@ -18,7 +18,7 @@ vi.mock("@/components/layout/quiet-link", () => ({ QuietLink: (props: ComponentP
 const photo = (look: PhotoLook, over: Partial<SetPhoto> = {}): SetPhoto => ({ id: look, look, words: null, state: "ready", url: `https://shop.test/${look}.jpg`, failure: null, inSet: true, createdAt: 0, ...over });
 const setOf = (photos: SetPhoto[], over: Partial<PhotoSet> = {}): PhotoSet => ({
     id: "s1", productId: "p1", original: "https://shop.test/own.jpg", replaces: "https://shop.test/own.jpg", side: null, background: "sand", photos,
-    working: photos.filter(({ state }) => state === "working").length, ready: photos.filter(({ state }) => state === "ready").length, worth: 0, used: [], ...over,
+    working: photos.filter(({ state }) => state === "working").length, ready: photos.filter(({ state }) => state === "ready").length, worth: 0, used: [], seasonEnds: null, ...over,
 });
 const FOUR = [photo("clean"), photo("auto"), photo("side"), photo("close")];
 
@@ -34,7 +34,7 @@ const open = (set: PhotoSet, over: Partial<PhotoEditOffer> = {}) =>
         <LanguageProvider>
             <SetOpen
                 set={set}
-                edits={{ offer: { on: true, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: PACKS, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, ...over }, groups: [], sets: [set], startSet, keepSet, buyPack, dropSet, start: vi.fn(), keep: vi.fn(), turnDown: vi.fn(), restore: vi.fn() }}
+                edits={{ offer: { on: true, freeLeft: 0, planPhotos: 0, packLeft: 0, packs: PACKS, feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null, ...over }, groups: [], sets: [set], startSet, startMany: vi.fn(), saveLook: vi.fn(), keepSet, buyPack, dropSet, start: vi.fn(), keep: vi.fn(), turnDown: vi.fn(), restore: vi.fn() }}
                 onUsed={onUsed}
                 onDropped={onDropped}
             />

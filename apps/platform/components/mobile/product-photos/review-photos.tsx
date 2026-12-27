@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
@@ -11,6 +11,9 @@ import { priceOfAll } from "@/lib/product-photos/photo-sets";
 import { reviewed, type ReviewPhoto, type ReviewRow } from "@/lib/product-photos/review";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn, formatIQD } from "@/lib/utils";
+import { ExampleCorner } from "./example-corner";
+import { PhotosHeader } from "./photos-header";
+import { PickTick } from "./pick-tick";
 import { SetFooter } from "./set-footer";
 import { WalletShort } from "./wallet-short";
 
@@ -22,16 +25,15 @@ interface ReviewPhotosProps {
     onBack: () => void;
 }
 
-/** On a computer: the finished photos of all products on one page, all ticked, and used together (Ali's pick, 25 Dec 2026). */
+/** The finished photos of all products on one page, all ticked, and used together: always on a computer, on a phone when many wait (Ali's pick, 25 Dec 2026). */
 export function ReviewPhotos({ products, edits, onLook, onBack }: ReviewPhotosProps) {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     const dir = useTextDir();
     const { offer, keep, keepSet } = edits;
     /** What was changed by hand: a photo that comes in meanwhile starts ticked like the others. */
     const [changed, setChanged] = useState<ReadonlyMap<string, boolean>>(() => new Map());
     const [saving, setSaving] = useState(false);
     const [short, setShort] = useState(false);
-    const Back = language === "ar" ? ArrowRight : ArrowLeft;
 
     const rows = reviewed(edits);
     const isOn = (photo: ReviewPhoto) => changed.get(photo.id) ?? photo.first;
@@ -81,56 +83,50 @@ export function ReviewPhotos({ products, edits, onLook, onBack }: ReviewPhotosPr
     };
 
     return (
-        <div dir={dir} data-testid="review-photos" className="mx-auto max-w-6xl space-y-5 px-4 pb-10 pt-3">
-            <header className="flex items-center gap-2">
-                <button type="button" onClick={onBack} aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/5">
-                    <Back className="h-6 w-6" aria-hidden />
-                </button>
-                <div className="min-w-0 flex-1">
-                    <h1 className="text-2xl font-bold leading-tight text-foreground">{t("photos.review.title")}</h1>
-                    <p className="text-sm text-[var(--foreground-muted)]">{t("photos.review.how")}</p>
-                </div>
+        <div dir={dir} data-testid="review-photos" className="mx-auto max-w-xl space-y-4 px-4 pb-48 pt-3 md:max-w-[1480px] md:pb-10 md:pt-4">
+            <PhotosHeader title={t("photos.review.title", { count: total })} under={total > 0 && t("photos.review.how")} onBack={onBack}>
                 {total > 0 && (
-                    <button type="button" disabled={saving} onClick={() => tickAll(count === 0)} className="h-11 rounded-full bg-foreground/8 px-4 text-sm font-bold text-foreground">
+                    <button type="button" disabled={saving} onClick={() => tickAll(count === 0)} className="h-11 rounded-full px-2 text-[15px] font-bold text-[var(--foreground-muted)] hover:text-foreground">
                         {t(count === 0 ? "photos.pro.all" : "photos.pro.clear")}
                     </button>
                 )}
-            </header>
+            </PhotosHeader>
 
             {rows.length === 0 && <p className="rounded-3xl bg-[var(--card-bg)] p-8 text-center text-base text-foreground">{t("photos.compare.nothing")}</p>}
-            {rows.map((row) => (
-                <section key={row.key} data-testid="review-row" className="flex items-start gap-5 rounded-3xl bg-[var(--card-bg)] p-4">
-                    <div className="w-36 shrink-0 space-y-2">
-                        <span className="relative block">
-                            <ThumbImg src={row.original} size={144} alt="" className="aspect-square w-full rounded-2xl object-cover" />
-                            <span className="absolute bottom-2 start-2 rounded-full bg-[#1d1715] px-2.5 py-0.5 text-[13px] font-bold text-white">{t("photos.compare.mine")}</span>
-                        </span>
-                        <h2 className="line-clamp-2 text-base font-bold leading-snug text-foreground">{nameOf(row.productId)}</h2>
-                        <button type="button" disabled={saving} onClick={() => onLook(row)} className="h-10 w-full rounded-xl bg-foreground/8 text-sm font-bold text-foreground hover:bg-foreground/12">
-                            {t("photos.review.look")}
-                        </button>
-                    </div>
-                    <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
-                        {row.photos.map((photo) => {
-                            const on = isOn(photo);
-                            const name = photo.words ?? t(`photos.look.${photo.look}`);
-                            return (
-                                <li key={photo.id}>
-                                    <button type="button" aria-pressed={on} aria-label={t("photos.set.tick", { name })} disabled={saving} onClick={() => tick(row, photo)} className="w-full space-y-1.5">
-                                        <span className={cn("relative block overflow-hidden rounded-2xl", on ? "ring-[3px] ring-[#d91f36]" : "opacity-60")}>
-                                            <ThumbImg src={photo.url} size={220} alt="" className="aspect-square w-full object-cover" />
-                                            <span className={cn("absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full border-2 border-white shadow-[0_2px_8px_rgba(29,23,21,0.35)]", on ? "bg-[#d91f36] text-white" : "bg-[#1d1715]/35")}>
-                                                {on && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
-                                            </span>
-                                        </span>
-                                        <span className={cn("block truncate text-center text-sm text-foreground", on ? "font-bold" : "font-medium")}>{name}</span>
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </section>
-            ))}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-x-4 md:gap-y-5">
+                {rows.map((row) => {
+                    const name = nameOf(row.productId);
+                    return (
+                        // Each product's photos stand on the same wall as the others'.
+                        <section key={row.key} data-testid="review-row" aria-label={name} className="contents">
+                            {row.photos.map((photo) => {
+                                const on = isOn(photo);
+                                const look = photo.words ?? t(`photos.look.${photo.look}`);
+                                return (
+                                    <div key={photo.id} className="min-w-0">
+                                        <div className="relative">
+                                            <button type="button" disabled={saving} onClick={() => onLook(row)} aria-label={t("photos.set.open", { name: `${name}، ${look}` })} className="relative block aspect-square w-full overflow-hidden rounded-[22px] bg-foreground/8">
+                                                <ThumbImg src={photo.url} size={260} alt="" className={cn("h-full w-full object-cover", !on && "opacity-50")} />
+                                                <ExampleCorner className="bottom-2 end-2 w-[34%] rounded-2xl border-[3px]">
+                                                    <ThumbImg src={row.original} size={80} alt="" className="h-full w-full object-cover" />
+                                                </ExampleCorner>
+                                            </button>
+                                            {/* As large as a thumb needs, around a smaller circle. */}
+                                            <button type="button" aria-pressed={on} aria-label={t("photos.set.tick", { name: look })} disabled={saving} onClick={() => tick(row, photo)} className="absolute end-0 top-0 grid h-13 w-13 place-items-center">
+                                                <PickTick on={on} className="h-8 w-8" />
+                                            </button>
+                                        </div>
+                                        <p className="mt-2 px-0.5">
+                                            <b className="line-clamp-1 text-[15px] font-semibold leading-snug text-foreground">{name}</b>
+                                            <span className="line-clamp-1 text-[13px] text-[var(--foreground-muted)]">{look}</span>
+                                        </p>
+                                    </div>
+                                );
+                            })}
+                        </section>
+                    );
+                })}
+            </div>
 
             {rows.length > 0 && (
                 <SetFooter>

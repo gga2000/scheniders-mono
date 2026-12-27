@@ -3,6 +3,7 @@ import { BOOT_ORDERS_GLOBAL, BOOT_ORDERS_MAX_AGE_MS, NARROWED } from "@/lib/boot
 import { PAINT_FIRST_GLOBAL, type FirstPage } from "@/lib/boot/first-text";
 import { BOOT_REPORT_GLOBAL } from "@/lib/boot/report";
 import { BOOK_INDEX_KEY, BOOK_MAX_AGE_MS } from "@/lib/orders/persisted-book";
+import { PHONE_WIDTH } from "@/lib/phone-route";
 import { SIDEBAR_STORAGE_KEY } from "@/lib/sidebar-state";
 import { GOAL_ASK_CLOSED_KEY, GOAL_SPAN_KEY } from "@/lib/goals/goal-top";
 import { FINANCE_PERIOD_STORAGE_KEY } from "@/lib/finance/period";
@@ -14,13 +15,15 @@ const HOME: FirstPage = "home";
 const CUSTOMERS: FirstPage = "customers";
 const ORDERS: FirstPage = "orders";
 const PRODUCTS: FirstPage = "products";
+const PHONE: FirstPage = "phone";
 
 /**
  * The head script that starts the first-load read (lib/boot/schema.ts) as soon
  * as the page's HTML is parsed, while its code is still downloading. It sends
  * the page and the choices the page will open on: /dashboard's `?range=`,
  * the period /finances and /reports share, kept in this browser, and whether
- * /customers or /products was opened by a link with a choice in it. The answer waits on
+ * /customers or /products was opened by a link with a choice in it. It says so when the window is a
+ * phone's, whose pages open on reads of their own. The answer waits on
  * `window.__fermiBoot` for the auth provider to take (lib/boot/take.ts).
  *
  * On /orders it also asks for the list itself (lib/boot/orders.ts), with the
@@ -33,8 +36,8 @@ const PRODUCTS: FirstPage = "products";
  * (lib/boot/first-text.ts). While the page still shows grey outlines, the
  * script writes that text into them (as text, never as HTML), so it is read
  * seconds before the page's code is in. Only where the page will show the same
- * in the same places: a wide screen, Arabic, the list's full cards, and on Products
- * the view, order and card facts it comes with.
+ * in the same places: Arabic, and on a wide screen the list's full cards, and on Products
+ * the view, order and card facts it comes with. A phone's pages have one view each.
  *
  * It never fails the page: a failed or timed-out request resolves to status 0,
  * and the app then reads as it always did.
@@ -47,7 +50,8 @@ export const BOOT_SCRIPT = `(function () {
   "use strict";
   var path = location.pathname;
   if (${SIGNED_OUT_PAGES}.test(path)) return;
-  var q = new URLSearchParams({ path: path });
+  var phone = window.innerWidth < ${PHONE_WIDTH}, q = new URLSearchParams({ path: path });
+  if (phone) q.set("phone", "1");
   var range = new URLSearchParams(location.search).get("range");
   if (range) q.set("range", range);
   var period = null;
@@ -69,20 +73,30 @@ export const BOOT_SCRIPT = `(function () {
   function arabicFrom(width) { return innerWidth >= width && localStorage.getItem("schneiders_language") !== "en"; }
   function paintFirst(page, answer, read) {
     var first = null, at = 0, user = null, shop = null;
+    function each(what, work) {
+      var found = document.querySelectorAll('[data-first="' + page + '"]' + what);
+      for (var i = 0; i < found.length; i++) work(found[i]);
+    }
     function draw() {
       if (!first) return;
       var mine = Date.now() - at < ${BOOT_ORDERS_MAX_AGE_MS} && (!user || user === first.userId) && (!shop || shop === first.tenantId);
-      var cards = document.querySelectorAll('[data-first="' + page + '"]');
-      for (var c = 0; c < cards.length; c++) {
-        var row = mine ? first.first[cards[c].getAttribute("data-row")] : null, lines = cards[c].querySelectorAll("[data-line]");
-        for (var l = 0; l < lines.length; l++) {
-          var text = row ? String(row[lines[l].getAttribute("data-line")] || "") : "";
-          if (lines[l].tagName === "IMG") {
-            if (!text) lines[l].removeAttribute("srcset"); else if (lines[l].getAttribute("srcset") !== text) lines[l].setAttribute("srcset", text);
-          } else if (lines[l].textContent !== text) lines[l].textContent = text;
-        }
-        if (row) cards[c].setAttribute("data-filled", row.look || ""); else cards[c].removeAttribute("data-filled");
-      }
+      function rowOf(el) { return mine && first.first[el.closest("[data-first]").getAttribute("data-row")]; }
+      function fieldOf(el, name) { var row = rowOf(el); return row ? String(row[el.getAttribute(name)] || "") : ""; }
+      each("", function (card) {
+        var row = rowOf(card);
+        if (row) card.setAttribute("data-filled", row.look || ""); else card.removeAttribute("data-filled");
+      });
+      each(" [data-line]", function (line) {
+        var text = fieldOf(line, "data-line"), into = line.getAttribute("data-into");
+        if (!into) { if (line.textContent !== text) line.textContent = text; }
+        else if (!text) line.removeAttribute(into);
+        else if (line.getAttribute(into) !== text) line.setAttribute(into, text);
+      });
+      each(" [data-colour]", function (el) {
+        (el.firstColours || []).forEach(function (name) { el.classList.remove(name); });
+        el.firstColours = fieldOf(el, "data-colour").split(" ").filter(Boolean);
+        el.firstColours.forEach(function (name) { el.classList.add(name); });
+      });
     }
     var paint = window[${JSON.stringify(PAINT_FIRST_GLOBAL)}] = function (userId, tenantId) { user = userId; shop = tenantId; draw(); };
     answer.then(function (result) {
@@ -96,6 +110,7 @@ export const BOOT_SCRIPT = `(function () {
   var boot = window[${JSON.stringify(BOOT_GLOBAL)}] = ask("/api/boot?" + q.toString());
   function ofSession(body) { return body.session && { userId: body.session.userId, tenantId: body.session.tenantId, first: body.first }; }
   try {
+    if (phone && path !== "/orders" && !location.search && arabicFrom(0)) paintFirst(${JSON.stringify(PHONE)}, boot, ofSession);
     if (path === "/dashboard" && arabicFrom(768)) paintFirst(${JSON.stringify(HOME)}, boot, function (body) {
       var home = ofSession(body), goal = home && home.first && home.first[0];
       if (goal) {
@@ -123,9 +138,12 @@ export const BOOT_SCRIPT = `(function () {
     for (var k in f) if (!/^(dateFrom|dateTo|status|riskLevel|adChannel|adCampaign|offerCode|searchQuery)$/.test(k) && f[k] != null && f[k] !== "") return ${JSON.stringify(NARROWED)};
     return String(f.status || "").slice(0, 40);
   }
-  function plainCards() {
+  /** Whose outlines take the list's text: the phone's cards, or the wide page's full ones. */
+  function cardsOf() {
     var look = kept("orders-ui-store");
-    return arabicFrom(768) && !look.primeQueue && !look.compactView && look.viewMode !== "table" && look.viewMode !== "kanban";
+    if (look.primeQueue || !arabicFrom(0)) return null;
+    if (phone) return ${JSON.stringify(PHONE)};
+    return look.compactView || look.viewMode === "table" || look.viewMode === "kanban" ? null : ${JSON.stringify(ORDERS)};
   }
   try {
     var saved = [], held = JSON.parse(localStorage.getItem(${JSON.stringify(BOOK_INDEX_KEY)}) || "{}"), day = 864e5, zone = 108e5;
@@ -145,8 +163,8 @@ export const BOOT_SCRIPT = `(function () {
         if (book.indexOf("orders-book:" + opens[j][0]) === 0 && book.slice(-key.length - 1) === ":" + key) return;
       }
     }
-    var list = window[${JSON.stringify(BOOT_ORDERS_GLOBAL)}] = ask("/api/boot/orders?filters=" + encodeURIComponent(JSON.stringify(saved)));
-    if (!plainCards()) return;
-    paintFirst(${JSON.stringify(ORDERS)}, list, function (body) { return body; });
+    var list = window[${JSON.stringify(BOOT_ORDERS_GLOBAL)}] = ask("/api/boot/orders?filters=" + encodeURIComponent(JSON.stringify(saved)) + (phone ? "&phone=1" : ""));
+    var cards = cardsOf();
+    if (cards) paintFirst(cards, list, function (body) { return body; });
   } catch (e) { /* storage blocked or unreadable: the page reads its list itself */ }
 })();`;

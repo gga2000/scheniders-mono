@@ -81,10 +81,6 @@ export const S = {
   whatsapp: { ar: "راسل المتجر واتساب", en: "Message the shop on WhatsApp" },
 
   // Forms
-  governorate: { ar: "المحافظة", en: "Governorate" },
-  pickGovernorate: { ar: "اختار المحافظة", en: "Choose a governorate" },
-  area: { ar: "المنطقة", en: "Area" },
-  addressDetails: { ar: "العنوان وأقرب نقطة دالة", en: "Address and nearest landmark" },
   phone: { ar: "رقم الموبايل", en: "Phone number" },
   phoneBody: { ar: "المندوب يتصل على هذا الرقم.", en: "The driver calls this number." },
   save: { ar: "احفظ", en: "Save" },

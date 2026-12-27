@@ -45,6 +45,8 @@ const TOP_HEIGHT = 656;
 const LONG_FROM = 2600;
 const LONG_TO = 3600;
 const px = (css) => Math.round((css * PICTURE_WIDTH) / PHONE.width);
+/** What the pages take for now: a look that follows the hour shows its day. */
+const MORNING = new Date("2026-12-25T10:09:00+03:00");
 
 const EVERY_LOOK = Object.keys(JSON.parse(readFileSync(join(STORE, "lib/look-shops/shops/index.json"), "utf8")));
 const asked = process.argv.slice(2);
@@ -186,14 +188,16 @@ async function visit(browser, port, look, window, take) {
         ...window,
     });
     try {
+        await context.clock.setFixedTime(MORNING);
         const page = await context.newPage();
         const problems = new Set();
         page.on("pageerror", (error) => problems.add(error.message));
         page.on("response", (res) => res.status() >= 400 && !res.url().includes("/_vercel/") && problems.add(`${res.status()} ${res.url()}`));
         await page.goto(`http://preview-${look.replaceAll("_", "-")}.localhost:${port}/`, { waitUntil: "load", timeout: 120_000 });
-        // The line over a preview shop is not part of the look.
-        await page.locator("[data-look-strip]").waitFor({ state: "attached" });
-        await page.addStyleTag({ content: "nextjs-portal,[data-look-strip]{display:none!important}" });
+        // The line over a preview shop is not part of the look. It goes, not
+        // hides: an opening as tall as the screen leaves room for it while it is there.
+        await page.locator("[data-look-strip]").evaluate((strip) => strip.remove());
+        await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
         const taken = await take(page, problems);
         if (problems.size > 0) throw new Error([...problems].join("\n  "));
         return taken;
@@ -238,16 +242,20 @@ function onComputer(browser, port, look) {
     });
 }
 
+/** Saves a picture under `most` bytes, the most look-pictures.test.ts allows:
+ *  leather or cloth that fills the screen weighs far more than a flat wall. */
+async function save(picture, file, quality, most) {
+    const data = await sharp(picture).webp({ quality, effort: 6, smartSubsample: true }).toBuffer();
+    if (data.length >= most && quality > 40) return save(picture, file, quality - 6, most);
+    writeFileSync(file, data);
+}
+
 async function takePictures(browser, port, look) {
     const picture = await onPhone(browser, port, look);
     const computer = await onComputer(browser, port, look);
     const file = (kind) => join(OUT, `${look}${kind}.webp`);
     const firstScreen = await sharp(picture).extract({ left: 0, top: 0, width: PICTURE_WIDTH, height: px(TOP_HEIGHT) }).png().toBuffer();
-    await Promise.all([
-        sharp(picture).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(file("")),
-        sharp(firstScreen).webp({ quality: 76, effort: 6, smartSubsample: true }).toFile(file("-top")),
-        sharp(computer).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(file("-wide")),
-    ]);
+    await Promise.all([save(picture, file(""), 72, 260_000), save(firstScreen, file("-top"), 76, 60_000), save(computer, file("-wide"), 72, 80_000)]);
     grounds[look] = await groundOf(sharp(firstScreen));
     const sizes = ["-top", "", "-wide"].map((kind) => `${Math.round(statSync(file(kind)).size / 1024)} KB`);
     console.log(`${look}  top, long, wide: ${sizes.join(", ")}`);

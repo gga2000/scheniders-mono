@@ -11,7 +11,7 @@ import { ComparePhotos } from "./compare-photos";
 /** Looking through the new photos: what each button does, what it costs, and what comes next. */
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/use-toast", () => ({ toast: { error: toastError } }));
+vi.mock("@/hooks/use-toast", () => ({ toast: { error: toastError, success: vi.fn() } }));
 // Its fetch-ahead needs the app's router and query client (quiet-link.test.tsx covers that); here only the link matters.
 vi.mock("@/components/layout/quiet-link", () => ({ QuietLink: (props: ComponentProps<"a">) => <a {...props} /> }));
 
@@ -35,7 +35,7 @@ const tryOf = (product: string): ReadyTry => {
         words: null,
         side_url: null,
         set_id: null,
-        in_set: false,
+        in_set: false, season_ends: null,
     };
 };
 const groupOf = (product: string, over: Partial<PhotoGroup> = {}): PhotoGroup => {
@@ -62,6 +62,7 @@ const product = (id: string, name: string): ShelfProduct => ({ id, name, imageUr
 const products = [product("rose", "عطر الورد"), product("oud", "عطر العود")];
 
 const start = vi.fn<PhotoEdits["start"]>(async () => []);
+const startSet = vi.fn<PhotoEdits["startSet"]>(async () => []);
 const keep = vi.fn<PhotoEdits["keep"]>(async () => undefined);
 const turnDown = vi.fn<PhotoEdits["turnDown"]>(async () => undefined);
 
@@ -71,10 +72,12 @@ function Shop({ first, freeLeft, onSet }: { first: PhotoGroup[]; freeLeft: numbe
     const [groups, setGroups] = useState(first);
     const without = (key: string) => setGroups((list) => list.filter((group) => group.key !== key));
     const edits: PhotoEdits = {
-        offer: { on: true, freeLeft, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 },
+        offer: { on: true, freeLeft, planPhotos: 0, packLeft: 0, packs: [], feeIqd: 100, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null },
         groups,
         sets: [],
-        startSet: vi.fn(),
+        startSet,
+        startMany: vi.fn(),
+        saveLook: vi.fn(),
         keepSet: vi.fn(),
         buyPack: async () => undefined,
         dropSet: vi.fn(),
@@ -123,17 +126,17 @@ describe("looking through the new photos", () => {
     it("lets a new photo be used only once it was seen", () => {
         open([groupOf("rose")], { see: false });
         expect(stage().dataset.shown).toBe("mine");
-        expect(button("استعمل الجديدة").disabled).toBe(true);
+        expect(button("استعملها بالمتجر").disabled).toBe(true);
         arrive();
         expect(stage().dataset.shown).toBe(`try-${made}`);
-        expect(button("استعمل الجديدة").disabled).toBe(false);
+        expect(button("استعملها بالمتجر").disabled).toBe(false);
     });
 
     it("puts it on the product, shows that, and goes on to the next one until the end", async () => {
         const [rose, oud] = [groupOf("rose"), groupOf("oud")];
         open([rose, oud]);
         expect(screen.getByText("1 من 2")).toBeTruthy();
-        fireEvent.click(button("استعمل الجديدة"));
+        fireEvent.click(button("استعملها بالمتجر"));
         await tick();
         expect(keep.mock.calls).toEqual([[rose.ready[0]]]);
 
@@ -162,28 +165,48 @@ describe("looking through the new photos", () => {
         expect(screen.queryByText(/100/)).toBeNull();
         cleanup();
         open([groupOf("rose")], { freeLeft: 0 });
-        expect(button(/استعمل الجديدة.*100/)).toBeTruthy();
+        expect(button(/استعملها بالمتجر.*100/)).toBeTruthy();
         expect(screen.getByText(/تنخصم.*100.*من محفظتك/)).toBeTruthy();
     });
 
     it("stays on the photo when the wallet is short, and says where to fill it", async () => {
         keep.mockRejectedValueOnce(new PhotoEditRefused("wallet"));
         open([groupOf("rose")], { freeLeft: 0 });
-        fireEvent.click(button(/استعمل الجديدة/));
+        fireEvent.click(button(/استعملها بالمتجر/));
         const link = await screen.findByRole("link", { name: "اشحن المحفظة" });
         expect(link.getAttribute("href")).toContain("section=billing");
-        expect(button(/استعمل الجديدة/).disabled).toBe(false);
+        expect(button(/استعملها بالمتجر/).disabled).toBe(false);
         expect(toastError).not.toHaveBeenCalled();
     });
 
     it("makes another one on the background chosen for it", async () => {
         open([groupOf("rose")]);
-        fireEvent.click(button(/جرّب مرة ثانية.*باقيلك مرتين/));
+        fireEvent.click(button(/سوّيها من جديد.*باقيلك مرتين/));
         const sheet = within(screen.getByTestId("pro-sheet"));
         fireEvent.click(sheet.getByRole("radio", { name: "أبيض" }));
+        fireEvent.click(sheet.getByRole("button", { name: "الكتابة غلط" }));
         fireEvent.click(sheet.getByRole("button", { name: "سوّيها" }));
         await waitFor(() => expect(screen.queryByTestId("pro-sheet")).toBeNull());
-        expect(start.mock.calls).toEqual([[[{ productId: "rose", photo: "https://shop.test/rose.jpg" }], "white"]]);
+        expect(start.mock.calls).toEqual([[[{ productId: "rose", photo: "https://shop.test/rose.jpg" }], "white", "writing"]]);
+    });
+
+    it("has a scene made beside it, and stays on the photo", async () => {
+        open([groupOf("rose")]);
+        fireEvent.click(button("ضيف مشهد"));
+        fireEvent.click(within(screen.getByTestId("add-look")).getByRole("button", { name: /حجر وشمس/ }));
+        await waitFor(() => expect(screen.queryByTestId("add-look")).toBeNull());
+        expect(startSet.mock.calls).toEqual([[[expect.objectContaining({ productId: "rose", photoUrl: "https://shop.test/rose.jpg", background: "sand", look: "stone", inSet: false })]]]);
+        expect(screen.getByText("عطر الورد")).toBeTruthy();
+    });
+
+    it("lays the merchant's own photo over half of the new one, until it is looked at up close", () => {
+        open([groupOf("rose")]);
+        expect(screen.getByTestId("compare-split").querySelector("img")?.src).toBe("https://shop.test/rose.jpg");
+        fireEvent.click(button("كبّر الصورة"));
+        expect(screen.queryByTestId("compare-split")).toBeNull();
+        fireEvent.click(button("صغّر الصورة"));
+        fireEvent.click(button("صورتك"));
+        expect(screen.queryByTestId("compare-split")).toBeNull();
     });
 
     it("tries a failed one again as it was", async () => {

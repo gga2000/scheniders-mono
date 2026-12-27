@@ -27,7 +27,7 @@ const REFUSALS: Record<string, { status: number; error: string }> = {
   bad_amount: { status: 400, error: "The amount must be between 1,000 and 10,000,000 IQD" },
   over_asked: { status: 403, error: "More than the shop sent needs a super admin" },
   reason_required: { status: 400, error: "Say why the receipt is refused (3 to 300 characters)" },
-  override_needs_super_admin: { status: 403, error: "Adding a receipt that was already credited needs a super admin" },
+  override_needs_super_admin: { status: 403, error: "Adding a receipt that was already added needs a super admin" },
   override_reason_required: { status: 400, error: "Say why it is added again (3 to 300 characters)" },
 };
 
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result.error === "repeat_receipt") {
       return NextResponse.json(
         {
-          error: "This receipt was already credited: the same transfer number or the same file is on an approved receipt.",
+          error: "This receipt was already added: the same transfer number or the same file is on an approved receipt.",
           code: "repeat_receipt",
           repeats: result.repeats ?? [],
           can_override: result.can_override ?? false,

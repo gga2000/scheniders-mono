@@ -35,6 +35,8 @@ const PULLS_FROM = 16;
 /** And this far from side to side is a stroke. */
 const STROKE = 30;
 
+/** So long his eyes go on swinging after a blink or a look somewhere else. */
+const SETTLES = 0.8;
 /** Awake, between two blinks, looking ahead: the moment of every still picture. */
 const STILL_CLOCK = 1;
 
@@ -51,6 +53,8 @@ export class Face implements Stage {
     /** What the conversation asked for while he could not be cut short. */
     private next: Mood | null = null;
     private act: Act | null = null;
+    /** The face someone else gave him, for as long as he has nothing of his own to show. */
+    private worn: Move | null = null;
     /** Seconds in this mood, in this act, and in the tick before. */
     private moodFor = 0;
     private actFor = 0;
@@ -63,6 +67,8 @@ export class Face implements Stage {
     private pitch = 0;
     private glance = { yaw: 0, pitch: 0, until: 1.5 };
     private blinkAt = 0.7;
+    /** When something of his face last began to move. */
+    private movedAt = 0;
     private pointer = { x: 0, y: 0, at: -Infinity, way: 0, run: 0, turns: 0 };
     private pokes: number[] = [];
 
@@ -78,8 +84,12 @@ export class Face implements Stage {
     private placed = false;
     private ground = Infinity;
 
-    /** `rightToLeft`: which way his eyes follow a line of words. The same `seed` makes him do the same things. */
-    constructor(rightToLeft = true, seed = Math.floor(Math.random() * 2 ** 32)) {
+    /**
+     * `rightToLeft`: which way his eyes follow a line of words. The same `seed`
+     * makes him do the same things. `led`: someone else decides when he plays,
+     * sleeps and looks somewhere (page/bimo.ts); left alone he only blinks.
+     */
+    constructor(rightToLeft = true, seed = Math.floor(Math.random() * 2 ** 32), private readonly led = false) {
         this.start = rightToLeft ? 1 : -1;
         this.random = randomFrom(seed);
         this.aim();
@@ -95,12 +105,26 @@ export class Face implements Stage {
         this.stir();
     }
 
+    /** His eyes go there for so many seconds, in radians from straight ahead: right and down are above 0. */
+    lookAt(yaw: number, pitch: number, seconds: number): void {
+        // A big turn of the head goes with a blink.
+        if (Math.abs(yaw - this.glance.yaw) > 0.5) this.blinkAt = Math.min(this.blinkAt, this.clock);
+        if (yaw !== this.glance.yaw || pitch !== this.glance.pitch) this.movedAt = this.clock;
+        this.glance = { yaw, pitch, until: this.clock + seconds };
+    }
+
     /** Something he does right now, for a moment. */
     do(act: Act): void {
         this.act = act;
         this.actFor = 0;
         this.before = -1;
         this.luck = this.random();
+    }
+
+    /** How he looks while his body does something (page/looks.ts). Null: as he likes. */
+    wear(look: Move | null): void {
+        if (look !== this.worn) this.movedAt = this.clock;
+        this.worn = look;
     }
 
     /** Words moved: typed, or heard. How the last answer went is old news then, and so is a game. */
@@ -212,6 +236,23 @@ export class Face implements Stage {
     write(into: Drawing): void {
         this.liquid.write(into);
     }
+    /** How he moves, presses and leans as a whole, for a body that follows his face. */
+    get posture(): Required<Body> {
+        return this.liquid.posture;
+    }
+    /** What he does of himself right now, and what he shows. */
+    get doing(): { act: Act | null; mood: Mood } {
+        return { act: this.act, mood: this.mood };
+    }
+    /** Seconds until something of his face moves by itself: 0 while it does. */
+    get rests(): number {
+        if (this.act || this.mood !== "idle" || this.reading || this.clock - this.movedAt < SETTLES) return 0;
+        return Math.max(0, Math.min(this.blinkAt, this.glance.until) - this.clock);
+    }
+    /** Ends what he does of himself. */
+    stop(): void {
+        this.act = null;
+    }
 
     private tick(seconds: number): void {
         this.clock += seconds;
@@ -223,6 +264,7 @@ export class Face implements Stage {
 
         this.moveOn();
         this.lookAround();
+        if (this.clock >= this.blinkAt) this.movedAt = this.clock;
         if (this.clock > this.blinkAt + BLINK) this.blinkAt = this.clock + (this.random() < 0.18 ? 0.16 : 1.6 + 3.9 * this.random());
         this.aim();
         this.liquid.flow(seconds);
@@ -236,7 +278,7 @@ export class Face implements Stage {
         if (this.next && !busy && !this.held) this.begin(this.next);
         if (this.moodFor > ((MOODS[this.mood] as Move).lasts ?? Infinity)) this.begin("idle");
 
-        if (this.act || this.mood !== "idle" || this.reading) return;
+        if (this.led || this.act || this.mood !== "idle" || this.reading) return;
         if (this.clock - this.stirredAt > SLEEPS_AFTER) this.do("sleep");
         else if (this.clock > this.playsAt && this.clock - this.stirredAt > PLAYS_AFTER && this.liquid.size > PLAYS_FROM_SIZE) {
             if (this.bag.length === 0) this.bag = shuffled(PLAY, this.random);
@@ -280,6 +322,7 @@ export class Face implements Stage {
             if (Math.abs(yaw - glance.yaw) > 0.45) this.blinkAt = Math.min(this.blinkAt, this.clock);
             this.glance = { yaw, pitch, until: this.clock + 0.4 };
         } else if (this.clock > glance.until) {
+            this.movedAt = this.clock;
             const luck = random();
             const near = () => (random() - 0.5) * 0.09;
             const until = this.clock + 0.5 + 2 * random();
@@ -294,7 +337,8 @@ export class Face implements Stage {
     }
 
     private aim(): void {
-        const move: Move = this.acts ?? MOODS[this.reading ? "read" : this.mood];
+        const worn = this.mood === "idle" && !this.reading ? this.worn : null;
+        const move: Move = this.acts ?? worn ?? MOODS[this.reading ? "read" : this.mood];
         const t = this.act ? this.actFor : this.moodFor;
         this.used.fill(false);
         this.bodyIs = REST;

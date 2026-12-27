@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 import type { LastActor } from "@/hooks/use-last-actors";
 import { formatWhen } from "@/lib/format";
 import { useConsoleLang } from "@/lib/console-lang";
+import { whoWords } from "@/lib/shop-timeline";
+import { staffActionText } from "@/lib/staff-actions";
+import { staffStepTextAr } from "@/lib/staff-step-words-ar";
 
 const ACTION_LABELS: Record<string, string> = {
   topup: "topped up",
@@ -58,8 +61,12 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
 
   const dimensions = size === "xs" ? "w-5 h-5" : "w-6 h-6";
   const text = size === "xs" ? "text-xs" : "text-xs";
-  const initials = actor.display_name.charAt(0).toUpperCase();
-  const verb = (lang === "ar" ? ACTION_LABELS_AR : ACTION_LABELS)[actor.action] ?? actor.action.replace(/_/g, " ");
+  const name = whoWords(actor.display_name, lang);
+  const initials = name.charAt(0).toUpperCase();
+  // A step with no verb of its own here reads as it does in the bell and on the Team page.
+  const verb =
+    (lang === "ar" ? ACTION_LABELS_AR : ACTION_LABELS)[actor.action] ??
+    (lang === "ar" ? staffStepTextAr(actor.action, null) : staffActionText(actor.action, null));
 
   return (
     <div
@@ -91,8 +98,8 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
         </div>
       )}
       {showLabel && (
-        <span className="text-xs font-semibold text-foreground/70 name-dir truncate max-w-[80px]" title={actor.display_name}>
-          {actor.display_name}
+        <span className="text-xs font-semibold text-foreground/70 name-dir truncate max-w-[80px]" title={name}>
+          {name}
         </span>
       )}
 
@@ -112,8 +119,8 @@ export function LastActorBadge({ actor, size = "xs", showLabel = false }: LastAc
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground name-dir truncate leading-tight" title={actor.display_name}>
-                {actor.display_name}
+              <p className="text-xs font-bold text-foreground name-dir truncate leading-tight" title={name}>
+                {name}
               </p>
               {/* A staff row with no name is named by its email (round 24 UX new 4): say it once. */}
               {actor.email && actor.email !== actor.display_name && (

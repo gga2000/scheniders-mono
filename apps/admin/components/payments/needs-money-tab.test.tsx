@@ -178,7 +178,7 @@ describe("a reminder from a row", () => {
     const panel = await openReminder();
     const box = within(panel).getByLabelText("Message to the shop") as HTMLTextAreaElement;
     expect(box.value).toBe(
-      "هلا، متجرك واكف لأن اشتراك الشهر ما انخصم. اشحن 12,450 د.ع حتى يرجع يشتغل. تكدر تشحن من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
+      "هلا، متجرك واكف لأن اشتراك الشهر ما انخصم. اشحن 12,450 د.ع حتى يرجع يشتغل. تكدر تشحن من الإعدادات ← الباقة والمحفظة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
     );
     expect(box.getAttribute("dir")).toBe("rtl");
     expect(box.getAttribute("lang")).toBe("ar");

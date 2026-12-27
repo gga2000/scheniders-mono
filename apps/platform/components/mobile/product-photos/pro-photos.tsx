@@ -1,34 +1,60 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Loader2, Undo2 } from "lucide-react";
+import { Loader2, Undo2, WandSparkles } from "lucide-react";
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { usePhotoBackground } from "@/hooks/use-photo-background";
 import { usePhotosInUse, type PhotoEdits } from "@/hooks/use-photo-edits";
+import { useProductSalesQuery } from "@/hooks/use-product-sales-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useComputer } from "@/hooks/use-phone-screen";
 import { toast } from "@/hooks/use-toast";
 import { PhotoEditRefused } from "@/lib/product-photos/edit-calls";
 import { photoTiles, type PhotoTile, type PhotoTry } from "@/lib/product-photos/edit-groups";
-import { BACKGROUND_COLOR } from "@/lib/product-photos/edits";
+import { MOST_AT_ONCE } from "@/lib/product-photos/edits";
+import { mainPhotos } from "@/lib/product-photos/next-steps";
+import { SEASON_LOOK, seasonOf, shownDay, type SeasonNow } from "@/lib/product-photos/seasons";
 import { searchShelf, type ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn } from "@/lib/utils";
 import { BackgroundPicker } from "./background-picker";
-import { ProCost } from "./pro-cost";
+import { ManyLook, type ManyWhat } from "./many-look";
+import { ManyPrice } from "./many-price";
 import { ProTile } from "./pro-tile";
+import { lookPicture } from "./look-picture";
+import { PhotosHeader } from "./photos-header";
 import { SetFooter } from "./set-footer";
 import { ShelfSearch } from "./shelf-search";
 
-/** Photos made at one go: as many as one person looks through afterwards without tiring. */
-const MOST_AT_ONCE = 12;
+/** Photos picked at one go: a whole shop for most, and still less than a shop may have made in a day. */
+const MOST_PICKED = 2 * MOST_AT_ONCE;
+/** Best sellers that are picked already for a season. */
+const BEST = 6;
+/** Fewer than this are found without a search. */
+const SEARCH_FROM = 12;
 /** Photos drawn at first, and with every "show more": hundreds at once stall a mid-range phone. */
 const PAGE = 60;
 
-const GRID = "grid grid-cols-3 md:grid-cols-5 gap-x-2.5 gap-y-3.5";
-const HEADING = "text-lg font-bold text-foreground";
+const GRID = "grid grid-cols-3 gap-2.5 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:gap-3.5";
+const HEADING = "pt-2 text-lg font-bold text-foreground";
+const SMALL = "h-11 rounded-full px-2 text-[15px] font-bold text-[var(--foreground-muted)] hover:text-foreground";
+
+/** What is chosen, until it is asked for. */
+export interface ManyDraft {
+    what: ManyWhat;
+    /** Null until something was tapped: then the whole shop is picked, or a season's best sellers. */
+    picks: ReadonlySet<string> | null;
+}
+export const NOTHING_CHOSEN: ManyDraft = { what: "look", picks: null };
 
 interface ProPhotosProps {
     products: readonly ShelfProduct[];
     edits: PhotoEdits;
+    /** Photos for this season, in the place of the main ones until it is over. Null for photos that stay. */
+    season: SeasonNow | null;
+    draft: ManyDraft;
+    onDraft: (draft: ManyDraft) => void;
+    /** Choose the look of the shop. */
+    onLook: () => void;
     /** New photos not decided yet: they may take the free places first. */
     open: number;
     onBack: () => void;
@@ -39,28 +65,50 @@ interface ProPhotosProps {
     onShoot: () => void;
 }
 
-/** The photos the shop already has, made professional on one background: pick one or many. */
-export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted, onShoot }: ProPhotosProps) {
-    const { t, language } = useLanguage();
+/** New photos of many products at one go, up to the whole shop: clean ones, the shop's own look, or a season's. */
+export function ProPhotos({ products, edits, season, draft: { what, picks }, onDraft, onLook, open, onBack, onCompare, onStarted, onShoot }: ProPhotosProps) {
+    const { t } = useLanguage();
     const dir = useTextDir();
     const computer = useComputer();
-    const { offer, groups, start, keep, restore } = edits;
-    const { photos: inUse, loading } = usePhotosInUse();
-    const [background, setBackground] = usePhotoBackground();
+    const { offer, groups, startMany, keep, restore } = edits;
+    const { photos: inUse, loading: inUseLoading } = usePhotosInUse();
+    const { sales, loaded, unavailable } = useProductSalesQuery();
+    const loading = inUseLoading || !(loaded || unavailable);
+    const [background, setBackground] = usePhotoBackground(offer.shopLook);
+    const clean = what === "clean" && !season;
     const [query, setQuery] = useState("");
-    const [picks, setPicks] = useState<ReadonlySet<string>>(() => new Set());
+    const setPicks = (next: ReadonlySet<string>) => onDraft({ what, picks: next });
     const [drawn, setDrawn] = useState(PAGE);
     const [starting, setStarting] = useState(false);
     const [restoring, setRestoring] = useState<string | null>(null);
-    const Back = language === "ar" ? ArrowRight : ArrowLeft;
 
-    const { own, done } = useMemo(() => photoTiles(products, groups, inUse), [products, groups, inUse]);
+    const { own, done } = useMemo(() => {
+        const tiles = photoTiles(products, groups, inUse);
+        if (clean) return { own: tiles.own, done: tiles.done.filter(({ from }) => from?.look === "clean") };
+        const all = mainPhotos(products, edits, (id) => sales.get(id)?.timesSold ?? 0);
+        if (!season) return { own: all, done: [] };
+        const up = tiles.done.filter(({ from }) => from && seasonOf(from.look) !== null && from.season_ends !== null);
+        const dressed = new Set(up.map(({ key }) => key));
+        return { own: all.filter(({ key }) => !dressed.has(key)), done: up };
+    }, [products, groups, inUse, edits, sales, clean, season]);
+    /** Until something is tapped: what sells most for a season, else every product by its main photo. */
+    const chosen = useMemo(
+        () =>
+            picks ??
+            new Set(
+                own
+                    .filter(({ product, photo, state }) => !state && (season ? (sales.get(product.id)?.timesSold ?? 0) > 0 : photo === product.imageUrl))
+                    .slice(0, season ? BEST : MOST_PICKED)
+                    .map(({ key }) => key),
+            ),
+        [picks, season, own, sales],
+    );
     const found = useMemo(() => new Set(searchShelf(products, query).map((product) => product.id)), [products, query]);
     const ownFound = own.filter((tile) => found.has(tile.product.id));
     const doneFound = done.filter((tile) => found.has(tile.product.id));
     const total = own.length + done.length;
     // One picked a moment ago may be on its way meanwhile.
-    const isPicked = (tile: PhotoTile) => picks.has(tile.key) && !tile.state;
+    const isPicked = (tile: PhotoTile) => chosen.has(tile.key) && !tile.state;
     const picked = [...own, ...done].filter(isPicked);
     const free = ownFound.filter((tile) => !tile.state);
 
@@ -69,8 +117,8 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted,
             onCompare(tile.product.id);
             return;
         }
-        if (!isPicked(tile) && picked.length >= MOST_AT_ONCE) {
-            toast({ title: t("photos.pro.most", { count: MOST_AT_ONCE }) });
+        if (!isPicked(tile) && picked.length >= MOST_PICKED) {
+            toast({ title: t("photos.pro.most", { count: MOST_PICKED }) });
             return;
         }
         const next = new Set(picked.map(({ key }) => key));
@@ -81,7 +129,12 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted,
     const make = async () => {
         setStarting(true);
         try {
-            const refusals = await start(picked.map(({ product, photo }) => ({ productId: product.id, photo })), background);
+            const refusals = await startMany({
+                photos: picked.map(({ product, photo }) => ({ productId: product.id, photoUrl: photo })),
+                background,
+                look: clean ? "clean" : "auto",
+                ...(season ? { season: season.season } : {}),
+            });
             if (refusals.length > 0) toast.error(t("photos.pro.stayed", { count: refusals.length }), t(`photos.pro.refused.${refusals[0]}`));
             if (refusals.length < picked.length) {
                 toast.success(t("photos.make.started"), t("photos.make.startedHow"));
@@ -114,16 +167,20 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted,
         }
     };
 
-    const tileOf = (tile: PhotoTile) => <ProTile key={tile.key} tile={tile} picked={isPicked(tile)} background={background} onTap={() => tap(tile)} />;
+    const tileOf = (tile: PhotoTile) => <ProTile key={tile.key} tile={tile} picked={isPicked(tile)} background={clean ? background : null} onTap={() => tap(tile)} />;
 
     return (
-        <div dir={dir} data-testid="pro-photos" className="mx-auto min-h-dvh max-w-xl space-y-6 px-4 pb-44 pt-3 md:min-h-0 md:max-w-4xl md:pb-6">
-            <header className="flex items-center gap-2">
-                <button type="button" onClick={onBack} aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground active:bg-foreground/5">
-                    <Back className="h-6 w-6" aria-hidden />
-                </button>
-                <h1 className="text-2xl font-bold text-foreground">{t("photos.pro.title")}</h1>
-            </header>
+        <div dir={dir} data-testid="pro-photos" className="mx-auto min-h-dvh max-w-xl space-y-4 px-4 pb-48 pt-3 md:min-h-0 md:max-w-[1480px] md:pb-6 md:pt-4">
+            <PhotosHeader title={t(season ? `photos.season.title.${season.season}` : "photos.next.several")} onBack={onBack}>
+                {!loading &&
+                    (picked.length > 0 ? (
+                        <button type="button" onClick={() => setPicks(new Set())} className={SMALL}>{t("photos.pro.clear")}</button>
+                    ) : free.length > 1 && (
+                        <button type="button" onClick={() => setPicks(new Set(free.slice(0, MOST_PICKED).map(({ key }) => key)))} className={SMALL}>
+                            {free.length > MOST_PICKED ? t("photos.pro.first", { count: MOST_PICKED }) : t("photos.many.all", { count: free.length })}
+                        </button>
+                    ))}
+            </PhotosHeader>
 
             {loading ? (
                 <div aria-hidden className={GRID}>
@@ -136,34 +193,45 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted,
                 </div>
             ) : (
                 <>
-                    <section className="space-y-3 rounded-3xl bg-[var(--card-bg)] p-4">
-                        <BackgroundPicker value={background} onChange={setBackground} />
-                        <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">{t("photos.pro.hint")}</p>
-                    </section>
-
-                    <section className="space-y-3">
-                        <div className="flex min-h-11 items-center justify-between gap-3">
-                            <h2 className={HEADING}>{t("photos.pro.pick")}</h2>
-                            {picked.length > 0 ? (
-                                <button type="button" onClick={() => setPicks(new Set())} className="h-11 rounded-full bg-foreground/8 px-4 text-sm font-bold text-foreground">{t("photos.pro.clear")}</button>
-                            ) : free.length > 1 && (
-                                <button type="button" onClick={() => setPicks(new Set(free.slice(0, MOST_AT_ONCE).map(({ key }) => key)))} className="h-11 rounded-full bg-foreground/8 px-4 text-sm font-bold text-foreground">
-                                    {free.length > MOST_AT_ONCE ? t("photos.pro.first", { count: MOST_AT_ONCE }) : t("photos.pro.all")}
+                    {season ? (
+                        <section className="flex items-center gap-3.5">
+                            <Image src={lookPicture(SEASON_LOOK[season.season])} alt="" width={200} height={200} unoptimized className="h-24 w-24 shrink-0 rounded-[20px] object-cover" />
+                            <p className="min-w-0 text-[15px] leading-relaxed text-foreground">
+                                {t("photos.season.how", { date: shownDay(season.ends) })} <span className="text-[var(--foreground-muted)]">{t("photos.season.pick")}</span>
+                            </p>
+                        </section>
+                    ) : (
+                        <div className="space-y-3 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:space-y-0">
+                            <ManyLook offer={offer} value={what} onChange={(next) => onDraft({ what: next, picks })} />
+                            {clean ? (
+                                <div className="lg:w-[430px]">
+                                    <BackgroundPicker value={background} onChange={setBackground} />
+                                </div>
+                            ) : (
+                                <button type="button" onClick={onLook} className="flex h-11 items-center text-base font-bold text-foreground underline underline-offset-4">
+                                    {t(offer.shopLook ? "photos.shopLook.change" : "photos.shopLook.choose")}
                                 </button>
                             )}
                         </div>
-                        {total > MOST_AT_ONCE && <ShelfSearch query={query} onChange={setQuery} />}
+                    )}
+
+                    <section className="space-y-3">
+                        {total > SEARCH_FROM && (
+                            <div className="md:w-80">
+                                <ShelfSearch query={query} onChange={setQuery} />
+                            </div>
+                        )}
                         {own.length === 0 && <p className="text-base leading-relaxed text-[var(--foreground-muted)]">{t("photos.pro.allDone")}</p>}
                         {ownFound.length + doneFound.length === 0 && <p className="px-1 py-6 text-center text-base text-[var(--foreground-muted)]">{t("photos.noMatch")}</p>}
                         <div className={cn(GRID, "empty:hidden")}>{ownFound.slice(0, drawn).map(tileOf)}</div>
                         {ownFound.length > drawn && (
-                            <button type="button" onClick={() => setDrawn(drawn + PAGE)} className="h-12 w-full rounded-2xl border border-foreground/20 text-base font-bold text-foreground active:bg-foreground/5">{t("photos.pro.more")}</button>
+                            <button type="button" onClick={() => setDrawn(drawn + PAGE)} className="h-12 w-full rounded-2xl bg-[var(--card-bg)] text-base font-bold text-foreground">{t("photos.pro.more")}</button>
                         )}
                     </section>
 
                     {doneFound.length > 0 && (
                         <section className="space-y-3">
-                            <h2 className={HEADING}>{t("photos.pro.done")}</h2>
+                            <h2 className={HEADING}>{t(season ? "photos.season.done" : "photos.pro.done")}</h2>
                             <div className={GRID}>
                                 {doneFound.slice(0, drawn).map((tile) => {
                                     const { key, from, state } = tile;
@@ -184,17 +252,14 @@ export function ProPhotos({ products, edits, open, onBack, onCompare, onStarted,
                     )}
 
                     <SetFooter>
-                        <p aria-live="polite" className="text-center text-sm leading-relaxed text-[var(--foreground-muted)]">
-                            <ProCost offer={offer} count={Math.max(1, picked.length)} open={open} />
-                        </p>
+                        <ManyPrice offer={offer} count={picked.length} clean={clean} open={open} />
                         <button
                             type="button"
                             onClick={() => void make()}
                             disabled={picked.length === 0 || starting}
                             className={cn("flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-lg font-bold", picked.length > 0 ? "bg-[#d91f36] text-white disabled:opacity-70" : "bg-foreground/15 text-foreground/50")}
                         >
-                            {starting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-                            {!starting && picked.length > 0 && <span aria-hidden style={{ backgroundColor: BACKGROUND_COLOR[background] }} className="h-5 w-5 rounded-full ring-2 ring-white/70" />}
+                            {starting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <WandSparkles className="h-5 w-5" aria-hidden />}
                             {starting ? t("photos.pro.starting") : t("photos.pro.start", { count: picked.length })}
                         </button>
                     </SetFooter>

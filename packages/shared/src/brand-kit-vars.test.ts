@@ -51,6 +51,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-ink-faint": "rgb(26 26 26 / 0.61)",
         "--bk-ink-on-accent": "#1a1a1a",
         "--bk-ink-on-decor": "#1a1a1a",
+        "--bk-ink-on-paper": "#1a1a1a",
         "--bk-ink-on-primary": "#1a1a1a",
         "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
@@ -59,6 +60,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-on-decor": "#463a0b",
         "--bk-on-primary": "#1a1a1a",
         "--bk-on-secondary": "#1a1a1a",
+        "--bk-paper": "#f7e08c",
         "--bk-primary": "#ff5a8a",
         "--bk-primary-active": "#d64e76",
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
@@ -76,6 +78,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-shadow-button": "2px 2px 0px 0px var(--bk-ink)",
         "--bk-shadow-card": "4px 4px 0px 0px var(--bk-ink)",
         "--bk-success": "#7cf0bd",
+        "--bk-success-mark-on-paper": "#4d896f",
         "--bk-success-text": "#467a63",
         "--bk-surface": "#fff7ed",
         "--bk-surface-alt": "#ffffff",
@@ -486,6 +489,24 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(deep["--bk-ink-on-success"]).toBe("#dcd8d0");
     const mint = withColors({ surface: "#004cc7", ink: "#ffffff", success: "#8ff0b4" });
     expect(mint["--bk-ink-on-success"]).toBe("#004cc7");
+  });
+
+  it("a slip of paper is the accent's own light tint, and what is written on it reads in every kit", () => {
+    const kits: Partial<BrandKit["colors"]>[] = [
+      { accent: "#fbb82e", surface: "#fdf8ef", ink: "#483b36", success: "#3ecf8e" },
+      { accent: "#d92b14", surface: "#f0c4c6", ink: "#6d0f2c" },
+      { accent: "#142c69", surface: "#050d2c", ink: "#eaeef9" },
+      { accent: "#0fbad0", surface: "#004cc7", ink: "#ffffff", success: "#8ff0b4" },
+      { accent: "#000000", surface: "#ffffff", ink: "#333333" },
+      { accent: "#ffffff", surface: "#000000", ink: "#ffffff" },
+    ];
+    for (const colors of kits) {
+      const vars = withColors(colors);
+      expect(hexContrast(vars["--bk-ink-on-paper"], vars["--bk-paper"]), `words on ${colors.accent}`).toBeGreaterThanOrEqual(4.5);
+      // 3:1, give or take the rounding to a hex colour.
+      expect(hexContrast(vars["--bk-success-mark-on-paper"], vars["--bk-paper"]), `a tick on ${colors.accent}`).toBeGreaterThan(2.95);
+    }
+    expect(withColors(kits[0])["--bk-paper"]).toBe("#f5d083");
   });
 
   it("reads a yellow main colour as ink in a total, and leaves a readable one alone", () => {

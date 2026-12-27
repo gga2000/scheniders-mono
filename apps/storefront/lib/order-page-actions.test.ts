@@ -20,7 +20,7 @@ const SMALL = "44444444-4444-4444-8444-444444444441";
 const LARGE = "44444444-4444-4444-8444-444444444442";
 const OFF = "44444444-4444-4444-8444-444444444443";
 const NOW = Date.UTC(2026, 11, 24, 9);
-const grant = (level: "full" | "view" = "full", tenantId = TENANT) => ({ tenantId, orderId: ORDER, level, exp: NOW + 1000 });
+const grant = (level: "full" | "view" = "full", tenantId = TENANT) => ({ tenantId, orderId: ORDER, level, placed: false, exp: NOW + 1000 });
 
 const product = (over: Row = {}): Row => ({
   id: SHIRT, tenant_id: TENANT, name: "Shirt", display_name: "قميص", short_name: null, image_url: null, tag_color: null,
@@ -76,14 +76,16 @@ describe("runOrderPageAction", () => {
   });
 
   it("writes on the version it read, for this shop's order", async () => {
-    const { outcome, calls } = await run({ action: "address", governorate: "basra", city: "Zubair", details: "by the bridge" });
+    const { outcome, calls } = await run({ action: "address", governorate: "basra", details: "Zubair, by the bridge" });
     expect(outcome).toEqual({ ok: true });
-    expect(calls[0]?.args).toMatchObject({ _order_id: ORDER, _tenant_id: TENANT, _version: 4, _patch: { city: "Zubair", address_details: "by the bridge" } });
+    expect(calls[0]?.args).toMatchObject({ _order_id: ORDER, _tenant_id: TENANT, _version: 4, _patch: { city: "البصرة", address_details: "Zubair, by the bridge" } });
+    const older = await run({ action: "address", governorate: "basra", city: "Zubair", details: "by the bridge" });
+    expect(older.calls[0]?.args).toMatchObject({ _patch: { city: "البصرة", address_details: "Zubair, by the bridge" } });
   });
 
   it("says the order changed when the version moved on", async () => {
     replies.shopper_edit_order = null;
-    expect((await run({ action: "address", governorate: "basra", city: "Zubair", details: "by the bridge" })).outcome).toEqual({ ok: false, error: "changed" });
+    expect((await run({ action: "address", governorate: "basra", details: "Zubair, by the bridge" })).outcome).toEqual({ ok: false, error: "changed" });
   });
 
   it("is closed once packed", async () => {

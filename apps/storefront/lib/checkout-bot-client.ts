@@ -1,5 +1,5 @@
 import { initBotId } from "botid/client/core";
-import { BOTID_ROUTE_PREFIX, CHECKOUT_BOT_PROTECTED_PATHS } from "./checkout-bot-paths";
+import { BOTID_ROUTE_PREFIX, CHECKOUT_BOT_PROTECTED_PATHS, ORDER_ROUTES } from "./checkout-bot-paths";
 
 /**
  * The browser's half of the bot check on orders; the server's half is
@@ -24,7 +24,7 @@ export function startCheckoutBotCheck(): void {
       // The GET that wakes the order route when the shopper starts the form
       // (warmOrderRoute). Going through the check too, it downloads the script
       // then, and not when they press the order button.
-      { path: "/api/checkout/orders", method: "GET" as const },
+      ...ORDER_ROUTES.map((path) => ({ path, method: "GET" as const })),
     ],
   });
 }

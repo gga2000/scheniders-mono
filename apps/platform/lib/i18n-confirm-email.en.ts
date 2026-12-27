@@ -1,0 +1,26 @@
+// The English half of i18n-confirm-email.ts, in its own file so that Arabic pages never download it.
+
+export const en: Record<string, string> = {
+    "confirmEmail.strip": "Confirm your email whenever you like",
+    "confirmEmail.title": "Confirm your email",
+    "confirmEmail.why.team": "You can add people once your email is confirmed.",
+    "confirmEmail.why.password": "You can change the password once your email is confirmed.",
+    "confirmEmail.sentTo": "We sent you a link at:",
+    "confirmEmail.goesTo": "The link goes to:",
+    "confirmEmail.how": "Open it on any device and this page will know. Nothing there? Look in your spam folder.",
+    "confirmEmail.send": "Send the link",
+    "confirmEmail.fix": "Fix it",
+    "confirmEmail.right": "The right email",
+    "confirmEmail.moved": "Saved. We sent a new link to {email}",
+    "confirmEmail.taken": "Another account uses this email. Type a different one.",
+    "confirmEmail.failed": "We couldn't send the link. Try again.",
+    "confirmEmail.done": "Your email is confirmed",
+    "confirmEmail.done.body": "Everything is open to you now.",
+    "confirmEmail.done.team": "You can add people to your shop now.",
+    "confirmEmail.done.password": "You can change the password now.",
+    "confirmEmail.done.close": "OK",
+    "confirmEmail.team.line": "Confirm your email first, then add people to your shop.",
+    "confirmEmail.team.button": "Confirm my email",
+    "login.linkOld": "This link is old. Sign in to your shop and press \"Confirm your email whenever you like\" at the top to get a new one.",
+    "login.linkConfirmed": "Your email is confirmed. Your shop is open on the device you made it on, and you can sign in here too.",
+};

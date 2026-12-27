@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SPRING_MOVE } from "@scheniders/ui/motion";
-import { ArrowUp, RotateCcw, Square, X } from "lucide-react";
+import { ArrowUp, Footprints, RotateCcw, Square, Volume2, VolumeX, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { balooArabic, balooDigits, FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { BimoFace } from "@/components/helper/bimo-face";
 import { HelperCardView } from "@/components/helper/helper-card";
 import { useLanguage } from "@/components/providers/language-provider";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { useAuth } from "@/hooks/use-auth";
+import { useBimoSpeaks } from "@/hooks/use-bimo-speaks";
+import { useBimoWalks } from "@/hooks/use-bimo-walks";
 import { useHelperAsk } from "@/hooks/use-helper";
 import { moodOf } from "@/lib/helper/mood";
 import { QUESTION_MAX, type HelperStatus } from "@/lib/helper/protocol";
@@ -113,6 +116,9 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
     const owner = user && tenantId ? `${user.id}:${tenantId}` : null;
     const { t } = useLanguage();
     const { ask, stop, busy } = useHelperAsk();
+    const { canWalk, stays, toggle } = useBimoWalks();
+    const { speaks, toggle: toggleVoice } = useBimoSpeaks();
+    const isOnOrders = usePathname() === "/orders";
     const [draft, setDraft] = useState("");
     const [listening, setListening] = useState(false);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -146,6 +152,12 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
         void ask(text);
     };
 
+    const changeVoice = () => {
+        toggleVoice();
+        // His first word, so that the button is heard to work.
+        if (!speaks) void import("@/components/helper/page/bimo-voice").then(({ sing }) => sing("hello"));
+    };
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -174,6 +186,16 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                 <p dir="auto" className={cn(FERMI_DISPLAY, "text-left text-[22px] font-extrabold leading-7 text-foreground")}>{t("helper.title")}</p>
                                 <p dir="auto" className="text-left text-xs tabular-nums text-muted">{t("helper.left", { used: status.used, limit: status.limit })}</p>
                             </div>
+                            {isOnOrders && canWalk && (
+                                <button type="button" onClick={toggle} aria-pressed={!stays} title={t(stays ? "helper.walk" : "helper.stay")} aria-label={t("helper.walk")} className={cn(ICON_BUTTON, !stays && "bg-[var(--card-bg)]! text-[#EFFF00]! shadow-none!")}>
+                                    <Footprints className="h-4 w-4" />
+                                </button>
+                            )}
+                            {isOnOrders && canWalk && !stays && (
+                                <button type="button" onClick={changeVoice} aria-pressed={speaks} title={t(speaks ? "helper.quiet" : "helper.speak")} aria-label={t("helper.speak")} className={cn(ICON_BUTTON, speaks && "bg-[var(--card-bg)]! text-[#EFFF00]! shadow-none!")}>
+                                    {speaks ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                                </button>
+                            )}
                             {lines.length > 0 && !busy && (
                                 <button type="button" onClick={() => startFor(owner)} title={t("helper.restart")} aria-label={t("helper.restart")} className={ICON_BUTTON}>
                                     <RotateCcw className="h-4 w-4" />

@@ -68,7 +68,7 @@ function computeAlert(merchant: AlertShop, t: Translate): AlertInfo | null {
           clock.days === 0
             ? t("Trial ends today", "التجربة تخلص اليوم")
             : clock.days === 1
-              ? t("Trial ends tomorrow", "التجربة تخلص باچر")
+              ? t("Trial ends tomorrow", "التجربة تخلص باجر")
               : t(`Trial ends in ${clock.days} days`, `التجربة تخلص بعد ${daysAr(clock.days)}`),
         age: clock.days,
         severity: "warning",

@@ -22,6 +22,7 @@ vi.mock("@/components/auth/step-up-dialog", () => ({
     ),
 }));
 
+import { useConfirmEmailStore } from "@/store/use-confirm-email-store";
 import { InviteUserModal } from "./invite-user-modal";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -79,6 +80,15 @@ describe("InviteUserModal creating an admin login", () => {
         expect(createCalls()).toHaveLength(2);
         expect(sentBody(1)).toEqual({ ...LOGIN, step_up_token: "tok" });
         expect(screen.queryByTestId("step-up-dialog")).toBeNull();
+    });
+
+    it("asks an owner who has not confirmed their email to do that first", async () => {
+        answers(json(403, { success: false, error: "أكّد إيميلك أول", code: "email_unproven" }));
+        const { onUserCreated } = fillAsAdminAndCreate();
+        await waitFor(() => expect(useConfirmEmailStore.getState()).toMatchObject({ open: true, reason: "team" }));
+        expect(onUserCreated).not.toHaveBeenCalled();
+        expect(screen.queryByRole("alert")).toBeNull();
+        useConfirmEmailStore.getState().hide();
     });
 
     it("closing the dialog creates nothing and sends nothing more", async () => {

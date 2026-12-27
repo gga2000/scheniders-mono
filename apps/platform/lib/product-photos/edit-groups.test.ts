@@ -7,7 +7,7 @@ const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const row = (id: string, over: Partial<PhotoTry> = {}): PhotoTry => ({
     id, product_id: "p1", source_url: "own.jpg", replaces_url: "own.jpg", background: "studio", status: "working", result_url: null, failure: null,
     created_at: ago(1), finished_at: null, kept_at: null, price_iqd: 0,
-    look: "clean", words: null, side_url: null, set_id: null, in_set: false, ...over,
+    look: "clean", words: null, side_url: null, set_id: null, in_set: false, season_ends: null, ...over,
 });
 const ready = (id: string, over: Partial<PhotoTry> = {}) => row(id, { status: "ready", result_url: `${id}.png`, finished_at: ago(0), ...over });
 const failed = (id: string, over: Partial<PhotoTry> = {}) => row(id, { status: "failed", failure: "error", finished_at: ago(0), ...over });
@@ -61,7 +61,7 @@ describe("tries of one photo", () => {
 
 describe("photos of a set", () => {
     it("are no tries of the photo to choose from here, but a clean one that was used counts", () => {
-        expect(groups(ready("a", { set_id: "s", in_set: true }), ready("b", { set_id: "s", look: "oud" }))).toEqual([]);
+        expect(groups(ready("a", { set_id: "s", in_set: true, season_ends: null }), ready("b", { set_id: "s", look: "oud" }))).toEqual([]);
         const used = ready("a", { set_id: "s", status: "kept", created_at: ago(60), kept_at: ago(30) });
         expect(groups(used, ready("c"))[0]).toMatchObject({ replaces: "a.png" });
     });

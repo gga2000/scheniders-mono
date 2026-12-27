@@ -1,5 +1,6 @@
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import type { PhoneIssue } from "./phone";
 import { EXPRESS_STRINGS, type ExpressStringKey } from "./strings";
 
 /** Resolve an express chrome string and fill its `{token}` slots. */
@@ -15,6 +16,18 @@ export function xs(
     }
   }
   return out;
+}
+
+const ISSUE_KEY = {
+  short: "phoneShort",
+  long: "phoneLong",
+  prefix: "phonePrefix",
+  operator: "phoneOperator",
+} as const satisfies Record<PhoneIssue, ExpressStringKey>;
+
+/** Why these digits cannot be an Iraqi mobile, in words. */
+export function phoneIssueLine(issue: PhoneIssue, digits: string, locale: LocaleCode): string {
+  return xs(ISSUE_KEY[issue], locale, { count: digits.length });
 }
 
 /** First word of a typed name — the greeting never uses more than that. */

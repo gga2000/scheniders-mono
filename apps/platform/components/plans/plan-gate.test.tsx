@@ -97,17 +97,19 @@ describe("PlanTabLock", () => {
 describe("PlanLockedTile", () => {
     it("keeps the widget's title, says what opens, and its button opens the panel", () => {
         state.needs = "professional";
-        render(<PlanLockedTile feature="analytics.pro" title="Seasons" />);
+        render(<PlanLockedTile feature="analytics.pro" title="Seasons" sample="year" />);
         const tile = screen.getByTestId("plan-locked-tile-analytics.pro");
         expect(tile.textContent).toContain("Seasons");
         expect(tile.textContent).toContain("gate.tile.analytics.pro");
+        expect(screen.getByText("gate.tile.sample")).toBeTruthy();
         fireEvent.click(screen.getByText("gate.tile.cta.professional"));
         expect(state.show).toHaveBeenCalledWith("analytics.pro");
     });
 
     it("on Google Play shows the title and the lock with no button", () => {
         state.playApp = true;
-        render(<PlanLockedTile feature="analytics.history" title="Orders by hour" />);
+        render(<PlanLockedTile feature="analytics.history" title="Orders by hour" sample="hours" />);
+        expect(screen.queryByText("gate.tile.sample")).toBeNull();
         expect(screen.queryByRole("button")).toBeNull();
         expect(screen.getByTestId("plan-locked-tile-analytics.history").textContent).toContain("gate.play.body");
     });

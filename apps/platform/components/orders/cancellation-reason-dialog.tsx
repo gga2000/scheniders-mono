@@ -206,7 +206,7 @@ export function CancellationReasonDialog({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm max-md:items-end max-md:p-0 max-md:backdrop-blur-none"
                 onClick={handleClose}
             >
                 <motion.div
@@ -222,12 +222,14 @@ export function CancellationReasonDialog({
                     className={cn(
                         "flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-2xl transition-[max-width] dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)]",
                         editMode ? "max-w-lg" : "max-w-md",
+                        // Phones: a sheet at the bottom, under the thumb.
+                        "max-md:max-h-[90dvh] max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-[28px] max-md:border-0",
                     )}
                 >
                     {/* Header: which order, for whom, how much */}
                     <div
                         className={cn(
-                            "flex shrink-0 items-center justify-between gap-3 border-b border-[var(--card-border)] px-4 py-3.5",
+                            "flex shrink-0 items-center justify-between gap-3 border-b border-[var(--card-border)] px-4 py-3.5 max-md:py-4",
                             isReject ? "bg-orange-50 dark:bg-orange-500/10" : "bg-rose-50 dark:bg-rose-500/10",
                         )}
                     >
@@ -242,11 +244,11 @@ export function CancellationReasonDialog({
                             </div>
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className="font-bold text-foreground">{headerTitle}</h3>
+                                    <h3 className="font-bold text-foreground max-md:text-[19px]">{headerTitle}</h3>
                                     <span
                                         title={stageHint}
                                         className={cn(
-                                            "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
+                                            "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold max-md:px-2.5 max-md:py-1 max-md:text-[13px]",
                                             isReject
                                                 ? "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"
                                                 : "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
@@ -257,7 +259,7 @@ export function CancellationReasonDialog({
                                     </span>
                                 </div>
                                 {(name || order) && (
-                                    <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                                    <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted max-md:text-[15px]">
                                         {name && <span className="max-w-[12rem] truncate">{name}</span>}
                                         {order && pieces > 0 && (
                                             <>
@@ -285,7 +287,7 @@ export function CancellationReasonDialog({
                                     aria-label={editMode ? t("orders.cxl.finishEditing") : t("orders.cxl.editReasons")}
                                     aria-pressed={editMode}
                                     className={cn(
-                                        "relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+                                        "relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors max-md:h-11 max-md:w-11 max-md:rounded-full",
                                         editMode
                                             ? isReject
                                                 ? "bg-orange-500 text-white"
@@ -301,7 +303,7 @@ export function CancellationReasonDialog({
                                 type="button"
                                 onClick={handleClose}
                                 aria-label={t("common.close")}
-                                className={cn("flex h-8 w-8 items-center justify-center rounded-lg transition-colors", accentHover)}
+                                className={cn("flex h-8 w-8 items-center justify-center rounded-lg transition-colors max-md:h-11 max-md:w-11 max-md:rounded-full", accentHover)}
                             >
                                 <X className="h-4 w-4 text-muted" />
                             </button>
@@ -339,9 +341,9 @@ export function CancellationReasonDialog({
                             </div>
                         ) : (
                             <>
-                                <p className="mb-2 px-1 text-[13px] font-medium text-muted">{t("orders.cxl.why")}</p>
+                                <p className="mb-2 px-1 text-[13px] font-medium text-muted max-md:text-[15px]">{t("orders.cxl.why")}</p>
 
-                                <div className="space-y-1" role="radiogroup" aria-label={t("orders.cxl.why")}>
+                                <div className="space-y-1 max-md:space-y-1.5" role="radiogroup" aria-label={t("orders.cxl.why")}>
                                     {activeReasons.map((reason) => {
                                         const isSelected = selectedId === reason.id;
                                         const count = counts[reason.id] ?? 0;
@@ -358,7 +360,7 @@ export function CancellationReasonDialog({
                                                 aria-checked={isSelected}
                                                 aria-label={reason.label_ar}
                                                 className={cn(
-                                                    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card-bg)]",
+                                                    "flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left transition-colors focus:outline-none max-md:h-[54px] max-md:rounded-[18px] max-md:px-4 max-md:text-start focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--card-bg)]",
                                                     isReject ? "focus-visible:ring-orange-400" : "focus-visible:ring-rose-400",
                                                     isSelected
                                                         ? isReject
@@ -372,7 +374,7 @@ export function CancellationReasonDialog({
                                                 <span
                                                     aria-hidden
                                                     className={cn(
-                                                        "grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors",
+                                                        "grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors max-md:h-6 max-md:w-6",
                                                         isSelected
                                                             ? isReject
                                                                 ? "border-orange-500 bg-orange-500 text-white"
@@ -380,11 +382,11 @@ export function CancellationReasonDialog({
                                                             : "border-gray-300 bg-[var(--card-bg)] dark:border-white/20",
                                                     )}
                                                 >
-                                                    {isSelected && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
+                                                    {isSelected && <Check className="h-2.5 w-2.5 max-md:h-3.5 max-md:w-3.5" strokeWidth={3.5} />}
                                                 </span>
 
                                                 <span
-                                                    className={cn("min-w-0 flex-1 truncate text-sm font-medium", isOther && !isSelected && "text-muted")}
+                                                    className={cn("min-w-0 flex-1 truncate text-sm font-medium max-md:text-[17px] max-md:font-semibold", isOther && !isSelected && "text-muted")}
                                                     title={reason.label_ar}
                                                 >
                                                     {reason.label_ar}
@@ -400,7 +402,7 @@ export function CancellationReasonDialog({
                                                         >
                                                             <span
                                                                 className={cn(
-                                                                    "w-6 text-right text-[11px] font-semibold tabular-nums",
+                                                                    "w-6 text-right text-[11px] font-semibold tabular-nums max-md:text-end max-md:text-[14px]",
                                                                     isTop || isSelected ? accentText : "text-muted",
                                                                 )}
                                                             >
@@ -433,7 +435,7 @@ export function CancellationReasonDialog({
                                             placeholder={customPlaceholder}
                                             aria-label={customPlaceholder}
                                             className={cn(
-                                                "h-20 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3.5 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2",
+                                                "h-20 w-full resize-none rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3.5 py-2.5 text-sm focus:border-transparent focus:outline-none focus:ring-2 max-md:h-24 max-md:rounded-[18px] max-md:px-4 max-md:py-3 max-md:text-[16px]",
                                                 isReject
                                                     ? "focus:ring-orange-400 dark:focus:ring-orange-500/50"
                                                     : "focus:ring-rose-400 dark:focus:ring-rose-500/50",
@@ -449,7 +451,7 @@ export function CancellationReasonDialog({
                     {/* What confirming does: stock, and the customer's Shield trust */}
                     {!editMode && (stock || selected) && (
                         <div className="mx-3.5 mb-3 shrink-0 overflow-hidden rounded-2xl border border-[var(--card-border)]">
-                            <p className="px-3 pt-2 text-[11px] font-bold text-muted">{t("orders.cxl.fx.title")}</p>
+                            <p className="px-3 pt-2 text-[11px] font-bold text-muted max-md:text-[13px]">{t("orders.cxl.fx.title")}</p>
                             {stock && (
                                 <div className="flex items-center gap-2.5 px-3 py-2">
                                     <span
@@ -459,14 +461,14 @@ export function CancellationReasonDialog({
                                         <Package className="h-4 w-4" />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-[13px] font-medium text-foreground">
+                                        <span className="block text-[13px] font-medium text-foreground max-md:text-[16px]">
                                             {stock.kind === "release"
                                                 ? t("orders.cxl.fx.release", { count: stock.pieces })
                                                 : stock.kind === "restock"
                                                     ? t("orders.cxl.fx.restock", { count: stock.pieces })
                                                     : t("orders.cxl.fx.stockSame")}
                                         </span>
-                                        <span className="block text-[11.5px] text-muted">
+                                        <span className="block text-[11.5px] text-muted max-md:text-[14px]">
                                             {stock.kind === "release"
                                                 ? t("orders.cxl.fx.releaseSub")
                                                 : stock.kind === "restock"
@@ -503,7 +505,7 @@ export function CancellationReasonDialog({
                                         )}
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-[13px] font-medium text-foreground">
+                                        <span className="block text-[13px] font-medium text-foreground max-md:text-[16px]">
                                             {trust === "safe"
                                                 ? t("orders.cxl.fx.trustSafe")
                                                 : ourFault
@@ -512,7 +514,7 @@ export function CancellationReasonDialog({
                                                         ? t("orders.cxl.fx.trustCounts")
                                                         : t("shield.excuse.switch")}
                                         </span>
-                                        <span className="block text-[11.5px] text-muted">
+                                        <span className="block text-[11.5px] text-muted max-md:text-[14px]">
                                             {trust === "safe"
                                                 ? t("orders.cxl.fx.trustSafeSub")
                                                 : ourFault
@@ -526,6 +528,8 @@ export function CancellationReasonDialog({
                                         <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-foreground">
                                             {trust === "counts" && t("orders.cxl.ourFault")}
                                             <Switch
+                                                // The knob slides left to right, also inside a right-to-left phone sheet.
+                                                dir="ltr"
                                                 checked={ourFault}
                                                 onCheckedChange={setOurFault}
                                                 aria-label={t("shield.excuse.switch")}
@@ -539,11 +543,11 @@ export function CancellationReasonDialog({
 
                     {/* Footer */}
                     {!editMode && (
-                        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--card-border)] bg-[var(--background)] px-4 py-3">
+                        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--card-border)] bg-[var(--background)] px-4 py-3 max-md:border-t-0 max-md:bg-[var(--card-bg)] max-md:pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-gray-100 hover:text-foreground dark:hover:bg-white/5"
+                                className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-gray-100 hover:text-foreground dark:hover:bg-white/5 max-md:min-h-[58px] max-md:rounded-[20px] max-md:bg-foreground/[0.06] max-md:px-5 max-md:text-[16px] max-md:font-bold max-md:text-foreground"
                             >
                                 {t("orders.cxl.keep")}
                             </button>
@@ -552,7 +556,7 @@ export function CancellationReasonDialog({
                                 onClick={handleConfirm}
                                 disabled={!canConfirm}
                                 className={cn(
-                                    "flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors",
+                                    "flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors max-md:min-h-[58px] max-md:flex-1 max-md:justify-center max-md:rounded-[20px] max-md:text-[17px] max-md:font-extrabold",
                                     canConfirm
                                         ? isReject
                                             ? "bg-orange-500 text-white shadow-md hover:bg-orange-600 dark:shadow-[0_0_15px_rgba(249,115,22,0.3)]"

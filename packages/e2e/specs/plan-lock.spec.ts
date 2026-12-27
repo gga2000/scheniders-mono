@@ -68,3 +68,14 @@ test("the small plan holds 50 products: the next one is refused with the way up"
     const kept = await db.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", shop.id);
     expect(kept.count).toBe(50);
 });
+
+test("a card the plan locks shows a sample of what is inside, marked as one", async ({ people }) => {
+    const shop = await openPaidShop();
+    await rows(db.from("tenants").update({ plan: "starter" }).eq("id", shop.id).select("id"));
+
+    const page = await people.merchant(shop.owner);
+    await page.goto("/store");
+    const tile = page.getByTestId("plan-locked-tile-store.growth");
+    await expect(tile.getByText("مثال", { exact: true })).toBeVisible();
+    await expect(tile.getByTestId("plan-sample-funnel")).toBeVisible();
+});

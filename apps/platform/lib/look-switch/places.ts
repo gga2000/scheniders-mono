@@ -36,8 +36,8 @@ interface Place {
 const opening = (slots: Place["slots"], more: Partial<Place> = {}): Place => ({ role: "opening", slots, ...more });
 const works = (slots: Place["slots"]): Place => opening(slots, { givesOnly: true });
 const CTA = { words: "cta_label_i18n", link: "cta_href" } as const;
-const LINK = { words: "link_label_i18n", link: "link_href" } as const;
 const BUTTON = { words: "button_label_i18n", link: "button_href" } as const;
+const LINK = { words: "link_label_i18n", link: "link_href" } as const;
 const STEPS: Place["rows"] = { field: "steps", item: { title: "title_i18n", body: "body_i18n" } };
 /** The five drawings of `shop_promises`, by the icon the other rows use. */
 const EMBLEMS: Readonly<Record<string, string>> = { payments: "cash", local_shipping: "map", location_on: "map", chat: "chat", fact_check: "open" };
@@ -66,29 +66,47 @@ export const PLACES: Readonly<Record<string, Place>> = {
     book_world: opening({ title: "heading_i18n", lead: "subheading_i18n" }),
     hold_ride: opening({ title: "heading_i18n", lead: "body_i18n" }),
     camp_hours: opening({ title: "heading_i18n" }),
+    stroke_pet: opening({ title: "heading_i18n", ...BUTTON }),
+    load_bar: opening({ title: "heading_i18n", ...BUTTON }),
+    /** The merchant's photo is what the glasses look at. */
+    sun_glasses: opening({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     /** One photo with its words is one story; more of them stay together. */
     hero_stories: opening({}, { rows: { field: "slides", item: { kicker: "kicker_i18n", title: "headline_i18n", photo: "image_url", words: "cta_label_i18n", link: "href" } } }),
 
     // ── Openings that work ──────────────────────────────────────────
+    bear_outfits: works({ title: "heading_i18n" }),
     blister_pack: works({ title: "heading_i18n", lead: "sub_i18n" }),
     bouquet_stage: works({}),
     box_stack: works({ title: "heading_i18n" }),
     car_picker: works({ title: "headline_i18n", photo: "image_url" }),
     cover_spin: works({ title: "heading_i18n", ...BUTTON }),
+    dress_spin: works({ title: "heading_i18n", ...CTA }),
+    drop_watch: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
+    foam_shave: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
+    hair_part: works({ title: "heading_i18n", lead: "body_i18n", ...CTA }),
     hero_color_field: works({}),
+    jacket_zip: works({ title: "heading_i18n", lead: "inside_i18n", ...CTA }),
     jewel_tray: works({ title: "title_i18n" }),
     laptop_open: works({ title: "heading_i18n", lead: "body_i18n" }),
+    lipstick_wall: works({ title: "heading_i18n", ...CTA }),
     outfit_builder: works({ title: "heading_i18n" }),
     perfume_bottle: works({}),
+    pile_dig: works({ title: "heading_i18n", ...CTA }),
+    pot_lid: works({ title: "heading_i18n", ...CTA }),
     power_back: works({ title: "dark_heading_i18n", ...BUTTON }),
     press_drop: works({ title: "heading_i18n", ...BUTTON }),
+    ribbon_pull: works({ title: "heading_i18n" }),
     routine_switch: works({ title: "morning_heading_i18n", lead: "morning_sub_i18n" }),
     shop_the_look: works({ title: "title_i18n", photo: "image_url" }),
+    silk_touch: works({ title: "heading_i18n", ...CTA }),
     size_lanes: works({ title: "heading_i18n", lead: "sub_i18n" }),
     sound_up: works({ title: "heading_i18n", ...BUTTON }),
     stitch_name: works({ title: "heading_i18n" }),
     tea_strength: works({ title: "heading_i18n" }),
+    turn_wrist: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
+    wake_rooster: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
     water_grow: works({ title: "heading_i18n", lead: "body_i18n", ...CTA }),
+    zip_open: works({ title: "heading_i18n" }),
 
     // ── A photo with a few lines about the shop ─────────────────────
     about_block: { role: "story", slots: { kicker: "eyebrow_i18n", title: "title_i18n", body: "body_i18n", photo: "image_url" } },
@@ -116,6 +134,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     bento_links: { role: "tiles", slots: { title: "heading_i18n" }, rows: DOORS },
     category_spotlight_pair: { role: "tiles", slots: { kicker: "eyebrow_i18n", title: "title_i18n" }, rows: DOORS },
     collection_trio: { role: "tiles", slots: { kicker: "eyebrow_i18n", title: "title_i18n" }, rows: { field: "items", item: { title: "title_i18n", lead: "sub_i18n", words: "cta_label_i18n", link: "href", photo: "image_url" } } },
+    pet_doors: { role: "tiles", slots: { title: "heading_i18n" }, rows: DOORS },
     route_list: { role: "tiles", slots: { title: "heading_i18n" }, rows: DOORS },
 
     // ── Folded answers on the product page ──────────────────────────

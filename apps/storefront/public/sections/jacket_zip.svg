@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Open the zip section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#0a3cff"/>
+  <path d="M0 0H150L160 120V200H0Z" fill="#14161d"/>
+  <path d="M320 0H170L160 120V200H320Z" fill="#1b1e27"/>
+  <path d="M150 0L160 120L170 0Z" fill="#0a3cff"/>
+  <path d="M150 0L160 120M170 0L160 120" stroke="#cfd4e2" stroke-width="5" stroke-dasharray="4 4"/>
+  <path d="M160 122V200" stroke="#cfd4e2" stroke-width="7" stroke-dasharray="3 3"/>
+  <rect x="152" y="112" width="16" height="20" rx="5" fill="#f4f5f9"/>
+  <rect x="156" y="130" width="8" height="30" rx="4" fill="#dfe3ee"/>
+  <path d="M0 40Q70 60 146 34M320 40Q250 60 174 34" fill="none" stroke="#2a2e3a" stroke-width="5"/>
+  <rect x="28" y="84" width="92" height="34" rx="12" fill="#f4f5f9"/>
+  <rect x="206" y="142" width="84" height="28" rx="14" fill="#f4f5f9"/>
+  <rect x="224" y="152" width="48" height="8" rx="4" fill="#0a3cff"/>
+</svg>

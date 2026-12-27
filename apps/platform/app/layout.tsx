@@ -5,11 +5,13 @@ import "./globals.css";
 // Fail-fast: validate all environment variables at app startup
 import "@/lib/env";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { PhoneRoute } from "@/components/layout/phone-route";
 import { ChatRuntime } from "@/components/chat/chat-runtime";
 import { SupportViewBanner } from "@/components/support/support-view-banner";
 import { HelperHost } from "@/components/helper/helper-host";
 import { SupportHost } from "@/components/support/support-host";
 import { UpgradePanelHost } from "@/components/plans/upgrade-panel-host";
+import { ConfirmEmailHost } from "@/components/auth/confirm-email-host";
 import { DayBriefHost } from "@/components/day-brief/day-brief-host";
 import { MerchantGuideHost } from "@/components/merchant-guide/merchant-guide-host";
 import { ConnectionStatus } from "@/components/connection/connection-status";
@@ -100,7 +102,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Fermi" />
         <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-        <link rel="apple-touch-startup-image" href="/icons/splash.png" />
       </head>
       <body
         style={geistFontVars}
@@ -124,6 +125,7 @@ export default function RootLayout({
                     <FinancialVisibilityProvider>
                       <LanguageProvider>
                         <MotionProvider>
+                        <PhoneRoute>
                         {/* Inside the Fermi Android app: links the phone so new orders ring it. */}
                         <AppDeviceLink />
                         <SupportViewBanner />
@@ -144,11 +146,14 @@ export default function RootLayout({
                           {/* The card on the first open of the day. */}
                           <DayBriefHost />
                         </DashboardLayout>
+                        {/* Outside the frame: a phone's setup screen stands in its place, and its line opens this window too. */}
+                        <ConfirmEmailHost />
                         {/* Inside the language provider so toast chrome
                             (the close button's name) follows the app language. */}
                         <Toaster />
                         <ConnectionStatus />
                         <OutboxSender />
+                        </PhoneRoute>
                         </MotionProvider>
                       </LanguageProvider>
                     </FinancialVisibilityProvider>

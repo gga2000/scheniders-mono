@@ -73,9 +73,7 @@ describe.each(STYLES)("checkout_form %s — the order is saved", (_style, props)
     const total = button().textContent?.match(/[\d,]+ د\.ع/)?.[0];
     fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "زبون تجريبي" } });
     fireEvent.change(q<HTMLInputElement>('input[name="phone"]'), { target: { value: "07802301677" } });
-    fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
-    fireEvent.change(q<HTMLInputElement>('input[name="city"]'), { target: { value: "الكرادة" } });
-    fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "قرب الجسر" } });
+    fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "بغداد، الكرادة، قرب الجسر" } });
     await act(async () => {
       fireEvent.submit(q<HTMLFormElement>("form"));
     });

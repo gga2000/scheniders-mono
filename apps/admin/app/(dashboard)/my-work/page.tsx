@@ -9,7 +9,7 @@ import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
 import { ShopWindowHost } from "@/components/merchants/shop-window/shop-window";
-import { MyWorkView, todoShopIds } from "@/components/my-work/my-work-view";
+import { MyWorkView } from "@/components/my-work/my-work-view";
 import { AlertsReminder } from "@/components/my-work/alerts-reminder";
 import { RepeatsPanel } from "@/components/my-work/repeats-panel";
 import { GiveTaskDialog } from "@/components/my-work/give-task-dialog";
@@ -21,6 +21,7 @@ import { hasPermission } from "@/lib/admin-permissions";
 import { ConsoleLangProvider, useMerchantsLang, useT, type ConsoleLang } from "@/lib/console-lang";
 import { formatDay } from "@/lib/format";
 import { okOrLoadFailure } from "@/lib/load-failure";
+import { todoShopIds } from "@/lib/my-work-list";
 import { sendStep } from "@/lib/send-json";
 import { staffRepeatsSchema } from "@/lib/staff-repeats";
 import { useShopWindow } from "@/store/use-shop-window";
@@ -57,8 +58,15 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
   const [giveTo, setGiveTo] = useState<string | null>(null);
   const tick = useMutation({
     mutationFn: ({ id, done }: { id: string; done: boolean }) =>
-      sendStep(`/api/staff-tasks/${id}`, { done }, "PATCH", undefined, t("The tick was not saved.", "الشطب ما انحفظ.")),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: MY_WORK_KEY }),
+      sendStep(`/api/staff-tasks/${id}`, { done }, "PATCH", undefined, t("The tick was not saved.", "العلامة ما انحفظت.")),
+    onSuccess: (_, { id, done }) => {
+      if (done) {
+        toast.success(t("Task done", "خلصت الشغلة"), {
+          action: { label: t("Undo", "رجّعها"), onClick: () => tick.mutate({ id, done: false }) },
+        });
+      }
+      return queryClient.invalidateQueries({ queryKey: MY_WORK_KEY });
+    },
     onError: (error) => toast.error(error.message),
   });
 
@@ -126,7 +134,7 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
       {read.isLoading ? (
         <div className="grid gap-4" aria-label={t("Loading", "دا نحمّل")}>
           <SkeletonRows count={1} row="h-[92px]" />
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <SkeletonRows count={7} row="h-[62px]" />
             <SkeletonRows count={2} row="h-[230px]" />
           </div>
@@ -137,6 +145,7 @@ function MyWorkScreen({ lang, onLang }: { lang: ConsoleLang; onLang: (lang: Cons
         <MyWorkView
           work={work}
           now={now}
+          own={!lookingAtOther}
           personId={work.person?.id ?? ""}
           onOpenShop={openShop}
           onPickPerson={canOpenOthers ? (id) => setPerson(id === user?.id ? null : id) : undefined}

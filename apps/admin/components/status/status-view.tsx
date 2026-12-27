@@ -1,18 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Activity } from "lucide-react";
-import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, type HeroNoteTone } from "@/components/shared/kit";
-import { monthOf } from "@/lib/baghdad-day";
+import { Activity, Clock } from "lucide-react";
+import { jobLine } from "@/components/shared/hourly-jobs-alert";
+import { CountUp, EmptyState, HeroCell, HeroStrip, HourBars, LiveDot, PageHead, SlotLegend, type HeroNoteTone } from "@/components/shared/kit";
 import { useConsoleLang, useT } from "@/lib/console-lang";
-import { SHOPS_AR, countAr, formatCount, formatMonth, formatTime, formatWhen, type ArabicCount } from "@/lib/format";
+import { SHOPS_AR, countAr, formatAgo, formatCount, formatTime, type ArabicCount } from "@/lib/format";
+import type { JobProblem } from "@/lib/hourly-jobs";
 import type { PageOpenSummary } from "@/lib/page-open-summary";
 import { baghdadHour, factLine, partName } from "@/lib/system-status";
 import { boardLead, openSince, partsInOrder, readDetail, slotLabels, type StatusAnswer } from "@/lib/system-status-board";
 import { cn } from "@/lib/utils";
 import { GatesPanel } from "./gates-panel";
-import { PartRow, partRowId, ROW_GRID } from "./part-row";
-import { AlertsPanel, IncidentsPanel, OffPanel, PageOpensPanel, type SwitchTools, type TestAlertTools } from "./status-panels";
+import { PartRow, partRowId, ROW_GRID, type RowHelp } from "./part-row";
+import { AlertsPanel, IncidentsPanel, PageOpensPanel, type TestAlertTools } from "./status-panels";
+import { WatchPanel, type SwitchTools } from "./watch-panel";
 
 const PARTS_AR: ArabicCount = { one: "جزء", two: "جزئين", few: "أجزاء" };
 
@@ -37,6 +39,18 @@ function LeadDot({ tone }: { tone: "red" | "amber" | "green" }) {
   );
 }
 
+/** The time over a day's bars, "12 h" on the bar in the middle: over their column on a wide card, over all the cards on a phone. */
+function DayScale({ className }: { className?: string }) {
+  const t = useT();
+  return (
+    <span className={cn("grid grid-cols-[1fr_auto_1fr] text-xs text-foreground/70", className)} aria-hidden="true">
+      <span className="name-dir text-left">{t("24 h ago", "قبل 24 ساعة")}</span>
+      <span className="name-dir">{t("12 h", "12 ساعة")}</span>
+      <span className="text-right">{t("now", "هسه")}</span>
+    </span>
+  );
+}
+
 /**
  * «System status» (build plan package 1, screen 1). The dark band answers
  * "does anything need me" first; below it one row per part with its last 24
@@ -47,11 +61,14 @@ function LeadDot({ tone }: { tone: "red" | "amber" | "green" }) {
 export function StatusView({
   answer,
   nowMs,
+  jobs = [],
   admin,
   langSwitch,
 }: {
   answer: StatusAnswer;
   nowMs: number;
+  /** What the bell knows of the stopped jobs: which, since when and what each said. */
+  jobs?: readonly JobProblem[];
   admin?: StatusAdminTools;
   /** The عربي / EN switch, drawn at the top right. */
   langSwitch?: ReactNode;
@@ -64,6 +81,11 @@ export function StatusView({
   const labels = slotLabels(nowMs, lang);
   const parts = partsInOrder(board);
   const hour = baghdadHour(nowMs);
+  const help: RowHelp = {
+    superAdmin: admin !== undefined,
+    demoStore: answer.demo_store,
+    jobLines: jobs.map((job) => jobLine(job, new Date(nowMs), lang)),
+  };
 
   // The lead: the job stopped beats everything, then red, then amber.
   let leadTone: "red" | "amber" | "green" = "green";
@@ -106,6 +128,18 @@ export function StatusView({
       );
     }
     leadNoteTone = "bad";
+    if (lead.warn.length > 0) {
+      leadNote = (
+        <>
+          {leadNote}
+          <span className="block text-white/60">
+            {lead.warn.length === 1
+              ? t("1 more needs a look", "وجزء ثاني يحتاج نظرة")
+              : t(`${lead.warn.length} more need a look`, `و${countAr(lead.warn.length, PARTS_AR)} ثانية تحتاج نظرة`)}
+          </span>
+        </>
+      );
+    }
   } else if (lead.warn.length > 0) {
     leadTone = "amber";
     leadText = t("All parts running", "كل الأجزاء شغالة");
@@ -129,20 +163,7 @@ export function StatusView({
     hourTone = "good";
   } else hourNote = t(`usually about ${formatCount(usual)}`, `عادةً حوالي ${formatCount(usual)}`);
 
-  const lastOrderMin = orders.last_order_at === null ? null : Math.max(0, Math.floor((nowMs - Date.parse(orders.last_order_at)) / 60_000));
-  // The number big, "ago" below: "4 دقايق" over "مضت، بكل المتاجر".
-  const lastOrderValue =
-    orders.last_order_at === null || lastOrderMin === null
-      ? "—"
-      : ar
-        ? formatWhen(orders.last_order_at, new Date(nowMs), "ar").replace(/^قبل /, "")
-        : lastOrderMin < 60
-          ? `${lastOrderMin} min`
-          : lastOrderMin < 24 * 60
-            ? `${Math.floor(lastOrderMin / 60)} h`
-            : `${Math.floor(lastOrderMin / 1440)} d`;
-
-  const monthName = formatMonth(monthOf(nowMs), false, lang);
+  const lastOrder = orders.last_order_at === null ? null : formatAgo(orders.last_order_at, new Date(nowMs), lang);
 
   return (
     <div className="@container space-y-5" lang={lang}>
@@ -150,7 +171,14 @@ export function StatusView({
         title={t("System status", "حالة النظام")}
         note={
           <span className="inline-flex items-center gap-2">
-            <LiveDot tone={lead.stale || lead.never ? "amber" : "green"} />
+            {/* Green only while all is well: beside a red band a green dot said the opposite. */}
+            {lead.stale || lead.never ? (
+              <LiveDot tone="amber" />
+            ) : lead.down.length + lead.warn.length > 0 ? (
+              <Clock className="h-3.5 w-3.5 shrink-0 text-foreground/60" aria-hidden="true" />
+            ) : (
+              <LiveDot />
+            )}
             {board.checked_at
               ? t(`Checked at ${formatTime(board.checked_at)} · checks itself every 5 minutes`, `انفحص ${formatTime(board.checked_at)} · يفحص نفسه كل 5 دقايق`)
               : t("Checks itself every 5 minutes", "يفحص نفسه كل 5 دقايق")}
@@ -178,8 +206,10 @@ export function StatusView({
         />
         <HeroCell
           label={t("Last order", "آخر طلب")}
-          value={lastOrderValue}
-          note={lastOrderMin === null ? t("none in 29 days", "ماكو بـ 29 يوم") : t("ago, all shops", "مضت، بكل المتاجر")}
+          // Words are longer than a number: they take the size at which they fit their cell, on the numbers' own line.
+          value={<span className="text-[clamp(17px,16cqw,1em)]">{lastOrder ?? "—"}</span>}
+          valueTitle={lastOrder ?? undefined}
+          note={lastOrder === null ? t("none in 29 days", "ماكو بـ 29 يوم") : t("in any shop", "بأي متجر")}
         />
         <HeroCell
           label={t("Orders today", "طلبات اليوم")}
@@ -192,15 +222,16 @@ export function StatusView({
               values={orders.by_hour}
               currentHour={hour}
               onDark
+              hours
               height={30}
               summary={t(`Orders today by hour, ${orders.today} in all`, `طلبات اليوم حسب الساعة، ${orders.today} بالمجموع`)}
             />
           </div>
         </HeroCell>
         <HeroCell
-          label={t(`All parts up, ${monthName}`, "كل الأجزاء شغالة، هالشهر")}
+          label={t("This month", "هالشهر")}
           value={board.month_up_pct === null ? "—" : `${board.month_up_pct.toFixed(1)}%`}
-          note={t("of the checks this month", "من فحوصات هالشهر")}
+          note={t("of checks were fine", "من الفحوصات بلا عطل")}
         />
       </HeroStrip>
 
@@ -209,47 +240,48 @@ export function StatusView({
           <EmptyState icon={Activity} title={t("The first check has not run yet", "أول فحص بعده ما اشتغل")}>
             {t(
               "Every 5 minutes the app checks orders, store pages, Prime, the hourly jobs, its own lists, receipts, phone alerts and WhatsApp. The first rows appear here then.",
-              "كل 5 دقايق التطبيق يفحص الطلبات وصفحات المتاجر وبرايم والشغلات كل ساعة وقوائمه والوصولات وتنبيهات الموبايل والواتساب. أول الصفوف تطلع هنا بعدها.",
+              "كل 5 دقايق التطبيق يفحص الطلبات وصفحات المتاجر وبرايم وشغل كل ساعة وقوائمه والوصولات وتنبيهات الموبايل والواتساب. أول الصفوف تطلع هنا بعدها.",
             )}
           </EmptyState>
         </div>
       ) : null}
 
-      <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-5 @min-[1180px]:grid-cols-[minmax(0,1fr)_320px] @min-[1180px]:grid-rows-[auto_1fr]">
         <section aria-label={t("Parts", "الأجزاء")} className="min-w-0 space-y-2">
           <div className="@container">
+            <DayScale className="pl-[22px] pr-3 @min-[780px]:hidden" />
             <div className={cn(ROW_GRID, "hidden pl-[26px] pr-4 text-xs text-foreground/70 @min-[780px]:grid")} aria-hidden="true">
               <span />
               <span>{t("Part", "الجزء")}</span>
-              <span className="flex justify-between">
-                <span>{t("24 h ago", "قبل 24 ساعة")}</span>
-                <span className="name-dir">{t("12 h", "12 ساعة")}</span>
-                <span>{t("now", "هسه")}</span>
-              </span>
+              <DayScale />
               <span>{t("State", "الحالة")}</span>
               <span />
             </div>
           </div>
           <ul className="space-y-2">
             {parts.map(({ part, row }) => (
-              <PartRow key={part} part={part} row={row} labels={labels} nowMs={nowMs} />
+              <PartRow key={part} part={part} row={row} labels={labels} nowMs={nowMs} help={help} />
             ))}
           </ul>
-          <p className="px-1 pt-1 text-xs text-foreground/70">
-            {t(
-              "Each bar is 15 minutes. Green running, amber needed a look, red not working, beige off on purpose, faint not checked.",
-              "كل خط 15 دقيقة. الأخضر شغال، البرتقالي احتاج نظرة، الأحمر واكف، البيج مطفي عن قصد، الباهت ما انفحص.",
-            )}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pt-1">
+            <p className="text-xs text-foreground/70">{t("Each bar is 15 minutes:", "كل خط 15 دقيقة:")}</p>
+            <SlotLegend lang={lang} />
+          </div>
         </section>
 
-        <aside className="grid content-start gap-4 @min-[720px]:grid-cols-2 @min-[1180px]:grid-cols-1">
-          <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
-          <AlertsPanel test={admin?.testAlert} />
-          <OffPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
-          <GatesPanel counts={answer.gates} nowMs={nowMs} />
-          {admin && <PageOpensPanel summary={admin.pageOpens.summary} failed={admin.pageOpens.failed} />}
-        </aside>
+        {/* Under the parts: two columns that fill by height. On a wide screen the alerts
+            stand beside the parts, and the two cards about building go under them. */}
+        <div className="gap-4 @min-[720px]:columns-2 @min-[1180px]:contents @max-[1180px]:[&>*>*]:mb-4 @max-[1180px]:[&>*>*]:break-inside-avoid">
+          <aside className="contents @min-[1180px]:col-start-2 @min-[1180px]:row-span-2 @min-[1180px]:row-start-1 @min-[1180px]:grid @min-[1180px]:content-start @min-[1180px]:gap-4">
+            <IncidentsPanel incidents={board.incidents} nowMs={nowMs} />
+            <AlertsPanel test={admin?.testAlert} />
+            <WatchPanel off={board.off} nowMs={nowMs} tools={admin?.switchPart} />
+          </aside>
+          <div className="contents @min-[1180px]:grid @min-[1180px]:grid-cols-2 @min-[1180px]:items-start @min-[1180px]:gap-4">
+            <GatesPanel counts={answer.gates} nowMs={nowMs} />
+            {admin && <PageOpensPanel summary={admin.pageOpens.summary} failed={admin.pageOpens.failed} />}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compose, needsOrder } from "../../../supabase/functions/_shared/push-compose";
 
@@ -12,7 +14,8 @@ const ORDER = {
     order_id: "4261207011",
     customer_name: "علي حسن",
     city: "الكرادة",
-    price: 34000,
+    price: 29000,
+    delivery_fee: 5000,
     items: [{ name: "Envoy", quantity: 2 }, { name: "Fusion", quantity: 1 }],
 };
 const UUID = "6d4e6d9b-eaf5-42f9-abd1-a8afee593d9d";
@@ -38,6 +41,24 @@ describe("order push wording", () => {
             url: `/orders?order=${UUID}`,
             actions: [{ action: "open", title: "افتح" }],
         });
+    });
+
+    it("shows what the customer pays: delivery on top, and nothing for a refund", () => {
+        const title = (over: { price?: number | null; delivery_fee?: number | null }) =>
+            compose({ type: "order.created", entity_type: "order", entity_id: UUID }, "ar", { ...ORDER, ...over }).title;
+        expect(title({})).toBe("طلب جديد · 34,000 د.ع");
+        expect(title({ delivery_fee: null })).toBe("طلب جديد · 29,000 د.ع");
+        // A free replacement: the driver still takes the delivery.
+        expect(title({ price: 0 })).toBe("طلب جديد · 5,000 د.ع");
+        expect(title({ price: 0, delivery_fee: 0 })).toBe("طلب جديد");
+        expect(title({ price: -3000 })).toBe("طلب جديد");
+    });
+
+    // The field is optional, so a sender that forgets to ask for it would quietly show the smaller number again.
+    it.each(["send-order-push", "send-app-alert"])("%s asks for the delivery with the price", (sender) => {
+        const source = readFileSync(join(__dirname, "../../../supabase/functions", sender, "index.ts"), "utf8");
+        expect(source).toMatch(/\.select\("order_id, [^"]*\bprice, delivery_fee\b/);
+        expect(source).toMatch(/\bdelivery_fee: z\./);
     });
 
     it("an ad that runs while its product ends says how much is left, and opens the ads page", () => {

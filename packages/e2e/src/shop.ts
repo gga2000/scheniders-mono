@@ -50,25 +50,33 @@ export async function personFor(email: string): Promise<Person> {
     return { ...session, email, api: clientFor(session.accessToken) };
 }
 
-/** A shop made through the real sign-up, its e-mail confirmed, its first-run guide already finished. */
-export async function openShop(name = "متجر الاختبار"): Promise<Shop> {
+/** A shop as the real sign-up leaves it: open, its owner's e-mail not confirmed yet. */
+export async function signUp(name = "متجر الاختبار") {
     const slug = uniqueSlug();
     const email = `${slug}@fermi.test`;
     const phone = uniquePhone();
     const answer = await fetch(`${PLATFORM_URL}/api/auth/signup`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-forwarded-for": uniqueAddress() },
+        // The door takes the form from its own page only.
+        headers: { "content-type": "application/json", origin: PLATFORM_URL, "x-forwarded-for": uniqueAddress() },
         body: JSON.stringify({ email, password: PASSWORD, business_name: name, contact_phone: phone, business_types: ["perfume"], slug }),
     });
     const body: { tenant_id?: string; user_id?: string; error?: string; setup_errors?: string[] } = await answer.json();
     if (!answer.ok || !body.tenant_id || !body.user_id) throw new Error(`Sign-up refused (${answer.status}): ${body.error ?? "no reason"}`);
     // The door answers 201 for a half-made shop too (no wallet, say): stop here with the reason, not later without one.
     if (body.setup_errors) throw new Error(`Sign-up left a half-made shop: ${body.setup_errors.join("; ")}`);
-    const confirmed = await db.auth.admin.updateUserById(body.user_id, { email_confirm: true });
+    return { id: body.tenant_id, slug, name, phone, email, ownerId: body.user_id };
+}
+
+/** A shop made through the real sign-up, its e-mail confirmed, its first-run guide already finished. */
+export async function openShop(name?: string): Promise<Shop> {
+    const { id, slug, name: shopName, phone, email, ownerId } = await signUp(name);
+    // Confirmed for good: without the mark, the line that asks for it stays off every page.
+    const confirmed = await db.auth.admin.updateUserById(ownerId, { email_confirm: true, app_metadata: { email_unproven: null } });
     if (confirmed.error) throw confirmed.error;
-    await finishGuide(body.tenant_id, body.user_id);
+    await finishGuide(id, ownerId);
     // Every test's first order is its shop's first ever; the card for it has its own test (goals.spec.ts).
-    return { id: body.tenant_id, slug, name, phone, owner: { ...(await personFor(email)), sawFirstOrderOf: body.tenant_id } };
+    return { id, slug, name: shopName, phone, owner: { ...(await personFor(email)), sawFirstOrderOf: id } };
 }
 
 /** Someone who works for a shop, signed in. */

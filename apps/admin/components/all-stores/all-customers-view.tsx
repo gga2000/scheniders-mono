@@ -267,7 +267,7 @@ function People(props: AllCustomersViewProps & { set: (patch: Partial<CustomerFi
       )}
 
       <div className="flex items-center justify-between px-1 pt-2 text-[13px] text-foreground/70">
-        <span className="tabular-nums">
+        <span className="name-dir tabular-nums">
           {t(`${formatCount(from)}-${formatCount(to)} of ${formatCount(page.total)} people`, `${formatCount(from)}-${formatCount(to)} من ${formatCount(page.total)} شخص`)}
         </span>
         <div className="flex items-center gap-2">
@@ -408,7 +408,7 @@ function PersonRow({ row, now, onOpen }: { row: CustomerRow; now: Date; onOpen: 
 
         <span className="text-right text-[15px] font-semibold tabular-nums text-foreground">{formatIQD(row.spent)}</span>
 
-        <span className="whitespace-nowrap text-right text-xs text-foreground/60" title={row.last_at ? formatDay(row.last_at, now, lang) : undefined}>
+        <span className="name-dir whitespace-nowrap text-right text-xs text-foreground/60" title={row.last_at ? formatDay(row.last_at, now, lang) : undefined}>
           {row.last_at ? shortWhen(row.last_at, now, lang) : "—"}
         </span>
       </button>

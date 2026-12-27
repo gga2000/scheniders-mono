@@ -53,6 +53,8 @@ export function GoalPill({ face, size, width, open, onPress, className }: GoalPi
             title={face.said}
             data-testid="goal-pill"
             data-look={face.look}
+            // In the page's own row Bimo may stand on it (components/helper/page/read-page.ts).
+            data-bimo-ledge={size === "row" || undefined}
             className={cn(
                 "flex items-center overflow-hidden rounded-full text-left transition-[filter] duration-200 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]",
                 asks ? "text-[#1d1715]" : "text-white", balooArabic.variable, balooDigits.variable, className ?? "relative",

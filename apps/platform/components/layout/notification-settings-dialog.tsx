@@ -4,13 +4,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Switch } from "@scheniders/ui/switch";
 import { useNotificationSettings } from "@/hooks/use-notification-settings";
 import {
+    minutesToTime,
     NOTIFICATION_DEVICES,
     NOTIFICATION_SWITCHES,
+    SWITCH_HINT_KEYS,
+    timeToMinutes,
     type NotificationDevice,
-    type NotificationSwitch,
 } from "@/lib/notification-switches";
 import { useNotificationPush } from "@/hooks/use-notification-push";
 import { AndroidAppSettings } from "@/components/android/android-app-settings";
+import { PhoneNotificationSettings } from "@/components/mobile/notifications/phone-notification-settings";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 import { Monitor, Smartphone, Moon, AlertTriangle } from "lucide-react";
@@ -22,27 +26,12 @@ interface Props {
 
 const DEVICE_ICON: Record<NotificationDevice, typeof Monitor> = { computer: Monitor, phone: Smartphone };
 
-/** What each switch covers, under its name. new_orders needs none. */
-const HINTS: Partial<Record<NotificationSwitch, string>> = {
-    attention: "notifications.switch.attentionHint",
-    changes: "notifications.switch.changesHint",
-    team: "notifications.switch.teamHint",
-    money: "notifications.switch.moneyHint",
-};
-
-/** "13:45" <-> minutes from midnight, so the inputs stay plain <input type="time">. */
-function toTime(minutes: number): string {
-    const h = Math.floor(minutes / 60) % 24;
-    const m = minutes % 60;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-function fromTime(value: string): number | null {
-    const [h, m] = value.split(":").map(Number);
-    if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
-    return ((h % 24) * 60 + (m % 60) + 1440) % 1440;
+/** The bell's settings. On a phone they are a sheet of their own. */
+export function NotificationSettingsDialog(props: Props) {
+    return useIsMobile() ? <PhoneNotificationSettings {...props} /> : <ComputerNotificationSettings {...props} />;
 }
 
-export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
+function ComputerNotificationSettings({ open, onOpenChange }: Props) {
     const { t } = useLanguage();
     const { prefs, quietHours, ready, busy, setSwitch, setQuietHours } = useNotificationSettings();
     const push = useNotificationPush();
@@ -96,8 +85,8 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                                     <span className="block text-sm font-medium text-foreground">
                                         {t(`notifications.kind.${key}`)}
                                     </span>
-                                    {HINTS[key] && (
-                                        <span className="block text-xs text-muted-foreground">{t(HINTS[key])}</span>
+                                    {SWITCH_HINT_KEYS[key] && (
+                                        <span className="block text-xs text-muted-foreground">{t(SWITCH_HINT_KEYS[key])}</span>
                                     )}
                                 </span>
                                 {NOTIFICATION_DEVICES.map((device) => (
@@ -146,10 +135,10 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                         <input
                             id="quiet-start"
                             type="time"
-                            value={toTime(quietHours.start)}
+                            value={minutesToTime(quietHours.start)}
                             disabled={!ready || busy}
                             onChange={(e) => {
-                                const v = fromTime(e.target.value);
+                                const v = timeToMinutes(e.target.value);
                                 if (v !== null) setQuietHours({ start: v });
                             }}
                             className="rounded-md border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1 text-sm"
@@ -160,10 +149,10 @@ export function NotificationSettingsDialog({ open, onOpenChange }: Props) {
                         <input
                             id="quiet-end"
                             type="time"
-                            value={toTime(quietHours.end)}
+                            value={minutesToTime(quietHours.end)}
                             disabled={!ready || busy}
                             onChange={(e) => {
-                                const v = fromTime(e.target.value);
+                                const v = timeToMinutes(e.target.value);
                                 if (v !== null) setQuietHours({ end: v });
                             }}
                             className="rounded-md border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-1 text-sm"

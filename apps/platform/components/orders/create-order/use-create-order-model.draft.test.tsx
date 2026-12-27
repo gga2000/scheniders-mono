@@ -23,6 +23,8 @@ vi.mock("@/components/auth/auth-provider", () => ({
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
 const prices = vi.hoisted(() => ({ shipping: null as GovernorateShippingConfig | null }));
 vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: prices.shipping }) }));
+vi.mock("@/hooks/use-adds-delivery", () => ({ useAddsDelivery: () => ({ known: true, adds: true, canChange: true, setAdds: vi.fn() }) }));
+vi.mock("@/hooks/use-live-offers", () => ({ useLiveOffers: () => ({ live: undefined, isError: false }) }));
 vi.mock("@/hooks/use-customer-credit", () => ({ useCreditCard: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key, language: "ar" }) }));
 vi.mock("@/app/actions/orders", () => ({ checkOrderLimitsAction: vi.fn(async () => ({ allowed: true })) }));
@@ -269,6 +271,45 @@ describe("order drafts in the New order dialog", () => {
         expect(await opened({ deliveryFee: 5000 })).toBe(5000);
         // The shop's new price is no change the merchant made.
         expect(drafts.save).not.toHaveBeenCalled();
+    });
+
+    it("puts the delivery switch back as the merchant pressed it, and lets one never pressed follow the shop as it is now", async () => {
+        prices.shipping = { default_rate: { fee_iqd: 7000 } };
+        const opened = async (delivery: Partial<CreateOrderDraft>) => {
+            act(() => useOrderStore.getState().openSavedOrderDraft(savedRow({ ...draftOf("زينب"), deliveryFeeTyped: false, ...delivery, draftId: crypto.randomUUID() })));
+            const h = dialog();
+            h.rerender({ open: true, onClose: vi.fn(), onCreate: vi.fn() });
+            const total = h.result.current.total;
+            act(() => h.result.current.handleClose());
+            await settle();
+            h.unmount();
+            window.localStorage.clear();
+            return total;
+        };
+        expect(await opened({ includeDeliveryFee: false, deliveryPicked: true })).toBe(10000);
+        expect(await opened({ includeDeliveryFee: true, deliveryPicked: true })).toBe(17000);
+        // Kept while the shop set no price; it has one now.
+        expect(await opened({ includeDeliveryFee: false, deliveryPicked: false })).toBe(17000);
+        // Saved before delivery followed the shop: its total is the one the merchant left.
+        expect(await opened({ includeDeliveryFee: false })).toBe(10000);
+        // The shop's new rule is no change the merchant made.
+        expect(drafts.save).not.toHaveBeenCalled();
+    });
+
+    it("keeps the switch pressed by hand through a save and a reopen", async () => {
+        prices.shipping = { default_rate: { fee_iqd: 7000 } };
+        const h = dialog();
+        typeOrder(h);
+        expect(h.result.current.total).toBe(17000);
+        act(() => h.result.current.setIncludeDeliveryFee(false));
+        act(() => h.result.current.handleClose());
+        await settle();
+        const saved = lastSaved();
+        expect(saved).toMatchObject({ includeDeliveryFee: false, deliveryPicked: true });
+
+        act(() => useOrderStore.getState().openSavedOrderDraft(savedRow(saved)));
+        reopen(h);
+        expect(h.result.current.total).toBe(10000);
     });
 
     it("moves a different order left on this device to the drafts before opening a saved one over it", async () => {

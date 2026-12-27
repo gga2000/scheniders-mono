@@ -42,7 +42,7 @@ export function BotChoice({
                     type="button"
                     aria-label={`${label}: ${render(value)}`}
                     className={cn(
-                        "inline-flex h-7 shrink-0 items-center gap-1 rounded-[10px] border border-(--card-border) bg-stone-50 px-2.5 text-[13px] font-bold tabular-nums text-foreground transition-colors",
+                        "inline-flex h-7 shrink-0 items-center gap-1 rounded-[10px] border border-(--card-border) bg-stone-50 px-2.5 text-[13px] font-bold tabular-nums text-foreground transition-colors max-md:h-11 max-md:rounded-full max-md:px-3.5 max-md:text-[15px]",
                         "hover:border-stone-300 hover:bg-stone-100 data-[state=open]:border-stone-400 dark:bg-white/5 dark:hover:bg-white/10",
                         "disabled:cursor-not-allowed disabled:hover:border-(--card-border) disabled:hover:bg-stone-50 dark:disabled:hover:bg-white/5",
                     )}
@@ -52,7 +52,7 @@ export function BotChoice({
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-64 min-w-[9.5rem] overflow-y-auto">
-                {menuTitle && <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">{menuTitle}</DropdownMenuLabel>}
+                {menuTitle && <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground max-md:text-[13px]">{menuTitle}</DropdownMenuLabel>}
                 {options.map((option) => (
                     <DropdownMenuItem
                         key={option}
@@ -60,7 +60,7 @@ export function BotChoice({
                         onSelect={() => {
                             if (option !== value) onChange(option);
                         }}
-                        className="justify-between gap-3 tabular-nums"
+                        className="justify-between gap-3 tabular-nums max-md:min-h-11 max-md:text-[16px]"
                     >
                         <span className={cn(option === value && "font-bold")}>{render(option)}</span>
                         {option === value && <Check className="h-4 w-4 text-green-600" aria-hidden="true" />}

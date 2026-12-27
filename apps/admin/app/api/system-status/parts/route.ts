@@ -13,8 +13,9 @@ const bodySchema = z.object({
 });
 
 /**
- * PUT /api/system-status/parts: switch a part off on purpose (grey on the
- * page, never an alert) or back on. Super admins only (update_settings);
+ * PUT /api/system-status/parts: stop watching a part (beige on the page,
+ * never an alert; the part itself is not touched) or watch it again. Super
+ * admins only (update_settings);
  * system_set_part_off checks the person is an active super admin too and
  * writes the staff log row.
  */

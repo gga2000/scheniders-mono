@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeSupabase } from "@/lib/testing/fake-supabase";
-import type { Product } from "./types";
+import type { Product, Tenant } from "./types";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("./supabase/server", () => ({ createSupabaseServiceClient: vi.fn() }));
 vi.mock("./queries", () => ({ listPriceListProducts: vi.fn(), listCategories: vi.fn(async () => [{ id: "c1", name: "رجالية" }]) }));
 
-import { readPriceList } from "./price-list";
+import { readPriceList, storeColour } from "./price-list";
 import { listPriceListProducts } from "./queries";
 import { createSupabaseServiceClient } from "./supabase/server";
 
@@ -61,5 +61,19 @@ describe("readPriceList", () => {
     expect(await readPriceList(TENANT, CODE, "ar")).toBeNull();
     expect(await readPriceList(TENANT, "nope", "ar")).toBeNull();
     expect(fake.rpcCalls).toHaveLength(1);
+  });
+});
+
+describe("storeColour", () => {
+  const shop = (over: Record<string, unknown>) => ({ store_config: {}, store_config_v2: null, branding: null, ...over }) as unknown as Tenant;
+
+  it("is the colour the store itself wears: the new editor's, else the older settings'", () => {
+    const v2 = { store_config_v2: { brand_kit: { colors: { primary: "#1c7a6c" } } } };
+    const tokens = { store_config: { design_tokens: { colors: { primary: "#d6172f" } } } };
+    const branding = { branding: { primary_color: "#1a2a6c" } };
+    expect(storeColour(shop({ ...v2, ...tokens, ...branding }))).toBe("#1c7a6c");
+    expect(storeColour(shop({ ...tokens, ...branding }))).toBe("#d6172f");
+    expect(storeColour(shop(branding))).toBe("#1a2a6c");
+    expect(storeColour(shop({}))).toBeNull();
   });
 });

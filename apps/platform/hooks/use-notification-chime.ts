@@ -20,6 +20,12 @@ let lastRangAt = 0;
 /** Whether the bell rang here in the last `ms`: something else about the same order then stays quiet. */
 export const rangWithin = (ms: number): boolean => Date.now() - lastRangAt < ms;
 
+/** The longest of the bell's sounds (public/sounds/order.mp3). */
+const LONGEST_RING_MS = 2_500;
+
+/** Milliseconds until the bell has rung out here. */
+export const bellRingsFor = (): number => Math.max(0, lastRangAt + LONGEST_RING_MS - Date.now());
+
 export interface ChimeRequest {
     category: string;
     isOwnAction: boolean;

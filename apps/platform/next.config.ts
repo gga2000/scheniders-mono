@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readTexts, writeTexts } from "./lib/page-texts/sort";
+import { PHONE_SEGMENT, phoneRewrites } from "./lib/phone-route";
 
 // pnpm keeps the real package under the workspace root's .pnpm store.
 const SPARTICUZ_CHROMIUM_BIN = "../../node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**";
@@ -131,7 +132,14 @@ const nextConfig: NextConfig = {
       // Shops & rules moved inside the till section; the Data Vault became a Settings section.
       { source: '/shops', destination: '/till/shops', permanent: false },
       { source: '/vault', destination: '/settings?section=vault', permanent: false },
+      // The phone pages answer at the usual addresses only (rewrites below).
+      { source: `/${PHONE_SEGMENT}/:path*`, destination: '/:path*', permanent: false },
     ];
+  },
+
+  // A phone gets the phone app's own page at the same address.
+  async rewrites() {
+    return { beforeFiles: phoneRewrites(), afterFiles: [], fallback: [] };
   },
 
   // Edge Caching Strategy

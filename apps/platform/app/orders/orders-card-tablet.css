@@ -140,6 +140,18 @@
       align-items: center;
       justify-content: flex-end;
     }
+    /* The print button stands beside them too, so it is a square like them:
+       its word would take the room the product's name needs. */
+    [data-print-label] {
+      width: 2.5rem;
+      height: 2.5rem;
+      justify-content: center;
+      padding: 0;
+      border-radius: 0.75rem;
+    }
+    [data-print-label] > span {
+      display: none;
+    }
   }
 
   /* 700 to 951 px: three columns, price over the buttons. */

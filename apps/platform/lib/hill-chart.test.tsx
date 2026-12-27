@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HillChart } from "../../../packages/ui/src/hill-chart";
 import { layoutHill, type HillPoint } from "../../../packages/ui/src/hill-layout";
@@ -66,5 +66,36 @@ describe("HillChart: newer numbers", () => {
         expect(words("Tue").shown).toBe(false);
         play(3000);
         expect(words("Tue").shown).toBe(true);
+    });
+});
+
+describe("HillChart: the rider", () => {
+    const points = week(5, 7, 6, 8, 5, 9, 8);
+    const spots = layoutHill(points, BOX.width, BOX.height).points;
+    const rider = () => screen.queryByTestId("hill-rider")?.querySelector("circle");
+
+    it("rides to the day under the mouse, tells the page which, and goes when the mouse does", () => {
+        // jsdom measures no paths: a level line as long as the box.
+        Object.assign(SVGElement.prototype, { getTotalLength: () => BOX.width, getPointAtLength: (x: number) => ({ x, y: 50 }) });
+        const onPoint = vi.fn();
+        render(<HillChart points={points} label="Sales" onPoint={onPoint} />);
+        const chart = screen.getByRole("img").parentElement as HTMLElement;
+        const lookAt = (day: number) => fireEvent.pointerMove(chart, { clientX: spots[day].x });
+        expect(rider()).toBeUndefined();
+
+        lookAt(1);
+        expect(Number(rider()?.getAttribute("cx"))).toBeCloseTo(spots[1].x);
+        lookAt(4);
+        play(1000);
+        play(1100);
+        const midway = Number(rider()?.getAttribute("cx"));
+        expect(midway).toBeGreaterThan(spots[1].x);
+        expect(midway).toBeLessThan(spots[4].x);
+        play(2000);
+        expect(Number(rider()?.getAttribute("cx"))).toBeCloseTo(spots[4].x);
+
+        fireEvent.pointerLeave(chart);
+        expect(rider()).toBeUndefined();
+        expect(onPoint.mock.calls.map(([day]) => day)).toEqual([1, 4, null]);
     });
 });

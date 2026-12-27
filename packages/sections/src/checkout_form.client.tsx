@@ -5,7 +5,7 @@
 //   • Cart › Details › Confirm step indicator
 //   • "we'll contact you to confirm" reassurance callout (copy is a prop
 //     — no hardcoded minutes the merchant can't keep)
-//   • delivery-details form (name, +964 phone, governorate, area, address,
+//   • delivery-details form (name, +964 phone, the address in one box,
 //     notes) with autocomplete + Iraqi-mobile validation
 //   • COD payment block — the only method a COD store has; no "coming
 //     soon" placeholders
@@ -65,15 +65,12 @@ import {
   writeCheckoutDraft,
 } from "./helpers/checkout-draft";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
-import {
-  clearCustomerMemory,
-  prefillFromMemory,
-  readCustomerMemory,
-  writeCustomerMemory,
-} from "./helpers/customer-memory";
+import { prefillFromMemory, readCustomerMemory, writeCustomerMemory } from "./helpers/customer-memory";
+import { forgetCustomer } from "./helpers/forget-customer";
 import type { StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { OrderBar } from "./checkout_form/order-bar.client";
-import { RoadNotice } from "./helpers/road-notice";
+import { AddressBox, CARD_ON_SOFT } from "./helpers/address-box";
+import { useAddressBox } from "./helpers/use-address-box";
 import { CenteredSectionHeader, ChunkyButton, MaterialIcon, WhatsAppButton } from "./helpers/primitives";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
@@ -123,15 +120,6 @@ const STRINGS = {
   welcomeBack: { en: "Welcome back — we filled in your details from your last order.", ar: "رجعتلنا؟ عبّينا معلوماتك من آخر طلب.", ku: "بەخێربێیتەوە — زانیارییەکانت لە داواکاری پێشووت پڕکردەوە." },
   notYou: { en: "Not you? Clear", ar: "مو انت؟ امسح", ku: "تۆ نیت؟ بیسڕەوە" },
   email: { en: "Email", ar: "البريد الإلكتروني", ku: "ئیمەیڵ" },
-  governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  governoratePlaceholder: { en: "Choose a governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
-  area: { en: "Area / District", ar: "المنطقة", ku: "ناوچە / گەڕەک" },
-  address: { en: "Full address", ar: "العنوان بالتفصيل", ku: "ناونیشانی تەواو" },
-  addressPlaceholder: {
-    en: "Street, sector, house number…",
-    ar: "الشارع، المحلة، رقم الدار…",
-    ku: "شەقام، گەڕەک، ژمارەی خانوو…",
-  },
   notes: { en: "Delivery notes", ar: "ملاحظات", ku: "تێبینی گەیاندن" },
   deliveryWhen: { en: "Delivery time", ar: "وقت التوصيل", ku: "کاتی گەیاندن" },
   errDeliveryWhen: {
@@ -362,11 +350,10 @@ export function CheckoutFormRender({
     customer_name: "",
     phone: "",
     email: "",
-    // Empty until chosen: a pre-selected Baghdad silently shipped orders to
-    // the wrong governorate (and priced the wrong fee) when shoppers skipped
-    // the field.
+    // Empty until the address says it (or the shopper picks it): a
+    // pre-selected Baghdad silently shipped orders to the wrong governorate
+    // (and priced the wrong fee) when shoppers skipped the field.
     governorate_code: "",
-    city: "",
     address_details: "",
     notes: "",
     payment_method: "cod" as const,
@@ -449,14 +436,13 @@ export function CheckoutFormRender({
   /** Around the form's own order button (the bottom bar watches it). */
   const ownButtonRef = useRef<HTMLDivElement>(null);
   function forgetMe(): void {
-    clearCustomerMemory(tenantId);
+    void forgetCustomer(tenantId);
     setRecognised(false);
     setForm((prev) => ({
       ...prev,
       customer_name: "",
       phone: "",
       governorate_code: "",
-      city: "",
       address_details: "",
     }));
   }
@@ -596,7 +582,8 @@ export function CheckoutFormRender({
   // an offer or a code changed since it loaded): once told, the shopper
   // agrees to the server's total with the next tap.
   const { agreed, setAgreed } = useAgreedTotal(
-    JSON.stringify([items, form.governorate_code, redeemPoints, normalizeReferralCode(referralCode), creditApplied]),
+    JSON.stringify([items, redeemPoints, normalizeReferralCode(referralCode), creditApplied]),
+    form.governorate_code,
   );
   const payTotal = agreed ? agreed.total : total;
   const deliveryFee = agreed ? agreed.deliveryFee : delivery.known ? delivery.fee_iqd : null;
@@ -649,7 +636,6 @@ export function CheckoutFormRender({
           phone: form.phone || undefined,
           governorate:
             (t ? waGovernorate?.name : waGovernorate?.name_en) || undefined,
-          area: form.city || undefined,
           address: form.address_details || undefined,
         },
         total: { amount: formatPrice(payTotal, locale), withDelivery: delivery.known },
@@ -667,6 +653,13 @@ export function CheckoutFormRender({
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((st) => ({ ...st, [k]: v }));
   }
+
+  const address = useAddressBox({
+    text: form.address_details,
+    governorate: form.governorate_code,
+    setGovernorate: (code) => set("governorate_code", code),
+    locale,
+  });
 
   function validatePhone(): boolean {
     const ok = isValidIraqiMobile(form.phone);
@@ -702,11 +695,20 @@ export function CheckoutFormRender({
     setDeliveryMissing(false);
     setStatus("submitting");
     setErrorLines([]);
+    const governorate = await address.place();
+    if (!governorate) {
+      setStatus("idle");
+      return;
+    }
     // What the shopper is ordering: the same again keeps its key, a change
     // gets a new one (orderKeyFor).
     const order = {
       tenant_id: ctx.tenant.id,
       ...form,
+      governorate_code: governorate,
+      // The governorate's Arabic name, as in every order: the shop's lists,
+      // labels and messages show it.
+      city: governorateLabel(governorate, "ar"),
       // The server's `email` is `z.string().email().optional()` — an
       // empty string fails the format check (zod 4), so the field must
       // be ABSENT when the shopper leaves it blank.
@@ -735,11 +737,12 @@ export function CheckoutFormRender({
         ...order,
         subtotal,
         // The total on the button: an order that costs more is not placed.
-        ...(delivery.known ? { shown_total: payTotal } : {}),
+        // One tapped before its governorate was known says so and asks again.
+        shown_total: payTotal,
         locale,
         idempotency_key: orderKey.key,
         event_id: orderKey.eventId,
-        ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
+        ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, governorate),
         ab_test_arms: ctx.runtime.ab_test_arms,
       }),
     );
@@ -787,7 +790,7 @@ export function CheckoutFormRender({
       }
       if (totalChanged) {
         if (totalChanged.couponEnded) setCoupon(null);
-        setAgreed(totalChanged);
+        setAgreed(totalChanged, governorate);
       }
       // Describe before mutating: once a line is removed its name is gone.
       const lines = issues.map((it) =>
@@ -839,8 +842,7 @@ export function CheckoutFormRender({
     writeCustomerMemory(tenantId, {
       customer_name: form.customer_name.trim(),
       phone: form.phone.trim(),
-      governorate_code: form.governorate_code,
-      city: form.city.trim() || undefined,
+      governorate_code: governorate,
       address_details: form.address_details.trim(),
     });
     // Stash the just-placed order for the thank-you recap. This is the
@@ -1242,66 +1244,21 @@ export function CheckoutFormRender({
               </label>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-bk-sm">
-              <label className="block">
-                <span className={labelCls}>{s("governorate")}</span>
-                <select
-                  name="governorate"
-                  autoComplete="address-level1"
-                  {...requiredField("governorate", form.governorate_code)}
-                  value={form.governorate_code}
-                  onChange={(e) => set("governorate_code", e.target.value)}
-                  className={inputCls}
-                  style={fieldStyle("governorate", form.governorate_code)}
-                >
-                  <option value="" disabled>
-                    {s("governoratePlaceholder")}
-                  </option>
-                  {IRAQ_GOVERNORATES.map((g) => (
-                    <option key={g.code} value={g.code}>
-                      {governorateLabel(g.code, locale)}
-                    </option>
-                  ))}
-                </select>
-                {missingLine("governorate", form.governorate_code)}
-              </label>
-              <RoadNotice
-                settings={commerce}
-                governorate={form.governorate_code}
-                locale={locale}
-                className="sm:order-last sm:col-span-2"
-              />
-              <label className="block">
-                <span className={labelCls}>{s("area")}</span>
-                <input
-                  type="text"
-                  name="city"
-                  autoComplete="address-level2"
-                  {...requiredField("city", form.city)}
-                  value={form.city}
-                  onChange={(e) => set("city", e.target.value)}
-                  className={inputCls}
-                  style={fieldStyle("city", form.city)}
-                />
-                {missingLine("city", form.city)}
-              </label>
-            </div>
-
-            <label className="block">
-              <span className={labelCls}>{s("address")}</span>
-              <textarea
-                name="address"
-                autoComplete="street-address"
-                {...requiredField("address", form.address_details)}
-                rows={3}
-                placeholder={s("addressPlaceholder")}
-                value={form.address_details}
-                onChange={(e) => set("address_details", e.target.value)}
-                className={cn(inputCls, "resize-y")}
-                style={fieldStyle("address", form.address_details)}
-              />
-              {missingLine("address", form.address_details)}
-            </label>
+            <AddressBox
+              {...address.box}
+              value={form.address_details}
+              onChange={(text) => set("address_details", text)}
+              locale={locale}
+              promises={commerce}
+              dress={{
+                label: labelCls,
+                input: inputCls,
+                style: fieldStyle("address", form.address_details),
+                ...(soft ? { card: CARD_ON_SOFT } : {}),
+              }}
+              field={{ ...requiredField("address", form.address_details), ...address.box.field }}
+              error={isMissing("address", form.address_details) ? s("required") : address.box.error}
+            />
 
             {(props.require_notes || form.notes) && (
               <label className="block">

@@ -10,16 +10,17 @@ import path from "node:path";
  *
  * Which routes fetch the book is decided by the file tree, so it is checked
  * against the file tree: a route fetches the book exactly when its page or one
- * of its layouts renders <OrdersProvider>, and nothing else can start the
- * window fetch (it lives only in useOrdersQuery, called only by useOrders,
- * called only by OrdersProvider; no other code pages the order table by date).
+ * of its layouts renders <OrdersProvider>, or the <OrdersFrame> that holds it,
+ * and nothing else can start the window fetch (it lives only in useOrdersQuery,
+ * called only by useOrders, called only by OrdersProvider; no other code pages
+ * the order table by date).
  */
 
 const PLATFORM = path.resolve(__dirname, "../..");
 const APP = path.join(PLATFORM, "app");
 
-/** The routes that mount the order book. Adding one is a decision, not an accident. */
-const BOOK_ROUTES = ["/finances/advanced", "/orders", "/prime", "/printing"];
+/** The routes that mount the order book. Adding one is a decision, not an accident. /phone/orders is /orders as a phone gets it. */
+const BOOK_ROUTES = ["/finances/advanced", "/orders", "/phone/orders", "/prime", "/printing"];
 
 /**
  * Under a book-mounting layout, but the layout skips the book for them on
@@ -35,7 +36,7 @@ const code = (file: string) =>
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
-const rendersBook = (file: string) => existsSync(file) && /<OrdersProvider[\s>]/.test(code(file));
+const rendersBook = (file: string) => existsSync(file) && /<(OrdersProvider|OrdersFrame)[\s>]/.test(code(file));
 
 /** Every page under app/, with the files that decide whether it mounts the book. */
 function collectRoutes(dir: string, segments: string[], layouts: string[]): { route: string; files: string[] }[] {

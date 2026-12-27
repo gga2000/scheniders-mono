@@ -4,7 +4,7 @@ import { loadOrderPage, orderOnTheRoad } from "./order-page";
 
 const TENANT = "a1b2c3d4-e5f6-4789-ab12-cd34ef567890";
 const ORDER = "11111111-1111-4111-8111-111111111111";
-const grants = (level: "full" | "view") => [{ tenantId: TENANT, orderId: ORDER, level, exp: Date.now() + 1000 }];
+const grants = (level: "full" | "view") => [{ tenantId: TENANT, orderId: ORDER, level, placed: false, exp: Date.now() + 1000 }];
 const shop = (over: Row) =>
   createFakeSupabase(
     {

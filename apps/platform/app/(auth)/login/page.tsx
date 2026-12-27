@@ -12,9 +12,13 @@ import { AuthCaptcha, useAuthCaptcha } from "@/components/auth/auth-captcha";
 import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import { AuthHero } from "@/components/auth/auth-hero";
 import { ComputerSignInSlot } from "@/components/auth/computer-sign-in-slot";
+import { LastUsedBadge } from "@/components/auth/last-used-badge";
+import { OrDivider } from "@/components/auth/or-divider";
+import { QuickButton } from "@/components/auth/quick-button";
 import { GoogleMark } from "@scheniders/ui/google-mark";
-import { LinkUsedNotice } from "@/components/auth/link-used-notice";
+import { EmailLinkNotice, readEmailLinkOutcome, type EmailLinkOutcome } from "@/components/auth/email-link-notice";
 import { ResendConfirmLink } from "@/components/auth/resend-confirm-link";
+import { readLastMethod, rememberMethod, type LoginMethod } from "@/lib/last-login-method";
 import { emailProblem, loginErrorKey } from "@/lib/login-errors";
 import { devicePasskeyAvailable, registerPasskey, signInWithPasskey } from "@/lib/passkey-client";
 import { TRIAL_DAYS } from "@/lib/trial";
@@ -64,39 +68,17 @@ function readReturnTo(): string {
 }
 
 /**
- * ?link=used: an email link that no longer works sent the owner here, most
- * often a sign-up link opened again on a second device. Login then says so and
- * does not carry a browser still signed in to some account into that account.
+ * ?link=…: an email link that signed nobody in sent the owner here, most often
+ * a confirm link opened on a second device. Login then says what became of it
+ * and does not carry a browser still signed in to some account into that account.
  */
-function readLinkUsed(): boolean {
-    return new URLSearchParams(window.location.search).get("link") === "used";
+function readEmailLink(): EmailLinkOutcome | null {
+    return readEmailLinkOutcome(window.location.search);
 }
 
 /** The address does not change while the page is open, so there is nothing to subscribe to. */
 function noSubscription(): () => void {
     return () => {};
-}
-
-type LoginMethod = "email" | "google" | "passkey";
-const LAST_METHOD_KEY = "fermi:last-login-method";
-
-/** The way this browser last signed in, to point a returning owner at the same door. */
-function readLastMethod(): LoginMethod | null {
-    try {
-        const value = window.localStorage.getItem(LAST_METHOD_KEY);
-        return value === "email" || value === "google" || value === "passkey" ? value : null;
-    } catch {
-        // Storage is blocked (private mode, strict settings): the hint is simply not shown.
-        return null;
-    }
-}
-
-function rememberMethod(method: LoginMethod) {
-    try {
-        window.localStorage.setItem(LAST_METHOD_KEY, method);
-    } catch {
-        // Storage is blocked: signing in must not fail over a cosmetic hint.
-    }
 }
 
 const PASSKEY_OFFERED_KEY = "fermi:passkey-offered";
@@ -134,44 +116,6 @@ function FieldError({ id, message }: { id: string; message: string | null }) {
     );
 }
 
-function LastUsedBadge({ floating = false }: { floating?: boolean }) {
-    const { t } = useLanguage();
-    return (
-        <span
-            className={`rounded-full bg-[#E5243B] px-2 py-1 text-[10.5px] font-semibold leading-none text-white ${
-                floating ? "absolute -top-2.5 right-3 shadow-[0_2px_6px_rgba(30,30,30,0.12)]" : ""
-            }`}
-        >
-            {t("login.lastUsed")}
-        </span>
-    );
-}
-
-/** A one-tap way in (fingerprint, Google): white tile that lifts on hover. */
-function QuickButton({
-    onClick,
-    disabled,
-    lastUsed,
-    children,
-}: {
-    onClick: () => void;
-    disabled: boolean;
-    lastUsed: boolean;
-    children: React.ReactNode;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            className="relative flex h-[54px] items-center justify-center gap-2.5 rounded-2xl border border-[#E2DCCF] bg-white text-[15px] font-semibold text-[#1E1E1E] shadow-[0_1px_2px_rgba(30,30,30,0.05)] transition hover:-translate-y-px hover:border-[#1E1E1E] hover:shadow-[0_8px_20px_-12px_rgba(30,30,30,0.35)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
-        >
-            {children}
-            {lastUsed && <LastUsedBadge floating />}
-        </button>
-    );
-}
-
 function LoginForm() {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -200,12 +144,12 @@ function LoginForm() {
     const passwordRef = useRef<HTMLInputElement>(null);
     const captcha = useAuthCaptcha();
 
-    const linkUsed = useSyncExternalStore(noSubscription, readLinkUsed, () => false);
+    const emailLink = useSyncExternalStore(noSubscription, readEmailLink, () => null);
 
-    // Redirect if already logged in, except after a dead email link: there the
+    // Redirect if already logged in, except after an email link: there the
     // owner picks between the account this browser holds and another one.
     useEffect(() => {
-        if (user && !authLoading && !holdRedirect.current && !readLinkUsed()) {
+        if (user && !authLoading && !holdRedirect.current && readEmailLink() === null) {
             router.push(readReturnTo());
         }
     }, [user, authLoading, router]);
@@ -369,7 +313,7 @@ function LoginForm() {
             </h1>
             <p dir={dir} className="mt-2 text-left text-[15px] text-[#8A847A]">{t("login.subtitle")}</p>
 
-            {linkUsed && <LinkUsedNotice onContinue={() => router.push(readReturnTo())} />}
+            {emailLink && <EmailLinkNotice link={emailLink} onContinue={() => router.push(readReturnTo())} />}
 
             {/* Tablet widths have no side panel: the scan code sits here instead. */}
             <div className="mt-6 empty:hidden">
@@ -405,7 +349,7 @@ function LoginForm() {
                 )}
             </AnimatePresence>
 
-            {(unconfirmed || (linkUsed && !user)) && (
+            {(unconfirmed || (emailLink === "used" && !user)) && (
                 <ResendConfirmLink email={email} checkEmail={checkEmail} captcha={captcha} />
             )}
 
@@ -423,11 +367,7 @@ function LoginForm() {
                 </QuickButton>
             </div>
 
-            <div className="my-7 flex items-center gap-4">
-                <div className="h-px flex-1 bg-[#E2DCCF]" />
-                <span dir={dir} className="text-[12.5px] text-[#746E64]">{t("login.orEmail")}</span>
-                <div className="h-px flex-1 bg-[#E2DCCF]" />
-            </div>
+            <OrDivider className="my-7">{t("login.orEmail")}</OrDivider>
 
             {/* No entry animation on the fields: they would start invisible in the
                 server HTML and stay so until all JS had run (see AuthCardShell). */}

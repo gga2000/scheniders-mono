@@ -13,7 +13,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@scheniders/ui/dropdown-menu";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { offersStatus } from "@/lib/orders/offered-status";
 
 const CARD_STATUSES = [

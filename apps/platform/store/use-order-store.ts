@@ -5,6 +5,7 @@ import { Order } from "@/types/order";
 import type { PrimeRowFilter } from "@/lib/prime/track";
 import type { PrimeQueueId } from "@/lib/prime/queues";
 import type { SavedOrderDraft } from "@/lib/orders/order-drafts";
+import type { RunStatus } from "@/lib/orders/order-run";
 
 // ---------------------------------------------------------------------------
 // Debounced Storage Adapter
@@ -101,6 +102,8 @@ interface FilterUISlice {
   inTransitTodayOnly: boolean;
   /** The «معالجة» / «راجع» chip: the list shows that Prime queue across every date (lib/prime/queues.ts). Persisted. */
   primeQueue: PrimeQueueId | null;
+  /** The list shows the orders waiting from before today (lib/orders/waiting-before.ts). Not persisted: the page opens on today. */
+  waitingBefore: boolean;
   /** An order a card asked the returns desk to take in; the orders page opens the desk with it. */
   returnIntakeRequest: { orderId: string; at: number } | null;
   /**
@@ -109,6 +112,8 @@ interface FilterUISlice {
    * orders page is open already or mounts next. Not persisted.
    */
   ordersDrillRequest: { status: string; at: number; keepDates?: boolean } | null;
+  /** The phone Home's «ابدأ»: the orders page opens the orders waiting in this status one after another. Not persisted. */
+  orderRunRequest: RunStatus | null;
   sortConfig: { key: string; direction: "asc" | "desc" } | null;
   sortConfigs: Array<{ key: string; direction: "asc" | "desc" }>;
   columnFilters: Record<string, string>;
@@ -133,10 +138,14 @@ interface FilterUISlice {
   setFilterWhatsAppUnsent: (val: boolean) => void;
   setFilterPrimeBucket: (val: PrimeRowFilter | null) => void;
   setInTransitTodayOnly: (val: boolean) => void;
+  /** Opens a Prime queue, or with null goes back to the filtered list: the orders waiting from before today close either way. */
   setPrimeQueue: (val: PrimeQueueId | null) => void;
+  /** Shows them alone: whatever narrows the list goes off, or fewer would show than the line counts. */
+  openWaitingBefore: () => void;
   requestReturnIntake: (orderId: string | null) => void;
   /** `keepDates`: only the status changes, as when its chip is pressed. */
   requestOrdersDrill: (status: string | null, options?: { keepDates?: boolean }) => void;
+  requestOrderRun: (status: RunStatus | null) => void;
   toggleSort: (key: string, shiftKey?: boolean) => void;
   setColumnFilters: (filters: Record<string, string>) => void;
   setOpenFilterColumn: (val: string | null) => void;
@@ -327,8 +336,10 @@ export const useOrderStore = create<OrderStore>()(
       filterPrimeBucket: null,
       inTransitTodayOnly: false,
       primeQueue: null,
+      waitingBefore: false,
       returnIntakeRequest: null,
       ordersDrillRequest: null,
+      orderRunRequest: null,
       sortConfig: null,
       sortConfigs: [],
       columnFilters: {},
@@ -353,9 +364,25 @@ export const useOrderStore = create<OrderStore>()(
       setFilterWhatsAppUnsent: (val) => set({ filterWhatsAppUnsent: val }),
       setFilterPrimeBucket: (val) => set({ filterPrimeBucket: val }),
       setInTransitTodayOnly: (val) => set({ inTransitTodayOnly: val }),
-      setPrimeQueue: (val) => set({ primeQueue: val }),
+      setPrimeQueue: (val) => set({ primeQueue: val, waitingBefore: false }),
+      openWaitingBefore: () => set({
+        waitingBefore: true,
+        primeQueue: null,
+        filterDuplicatesOnly: false,
+        filterDueToday: false,
+        filterStuckTransit: false,
+        filterScheduledLater: false,
+        filterAfterSale: false,
+        filterBigOrders: false,
+        filterPaymentUnchecked: false,
+        filterLockTime: false,
+        filterWhatsAppUnsent: false,
+        filterPrimeBucket: null,
+        columnFilters: {},
+      }),
       requestReturnIntake: (orderId) => set({ returnIntakeRequest: orderId ? { orderId, at: Date.now() } : null }),
       requestOrdersDrill: (status, options) => set({ ordersDrillRequest: status ? { status, at: Date.now(), ...options } : null }),
+      requestOrderRun: (status) => set({ orderRunRequest: status }),
       toggleSort: (key, shiftKey) =>
         set((s) => {
           if (shiftKey) {
@@ -510,10 +537,12 @@ export const useOrderStore = create<OrderStore>()(
         screenshotOrder: null,
         showDatePicker: false,
         colorPickerOpenId: null,
+        orderRunRequest: null,
         // Bulk selection and in-flight row state
         selectedOrders: new Set<string>(),
         loadingId: null,
         editingCell: null,
+        waitingBefore: false,
         // Animation latches
         isFilterPanelAnimating: false,
         isHeaderAnimating: false,

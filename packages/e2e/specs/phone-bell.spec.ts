@@ -10,8 +10,7 @@ test("the bell opens a list a phone can read", async ({ people }) => {
     // A phone's first visit says the shop is ready before it opens the app.
     await page.getByRole("button", { name: "افتح التطبيق" }).tap();
 
-    // The computer's bell is in the page too, hidden.
-    await page.getByTitle("نشاطات النظام").filter({ visible: true }).tap();
+    await page.getByRole("button", { name: /الإشعارات/ }).tap();
 
     const panel = page.getByRole("dialog");
     await expect(panel.getByText("زهراء محمد").first()).toBeInViewport();

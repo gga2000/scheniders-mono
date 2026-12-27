@@ -17,7 +17,6 @@ import {
     MoreHorizontal,
     Settings as SettingsIcon,
     LogOut,
-    Menu,
     RotateCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -597,27 +596,17 @@ function KeyHint({ text, keyLabel }: { text: string; keyLabel: string }) {
     );
 }
 
-interface TopBarProps {
-    onMenuClick?: () => void;
-    isMobile?: boolean;
-}
-
-export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
+/** The computer's top bar. A phone has its own (components/mobile/shell/phone-top-bar.tsx). */
+export function TopBar() {
     const { user, profile, signOut } = useAuth();
     const { t } = useLanguage();
     const router = useRouter();
-    const pathname = usePathname() ?? "";
-    // Phones reach every page through the menu. The phone Orders page has its
-    // own bar with its own menu button, so it doesn't get a second one. To keep
-    // the bar on one line at 360px, the phone gaps are a little tighter and the
-    // trial chip and store number show less there (desktop is unchanged).
-    const showMenuButton = isMobile && !!onMenuClick && !pathname.startsWith("/orders");
 
     const [scrolled, setScrolled] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const anyOverlayOpen = searchOpen || notifOpen;
-    const { hidden } = useHeadroom({ locked: anyOverlayOpen, disabled: isMobile });
+    const { hidden } = useHeadroom({ locked: anyOverlayOpen });
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -639,21 +628,10 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
         <header className="app-header backdrop-blur-md backdrop-saturate-150" data-scrolled={scrolled} data-hidden={hidden} data-search-open={searchOpen || undefined}>
             {/* Header Content */}
             {/* "topbar" container: the store-number side sizes itself to the bar, not the window (change-request-button). */}
-            <div className="@container/topbar relative flex items-center justify-between gap-2 md:gap-6 w-full px-4 md:px-6 py-3 md:py-4">
+            {/* The page a server sends starts as the computer's. On a phone this bar only holds the place, unseen, until the phone's own is there. */}
+            <div className="@container/topbar relative flex items-center justify-between gap-2 md:gap-6 w-full px-4 md:px-6 py-3 md:py-4 max-md:invisible max-md:h-(--mobile-header-height)">
                 {/* Left: merchant code badge */}
                 <div className="flex items-center w-auto md:flex-1 md:min-w-fit">
-                    {showMenuButton && (
-                        <button
-                            type="button"
-                            onClick={onMenuClick}
-                            data-guide="nav-menu"
-                            aria-label={t("nav.openMenu")}
-                            title={t("nav.openMenu")}
-                            className={cn(HEADER_ACTION_CLASS, "mr-1.5 shrink-0")}
-                        >
-                            <Menu className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                    )}
                     <MerchantCodeBadge />
                     {/* Desktop only, right of the store number (Ali, 22 Nov). */}
                     <div className="ml-2 hidden shrink-0 md:block">
@@ -666,8 +644,7 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                 {/* Global Search Centered - Hidden on mobile */}
                 {/* Grows three times as fast as the sides, so the bar keeps room to type in once the actions take their width. */}
                 <div className="hidden md:flex flex-[3] justify-center w-full max-w-2xl mx-auto">
-                    {/* A phone never shows it, so it does not download what the search needs either. */}
-                    {!isMobile && <GlobalSearch onOpenChange={setSearchOpen} />}
+                    <GlobalSearch onOpenChange={setSearchOpen} />
                 </div>
 
                 {/* Right Side Actions: never narrower than its buttons, or at 1280px they
@@ -733,14 +710,6 @@ export function TopBar({ onMenuClick, isMobile }: TopBarProps) {
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
-                    </div>
-
-                    {/* Mobile-only actions — the desktop block above is hidden on mobile,
-                        so without this chat + notifications are unreachable on phones. */}
-                    <div className="flex md:hidden items-center gap-1.5">
-                        <ChatTrigger />
-                        <NotificationsDropdown onOpenChange={setNotifOpen} />
-                        <SupportTrigger />
                     </div>
                 </div>
             </div>

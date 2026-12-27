@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IRAQ_GOVERNORATES, normalizeIraqiMobile, resolveGovernorate, stampCodRisk, toOmsGovernorateCode } from "@scheniders/shared";
+import { IRAQ_GOVERNORATES, governorateLabel, normalizeIraqiMobile, resolveGovernorate, stampCodRisk, toOmsGovernorateCode } from "@scheniders/shared";
 import {
   SHOPPER_CANCEL_CODES,
   SHOPPER_CANCEL_REASONS,
@@ -7,6 +7,7 @@ import {
 } from "@scheniders/shared/order-page";
 import { notHomeDetailsSchema, problemDetailsSchema, type ShopperRequest } from "@scheniders/shared/order-page-schemas";
 import type { OrderPageGrant } from "@scheniders/shared/order-page-token";
+import { addressWithArea } from "@scheniders/sections/helpers/customer-memory";
 import type { Json } from "@scheniders/supabase";
 import { loadShopProducts, pickShopLine } from "@/lib/order-page-catalogue";
 import { loadOrderPageStore, loadStoredOrder, orderAbilities, OrderPageReadError, type StoredLine, type StoredOrder, type Svc } from "@/lib/order-page";
@@ -29,8 +30,9 @@ export const orderPageActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("address"),
     governorate: z.enum(governorates),
-    city: z.string().trim().min(2).max(120),
     details: z.string().trim().min(3).max(500),
+    /** The area, from a page opened before the address was one box. */
+    city: z.string().trim().max(120).optional(),
   }),
   z.object({ action: z.literal("phone"), phone: z.string().min(1).max(20) }),
   z.object({ action: z.literal("swap"), line: z.number().int().min(0), variant_id: z.string().uuid() }),
@@ -119,8 +121,9 @@ export async function runOrderPageAction(svc: Svc, grant: OrderPageGrant, input:
       const next = repriceOrder(money(order, order.lines), { governorate: code }, shipping);
       return edit(svc, order, {
         governorate_code: stored,
-        city: input.city,
-        address_details: input.details,
+        // The governorate's Arabic name, as in every order.
+        city: governorateLabel(code, "ar"),
+        address_details: addressWithArea(input.details, input.city ?? ""),
         ...(next.deliveryFee !== order.deliveryFee ? { delivery_fee: next.deliveryFee } : {}),
       });
     }

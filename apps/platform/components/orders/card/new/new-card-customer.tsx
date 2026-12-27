@@ -21,7 +21,7 @@ import { CardOrderIdCopy, StatusActorAvatar } from "../card-order-id";
 import { useDeliveredBy } from "../delivered-by-chip";
 import { RefundOrderChip, RefundOfLink, OriginalRefundChip } from "../../refund-chips";
 import type { OrderCardModel } from "../use-order-card-model";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 const RISK_STATUSES = new Set(["new", "contacted", "confirmed", "in_transit", "return_pending"]);
 

@@ -66,9 +66,9 @@ export function RecoveryBoard({ carts, isLoading, isError, autoReminders = null 
     ];
 
     return (
-        <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
+        <div className="mx-auto w-full max-w-[1400px] px-4 py-6 max-md:pt-3 sm:px-6">
             <header className="mb-6">
-                <h1 className="text-2xl font-bold text-foreground">{t("recovery.title")}</h1>
+                <h1 className="text-2xl font-bold text-foreground max-md:hidden">{t("recovery.title")}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{t("recovery.subtitle")}</p>
                 {autoReminders && (
                     <p

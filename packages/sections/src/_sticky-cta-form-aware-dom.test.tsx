@@ -120,8 +120,7 @@ describe("form-aware sticky bar", () => {
     const { q, primary } = mount();
     fireEvent.change(q('input[name="phone"]'), { target: { value: "0770 123 4567" } });
     fireEvent.change(q('input[name="name"]'), { target: { value: "علي" } });
-    fireEvent.change(q('select[name="governorate"]'), { target: { value: "BG" } });
-    fireEvent.change(q('input[name="address"]'), { target: { value: "المنصور" } });
+    fireEvent.change(q('textarea[name="address"]'), { target: { value: "بغداد، المنصور" } });
     expect(primary().dataset.stickyPrimary).toBe("complete");
     expect(primary().textContent).toBe("checkثبّت طلبيمعلوماتك جاهزة");
     fetchMock.mockClear();
@@ -141,8 +140,7 @@ describe("form-aware sticky bar", () => {
     function fillAll(q: ReturnType<typeof mount>["q"]) {
       fireEvent.change(q('input[name="phone"]'), { target: { value: "0770 123 4567" } });
       fireEvent.change(q('input[name="name"]'), { target: { value: "علي" } });
-      fireEvent.change(q('select[name="governorate"]'), { target: { value: "BG" } });
-      fireEvent.change(q('input[name="address"]'), { target: { value: "المنصور" } });
+      fireEvent.change(q('textarea[name="address"]'), { target: { value: "بغداد، المنصور" } });
     }
     const pills = (q: ReturnType<typeof mount>["q"]) =>
       Array.from(q('[data-layer="variants"]').querySelectorAll("button"));

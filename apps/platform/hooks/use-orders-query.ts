@@ -62,6 +62,30 @@ export const orderSearchKeys = {
 };
 
 /**
+ * Keys of the orders a phone opens one after another (hooks/use-order-run.ts):
+ * every order waiting in one status, whatever day it arrived, so most can be
+ * outside the main list's days. Defined here so the catch-up can keep their
+ * versions current without an import cycle.
+ */
+export const orderRunKeys = {
+    all: [...orderKeys.lists(), "run"] as const,
+    waiting: (tenantId: string, status: Order["status"]) => [...orderRunKeys.all, tenantId, status] as const,
+    /** How many of them wait for a call, as the server counted with the first list. Not under `all`: that holds rows. */
+    counted: (tenantId: string, status: Order["status"]) => [...orderKeys.all, "run-count", tenantId, status] as const,
+};
+
+/**
+ * Keys of the orders waiting from before today (hooks/use-waiting-before.ts):
+ * which ones, and their rows. Under the list prefix, so a change written into
+ * every cached list with that row reaches them.
+ */
+export const waitingBeforeKeys = {
+    all: [...orderKeys.lists(), "waiting-before"] as const,
+    which: (tenantId: string | null, today: string) => [...waitingBeforeKeys.all, tenantId, today] as const,
+    rows: (tenantId: string | null, ids: readonly string[]) => [...orderKeys.lists(), "waiting-before-rows", tenantId, ids] as const,
+};
+
+/**
  * Keys of the duplicate-alert margin (hooks/use-duplicate-window-alerts.ts):
  * `findWindow` over the visible window ±48h, under the list prefix. Defined
  * here, not in that hook, so the catch-up can merge into it without an import
@@ -360,6 +384,7 @@ export async function syncOrdersDelta(
         }
         const applied = batcher.applyChangedOrders(changed);
         mergeDeltaIntoMargins(queryClient, changed);
+        patchRunRows(queryClient, changed);
         propagateRiskData(queryClient, changed);
         advanceSyncWatermark(queryClient, changed, commitGen);
         diag.log(`[Diag:RQ:Delta] source=${source} since=${since} fetched=${changed.length} applied=${applied} took=${(performance.now() - _t).toFixed(1)}ms`);
@@ -367,6 +392,23 @@ export async function syncOrdersDelta(
         diag.error(`[Diag:RQ:Delta] source=${source} FAILED — full refetch`, err);
         queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
     }
+}
+
+/**
+ * Bring the orders being opened one after another up to date with a delta.
+ * Which orders those are is fixed when the run starts: a changed one is
+ * replaced, a trashed one dropped, and none is added.
+ */
+function patchRunRows(queryClient: QueryClient, changed: readonly Order[]): void {
+    const incoming = new Map(changed.map((row) => [row.id, row]));
+    queryClient.setQueriesData<Order[]>({ queryKey: orderRunKeys.all }, (rows) => {
+        if (!rows?.some((row) => incoming.has(row.id))) return rows;
+        return rows.flatMap((row) => {
+            const next = incoming.get(row.id);
+            if (!next || !shouldApplyRealtimeUpdate(row, next)) return [row];
+            return next.deleted_at == null ? [toListRow(next)] : [];
+        });
+    });
 }
 
 interface CatchUpQueue {
@@ -537,6 +579,7 @@ export async function seedFromBootOrders(
     coverage(queryClient);
     markListLoaded(queryClient, want.windowKey, list.mark);
     queryClient.setQueryData(orderKeys.lists(), dedupeById(resolveStaleContacted(list.rows)));
+    if (list.calls) queryClient.setQueryData(orderRunKeys.counted(want.tenantId, list.calls.status), list.calls.count);
     perfTrace.markRepeat("orders:boot-list", { rows: list.rows.length });
     return true;
 }
@@ -988,6 +1031,10 @@ export function useUpdateOrderMutation() {
                 );
                 return updated;
             });
+            // And the lists beside it (search, Prime queue, waiting orders, a phone's run):
+            // an order postponed or corrected from one of them must show it there too.
+            queryClient.setQueriesData<Order[]>({ queryKey: orderKeys.lists() }, (old) => patchRow(old, data));
+            patchWholeOrder(queryClient, data);
             // A lower discount hands part of the credit in it back to the customer's number.
             if (updates.discount_amount !== undefined) void queryClient.invalidateQueries({ queryKey: creditKey(tenantId) });
         },
@@ -1145,6 +1192,7 @@ export function useUpdateStatusMutation({ catchUp = "mutation" }: UpdateStatusMu
             // each cached row already has: the response is `select()` (every
             // column), and the margin columns must never enter a list cache.
             queryClient.setQueriesData<Order[]>({ queryKey: orderKeys.lists() }, (old) => patchRow(old, data));
+            patchWholeOrder(queryClient, data);
         },
         onError: (err, variables, context) => {
             diag.log(`[Diag:RQ:StatusMut] onError orderId=${variables.orderId} err=${err instanceof Error ? err.message : err} mutSeq=${context?.mutSeq} reverting=${!!context?.previousRow}`);
@@ -1206,7 +1254,7 @@ export function revertOptimisticStatus(rows: Order[] | undefined, previous: Orde
  * `select()` response cannot add the margin columns to a list cache). Returns
  * `rows` unchanged when nothing differs.
  */
-export function patchRow(rows: Order[] | undefined, data: Order): Order[] | undefined {
+export function patchRow(rows: Order[] | undefined, data: Pick<Order, "id"> & Partial<Order>): Order[] | undefined {
     if (!Array.isArray(rows)) return rows;
     let changed = false;
     const next = rows.map((o) => {
@@ -1226,6 +1274,11 @@ export function patchRow(rows: Order[] | undefined, data: Order): Order[] | unde
         return patched as unknown as Order;
     });
     return changed ? next : rows;
+}
+
+/** Write a server row into the whole order a phone holds open (hooks/use-open-order.ts), when it holds this one. */
+function patchWholeOrder(queryClient: QueryClient, data: Order): void {
+    queryClient.setQueryData<Order | null>(orderKeys.detail(data.id), (old) => old && { ...old, ...data });
 }
 
 function riskDataEqual(a: Order["risk_data"], b: Order["risk_data"]): boolean {

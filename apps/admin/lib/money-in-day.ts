@@ -81,3 +81,8 @@ export type MoneyInDay = z.infer<typeof moneyInDaySchema>;
 export function sourceRows(day: Pick<MoneyInDay, "by_source">): { source: MoneySource; count: number; iqd: number }[] {
   return MONEY_SOURCES.map((source) => day.by_source.find((row) => row.source === source) ?? { source, count: 0, iqd: 0 });
 }
+
+/** The transfer receipts decided that day, added or refused. */
+export function receiptsDecided(day: Pick<MoneyInDay, "by_source" | "refused_count">): number {
+  return sourceRows(day).reduce((sum, { source, count }) => (source === "qi_card" || source === "zain_cash" ? sum + count : sum), day.refused_count);
+}

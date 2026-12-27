@@ -113,7 +113,7 @@ export function SupportShopCard({ shop, caseId }: { shop: ShopCard; caseId: stri
       </div>
 
       <dl className="divide-y divide-[var(--card-border)] px-4">
-        <Row label={t("Plan", "الخطة")} value={ar ? planText(tenant.plan, lang) : planLabel(tenant.plan)} />
+        <Row label={t("Plan", "الباقة")} value={ar ? planText(tenant.plan, lang) : planLabel(tenant.plan)} />
         {/* The Merchants page's word for each status: "Paused" for a pause. */}
         <Row label={t("Status", "الحالة")} value={ar ? (STATUS_LABELS_AR[tenant.status] ?? tenant.status) : statusLabel(tenant.status)} />
         {/* A paused trial still ends, and "Needs us" lists it as "Trial ends soon". */}

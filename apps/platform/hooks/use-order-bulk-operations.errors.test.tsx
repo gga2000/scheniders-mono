@@ -5,7 +5,7 @@ import { renderHook, act } from "@testing-library/react";
 
 type Row = { id: string; order_id: string; status: string };
 const ctx = {
-    orders: [] as Row[], filteredOrders: [], bulkUpdateStatus: vi.fn(), bulkReschedule: vi.fn(),
+    heldOrders: [] as Row[], filteredOrders: [], bulkUpdateStatus: vi.fn(), bulkReschedule: vi.fn(),
     bulkArchive: vi.fn(), bulkUnarchive: vi.fn(), bulkDelete: vi.fn(), createBatch: vi.fn(),
     ordersAreComplete: true, fetchOrders: vi.fn(),
 };
@@ -35,7 +35,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     toastError.mockReset();
     dismissToast.mockReset();
-    ctx.orders = [];
+    ctx.heldOrders = [];
     useOrderStore.getState().setSelectedOrders(new Set(["o1", "o2"]));
 });
 
@@ -95,9 +95,9 @@ describe("an order that changed after it was ticked", () => {
     const ticked = () => [...useOrderStore.getState().selectedOrders];
 
     it("is unticked by name and the bulk action leaves it alone", async () => {
-        ctx.orders = [row("o1", "new"), row("o2", "new")];
+        ctx.heldOrders = [row("o1", "new"), row("o2", "new")];
         const { result, rerender } = renderHook(() => useOrderBulkOperations());
-        ctx.orders = [row("o1", "new"), row("o2", "cancelled")];
+        ctx.heldOrders = [row("o1", "new"), row("o2", "cancelled")];
         act(() => rerender());
         expect(ticked()).toEqual(["o1"]);
         expect(vi.mocked(toast).mock.calls[0][0].title).toBe("bulkFail.unticked");
@@ -108,33 +108,33 @@ describe("an order that changed after it was ticked", () => {
     });
 
     it("closes the courier question when nothing is left ticked: it would mean the whole list", () => {
-        ctx.orders = [row("o1", "confirmed"), row("o2", "confirmed")];
+        ctx.heldOrders = [row("o1", "confirmed"), row("o2", "confirmed")];
         const { result, rerender } = renderHook(() => useOrderBulkOperations());
         act(() => result.current.setShipConfirmOpen(true));
-        ctx.orders = [row("o1", "cancelled"), row("o2", "cancelled")];
+        ctx.heldOrders = [row("o1", "cancelled"), row("o2", "cancelled")];
         act(() => rerender());
         expect(ticked()).toEqual([]);
         expect(result.current.shipConfirmOpen).toBe(false);
     });
 
     it("is not overwritten by the retry button of an earlier try", async () => {
-        ctx.orders = [row("o1", "new"), row("o2", "new")];
+        ctx.heldOrders = [row("o1", "new"), row("o2", "new")];
         const { result, rerender } = renderHook(() => useOrderBulkOperations());
         ctx.bulkUpdateStatus.mockResolvedValueOnce(done(["o1"], [{ id: "o2", error: new Error("CONFLICT_DETECTED") }]));
         await act(async () => { await result.current.bulkActions.confirm(); });
         expect(ticked()).toEqual(["o2"]);
         const retry = vi.mocked(toast).mock.calls[0][0].action;
-        ctx.orders = [row("o1", "confirmed"), row("o2", "cancelled")];
+        ctx.heldOrders = [row("o1", "confirmed"), row("o2", "cancelled")];
         act(() => rerender());
         await act(async () => { retry?.onClick(); });
         expect(ctx.bulkUpdateStatus).toHaveBeenCalledTimes(1);
     });
 
     it("a running action does not untick its own orders, and keeps what was ticked meanwhile", async () => {
-        ctx.orders = [row("o1", "new"), row("o2", "new"), row("o3", "new")];
+        ctx.heldOrders = [row("o1", "new"), row("o2", "new"), row("o3", "new")];
         const { result, rerender } = renderHook(() => useOrderBulkOperations());
         ctx.bulkUpdateStatus.mockImplementationOnce(async () => {
-            ctx.orders = [row("o1", "confirmed"), row("o2", "confirmed"), row("o3", "new")];
+            ctx.heldOrders = [row("o1", "confirmed"), row("o2", "confirmed"), row("o3", "new")];
             useOrderStore.getState().toggleOrderSelection("o3");
             rerender();
             return done(["o1", "o2"]);

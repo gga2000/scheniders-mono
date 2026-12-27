@@ -143,7 +143,7 @@ export function SchneidersCategoryView({ category, products }: Props) {
         <h2 className="font-display font-black text-2xl uppercase mb-1">Can't find it?</h2>
         <p className="font-body text-sm mb-4">We'll help you track it down ✨</p>
         <ChunkyLink href="/contact" bg="pink" size="md" className="mx-auto inline-flex">
-          <WhatsAppIcon className="w-5 h-5 text-white" />
+          <WhatsAppIcon shadow className="w-5 h-5 text-white" />
           Ask us
         </ChunkyLink>
       </BentoCard>

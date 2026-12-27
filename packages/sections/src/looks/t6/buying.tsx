@@ -69,7 +69,7 @@ export function Buying({ product: p, type, props, ctx }: { product: Product; typ
       <div className={cn("px-5 pt-7 [container-type:inline-size] lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
         <h1 className={cn("break-words text-balance font-bk-display [--most:2.6rem] [--tall:6.8rem] lg:[--most:4.5rem] lg:[--tall:12rem]", type.name)} style={{ fontSize: nameSize(name, type), lineHeight: type.leading }}>{name}</h1>
         {line && <p className="mt-2 text-pretty text-[1.05rem] leading-relaxed text-bk-ink-soft lg:mt-4 lg:text-xl lg:leading-relaxed">{line}</p>}
-        <p className={cn("mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bk-display text-[2.6rem] leading-none tabular-nums lg:mt-8 lg:text-6xl", rtl && "flex-row-reverse", type.name)}>
+        <p data-scene-price="" className={cn("mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bk-display text-[2.6rem] leading-none tabular-nums lg:mt-8 lg:text-6xl", rtl && "flex-row-reverse", type.name)}>
           <span className={cn("inline-flex items-baseline gap-2", rtl && "flex-row-reverse")}>
             <bdi>{now.amount}</bdi>
             <span className="font-bk-body text-[0.4em] font-semibold">{now.currency}</span>

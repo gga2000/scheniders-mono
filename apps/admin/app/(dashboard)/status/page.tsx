@@ -7,6 +7,7 @@ import { z } from "zod";
 import { LoadError } from "@/components/shared/load-error";
 import { StaleLine } from "@/components/shared/stale-line";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
+import { useHourlyJobs } from "@/components/shared/hourly-jobs-alert";
 import { StatusSkeleton } from "@/components/status/status-skeleton";
 import { StatusView } from "@/components/status/status-view";
 import { useAdminAuth, useCan } from "@/hooks/use-admin-auth";
@@ -60,6 +61,9 @@ export default function StatusPage() {
     refetchInterval: pollEvery(60_000),
   });
 
+  // The bell reads these already; here they name the stopped jobs on their row.
+  const jobs = useHourlyJobs();
+
   const opens = useQuery({
     queryKey: ["admin", "page-opens", 14],
     queryFn: async () => {
@@ -78,8 +82,8 @@ export default function StatusPage() {
       toast.success(
         off
           ? lang === "ar"
-            ? "انطفى عن قصد. ما يدز تنبيهات."
-            : "Switched off on purpose. It sends no alerts."
+            ? "ما نراقبه بعد. ما يدز تنبيه."
+            : "Not watched now. It sends no alerts."
           : lang === "ar"
             ? "رجع تحت المراقبة."
             : "Watched again.",
@@ -123,6 +127,7 @@ export default function StatusPage() {
             <StatusView
               answer={read.data}
               nowMs={nowMs}
+              jobs={jobs.data?.jobs}
               langSwitch={langSwitch}
               admin={
                 superAdmin

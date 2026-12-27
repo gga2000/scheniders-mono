@@ -15,7 +15,8 @@ import type { RiskLevel } from "@/types/order";
 //                 active ones.
 //   uncovered     the rows are for another window (first load, a window
 //                 change in flight, cancelled or failed, sign-out).
-//   prime queue   «معالجة» / «راجع» lists one queue across every date. The
+//   queue open    «معالجة» / «راجع», or the orders waiting from before today,
+//                 lists one queue across every date. The
 //                 chips stay true (picking a filter leaves the queue), but
 //                 the Flagged card and risk badge are counted over the
 //                 queue's rows while their click leaves it, so they hide.
@@ -52,8 +53,8 @@ export interface CountContext {
     whatsappUnsent?: boolean;
     /** A Prime row filter in transit (deferred). Optional: mobile has no such list filter. */
     primeBucket?: boolean;
-    /** A Prime queue is open (deferred). Optional: mobile has no queue chips. */
-    primeQueue?: boolean;
+    /** A Prime queue, or the orders waiting from before today, is open (deferred). */
+    queueOpen?: boolean;
 }
 
 export interface CountVisibility {
@@ -77,9 +78,9 @@ export function countVisibility(c: CountContext): CountVisibility {
         dueTodayBadge: base && !refined({ exceptDue: true }),
         // Turning the risk filter on also clears the status (dates stay), so
         // with it off the badge equals that list only on the All tab.
-        riskBadge: base && !c.primeQueue && !refined({ exceptRisk: true }) &&
+        riskBadge: base && !c.queueOpen && !refined({ exceptRisk: true }) &&
             (c.riskLevel !== undefined || c.facts.statusIsAll),
-        flaggedCard: base && !c.primeQueue && !refined({ exceptRisk: true }),
+        flaggedCard: base && !c.queueOpen && !refined({ exceptRisk: true }),
     };
 }
 

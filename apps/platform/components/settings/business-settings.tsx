@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { SaveMark, savesOf } from "@scheniders/ui/save-mark";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     ArrowUpRight,
     Building2,
-    Save,
     Palette,
     Phone,
     MessageCircle,
@@ -284,7 +284,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                     disabled={saveMutation.isPending || !businessName.trim()}
                     className="inline-flex h-9 items-center gap-2 rounded-xl bg-(--ink) px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <SaveMark saving={saveMutation.isPending} saves={savesOf(saveMutation)} />
                     {t("settings.biz.save")}
                 </button>
             </div>
@@ -324,7 +324,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                         </div>
                         <div data-setting="store-whatsapp">
                             <label htmlFor="biz-whatsapp" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                                <MessageCircle className="w-3 h-3 inline mr-1" />
+                                <MessageCircle className="w-3 h-3 inline mr-1 max-md:mx-1" />
                                 {t("settings.biz.whatsapp")}
                             </label>
                             <input
@@ -339,10 +339,10 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                                 <bdi>{t("settings.biz.whatsappHint")}</bdi>
                             </p>
                         </div>
-                        <div data-setting="store-contact" className="grid grid-cols-2 gap-3">
+                        <div data-setting="store-contact" className="grid grid-cols-2 gap-3 max-md:grid-cols-1 max-md:gap-4">
                             <div>
                                 <label htmlFor="biz-phone" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                                    <Phone className="w-3 h-3 inline mr-1" />
+                                    <Phone className="w-3 h-3 inline mr-1 max-md:mx-1" />
                                     {t("settings.biz.phone")}
                                 </label>
                                 <input
@@ -356,7 +356,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                             </div>
                             <div>
                                 <label htmlFor="biz-email" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                                    <Mail className="w-3 h-3 inline mr-1" />
+                                    <Mail className="w-3 h-3 inline mr-1 max-md:mx-1" />
                                     {t("settings.biz.email")}
                                 </label>
                                 <input
@@ -369,10 +369,10 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                                 />
                             </div>
                         </div>
-                        <div data-setting="store-address" className="grid grid-cols-2 gap-3">
+                        <div data-setting="store-address" className="grid grid-cols-2 gap-3 max-md:grid-cols-1 max-md:gap-4">
                             <div>
                                 <label htmlFor="biz-city" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                                    <MapPin className="w-3 h-3 inline mr-1" />
+                                    <MapPin className="w-3 h-3 inline mr-1 max-md:mx-1" />
                                     {t("settings.biz.city")}
                                 </label>
                                 <input
@@ -386,7 +386,7 @@ function BusinessSettingsForm({ tenant, tenantId }: { tenant: TenantData; tenant
                             </div>
                             <div>
                                 <label htmlFor="biz-address" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                                    <Globe className="w-3 h-3 inline mr-1" />
+                                    <Globe className="w-3 h-3 inline mr-1 max-md:mx-1" />
                                     {t("settings.biz.address")}
                                 </label>
                                 <input

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="How much have you got section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#0d7a3a"/>
+  <path d="M0 0H70L210 200H0Z" fill="#3fb45c"/>
+  <rect x="0" y="164" width="320" height="36" fill="#0b6430"/>
+  <path d="M0 164H184L210 200H0Z" fill="#57c26f"/>
+  <g transform="rotate(-10 58 60)"><rect x="34" y="28" width="46" height="70" rx="6" fill="#f6fff3"/><rect x="38" y="44" width="38" height="50" rx="4" fill="#2c9a4c"/><rect x="44" y="33" width="26" height="7" rx="3.5" fill="#17351f"/></g>
+  <g transform="rotate(9 142 60)"><rect x="120" y="28" width="46" height="70" rx="6" fill="#f6fff3"/><rect x="124" y="44" width="38" height="50" rx="4" fill="#2c9a4c"/><rect x="130" y="33" width="26" height="7" rx="3.5" fill="#17351f"/></g>
+  <rect x="76" y="14" width="48" height="74" rx="6" fill="#f6fff3"/>
+  <rect x="80" y="31" width="40" height="53" rx="4" fill="#2c9a4c"/>
+  <path d="M92 48H108L114 58L108 62V76H92V62L86 58Z" fill="#f0277a"/>
+  <rect x="87" y="19" width="26" height="7" rx="3.5" fill="#17351f"/>
+  <path d="M34 104Q40 78 70 86Q86 68 110 82Q140 70 152 90Q172 90 168 110Z" fill="#23b45c"/>
+  <path d="M32 102H170L156 178H46Z" fill="#159447"/>
+  <path d="M32 102H170L156 178H46ZM37 128H165M42 153H161M62 102L68 178M86 102L88 178M114 102L113 178M142 102L134 178" fill="none" stroke="#f6fff3" stroke-width="3.5" stroke-linejoin="round"/>
+  <g><path d="M44 118Q44 108 56 108T68 118V152H44Z" fill="#f4efe4"/><path d="M89 124Q89 113 102 113T115 124V160H89Z" fill="#d8125f"/><path d="M136 118Q136 108 148 108T160 118V152H136Z" fill="#f4efe4"/></g>
+  <rect x="49" y="126" width="14" height="10" rx="3" fill="#17351f"/>
+  <rect x="95" y="132" width="14" height="10" rx="3" fill="#fff"/>
+  <rect x="141" y="126" width="14" height="10" rx="3" fill="#17351f"/>
+  <rect x="196" y="44" width="100" height="40" rx="14" fill="#f3fff0"/>
+  <rect x="212" y="110" width="68" height="28" rx="14" fill="#d8125f"/>
+  <rect x="226" y="120" width="40" height="8" rx="4" fill="#fff"/>
+</svg>

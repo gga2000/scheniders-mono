@@ -1,10 +1,11 @@
-/** Every page of these looks: the root is any store with one of their headers. */
-export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,.t4w-head,.t4n-head))";
+/** Every page of these looks and of the t5 ones, which stand on the same
+ *  shell: the root is any store with one of their headers. */
+export const T4_ROOT = "[data-store-root]:has(:is(.t4d-head,.t4s-head,.t4m-head,.t4w-head,.t4n-head,.t5-head))";
 /** Added to a selector on that root: the page reads from the right. The
  *  header says so, because `<html lang>` is only right once the page wakes. */
 export const RTL = ":has([data-t4-rtl])";
 /** The title over a list of products, in each look's own drawing. */
-export const LIST_TITLE = ":is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading)";
+export const LIST_TITLE = ":is(.t4d-heading,.t4s-heading,.t4m-heading,.t4w-heading,.t4n-heading,.bk-t5)";
 /** Added to what holds a list's cards: there is a single one. */
 export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
 /** The shopper's own order (/my-order) and the panel that opens over it: the

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Copy, Inbox, Loader2, RotateCcw, ScanLine } from "lucide-react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -23,7 +23,7 @@ const DEST_CHIP: Record<ReturnDestination, { key: string; style: string }> = {
  * returns Prime still lists as open after the desk took them in.
  */
 export function ReturnsTodayLane({
-    look, onLook, today, todayLoading, todayFailed, onRetryToday, onUndo, undoingId, showDayCard, stillOpen,
+    look, onLook, today, todayLoading, todayFailed, onRetryToday, onUndo, undoingId, showDayCard, stillOpen, unpacking,
 }: {
     look: readonly ScannedReturn[];
     onLook: (key: string) => void;
@@ -35,6 +35,8 @@ export function ReturnsTodayLane({
     undoingId: string | null;
     showDayCard: boolean;
     stillOpen: readonly PrimeOpenReturn[];
+    /** The parcel just taken in, shown over the bottom of the lane for a moment. */
+    unpacking?: ReactNode;
 }) {
     const { t, language } = useLanguage();
     const dir = useTextDir();
@@ -50,7 +52,7 @@ export function ReturnsTodayLane({
     };
 
     return (
-        <section className="flex min-h-0 flex-col rounded-2xl border border-(--card-border) bg-white dark:bg-white/[0.03]">
+        <section className="relative flex min-h-0 flex-col rounded-2xl border border-(--card-border) bg-white dark:bg-white/[0.03]">
             <header dir={dir} className="flex items-center gap-2 border-b border-(--card-border) px-4 py-3 text-start">
                 <Inbox className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                 <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{t("returnsPage.lane.today")}</h2>
@@ -167,6 +169,7 @@ export function ReturnsTodayLane({
                     </div>
                 )}
             </div>
+            {unpacking}
         </section>
     );
 }

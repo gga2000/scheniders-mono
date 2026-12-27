@@ -1,4 +1,4 @@
-import { formatIQD } from "@/lib/format";
+import { formatIQD, iqdAr } from "@/lib/format";
 import { ATTENTION, ATTENTION_WALLET_IQD } from "@/lib/merchant-filters";
 import type { MerchantsStats } from "@/hooks/use-merchants-stats";
 import type { ConsoleLang } from "@/lib/console-lang";
@@ -34,7 +34,7 @@ export function merchantsDigest(buckets: MerchantsStats["buckets"], lang: Consol
     { reason: "suspended", label: ar ? "موقوف" : "On hold", count: buckets.suspended, status: "suspended" },
     {
       reason: "low_wallet",
-      label: ar ? `المحفظة أقل من ${formatIQD(ATTENTION_WALLET_IQD)}` : `Wallet under ${formatIQD(ATTENTION_WALLET_IQD)}`,
+      label: ar ? `المحفظة أقل من ${iqdAr(ATTENTION_WALLET_IQD)}` : `Wallet under ${formatIQD(ATTENTION_WALLET_IQD)}`,
       count: buckets.low_wallet,
       status: ATTENTION,
     },

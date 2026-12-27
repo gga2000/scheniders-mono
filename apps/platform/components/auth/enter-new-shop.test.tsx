@@ -1,0 +1,82 @@
+/// <reference types="vitest/globals" />
+// @vitest-environment jsdom
+
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = { replace: vi.fn(), prefetch: vi.fn() };
+const takeUpOwnerSession = vi.fn<() => Promise<boolean>>();
+let filmIsOver: () => void = () => undefined;
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (key: string) => key }), useTextDir: () => "rtl" }));
+vi.mock("@/components/auth/shop-opens-film", () => ({
+    ShopOpensFilm: ({ shopName, onDone }: { shopName: string; onDone: () => void }) => {
+        filmIsOver = onDone;
+        return <p data-testid="film">{shopName}</p>;
+    },
+}));
+vi.mock("@/lib/shop-opening", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/lib/shop-opening")>()),
+    takeUpOwnerSession: () => takeUpOwnerSession(),
+}));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+import { takeShopOpening } from "@/lib/shop-opening";
+import { EnterNewShop } from "./enter-new-shop";
+
+const afresh = vi.fn();
+
+beforeEach(() => {
+    takeUpOwnerSession.mockResolvedValue(true);
+    vi.stubGlobal("location", { ...window.location, replace: afresh });
+});
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+    sessionStorage.clear();
+});
+
+describe("EnterNewShop: from the last sign-up button into the shop", () => {
+    it("plays the film with the shop's name while the session is taken up and the first page is fetched", async () => {
+        render(<EnterNewShop shopName="Noon" />);
+        expect(screen.getByTestId("film").textContent).toBe("Noon");
+        expect(takeUpOwnerSession).toHaveBeenCalledTimes(1);
+        expect(router.prefetch).toHaveBeenCalledWith("/orders");
+        await act(async () => undefined);
+        expect(router.replace).not.toHaveBeenCalled();
+        expect(screen.queryByTestId("signup-shop-opening")).toBeNull();
+
+        await act(async () => filmIsOver());
+        expect(router.replace.mock.calls).toEqual([["/orders"]]);
+        expect(takeUpOwnerSession).toHaveBeenCalledTimes(1);
+        expect(afresh).not.toHaveBeenCalled();
+    });
+
+    it("waits for the session when the film is over first, and says that the shop is on its way", async () => {
+        let takenUp: (yes: boolean) => void = () => undefined;
+        takeUpOwnerSession.mockReturnValue(new Promise((resolve) => (takenUp = resolve)));
+        render(<EnterNewShop shopName="Noon" />);
+        await act(async () => filmIsOver());
+        expect(router.replace).not.toHaveBeenCalled();
+        expect(screen.getByRole("status").textContent).toBe("signup.shop.opening");
+        await act(async () => takenUp(true));
+        expect(router.replace).toHaveBeenCalledWith("/orders");
+    });
+
+    it("loads the first page afresh when the app could not take the session up", async () => {
+        takeUpOwnerSession.mockResolvedValue(false);
+        render(<EnterNewShop shopName="Noon" />);
+        await act(async () => filmIsOver());
+        expect(afresh.mock.calls).toEqual([["/orders"]]);
+        expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it("lets a refresh go on into the shop only while it is on screen", () => {
+        const { unmount } = render(<EnterNewShop shopName="Noon" />);
+        expect(sessionStorage.getItem("fermi.signup.opening")).not.toBeNull();
+        unmount();
+        expect(takeShopOpening()).toBe(false);
+    });
+});

@@ -12,7 +12,6 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   GIFT_MESSAGE_MAX,
-  IRAQ_GOVERNORATES,
   computeDeliveryFee,
   offerBasketDiscount,
   offerDeliveryFee,
@@ -29,6 +28,7 @@ import {
   type LiveOffers,
   type LocaleCode,
 } from "@scheniders/shared";
+import { AddressBox } from "./helpers/address-box";
 import { DeliveryChips, useDeliveryOptions, useOpenDeliveryChoice } from "./helpers/delivery-chips.client";
 import { deliveryDayLabel, deliveryTimeLabel } from "./helpers/delivery-choice";
 import { formatPrice, formatPriceParts } from "./helpers/format";
@@ -41,9 +41,10 @@ import { trackPixel } from "./helpers/pixels";
 import { readsRtl } from "./helpers/reading";
 import { offersChanged, offersShown } from "./helpers/offer-basket";
 import { postOrderWithResubmit, readPlacedOrder } from "./helpers/submit-order";
+import { useAddressBox } from "./helpers/use-address-box";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { VariantSelect } from "./helpers/variant-select";
-import { focusVariantPicker, stockLeftFor, useSelectedVariant, type VariantSource } from "./helpers/variant-store";
+import { focusVariantPicker, stockLeftFor, useSelectedVariant, variantPickerAnchor, type VariantSource } from "./helpers/variant-store";
 
 export interface ReadyMessage {
   occasion: GiftOccasionId;
@@ -122,10 +123,6 @@ function lineId(productId: string, variantId: string | null): string {
   return `${productId}:${variantId ?? ""}`;
 }
 
-function isGovernorate(v: string): v is GovernorateCode {
-  return IRAQ_GOVERNORATES.some((g) => g.code === v);
-}
-
 /** The ready messages to offer: the occasion's, else the gift's own
  *  occasions', else the first few the merchant wrote. */
 export function messagesFor(
@@ -169,7 +166,6 @@ function Icon({ d, className }: { d: string; className?: string }) {
 const HEART = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const SHIELD = "M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5";
-const CHEVRON = "M6 9l6 6 6-6";
 
 /** The card as it will be printed, filling in as the shopper types. */
 export function LiveCard({ form, signature, locale, bump }: { form: GiftForm; signature: string; locale: LocaleCode; bump: number }) {
@@ -242,7 +238,7 @@ function Field({
   const id = useId();
   return (
     <div className="mb-2">
-      <label htmlFor={id} data-i18n-field className={cn("mx-1 mb-1 block font-bk-body text-[12.5px] font-semibold text-bk-ink", readsRtl(locale) ? "text-right" : "text-left")}>
+      <label htmlFor={id} data-i18n-field className={cn(LABEL, readsRtl(locale) ? "text-right" : "text-left")}>
         {label}
       </label>
       {children(id)}
@@ -250,6 +246,7 @@ function Field({
   );
 }
 
+const LABEL = "mx-1 mb-1 block font-bk-body text-[12.5px] font-semibold text-bk-ink";
 const INPUT =
   "h-[52px] w-full rounded-2xl border-0 bg-bk-surface-alt px-4 font-bk-body text-base font-medium text-bk-ink outline-none focus:bg-bk-surface focus:shadow-[inset_0_0_0_2px_var(--bk-ink,#2b2233)]";
 
@@ -456,6 +453,8 @@ export function GiftFlowClient({
   const [form, setForm] = useState<GiftForm>(() => emptyForm(payers[0] ?? "recipient"));
   const [bump, setBump] = useState(0);
   const [error, setError] = useState("");
+  /** The address is being looked up for the tap on the button. */
+  const [finding, setFinding] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [placed, setPlaced] = useState<Placed | null>(null);
   // The gift being sent: the same gift keeps its key, so a resend never makes
@@ -504,6 +503,12 @@ export function GiftFlowClient({
     setForm((f) => ({ ...f, [key]: value }));
     setError("");
   };
+  const recipient = useAddressBox({
+    text: form.address,
+    governorate: form.governorate,
+    setGovernorate: (code) => setForm((f) => ({ ...f, governorate: code })),
+    locale,
+  });
 
   const offeredExtras = extras
     .filter((e) => e.id !== item?.id && !endedExtras.includes(e.id))
@@ -513,7 +518,8 @@ export function GiftFlowClient({
   // The server found the gift costs more than the sheet worked out: once
   // told, the sender agrees to the server's numbers with the next tap.
   const { agreed, setAgreed } = useAgreedTotal(
-    JSON.stringify([item?.id, item?.variantId, item?.price, extra?.id, extra?.price, form.governorate]),
+    JSON.stringify([item?.id, item?.variantId, item?.price, extra?.id, extra?.price]),
+    form.governorate,
   );
   const pageFee = form.governorate
     ? offerDeliveryFee(
@@ -544,26 +550,24 @@ export function GiftFlowClient({
   const total = agreed ? agreed.total : subtotal - Math.min(offerOff, subtotal) + fee;
   const suggestions = messagesFor(messages, occasion, item);
 
-  const next = () => {
-    if (step === 0) {
-      setStep(1);
+  const toSender = async () => {
+    if (finding) return;
+    if (form.to.trim().length < 2 || form.address.trim().length < 2) {
+      setError(s("need_recipient"));
       return;
     }
-    if (step === 1) {
-      if (form.to.trim().length < 2 || !form.governorate || form.address.trim().length < 2) {
-        setError(s("need_recipient"));
-        return;
-      }
-      if (!isValidIraqiMobile(form.toPhone)) {
-        setError(s("bad_phone"));
-        return;
-      }
-      if (needsWhen && !when) {
-        setError(s("need_when"));
-        return;
-      }
-      setStep(2);
+    if (!isValidIraqiMobile(form.toPhone)) {
+      setError(s("bad_phone"));
+      return;
     }
+    if (needsWhen && !when) {
+      setError(s("need_when"));
+      return;
+    }
+    setFinding(true);
+    const place = await recipient.place();
+    setFinding(false);
+    if (place) setStep(2);
   };
 
   /** Take the server's corrections: its price for the gift or the extra, and
@@ -616,7 +620,8 @@ export function GiftFlowClient({
       customer_name: form.from.trim(),
       phone,
       governorate_code: form.governorate,
-      city: governorateLabel(form.governorate, locale),
+      // The governorate's Arabic name, as in every order.
+      city: governorateLabel(form.governorate, "ar"),
       address_details: form.address.trim(),
       payment_method: "cod",
       items: lines,
@@ -659,7 +664,7 @@ export function GiftFlowClient({
       // that hold now, and the next tap is a fresh order at that total.
       if (offersChanged(outcome.data)) keyRef.current = null;
       setStatus("error");
-      if (refusal.totalChanged) setAgreed(refusal.totalChanged);
+      if (refusal.totalChanged) setAgreed(refusal.totalChanged, form.governorate);
       setError(adoptCorrections(refusal.issues, item, extra) ?? refusalMessage(refusal, locale) ?? s("failed"));
       return;
     }
@@ -771,7 +776,7 @@ export function GiftFlowClient({
         hint={s("anonymous_hint", { sign: anonymousSignature })}
         locale={locale}
       />
-      <button type="button" onClick={next} className={bigButton} style={primary}>
+      <button type="button" onClick={() => setStep(1)} className={bigButton} style={primary}>
         {s("next_who")}
       </button>
     </div>
@@ -796,33 +801,18 @@ export function GiftFlowClient({
           />
         )}
       </Field>
-      <Field label={s("governorate")} locale={locale}>
-        {(id) => (
-          // The list's own arrow is drawn away; this one sits at the end of
-          // the reading line, so the field still reads as a choice.
-          <span className="relative block">
-            <select
-              id={id}
-              value={form.governorate}
-              onChange={(e) => set("governorate", isGovernorate(e.target.value) ? e.target.value : "")}
-              className={cn(INPUT, "appearance-none", align, rtl ? "pl-11" : "pr-11")}
-            >
-              <option value="">{s("choose_governorate")}</option>
-              {IRAQ_GOVERNORATES.map((g) => (
-                <option key={g.code} value={g.code}>
-                  {governorateLabel(g.code, locale)}
-                </option>
-              ))}
-            </select>
-            <Icon d={CHEVRON} className={cn("pointer-events-none absolute top-1/2 size-[18px] -translate-y-1/2 text-bk-ink-soft", rtl ? "left-4" : "right-4")} />
-          </span>
-        )}
-      </Field>
-      <Field label={s("address")} locale={locale}>
-        {(id) => (
-          <input id={id} dir={rtl ? "rtl" : "ltr"} autoComplete="off" placeholder={s("address_hint")} value={form.address} onChange={(e) => set("address", e.target.value)} className={INPUT} />
-        )}
-      </Field>
+      <div className="mb-2">
+        <AddressBox
+          {...recipient.box}
+          someoneElse={s("recipient_address")}
+          value={form.address}
+          onChange={(text) => set("address", text)}
+          locale={locale}
+          // The sender picks the day below, and the sheet promises no other.
+          promises={null}
+          dress={{ label: LABEL, input: INPUT, card: "rounded-[18px] bg-bk-surface-alt" }}
+        />
+      </div>
       {needsWhen && options && (
         <div className="mb-2">
           <p id={whenId} className={cn("mx-1 mb-1.5 mt-3 font-bk-body text-[12.5px] font-semibold", align)}>
@@ -834,7 +824,7 @@ export function GiftFlowClient({
       <div className="mt-3">
         <Toggle on={form.surprise} onChange={() => set("surprise", !form.surprise)} title={s("surprise")} hint={s("surprise_hint")} locale={locale} />
       </div>
-      <button type="button" onClick={next} className={bigButton} style={primary}>
+      <button type="button" onClick={() => void toSender()} disabled={finding} className={bigButton} style={primary}>
         {s("next_you")}
       </button>
     </div>
@@ -1044,7 +1034,7 @@ export function GiftFlowClient({
         <div data-gift-cta className="px-4 py-bk-sm">
           <div className="mx-auto max-w-xl">
             {inlineChoice && (
-              <div className="mb-bk-sm">
+              <div className="mb-bk-sm" {...variantPickerAnchor(productItem.id)}>
                 <VariantSelect
                   id={optionId}
                   variants={chosen.variants}

@@ -304,6 +304,23 @@ function decorForeground(anchor: Rgb): string {
   return toHex(hslToRgb(h, sat, DECOR_INK_LIGHTNESS));
 }
 
+/**
+ * A slip of paper in the accent: a ticket, a tag. The decorative band's light
+ * tint with as much of the accent itself in it as the words on it allow, so
+ * gold is gold and every kit's paper is still light enough to write on.
+ */
+const PAPER_ACCENT_SHARE = 0.35;
+
+function paperSurface(anchor: Rgb, inks: readonly Rgb[]): Rgb {
+  const { h, sat } = decorHue(anchor);
+  const light = hslToRgb(h, sat, DECOR_LIGHTNESS);
+  for (let share = PAPER_ACCENT_SHARE; share > 0; share -= 0.05) {
+    const paper = mix(light, anchor, share);
+    if (inks.some((words) => contrastRatio(words, paper) >= BRAND_TEXT_MIN_CONTRAST)) return paper;
+  }
+  return light;
+}
+
 /* ─────────────────────────────────────────────────────────────────── */
 /* Token tables                                                         */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -497,6 +514,10 @@ export const BK_VAR_NAMES = [
   "--bk-ink-on-accent",
   "--bk-ink-on-primary",
   "--bk-ink-on-success",
+  // Colors — a slip of paper in the accent, and what is written on it (3)
+  "--bk-paper",
+  "--bk-ink-on-paper",
+  "--bk-success-mark-on-paper",
   // Colors — derived (11)
   "--bk-on-primary",
   "--bk-on-secondary",
@@ -625,6 +646,10 @@ export function buildBrandKitVars(
       ? inkHex
       : partner;
 
+  const paper = paperSurface(accent, [ink, safeColor(onDecor, inkHex).rgb]);
+  const paperHex = toHex(paper);
+  const inkOnPaper = inkOn([paperHex], onDecor);
+
   const primaryHoverHex = toHex(mix(primary, ink, 0.1));
   const primaryActiveHex = toHex(mix(primary, ink, 0.18));
   const primarySoft = rgba(primary, 0.12);
@@ -732,6 +757,11 @@ export function buildBrandKitVars(
     "--bk-ink-on-accent": inkOn([accentHex], onColor(accent)),
     "--bk-ink-on-primary": inkOn([primaryHex], onPrimary),
     "--bk-ink-on-success": inkOn([successHex], onColor(successC.rgb)),
+    // Colors — a slip of paper in the accent
+    "--bk-paper": paperHex,
+    "--bk-ink-on-paper": inkOnPaper,
+    // A tick, not words: 3:1 is enough, so it stays green.
+    "--bk-success-mark-on-paper": readableHue(successC.rgb, safeColor(inkOnPaper, inkHex).rgb, [paper], DISPLAY_TEXT_MIN_CONTRAST),
     // Colors — derived
     "--bk-on-primary": onPrimary,
     "--bk-on-secondary": onColor(secondary),

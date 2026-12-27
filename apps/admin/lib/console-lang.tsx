@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { keepAmounts } from "./format";
 import { LANG_COOKIE, langFrom } from "./lang-cookie";
 
 /*
@@ -27,10 +28,15 @@ export function useConsoleLang(): ConsoleLang {
 
 export type Translate = (en: string, ar: string) => string;
 
+/** The line in one of the two languages, an amount in the Arabic one the right way round. */
+export function inLang(lang: ConsoleLang, en: string, ar: string): string {
+  return lang === "ar" ? keepAmounts(ar) : en;
+}
+
 /** t("Refresh", "حدّث"): the line in the page's language. */
 export function useT(): Translate {
   const lang = useConsoleLang();
-  return useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
+  return useCallback((en: string, ar: string) => inLang(lang, en, ar), [lang]);
 }
 
 export function ConsoleLangProvider({ lang, children }: { lang: ConsoleLang; children: ReactNode }) {

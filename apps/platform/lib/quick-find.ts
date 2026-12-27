@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { ChartNoAxesColumn, HandCoins, Languages, LifeBuoy, MessageCircleQuestion, Moon, Paintbrush, Plus, Settings, ShoppingCart, Star, SwatchBook, Tag, Ticket, Trash2, Truck, UserPlus } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
-import type { NAV_SECTIONS } from "@/lib/nav-sections";
+import type { NAV_SECTIONS, NavItem } from "@/lib/nav-sections";
 import { ORDER_STATUSES, type OrderStatusKey } from "@/lib/order-status-labels";
 import { ORDER_STATUS_ICONS } from "@/lib/order-status-icons";
 import { SETTINGS_SEARCH, SETTINGS_SECTIONS, settingsHref } from "@/lib/settings-sections";
@@ -132,13 +132,11 @@ export interface QuickFindAccess {
     canOpenSettings: boolean;
     /** Sees the shop's money, and so what each creator is owed. */
     canSeeMoney: boolean;
-    /** May link the shop to Prime, which is not linked yet: its page is only that until then. */
-    canLinkPrime: boolean;
     settingIcons: Readonly<Record<(typeof SETTINGS_SEARCH)[number]["section"], ComponentType<{ className?: string }>>>;
 }
 
 /** Everything this person may jump to, actions first, one entry per address. */
-export function quickFindEntries({ sections, canCreateOrder, canEditProducts, canOpenSettings, canSeeMoney, canLinkPrime, settingIcons }: QuickFindAccess): QuickFindEntry[] {
+export function quickFindEntries({ sections, canCreateOrder, canEditProducts, canOpenSettings, canSeeMoney, settingIcons }: QuickFindAccess): QuickFindEntry[] {
     const entries: QuickFindEntry[] = [];
     if (canCreateOrder) {
         entries.push({ id: "new-order", kind: "action", label: "orders.newOrder", href: "/orders?new=1", icon: Plus, keywords: ["new order", "add order", "create order", "drafts", "ضيف طلب", "اضافة طلب", "سوي طلب", "مسودة", "مسودات"] });
@@ -150,7 +148,10 @@ export function quickFindEntries({ sections, canCreateOrder, canEditProducts, ca
     if (canEditProducts && sections.some((section) => section.items.some((item) => item.href === "/offers"))) {
         entries.push({ id: "new-offer", kind: "action", label: "search.newOffer", href: "/offers/builder", icon: Tag, keywords: ["new offer", "add offer", "free delivery", "ضيف عرض", "سوي عرض", "خصم جديد", "توصيل مجاني"] });
     }
-    if (canLinkPrime) {
+    const items = sections.flatMap((section) => section.items);
+    // Prime while it is not linked: its page is only that until then, so it is listed as the thing to do there.
+    const isUnlinkedPrime = (item: NavItem) => item.href === "/prime" && item.mark !== undefined;
+    if (items.some(isUnlinkedPrime)) {
         entries.push({ id: "link-prime", kind: "action", label: "prime.link.send", href: "/prime", icon: Truck, keywords: PAGE_KEYWORDS["/prime"] });
     }
 
@@ -158,7 +159,8 @@ export function quickFindEntries({ sections, canCreateOrder, canEditProducts, ca
     const addPage = (page: QuickFindEntry) => {
         if (!pages.has(page.href)) pages.set(page.href, page);
     };
-    for (const item of sections.flatMap((section) => section.items)) {
+    for (const item of items) {
+        if (isUnlinkedPrime(item)) continue;
         addPage({ id: item.href, kind: "page", label: item.key, href: item.href, icon: item.icon, keywords: PAGE_KEYWORDS[item.href] ?? [] });
         for (const sub of item.subItems ?? []) {
             addPage({ id: sub.href, kind: "page", label: sub.key, parent: item.key, href: sub.href, icon: sub.icon, keywords: PAGE_KEYWORDS[sub.href] ?? [] });

@@ -4,7 +4,7 @@ import { arch, clamp, ease, GLAD, OPEN, SHUT, type Move, type Stage } from "./st
 const { sin, cos, PI, abs, exp, hypot, sign } = Math;
 
 /** Eyes squeezed shut the way a laugh does it: > <. The spare pieces 2 and 3 are the lower strokes. */
-function squeezed(on: Stage, x: number, y: number): void {
+export function squeezed(on: Stage, x: number, y: number): void {
     for (const i of [0, 1]) {
         const side = i ? 1 : -1;
         for (const down of [-1, 1]) on.put(down < 0 ? i : i + 2, { x: side * 60 + x, y: y + down * 13, w: 21, r: 10, turn: side * down * 0.52 }, 34, 0.6);

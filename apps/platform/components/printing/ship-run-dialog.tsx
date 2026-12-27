@@ -41,7 +41,7 @@ interface ShipRunDialogProps {
     labelsFile?: LabelsFile | null;
     /** The orders go to Prime through the API (else in the Prime Excel file). */
     primeLinked: boolean;
-    /** False for a shop on another delivery company: the run is the labels PDF alone. */
+    /** False for a shop with its own driver or another company: the run is the labels PDF alone. */
     withPrime: boolean;
     /** Without the Prime link, a shop admin picks who delivers here. */
     courierChoice?: { courier: DispatchCourier; onChange: (courier: DispatchCourier) => void };
@@ -186,7 +186,7 @@ export function ShipRunDialog({
 
                 <div className="max-h-[min(62vh,620px)] space-y-4 overflow-y-auto px-6 pb-5">
                     {/* The run at a glance */}
-                    <dl className="grid grid-cols-3 divide-x divide-[var(--card-border)] rounded-2xl border border-[var(--card-border)] bg-[var(--background)]">
+                    <dl className="grid grid-cols-[1fr_1fr_1.7fr] sm:grid-cols-3 divide-x divide-[var(--card-border)] rounded-2xl border border-[var(--card-border)] bg-[var(--background)]">
                         <Stat label={t("printing.statOrders")} value={numberFormat.format(count)} />
                         <Stat label={t("printing.statPieces")} value={numberFormat.format(totals.pieces)} />
                         <Stat label={t("printing.statCollect")} value={numberFormat.format(totals.collect)} unit={t("common.iqd")} />
@@ -315,7 +315,7 @@ export function ShipRunDialog({
                         {shipping ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
                         {shipping
                             ? (handing?.text ?? t("printing.shipping"))
-                            : t(!moveToTransit ? (withPrime ? "printing.shipFilesOnly" : "printing.shipLabelsOnly") : risky ? "printing.shipAnyway" : "printing.shipConfirm", { count })}
+                            : t(!moveToTransit ? (withPrime ? "printing.shipFilesOnly" : "printing.shipLabelsOnly") : risky ? "printing.shipAnyway" : withPrime ? "printing.shipConfirm" : "printing.shipButtonPdf", { count })}
                     </button>
                 </div>
                 <LazyPart load={loadLabelPrinter} when={open} props={{ ref: printer, printing: printing !== null, file: labelsFile, packed: printing?.packed ?? false, progress: handing, from: shipButton }} silent />
@@ -326,10 +326,10 @@ export function ShipRunDialog({
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
     return (
-        <div className="px-4 py-3">
+        <div className="px-3 py-3 sm:px-4">
             <dt className="text-xs text-muted">{label}</dt>
-            <dd className="mt-0.5 flex items-baseline gap-1">
-                <span className="font-mono text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</span>
+            <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+                <span className="font-mono text-xl sm:text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</span>
                 {unit && <span className="text-xs text-muted">{unit}</span>}
             </dd>
         </div>
@@ -410,7 +410,7 @@ function DuplicateLine({
     );
 }
 
-/** Prime or another company; the steps under it follow the pick. */
+/** The shop's own driver (or another company), or Prime; the steps under it follow the pick. */
 function CourierPicker({
     choice,
     disabled,
@@ -420,10 +420,10 @@ function CourierPicker({
 }) {
     const { t } = useLanguage();
     return (
-        <div className="mt-2.5 flex items-center justify-between gap-3">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="text-sm font-medium text-foreground">{t("printing.courierLabel")}</span>
             <div role="radiogroup" aria-label={t("printing.courierLabel")} className="flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-1">
-                {(["prime", "other"] as const).map((courier) => (
+                {(["other", "prime"] as const).map((courier) => (
                     <button
                         key={courier}
                         type="button"

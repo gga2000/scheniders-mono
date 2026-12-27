@@ -193,6 +193,10 @@ interface RenderPageProps {
   page: PageConfig;
   runtime: RuntimeContext;
   renderCtx: Omit<SectionRenderContext, "runtime">;
+  /** Something of the store's own near the top, that is no block of the page. */
+  guest?: React.ReactNode;
+  /** How many blocks stand above it. */
+  guestAfter?: number;
 }
 
 /** The runtime a page's sections render with: the types of the sections
@@ -203,7 +207,7 @@ export function pageRuntime(runtime: RuntimeContext, sections: readonly SectionI
   return { ...runtime, page_section_types: [...new Set(sections.map((s) => s.type))] };
 }
 
-export function RenderPage({ page, runtime, renderCtx }: RenderPageProps) {
+export function RenderPage({ page, runtime, renderCtx, guest, guestAfter = 0 }: RenderPageProps) {
   // Honour both `enabled` flag and `visibility` rules — sections
   // hidden by either are skipped before render. EC7: tolerate a malformed
   // `sections` (non-array) rather than throwing the whole page.
@@ -214,14 +218,12 @@ export function RenderPage({ page, runtime, renderCtx }: RenderPageProps) {
   return (
     <>
       {visible.map((s, idx) => (
-        <RenderSection
-          key={s.id}
-          instance={s}
-          runtime={sectionRuntime}
-          renderCtx={renderCtx}
-          place={idx < EAGER_SECTION_COUNT ? "eager" : "lazy"}
-        />
+        <React.Fragment key={s.id}>
+          {idx === guestAfter ? guest : null}
+          <RenderSection instance={s} runtime={sectionRuntime} renderCtx={renderCtx} place={idx < EAGER_SECTION_COUNT ? "eager" : "lazy"} />
+        </React.Fragment>
       ))}
+      {visible.length <= guestAfter ? guest : null}
     </>
   );
 }

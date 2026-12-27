@@ -5,10 +5,10 @@ import { BOOT_SCRIPT } from "./script";
 import { BOOT_GLOBAL, BootRequestSchema } from "./schema";
 
 /** Run the head script as the browser would, on `url`, with `fetch` answering `answer`. */
-async function run(url: string, answer: () => Promise<Response>, storage: Record<string, string> = {}) {
+async function run(url: string, answer: () => Promise<Response>, storage: Record<string, string> = {}, innerWidth = 1440) {
     const requested: string[] = [];
     const location = new URL(url);
-    const window: Record<string, unknown> = {};
+    const window: Record<string, unknown> = { innerWidth };
     const fetch = vi.fn((input: string) => {
         requested.push(input);
         return answer();
@@ -43,6 +43,11 @@ describe("the first-load head script", () => {
         expect(query((await run("https://app.example/customers?risk=high", json({}))).requested[0])).toEqual({ path: "/customers", linked: "1" });
         expect(query((await run("https://app.example/products", json({}))).requested[0])).toEqual({ path: "/products" });
         expect(query((await run("https://app.example/products?tab=categories", json({}))).requested[0])).toEqual({ path: "/products", linked: "1" });
+    });
+
+    it("says when the window is a phone's, whose pages open on reads of their own", async () => {
+        expect(query((await run("https://app.example/dashboard", json({}), {}, 390)).requested[0])).toEqual({ path: "/dashboard", phone: "1" });
+        expect(query((await run("https://app.example/dashboard", json({}), {}, 768)).requested[0])).toEqual({ path: "/dashboard" });
     });
 
     it("asks nothing on the sign-in pages", async () => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OWNER_APP, WALLET_PAGE_AR } from "@/lib/owner-app-words";
 
 /**
  * Every WhatsApp text staff send shop owners from their own phone (admin app
@@ -42,6 +43,8 @@ export interface StaffTextDef {
   placeholders: readonly (keyof typeof PLACEHOLDER_LABEL)[];
 }
 
+const STORE_EDITOR_AR = `${OWNER_APP.store.ar} ← ${OWNER_APP.storeEditor.ar}`;
+
 export const STAFF_TEXTS = [
   // --- Trial track: one tip per stuck step, then the shop on track and the last day.
   {
@@ -49,7 +52,7 @@ export const STAFF_TEXTS = [
     group: "trial",
     title: { en: "Stuck: no product yet", ar: "واكف: ماكو منتج بعد" },
     where: { en: "Trials, Message about this step", ar: "التجارب، دز عن هالخطوة" },
-    body: "{hello} شفنا متجرك بعده بلا منتجات. ضيف أول منتج من صفحة المنتجات ← منتج جديد، صورة وسعر وبس. إذا تحب نضيفهن إلك من ملف إكسل دزه إلنا هنا.",
+    body: `{hello} شفنا متجرك بعده بلا منتجات. ضيف أول منتج من صفحة ${OWNER_APP.products.ar} ← ${OWNER_APP.addProduct.ar}، صورة وسعر وبس. إذا تحب نضيفهن إلك من ملف إكسل دزه إلنا هنا.`,
     placeholders: ["hello"],
   },
   {
@@ -57,7 +60,7 @@ export const STAFF_TEXTS = [
     group: "trial",
     title: { en: "Stuck: store look not set", ar: "واكف: شكل المتجر ما مرتب" },
     where: { en: "Trials, Message about this step", ar: "التجارب، دز عن هالخطوة" },
-    body: "{hello} متجرك بعده بالشكل الأولي. من المتجر ← تعديل المتجر حط شعارك وألوانك واضغط نشر، تاخذ خمس دقايق ويصير متجرك يشبهك.",
+    body: `{hello} متجرك بعده بالشكل الأولي. من ${STORE_EDITOR_AR} ← ${OWNER_APP.brand.ar} حط شعارك وألوانك واضغط ${OWNER_APP.publish.ar}، تاخذ خمس دقايق ويصير متجرك يشبهك.`,
     placeholders: ["hello"],
   },
   {
@@ -65,7 +68,7 @@ export const STAFF_TEXTS = [
     group: "trial",
     title: { en: "Stuck: no delivery prices", ar: "واكف: ماكو أسعار توصيل" },
     where: { en: "Trials, Message about this step", ar: "التجارب، دز عن هالخطوة" },
-    body: "{hello} حتى الزبون يعرف شكد يدفع، حط أسعار التوصيل من المتجر ← تعديل المتجر ← التوصيل. تكدر تحط سعر لبغداد وسعر للمحافظات.",
+    body: `{hello} حتى الزبون يعرف شكد يدفع، حط أسعار التوصيل من ${STORE_EDITOR_AR} ← ${OWNER_APP.deliveryFees.ar}، وبعدها اضغط ${OWNER_APP.publish.ar}. تكدر تحط سعر لبغداد وسعر للمحافظات.`,
     placeholders: ["hello"],
   },
   {
@@ -81,7 +84,7 @@ export const STAFF_TEXTS = [
     group: "trial",
     title: { en: "Stuck: courier not linked", ar: "واكف: شركة التوصيل مو مربوطة" },
     where: { en: "Trials, Message about this step", ar: "التجارب، دز عن هالخطوة" },
-    body: "{hello} إذا تشتغل ويا برايم اربط حسابك من صفحة التوصيل، وتنرسل طلباتك وتتحدث حالتها وحدها بدون نسخ ولصق.",
+    body: `{hello} إذا تشتغل ويا برايم اربط حسابك من صفحة ${OWNER_APP.prime.ar}، وتنرسل طلباتك وتتحدث حالتها وحدها بدون نسخ ولصق.`,
     placeholders: ["hello"],
   },
   {
@@ -89,7 +92,7 @@ export const STAFF_TEXTS = [
     group: "trial",
     title: { en: "Stuck: wallet never topped up", ar: "واكف: المحفظة ما انشحنت" },
     where: { en: "Trials, Message about this step", ar: "التجارب، دز عن هالخطوة" },
-    body: "{hello} تجربتك تخلص بعد {days_left} أيام. حتى يبقى متجرك شغال اشحن المحفظة من الإعدادات ← الفوترة، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.",
+    body: `{hello} تجربتك تخلص بعد {days_left} أيام. حتى يبقى متجرك شغال اشحن المحفظة من ${WALLET_PAGE_AR}، أو دزلنا صورة وصل التحويل ونضيفه خلال دقايق.`,
     placeholders: ["hello", "days_left"],
   },
   {
@@ -105,7 +108,7 @@ export const STAFF_TEXTS = [
     group: "trial",
     title: { en: "Last day: ask to subscribe", ar: "آخر يوم: اطلب الاشتراك" },
     where: { en: "Trials, Ask to subscribe", ar: "التجارب، اطلب الاشتراك" },
-    body: "{hello} اليوم آخر يوم بتجربتك. الاشتراك {plan_price} بالشهر، اشحن المحفظة من الإعدادات ← الفوترة حتى ما يوكف متجرك.",
+    body: `{hello} اليوم آخر يوم بتجربتك. الاشتراك {plan_price} بالشهر، اشحن المحفظة من ${WALLET_PAGE_AR} حتى ما يوكف متجرك.`,
     placeholders: ["hello", "plan_price"],
   },
   // --- Set-up call desk (lib/shop-setup).
@@ -188,7 +191,7 @@ export const STAFF_TEXTS = [
     group: "risk",
     title: { en: "Wallet empty", ar: "المحفظة فارغة" },
     where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
-    body: "{hello} رصيد محفظتك خلص. تكدر تشحنها من الإعدادات ← الفوترة، وإذا تحتاج مساعدة بالشحن إحنا وياك.",
+    body: `{hello} رصيد محفظتك خلص. تكدر تشحنها من ${WALLET_PAGE_AR}، وإذا تحتاج مساعدة بالشحن إحنا وياك.`,
     placeholders: ["hello"],
   },
   {
@@ -196,15 +199,15 @@ export const STAFF_TEXTS = [
     group: "risk",
     title: { en: "Wallet under its alert amount", ar: "المحفظة تحت حد التنبيه" },
     where: { en: "Shops at risk, WhatsApp", ar: "متاجر بخطر، واتساب" },
-    body: "{hello} رصيد محفظتك {balance}، أقل من حد التنبيه {alert_amount}. تكدر تشحنها من الإعدادات ← الفوترة، وإذا تحتاج مساعدة إحنا وياك.",
+    body: `{hello} رصيد محفظتك {balance}، أقل من حد التنبيه {alert_amount}. تكدر تشحنها من ${WALLET_PAGE_AR}، وإذا تحتاج مساعدة إحنا وياك.`,
     placeholders: ["hello", "balance", "alert_amount"],
   },
-  // --- Money desk, "Ask the shop" on a receipt (lib/receipt-questions).
+  // --- Money desk, a message to the shop about its receipt (lib/receipt-questions).
   {
     key: "receipt.amount",
     group: "receipt",
     title: { en: "Receipt amount does not match", ar: "مبلغ الوصل ما يطابق" },
-    where: { en: "Payments, Ask the shop", ar: "المدفوعات، اسأل المتجر" },
+    where: { en: "Payments, message to the shop", ar: "المدفوعات، رسالة للمتجر" },
     body: "هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ {amount}، بس المبلغ اللي وصل لحسابنا مو نفسه. تكدر تتأكد من المبلغ اللي حولته وتدزلنا صورة الوصل؟",
     placeholders: ["amount"],
   },
@@ -212,7 +215,7 @@ export const STAFF_TEXTS = [
     key: "receipt.unclear",
     group: "receipt",
     title: { en: "Receipt photo not clear", ar: "صورة الوصل مو واضحة" },
-    where: { en: "Payments, Ask the shop", ar: "المدفوعات، اسأل المتجر" },
+    where: { en: "Payments, message to the shop", ar: "المدفوعات، رسالة للمتجر" },
     body: "هلا، وياك فيرمي. وصلنا وصل التحويل بمبلغ {amount}، بس الصورة مو واضحة. تكدر تدزلنا صورة أوضح حتى نضيف الرصيد بسرعة؟",
     placeholders: ["amount"],
   },
@@ -220,7 +223,7 @@ export const STAFF_TEXTS = [
     key: "receipt.not_found",
     group: "receipt",
     title: { en: "Transfer not found", ar: "التحويل ما لكيناه" },
-    where: { en: "Payments, Ask the shop", ar: "المدفوعات، اسأل المتجر" },
+    where: { en: "Payments, message to the shop", ar: "المدفوعات، رسالة للمتجر" },
     body: "هلا، وياك فيرمي. وصلنا طلب الشحن بمبلغ {amount}، بس ما لكينا التحويل بحسابنا لحد هسه. تكدر تتأكد منه وتدزلنا رقم العملية؟",
     placeholders: ["amount"],
   },

@@ -11,7 +11,7 @@
 import type { ArticleSummary } from "@scheniders/shared";
 import type { ComponentType } from "react";
 import type { z } from "zod";
-import type { PageId, RuntimeContext } from "@scheniders/shared";
+import type { PageId, RuntimeContext, StoreConfigV2 } from "@scheniders/shared";
 import type { Tenant, Product, Category } from "./types";
 import type { PromiseField } from "./helpers/promise-fields";
 import type { CategoryCover } from "./site_header.drawer-data";
@@ -213,9 +213,10 @@ export interface SectionDefinition<Props> {
    * The products the section shows by the merchant's own pick (ids, or slugs
    * where the pick is a link), read off the stored props as they are. A route
    * loads part of a big catalogue, so it reads these as well (`pagePicks`)
-   * and a pick shows whatever the size of the shop.
+   * and a pick shows whatever the size of the shop. `commerce` is the shop's
+   * settings, for a pick that lives there (the free gift).
    */
-  picks?: (rawProps: unknown) => string[];
+  picks?: (rawProps: unknown, commerce?: StoreConfigV2["commerce"] | null) => string[];
   /**
    * The section draws products to scale from their real size: a shop whose
    * look has one is asked for the size on each product (the platform's

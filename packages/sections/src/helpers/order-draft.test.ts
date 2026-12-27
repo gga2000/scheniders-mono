@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearOrderDraft,
+  clearOrderDrafts,
   mergeDraftForm,
   orderDraftKey,
   readOrderDraft,
@@ -41,6 +42,15 @@ describe("order draft", () => {
       form: FILLED,
       orderKey: { key: "key-0001", eventId: "evt-0001", content: "{}" },
     });
+  });
+
+  it("clears every product's draft of one shop at once", () => {
+    const otherShop = TENANT.replaceAll("7", "8");
+    for (const [tenant, product] of [[TENANT, PRODUCT], [TENANT, OTHER_PRODUCT], [otherShop, PRODUCT]]) writeOrderDraft(tenant, product, { form: FILLED, orderKey: null });
+    clearOrderDrafts(TENANT);
+    expect(readOrderDraft(TENANT, PRODUCT)).toBeNull();
+    expect(readOrderDraft(TENANT, OTHER_PRODUCT)).toBeNull();
+    expect(readOrderDraft(otherShop, PRODUCT)).not.toBeNull();
   });
 
   it("keeps one draft per product", () => {
@@ -102,5 +112,11 @@ describe("order draft", () => {
     expect(
       mergeDraftForm({ ...EMPTY, governorate_code: "BA" }, { ...EMPTY, phone: "07802301677" }),
     ).toEqual({ ...EMPTY, phone: "07802301677", governorate_code: "BA" });
+  });
+
+  it("mergeDraftForm: a written address keeps its own governorate, also when none was known yet", () => {
+    const here = { ...EMPTY, governorate_code: "BA" };
+    expect(mergeDraftForm(here, { ...EMPTY, address_details: "حي العسكري" })).toEqual({ ...EMPTY, address_details: "حي العسكري" });
+    expect(mergeDraftForm(here, FILLED)).toEqual(FILLED);
   });
 });

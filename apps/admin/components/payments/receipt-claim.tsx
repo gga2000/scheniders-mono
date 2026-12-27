@@ -19,7 +19,7 @@ const claimAnswerSchema = z.object({
 
 /** Claiming again changes nothing, so a lost answer may just be pressed again. */
 const CLAIM_UNSURE = "No answer came back, so this receipt may be yours now. Pressing again is safe.";
-const CLAIM_UNSURE_AR = "ما رجع جواب، فممكن هذا الوصل صار عندك. تكدر تدوس مرة ثانية بأمان.";
+const CLAIM_UNSURE_AR = "ما رجع جواب، فممكن هذا الوصل صار عندك. اضغط مرة ثانية، ماكو ضرر.";
 
 /**
  * Who is checking a receipt (money desk q1): "I'll check it", or the

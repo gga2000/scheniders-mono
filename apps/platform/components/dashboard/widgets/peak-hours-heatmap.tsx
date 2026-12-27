@@ -65,9 +65,9 @@ export function PeakHoursHeatmap({ data, periodLabel }: PeakHoursHeatmapProps) {
                 </div>
             </div>
 
-            {/* Heatmap grid */}
-            <div className="flex-1 overflow-x-auto">
-                <div className="min-w-[560px]">
+            {/* Heatmap grid: the days share whatever height the card gets from its neighbour. */}
+            <div className="flex flex-1 overflow-x-auto">
+                <div className="flex min-w-[560px] flex-1 flex-col">
                     {/* Hour headers — show every 3 hours */}
                     <div className={`flex mb-1 ${isAr ? 'ml-14' : 'ml-8'}`}>
                         {HOUR_LABELS.map((label, h) => (
@@ -81,8 +81,8 @@ export function PeakHoursHeatmap({ data, periodLabel }: PeakHoursHeatmapProps) {
 
                     {/* Day rows */}
                     {dayLabels.map((day, dayIdx) => (
-                        <div key={day} className="flex items-center mb-0.5 gap-1">
-                            <span className={`${isAr ? 'w-13' : 'w-7'} text-[10px] text-muted text-right shrink-0`}>{day}</span>
+                        <div key={day} className="mb-0.5 flex flex-1 gap-1">
+                            <span className={`${isAr ? 'w-13' : 'w-7'} self-center text-[10px] text-muted text-right shrink-0`}>{day}</span>
                             <div className="flex flex-1 gap-0.5">
                                 {HOUR_LABELS.map((_, hourIdx) => {
                                     const cell = cellMap.get(`${dayIdx}-${hourIdx}`);
@@ -91,13 +91,8 @@ export function PeakHoursHeatmap({ data, periodLabel }: PeakHoursHeatmapProps) {
                                     return (
                                         <div
                                             key={hourIdx}
-                                            className="flex-1 h-5 rounded-sm cursor-pointer transition-all hover:ring-1 hover:ring-purple-400"
-                                            style={{
-                                                backgroundColor: intensity > 0
-                                                    ? `rgba(168, 85, 247, ${0.08 + intensity * 0.85})`
-                                                    : 'var(--background)',
-                                                border: '1px solid var(--card-border)',
-                                            }}
+                                            className="flex-1 min-h-5 rounded-sm border border-(--card-border) bg-background dark:bg-white/5 cursor-pointer transition-all hover:ring-1 hover:ring-purple-400"
+                                            style={intensity > 0 ? { backgroundColor: `rgba(168, 85, 247, ${0.08 + intensity * 0.85})` } : undefined}
                                             onMouseEnter={() => setTooltip({ day: dayIdx, hour: hourIdx, count })}
                                             onMouseLeave={() => setTooltip(null)}
                                         />

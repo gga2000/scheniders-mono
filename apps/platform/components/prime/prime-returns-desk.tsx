@@ -50,7 +50,7 @@ export function PrimeReturnsDesk() {
     const change = summary.previousRate === null ? null : oneDecimal(summary.previousRate - summary.rate);
     return (
         <div data-prime-returns-desk className="flex flex-col gap-[18px]">
-            <div className="grid grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,330px)] items-stretch gap-[18px] max-xl:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,330px)] items-stretch gap-[18px] max-xl:grid-cols-2 max-md:grid-cols-1">
                 <section className={cn(card, "flex flex-col")}>
                     <h2 dir={dir} className="text-left text-[13px] font-medium text-muted">
                         {t("prime.desk.delivered")}
@@ -79,14 +79,14 @@ export function PrimeReturnsDesk() {
                         </>
                     )}
                 </section>
-                <section className={cn(card, "flex flex-col gap-3 max-xl:order-last max-xl:col-span-2")} aria-label={t("prime.returns.areas")}>
+                <section className={cn(card, "flex flex-col gap-3 max-xl:order-last max-xl:col-span-2 max-md:col-span-1")} aria-label={t("prime.returns.areas")}>
                     <PrimeReturnsMap areas={summary.areas} selected={area} onSelect={setArea} />
                 </section>
                 <section className={cn(card, "flex flex-col gap-3")}>
                     <PrimeReturnsAreas areas={summary.areas} selected={area} onSelect={setArea} />
                 </section>
             </div>
-            <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-stretch gap-[18px]">
+            <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-stretch gap-[18px] max-md:grid-cols-1">
                 <section className={card}>
                     <PrimeReturnsProducts storeRate={summary.rate} />
                 </section>

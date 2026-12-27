@@ -62,7 +62,7 @@ const renderBar = (props: Partial<Parameters<typeof StickyFilterBar>[0]> = {}) =
 describe("status row scroll snap", () => {
     const row = () => document.querySelector<HTMLElement>('[data-guide="order-status-tabs"]');
 
-    it("on desktop, leaves an up/down swipe to the page, closed or open", () => {
+    it("leaves an up/down swipe to the page, closed or open", () => {
         renderBar();
         expect(row()?.className).not.toMatch(/\bsnap-x\b/);
         // Closed: nothing in it scrolls sideways.
@@ -77,11 +77,6 @@ describe("status row scroll snap", () => {
         const swipeOpen = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });
         row()?.querySelector('[data-chip="cancelled"]')?.dispatchEvent(swipeOpen);
         expect(swipeOpen.defaultPrevented).toBe(false);
-    });
-
-    it("still snaps on phones, where a finger swipes the row", () => {
-        renderBar({ isMobile: true });
-        expect(row()?.className).toMatch(/\bsnap-x\b/);
     });
 });
 
@@ -273,14 +268,6 @@ describe("«المزيد» on desktop", () => {
         renderBar({ filters: { status: "confirmed" } });
         expect(screen.queryByTestId("status-more-pick")).toBeNull();
     });
-
-    it("phones keep one row a finger swipes, every chip in it", () => {
-        renderBar({ isMobile: true });
-        expect(screen.queryByTestId("status-more")).toBeNull();
-        const phoneRow = document.querySelector('[data-guide="order-status-tabs"]') as HTMLElement;
-        expect(phoneRow.className).toMatch(/\boverflow-x-auto\b/);
-        expect(phoneRow.querySelector('[data-chip="no_response"]')).not.toBeNull();
-    });
 });
 
 describe("Team's filters on Start (orders.filters)", () => {
@@ -332,3 +319,16 @@ describe("Team's filters on Start (orders.filters)", () => {
     });
 });
 
+describe("returns filter button", () => {
+    it("second press shows every order again, not every order but the returns", () => {
+        const setFilters = vi.fn();
+        renderBar({ setFilters });
+        fireEvent.click(screen.getByRole("button", { name: "الاسترجاعات" }));
+        expect(setFilters).toHaveBeenLastCalledWith({ status: "all", isReturn: true });
+
+        cleanup();
+        renderBar({ setFilters, filters: { status: "all", isReturn: true } });
+        fireEvent.click(screen.getByRole("button", { name: "الاسترجاعات" }));
+        expect(setFilters).toHaveBeenLastCalledWith({ status: "all", isReturn: undefined });
+    });
+});

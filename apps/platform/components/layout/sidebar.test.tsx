@@ -17,6 +17,7 @@ const auth = vi.hoisted(() => ({
     },
 }));
 const booking = vi.hoisted(() => ({ store: false }));
+const prime = vi.hoisted(() => ({ current: { connected: false, branchName: null, checked: true } }));
 
 vi.mock("next/navigation", () => ({
     usePathname: () => "/orders",
@@ -26,7 +27,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth.current }));
 vi.mock("@/hooks/use-products-query", () => ({ usePrefetchProducts: () => () => {} }));
 vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => booking.store }));
-vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => ({ connected: false, branchName: null, checked: true }) }));
+vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => prime.current }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string, v?: { place?: string }) => (v?.place ? `${k} ${v.place}` : k) }) }));
 vi.mock("@/components/ui/notification-center", () => ({ NotificationCenter: () => null }));
 vi.mock("@/hooks/use-settings-attention", () => ({ useSettingsAttention: () => [] }));
@@ -83,6 +84,28 @@ describe("Sidebar bookings", () => {
         booking.store = true;
         expect(navLinks(render(<Sidebar collapsed={true} setCollapsed={() => {}} />).container)).toContain("/bookings");
         booking.store = false;
+    });
+});
+
+describe("Sidebar Prime line", () => {
+    const primeLine = (role: string, link: { connected: boolean; checked: boolean }) => {
+        auth.current = { ...auth.current, role, profileLoaded: true };
+        prime.current = { branchName: null, ...link };
+        const { container } = render(<Sidebar collapsed={false} setCollapsed={() => {}} />);
+        const text = container.querySelector('nav a[href="/prime"]')?.textContent ?? null;
+        cleanup();
+        return text;
+    };
+
+    it("asks an administrator to link it while the shop is not linked", () => {
+        expect(primeLine("admin", { connected: false, checked: true })).toBe("nav.primenav.primeLink");
+        expect(primeLine("employee", { connected: false, checked: true })).toBeNull();
+        // Not answered yet: nothing is promised.
+        expect(primeLine("admin", { connected: false, checked: false })).toBeNull();
+    });
+
+    it("is the plain line for everyone once the shop is linked", () => {
+        for (const role of ["admin", "employee"]) expect(primeLine(role, { connected: true, checked: true })).toBe("nav.prime");
     });
 });
 

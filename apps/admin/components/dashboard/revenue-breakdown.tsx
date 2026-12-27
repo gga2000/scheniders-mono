@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { HomeChart } from "@/components/dashboard/home-chart";
 import type { RevenueBreakdown as RevenueBreakdownType, RevenueSlice } from "@/types/dashboard";
 import { formatCount, formatIQD } from "@/lib/format";
 
@@ -17,23 +11,10 @@ interface RevenueBreakdownProps {
 
 type Tab = "byPlan" | "byCity";
 
+const loadPie = () => import("@/components/dashboard/revenue-pie").then((m) => m.RevenuePie);
 
-const CustomTooltip = ({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: Array<{ name: string; value: number; payload: RevenueSlice }>;
-}) => {
-  if (!active || !payload?.length) return null;
-  const data = payload[0];
-  return (
-    <div className="bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl shadow-xl p-3 text-sm">
-      <p className="font-semibold text-foreground">{data.name}</p>
-      <p className="text-foreground/70">{formatIQD(data.value)}</p>
-    </div>
-  );
-};
+/** The ring in grey, the size of the real one. */
+const RING_COMING = <div className="mx-auto h-[172px] w-[172px] translate-y-1 animate-pulse rounded-full border-[28px] border-foreground/[0.06]" />;
 
 function EmptyNote({ text }: { text: string }) {
   return <p className="text-sm text-foreground/70 py-10 text-center">{text}</p>;
@@ -60,27 +41,7 @@ function PieView({ slices }: { slices: RevenueSlice[] }) {
   return (
     <div className="flex flex-1 flex-col justify-between">
       <div className="relative my-auto" style={{ height: 180 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={slices}
-              cx="50%"
-              cy="50%"
-              innerRadius={58}
-              outerRadius={86}
-              paddingAngle={2}
-              dataKey="value"
-              nameKey="label"
-              strokeWidth={0}
-              isAnimationActive={false}
-            >
-              {slices.map((slice, idx) => (
-                <Cell key={idx} fill={slice.color} />
-              ))}
-            </Pie>
-            <Tooltip content={<CustomTooltip />} />
-          </PieChart>
-        </ResponsiveContainer>
+        <HomeChart load={loadPie} props={{ slices }} coming={RING_COMING} />
         {/* Center label */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="text-center">

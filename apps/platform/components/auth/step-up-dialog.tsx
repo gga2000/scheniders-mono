@@ -8,7 +8,7 @@ import { proveWithPasskey } from "@/lib/passkey-client";
 import { loadStepUpMethods, proveWithPassword, sendStepUpEmailLink, type StepUpMethods } from "@/lib/step-up-client";
 
 /** What the owner is about to do, said at the top. */
-export type StepUpPurpose = "passkey" | "password" | "google" | "admin" | "primePassword" | "passkeyRemove" | "adminRevoke" | "memberGoogleLink" | "accessApprove";
+export type StepUpPurpose = "passkey" | "password" | "google" | "admin" | "primePassword" | "passkeyRemove" | "adminRevoke" | "memberGoogleLink" | "accessApprove" | "email";
 
 const WHY: Record<StepUpPurpose, string> = {
     passkey: "stepup.why.passkey",
@@ -20,6 +20,7 @@ const WHY: Record<StepUpPurpose, string> = {
     adminRevoke: "stepup.why.adminRevoke",
     memberGoogleLink: "stepup.why.memberGoogleLink",
     accessApprove: "stepup.why.accessApprove",
+    email: "stepup.why.email",
 };
 
 const PRIMARY =
@@ -35,8 +36,9 @@ const SECONDARY =
  * proves itself with what it has: its current password, else one of its
  * passkeys, else a password reset by email (which opens the new-password
  * page, signs the other devices out and takes the passkeys off, so the
- * dialog says so before sending it). Hands the step-up token to `onProven`;
- * the server checks it again when the change is made.
+ * dialog says so before sending it). Not by email when the address itself is
+ * what is being fixed: it is nobody's, or a stranger's. Hands the step-up
+ * token to `onProven`; the server checks it again when the change is made.
  */
 export function StepUpDialog({
     purpose,
@@ -98,6 +100,7 @@ export function StepUpDialog({
     };
 
     const known = methods !== null && methods !== "failed" ? methods : null;
+    const mailbox = purpose === "email" ? null : (known?.email ?? null);
     const noProof = known !== null && !known.password && !known.passkey;
 
     return (
@@ -176,22 +179,22 @@ export function StepUpDialog({
                         </p>
                     )}
 
-                    {known?.email &&
+                    {mailbox &&
                         (linkSentTo ? (
                             <p role="status" dir={dir} className="flex items-start gap-2 text-left text-sm text-foreground">
                                 <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                                 {t("stepup.linkSent", { email: linkSentTo })}
                             </p>
                         ) : noProof ? (
-                            <button type="button" onClick={() => sendLink(known.email ?? "")} disabled={busy} className={PRIMARY}>
+                            <button type="button" onClick={() => sendLink(mailbox)} disabled={busy} className={PRIMARY}>
                                 <Mail className="h-4 w-4" aria-hidden />
-                                <bdi>{busy ? t("stepup.sending") : t("stepup.sendLink", { email: known.email })}</bdi>
+                                <bdi>{busy ? t("stepup.sending") : t("stepup.sendLink", { email: mailbox })}</bdi>
                             </button>
                         ) : (
                             <div className="flex flex-col gap-1">
                                 <button
                                     type="button"
-                                    onClick={() => sendLink(known.email ?? "")}
+                                    onClick={() => sendLink(mailbox)}
                                     disabled={busy}
                                     dir={dir}
                                     className="text-left text-sm font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"

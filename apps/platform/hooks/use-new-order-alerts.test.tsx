@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { createElement, type ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { NewOrder, Teller } from "@/components/orders/liquid/new-order";
 
 /**
  * The new-order alert used to ride on the order book's realtime channel, and
@@ -26,6 +27,8 @@ const H = vi.hoisted(() => ({
     path: "/",
     router: { push: vi.fn() },
     toast: vi.fn<(options: { title: string; description?: string; action?: { label: string; onClick: () => void } }) => string>(() => "1"),
+    /** Whether the order can be drawn arriving on this page. */
+    showArrival: vi.fn<(order: NewOrder, teller: Teller) => boolean>(() => false),
     subscribed: false,
     status: (() => {}) as (status: string) => void,
     queries: [] as unknown[][][],
@@ -83,9 +86,13 @@ vi.mock("@/hooks/use-language", () => ({
         t: (key: string, vars?: Record<string, string>) =>
             vars ? `${key}(${Object.values(vars).join(",")})` : key,
     }),
+    useTextDir: () => "rtl",
 }));
-vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: H.tenantId }) }));
+vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: H.tenantId, user: { id: "me" } }) }));
+vi.mock("@/components/orders/liquid/arrivals", () => ({ showArrival: H.showArrival }));
+vi.mock("@/components/orders/liquid/loaded", () => ({ warmLiquid: () => {} }));
 
+import { useArrivedOrders } from "@/store/use-arrived-orders";
 import { useNewOrderAlerts } from "./use-new-order-alerts";
 
 const queries = new QueryClient();
@@ -105,6 +112,8 @@ beforeEach(() => {
     H.router.push.mockClear();
     H.allowed = true;
     H.path = "/";
+    H.showArrival.mockReset().mockReturnValue(false);
+    useArrivedOrders.setState({ count: 0 });
     refreshed.mockClear();
     H.subscribed = false;
     H.queries.length = 0;
@@ -177,6 +186,55 @@ describe("useNewOrderAlerts", () => {
         H.handlers[1]({ new: { id: "u-2", order_id: "43", status: "new" } });
         await flush();
         expect(H.toast).not.toHaveBeenCalled();
+    });
+
+    it("shows the order arriving, and then says it only once", async () => {
+        H.allowed = false;
+        H.showArrival.mockReturnValue(true);
+        open();
+        H.handlers[0]({ new: {
+            id: "u-1", order_id: "42", customer_name: " Sara ", city: "الكرادة", price: 25000, delivery_fee: 5000, status: "new",
+            entered_by: "someone else", items: [{ product_id: "p" }, { image_url: "https://x/2.webp" }],
+        } });
+        await flush();
+        const [order, teller] = H.showArrival.mock.calls[0];
+        expect(order).toEqual({ id: "u-1", name: "Sara", city: "الكرادة", total: 30000, photo: "https://x/2.webp", href: "/orders?order=u-1" });
+        expect(H.toast).not.toHaveBeenCalled();
+
+        expect(useArrivedOrders.getState().count).toBe(0);
+        teller.landed(2);
+        expect(useArrivedOrders.getState().count).toBe(2);
+        teller.open("/orders");
+        expect(H.router.push).toHaveBeenCalledWith("/orders");
+    });
+
+    it("the web push does not keep it from arriving in the app", async () => {
+        H.subscribed = true;
+        open();
+        H.handlers[0]({ new: { id: "u-1", order_id: "42", status: "new", items: "not a list" } });
+        await flush();
+        expect(H.showArrival).toHaveBeenCalledTimes(1);
+        expect(H.showArrival.mock.calls[0][0].photo).toBeNull();
+    });
+
+    it("does not show an order to the person who has just typed it, nor what does not ring", () => {
+        open();
+        H.handlers[0]({ new: { id: "u-1", order_id: "42", status: "new", entered_by: "me" } });
+        H.handlers[0]({ new: { id: "u-2", order_id: "43", status: "pending_checkout" } });
+        expect(H.showArrival).not.toHaveBeenCalled();
+        expect(useArrivedOrders.getState().count).toBe(0);
+    });
+
+    it("counts on the menu's Orders button until Orders is opened", () => {
+        const { rerender } = open();
+        H.handlers[0]({ new: { id: "u-1", order_id: "42", status: "new" } });
+        H.handlers[0]({ new: { id: "u-2", order_id: "43", status: "new" } });
+        expect(useArrivedOrders.getState().count).toBe(2);
+        H.path = "/orders";
+        rerender();
+        expect(useArrivedOrders.getState().count).toBe(0);
+        H.handlers[0]({ new: { id: "u-3", order_id: "44", status: "new" } });
+        expect(useArrivedOrders.getState().count).toBe(0);
     });
 
     it("stays silent for an archived insert, an unfinished checkout and a payload it cannot read", async () => {

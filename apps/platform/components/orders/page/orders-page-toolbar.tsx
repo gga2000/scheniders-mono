@@ -27,12 +27,12 @@ import { ShieldDangerPanel } from "@/components/orders/shield/shield-danger-pane
 import { notificationService } from "@/lib/notification-service";
 import { toast } from "@/hooks/use-toast";
 import { useCardLook } from "@/hooks/use-card-look";
-import { OrdersDatePicker, SavedViewsTabs, StickyFilterBar } from "@/components/orders/page/lazy";
+import { OrdersDatePicker, SavedViewsTabs } from "@/components/orders/page/lazy";
 import type { OrdersPageModel } from "./use-orders-page-model";
 
 /** One section of the orders page; see app/orders/page.tsx. */
 export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
-    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastAction, canUndo, statusCounts, attentionCounts, oversoldCount, isMobile, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, displayedOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
+    const { sidebarExpanded, setIsReturnsOpen, setIsStockTodayOpen, setIsScannerOpen, showSubFilters, toggleSubFilters, showAdChannels, toggleAdChannels, showAdsChips, toggleAdsChips, showPipeline, togglePipeline, filters, setFilters, clearFilters, filterPresets, saveFilterPreset, loadFilterPreset, deleteFilterPreset, archivedOrders, fetchArchivedOrders, undoLastMove, canUndo, statusCounts, attentionCounts, oversoldCount, t, language, datePreset, viewMode, setViewMode, compactView, setCompactView, compactGrid, setCompactGrid, showSearchBar, setShowSearchBar, analyticsLevel, setAnalyticsLevel, toolbarCollapsed, toggleToolbarCollapse, setSoundEnabled, showFilters, setShowFilters, groupBy, setGroupBy, filterDuplicatesOnly, setFilterDuplicatesOnly, filterDueToday, setFilterDueToday, activePresetId, setActivePresetId, setIsCreateModalOpen, setIsExportModalOpen, can, showDatePicker, setShowDatePicker, datePickerPos, selectedOrders, showArchived, setShowArchived, isHeaderAnimating, setIsHeaderAnimating, notificationsEnabled, setNotificationsEnabled, dateButtonRef, datePickerRef, toolbarScrollRef, toolbarFade, displayedOrders, flaggedCount, dueTodayCount, totalRiskCount, countVis, previewing, listCountShown, openScanner, openReturns, openCreateModal, selectAll, setShipConfirmOpen, setShipConfirmKey, showMapPanel, setShowMapPanel, hasActiveFilters, dangerBandCounts, dangerListTotal, dangerReady, dangerFailed, retryDanger } = m;
     const allSelected = displayedOrders.length > 0 && selectedOrders.size === displayedOrders.length;
     // The shop's "export orders" switch per person (Settings › Team).
     const canExport = can(PERMISSIONS.EXPORT_DATA);
@@ -184,13 +184,20 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                     here — it paints over the cards scrolling beneath it; the
                                     edge fades below signal overflow instead. */}
                                     {/* The Export and Actions groups sit outside the scroll strip, so the
-                                        export buttons and «طلب جديد» stay in view when the other groups
-                                        overflow at 1440 px or with the sidebar open; only the strip scrolls
-                                        under the edge fade. On a tablet (768-1279 px) nothing scrolls:
+                                        export buttons and «طلب جديد» stay in view if the other groups
+                                        overflow; only the strip scrolls, under the edge fade. On a small
+                                        laptop the tools stand closer (orders-toolbar-close), so they fit.
+                                        On a tablet (768-1279 px) nothing scrolls:
                                         both wrappers step aside (display: contents) and the five groups
                                         flow onto two lines, so no button sits hidden off the side of a
                                         touch screen; Actions keeps the right-hand end. */}
-                                    <div className="flex items-start gap-3 w-full md:max-xl:flex-wrap md:max-xl:pt-2 md:max-xl:pb-6">
+                                    <div
+                                        className={cn(
+                                            "flex items-start gap-3 w-full md:max-xl:flex-wrap md:max-xl:pt-2 md:max-xl:pb-6",
+                                            // An open side bar takes room, so there it starts on a wider screen.
+                                            sidebarExpanded ? "xl:max-[1512px]:orders-toolbar-close" : "xl:max-[1440px]:orders-toolbar-close",
+                                        )}
+                                    >
                                     <div
                                         ref={toolbarScrollRef}
                                         className={cn(
@@ -531,10 +538,10 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                         onClick={async () => {
                                                             // The result was discarded, so a refused undo looked
                                                             // identical to a successful one.
-                                                            const result = await undoLastAction();
+                                                            const result = await undoLastMove();
                                                             if (result.success) {
-                                                                toast.success(t("orders.toast.undone"), result.undoneAction);
-                                                            } else if (result.error) {
+                                                                toast.success(t("orders.toast.undone"), result.status && t("toast.statusUpdatedDesc").replace("{status}", t(`orders.status.${result.status}`)));
+                                                            } else {
                                                                 toast.warning(t("orders.toast.nothingUndone"), result.error);
                                                             }
                                                         }}
@@ -588,7 +595,7 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                                     title={t("orders.tip.returnsCockpit")}
                                                 >
                                                     <PackageX className="w-4 h-4" />
-                                                    <span className="whitespace-nowrap hidden lg:inline">{t("orders.ui.returns")}</span>
+                                                    <span className={cn("whitespace-nowrap hidden lg:inline", sidebarExpanded && "xl:max-[1440px]:hidden")}>{t("orders.ui.returns")}</span>
                                                 </button>
                                                 <button
                                                     onClick={() => setIsCreateModalOpen(true)}
@@ -691,31 +698,6 @@ export function OrdersPageToolbar({ m }: { m: OrdersPageModel }) {
                                 toggleAdChannels={toggleAdChannels}
                                 onOpenScanner={() => setIsScannerOpen(true)}
                             />
-
-                            {/* Mobile Sticky Filter Bar - Rendered outside overflow-hidden container */}
-                            {isMobile && showSearchBar && (
-                                <StickyFilterBar
-                                    filters={filters}
-                                    setFilters={setFilters}
-                                    statusCounts={statusCounts}
-                                    totalRiskCount={totalRiskCount}
-                                    showFilters={showFilters}
-                                    setShowFilters={setShowFilters}
-                                    hasActiveFilters={hasActiveFilters}
-                                    groupBy={groupBy}
-                                    setGroupBy={setGroupBy}
-                                    filterDuplicatesOnly={filterDuplicatesOnly}
-                                    setFilterDuplicatesOnly={setFilterDuplicatesOnly}
-                                    filterDueToday={filterDueToday}
-                                    setFilterDueToday={setFilterDueToday}
-                                    dueTodayCount={dueTodayCount}
-                                    countsHidden={!countVis.chips}
-                                    dueTodayCountHidden={!countVis.dueTodayBadge}
-                                    riskCountHidden={!countVis.riskBadge}
-                                    showSubFilters={showSubFilters}
-                                    isMobile={true}
-                                />
-                            )}
 
                         </motion.div>
                     )}

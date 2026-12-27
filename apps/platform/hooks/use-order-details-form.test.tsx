@@ -236,7 +236,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
 
     const edit = async (change: (form: ReturnType<typeof useOrderDetailsForm>) => void, creditTaken = 5_000, was = credited) => {
         const onUpdate = vi.fn().mockResolvedValue({ success: true });
-        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t, discountFollowsItems: true, creditTaken }));
+        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t, creditTaken }));
         act(() => hook.result.current.handleEdit());
         act(() => change(hook.result.current));
         await act(() => hook.result.current.handleSave());
@@ -244,7 +244,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
     };
 
     it("is not the shop's discount", () => {
-        const { result } = renderHook(() => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate: vi.fn(), t, discountFollowsItems: true, creditTaken: 5_000 }));
+        const { result } = renderHook(() => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate: vi.fn(), t, creditTaken: 5_000 }));
         expect(result.current.credit).toBe(5_000);
         act(() => result.current.handleEdit());
         expect(result.current.discountRule).toEqual({ kind: "amount", amount: 1_000 });
@@ -272,7 +272,7 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
 
     it("known only after Edit was pressed, it is never counted twice", async () => {
         const onUpdate = vi.fn().mockResolvedValue({ success: true });
-        const hook = renderHook(({ creditTaken }) => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate, t, discountFollowsItems: true, creditTaken }), { initialProps: { creditTaken: 0 } });
+        const hook = renderHook(({ creditTaken }) => useOrderDetailsForm({ order: credited, setOrder: vi.fn(), onUpdate, t, creditTaken }), { initialProps: { creditTaken: 0 } });
         act(() => hook.result.current.handleEdit());
         hook.rerender({ creditTaken: 5_000 });
         act(() => hook.result.current.handleUpdateItemQuantity(0, 3));
@@ -282,7 +282,39 @@ describe("useOrderDetailsForm — the customer's sorry credit in the discount", 
 
     it("is what the discount still holds, when the discount was lowered since", () => {
         const lowered = { ...credited, price: 38_000, discount_amount: 2_000 } as Order;
-        const { result } = renderHook(() => useOrderDetailsForm({ order: lowered, setOrder: vi.fn(), onUpdate: vi.fn(), t, discountFollowsItems: true, creditTaken: 5_000 }));
+        const { result } = renderHook(() => useOrderDetailsForm({ order: lowered, setOrder: vi.fn(), onUpdate: vi.fn(), t, creditTaken: 5_000 }));
         expect(result.current.credit).toBe(2_000);
+    });
+});
+
+describe("useOrderDetailsForm — the delivery fee", () => {
+    // 40,400 of products rounded to 45,000 with 5,000 delivery.
+    const rounded = {
+        ...order, price: 40_000, discount_amount: 400, delivery_fee: 5_000,
+        items: [{ product_id: "p1", name: "Serum", quantity: 1, price: 40_400 }],
+    } as unknown as Order;
+
+    const edit = async (was: Order, change: (form: ReturnType<typeof useOrderDetailsForm>) => void) => {
+        const onUpdate = vi.fn().mockResolvedValue({ success: true });
+        const hook = renderHook(() => useOrderDetailsForm({ order: was, setOrder: vi.fn(), onUpdate, t }));
+        act(() => hook.result.current.handleEdit());
+        act(() => change(hook.result.current));
+        await act(() => hook.result.current.handleSave());
+        return onUpdate.mock.calls[0]?.[1] as Partial<Order> | undefined;
+    };
+
+    it("is saved when it was changed, and only then", async () => {
+        const saved = await edit(rounded, (f) => f.setDeliveryFee(8_000));
+        expect(saved).toMatchObject({ delivery_fee: 8_000 });
+        expect(saved).not.toHaveProperty("price");
+        expect(await edit(rounded, (f) => f.setDeliveryFee(5_000)) ?? {}).not.toHaveProperty("delivery_fee");
+    });
+
+    it("keeps a rounded total round with the new fee", async () => {
+        expect(await edit(rounded, (f) => f.setDeliveryFee(5_250))).toMatchObject({ delivery_fee: 5_250, discount_amount: 650, price: 39_750 });
+    });
+
+    it("is not touched on a refund, whose fee is what the shop keeps", async () => {
+        expect(await edit({ ...rounded, is_return: true, price: -40_000 } as Order, (f) => f.setDeliveryFee(8_000)) ?? {}).not.toHaveProperty("delivery_fee");
     });
 });

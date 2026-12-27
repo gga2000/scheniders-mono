@@ -146,7 +146,7 @@ export function BoutiqueFooter({
                   rel="noopener noreferrer"
                   className={cn(actionCls, "bg-bk-surface text-bk-ink", row)}
                 >
-                  <WhatsAppIcon className="h-5 w-5 text-bk-success-mark" />
+                  <WhatsAppIcon shadow className="h-5 w-5 text-bk-success-mark" />
                   {t("whatsapp", locale)}
                 </a>
               )}

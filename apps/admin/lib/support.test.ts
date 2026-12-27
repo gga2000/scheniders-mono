@@ -291,6 +291,7 @@ describe("sortTasks", () => {
 describe("taskLabel", () => {
   it("names a setup-help call as its own kind and keeps the plain call-back label", () => {
     expect(taskLabel({ kind: "call_back", topic: "setup" }).title).toBe("Setup help");
+    expect(taskLabel({ kind: "staff_call_back", topic: "renewal_price" })).toEqual({ title: "Turned renewal off", hint: "The shop turned its monthly renewal off. Why: the price. Call today, you can still keep it." });
     expect(taskLabel({ kind: "call_back", topic: null }).title).toBe("Call back");
     expect(taskLabel({ kind: "store_check", topic: null }).title).toBe("Store check");
   });

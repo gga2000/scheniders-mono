@@ -9,7 +9,8 @@ import { useLanguage } from "@/hooks/use-language";
 import type { UserRole } from "@/lib/permissions";
 import { authedFetch } from "@/lib/authed-fetch";
 import { StepUpDialog } from "@/components/auth/step-up-dialog";
-import { asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
+import { asksForOwnEmail, asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
+import { useConfirmEmailStore } from "@/store/use-confirm-email-store";
 
 export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => void; onUserCreated: () => void; }) {
     const { tenantId } = useAuth();
@@ -52,6 +53,10 @@ export function InviteUserModal({ onClose, onUserCreated }: { onClose: () => voi
 
             if (!response.ok && asksForStepUp(result)) {
                 setStepUp(true);
+                return;
+            }
+            if (!response.ok && asksForOwnEmail(result)) {
+                useConfirmEmailStore.getState().show("team");
                 return;
             }
             if (!response.ok) {

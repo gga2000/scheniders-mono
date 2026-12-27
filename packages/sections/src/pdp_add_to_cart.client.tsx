@@ -14,7 +14,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
-import { focusVariantPicker, pickerOnPage, stockLeftFor, useSelectedVariant, useVariantStore } from "./helpers/variant-store";
+import { focusVariantPicker, pickerOnPage, stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { boutiqueString } from "./helpers/boutique-strings";
@@ -178,15 +178,17 @@ export function PdpAddToCartRender({
           knows the page's sections, so the list is not drawn first and
           then dropped once the picker loads. */}
       {chosen.soldByVariant && !chosen.pickerMounted && !pickerOnPage(ctx.runtime) && (
-        <VariantSelect
-          id={variantSelectId}
-          variants={chosen.variants}
-          value={chosen.variant?.id ?? null}
-          onChange={chosen.select}
-          locale={locale}
-          basePrice={product.price}
-          invalid={showAsk}
-        />
+        <div {...variantPickerAnchor(product.id)}>
+          <VariantSelect
+            id={variantSelectId}
+            variants={chosen.variants}
+            value={chosen.variant?.id ?? null}
+            onChange={chosen.select}
+            locale={locale}
+            basePrice={product.price}
+            invalid={showAsk}
+          />
+        </div>
       )}
       {showAsk && (
         <p role="alert" data-choose-first className={cn("font-bk-body text-sm font-semibold text-bk-danger", rtl && "text-right [direction:rtl]")}>
@@ -272,6 +274,7 @@ export function PdpAddToCartRender({
       {pinned && (
         <div
           ref={barRef}
+          data-bottom-bar=""
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(

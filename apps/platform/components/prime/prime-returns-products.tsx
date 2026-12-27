@@ -29,15 +29,15 @@ export function PrimeReturnsProducts({ storeRate }: { storeRate: number | null }
                     <thead>
                         <tr className="text-xs text-muted">
                             <th className="pb-2 text-left font-medium">{t("prime.products.product")}</th>
-                            <th className="w-[84px] pb-2 text-right font-medium">{t("prime.products.finished")}</th>
+                            <th className="w-[84px] pb-2 text-right font-medium max-md:hidden">{t("prime.products.finished")}</th>
                             <th className="w-[120px] pb-2 text-right font-medium">{t("prime.products.returned")}</th>
-                            <th className="w-[190px] pb-2 pl-6 text-left font-medium">{t("prime.products.reason")}</th>
+                            <th className="w-[190px] pb-2 pl-6 text-left font-medium max-md:hidden">{t("prime.products.reason")}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {products.slice(0, SHOWN).map((p) => (
                             <tr key={p.productId} data-prime-product={p.productId} data-high={p.high || undefined} className="h-[58px] border-t border-[#F0EDE7] dark:border-white/10">
-                                <td>
+                                <td className="max-md:w-full max-md:max-w-0">
                                     <span className="flex min-w-0 items-center gap-3">
                                         <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F5F3EF] dark:bg-white/10">
                                             {p.imageUrl ? (
@@ -52,12 +52,12 @@ export function PrimeReturnsProducts({ storeRate }: { storeRate: number | null }
                                         {p.high && <span className="shrink-0 rounded-full bg-[#FBEAE8] px-2 py-0.5 text-[11px] font-bold text-[#8F1D13] dark:bg-rose-500/15 dark:text-rose-200">{t("prime.products.high")}</span>}
                                     </span>
                                 </td>
-                                <td className="text-right tabular-nums text-foreground">{formatCount(p.finished)}</td>
+                                <td className="text-right tabular-nums text-foreground max-md:hidden">{formatCount(p.finished)}</td>
                                 <td className="whitespace-nowrap text-right tabular-nums text-muted">
                                     {formatCount(p.returned)}
                                     <b className={cn("ms-2 inline-block w-[46px]", p.high ? "text-[#8F1D13] dark:text-rose-300" : "text-foreground")}>{Math.round(p.rate)}%</b>
                                 </td>
-                                <td dir="auto" className="max-w-0 truncate pl-6 text-left text-[13px] text-muted">
+                                <td dir="auto" className="max-w-0 truncate pl-6 text-left text-[13px] text-muted max-md:hidden">
                                     {p.topReason?.reason ?? "—"}
                                 </td>
                             </tr>

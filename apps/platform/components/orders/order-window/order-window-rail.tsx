@@ -11,6 +11,7 @@ import { formatOrderNamedDateTime } from "@/lib/order-format-utils";
 import { isWhatsAppSlot, type WhatsAppSlot } from "@/lib/whatsapp-contact";
 import { cn } from "@/lib/utils";
 import { CreditButton } from "@/components/customers/credit/credit-button";
+import { AbandonedCartBadge } from "../abandoned-cart-badge";
 import { AfterSaleLossChip } from "../after-sale-loss-chip";
 import { SelfConfirmedChip } from "../card/self-confirmed-chip";
 import { OrderPageLink } from "../order-page-link";
@@ -195,6 +196,7 @@ export function OrderWindowRail({ m }: { m: OrderDetailsView }) {
                 <div className="px-[18px] pb-3 pt-3.5">
                     <SectionTitle tone="source" icon={<Megaphone />} className="mb-2.5">{t("orderWindow.rail.source")}</SectionTitle>
                     <OrderWindowSource order={order} />
+                    <AbandonedCartBadge order={order} withDetail className="mt-2.5 max-w-full flex-wrap whitespace-normal px-2 py-1" />
                 </div>
                 <OrderWindowCode orderId={order.id} />
                 <div className="border-t border-[var(--card-border)]">

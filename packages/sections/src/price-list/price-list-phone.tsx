@@ -2,10 +2,11 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { groupPriceList, type PriceListEntry } from "@scheniders/shared";
 import { readsRtl } from "../helpers/reading";
-import { entryDetail, EntryLetter, EntryPrice, Glyph, shopNameSize, type PriceListSheet } from "./parts";
+import { ListPage } from "./list-page";
+import { entryDetail, EntryLetter, EntryPrice, OnlyHolders, shopNameSize, type PriceListSheet } from "./parts";
 import { priceListString } from "./strings";
 
-interface Props extends PriceListSheet {
+export interface PriceListPhoneProps extends PriceListSheet {
   /** Wraps a product's photo and name in its link; the app's preview has none. */
   link: (entry: PriceListEntry, className: string, children: ReactNode) => ReactNode;
   /** The add button of one product. */
@@ -17,21 +18,18 @@ interface Props extends PriceListSheet {
 }
 
 /** The price list as a phone shows it, in the look the shop picked. */
-export function PriceListPhone(props: Props) {
+export function PriceListPhone(props: PriceListPhoneProps) {
+  const { look } = props;
+  return look === "menu" || look === "shanasheel" || look === "poster" ? <FirstLooks {...props} look={look} /> : <ListPage {...props} look={look} />;
+}
+
+function FirstLooks(props: PriceListPhoneProps & { look: "menu" | "shanasheel" | "poster" }) {
   const { look, kind, locale, shop, day, entries, fontClass, bar } = props;
   const wholesale = kind === "wholesale";
   const name = <h1 className="pl-shop">{shop.name}</h1>;
   // Merchants upload logos of any shape and host: shown as they are.
   const logo = shop.logo && <Image className="pl-logo" src={shop.logo} alt="" width={64} height={64} unoptimized />;
-  const lock = wholesale && (
-    <p className="pl-lock">
-      <Glyph size={18}>
-        <rect x="5" y="11" width="14" height="9" rx="2.5" />
-        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-      </Glyph>
-      {priceListString("onlyHolders", locale)}
-    </p>
-  );
+  const lock = wholesale && <OnlyHolders locale={locale} />;
   const heading = wholesale ? `${priceListString("wholesale", locale)}، ${day}` : priceListString("today", locale, { day });
   const empty = entries.length === 0 && <p style={{ padding: "32px 22px", textAlign: "center" }}>{priceListString("empty", locale)}</p>;
   const hero = look === "menu" ? entries.find((entry) => entry.image) : undefined;

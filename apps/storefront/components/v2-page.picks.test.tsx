@@ -36,7 +36,7 @@ beforeEach(() => {
 
 it("reads what the page picks and draws it", async () => {
   expect(find(await about(), RenderPage)?.props.renderCtx.picked_products).toEqual([{ id: "p30" }]);
-  expect(loadPickedProducts).toHaveBeenCalledWith("t1", sections, []);
+  expect(loadPickedProducts).toHaveBeenCalledWith("t1", sections, [], undefined);
 });
 
 it("does not read twice for a page that already has them", async () => {

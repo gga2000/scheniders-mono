@@ -121,6 +121,9 @@ describe("colours and sizes from real variants", () => {
   it("uses the merchant's swatch, else a colour word, else a stable colour", () => {
     expect(colourHex("زيتوني", COLOUR)).toBe("#55602f");
     expect(colourHex("أسود", COLOUR)).toBe("#1b1c1e");
+    // The short words shops here use for olive and burgundy.
+    expect(colourHex("زيتي", COLOUR)).toBe("#55602f");
+    expect(colourHex("خمري", COLOUR)).toBe("#6f1a2c");
     expect(colourHex("نيلي سماوي", COLOUR)).toBe(colourHex("نيلي سماوي", COLOUR));
   });
 

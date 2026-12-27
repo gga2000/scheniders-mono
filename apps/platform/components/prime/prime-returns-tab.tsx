@@ -59,7 +59,7 @@ export function PrimeReturnsTab() {
                 <b className="text-base font-bold text-foreground">{t("prime.returns.title")}</b> · {t("prime.returns.window")}
             </p>
 
-            <div data-prime-scorecard className="grid grid-cols-4 gap-3">
+            <div data-prime-scorecard className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
                 <div className={cn(panel, "gap-1")}>
                     <span dir={dir} className="text-left text-xs text-muted">
                         {t("prime.returns.deliveredRate")}
@@ -115,14 +115,14 @@ export function PrimeReturnsTab() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-[18px]">
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-[18px] max-md:grid-cols-1">
                 <section className={panel} aria-labelledby="prime-returns-reasons">
                     <h2 id="prime-returns-reasons" dir={dir} className="text-left text-lg font-bold text-foreground">
                         {t("prime.returns.reasons")}
                     </h2>
                     <ul className="flex flex-col gap-3.5">
                         {summary.reasons.map((r, i) => (
-                            <li key={r.reason ?? "none"} className="grid grid-cols-[190px_minmax(0,1fr)_56px] items-center gap-3 text-sm">
+                            <li key={r.reason ?? "none"} className="grid grid-cols-[190px_minmax(0,1fr)_56px] items-center gap-3 text-sm max-md:grid-cols-[120px_minmax(0,1fr)_32px]">
                                 <span dir="auto" className={cn("truncate text-left", r.reason === null ? "text-muted" : "text-foreground")}>
                                     {r.reason ?? t("prime.returns.noReason")}
                                 </span>

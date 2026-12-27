@@ -32,7 +32,7 @@ export function AlertsReminder() {
           onClick={() =>
             turnOn().then(undefined, (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not turn alerts on.", "ما كدرنا نشغل التنبيهات.")))
           }
-          className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#1E1E1E] px-4 text-[13px] font-semibold text-white hover:bg-[#2D2D2D] disabled:opacity-60 dark:bg-white dark:text-[#1E1E1E]"
+          className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#1E1E1E] px-4 text-xs font-semibold text-white hover:bg-[#2D2D2D] disabled:opacity-60 dark:bg-white dark:text-[#1E1E1E]"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {t("Turn on alerts", "شغّل التنبيهات")}

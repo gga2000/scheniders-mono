@@ -52,7 +52,7 @@ export function TabStrip({ name, label, hint, figure, note, children, action, ce
         >
             <div className="shrink-0 pe-7 max-xl:self-start max-xl:pe-0" title={hint}>
                 <div className="text-[13px] text-stone-400">{label}</div>
-                <div className="mt-1 whitespace-nowrap text-[42px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#dcfb3a]">
+                <div className="mt-1 whitespace-nowrap text-[42px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#dcfb3a] max-md:text-[#ffd29a]">
                     {figure}
                 </div>
                 {note !== undefined && <div className="mt-2 flex min-h-[18px] items-center gap-2 text-[12px] text-stone-400">{note}</div>}
