@@ -15,9 +15,14 @@ import { fillPool, type Pool } from "./water";
 const photo = photosOf("t5_ghatsa");
 const S = rootOf("ghatsa");
 
-// Every page ends in the pool, with the shop's name painted on its floor.
+// Every page ends in the pool, with the shop's name painted on its floor. The menu and a category's top stand on
+// photos, so they keep the look's colours in a shop that changes its own; the
+// bar's words go dark when its colour is light.
 const CSS = `
-${S}{--t4-head:800;--line5:1.24;--panel5:1.25rem;--round-line:.9rem;--t4-corner:1rem;--foot5:#04323a;--foot5-ink:#fff;--name5:#fff;--wa5:#ff8a3d;--wa5-ink:#06262c;--ask5:#ff8a3d;--ask5-ink:#06262c;--sheet:#f3fbfa;--sheet-alt:#d8efee;--sheet-ink:#06323a;--sheet-act:#07616c;--sheet-act-ink:#fff;--count5:#ff8a3d;--count5-ink:#06262c;--tape5:#04323a;--menu5-foot:#04323a}
+${S}{--t4-head:800;--line5:1.24;--panel5:1.25rem;--round-line:.9rem;--t4-corner:1rem;--foot5:#04323a;--foot5-ink:#fff;--name5:#fff;--wa5:#ff8a3d;--wa5-ink:#06262c;--ask5:#ff8a3d;--ask5-ink:#06262c;--sheet:#f3fbfa;--sheet-alt:#d8efee;--sheet-ink:#06323a;--sheet-act:#07616c;--sheet-act-ink:#fff;--count5:#ff8a3d;--count5-ink:#06262c;--tape5:#04323a;--menu5:#075c67;--menu5-ink:#fff;--menu5-foot:#04323a}
+@supports (color:oklch(from red l c h)){${S} .t5-head{color:oklch(from var(--bk-secondary) calc((.62 - l)*1000) 0 0)}}
+${S} .bk-cat5{color:#fff}
+${S} .bk-cat5::before{background:#075c67}
 .bk-gf{position:relative;margin:-3.25rem -1.25rem 2.5rem;padding:clamp(3rem,16vw,7rem) 1.25rem clamp(3.5rem,18vw,8rem);overflow:hidden;touch-action:pan-y}
 .bk-gf>:is(.bk-gf-floor,canvas){position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .bk-gf-floor img{width:100%;height:100%;object-fit:cover;filter:brightness(.82) saturate(1.3)}

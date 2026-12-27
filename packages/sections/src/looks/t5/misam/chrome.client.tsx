@@ -10,9 +10,12 @@ const photo = photosOf("t5_misam");
 const S = rootOf("misam");
 
 // The bar takes the colour of the wrist below it. Every page ends with the
-// arm laid out under the shop's name.
+// arm laid out under the shop's name. The menu and a category's top stand on
+// photos, so they keep the look's colours in a shop that changes its own.
 const CSS = `
-${S}{--t4-head:800;--line5:1.24;--panel5:.5rem;--round-line:.35rem;--t4-corner:.35rem;--round5:.5rem;--foot5:#5b191b;--foot5-ink:#fff;--name5:#fff;--wa5:#fff;--wa5-ink:#6b1f22;--sheet:#f7f1e6;--sheet-alt:#e8dcc7;--sheet-ink:#1d1a16;--sheet-act:#8a1f2d;--sheet-act-ink:#fff;--count5:#fff;--count5-ink:#6d2a2b;--tape5:#5b191b;--menu5:#6d3535;--menu5-foot:#4b1416}
+${S}{--t4-head:800;--line5:1.24;--panel5:.5rem;--round-line:.35rem;--t4-corner:.35rem;--round5:.5rem;--foot5:#5b191b;--foot5-ink:#fff;--name5:#fff;--wa5:#fff;--wa5-ink:#6b1f22;--sheet:#f7f1e6;--sheet-alt:#e8dcc7;--sheet-ink:#1d1a16;--sheet-act:#8a1f2d;--sheet-act-ink:#fff;--count5:#fff;--count5-ink:#6d2a2b;--tape5:#5b191b;--menu5:#6d3535;--menu5-ink:#efe6d6;--menu5-foot:#4b1416}
+${S} .bk-cat5{color:#efe6d6}
+${S} .bk-cat5::before{background:#6d3535}
 ${S} .t5-head{transition:background-color .45s,color .3s}
 ${S}:has(.bk-tw-room[data-on="1"]) .t5-head{background:#35496c}
 ${S}:has(.bk-tw-room[data-on="2"]) .t5-head{background:#b36638}

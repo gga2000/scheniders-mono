@@ -29,7 +29,7 @@ const TURNS = WATCHES.map((i) => photo(`turn-${i}`).replace(/webp$/, "bin"));
 // on beside it, in the colours of its own edge.
 const CSS = `
 .bk-tw{--weight:800;--ground:#6d2a2b;--ink:#fff;--cta:#fff;--cta-ink:#7a1626;--hint:#1d1a16b3;--size:min(15.4cqw,8.6cqh);--size-wide:min(7.6cqw,17cqh);--line:1.16}
-.bk-tw-room{position:absolute;inset:0;color:var(--ink);transition:color .3s;--top:var(--bk-secondary)}
+.bk-tw-room{position:absolute;inset:0;color:var(--ink);transition:color .3s;--top:#6d3535}
 .bk-tw-room[data-on="1"]{--cta-ink:#143a78;--top:#35496c}
 .bk-tw-room[data-on="2"]{--cta-ink:#93400a;--top:#b36638}
 .bk-tw-room[data-on="3"]{--ink:#1d1a16;--cta:#1d1a16;--cta-ink:#fff;--top:#cdbcab}

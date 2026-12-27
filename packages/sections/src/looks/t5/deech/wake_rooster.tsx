@@ -34,7 +34,7 @@ const CSS = `
 .bk-wr-bird video:not([data-rolling]){visibility:hidden}
 .bk-wr-sun{position:absolute;inset:0;background:${SUN};opacity:0;transition:opacity 1.3s ease-in-out}
 .bk-wr-sun[data-up]{opacity:1}
-.bk-wr .bk-h5-melt{background:linear-gradient(var(--bk-secondary),transparent)}
+.bk-wr .bk-h5-melt{background:linear-gradient(#a9330f,transparent)}
 .bk-wr-touch{position:absolute;z-index:2;inset:0;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}
 .bk-wr-touch:focus-visible{outline-offset:-6px!important}
 .bk-wr-hint svg{width:24px!important;height:24px!important;stroke-width:1.9!important}
