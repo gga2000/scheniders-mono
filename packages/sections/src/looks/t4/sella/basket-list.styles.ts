@@ -17,7 +17,7 @@ ${BEFORE_OTHERS}>* .t4bl{overflow:clip}
 .t4bl h1{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,min(19vw,10.5svh),6.5rem)", "89vw", 3)};line-height:1.06;text-wrap:balance}
 .t4bl-sheet{margin-top:1.5rem;border-radius:1.9rem;background:var(--bk-surface);color:var(--bk-ink);box-shadow:0 1rem 1.6rem -1.2rem rgb(60 13 0/.55)}
 .t4bl-new{display:flex;align-items:center;gap:.25rem;min-height:3.8rem;padding-inline:1.35rem .45rem}
-.t4bl-new input{flex:1;min-width:0;min-height:3.8rem;background:none;border:0;outline:0;font-size:1.0625rem;font-weight:500;color:inherit}
+.t4bl-new input{flex:1;min-width:0;min-height:3.8rem;background:none;border:0;outline:0;font-size:1.0625rem;font-weight:500;color:inherit;text-overflow:ellipsis}
 .t4bl-new input::placeholder{color:var(--bk-ink-soft)}
 .t4bl-sheet:focus-within{outline:3px solid var(--on);outline-offset:3px}
 .t4bl-new button{display:grid;place-items:center;flex:none;width:2.95rem;height:2.95rem;border-radius:50%;background:var(--bk-ink);color:var(--bk-surface)}

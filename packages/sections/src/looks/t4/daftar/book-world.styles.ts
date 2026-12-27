@@ -12,6 +12,8 @@ import { SKY } from "./tones";
 // The button waits at the bottom of the first screen, also when a notice over
 // the header pushes the page down. The basket bar comes up there too, so the
 // button moves above it.
+// On an upright tablet the words run from edge to edge, so they begin under
+// the bookmark, which hangs lower once it carries a number.
 export const BOOK_WORLD_CSS = `
 .t4bw{--h:clamp(20rem,calc(100svh - 4rem),60rem);--hills:min(114.3vw,calc(var(--h)*.6));--moon:min(46vw,21rem);position:relative;isolation:isolate;overflow:hidden;overflow:clip;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:var(--h);background:linear-gradient(${SKY},var(--bk-surface) 45%);color:var(--bk-ink)}
 .t4bw-sky{grid-area:2/1;position:relative;min-height:calc(var(--moon) + 4rem)}
@@ -19,7 +21,7 @@ export const BOOK_WORLD_CSS = `
 .t4bw-words h1{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,17vw,6rem)", "89vw")};line-height:1.2;text-wrap:balance}
 .t4bw[data-latin] h1{font-size:${titleSize("clamp(2.8rem,15vw,5.5rem)", "89vw")};line-height:1.08}
 .t4bw-words p{font-size:1.125rem;line-height:1.7;font-weight:500}
-.t4bw-go{--off:calc(1.1rem + env(safe-area-inset-bottom,0px));grid-area:2/1;align-self:end;position:sticky;z-index:3;bottom:var(--off);margin:0 1.25rem var(--off);display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:3.6rem;border-radius:9rem;background:var(--bk-ink);color:var(--bk-surface);font-weight:800;font-size:1.125rem}
+.t4bw-go{--off:calc(1.1rem + env(safe-area-inset-bottom,0px));grid-area:2/1;align-self:end;position:sticky;z-index:3;bottom:var(--off);margin:0 1.25rem var(--off);display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:3.6rem;padding:.5rem 1.6rem;border-radius:9rem;line-height:1.35;text-align:center;text-wrap:balance;background:var(--bk-ink);color:var(--bk-surface);font-weight:800;font-size:1.125rem}
 .t4bw-city,.t4bw-moon{position:absolute;pointer-events:none}
 .t4bw-city{z-index:2;inset-inline:0;bottom:0;height:min(var(--hills),100%);animation:t4bw-up 1.1s cubic-bezier(.16,.84,.3,1) both}
 .t4bw-city img{object-fit:cover;object-position:50% 0}
@@ -33,6 +35,7 @@ export const BOOK_WORLD_CSS = `
 .t4bw-words p{font-size:1.25rem}
 .t4bw-go{--off:2rem;justify-self:center;padding-inline:2.4rem}
 }
+@media (min-width:600px) and (max-width:899px) and (orientation:portrait){.t4bw-words{padding-top:3.25rem}}
 @media (min-width:900px){.t4bw{--h:clamp(20rem,min(100svh - 5rem,76vw),72rem)}}
 @media (min-width:900px),(orientation:landscape){
 .t4bw{--moon:min(19vw,34svh);--sunk:min(0px,50svh - 38.9vw,100% - 38.9vw)}

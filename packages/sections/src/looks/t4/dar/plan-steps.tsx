@@ -44,7 +44,7 @@ function FloorPlanStepsRender({ props, ctx }: { props: Props; ctx: SectionRender
       <HousePlan steps={steps.length} />
       <ol>
         {steps.map((s, i) => (
-          <li key={s.title}>
+          <li key={s.field}>
             <b>{i + 1}</b>
             <h3 data-i18n-field={`${s.field}.title_i18n`}>{s.title}</h3>
             {s.body && <p data-i18n-field={`${s.field}.body_i18n`}>{s.body}</p>}

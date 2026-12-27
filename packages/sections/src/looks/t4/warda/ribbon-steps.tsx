@@ -63,7 +63,7 @@ function RibbonStepsRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
         <Bow className="t4rs-bow" />
         <ol>
           {steps.map((step) => (
-            <li key={step.title}>
+            <li key={step.field}>
               <h3 data-i18n-field={`${step.field}.title_i18n`}>{step.title}</h3>
               {step.body && <p data-i18n-field={`${step.field}.body_i18n`}>{step.body}</p>}
             </li>

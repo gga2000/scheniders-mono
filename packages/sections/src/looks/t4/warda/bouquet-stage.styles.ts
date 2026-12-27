@@ -3,7 +3,8 @@ import { MOODS_CSS, SATIN } from "./styles";
 // The word fills the line on a phone, where only its foot goes behind the
 // leaves, and the room beside the bouquet on a computer (`--room`), whatever
 // its length. A merchant's whole sentence takes two lines instead of one
-// small one.
+// small one. Under the ribbon a link with a long name goes below its line, or
+// the line would stand in a thin column beside it.
 export const STAGE_CSS = `${MOODS_CSS}
 .t4bs{position:relative;background:var(--g);color:var(--i);transition:background-color .7s ease,color .5s ease;overflow:hidden}
 .t4bs-stage{--h:clamp(25rem,calc(100svh - 17.5rem),44rem);--room:88vw;position:relative;height:var(--h);overflow:hidden}
@@ -19,7 +20,8 @@ export const STAGE_CSS = `${MOODS_CSS}
 .t4bs-ribbon button[aria-pressed=true]::after{transform:none}
 .t4bs-ribbon button:focus-visible{outline:2px solid currentColor;outline-offset:-.6rem}
 .t4bs-under{position:relative;padding:1.35rem 1rem 1.75rem;min-height:9.75rem}
-.t4bs-line{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:1.0625rem;line-height:1.7}
+.t4bs-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem;font-size:1.0625rem;line-height:1.7}
+.t4bs-line p{flex:1 1 11rem}
 .t4bs-line a{flex:none;display:inline-flex;align-items:center;min-height:2.75rem;font-weight:700;text-decoration:underline;text-underline-offset:.4em;text-decoration-thickness:1px}
 .t4bs-gifts{display:flex;gap:.6rem;overflow-x:auto;scrollbar-width:none;margin:.7rem -1rem 0;padding-inline:1rem}
 .t4bs-gifts::-webkit-scrollbar{display:none}
@@ -34,7 +36,7 @@ export const STAGE_CSS = `${MOODS_CSS}
 .t4bs-gifts s{font-size:.8em;margin-inline-start:.4rem}
 @keyframes t4bs-word{from{opacity:0;transform:translateY(18%)}}
 @keyframes t4bs-gift{from{opacity:0;transform:translateX(-1.5rem)}}
-@media (min-width:900px){.t4bs-stage{--h:clamp(24rem,calc(100svh - 17rem),58rem)}.t4bs-ribbon button{font-size:1.5rem;padding-inline:2rem;min-height:4.25rem}.t4bs-ribbon button::after{inset-inline:2rem}.t4bs-under{display:flex;align-items:center;justify-content:space-between;gap:3rem;max-width:76rem;margin-inline:auto;padding:1.75rem 2rem;min-height:9rem}.t4bs-line{font-size:1.2rem;flex-direction:column;align-items:flex-start;gap:.25rem}.t4bs-gifts{margin:0;padding:0}}
+@media (min-width:900px){.t4bs-stage{--h:clamp(24rem,calc(100svh - 17rem),58rem)}.t4bs-ribbon button{font-size:1.5rem;padding-inline:2rem;min-height:4.25rem}.t4bs-ribbon button::after{inset-inline:2rem}.t4bs-under{display:flex;align-items:center;justify-content:space-between;gap:3rem;max-width:76rem;margin-inline:auto;padding:1.75rem 2rem;min-height:9rem}.t4bs-line{font-size:1.2rem;flex-flow:column;align-items:flex-start;gap:.25rem}.t4bs-line p{flex:none}.t4bs-gifts{margin:0;padding:0}}
 @media (min-width:900px) and (orientation:landscape){.t4bs-stage{--pad:max(2.5rem,calc((100vw - 84rem)/2));--room:calc(71vw - min(29vw,var(--h)*.42) - var(--pad) - 1.5rem)}.t4bs-word{font-size:min(21vw,var(--room)/(var(--len)*var(--t4-face,1)),25rem,46svh);top:50%;translate:0 -54%;text-align:var(--t4-side,start);padding-inline:var(--pad)}.t4bs-word[data-sentence]{inset-inline-end:auto;width:calc(var(--room) + var(--pad)*2);padding-top:0}.t4bs-flowers{inset:2% auto -3rem;inset-inline-end:0;width:58%}}
 @media (prefers-reduced-motion:reduce){.t4bs,.t4bs-flowers,.t4bs-flowers[data-on],.t4bs-ribbon button::after{transition:none}.t4bs-word,.t4bs-gifts a{animation:none}}
 `;

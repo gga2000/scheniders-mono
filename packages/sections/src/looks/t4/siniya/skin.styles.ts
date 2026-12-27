@@ -29,7 +29,7 @@ ${S} ${SHELVES} li>a>span{text-align:center}
 ${S} ${SHELVES} li .tabular-nums{justify-content:center}
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:1;border-radius:50%!important;box-shadow:0 2.2rem 2.6rem -1.8rem color-mix(in srgb,var(--bk-dark) 70%,transparent)}
 ${S} [data-brand-story=plain]>div:has(>img)>img{scale:1.045}
-${S} .bento-card,${S} [data-section-type]:not(:where([data-section-type=order_tracker])) :is(button,select){border-color:transparent!important}
+${S} :is(.bento-card,[data-catalog-rail] button,[data-catalog-sort],[data-catalog-filter-open],[data-section-type=pdp_add_to_cart] button){border-color:transparent!important}
 ${S}>main>:first-child:not(:empty,.sr-only,:has([data-section-type])){padding-top:3.75rem}
 ${UNDER_THE_SYRUP}{padding-top:3.1rem}
 @media (min-width:900px){${UNDER_THE_SYRUP}{padding-top:4.9rem}}

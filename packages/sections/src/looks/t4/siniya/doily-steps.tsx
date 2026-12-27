@@ -2,7 +2,9 @@
 // Section — doily_steps
 // =====================================================================
 // How an order goes, on round scalloped papers that overlap down the page
-// like the ones under the sweets, and turn a little as it scrolls.
+// like the ones under the sweets, and turn a little as it scrolls. When a
+// shop explains a step at length, its words lie on scalloped cards instead,
+// which are as high as the words need.
 // =====================================================================
 
 import { z } from "zod";
@@ -15,6 +17,7 @@ import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { ORDER_STEPS, resolveSteps } from "../shell/order-steps";
 import { Title } from "../shell/title";
+import { fitsDoily } from "./doily-fit";
 import { DOILY_STEPS_CSS } from "./doily-steps.styles";
 import { Scallop } from "./scallop";
 
@@ -35,14 +38,15 @@ function DoilyStepsRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   const steps = resolveSteps(props.steps, locale);
   if (steps.length === 0) return null;
   const heading = resolveI18n(props.heading_i18n, locale);
+  const onCards = !steps.every((s) => fitsDoily(s.title, s.body));
   return (
     <section className={cn("t4ds", readsRtl(locale) && "[direction:rtl]")}>
       <LookStyle id="doily-steps" css={DOILY_STEPS_CSS} />
       {heading && <Title text={heading} field="heading_i18n" />}
-      <ol>
+      <ol data-cards={onCards || undefined}>
         {steps.map((s, i) => (
-          <li key={s.title}>
-            <Scallop bumps={24} />
+          <li key={s.field}>
+            {!onCards && <Scallop bumps={24} />}
             <b>{i + 1}</b>
             <h3 data-i18n-field={`${s.field}.title_i18n`}>{s.title}</h3>
             {s.body && <p data-i18n-field={`${s.field}.body_i18n`}>{s.body}</p>}

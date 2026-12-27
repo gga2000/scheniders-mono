@@ -67,7 +67,7 @@ export const SINIYA_CSS = `
 .t4s-foot::before{content:"";position:absolute;inset-inline:0;bottom:calc(100% - 1px);height:1.25rem;background:var(--bk-secondary);transform:scaleY(-1);-webkit-mask:${SCALLOP} 50% 0/2.5rem 1.25rem repeat-x;mask:${SCALLOP} 50% 0/2.5rem 1.25rem repeat-x}
 .t4s-foot .t4-foot-name{font-family:var(--bk-font-display);font-weight:800;--t4-foot:clamp(3.4rem,17vw,11rem);line-height:1.05;text-wrap:balance}
 .t4s-foot-tag{font-size:1.15rem;font-weight:600;margin-top:.75rem}
-.t4s-foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.4rem;max-width:56rem;margin:2rem auto 0}
+.t4s-foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.4rem;max-width:72rem;margin:2rem auto 0}
 .t4s-foot a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600}
 .t4s-foot a:hover{text-decoration:underline;text-underline-offset:.35em}
 .t4s-foot-contact{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 1.75rem;margin-top:.75rem}
