@@ -47,9 +47,9 @@ ${PANEL} li p:first-child{font-size:1.0625rem}
 ${PANEL}>div:last-child span:last-child{font-size:1.25rem;font-weight:900;line-height:1.3}
 ${PANEL}>div:last-child>span:last-child{font-size:min(1.9rem,7.8vw)}
 ${PANEL}>div:last-child{flex-wrap:wrap;justify-content:space-between}
-${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
-${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
-${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary-display)}
+${S} [data-trust-style=soft] li{background:none;padding-inline:.25rem}
+${S} [data-trust-style=soft] li span{font-size:.9375rem}
+${S} [data-trust-style=soft] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary-display)}
 ${S} [data-section-type=checkout_form] section>div>div:first-child{background:none;padding:.25rem .5rem}
 ${S} [data-section-type=checkout_form]{--bk-field:var(--bk-field-bare)}
 ${S} [data-section-type=checkout_form] form ::placeholder{color:color-mix(in srgb,var(--bk-ink) 66%,transparent)}

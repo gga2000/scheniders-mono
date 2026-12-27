@@ -1,4 +1,4 @@
-import { ORDER, ORDER_SHEET, RTL } from "../shell/base.styles";
+import { FIXED_CORNERS, ORDER, ORDER_SHEET, RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
 
 // The product page, the cart and the order form in the same house: flat
@@ -21,7 +21,7 @@ ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:4/5;margin-inline:-1rem
 ${S} :is(.bento-card,input,textarea,select,[data-catalog-rail] button){border-radius:0!important;box-shadow:none!important}
 ${S} :is(a,button,select,[data-address] span){--bk-radius-pill:0px}
 ${S} button.border,${S} .t4d-grid-box .border{border-radius:0!important}
-${S}${ORDER_SHEET},${S}${ORDER_SHEET} .rounded-3xl{border-radius:0}
+${S}${ORDER_SHEET},${S}${ORDER_SHEET} .rounded-3xl,${S} ${FIXED_CORNERS}{border-radius:0}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important;font-weight:700!important}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;background:none!important}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:700;--t4-name:clamp(2.6rem,12vw,3.75rem);line-height:1.15}

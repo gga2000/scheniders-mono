@@ -1,4 +1,4 @@
-import { ORDER_SHEET, RTL } from "../shell/base.styles";
+import { FIXED_CORNERS, ORDER_SHEET, RTL } from "../shell/base.styles";
 import { PDP } from "../shell/product-page.styles";
 
 // Photos keep their own coloured ground, so nothing frames them; the gift
@@ -20,7 +20,7 @@ ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radiu
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
 ${S} [data-section-type=pdp_gallery]{--t4-blank:var(--bk-accent)}
 ${S} [data-section-type=pdp_add_to_cart] :is(button,div){border-radius:0!important}
-${S}${ORDER_SHEET},${S}${ORDER_SHEET} .rounded-3xl{border-radius:0}
+${S}${ORDER_SHEET},${S}${ORDER_SHEET} .rounded-3xl,${S} ${FIXED_CORNERS}{border-radius:0}
 ${S} :is([data-catalog-rail],[data-variant-picker]) button{border-radius:0!important}
 ${S} [data-section-type=pdp_info_block] h1{font-weight:700;--t4-name:clamp(2.3rem,10.5vw,3.75rem);line-height:1.45}
 ${S} [data-gift-teaser]{padding:3.5rem 0 0!important}

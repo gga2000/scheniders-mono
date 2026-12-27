@@ -1,9 +1,13 @@
 import { titleSize } from "../shell/title-size";
+import { AFTER_OWN } from "./laps";
 
 // The table: one cloth in window light, the dish in the middle of it and
-// what goes in it on a sheet laid over its edge.
+// what goes in it on a sheet laid over its edge. A product's own words, a
+// panel on the page, get room before it.
 export const DISH_BASKET_CSS = `
-.t4di{position:relative;isolation:isolate;overflow:clip;background:#3a1329;color:var(--bk-light);border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem}
+.t4di{position:relative;isolation:isolate;overflow:clip;background:#3a1329;color:var(--bk-light);--lap:2.25rem;border-radius:var(--lap) var(--lap) 0 0}
+${AFTER_OWN} .t4di{margin-top:calc(var(--lap)*-1)}
+div:has(>[data-section-type=piece_story])+div .t4di{margin-top:2.5rem}
 .t4di-cloth{position:absolute;inset:0;z-index:-1}
 .t4di-cloth img{object-position:50% 0}
 .t4di-cloth .t4di-wide{display:none}
@@ -35,7 +39,8 @@ export const DISH_BASKET_CSS = `
 .t4di-go:disabled{background:var(--bk-surface-alt);color:var(--bk-ink-soft)}
 @keyframes t4di-roll{from{transform:translateX(-70%) rotate(-150deg);opacity:0}}
 @media (min-width:900px){
-.t4di{border-radius:3rem 3rem 0 0;margin-top:-3rem}
+.t4di{--lap:3rem}
+div:has(>[data-section-type=piece_story])+div .t4di{margin-top:5rem}
 .t4di-cloth .t4di-tall{display:none}.t4di-cloth .t4di-wide{display:block}
 .t4di-in{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);grid-template-areas:"h p" "t p" "l p";grid-template-rows:auto auto 1fr;column-gap:4rem;align-items:center;max-width:84rem;margin-inline:auto;padding:7rem 2.5rem 5rem}
 .t4di h2{grid-area:h;padding:0;font-size:${titleSize("clamp(3.5rem,5vw,5rem)", "27rem")}}.t4di-tabs{grid-area:t;padding:0;flex-wrap:wrap}

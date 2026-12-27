@@ -1,6 +1,7 @@
 import { LONE_CHILD } from "../shell/base.styles";
 import { titleSize } from "../shell/title-size";
 import { sellaAcross } from "./card.styles";
+import { AFTER_OWN } from "./laps";
 
 // Each room slides up over the one before it, or simply follows it where motion
 // is off. On a phone a room's photo fades into the room's own colour at its
@@ -14,7 +15,9 @@ const FEW = ".t4ai-plain .t4ai-goods:not(:has(.t4ai-row>:nth-child(3)))";
 const LONE = `.t4ai-photo+.t4ai-goods .t4ai-row${LONE_CHILD}`;
 
 export const AISLES_CSS = `
-.t4ai-room{--tone:var(--bk-accent);--fg:var(--bk-words-on-accent);position:relative;display:flex;flex-direction:column;overflow:clip;border-radius:2.25rem 2.25rem 0 0;margin-top:-2.25rem;background:var(--tone);color:var(--fg);padding-bottom:3.5rem}
+.t4ai-room{--lap:2.25rem;--tone:var(--bk-accent);--fg:var(--bk-words-on-accent);position:relative;display:flex;flex-direction:column;overflow:clip;border-radius:var(--lap) var(--lap) 0 0;margin-top:calc(var(--lap)*-1);background:var(--tone);color:var(--fg);padding-bottom:3.5rem}
+main>div .t4ai-room:first-child{margin-top:0}
+${AFTER_OWN} .t4ai-room:first-child{margin-top:calc(var(--lap)*-1)}
 .t4ai-room[data-text=light]{--fg:color-mix(in srgb,var(--bk-light) 40%,white)}
 .t4ai-room[data-text=dark]{--fg:var(--bk-dark)}
 .t4ai-room:nth-of-type(2n+2).t4ai-plain:not([data-text]){--tone:var(--bk-secondary);--fg:var(--bk-words-on-secondary)}
@@ -35,7 +38,7 @@ export const AISLES_CSS = `
 @media (min-height:38rem) and (prefers-reduced-motion:no-preference){.t4ai-room{position:sticky;top:0}}
 [data-bk-motion=reduce] .t4ai-room{position:relative}
 @media (min-width:900px){
-.t4ai-room{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0;min-height:min(100svh,56rem);border-radius:3rem 3rem 0 0;margin-top:-3rem}
+.t4ai-room{--lap:3rem;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0;min-height:min(100svh,56rem)}
 .t4ai-photo{position:absolute;inset-block:0;inset-inline-end:0;width:58%;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 38%);mask:linear-gradient(90deg,transparent 4%,#000 38%)}
 .t4ai[data-rtl] .t4ai-photo{transform:scaleX(-1)}
 .t4ai-full .t4ai-photo{width:auto;inset-inline:0 -5vw;-webkit-mask:none;mask:none;transform:scaleX(-1)}

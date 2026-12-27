@@ -1,4 +1,5 @@
 import { titleSize } from "../shell/title-size";
+import { BEFORE_OTHERS } from "./laps";
 
 // One photo, one line of words on its calm side and one field. The list
 // appears only once something is written. Its shadow stays short, or it would
@@ -9,6 +10,7 @@ import { titleSize } from "../shell/title-size";
 export const BASKET_LIST_CSS = `
 .t4bl{--over:0rem;--on:var(--bk-words-on-accent);--on-small:var(--on);position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:calc(min(100svh,54rem) - 4.75rem + var(--over));margin-top:calc(var(--over)*-1);padding:calc(1.75rem + var(--over)) 1.25rem 46vw;background:var(--bk-accent);color:var(--on)}
 .t4bl:has(>.t4bl-photo){--on:color-mix(in srgb,var(--bk-dark) 80%,black);--on-small:color-mix(in srgb,var(--bk-dark) 50%,black)}
+${BEFORE_OTHERS}>* .t4bl{overflow:clip}
 .t4bl-photo{position:absolute;inset:0 0 calc(-1*clamp(0px,(46rem - 100svh)/1.7,4.5rem));z-index:-1}
 .t4bl-photo img{object-position:50% 100%}
 .t4bl-photo .t4bl-wide{display:none}

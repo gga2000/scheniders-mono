@@ -12,6 +12,7 @@ import { LookStyle } from "../shell/look-style";
 import { MENU_CSS } from "../shell/menu.styles";
 import { MenuPanel } from "../shell/menu-panel";
 import { PRODUCT_PAGE_CSS } from "../shell/product-page.styles";
+import { READY_PARTS_CSS } from "../shell/ready-parts.styles";
 import { t4String } from "../shell/strings";
 import { useChrome } from "../shell/use-chrome";
 import { DAR_CSS } from "./styles";
@@ -36,6 +37,7 @@ export function DarHeader(props: LookHeaderProps) {
       <LookStyle id="menu" css={MENU_CSS} />
       <LookStyle id="product-page" css={PRODUCT_PAGE_CSS} />
       <LookStyle id="finding" css={FINDING_CSS} />
+      <LookStyle id="ready-parts" css={READY_PARTS_CSS} />
       <LookStyle id="dar" css={DAR_CSS + DAR_SKIN_CSS} />
       <header
         className={cn("t4d-head", chrome.rtl && "[direction:rtl]")}

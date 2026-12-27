@@ -12,6 +12,9 @@ export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
  *  storefront's, drawn without sections. Added to a selector on the root. */
 export const ORDER = ">main>[data-order-page]";
 export const ORDER_SHEET = `${ORDER}~dialog`;
+/** What the storefront rounds by a fixed amount, whatever a look's corners
+ *  are: the photos of a basket or an order, and the shared basket's bar. */
+export const FIXED_CORNERS = ':is([data-group-bar],[class*="rounded-[14px]"],.rounded-xl,.rounded-lg)';
 const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
 const TOP_LINE = "[data-section-type=announcement_bar]>div";
 /** Whatever is filled with the shop's green: the WhatsApp button. The server
