@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { StoreLink } from "../../../helpers/store-context";
+import type { ReactNode } from "react";
 import { cn } from "../../../helpers/utils";
 import type { Choice } from "../facts";
 import { wayOf } from "../hero";
-import { buzz, clamp } from "../press";
+import { clamp } from "../press";
 import { Art } from "../scene";
-import { BigWord, Picks } from "../stage";
+import { BigWord, Picks, SeeAll } from "../stage";
+import { useStops } from "../stops";
 
 export interface BeardStop {
   id: string;
@@ -30,16 +30,9 @@ export interface BeardProps {
 
 /** Slide, and his beard grows from a clean chin to the curls of an Assyrian king. */
 export function Beard({ stops, beards, king, kingWide, sliderLabel, seeAll, rtl, photo, children }: BeardProps) {
-  const last = stops.length - 1;
-  const [length, setLength] = useState(2);
-  const [held, setHeld] = useState(false);
-  const stop = stops[Math.round(length)];
+  const { at: length, stop: chosen, held, input } = useStops(stops.length, 2);
+  const stop = stops[chosen];
   if (!stop) return null;
-
-  const settle = () => {
-    setHeld(false);
-    setLength((now) => Math.round(now));
-  };
 
   return (
     <>
@@ -63,40 +56,9 @@ export function Beard({ stops, beards, king, kingWide, sliderLabel, seeAll, rtl,
         </div>
         <div className="bk-s5-foot">
           <div key={stop.id}>
-            {stop.items.length > 0 ? (
-              <Picks items={stop.items} />
-            ) : (
-              <StoreLink className="bk-bl-all" href="/products">
-                {seeAll}
-              </StoreLink>
-            )}
+            {stop.items.length > 0 ? <Picks items={stop.items} /> : <SeeAll>{seeAll}</SeeAll>}
           </div>
-          <input
-            className="bk-s5-range"
-            type="range"
-            dir="ltr"
-            aria-label={sliderLabel}
-            aria-valuetext={stop.name}
-            min={0}
-            max={last}
-            step={0.01}
-            value={length}
-            onPointerDown={() => setHeld(true)}
-            onPointerUp={settle}
-            onPointerCancel={settle}
-            onBlur={settle}
-            onKeyDown={(event) => {
-              const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
-              if (!way) return;
-              event.preventDefault();
-              setLength((now) => clamp(Math.round(now) + way, 0, last));
-            }}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              if (Math.round(next) !== Math.round(length)) buzz(8);
-              setLength(next);
-            }}
-          />
+          <input {...input} className="bk-s5-range" aria-label={sliderLabel} aria-valuetext={stop.name} />
         </div>
       </div>
     </>

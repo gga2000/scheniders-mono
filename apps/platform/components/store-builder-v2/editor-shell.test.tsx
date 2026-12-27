@@ -397,7 +397,7 @@ describe("EditorShell", () => {
         expect(btn.disabled).toBe(false);
     });
 
-    it("does NOT disable Publish when health has blocking failures (sheet surfaces them instead)", () => {
+    it("does NOT disable Publish when health has blocking failures (sheet surfaces them instead)", async () => {
         // Empty config has multiple `blocks_publish` ad_compliance failures.
         // Builder v2 no longer blocks publish on health — clicking Publish
         // opens the PublishConfirmSheet so the merchant can fix or
@@ -424,7 +424,7 @@ describe("EditorShell", () => {
         // Click does NOT publish directly — the sheet should open.
         fireEvent.click(btn);
         expect(onPublish).not.toHaveBeenCalled();
-        expect(screen.getByTestId("publish-confirm-sheet")).toBeTruthy();
+        expect(await screen.findByTestId("publish-confirm-sheet")).toBeTruthy();
     });
 
     it("on the setup guide's last step, Publish hands the shop to the guide's card instead of the sheet", async () => {
@@ -1083,7 +1083,7 @@ describe("EditorShell", () => {
             expect(closing()).toBe(false);
         });
 
-        it("can be published before they arrive", () => {
+        it("can be published before they arrive", async () => {
             setViewportWidth(1440);
             const { rerender } = render(shell("home"));
             const publish = (): HTMLButtonElement => screen.getByTestId<HTMLButtonElement>("publish-button");
@@ -1092,7 +1092,7 @@ describe("EditorShell", () => {
             getBridgeSpies().state = { ready: true, inline_editing: true, unsent_words: true };
             rerender(shell("home"));
             fireEvent.click(publish());
-            expect(screen.getByTestId("publish-confirm-sheet")).toBeTruthy();
+            expect(await screen.findByTestId("publish-confirm-sheet")).toBeTruthy();
         });
 
         it("are what the undo arrow takes back, also when it is pressed before they arrive", () => {
@@ -1165,7 +1165,7 @@ describe("EditorShell", () => {
         // The publish sheet.
         const fromPublish = await open({});
         fireEvent.click(screen.getByTestId("publish-button"));
-        fireEvent.click(screen.getByTestId("publish-confirm-sheet-fix-contact_phone_set"));
+        fireEvent.click(await screen.findByTestId("publish-confirm-sheet-fix-contact_phone_set"));
         await expectFooterFormAtLayout();
         fromPublish.unmount();
 

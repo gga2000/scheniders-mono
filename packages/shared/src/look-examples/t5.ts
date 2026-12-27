@@ -1,5 +1,5 @@
-// Example products of the t5 looks: eyewear, pets, gym gear and
-// men's grooming. Each look's set is one photo shoot. A feature with a short
+// Example products of the t5 looks: eyewear, pets, gym gear, men's grooming
+// and watches. Each look's set is one photo shoot. A feature with a short
 // body is a fact («المقاس»: «52-18-145»); the looks draw some of them.
 
 import { lookExampleImage, type LookExample } from "./types";
@@ -27,6 +27,9 @@ const SHELVES: Record<string, Record<string, string[]>> = {
     belts: ["belt"],
   },
   t5_foam: { shaving: ["razor-set", "brush", "soap"], beard: ["oil", "comb"], hair: ["wax"], trimmers: ["trimmer"], fragrance: ["cologne"] },
+  t5_deech: { men: ["fajr", "dhuhr"], women: ["dhuha", "maghrib"], classic: ["jumaa", "asr"], sport: ["sahra"], kids: ["farkh"] },
+  t5_ghatsa: { men: ["ghawwas", "safina"], women: ["luluwa"], classic: ["qirsh", "nawras"], sport: ["murjan", "mauja"], kids: ["samcha"] },
+  t5_misam: { men: ["emerald", "navy"], women: ["berry", "lilac"], classic: ["brick", "ivory"], sport: ["charcoal"], kids: ["mustard"] },
 };
 
 function set(templateId: string, rows: Row[]): LookExample[] {
@@ -51,6 +54,10 @@ const frame = (ar: string, en: string): Feature => ["الإطار", ar, "Frame",
 const lens = (ar: string, en: string): Feature => ["العدسة", ar, "Lens", en];
 
 const weighs = (kilos: number): Feature => ["الوزن", `${kilos} كغم`, "Weight", `${kilos} kg`];
+
+const caseOf = (mm: number): Feature => ["قطر العلبة", `${mm} ملم`, "Case width", `${mm} mm`];
+const water = (metres: number): Feature => ["مقاومة الماي", `${metres} متر`, "Water resistance", `${metres} m`];
+const strap = (ar: string, en: string): Feature => ["السير", ar, "Strap", en];
 
 export const T5_EXAMPLES: Record<string, LookExample[]> = {
   t5_lens: set("t5_lens", [
@@ -94,5 +101,34 @@ export const T5_EXAMPLES: Record<string, LookExample[]> = {
     ["cologne", "عطر بعد الحلاقة", "Aftershave", 40000, "رشّة على الإيد وضربتين على الخد. دافي وخشبي.", "A splash on your hands, two pats on the cheeks. Warm and woody.", [["الحجم", "100 مل", "Size", "100 ml"], ["الريحة", "خشب", "Scent", "Wood"]]],
     ["comb", "مشط ومقص", "Comb and scissors", 22000, "خشب للحية ومقص صغير للشعرة اللي طلعت بدربها.", "Wood for the beard, and small scissors for the hair that went its own way.", [["المشط", "خشب", "Comb", "Wood"], ["المقص", "ستيل", "Scissors", "Steel"]]],
     ["soap", "صابون حلاقة", "Shaving soap", 15000, "رغوة ثخينة وكريمية، والطاسة وياه.", "Thick, creamy foam, and the bowl comes with it.", [["الوزن", "150 غم", "Weight", "150 g"], ["الطاسة", "ستيل", "Bowl", "Steel"]]],
+  ]),  t5_deech: set("t5_deech", [
+    ["fajr", "الفجر", "Dawn", 95000, "وجه أخضر وحافة ذهبية على سير جلد. للي يگعد قبل الشمس ويلبس زين.", "A green dial in gold, on brown leather. For those who are up before the sun and well dressed.", [caseOf(40), water(50), strap("جلد بني", "Brown leather")]],
+    ["dhuha", "الضحى", "Morning", 75000, "بيضة وخفيفة، وسير شبك فضي يتعدل على قد الإيد.", "White and light, on a silver mesh that fits any wrist.", [caseOf(36), water(30), strap("شبك فضي", "Silver mesh")]],
+    ["sahra", "السهرة", "Night", 145000, "سودة من العلبة للسير، وبوجهها ثلاث عدادات. رياضية وتليق للسهرة.", "Black from case to strap, with three counters. A sport watch that stays out late.", [caseOf(43), water(100), strap("جلد أسود", "Black leather")]],
+    ["maghrib", "المغرب", "Sunset", 85000, "علبة صغيرة بلون الغروب ووجه يلمع مثل الصدف.", "A small case in the colour of sunset, with a dial that shines like shell.", [caseOf(28), water(30), strap("ستيل وردي", "Rose steel")]],
+    ["dhuhr", "الظهر", "Noon", 120000, "أزرق غامق وستيل يتحمل. ساعة الدوام اللي ما تتعب منها.", "Deep blue and hard steel. The work watch you never tire of.", [caseOf(41), water(100), strap("ستيل", "Steel")]],
+    ["asr", "العصر", "Afternoon", 60000, "أرقام على شاشة وذهبي من كل صوب، مثل أيام الثمانينات.", "Numbers on a screen and gold all around, straight from the eighties.", [caseOf(35), water(30), strap("ستيل ذهبي", "Gold steel")]],
+    ["jumaa", "الجمعة", "Friday", 90000, "علبة مستطيلة رفيعة وعقارب زرق. لليوم اللي تلبس بيه أحلى ما عندك.", "A slim rectangle with blue hands, for the day you wear your best.", [caseOf(27), water(30), strap("جلد أسود", "Black leather")]],
+    ["farkh", "الفرخ", "The chick", 25000, "صفرة وناعمة وأرقامها ملونة. أول ساعة يتعلم عليها الوقت.", "Yellow, soft and full of colours. The first watch to learn the time on.", [caseOf(32), water(30), strap("سيليكون أصفر", "Yellow silicone")]],
+  ]),
+  t5_ghatsa: set("t5_ghatsa", [
+    ["ghawwas", "غوّاص", "Diver", 165000, "سودة وثقيلة وعقاربها تضوي بالظلمة. انزل وياها وين ما تريد.", "Black, solid, with hands that glow in the dark. Take it as deep as you like.", [caseOf(42), water(200), strap("مطاط أسود", "Black rubber")]],
+    ["murjan", "مرجان", "Coral", 145000, "برتقالية تبين من بعيد حتى جوه الماي.", "An orange you can see from far away, even under water.", [caseOf(41), water(200), strap("مطاط برتقالي", "Orange rubber")]],
+    ["luluwa", "لؤلؤة", "Pearl", 95000, "وجه مثل الصدف على سير أبيض ناعم. تسبح بيها وتطلع بيها.", "A dial like the inside of a shell, on a soft white strap. For the pool and for after.", [caseOf(32), water(100), strap("سيليكون أبيض", "White silicone")]],
+    ["safina", "سفينة", "Ship", 185000, "ستيل كامل وإطار أزرق يدور بالتگة. ثقيلة وواثقة.", "All steel, with a blue bezel that turns with a click.", [caseOf(43), water(200), strap("ستيل", "Steel")]],
+    ["mauja", "موجة", "Wave", 55000, "أرقام كبيرة وضوا وساعة توقيت. خفيفة وما تنحس بالإيد.", "Large numbers, a light and a stopwatch, and you forget it is there.", [caseOf(44), water(100), strap("مطاط كحلي", "Navy rubber")]],
+    ["samcha", "سمچة", "Little fish", 25000, "صفرة وملونة، ويسبح بيها بالمسبح بدون خوف.", "Yellow and full of colour, and it goes to the pool with him.", [caseOf(32), water(50), strap("سيليكون أصفر", "Yellow silicone")]],
+    ["qirsh", "قرش", "Shark", 175000, "ذهبي ووجه أخضر غامق. تغوص بيها الصبح وتلبسها بالعزيمة بالليل.", "Gold with a deep green dial. Dive with it in the morning, dine with it at night.", [caseOf(41), water(200), strap("ستيل ذهبي", "Gold steel")]],
+    ["nawras", "نورس", "Seagull", 110000, "وجه أبيض وعدادات صغار على سير رصاصي. للشط وللشارع.", "A white dial with small counters on a grey strap. For the river and the street.", [caseOf(40), water(50), strap("مطاط رصاصي", "Grey rubber")]],
+  ]),
+  t5_misam: set("t5_misam", [
+    ["emerald", "زمردي", "Emerald", 95000, "وجه أخضر غامق بحافة ذهبية، وسير جلد من نفس اللون.", "A deep green dial in gold, on leather of the same colour.", [caseOf(40), water(50), strap("جلد أخضر", "Green leather")]],
+    ["berry", "توتي", "Berry", 95000, "لون التوت من الوجه للسير، وذهب حواليه.", "The colour of berries from dial to strap, with gold around it.", [caseOf(36), water(30), strap("جلد توتي", "Berry leather")]],
+    ["mustard", "خردلي", "Mustard", 45000, "خفيفة وسيرها قماش ينغسل. تصلح أول ساعة بعمره.", "Light, on a fabric strap that washes. A good first watch.", [caseOf(34), water(50), strap("قماش خردلي", "Mustard fabric")]],
+    ["lilac", "ليلكي", "Lilac", 80000, "وجه أبيض وسير شبك ناعم، وما تحسين بيها على الإيد.", "A white dial on a soft mesh. You will not feel it is there.", [caseOf(34), water(30), strap("شبك فضي", "Silver mesh")]],
+    ["navy", "كحلي", "Navy", 120000, "أزرق غامق وستيل. وحدة للدوام وللعزيمة.", "Deep blue and steel. One watch for work and for dinner.", [caseOf(40), water(100), strap("ستيل", "Steel")]],
+    ["brick", "طابوكي", "Brick", 90000, "مربعة وذهبية على جلد بلون الطابوك.", "Square and gold, on leather the colour of old brick.", [caseOf(33), water(30), strap("جلد طابوكي", "Brick leather")]],
+    ["charcoal", "فحمي", "Charcoal", 145000, "سودة مطفية من فوك لجوه، وثلاث عدادات. رياضية وهادية.", "Matt black all over with three counters. A quiet sport watch.", [caseOf(42), water(100), strap("جلد أسود", "Black leather")]],
+    ["ivory", "حليبي", "Ivory", 85000, "وجه بلون الحليب وعقارب ذهبية رفيعة. بسيطة وما تعتق.", "A dial the colour of milk and fine gold hands. Simple, and it stays that way.", [caseOf(38), water(30), strap("جلد حليبي", "Ivory leather")]],
   ]),
 };

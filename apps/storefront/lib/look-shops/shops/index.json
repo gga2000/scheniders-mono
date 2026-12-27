@@ -127,9 +127,17 @@
   "en": "Warda",
   "ar": "وردة"
  },
+ "t5_deech": {
+  "en": "Rooster",
+  "ar": "ديچ"
+ },
  "t5_foam": {
   "en": "Fresh",
   "ar": "نعيماً"
+ },
+ "t5_ghatsa": {
+  "en": "Plunge",
+  "ar": "غطسة"
  },
  "t5_iron": {
   "en": "Iron",
@@ -138,6 +146,10 @@
  "t5_lens": {
   "en": "Glance",
   "ar": "نظرة"
+ },
+ "t5_misam": {
+  "en": "Wrist",
+  "ar": "معصم"
  },
  "t5_paw": {
   "en": "Paw",
