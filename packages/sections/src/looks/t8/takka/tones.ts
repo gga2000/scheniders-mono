@@ -4,9 +4,7 @@
 // and one photo is enough for all five.
 
 import { create } from "zustand";
-
-export const TONES = ["pink", "butter", "lilac", "mint", "tomato"] as const;
-export type Tone = (typeof TONES)[number];
+import { TONES, type Tone } from "./tone-names";
 
 /** The cover the shopper has on right now, for the parts further down. */
 export const useWorn = create<{ tone: Tone | null }>(() => ({ tone: null }));

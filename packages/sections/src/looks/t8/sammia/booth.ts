@@ -12,6 +12,9 @@ const FIRST = -135;
 const EACH = 27;
 export const angleOf = (level: number) => FIRST + EACH * level;
 
+/** Which of the look's words a number stands under. Silence has a word of its own; the others share the ten steps. */
+export const bandAt = (level: number, count: number) => Math.min(count - 1, Math.ceil((level * (count - 1)) / LOUDEST));
+
 export interface Booth {
   /** Watches the stage; the knob then turns itself up to `to`. */
   start: (stage: HTMLElement, to: number) => () => void;

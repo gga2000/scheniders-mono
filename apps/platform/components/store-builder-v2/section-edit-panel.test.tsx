@@ -207,7 +207,7 @@ describe("SectionEditPanel", () => {
         ]);
     });
 
-    it("clicking an 'Add visibility kind' button opens the wizard", () => {
+    it("clicking an 'Add visibility kind' button opens the wizard", async () => {
         render(
             <SectionEditPanel
                 instance={heroInstance({ visibility: undefined })}
@@ -220,7 +220,7 @@ describe("SectionEditPanel", () => {
         );
         // The reused VariantAddWizard is the same modal used for variant
         // conditions — we just check it's in the DOM (step 2 view).
-        expect(screen.getByTestId("variant-add-wizard")).toBeTruthy();
+        expect(await screen.findByTestId("variant-add-wizard")).toBeTruthy();
     });
 
     it("lists variants when present", () => {

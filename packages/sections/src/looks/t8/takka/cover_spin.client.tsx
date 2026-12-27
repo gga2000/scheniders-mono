@@ -13,7 +13,8 @@ import { useAddProducts } from "../../t3/use-add";
 import { clock, useNow } from "../clock";
 import { DEEP, glow, RIM, TALL } from "./phone-body";
 import { around, makeSpin, type Spin } from "./spin";
-import { TONE_CSS, useWorn, type Tone } from "./tones";
+import type { Tone } from "./tone-names";
+import { TONE_CSS, useWorn } from "./tones";
 
 export interface Cover {
   word: string;

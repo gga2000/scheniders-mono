@@ -56,7 +56,6 @@ import { CanvasSubjectPicker } from "./canvas-subject";
 import { sectionTypesInUse } from "./setting-plan";
 import { useSectionPresets } from "@/hooks/use-section-presets";
 import { templatesForPage } from "@/lib/page-templates";
-import { checkCopyMessage } from "@/lib/health-check-copy";
 import { InspectorRail, type InspectorTab } from "./inspector-rail";
 import { cn } from "@/lib/utils";
 import { OPEN_EDITOR_SCREEN_EVENT, isGuideEditorScreen } from "@/lib/merchant-guide/steps";
@@ -97,7 +96,8 @@ import {
     slotForSectionId,
     type SitewideSlot,
 } from "./sitewide-parts";
-import { LazyPart, warmPart } from "@/components/layout/lazy-part";
+import { LazyPart, useLazyPart, warmPart } from "@/components/layout/lazy-part";
+import { reportError } from "@/lib/report-error";
 import { EditorToolbar } from "./editor-toolbar";
 import {
     DraftRecoveryBanner,
@@ -129,6 +129,8 @@ const loadSystemScreens = () => import("./system-screen-router").then((m) => m.S
 /** The two windows to choose from, a section and a whole page: downloaded when one first opens. */
 const loadSectionPicker = () => import("./section-picker").then((m) => m.SectionPicker);
 const loadPageTemplatePicker = () => import("./page-template-picker").then((m) => m.PageTemplatePicker);
+/** The merchant's words for each store check: downloaded once a check has something to say. */
+const loadCheckWords = () => import("@/lib/health-check-copy").then((m) => m.checkCopyMessage);
 /** What goes live with the next publish: downloaded once there is something to publish. */
 const loadPublishSheet = () => import("./publish-confirm-sheet").then((m) => m.PublishConfirmSheet);
 
@@ -1583,13 +1585,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     // Health does NOT block publishing — these warnings are surfaced
     // (non-blocking) in the PublishConfirmSheet. The tooltip copy must say so,
     // otherwise it contradicts the enabled Publish button.
+    const { part: checkWords } = useLazyPart(loadCheckWords, healthBlocking.length > 0, reportError);
     const publishBlockedReason = useMemo<string | null>(() => {
-        if (healthBlocking.length === 0) return null;
+        if (healthBlocking.length === 0 || !checkWords) return null;
         // Localized merchant copy per check (UX2-05) — shared with the
         // Health screen and publish sheet via lib/health-check-copy.
         const messages = healthBlocking
             .slice(0, 3)
-            .map((c) => checkCopyMessage(c.id, c.message ?? c.id, builder.active_locale, c.status, c.reason));
+            .map((c) => checkWords(c.id, c.message ?? c.id, builder.active_locale, c.status, c.reason));
         const more =
             healthBlocking.length > 3
                 ? tFormat(STRINGS.publish.blocked_tooltip_more, builder.active_locale, {
@@ -1603,7 +1606,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 list: messages.join(builder.active_locale === "en" ? "; " : "؛ "),
             }) + more
         );
-    }, [healthBlocking, builder.active_locale]);
+    }, [healthBlocking, checkWords, builder.active_locale]);
 
     // The setup guide's pill sits at the canvas's bottom-left corner, where the
     // zoom pill is: lift it above the zoom pill while that pill is on screen.

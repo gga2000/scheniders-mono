@@ -29,11 +29,14 @@ import { cn } from "@/lib/utils";
 import { STRINGS, t } from "@/lib/editor-i18n";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { SectionListPanel } from "./section-list-panel";
-import { HealthChecklistScreen } from "./health-checklist-screen";
 import { PageSeoPanel } from "./page-seo-panel";
 import type { SettingsSectionId } from "./page-tree";
 import { SitewideEditor, SitewideStrip, type SitewideSlot } from "./sitewide-parts";
+
+/** The store's checks and everything they say (~80 kB): downloaded when their tab first opens. */
+const loadHealthScreen = () => import("./health-checklist-screen").then((m) => m.HealthChecklistScreen);
 
 export type InspectorTab = "blocks" | "style" | "seo" | "health";
 
@@ -226,6 +229,7 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
                         testId="inspector-tab-health"
                         active={effectiveTab === "health"}
                         onClick={() => onChangeTab("health")}
+                        onReach={() => warmPart(loadHealthScreen)}
                     />
                 </div>
             </nav>
@@ -296,22 +300,26 @@ export function InspectorRail(props: InspectorRailProps): React.ReactElement {
                         data-testid="inspector-health-panel"
                         className="flex flex-1 flex-col overflow-y-auto"
                     >
-                        <HealthChecklistScreen
-                            config={config}
-                            healthContext={healthContext}
-                            tenantName={tenantName}
-                            hasPublished={hasPublished}
-                            onSelectSetting={(id) => {
-                                if (id === "health") return;
-                                onJumpToSetting?.(id);
+                        <LazyPart
+                            load={loadHealthScreen}
+                            when
+                            props={{
+                                config,
+                                healthContext,
+                                tenantName,
+                                hasPublished,
+                                onSelectSetting: (id) => {
+                                    if (id === "health") return;
+                                    onJumpToSetting?.(id);
+                                },
+                                onSelectPage: (page, opts) => onJumpToPage?.(page, opts),
+                                onSelectSection: (page, sectionId, field) =>
+                                    onJumpToSection?.(page, sectionId, field),
+                                onSetWhatsappNumber,
+                                onSetDeliveryFee,
+                                onClose: () => onChangeTab("blocks"),
                             }}
-                            onSelectPage={(page, opts) => onJumpToPage?.(page, opts)}
-                            onSelectSection={(page, sectionId, field) =>
-                                onJumpToSection?.(page, sectionId, field)
-                            }
-                            onSetWhatsappNumber={onSetWhatsappNumber}
-                            onSetDeliveryFee={onSetDeliveryFee}
-                            onClose={() => onChangeTab("blocks")}
+                            onFail={() => onChangeTab("blocks")}
                         />
                     </div>
                 )}
@@ -326,12 +334,15 @@ function InspectorTabBtn({
     testId,
     active,
     onClick,
+    onReach,
 }: {
     icon: React.ReactNode;
     label: string;
     testId: string;
     active: boolean;
     onClick: () => void;
+    /** The pointer or the keyboard is on the tab: its panel can start to download. */
+    onReach?: () => void;
 }): React.ReactElement {
     return (
         <button
@@ -340,6 +351,8 @@ function InspectorTabBtn({
             aria-selected={active}
             data-testid={testId}
             onClick={onClick}
+            onPointerEnter={onReach}
+            onFocus={onReach}
             className={cn(
                 "flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                 active

@@ -20,7 +20,7 @@ import { slim } from "../../t3/shared";
 import { findFor } from "../../t6/find";
 import type { Cover } from "./cover_spin.client";
 import { CoverSpinClient } from "./cover_spin.lazy";
-import { TONES } from "./tones";
+import { TONES } from "./tone-names";
 
 const cover = z.object({
   /** The one word on the wall («منفوخ»). */

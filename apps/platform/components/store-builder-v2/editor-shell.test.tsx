@@ -420,7 +420,7 @@ describe("EditorShell", () => {
         );
         const btn = screen.getByTestId("publish-button") as HTMLButtonElement;
         expect(btn.disabled).toBe(false);
-        expect(btn.getAttribute("title") ?? "").toMatch(/checks to fix first \(you can still publish\)/);
+        await vi.waitFor(() => expect(btn.getAttribute("title") ?? "").toMatch(/checks to fix first \(you can still publish\)/));
         // Click does NOT publish directly — the sheet should open.
         fireEvent.click(btn);
         expect(onPublish).not.toHaveBeenCalled();
@@ -1157,7 +1157,7 @@ describe("EditorShell", () => {
         // The health tab.
         const fromHealth = await open({});
         fireEvent.click(screen.getByTestId("inspector-tab-health"));
-        fireEvent.click(screen.getByTestId("health-fix-contact_phone_set"));
+        fireEvent.click(await screen.findByTestId("health-fix-contact_phone_set"));
         await expectFooterFormAtLayout();
         expect(getBridgeSpies().scrollToSection).toHaveBeenCalledWith("__default_footer__");
         fromHealth.unmount();

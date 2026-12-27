@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LIGHTS, TONES, groundOf } from "./tones";
+import { TONES } from "./tone-names";
+import { LIGHTS, groundOf } from "./tones";
 
 const hex = (c: string) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
 const luminance = (c: string) => {

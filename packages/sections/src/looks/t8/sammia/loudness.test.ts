@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
-import { LOUDEST } from "./booth";
-import { bandAt, bandsOf } from "./loudness";
+import { bandAt, LOUDEST } from "./booth";
+import { bandsOf } from "./loudness";
 import soundUp from "./sound_up";
 
 const shop = (...names: string[]) =>

@@ -8,9 +8,9 @@ import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, ScenePhoto } from "../../t3/shared";
 import { say } from "../say";
 import { CAIRO, titleType } from "../title";
-import { angleOf, LOUDEST, makeBooth } from "./booth";
+import { angleOf, bandAt, LOUDEST, makeBooth } from "./booth";
 import { makeDrum } from "./drum";
-import { bandAt, type Band } from "./loudness";
+import type { Band } from "./loudness";
 import { NowPlaying } from "./now_playing";
 import { makePowder } from "./powder";
 
