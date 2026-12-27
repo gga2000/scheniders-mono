@@ -119,7 +119,8 @@ describe("the last order of this phone", () => {
     holds({ placed: false }, { tenantId: OTHER_SHOP });
     expect(await last()).toBeNull();
     holds({});
-    M.cookie = M.cookie.replace(/.$/, (c) => (c === "A" ? "B" : "A"));
+    // The first letter of the signature: its last one holds two bits that say nothing, so changing it can leave the note valid.
+    M.cookie = M.cookie.replace(/[^~](?=[^~]*$)/, (c) => (c === "A" ? "B" : "A"));
     expect(await last()).toBeNull();
     expect(M.opened).toBe(0);
   });
