@@ -27,6 +27,7 @@ const JOB: PhotoJob = {
     look: "clean",
     words: null,
     style: null,
+    feel: "real",
     fix: null,
 };
 const MUSE: PhotoAi = { name: "muse", token: "vercel-token" };
