@@ -1,8 +1,6 @@
 import { titleSize } from "../shell/title-size";
+import { SCALLOP_CARD } from "./styles";
 
-// The shape of a card with scallops all round, whatever its height: a field
-// of dots that ends at its edges, and a plain middle over the gaps in it.
-const CARD = "radial-gradient(closest-side,#000 97%,transparent) 0 0/var(--bump) var(--bump) round,linear-gradient(#000 0 0) 50%/calc(100% - var(--bump)*.96) calc(100% - var(--bump)*.96) no-repeat";
 const SHADOW = "filter:drop-shadow(0 .8rem .9rem color-mix(in srgb,var(--bk-dark) 26%,transparent))";
 const FOUR = ":has(>:nth-child(4))";
 
@@ -30,7 +28,7 @@ export const DOILY_STEPS_CSS = `
 .t4ds p{margin-top:.2rem;font-size:.9688rem;font-weight:500;line-height:1.6;max-width:11.5rem;text-wrap:balance}
 .t4ds [data-cards]{--bump:2rem;max-width:27rem}
 .t4ds [data-cards] li{width:auto;justify-self:stretch;aspect-ratio:auto;padding:2.2rem 2rem 2.6rem;${SHADOW}}
-.t4ds [data-cards] li::before{content:"";position:absolute;inset:0;background:currentColor;-webkit-mask:${CARD};mask:${CARD}}
+.t4ds [data-cards] li::before{content:"";position:absolute;inset:0;background:currentColor;-webkit-mask:${SCALLOP_CARD};mask:${SCALLOP_CARD}}
 .t4ds [data-cards] :is(h3,p){max-width:none}
 @media (max-width:899.98px){
 .t4ds [data-cards] li+li{margin-top:-1rem}

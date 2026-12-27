@@ -13,6 +13,11 @@ export const DRIP = tile(
   120,
 );
 export const SCALLOP = tile("M0 0H40A20 20 0 0 1 0 0Z", 40, 20);
+/** A card with scallops all round, whatever its height: a field of dots as
+ *  wide as `--bump` that ends at its edges, and a plain middle over the gaps
+ *  between them. */
+export const SCALLOP_CARD =
+  "radial-gradient(closest-side,#000 97%,transparent) 0 0/var(--bump) var(--bump) round,linear-gradient(#000 0 0) 50%/calc(100% - var(--bump)*.96) calc(100% - var(--bump)*.96) no-repeat";
 
 export const SINIYA_CSS = `
 [data-store-root]{--t4-face:1}
