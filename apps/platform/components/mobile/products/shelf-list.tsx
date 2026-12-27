@@ -71,7 +71,7 @@ function ShelfPhoto({ src, priority }: { src: string | null | undefined; priorit
 function ShelfRow({ product, onFixStock, priority }: { product: Product; onFixStock?: (product: Product) => void; priority: boolean }) {
     const { t, language } = useLanguage();
     const { price, stock, stockLabel, stockColour } = shelfRow(product, t, language === "ar" ? "ar" : "en");
-    const href = `/products/${product.id}`;
+    const href = `/products/${product.id}/edit`;
     const body = (
         <ShelfRowBody
             photo={<ShelfPhoto src={product.image_url} priority={priority} />}

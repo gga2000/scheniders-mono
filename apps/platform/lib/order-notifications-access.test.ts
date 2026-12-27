@@ -106,8 +106,8 @@ describe("order notifications access path", () => {
             .filter((l) => l.includes("formatDistanceToNowStrict("));
         expect(callLines).toHaveLength(1);
         expect(callLines[0]).toContain("locale");
-        // Day headings are localized through the same locale object.
-        expect(words).toContain('format(section.date, "EEEE, d MMMM", { locale: dateLocale })');
+        // Day headings are localized through the same locale object, each language with its own comma.
+        expect(words).toContain('format(section.date, language === "ar" ? "EEEE، d MMMM" : "EEEE, d MMMM", { locale: dateLocale })');
         // …and no other call site may bypass it.
         for (const file of ["components/layout/notification-feed-list.tsx", "components/mobile/notifications/phone-feed.tsx"]) {
             const src = fs.readFileSync(path.join(APP_ROOT, file), "utf8");

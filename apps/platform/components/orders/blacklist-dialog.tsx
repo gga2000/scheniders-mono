@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Ban, ShieldCheck, AlertTriangle } from "lucide-react";
 import {
     Dialog,
@@ -12,16 +12,11 @@ import { Label } from "@scheniders/ui/label";
 import { Textarea } from "@scheniders/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { BlacklistEntry } from "@/hooks/use-order-auxiliary";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useLanguage } from "@/hooks/use-language";
-import { toast } from "@/hooks/use-toast";
+import { useBlockForm } from "./use-block-form";
 
-const REASON_PRESET_KEYS = [
-    "orders.blacklist.reasonPreset.threat",
-    "orders.blacklist.reasonPreset.fakeOrders",
-    "orders.blacklist.reasonPreset.repeatedRefusal",
-    "orders.blacklist.reasonPreset.noResponse",
-    "orders.blacklist.reasonPreset.other",
-];
+const BlockSheet = dynamic(() => import("@/components/mobile/customers/block-sheet").then((m) => m.BlockSheet), { ssr: false });
 
 interface BlacklistDialogProps {
     open: boolean;
@@ -55,31 +50,12 @@ export function BlacklistDialog({
     variant = "orders",
 }: BlacklistDialogProps) {
     const customers = variant === "customers";
-    const [reason, setReason] = useState("");
-    const [customReason, setCustomReason] = useState("");
-    const [notes, setNotes] = useState("");
-    const [loading, setLoading] = useState(false);
     const { t } = useLanguage();
+    const isMobile = useIsMobile();
+    const form = useBlockForm({ mode, onConfirm, onClose });
+    const { reason, setReason, customReason, setCustomReason, finalReason, notes, setNotes, loading } = form;
 
-    const REASON_PRESETS = REASON_PRESET_KEYS.map(k => t(k));
-    const otherLabel = t("orders.blacklist.reasonPreset.other");
-    const finalReason = reason === otherLabel ? customReason.trim() : reason;
-
-    async function handleConfirm() {
-        if (mode === "add" && !finalReason) return;
-        setLoading(true);
-        try {
-            await onConfirm(finalReason || undefined, notes.trim() || undefined);
-            setReason("");
-            setCustomReason("");
-            setNotes("");
-            onClose();
-        } catch {
-            toast({ variant: "error", title: t("orders.blacklist.saveFailed") });
-        } finally {
-            setLoading(false);
-        }
-    }
+    if (isMobile) return <BlockSheet open={open} onClose={onClose} mode={mode} customerName={customerName} customerPhone={customerPhone} entry={existingEntry} form={form} />;
 
     return (
         <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
@@ -132,7 +108,7 @@ export function BlacklistDialog({
                                     <Label className="text-xs text-muted">{t("orders.blacklist.reason")} <span className="text-red-500">{t("orders.blacklist.required")}</span></Label>
                                 )}
                                 <div className="flex flex-wrap gap-2">
-                                    {REASON_PRESETS.map((preset) => (
+                                    {form.reasons.map((preset) => (
                                         <button
                                             key={preset}
                                             type="button"
@@ -155,7 +131,7 @@ export function BlacklistDialog({
                                     ))}
                                 </div>
 
-                                {reason === otherLabel && (
+                                {form.writesOwn && (
                                     <input
                                         type="text"
                                         placeholder={t(customers ? "customers.block.writeReason" : "orders.blacklist.writeReason")}
@@ -188,7 +164,7 @@ export function BlacklistDialog({
                                 >
                                     <button
                                         type="button"
-                                        onClick={handleConfirm}
+                                        onClick={() => void form.confirm()}
                                         disabled={!finalReason || loading}
                                         className={cn(CUSTOMERS_ACTION, CUSTOMERS_DANGER_FILL, "hover:bg-rose-800 disabled:hover:bg-rose-700 disabled:opacity-50")}
                                     >
@@ -198,7 +174,7 @@ export function BlacklistDialog({
                             ) : (
                                 <button
                                     type="button"
-                                    onClick={handleConfirm}
+                                    onClick={() => void form.confirm()}
                                     disabled={!finalReason || loading}
                                     className="w-full bg-red-600 hover:bg-red-700 text-white rounded-xl h-10 font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
@@ -245,7 +221,7 @@ export function BlacklistDialog({
                                 <ConfirmRow onCancel={onClose} cancelLabel={t("common.cancel")}>
                                     <button
                                         type="button"
-                                        onClick={handleConfirm}
+                                        onClick={() => void form.confirm()}
                                         disabled={loading}
                                         className={cn(CUSTOMERS_ACTION, "bg-foreground text-background hover:opacity-90 disabled:opacity-50 dark:bg-primary dark:text-primary-foreground")}
                                     >
@@ -255,7 +231,7 @@ export function BlacklistDialog({
                             ) : (
                                 <button
                                     type="button"
-                                    onClick={handleConfirm}
+                                    onClick={() => void form.confirm()}
                                     disabled={loading}
                                     className="w-full bg-foreground text-background hover:opacity-90 rounded-xl h-10 font-semibold transition-opacity disabled:opacity-50 dark:bg-primary dark:text-primary-foreground"
                                 >

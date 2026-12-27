@@ -417,13 +417,13 @@ export function ReturnsPage({ initialOrder = "", scanning = false }: {
                         <span aria-busy="true" className="my-1 h-5 w-56 animate-pulse rounded-lg bg-white/15" />
                     ) : atPrime && atPrime.count > 0 ? (
                         <>
-                            <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{atPrime.count}</b> {t("returnsPage.atPrime")}</span>
+                            <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{atPrime.count}</b> {t("returnsPage.atPrime", { count: atPrime.count })}</span>
                             <span className="text-sm"><b className="text-xl font-extrabold tabular-nums">{formatIQD(atPrime.value, language)}</b> <span className="text-white/70">{t("returnsPage.value")}</span></span>
                             <span className={cn(
                                 "rounded-full px-2.5 py-0.5 text-xs font-bold",
                                 ageTone(atPrime.oldestDays) === "late" ? "bg-rose-500 text-white" : ageTone(atPrime.oldestDays) === "slow" ? "bg-amber-400 text-black" : "bg-white/15 text-white",
                             )}>
-                                {t("returnsPage.oldest", { days: atPrime.oldestDays })}
+                                {t("returnsPage.oldest", { count: atPrime.oldestDays })}
                             </span>
                         </>
                     ) : (

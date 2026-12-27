@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 /** Held longer than this it is not a tap. Also ends a press whose end never
  *  reaches the page: a computer's own list swallows it. */
@@ -17,7 +17,9 @@ const LONGEST_TAP_MS = 1_000;
 export function useStillWhilePressed<T>(now: T, part: RefObject<HTMLElement | null>): T {
   const [held, setHeld] = useState<{ value: T } | null>(null);
   const latest = useRef(now);
-  useEffect(() => {
+  // With the drawing itself, not after it: a press right after the part changed
+  // would otherwise hold what stood there before, and move the button itself.
+  useLayoutEffect(() => {
     latest.current = now;
   }, [now]);
 

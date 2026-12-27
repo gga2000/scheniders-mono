@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { primeWhen } from "@/lib/prime/when";
 import { usePrimeApproval } from "./use-prime-approval";
 
-const bright = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#EFFF00] px-5 text-[13px] font-bold text-[#1E1E1E] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100";
+const bright = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#EFFF00] max-md:bg-[#ffd29a] px-5 text-[13px] font-bold text-[#1E1E1E] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100";
 const quiet = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60";
 
 /**

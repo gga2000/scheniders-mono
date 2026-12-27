@@ -18,7 +18,7 @@ import { usePrimeApproval } from "./use-prime-approval";
 type Step = { id: number; amount: number; result: "approved"; completed: number; importId: string; undone: boolean } | { id: number; amount: number; result: "skipped" };
 
 const primary =
-    "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#EFFF00] px-6 text-sm font-bold text-[#1E1E1E] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100";
+    "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#EFFF00] max-md:bg-[#ffd29a] px-6 text-sm font-bold text-[#1E1E1E] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100";
 const ghost =
     "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:bg-black/[0.04] hover:text-foreground disabled:opacity-60 dark:hover:bg-white/10";
 
@@ -236,7 +236,7 @@ function ReviewSummary({ steps, onUndone, onClose }: { steps: readonly Step[]; o
         <>
             <div className="flex min-h-0 flex-1 animate-fade-in flex-col gap-4 overflow-y-auto px-6 pb-5">
                 <div className="flex items-center gap-4 rounded-2xl bg-[var(--ink)] px-5 py-4 text-white dark:bg-white/[0.06]">
-                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFFF00] text-[#1E1E1E]">
+                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFFF00] max-md:bg-[#ffd29a] text-[#1E1E1E]">
                         <Check className="h-5 w-5" />
                     </span>
                     <div dir={dir} className="min-w-0 flex-1 text-left">

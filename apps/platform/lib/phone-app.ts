@@ -52,29 +52,38 @@ export function computerOnlyPage(pathname: string): { path: string; nameKey: str
 /**
  * The phone pages reached from another page, and the name each wears in the top
  * bar. `inside` names the pages under it that have no line of their own (one
- * customer, one product).
+ * customer, one product). `computers` marks the computer's own page, shown on
+ * the phone too: the gate turns it to the phone's side (PhonePageGate).
  */
-const PHONE_PAGES: readonly { path: string; nameKey: string; inside?: string }[] = [
+const PHONE_PAGES: readonly { path: string; nameKey: string; inside?: string; computers?: true }[] = [
     { path: "/orders", nameKey: "phone.tab.orders" },
     { path: "/products", nameKey: "phone.tab.products", inside: "phone.page.product" },
     { path: "/products/new", nameKey: "phone.page.newProduct" },
     { path: "/products/photos", nameKey: "photos.title" },
+    { path: "/products/price-list", nameKey: "priceList.title", computers: true },
     { path: "/customers", nameKey: "nav.customers", inside: "phone.page.customer" },
-    { path: "/customers/win-back", nameKey: "winBack.title" },
+    { path: "/customers/win-back", nameKey: "winBack.title", computers: true },
     { path: "/returns", nameKey: "phone.more.returns" },
     { path: "/returns/scan", nameKey: "phone.more.returnsScan" },
     { path: "/finances", nameKey: "phone.more.money" },
-    { path: "/prime", nameKey: "nav.prime" },
-    { path: "/store", nameKey: "phone.more.myStore" },
-    { path: "/store/reviews", nameKey: "reviews.title" },
-    { path: "/store/recovery", nameKey: "recovery.title" },
-    { path: "/offers", nameKey: "nav.offers" },
-    { path: "/offers/codes", nameKey: "offers.cd.title" },
-    { path: "/offers/partners", nameKey: "offers.pt.title" },
-    { path: "/bookings", nameKey: "nav.bookings" },
-    { path: "/team", nameKey: "nav.team" },
+    { path: "/prime", nameKey: "nav.prime", computers: true },
+    { path: "/store", nameKey: "phone.more.myStore", computers: true },
+    { path: "/store/looks", nameKey: "nav.storeLooks", computers: true },
+    { path: "/store/questions", nameKey: "shopperMsgs.title", computers: true },
+    { path: "/store/reviews", nameKey: "reviews.title", computers: true },
+    { path: "/store/recovery", nameKey: "recovery.title", computers: true },
+    { path: "/offers", nameKey: "nav.offers", computers: true },
+    { path: "/offers/codes", nameKey: "offers.cd.title", computers: true },
+    { path: "/offers/partners", nameKey: "offers.pt.link", computers: true },
+    { path: "/bookings", nameKey: "nav.bookings", computers: true },
+    { path: "/team", nameKey: "nav.team", computers: true },
     { path: "/settings", nameKey: "nav.settings" },
 ];
+
+/** A computer page a phone opens as it is. */
+export function isComputerPage(pathname: string): boolean {
+    return PHONE_PAGES.some((page) => page.computers === true && page.path === pathname);
+}
 
 /** The query that opens the computer's own page on a phone, where the phone has a shorter one. */
 export function opensFullPage(query: { get: (key: string) => string | null }): boolean {

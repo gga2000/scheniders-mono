@@ -5,10 +5,8 @@
 -- carry only what the functions read. get_user_tenant_ids, is_tenant_admin,
 -- has_tenant_permission and tenant_billing_lock are stubs read from settings.
 --
--- finance_summary_core is NOT listed in cash-on-the-road.functions: its newest
--- change (20261117000107) is a DO block that edits the live body, which
--- latest-functions.mjs cannot see. cash-on-the-road.migrations applies both
--- files whole, in order, so the suite runs the body that is live.
+-- finance_summary_core comes from cash-on-the-road.migrations: its newest file
+-- writes it out in full, with the grants the suites check.
 -- NEVER run this against Supabase: it creates roles.
 
 DO $roles$
@@ -130,6 +128,20 @@ CREATE TABLE public.salary_advances (
     amount numeric,
     carried_from_payroll_id uuid,
     created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.after_sale_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    original_order_id uuid NOT NULL,
+    direction text NOT NULL,
+    original_line_index integer,
+    product_id uuid,
+    variant_id uuid,
+    qty integer NOT NULL,
+    disposition text,
+    settled_at timestamptz
 );
 
 -- Stubs. The caller is set per test with set_config('test.member_of' / 'test.admin_of' / ...).

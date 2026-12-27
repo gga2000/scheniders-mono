@@ -33,18 +33,24 @@ import { PromiseBand } from "./promise-band";
 import { readsRtl, xs } from "./text";
 import { ExpressTrustStrip } from "./trust-strip";
 
-/** «الوصول المتوقع»: drawn only once the client knows today's date. */
+/** «الوصول المتوقع»: its day is written once the client knows today's date. The
+ *  row has its place before that, so the buttons under it never move as the
+ *  page comes alive: a press at that moment would miss them. */
 function ArrivalRow({ m, locale, rtl }: { m: ExpressModel; locale: LocaleCode; rtl: boolean }) {
   const line = useArrivalDay(m.arrivalHours, locale);
-  if (!line) return null;
+  if (m.arrivalHours === null || m.arrivalHours <= 0) return null;
   return (
     <Row
       rtl={rtl}
       label={xs("arrivalRow", locale)}
       value={
-        <span data-arrival-day="" className="font-bold text-bk-ink">
-          {line}
-        </span>
+        line ? (
+          <span data-arrival-day="" className="font-bold text-bk-ink">
+            {line}
+          </span>
+        ) : (
+          "\u00a0"
+        )
       }
     />
   );

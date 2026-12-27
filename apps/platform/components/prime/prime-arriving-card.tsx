@@ -32,7 +32,7 @@ export function PrimeArrivingCard({ data, onOpen }: { data: PrimeBoardData; onOp
                     <Truck className="h-[18px] w-[18px] text-[#315EA8] dark:text-sky-300" aria-hidden="true" />
                     {t("prime.arriving.title")}
                 </b>
-                <ChevronRight className="h-4 w-4 text-[#A8A29E] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                <ChevronRight className="rtl:-scale-x-100 h-4 w-4 text-[#A8A29E] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
             <span className="flex w-full items-baseline justify-between gap-3">
                 <b className="text-[28px] font-bold leading-none tracking-tight tabular-nums text-foreground">{ids.length}</b>

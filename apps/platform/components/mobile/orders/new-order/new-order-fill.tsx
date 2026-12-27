@@ -6,7 +6,7 @@ import { allowanceFull, allowanceNear, usePlanAllowance } from "@/hooks/use-plan
 import { cn } from "@/lib/utils";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 
-const TILE = "flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[20px] bg-white/12 ps-3 pe-3.5 text-start text-[16px] font-bold leading-tight text-white active:bg-white/20 disabled:opacity-70";
+const TILE = "flex h-[60px] min-w-0 flex-1 items-center gap-2.5 rounded-[20px] bg-white/12 ps-3 pe-3.5 text-start text-[16px] font-bold leading-tight text-white active:bg-white/20 disabled:opacity-70 max-[380px]:gap-2 max-[380px]:ps-2 max-[380px]:pe-2 max-[380px]:text-[15px]";
 const ICON = "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/12 [&_svg]:h-5 [&_svg]:w-5";
 
 /**

@@ -14,20 +14,20 @@ export const ORDER_CARD = {
     chip: CHIP,
     place: "truncate",
     number: "tabular-nums",
-    status: "relative z-10 me-auto inline-flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-bold active:scale-95",
+    status: "relative z-10 inline-flex h-12 min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-bold active:scale-95",
     call: `${ROUND} bg-foreground/[0.07] text-foreground`,
     whatsapp: `${ROUND} bg-emerald-600/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300`,
     contacts: "absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1 text-[12px] font-bold leading-none tabular-nums text-background",
 } as const;
 
-type Part = "photo" | "name" | "amount" | "product" | "age" | "place" | "number" | "marks" | "actions";
+type Part = "photo" | "name" | "amount" | "product" | "age" | "place" | "number" | "marks" | "status" | "reach";
 
 /**
  * The phone's order card: who and how much, what and since when, where to and
- * its number, what is special about it, then where it stands and the ways to
- * reach the customer.
+ * its number, then where it stands and the ways to reach the customer. What is
+ * special about it stands beside its status, or over it when both do not fit.
  */
-export function OrderCardFrame({ photo, name, amount, product, age, place, number, marks, actions, dir, children }: Record<Part, ReactNode> & { dir?: "rtl" | "ltr"; children?: ReactNode }) {
+export function OrderCardFrame({ photo, name, amount, product, age, place, number, marks, status, reach, dir, children }: Record<Part, ReactNode> & { dir?: "rtl" | "ltr"; children?: ReactNode }) {
     return (
         <article dir={dir} className="relative flex flex-col gap-3 rounded-[26px] bg-(--card-bg) p-3.5 pb-3 max-[374px]:px-3">
             <div className="flex items-center gap-3">
@@ -47,8 +47,10 @@ export function OrderCardFrame({ photo, name, amount, product, age, place, numbe
                     </div>
                 </div>
             </div>
-            {marks}
-            <div className="flex items-center gap-2">{actions}</div>
+            <div className="flex items-end gap-2">
+                <div className="flex min-w-0 flex-1 flex-wrap-reverse items-center gap-2">{status}{marks}</div>
+                {reach}
+            </div>
             {children}
         </article>
     );

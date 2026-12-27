@@ -83,6 +83,7 @@ export function MobileOrdersPage() {
     const chosenRow = chosen && ([...run.known, ...filteredOrders].find((o) => o.id === chosen.id) ?? chosen);
     const openOrder = useOpenOrder(chosenRow ?? run.openOrder);
     const openRun = chosen ? null : run.run;
+    const callsWait = Boolean(callStatus) && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due !== null && run.due > 1;
     const statusChanges = usePhoneStatusChanges({ orders: heldOrders, known: run.known, openOrder, getConfirmBlockingTwin, updateOrderStatus, follow: run.follow });
 
     const [toolsOpen, setToolsOpen] = useState(false);
@@ -117,16 +118,18 @@ export function MobileOrdersPage() {
             <PhonePullRefresh className="flex-1 pt-1" onRefresh={async () => { await fetchOrders(); }}>
                 <div className="px-4 empty:hidden">
                     <OrdersBlacklistNote />
-                    <WaitingOrdersLine />
+                    {!callsWait && <WaitingOrdersLine />}
                 </div>
                 {list.previewing && <OrderListPreviewStrip aboveMobileNav />}
                 {/* The orders to call, whatever day they arrived. */}
                 {!opening && (
                     <AnimatePresence initial={false}>
-                        {callStatus && !inQueue && !list.previewing && list.gap?.is !== "loading" && !orderSearch.active && narrowing.length === 0 && run.due !== null && run.due > 1 && (
+                        {callStatus && callsWait && (
                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden px-4">
                                 <div className="pb-3">
-                                    <RunStrip status={callStatus} count={run.due} busy={run.starting} onStart={() => void run.start(callStatus)} />
+                                    <RunStrip status={callStatus} count={run.due ?? 0} busy={run.starting} onStart={() => void run.start(callStatus)}>
+                                        <WaitingOrdersLine inside />
+                                    </RunStrip>
                                 </div>
                             </motion.div>
                         )}

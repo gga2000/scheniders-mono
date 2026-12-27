@@ -27,7 +27,7 @@ import { CARD, PRIMARY_BTN, QUIET_BTN, TimeText, dayMonth, dayName } from "./boo
 const DAYS = 7;
 
 const STATUS_TONE: Record<BookingStatus, string> = {
-    booked: "bg-[#EFFF00] text-[#121212]",
+    booked: "bg-[#EFFF00] max-md:bg-[#ffd29a] text-[#121212]",
     done: "bg-[var(--card-border)] text-foreground",
     cancelled: "bg-[var(--card-border)] text-muted line-through",
     no_show: "bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400",
@@ -131,7 +131,7 @@ export function BookingsPage() {
                     <section className={`${CARD} flex min-w-0 flex-col gap-4 p-5`}>
                         <div className="flex items-center gap-2">
                             <button type="button" onClick={() => shiftWeek(-DAYS)} aria-label={t("bookings.prevWeek")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[var(--card-border)] text-foreground">
-                                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                                <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                             </button>
                             <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto" role="tablist">
                                 {days.map((d) => {
@@ -164,7 +164,7 @@ export function BookingsPage() {
                                 })}
                             </div>
                             <button type="button" onClick={() => shiftWeek(DAYS)} aria-label={t("bookings.nextWeek")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[var(--card-border)] text-foreground">
-                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                             </button>
                         </div>
                         {from !== today && (

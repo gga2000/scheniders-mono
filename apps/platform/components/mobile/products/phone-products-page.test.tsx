@@ -62,7 +62,7 @@ afterEach(cleanup);
 describe("a product's row", () => {
     it("opens the product, and its count on its own", () => {
         show([product("perfume")]);
-        expect(names()).toEqual(["/products/perfume"]);
+        expect(names()).toEqual(["/products/perfume/edit"]);
         fireEvent.click(screen.getByRole("button", { name: "phone.products.stockOf perfume/50" }));
         expect(screen.getByText("fix perfume")).toBeTruthy();
     });
@@ -96,28 +96,28 @@ describe("the list", () => {
 
     it("keeps extra products behind their own row", () => {
         show(SHOP);
-        expect(names()).toEqual(["/products/perfume", "/products/empty"]);
+        expect(names()).toEqual(["/products/perfume/edit", "/products/empty/edit"]);
         const open = screen.getByRole("button", { name: /products.filler.group/ });
         expect(open.getAttribute("aria-expanded")).toBe("false");
         fireEvent.click(open);
-        expect(names()).toEqual(["/products/perfume", "/products/empty", "/products/spare"]);
+        expect(names()).toEqual(["/products/perfume/edit", "/products/empty/edit", "/products/spare/edit"]);
     });
 
     it("is narrowed by the pills and the search, and one tap shows everything again", () => {
         show([SHOP[0], SHOP[1]]);
         fireEvent.click(document.querySelector("[data-chip=out_of_stock]") as Element);
-        expect(names()).toEqual(["/products/empty"]);
+        expect(names()).toEqual(["/products/empty/edit"]);
         fireEvent.change(screen.getByRole("textbox"), { target: { value: "perfume" } });
         expect(state()).toBe("noResults");
         fireEvent.click(screen.getByRole("button", { name: "phone.orders.dropAll" }));
-        expect(names()).toEqual(["/products/perfume", "/products/empty"]);
+        expect(names()).toEqual(["/products/perfume/edit", "/products/empty/edit"]);
     });
 
     it("opens on the product a link searches for", () => {
         H.query = "search=perfume";
         show(SHOP);
         expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("perfume");
-        expect(names()).toEqual(["/products/perfume"]);
+        expect(names()).toEqual(["/products/perfume/edit"]);
     });
 });
 

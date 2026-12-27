@@ -12,7 +12,7 @@
 // server markup and the first client render, so hydration always matches).
 // =====================================================================
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { baghdadDay, dateText } from "../helpers/store-date";
 import { xs } from "./text";
@@ -33,7 +33,9 @@ export function formatArrivalDay(now: Date, etaHours: number, locale: LocaleCode
 /** The arrival line for an ETA, after mount; null before or without one. */
 export function useArrivalDay(etaHours: number | null, locale: LocaleCode): string | null {
   const [line, setLine] = useState<string | null>(null);
-  useEffect(() => {
+  // Drawn together with what it stands in: a line that comes a moment later
+  // pushes the order button away from under the finger pressing it.
+  useLayoutEffect(() => {
     setLine(etaHours !== null && etaHours > 0 ? formatArrivalDay(new Date(), etaHours, locale) : null);
   }, [etaHours, locale]);
   return line;

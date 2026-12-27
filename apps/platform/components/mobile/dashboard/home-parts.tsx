@@ -69,7 +69,10 @@ export function TodayTiles({ orders, yesterday, sales }: TodayTilesProps) {
             </div>
             <div className={TILE}>
                 <p className={TILE_NAME}>{t("phone.home.salesToday")}</p>
-                {sales}
+                <div>
+                    <div className="flex h-12 items-center">{sales}</div>
+                    <p className="mt-1.5 text-[13px] text-[var(--foreground-muted)]">{t("phone.home.salesFrom")}</p>
+                </div>
             </div>
         </section>
     );

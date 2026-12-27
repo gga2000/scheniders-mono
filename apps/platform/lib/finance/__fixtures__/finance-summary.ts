@@ -9,7 +9,7 @@ export function financeSummaryFixture(over: Partial<FinanceSummary> = {}): Finan
     return {
         from: "2026-11-01",
         to: "2026-11-03",
-        sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 150_000, missing_cost_units: 0, paid_orders: 0 },
+        sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 150_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
         refunds: { count: 1, amount: 40_000 },
         expenses: [
             { category: "marketing", amount: 60_000 },
