@@ -7,6 +7,7 @@ import type { Doing, PageBimo } from "./bimo";
 import { BORED, CALMLY, FIRMLY, GLADLY, HOPEFULLY, magnified, SADLY, STARRY, TICKED } from "./looks";
 import { roomOver, springs } from "./plays";
 import { ring, stroke, TALL } from "./rig";
+import { toneAt } from "./tunes";
 import type { Room } from "./world";
 
 const { sin, cos, PI, abs, floor, min, max } = Math;
@@ -40,6 +41,7 @@ function* plants(b: PageBimo): Doing {
         flag(lifts, 20 + 23 * ease(part * 1.8), 0.4);
         rig.reach(side, at - way * 1.5, foot - lifts - 22, 0.01);
     });
+    b.say("new");
     rig.splash(2, 130, b.luck(), { x: at, y: foot - 2 });
     face.wear(GLADLY);
     rig.lift.to(1);
@@ -77,6 +79,8 @@ export function* stamps(b: PageBimo, series = 1): Doing {
         if (series > 1) for (const side of [0, 1] as const) b.hold(side, 19, 8 + 14 * arch(part), 0.02);
         if (part > 0.45) face.wear(TICKED);
     }, 1800);
+    // Each of a series sounds a step higher.
+    b.say("confirmed", toneAt(min(5, series - 1)));
     rig.tall.speed -= 110;
     rig.splash(min(6, 1 + series), 150 + 26 * min(6, series), b.luck());
     face.wear(series > 4 ? STARRY : TICKED);
@@ -123,6 +127,7 @@ function* sends(b: PageBimo): Doing {
     });
     face.wear(GLADLY);
     const reach = clamp(roomOver(b) - 31, 14, 24);
+    b.say("sent");
     // And there it goes, smaller and smaller.
     yield* b.over(1.25, (part, t) => {
         const x = start + way * far * part ** 1.9;
@@ -163,6 +168,7 @@ function* collects(b: PageBimo): Doing {
         });
         rig.prop(0, { x, y: top() + 4, r: 0 }, 1);
         rig.mark(1, { r: 0 });
+        b.say("coin", toneAt(i));
         rig.tall.speed -= 150 + 30 * i;
         rig.hop.speed += 40;
         face.wear(GLADLY);
@@ -171,6 +177,7 @@ function* collects(b: PageBimo): Doing {
         rig.size.to(1.05 + 0.05 * i, 18, 0.4);
     }
     // He feels rich.
+    b.say("paid");
     yield* b.over(1.15, (part, t) => {
         slot(1 - ease(part * 4));
         rig.lift.to(1);
@@ -185,6 +192,7 @@ function* collects(b: PageBimo): Doing {
 /** An order less: he melts, one tear, and then he shakes it off. */
 function* mourns(b: PageBimo): Doing {
     const { rig, face } = b;
+    b.say("lost");
     face.wear(SADLY);
     face.lookAt(0, 0.34, 2.2);
     rig.legs.to(0, 12, 0.9);
@@ -237,6 +245,7 @@ function* phones(b: PageBimo): Doing {
     rig.lift.to(1);
     yield* b.over(0.36, (part) => phone(ease(part)));
     // Ring, ring.
+    b.say("unanswered");
     for (const ring of [0, 1, 2]) {
         yield* b.over(0.72, (part, t) => {
             const rings = part < 0.55 ? 1.1 * sin(t * 95) : 0;
@@ -350,6 +359,7 @@ function* finishes(b: PageBimo): Doing {
         for (const side of [0, 1] as const) b.hold(side, 18, reach, 0.02);
     });
     rig.splash(6, 330, b.luck());
+    b.say("cleared");
     face.wear(GLADLY);
     yield* b.over(beat * 12, (part, t) => {
         const at = t / beat;

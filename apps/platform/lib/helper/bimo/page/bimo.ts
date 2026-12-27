@@ -8,6 +8,7 @@ import { Face } from "../face";
 import { TICK } from "../liquid";
 import { clamp } from "../stage";
 import { LEG, Rig, TALL, type PageDrawing } from "./rig";
+import type { Saying } from "./tunes";
 import { EMPTY, headroom, leapOf, ledgeUnder, type Ledge, type Place, type World } from "./world";
 
 const { abs, sign, min, max, sqrt, sin, PI, atan2 } = Math;
@@ -35,6 +36,8 @@ export class PageBimo {
     out = false;
     /** The pointer that holds him. */
     hand: { x: number; y: number } | null = null;
+    /** His voice, `higher` by so many half tones. Nobody hears him until the page gives him one. */
+    say: (what: Saying, higher?: number) => void = () => {};
 
     private doing: Doing | null = null;
     private next: (() => Doing) | null = null;
