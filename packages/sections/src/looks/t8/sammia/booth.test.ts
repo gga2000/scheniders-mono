@@ -61,6 +61,16 @@ describe("the volume knob", () => {
     free();
   });
 
+  it("stands at its first loudness from the start when the shopper asks for no movement", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const { now, free } = booth(4);
+    for (const ms of [50, 500, 3000]) {
+      vi.advanceTimersByTime(ms);
+      expect(now).toMatchObject({ at: 4, level: 4 });
+    }
+    free();
+  });
+
   it("goes where its rim is pressed, and one louder from its middle", () => {
     const { knob, now, free } = booth(0);
     knob.onPointerDown(on(angleOf(7)));

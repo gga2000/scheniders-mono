@@ -67,7 +67,7 @@ export function makeBooth(draw: (at: number, beat: number, still: boolean) => vo
 
   return {
     start: (stage, first) => {
-      if (quiet()) at = first;
+      if (quiet()) at = to = first;
       const eye = new IntersectionObserver(([entry]) => {
         seen = entry.isIntersecting;
         onSeen(seen);
