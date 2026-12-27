@@ -179,7 +179,7 @@ function CustomerRecord({ phone }: { phone: string }) {
             text={
                 <>
                     {level !== "clean" && <span className="block font-bold text-foreground">{t(codRiskKey(level))}</span>}
-                    {flags.length > 0 && flags.map(({ key, count, i18nKey }) => `${t(i18nKey)} ${count}`).join(" · ")}
+                    {flags.length > 0 && flags.map(({ count, i18nKey }) => `${t(i18nKey)} ${count}`).join(" · ")}
                 </>
             }
             data-testid="phone-order-customer"

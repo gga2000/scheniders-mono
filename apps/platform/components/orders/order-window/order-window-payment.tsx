@@ -63,7 +63,7 @@ export function OrderWindowPayment({ status, codAmount, isGift, onStatus, onGift
     return (
         <div data-order-window-payment="">
             <SectionTitle tone="payment" icon={<Wallet />} className="mb-1.5">{t("orderWindow.pay.title")}</SectionTitle>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 max-md:flex-col max-md:items-stretch">
                 <div role="radiogroup" aria-label={t("orderWindow.pay.title")} className="flex min-w-0 flex-1 flex-wrap items-stretch gap-2.5">
                     {choice(
                         !prepaid,

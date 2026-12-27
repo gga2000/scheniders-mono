@@ -33,7 +33,7 @@ function Part({ id, swatch, label, children, className, onOpen }: { id: string; 
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
                 {children}
-                {onOpen && <ChevronRight aria-hidden="true" className="h-4 w-4 text-white/40 transition-transform group-hover:translate-x-0.5" />}
+                {onOpen && <ChevronRight aria-hidden="true" className="rtl:-scale-x-100 h-4 w-4 text-white/40 transition-transform group-hover:translate-x-0.5" />}
             </span>
         </>
     );
@@ -95,7 +95,7 @@ export function PrimeMoneyStrip({
     return (
         <section aria-label={t("prime.page.moneyStrip")} data-prime-money-bar className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-10 overflow-hidden rounded-[22px] bg-[var(--ink)] px-7 py-6 text-white shadow-[var(--card-shadow)] max-lg:grid-cols-1 max-lg:gap-5 dark:bg-[#181818] dark:ring-1 dark:ring-white/10">
             {/* A soft light in the corner, so the card reads as the page's one dark, important thing. */}
-            <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[#EFFF00]/10 blur-3xl" />
+            <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[#EFFF00]/10 max-md:bg-[#ffd29a]/10 blur-3xl" />
             <div className="relative flex min-w-0 flex-col gap-3">
                 <span className="flex items-center justify-between gap-3">
                     <span dir={dir} className="text-left text-[13px] text-white/60">
@@ -107,7 +107,7 @@ export function PrimeMoneyStrip({
                 </span>
                 <Money rolls value={total} unread={unread} className="text-[40px] font-bold leading-none tracking-tight text-white [&>[data-unit]]:text-white/50" />
                 <div aria-hidden="true" className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-white/10">
-                    {admin && <i data-bar="out" className="block h-full rounded-full bg-[#EFFF00]" style={{ width: share(out.amount) }} />}
+                    {admin && <i data-bar="out" className="block h-full rounded-full bg-[#EFFF00] max-md:bg-white" style={{ width: share(out.amount) }} />}
                     <i data-bar="owed" className="block h-full rounded-full bg-[#7FA3E0]" style={{ width: share(owed ?? 0) }} />
                     <i data-bar="on_road" className="block h-full rounded-full bg-[#F2B48A]" style={{ width: share(onRoad) }} />
                 </div>
@@ -117,7 +117,7 @@ export function PrimeMoneyStrip({
                             type="button"
                             data-prime-review
                             onClick={onReview}
-                            className="inline-flex h-10 w-fit shrink-0 items-center gap-2 rounded-full bg-[#EFFF00] px-5 text-[13px] font-bold text-[#1E1E1E] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                            className="inline-flex h-10 w-fit shrink-0 items-center gap-2 rounded-full bg-[#EFFF00] max-md:bg-[#ffd29a] px-5 text-[13px] font-bold text-[#1E1E1E] transition-transform hover:scale-[1.02] active:scale-[0.98]"
                         >
                             <FileCheck2 aria-hidden="true" className="h-4 w-4" />
                             {t("prime.money.review", { count: toApprove.count })}
@@ -132,7 +132,7 @@ export function PrimeMoneyStrip({
                 {admin && (
                     <Part
                         id="out"
-                        swatch="bg-[#EFFF00]"
+                        swatch="bg-[#EFFF00] max-md:bg-white"
                         onOpen={firstOut && onOpenStatement ? () => onOpenStatement(firstOut.id) : undefined}
                         label={
                             <>

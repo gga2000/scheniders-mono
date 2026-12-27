@@ -65,11 +65,11 @@ export function PreviewStage({ sheet, qr, onCopyPicture }: PreviewStageProps) {
                                         {pages.length > 1 && (
                                             <span className="flex items-center gap-2">
                                                 <button type="button" className={ROUND} disabled={page === 0} onClick={() => setAsked(page - 1)} aria-label={t("priceList.previousPicture")}>
-                                                    <ChevronLeft className="h-4 w-4" aria-hidden />
+                                                    <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
                                                 </button>
                                                 <span dir={dir} className="tabular-nums">{t("priceList.pictureOf", { page: page + 1, all: pages.length })}</span>
                                                 <button type="button" className={ROUND} disabled={page === pages.length - 1} onClick={() => setAsked(page + 1)} aria-label={t("priceList.nextPicture")}>
-                                                    <ChevronRight className="h-4 w-4" aria-hidden />
+                                                    <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
                                                 </button>
                                             </span>
                                         )}

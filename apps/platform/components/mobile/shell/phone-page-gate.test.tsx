@@ -1,6 +1,7 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
 
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PhonePageGate } from "./phone-page-gate";
@@ -33,5 +34,20 @@ describe("PhonePageGate", () => {
         expect(screen.getByTestId("computer-only").textContent).toBe("nav.printing");
         fireEvent.click(screen.getByTestId("computer-only"));
         expect(screen.getByTestId("the-page")).toBeTruthy();
+    });
+
+    it("turns a computer page to the phone's side, without starting it again", () => {
+        let mounts = 0;
+        function Page() {
+            useState(() => { mounts += 1; });
+            return <p data-testid="store">store</p>;
+        }
+        const { rerender } = render(<PhonePageGate pathname="/store" isPhone={false}><Page /></PhonePageGate>);
+        const box = screen.getByTestId("store").parentElement;
+        expect(box?.getAttribute("dir")).toBeNull();
+        expect(box?.className).toBe("contents");
+        rerender(<PhonePageGate pathname="/store" isPhone><Page /></PhonePageGate>);
+        expect(screen.getByTestId("store").parentElement?.getAttribute("dir")).toMatch(/^(rtl|ltr)$/);
+        expect(mounts).toBe(1);
     });
 });

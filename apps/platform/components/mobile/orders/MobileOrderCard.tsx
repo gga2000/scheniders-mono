@@ -72,21 +72,23 @@ export const MobileOrderCard = memo(function MobileOrderCard({ order, onViewDeta
                 </>
             )}
             marks={card.marks.length > 0 && <OrderCardMarks><OrderMarks marks={card.marks} on="card" more={card.moreMarks} /></OrderCardMarks>}
-            actions={(
+            status={(
+                <button
+                    type="button"
+                    onClick={() => onOpenStatus(order)}
+                    aria-haspopup="dialog"
+                    data-testid="phone-card-status"
+                    // The setup guide lights this on a practice order still to confirm.
+                    data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
+                    className={cn(ORDER_CARD.status, card.statusColour)}
+                >
+                    <OrderStatusIcon status={order.status} isReturn={card.isReturn} className="h-4 w-4" />
+                    <span className="truncate">{card.status}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+                </button>
+            )}
+            reach={(
                 <>
-                    <button
-                        type="button"
-                        onClick={() => onOpenStatus(order)}
-                        aria-haspopup="dialog"
-                        data-testid="phone-card-status"
-                        // The setup guide lights this on a practice order still to confirm.
-                        data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
-                        className={cn(ORDER_CARD.status, card.statusColour)}
-                    >
-                        <OrderStatusIcon status={order.status} isReturn={card.isReturn} className="h-4 w-4" />
-                        <span className="truncate">{card.status}</span>
-                        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
-                    </button>
                     {phone && (
                         <a href={`tel:${phone}`} aria-label={t("phone.orders.call")} className={ORDER_CARD.call}>
                             <Phone className="h-5 w-5" aria-hidden="true" />

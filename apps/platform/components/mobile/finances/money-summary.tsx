@@ -12,7 +12,7 @@ import { UnpaidOrders } from "@/components/finances/summary/unpaid-orders";
 import { useLedgerDate } from "@/components/finances/summary/expenses/use-ledger-date";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { COMPUTER_FIELDS } from "@/components/mobile/shell/computer-fields";
-import { BIG_DIGITS, PHONE_DISPLAY } from "@/components/mobile/shell/phone-look";
+import { BIG_DIGITS, PHONE_DISPLAY, PHONE_LOOK } from "@/components/mobile/shell/phone-look";
 import { PhoneSheet } from "@/components/mobile/shell/phone-sheet";
 import { ProductThumb } from "@/components/products/product-thumb";
 import { useLanguage } from "@/hooks/use-language";
@@ -183,6 +183,8 @@ function SalesHill({ summary }: { summary: FinanceSummary }) {
         <>
             <h3 className={cn(PHONE_DISPLAY, "px-6 text-[17px] font-bold")}>{t("phone.money.salesPath")}</h3>
             <HillChart points={points} label={t("phone.money.salesPath")} tone="night" highlight={best} className="h-[190px] shrink-0" />
+            {/* The hill goes on under its lowest words, clear of the card's round corner. */}
+            <div aria-hidden="true" className="h-2.5 shrink-0" style={{ background: PHONE_LOOK.red }} />
         </>
     );
 }

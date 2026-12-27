@@ -34,7 +34,7 @@ export function PrimeReturnsMonths() {
                                 <span aria-hidden="true" className={cn("flex w-full flex-1 max-w-[56px] items-end overflow-hidden rounded-xl", total > 0 ? "bg-[#F6DDD9] dark:bg-rose-400/20" : "bg-[#F5F3EF] dark:bg-white/[0.05]")}>
                                     {m.deliveredRate !== null && <span className={cn("block w-full", i === months.length - 1 ? "bg-[#2F7D56]" : "bg-[#A5D0B6] dark:bg-[#6FAE8B]")} style={{ height: `${m.deliveredRate}%` }} />}
                                 </span>
-                                <span className="w-full truncate text-center text-xs text-muted">{nameOf(m.month)}</span>
+                                <span className="w-full truncate text-center text-xs text-muted max-md:whitespace-normal max-md:leading-tight">{nameOf(m.month)}</span>
                             </li>
                         );
                     })}

@@ -89,9 +89,9 @@ export function ListCard({ kind, onKind, draft, products, canEdit, onChange }: L
 
     return (
         <section aria-label={t("priceList.title")} className="flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-[var(--card-border)] bg-[var(--card-bg)]" data-price-list-card={kind}>
-            <div className="flex items-center gap-3 px-4 pb-3 pt-4">
+            <div className="flex items-center gap-3 px-4 pb-3 pt-4 max-md:flex-wrap">
                 <KindTabs kind={kind} onKind={onKind} />
-                <span className="ms-auto flex items-center gap-3 text-[13px]">
+                <span className="ms-auto flex items-center gap-3 whitespace-nowrap text-[13px]">
                     <span dir={dir} className="text-muted">{t("priceList.count", { on: shownOn, all: products.size })}</span>
                     {canEdit && rows.length > 0 && (
                         <button type="button" onClick={tickShown} className="font-semibold text-foreground underline-offset-4 hover:underline">

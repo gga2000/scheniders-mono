@@ -44,7 +44,7 @@ export function Pill({ tone = "quiet", children, testId }: { tone?: "quiet" | "l
             className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
                 tone === "loss" && "bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400",
-                tone === "ink" && "bg-[#EFFF00] text-[#121212]",
+                tone === "ink" && "bg-[#EFFF00] max-md:bg-[#ffd29a] text-[#121212]",
                 tone === "quiet" && "bg-[var(--card-border)]/60 text-foreground",
             )}
         >

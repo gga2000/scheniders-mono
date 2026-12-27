@@ -108,6 +108,8 @@ export const en: Record<string, string> = {
     "phone.home.ordersToday": "Orders today",
     "phone.home.yesterday": "Yesterday: {count}",
     "phone.home.salesToday": "Sales today",
+    "phone.block.pickReason": "Pick a reason first",
+    "phone.home.salesFrom": "Orders delivered today",
     "phone.home.pipeline": "Where the orders are",
     "phone.home.loadFailed": "We couldn't load today's numbers",
     "phone.home.retry": "Try again",
