@@ -56,8 +56,11 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.bk-wd-name{animation:none}}
 `;
 
-const DEPTHS = ["30", "50", "100", "200"] as const;
+const DEPTHS = ["hand_wash", "pool", "sea", "diving"] as const;
 type WaterDepth = (typeof DEPTHS)[number];
+
+/** The number a watch must bear for each of them. */
+const METRES: Record<WaterDepth, number> = { hand_wash: 30, pool: 50, sea: 100, diving: 200 };
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -77,10 +80,10 @@ const SEE_ALL = { ar: "شوف كل الساعات", en: "See all watches", ku: "
 
 /** What makers mean by the number on the back of a watch. */
 const NAMES: Record<WaterDepth, { ar: string; en: string; ku: string }> = {
-  30: { ar: "غسل الإيد والمطر", en: "Washing hands and rain", ku: "دەست شوشتن و باران" },
-  50: { ar: "المسبح", en: "The pool", ku: "مەلەوانگە" },
-  100: { ar: "البحر", en: "The sea", ku: "دەریا" },
-  200: { ar: "الغوص", en: "Diving", ku: "نوقمبوون" },
+  hand_wash: { ar: "غسل الإيد والمطر", en: "Washing hands and rain", ku: "دەست شوشتن و باران" },
+  pool: { ar: "المسبح", en: "The pool", ku: "مەلەوانگە" },
+  sea: { ar: "البحر", en: "The sea", ku: "دەریا" },
+  diving: { ar: "الغوص", en: "Diving", ku: "نوقمبوون" },
 };
 
 /** The watches that bear a depth, the nearest number first. */
@@ -90,7 +93,7 @@ function watchesAt(depth: WaterDepth, props: Props, ctx: SectionRenderContext): 
   }
   return pickedOrAll([], ctx)
     .map((product) => ({ product, bears: waterMetres(product, ctx.runtime.locale) ?? 0 }))
-    .filter(({ bears }) => bears >= Number(depth))
+    .filter(({ bears }) => bears >= METRES[depth])
     .sort((a, b) => a.bears - b.bears)
     .map(({ product }) => product);
 }
@@ -105,7 +108,7 @@ function WaterDepthRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       </style>
       <Depth
         stops={DEPTHS.map((depth) => ({
-          metres: Number(depth),
+          metres: METRES[depth],
           name: resolveI18n(NAMES[depth], locale),
           items: watchesAt(depth, props, ctx).slice(0, 2).map((p) => choiceOf(p, locale)),
         }))}

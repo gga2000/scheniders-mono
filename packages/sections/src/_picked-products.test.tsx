@@ -89,8 +89,8 @@ const READ_WHEN: Record<string, Record<string, unknown>> = {
   // The slider opens on a week.
   "beard_length picks[].product_id": { picks: [{ product_id: "", length: "week" }] },
   // The rest open on the first of theirs.
-  "wake_hour picks[].product_id": { picks: [{ product_id: "", hour: "5" }] },
-  "water_depth picks[].product_id": { picks: [{ product_id: "", depth: "30" }] },
+  "wake_hour picks[].product_id": { picks: [{ product_id: "", hour: "dawn" }] },
+  "water_depth picks[].product_id": { picks: [{ product_id: "", depth: "hand_wash" }] },
   "who_wants picks[].product_id": { picks: [{ product_id: "", who: "you" }] },
 };
 

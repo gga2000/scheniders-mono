@@ -41,8 +41,11 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.bk-wh-day{transition:none}}
 `;
 
-const HOURS = ["5", "7", "10", "12"] as const;
+const HOURS = ["dawn", "morning", "late_morning", "noon"] as const;
 type WakingHour = (typeof HOURS)[number];
+
+/** What the clock says at each of them. */
+const CLOCK: Record<WakingHour, number> = { dawn: 5, morning: 7, late_morning: 10, noon: 12 };
 
 const schema = z.object({
   heading_i18n: i18nStringSchema,
@@ -60,18 +63,18 @@ const defaultProps: Props = {
 const SLIDER = { ar: "وقت الگعدة", en: "Waking time", ku: "کاتی هەستان" };
 
 const NAMES: Record<WakingHour, { ar: string; en: string; ku: string }> = {
-  5: { ar: "قبل الديچ", en: "Before the rooster", ku: "پێش کەڵەشێر" },
-  7: { ar: "ويا الديچ", en: "With the rooster", ku: "لەگەڵ کەڵەشێر" },
-  10: { ar: "بعد الديچ", en: "After the rooster", ku: "دوای کەڵەشێر" },
-  12: { ar: "شنو ديچ؟", en: "What rooster?", ku: "کام کەڵەشێر؟" },
+  dawn: { ar: "قبل الديچ", en: "Before the rooster", ku: "پێش کەڵەشێر" },
+  morning: { ar: "ويا الديچ", en: "With the rooster", ku: "لەگەڵ کەڵەشێر" },
+  late_morning: { ar: "بعد الديچ", en: "After the rooster", ku: "دوای کەڵەشێر" },
+  noon: { ar: "شنو ديچ؟", en: "What rooster?", ku: "کام کەڵەشێر؟" },
 };
 
 /** The kinds of watch each hour asks for first. */
 const KINDS: Record<WakingHour, readonly RegExp[]> = {
-  5: [/رياض|سبورت|sport|chrono|وەرزش/i, /رقمي|ديجيتال|digital|دیجیتاڵ/i],
-  7: [/كلاسي|classic|کلاسیک/i, /ستيل|steel|ستیل/i],
-  10: [/نسائي|نسواني|women|lad(y|ies)|ژنان/i, /فضي|silver|زیو/i],
-  12: [/ذهب|gold|زێڕ/i, /أطفال|جهال|kids|منداڵ/i],
+  dawn: [/رياض|سبورت|sport|chrono|وەرزش/i, /رقمي|ديجيتال|digital|دیجیتاڵ/i],
+  morning: [/كلاسي|classic|کلاسیک/i, /ستيل|steel|ستیل/i],
+  late_morning: [/نسائي|نسواني|women|lad(y|ies)|ژنان/i, /فضي|silver|زیو/i],
+  noon: [/ذهب|gold|زێڕ/i, /أطفال|جهال|kids|منداڵ/i],
 };
 
 /** Two watches for each hour. The hour is a game, so every watch may stand at
@@ -79,7 +82,7 @@ const KINDS: Record<WakingHour, readonly RegExp[]> = {
 function watchesFor(props: Props, ctx: SectionRenderContext): Record<WakingHour, Product[]> {
   if (props.picks.length > 0) {
     const at = (hour: WakingHour) => pickedProducts(props.picks.filter((pick) => pick.hour === hour).map((pick) => pick.product_id), ctx);
-    return { 5: at("5"), 7: at("7"), 10: at("10"), 12: at("12") };
+    return { dawn: at("dawn"), morning: at("morning"), late_morning: at("late_morning"), noon: at("noon") };
   }
   const shelf = pickedOrAll([], ctx);
   const shown = new Set<Product>();
@@ -92,7 +95,7 @@ function watchesFor(props: Props, ctx: SectionRenderContext): Record<WakingHour,
     pair.map((watch, k) => watch ?? show(shelf.find((p) => !shown.has(p))) ?? shelf[(i * 2 + k) % shelf.length]),
   );
   const at = (i: number) => [...new Set(filled[i])].filter((p): p is Product => p !== undefined);
-  return { 5: at(0), 7: at(1), 10: at(2), 12: at(3) };
+  return { dawn: at(0), morning: at(1), late_morning: at(2), noon: at(3) };
 }
 
 function WakeHourRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -106,10 +109,10 @@ function WakeHourRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
       </style>
       <Hour
         stops={HOURS.map((hour) => ({
-          hour: Number(hour),
+          hour: CLOCK[hour],
           name: resolveI18n(NAMES[hour], locale),
           items: watches[hour].slice(0, 2).map((p) => choiceOf(p, locale)),
-          photo: { tall: photo(`hour-${hour}`), wide: photo(`hour-${hour}-wide`) },
+          photo: { tall: photo(`hour-${CLOCK[hour]}`), wide: photo(`hour-${CLOCK[hour]}-wide`) },
         }))}
         sliderLabel={resolveI18n(SLIDER, locale)}
         rtl={readsRtl(locale)}
