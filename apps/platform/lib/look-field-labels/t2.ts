@@ -88,9 +88,9 @@ export const T2_LABELS: LookLabels = {
         device_stage: {
             headline: {
                 help: {
-                    en: "Written on the first device. Left empty, its own name shows.",
-                    ar: "ينكتب على أول جهاز. إذا خلّيته فاضي يطلع اسم الجهاز.",
-                    ku: "لەسەر یەکەم ئامێر دەنووسرێت. ئەگەر بەتاڵ بێت، ناوی ئامێرەکە دەردەکەوێت.",
+                    en: "The line over the first device. Left empty, its own name shows.",
+                    ar: "الجملة فوق أول جهاز. إذا خلّيتها فاضية يطلع اسم الجهاز.",
+                    ku: "ڕستەی سەرووی یەکەم ئامێر. ئەگەر بەتاڵ بێت، ناوی ئامێرەکە دەردەکەوێت.",
                 },
             },
             image_url: {
@@ -182,9 +182,9 @@ export const T2_LABELS: LookLabels = {
             image_url: {
                 label: { en: "Photo of the road", ar: "صورة الطريق", ku: "وێنەی ڕێگاکە" },
                 help: {
-                    en: "A car or a road with empty sky above it for the line. Left empty, your first product shows.",
-                    ar: "سيارة أو طريق، وفوقهم سما فارغة للجملة. إذا خلّيتها فاضية يطلع أول منتج عندك.",
-                    ku: "ئۆتۆمبێلێک یان ڕێگایەک، بە ئاسمانێکی بەتاڵ لە سەرەوەی بۆ ڕستەکە. ئەگەر بەتاڵ بێت، یەکەم بەرهەمت دەردەکەوێت.",
+                    en: "A car or a road. Best with the car low in the photo, for the line stands over the top of it. Left empty, your first product shows.",
+                    ar: "سيارة أو طريق، والأحسن السيارة تكون جوّه بالصورة لأن الجملة تجي فوق. إذا خلّيتها فاضية يطلع أول منتج عندك.",
+                    ku: "ئۆتۆمبێلێک یان ڕێگایەک. باشترە ئۆتۆمبێلەکە لە خوارەوەی وێنەکە بێت، چونکە ڕستەکە لە سەرەوە دێت. ئەگەر بەتاڵ بێت، یەکەم بەرهەمت دەردەکەوێت.",
                 },
             },
             cta_label: {

@@ -21,16 +21,18 @@ import { StoreBaseProvider } from "./helpers/store-context";
 import { OVER_HEADER_CSS } from "./looks/over-header";
 import { t2Looks } from "./looks/t2";
 import { t2Sections } from "./looks/t2/sections";
-import { ENAMEL_CSS } from "./looks/t2/enamel/css";
+import { ENAMEL_CSS, ENAMEL_PARTS } from "./looks/t2/enamel/css";
 import { longLine, wholeWords } from "./looks/t2/kit";
-import { LIVERY_CSS } from "./looks/t2/livery/css";
+import car_picker from "./looks/t2/livery/car_picker";
+import { LIVERY_CSS, LIVERY_PARTS } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
-import { NIGHT_CSS } from "./looks/t2/nightdesk/css";
+import { NIGHT_CSS, NIGHT_PARTS } from "./looks/t2/nightdesk/css";
 import { CUT_OUT } from "./looks/t2/page-skin";
 import { heightInPhoto } from "./looks/t2/pic";
-import { VOLT_CSS } from "./looks/t2/volt/css";
+import { VOLT_CSS, VOLT_PARTS } from "./looks/t2/volt/css";
+import device_stage from "./looks/t2/volt/device_stage";
 import spec_compare from "./looks/t2/volt/spec_compare";
-import { WORKSHOP_CSS } from "./looks/t2/workshop/css";
+import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./looks/t2/workshop/css";
 import product_grid from "./product_grid";
 import type { Category, Product } from "./types";
 
@@ -183,6 +185,36 @@ describe("what a shop has over its header", () => {
     const [words, clock] = (await show(countdown_announcement, props, shop())).querySelector('[role="region"]>div')?.children ?? [];
     expect(words?.textContent).toBe("ينتهي العرض");
     expect(clock?.getAttribute("aria-live")).toBe("off");
+  });
+});
+
+describe("a shop's own opening photo, dark or busy anywhere", () => {
+  const night = "https://x.example/night.jpg";
+
+  it("has the line in a tile above it in Volt, and never cuts the price or the button", () => {
+    const props = device_stage.schema.parse({ ...device_stage.defaultProps, headline_i18n: { ar: "افتتاحية" }, image_url: night });
+    const slide = draw(createElement(device_stage.render, { props, ctx: shop() })).querySelector("article");
+    const row = (inside: string) => [...(slide?.children ?? [])].find((part) => part.querySelector(inside))?.className.match(/(?:^| )row-start-\d/g);
+    expect(row(`img[src*="${encodeURIComponent(night)}"],img[src="${night}"]`)).toEqual([" row-start-2"]);
+    expect(row("h2")).toEqual([" row-start-1"]);
+    expect(slide?.className).toMatch(/(^| )min-h-\[.* lg:min-h-\[/);
+    expect(slide?.className).not.toMatch(/(^| |:)h-\[/);
+  });
+
+  it.each(["شنو سيارتك؟", ""])("has the look's sky over it behind the header and the line in Livery: %s", (line) => {
+    const props = car_picker.schema.parse({ ...car_picker.defaultProps, headline_i18n: { ar: line }, image_url: night });
+    const sky = draw(createElement(car_picker.render, { props, ctx: shop() })).querySelector(".lv-sky");
+    expect(sky?.textContent).toBe(line);
+    expect(LIVERY_PARTS).toContain(".lv-sky::before{");
+  });
+});
+
+describe("an entrance", () => {
+  // Held at its end, it would go on overriding the element's own style: a sold
+  // out photo would never fade, and none would move under the pointer.
+  it.each(Object.entries({ Volt: VOLT_PARTS, "Night desk": NIGHT_PARTS, Enamel: ENAMEL_PARTS, Livery: LIVERY_PARTS, Workshop: WORKSHOP_PARTS }))("%s ends in the element's own style", (_, css) => {
+    expect(css).toContain("@keyframes");
+    expect(css.match(/(?:to|100%)\{[^}]*(?:transform:none|opacity:1)[^}]*\}/g)).toBeNull();
   });
 });
 

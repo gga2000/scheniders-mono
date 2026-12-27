@@ -15,8 +15,8 @@ export const WORKSHOP_PARTS = `
 .ws-tag:before{content:"";position:absolute;top:7px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
 /* A shop's own photo: printed on paper and hung, never laid bare on the board. */
 .ws-print{background:color-mix(in srgb,var(--bk-surface-alt) 30%,white);box-shadow:0 1px 1px rgb(0 0 0/.22),0 14px 20px -12px rgb(0 0 0/.5)}
-@keyframes ws-swing{0%{transform:rotate(var(--sw,8deg))}30%{transform:rotate(calc(var(--sw,8deg)*-.55))}60%{transform:rotate(calc(var(--sw,8deg)*.25))}82%{transform:rotate(calc(var(--sw,8deg)*-.1))}100%{transform:none}}
-@keyframes ws-pull{from{transform:translateX(var(--rest,70%))}to{transform:none}}
+@keyframes ws-swing{0%{transform:rotate(var(--sw,8deg))}30%{transform:rotate(calc(var(--sw,8deg)*-.55))}60%{transform:rotate(calc(var(--sw,8deg)*.25))}82%{transform:rotate(calc(var(--sw,8deg)*-.1))}}
+@keyframes ws-pull{from{transform:translateX(var(--rest,70%))}}
 @media (prefers-reduced-motion:no-preference){
 .ws-swing{transform-origin:50% 0;animation:ws-swing 1.7s ease-out both}
 .group:hover .ws-nudge{transform-origin:50% 0;animation:ws-swing 1.1s ease-out}

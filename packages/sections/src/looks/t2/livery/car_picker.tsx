@@ -48,9 +48,10 @@ const defaultProps: Props = {
 
 function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const road = props.image_url.trim() || starterPhoto(ctx.products, LIVERY_ID);
+  const own = props.image_url.trim();
+  const road = own || starterPhoto(ctx.products, LIVERY_ID);
   // The starter photo has a wide twin for computers, loaded only there.
-  const wide = props.image_url.trim() ? "" : starterPhoto(ctx.products, LIVERY_ID, "hero-wide");
+  const wide = own ? "" : starterPhoto(ctx.products, LIVERY_ID, "hero-wide");
   const product = road ? null : showable(ctx.products)[0]?.image_url;
   const headline = resolveI18n(props.headline_i18n, locale).trim();
   const wa = resolveTenantWhatsapp(ctx.tenant);
@@ -58,6 +59,15 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
     const cars = carFitLine(p);
     return cars && p.image_url ? [{ id: p.id, name: cardName(p), href: productHref(p), image_url: p.image_url, price: p.price, cars }] : [];
   });
+  const line = headline && (
+    <h1
+      data-i18n-field="headline_i18n"
+      className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(22.8vw,var(--open)*0.235_-_2.55rem),300px))] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k-lg)*clamp(84px,min(16.5vw,(var(--open)_-_13rem)*0.5),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k-lg)*clamp(84px,min(11.5vw,(var(--open)_-_15.5rem)*0.5),184px))]", locale === "ku" && "!leading-[1.18] lg:!pt-28")}
+      style={longLine(headline, 14, 3.7, 4.2)}
+    >
+      {headline}
+    </h1>
+  );
   return (
     // --open is the window over the car search. It leaves the search its room, so the button ends on the first screen.
     <section
@@ -73,24 +83,17 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 left-[28%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
         {road && (
           // The starter car stands clear of the line: on the other side in a language read from the left.
-          <div className={cn("absolute inset-0", !props.image_url.trim() && !readsRtl(locale) && "-scale-x-100")}>
+          <div className={cn("absolute inset-0", !own && !readsRtl(locale) && "-scale-x-100")}>
           <div className="lv-zoom absolute inset-0">
             <Pic src={road} alt="" mode="fill" priority sizes="100vw" className={cn("object-[42%_100%] lg:object-[50%_78%]", wide && "lg:hidden")} />
             {wide && <Pic src={wide} alt="" mode="fill" sizes="100vw" className="hidden origin-bottom-left scale-[1.45] object-bottom lg:block" />}
           </div>
           </div>
         )}
-        {headline && (
-          <h1
-            data-i18n-field="headline_i18n"
-            className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(22.8vw,var(--open)*0.235_-_2.55rem),300px))] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k-lg)*clamp(84px,min(16.5vw,(var(--open)_-_13rem)*0.5),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k-lg)*clamp(84px,min(11.5vw,(var(--open)_-_15.5rem)*0.5),184px))]", locale === "ku" && "!leading-[1.18] lg:!pt-28")}
-            style={longLine(headline, 14, 3.7, 4.2)}
-          >
-            {headline}
-          </h1>
-        )}
+        {/* A shop's own photo may be dark or busy anywhere: the look's sky comes down over it, behind the header and the line. */}
+        {own ? <div className={cn("lv-sky relative", !line && "h-36")}>{line}</div> : line}
         {product && (
-          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-[min(220px,var(--open)*0.3)] flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
+          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-[min(220px,var(--open)*0.23)] flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
             {isCutOut(product) ? (
               // As large as the frame lets the product itself be, not the blank round it in its photo.
               <span className="absolute inset-0 grid place-items-center bg-bk-surface-alt [container-type:size] [grid:100%/100%]">

@@ -67,8 +67,8 @@ const WALL = wallCss(".volt-wall", VOLT_WALL, {
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const VOLT_PARTS = `
-@keyframes volt-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@keyframes volt-photo{from{transform:scale(1.08)}to{transform:none}}
+@keyframes volt-in{from{opacity:0;transform:translateY(18px)}}
+@keyframes volt-photo{from{transform:scale(1.08)}}
 @media (prefers-reduced-motion:no-preference){
 .volt-in{animation:volt-in .7s cubic-bezier(.2,.8,.2,1) both}
 .volt-photo{animation:volt-photo 1.2s cubic-bezier(.2,.8,.2,1) both}

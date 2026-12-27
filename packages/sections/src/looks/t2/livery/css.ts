@@ -88,11 +88,12 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-stripes{background:linear-gradient(90deg,var(--bk-secondary) 0 40%,transparent 40% 60%,var(--bk-secondary) 60%);rotate:22deg}
 .lv-plate{background:var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
 .lv-sign{box-shadow:inset 0 0 0 4px var(--bk-success),inset 0 0 0 6px currentColor}
+.lv-sky::before{content:"";position:absolute;inset:0 0 -7rem;background:linear-gradient(to bottom,var(--bk-surface) calc(100% - 13rem),color-mix(in srgb,var(--bk-surface) 84%,transparent) calc(100% - 10.5rem),color-mix(in srgb,var(--bk-surface) 48%,transparent) calc(100% - 7rem),color-mix(in srgb,var(--bk-surface) 15%,transparent) calc(100% - 3.5rem),transparent)}
 .lv-road{background:var(--bk-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 .lv-dash{background:repeating-linear-gradient(90deg,var(--bk-surface-alt) 0 46px,transparent 46px 92px)}
-@keyframes lv-in{from{transform:translateX(var(--from,60%));opacity:0}to{transform:none;opacity:1}}
+@keyframes lv-in{from{transform:translateX(var(--from,60%));opacity:0}}
 @keyframes lv-drive{from{transform:translateX(0)}to{transform:translateX(92px)}}
-@keyframes lv-zoom{from{transform:scale(1.14)}to{transform:none}}
+@keyframes lv-zoom{from{transform:scale(1.14)}}
 @media (prefers-reduced-motion:no-preference){
 .lv-in{animation:lv-in .8s cubic-bezier(.16,.9,.25,1) both}
 .lv-zoom{transform-origin:50% 75%;animation:lv-zoom 1.6s cubic-bezier(.16,.9,.25,1) both}
