@@ -4,12 +4,12 @@ import { notFound } from "next/navigation";
 import { LOCALE_COOKIE, resolveVisitorLocale, type LocaleCode } from "@scheniders/shared";
 import { toSectionTenant } from "@scheniders/sections/helpers/section-tenant";
 import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
-import { PRICE_LIST_CSS, priceListDay, priceListString, type PriceListSheet } from "@scheniders/sections/price-list";
+import { priceListCss, priceListDay, priceListString, type PriceListSheet } from "@scheniders/sections/price-list";
 import { PRICE_LIST_FONTS } from "@scheniders/sections/price-list/fonts";
 import { RetailPriceList, WholesalePriceList } from "@scheniders/sections/price-list/store";
 import { PriceListOpened } from "@/components/price-list-opened";
 import { isQuietViewRequest } from "@/lib/draft-view";
-import { readPriceList } from "@/lib/price-list";
+import { readPriceList, storeColour } from "@/lib/price-list";
 import { priceListCover, priceListSharePicture } from "@/lib/price-list-cover";
 import { requireStoreTenant } from "@/lib/route-guards";
 import { getStorefrontBase, storeDisplayName } from "@/lib/seo";
@@ -62,7 +62,11 @@ export default async function PriceListPage({ params }: Props) {
     look: list.look,
     kind: list.kind,
     locale,
-    shop: { name: storeDisplayName(tenant), logo: toSectionTenant(tenant, tenant.store_config_v2?.brand_kit?.identity).branding.logo_url ?? null },
+    shop: {
+      name: storeDisplayName(tenant),
+      logo: toSectionTenant(tenant, tenant.store_config_v2?.brand_kit?.identity).branding.logo_url ?? null,
+      colour: storeColour(tenant),
+    },
     day: priceListDay(new Date(), locale),
     entries: list.entries,
     fontClass: PRICE_LIST_FONTS[list.look],
@@ -71,7 +75,7 @@ export default async function PriceListPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-[520px]">
-      <style dangerouslySetInnerHTML={{ __html: PRICE_LIST_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: priceListCss(list.look) }} />
       {!merchantView && <PriceListOpened tenantId={tenant.id} code={code} />}
       {list.kind === "wholesale" ? (
         <WholesalePriceList sheet={sheet} products={list.products} phone={resolveTenantWhatsapp(tenant)} />

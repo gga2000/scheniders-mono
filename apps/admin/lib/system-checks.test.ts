@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAdminClient } from "@/lib/admin-supabase";
 import { supabaseStub } from "@/lib/supabase-stub.test-data";
-import { factLine } from "@/lib/system-status";
+import { factLine, LIST_PAGES } from "@/lib/system-status";
 
 /*
  * 24 Dec 2026: the 7-day track answered fine but held a step with no yes or
@@ -22,9 +22,10 @@ const TRACK = {
   created_at: "2026-12-22T09:00:00Z",
   trial_ends_at: "2026-12-29T09:00:00Z",
   owner_phone: null,
+  setup_call_by: null,
   plan_price_iqd: 9000,
   steps: [{ key: "delivery_prices", done: false, at: null }],
-  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0 },
+  check: { logo: false, products: 0, products_without_photo: 0, delivery_prices: false, store_visitors: 0, store_order: false, link_sent: false },
   orders: 0,
   delivered: 0,
   lock_reason: null,
@@ -56,6 +57,16 @@ describe("the admin lists check", () => {
     const judged = await checkAdminLists(createAdminClient());
     expect(judged.state).toBe("down");
     expect(factLine(judged.detail, "en")).toContain("Trials, 7-day track");
+  });
+});
+
+describe("the lists the check reads", () => {
+  it("has an Arabic name and a page for every list the check reads", () => {
+    for (const name of CHECKED_LISTS) {
+      expect(LIST_PAGES[name]?.ar, name).toMatch(/[؀-ۿ]/);
+      expect(LIST_PAGES[name]?.href, name).toMatch(/^\//);
+    }
+    expect(Object.keys(LIST_PAGES).sort()).toEqual([...CHECKED_LISTS].sort());
   });
 });
 

@@ -1,36 +1,63 @@
-import { PLATFORM_URL, db, rows, storeUrl } from "../src/backend";
-import { PASSWORD, balanceOf, openShop, personFor, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
+import type { Page } from "@playwright/test";
+import { PLATFORM_URL, anonymous, db, rows, storeUrl } from "../src/backend";
+import { googleAccount, googleSaysItIs } from "../src/google";
+import { PASSWORD, balanceOf, openShop, personFor, signUp, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
 import { expect, test, type } from "../src/test";
 
 const DAY = 86_400_000;
 
-test("a merchant signs up, opens the e-mail link and lands in a shop on a 7-day trial", async ({ people }) => {
-    const slug = uniqueSlug();
-    const email = `${slug}@fermi.test`;
-    const page = await people.visitor();
-    await page.setExtraHTTPHeaders({ "x-forwarded-for": uniqueAddress() });
-    const next = page.locator("form button[type=submit]");
+/** The sign-up door allows ten tries an hour from one address. Only the app hears this one: the sign-in server takes no header it does not know. */
+async function fromItsOwnAddress(page: Page): Promise<Page> {
+    const address = uniqueAddress();
+    await page.route(
+        (url) => url.href.startsWith(`${PLATFORM_URL}/api/auth/signup`),
+        (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": address } }),
+    );
+    return page;
+}
 
-    // One question at a time: what they sell, what the shop is called, how to reach them.
-    await page.goto("/signup");
+const goOn = (page: Page) => page.locator("form button[type=submit]").click();
+
+/** One question at a time: what they sell, then what the shop is called. */
+async function nameTheShop(page: Page, name: string, slug: string): Promise<void> {
     await page.getByTestId("signup-sells-perfume").click();
-    await next.click();
-    await type(page.locator("#signup-business-name"), "عطور دجلة");
+    await goOn(page);
+    await type(page.locator("#signup-business-name"), name);
     await page.getByTestId("signup-store-address-change").click();
     await type(page.locator("#signup-store-address"), slug);
-    await next.click();
+    await goOn(page);
+}
+
+/** The shop opens on film, then for real. */
+async function throughTheFilm(page: Page): Promise<void> {
+    await page.getByTestId("signup-shop-opens-skip").click();
+    await expect(page).toHaveURL(/\/orders$/);
+}
+
+/** No mail leaves this machine: the link one would have carried, made the way the app has it mailed again. */
+async function mailedLink(userId: string, email: string): Promise<string> {
+    expect(await rows(db.rpc("auth_close_unproven_account", { p_user_id: userId, p_new_address: false }))).toBe(true);
+    const link = await db.auth.admin.generateLink({ type: "signup", email, password: PASSWORD });
+    expect(await rows(db.rpc("auth_open_unproven_account", { p_user_id: userId }))).toBe(true);
+    if (link.error) throw link.error;
+    return `/api/auth/confirm?token_hash=${link.data.properties.hashed_token}&type=email&next=/orders`;
+}
+
+test("a merchant signs up and is in a shop on a 7-day trial at once; the link in the mail clears the line that asks for it", async ({ people }) => {
+    const slug = uniqueSlug();
+    const email = `${slug}@fermi.test`;
+    const page = await fromItsOwnAddress(await people.visitor());
+    await page.goto("/signup");
+    await nameTheShop(page, "عطور دجلة", slug);
     await type(page.locator("#signup-email"), email);
     await type(page.locator("#signup-password"), PASSWORD);
     await type(page.locator("#signup-phone"), uniquePhone());
-    await next.click();
-    await expect(page.getByTestId("signup-waiting")).toBeVisible();
+    await goOn(page);
 
-    // No mail leaves this machine: take the token the mail would have carried.
-    const link = await db.auth.admin.generateLink({ type: "magiclink", email });
-    if (link.error) throw link.error;
-    await page.goto(`/api/auth/confirm?token_hash=${link.data.properties.hashed_token}&type=${link.data.properties.verification_type}&next=/orders`);
-    await expect(page).toHaveURL(/\/orders/);
+    // Signed in, on the guide, with one line about the e-mail.
+    await throughTheFilm(page);
     await expect(page.getByRole("dialog").getByRole("button", { name: "تخطي" })).toBeVisible();
+    await expect(page.getByTestId("confirm-email-strip")).toBeVisible();
 
     const shop = await rows(db.from("tenants").select("id, business_name, status, plan, trial_ends_at").eq("slug", slug).single());
     expect(shop).toMatchObject({ business_name: "عطور دجلة", status: "trial", plan: "growth" });
@@ -38,13 +65,77 @@ test("a merchant signs up, opens the e-mail link and lands in a shop on a 7-day 
     expect(left).toBeGreaterThan(6.9 * DAY);
     expect(left).toBeLessThanOrEqual(7 * DAY);
     expect(await balanceOf(shop.id)).toBe(0);
-    const member = await rows(db.from("tenant_members").select("role, status").eq("tenant_id", shop.id).single());
+    const { user_id: ownerId, ...member } = await rows(db.from("tenant_members").select("user_id, role, status").eq("tenant_id", shop.id).single());
     expect(member).toEqual({ role: "admin", status: "active" });
 
     // The shop is open to shoppers from its first minute.
     const store = await people.shopper();
     await store.goto(storeUrl(slug));
     await expect(store.getByRole("banner")).toContainText("عطور دجلة");
+
+    // The mail is opened on another device: that one is told, not let in, and the shop's own page notices by itself.
+    const phone = await people.visitor();
+    await phone.goto(await mailedLink(ownerId, email));
+    await expect(phone).toHaveURL(/\/login\?link=confirmed/);
+    await expect(phone.getByText("تأكّد إيميلك")).toBeVisible();
+    await expect(page.getByTestId("email-confirmed-line")).toBeVisible();
+    await expect(page.getByTestId("confirm-email-strip")).toBeHidden();
+});
+
+test("a merchant signs up with Google on a phone: there and back with every answer kept, no password, no mail to look for", async ({ people }) => {
+    const slug = uniqueSlug();
+    const phone = uniquePhone();
+    const account = await googleAccount(`${slug}@fermi.test`);
+    const page = await fromItsOwnAddress(await people.shopper());
+    await googleSaysItIs(page, account);
+    await page.goto(`${PLATFORM_URL}/signup`);
+    await nameTheShop(page, "عطور الفرات", slug);
+    await type(page.locator("#signup-phone"), phone);
+    await page.getByTestId("signup-google").click();
+
+    // Back on the same question, which asks for no e-mail and no password now.
+    await expect(page.getByTestId("signup-google-account")).toContainText(account.email);
+    await expect(page.locator("#signup-phone")).toHaveValue(phone);
+    await expect(page.locator("#signup-email, #signup-password")).toHaveCount(0);
+    // Checked by the page's own code: from here on a press makes the shop.
+    await expect(page.getByTestId("signup-store-address-line")).toHaveAttribute("data-state", "available");
+    await goOn(page);
+    await throughTheFilm(page);
+    await expect(page.getByText("أساسيات متجرك")).toBeVisible();
+    await expect(page.getByTestId("confirm-email-strip")).toBeHidden();
+
+    const shop = await rows(db.from("tenants").select("business_name, status, contact_email, contact_phone, tenant_members(user_id, role, status)").eq("slug", slug).single());
+    expect(shop).toEqual({
+        business_name: "عطور الفرات",
+        status: "trial",
+        contact_email: account.email,
+        contact_phone: phone,
+        tenant_members: [{ user_id: account.userId, role: "admin", status: "active" }],
+    });
+});
+
+test("someone who came in with Google and has no shop opens one from there, and Google then leads into it", async ({ people }) => {
+    const slug = uniqueSlug();
+    const account = await googleAccount(`${slug}@fermi.test`);
+    const page = await fromItsOwnAddress(await people.visitor());
+    await googleSaysItIs(page, account);
+    await page.goto("/login");
+    await page.getByRole("button", { name: "كوكل" }).click();
+    await page.getByTestId("open-shop-with-google").click();
+    await nameTheShop(page, "عطور الرافدين", slug);
+    await expect(page.getByTestId("signup-google-account")).toContainText(account.email);
+    await goOn(page);
+    await throughTheFilm(page);
+    // They had been put on the staff's list of people waiting for a shop.
+    expect(await rows(db.from("access_requests").select("status").eq("user_id", account.userId))).toEqual([{ status: "approved" }]);
+
+    // The sign-up page's own button makes them no second shop.
+    const phone = await people.shopper();
+    await googleSaysItIs(phone, account);
+    await phone.goto(`${PLATFORM_URL}/signup?name=${encodeURIComponent("محل ثاني")}&sells=perfume&slug=${uniqueSlug()}`);
+    await phone.getByTestId("signup-google").click();
+    await expect(phone).toHaveURL(/\/orders$/);
+    expect(await rows(db.from("tenant_members").select("tenants(slug)").eq("user_id", account.userId))).toEqual([{ tenants: { slug } }]);
 });
 
 test("the merchant signs in with e-mail and password, and a wrong password is refused", async ({ people }) => {
@@ -63,12 +154,34 @@ test("the merchant signs in with e-mail and password, and a wrong password is re
     await expect(page.getByRole("button", { name: "طلب جديد" })).toBeVisible();
 });
 
-test("an account cannot be used before its e-mail is confirmed", async ({ request }) => {
-    const slug = uniqueSlug();
-    const answer = await request.post(`${PLATFORM_URL}/api/auth/signup`, {
-        headers: { "x-forwarded-for": uniqueAddress() },
-        data: { email: `${slug}@fermi.test`, password: PASSWORD, business_name: "متجر", contact_phone: uniquePhone(), business_types: ["perfume"], slug },
-    });
-    expect(answer.ok()).toBe(true);
-    await expect(personFor(`${slug}@fermi.test`)).rejects.toThrow(/not confirmed/);
+test("until the e-mail is confirmed the shop is open, and staff and the password wait", async ({ request }) => {
+    const shop = await signUp();
+    const owner = await personFor(shop.email);
+    const invite = async () => {
+        const answer = await request.post(`${PLATFORM_URL}/api/team/invite`, {
+            headers: { authorization: `Bearer ${owner.accessToken}` },
+            data: { email: `${uniqueSlug()}@fermi.test`, role: "employee" },
+        });
+        return { status: answer.status(), code: (await answer.json()).code };
+    };
+    const setPassword = async () => {
+        const answer = await request.post(`${PLATFORM_URL}/api/auth/password`, {
+            headers: { origin: PLATFORM_URL, cookie: owner.cookies.map(({ name, value }) => `${name}=${value}`).join("; ") },
+            data: { password: `${PASSWORD}-new` },
+        });
+        return { status: answer.status(), code: (await answer.json()).code };
+    };
+    const refused = { status: 403, code: "email_unproven" };
+    expect(await invite()).toEqual(refused);
+    expect(await setPassword()).toEqual(refused);
+
+    // The sign-in server itself takes no new password either, asked past the app.
+    const direct = anonymous();
+    expect((await direct.auth.signInWithPassword({ email: shop.email, password: PASSWORD })).error).toBeNull();
+    expect((await direct.auth.updateUser({ password: `${PASSWORD}-direct` })).error).not.toBeNull();
+
+    const pressed = await request.get(`${PLATFORM_URL}${await mailedLink(shop.ownerId, shop.email)}`);
+    expect(pressed.url()).toContain("/login?link=confirmed");
+    expect((await invite()).status).toBe(200);
+    expect((await setPassword()).status).toBe(200);
 });

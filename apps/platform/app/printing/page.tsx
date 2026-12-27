@@ -155,7 +155,7 @@ export default function PrintingPage() {
 
     const prime = usePrimeLink();
     const dispatchCourier = useDispatchCourier();
-    // Only a shop known to be unlinked and on another delivery company gets the labels PDF alone.
+    // A shop known to be unlinked gets the labels PDF alone, unless it picked Prime.
     const withPrime = shipsWithPrime(prime, dispatchCourier.courier);
     const chooseCourier = async (courier: DispatchCourier) => {
         const saved = await dispatchCourier.setCourier(courier);

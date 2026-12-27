@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Pot with a lid section preview">
+  <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1452dc"/><stop offset="1" stop-color="#0a36a6"/></linearGradient><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a66ee"/><stop offset="1" stop-color="#0b2f96"/></linearGradient></defs>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="url(#w)"/>
+  <rect x="0" y="160" width="320" height="40" rx="0" fill="#08298a"/>
+  <rect x="30" y="30" width="96" height="18" rx="6" fill="#eef3ff"/>
+  <rect x="30" y="56" width="64" height="18" rx="6" fill="#eef3ff"/>
+  <rect x="30" y="92" width="74" height="26" rx="13" fill="#eef3ff"/>
+  <path d="M148 98H284V136Q284 172 248 172H184Q148 172 148 136Z" fill="url(#p)"/>
+  <rect x="134" y="106" width="20" height="10" rx="5" fill="#0b2f96"/>
+  <rect x="278" y="106" width="20" height="10" rx="5" fill="#0b2f96"/>
+  <ellipse cx="216" cy="98" rx="68" ry="15" fill="#dfe8ff"/>
+  <ellipse cx="216" cy="98" rx="60" ry="11" fill="#c2541b"/>
+  <circle cx="196" cy="97" r="7" fill="#e8a13a"/>
+  <circle cx="222" cy="94" r="8" fill="#7fa03a"/>
+  <circle cx="240" cy="99" r="6" fill="#e8a13a"/>
+  <path d="M196 78q-8 -10 0 -18t0 -18M222 74q-8 -10 0 -18t0 -18" fill="none" stroke="#eef3ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"/>
+  <g transform="rotate(20 262 44)">
+    <path d="M200 52Q206 24 262 24T324 52Z" fill="url(#p)"/>
+    <rect x="196" y="50" width="132" height="8" rx="4" fill="#dfe8ff"/>
+    <rect x="254" y="10" width="16" height="16" rx="6" fill="#0b2f96"/>
+  </g>
+</svg>

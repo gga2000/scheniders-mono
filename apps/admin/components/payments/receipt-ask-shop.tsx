@@ -4,6 +4,7 @@ import { useStaffTexts } from "@/hooks/use-staff-texts";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
+import { FIELD } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 import { useSaveOnce } from "@/hooks/use-ask-ids";
 import { answerLostWords } from "@/lib/answer-lost";
@@ -13,15 +14,15 @@ import {
   RECEIPT_QUESTION_LABELS,
   RECEIPT_QUESTION_LABELS_AR,
   RECEIPT_QUESTION_TOPICS,
-  receiptQuestionText,
   type ReceiptQuestionTopic,
-} from "@/lib/receipt-questions";
+} from "@/lib/receipt-question-topics";
+import { receiptQuestionText } from "@/lib/receipt-questions";
 import { formatWhen } from "@/lib/format";
 import { useTopupRowPatch } from "@/hooks/use-topup-row-patch";
 import type { TopupQueueItem } from "@/lib/topup-queue";
 
 /**
- * "Ask the shop" (money desk q4): a ready message to the owner in Iraqi
+ * A message to the shop (money desk q4): ready words to the owner in Iraqi
  * Arabic for a wrong amount, an unclear photo or a transfer not found, which
  * staff may edit, then open in WhatsApp. Opening it notes the question on the
  * shop's timeline; a note that fails says so and never stops the message.
@@ -54,10 +55,10 @@ export function ReceiptAskShop({ row, now }: { row: TopupQueueItem; now: number 
   const message = text.trim();
 
   return (
-    <section className="space-y-2" aria-label={t("Ask the shop", "اسأل المتجر")} data-testid="receipt-ask-shop">
+    <section className="space-y-2" aria-label={t("Send the shop a message", "دز رسالة للمتجر")} data-testid="receipt-ask-shop">
       <h3 className={cn("flex items-center gap-1 text-xs font-semibold text-foreground/70", ar ? "tracking-normal" : "")}>
         <MessageCircle className="h-3 w-3" />
-        {t("Ask the shop", "اسأل المتجر")}
+        {t("Send the shop a message", "دز رسالة للمتجر")}
       </h3>
       {row.asked && (
         <p className="text-[13px] text-foreground/70" data-testid="receipt-asked">
@@ -96,7 +97,7 @@ export function ReceiptAskShop({ row, now }: { row: TopupQueueItem; now: number 
                 dir="rtl"
                 lang="ar"
                 aria-label={t("Message to the shop", "رسالة للمتجر")}
-                className="w-full resize-y rounded-xl bg-white/80 px-3 py-1.5 text-sm leading-relaxed ring-1 ring-foreground/10 outline-none focus:ring-foreground/30 dark:bg-white/10"
+                className={cn(FIELD, "w-full resize-y px-3 py-1.5 text-sm leading-relaxed")}
               />
               {message ? (
                 <a

@@ -34,11 +34,18 @@ export const CART_STRINGS = {
   /** The way out of an empty cart or checkout: back to the catalogue. */
   browseProducts: { en: "Browse products", ar: "شوف المنتجات", ku: "بەرهەمەکان ببینە" },
   orderOnWhatsapp: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب", ku: "لە ڕێگەی واتسئاپەوە داوا بکە" },
-  promoLabel: { en: "Promo code", ar: "كود الخصم", ku: "کۆدی داشکاندن" },
+  /** What the shopper's code took off, a row of its own. */
+  codeDiscount: { en: "Code discount", ar: "خصم الكود", ku: "داشکاندنی کۆد" },
+  promoLabel: { en: "Have a promo code?", ar: "عندك كود خصم؟", ku: "کۆدی داشکاندنت هەیە؟" },
   promoPlaceholder: { en: "Enter code", ar: "اكتب الكود", ku: "کۆدەکە بنووسە" },
-  promoApply: { en: "Apply", ar: "تطبيق", ku: "جێبەجێکردن" },
+  promoApply: { en: "Apply", ar: "طبّق", ku: "جێبەجێکردن" },
   promoInvalid: { en: "Code not valid", ar: "الكود مو صحيح", ku: "کۆدەکە دروست نییە" },
   promoApplied: { en: "Code applied", ar: "انطبق الكود", ku: "کۆدەکە جێبەجێکرا" },
+  /** A code that is on while the basket is still too small for it. */
+  promoFrom: { en: "Works from {amount}", ar: "يشتغل من {amount} وفوق", ku: "لە {amount} بەرەوژوور کار دەکات" },
+  promoRemove: { en: "Remove", ar: "شيل", ku: "لابردن" },
+  /** Under a gift the cart has earned: the checkout adds it by itself. */
+  giftComesWith: { en: "Comes with your order", ar: "تجي ويا طلبك", ku: "لەگەڵ داواکارییەکەت دێت" },
 } as const;
 
 export type CartStringKey = keyof typeof CART_STRINGS;

@@ -12,6 +12,8 @@ vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ session: n
 vi.mock("@/hooks/use-products-crud", () => ({ useProductsCrud: () => ({ products: [] }) }));
 vi.mock("@/hooks/use-customer-credit", () => ({ useCreditCard: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-store-shipping", () => ({ useStoreShipping: () => ({ data: null }) }));
+vi.mock("@/hooks/use-adds-delivery", () => ({ useAddsDelivery: () => ({ known: true, adds: true, canChange: true, setAdds: vi.fn() }) }));
+vi.mock("@/hooks/use-live-offers", () => ({ useLiveOffers: () => ({ live: undefined, isError: false }) }));
 vi.mock("@/hooks/use-order-drafts", () => ({
     useOrderDrafts: () => ({ data: [] }),
     useOrderDraftActions: () => ({ save: async () => undefined, remove: async () => undefined }),

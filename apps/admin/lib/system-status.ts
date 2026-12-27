@@ -2,7 +2,8 @@ import { z } from "zod";
 import { isSupportOpen } from "@scheniders/shared/support-hours";
 import type { ConsoleLang } from "@/lib/console-lang";
 import { baghdadHour } from "@/lib/baghdad-day";
-import { countAr, formatDay, formatTime, hoursAr, minutesAr, type ArabicCount } from "@/lib/format";
+import { countAr, formatDay, formatTime, hoursAr, minutesAr, spanWords, type ArabicCount } from "@/lib/format";
+import { jobLabel } from "@/lib/hourly-jobs";
 
 /**
  * «System status» (build plan package 1, 16 Dec): is every part of Fermi
@@ -20,7 +21,7 @@ export const PARTS = ["orders", "store", "prime", "hourly_jobs", "admin_lists", 
 export const partSchema = z.enum(PARTS);
 export type Part = z.infer<typeof partSchema>;
 
-/** ok = running, warn = needs a look, down = not working, off = switched off on purpose, unknown = nothing to check. */
+/** ok = running, warn = needs a look, down = not working, off = not watched (a super admin's choice), unknown = nothing to check. */
 export const stateSchema = z.enum(["ok", "warn", "down", "off", "unknown"]);
 export type PartState = z.infer<typeof stateSchema>;
 
@@ -45,7 +46,7 @@ export const detailSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("prime_no_links") }),
   // Hourly jobs
   z.object({ code: z.literal("jobs_ok") }),
-  z.object({ code: z.literal("jobs_failed"), problems: z.number(), first: z.string() }),
+  z.object({ code: z.literal("jobs_failed"), problems: z.number(), first: z.string(), job: z.string().optional() }),
   // Admin lists
   z.object({ code: z.literal("lists_ok"), total: z.number(), slowestMs: z.number() }),
   z.object({ code: z.literal("lists_slow"), total: z.number(), slowestMs: z.number(), slowest: z.string() }),
@@ -107,7 +108,8 @@ export type Signals = z.infer<typeof signalsSchema>;
 
 const MINUTE = 60_000;
 
-const minutesSince = (at: string | null, nowMs: number) => (at === null ? null : Math.max(0, Math.round((nowMs - Date.parse(at)) / MINUTE)));
+const minutesBetween = (at: string, nowMs: number) => Math.max(0, Math.round((nowMs - Date.parse(at)) / MINUTE));
+const minutesSince = (at: string | null, nowMs: number) => (at === null ? null : minutesBetween(at, nowMs));
 
 export { baghdadHour } from "@/lib/baghdad-day";
 
@@ -164,6 +166,11 @@ export const rehearsalSchema = z.object({ ok: z.boolean(), error: z.string().opt
 /** What stops the demo store from taking an order, or null when an order goes through. */
 export type CheckoutFault = string | null;
 
+/** The order route's fault as the check writes it: the error it answered with, or null for silence. */
+export function routeFault(status: number | null): string {
+  return status === null ? "the order route does not answer" : `the order route answers error ${status}`;
+}
+
 /**
  * Store pages: the demo store's front page is opened, twice when the first
  * try fails or is past 5 seconds. Red when both fail; amber when slow. A
@@ -202,9 +209,10 @@ export function judgePrime(p: Signals["prime"], nowMs: number): Judged {
 }
 
 /** Hourly jobs: red when any database or scheduled job failed or stopped (lib/hourly-check.ts finds them). */
-export function judgeJobs(problems: { label: string }[]): Judged {
-  if (problems.length === 0) return { state: "ok", detail: { code: "jobs_ok" } };
-  return { state: "down", detail: { code: "jobs_failed", problems: problems.length, first: problems[0]?.label ?? "" } };
+export function judgeJobs(problems: { job: string }[]): Judged {
+  const first = problems[0];
+  if (!first) return { state: "ok", detail: { code: "jobs_ok" } };
+  return { state: "down", detail: { code: "jobs_failed", problems: problems.length, first: jobLabel(first.job), job: first.job } };
 }
 
 /** A list slower than this needs a look. */
@@ -261,16 +269,16 @@ export function judgeWhatsapp(refusedAt: string | null, sentAt: string | null): 
 // Words
 // ---------------------------------------------------------------------------
 
-/** Each part's name and what it does, in both languages (Iraqi Arabic). */
+/** Each part's name and what it is, in both languages (Iraqi Arabic). Never that it is well: the line stands beside a red state too. */
 export const PART_WORDS: Record<Part, { en: [string, string]; ar: [string, string] }> = {
-  orders: { en: ["Orders coming in", "Orders reach the shops"], ar: ["الطلبات الداخلة", "الطلبات توصل للمحلات"] },
-  store: { en: ["Store pages", "Customer stores open fast and take orders"], ar: ["صفحات المتاجر", "متاجر الزباين تفتح بسرعة وتاخذ طلبات"] },
-  prime: { en: ["Prime courier link", "Parcels sent, status read back"], ar: ["ربط برايم", "نرسل الطرود ونقرا حالتها"] },
-  hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["الشغلات كل ساعة", "التجديد والتذكيرات والتنظيف"] },
-  admin_lists: { en: ["Admin lists", "Every list in this app loads"], ar: ["قوائم الإدارة", "كل قائمة بهالتطبيق تفتح"] },
-  receipts: { en: ["Receipts queue", "Money is added without a wait"], ar: ["وصولات التحويل", "محد ينتظر هواية على فلوسه"] },
-  phone_alerts: { en: ["Phone alerts", "Order rings reach the phones"], ar: ["تنبيهات الموبايل", "رنة الطلب توصل للموبايلات"] },
-  whatsapp: { en: ["WhatsApp sender", "Shop messages to customers"], ar: ["مرسل الواتساب", "رسائل المحلات للزباين"] },
+  orders: { en: ["Orders coming in", "What shoppers order in the stores"], ar: ["الطلبات الداخلة", "طلبات الزباين من المتاجر"] },
+  store: { en: ["Store pages", "Opening a store and ordering from it"], ar: ["صفحات المتاجر", "فتح المتجر والطلب منه"] },
+  prime: { en: ["Prime courier link", "Sending parcels, following their status"], ar: ["ربط برايم", "إرسال الطرود لبرايم ومتابعة حالتها"] },
+  hourly_jobs: { en: ["Hourly jobs", "Renewals, reminders, clean-up"], ar: ["شغل النظام كل ساعة", "التجديد والتذكيرات والتنظيف"] },
+  admin_lists: { en: ["Admin lists", "The lists staff open in this app"], ar: ["قوائم الإدارة", "القوائم اللي يفتحها الفريق هنا"] },
+  receipts: { en: ["Receipts queue", "Shops' receipts for us to check"], ar: ["وصولات التحويل", "وصولات المتاجر اللي لازم نفحصها"] },
+  phone_alerts: { en: ["Phone alerts", "The ring for a new order"], ar: ["تنبيهات الموبايل", "رنة الطلب الجديد على الموبايل"] },
+  whatsapp: { en: ["WhatsApp sender", "Shop messages to customers"], ar: ["مرسل الواتساب", "رسائل المتاجر للزباين"] },
 };
 
 export function partName(part: Part, lang: ConsoleLang): string {
@@ -280,11 +288,10 @@ export function partName(part: Part, lang: ConsoleLang): string {
 /** The state's word on its chip. */
 export function stateWord(state: PartState, detail: CheckDetail, lang: ConsoleLang): string {
   const ar = lang === "ar";
-  if (state === "off") return ar ? "مطفي عن قصد" : "Off on purpose";
+  if (state === "off") return ar ? "ما نراقبه" : "Not watched";
+  if (detail.code === "check_failed") return ar ? "ما انفحص" : "Not checked";
   if (state === "unknown") return ar ? "ماكو شي نفحصه" : "Nothing to check";
   switch (detail.code) {
-    case "prime_login_refused":
-      return ar ? "رافض الدخول" : "Login refused";
     case "lists_ok":
       return ar ? `كلها تفتح (${detail.total})` : `All ${detail.total} load`;
     case "receipts_waiting":
@@ -298,6 +305,30 @@ export function stateWord(state: PartState, detail: CheckDetail, lang: ConsoleLa
   if (state === "down") return ar ? "واكف" : "Not working";
   if (state === "warn") return ar ? "يحتاج نظرة" : "Needs a look";
   return ar ? "شغال" : "Running";
+}
+
+/** The lists the check reads (lib/system-checks.ts), each with its page's Arabic name and address. */
+export const LIST_PAGES: Readonly<Record<string, { ar: string; href: string }>> = {
+  Subscriptions: { ar: "الاشتراكات", href: "/merchants" },
+  "Payments to check": { ar: "الدفعات", href: "/payments" },
+  "Shops at risk": { ar: "متاجر بخطر", href: "/health" },
+  "Support, shops needing us": { ar: "متاجر تحتاجنا بالدعم", href: "/support?view=needs" },
+  "Support tasks": { ar: "شغلات الدعم", href: "/support?view=today" },
+  "Wallets running out": { ar: "محافظ دا تخلص", href: "/payments?tab=needs-money" },
+  Trials: { ar: "التجارب", href: "/trials" },
+  "Trials, 7-day track": { ar: "التجارب، مسار 7 أيام", href: "/trials" },
+  "Weekly numbers": { ar: "أرقام الأسبوع", href: "/weekly-numbers" },
+  "Paying shops": { ar: "المتاجر الدافعة", href: "/paying" },
+  "All orders": { ar: "كل الطلبات", href: "/all-orders" },
+};
+
+/** A checked list's name in the page's language; one no longer checked keeps the English name it was stored with. */
+function listName(name: string, lang: ConsoleLang): string {
+  return lang === "ar" ? (LIST_PAGES[name]?.ar ?? name) : name;
+}
+
+export function listNames(names: readonly string[], lang: ConsoleLang): string {
+  return names.map((name) => listName(name, lang)).join(lang === "ar" ? "، " : ", ");
 }
 
 const HOURS_AR: ArabicCount = { one: "ساعة", two: "ساعتين", few: "ساعات" };
@@ -327,6 +358,14 @@ function noOrderFor(minutes: number, nowMs: number, lang: ConsoleLang): string {
   return lang === "ar" ? `ماكو طلب من ${hoursAr(hours)}` : `no order for ${hours} h`;
 }
 
+/** Why the demo store took no order. What the database answered stays in its own words: the fix is found by them. */
+export function checkoutFaultWords(error: string, lang: ConsoleLang): string {
+  if (lang === "en") return error;
+  if (error === routeFault(null)) return "مسار الطلب ما يجاوب";
+  const status = Number(/\d+$/.exec(error)?.[0]);
+  return error === routeFault(status) ? `مسار الطلب يرجع خطأ ${status}` : error;
+}
+
 function seconds(ms: number, lang: ConsoleLang = "en"): string {
   return `${(ms / 1000).toFixed(1)}${lang === "ar" ? " ثانية" : " s"}`;
 }
@@ -351,11 +390,11 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "store_failed":
       return detail.status === null ? (ar ? "ما تجاوب" : "does not answer") : ar ? `ترجع خطأ ${detail.status}` : `answers error ${detail.status}`;
     case "store_no_checkout":
-      return ar ? `تفتح بس ما تاخذ طلب: ${detail.error}` : `opens but takes no order: ${detail.error}`;
+      return ar ? "تفتح بس ما تاخذ طلب" : "opens but takes no order";
     case "store_no_demo":
       return ar ? "ماكو متجر تجريبي نفتحه" : "no demo store to open";
     case "prime_ok":
-      return detail.syncedAt ? (ar ? `آخر قراءة ${formatTime(detail.syncedAt)}` : `last read ${formatTime(detail.syncedAt)}`) : "";
+      return detail.syncedAt === null ? "" : `${ar ? "آخر قراءة" : "last read"} ${ago(minutesBetween(detail.syncedAt, nowMs), lang)}`;
     case "prime_login_refused":
       return ar ? "برايم رافض دخولنا" : "Prime refuses our login";
     case "prime_stale":
@@ -364,37 +403,34 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
           ? "ما انقرت أي حالة بعد"
           : "no status read yet"
         : ar
-          ? `ماكو قراءة من ${minutesAr(detail.minutes)}`
-          : `no status read for ${detail.minutes} min`;
+          ? `ماكو قراءة من ${spanWords(detail.minutes, lang)}`
+          : `no status read for ${spanWords(detail.minutes)}`;
     case "prime_errors":
       return ar
         ? `${detail.withError} ربط بيه أخطاء، ${detail.stuck} تعديل معلق`
         : `${detail.withError} with errors, ${detail.stuck} changes waiting`;
     case "prime_no_links":
-      return ar ? "ماكو محل مربوط ببرايم" : "no shop linked to Prime";
+      return ar ? "ماكو متجر مربوط ببرايم" : "no shop linked to Prime";
     case "jobs_ok":
-      return ar ? "كل الشغلات اشتغلت" : "every job ran";
+      return ar ? "كله اشتغل" : "every job ran";
     case "jobs_failed":
-      return detail.problems === 1 ? detail.first : ar ? `${countAr(detail.problems, JOBS_AR)} واكفة` : `${detail.problems} jobs failed`;
+      if (detail.problems > 1) return ar ? `${countAr(detail.problems, JOBS_AR)} ما اشتغلت` : `${detail.problems} jobs did not run`;
+      // A row from before 25 Dec 2026 kept only the English name.
+      return `${detail.job === undefined ? detail.first : jobLabel(detail.job, lang)} ${ar ? "ما اشتغلت" : "did not run"}`;
     case "lists_ok":
       return ar ? `أبطأ وحدة ${seconds(detail.slowestMs, lang)}` : `slowest ${seconds(detail.slowestMs)}`;
     case "lists_slow":
-      return ar ? `${detail.slowest} تاخذ ${seconds(detail.slowestMs, lang)}` : `${detail.slowest} takes ${seconds(detail.slowestMs)}`;
+      return ar ? `${listName(detail.slowest, lang)} تاخذ ${seconds(detail.slowestMs, lang)}` : `${detail.slowest} takes ${seconds(detail.slowestMs)}`;
     case "lists_failed":
-      return ar ? `ما تفتح: ${detail.failed.join("، ")}` : `could not load: ${detail.failed.join(", ")}`;
+      return ar ? `ما تفتح: ${listNames(detail.failed, lang)}` : `could not load: ${listNames(detail.failed, lang)}`;
     case "receipts_none":
       return ar ? "كلشي انفحص" : "all checked";
     case "receipts_waiting":
     case "receipts_long":
-      return ar ? `أطول انتظار ${minutesAr(detail.oldestMinutes)}` : `longest ${detail.oldestMinutes} min`;
+      return ar ? `أطول انتظار ${spanWords(detail.oldestMinutes, lang)}` : `longest ${spanWords(detail.oldestMinutes)}`;
     case "phone_ok":
-      return detail.lastSentAt
-        ? ar
-          ? `آخر تنبيه ${formatTime(detail.lastSentAt)}`
-          : `last sent ${formatTime(detail.lastSentAt)}`
-        : ar
-          ? "ما انرسل شي بآخر يومين"
-          : "none sent in 2 days";
+      if (detail.lastSentAt === null) return ar ? "ما انرسل شي بآخر يومين" : "none sent in 2 days";
+      return `${ar ? "آخر تنبيه" : "last sent"} ${ago(minutesBetween(detail.lastSentAt, nowMs), lang)}`;
     case "phone_some_failed":
       return ar ? `${detail.failedHour} فشلت و${detail.sentHour} وصلت بآخر ساعة` : `${detail.failedHour} failed, ${detail.sentHour} sent this hour`;
     case "phone_failing":
@@ -402,12 +438,18 @@ export function factLine(detail: CheckDetail, lang: ConsoleLang, nowMs: number =
     case "whatsapp_ok":
       return ar ? "الرسائل تطلع" : "messages go out";
     case "whatsapp_refused":
-      return ar ? `إنتراكت رافض من ${ago(minutesSince(detail.since, nowMs) ?? 0, lang)}` : `Interakt refuses since ${formatTime(detail.since)}`;
+      return ar ? `إنتراكت رافض من ${formatTime(detail.since)}` : `Interakt refuses since ${formatTime(detail.since)}`;
     case "off":
       return ar ? "ساكت، بلا تنبيهات" : "silent, no alerts";
     case "check_failed":
       return ar ? "الفحص نفسه ما اشتغل" : "the check itself could not run";
   }
+}
+
+/** The fact as a check stores it and the phone alert says it: in English, and with why the store took no order. */
+export function storedFact(detail: CheckDetail): string {
+  const fact = factLine(detail, "en");
+  return detail.code === "store_no_checkout" ? `${fact}: ${detail.error}` : fact;
 }
 
 /** Which tone a state draws in. */

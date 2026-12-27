@@ -20,7 +20,13 @@ const PIECES = [
     { x: "90%", delay: 0.3, rotate: -55, ink: false },
 ] as const;
 
-export function PhoneReadyScreen({ status, saving, onOpen }: { status: FoundationStatus | null; saving: boolean; onOpen: () => void }) {
+export function PhoneReadyScreen({ top, status, saving, onOpen }: {
+    /** A line above everything (the email still to confirm). */
+    top?: React.ReactNode;
+    status: FoundationStatus | null;
+    saving: boolean;
+    onOpen: () => void;
+}) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const still = useReducedMotion();
@@ -41,6 +47,7 @@ export function PhoneReadyScreen({ status, saving, onOpen }: { status: Foundatio
                 </div>
             )}
             <div className="relative mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))]">
+                {top}
                 <header dir={dir} className="flex items-center">
                     <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={84} height={26} unoptimized priority className="dark:invert" />
                 </header>

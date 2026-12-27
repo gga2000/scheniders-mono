@@ -6,6 +6,8 @@ import { Package3Sample } from "./package-3-sample";
 import { PlansSample } from "./plans-sample";
 import { StatusSample } from "./status-sample";
 import { SetupSample } from "@/components/setup/setup-sample";
+import { CloseDaySample } from "@/components/payments/close-day-sample";
+import { ReceiptReadsSample } from "@/components/payments/receipt-reads-sample";
 import { MyWorkSample } from "@/components/my-work/my-work-sample";
 import { WhoCanDoWhatSample } from "@/components/team/who-can-do-what-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
@@ -38,14 +40,14 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     key: "status",
     title: "System status",
     page: "/status",
-    note: "Prime refusing our login for 90 minutes, WhatsApp off on purpose, everything else running. The buttons change nothing here.",
+    note: "Prime refusing our login for 90 minutes, two receipts waiting too long, WhatsApp not watched. The buttons change nothing here.",
     render: () => <StatusSample />,
   },
   {
     key: "my-work",
     title: "My work",
     page: "/my-work",
-    note: "Noor's Wednesday: one late call, two chats, three shops in trouble, a receipt, the day ring and the team.",
+    note: "Noor's Wednesday: one late call, two chats, three shops in trouble, two receipts, the day ring and the team.",
     render: () => <MyWorkSample />,
   },
   {
@@ -54,6 +56,20 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     page: "/setup",
     note: "Noor on the phone with a new perfume shop: products and logo done, delivery prices next. Save prices and Send work on this page only.",
     render: () => <SetupSample />,
+  },
+  {
+    key: "close-day",
+    title: "Close the day",
+    page: "/payments",
+    note: "Payments, Today tab: type what the Qi and Zain Cash apps say beside our receipts. Yesterday is 25,000 apart; press the days at the top.",
+    render: () => <CloseDaySample />,
+  },
+  {
+    key: "receipt-reads",
+    title: "Receipts are read automatically",
+    page: "/payments",
+    note: "Payments, Receipts tab: one receipt was added automatically and waits for a second look; the other has two red checks, so a person decides. The buttons save nothing here.",
+    render: () => <ReceiptReadsSample />,
   },
   {
     key: "who-can-do-what",

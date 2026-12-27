@@ -15,7 +15,9 @@ import { choosePlanHref } from "@/lib/billing/lock-routes";
 import { cn } from "@/lib/utils";
 import { Mail, Phone, UserPlus, Trash2, Clock, Copy, Check, RotateCw, MessageCircle, Users } from "lucide-react";
 import { StepUpDialog } from "@/components/auth/step-up-dialog";
-import { asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
+import { isEmailUnproven } from "@/lib/email-unproven";
+import { asksForOwnEmail, asksForStepUp, withStepUpToken } from "@/lib/team-admin-client";
+import { useConfirmEmailStore } from "@/store/use-confirm-email-store";
 
 interface Invite {
     id: string;
@@ -79,8 +81,9 @@ export function GoogleInvitesCard({
      */
     inDialog?: boolean;
 }) {
-    const { tenantId } = useAuth();
+    const { tenantId, user } = useAuth();
     const { t } = useLanguage();
+    const askForEmail = useConfirmEmailStore((s) => s.show);
     // Google Play's copy of the app sells no plan, so there it only says the team is full.
     const playApp = usePlayApp();
     const [invites, setInvites] = useState<Invite[]>([]);
@@ -147,6 +150,8 @@ export function GoogleInvitesCard({
             const json = await res.json().catch(() => ({}));
             if (!res.ok && asksForStepUp(json)) {
                 setStepUpFor({ kind: "invite" });
+            } else if (!res.ok && asksForOwnEmail(json)) {
+                askForEmail("team");
             } else if (!res.ok) {
                 toast.error(t("team.invite.failed"), json.error || t("team.invite.tryAgain"));
                 if (json.code === "team_limit") load();
@@ -185,6 +190,10 @@ export function GoogleInvitesCard({
             const json = await res.json().catch(() => ({}));
             if (!res.ok && asksForStepUp(json)) {
                 setStepUpFor({ kind: "resend", invite });
+                return;
+            }
+            if (!res.ok && asksForOwnEmail(json)) {
+                askForEmail("team");
                 return;
             }
             if (!res.ok) {
@@ -255,6 +264,19 @@ export function GoogleInvitesCard({
                 </div>
             )}
             {!inDialog && <p className="text-sm text-muted-foreground mb-5"><bdi>{t("team.invite.cardDesc")}</bdi></p>}
+
+            {isEmailUnproven(user) && (
+                <div data-testid="team-confirm-email" className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-[#fbeccf] px-4 py-3">
+                    <p className="text-sm font-medium text-[#1d1715]"><bdi>{t("confirmEmail.team.line")}</bdi></p>
+                    <button
+                        type="button"
+                        onClick={() => askForEmail("team")}
+                        className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[#1d1715] px-3 text-sm font-semibold text-white transition-colors hover:bg-black"
+                    >
+                        {t("confirmEmail.team.button")}
+                    </button>
+                </div>
+            )}
 
             {full && (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">

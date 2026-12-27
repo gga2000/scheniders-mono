@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { warning: H
 vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn() } }));
 vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { bulkUpdateStatus: H.bulk, bulkUpdateScheduledDate: H.reschedule } }));
 
-vi.mock("@/hooks/use-orders-query", () => ({ orderKeys: { lists: () => ["orders", "list"] }, catchUpAfterOwnWrite: H.catchUp }));
+vi.mock("@/hooks/use-orders-query", () => ({ orderKeys: { lists: () => ["orders", "list"] }, waitingBeforeKeys: { all: ["orders", "list", "waiting"] }, catchUpAfterOwnWrite: H.catchUp }));
 
 import { createBulkActions } from "./bulk-actions";
 
@@ -136,5 +136,16 @@ describe("bulkArchive", () => {
         expect(H.not).toHaveBeenCalledWith("status", "in", "(confirmed,in_transit,return_pending)");
         expect(result).toEqual({ success: true, archivedIds: ["done"] });
         expect(H.warning).toHaveBeenCalledWith("orders.toast.notArchived", "orders.toast.notArchivedOpen");
+    });
+
+    it("takes them out of the list and out of the orders still waiting", async () => {
+        H.archived = ["old"];
+        const queryClient = new QueryClient();
+        const rows = [order("old", { status: "new" }), order("other", { status: "new" })];
+        queryClient.setQueryData(["orders", "list"], rows);
+        queryClient.setQueryData(["orders", "list", "waiting", "t1"], rows);
+        await actions(rows, queryClient).bulkArchive(["old"]);
+        expect(queryClient.getQueryData(["orders", "list"])).toEqual([rows[1]]);
+        expect(queryClient.getQueryData(["orders", "list", "waiting", "t1"])).toEqual([rows[1]]);
     });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { chromeString } from "../../../helpers/chrome-strings";
 import { LocaleSwitch } from "../../../helpers/locale-switch";
 import { MaterialIcon, WhatsAppIcon } from "../../../helpers/primitives";
@@ -9,10 +10,19 @@ import { Photo } from "./photo";
 import { t4String } from "./strings";
 import type { Chrome } from "./use-chrome";
 
+interface MenuPanelProps {
+  chrome: Chrome;
+  className: string;
+  /** Categories show their photos. */
+  photos?: boolean;
+  /** A picture between the links and the foot. */
+  art?: ReactNode;
+}
+
 /** The full-screen menu of these looks: categories large, then the pages,
  *  search, WhatsApp and the language. Each look dresses it with its own
  *  class (`t4d-menu` …); the parts and the order are the same. */
-export function MenuPanel({ chrome, className, photos = false }: { chrome: Chrome; className: string; photos?: boolean }) {
+export function MenuPanel({ chrome, className, photos = false, art }: MenuPanelProps) {
   if (!chrome.open) return null;
   const { locale, close } = chrome;
   return (
@@ -63,6 +73,7 @@ export function MenuPanel({ chrome, className, photos = false }: { chrome: Chrom
           </li>
         </ul>
       </nav>
+      {art}
       <div className="t4-menu-foot">
         {chrome.whatsappHref && (
           <a href={chrome.whatsappHref} target="_blank" rel="noopener noreferrer">

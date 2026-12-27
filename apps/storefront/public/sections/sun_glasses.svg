@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Glasses over a sunny photo section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#fdfaf3"/>
+  <path d="M0 200V120L120 84L320 140V200Z" fill="#f3ead7"/>
+  <g transform="translate(34 62) scale(1.05)"><path d="M8 6H62C68 6 70 12 68 24C66 42 56 50 36 50S6 42 3 24C1 12 3 6 8 6ZM98 6H152C157 6 159 12 157 24C154 42 144 50 124 50S94 42 92 24C90 12 92 6 98 6Z" fill="#ffb84d" stroke="#15130f" stroke-width="7"/><path d="M68 18Q80 10 92 18" fill="none" stroke="#15130f" stroke-width="7"/></g>
+  <rect x="214" y="28" width="82" height="18" rx="6" fill="#15130f"/>
+  <rect x="232" y="160" width="64" height="24" rx="12" fill="#15130f"/>
+</svg>

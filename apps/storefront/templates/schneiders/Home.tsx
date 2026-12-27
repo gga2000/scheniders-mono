@@ -120,7 +120,7 @@ export default function SchneidersHome({ tenant, products, categories }: Templat
                 aria-label="WhatsApp"
                 className="bento-card-sm bg-white text-bk-ink w-14 h-14 rounded-xl flex items-center justify-center hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none active:translate-y-[2px] active:translate-x-[2px] transition-all"
               >
-                <WhatsAppIcon className="w-6 h-6 text-bk-decor-a" />
+                <WhatsAppIcon shadow className="w-6 h-6 text-bk-decor-a" />
               </a>
             )}
             {secondaryKind === "call" && phone && (

@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { LogOut, RefreshCw, Store } from "lucide-react";
 import { AuthCardHeading, AuthCardShell } from "@/components/auth/auth-card-shell";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { SIGNUP_WITH_GOOGLE } from "@/lib/signup-paths";
 
 /**
  * Shown when someone is signed in but no shop was found for the account. A profile
  * read that failed on a weak connection lands here too, so trying again comes first.
+ * `withGoogle`: the account came with Google, which can open a shop of its own.
  */
-export function AccountNotProvisioned({ email, onSignOut }: { email?: string | null; onSignOut: () => void }) {
+export function AccountNotProvisioned({ email, withGoogle, onSignOut }: { email?: string | null; withGoogle: boolean; onSignOut: () => void }) {
     const { t } = useLanguage();
     const dir = useTextDir();
 
@@ -35,6 +38,16 @@ export function AccountNotProvisioned({ email, onSignOut }: { email?: string | n
                         <RefreshCw className="h-4 w-4" aria-hidden="true" />
                         <bdi>{t("auth.denied.retry")}</bdi>
                     </button>
+                    {withGoogle && (
+                        <Link
+                            href={SIGNUP_WITH_GOOGLE}
+                            data-testid="open-shop-with-google"
+                            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#1E1E1E] text-[14px] font-semibold text-[#1E1E1E] transition-colors hover:bg-[#FAF8F3]"
+                        >
+                            <Store className="h-4 w-4" aria-hidden="true" />
+                            <bdi>{t("auth.missing.openShop")}</bdi>
+                        </Link>
+                    )}
                     <button
                         type="button"
                         onClick={onSignOut}

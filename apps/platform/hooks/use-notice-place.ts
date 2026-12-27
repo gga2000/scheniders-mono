@@ -1,12 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import { openWindows } from "@/lib/open-windows";
 
 /** Where the notices stand: the top right corner, or the bottom middle while a window covers that corner. */
 export type NoticePlace = "corner" | "bottom";
 
-/** Every window says what it is, wherever it comes from. One on its way out no longer counts. */
-const WINDOW = "[role='dialog']:not([data-state='closed']), [role='alertdialog']:not([data-state='closed'])";
 /** The corner a notice takes on a computer: 380px wide and two lines high, 20px from the edges. */
 const CORNER = { width: 400, height: 110 };
 /** Narrower than this a window is a full sheet with its buttons at the bottom, so the notices stay up. */
@@ -15,10 +14,7 @@ const COMPUTER = 768;
 function windowUnderCorner(): boolean {
     // The till has its own place for them (globals.css).
     if (window.innerWidth < COMPUTER || document.documentElement.dataset.screen === "till") return false;
-    return Array.from(document.querySelectorAll(WINDOW)).some((element) => {
-        const box = element.getBoundingClientRect();
-        return box.width > 0 && box.top < CORNER.height && box.right > window.innerWidth - CORNER.width;
-    });
+    return openWindows().some((box) => box.width > 0 && box.top < CORNER.height && box.right > window.innerWidth - CORNER.width);
 }
 
 /**

@@ -20,7 +20,7 @@ function ask(data: object, origin = EDITOR): void {
 describe("PreviewSettingSpot", () => {
   beforeEach(() => {
     post.mockReset();
-    root = createRoot(document.createElement("div"));
+    root = createRoot(document.body.appendChild(document.createElement("div")));
     vi.spyOn(document, "referrer", "get").mockReturnValue(`${EDITOR}/`);
     Element.prototype.scrollIntoView = vi.fn();
     Object.defineProperty(window, "parent", { configurable: true, value: { postMessage: post } });
@@ -50,6 +50,20 @@ describe("PreviewSettingSpot", () => {
     act(() => root.render(<PreviewSettingSpot />));
     ask({ part: "discount", coupon: { code: "HALA", type: "percent", value: 10 } });
     await vi.waitFor(() => expect(useCart.getState().coupon?.code).toBe("HALA"));
+  });
+
+  it("writes the governorate the merchant is pricing in the form's address box", () => {
+    const written = vi.fn();
+    act(() =>
+      root.render(
+        <>
+          <textarea name="address" value="" onChange={(e) => written(e.target.value)} />
+          <PreviewSettingSpot />
+        </>,
+      ),
+    );
+    ask({ part: "delivery", governorate: "BA" });
+    expect(written.mock.calls).toEqual([["البصرة"]]);
   });
 
   it("ignores other pages and unknown parts", async () => {

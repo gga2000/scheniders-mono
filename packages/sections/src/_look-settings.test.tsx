@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { AnySectionDefinition, SectionRenderContext } from "./_types";
 import { fixtureTenant, productRuntime, saleProduct } from "./_pdp-fixtures";
@@ -39,6 +39,12 @@ function sectionOf(type: LookSection): { def: AnySectionDefinition; settings: st
   return { def, settings: Object.keys(def.schema.shape).filter((key) => key !== "look_id") };
 }
 
+// jsdom has neither. A foot with moving water asks whether it is on the screen,
+// and whether to stand still.
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+});
 afterEach(cleanup);
 
 /** The top-level props a drawing asked for, the opened menus included. */

@@ -79,7 +79,8 @@ describe("guide checking panel (Ali, 16 Dec)", () => {
     it("opens with ?guide-debug=1, says where the guide stands and what the record holds", async () => {
         nav.params = new URLSearchParams("guide-debug=1");
         show();
-        expect(screen.getByTestId("guide-debug-stage").textContent).toBe("Basics step 2 of 3: First product (photo, price, stock)");
+        // Name and logo in, no look kept yet: the look card comes before the first product.
+        expect(screen.getByTestId("guide-debug-stage").textContent).toBe("The look card right after the logo: three looks for the trade");
         expect(screen.getByText("#100200 · admin")).toBeTruthy();
         await waitFor(() => expect(screen.getByTestId("guide-debug-step-story_done").textContent).toContain("+40s"));
         expect(localStorage.getItem("fermiGuideDebug")).toBe("1");

@@ -9,8 +9,10 @@ import { toast } from "@/hooks/use-toast";
 import type { PhotoGroup } from "@/lib/product-photos/edit-groups";
 import type { PhotoEditOffer } from "@/lib/product-photos/edits";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
+import { cn } from "@/lib/utils";
 import { CompareEnd } from "./compare-end";
 import { CompareOne } from "./compare-one";
+import { DISPLAY } from "./display-font";
 
 interface ComparePhotosProps {
     /** Every photo of them is of a product in the list. */
@@ -29,7 +31,7 @@ interface ComparePhotosProps {
 }
 
 /** The new photos, one product after the other, each beside the merchant's own. */
-export function ComparePhotos({ edits: { offer, groups, start, keep, turnDown }, products, startWith, used, onUsed, onSet, onClose, onMore }: ComparePhotosProps) {
+export function ComparePhotos({ edits: { offer, groups, start, startSet, keep, turnDown }, products, startWith, used, onUsed, onSet, onClose, onMore }: ComparePhotosProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     /** The photo being decided, as it was: the list moves on before the tick is drawn. */
@@ -66,8 +68,8 @@ export function ComparePhotos({ edits: { offer, groups, start, keep, turnDown },
                             <X className="h-5 w-5" aria-hidden />
                         </button>
                         <div className="min-w-0 flex-1 text-center">
-                            <h1 className="truncate text-lg font-bold leading-snug">
-                                {current.state === "working" ? t("photos.pro.working", { count: others.length + 1 }) : t("photos.compare.title")}
+                            <h1 className={cn(DISPLAY, "truncate text-xl leading-snug")}>
+                                {current.state === "working" ? t("photos.pro.working", { count: others.length + 1 }) : t("photos.wall.choose")}
                             </h1>
                             <p className="flex justify-center gap-1.5 text-sm text-[var(--foreground-muted)]">
                                 <span className="truncate">{products.find((product) => product.id === current.productId)?.name}</span>
@@ -88,6 +90,7 @@ export function ComparePhotos({ edits: { offer, groups, start, keep, turnDown },
                         offer={held?.offer ?? offer}
                         others={others}
                         start={start}
+                        startSet={startSet}
                         keep={keep}
                         onDeciding={(deciding) => setHeld(deciding ? { group: current, offer } : null)}
                         onUsed={({ result_url }) => {

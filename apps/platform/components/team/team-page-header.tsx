@@ -27,7 +27,7 @@ export function TeamPageHeader({ isConnected, refreshing, onRefresh, timeRange, 
         >
             <div>
                 <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-bold text-[#1E1E1E] dark:text-white">{t("team.title")}</h1>
+                    <h1 className="text-2xl font-bold text-[#1E1E1E] dark:text-white max-md:hidden">{t("team.title")}</h1>
                     <LiveIndicator isConnected={isConnected} />
                 </div>
                 <p className="text-sm text-[#6B6B6B] dark:text-gray-400 mt-0.5">{t("team.subtitle")}</p>

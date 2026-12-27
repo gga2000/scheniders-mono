@@ -13,6 +13,7 @@ import { NeedsMoneyTab } from "@/components/payments/needs-money-tab";
 import { GiveTab } from "@/components/payments/give-tab";
 import { TodayTab } from "@/components/payments/today-tab";
 import { useNeedsMoney } from "@/hooks/use-needs-money";
+import { useReceiptReads } from "@/hooks/use-receipt-reads";
 import { useReceiptsQueue } from "@/hooks/use-receipts-queue";
 import { ConsoleLangProvider, useMerchantsLang, useT } from "@/lib/console-lang";
 import { MerchantsLangSwitch } from "@/components/merchants/merchants-lang-switch";
@@ -51,9 +52,10 @@ function PaymentsDeskPage({ langSwitch }: { langSwitch: ReactNode }) {
   }
   const { role } = useAdminAuth();
   const canHaveAlerts = role ? hasPermission(role, "handle_support") : false;
+  const selfAdded = useReceiptReads(role ? hasPermission(role, "check_payments") : false).data?.reads.filter((read) => read.credited_at !== null).length ?? 0;
   // Receipts and Needs money say how many wait, from the same reads as the tabs themselves.
   const counts: Partial<Record<PaymentsDeskTab, number>> = {
-    receipts: useReceiptsQueue().data?.length ?? 0,
+    receipts: (useReceiptsQueue().data?.length ?? 0) + selfAdded,
     "needs-money": useNeedsMoney().data?.shops.length ?? 0,
   };
 

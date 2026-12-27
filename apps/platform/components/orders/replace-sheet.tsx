@@ -328,17 +328,17 @@ export function ReplaceSheet({ open, onClose, orderNumber, lines, swap = null, d
             <ProductPicker
                 open={pickerOpen}
                 onClose={() => setPickerOpen(false)}
-                onSelect={(p) =>
+                onPick={(lines) =>
                     setOutItems((items) => [
                         ...items,
-                        {
+                        ...lines.map((p) => ({
                             productId: p.product_id,
                             variantId: p.variant_id ?? null,
                             variantName: p.variant_name ?? null,
                             name: p.name,
                             price: p.price,
                             quantity: p.quantity,
-                        },
+                        })),
                     ])
                 }
             />

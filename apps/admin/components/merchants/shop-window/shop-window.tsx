@@ -474,6 +474,7 @@ function ShopWindowLoaded({
               waiting: writing,
               onOpen: openForm,
             }}
+            now={now}
           />
           <PinnedNoteCard notes={notes} onOpen={() => showNotes(false)} />
           <ShopFactsCard data={data} />

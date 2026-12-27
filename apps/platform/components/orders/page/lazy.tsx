@@ -13,10 +13,6 @@ export const SavedViewsTabs = dynamic(
     () => import("@/components/orders/saved-views-tabs").then(mod => ({ default: mod.SavedViewsTabs })),
     { ssr: false, loading: () => <div className="w-48 h-10 animate-pulse bg-muted/20 rounded-xl" /> }
 );
-export const StickyFilterBar = dynamic(
-    () => import("@/components/orders/sticky-filter-bar").then(mod => ({ default: mod.StickyFilterBar })),
-    { ssr: false, loading: () => <div className="w-full h-14 animate-pulse bg-muted/20 rounded-2xl" /> }
-);
 export const ScrollToTopButton = dynamic(
     () => import("@scheniders/ui/scroll-to-top-button").then(mod => ({ default: mod.ScrollToTopButton })),
     { ssr: false, loading: () => <div className="hidden" /> }

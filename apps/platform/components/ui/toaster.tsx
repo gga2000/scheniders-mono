@@ -8,16 +8,19 @@ import {
     ToastAction,
     ToastViewport,
 } from "@/components/ui/toast";
+import { PhoneToast } from "@/components/ui/phone-toast";
 import { useToast, dismissToast, updateToast, type ToastVariant } from "@/hooks/use-toast";
 import { useErrorText } from "@/hooks/use-error-text";
 import { useNoticePlace } from "@/hooks/use-notice-place";
 import { useLanguage } from "@/hooks/use-language";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { AnimatePresence } from "framer-motion";
 
 export function Toaster() {
     const { toasts } = useToast();
     const { t } = useLanguage();
+    const isMobile = useIsMobile();
     const errorText = useErrorText();
     const place = useNoticePlace(toasts.length > 0);
     const barHeight = useGuideSetup((s) => s.bottomInset);
@@ -26,6 +29,25 @@ export function Toaster() {
         variant === "error" || variant === "warning" ? errorText(text) : text;
     // dir="auto" per line: an Arabic toast keeps its full stop and numbers in
     // order, an English one stays LTR; text-left keeps the app's alignment.
+
+    if (isMobile) {
+        return (
+            <ToastProvider swipeDirection="up" duration={5000}>
+                <AnimatePresence>
+                    {toasts.map((item, index) => (
+                        <PhoneToast
+                            key={item.id}
+                            toast={item}
+                            title={shown(item.variant, item.title)}
+                            description={item.description && shown(item.variant, item.description)}
+                            newest={index === 0}
+                        />
+                    ))}
+                </AnimatePresence>
+                <ToastViewport label={t("toast.regionLabel")} className="p-0 sm:left-0 sm:right-0 sm:top-0 sm:max-w-none" />
+            </ToastProvider>
+        );
+    }
 
     return (
         <ToastProvider swipeDirection="right" duration={5000}>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { authedFetch, readApiJson } from "@/lib/authed-fetch";
-import { photoEditOffer, photoEditRefused, type PhotoEditAction, type PhotoEditOffer, type PhotoEditRefusal, type StartPhotoEditRequest } from "./edits";
+import { PHOTO_EDIT_REFUSALS, photoEditOffer, photoEditRefused, type PhotoEditAction, type PhotoEditOffer, type PhotoEditRefusal, type StartMany, type StartPhotoEditRequest } from "./edits";
+import { shopLook, type ShopLook } from "./shop-look";
 
 /** The phone's side of app/api/products/photo-edits. Every call may be sent again: the server does it once. */
 const PATH = "/api/products/photo-edits";
@@ -44,6 +45,16 @@ export async function startPhotoEdit(edit: StartPhotoEditRequest): Promise<void>
 }
 
 const kept = z.object({ feeIqd: z.number(), freeLeft: z.number(), packLeft: z.number() });
+
+/** Have photos of many products made. Says why for each one that was not started. */
+export async function startManyPhotos(many: StartMany): Promise<PhotoEditRefusal[]> {
+    return z.object({ refused: z.array(z.enum(PHOTO_EDIT_REFUSALS)) }).parse(await post(`${PATH}/many`, many)).refused;
+}
+
+/** Keep the look that every new photo of the shop gets. */
+export async function saveShopLook(look: ShopLook): Promise<ShopLook> {
+    return z.object({ shopLook }).parse(await post(`${PATH}/look`, look)).shopLook;
+}
 
 /** Put a new photo on its product. Says what it cost and how many free ones are left. */
 export async function keepPhotoEdit(id: string): Promise<z.infer<typeof kept>> {

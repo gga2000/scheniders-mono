@@ -56,7 +56,7 @@ export function AvgTimePerStage({ metrics, periodLabel }: AvgTimePerStageProps) 
                     return (
                         <div key={m.label} className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-muted font-medium truncate pr-2">{translatedLabel}</span>
+                                <span className="min-w-0 pr-2 text-xs font-medium text-muted">{translatedLabel}</span>
                                 <div className="flex items-center gap-2 shrink-0">
                                     <bdi className="text-sm font-bold text-foreground whitespace-nowrap">{formatHours(m.avgHours, t)}</bdi>
                                     <span className="text-[10px] text-muted whitespace-nowrap">{t("dashboard.avgTime.sample", { count: m.sampleSize })}</span>

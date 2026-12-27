@@ -257,10 +257,13 @@ export function MenuDrawer({
                       className={cn("group flex min-h-[4.5rem] items-center gap-4 py-2", flow)}
                     >
                       <span className={cn("flex min-w-0 flex-1 flex-col", align)}>
-                        <span className="truncate font-bk-display text-2xl font-black leading-tight tracking-tight transition-transform duration-bk-base group-active:translate-x-0.5 motion-reduce:transition-none">
+                        {/* Room above and under the line: a heavy Arabic face
+                            hangs its dots lower than the line, and cut off
+                            «بناتي» reads «بناتى». */}
+                        <span className="-my-1.5 truncate py-1.5 font-bk-display text-2xl font-black leading-tight tracking-tight transition-transform duration-bk-base group-active:translate-x-0.5 motion-reduce:transition-none">
                           {c.label}
                         </span>
-                        <span className="font-bk-body text-sm tabular-nums text-bk-ink-soft">
+                        <span className={cn("font-bk-body text-sm tabular-nums text-bk-ink-soft", rtl && "[direction:rtl]")}>
                           {countLabel(c.count, locale)}
                         </span>
                       </span>

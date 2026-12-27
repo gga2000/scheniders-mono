@@ -31,7 +31,7 @@ test("a new box is matched to its product once, photographed, and known the next
 
     await openPhotos(page);
     await expect(page.getByText("0 من 2 بيها صورة")).toBeVisible();
-    await page.getByRole("button", { name: "ابدأ الجولة على الرف" }).click();
+    await page.getByRole("button", { name: "صوّر على الرف" }).click();
 
     await expect(page.getByText("هذا الباركود مو محفوظ عندك")).toBeVisible();
     await page.getByRole("button", { name: /عطر العود/ }).click();
@@ -53,7 +53,7 @@ test("a new box is matched to its product once, photographed, and known the next
     expect(picture.headers.get("content-type")).toBe("image/jpeg");
 
     // The next walk knows the box by its code.
-    await page.getByRole("button", { name: "ابدأ الجولة على الرف" }).click();
+    await page.getByRole("button", { name: "صوّر على الرف" }).click();
     await expect(page.getByText("انعرف من الباركود، هسه صوّره")).toBeVisible();
 });
 
@@ -87,8 +87,8 @@ test("on a computer the photos on it come first, and the camera second", async (
     await addProduct(shop, { name: "عطر المسك" });
     const page = await people.merchant(shop.owner);
     await page.goto("/products/photos");
-    await expect(page.getByRole("img", { name: "كود يفتح هاي الصفحة على موبايلك" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "ابدأ الجولة على الرف" })).toHaveCount(0);
+    await expect(page.getByTestId("photo-drop")).toBeVisible();
+    await expect(page.getByRole("button", { name: "صوّر على الرف" })).toHaveCount(0);
 
     // A product's row asks for its photos, and it is already chosen.
     const chooser = page.waitForEvent("filechooser");
@@ -107,7 +107,9 @@ test("on a computer the photos on it come first, and the camera second", async (
     await expect.poll(async () => (await photosOf(product.id)).product_images.length, { timeout: 40_000 }).toBe(1);
     expect((await photosOf(product.id)).image_url).toContain(`gallery/${product.id}/`);
 
-    // The camera is still there for who wants it.
+    // The phone is offered for the camera, and the computer's own is still there for who wants it.
+    await page.getByRole("button", { name: "صوّر من موبايلك" }).click();
+    await expect(page.getByRole("img", { name: "كود يفتح هاي الصفحة على موبايلك" })).toBeVisible();
     await page.getByRole("button", { name: "أو صوّر بكاميرا الكمبيوتر" }).click();
     await expect(page.getByRole("button", { name: "سدّ الكاميرا" })).toBeVisible();
 });

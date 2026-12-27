@@ -347,8 +347,8 @@ function FeatureEditor({
 
   return (
     <Panel title={title} aside={<CloseButton onClose={onClose} />}>
-      <p className="name-dir mb-2 text-[13px] text-foreground/70">{t("Opens from this plan up:", "تنفتح من هالخطة وفوك:")}</p>
-      <div role="radiogroup" aria-label={t("Lowest plan", "أقل خطة")} data-slide-pick="" className="grid grid-cols-3 gap-1 rounded-2xl bg-foreground/[0.05] p-1 [--pick-bg:#1E1E1E] dark:[--pick-bg:white] [--pick-radius:12px]">
+      <p className="name-dir mb-2 text-[13px] text-foreground/70">{t("Opens from this plan up:", "تنفتح من هالباقة وفوك:")}</p>
+      <div role="radiogroup" aria-label={t("Lowest plan", "أقل باقة")} data-slide-pick="" className="grid grid-cols-3 gap-1 rounded-2xl bg-foreground/[0.05] p-1 [--pick-bg:#1E1E1E] dark:[--pick-bg:white] [--pick-radius:12px]">
         {EDITABLE_PLANS.map((plan) => (
           <button
             key={plan}
@@ -373,7 +373,7 @@ function FeatureEditor({
       )}
       <div className="mt-4 min-h-[72px] rounded-2xl bg-foreground/[0.04] p-3">
         {min === current ? (
-          <p className="name-dir text-[13px] text-foreground/70">{t("Pick another plan to see who it touches.", "اختار خطة ثانية حتى تشوف منو يلمس.")}</p>
+          <p className="name-dir text-[13px] text-foreground/70">{t("Pick another plan to see who it touches.", "اختار باقة ثانية حتى تشوف منو يلمس.")}</p>
         ) : loading ? (
           <p className="flex items-center gap-2 text-[13px] text-foreground/70">
             <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />

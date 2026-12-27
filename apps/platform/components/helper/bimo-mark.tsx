@@ -6,8 +6,17 @@ import { cn } from "@/lib/utils";
 
 /** Milliseconds from the panel closing until he is out of it and its edge has passed the button (`leave` in lib/helper/bimo/acts.ts). */
 const COMES_HOME = 280;
+/** Milliseconds until he has poured out onto the page (`comesOut` in lib/helper/bimo/page/ways.ts), and between his two footprints. */
+const [HAS_LEFT, STEP] = [900, 160];
 /** Milliseconds between two blinks, at the least and at the most. */
 const [SOONEST, LATEST] = [6_000, 14_000];
+/** The corner of each footprint, and which way it goes for one step. */
+const PRINTS = [
+    { x: 29, y: 45, steps: "group-hover:-translate-y-[23px]" },
+    { x: 54, y: 22, steps: "group-hover:translate-y-[23px]" },
+] as const;
+/** The app's own transition for everything knows nothing of moves (app/globals.css). */
+const MOVES = "transition-[translate,scale]! ease-[var(--motion-ease-pop)]!";
 
 const isStill = () => document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -16,20 +25,23 @@ const isStill = () => document.hidden || window.matchMedia("(prefers-reduced-mot
  * and a little turned, because at this size two tall ones in the middle read as
  * a pause sign. Neon on black in the light app, black on neon in the dark one,
  * so he stands out on both. Inside a `group`, he opens his eyes wide when the
- * pointer comes. He blinks now and then; while he is `away` in his panel the
- * drop is empty, and he lands in it when he comes back.
+ * pointer comes. He blinks now and then. While he is in his `panel` the drop is
+ * empty; while he is out on the `page` two footprints say so. He lands in it
+ * when he comes back.
  */
-export function BimoMark({ away = false, className }: { away?: boolean; className?: string }) {
+export function BimoMark({ at = "home", className }: { at?: "home" | "panel" | "page"; className?: string }) {
+    const isOut = at === "page";
     const dropRef = useRef<SVGSVGElement>(null);
     const eyesRef = useRef<SVGGElement>(null);
-    const wasAway = useRef(away);
+    const printsRef = useRef<SVGGElement>(null);
+    const was = useRef(at);
 
     useEffect(() => {
-        const lands = wasAway.current && !away;
-        wasAway.current = away;
-        if (away) return;
-        if (lands && !isStill()) {
-            const landing = { delay: COMES_HOME, duration: MOTION.slow * 1000, easing: springEasing() };
+        const from = was.current;
+        was.current = at;
+        if (at !== "home") return;
+        if (from !== "home" && !isStill()) {
+            const landing = { delay: from === "panel" ? COMES_HOME : 0, duration: MOTION.slow * 1000, easing: springEasing() };
             dropRef.current?.animate([{ scale: "1.18 0.78", translate: "0 4px" }, { scale: "1", translate: "0 0" }], landing);
             // Backwards: they are shut until he lands.
             eyesRef.current?.animate([{ scale: "1 0" }, { scale: "1" }], { ...landing, fill: "backwards" });
@@ -44,7 +56,15 @@ export function BimoMark({ away = false, className }: { away?: boolean; classNam
         };
         rest();
         return () => window.clearTimeout(timer);
-    }, [away]);
+    }, [at]);
+
+    // One foot, and the other.
+    useEffect(() => {
+        if (!isOut || isStill()) return;
+        [...(printsRef.current?.children ?? [])].forEach((print, i) =>
+            print.animate([{ opacity: 0, scale: "0.3" }, { opacity: 1, scale: "1" }], { delay: HAS_LEFT + i * STEP, duration: MOTION.slow * 1000, easing: springEasing(), fill: "backwards" }),
+        );
+    }, [isOut]);
 
     return (
         <svg ref={dropRef} viewBox="8.5 9 84 84" aria-hidden="true" className={cn("shrink-0", className)}>
@@ -55,13 +75,26 @@ export function BimoMark({ away = false, className }: { away?: boolean; classNam
             <g
                 ref={eyesRef}
                 className={cn(
-                    "origin-center fill-[#EFFF00] transition-[translate,scale] duration-(--motion-base) ease-[var(--motion-ease-pop)] [transform-box:fill-box] dark:fill-[#111111]",
-                    away ? "scale-y-0" : "group-hover:translate-y-[7px] group-hover:scale-y-[1.35]",
+                    "origin-center fill-[#EFFF00] [transform-box:fill-box] dark:fill-[#111111]",
+                    MOVES,
+                    at !== "home" ? "scale-y-0" : "group-hover:translate-y-[7px] group-hover:scale-y-[1.35]",
                 )}
             >
                 <rect x="32.75" y="24" width="16.5" height="32" rx="8.25" transform="rotate(5 41 40)" />
                 <rect x="56.75" y="21" width="16.5" height="32" rx="8.25" transform="rotate(5 65 37)" />
             </g>
+            {isOut && (
+                <g ref={printsRef} className="fill-[#EFFF00] dark:fill-[#111111]">
+                    {PRINTS.map(({ x, y, steps }) => (
+                        <g key={x} className={cn("origin-center [transform-box:fill-box]", MOVES, steps)}>
+                            <g transform={`rotate(12 ${x + 8} ${y + 16})`}>
+                                <rect x={x} y={y} width="16" height="21" rx="8" />
+                                <rect x={x + 2} y={y + 24} width="12" height="9" rx="4.5" />
+                            </g>
+                        </g>
+                    ))}
+                </g>
+            )}
         </svg>
     );
 }

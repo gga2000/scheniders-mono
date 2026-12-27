@@ -18,6 +18,7 @@ import { readsRtl } from "../../helpers/reading";
 import { StoreLink } from "../../helpers/store-context";
 import { cn, PRESSABLE } from "../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
+import { titleProps } from "../t4/shell/title";
 import { ScenePhoto, wideOf } from "./shared";
 
 const schema = z.object({
@@ -55,6 +56,7 @@ function PhotoAskRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
   if (!props.image_url) return null;
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
+  const heading = resolveI18n(props.heading_i18n, locale);
   const body = resolveI18n(props.body_i18n, locale);
   const label = resolveI18n(props.button_label_i18n, locale);
   const digits = whatsappDigits(resolveTenantWhatsapp(ctx.tenant) ?? "");
@@ -74,7 +76,9 @@ function PhotoAskRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
       <ScenePhoto src={props.image_url} wide={wide} className={cn("-z-10 object-bottom", wide ? "lg:object-[0%_60%]" : "lg:object-[50%_70%]")} />
       <div className={cn("mx-auto flex w-full max-w-[86rem] flex-col items-end px-6 pt-12 lg:px-14", props.words_top ? "lg:pt-20" : "lg:pt-0", rtl ? "text-right" : "text-left")}>
         <div className="w-full lg:w-[44%]">
-          <h2 className="font-bk-display text-[2.3rem] font-semibold leading-[1.25] text-balance lg:text-[4rem] lg:leading-[1.2]">{resolveI18n(props.heading_i18n, locale)}</h2>
+          <h2 className="font-bk-display text-[2.3rem] font-semibold leading-[1.25] text-balance lg:text-[4rem] lg:leading-[1.2]" {...titleProps(heading)}>
+            {heading}
+          </h2>
           {body && <p className={cn("mt-2 max-w-sm text-pretty leading-relaxed lg:mt-4 lg:text-xl", rtl && "ml-auto")}>{body}</p>}
           {props.href ? (
             <StoreLink href={props.href} className={button}>

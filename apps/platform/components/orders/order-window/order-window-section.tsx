@@ -35,8 +35,8 @@ export const FIELD_TONE = {
 /** The title of a part of the window: a tinted icon tile and the words. */
 export function SectionTitle({ tone, icon, children, className }: { tone: SectionTone; icon: ReactNode; children: ReactNode; className?: string }) {
     return (
-        <span className={cn("flex min-h-6 items-center gap-2 text-[12.5px] font-bold text-foreground/85", className)}>
-            <span aria-hidden="true" className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] [&>svg]:h-3.5 [&>svg]:w-3.5", SECTION_TONE[tone])}>
+        <span className={cn("flex min-h-6 items-center gap-2 text-[12.5px] font-bold text-foreground/85 max-md:min-h-9 max-md:text-[16px]", className)}>
+            <span aria-hidden="true" className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] [&>svg]:h-3.5 [&>svg]:w-3.5 max-md:h-8 max-md:w-8 max-md:rounded-[10px] max-md:[&>svg]:h-[18px] max-md:[&>svg]:w-[18px]", SECTION_TONE[tone])}>
                 {icon}
             </span>
             {children}

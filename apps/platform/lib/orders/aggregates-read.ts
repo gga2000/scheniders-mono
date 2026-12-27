@@ -50,8 +50,11 @@ export function ordersAggregatesParams(tenantId: string | null, filters: OrderFi
 
 export type OrdersAggregatesParams = ReturnType<typeof ordersAggregatesParams>;
 
+/** Every saved answer, whatever its filter: for a change that moves the numbers. */
+export const ORDERS_AGGREGATES_KEY = ["orders", "aggregates"] as const;
+
 export function ordersAggregatesKey(params: OrdersAggregatesParams) {
-    return ["orders", "aggregates", params] as const;
+    return [...ORDERS_AGGREGATES_KEY, params] as const;
 }
 
 /** Status counts, filter options and headline stats, computed by the server as the client's user. */

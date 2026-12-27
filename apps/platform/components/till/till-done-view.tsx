@@ -8,7 +8,9 @@ import { changeInNotes } from "@/lib/till/cart";
 import { formatIqdNumber } from "@scheniders/shared";
 import { printReceipt, receiptDocument, receiptSaved, receiptWhatsAppText, whatsAppReceiptLink, type ReceiptData } from "@/lib/till/receipt";
 import { cn } from "@/lib/utils";
-import { INK_BUTTON, NOTE_TILES } from "./till-colors";
+import { RollingNumber } from "@scheniders/ui/rolling-number";
+import { INK_BUTTON } from "./till-colors";
+import { TillNotesFan } from "./till-notes-fan";
 
 interface Props {
     receipt: ReceiptData;
@@ -28,6 +30,7 @@ export function TillDoneView({ receipt, phone, printed, held, onOpenHeld, onNext
     const [typed, setTyped] = useState("");
     const typedPhone = typed.trim() ? normalizeIraqiMobile(typed) : null;
     const sendTo = phone ?? typedPhone;
+    const notes = changeInNotes(receipt.change);
     const cashGiven = receipt.payments.filter((p) => p.method === "cash").reduce((s, p) => s + (p.tendered ?? p.amount), 0);
 
     return (
@@ -40,16 +43,13 @@ export function TillDoneView({ receipt, phone, printed, held, onOpenHeld, onNext
                 {receipt.change > 0 ? (
                     <>
                         <p className="text-base font-semibold opacity-80">{t("till.pay.giveBack")}</p>
-                        <p className="text-[120px] font-bold leading-none tabular-nums tracking-tighter">{formatIqdNumber(receipt.change)}</p>
+                        <p className="text-[120px] font-bold leading-none tabular-nums tracking-tighter"><RollingNumber from={0} value={receipt.change} format={formatIqdNumber} /></p>
                         <p className="text-base opacity-80"><bdi>{t("till.done.gave", { total: formatIqdNumber(receipt.total), cash: formatIqdNumber(cashGiven) })}</bdi></p>
-                        <div className="flex flex-wrap justify-center gap-2">
-                            {changeInNotes(receipt.change).map(({ note, count }) => (
-                                <span key={note} className="inline-flex items-center gap-2 rounded-xl bg-[var(--card-bg)] px-3 py-1.5 text-base font-bold tabular-nums text-foreground">
-                                    <span className="h-2 w-4 rounded-full" style={{ background: NOTE_TILES[note] }} aria-hidden="true" />
-                                    {count} × {formatIqdNumber(note)}
-                                </span>
-                            ))}
-                        </div>
+                        {/* A sum reads from the left in every language. */}
+                        <p dir="ltr" className="text-xl font-bold tabular-nums">
+                            {notes.map(({ note, count }) => (count > 1 ? `${count} × ${formatIqdNumber(note)}` : formatIqdNumber(note))).join(" + ")}
+                        </p>
+                        <TillNotesFan notes={notes} />
                     </>
                 ) : (
                     <>

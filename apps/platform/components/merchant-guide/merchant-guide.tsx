@@ -21,6 +21,10 @@
 // screen and the light shows the field. A shop that is already complete never sees it, unless
 // someone opens any page with ?guide=start to replay it.
 //
+// Right after the logo, the look card (guide-look-step.tsx): three whole
+// looks for what the shop sells, to open and pick from, or to carry on with
+// the shop's own one (Ali's vote, 25 Dec). It is not a step: nothing waits on it.
+//
 // Once the first product is in, a short practice (guide-find-product.tsx)
 // drops the merchant on Orders to find their own way back to it.
 //
@@ -48,12 +52,13 @@ import {
     canRevisit,
     cardBefore,
     foundationDoneCount,
+    lookCardDue,
     nextFoundationStep,
     withProductKept,
     type BasicsCard,
     type FoundationStep,
 } from "@/lib/merchant-guide/foundation";
-import { FOUNDATION_LABELS, STORE_EDITOR_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
+import { FOUNDATION_LABELS, STORE_EDITOR_PATH, STORE_LOOKS_PATH, guideHiddenOn } from "@/lib/merchant-guide/steps";
 import type { GuideAnswers, GuideProgress } from "@/lib/merchant-guide/progress";
 import type { OrdersBand } from "@/lib/merchant-guide/value";
 import { forgetIntroSeen, readIntroSeen, shopFilmFor, writeIntroSeen, type IntroSeen } from "@/lib/merchant-guide/intro-films";
@@ -87,6 +92,8 @@ import {
 
 /** The film and its sample orders: only a new owner's first visit downloads them. */
 const loadIntro = () => import("./guide-intro").then((m) => m.GuideIntro);
+/** The look card and the wall's pictures: downloaded once the logo is in. */
+const loadLookStep = () => import("./guide-look-step").then((m) => m.GuideLookStep);
 
 /** The staff tour ships now: staff who joined before it are not interrupted. */
 const STAFF_TOUR_SINCE = "2026-11-09T00:00:00Z";
@@ -140,6 +147,10 @@ export function MerchantGuide() {
     const [practiceAgain, setPracticeAgain] = useState<"no" | "shown" | "started">("no");
     // «بعدين» on the logo, before the saved record comes back.
     const [logoLaterNow, setLogoLaterNow] = useState(false);
+    // The look card opened again with «رجوع» once it was behind them, and the
+    // card left out for this visit when its download failed.
+    const [lookAgain, setLookAgain] = useState(false);
+    const [lookSkipped, setLookSkipped] = useState(false);
     // «رجوع» from the first step: the welcome questions again, answers kept.
     const [askAgain, setAskAgain] = useState(false);
     const [savingName, setSavingName] = useState(false);
@@ -263,7 +274,11 @@ export function MerchantGuide() {
     const stepShown = viewing !== null && next !== null && status && canRevisit(viewing, next, status) ? viewing : next;
     // The first product is in: a short practice, from Orders to adding the second one.
     const practising = viewing === null && !!status?.product && (!practiceDone || practiceAgain !== "no");
-    const pagedStep = setupStep !== null && !practising && stepShown !== "shop" ? stepShown : null;
+    // The look card, right after the logo: due until a look is picked or the shop's own one kept.
+    const lookPicked = !!progress?.phases.look_picked_at;
+    const lookShowing =
+        setupStep !== null && viewing === null && !practising && !lookSkipped && !!status && (lookAgain || lookCardDue(status, lookPicked));
+    const pagedStep = setupStep !== null && !practising && !lookShowing && stepShown !== "shop" ? stepShown : null;
     const { looking, resume } = useLookAround(pagedStep, pathname);
     const setResume = useGuideSetup((s) => s.setResume);
     useEffect(() => {
@@ -405,6 +420,7 @@ export function MerchantGuide() {
     const showStep = (step: FoundationStep): void => {
         setOpenRequest(null);
         setPracticeAgain("no");
+        setLookAgain(false);
         setViewing(step === next ? null : step);
     };
     // «رجوع» on every card: the way back the merchant came (cardBefore).
@@ -416,6 +432,11 @@ export function MerchantGuide() {
             else if (before === "practice") {
                 setViewing(null);
                 setPracticeAgain(practiceDone ? "shown" : "no");
+            }
+            else if (before === "look") {
+                setOpenRequest(null);
+                setViewing(null);
+                setLookAgain(true);
             }
             else showStep(before);
         };
@@ -471,6 +492,38 @@ export function MerchantGuide() {
                 }}
                 onBack={backFrom("practice")}
                 track={track(null)}
+            />
+        );
+    }
+
+    if (lookShowing) {
+        // The wall is the whole of the card's choice: there the guide waits in its pill.
+        if (pathname === STORE_LOOKS_PATH) {
+            return (
+                <GuidePill
+                    left={pillLeft}
+                    label={t("guide.phase.foundation")}
+                    done={foundationDoneCount(status)}
+                    total={FOUNDATION_STEPS.length}
+                    onOpen={() => router.push("/dashboard")}
+                />
+            );
+        }
+        return (
+            <LazyPart
+                load={loadLookStep}
+                when
+                props={{
+                    tenantId,
+                    onBack: backFrom("look"),
+                    onDone: () => {
+                        setLookAgain(false);
+                        if (!lookPicked) persist({ phases: { ...phases, look_picked_at: new Date().toISOString() } });
+                    },
+                }}
+                // On a dropped connection the steps go on without it, and a later visit asks again.
+                onFail={() => setLookSkipped(true)}
+                silent
             />
         );
     }

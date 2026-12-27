@@ -6,11 +6,10 @@ import QRCode from "qrcode";
 import { BellRing, Smartphone } from "lucide-react";
 import { Switch } from "@scheniders/ui/switch";
 import { useLanguage } from "@/components/providers/language-provider";
-import { supabase } from "@/lib/supabase";
+import { useAppRinging } from "@/hooks/use-app-ringing";
 import { ANDROID_INSTALL_PATH } from "@/lib/android-app";
-import { linkedAppDeviceId, setAppDeviceAlerts } from "@/lib/android-app-client";
+import { linkedAppDeviceId } from "@/lib/android-app-client";
 import { reportOrderError } from "@/lib/order-telemetry";
-import { toast } from "@/hooks/use-toast";
 
 /**
  * The Android app in notification settings. Inside the app: this phone's own
@@ -34,64 +33,9 @@ export function AndroidAppSettings() {
 
 function ThisPhoneRinging({ deviceId }: { deviceId: string }) {
     const { t } = useLanguage();
-    const [on, setOn] = useState<boolean | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [testing, setTesting] = useState(false);
-
-    useEffect(() => {
-        let cancelled = false;
-        void (async () => {
-            const { data, error } = await supabase
-                .from("app_devices")
-                .select("alerts_on")
-                .eq("id", deviceId)
-                .maybeSingle();
-            if (error) throw error;
-            if (!cancelled) setOn(data ? data.alerts_on : null);
-        })().catch((err: unknown) => reportOrderError(err, { operation: "android-app-alerts-read" }));
-        return () => {
-            cancelled = true;
-        };
-    }, [deviceId]);
-
+    const { on, busy, testing, flip, testRing } = useAppRinging(deviceId);
     // Not linked to this person (signed in elsewhere since): nothing to switch.
     if (on === null) return null;
-
-    const flip = async (next: boolean) => {
-        setBusy(true);
-        setOn(next);
-        try {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) throw new Error("no session");
-            setOn(await setAppDeviceAlerts(deviceId, next, session.access_token));
-        } catch (err) {
-            setOn(!next);
-            reportOrderError(err, { operation: "android-app-alerts-write" });
-            toast.error(t("androidApp.ring.failed", "We couldn't save that. Try again."));
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    // Rings this phone through the real path (server, Firebase, the app's
-    // new-orders channel), so a ring proves everything works end to end.
-    const testRing = async () => {
-        setTesting(true);
-        try {
-            const { data, error } = await supabase.rpc("send_app_test_ring", { p_device_id: deviceId });
-            if (error) throw error;
-            if (data) {
-                toast.success(t("androidApp.ring.testSent", "Sent. Your phone rings in a few seconds."));
-            } else {
-                toast.error(t("androidApp.ring.testNotReady", "This phone can't ring yet. Close Fermi and open it again."));
-            }
-        } catch (err) {
-            reportOrderError(err, { operation: "android-app-test-ring" });
-            toast.error(t("androidApp.ring.testFailed", "We couldn't send the test. Try again."));
-        } finally {
-            setTesting(false);
-        }
-    };
 
     return (
         <section className="mt-2 rounded-lg border border-[var(--card-border)] p-3">

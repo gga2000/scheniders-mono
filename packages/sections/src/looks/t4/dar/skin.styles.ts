@@ -19,7 +19,7 @@ export const DAR_SKIN_CSS = `${LETTERS}${S}{--t4-head:700;--t4-find:transparent;
 ${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:4/5;margin-inline:-1rem;border-radius:0!important}
 @media (min-width:900px){${S} [data-section-type=brand_story] section{padding:0;max-width:none}${S} [data-section-type=brand_story] [data-brand-story=plain]{max-width:none;gap:0;padding:0}${S} [data-brand-story=plain]>div:first-child{padding-inline:max(2.5rem,12%)}${S} [data-brand-story=plain]>div:has(>img){aspect-ratio:auto;height:calc(100svh - 4.5rem);margin:0}}
 ${S} :is(.bento-card,input,textarea,select,[data-catalog-rail] button){border-radius:0!important;box-shadow:none!important}
-${S} :is(a,button,select){--bk-radius-pill:0px}
+${S} :is(a,button,select,[data-address] span){--bk-radius-pill:0px}
 ${S} button.border,${S} .t4d-grid-box .border{border-radius:0!important}
 ${S}${ORDER_SHEET},${S}${ORDER_SHEET} .rounded-3xl{border-radius:0}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important;font-weight:700!important}

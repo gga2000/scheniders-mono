@@ -3,6 +3,7 @@ import {
   AUTOMATIC,
   changeTitle,
   entryWords,
+  whoWords,
   groupOrderFees,
   timelineCutoff,
   toTimelineEntries,
@@ -389,5 +390,12 @@ describe("Arabic words (shop window)", () => {
     expect(changeTitle("add_lock_orders", { orders: 25 }, "ar")).toBe("انطى 25 طلب زيادة للمتجر");
     expect(changeTitle("plan_change", { plan: "growth" }, "ar")).toBe("انتقل إلى باقة Team");
     expect(changeTitle("support_view_end", {}, "ar")).toBeNull();
+  });
+});
+
+describe("who did a step", () => {
+  it("names the steps nobody took in the page's language, and a person as they are", () => {
+    expect(["Automatic", "Staff", "The shop", "Receipt reader", "Noor"].map((who) => whoWords(who, "ar"))).toEqual(["تلقائي", "موظف", "المتجر", "قارئ الوصولات", "Noor"]);
+    expect(whoWords("The shop", "en")).toBe("The shop");
   });
 });

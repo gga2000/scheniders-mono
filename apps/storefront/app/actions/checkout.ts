@@ -27,21 +27,22 @@ import {
   toOmsGovernorateCode,
   formatIqdNumber,
 } from "@scheniders/shared";
-import type { StoreConfigV2, AnalyticsConfig, BoxPieceRow } from "@scheniders/shared";
-import { GIFT_WRAP_LINE_KEY, boxLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
+import type { StoreConfigV2, AnalyticsConfig } from "@scheniders/shared";
+import { cartLineKey, checkBoxLine, findDeliveryOption, giftWrapPrice, normalizeGiftMessage, parseDeliverySchedule, productSoldBy } from "@scheniders/shared";
 import { AD_ATTRIBUTION_COOKIE, deserializeAdAttribution } from "@scheniders/shared/ad-attribution";
-import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
+import { isTenantOwnNumber, resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendPurchaseCapi } from "@/lib/capi";
 import { capiRequestContext } from "@/lib/capi-context";
 import { withCapiKeys } from "@/lib/capi-config";
 import { after } from "next/server";
 import { isDraftViewRequest } from "@/lib/draft-view";
-import { captureCart } from "@/lib/cart-capture";
+import { captureCart, markCartRecovered } from "@/lib/cart-capture";
 import { basketDeliveryFee, shopperProduct, shopperVariant, type PlainOfferHit } from "@/lib/shopper-price";
 import { BILLING_PAUSED_HINT, billingPausedMessage, orderPauseMessage, tenantOrderBlock, type TenantOrderGateRow } from "@/lib/tenant-order-gate";
 import { productsSoldByVariant, VariantReadError } from "@/lib/variant-products";
 import { catalogueUnitPrice } from "@/lib/catalogue-line";
+import { readBoxPieces } from "@/lib/box-pieces";
 import { signUpsellProof, upsellProofSecret } from "@/lib/order-upsell-proof";
 import { isTransientDbError, readOrFailure } from "@/lib/transient-db-error";
 import { storefrontAvailable } from "@/lib/storefront-stock";
@@ -82,14 +83,8 @@ export interface CheckoutIssue {
   /** For `price_changed`: the new server price (IQD). */
   new_price?: number;
   /** A box line: which of the product's boxes (its contents key); a
-   *  wrapped line: `GIFT_WRAP_LINE_KEY`. */
+   *  wrapped line: its own (cartLineKey). */
   line_key?: string;
-}
-
-/** The cart's key for a line: a box's contents, or wrapped. */
-function clientLineKey(i: { product_id: string; box_pieces?: string[]; gift_wrap?: boolean }): string | undefined {
-  if (i.box_pieces) return boxLineKey(i.product_id, i.box_pieces);
-  return i.gift_wrap === true ? GIFT_WRAP_LINE_KEY : undefined;
 }
 
 /** What the order comes to now, in IQD. */
@@ -103,7 +98,7 @@ export interface CheckoutTotal {
   couponEnded?: boolean;
 }
 
-interface SubmitCheckoutResult {
+export interface SubmitCheckoutResult {
   success: boolean;
   orderId?: string;
   orderNumber?: string;
@@ -391,7 +386,7 @@ export async function submitCheckout(
   const [tenantRead, existingRead, isBot] = await Promise.all([
     supabase
       .from("tenants")
-      .select("id, status, is_prospect, restrictions, store_config, store_config_v2")
+      .select("id, status, is_prospect, restrictions, contact_phone, store_config, store_config_v2")
       .eq("id", payload.tenantId)
       .maybeSingle(),
     idempotencyKey
@@ -609,50 +604,12 @@ export async function submitCheckout(
   // Build-your-own boxes: every piece named by a box line, looked up
   // tenant-scoped. The box's price is its own product price; what is checked
   // here is that the pieces are real, live and from the box's category.
-  const pieceIds = Array.from(new Set(payload.items.flatMap((i) => i.box_pieces ?? [])));
-  const pieceRows = new Map<string, BoxPieceRow & { name: string }>();
-  if (pieceIds.length > 0) {
-    // A product is in up to six categories (product_categories), so a piece
-    // belongs to the box's category when it is its primary one or one of
-    // its memberships, exactly as the storefront lists it.
-    const [{ data: pieces, error: piecesErr }, { data: memberships, error: membershipErr }] = await Promise.all([
-      supabase
-        .from("products")
-        .select(
-          "id, name, short_name, category_id, box_slots, status, is_visible, is_archived, is_supply, stock_quantity, reserved_quantity, storefront_stock, storefront_sold_out",
-        )
-        .in("id", pieceIds)
-        .eq("tenant_id", payload.tenantId),
-      supabase
-        .from("product_categories")
-        .select("product_id, category_id")
-        .in("product_id", pieceIds)
-        .eq("tenant_id", payload.tenantId),
-    ]);
-    if (piecesErr || !pieces || membershipErr || !memberships) {
-      const err = piecesErr ?? membershipErr;
-      console.error("[checkout] box piece lookup failed:", err);
-      return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(err) };
-    }
-    const memberOf = new Map<string, string[]>();
-    for (const m of memberships) {
-      const list = memberOf.get(m.product_id) ?? [];
-      list.push(m.category_id);
-      memberOf.set(m.product_id, list);
-    }
-    for (const p of pieces) {
-      pieceRows.set(p.id, {
-        id: p.id,
-        name: p.short_name?.trim() || p.name,
-        category_ids: [...(p.category_id ? [p.category_id] : []), ...(memberOf.get(p.id) ?? [])],
-        box_slots: p.box_slots,
-        orderable: p.status === "active" && p.is_visible !== false && !p.is_archived && !p.is_supply,
-        // Sold out exactly as the storefront shows it: the switch or a
-        // storefront stock of zero.
-        sold_out: storefrontAvailable(p) <= 0,
-      });
-    }
+  const pieces = await readBoxPieces(supabase, payload.tenantId, payload.items.flatMap((i) => i.box_pieces ?? []));
+  if (pieces.rows === null) {
+    console.error("[checkout] box piece lookup failed:", pieces.error);
+    return { success: false, error: "ما كدرنا نتأكد من المنتجات. جرّب مرة ثانية.", retryable: isTransientDbError(pieces.error) };
   }
+  const pieceRows = pieces.rows;
 
   type VariantRow = {
     id: string;
@@ -760,7 +717,7 @@ export async function submitCheckout(
   const wrapped = (i: CheckoutItem): boolean => i.gift_wrap === true && !i.box_pieces && wrapPrice !== null;
   const wrapFor = (i: CheckoutItem): number => (wrapped(i) ? (wrapPrice ?? 0) : 0);
   for (const i of payload.items) {
-    const boxKey = clientLineKey(i);
+    const boxKey = cartLineKey(i);
     const issue = (reason: CheckoutIssueReason, new_price?: number): void => {
       issues.push({
         product_id: i.product_id,
@@ -851,7 +808,7 @@ export async function submitCheckout(
         variant_id: item.variant_id,
         reason: "price_changed",
         new_price: unitPrice,
-        ...(clientLineKey(item) ? { line_key: clientLineKey(item) } : {}),
+        ...(cartLineKey(item) ? { line_key: cartLineKey(item) } : {}),
       });
       return;
     }
@@ -1156,6 +1113,10 @@ export async function submitCheckout(
   // tenant is the merchant testing unpublished changes, not a shopper. Decided
   // from the httpOnly cookie (never the payload), so it covers every caller.
   const draftView = await isDraftViewRequest(tenant.id);
+  // The owner ordering from their own open store is trying it too (Ali, 25
+  // Dec): a test, kept out of the sales. Everything else about the order runs
+  // as for a shopper, so one press on its card makes it a real one.
+  const ownNumber = !draftView && isTenantOwnNumber(tenant, phone);
 
   const orderData = {
     customer_name: payload.customer.customer_name.trim(),
@@ -1212,7 +1173,10 @@ export async function submitCheckout(
     ...(adAttribution
       ? { attribution: adAttribution, ad_channel: adAttribution.channel }
       : {}),
-    ...(risk
+    // On the shop's own number the card says why it is a test; what the check
+    // makes of a customer (three orders in an hour) says nothing about the owner.
+    ...(ownNumber ? { risk_metadata: { own_number: true } } : null),
+    ...(risk && !ownNumber
       ? {
           risk_metadata: risk.risk_metadata,
           needs_attention: risk.needs_attention,
@@ -1250,13 +1214,14 @@ export async function submitCheckout(
     // cannot lose it: the chosen delivery day (the order waits in the order
     // book until then); the gift card, receiver and payer (the order's own
     // phone stays the sender's, who gets every confirmation); and the test
-    // mark of a draft-view order, which keeps it out of the public stats.
-    ...(delivery || gift || draftView
+    // mark of a draft-view order or the owner's own, which keeps it out of the
+    // sales, the fees and the public stats.
+    ...(delivery || gift || draftView || ownNumber
       ? {
           on_create: {
             ...(delivery ? { scheduled_date: delivery.date } : {}),
             ...(gift ? { gift } : {}),
-            ...(draftView ? { is_test: true } : {}),
+            ...(draftView || ownNumber ? { is_test: true } : {}),
           },
         }
       : {}),
@@ -1356,7 +1321,7 @@ export async function submitCheckout(
 
   // Instant WhatsApp confirmation, the same cod_order_confirm a Lightfunnels
   // order gets. Queued only for an order THIS call created (both replay paths
-  // returned above) and never for a draft-view test order. Only the id
+  // returned above) and never for a test order. Only the id
   // travels: the platform endpoint re-reads the row, takes the tenant from it
   // and applies every other gate. The publish runs after the response
   // (next/server `after`), so it never delays or fails the order.
@@ -1409,7 +1374,7 @@ export async function submitCheckout(
       .eq("tenant_id", tenant.id);
     if (windowErr) console.error("[checkout] could not save the offer clock:", windowErr);
   }
-  if (typeof createdRowId === "string" && !draftView) {
+  if (typeof createdRowId === "string" && !draftView && !ownNumber) {
     queueOrderConfirmation({ id: createdRowId, tenantId: tenant.id }, { holdSeconds: dealHoldSeconds(openDeals) });
   }
 
@@ -1462,28 +1427,10 @@ export async function submitCheckout(
         : null;
     const tenantId = payload.tenantId;
     after(async () => {
-      const [recoverRead, visitRead, analytics] = await Promise.all([
-        supabase
-          .from("abandoned_carts")
-          .update({ recovered_at: new Date().toISOString() })
-          .eq("tenant_id", tenantId)
-          .eq("phone", phone)
-          .is("recovered_at", null),
-        // The same visit under a number the shopper corrected is no lead either.
-        visitorKey
-          ? supabase.rpc("drop_visit_carts", { _tenant_id: tenantId, _visitor_key: visitorKey, _keep_phone: phone })
-          : null,
+      const [, analytics] = await Promise.all([
+        markCartRecovered(supabase, { tenantId, phone, visitorKey, orderId }),
         pixelBase ? withCapiKeys(pixelBase, tenantId) : null,
       ]);
-      if (recoverRead.error) {
-        console.error(
-          `[checkout] could not mark abandoned cart recovered for order ${orderId ?? "(no id)"}:`,
-          recoverRead.error,
-        );
-      }
-      if (visitRead?.error) {
-        console.error(`[checkout] could not drop the visit's other carts for order ${orderId ?? "(no id)"}:`, visitRead.error);
-      }
       if (!analytics) return;
       if (purchase) {
         await sendPurchaseCapi({ analytics, ...purchase });

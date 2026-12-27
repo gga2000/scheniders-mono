@@ -8,8 +8,9 @@
 // kept in sessionStorage (this tab only) until the order is placed.
 // =====================================================================
 
+import { addressWithArea } from "./customer-memory";
 import { inEditorPreview } from "./editor-preview";
-import { governorate, isRecord, readOrderKey, str } from "./order-draft";
+import { draftPlace, governorate, isRecord, readOrderKey, str } from "./order-draft";
 import type { OrderKey } from "./order-submission";
 
 export interface CheckoutDraftForm {
@@ -17,7 +18,6 @@ export interface CheckoutDraftForm {
   phone: string;
   email: string;
   governorate_code: string;
-  city: string;
   address_details: string;
   notes: string;
 }
@@ -48,8 +48,7 @@ export function readCheckoutDraft(tenantId: string): CheckoutDraft | null {
         phone: str(f.phone),
         email: str(f.email),
         governorate_code: governorate(f.governorate_code),
-        city: str(f.city),
-        address_details: str(f.address_details),
+        address_details: addressWithArea(str(f.address_details), str(f.city)),
         notes: str(f.notes),
       },
       orderKey: readOrderKey(parsed.orderKey),
@@ -64,12 +63,12 @@ export function writeCheckoutDraft(tenantId: string, draft: CheckoutDraft): void
   // Every page of the editor's preview starts over: a governorate brought back
   // into the form would price the button, and not the summary beside it.
   if (inEditorPreview()) return;
-  const { customer_name, phone, email, governorate_code, city, address_details, notes } = draft.form;
+  const { customer_name, phone, email, governorate_code, address_details, notes } = draft.form;
   try {
     window.sessionStorage.setItem(
       checkoutDraftKey(tenantId),
       JSON.stringify({
-        form: { customer_name, phone, email, governorate_code, city, address_details, notes },
+        form: { customer_name, phone, email, governorate_code, address_details, notes },
         orderKey: draft.orderKey,
       }),
     );
@@ -94,9 +93,7 @@ export function mergeCheckoutDraft<T extends CheckoutDraftForm>(current: T, draf
     customer_name: draft.customer_name || current.customer_name,
     phone: draft.phone || current.phone,
     email: draft.email || current.email,
-    governorate_code: draft.governorate_code || current.governorate_code,
-    city: draft.city || current.city,
-    address_details: draft.address_details || current.address_details,
+    ...draftPlace(current, draft),
     notes: draft.notes || current.notes,
   };
 }

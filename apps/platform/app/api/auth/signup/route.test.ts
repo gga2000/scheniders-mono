@@ -39,12 +39,30 @@ function table(name: string) {
     return chain;
 }
 
-vi.mock("@/lib/supabase-server", () => ({
-    createSupabaseServiceClient: () => ({
-        auth: { admin: { createUser, deleteUser: vi.fn() } },
-        from: (name: string) => table(name),
-    }),
+/** Letting the owner in: every step's answer, and the order they were taken in. */
+const door = vi.hoisted(() => ({
+    steps: [] as string[],
+    resend: vi.fn(),
+    open: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+    setSession: vi.fn(),
+    deleteUser: vi.fn(),
 }));
+vi.mock("@/lib/supabase-server", () => {
+    const step = (name: "resend" | "open" | "signIn" | "signOut" | "setSession") => (...args: unknown[]) => {
+        door.steps.push(name);
+        return door[name](...args);
+    };
+    return {
+        createSupabaseServiceClient: () => ({
+            auth: { admin: { createUser, deleteUser: door.deleteUser }, resend: step("resend"), signInWithPassword: step("signIn") },
+            rpc: step("open"),
+            from: (name: string) => table(name),
+        }),
+        createSupabaseServerClient: async () => ({ auth: { signOut: step("signOut"), setSession: step("setSession") } }),
+    };
+});
 vi.mock("@/lib/tenant", () => ({
     generateSlug: () => "shop",
     ensureUniqueSlug: (...args: unknown[]) => slugs(...args),
@@ -90,7 +108,7 @@ import { signupWaitTicketMatches } from "@/lib/signup-wait";
 function request(body: Record<string, unknown>, headers: Record<string, string> = { "x-forwarded-for": "203.0.113.9" }) {
     return new NextRequest("https://app.test/api/auth/signup", {
         method: "POST",
-        headers: { "content-type": "application/json", ...headers },
+        headers: { "content-type": "application/json", origin: "https://app.test", ...headers },
         body: JSON.stringify(body),
     });
 }
@@ -116,6 +134,12 @@ describe("POST /api/auth/signup", () => {
         phoneCode.settings = { phone_code: false, welcome: false, welcome_video_url: null };
         phoneCode.spend.mockResolvedValue(true);
         phoneCode.later.length = 0;
+        door.steps.length = 0;
+        door.resend.mockResolvedValue({ error: null });
+        door.open.mockResolvedValue({ data: true, error: null });
+        door.signIn.mockResolvedValue({ data: { session: { access_token: "access", refresh_token: "refresh" } }, error: null });
+        door.signOut.mockResolvedValue({ error: null });
+        door.setSession.mockResolvedValue({ error: null });
     });
 
     it("ignores a plan sent in the body: the server picks the trial plan", async () => {
@@ -171,11 +195,91 @@ describe("POST /api/auth/signup", () => {
         expect(createUser).not.toHaveBeenCalled();
     });
 
-    it("creates the account unconfirmed, so the owner must open the emailed link", async () => {
-        const res = await POST(request(base));
-        expect(res.status).toBe(201);
-        expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "a@b.co", email_confirm: false }));
-        expect(await res.json()).toMatchObject({ confirm_email: true });
+    describe("the owner walks straight in, before the email is confirmed (Ali, 25 Dec)", () => {
+        it("mails the link while the account is still unconfirmed, then opens it and signs this browser in", async () => {
+            const res = await POST(request(base));
+            expect(res.status).toBe(201);
+            expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "a@b.co", email_confirm: false }));
+            expect(door.steps).toEqual(["resend", "open", "signIn", "signOut", "setSession"]);
+            expect(door.resend).toHaveBeenCalledWith({
+                type: "signup",
+                email: "a@b.co",
+                options: { emailRedirectTo: "https://app.test/api/auth/callback?next=/orders" },
+            });
+            expect(door.open).toHaveBeenCalledWith("auth_open_unproven_account", { p_user_id: "user-1" });
+            expect(door.signIn).toHaveBeenCalledWith({ email: "a@b.co", password: "password1" });
+            expect(door.setSession).toHaveBeenCalledWith({ access_token: "access", refresh_token: "refresh" });
+            const body = await res.json();
+            expect(body).toMatchObject({ signed_in: true });
+            expect(body).not.toHaveProperty("mail_sent");
+            expect(JSON.stringify(body)).not.toMatch(/access|refresh/);
+            expect(res.headers.get("Cache-Control")).toBe("no-store");
+        });
+
+        it("opens the shop even when the mail did not go out, and reports the mail", async () => {
+            door.resend.mockResolvedValue({ error: { message: "smtp is down" } });
+            const res = await POST(request(base));
+            expect(await res.json()).toMatchObject({ signed_in: true });
+            expect(reportOrderError).toHaveBeenCalledWith(expect.any(Error), { operation: "signup-confirm-mail" });
+        });
+
+        it("does not hold the owner for a slow mail server, and moves its late link when it comes", async () => {
+            vi.useFakeTimers();
+            try {
+                let mailed: (answer: { error: null }) => void = () => {};
+                door.resend.mockReturnValue(new Promise((resolve) => (mailed = resolve)));
+                const answer = POST(request(base));
+                await vi.advanceTimersByTimeAsync(5_000);
+                expect(await (await answer).json()).toMatchObject({ signed_in: true });
+                expect(door.open).toHaveBeenCalledTimes(1);
+
+                const [afterwards] = phoneCode.later;
+                const done = afterwards();
+                await vi.advanceTimersByTimeAsync(1_000);
+                expect(door.open).toHaveBeenCalledTimes(1);
+                mailed({ error: null });
+                await done;
+                expect(door.open).toHaveBeenCalledTimes(2);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it.each([
+            ["the database cannot open the account", () => door.open.mockResolvedValue({ data: null, error: { message: "no such function" } })],
+            ["the account is not one to open", () => door.open.mockResolvedValue({ data: false, error: null })],
+            ["the auth server refuses the sign-in", () => door.signIn.mockResolvedValue({ data: { session: null }, error: { message: "busy" } })],
+            ["the session could not be kept", () => door.setSession.mockResolvedValue({ error: { message: "busy" } })],
+        ])("keeps the shop and waits for the mailed link, as before, when %s", async (_why, breakIt) => {
+            breakIt();
+            const res = await POST(request(base));
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body).toMatchObject({ success: true, signed_in: false, mail_sent: true });
+            expect(body.wait_ticket).toMatch(/.{16,}/);
+            expect(reportOrderError).toHaveBeenCalledWith(expect.any(Error), { operation: "signup-open-shop" });
+        });
+
+        it("tells the waiting page to mail the link itself when none went out from here", async () => {
+            door.resend.mockResolvedValue({ error: { message: "smtp is down" } });
+            door.open.mockResolvedValue({ data: null, error: { message: "no such function" } });
+            expect(await (await POST(request(base))).json()).toMatchObject({ signed_in: false, mail_sent: false });
+        });
+
+        it("signs nobody in when there is no shop", async () => {
+            tenantResults.push({ data: null, error: { message: "timeout" } });
+            const res = await POST(request(base));
+            expect(res.status).toBe(500);
+            expect(door.deleteUser).toHaveBeenCalledWith("user-1");
+            expect(door.steps).toEqual([]);
+        });
+
+        it("refuses a form sent from another page, such as a store's, before anything is made", async () => {
+            const res = await POST(request(base, { origin: "https://noor.usefermi.com" }));
+            expect(res.status).toBe(403);
+            expect(createUser).not.toHaveBeenCalled();
+            expect(door.steps).toEqual([]);
+        });
     });
 
     it("saves which terms the owner agreed to and when, only for the version the page shows", async () => {

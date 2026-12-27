@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { governorateLabel, resolveI18n, type I18nString, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
+import { resolveI18n, type I18nString, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
 import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "@scheniders/sections/helpers/format";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
@@ -132,9 +132,7 @@ export function OrderPage({
     : confirmed
       ? { title: t(S.confirmed), body: t(S.confirmedBody) }
       : narratives[order.stage];
-  const address = order.address
-    ? shopperAddressLine(order.address.governorate ? governorateLabel(order.address.governorate, locale) : "", order.address.city, order.address.details)
-    : null;
+  const address = order.address ? shopperAddressLine(order.address, locale) : null;
 
   return (
     <>

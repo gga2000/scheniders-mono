@@ -9,6 +9,7 @@
 // the pinned bar and the cart work exactly as they do everywhere else.
 // =====================================================================
 
+import type { ReactNode } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../_schema";
@@ -22,12 +23,18 @@ import { isBuyable } from "../../helpers/stock";
 import { cn } from "../../helpers/utils";
 import addToCart from "../../pdp_add_to_cart";
 import variants from "../../pdp_variants";
+import type { Product } from "../../types";
 import { LowStock, cardLine, say } from "../t3/shared";
+import { RougeSeam } from "../t9/humra/rouge_seam";
+import { EnamelSeam } from "../t9/jidir/enamel_seam";
+import { SatinSeam } from "../t9/qardeela/satin_seam";
+import { ZipSeam } from "../t9/janta/zip_seam";
+import { StrandSeam } from "../t9/khusla/strand_seam";
 import { SceneGallery } from "./product_scene.lazy";
 import { largestType } from "./type-size";
 
 const schema = z.object({
-  scene: z.enum(["tea", "thread", "garden", "ride", "camp"]),
+  scene: z.enum(["tea", "thread", "garden", "ride", "camp", "dress", "jacket", "bear", "silk", "bale", "rouge", "strand", "enamel", "satin", "zip"]),
   add_label_i18n: i18nStringSchema,
   whatsapp_label_i18n: i18nStringSchema,
   /** One short line under the buttons («تدفع من توصلك»). */
@@ -54,18 +61,45 @@ const TALL = {
   still: "lg:h-[min(100svh,64rem)]",
 };
 
+/** Clothes are taller than most things: the same, a little longer. On a short
+ *  phone the photo gives up its foot first, so the collar stays in it. */
+const WORN = { ...TALL, photo: "aspect-[3/4] max-h-[max(72vw,calc(100svh-18.5rem))] lg:max-h-none max-lg:[&_:is(img,video)]:object-[50%_28%]" };
+
 /** The shape of each scene: its photo on a phone, the sheet's shoulders, the
  *  small photos' corners, the weight of its name, and on a computer how the
  *  two sides share the window and how tall the still photo is. A bike is
  *  longer than it is tall, so its photo stays wide there.
  *  `leading` is the room its title letters need between two lines of Arabic,
- *  `stretch` how much wider they are than the measured ones: Arabic, Latin. */
-const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; leading: number; stretch: [number, number]; sides: string; still: string }> = {
+ *  `stretch` how much wider they are than the measured ones: Arabic, Latin.
+ *  `foot` keeps the small photos on a phone clear of a seam over the photo. */
+const SCENES: Record<Props["scene"], { photo: string; sheet: string; thumb: string; name: string; leading: number; stretch: [number, number]; sides: string; still: string; foot?: string }> = {
   tea: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-black", leading: 1.25, stretch: [1, 1] },
   thread: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.25, stretch: [0.93, 1.2] },
   garden: { ...TALL, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.25, stretch: [0.97, 1.17] },
   ride: { photo: "aspect-[4/3.4] max-h-[max(74vw,calc(100svh-17rem))] lg:max-h-none", sheet: "", thumb: "", name: "font-black", leading: 1.45, stretch: [1.16, 1.21], sides: "lg:grid-cols-[1.4fr_1fr]", still: "lg:aspect-[4/3.4] lg:max-h-[100svh]" },
   camp: { ...TALL, sheet: "rounded-t-[1.5rem]", thumb: "rounded-xl", name: "font-black", leading: 1.2, stretch: [0.74, 0.86] },
+  // Clothes: the photo is as tall as the piece. Each look cuts the sheet's
+  // top edge its own way, in its skin.
+  dress: { ...WORN, sheet: "pt-1", thumb: "rounded-lg", name: "font-extrabold", leading: 1.32, stretch: [0.94, 1.02] },
+  jacket: { ...WORN, sheet: "", thumb: "", name: "font-black", leading: 1.3, stretch: [0.98, 1.18] },
+  bear: { ...WORN, sheet: "rounded-t-[2.5rem]", thumb: "rounded-2xl", name: "font-black", leading: 1.3, stretch: [1, 1.08] },
+  silk: { ...WORN, sheet: "pt-1", thumb: "rounded-full", name: "font-bold", leading: 1.5, stretch: [1.33, 1.29] },
+  bale: { ...WORN, sheet: "", thumb: "", name: "font-normal", leading: 1.22, stretch: [0.77, 0.91] },
+  rouge: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-2xl", name: "font-bold", leading: 1.4, stretch: [1.38, 1.32] },
+  strand: { ...TALL, sheet: "", thumb: "rounded-full", name: "font-black", leading: 1.3, stretch: [0.95, 1.05] },
+  enamel: { ...TALL, sheet: "rounded-t-[2rem]", thumb: "rounded-full", name: "font-extrabold", leading: 1.3, stretch: [1.04, 1.04] },
+  satin: { ...TALL, sheet: "", thumb: "rounded-lg", name: "font-black", leading: 1.25, stretch: [0.98, 1.02], foot: "bottom-[6.4rem]" },
+  zip: { ...TALL, sheet: "", thumb: "rounded-xl", name: "font-extrabold", leading: 1.3, stretch: [1.03, 1.11], foot: "bottom-14" },
+};
+
+/** What lies over the edge between the photo and the sheet. It is placed on a
+ *  line: along the sheet's top on a phone, down its side on a computer. */
+const SEAMS: Partial<Record<Props["scene"], (props: { product: Product; rtl: boolean }) => ReactNode>> = {
+  rouge: RougeSeam,
+  strand: StrandSeam,
+  enamel: EnamelSeam,
+  satin: SatinSeam,
+  zip: ZipSeam,
 };
 
 /** A name is as large as its letters allow in about two lines, so the long
@@ -103,6 +137,7 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
   const photos = [...new Set([p.image_url, ...(p.images ?? []), ...(p.gallery_urls ?? [])].filter((u): u is string => Boolean(u)))];
   const Variants = variants.render;
   const Add = addToCart.render;
+  const Seam = SEAMS[props.scene];
   return (
     <section data-product-scene={props.scene} className="bg-bk-surface text-bk-ink">
       <style href="bk-product-scene" precedence="bk-sections">{CSS}</style>
@@ -115,16 +150,21 @@ function ProductSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           photoClassName={scene.photo}
           stillClassName={scene.still}
           thumbClassName={scene.thumb}
-          lift={scene.sheet !== ""}
+          footClassName={scene.foot ?? (scene.sheet ? "bottom-12" : "bottom-4")}
           clip={isBuyable(p) ? p.clip : undefined}
           locale={locale}
         />
-        <div className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
+        <div data-scene-sheet="" className={cn("relative bg-bk-surface [direction:ltr] lg:rounded-none", scene.sheet, scene.sheet && "-mt-8 lg:mt-0")}>
+          {Seam && (
+            <div aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 top-0 lg:bottom-0 lg:w-0", rtl ? "lg:left-auto" : "lg:right-auto")}>
+              <Seam product={p} rtl={rtl} />
+            </div>
+          )}
           <div className="mx-auto max-w-[38rem] lg:px-10 lg:py-20">
             <div className={cn("px-5 pt-7 [container-type:inline-size] lg:px-0 lg:pt-0", rtl ? "text-right" : "text-left")}>
               <h1 className={cn("break-words text-balance font-bk-display [--most:2.6rem] [--tall:6.8rem] lg:[--most:4.5rem] lg:[--tall:12rem]", scene.name)} style={{ fontSize: nameSize(name, scene), lineHeight: scene.leading }}>{name}</h1>
               {line && <p className="mt-2 text-pretty text-[1.05rem] leading-relaxed text-bk-ink-soft lg:mt-4 lg:text-xl lg:leading-relaxed">{line}</p>}
-              <p className={cn("mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bk-display text-[2.6rem] leading-none tabular-nums lg:mt-8 lg:text-6xl", rtl && "flex-row-reverse", scene.name)}>
+              <p data-scene-price="" className={cn("mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-bk-display text-[2.6rem] leading-none tabular-nums lg:mt-8 lg:text-6xl", rtl && "flex-row-reverse", scene.name)}>
                 <span className={cn("inline-flex items-baseline gap-2", rtl && "flex-row-reverse")}>
                   <bdi>{now.amount}</bdi>
                   <span className="font-bk-body text-[0.4em] font-semibold">{now.currency}</span>

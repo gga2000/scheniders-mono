@@ -135,7 +135,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
             ) : (
                 <>
                     {!expensesPro.allowed ? (
-                        <PlanLockedTile feature="expenses.pro" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
+                        <PlanLockedTile feature="expenses.pro" sample="spending" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
                     ) : (
                     <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
                         <div className="xl:col-span-3">

@@ -5,8 +5,8 @@ import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
 // =====================================================================
 // Piece 1: the instant WhatsApp confirmation is queued for an order THIS
 // call created, and for a replayed order whose confirmation never ran. A
-// replay already confirmed, a draft-view test order, a failed insert and a
-// priced-out cart queue nothing.
+// replay already confirmed, a test order (draft view, or the owner's own
+// number), a failed insert and a priced-out cart queue nothing.
 // =====================================================================
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServiceClient: vi.fn() }));
@@ -195,6 +195,28 @@ describe("submitCheckout queues the instant WhatsApp confirmation", () => {
       on_create: { is_test: true },
     });
     expect(queueOrderConfirmation).not.toHaveBeenCalled();
+  });
+
+  it.each(["07701234567", "+964 770 123 4567"])("never for the owner's own order, a test by its number (%s)", async (own) => {
+    const fake = install();
+    fake.tables.tenants[0].contact_phone = own;
+    const res = await submitCheckout({ tenantId: TENANT, customer, items: [line()] });
+    expect(res).toMatchObject({ success: true, orderId: CREATED });
+    expect(fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data).toMatchObject({
+      on_create: { is_test: true },
+      risk_metadata: { own_number: true },
+    });
+    expect(queueOrderConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("and a shopper of a shop with another number stays a real order", async () => {
+    const fake = install();
+    fake.tables.tenants[0].contact_phone = "07701234568";
+    await submitCheckout({ tenantId: TENANT, customer, items: [line()] });
+    const sent = fake.rpcCalls.find((c) => c.fn === "create_storefront_order")?.args._order_data as Row;
+    expect(sent.on_create).toBeUndefined();
+    expect(sent.risk_metadata).not.toMatchObject({ own_number: true });
+    expect(queueOrderConfirmation).toHaveBeenCalledTimes(1);
   });
 
   it("never when the insert fails", async () => {

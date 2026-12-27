@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dayOf, TRIAL_ENDING_DAYS, trialClock } from "./baghdad-day";
 import { lockedBecause } from "./billing-lock-label";
-import { formatUntilDay } from "./format";
+import { formatUntilDay, iqdAr } from "./format";
 import { pauseLiftOverdue } from "./tenant-pause";
 import type { ConsoleLang } from "./console-lang";
 
@@ -251,12 +251,12 @@ function errorsLine(c: ShopCheck, tenantId: string, nowMs: number): CheckLine {
   };
 }
 
-/** "اليوم"، "البارحة"، "قبل 3 أيام"; "باچر" or "بعد يومين" for the future: daysAgo in Arabic. */
+/** "اليوم"، "البارحة"، "قبل 3 أيام"; "باجر" or "بعد يومين" for the future: daysAgo in Arabic. */
 export function daysAgoAr(iso: string, nowMs: number): string {
   const days = Math.round((Date.parse(dayOf(nowMs)) - Date.parse(dayOf(iso))) / DAY_MS);
   if (days === 0) return "اليوم";
   if (days === 1) return "البارحة";
-  if (days === -1) return "باچر";
+  if (days === -1) return "باجر";
   return days > 0 ? `قبل ${countAr(days)}` : `بعد ${countAr(-days)}`;
 }
 
@@ -331,8 +331,8 @@ function walletLineAr(c: ShopCheck, tenantId: string): CheckLine {
   const base = { key: "wallet", label: "المحفظة", href: `/merchants/${tenantId}` } as const;
   if (!c.wallet) return { ...base, state: "look", text: "ماكو محفظة بعد." };
   const { balance_iqd: balance } = c.wallet;
-  if (balance <= 0) return { ...base, state: "broken", text: `الأجور والرسائل ما تندفع، بيها ${iqd(balance)}.` };
-  if (balance < LOW_WALLET_IQD) return { ...base, state: "look", text: `دتخلص، باقي ${iqd(balance)}.` };
+  if (balance <= 0) return { ...base, state: "broken", text: `الأجور والرسائل ما تندفع، بيها ${iqdAr(balance)}.` };
+  if (balance < LOW_WALLET_IQD) return { ...base, state: "look", text: `دتخلص، باقي ${iqdAr(balance)}.` };
   return { ...base, state: "ok", text: iqd(balance) };
 }
 

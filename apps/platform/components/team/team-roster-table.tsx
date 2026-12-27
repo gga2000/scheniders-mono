@@ -231,7 +231,7 @@ export function TeamRosterTable({ members, activeUserIds, now, onSelect }: TeamR
                                                 : t("team.roster.never")}
                                         </td>
                                         <td className="pr-3 py-3 text-[#C9C3B8] group-hover:text-[#1E1E1E] dark:group-hover:text-white transition-colors">
-                                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                            <ChevronRight className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
                                         </td>
                                     </tr>
                                 );

@@ -8,7 +8,7 @@ import { reportError } from "@/lib/report-error";
 export { warmPart } from "@scheniders/ui/lazy-part";
 
 interface LazyPartProps<P extends object> extends PartProps<P> {
-  /** The part's name in the error report. */
+  /** The part's name in the error report. Parts that share a name (the charts of one page) share one message too. */
   name: string;
   /** The part could not be downloaded: put back what asked for it, so the next press tries again. */
   onFail?: () => void;
@@ -22,7 +22,9 @@ export function LazyPart<P extends object>({ name, onFail, ...part }: LazyPartPr
       {...part}
       onFail={(error) => {
         reportError(error, name);
-        toast.error(t("Couldn't open this part. Check your connection and try again.", "ما كدرنا نفتح هذا الجزء. تأكد من الإنترنت وجرّب مرة ثانية."));
+        toast.error(t("Couldn't open this part. Check your connection and try again.", "ما كدرنا نفتح هذا الجزء. تأكد من الإنترنت وجرّب مرة ثانية."), {
+          id: `lazy-part-${name}`,
+        });
         onFail?.();
       }}
     />

@@ -99,6 +99,7 @@ export function QuickNotePopover({ merchantId }: QuickNotePopoverProps) {
       </PopoverTrigger>
 
       <PopoverContent
+        lang={lang}
         side="top"
         align="start"
         collisionPadding={16}

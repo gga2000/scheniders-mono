@@ -13,6 +13,8 @@ const ROOT = join(__dirname, "..");
 
 /** Calls that send a body but write nothing, or send a file the sender cannot: each says why. */
 const NOT_WRITES: Record<string, string> = {
+  // The server asking Claude to read a receipt: no console write, no staff button.
+  "lib/receipt-reader.ts": "server call to Claude",
   "lib/send-json.ts": "the sender itself",
   "lib/download-export.ts": "asks for a file to download; writes nothing",
   "hooks/use-last-actors.ts": "reads badges for many shops in one POST; writes nothing",

@@ -41,6 +41,8 @@ export interface PhotoSet {
     worth: number;
     /** The looks of the four that were used before. */
     used: readonly PhotoLook[];
+    /** The day its season's photos go by themselves. Null for a sitting of no season. */
+    seasonEnds: string | null;
 }
 
 const lookKey = ({ look, words }: Pick<PhotoTry, "look" | "words">): string => `${look} ${words ?? ""}`;
@@ -79,6 +81,7 @@ export function groupSets(tries: readonly PhotoTry[], now: number): PhotoSet[] {
                 ready: photos.filter(({ state }) => state === "ready").length,
                 worth: kept.reduce((sum, row) => sum + row.price_iqd, 0),
                 used: kept.map(({ look }) => look),
+                seasonEnds: rows.findLast((row) => row.season_ends !== null)?.season_ends ?? null,
             };
             return [set];
         })
@@ -153,6 +156,6 @@ export function afterSetDecision(tries: readonly PhotoTry[], setId: string, used
     });
 }
 
-/** The clean photo among those used: the one that takes a place on the product. */
-export const cleanOf = (tries: readonly PhotoTry[], ids: readonly string[]): ReadyTry | null =>
-    tries.find((row): row is ReadyTry => ids.includes(row.id) && row.look === "clean" && row.result_url !== null) ?? null;
+/** The photo among those used that takes the main place on the product: the clean one, or a season's. */
+export const mainOf = (tries: readonly PhotoTry[], ids: readonly string[]): ReadyTry | null =>
+    tries.find((row): row is ReadyTry => ids.includes(row.id) && (row.look === "clean" || row.season_ends !== null) && row.result_url !== null) ?? null;

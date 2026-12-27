@@ -6,6 +6,7 @@ import { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "rea
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useProductsCrud } from "@/hooks/use-products-crud";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useRecomputeInventoryMutation } from "@/hooks/use-products-query";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -54,6 +55,7 @@ import { ProductSheetBar } from "@/components/products/sheet/product-sheet-bar";
 import { ProductCapCard } from "@/components/plans/product-cap-card";
 import { parseFilterParam } from "@/lib/product-filter-param";
 import { useLinkedProductSearch } from "@/hooks/use-linked-product-search";
+import { FULL_PRODUCTS_HREF, opensFullProducts } from "@/lib/products/full-page";
 import { hasStockWithoutCost } from "@/lib/products/missing-cost";
 import { onOwnPage } from "@/lib/products/sheet-model";
 import { movesSizes } from "@/lib/products/size-price";
@@ -84,6 +86,8 @@ type ProductsTab = (typeof PRODUCTS_TABS)[number];
 // /products does not parse their code (supplies, QC, categories, attributes,
 // grouped/kanban/heatmap views: tens of thousands of lines).
 const tabFallback = () => <TableSkeleton rows={6} cols={4} />;
+// The phone list in a narrow window; the computer never downloads it. A phone has its own route: app/phone/products.
+const PhoneProductsPage = dynamic(() => import("@/components/mobile/products/phone-products-page").then((m) => m.PhoneProductsPage), { loading: () => <ProductsPageSkeleton /> });
 const StockTab = dynamic(() => import("@/components/products/stock/stock-tab").then((m) => m.StockTab), { loading: tabFallback });
 const SuppliesTab = dynamic(() => import("@/components/products/supplies-tab").then((m) => m.SuppliesTab), { loading: tabFallback });
 const AttributesTab = dynamic(() => import("@/components/products/attributes-tab").then((m) => m.AttributesTab), { loading: tabFallback });
@@ -117,9 +121,19 @@ import { ProductsFirstRunPreview } from "@/components/first-run/previews-on-dema
 export default function ProductsPage() {
     return (
         <Suspense fallback={<div className="min-h-screen bg-[var(--background)]"><ProductsPageSkeleton /></div>}>
-            <ProductsContent />
+            <ProductsEntry />
         </Suspense>
     );
+}
+
+/**
+ * Phones open the short phone list (components/mobile/products); its tools
+ * button, or a link that names a tab or a filter, shows the full page below.
+ */
+function ProductsEntry() {
+    const isPhone = useIsMobile();
+    const full = opensFullProducts(useSearchParams());
+    return isPhone && !full ? <PhoneProductsPage /> : <ProductsContent />;
 }
 
 // Memoized IQD formatter cache
@@ -849,7 +863,7 @@ function ProductsContent() {
 
     return (
         <>
-            <div className={cn("bidi-text min-h-screen p-6 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
+            <div className={cn("bidi-text min-h-screen p-6 max-md:px-4 max-md:pt-1 md:p-8", selectedIds.size > 0 && "pb-32 md:pb-32")}>
                 <div className="space-y-6">
                     {/* Page Header: the other tabs carry their own (ProductsTabHeader). */}
                     {activeTab === "products" && (
@@ -857,7 +871,7 @@ function ProductsContent() {
                         className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6 flex-wrap"
                     >
                         <div className="min-w-0 flex-1 space-y-3">
-                            <h1 className="text-2xl md:text-3xl xl:text-4xl font-bold text-foreground tracking-tight flex items-center gap-3 flex-wrap">
+                            <h1 className="text-2xl md:text-3xl xl:text-4xl font-bold text-foreground tracking-tight flex items-center gap-3 flex-wrap max-md:hidden">
                                 <Package className="w-7 h-7 xl:w-8 xl:h-8 shrink-0" />
                                 <span className="truncate">{t("products.title")}</span>
                             </h1>
@@ -1010,7 +1024,7 @@ function ProductsContent() {
                         {PRODUCTS_TABS.map((tab) => (
                             <button
                                 key={tab}
-                                onClick={() => router.push(tab === "products" ? "/products" : `/products?tab=${tab}`)}
+                                onClick={() => router.push(tab === "products" ? FULL_PRODUCTS_HREF : `/products?tab=${tab}`)}
                                 className={cn(
                                     "px-6 py-2.5 rounded-xl font-medium text-sm transition-all relative flex items-center gap-2 whitespace-nowrap",
                                     activeTab === tab

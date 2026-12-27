@@ -2,10 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { CartItem, DiscountCode } from "@scheniders/shared";
 import { GIFT_WRAP_LINE_KEY, priceOrderLines } from "@scheniders/shared";
 import { adoptUnitPrice } from "./adopt-price";
+import { onOtherTabs, phoneStorage } from "./phone-storage";
 
 /** The most units of one line the checkout accepts. The cart stops there, so
  *  a shopper never builds an order the server must refuse. */
@@ -28,6 +29,8 @@ interface CartState {
   coupon: DiscountCode | null;
   setCoupon: (coupon: DiscountCode | null) => void;
   addItem: (item: CartItem) => void;
+  /** Lines that were in this cart before come back to it: nobody adds them now, so nothing flies in. */
+  bringBack: (items: readonly CartItem[]) => void;
   /** `lineKey` picks one box line; leave it out for every other line. */
   removeItem: (productId: string, variantId: string | null, lineKey?: string) => void;
   /** Drop every line of one product, whatever its variant. */
@@ -101,84 +104,19 @@ export function withGiftWrap(item: CartItem, wrapPrice: number | null): CartItem
   return { ...rest, gift_wrap: true, gift_wrap_price: wrapPrice, line_key: GIFT_WRAP_LINE_KEY, price: unwrappedPrice + wrapPrice };
 }
 
+/** The lines with one more: more of a line the cart has already joins it. That
+ *  can cross a quantity break, so the line is repriced at its new total rather
+ *  than keeping the price the first unit was added at. */
+function withLine(items: readonly CartItem[], item: CartItem): CartItem[] {
+  const existing = items.find((i) => sameLine(i, item.product_id, item.variant_id, item.line_key));
+  if (existing) return items.map((i) => (i === existing ? repriced(i, i.quantity + item.quantity) : i));
+  return [...items, item.quantity > MAX_LINE_QUANTITY ? repriced(item, item.quantity) : item];
+}
+
 /** One cart line: product, variant and, for a box, its contents key. */
 function sameLine(i: CartItem, productId: string, variantId: string | null, lineKey: string | undefined): boolean {
   return i.product_id === productId && i.variant_id === variantId && i.line_key === lineKey;
 }
-
-/**
- * Per-tenant cart key (EC22). The storefront is path-based — `/s/tenant-a` and
- * `/s/tenant-b` share one origin, so a single global `scheniders-cart` key let
- * tenant B's reload show tenant A's cart (cross-tenant COD line items). We
- * namespace the key by the `/s/<tenant>` segment so each store gets its own
- * bucket. Custom-domain stores have no `/s/<tenant>` segment and are already
- * isolated by hostname → they keep the base key. Pure + path-injected so it's
- * unit-testable without a DOM.
- */
-export function cartKeyFor(baseName: string, pathname: string): string {
-  // The editor preview runs on the store's own origin, so without its own
-  // bucket a test add-to-cart in the editor would overwrite the merchant's
-  // real cart on that browser.
-  const preview = pathname.match(/^\/_preview\/([^/]+)/);
-  if (preview) return `${baseName}:preview:${decodeURIComponent(preview[1])}`;
-  const m = pathname.match(/^\/s\/([^/]+)/);
-  return m ? `${baseName}:${decodeURIComponent(m[1])}` : baseName;
-}
-
-/**
- * Server-safe storage adapter. When `cart-store` is imported during SSR
- * (which happens because some sections that use it are bundled into pages
- * that may render on the server before "use client" hydration), accessing
- * `localStorage` throws. This adapter no-ops on the server and, in the
- * browser, namespaces every key by tenant (EC22) before deferring to the real
- * `localStorage`. The key is re-derived from the CURRENT path on each call, so
- * navigating between tenants reads/writes the right bucket.
- */
-const serverSafeStorage = createJSONStorage<CartState>(() => {
-  if (typeof window === "undefined") {
-    // Stub matching the StateStorage interface — never called server-side
-    // because `persist` only reads on hydrate (which is client-only).
-    const memory: Record<string, string> = {};
-    return {
-      getItem: (k: string) => memory[k] ?? null,
-      setItem: (k: string, v: string) => {
-        memory[k] = v;
-      },
-      removeItem: (k: string) => {
-        delete memory[k];
-      },
-    };
-  }
-  // What the phone would not keep, by key: its storage is full, or closed to
-  // the store. The cart then goes on in this page's memory. It must never
-  // throw: an order was saved and its page hung on emptying the cart.
-  const unsaved = new Map<string, string | null>();
-  const keep = (key: string, value: string | null): void => {
-    try {
-      if (value === null) window.localStorage.removeItem(key);
-      else window.localStorage.setItem(key, value);
-      unsaved.delete(key);
-    } catch (error: unknown) {
-      if (!unsaved.has(key)) console.warn("[cart] the phone's storage took no change; the cart stays in this page", error);
-      unsaved.set(key, value);
-    }
-  };
-  return {
-    getItem: (k: string) => {
-      const key = cartKeyFor(k, window.location.pathname);
-      const inMemory = unsaved.get(key);
-      if (inMemory !== undefined) return inMemory;
-      try {
-        return window.localStorage.getItem(key);
-      } catch (error: unknown) {
-        console.warn("[cart] the phone's storage cannot be read", error);
-        return null;
-      }
-    },
-    setItem: (k: string, v: string) => keep(cartKeyFor(k, window.location.pathname), v),
-    removeItem: (k: string) => keep(cartKeyFor(k, window.location.pathname), null),
-  };
-});
 
 const addListeners = new Set<(item: CartItem) => void>();
 
@@ -198,14 +136,7 @@ export function loadSavedCart(): void {
 }
 
 /** Shows what another tab of this store does to the cart. Returns the stop. */
-export function followOtherTabs(): () => void {
-  const onStorage = (event: StorageEvent) => {
-    // A null key: everything was cleared.
-    if (event.key === null || event.key === cartKeyFor(CART_NAME, window.location.pathname)) loadSavedCart();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => window.removeEventListener("storage", onStorage);
-}
+export const followOtherTabs = (): (() => void) => onOtherTabs(CART_NAME, loadSavedCart);
 
 export const useCart = create<CartState>()(
   persist(
@@ -223,25 +154,9 @@ export const useCart = create<CartState>()(
         setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
         addItem: (item) => {
           addListeners.forEach((listener) => listener(item));
-          set((state) => {
-            const existing = state.items.find((i) =>
-              sameLine(i, item.product_id, item.variant_id, item.line_key),
-            );
-            if (existing) {
-              // Adding more of something already in the cart can cross a
-              // quantity break, so the line is repriced at its new total rather
-              // than keeping the price the first unit was added at.
-              return {
-                items: state.items.map((i) =>
-                  i === existing ? repriced(i, i.quantity + item.quantity) : i,
-                ),
-              };
-            }
-            return {
-              items: [...state.items, item.quantity > MAX_LINE_QUANTITY ? repriced(item, item.quantity) : item],
-            };
-          });
+          set((state) => ({ items: withLine(state.items, item) }));
         },
+        bringBack: (items) => set((state) => ({ items: items.reduce(withLine, state.items) })),
         removeItem: (productId, variantId, lineKey) =>
           set((state) => ({
             items: state.items.filter((i) => !sameLine(i, productId, variantId, lineKey)),
@@ -286,7 +201,7 @@ export const useCart = create<CartState>()(
     },
     {
       name: CART_NAME,
-      storage: serverSafeStorage,
+      storage: phoneStorage<CartState>(),
       // Cart is per-storefront subdomain — browser already isolates by hostname.
       //
       // skipHydration: the store starts EMPTY on both the server and the first

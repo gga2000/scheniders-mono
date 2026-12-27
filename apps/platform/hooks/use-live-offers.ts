@@ -15,13 +15,14 @@ const isForEveryBuyer = (row: BuilderOfferRow) => row.is_active && row.access ==
  * the shop must not have paused them. One that needs a code, ends after so
  * many orders or counts once for each number is left out: a list sent around
  * must not promise its price to everybody. `live` is undefined until all that
- * is known, so no screen shows a price the store doesn't charge.
+ * is known, so no screen shows a price the store doesn't charge. A screen that
+ * needs them only sometimes passes `enabled`, and nothing is read until then.
  */
-export function useLiveOffers(): { live: LiveOffers | undefined; isError: boolean } {
+export function useLiveOffers({ enabled: wanted = true }: { enabled?: boolean } = {}): { live: LiveOffers | undefined; isError: boolean } {
     const allowed = usePlanFeatureKnown("offers");
-    const settings = useOfferSettings();
+    const settings = useOfferSettings({ enabled: wanted });
     const paused = settings.data?.offers_paused;
-    const enabled = allowed === true && paused === false;
+    const enabled = wanted && allowed === true && paused === false;
     const offers = useBuilderOffers({ enabled });
     const groups = useProductGroups({ enabled });
 

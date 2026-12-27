@@ -30,6 +30,8 @@ export interface FakeAuthOptions {
     otpError?: { message: string; code?: string } | null;
     /** Error admin.createUser answers with (e.g. `{ code: "email_exists" }`). */
     createUserError?: { message: string; code?: string } | null;
+    /** Error admin.updateUserById answers with. */
+    updateUserError?: { message: string; code?: string } | null;
     /** Answer for `rpc(name, args)`; unanswered calls resolve to no data. */
     rpc?: (name: string, args: unknown) => FakeResult;
 }
@@ -39,6 +41,7 @@ export function fakeServiceClient(respond: (call: FakeCall) => FakeResult, authO
     const invited: string[] = [];
     const otps: { email: string; options?: { shouldCreateUser?: boolean } }[] = [];
     const created: { email?: string }[] = [];
+    const updatedUsers: { id: string; attributes: unknown }[] = [];
     const deletedUsers: string[] = [];
     const rpcCalls: { name: string; args: unknown }[] = [];
 
@@ -86,6 +89,10 @@ export function fakeServiceClient(respond: (call: FakeCall) => FakeResult, authO
                     if (authOptions.createUserError) return { data: { user: null }, error: authOptions.createUserError };
                     return { data: { user: { id: "new-user-id" } }, error: null };
                 },
+                updateUserById: async (id: string, attributes: unknown) => {
+                    updatedUsers.push({ id, attributes });
+                    return { data: null, error: authOptions.updateUserError ?? null };
+                },
                 deleteUser: async (id: string) => {
                     deletedUsers.push(id);
                     return { data: null, error: null };
@@ -94,5 +101,5 @@ export function fakeServiceClient(respond: (call: FakeCall) => FakeResult, authO
         },
     };
 
-    return { client, calls, created, deletedUsers, invited, otps, rpcCalls };
+    return { client, calls, created, updatedUsers, deletedUsers, invited, otps, rpcCalls };
 }

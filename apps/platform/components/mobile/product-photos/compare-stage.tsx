@@ -5,6 +5,7 @@ import { useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent, typ
 import { EASE_MOVE, EASE_OUT, MOTION } from "@scheniders/ui/motion";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
+import { CompareSplit } from "./compare-split";
 import { LightSweep } from "./light-sweep";
 
 /** How much closer a tap brings the photo: near enough to read a label. */
@@ -46,6 +47,7 @@ interface CompareStageProps {
  * One big square for all the pictures of a photo: they change places on the
  * spot, so the eye catches what differs. A tap goes in where it lands, and
  * stays there while the pictures change, to hold one label against the other.
+ * A new one is shown beside the merchant's own, with an edge to drag between them.
  */
 export function CompareStage({ pictures, shown, entering, onEntered, making, children }: CompareStageProps) {
     const { t } = useLanguage();
@@ -71,6 +73,8 @@ export function CompareStage({ pictures, shown, entering, onEntered, making, chi
     const failed = broken.has(shown);
     const arrived = entering && loaded.has(shown) && answered(visible);
     const onTop = pictures.find((picture) => picture.id === visible);
+    /** The new one lies half under the merchant's own, until it is looked at up close. */
+    const split = onTop?.isNew === true && !busy && !zoom && !failed && loaded.has(shown) && loaded.has(pictures[0].id);
 
     const settle = useEffectEvent(() => {
         setFresh(shown);
@@ -133,7 +137,7 @@ export function CompareStage({ pictures, shown, entering, onEntered, making, chi
     };
 
     return (
-        <div data-testid="compare-stage" data-shown={visible} className="relative aspect-square w-[min(100cqw,100cqh)] overflow-hidden rounded-3xl bg-[var(--card-bg)]">
+        <div data-testid="compare-stage" data-shown={visible} className="relative aspect-square w-[min(100cqw,100cqh)] overflow-hidden rounded-[28px] bg-[var(--card-bg)]">
             <div ref={view} dir="ltr" className={cn("absolute inset-0 overscroll-contain scrollbar-hide", zoom ? "overflow-auto" : "overflow-hidden")}>
                 <button
                     ref={sheet}
@@ -167,6 +171,7 @@ export function CompareStage({ pictures, shown, entering, onEntered, making, chi
                 </button>
             </div>
 
+            {split && <CompareSplit key={shown} mine={pictures[0].url} label={pictures[0].label} />}
             {!failed && (making || !answered(visible) || !answered(shown)) && <LightSweep />}
             {failed && (
                 <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--card-bg)] px-6 text-center">
@@ -189,8 +194,9 @@ export function CompareStage({ pictures, shown, entering, onEntered, making, chi
                 <p
                     role="status"
                     className={cn(
-                        "pointer-events-none absolute bottom-3 start-3 flex h-9 items-center gap-2 rounded-full px-4 text-base font-bold",
-                        onTop.isNew && !making ? "bg-[#ffd29a] text-[#1d1715]" : "bg-[#1d1715] text-white",
+                        "pointer-events-none absolute bottom-3 flex h-9 items-center gap-2 rounded-full px-4 text-[15px] font-bold",
+                        onTop.isNew ? "end-3" : "start-3",
+                        onTop.isNew && !making ? "bg-white text-[#1d1715]" : "bg-[#1d1715] text-white",
                         fresh === shown && "animate-pop-in",
                     )}
                 >
@@ -199,7 +205,7 @@ export function CompareStage({ pictures, shown, entering, onEntered, making, chi
                 </p>
             )}
             {!failed && !busy && loaded.has(shown) && (
-                <span aria-hidden className="pointer-events-none absolute bottom-3 end-3 grid h-9 w-9 place-items-center rounded-full bg-[#1d1715]/70 text-white">
+                <span aria-hidden className="pointer-events-none absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-[#1d1715]/60 text-white">
                     {zoom ? <ZoomOut className="h-4 w-4" /> : <ZoomIn className="h-4 w-4" />}
                 </span>
             )}

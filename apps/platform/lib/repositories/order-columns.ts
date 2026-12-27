@@ -268,7 +268,8 @@ export const LIST_COLUMNS = `
   reviewed_by,
   self_confirmed_at,
   shopper_request,
-  shopper_edited
+  shopper_edited,
+  print_count
 `.trim();
 
 /** LIST_COLUMNS as names, for projecting a row that arrived with every column. */

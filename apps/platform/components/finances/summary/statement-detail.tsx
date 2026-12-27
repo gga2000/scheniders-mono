@@ -72,6 +72,16 @@ export function StatementDetail({ line, summary, onOpenTab, averaged }: Statemen
             body = (
                 <>
                     {sentence(t("fin.detail.product_cost", { n: formatWhole(summary.sales.units), count: summary.sales.units }))}
+                    {totalsNote(line.parts.length)}
+                    {line.parts.map((p) =>
+                        part(
+                            p.key,
+                            p.key === "sold"
+                                ? t("fin.detail.product_cost.sold")
+                                : t("fin.detail.product_cost.restocked", { n: formatWhole(summary.sales.restocked_units), count: summary.sales.restocked_units }),
+                            p.amount,
+                        ),
+                    )}
                     {missing > 0 && (
                         <p className="text-left text-[13px] leading-relaxed text-amber-700 dark:text-amber-300" dir={dir}>
                             {t("fin.detail.product_cost.missing", { n: formatWhole(missing), count: missing })}

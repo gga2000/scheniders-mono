@@ -80,7 +80,7 @@ export function CustomerWindowView(props: CustomerWindowViewProps) {
           </p>
           {otherNames.length > 0 && (
             <p className="mt-1 truncate text-xs text-foreground/60" title={otherNames.join("، ")}>
-              {t("Also wrote: ", "كتب أيضاً: ")}
+              {t("Also wrote: ", "كتب هم: ")}
               {otherNames.slice(0, 4).join("، ")}
               {otherNames.length > 4 && ` +${otherNames.length - 4}`}
             </p>

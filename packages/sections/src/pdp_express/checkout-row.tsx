@@ -33,18 +33,24 @@ import { PromiseBand } from "./promise-band";
 import { readsRtl, xs } from "./text";
 import { ExpressTrustStrip } from "./trust-strip";
 
-/** «الوصول المتوقع»: drawn only once the client knows today's date. */
+/** «الوصول المتوقع»: its day is written once the client knows today's date. The
+ *  row has its place before that, so the buttons under it never move as the
+ *  page comes alive: a press at that moment would miss them. */
 function ArrivalRow({ m, locale, rtl }: { m: ExpressModel; locale: LocaleCode; rtl: boolean }) {
   const line = useArrivalDay(m.arrivalHours, locale);
-  if (!line) return null;
+  if (m.arrivalHours === null || m.arrivalHours <= 0) return null;
   return (
     <Row
       rtl={rtl}
       label={xs("arrivalRow", locale)}
       value={
-        <span data-arrival-day="" className="font-bold text-bk-ink">
-          {line}
-        </span>
+        line ? (
+          <span data-arrival-day="" className="font-bold text-bk-ink">
+            {line}
+          </span>
+        ) : (
+          "\u00a0"
+        )
       }
     />
   );
@@ -127,21 +133,7 @@ function CtaProof({ quote, source, rtl }: { quote: string; source: string; rtl: 
   );
 }
 
-export function CheckoutRow({
-  m,
-  locale,
-  waHref,
-  waFallbackHref,
-}: {
-  m: ExpressModel;
-  locale: LocaleCode;
-  /** The WhatsApp order link — built by the express view, which owns the
-   *  landmark the message must carry. Null = no WhatsApp tile. */
-  waHref: string | null;
-  /** The same order on WhatsApp, offered when a submit ends `unconfirmed`
-   *  (landmark included). Null = the store has no WhatsApp number. */
-  waFallbackHref: string | null;
-}) {
+export function CheckoutRow({ m, locale }: { m: ExpressModel; locale: LocaleCode }) {
   const rtl = readsRtl(locale);
   // While a form-aware sticky bar watches this product, the receipt and the
   // submit carry the marks it scrolls to and focuses (spec §1.8). Never in
@@ -297,7 +289,7 @@ export function CheckoutRow({
         <ExpressDock
           m={m}
           locale={locale}
-          waHref={waHref}
+          waHref={m.waHref}
           submitId={watched ? EXPRESS_SUBMIT_ID : undefined}
           submitLabel={submitLabel}
           cart={cart}
@@ -310,9 +302,9 @@ export function CheckoutRow({
           data-layer="submit"
           data-layer-label="Order buttons"
         >
-          {waHref && (
+          {m.waHref && (
             <a
-              href={waHref}
+              href={m.waHref}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={xs("whatsapp", locale)}
@@ -426,9 +418,9 @@ export function CheckoutRow({
           <p className="text-center font-bk-body text-sm font-bold text-bk-danger">
             {m.errorMsg ?? m.s("orderUnconfirmed")}
           </p>
-          {waFallbackHref && (
+          {m.waFallbackHref && (
             <a
-              href={waFallbackHref}
+              href={m.waFallbackHref}
               target="_blank"
               rel="noopener noreferrer"
               data-wa-fallback="true"

@@ -6,7 +6,7 @@ import { ProCost } from "./pro-cost";
 /** What the merchant reads about money before making photos. */
 
 const line = (freeLeft: number, count = 1, open = 0, feeIqd = 100) => {
-    const { container } = render(<LanguageProvider><ProCost offer={{ on: true, freeLeft, planPhotos: 0, packLeft: 0, packs: [], feeIqd, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3 }} count={count} open={open} /></LanguageProvider>);
+    const { container } = render(<LanguageProvider><ProCost offer={{ on: true, freeLeft, planPhotos: 0, packLeft: 0, packs: [], feeIqd, lookFeeIqd: 250, setFeeIqd: 500, triesEach: 3, shopLook: null }} count={count} open={open} /></LanguageProvider>);
     // The marks that hold an amount together are not read.
     return container.textContent?.replace(/[\u2066-\u2069]/g, "");
 };

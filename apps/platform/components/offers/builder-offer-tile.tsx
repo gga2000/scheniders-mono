@@ -64,7 +64,7 @@ export function BuilderOfferTile({ row, products, groups, orders, now }: Props) 
             <div
                 className={cn(
                     "flex w-[96px] shrink-0 flex-col items-center justify-center gap-1.5 px-2 py-3 text-center",
-                    live ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--background-soft)] text-foreground",
+                    live ? "bg-[#EFFF00] max-md:bg-[#ffd29a] text-[#121212]" : "bg-[var(--background-soft)] text-foreground",
                 )}
             >
                 <span className={cn("grid h-8 w-8 place-items-center rounded-full bg-[#121212]/[0.07] [&_svg]:h-4 [&_svg]:w-4", !live && "dark:bg-white/10")}>{icon}</span>
@@ -86,7 +86,7 @@ export function BuilderOfferTile({ row, products, groups, orders, now }: Props) 
                     <span
                         className={cn(
                             "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
-                            live ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "bg-[var(--card-border)]/60 text-muted",
+                            live ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] max-md:dark:bg-[#ffd29a] dark:text-[#121212]" : "bg-[var(--card-border)]/60 text-muted",
                         )}
                     >
                         {t(`ob.state.${state}`)}
@@ -126,7 +126,7 @@ function Chip({ icon, text, strong = false, testId }: { icon: ReactNode; text: s
         <span
             className={cn(
                 "inline-flex min-w-0 max-w-full items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold [&_svg]:h-3 [&_svg]:w-3 [&_svg]:shrink-0",
-                strong ? "bg-[#EFFF00] text-[#121212]" : "bg-[var(--background-soft)] text-foreground",
+                strong ? "bg-[#EFFF00] max-md:bg-[#ffd29a] text-[#121212]" : "bg-[var(--background-soft)] text-foreground",
             )}
             data-testid={testId}
         >

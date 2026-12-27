@@ -95,7 +95,7 @@ export function VoiceMicButton({ value, onValueChange, onListening, maxLength, d
             aria-busy={reading}
             title={label}
             className={cn(
-                "absolute z-[1] flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
+                "absolute z-[1] flex h-7 w-7 items-center justify-center rounded-lg transition-colors max-md:h-11 max-md:w-11 max-md:[&_svg]:h-5 max-md:[&_svg]:w-5",
                 "disabled:cursor-not-allowed disabled:opacity-40",
                 listening
                     // The ! holds it red where the dark orders page repaints every small or pressed button (orders-dark.css).

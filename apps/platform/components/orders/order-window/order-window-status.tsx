@@ -73,17 +73,17 @@ export function OrderWindowStatus({ m }: { m: OrderDetailsView }) {
     };
 
     return (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-y border-[var(--card-border)] bg-[var(--ow-soft)] px-6 py-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-y border-[var(--card-border)] bg-[var(--ow-soft)] px-6 py-3 max-[900px]:gap-x-1">
             {STATUS_PATH.map((status, i) => (
                 <Fragment key={status}>
                     {i > 0 && (
-                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full", pathIndex >= i ? "bg-foreground dark:bg-foreground" : "bg-[var(--card-border)]")} />
+                        <span aria-hidden="true" className={cn("h-0.5 w-4 shrink-0 rounded-full max-[900px]:w-2", pathIndex >= i ? "bg-foreground dark:bg-foreground" : "bg-[var(--card-border)]")} />
                     )}
                     {pill(status)}
                 </Fragment>
             ))}
 
-            <span aria-hidden="true" className="mx-1.5 h-6 w-px shrink-0 bg-[var(--card-border)]" />
+            <span aria-hidden="true" className="mx-1.5 h-6 w-px shrink-0 bg-[var(--card-border)] max-[900px]:hidden" />
             {offPath && pill(offPath)}
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild disabled={isUpdatingStatus}>

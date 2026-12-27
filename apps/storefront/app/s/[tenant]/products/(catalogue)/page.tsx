@@ -13,7 +13,7 @@ import {
   CATALOG_HEADING,
 } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
-import { liveStoreExamples } from "@/lib/example-products";
+import { liveStoreExamples, placeExamples } from "@/lib/example-products";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
 import { PageHeader } from "@/components/schneiders/content-page";
 import { SchneidersSearchView } from "@/components/schneiders/search-view";
@@ -72,7 +72,7 @@ export default async function AllProductsPage({ params }: Props) {
           tenant,
           products: [...products, ...examples],
           categories,
-          category_product_ids: categoryProductIds,
+          category_product_ids: placeExamples(categoryProductIds, examples),
         }}
         lead={(rt) => (
           <h1 className="sr-only">{resolveI18n(CATALOG_HEADING, rt.locale)}</h1>

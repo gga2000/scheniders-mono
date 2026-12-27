@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SaveMark, savesOf } from "@scheniders/ui/save-mark";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -141,8 +142,9 @@ function ChipsForm({ initial, categories }: { initial: string[] | null; categori
                     type="button"
                     onClick={submit}
                     disabled={!dirty || save.isPending}
-                    className="h-12 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 dark:bg-primary dark:text-primary-foreground"
+                    className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[var(--ink)] px-6 text-sm font-semibold text-white disabled:opacity-40 has-[[data-just-saved]]:opacity-100 dark:bg-primary dark:text-primary-foreground"
                 >
+                    <SaveMark saving={save.isPending} saves={savesOf(save)} />
                     <bdi>{save.isPending ? t("till.shops.saving") : t("till.chips.save")}</bdi>
                 </button>
             </div>

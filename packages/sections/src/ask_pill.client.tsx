@@ -20,6 +20,7 @@ export function AskPillClient({ href, label, rtl }: { href: string; label: strin
       target="_blank"
       rel="noopener noreferrer"
       data-ask-pill
+      data-bottom-bar=""
       data-shown={shown ? "true" : "false"}
       aria-hidden={!shown}
       tabIndex={shown ? undefined : -1}

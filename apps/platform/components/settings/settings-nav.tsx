@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /** Which section each attention item points at, for the dot on its row. */
-const ATTENTION_SECTION: Record<SettingsAttentionItem["kind"], SettingsSectionId> = {
+export const ATTENTION_SECTION: Record<SettingsAttentionItem["kind"], SettingsSectionId> = {
     wallet: "billing",
     "staff-alerts": "staff-alerts",
     whatsapp: "business",

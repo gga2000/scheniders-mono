@@ -55,40 +55,43 @@ export function useOpenNotification(markAsRead: (id: string) => void) {
     const pathname = usePathname();
     const [openingId, setOpeningId] = useState<string | null>(null);
 
+    /** Says whether the line led somewhere, so what it was tapped in can step aside. */
     const open = useCallback(
-        async (n: Pick<FeedNotification, "id" | "type" | "category" | "entity_type" | "entity_id" | "payload" | "is_read">) => {
+        async (n: Pick<FeedNotification, "id" | "type" | "category" | "entity_type" | "entity_id" | "payload" | "is_read">): Promise<boolean> => {
             if (!n.is_read) markAsRead(n.id);
-            if (openingId) return;
+            if (openingId) return false;
 
             if (n.category === "chat") {
                 if (n.entity_id) openChat(n.entity_id);
-                return;
+                return n.entity_id !== null;
             }
 
             // Our support team answered or closed the merchant's chat: open it.
             if (n.category === "support") {
                 openSupport();
-                return;
+                return true;
             }
 
             const path = notificationPath(n);
             if (path) {
                 router.push(path);
-                return;
+                return true;
             }
 
-            if (n.entity_type !== "order" || !n.entity_id) return;
+            if (n.entity_type !== "order" || !n.entity_id) return false;
             setOpeningId(n.id);
             try {
                 const order = await orderRepository.findById(n.entity_id);
                 if (!order) {
                     toast.error(t("notifications.orderGone", "That order no longer exists"));
-                    return;
+                    return false;
                 }
                 openOrderDetails(order);
                 if (pathname !== "/orders") router.push("/orders");
+                return true;
             } catch {
                 toast.error(t("notifications.orderOpenFailed", "Couldn't open that order"));
+                return false;
             } finally {
                 setOpeningId(null);
             }

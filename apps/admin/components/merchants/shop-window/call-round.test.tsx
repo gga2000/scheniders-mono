@@ -87,11 +87,11 @@ describe("a round down the list", () => {
   });
 });
 
-function show(round: CallRoundSteps | null, onDone = vi.fn()) {
+function show(round: CallRoundSteps | null, onDone = vi.fn(), renewalTopic: string | null = null) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ConsoleLangProvider lang="en">
-        <LogCallForm shopId="a" shopName="Shop" recent={null} promised={null} now={new Date("2026-12-24T09:00:00Z")} round={round} onDone={onDone} />
+        <LogCallForm shopId="a" shopName="Shop" recent={null} promised={null} renewalTopic={renewalTopic} now={new Date("2026-12-24T09:00:00Z")} round={round} onDone={onDone} />
       </ConsoleLangProvider>
     </QueryClientProvider>,
   );
@@ -99,6 +99,22 @@ function show(round: CallRoundSteps | null, onDone = vi.fn()) {
 }
 const steps = (over: Partial<CallRoundSteps> = {}): CallRoundSteps => ({ last: false, noPhone: false, onSkip: vi.fn(), ...over });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+describe("a shop that turned its renewal off", () => {
+  it("says why before the call, and what each answer does to that call", () => {
+    show(null, vi.fn(), "renewal_price");
+    expect(screen.getByTestId("call-renewal").textContent).toContain("Turned renewal off: the price");
+    const after: Array<[string, string]> = [
+      ["Answered", "This also closes the call about their renewal."],
+      ["No answer", "The call about their renewal comes back in 3 hours."],
+      ["Call later", "The call about their renewal moves to that time."],
+    ];
+    for (const [answer, words] of after) {
+      fireEvent.click(screen.getByRole("radio", { name: answer }));
+      expect(screen.getByText(words)).toBeTruthy();
+    }
+  });
+});
 
 describe("the call form in a round", () => {
   it("asks for the next shop only once the save worked", async () => {
@@ -144,10 +160,20 @@ describe("the call form in a round", () => {
     expect(round.onSkip).toHaveBeenCalledTimes(1);
   });
 
+  it("says on the save button what is still to pick", () => {
+    show(null);
+    expect(screen.getByRole("button", { name: "Pick what happened first" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("radio", { name: "Call later" }));
+    expect(screen.getByRole("button", { name: "Pick when to call back" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow 10:00" }));
+    expect(screen.getByRole("button", { name: "Save the call" })).toHaveProperty("disabled", false);
+  });
+
   it("looks as before without a round", () => {
     show(null);
-    expect(screen.getByRole("button", { name: "Save the call" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /next shop|Skip/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "No answer" }));
+    expect(screen.getByRole("button", { name: "Save the call" })).toHaveProperty("disabled", false);
   });
 });
 

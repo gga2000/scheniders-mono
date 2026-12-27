@@ -1,4 +1,5 @@
 import { db, rows, storeUrl } from "../src/backend";
+import { fillOrder } from "../src/orders";
 import { addProduct, openShop, uniquePhone } from "../src/shop";
 import { expect, test, type } from "../src/test";
 
@@ -24,17 +25,14 @@ test("a late road is told to the governorate it touches, before and after the or
     const address = storeUrl(shop.slug, `/products/${product.id}`);
     const late = page.getByText("كربلاء: بسبب الزيارة، التوصيل يتأخر");
     await page.goto(address);
-    const governorate = page.getByLabel("المحافظة");
-    await governorate.selectOption("بغداد");
+    await fillOrder(page, uniquePhone());
+    await expect(page.getByText(/^يوصلك /)).toBeVisible();
     await expect(late).toHaveCount(0);
     expect(await page.content()).not.toContain("تنبيه خلص");
-    await governorate.selectOption("كربلاء");
+    await type(page.getByLabel("عنوانك"), "كربلاء، حي الحسين");
     await expect(late).toBeVisible();
     await expect(page.getByText(/^يوصلك .+ بدل .+$/)).toBeVisible();
 
-    await type(page.getByLabel("رقم الموبايل (يفضّل عليه واتساب)"), uniquePhone());
-    await type(page.getByLabel("اسمك"), "علي حسن");
-    await type(page.getByLabel("المنطقة والشارع"), "حي الحسين");
     await page.getByRole("button", { name: "ثبّت طلبي" }).click();
     await expect(page).toHaveURL(/\/checkout\/success/);
     // The store remembers the governorate: said once, on top of every page.

@@ -72,4 +72,6 @@ export interface LookPack {
   /** Client components, reached through a `.lazy` module. */
   headers?: Record<string, ComponentType<LookHeaderProps>>;
   footers?: Record<string, ComponentType<LookFooterProps>>;
+  /** The looks whose header lies over the first block of the home page: the two are one picture, so nothing goes between them. */
+  headerOverHero?: readonly string[];
 }

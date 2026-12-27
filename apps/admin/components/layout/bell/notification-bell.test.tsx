@@ -58,7 +58,7 @@ beforeEach(() => {
   world.reads = {
     receipts: answered([]),
     chats: answered(0),
-    work: answered({ calls: { count: 0, late: 0, unowned: 0, items: [] }, tasks: { open: [] } }),
+    work: answered({ calls: { count: 0, late: 0, unowned: 0, items: [] }, receipts: { count: 0, mine: 0, again: 0, items: [] }, tasks: { open: [] } }),
     prime: answered([]),
     whatsapp: answered({ interaktEmpty: false, since: null, pausedShops: 0, customToSubmit: 0 }),
     billing: answered({ trialsNotBilled: [], renewalsMissed: [], moneyIssues: [] }),

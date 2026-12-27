@@ -178,7 +178,7 @@ export function PrimePage() {
                     aria-pressed={view === id}
                     onClick={() => setView(id)}
                     className={cn(
-                        "inline-flex h-7 items-center rounded-full px-3 text-[12.5px] font-semibold transition-colors",
+                        "inline-flex h-7 items-center rounded-full px-3 text-[12.5px] font-semibold transition-colors max-md:h-9 max-md:text-[14px]",
                         view === id ? "bg-[var(--ink)] text-white dark:bg-white dark:text-[var(--ink)]" : "text-muted hover:text-foreground",
                     )}
                 >
@@ -189,15 +189,15 @@ export function PrimePage() {
     );
 
     return (
-        <div className="min-h-screen p-6 md:p-8">
+        <div className="min-h-screen p-6 max-md:px-4 max-md:pt-1 md:p-8">
             <div className="mx-auto flex max-w-[1400px] flex-col gap-5">
-                <header className="sticky top-0 z-30 -mx-6 flex flex-wrap items-center justify-between gap-4 bg-background/95 px-6 py-3 backdrop-blur md:-mx-8 md:px-8">
+                <header className="sticky top-0 z-30 -mx-6 max-md:-mx-4 max-md:px-4 flex flex-wrap items-center justify-between gap-4 bg-background/95 px-6 py-3 backdrop-blur md:-mx-8 md:px-8">
                     <div className="flex items-center gap-3.5">
                         <span aria-hidden="true" className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-[#315EA8]">
                             <span className="h-3.5 w-[46px] bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
                         </span>
                         <div>
-                            <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("prime.page.title")}</h1>
+                            <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("prime.page.title")}</h1>
                             <p className="mt-0.5 text-sm text-muted">
                                 {connection.branchName ?? t("orders.prime.stop.branch")} ·{" "}
                                 {late ? (

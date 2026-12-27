@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Gift with a ribbon section preview">
+  <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f8a52"/><stop offset="1" stop-color="#0a6b3f"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fb06c"/><stop offset="1" stop-color="#0a7a46"/></linearGradient></defs>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="url(#w)"/>
+  <path d="M0 156H320V200H0Z" fill="#075531"/>
+  <rect x="28" y="30" width="96" height="20" rx="6" fill="#f4f9ec"/>
+  <rect x="28" y="58" width="62" height="20" rx="6" fill="#f4f9ec"/>
+  <rect x="28" y="140" width="84" height="24" rx="12" fill="#f4f9ec"/>
+  <rect x="156" y="84" width="128" height="92" rx="5" fill="#dcecd0"/>
+  <rect x="148" y="68" width="144" height="26" rx="5" fill="#edf4e4"/>
+  <rect x="208" y="68" width="24" height="108" rx="0" fill="url(#r)"/>
+  <path d="M220 66Q172 14 160 40Q156 68 220 66Z" fill="#18a062"/>
+  <path d="M220 66Q268 14 280 40Q284 68 220 66Z" fill="#18a062"/>
+  <path d="M220 66Q190 42 176 46Q180 62 220 66Z" fill="#0a6b3f"/>
+  <path d="M220 66Q250 42 264 46Q260 62 220 66Z" fill="#0a6b3f"/>
+  <path d="M214 68Q196 96 178 104L190 116Q212 98 222 70Z" fill="#18a062"/>
+  <path d="M226 68Q244 98 262 112L250 124Q228 102 218 70Z" fill="#18a062"/>
+  <rect x="208" y="54" width="24" height="22" rx="8" fill="#25bd76"/>
+</svg>

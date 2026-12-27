@@ -17,7 +17,7 @@ import { shareCard, storeDescription, storeTitle } from "@/lib/share-card";
 import { storeCardPicture } from "@/lib/made-share-picture";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { storeRootProps } from "@/lib/store-root";
-import { isAddressLinkPath } from "@scheniders/shared/address-link";
+import { isPrivateLinkPath } from "@scheniders/shared/private-link";
 import { BrokenImageGuard } from "@/components/broken-image-guard";
 import { CartHydrator } from "@/components/cart-hydrator";
 import { HtmlLang } from "@/components/html-lang";
@@ -51,9 +51,11 @@ export default async function TenantLayout({ params, children }: Props) {
   const headerList = await headers();
   const storeBase = headerList.get("x-store-base") ?? `/s/${tenantParam}`;
 
-  // An address link, a price list the shop sent, or a scanned piece: nothing pops up over it.
+  // A link sent to one customer (an address page, a basket) has nothing on it but its own business.
   const path = (headerList.get("x-store-path") ?? "").split("?")[0];
-  const onSentLink = isAddressLinkPath(path) || isPriceListPath(path) || isPieceCheckPath(path);
+  const onPrivateLink = isPrivateLinkPath(path);
+  // Nothing pops up over it either, nor over a price list the shop sent or a scanned piece.
+  const onSentLink = onPrivateLink || isPriceListPath(path) || isPieceCheckPath(path);
 
   if (tenant.status === "suspended") {
     return (
@@ -226,10 +228,10 @@ export default async function TenantLayout({ params, children }: Props) {
   // Draft view and the hub's live preview are the merchant, not a shopper.
   const merchantView = Boolean(tenant.is_draft_view) || (await isQuietViewRequest());
   // The code or link this shopper came with ("Sara's discount is on").
-  const offerStrip = merchantView ? null : await offerStripFor(tenant.id, currentLocale);
+  const offerStrip = merchantView || onPrivateLink ? null : await offerStripFor(tenant.id, currentLocale);
   const visitorExternalId = merchantView ? null : await visitorExternalIdHash(tenant.id);
   // Read from the cookie alone: a browser with no order here costs nothing.
-  const holdsOrder = !merchantView && (await orderPageGrants(tenant.id)).length > 0;
+  const holdsOrder = !merchantView && !onPrivateLink && (await orderPageGrants(tenant.id)).length > 0;
   const lookShop = await lookShopById(tenant.id);
   const framed = headerList.get("sec-fetch-dest") === "iframe";
 

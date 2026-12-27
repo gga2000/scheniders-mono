@@ -73,14 +73,12 @@ beforeEach(() => {
 });
 
 describe("GlobalSearch, the first time it is used", () => {
-    it("downloads once the page is quiet, not with it; a phone has no search and never does", async () => {
+    it("downloads once the page is quiet, not with it; a phone drops this bar at once and never does", async () => {
         vi.useFakeTimers();
         H.download.mockReturnValue(new Promise(() => {}));
-        const { unmount } = show(<TopBar isMobile />);
+        show(<TopBar />).unmount();
         await act(() => vi.advanceTimersByTimeAsync(60_000));
-        expect(screen.queryByRole("combobox")).toBeNull();
         expect(H.download).not.toHaveBeenCalled();
-        unmount();
 
         show(<TopBar />);
         expect(box()).toBeTruthy();

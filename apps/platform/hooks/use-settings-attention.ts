@@ -17,7 +17,8 @@ export interface StoreSnapshot {
     whatsappNumber: string;
 }
 
-function snapshotOf(row: TenantRow | null): StoreSnapshot {
+/** Those few fields of the tenant row. */
+export function snapshotOf(row: TenantRow | null): StoreSnapshot {
     // The name and logo the live store shows, else the account's (packages/shared shop-identity).
     const identity = shopIdentityFromRow(row);
     return {

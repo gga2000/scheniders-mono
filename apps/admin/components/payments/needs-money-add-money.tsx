@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Receipt } from "lucide-react";
+import { ReceiptText } from "lucide-react";
 import { formatIQD } from "@/lib/format";
 import type { RequestIds } from "@/lib/request-ids";
 import type { NeedsMoneyShop } from "@/lib/needs-money";
@@ -32,7 +32,7 @@ export function NeedsMoneyAddMoney({ row, requestIds, onDone }: NeedsMoneyAddMon
     return (
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3" data-testid="needs-money-receipt-waiting">
         <p className="flex items-start gap-2 text-[13px] text-foreground">
-          <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-amber)]" aria-hidden />
+          <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-amber)]" aria-hidden />
           <span>
             {t(
               `${formatIQD(waiting)} from this shop is waiting on Receipts. Check the receipt there, so the same money is not added twice.`,

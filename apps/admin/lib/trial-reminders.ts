@@ -29,9 +29,9 @@ export const TRIAL_REMINDER_INFO: Record<
   },
   day6_ends_tomorrow: {
     day: 6,
-    title: { en: "Trial ends tomorrow", ar: "التجربة تخلص باچر" },
+    title: { en: "Trial ends tomorrow", ar: "التجربة تخلص باجر" },
     when: { en: "The day before the trial ends, if not paid", ar: "قبل نهاية التجربة بيوم، إذا ما دفع" },
-    says: "تجربتك تخلص باچر. ادفع باقتك حتى تبقى أدواتك شغالة.",
+    says: "تجربتك تخلص باجر. ادفع باقتك حتى تبقى أدواتك شغالة.",
   },
   day8_locked: {
     day: 8,

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A window for each animal section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#4e2aa8"/>
+  <rect x="172" y="16" width="124" height="18" rx="9" fill="#ffffff"/>
+  <rect x="0" y="50" width="160" height="75" rx="0" fill="#5c36bd"/>
+  <rect x="160" y="50" width="160" height="75" rx="0" fill="#47259c"/>
+  <rect x="0" y="125" width="160" height="75" rx="0" fill="#47259c"/>
+  <rect x="160" y="125" width="160" height="75" rx="0" fill="#5c36bd"/>
+  <path d="M56 125L60 88L76 100H92L108 88L112 125Z" fill="#d9832f"/>
+  <path d="M210 125V100Q206 84 222 86H254Q270 84 266 100V125Z" fill="#c9a26b"/>
+  <circle cx="84" cy="170" r="16" fill="#57c25e"/>
+  <path d="M98 166L112 172L98 176Z" fill="#ffd23f"/>
+  <path d="M214 172Q236 150 262 172Q236 194 214 172ZM262 172L280 158V186Z" fill="#ff8a1f"/>
+</svg>

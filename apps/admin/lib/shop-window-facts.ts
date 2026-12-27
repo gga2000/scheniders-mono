@@ -45,7 +45,10 @@ export const WindowFactsDbSchema = z.object({
       preview: z.string().nullable(),
     })
     .nullable(),
+  /** A call staff promised the shop. */
   call_back: z.object({ task_id: z.string().uuid(), due_at: iso }).nullable(),
+  /** The shop turned its renewal off and nobody has talked to it yet; the topic is its reason. */
+  renewal_call: z.object({ due_at: iso, topic: z.string() }).nullable(),
 });
 export type WindowFactsDb = z.infer<typeof WindowFactsDbSchema>;
 
@@ -129,6 +132,11 @@ export function baghdadInputToIso(value: string): string | null {
 export function isoToBaghdadInput(at: Date): string {
   return new Date(at.getTime() + BAGHDAD_OFFSET_MS).toISOString().slice(0, 16);
 }
+
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 === 0 ? "00" : "30"}`);
+
+/** The times to pick from, every half hour on the 24-hour clock; a time between two of them keeps its place on the list. */
+export const halfHours = (picked: string): string[] => (picked === "" || HALF_HOURS.includes(picked) ? HALF_HOURS : [...HALF_HOURS, picked].sort());
 
 /** Baghdad's 10:00 on the day `days` after today, as an instant. */
 function baghdadMorning(now: Date, days: number): Date {

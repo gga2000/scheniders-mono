@@ -25,6 +25,14 @@ export function discountForTotal(wanted: number, subtotal: number, delivery: num
     return Math.min(subtotal, Math.max(0, Math.round(subtotal + delivery - wanted)));
 }
 
+/** The lines and the discount that make the order cost `wanted` with its delivery (see the head of this file). */
+export function splitAgreedTotal<T extends PricedLine>(lines: T[], wanted: number, delivery: number): { items: T[]; discount: number } {
+    const products = productsOf(lines);
+    return wanted - delivery > products
+        ? { items: linesForTotal(lines, wanted - delivery), discount: 0 }
+        : { items: lines, discount: discountForTotal(wanted, products, delivery) };
+}
+
 /**
  * What an order's saved price takes off its products: the discount its lines
  * must keep when they are edited or split. It is read from the price, not from

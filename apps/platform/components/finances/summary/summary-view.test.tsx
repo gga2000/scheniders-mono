@@ -30,7 +30,7 @@ function summary(over: Partial<FinanceSummary> = {}): FinanceSummary {
     return {
         from: "2026-11-01",
         to: "2026-11-02",
-        sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 150_000, missing_cost_units: 0, paid_orders: 0 },
+        sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 150_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
         refunds: { count: 1, amount: 40_000 },
         expenses: [
             { category: "marketing", amount: 60_000 },
@@ -528,7 +528,7 @@ describe("SummaryView", () => {
 
     it("counts things the way Arabic does: 3 to 10 in the plural, 11 to 99 with the singular in the accusative", () => {
         renderView(query(summary({
-            sales: { orders: 27, revenue: 400_000, units: 5, product_cost: 150_000, missing_cost_units: 4, paid_orders: 0 },
+            sales: { orders: 27, revenue: 400_000, units: 5, product_cost: 150_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 4, paid_orders: 0 },
             cash: { ...summary().cash, in_transit: { count: 27, amount: 160_000 } },
             failed: { refused_orders: 36, refused_value: 80_000, prime_returned_parcels: 13, prime_returned_fee: 65_000 },
             stock: { pieces: 120, costed_pieces: 100, cost_value: 900_000, missing_cost_products: 29, top: [] },
@@ -677,7 +677,7 @@ describe("SummaryView", () => {
             const button = document.querySelector(`[data-lens="${id}"]`);
             if (button) fireEvent.click(button);
         };
-        const before = (orders: number) => query(summary({ sales: { orders, revenue: 320_000, units: orders, product_cost: 120_000, missing_cost_units: 0, paid_orders: 0 } }));
+        const before = (orders: number) => query(summary({ sales: { orders, revenue: 320_000, units: orders, product_cost: 120_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } }));
         renderView(query(summary()), before(20));
         expect(change("sales")).toBe("25%");
         expect(change("product_cost")).toBe("25%");
@@ -697,7 +697,7 @@ describe("SummaryView", () => {
         expect(change("product_cost")).toBeNull();
         cleanup();
         // the period before sold a fortieth of today: its refunds could still be compared, and one arrow alone would read as a mistake
-        renderView(query(summary()), query(summary({ sales: { orders: 20, revenue: 10_000, units: 20, product_cost: 4_000, missing_cost_units: 0, paid_orders: 0 } })));
+        renderView(query(summary()), query(summary({ sales: { orders: 20, revenue: 10_000, units: 20, product_cost: 4_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } })));
         expect(document.querySelector("[data-change]")).toBeNull();
         expect(byTestId("profit-statement")?.textContent).not.toContain("الأسهم تقارن");
         // and the statement says why no arrow shows
@@ -734,7 +734,7 @@ describe("SummaryView", () => {
         renderView(query(summary({ expenses: [] })));
         expect(byTestId("break-even-free")).not.toBeNull();
         cleanup();
-        renderView(query(summary({ sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 400_000, missing_cost_units: 0, paid_orders: 0 } })));
+        renderView(query(summary({ sales: { orders: 10, revenue: 400_000, units: 12, product_cost: 400_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } })));
         expect(byTestId("break-even-never")).not.toBeNull();
     });
 
@@ -771,10 +771,10 @@ describe("SummaryView", () => {
     });
 
     it("compares against the period before only when that period is big enough to compare", () => {
-        renderView(query(summary()), query(summary({ sales: { orders: 8, revenue: 320_000, units: 9, product_cost: 120_000, missing_cost_units: 0, paid_orders: 0 } })));
+        renderView(query(summary()), query(summary({ sales: { orders: 8, revenue: 320_000, units: 9, product_cost: 120_000, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } })));
         expect(document.querySelector('[data-cell="sales"]')?.textContent).toContain("25%");
         cleanup();
-        renderView(query(summary()), query(summary({ sales: { orders: 1, revenue: 1_000, units: 1, product_cost: 0, missing_cost_units: 0, paid_orders: 0 } })));
+        renderView(query(summary()), query(summary({ sales: { orders: 1, revenue: 1_000, units: 1, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 } })));
         expect(document.querySelector('[data-cell="sales"]')?.textContent).not.toContain("%");
     });
 
@@ -791,7 +791,7 @@ describe("SummaryView", () => {
         cleanup();
         const s = summary();
         renderView(query(summary({
-            sales: { ...s.sales, missing_cost_units: 3, paid_orders: 0 },
+            sales: { ...s.sales, restocked_cost: 0, restocked_units: 0, missing_cost_units: 3, paid_orders: 0 },
             cash: { ...s.cash, stuck: { count: 2, amount: 50_000 } },
         })));
         expect(document.querySelector('[data-alert="stuck"]')?.textContent).toContain("50,000");
@@ -803,7 +803,7 @@ describe("SummaryView", () => {
 
     it("keeps the costs on screen when nothing was delivered, without the charts", () => {
         renderView(query(summary({
-            sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
+            sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
             products: [],
         })));
         expect(byTestId("summary-empty")).not.toBeNull();
@@ -816,7 +816,7 @@ describe("SummaryView", () => {
 
     it("tells a new shop that nothing was delivered yet, with no full dark bar and no too-high note for zero", () => {
         const nothing = summary({
-            sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, missing_cost_units: 0, paid_orders: 0 },
+            sales: { orders: 0, revenue: 0, units: 0, product_cost: 0, restocked_cost: 0, restocked_units: 0, missing_cost_units: 0, paid_orders: 0 },
             refunds: { count: 0, amount: 0 },
             expenses: [],
             courier: { prime_fee: 0, prime_parcels: 0, file_fee: 0, file_orders: 0, customer_fee: 0, customer_orders: 0, refund_trip_fee: 0, refund_trips: 0 },

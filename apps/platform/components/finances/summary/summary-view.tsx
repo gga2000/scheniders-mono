@@ -107,7 +107,7 @@ export function SummaryView({ current, previous, onOpenTab, shopStartDay }: Summ
                     <CourierPayments summary={summary} onAddPayment={() => setImportOpen(true)} />
                     {!nothingDelivered && (profitPath.allowed
                         ? <ProfitPath daily={summary.daily} />
-                        : <PlanLockedTile feature="finance.profit" title={t("fin.path.title")} className="min-h-[180px]" />)}
+                        : <PlanLockedTile feature="finance.profit" sample="profit" title={t("fin.path.title")} className="min-h-[180px]" />)}
                 </div>
             </div>
 

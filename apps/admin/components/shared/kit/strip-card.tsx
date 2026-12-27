@@ -10,12 +10,15 @@ import { TONE, type Tone } from "./tone";
  */
 export function StripCard({
   tone,
+  alarm = false,
   as: Tag = "article",
   className,
   innerClassName,
   children,
 }: {
   tone: Tone;
+  /** The edge in the tone's full colour, as strong as a bar: for the row a person must not miss. */
+  alarm?: boolean;
   as?: "article" | "li" | "div";
   className?: string;
   innerClassName?: string;
@@ -28,7 +31,7 @@ export function StripCard({
         className,
       )}
     >
-      <div className={cn("w-2.5 shrink-0", TONE[tone].strip)} aria-hidden="true" />
+      <div className={cn("w-2.5 shrink-0", alarm ? TONE[tone].solid : TONE[tone].strip)} aria-hidden="true" />
       <div className={cn("flex min-w-0 flex-1 items-center gap-4 px-4 py-3.5", innerClassName)}>{children}</div>
     </Tag>
   );

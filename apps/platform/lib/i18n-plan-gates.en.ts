@@ -178,6 +178,7 @@ export const en: Record<string, string> = {
     "gate.tile.finance.profit": "How your profit built up day by day, on every month.",
     "gate.tile.expenses.pro": "Your costs by category and the ones that repeat.",
     "gate.tile.customers.insights": "Value and risk, trust over time, buying habits, where they came from and every change to their details.",
+    "gate.tile.sample": "Sample",
     "gate.tile.cta.growth": "Open it on Team",
     "gate.tile.cta.professional": "Open it on Business",
     // Phase 2, round 3: the store editor.

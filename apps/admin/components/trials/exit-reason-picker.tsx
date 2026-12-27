@@ -83,6 +83,7 @@ export function ExitReasonPicker({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          lang={lang}
           align="end"
           sideOffset={8}
           collisionPadding={12}

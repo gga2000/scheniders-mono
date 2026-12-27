@@ -72,18 +72,18 @@ afterEach(() => {
 
 describe("express «الوصول المتوقع»", () => {
   it("counts from the store-wide time, ahead of the rates' times: the slowest before a governorate is picked", () => {
-    expect(arrival(BOTH)).toBe("الجمعة، 6 تشرين الثاني");
+    expect(arrival(BOTH)).toBe("الجمعة 6 تشرين الثاني");
   });
 
   it("counts the picked governorate's store-wide time", () => {
-    expect(arrival(BOTH, "BG")).toBe("اليوم، الثلاثاء، 3 تشرين الثاني");
+    expect(arrival(BOTH, "BG")).toBe("اليوم، الثلاثاء 3 تشرين الثاني");
     // Basra's rate said 6 hours; Basra is promised the other governorates' 3 days.
-    expect(arrival(BOTH, "BA")).toBe("الجمعة، 6 تشرين الثاني");
+    expect(arrival(BOTH, "BA")).toBe("الجمعة 6 تشرين الثاني");
   });
 
   it("without a store-wide time, counts the rates' times as before", () => {
-    expect(arrival(RATES)).toBe("باجر، الأربعاء، 4 تشرين الثاني");
-    expect(arrival(RATES, "BA")).toBe("اليوم، الثلاثاء، 3 تشرين الثاني");
+    expect(arrival(RATES)).toBe("باجر، الأربعاء 4 تشرين الثاني");
+    expect(arrival(RATES, "BA")).toBe("اليوم، الثلاثاء 3 تشرين الثاني");
   });
 
   it("says no day while the shop set no time", () => {

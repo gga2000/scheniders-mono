@@ -5,43 +5,19 @@
 // The dropdown owns the data and the actions; this owns how a day of activity
 // reads.
 
-import { PHOTOS_READY } from "@/lib/product-photos/links";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
-import {
-    Bell, Bot, Check, Clock, Plus, Package, RefreshCw,
-    AtSign, X, Loader2, Layers, BellMinus, PackageX, Truck, Wallet, Star, Users,
-    TimerReset, ChevronDown, ShoppingCart, LifeBuoy, MessageSquareWarning, WandSparkles,
-} from "lucide-react";
+import { Bot, Check, Clock, X, Loader2, BellMinus, RefreshCw, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { format, formatDistanceToNowStrict } from "date-fns";
-import { enUS as enLocale } from "date-fns/locale";
-import { arIQ as arLocale } from "@/lib/date-fns-iraqi";
 import type { FeedNotification } from "@/hooks/use-notification-feed";
 import type { FeedGroup, FeedSection } from "@/lib/notification-feed-sections";
-import { SHOPPER_ACTOR } from "@/lib/order-edit";
 import { cn } from "@/lib/utils";
 import { useStatusLabel } from "@/hooks/use-status-label";
-import { isSystemActor } from "@/lib/order-format-utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useDescribeNotification } from "@/hooks/use-describe-notification";
 import {
-    isOrderLine, isShopperEdit, OrderLineBody, OrderPhoto, OrderWho, StatusMove,
+    isOrderLine, OrderLineBody, OrderPhoto, OrderWho, payloadText, StatusMove,
 } from "@/components/layout/notification-order-line";
-
-/** Read a string field out of a notification's structured payload. */
-function payloadText(n: FeedNotification, key: string): string | null {
-    const v = n.payload[key];
-    return typeof v === "string" && v.length > 0 ? v : null;
-}
-
-const isPrime = (n: FeedNotification) => n.type.startsWith("prime.");
-/** A line that mixes Arabic words with names, money or counts: it reads in its own direction, still left-aligned. */
-const readsItsOwnWay = (n: FeedNotification) => isPrime(n) || n.category === "support" || n.category === "inventory";
-
-/** Statuses only the WhatsApp bot moves an order to on its own (the customer answered, or did not). */
-const WHATSAPP_BOT_STATUSES: ReadonlySet<string> = new Set(["contacted", "confirmed", "no_response"]);
-
-const isAutomation = (name: string | null) => name === "Automation" || isSystemActor(name);
+import { NotificationIcon, readsItsOwnWay, useNotificationWords } from "@/components/layout/notification-words";
 
 export interface NotificationFeedListProps {
     sections: FeedSection[];
@@ -65,7 +41,7 @@ export function NotificationFeedList({
     onDismiss,
     onMute,
 }: NotificationFeedListProps) {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     // Hour groups the reader has opened, by group key (stable across updates).
     const [openHours, setOpenHours] = useState<ReadonlySet<string>>(() => new Set());
     const toggleHour = (key: string) =>
@@ -77,91 +53,10 @@ export function NotificationFeedList({
         });
     const orderStatusLabel = useStatusLabel();
     const describe = useDescribeNotification();
-    const dateLocale = language === "ar" ? arLocale : enLocale;
-    // Strict, not the fuzzy form: "منذ 13 ساعة" instead of "منذ 13 ساعة تقريباً".
-    // The row has 384px to hold a name and a time, and the approximation wrapped
-    // the actor's name onto its own line to buy a word nobody reads.
-    const ago = (iso: string) =>
-        formatDistanceToNowStrict(new Date(iso), { addSuffix: true, locale: dateLocale });
-
-    /** "Today" / "Yesterday" / the weekday and date it actually was. */
-    const sectionLabel = (section: FeedSection) =>
-        section.bucket === "today"
-            ? t("notifications.today", "Today")
-            : section.bucket === "yesterday"
-                ? t("notifications.yesterday", "Yesterday")
-                : format(section.date, "EEEE, d MMMM", { locale: dateLocale });
+    const { ago, dayLabel, hourRange, actorName, behind } = useNotificationWords();
 
     const oldStatus = (n: FeedNotification) => payloadText(n, "old_status");
     const newStatus = (n: FeedNotification) => payloadText(n, "new_status");
-
-    const getActorName = (n: FeedNotification) => {
-        if (isPrime(n)) return t("prime.page.title");
-        if (n.category === "support") return t("support.title");
-        const name = n.actor_name;
-        if (name === SHOPPER_ACTOR) return t("notifications.actorStoreCustomer");
-        if (!isAutomation(name)) return name ?? "";
-        // The bot's own moves (it asked, the customer answered) read as WhatsApp's.
-        const to = n.type === "order.status_changed" ? newStatus(n) : null;
-        return to && WHATSAPP_BOT_STATUSES.has(to)
-            ? t("notifications.actorWhatsApp")
-            : t("notifications.actorAutomation", "Automation");
-    };
-
-    /** Who a new order came from: the teammate who typed it, and where it came in. */
-    const orderSource = (n: FeedNotification) => {
-        const parts: string[] = [];
-        if (n.actor_name && !isAutomation(n.actor_name)) parts.push(n.actor_name);
-        const source = n.order?.source;
-        if (source === "storefront") parts.push(t("notifications.source.storefront"));
-        else if (source === "whatsapp") parts.push(t("notifications.source.whatsapp"));
-        return parts.length > 0 ? parts.join(" · ") : getActorName(n);
-    };
-
-    const getIcon = (n: FeedNotification) => {
-        if (n.category === "chat") return <AtSign className="w-4 h-4 text-blue-500" />;
-        if (isPrime(n)) {
-            return (
-                <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded bg-[#315EA8]">
-                    <span className="h-1.5 w-3 bg-white [mask:url(/assets/prime-mark.svg)_center/contain_no-repeat]" />
-                </span>
-            );
-        }
-        switch (n.category) {
-            case "inventory":
-                return <PackageX className="w-4 h-4 text-rose-500" />;
-            case "delivery":
-                return <Truck className="w-4 h-4 text-orange-500" />;
-            case "finance":
-                return <Wallet className="w-4 h-4 text-emerald-600" />;
-            case "customer":
-                return <Star className="w-4 h-4 text-amber-500" />;
-            case "team":
-                return <Users className="w-4 h-4 text-sky-500" />;
-            case "support":
-                return <LifeBuoy className="w-4 h-4 text-emerald-500" />;
-        }
-        switch (n.type) {
-            case PHOTOS_READY:
-                return <WandSparkles className="w-4 h-4 text-rose-500" />;
-            case "order.shopper_request":
-                return <MessageSquareWarning className="w-4 h-4 text-rose-500" />;
-            case "order.sla_breached":
-                return <TimerReset className="w-4 h-4 text-rose-500" />;
-            case "order.status_changed":
-                return <RefreshCw className="w-4 h-4 text-amber-500" />;
-            case "order.lead":
-                return <ShoppingCart className="w-4 h-4 text-muted-foreground" />;
-            case "order.created":
-                return <Plus className="w-4 h-4 text-emerald-500" />;
-            case "order.updated":
-                return <Package className="w-4 h-4 text-blue-500" />;
-            case "order.bulk_status_changed":
-                return <Layers className="w-4 h-4 text-violet-500" />;
-            default:
-                return <Bell className="w-4 h-4 text-muted-foreground" />;
-        }
-    };
 
     /** A status move on a line the reader can't open the order of (no orders.view): just from → to. */
     const statusPills = (n: FeedNotification) => {
@@ -169,19 +64,6 @@ export function NotificationFeedList({
         const to = newStatus(n);
         if (!from || !to) return null;
         return <StatusMove from={from} to={to} className="mt-2" />;
-    };
-
-    /** Who to name on the meta line: the shopper for their own add-on, the source for a new order. */
-    const metaActor = (n: FeedNotification) => {
-        if (isShopperEdit(n)) return t("notifications.actorStoreCustomer");
-        if ((n.type === "order.created" || n.type === "order.lead") && n.order) return orderSource(n);
-        return getActorName(n);
-    };
-
-    /** "9:00 – 10:00 AM", in the reader's language. */
-    const hourRange = (start: Date) => {
-        const end = new Date(start.getTime() + 3_600_000);
-        return `${format(start, "h:mm", { locale: dateLocale })} – ${format(end, "h:mm a", { locale: dateLocale })}`;
     };
 
     /**
@@ -235,7 +117,7 @@ export function NotificationFeedList({
                                     : t("notifications.statusHour", "{count} orders changed status", { count: orders })}
                             </p>
                             <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
-                                <span className="font-medium truncate">{getActorName(group.head)}</span>
+                                <span className="font-medium truncate">{actorName(group.head)}</span>
                                 <span className="shrink-0">•</span>
                                 <Clock className="w-3 h-3 shrink-0" />
                                 <span className="whitespace-nowrap">{hourRange(group.statusHour)}</span>
@@ -317,7 +199,7 @@ export function NotificationFeedList({
                     {/* The day stays on screen while its entries scroll past it. */}
                     <header className="sticky top-0 z-10 flex items-center gap-2 px-4 py-1.5 bg-[var(--background)]/95 backdrop-blur-sm border-b border-[var(--card-border)]">
                         <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                            {sectionLabel(section)}
+                            {dayLabel(section)}
                         </span>
                         {section.unread > 0 && (
                             <span className="text-[10px] font-bold text-primary">
@@ -365,7 +247,7 @@ export function NotificationFeedList({
                                                 "p-2 rounded-lg shrink-0 mt-0.5",
                                                 n.category === "chat" ? "bg-blue-50 dark:bg-blue-900/20" : "bg-muted/50",
                                             )}>
-                                                {getIcon(n)}
+                                                <NotificationIcon n={n} className="w-4 h-4" />
                                             </div>
                                         )}
 
@@ -407,7 +289,7 @@ export function NotificationFeedList({
                                                     </div>
                                                 )}
                                                 <span className="text-xs text-muted-foreground font-medium truncate">
-                                                    {metaActor(n)}
+                                                    {behind(n)}
                                                 </span>
                                                 {isOrderLine(n) && n.entity_label && (
                                                     <>

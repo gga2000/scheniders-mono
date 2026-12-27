@@ -71,7 +71,8 @@ export function RunHistory({ batches, busyId, onPdf, onPrimeFile }: RunHistoryPr
     if (batches.length === 0) {
         return (
             <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-10 text-center text-sm text-muted">
-                {t(onPrimeFile ? "printing.history_empty" : "printing.history_emptyPdf")}
+                {/* A <p>, so the page's bidi-text puts the words in order around "PDF". */}
+                <p>{t(onPrimeFile ? "printing.history_empty" : "printing.history_emptyPdf")}</p>
             </div>
         );
     }

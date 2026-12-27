@@ -109,6 +109,7 @@ export function CommandCenter({ tenant, tenantId }: CommandCenterProps) {
                     ) : (
                         <PlanLockedTile
                             feature="store.growth"
+                            sample="funnel"
                             title={t(STRINGS.command_center.funnel_title, locale)}
                             className="h-auto min-h-[180px]"
                         />

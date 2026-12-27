@@ -9,6 +9,7 @@ import { OrderDialogs } from "@/components/orders/order-dialogs";
 import { OrderBulkDialogsOnDemand } from "@/components/orders/order-bulk-dialogs-on-demand";
 import { EASE_PANEL, EASE_CROSSFADE } from "@/components/layout/page-transition";
 import { motion, AnimatePresence } from "framer-motion";
+import { BimoOnOrders } from "@/components/helper/page/bimo-on-orders";
 import { markOrdersScreen } from "@/lib/screen-mark";
 import { ScrollToTopButton, BackupPrompt, IraqMap } from "@/components/orders/page/lazy";
 import { useOrdersPageModel } from "@/components/orders/page/use-orders-page-model";
@@ -85,6 +86,8 @@ export default function OrdersPage() {
                                 </motion.div>
                             )}
                         </AnimatePresence>
+
+                        <BimoOnOrders />
                     </div>
 
                     {/*

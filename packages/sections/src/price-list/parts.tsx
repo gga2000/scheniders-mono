@@ -5,6 +5,8 @@ import { piecesText, priceListString } from "./strings";
 export interface PriceListShop {
   name: string;
   logo: string | null;
+  /** The store's main colour (#rrggbb), which one of the looks wears. */
+  colour: string | null;
 }
 
 /** What the phone page and the picture both need to draw a list. */
@@ -44,12 +46,35 @@ export function entryDetail(entry: PriceListEntry, locale: LocaleCode): string {
   const { minPieces: least } = entry;
   if (least === null || least <= 1) return entry.detail;
   const count = productSoldBy(entry) ? qtyLabel(entry, least, locale) : piecesText(least, locale);
-  return [priceListString("atLeast", locale, { count }), entry.detail].filter(Boolean).join(" · ");
+  return [priceListString("atLeast", locale, { count }), entry.detail].filter(Boolean).join("\u00a0· ");
 }
 
 /** In place of a photo the product does not have. */
 export function EntryLetter({ name }: { name: string }) {
   return <span className="pl-letter">{[...name.trim()][0] ?? ""}</span>;
+}
+
+/** A wholesale list says who sees it. */
+export function OnlyHolders({ locale }: { locale: LocaleCode }) {
+  return (
+    <p className="pl-lock">
+      <Glyph size={18}>
+        <rect x="5" y="11" width="14" height="9" rx="2.5" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </Glyph>
+      {priceListString("onlyHolders", locale)}
+    </p>
+  );
+}
+
+/** A plain image: next/image would swap its source, and the file is made from what is in the page. */
+export function PictureImage({ src, className }: { src: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- it is turned into a file, not a page
+  return <img src={src} alt="" className={className} />;
+}
+
+export function PicturePhoto({ entry }: { entry: PriceListEntry }) {
+  return entry.image ? <PictureImage src={entry.image} /> : <EntryLetter name={entry.name} />;
 }
 
 export function Glyph({ size, width = 2, children }: { size: number; width?: number; children: ReactNode }) {

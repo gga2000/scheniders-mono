@@ -3,7 +3,7 @@
 import { ORDER_ENDPOINT, postOrderWithResubmit, warmOrderRoute } from "@scheniders/sections/helpers/submit-order";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { startCheckoutBotCheck } from "./checkout-bot-client";
-import { BOTID_ROUTE_PREFIX } from "./checkout-bot-paths";
+import { BOTID_ROUTE_PREFIX, ORDER_ROUTES } from "./checkout-bot-paths";
 
 const CHALLENGE = { b: 1 };
 const sent = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ success: true, orderNumber: "7" }));
@@ -56,9 +56,9 @@ it("downloads the script again after a failed download, so the order still goes"
   expect(orders()).toHaveLength(1);
 });
 
-it("downloads the script when the shopper starts the form, not when they press the button", async () => {
-  warmOrderRoute(ORDER_ENDPOINT);
+it.each(ORDER_ROUTES)("downloads the script when the shopper starts the form of %s, not when they press the button", async (route) => {
+  warmOrderRoute(route);
   await answerScript("load");
-  expect(await postOrderWithResubmit(ORDER_ENDPOINT, "{}")).toMatchObject({ kind: "answered", ok: true });
+  expect(await postOrderWithResubmit(route, "{}")).toMatchObject({ kind: "answered", ok: true });
   expect(tags()).toHaveLength(1);
 });

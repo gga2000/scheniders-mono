@@ -21,7 +21,7 @@ interface PieceCheckFieldsProps {
 
 const ICONS = { sticker: QrCode, box: Barcode };
 const ACTION =
-    "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 text-[13px] font-semibold text-foreground hover:border-foreground/40";
+    "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3.5 text-[13px] max-md:h-11 max-md:text-[15px] font-semibold text-foreground hover:border-foreground/40";
 
 /**
  * «فحص القطعة الأصلية»: the buyer scans the piece's code and the store says it
@@ -48,7 +48,7 @@ export function PieceCheckFields({ value, onChange, stickersFor, productName }: 
         <div className="mt-3 border-t border-[var(--card-border)] pt-3" data-testid="piece-check-fields">
             <div className="flex items-start justify-between gap-3">
                 <label htmlFor="product-piece-check" dir={textDir} className="min-w-0 cursor-pointer text-left">
-                    <span className="block text-[13px] font-semibold text-foreground">{t("pieceCheck.on")}</span>
+                    <span className="block text-[13px] font-semibold text-foreground max-md:text-[16px]">{t("pieceCheck.on")}</span>
                     <span className="mt-0.5 block text-xs text-muted">{t("pieceCheck.hint")}</span>
                 </label>
                 <Switch id="product-piece-check" checked={value !== null} onCheckedChange={(on) => onChange(on ? "sticker" : null)} />
@@ -72,7 +72,7 @@ export function PieceCheckFields({ value, onChange, stickersFor, productName }: 
                                     )}
                                 >
                                     <Icon className={cn("mb-1.5 h-5 w-5", on ? "text-foreground" : "text-muted")} aria-hidden="true" />
-                                    <span dir={textDir} className="w-full text-left text-[13px] font-semibold text-foreground">{t(`pieceCheck.${way}`)}</span>
+                                    <span dir={textDir} className="w-full text-left text-[13px] font-semibold text-foreground max-md:text-[16px]">{t(`pieceCheck.${way}`)}</span>
                                     <span dir={textDir} className="w-full text-left text-xs text-muted">{t(`pieceCheck.${way}Hint`)}</span>
                                 </button>
                             );

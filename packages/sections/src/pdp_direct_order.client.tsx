@@ -6,8 +6,8 @@
 // Iraqi funnel "buy box"):
 //   • rating chip + product title + price row (sale + struck compare +
 //     % chip)
-//   • step 01 — delivery details (name, phone, alt phone, governorate,
-//     address) with visible labels, trailing icons and inline errors
+//   • step 01 — delivery details (name, phone, alt phone, the address in
+//     one box) with visible labels, trailing icons and inline errors
 //   • step 02 — quantity stepper
 //   • highlighted Cash-on-Delivery payment card
 //   • total row (incl. per-governorate delivery fee) + big primary
@@ -18,8 +18,8 @@
 // `checkout_form` section, with an identical payload shape — the only
 // differences are that `items` is a single line built from `ctx.product`
 // + the chosen quantity instead of the cart store, and the optional
-// structured `alt_phone`. Validation, labels, governorate placeholder and
-// the 422 self-heal mirror checkout_form so both COD forms behave alike.
+// structured `alt_phone`. Validation, labels, the address box and the 422
+// self-heal mirror checkout_form so both COD forms behave alike.
 // Success behaves exactly like checkout_form: stash the recap in
 // sessionStorage, fire the Purchase pixel, redirect to `/checkout/success`.
 // =====================================================================
@@ -74,13 +74,12 @@ import { ClipStage } from "./helpers/clip-mark";
 import { useCart } from "./helpers/cart-store";
 import { trackPixel, trackProductView, handOffPurchase } from "./helpers/pixels";
 import { captureReferral, clearCapturedReferral } from "./helpers/referral-capture";
-import { focusVariantPicker, stockLeftFor, useSelectedVariant } from "./helpers/variant-store";
-import {
-  clearCustomerMemory,
-  prefillFromMemory,
-  readCustomerMemory,
-  writeCustomerMemory,
-} from "./helpers/customer-memory";
+import { focusVariantPicker, stockLeftFor, useSelectedVariant, variantPickerAnchor } from "./helpers/variant-store";
+import { AddressBox, CARD_ON_SOFT } from "./helpers/address-box";
+import { ADDRESS_STRINGS } from "./helpers/address-strings";
+import { useAddressFinder } from "./helpers/use-address-finder";
+import { prefillFromMemory, readCustomerMemory, writeCustomerMemory } from "./helpers/customer-memory";
+import { forgetCustomer } from "./helpers/forget-customer";
 import {
   clearOrderDraft,
   mergeDraftForm,
@@ -99,7 +98,6 @@ import { EARLY_FORM } from "./helpers/early-form";
 import { inEditorPreview } from "./helpers/editor-preview";
 import { useEarlyFormInput } from "./helpers/use-early-form-input";
 import { ORDER_ENDPOINT, postOrderWithResubmit, readPlacedOrder, warmOrderRoute } from "./helpers/submit-order";
-import { RoadNotice } from "./helpers/road-notice";
 import {
   BentoCard,
   ChunkyButton,
@@ -151,20 +149,12 @@ export const STRINGS = {
     ar: "(اختياري — نتصل عليه إذا ما وصلنا إلك)",
     ku: "(ئارەزوومەندانە — ئەگەر پێت نەگەیشتین)",
   },
-  governorate: { en: "Governorate", ar: "المحافظة", ku: "پارێزگا" },
-  governoratePlaceholder: { en: "Choose governorate", ar: "اختار المحافظة", ku: "پارێزگا هەڵبژێرە" },
-  address: { en: "Address", ar: "العنوان", ku: "ناونیشان" },
   optional: { en: "optional", ar: "اختياري", ku: "ئارەزوومەندانە" },
   notes: { en: "Order notes", ar: "ملاحظات على الطلب", ku: "تێبینی لەسەر داواکاری" },
   notesPlaceholder: {
     en: "e.g. call before delivery, gift wrap",
     ar: "مثل: اتصلوا قبل التوصيل، تغليف هدية",
     ku: "نموونە: پێش گەیاندن پەیوەندی بکەن",
-  },
-  addressPlaceholder: {
-    en: "Nearest landmark, street, house number…",
-    ar: "أقرب نقطة دالة، الشارع، رقم الدار…",
-    ku: "نزیکترین شوێنی ناسراو، شەقام، ژمارەی خانوو…",
   },
   required: { en: "This field is required.", ar: "لازم تعبّي هاي الخانة.", ku: "ئەم خانەیە پێویستە." },
   phoneInvalid: {
@@ -291,39 +281,19 @@ export const STRINGS = {
  *  kind targets it. */
 export const DIRECT_ORDER_FORM_ID = "direct-order";
 
-/** Rounded input with a trailing icon (the funnel-form lockup), plus an
- *  optional leading icon (the governorate select keeps its map pin while
- *  the trailing slot shows the chevron a select is expected to have).
+/** Rounded input with a trailing icon (the funnel-form lockup).
  *  Module-level on purpose: declared inside the render function it was a
  *  NEW component type on every render, so React unmounted and remounted
  *  the wrapped <input> on each keystroke and focus was lost after one
  *  character. */
-function IconField({
-  icon,
-  leading,
-  children,
-}: {
-  icon: string;
-  leading?: string;
-  children: React.ReactNode;
-}) {
-  const iconStyle = { color: "var(--bk-ink-faint, rgb(26 26 26 / 0.38))" };
+function IconField({ icon, children }: { icon: string; children: React.ReactNode }) {
   return (
     <div className="relative">
-      {leading && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
-          style={iconStyle}
-        >
-          <MaterialIcon name={leading} className="text-xl" />
-        </span>
-      )}
       {children}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
-        style={iconStyle}
+        style={{ color: "var(--bk-ink-faint, rgb(26 26 26 / 0.38))" }}
       >
         <MaterialIcon name={icon} className="text-xl" />
       </span>
@@ -363,13 +333,13 @@ const FIELD_ORDER: readonly FieldKey[] = [
   "customer_name",
   "phone",
   "alt_phone",
-  "governorate_code",
   "address_details",
+  "governorate_code",
 ];
 
 export type FormState = Record<FieldKey, string>;
 export type FieldErrors = Partial<Record<FieldKey, string>>;
-export type FieldElement = HTMLInputElement | HTMLSelectElement;
+export type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /** Where one submission stands. `checking` is the single same-key resend
  *  after an unanswered attempt; `unconfirmed` means neither attempt was
@@ -387,9 +357,6 @@ export type SubmitStatus =
 /** Per-layout submit options. Classic submits with none, so its request
  *  body is unchanged. */
 export interface SubmitOptions {
-  /** Appended to address_details as " - {suffix}" when non-empty (the
-   *  express layout's optional nearest-landmark field). */
-  addressSuffix?: string;
   /** The order "focus the first invalid field" walks, for a layout whose
    *  visual order differs from FIELD_ORDER. A layout that passes it may
    *  also keep fields collapsed (inert) until an error opens them, so the
@@ -454,8 +421,8 @@ export function PdpDirectOrderRender({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const fieldRefs = useRef<Partial<Record<FieldKey, FieldElement | null>>>({});
-  // The field to focus once the submit-error render has committed (only
-  // set when the layout passed SubmitOptions.focusOrder).
+  // The field to focus once the submit-error render has committed: one in a
+  // step that the error opens, or one the address box is only now asking for.
   const pendingFocus = useRef<FieldKey | null>(null);
   // No deps on purpose: every submit with errors commits a new
   // fieldErrors object, and the check is a ref read.
@@ -604,7 +571,7 @@ export function PdpDirectOrderRender({
   const formRef = useRef<HTMLFormElement>(null);
   useEarlyFormInput(formRef);
   function forgetMe(): void {
-    clearCustomerMemory(ctx.tenant.id);
+    void forgetCustomer(ctx.tenant.id);
     setRecognised(false);
     setForm({
       customer_name: "",
@@ -664,6 +631,12 @@ export function PdpDirectOrderRender({
   useEffect(() => {
     setRedeemPoints(0);
   }, [form.phone, pointsOrderNumber]);
+
+  const finder = useAddressFinder({
+    text: form.address_details,
+    governorate: form.governorate_code,
+    setGovernorate: (code) => set("governorate_code", code),
+  });
 
   if (!product) {
     if (process.env.NODE_ENV !== "production") {
@@ -859,11 +832,11 @@ export function PdpDirectOrderRender({
       unitPrice,
       qty,
       acceptedBump?.price ?? null,
-      chosenGovernorate,
       redeemPoints,
       normalizeReferralCode(referralCode),
       sorryCredit.applies,
     ]),
+    chosenGovernorate,
   );
   const displayedDelivery: number | null = agreed ? agreed.deliveryFee : quote.known ? quote.fee_iqd : null;
   const loyaltyCfg = commerce?.loyalty;
@@ -1037,6 +1010,7 @@ export function PdpDirectOrderRender({
     const target = e.target;
     if (
       !(target instanceof HTMLInputElement) &&
+      !(target instanceof HTMLTextAreaElement) &&
       !(target instanceof HTMLSelectElement)
     )
       return;
@@ -1086,10 +1060,11 @@ export function PdpDirectOrderRender({
     e.preventDefault();
     if (!product || oos || press) return;
 
-    // Validate every field, show every error at once, focus the first.
+    // Validate every field, show every error at once, focus the first. The
+    // address box finds the governorate, so it is owed only where the box asks.
     const errors: FieldErrors = {};
     for (const k of FIELD_ORDER) {
-      const err = fieldError(k, form[k]);
+      const err = k === "governorate_code" && !finder.asks ? null : fieldError(k, form[k]);
       if (err) errors[k] = err;
     }
     const phone = normalizeIraqiMobile(form.phone);
@@ -1101,23 +1076,33 @@ export function PdpDirectOrderRender({
     setFieldErrors(errors);
     // The option is the first thing to fix (focusVariantChoice).
     setVariantError(awaitingVariant);
-    const firstInvalid = (opts?.focusOrder ?? FIELD_ORDER).find((k) => errors[k]);
+    const invalid = (opts?.focusOrder ?? FIELD_ORDER).filter((k) => errors[k]);
     if (awaitingVariant) {
       focusVariantChoice();
       return;
     }
-    if (firstInvalid || !phone) {
-      if (opts?.focusOrder) pendingFocus.current = firstInvalid ?? "phone";
-      else fieldRefs.current[firstInvalid ?? "phone"]?.focus();
+    // A governorate that is owed alone may be known by now: asked again below.
+    if (invalid.some((k) => k !== "governorate_code") || !phone) {
+      const first = invalid[0] ?? "phone";
+      if (opts?.focusOrder) pendingFocus.current = first;
+      else fieldRefs.current[first]?.focus();
       return;
     }
 
     setStatus("submitting");
     setErrorMsg(null);
-    const suffix = opts?.addressSuffix?.trim();
-    const addressDetails = suffix
-      ? `${form.address_details.trim()} - ${suffix}`
-      : form.address_details.trim();
+    const { governorate: place, tellsMore } = await finder.settle();
+    if (!place || !tellsMore) {
+      const owed = place ? "address_details" : "governorate_code";
+      pendingFocus.current = owed;
+      setFieldErrors({
+        [owed]: place ? resolveI18n(ADDRESS_STRINGS.short, locale) : (fieldError("governorate_code", "") ?? undefined),
+      });
+      setStatus("idle");
+      return;
+    }
+    setFieldErrors({});
+    const sent: FormState = { ...form, governorate_code: place };
     const items = [
       {
         product_id: product.id,
@@ -1145,17 +1130,17 @@ export function PdpDirectOrderRender({
     }
     // Same endpoint + payload contract as the checkout_form section —
     // only `items` differs (a single line from ctx.product) plus the
-    // optional structured `alt_phone`. The funnel form has no separate
-    // area field, so the governorate label fills the required `city`.
+    // optional structured `alt_phone`. `city` is the governorate's Arabic
+    // name in every order: the shop's lists, labels and messages show it.
     // What the shopper is ordering: the same again keeps its key, a change
     // gets a new one (orderKeyFor).
     const order = {
       tenant_id: ctx.tenant.id,
-      customer_name: form.customer_name.trim(),
+      customer_name: sent.customer_name.trim(),
       phone,
-      governorate_code: form.governorate_code,
-      city: governorateName ?? form.governorate_code,
-      address_details: addressDetails,
+      governorate_code: place,
+      city: governorateLabel(place, "ar"),
+      address_details: sent.address_details.trim(),
       ...(altPhone ? { alt_phone: altPhone } : {}),
       ...(notes.trim() ? { notes: notes.trim().slice(0, NOTES_MAX_LENGTH) } : {}),
       payment_method: "cod",
@@ -1173,12 +1158,13 @@ export function PdpDirectOrderRender({
     // Saved BEFORE the request leaves: a reload while it is in flight comes
     // back with this key, so the next tap replays this order instead of
     // placing a second one (helpers/order-draft).
-    writeOrderDraft(ctx.tenant.id, product.id, { form, orderKey });
+    writeOrderDraft(ctx.tenant.id, product.id, { form: sent, orderKey });
     const body = JSON.stringify({
       ...order,
       subtotal,
-      // The total on the button: an order that costs more is not placed.
-      ...(totalExcludesDelivery ? {} : { shown_total: total }),
+      // The total on the button: an order that costs more is not placed. One
+      // tapped before its governorate was known says so and asks again.
+      shown_total: total,
       locale,
       idempotency_key: orderKey.key,
       event_id: orderKey.eventId,
@@ -1186,7 +1172,7 @@ export function PdpDirectOrderRender({
       // merchant's Offers page counts it as shown (the server checks it
       // against the order).
       ...(props.layout !== "express" && bumpAvailable && bumpOffer?.id ? { offer_shown: bumpOffer.id } : {}),
-      ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, form.governorate_code || null),
+      ...offersShown(liveOffersOf(ctx.tenant), items, commerce?.shipping, place),
       ab_test_arms: ctx.runtime.ab_test_arms,
     });
     // A deadline per attempt and one resend of this same body — so the same
@@ -1221,11 +1207,11 @@ export function PdpDirectOrderRender({
       if (referralState.kind === "valid") clearCapturedReferral(ctx.tenant.id);
       // Remember the shopper for next time — in their browser only.
       writeCustomerMemory(ctx.tenant.id, {
-        customer_name: form.customer_name.trim(),
-        phone: form.phone.trim(),
-        alt_phone: form.alt_phone.trim() || undefined,
-        governorate_code: form.governorate_code,
-        address_details: form.address_details.trim(),
+        customer_name: sent.customer_name.trim(),
+        phone: sent.phone.trim(),
+        alt_phone: sent.alt_phone.trim() || undefined,
+        governorate_code: place,
+        address_details: sent.address_details.trim(),
       });
       // Stash the just-placed order for the thank-you recap — identical
       // privacy-safe path to checkout_form (only the buyer's browser
@@ -1246,7 +1232,7 @@ export function PdpDirectOrderRender({
             deal_pending: data.dealPending === true,
             // Lets the thank-you page greet the buyer by name; optional so
             // older readers of the stash keep working unchanged.
-            customer_name: form.customer_name.trim(),
+            customer_name: sent.customer_name.trim(),
             items: items.map((i) => ({
               name: i.name,
               // The name this page shows (slice 1h's soft recap reads it);
@@ -1279,7 +1265,7 @@ export function PdpDirectOrderRender({
       // it (helpers/pixels handOffPurchase).
       await handOffPurchase({
         tenantId: ctx.tenant.id,
-        phone: form.phone,
+        phone: sent.phone,
         data: pixelContentsFromItems(
           items.map((i) => ({
             product_id: i.product_id,
@@ -1308,7 +1294,7 @@ export function PdpDirectOrderRender({
     if (pointsRefused) setRedeemPoints(0);
     if (issues.length > 0 || pointsRefused || changed) {
       orderKeyRef.current = null;
-      writeOrderDraft(ctx.tenant.id, product.id, { form, orderKey: null });
+      writeOrderDraft(ctx.tenant.id, product.id, { form: sent, orderKey: null });
     }
     // Self-heal a price drift: adopt the server's verified price so the
     // shopper's retry submits (and displays) the correct number — and
@@ -1335,7 +1321,7 @@ export function PdpDirectOrderRender({
     } else if (pointsRefused) {
       setErrorMsg(s("errPointsChanged"));
     } else {
-      if (totalChanged) setAgreed(totalChanged);
+      if (totalChanged) setAgreed(totalChanged, place);
       setErrorMsg(refusalMessage(refusal, locale) ?? s(changed ? "errOffersChanged" : "errGeneric"));
     }
     setStatus("error");
@@ -1496,11 +1482,11 @@ export function PdpDirectOrderRender({
           shipping: commerce?.shipping,
           arrivalHours: chosenGovernorate ? etaHours : (usualHours?.max ?? null),
           promises: commerce,
-          governorate: chosenGovernorate,
           rememberedGovernorate: ctx.runtime.governorate,
           reviewCount,
           avgRating,
           form,
+          finder,
           set,
           notes,
           setNotes,
@@ -1872,62 +1858,19 @@ export function PdpDirectOrderRender({
                 {renderFieldError("alt_phone")}
               </div>
 
-              <div>
-                <label
-                  htmlFor={fieldId("governorate_code")}
-                  className={labelCls}
-                >
-                  {s("governorate")}
-                </label>
-                <IconField icon="expand_more" leading="location_on">
-                  <select
-                    name="governorate"
-                    required
-                    autoComplete="address-level1"
-                    value={form.governorate_code}
-                    onChange={(e) => set("governorate_code", e.target.value)}
-                    onBlur={() => validateOnBlur("governorate_code")}
-                    className={cn(inputCls, "appearance-none pl-11")}
-                    {...fieldA11y("governorate_code")}
-                  >
-                    <option value="" disabled>
-                      {s("governoratePlaceholder")}
-                    </option>
-                    {IRAQ_GOVERNORATES.map((g) => (
-                      <option key={g.code} value={g.code}>
-                        {governorateLabel(g.code, locale)}
-                      </option>
-                    ))}
-                  </select>
-                </IconField>
-                {renderFieldError("governorate_code")}
-                <RoadNotice settings={commerce} governorate={chosenGovernorate} barSaysFor={ctx.runtime.governorate} locale={locale} className="mt-2" />
-              </div>
-
-              <div>
-                <label
-                  htmlFor={fieldId("address_details")}
-                  className={labelCls}
-                >
-                  {s("address")}
-                </label>
-                <IconField icon="home_pin">
-                  <input
-                    type="text"
-                    name="address"
-                    required
-                    dir="auto"
-                    autoComplete="street-address"
-                    placeholder={s("addressPlaceholder")}
-                    value={form.address_details}
-                    onChange={(e) => set("address_details", e.target.value)}
-                    onBlur={() => validateOnBlur("address_details")}
-                    className={cn(inputCls, "pl-4")}
-                    {...fieldA11y("address_details")}
-                  />
-                </IconField>
-                {renderFieldError("address_details")}
-              </div>
+              <AddressBox
+                finder={finder}
+                value={form.address_details}
+                onChange={(text) => set("address_details", text)}
+                locale={locale}
+                promises={commerce}
+                barSaysFor={ctx.runtime.governorate}
+                dress={{ label: labelCls, input: cn(inputCls, "px-4"), style: fieldA11y("address_details").style, card: CARD_ON_SOFT }}
+                field={fieldA11yCore("address_details")}
+                error={fieldErrors.address_details}
+                governorateField={fieldA11yCore("governorate_code")}
+                governorateError={fieldErrors.governorate_code}
+              />
 
               <div>
                 <label htmlFor={`${uid}-notes`} className={labelCls}>
@@ -1944,6 +1887,7 @@ export function PdpDirectOrderRender({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className={cn(inputCls, "resize-none px-4 py-3")}
+                  style={inputStyle}
                 />
               </div>
             </div>
@@ -1952,6 +1896,7 @@ export function PdpDirectOrderRender({
             {chosen.soldByVariant && !chosen.pickerMounted && (
               <div
                 ref={variantPillsRef}
+                {...variantPickerAnchor(product.id)}
                 data-layer="variants"
                 data-layer-label="Options"
                 role="group"

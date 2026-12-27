@@ -12,6 +12,8 @@ interface ProductThumbProps {
     sizes: string;
     className?: string;
     priority?: boolean;
+    /** The picture cannot be had. */
+    onError?: () => void;
 }
 
 /**
@@ -20,7 +22,7 @@ interface ProductThumbProps {
  * arrive as a resized AVIF/WebP for the slot instead. Fills its parent, which
  * must be `relative` with a fixed size or aspect ratio.
  */
-export function ProductThumb({ src, alt, sizes, className, priority }: ProductThumbProps) {
+export function ProductThumb({ src, alt, sizes, className, priority, onError }: ProductThumbProps) {
     return (
         <Image
             src={src}
@@ -30,6 +32,7 @@ export function ProductThumb({ src, alt, sizes, className, priority }: ProductTh
             quality={GRID_PHOTO.quality}
             priority={priority}
             unoptimized={!isOptimizableImage(src)}
+            onError={onError}
             className={cn("object-cover", className)}
         />
     );

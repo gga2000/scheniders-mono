@@ -92,11 +92,27 @@ async function setAccountEmail(db: ServiceClient, userId: string, email: string)
     throw new Error(`Account email not changed: ${authError.message}${unspent}`);
 }
 
-/** The profile's and the store's copies of the owner's email. */
-async function setCopiesOfEmail(db: ServiceClient, userId: string, tenantId: string, email: string): Promise<void> {
-    const { error: profileError } = await db.from("user_profiles").update({ email }).eq("id", userId);
+/**
+ * The other copies of the owner's email: their profile's, and that of the
+ * shops they run that still answer on the old address. A signed-in person
+ * picks their own current shop, so the shops come from their memberships.
+ */
+async function setCopiesOfEmail(db: ServiceClient, userId: string, from: string, to: string): Promise<void> {
+    const { error: profileError } = await db.from("user_profiles").update({ email: to }).eq("id", userId);
     if (profileError) throw new Error(`Profile email not changed: ${profileError.message}`);
-    const { error: storeError } = await db.from("tenants").update({ contact_email: email }).eq("id", tenantId);
+    const { data: runs, error: runsError } = await db
+        .from("tenant_members")
+        .select("tenant_id")
+        .eq("user_id", userId)
+        .eq("role", "admin")
+        .eq("status", "active");
+    if (runsError) throw new Error(`Owner's stores not read: ${runsError.message}`);
+    if (runs.length === 0) return;
+    const { error: storeError } = await db
+        .from("tenants")
+        .update({ contact_email: to })
+        .in("id", runs.map((run) => run.tenant_id))
+        .eq("contact_email", from);
     if (storeError) throw new Error(`Store email not changed: ${storeError.message}`);
 }
 
@@ -113,17 +129,17 @@ export type EmailChange = { ok: true } | { ok: false; confirmed: true } | { ok: 
  */
 export async function changeSignupEmail(
     db: ServiceClient,
-    account: { userId: string; tenantId: string; from: string; to: string },
+    account: { userId: string; from: string; to: string },
     redirectTo: string,
 ): Promise<EmailChange> {
-    const { userId, tenantId, from, to } = account;
+    const { userId, from, to } = account;
     let accountMoved = false;
     const back = async (cause: Error) => {
         try {
             // Nothing moved before the account did.
             if (!accountMoved) return;
             await setAccountEmail(db, userId, from);
-            await setCopiesOfEmail(db, userId, tenantId, from);
+            await setCopiesOfEmail(db, userId, to, from);
         } catch (revertError) {
             const detail = revertError instanceof Error ? revertError.message : String(revertError);
             throw new Error(`Signup email fix not undone after "${cause.message}": ${detail}`);
@@ -133,7 +149,7 @@ export async function changeSignupEmail(
     try {
         await setAccountEmail(db, userId, to);
         accountMoved = true;
-        await setCopiesOfEmail(db, userId, tenantId, to);
+        await setCopiesOfEmail(db, userId, from, to);
     } catch (moveError) {
         const cause = moveError instanceof Error ? moveError : new Error(String(moveError));
         await back(cause);

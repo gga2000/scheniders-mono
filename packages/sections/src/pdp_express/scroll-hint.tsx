@@ -144,6 +144,7 @@ export function ScrollHint({
     <div
       ref={hintRef}
       data-scroll-hint
+      data-bottom-bar=""
       style={lift === null ? undefined : { bottom: lift }}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(var(--bk-space-md),env(safe-area-inset-bottom))]"
     >

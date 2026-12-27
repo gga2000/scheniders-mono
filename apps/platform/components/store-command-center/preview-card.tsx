@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Monitor, Smartphone, Globe, Rocket, Pencil } from "lucide-react";
 import type { LocaleCode } from "@scheniders/shared";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { STRINGS, t } from "@/lib/editor-i18n";
 import { quietUrl } from "@/lib/storefront-url";
@@ -41,7 +42,10 @@ export function PreviewCard({
     locale,
     slug,
 }: PreviewCardProps) {
-    const [mode, setMode] = useState<ViewMode>("desktop");
+    const isMobile = useIsMobile();
+    // On a phone the store shows as its shoppers see it, until the merchant asks for the computer's.
+    const [chosen, setMode] = useState<ViewMode | null>(null);
+    const mode = chosen ?? (isMobile ? "mobile" : "desktop");
     // Which URL has finished loading — a new handle/domain shows the spinner again.
     const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
     const loaded = loadedUrl === storefrontUrl;
@@ -167,6 +171,8 @@ export function PreviewCard({
                     <div className="relative flex justify-center overflow-hidden bg-muted/10 p-4" style={{ minHeight: FRAME_HEIGHT_PX }}>
                         <div ref={boxRef} aria-hidden="true" className="pointer-events-none absolute inset-x-4" />
                         <div
+                            // The store inside is scaled from its left corner, whichever way the page reads.
+                            dir="ltr"
                             className="relative rounded-xl overflow-hidden border border-border shadow-md transition-all duration-300 bg-white"
                             style={{ height: FRAME_HEIGHT_PX, width: Math.round(logicalWidth * scale), maxWidth: "100%" }}
                         >

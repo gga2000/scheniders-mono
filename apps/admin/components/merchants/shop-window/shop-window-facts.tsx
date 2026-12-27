@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Eye, MessagesSquare, ReceiptText, RotateCw, Wallet } from "lucide-react";
 import { CountUp, StripCard, TONE } from "@/components/shared/kit";
-import { daysAr, formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
+import { daysAr, formatAgo, formatCount, formatDay, formatIQD, formatWhen } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { ownerTone, seenDays, waitTone, walletTone, type FactTone, type WindowFacts } from "@/lib/shop-window-facts";
 import { stopDay, stopTone, type ShopStop } from "@/lib/shop-stop";
@@ -133,7 +133,7 @@ function Fact({
       <div className="flex min-h-[34px] items-end justify-between gap-2">
         <span
           title={valueText}
-          className={cn("min-w-0 truncate text-[22px] font-bold leading-tight tracking-tight tabular-nums", tone === "grey" ? "text-foreground" : TONE[tone].ink)}
+          className={cn("name-dir min-w-0 truncate text-[22px] font-bold leading-tight tracking-tight tabular-nums", tone === "grey" ? "text-foreground" : TONE[tone].ink)}
         >
           {value}
         </span>
@@ -285,7 +285,7 @@ function OwnerFact({ owner, now }: { owner: WindowFacts["owner"]; now: Date }) {
     );
   }
   const days = seenDays(owner.active_days);
-  const seen = owner.last_seen_at ? seenAgo(owner.last_seen_at, now, lang) : t("Never", "أبداً");
+  const seen = owner.last_seen_at ? formatAgo(owner.last_seen_at, now, lang) : t("Never", "أبداً");
   return (
     <Fact
       testId="fact-owner"
@@ -380,12 +380,4 @@ function ChatFact({ chat, now }: { chat: WindowFacts["chat"]; now: Date }) {
       hrefLabel={onUs ? t("Reply", "رد") : t("Open", "افتح")}
     />
   );
-}
-
-/** "12 min ago", "5 h ago", then "2 days ago": short enough for the tile at any age. */
-function seenAgo(at: string, now: Date, lang: "en" | "ar"): string {
-  const days = Math.floor((now.getTime() - Date.parse(at)) / 86_400_000);
-  if (days < 1) return formatWhen(at, now, lang);
-  if (lang === "ar") return `قبل ${daysAr(days)}`;
-  return days === 1 ? "1 day ago" : `${formatCount(days)} days ago`;
 }

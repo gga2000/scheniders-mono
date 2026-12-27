@@ -59,6 +59,8 @@ interface VirtualizedOrderListProps {
     compactView?: 0 | 1 | 2;
     actionDock?: boolean;
     onSplitOrder?: (order: Order) => void;
+    /** Prints a confirmed order's label from its card; absent for someone who may not print. */
+    onPrintLabel?: (order: Order) => Promise<void>;
     /** The shop normally charges delivery: a card without a fee says «توصيل مجاني». */
     shopChargesDelivery?: boolean;
 }
@@ -117,6 +119,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
     getDuplicateWindowAlert,
     onContactRecorded,
     onSplitOrder,
+    onPrintLabel,
     shopChargesDelivery = false,
 }: VirtualizedOrderListProps) {
     const laneProbeRef = useRef<HTMLDivElement>(null);
@@ -234,6 +237,7 @@ export const VirtualizedOrderList = memo(function VirtualizedOrderList({
                 onRejectWithReason={onRejectWithReason}
                 onToggleReviewed={onToggleReviewed}
                 onSplit={onSplitOrder}
+                onPrintLabel={onPrintLabel}
                 returnOrderInfo={getReturnOrderInfo(order.id)}
                 originalOrderInfo={getOriginalOrderInfo(order.original_order_id)}
                 compact={compactView}

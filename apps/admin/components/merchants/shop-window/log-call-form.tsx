@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, CalendarClock, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
-import { formatDayTime, formatWhen, minutesAr } from "@/lib/format";
+import { ArrowRight, CalendarClock, CalendarX, Pencil, PhoneCall, PhoneMissed, PhoneOff } from "lucide-react";
+import { formatDueTime, formatWhen, minutesAr } from "@/lib/format";
 import { useConsoleLang, useT } from "@/lib/console-lang";
 import { postJson } from "@/lib/send-json";
 import { shopActionKey } from "@/lib/shop-actions";
@@ -17,21 +17,30 @@ import {
   type CallBackPick,
   type MyRecentCall,
 } from "@/lib/shop-window-facts";
-import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, type CallOutcome } from "@/lib/support";
+import { CALL_OUTCOME_LABELS, CALL_OUTCOME_LABELS_AR, stoppedRenewalWords, type CallOutcome } from "@/lib/support";
+import { DayTimeBoxes } from "@/components/shared/day-time-boxes";
+import { FIELD } from "@/components/shared/kit";
 import { cn } from "@/lib/utils";
 import { ConfirmButton, ErrorLine, PanelFields, PanelTitle, useStillDrawn, useWriteFailed } from "@/components/merchants/detail/action-ui";
 
 const OUTCOMES: ReadonlyArray<{ value: CallOutcome; icon: typeof PhoneCall }> = [
   { value: "done", icon: PhoneCall },
   { value: "no_answer", icon: PhoneMissed },
-  { value: "later", icon: PhoneOff },
+  { value: "later", icon: CalendarClock },
 ];
 
 const PICKS: ReadonlyArray<{ value: CallBackPick; en: string; ar: string }> = [
   { value: "hour", en: "In an hour", ar: "بعد ساعة" },
-  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باچر 10:00" },
+  { value: "tomorrow", en: "Tomorrow 10:00", ar: "باجر 10:00" },
   { value: "two_days", en: "In 2 days", ar: "بعد يومين" },
 ];
+
+/** What saving does to the open call about a renewal the shop turned off (support_call_answer). */
+const RENEWAL_CALL_AFTER: Record<CallOutcome, { en: string; ar: string }> = {
+  done: { en: "This also closes the call about their renewal.", ar: "وهذا هم يسد اتصال التجديد." },
+  no_answer: { en: "The call about their renewal comes back in 3 hours.", ar: "اتصال التجديد يرجع بعد 3 ساعات." },
+  later: { en: "The call about their renewal moves to that time.", ar: "اتصال التجديد يصير بهذا الوكت." },
+};
 
 /** Call after call: the form stands in a round, so saving can open the next shop. */
 export interface CallRoundSteps {
@@ -44,7 +53,7 @@ export interface CallRoundSteps {
 }
 
 const QUIET =
-  "flex-1 rounded-lg border border-[var(--card-border)] px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex-1 rounded-xl border border-[var(--card-border)] px-3 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/[0.05] disabled:cursor-not-allowed disabled:opacity-50";
 
 interface LogCallFormProps {
   shopId: string;
@@ -53,6 +62,8 @@ interface LogCallFormProps {
   recent: MyRecentCall | null;
   /** A call back already promised on this shop: a new "call later" moves it. */
   promised: string | null;
+  /** Why the shop turned its renewal off, while nobody has talked to it: this call answers that one too. */
+  renewalTopic: string | null;
   now: Date;
   /** The round this form stands in; absent, the form saves and closes. */
   round?: CallRoundSteps | null;
@@ -68,7 +79,7 @@ interface LogCallFormProps {
  * list, and the line lands on the shop's timeline with the note. The caller
  * may change their own call for 10 minutes, while nobody logged a newer one.
  */
-export function LogCallForm({ shopId, shopName, recent, promised, now, round = null, onTouched, onDone }: LogCallFormProps) {
+export function LogCallForm({ shopId, shopName, recent, promised, renewalTopic, now, round = null, onTouched, onDone }: LogCallFormProps) {
   const t = useT();
   const lang = useConsoleLang();
   const editLeft = recent ? minutesLeft(recent.created_at, CALL_EDIT_MINUTES, now) : 0;
@@ -79,11 +90,21 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
   const [own, setOwn] = useState("");
   // One id per call: a retry after a lost answer logs it once.
   const [requestId] = useState(() => crypto.randomUUID());
+  const askId = useId();
 
   const picks = callBackPicks(now);
   const callBackAt =
     outcome !== "later" ? null : pick === "own" ? baghdadInputToIso(own) : pick ? picks[pick].toISOString() : null;
-  const ready = outcome !== null && (outcome !== "later" || callBackAt !== null);
+  // What is still to pick; the save button says it while it waits.
+  const missing =
+    outcome === null
+      ? t("Pick what happened first", "اختار شنو صار أول")
+      : outcome === "later" && callBackAt === null
+        ? t("Pick when to call back", "اختار شوكت نرجع نتصل")
+        : callBackAt !== null && Date.parse(callBackAt) <= now.getTime()
+          ? t("Pick a later time", "اختار وكت بعد هسه")
+          : null;
+  const ready = missing === null;
 
   const touched = outcome !== null || note.trim() !== "";
   useEffect(() => {
@@ -104,7 +125,7 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
       if (callBackAt || !next || !stillDrawn()) {
         toast.success(
           callBackAt
-            ? t(`Saved. Call back ${formatDayTime(callBackAt)} is in your calls due.`, `انحفظ. الاتصال ${formatDayTime(callBackAt, new Date(), "ar")} صار بمكالماتك.`)
+            ? t(`Saved. The call back ${formatDueTime(callBackAt)} is in your calls due.`, `انحفظ. الاتصال ${formatDueTime(callBackAt, new Date(), "ar")} صار باتصالاتك.`)
             : editing
               ? t("Call changed.", "تغيّر الاتصال.")
               : t(`Call to ${shopName} logged.`, `انسجل الاتصال ويا ${shopName}.`),
@@ -133,12 +154,12 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
 
       {recent && editLeft > 0 && !editing && (
         <div className="mb-3 flex items-center gap-2 rounded-xl bg-foreground/[0.04] px-3 py-2">
-          <p className="min-w-0 flex-1 text-[13px] text-foreground/75">
+          <p className="min-w-0 flex-1 text-pretty text-[13px] text-foreground/75">
             {t(
               `You logged "${CALL_OUTCOME_LABELS[recent.outcome]}" ${formatWhen(recent.created_at, now)}.`,
               `سجّلت «${CALL_OUTCOME_LABELS_AR[recent.outcome]}» ${formatWhen(recent.created_at, now, lang)}.`,
             )}{" "}
-            <span className="text-foreground/60">{t(`${editLeft} min left to change it.`, `باقي ${minutesAr(editLeft)} تكدر تعدّله.`)}</span>
+            {t(`${editLeft} min left to change it.`, `باقي ${minutesAr(editLeft)} تكدر تعدّله.`)}
           </p>
           <button
             type="button"
@@ -158,7 +179,19 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
         </p>
       )}
 
-      <div className="mb-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("How the call went", "شلون صار الاتصال")}>
+      {renewalTopic && !editing && (
+        <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-100 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" data-testid="call-renewal">
+          <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span className="min-w-0">
+            {/* What to do is the bold line, here as on the owner card (next-call.tsx). */}
+            <span className="name-dir block">{stoppedRenewalWords(renewalTopic, lang)}</span>
+            <span className="name-dir block font-semibold">{t("Ask what would make them stay.", "اسأله شنو يخليه يبقى.")}</span>
+          </span>
+        </p>
+      )}
+
+      <p id={askId} className="mb-1.5 text-[13px] font-semibold text-foreground/80">{t("What happened?", "شنو صار؟")}</p>
+      <div className="mb-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-labelledby={askId}>
         {OUTCOMES.map(({ value, icon: Icon }) => (
           <button
             key={value}
@@ -213,26 +246,21 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
             </button>
           </div>
           {pick === "own" && (
-            <input
-              type="datetime-local"
-              value={own}
-              min={isoToBaghdadInput(now)}
-              onChange={(e) => setOwn(e.target.value)}
-              aria-label={t("Call back on, Baghdad time", "نتصل بـ، بتوقيت بغداد")}
-              className="mb-2 w-full rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] tabular-nums text-foreground outline-none focus:border-foreground/40"
-            />
+            <div className="mb-2">
+              <DayTimeBoxes label={t("Call back on, Baghdad time", "نتصل بـ، بتوقيت بغداد")} value={own} min={isoToBaghdadInput(now)} onChange={setOwn} />
+            </div>
           )}
           {callBackAt ? (
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-blue)]">
               <CalendarClock className="h-4 w-4" aria-hidden />
-              {t(`Next call: ${formatDayTime(callBackAt)}`, `الاتصال الجاي: ${formatDayTime(callBackAt, new Date(), "ar")}`)}
+              {t(`Next call: ${formatDueTime(callBackAt, now)}`, `الاتصال الجاي: ${formatDueTime(callBackAt, now, "ar")}`)}
             </p>
           ) : (
-            <p className="text-[13px] text-foreground/70">{t("Pick when; it goes in your calls due.", "اختار شوكت؛ يروح لمكالماتك.")}</p>
+            <p className="text-[13px] text-foreground/70">{t("It goes on your list for that time.", "ينزل بقائمتك بهذا الوكت.")}</p>
           )}
           {promised && !editing && (
             <p className="mt-1 text-[13px] text-foreground/70">
-              {t(`Replaces the call back on ${formatDayTime(promised)}.`, `يبدّل الاتصال المحدد ${formatDayTime(promised, new Date(), "ar")}.`)}
+              {t(`Replaces the call back set for ${formatDueTime(promised, now)}.`, `يبدّل الاتصال المحدد ${formatDueTime(promised, now, "ar")}.`)}
             </p>
           )}
         </div>
@@ -245,12 +273,15 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
         rows={round ? 2 : 3}
         placeholder={t("What did they say? (optional)", "شنو كال؟ (اختياري)")}
         aria-label={t("Call note", "ملاحظة الاتصال")}
-        className="mb-3 w-full resize-none rounded-lg border border-[var(--card-border)] bg-transparent px-3 py-2 text-[13px] text-foreground outline-none placeholder:text-foreground/60 focus:border-foreground/40"
+        className={cn(FIELD, "name-dir mb-3 w-full resize-none px-3 py-2 text-[13px]")}
       />
       {promised && !editing && outcome !== "later" && outcome !== null && (
         <p className="mb-2 text-[13px] text-foreground/70">
-          {t(`This also closes the call back on ${formatDayTime(promised)}.`, `وهذا يسكّر الاتصال المحدد ${formatDayTime(promised, new Date(), "ar")}.`)}
+          {t(`This also closes the call back set for ${formatDueTime(promised, now)}.`, `وهذا هم يسد الاتصال المحدد ${formatDueTime(promised, now, "ar")}.`)}
         </p>
+      )}
+      {renewalTopic && !editing && outcome !== null && (
+        <p className="mb-2 text-[13px] text-foreground/70">{t(RENEWAL_CALL_AFTER[outcome].en, RENEWAL_CALL_AFTER[outcome].ar)}</p>
       )}
       <ErrorLine error={save.error} />
       {round && !editing ? (
@@ -263,6 +294,8 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
           >
             {save.isPending ? (
               t("Saving...", "دا نحفظ…")
+            ) : missing ? (
+              missing
             ) : round.last ? (
               t("Save, finish the round", "احفظ وخلّص الجولة")
             ) : (
@@ -291,14 +324,14 @@ export function LogCallForm({ shopId, shopName, recent, promised, now, round = n
         </>
       ) : (
         <ConfirmButton disabled={!ready || save.isPending} onClick={() => save.mutate(false)}>
-          {save.isPending ? t("Saving...", "دا نحفظ…") : editing ? t("Save the change", "احفظ التعديل") : t("Save the call", "احفظ الاتصال")}
+          {save.isPending ? t("Saving...", "دا نحفظ…") : (missing ?? (editing ? t("Save the change", "احفظ التعديل") : t("Save the call", "احفظ الاتصال")))}
         </ConfirmButton>
       )}
       {editing && (
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="mt-2 w-full rounded-lg py-2 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.05]"
+          className="mt-2 w-full rounded-xl py-2 text-[13px] font-semibold text-foreground/75 hover:bg-foreground/[0.05]"
         >
           {t("Log a new call instead", "سجّل اتصال جديد بدالها")}
         </button>

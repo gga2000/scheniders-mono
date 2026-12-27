@@ -133,7 +133,7 @@ export function SavedRepliesMenu({ fill, onPick, onPicked }: SavedRepliesMenuPro
                 </p>
                 <p>
                   {replies.length === 0
-                    ? t("Write one once, and the whole team can press it here.", "اكتب واحد مرة وحدة، وكل الفريق يكدر يدوسه من هنا.")
+                    ? t("Write one once, and the whole team can press it here.", "اكتب واحد مرة وحدة، وكل الفريق يكدر يضغط عليه من هنا.")
                     : t("Try another word from its name or its text.", "جرّب كلمة ثانية من اسمه أو من نصه.")}
                 </p>
               </div>
