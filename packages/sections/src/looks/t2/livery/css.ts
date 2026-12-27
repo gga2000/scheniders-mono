@@ -1,6 +1,6 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
-import { CUT_OUT, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { behindHeader, CUT_OUT, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large panel, four small ones, then a lying one between them. */
@@ -84,7 +84,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 });
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const LIVERY_PARTS = `
+export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-stripes{background:linear-gradient(90deg,var(--bk-secondary) 0 40%,transparent 40% 60%,var(--bk-secondary) 60%);rotate:22deg}
 .lv-plate{background:var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
 .lv-sign{box-shadow:inset 0 0 0 4px var(--bk-success),inset 0 0 0 6px currentColor}

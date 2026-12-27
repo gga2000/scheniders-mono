@@ -59,11 +59,12 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
     return cars && p.image_url ? [{ id: p.id, name: cardName(p), href: productHref(p), image_url: p.image_url, price: p.price, cars }] : [];
   });
   return (
-    <section className={cn("relative -mt-16 overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
+    <section className={cn("lv-open relative overflow-hidden bg-bk-surface", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       {/* A long line makes the window taller, so the car search under it never covers a word. */}
       <div className={cn("relative min-h-[max(440px,min(82svh,760px))] lg:min-h-[max(440px,min(86svh,900px))]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
-        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/4 left-[28%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
+        {/* Longer than the opening at both ends, so its edges cut both stripes level, like the shop's sign. */}
+        {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 left-[28%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
         {road && (
           // The starter car stands clear of the line: on the other side in a language read from the left.
           <div className={cn("absolute inset-0", !props.image_url.trim() && !readsRtl(locale) && "-scale-x-100")}>

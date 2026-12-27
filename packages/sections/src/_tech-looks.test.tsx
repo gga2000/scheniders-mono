@@ -110,6 +110,40 @@ describe("an opening line", () => {
   });
 });
 
+describe("an opening's place on the page", () => {
+  const openings = t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const);
+
+  /** The page as the store boxes it: the header, then a <main> with a box round every section. */
+  const marginOver = (section: (typeof openings)[number][1], sectionsAbove: number): number => {
+    const box = (key: number, inside: React.ReactNode) => createElement("div", { key }, createElement("div", null, inside));
+    const page = draw(
+      createElement(
+        "div",
+        null,
+        createElement("div", { "data-section-type": "site_header" }),
+        createElement(
+          "main",
+          null,
+          ...Array.from({ length: sectionsAbove }, (_, i) => box(i, "above")),
+          box(9, createElement(section.render, { props: section.schema.parse(section.defaultProps), ctx: shop() })),
+        ),
+      ),
+    );
+    const opening = page.querySelector("main section");
+    if (!opening) throw new Error("no opening");
+    expect(opening.className).not.toMatch(/(^| |:)-mt-/);
+    return Number.parseFloat(getComputedStyle(opening).marginTop) || 0;
+  };
+
+  it.each(openings)("%s never lies over the section above it", (_, section) => {
+    expect(marginOver(section, 1)).toBe(0);
+  });
+
+  it("goes on behind the header of Night desk and Livery, right under it", () => {
+    expect(openings.filter(([, section]) => marginOver(section, 0) < 0).map(([type]) => type).sort()).toEqual(["car_picker", "scene_hero"]);
+  });
+});
+
 describe("the page's own side", () => {
   /** Every line of the section stands under a part that says its side. */
   const loose = (root: Element) =>

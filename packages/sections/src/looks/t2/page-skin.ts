@@ -45,6 +45,12 @@ const LAST_ROWS = 60;
  *  optimizer (see `isCutOut` in pic.tsx). */
 export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"])';
 
+/** An opening that goes on behind the header. Only right under it: further down
+ *  the page it would lie over the end of the section above. */
+export const behindHeader = (opening: string): string => `
+[data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-4rem}
+@media (min-width:1024px){[data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-5rem}}`;
+
 /** An order form that stands on the page itself, in no box of its own: its
  *  fields are as wide as the note above it. */
 export const OPEN_ORDER_FORM = '[data-section-type="checkout_form"] div:has(>form){padding-inline:0}';

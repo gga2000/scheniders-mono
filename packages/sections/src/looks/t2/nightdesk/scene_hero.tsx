@@ -63,7 +63,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
     </>
   );
   return (
-    <section className={cn("relative -mt-16 min-h-[max(520px,min(100svh,1000px))] overflow-hidden bg-bk-surface lg:-mt-20 lg:min-h-[max(540px,min(100svh,1000px))]", flow(locale))}>
+    <section className={cn("nd-open relative min-h-[max(520px,min(100svh,1000px))] overflow-hidden bg-bk-surface lg:min-h-[max(540px,min(100svh,1000px))]", flow(locale))}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
       {!beside && (
         <>

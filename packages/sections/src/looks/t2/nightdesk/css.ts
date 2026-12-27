@@ -2,7 +2,7 @@
 // is that line, the only glow on the page. The light is the main colour made
 // readable on the dark, so a black or navy brand still has one.
 
-import { OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { behindHeader, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large photo, four small ones, then two lying ones. */
@@ -71,7 +71,7 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
 });
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const NIGHT_PARTS = `
+export const NIGHT_PARTS = `${behindHeader(".nd-open")}
 .nd-beam{background:var(--bk-primary-text);box-shadow:0 0 28px 3px color-mix(in srgb,var(--bk-primary-text) 62%,transparent)}
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
 /* Over a photo that was not taken in the dark: words stay readable on white too. */
