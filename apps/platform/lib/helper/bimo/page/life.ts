@@ -324,6 +324,7 @@ export class Life {
         this.search = null;
         this.searching = false;
         const { found } = search;
+        if (found === 0) bimo.say("nothing");
         this.begin(() => (found === 0 ? shrugs(bimo) : found === null ? bimo.wait(0.2) : this.found()));
         return true;
     }
@@ -373,7 +374,11 @@ export class Life {
         if (!hello) return;
         const { needs } = PLAYS.waves;
         const way = this.nearby(needs) ?? this.elsewhere(needs);
-        if (way) yield* this.at(way, needs, waves);
+        if (!way) return;
+        yield* this.at(way, needs, (b) => {
+            b.say("hello");
+            return waves(b);
+        });
     }
 
     /** To a place, and what he wants to do there, if there is still room for it. */

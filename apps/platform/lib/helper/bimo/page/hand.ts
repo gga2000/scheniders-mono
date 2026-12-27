@@ -7,6 +7,9 @@ import { stroke, TALL } from "./rig";
 
 const { sin, cos, PI, abs, atan2, hypot, max } = Math;
 
+/** Let go faster than this he is thrown, and not put down. */
+const THROWN = 420;
+
 /** Someone has him between two fingers: he hangs from them like slime, his legs run in the air, and where he is let go he flies. */
 export function* hangs(b: PageBimo): Doing {
     const { rig, face } = b;
@@ -46,9 +49,12 @@ export function* hangs(b: PageBimo): Doing {
     rig.tall.speed += 120;
     face.wear(AMAZED);
     const from = rig.y;
+    const isThrown = hypot(rig.vx, rig.vy) > THROWN;
+    if (isThrown) b.say("flies");
     yield* b.fall();
     face.wear(null);
     if (!b.ledge) return;
+    if (isThrown) b.say("lands");
     if (shaken > 5 || rig.y - from > 320) {
         face.do("dizzy");
         yield* b.over(1.5, (part, t) => {
@@ -69,6 +75,7 @@ export function* hangs(b: PageBimo): Doing {
 /** A hand goes over him, to and fro: he gets flat and warm. */
 export function* purrs(b: PageBimo): Doing {
     const { rig, face } = b;
+    b.say("laughs");
     rig.legs.to(0);
     rig.lift.to(0);
     yield* b.over(1.8, (part, t) => {
