@@ -29,6 +29,7 @@ const STAGE_CSS = `
 .bk-s5-picks img{flex:none;width:60px;height:60px;object-fit:cover;border-radius:calc(var(--pick-round,16px) - 6px)}
 .bk-s5-picks a>span{min-width:0;white-space:nowrap}
 .bk-s5-picks b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700}
+.bk-s5-all{display:inline-flex;align-items:center;min-height:52px;padding:6px 26px;border-radius:26px;background:var(--pick,#fff);color:var(--pick-ink,#111);font-size:16px;font-weight:700}
 @container (max-width:380px){.bk-s5-picks a{gap:8px;font-size:13px}.bk-s5-picks img{width:50px;height:50px}}
 @keyframes bk-s5-in{from{opacity:0;translate:0 10px}}
 .bk-s5-range{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
@@ -82,5 +83,14 @@ export function Picks({ items }: { items: readonly Choice[] }) {
         </StoreLink>
       ))}
     </div>
+  );
+}
+
+/** Leads to the whole shelf from a choice with no product of its own. */
+export function SeeAll({ children }: { children: string }) {
+  return (
+    <StoreLink className="bk-s5-all" href="/products">
+      {children}
+    </StoreLink>
   );
 }

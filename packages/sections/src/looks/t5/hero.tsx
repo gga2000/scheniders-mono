@@ -33,6 +33,11 @@ const HERO_CSS = `${OVER_CSS}
 .bk-h5-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:min(6cqw,4cqh) 20px var(--foot);pointer-events:none}
 [data-preview] .bk-h5-title{pointer-events:auto}
 .bk-h5-title{position:relative;z-index:var(--title-z,3);margin:0;font-family:var(--bk-font-display);font-weight:var(--weight,800);font-size:${titleSize("var(--size)", "(100cqw - 40px)", LINES)};line-height:var(--line,1.14);text-wrap:balance;overflow-wrap:anywhere}
+.bk-h5-say{display:grid}
+.bk-h5-say>span{grid-area:1/1;transition:opacity .35s,transform .5s cubic-bezier(.2,.7,.2,1)}
+.bk-h5-say>span:last-child,.bk-h5-say[data-done]>span:first-child{opacity:0;transform:translateY(.16em)}
+.bk-h5-say[data-done]>span:last-child{opacity:1;transform:none}
+.bk-h5-say>[aria-hidden=true]{pointer-events:none}
 .bk-h5-foot{position:relative;z-index:4;width:100%;display:grid;gap:14px;justify-items:center}
 .bk-h5-cta{pointer-events:auto;width:100%;min-height:56px;padding:8px 28px;border:0;border-radius:var(--round,28px);background:var(--cta);color:var(--cta-ink);display:grid;place-items:center;font:inherit;font-weight:700;font-size:18px;line-height:1.3;text-align:center;cursor:pointer;transition:scale .15s}
 .bk-h5-cta:active{scale:.985}
@@ -53,7 +58,7 @@ const HERO_CSS = `${OVER_CSS}
 .bk-h5-row>.bk-h5-cta{order:0}
 .bk-h5-own{position:absolute;left:46cqw;top:0;width:49cqw;height:100%;margin:0}
 }
-@media (prefers-reduced-motion:reduce){.bk-h5-cta{transition:none}}
+@media (prefers-reduced-motion:reduce){.bk-h5-cta,.bk-h5-say>span{transition:none}}
 `;
 
 export function HeroStyle() {
@@ -119,6 +124,20 @@ export function HeroWords({ heading, cta, href, rtl, children, beside, action, p
         </div>
       </div>
     </div>
+  );
+}
+
+/** The title, and the one that takes its place when the scene has played. */
+export function TwoTitles({ heading, doneHeading, done }: { heading: string; doneHeading: string; done: boolean }) {
+  return (
+    <span className="bk-h5-say" data-done={done || undefined}>
+      <span aria-hidden={done} data-i18n-field="heading_i18n">
+        {heading}
+      </span>
+      <span aria-hidden={!done} data-i18n-field="done_heading_i18n">
+        {doneHeading}
+      </span>
+    </span>
   );
 }
 

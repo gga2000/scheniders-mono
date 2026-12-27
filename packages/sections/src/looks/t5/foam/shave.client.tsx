@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { DragHint, HeroWords } from "../hero";
+import { DragHint, HeroWords, TwoTitles } from "../hero";
 import { buzz, clamp, ease, useFrames, useStill } from "../press";
 import { Art } from "../scene";
 
@@ -327,16 +327,7 @@ export function Shave({ razor, face, foam, heading, doneHeading, faceLabel, agai
       </div>
       <HeroWords
         {...words}
-        heading={
-          <span className="bk-fs-say" data-done={done || undefined}>
-            <span aria-hidden={done} data-i18n-field="heading_i18n">
-              {heading}
-            </span>
-            <span aria-hidden={!done} data-i18n-field="done_heading_i18n">
-              {doneHeading}
-            </span>
-          </span>
-        }
+        heading={<TwoTitles heading={heading} doneHeading={doneHeading} done={done} />}
         beside={
           done ? (
             <button type="button" className="bk-fs-again" aria-label={againLabel} onClick={again}>
