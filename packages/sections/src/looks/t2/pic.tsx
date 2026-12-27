@@ -21,6 +21,11 @@ const MODES = {
 
 export const isCutOut = (src: string | null | undefined): boolean => (src ?? "").includes("/example-products/looks/t2_");
 
+/** Our example products take 86% of their square photo both ways; one that
+ *  lies wide takes less of its height. */
+const LYING: Record<string, number> = { "t2_livery/roofbox": 0.44, "t2_livery/bulbs": 0.44, "t2_livery/holder": 0.62 };
+export const heightInPhoto = (src: string): number => Object.entries(LYING).find(([photo]) => src.includes(photo))?.[1] ?? 0.86;
+
 /** Near-white turns clear, everything darker stays solid and takes the page's
  *  own light, so a photo's soft shadow belongs to the ground it falls on. */
 export function LiftFilter() {

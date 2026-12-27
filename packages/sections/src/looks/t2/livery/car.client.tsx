@@ -52,7 +52,7 @@ function Plate({
 }: {
   /** The shop's cars, offered before the common ones. */
   own: string[];
-  /** Offers a few before anything is typed. */
+  /** Offers a few before anything is typed, on one line at most. */
   first?: boolean;
   locale: LocaleCode;
   nameRef?: RefObject<HTMLInputElement | null>;
@@ -93,7 +93,7 @@ function Plate({
         </label>
       </div>
       {offered.length > 0 && !offered.includes(name) && (
-        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+        <ul className={cn("-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0", first && "max-lg:[@media(max-height:600px)]:hidden lg:h-11 lg:overflow-hidden")}>
           {offered.map((c) => (
             <li key={c} className="shrink-0">
               <button

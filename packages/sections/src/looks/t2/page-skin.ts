@@ -19,6 +19,10 @@
 //                               and the room between it and the photo
 //   --t2-letter-ground, --bk-letter   the first letter of a product that has
 //                                     no photo, and the ground it stands on
+// The page says one thing back: --t2-over, the height of what a shop has over
+// its header. An opening takes it from its own height.
+
+import { OVER_HEADER_CSS } from "../over-header";
 
 const PDP = '[data-store-root]:has([data-section-type="product_facts"])';
 const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
@@ -56,11 +60,34 @@ export const behindHeader = (opening: string): string => `
  *  fields are as wide as the note above it. */
 export const OPEN_ORDER_FORM = '[data-section-type="checkout_form"] div:has(>form){padding-inline:0}';
 
+/** The shop's own line over the header: one or two messages stand still in the
+ *  middle of a phone, and on a computer all of them do. More of them run on a
+ *  phone, to the side their words are read towards, so a message shows its
+ *  first word first. A line with a clock is read from its words to the clock. */
+const LINE = '[data-section-type="announcement_bar"]';
+const LINE_RUNS = `${LINE} .animate-marquee`;
+const standsStill = (line: string, dots: string): string => `
+${line}{flex-wrap:wrap;justify-content:center;width:100%;white-space:normal;text-align:center;text-wrap:balance;animation:none}
+${line}>span{flex-wrap:wrap;justify-content:center}
+${line}>span+span,${line}>span>span${dots}>[aria-hidden]{display:none}`;
+const LINE_CSS = `
+${LINE} [role="region"]{display:flex;align-items:center;min-height:37px;border:0!important}
+${LINE} .font-label{padding-inline:14px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
+${LINE} .font-label+[aria-hidden]{width:5px;height:5px;border-radius:99px;background-color:currentColor;font-size:0}
+${LINE_RUNS}{flex-shrink:0}
+[data-store-root]${ARABIC} ${LINE} [role="region"]{direction:rtl}
+:where([data-store-root]${ARABIC}) ${LINE_RUNS}{animation-name:t2-line}
+[data-store-root]${ARABIC} [data-section-type="countdown_announcement"] [role="region"]>div{flex-direction:row-reverse}
+@keyframes t2-line{to{transform:translateX(50%)}}
+@media (max-width:1023px){${standsStill(`${LINE_RUNS}:not(:has(>span>span:nth-child(3)))`, "")}}
+@media (min-width:1024px){${standsStill(LINE_RUNS, ":last-child")}}
+@media (prefers-reduced-motion:reduce){${standsStill(LINE_RUNS, ":last-child")}}`;
+
 const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-buy-cluster] [data-layer="offer-cards"] label)';
 const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
 
-export const PRODUCT_PAGE_CSS = `
-[data-store-root]{--bk-radius-pill:var(--t2-button)!important}
+export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}
+[data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
 [data-section-type="pdp_variants"]>section{padding-block:1.25rem 0}
@@ -112,7 +139,7 @@ ${PDP} [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:6rem
 ${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0;padding-top:var(--t2-gap)}
 ${PDP} [data-section-type="pdp_info_block"]>section{padding-top:max(var(--t2-gap),1rem)}
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
-${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
+${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-over) - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
 ${BUY_BOXES},${LIST_UNDER}{grid-column:buy}
 ${LAST_BOX}{grid-row:span ${LAST_ROWS}}
 :is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}

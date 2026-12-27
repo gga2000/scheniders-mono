@@ -33,7 +33,7 @@ export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[
           // photo fills its tile, so there the line takes a tile above it.
           const own = !s.scene && !isCutOut(s.image);
           return (
-          <article key={s.id} className={cn("grid h-[min(calc(100svh_-_80px),780px)] min-h-[460px] w-full shrink-0 snap-center gap-1.5 lg:h-[min(calc(100svh_-_96px),820px)] lg:min-h-[470px] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", own ? "grid-rows-[auto_1fr_auto]" : "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]")}>
+          <article key={s.id} className={cn("grid h-[min(calc(100svh_-_var(--t2-over,0px)_-_80px),780px)] min-h-[460px] w-full shrink-0 snap-center gap-1.5 lg:h-[min(calc(100svh_-_var(--t2-over,0px)_-_96px),820px)] lg:min-h-[470px] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", own ? "grid-rows-[auto_1fr_auto]" : "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]")}>
             <div className={cn("relative col-start-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2 lg:row-start-1", own ? "row-start-2" : "row-start-1 md:max-lg:row-start-2")}>
               {own && s.image ? (
                 <div className={cn("absolute inset-0", i === 0 && "volt-photo")}>

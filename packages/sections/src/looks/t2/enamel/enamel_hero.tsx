@@ -12,6 +12,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
@@ -42,6 +43,9 @@ const defaultProps: Props = {
   items: [],
 };
 
+/** This look's title letters are narrower than the usual one. */
+const NARROW = 0.85;
+
 /** One pane of the window. Our cut-out examples stand in it; a shop's own
  *  photo, with its own ground, is an enamel panel that fills it. */
 function Pane({ src, nth }: { src: string; nth: number }) {
@@ -69,7 +73,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
     // Clipped sideways: the plate swings in, and its corner would widen the page on a phone.
     <section className={cn("relative overflow-x-clip bg-bk-surface-alt pb-12 lg:pb-16", flow(locale))}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("relative overflow-hidden", room ? "h-[62svh] max-h-[640px] min-h-[320px] lg:h-[min(66svh,100svh-18.5rem)] lg:max-h-[760px] lg:min-h-[250px]" : "h-[56svh] max-h-[640px] min-h-[290px] lg:h-[min(56svh,100svh-18.5rem)] lg:min-h-[250px]")}>
+      <div className={cn("relative overflow-hidden", room ? "h-[min(62svh,100svh_-_17rem_-_var(--t2-over,0px))] max-h-[640px] min-h-[300px] lg:h-[min(66svh,100svh_-_19.25rem_-_var(--t2-over,0px))] lg:max-h-[760px] lg:min-h-[250px]" : "h-[min(56svh,100svh_-_17rem_-_var(--t2-over,0px))] max-h-[640px] min-h-[290px] lg:h-[min(56svh,100svh_-_19.25rem_-_var(--t2-over,0px))] lg:min-h-[250px]")}>
         {room ? (
           <Pic src={room} alt="" mode="fill" priority sizes="100vw" className="object-[12%_60%] lg:object-[50%_70%]" />
         ) : (
@@ -84,8 +88,9 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display max-lg:[@media(max-height:600px)]:py-4 text-[length:max(30px,var(--k)*clamp(44px,13.5vw,120px))] font-bold leading-[1.4] text-bk-primary-text lg:text-[length:max(44px,var(--k-lg)*clamp(72px,17svh,120px))] lg:!rounded-[200px] lg:px-28 lg:py-8"
-            style={longLine(headline, 22, 5.4, 5.4)}
+            className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display max-lg:[@media(max-height:600px)]:py-4 text-[length:max(30px,var(--k)*clamp(44px,13.5vw,120px))] font-bold leading-[1.4] text-bk-primary-text lg:text-[length:max(44px,var(--k-lg)*clamp(72px,min(17svh,(100vw_-_16.5rem)/var(--ems)),120px))] lg:!rounded-[200px] lg:px-28 lg:py-8"
+            // On a computer the plate holds the line whole, as long as it stays large.
+            style={{ ...longLine(headline, 22, 5.4, 5.4), ["--ems" as string]: (nameWidth(headline) * NARROW).toFixed(2) }}
           >
             {headline}
           </h1>

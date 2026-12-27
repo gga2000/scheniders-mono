@@ -22,7 +22,7 @@ import { WholePhoto } from "../../../helpers/whole-photo";
 import { LIVERY_ID } from "../ids";
 import { flow, longLine, productHref, showable, starterPhoto } from "../kit";
 import { Paint } from "../paint";
-import { isCutOut, Pic } from "../pic";
+import { heightInPhoto, isCutOut, Pic } from "../pic";
 import type { FitProduct } from "./car.client";
 import { CarHome } from "./car.lazy";
 import { LIVERY_PARTS } from "./css";
@@ -59,10 +59,16 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
     return cars && p.image_url ? [{ id: p.id, name: cardName(p), href: productHref(p), image_url: p.image_url, price: p.price, cars }] : [];
   });
   return (
-    <section className={cn("lv-open relative overflow-hidden bg-bk-surface", flow(locale))}>
+    // --open is the window over the car search. It leaves the search its room, so the button ends on the first screen.
+    <section
+      className={cn(
+        "lv-open relative overflow-hidden bg-bk-surface [--open:max(400px,min(100svh_-_var(--t2-over,0px)_-_9.5rem,760px))] lg:[--open:max(400px,min(100svh_-_var(--t2-over,0px)_-_8.5rem,900px))]",
+        flow(locale),
+      )}
+    >
       <Paint look="livery" css={LIVERY_PARTS} />
       {/* A long line makes the window taller, so the car search under it never covers a word. */}
-      <div className={cn("relative min-h-[max(440px,min(82svh,760px))] lg:min-h-[max(440px,min(86svh,900px))]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
+      <div className={cn("relative min-h-[var(--open)]", product && "mx-auto flex max-w-[96rem] flex-col lg:block")}>
         {/* Longer than the opening at both ends, so its edges cut both stripes level, like the shop's sign. */}
         {!road && <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 left-[28%] w-[20%] [--from:-200%] lg:left-[26%] lg:w-[16%]" />}
         {road && (
@@ -77,16 +83,21 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         {headline && (
           <h1
             data-i18n-field="headline_i18n"
-            className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(22.8vw,min(82svh,760px)*0.235_-_2.55rem),300px))] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k-lg)*clamp(110px,min(16.5vw,43svh_-_6.6rem),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k-lg)*clamp(96px,min(11.5vw,38svh_-_6.6rem),184px))]", locale === "ku" && "!leading-[1.18]")}
+            className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(22.8vw,var(--open)*0.235_-_2.55rem),300px))] font-black leading-[0.98] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k-lg)*clamp(84px,min(16.5vw,(var(--open)_-_13rem)*0.5),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k-lg)*clamp(84px,min(11.5vw,(var(--open)_-_15.5rem)*0.5),184px))]", locale === "ku" && "!leading-[1.18] lg:!pt-28")}
             style={longLine(headline, 14, 3.7, 4.2)}
           >
             {headline}
           </h1>
         )}
         {product && (
-          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-[min(220px,27svh)] flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
+          <div className="lv-in relative mx-4 mb-24 mt-5 min-h-[min(220px,var(--open)*0.3)] flex-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:absolute lg:bottom-10 lg:end-10 lg:top-28 lg:m-0 lg:w-[38%] lg:rounded-[36px]">
             {isCutOut(product) ? (
-              <Pic src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" className="p-6 lg:p-10" />
+              // As large as the frame lets the product itself be, not the blank round it in its photo.
+              <span className="absolute inset-0 grid place-items-center bg-bk-surface-alt [container-type:size] [grid:100%/100%]">
+                <span className="relative aspect-square" style={{ width: `min(100cqw,${Math.round(84 / heightInPhoto(product))}cqh)` }}>
+                  <Pic src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" />
+                </span>
+              </span>
             ) : (
               <WholePhoto src={product} alt="" priority sizes="(max-width:1024px) 100vw, 40vw" crop={0.2} />
             )}

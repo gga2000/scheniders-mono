@@ -95,6 +95,18 @@ describe("store templates", () => {
         }
     });
 
+    // The line's own first colour is a pastel none of these looks has.
+    it("the tech looks keep the offers line for the merchant to switch on, in a colour of the look", () => {
+        const lines = LOOK_TEMPLATES.filter((tpl) => tpl.id.startsWith("t2_")).map((tpl) => [tpl.id, tpl.globals.promo_bar?.enabled, tpl.globals.promo_bar?.base.bg]);
+        expect(lines).toEqual([
+            ["t2_volt", false, "ink"],
+            ["t2_nightdesk", false, "butter"],
+            ["t2_enamel", false, "butter"],
+            ["t2_livery", false, "ink"],
+            ["t2_workshop", false, "pink"],
+        ]);
+    });
+
     it("every brand kit uses legal enum values and hex colours", () => {
         for (const tpl of STORE_TEMPLATES) {
             const bk = tpl.brand_kit;

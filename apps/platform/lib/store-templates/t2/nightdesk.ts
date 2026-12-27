@@ -74,7 +74,7 @@ export const nightdeskTemplate: StoreTemplate = {
     },
     adaptPack,
     globals: {
-        promo_bar: quietPromoBar(s),
+        promo_bar: quietPromoBar(s, "butter"),
         header: s("site_header", { look_id: NIGHTDESK_ID, show_search: true, show_cart: true, sticky: true }),
         footer: s("site_footer", { look_id: NIGHTDESK_ID, tagline_i18n: pack.tagline_i18n }),
     },

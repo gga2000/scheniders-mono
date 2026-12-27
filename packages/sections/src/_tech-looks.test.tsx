@@ -14,16 +14,23 @@ import type { ResolvedProductAttribute } from "@scheniders/shared";
 import type { SectionRenderContext } from "./_types";
 import { drawInTestBrowser, examplesOf, show } from "./_every-section";
 import { fixtureTenant } from "./_pdp-fixtures";
+import announcement_bar from "./announcement_bar";
+import countdown_announcement from "./countdown_announcement";
 import { wordWidth } from "./helpers/name-width";
 import { StoreBaseProvider } from "./helpers/store-context";
+import { OVER_HEADER_CSS } from "./looks/over-header";
 import { t2Looks } from "./looks/t2";
 import { t2Sections } from "./looks/t2/sections";
 import { ENAMEL_CSS } from "./looks/t2/enamel/css";
 import { longLine, wholeWords } from "./looks/t2/kit";
 import { LIVERY_CSS } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
+import { NIGHT_CSS } from "./looks/t2/nightdesk/css";
 import { CUT_OUT } from "./looks/t2/page-skin";
+import { heightInPhoto } from "./looks/t2/pic";
+import { VOLT_CSS } from "./looks/t2/volt/css";
 import spec_compare from "./looks/t2/volt/spec_compare";
+import { WORKSHOP_CSS } from "./looks/t2/workshop/css";
 import product_grid from "./product_grid";
 import type { Category, Product } from "./types";
 
@@ -144,6 +151,45 @@ describe("an opening's place on the page", () => {
 
   it("goes on behind the header of Night desk and Livery, right under it", () => {
     expect(openings.filter(([, section]) => marginOver(section, 0) < 0).map(([type]) => type).sort()).toEqual(["car_picker", "scene_hero"]);
+  });
+});
+
+describe("what a shop has over its header", () => {
+  it.each(t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const))("%s gives it room out of its own height, so its button stays on the first screen", (_, section) => {
+    const opening = draw(createElement(section.render, { props: section.schema.parse(section.defaultProps), ctx: shop() }));
+    expect(opening.innerHTML).toContain("var(--t2-over,0px)");
+  });
+
+  it.each(Object.entries({ Volt: VOLT_CSS, "Night desk": NIGHT_CSS, Enamel: ENAMEL_CSS, Livery: LIVERY_CSS, Workshop: WORKSHOP_CSS }))("%s measures the line, the clock and the strip over a preview shop", (_, css) => {
+    expect(css).toContain(OVER_HEADER_CSS);
+    expect(css).toContain("--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))");
+  });
+
+  // The looks set the shop's own line and its clock from outside, by these parts (LINE_CSS in page-skin.ts).
+  it("finds the parts of the shop's own line where it looks for them", () => {
+    const line = (count: number) => {
+      const messages_i18n = Array.from({ length: count }, (_, i) => ({ ar: `خبر ${i + 1}` }));
+      const props = announcement_bar.schema.parse({ ...announcement_bar.defaultProps, messages_i18n });
+      return draw(createElement(announcement_bar.render, { props, ctx: shop() })).querySelector('[role="region"]>.animate-marquee');
+    };
+    expect(line(2)?.children).toHaveLength(2);
+    expect(line(2)?.querySelectorAll(":scope>span:first-child>span>.font-label+[aria-hidden]")).toHaveLength(2);
+    expect(line(2)?.querySelector(":scope>span>span:nth-child(3)")).toBeNull();
+    expect(line(3)?.querySelector(":scope>span>span:nth-child(3)")).not.toBeNull();
+  });
+
+  it("finds the words of a line with a clock in front of the clock", async () => {
+    const props = countdown_announcement.schema.parse({ ...countdown_announcement.defaultProps, label_i18n: { ar: "ينتهي العرض" }, show_flame: false, mode: "fixed_end", ends_at: "2099-01-01T00:00:00Z" });
+    const [words, clock] = (await show(countdown_announcement, props, shop())).querySelector('[role="region"]>div')?.children ?? [];
+    expect(words?.textContent).toBe("ينتهي العرض");
+    expect(clock?.getAttribute("aria-live")).toBe("off");
+  });
+});
+
+describe("a product cut out in its photo", () => {
+  it("is drawn by its own height, for one that lies wide leaves its square photo half empty", () => {
+    expect(heightInPhoto("/example-products/looks/t2_livery/roofbox.webp")).toBeLessThan(0.5);
+    expect(heightInPhoto("/example-products/looks/t2_livery/dashcam.webp")).toBe(0.86);
   });
 });
 

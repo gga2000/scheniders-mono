@@ -70,7 +70,7 @@ export const workshopTemplate: StoreTemplate = {
     },
     adaptPack,
     globals: {
-        promo_bar: quietPromoBar(s),
+        promo_bar: quietPromoBar(s, "pink"),
         header: s("site_header", { look_id: WORKSHOP_ID, show_search: true, show_cart: true, sticky: true }),
         footer: s("site_footer", { look_id: WORKSHOP_ID, tagline_i18n: pack.tagline_i18n }),
     },

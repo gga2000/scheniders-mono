@@ -123,5 +123,6 @@ export const PROMISES = (s: SectionFactory, pack: ContentPack, style: "tiles" | 
     });
 
 /** No strip above the header: these looks open on their own first screen,
- *  and the same promises sit in the page. The merchant can switch it on. */
-export const quietPromoBar = (s: SectionFactory): SectionInstance => ({ ...s("announcement_bar"), enabled: false });
+ *  and the same promises sit in the page. The merchant can switch it on, and
+ *  then it wears the look's own colour. */
+export const quietPromoBar = (s: SectionFactory, bg: "butter" | "pink" | "ink"): SectionInstance => ({ ...s("announcement_bar", { bg }), enabled: false });

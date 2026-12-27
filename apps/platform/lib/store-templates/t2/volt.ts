@@ -55,7 +55,7 @@ export const voltTemplate: StoreTemplate = {
         voice: { formality: "casual" },
     },
     globals: {
-        promo_bar: quietPromoBar(s),
+        promo_bar: quietPromoBar(s, "ink"),
         header: s("site_header", { look_id: VOLT_ID, show_search: true, show_cart: true, sticky: true }),
         footer: s("site_footer", { look_id: VOLT_ID, ...(pack.tagline_i18n ? { tagline_i18n: pack.tagline_i18n } : {}) }),
     },

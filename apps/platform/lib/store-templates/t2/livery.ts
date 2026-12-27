@@ -71,7 +71,7 @@ export const liveryTemplate: StoreTemplate = {
     },
     adaptPack,
     globals: {
-        promo_bar: quietPromoBar(s),
+        promo_bar: quietPromoBar(s, "ink"),
         header: s("site_header", { look_id: LIVERY_ID, show_search: true, show_cart: true, sticky: true }),
         footer: s("site_footer", { look_id: LIVERY_ID, tagline_i18n: pack.tagline_i18n }),
     },
