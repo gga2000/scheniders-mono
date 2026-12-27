@@ -247,8 +247,8 @@
         },
         {
          "label_i18n": {
-          "ar": "القياسات مكتوبة على كل جهاز",
-          "en": "Sizes on every appliance"
+          "ar": "قيس المكان قبل ما تطلب",
+          "en": "Measure the space before you order"
          },
          "icon": "measure"
         },
@@ -312,7 +312,8 @@
        "aspect": "square",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "stage",
+       "letter_without_photo": true
       }
      },
      {
@@ -356,7 +357,8 @@
        },
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
-       "show_price_breaks": true
+       "show_price_breaks": true,
+       "bar_shows_product": true
       }
      },
      {
@@ -375,43 +377,6 @@
      },
      {
       "id": "product-6",
-      "type": "product_size",
-      "enabled": true,
-      "base": {
-       "heading_i18n": {
-        "ar": "شكد ياخذ مكان؟",
-        "en": "How much room it takes",
-        "ku": "چەند شوێن دەگرێت؟"
-       }
-      }
-     },
-     {
-      "id": "product-7",
-      "type": "product_grid",
-      "enabled": true,
-      "base": {
-       "mode": "auto",
-       "query": {
-        "sort": "bestsellers",
-        "limit": 4,
-        "exclude_out_of_stock": true
-       },
-       "manual_product_ids": [],
-       "pinned_product_ids": [],
-       "heading_i18n": {
-        "ar": "يفيدون بيتك هم",
-        "en": "Good at home too",
-        "ku": "ئەمانەش بۆ ماڵەکەت"
-       },
-       "enable_filters": false,
-       "scribble_color": "butter",
-       "card_style": "catalog",
-       "look_id": "t2_enamel",
-       "low_stock_threshold": 3
-      }
-     },
-     {
-      "id": "product-8",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -454,6 +419,43 @@
        ],
        "layout": "quiet",
        "column": true
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "product_size",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "شكد ياخذ مكان؟",
+        "en": "How much room it takes",
+        "ku": "چەند شوێن دەگرێت؟"
+       }
+      }
+     },
+     {
+      "id": "product-8",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 4,
+        "exclude_out_of_stock": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "يفيدون بيتك هم",
+        "en": "Good at home too",
+        "ku": "ئەمانەش بۆ ماڵەکەت"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_enamel",
+       "low_stock_threshold": 3
       }
      }
     ]
@@ -527,8 +529,8 @@
        "pills": [
         {
          "label_i18n": {
-          "ar": "القياسات مكتوبة على كل جهاز",
-          "en": "Sizes on every appliance"
+          "ar": "قيس المكان قبل ما تطلب",
+          "en": "Measure the space before you order"
          },
          "icon": "verified"
         },
@@ -628,8 +630,8 @@
        "pills": [
         {
          "label_i18n": {
-          "ar": "القياسات مكتوبة على كل جهاز",
-          "en": "Sizes on every appliance"
+          "ar": "قيس المكان قبل ما تطلب",
+          "en": "Measure the space before you order"
          },
          "icon": "verified"
         },
@@ -836,8 +838,8 @@
         "en": "Who we are"
        },
        "paragraphs_i18n": {
-        "ar": "محل أجهزة منزلية عراقي. نكتب قياس كل جهاز وسعته، حتى تتأكد يدخل بمكانه قبل ما يوصل لبابك.",
-        "en": "An Iraqi home appliance shop. We write the size and capacity of every appliance, so you know it fits before it reaches your door."
+        "ar": "محل أجهزة منزلية عراقي. دزلنا قياس المكان، ونكلك شنو يدخل بيه قبل ما تطلب.",
+        "en": "An Iraqi home appliance shop. Send us the size of the space and we tell you what fits it before you order."
        },
        "link_label_i18n": {
         "ar": "شوف الأجهزة",
@@ -855,8 +857,8 @@
        "pills": [
         {
          "label_i18n": {
-          "ar": "القياسات مكتوبة على كل جهاز",
-          "en": "Sizes on every appliance"
+          "ar": "قيس المكان قبل ما تطلب",
+          "en": "Measure the space before you order"
          },
          "icon": "verified"
         },
@@ -1279,8 +1281,8 @@
     "base": {
      "messages_i18n": [
       {
-       "ar": "القياسات مكتوبة على كل جهاز",
-       "en": "Sizes on every appliance"
+       "ar": "قيس المكان قبل ما تطلب",
+       "en": "Measure the space before you order"
       },
       {
        "ar": "الدفع عند الاستلام",

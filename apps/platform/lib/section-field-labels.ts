@@ -342,6 +342,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     show_quantity_picker: { en: "Show quantity", ar: "إظهار الكمية", ku: "بڕ پیشان بدە" },
     show_price_breaks: { en: "Show quantity prices", ar: "إظهار سعر الكمية", ku: "نرخی بڕ پیشان بدە" },
     sticky_on_mobile: { en: "Pin to the bottom on phones", ar: "تثبيت أسفل الشاشة بالموبايل", ku: "لە مۆبایل لە خوارەوە جێگیر بکە" },
+    bar_shows_product: { en: "Photo and price in the bottom bar", ar: "صورة المنتج وسعره بالشريط السفلي", ku: "وێنە و نرخی بەرهەم لە شریتی خوارەوە" },
     show_zoom: { en: "Allow zoom", ar: "السماح بالتكبير", ku: "ڕێگەدان بە گەورەکردن" },
     aspect: { en: "Photo shape", ar: "شكل الصورة", ku: "شێوەی وێنە" },
     show_stock_urgency: { en: "Show low stock", ar: "إظهار الكمية القليلة", ku: "کەمی کاڵا پیشان بدە" },

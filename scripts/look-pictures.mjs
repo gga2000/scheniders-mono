@@ -174,6 +174,26 @@ async function groundOf(picture) {
 
 const grounds = existsSync(GROUNDS) ? JSON.parse(readFileSync(GROUNDS, "utf8")) : {};
 
+/** Runs before the page: tells it the hour, and only that. Playwright's own
+ *  clock also empties `performance`, by which a store knows that its scripts
+ *  are in before it starts its fonts (brand-font-release.ts): every picture
+ *  came out in the fallback font. */
+function setTheHour(hour) {
+    const Real = Date;
+    const ahead = hour - Real.now();
+    globalThis.Date = class extends Real {
+        constructor(...at) {
+            super(...(at.length > 0 ? at : [Real.now() + ahead]));
+        }
+        static now() {
+            return Real.now() + ahead;
+        }
+    };
+}
+
+/** The shop's own faces are in: none is still on its way, and at least one came. */
+const fontsAreIn = () => document.fonts.status === "loaded" && [...document.fonts].some((face) => face.status === "loaded" && !/Symbols/.test(face.family));
+
 /** Opens the look's preview shop in a window of its own and hands the page to
  *  `take`. Fails when the page or one of its photos did. */
 async function visit(browser, port, look, window, take) {
@@ -188,7 +208,7 @@ async function visit(browser, port, look, window, take) {
         ...window,
     });
     try {
-        await context.clock.setFixedTime(MORNING);
+        await context.addInitScript(setTheHour, MORNING.getTime());
         const page = await context.newPage();
         const problems = new Set();
         page.on("pageerror", (error) => problems.add(error.message));
@@ -198,6 +218,7 @@ async function visit(browser, port, look, window, take) {
         // hides: an opening as tall as the screen leaves room for it while it is there.
         await page.locator("[data-look-strip]").evaluate((strip) => strip.remove());
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+        await page.waitForFunction(fontsAreIn, undefined, { timeout: 15_000 });
         const taken = await take(page, problems);
         if (problems.size > 0) throw new Error([...problems].join("\n  "));
         return taken;

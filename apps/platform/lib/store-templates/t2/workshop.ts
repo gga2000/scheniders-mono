@@ -12,8 +12,9 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { WORKSHOP_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const WORKSHOP_ID = "t2_workshop";
 const s = makeSectionFactory(WORKSHOP_ID);
@@ -21,12 +22,12 @@ const s = makeSectionFactory(WORKSHOP_ID);
 const adaptPack = tradePack({
     over: ["general"],
     headline: t("كل عدّة ومكانها", "Every tool in its place"),
-    sub: t("عدّة شغل وبيت، قياساتها مكتوبة، توصل لبابك وتدفع لما تستلم.", "Tools for the trade and the home, with their sizes written, delivered to your door and paid on arrival."),
+    sub: t("عدّة شغل وبيت، توصل لبابك وتدفع لما تستلم.", "Tools for the trade and the home, delivered to your door and paid on arrival."),
     cta: t("شوف العدّة", "See the tools"),
-    story: t("محل عدّة عراقي، للأسطة وللي يصلّح بيته بنفسه. كل قطعة قياسها وقوتها مكتوبة.", "An Iraqi tool shop, for tradespeople and for anyone fixing their own home. Every piece has its size and power written."),
+    story: t("محل عدّة عراقي، للأسطة وللي يصلّح بيته بنفسه. اكتبلنا شنو الشغل، ونكلك شنو تحتاج.", "An Iraqi tool shop, for tradespeople and for anyone fixing their own home. Tell us the job and we tell you what you need."),
     tagline: t("عدّة الشغل توصل لموقعك، وتدفع لما تستلم", "Tools delivered to your site, paid on delivery"),
-    pillar: { title_i18n: t("القياس مكتوب", "The size is written"), body_i18n: t("الطول والقوة والقطع بصفحة كل عدّة.", "Length, power and pieces on every tool's page.") },
-    promise: t("القياسات مكتوبة", "Sizes written out"),
+    pillar: { title_i18n: t("اسألنا شنو تحتاج", "Ask us what you need"), body_i18n: t("اكتبلنا شنو الشغل على واتساب قبل ما تطلب.", "Tell us the job on WhatsApp before you order.") },
+    promise: t("تأكد من القياس قبل ما تطلب", "Check the size before you order"),
     question: { q_i18n: t("توصلون لموقع العمل؟", "Do you deliver to a work site?"), a_i18n: t("إي، اكتب عنوان الموقع بالطلب ورقم اللي يستلم.", "Yes. Write the site's address in the order and the number of whoever receives it.") },
     categories: [
         ["power-tools", "عدّة كهربائية", "Power tools"],
@@ -37,13 +38,7 @@ const adaptPack = tradePack({
         ["plumbing", "صحيات", "Plumbing"],
         ["paint", "أصباغ", "Paint"],
     ],
-    attributes: [
-        num("power_w", "القوة", "Power", "واط", "W", 5000, 1),
-        num("voltage_v", "الفولتية", "Voltage", "فولت", "V", 400, 2),
-        text("size", "القياس", "Size", 3),
-        text("material", "المادة", "Material", 4),
-        text("pieces", "القطع", "Pieces", 5),
-    ],
+    attributes: WORKSHOP_DETAILS,
 });
 const pack = adaptPack(generalPack);
 

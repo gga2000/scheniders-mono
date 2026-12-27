@@ -14,6 +14,8 @@ const STRINGS = {
   unavailable: { ar: "{label} مو متوفر", en: "{label} is not available", ku: "{label} بەردەست نییە" },
   choose_first: { ar: "اختار {label} أول.", en: "Choose {label} first.", ku: "سەرەتا {label} دیاری بکە." },
   an_option: { ar: "الخيار", en: "an option", ku: "هەڵبژاردەیەک" },
+  added: { ar: "انضاف للسلة", en: "Added to cart", ku: "خرایە ناو سەبەتە" },
+  see_cart: { ar: "شوف السلة ({count})", en: "View cart ({count})", ku: "سەبەتە ببینە ({count})" },
   size_guide: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
   story: { ar: "القصة {n} من {total}", en: "Story {n} of {total}", ku: "چیرۆکی {n} لە {total}" },
   prev: { ar: "السابق", en: "Previous", ku: "پێشوو" },

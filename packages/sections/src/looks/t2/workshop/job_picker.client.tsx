@@ -7,7 +7,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.client";
 import { T2Icon } from "../icons";
-import { flow, t2String, type AddItem } from "../kit";
+import { flow, INK_EDGE, t2String, type AddItem } from "../kit";
 import { Pic } from "../pic";
 
 export interface Job {
@@ -55,7 +55,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                 }}
                 className={cn(
                   "flex min-h-[104px] flex-col items-start justify-between p-3.5 text-start font-bk-display text-[21px] font-black leading-[1.6] transition-colors duration-bk-fast motion-reduce:transition-none lg:min-h-[150px] lg:p-5 lg:text-[28px]",
-                  i === at ? "bg-bk-primary text-bk-on-primary" : "bg-bk-surface/10 text-bk-surface hover:bg-bk-surface/20",
+                  i === at ? `bg-bk-primary text-bk-on-primary ${INK_EDGE}` : "bg-bk-surface/10 text-bk-surface hover:bg-bk-surface/20",
                 )}
               >
                 {j.icon ? <T2Icon name={j.icon} className="h-8 w-8 lg:h-10 lg:w-10" /> : <bdi className="font-bk-body text-[16px] tabular-nums">{j.rows.length}</bdi>}

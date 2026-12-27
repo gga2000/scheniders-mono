@@ -72,6 +72,7 @@ export const T2_LABELS: LookLabels = {
         cash: { en: "Banknotes", ar: "فلوس كاش", ku: "پارەی کاش" },
         chat: { en: "Chat bubble", ar: "محادثة", ku: "گفتوگۆ" },
         cut: { en: "Cut", ar: "قص", ku: "بڕین" },
+        desk: { en: "Screen on a desk", ar: "شاشة على مكتب", ku: "شاشە لەسەر مێز" },
         drill: { en: "Drill", ar: "دريل", ku: "درێڵ" },
         fasten: { en: "Fasten", ar: "شد وربط", ku: "بەستن" },
         lines: { en: "Tall lines", ar: "سطور كبيرة", ku: "دێڕی گەورە" },

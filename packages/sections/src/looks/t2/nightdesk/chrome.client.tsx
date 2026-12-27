@@ -10,7 +10,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
@@ -123,7 +123,7 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
           </p>
           <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
             {f.columns.map((c) => (
-              <nav key={c.heading} aria-label={c.heading}>
+              <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
                 <p className="font-bk-body text-[13px]">{c.heading}</p>
                 {c.links.map((l) => (
                   <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">

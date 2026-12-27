@@ -127,6 +127,7 @@ const GENERIC_FIELD_HELP: Record<string, EditorString> = {
     manual_skus: { en: "Comma-separated product codes from your Products page.", ar: "أكواد المنتجات من صفحة المنتجات، بيناتها فواصل.", ku: "کۆدی بەرهەمەکان بە کۆما جیاکراوە لە پەڕەی بەرهەمەکان." },
     analytics_tag: { en: "Optional — a name for tracking clicks on this section.", ar: "اختياري — اسم لتتبّع النقرات على هذا القسم.", ku: "ئارەزوومەندانە — ناوێک بۆ شوێنکەوتنی کلیکەکان لەم بەشە." },
     show_price_breaks: { en: "For products with “Volume pricing” in their editor: the prices show as cards to pick from.", ar: "للمنتجات اللي بيها «سعر حسب الكمية» بصفحة تعديلها: أسعارها تطلع كبطاقات يختار منها الزبون.", ku: "بۆ ئەو بەرهەمانەی «نرخ بەپێی بڕ»یان هەیە: نرخەکانیان وەک کارتی هەڵبژاردن دەردەکەون." },
+    bar_shows_product: { en: "Off: the bar is the button alone, with the price written in it.", ar: "إذا طفّيته يبقى الزر وحده، والسعر مكتوب بيه.", ku: "ئەگەر بیکوژێنیتەوە، تەنها دوگمەکە دەمێنێتەوە و نرخەکەی تێدا نووسراوە." },
     limit: { en: "Maximum number of products shown in this section.", ar: "أقصى عدد منتجات يطلع بهذا القسم.", ku: "زۆرترین ژمارەی بەرهەم کە لەم بەشەدا دەردەکەوێت." },
     overlay_opacity: { en: "Higher = darker image, easier-to-read text.", ar: "أعلى = صورة أغمق ونص أوضح.", ku: "بەرزتر = وێنەی تاریکتر و دەقی ڕوونتر." },
     countdown_to_iso: { en: "Date and time the countdown reaches zero.", ar: "التاريخ والوقت اللي يوصل بيه العدّاد للصفر.", ku: "بەروار و کاتی گەیشتنی ژمێرەر بە سفر." },

@@ -2,12 +2,13 @@
 // short shopper lines, stock and price reading, and the starter photo rule.
 // Server-safe: no hooks, no "use client".
 
+import type { CSSProperties } from "react";
 import { CAR_FIT_KEY, EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
 import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { discountPercent } from "../../helpers/format";
 import { attributeLabel, attributeValueText } from "../../helpers/key-spec";
-import { nameWidth } from "../../helpers/name-width";
+import { nameWidth, wordWidth } from "../../helpers/name-width";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { productAxes, type ColourChoice } from "../../helpers/variant-axes";
@@ -50,6 +51,11 @@ export function t2String(key: T2StringKey, locale: LocaleCode, vars: Record<stri
  *  too: left to itself a line takes the side of its own first letter
  *  (globals.css), so «iPhone 15» would stand on the left of an Arabic page. */
 export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direction:rtl] text-right" : "[direction:ltr] text-left");
+
+/** A button in the main colour on an ink ground: with a main colour as dark as
+ *  the ink (black, navy) it keeps a light edge; with any other the edge is the
+ *  button's own colour. */
+export const INK_EDGE = "shadow-[inset_0_0_0_1.5px_var(--bk-primary-on-ink)]";
 
 export const productHref = (p: Pick<Product, "slug" | "id">): string =>
   `/products/${encodeURIComponent(p.slug ?? p.id)}`;
@@ -191,6 +197,24 @@ const fits = (ems: number, size: string): { fontSize: string } => ({ fontSize: `
 export const wholeWords = (title: string, size: string) => fits(Math.max(...title.trim().split(/\s+/).map(nameWidth)), size);
 /** `size`, or less when the whole title needs the room to stand on one line. */
 export const oneLine = (title: string, size: string) => fits(nameWidth(title), size);
+
+/** An opening line covers about the same part of the screen however long the
+ *  merchant writes it: past `roomy` letters its sizes are multiplied by `--k`
+ *  (`--k-lg` on a computer). And its longest word stays inside its box
+ *  («إكسسوارات» would run off a phone): `phone` and `wide` are how wide a
+ *  word, by `wordWidth`, the box holds at the look's full size. */
+export const longLine = (line: string, roomy: number, phone: number, wide: number): CSSProperties => {
+  const text = line.trim();
+  const byLength = Math.sqrt(roomy / Math.max(1, text.length));
+  const word = Math.max(...text.split(/\s+/).map(wordWidth));
+  // A word that is too wide gets a little more room than the estimate may miss by.
+  const k = (box: number) => Math.min(1, byLength, word > box ? box / (word * 1.06) : 1).toFixed(3);
+  return { "--k": k(phone), "--k-lg": k(wide) } as CSSProperties;
+};
+
+/** Kurdish hangs a mark under its strong r (ڕ): a tight title leaves it room,
+ *  or it falls on what stands below. */
+export const markRoom = (locale: LocaleCode): string => (locale === "ku" ? "!leading-[1.25] pb-[0.12em]" : "");
 
 /** On a computer the look's grids run wider than the shared content box. */
 export const WIDE_BOX = "lg:relative lg:left-1/2 lg:w-[min(92rem,calc(100vw_-_2rem))] lg:-translate-x-1/2";

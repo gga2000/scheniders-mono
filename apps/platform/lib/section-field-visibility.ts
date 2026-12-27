@@ -105,6 +105,20 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // pdp_add_to_cart: what the pinned bar shows, while there is one.
+        switchKey: "bar_shows_product",
+        rules: {
+            bar_shows_product: (s) => s.sticky_on_mobile === true,
+        },
+    },
+    {
+        // pdp_gallery: only the oldest look puts the stock on the photo.
+        switchKey: "letter_without_photo",
+        rules: {
+            low_stock_threshold: (s) => s.look === undefined || s.look === null,
+        },
+    },
+    {
         switchKey: "show_category_links",
         rules: {
             category_links_limit: (s) => s.show_category_links === true,

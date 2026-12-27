@@ -2,6 +2,7 @@
 // enamel plate, the three things this shop is made of.
 
 import { CUT_OUT, PRODUCT_PAGE_CSS } from "../page-skin";
+import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
@@ -28,22 +29,33 @@ export const ENAMEL_PARTS = `
 @supports (animation-timeline:view()){
 .en-stand{animation:en-stand linear both;animation-timeline:view(block);animation-range:entry 0% entry 70%}
 }}
-`;
+${evenWallCss(".en-cupboards")}
+${ON_PHONE}{
+.en-cupboards>:last-child:nth-child(odd){grid-column:1/-1}
+.en-cupboards>:last-child:nth-child(odd):not(:first-child) .en-inside{aspect-ratio:3/2}
+}
+${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "99px" })}`;
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--t2-corner:999px}
+[data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:26px;--t2-thumb:14px;--t2-bar:96px;--t2-gap:24px}
 :has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
 [data-store-root]{background:var(--bk-surface)}
+/* This title font has a narrow space: «ضيف للسلة» read as one word. */
+[data-store-root] :is(.font-bk-display,.font-display,.font-headline){word-spacing:.16em}
+[data-store-root] :is(.font-bk-body,.font-body){word-spacing:0}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
 [data-pdp-info-plain] h1+div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
-[data-section-type="pdp_gallery"] section{padding-inline:0}
+[data-section-type="pdp_gallery"] section{padding-inline:16px}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
-[data-section-type="pdp_gallery"] section *:not(button,button *){background-color:transparent;border-radius:0;box-shadow:none}
-[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:7%}
+[data-gallery-stage]{background-color:transparent}
+[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply;padding:4%}
+/* A shop's own photo is a plate of its own: the double rim goes round it, and slides with it. */
+[data-gallery-stage]>div>div:has(img:not(${CUT_OUT})){border-radius:var(--t2-stage)}
+[data-gallery-stage]>div>div:has(img:not(${CUT_OUT}))::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 6.5px var(--bk-surface);pointer-events:none}
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"]) :not(h1,h2,[class*="material"]){font-family:var(--bk-font-body)!important}
 [data-section-type="accordion_richtext"] button{font-family:var(--bk-font-body)!important}
-[data-section-type="pdp_add_to_cart"] section button[type=button].w-full{min-height:62px;font-size:19px;border-radius:999px!important;box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 5.5px color-mix(in srgb,var(--bk-surface) 70%,transparent)}
+:is([data-buy-button],[data-buy-bar]) button{box-shadow:inset 0 0 0 4px var(--bk-primary),inset 0 0 0 5.5px color-mix(in srgb,var(--bk-on-primary) 70%,transparent)}
 ${PRODUCT_PAGE_CSS}
 :is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea){background-color:color-mix(in srgb,var(--bk-surface) 40%,white)!important}
 `;

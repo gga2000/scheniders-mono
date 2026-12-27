@@ -7,6 +7,8 @@ import { CAR_FIT_KEY, showsForCategory, toLatinDigits, type ProductAttributeDef 
 import { LazyPart } from "@/components/layout/lazy-part";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useStoreLooks } from "@/hooks/use-store-looks";
+import { missingLookDetails } from "@/lib/store-templates/size-looks";
 import { EditorChapter } from "./editor-chapter";
 import { NumberBox } from "./number-box";
 import type { SpecChanges } from "./use-spec-changes";
@@ -14,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 /** The car names and the code that reads them: only a shop that sells car parts downloads them. */
 const loadCarFitField = () => import("./car-fit-field").then((m) => m.CarFitField);
+/** Only a shop whose look has details of its own downloads the offer. */
+const loadLookDetailsOffer = () => import("./look-details-offer").then((m) => m.LookDetailsOffer);
 
 /** Pick the merchant's own label, falling back across languages. */
 export function attributeLabel(i18n: Record<string, string> | undefined, lang: string, fallback = ""): string {
@@ -284,9 +288,19 @@ function Field({
 /** The product's specs, from the shop's own list (/products?tab=attributes). Changes wait for «احفظ». */
 export function ProductAttributesSection({ changes, categoryId }: { changes: SpecChanges; categoryId?: string | null }) {
     const { t } = useLanguage();
-    const { data: allDefs = [], refetch } = useAttributeDefsQuery();
+    const { data: allDefs, refetch } = useAttributeDefsQuery();
     // Only the fields for this product's category (a field's «يطلع لـ», on the page parts list).
-    const defs = allDefs.filter((def) => showsForCategory(def.category_ids, categoryId));
+    const defs = (allDefs ?? []).filter((def) => showsForCategory(def.category_ids, categoryId));
+    const looks = useStoreLooks();
+    const missing = missingLookDetails(looks, allDefs ?? []);
+    const offer = allDefs && missing.length > 0 && (
+        <LazyPart
+            load={loadLookDetailsOffer}
+            when
+            silent
+            props={{ looks, missing, after: Math.max(0, ...allDefs.map((def) => def.display_order)) }}
+        />
+    );
     // The shop's list opens in another tab, so specs held here are not lost on the way; it is read again on return.
     useEffect(() => {
         const onFocus = () => void refetch();
@@ -294,7 +308,7 @@ export function ProductAttributesSection({ changes, categoryId }: { changes: Spe
         return () => window.removeEventListener("focus", onFocus);
     }, [refetch]);
 
-    if (defs.length === 0) {
+    if (defs.length === 0 && !offer) {
         return (
             <EditorChapter id="section-attributes" title={t("products.ed.nav.details")}>
                 <p className="text-sm text-muted">
@@ -327,6 +341,7 @@ export function ProductAttributesSection({ changes, categoryId }: { changes: Spe
                         onClear={() => changes.unset(def.id)}
                     />
                 ))}
+                {offer}
             </div>
         </EditorChapter>
     );

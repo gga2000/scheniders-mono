@@ -9,9 +9,9 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
+import { flow, INK_EDGE, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
@@ -127,7 +127,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
             )}
             <div className="mt-6 flex flex-wrap gap-2">
               {f.whatsapp && (
-                <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-full bg-bk-primary px-6 font-bk-body text-[15px] font-bold text-bk-on-primary">
+                <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-12 items-center rounded-full bg-bk-primary px-6 font-bk-body text-[15px] font-bold text-bk-on-primary", INK_EDGE)}>
                   {t2String("whatsapp", locale)}
                 </a>
               )}
@@ -140,9 +140,9 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
             <FactLines facts={f} className="mt-6 font-bk-body text-sm leading-relaxed text-bk-surface/70" linkClassName="rounded-full border border-bk-surface/25" />
             <Newsletter props={props} ctx={ctx} />
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3">
             {f.columns.map((c) => (
-              <nav key={c.heading} aria-label={c.heading}>
+              <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
                 <p className="mb-1 font-bk-body text-[13px] text-bk-surface/55">{c.heading}</p>
                 <ul>
                   {c.links.map((l) => (

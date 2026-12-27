@@ -23,6 +23,9 @@ const schema = z.object({
   /** The product's quantity prices as cards to pick from, above the
    *  quantity. Off: the price still drops with the quantity, unannounced. */
   show_price_breaks: z.boolean().optional().catch(undefined),
+  /** The pinned bar shows the product's photo, name and price beside its
+   *  button. Off: the button alone, with the price in it. */
+  bar_shows_product: z.boolean().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;

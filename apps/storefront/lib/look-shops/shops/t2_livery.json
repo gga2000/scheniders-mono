@@ -242,8 +242,8 @@
         },
         {
          "label_i18n": {
-          "ar": "نتأكد وياك قبل الطلب",
-          "en": "We check with you before you order"
+          "ar": "تأكد إنها تركب على سيارتك",
+          "en": "Make sure it fits your car"
          },
          "icon": "agree"
         },
@@ -307,7 +307,8 @@
        "aspect": "square",
        "low_stock_threshold": 5,
        "stage_tint": false,
-       "look": "plain"
+       "look": "stage",
+       "letter_without_photo": true
       }
      },
      {
@@ -351,7 +352,8 @@
        },
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
-       "show_price_breaks": true
+       "show_price_breaks": true,
+       "bar_shows_product": true
       }
      },
      {
@@ -387,31 +389,6 @@
      },
      {
       "id": "product-7",
-      "type": "product_grid",
-      "enabled": true,
-      "base": {
-       "mode": "auto",
-       "query": {
-        "sort": "bestsellers",
-        "limit": 5,
-        "exclude_out_of_stock": true
-       },
-       "manual_product_ids": [],
-       "pinned_product_ids": [],
-       "heading_i18n": {
-        "ar": "للطريق هم",
-        "en": "Also for the road",
-        "ku": "ئەمانەش بۆ ڕێگا"
-       },
-       "enable_filters": false,
-       "scribble_color": "butter",
-       "card_style": "catalog",
-       "look_id": "t2_livery",
-       "low_stock_threshold": 3
-      }
-     },
-     {
-      "id": "product-8",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -454,6 +431,31 @@
        ],
        "layout": "quiet",
        "column": true
+      }
+     },
+     {
+      "id": "product-8",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 5,
+        "exclude_out_of_stock": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "للطريق هم",
+        "en": "Also for the road",
+        "ku": "ئەمانەش بۆ ڕێگا"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t2_livery",
+       "low_stock_threshold": 3
       }
      }
     ]
@@ -527,10 +529,10 @@
        "pills": [
         {
          "label_i18n": {
-          "ar": "نتأكد وياك قبل الطلب",
-          "en": "We check with you before you order"
+          "ar": "تأكد إنها تركب على سيارتك",
+          "en": "Make sure it fits your car"
          },
-         "icon": "fact_check"
+         "icon": "verified"
         },
         {
          "label_i18n": {
@@ -628,10 +630,10 @@
        "pills": [
         {
          "label_i18n": {
-          "ar": "نتأكد وياك قبل الطلب",
-          "en": "We check with you before you order"
+          "ar": "تأكد إنها تركب على سيارتك",
+          "en": "Make sure it fits your car"
          },
-         "icon": "fact_check"
+         "icon": "verified"
         },
         {
          "label_i18n": {
@@ -855,10 +857,10 @@
        "pills": [
         {
          "label_i18n": {
-          "ar": "نتأكد وياك قبل الطلب",
-          "en": "We check with you before you order"
+          "ar": "تأكد إنها تركب على سيارتك",
+          "en": "Make sure it fits your car"
          },
-         "icon": "fact_check"
+         "icon": "verified"
         },
         {
          "label_i18n": {
@@ -1279,8 +1281,8 @@
     "base": {
      "messages_i18n": [
       {
-       "ar": "نتأكد وياك قبل الطلب",
-       "en": "We check with you before you order"
+       "ar": "تأكد إنها تركب على سيارتك",
+       "en": "Make sure it fits your car"
       },
       {
        "ar": "الدفع عند الاستلام",

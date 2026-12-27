@@ -9,12 +9,15 @@ export function Hung({
   src,
   sizes,
   priority,
+  name,
   className,
   children,
 }: {
   src: string | null | undefined;
   sizes: string;
   priority?: boolean;
+  /** See `Pic`. */
+  name?: string;
   className?: string;
   /** Laid over the print, inside its paper edge. */
   children?: ReactNode;
@@ -23,7 +26,7 @@ export function Hung({
   return (
     <span className={cn("ws-print absolute inset-x-[4%] bottom-[2%] top-[6%] block", className)}>
       <span className="absolute inset-[4%] block overflow-hidden">
-        <Pic src={src} alt="" mode="fill" priority={priority} sizes={sizes} />
+        <Pic src={src} alt="" mode="fill" priority={priority} name={name} sizes={sizes} />
         {children}
       </span>
     </span>

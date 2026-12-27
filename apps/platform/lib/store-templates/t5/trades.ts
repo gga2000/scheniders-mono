@@ -4,7 +4,7 @@
 import { generalPack } from "../content-packs/general";
 import { packShelves, type Shelves } from "../content-packs/shelves";
 import type { ContentPack, PackAttribute } from "../content-packs/types";
-import { num, text } from "../t2/trade";
+import { num, text } from "../t2/details";
 
 const tradeOf = (shelves: Shelves, attributes: PackAttribute[]): ContentPack => ({ ...generalPack, ...packShelves(shelves), attributes });
 

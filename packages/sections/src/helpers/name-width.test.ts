@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameWidth } from "./name-width";
+import { nameWidth, wordWidth } from "./name-width";
 
 describe("a name's width", () => {
   it("counts wide letters as wide and narrow ones as narrow", () => {
@@ -17,5 +17,34 @@ describe("a name's width", () => {
   });
   it("is never nothing", () => {
     expect(nameWidth("")).toBe(1);
+  });
+});
+
+describe("one word's width", () => {
+  // What the browser measures, as a share of each face's own weight (see the note by WIDTHS).
+  const MEASURED: [string, number][] = [
+    ["إكسسوارات", 5.0],
+    ["المستلزمات", 4.95],
+    ["سيارتك؟", 3.6],
+    ["موجودين", 3.85],
+    ["والساعات", 4.05],
+    ["الثلاجات", 3.42],
+    ["ئۆتۆمبێلت", 4.13],
+    ["هەڵسەنگاندن", 5.74],
+    ["شایستەیە", 4.09],
+    ["Accessories", 5.52],
+    ["Products", 4.19],
+    ["delivery", 3.75],
+  ];
+  it.each(MEASURED)("is within a tenth of what a heavy face measures: %s", (word, ems) => {
+    expect(Math.abs(wordWidth(word) / ems - 1)).toBeLessThan(0.1);
+  });
+  it("counts a letter by the form it takes", () => {
+    // The same letter at the end of a word has its tail.
+    expect(wordWidth("بيت")).toBeLessThan(3 * wordWidth("ت"));
+    expect(wordWidth("لل")).toBeLessThan(2 * wordWidth("ل"));
+  });
+  it("is never nothing", () => {
+    expect(wordWidth("")).toBeGreaterThan(0);
   });
 });

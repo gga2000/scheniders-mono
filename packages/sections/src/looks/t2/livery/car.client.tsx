@@ -113,7 +113,7 @@ function Plate({
 
 const ACT = "flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl px-6 font-bk-display text-[19px] font-extrabold transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none";
 const FIRST = "bg-bk-primary text-bk-on-primary";
-const SECOND = "bg-bk-surface text-bk-ink";
+const SECOND = "bg-bk-surface-alt text-bk-ink";
 
 const chat = (whatsapp: string, text: string) => ({ href: `${whatsapp}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener noreferrer" });
 
@@ -206,7 +206,7 @@ export function CarHome({
   );
   return (
     <div className={flow(locale)}>
-      <div className="space-y-2.5 lg:ml-auto lg:max-w-3xl">
+      <div className="space-y-2.5 lg:me-auto lg:max-w-3xl">
         <Plate own={own} first locale={locale} nameRef={nameRef} />
         <div className={cn("grid gap-2.5", search && "sm:grid-cols-2")}>
           {!typed || found.length > 0 ? (

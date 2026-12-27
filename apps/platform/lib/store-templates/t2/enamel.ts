@@ -14,8 +14,9 @@
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { ENAMEL_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const ENAMEL_ID = "t2_enamel";
 const s = makeSectionFactory(ENAMEL_ID);
@@ -23,12 +24,12 @@ const s = makeSectionFactory(ENAMEL_ID);
 const adaptPack = tradePack({
     over: ["general"],
     headline: t("بيتك يستاهل", "Your home deserves it"),
-    sub: t("أجهزة للمطبخ والبيت، قياساتها مكتوبة، توصل لبابك وتدفع لما تستلم.", "Appliances for the kitchen and home, with their sizes written, delivered to your door and paid on arrival."),
+    sub: t("أجهزة للمطبخ والبيت، توصل لبابك وتدفع لما تستلم.", "Appliances for the kitchen and home, delivered to your door and paid on arrival."),
     cta: t("شوف الأجهزة", "See the appliances"),
-    story: t("محل أجهزة منزلية عراقي. نكتب قياس كل جهاز وسعته، حتى تتأكد يدخل بمكانه قبل ما يوصل لبابك.", "An Iraqi home appliance shop. We write the size and capacity of every appliance, so you know it fits before it reaches your door."),
+    story: t("محل أجهزة منزلية عراقي. دزلنا قياس المكان، ونكلك شنو يدخل بيه قبل ما تطلب.", "An Iraqi home appliance shop. Send us the size of the space and we tell you what fits it before you order."),
     tagline: t("أجهزة تدخل بمكانها، وتدفع لما تستلم", "Appliances that fit, paid on delivery"),
-    pillar: { title_i18n: t("القياس مكتوب", "The size is written"), body_i18n: t("العرض والطول والعمق بصفحة كل جهاز.", "Width, height and depth on every appliance's page.") },
-    promise: t("القياسات مكتوبة على كل جهاز", "Sizes on every appliance"),
+    pillar: { title_i18n: t("اسألنا شنو يدخل بمكانك", "Ask us what fits"), body_i18n: t("دزلنا قياس المكان على واتساب قبل ما تطلب.", "Send us the size of the space on WhatsApp before you order.") },
+    promise: t("قيس المكان قبل ما تطلب", "Measure the space before you order"),
     question: { q_i18n: t("شلون أعرف الجهاز يدخل بالمكان؟", "How do I know it fits my space?"), a_i18n: t("قيس المكان وقارنه بقياس الجهاز بصفحته، وإذا مو متأكد دزلنا القياس على واتساب.", "Measure the space and compare it with the size on the product's page. If you are not sure, send us the measurement on WhatsApp.") },
     categories: [
         ["fridges", "ثلاجات", "Fridges"],
@@ -38,13 +39,7 @@ const adaptPack = tradePack({
         ["cleaning", "تنظيف", "Cleaning"],
         ["cooling", "تبريد وتدفئة", "Cooling and heating"],
     ],
-    attributes: [
-        num("capacity_l", "السعة", "Capacity", "لتر", "L", 1000, 1),
-        num("load_kg", "تشيل", "Load", "كيلو", "kg", 30, 2),
-        num("power_w", "القوة", "Power", "واط", "W", 5000, 3),
-        num("noise_db", "الصوت", "Noise", "ديسيبل", "dB", 100, 4),
-        text("warranty", "الكفالة", "Warranty", 5),
-    ],
+    attributes: ENAMEL_DETAILS,
 });
 const pack = adaptPack(generalPack);
 

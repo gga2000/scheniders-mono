@@ -12,12 +12,12 @@
 // to the merchant, who answers it.
 // =====================================================================
 
-import { CAR_FIT_KEY } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { LIVERY_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const LIVERY_ID = "t2_livery";
 const s = makeSectionFactory(LIVERY_ID);
@@ -30,7 +30,7 @@ const adaptPack = tradePack({
     story: t("محل إكسسوارات سيارات عراقي. دزلنا سيارتك وموديلها، ونكلك شنو يركب عليها قبل ما تطلب.", "An Iraqi car accessories shop. Send us your car and its year, and we tell you what fits before you order."),
     tagline: t("اكتب سيارتك، ونكلك شنو يركب عليها", "Write your car and we tell you what fits"),
     pillar: { title_i18n: t("نتأكد يركب", "We check it fits"), body_i18n: t("دزلنا السيارة والموديل على واتساب قبل ما تطلب.", "Send us the car and year on WhatsApp before you order.") },
-    promise: t("نتأكد وياك قبل الطلب", "We check with you before you order"),
+    promise: t("تأكد إنها تركب على سيارتك", "Make sure it fits your car"),
     question: { q_i18n: t("شلون أعرف القطعة تركب على سيارتي؟", "How do I know a part fits my car?"), a_i18n: t("اكتب سيارتك وموديلها واسألنا على واتساب من صفحة المنتج قبل ما تطلب.", "Write your car and its year, and ask us on WhatsApp from the product's page before you order.") },
     categories: [
         ["travel", "سفر", "Travel"],
@@ -41,13 +41,7 @@ const adaptPack = tradePack({
         ["tyres", "تايرات", "Tyres"],
         ["cleaning", "تنظيف", "Cleaning"],
     ],
-    attributes: [
-        text(CAR_FIT_KEY, "يركب على", "Fits", 1),
-        num("voltage_v", "الكهرباء", "Voltage", "فولت", "V", 240, 2),
-        num("power_w", "القوة", "Power", "واط", "W", 2000, 3),
-        text("material", "المادة", "Material", 4),
-        text("pieces", "القطع", "Pieces", 5),
-    ],
+    attributes: LIVERY_DETAILS,
 });
 const pack = adaptPack(generalPack);
 
@@ -97,7 +91,7 @@ export const liveryTemplate: StoreTemplate = {
         ],
         facts: "tiles",
         specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
-        productExtra: [s("car_check")],
+        productAsk: [s("car_check")],
         related: { ar: "للطريق هم", en: "Also for the road", ku: "ئەمانەش بۆ ڕێگا" },
         relatedCount: 5,
     }),

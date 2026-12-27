@@ -6,8 +6,7 @@
 import type { I18nString } from "@scheniders/shared";
 import { packShelves, type Shelves } from "../content-packs/shelves";
 import type { ContentPack, PackAttribute, PackPillar } from "../content-packs/types";
-
-export const t = (ar: string, en: string): I18nString => ({ ar, en });
+import { t } from "./details";
 
 export interface TradeWords {
     /** The packs these words may replace. */
@@ -18,33 +17,12 @@ export interface TradeWords {
     story: I18nString;
     tagline: I18nString;
     pillar: PackPillar;
-    /** The trade's own first promise label; the platform's two follow it. */
+    /** The trade's own first line, true in any shop of the trade: a shop that changed to the look has not written its sizes yet. */
     promise: I18nString;
     question: { q_i18n: I18nString; a_i18n: I18nString };
     categories: Shelves;
     attributes: PackAttribute[];
 }
-
-/** A number with its unit, comparable between two products. */
-export const num = (key: string, ar: string, en: string, unitAr: string, unitEn: string, max: number, order: number): PackAttribute => ({
-    key,
-    name_i18n: t(ar, en),
-    kind: "range",
-    range_min: 0,
-    range_max: max,
-    unit_i18n: t(unitAr, unitEn),
-    is_filterable: true,
-    is_comparable: true,
-    display_order: order,
-});
-
-export const text = (key: string, ar: string, en: string, order: number): PackAttribute => ({
-    key,
-    name_i18n: t(ar, en),
-    kind: "text",
-    is_comparable: true,
-    display_order: order,
-});
 
 export function tradePack(w: TradeWords): (pack: ContentPack) => ContentPack {
     return (pack) => {

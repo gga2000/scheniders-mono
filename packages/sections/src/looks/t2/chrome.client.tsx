@@ -158,6 +158,12 @@ export function Newsletter({ props, ctx }: { props: FooterProps; ctx: ClientSect
   );
 }
 
+/** The footer's columns stand two by two on a phone. One left alone in the
+ *  last row (the four policies) takes the whole row, its links two by two:
+ *  no empty half beside it, and a shorter footer on every page. */
+export const FOOT_COLUMN =
+  "max-lg:odd:last:col-span-2 max-lg:odd:last:grid max-lg:odd:last:grid-cols-2 max-lg:odd:last:gap-x-6 [&>p]:col-span-2 max-lg:[&>ul]:odd:last:contents";
+
 /** Address, social accounts and the shop's papers: only what it entered. */
 export function FactLines({ facts, className, linkClassName }: { facts: ShopFacts; className?: string; linkClassName?: string }) {
   if (!facts.address && facts.socials.length === 0 && facts.legal.length === 0) return null;

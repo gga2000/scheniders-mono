@@ -14,10 +14,11 @@ import type { ResolvedProductAttribute } from "@scheniders/shared";
 import type { SectionRenderContext } from "./_types";
 import { drawInTestBrowser, examplesOf, show } from "./_every-section";
 import { fixtureTenant } from "./_pdp-fixtures";
+import { wordWidth } from "./helpers/name-width";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { t2Looks } from "./looks/t2";
 import { t2Sections } from "./looks/t2/sections";
-import { wholeWords } from "./looks/t2/kit";
+import { longLine, wholeWords } from "./looks/t2/kit";
 import route_list from "./looks/t2/livery/route_list";
 import spec_compare from "./looks/t2/volt/spec_compare";
 import product_grid from "./product_grid";
@@ -84,6 +85,28 @@ describe("a long category name", () => {
     const sign = draw(createElement(route_list.render, { props: route_list.defaultProps, ctx: shop({ categories: [LONG, cables], category_product_ids: { long: ["one"], cables: ["one"] } }) }));
     expect(sign.textContent).toContain("إكسسوارات");
     expect(sign.innerHTML).not.toContain("overflow-wrap:anywhere");
+  });
+});
+
+describe("an opening line", () => {
+  const size = (line: string, name: "--k" | "--k-lg") => Number((longLine(line, 14, 3.7, 4.2) as Record<string, string>)[name]);
+
+  it.each(["إكسسوارات سيارتك", "المستلزمات", "ئێکسسواراتی ئۆتۆمبێل", "Accessories"])("keeps its longest word inside its box: %s", (line) => {
+    const word = Math.max(...line.split(" ").map(wordWidth));
+    expect(size(line, "--k") * word).toBeLessThan(3.7);
+    expect(size(line, "--k-lg") * word).toBeLessThan(4.2);
+  });
+
+  it("stands at its full size while it fits", () => {
+    expect([size("شنو سيارتك؟", "--k"), size("شنو سيارتك؟", "--k-lg")]).toEqual([1, 1]);
+  });
+
+  it.each(t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const))("%s sets its own size by it, on a phone and on a computer", (_, section) => {
+    const line = "وللمستخدمين";
+    const page = draw(createElement(section.render, { props: section.schema.parse({ ...(section.defaultProps as object), headline_i18n: { ar: line, en: line } }), ctx: shop() }));
+    const title = [...page.querySelectorAll<HTMLElement>("h1,h2")].find((h) => h.textContent === line);
+    expect(title?.style.getPropertyValue("--k")).toMatch(/^0\.\d+$/);
+    expect(title?.className).toMatch(/var\(--k\).* lg:text-\[length:[^ ]*var\(--k-lg\)/);
   });
 });
 

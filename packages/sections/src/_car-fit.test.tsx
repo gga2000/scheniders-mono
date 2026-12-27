@@ -167,7 +167,7 @@ describe("a card", () => {
   it("asks for the details only for a look whose card reads them", () => {
     const need = product_grid.needsProductAttributes as (raw: unknown) => boolean;
     expect(need({ look_id: "t2_livery" })).toBe(true);
-    expect(need({ look_id: "t2_volt" })).toBe(false);
+    expect(need({ look_id: "t2_nightdesk" })).toBe(false);
     expect(need({ card_style: "catalog", key_spec_attribute: "ram" })).toBe(true);
     expect(need({})).toBe(false);
   });

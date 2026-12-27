@@ -27,6 +27,8 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = { heading_i18n: undefined, items: [] };
 
+/** Two categories stand side by side, equally tall. */
+const PAIR = "min-h-[280px] lg:min-h-[520px]";
 /** Where each tile sits: phone (2 columns) then computer (4 columns). */
 const SPOTS = [
   "row-span-2 min-h-[342px] lg:min-h-[520px]",
@@ -59,7 +61,7 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
             const own = !isCutOut(d.image);
             const last = i === doors.length - 1 && i > 3 && (doors.length - 4) % 2 === 1;
             return (
-              <li key={d.key} className={cn("volt-rise", SPOTS[i], last && "col-span-2", doors.length <= 4 && "lg:row-span-2")}>
+              <li key={d.key} className={cn("volt-rise", doors.length === 2 ? PAIR : SPOTS[i], last && "col-span-2", doors.length <= 4 && "lg:row-span-2")}>
                 <StoreLink
                   href={d.href}
                   className={cn(

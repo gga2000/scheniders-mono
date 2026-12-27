@@ -43,6 +43,22 @@ describe("isFieldRelevant — product FAQ", () => {
     });
 });
 
+describe("isFieldRelevant — the product page", () => {
+    it("offers what the bottom bar shows only while there is a bar", () => {
+        const buy = ["sticky_on_mobile", "bar_shows_product"];
+        expect(isFieldRelevant("bar_shows_product", { sticky_on_mobile: true }, buy)).toBe(true);
+        expect(isFieldRelevant("bar_shows_product", { sticky_on_mobile: false, bar_shows_product: true }, buy)).toBe(false);
+        expect(isFieldRelevant("sticky_on_mobile", {}, buy)).toBe(true);
+    });
+
+    it("asks when to warn about the stock only where the photo shows it", () => {
+        const gallery = ["low_stock_threshold", "look", "letter_without_photo"];
+        expect(isFieldRelevant("low_stock_threshold", {}, gallery)).toBe(true);
+        expect(isFieldRelevant("low_stock_threshold", { look: "stage" }, gallery)).toBe(false);
+        expect(isFieldRelevant("low_stock_threshold", { look: "stage" }, ["low_stock_threshold", "layout"])).toBe(true);
+    });
+});
+
 describe("isFieldRelevant — layout and bar switches", () => {
     it("hides the photo shade when the photo sits beside the words", () => {
         const about = ["layout", "overlay_opacity", "bg_image_url"];
