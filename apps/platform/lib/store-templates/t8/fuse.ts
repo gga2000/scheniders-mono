@@ -88,7 +88,7 @@ export const fuseTemplate: StoreTemplate = {
             danger: "#a31200",
         },
         typography: { display: "Rubik", body: "DM Sans", display_ar: "Rubik", body_ar: "Cairo", scale: "comfortable" },
-        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none", button_fill: "stand_out" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },

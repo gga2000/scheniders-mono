@@ -12,6 +12,7 @@ import {
   buildBrandKitFontsUrl,
   buildBrandKitVars,
   brandKitContrast,
+  BUTTON_STANDS_OUT,
   hexContrast,
   fontStack,
 } from "./brand-kit-vars";
@@ -543,6 +544,35 @@ describe("text on coloured blocks, and the main colour as text", () => {
     const deep = withColors({ success: "#1f5d3a", danger: "#8f1d14", surface: "#ffffff", surface_alt: "#fafafa", ink: "#111111" });
     expect(deep["--bk-success-text"]).toBe("#1f5d3a");
     expect(deep["--bk-danger-text"]).toBe("#8f1d14");
+  });
+});
+
+describe("button_fill — a shop's own colour in a look of the same colour", () => {
+  // A yellow look: black words and black buttons on a yellow page.
+  const yellowLook = (primary: string, fill?: "stand_out"): BrandKit => {
+    const k = cloneKit();
+    k.colors = { ...k.colors, primary, surface: "#ffc814", surface_alt: "#ffd648", ink: "#14100a" };
+    if (fill) k.shape.button_fill = fill;
+    return k;
+  };
+  const vars = (k: BrandKit) => buildBrandKitVars(k) as Record<string, string>;
+
+  it("a main colour lost on the page gives way to the ink, and the words on it stay readable", () => {
+    for (const yellow of ["#ffc814", "#ffd400"]) {
+      const v = vars(yellowLook(yellow, "stand_out"));
+      expect(v["--bk-primary"], yellow).toBe("#14100a");
+      expect(hexContrast(v["--bk-primary"] ?? "", v["--bk-on-primary"] ?? ""), yellow).toBeGreaterThan(4.5);
+      expect(brandKitContrast(yellowLook(yellow, "stand_out")).primaryFromSurface, yellow).toBeGreaterThan(BUTTON_STANDS_OUT);
+    }
+  });
+
+  it("a main colour that shows on the page stays", () => {
+    for (const own of ["#e11d48", "#1d4ed8", "#ffffff"]) expect(vars(yellowLook(own, "stand_out"))["--bk-primary"], own).toBe(own);
+  });
+
+  it("a kit that doesn't ask keeps its main colour, and the store check still sees it is lost", () => {
+    expect(vars(yellowLook("#ffc814"))["--bk-primary"]).toBe("#ffc814");
+    expect(brandKitContrast(yellowLook("#ffc814")).primaryFromSurface).toBe(0);
   });
 });
 

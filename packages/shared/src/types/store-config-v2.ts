@@ -251,6 +251,11 @@ export interface BrandShape {
   border_thickness: "none" | "thin" | "thick" | "chunky";
   shadow_style: "flat" | "soft" | "hard-offset" | "elevated";
   rotation_intensity: "none" | "subtle" | "playful" | "wild";
+  /** Where the main colour is nearly the page's own (a yellow shop in a
+   *  yellow look), buttons filled with it are gone from the page:
+   *  "stand_out" fills them with the ink there. Absent = always the main
+   *  colour. */
+  button_fill?: "stand_out";
 }
 
 export interface BrandMotion {

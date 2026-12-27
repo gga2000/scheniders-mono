@@ -129,6 +129,7 @@ const BRAND_KIT_KEYS: Record<string, EditorString> = {
     border_thickness: STRINGS.brand_kit.field_border_thickness,
     shadow_style: STRINGS.brand_kit.field_shadow_style,
     rotation_intensity: STRINGS.brand_kit.field_rotation,
+    button_fill: STRINGS.brand_kit.field_button_fill,
     enabled: STRINGS.brand_kit.field_motion_enabled,
     speed: STRINGS.brand_kit.field_speed,
     formality: STRINGS.brand_kit.field_formality,

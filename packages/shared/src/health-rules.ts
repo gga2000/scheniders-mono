@@ -13,7 +13,7 @@
 
 import type { I18nString, LocaleCode, PageId, SectionInstance, StoreConfigV2 } from "./types/store-config-v2";
 import { defaultGlobalSectionId, resolveI18n, SUPPORTED_LOCALES } from "./types/store-config-v2";
-import { brandKitContrast } from "./brand-kit-vars";
+import { brandKitContrast, BUTTON_STANDS_OUT } from "./brand-kit-vars";
 import { firstPlausiblePhone, isPlausiblePhone } from "./phone";
 import { policyReviewState } from "./policy-pages";
 import { starterPhotosToSwap } from "./starter-photos";
@@ -961,7 +961,7 @@ export const HEALTH_CHECKS: HealthCheck[] = [
         // from the page: a yellow button on cream does, a cream one doesn't.
         const { inkOnSurface, primaryFromSurface } = brandKitContrast(cfg.brand_kit);
         const textReads = inkOnSurface >= 4.5;
-        if (textReads && primaryFromSurface >= 0.1) return { status: "pass" };
+        if (textReads && primaryFromSurface >= BUTTON_STANDS_OUT) return { status: "pass" };
         // Text below 3:1, or buttons a hair away from the page colour, all but
         // vanish: shoppers can't use them, so it is a fault, not a hint.
         const lost = inkOnSurface < 3 || primaryFromSurface < 0.05;

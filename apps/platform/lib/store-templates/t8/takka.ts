@@ -87,7 +87,7 @@ export const takkaTemplate: StoreTemplate = {
             danger: "#a1001f",
         },
         typography: { display: "Baloo Bhaijaan 2", body: "DM Sans", display_ar: "Baloo Bhaijaan 2", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
-        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none", button_fill: "stand_out" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },

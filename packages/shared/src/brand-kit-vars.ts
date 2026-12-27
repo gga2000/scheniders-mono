@@ -133,6 +133,21 @@ function colorDistance(a: Rgb, b: Rgb): number {
   return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
 }
 
+/** A button nearer than this to the page's colour (`colorDistance`) doesn't stand out from it. */
+export const BUTTON_STANDS_OUT = 0.1;
+
+type FillKit = Pick<BrandKit, "colors"> & Partial<Pick<BrandKit, "shape">>;
+
+/** What a kit fills its buttons with: the main colour, or the ink where that
+ *  one would melt into the page and the kit asks for it (`button_fill`). */
+function buttonColor(kit: FillKit | undefined): SafeColor {
+  const d = EMPTY_BRAND_KIT.colors;
+  const primary = safeColor(kit?.colors?.primary, d.primary);
+  if (kit?.shape?.button_fill !== "stand_out") return primary;
+  const lost = colorDistance(primary.rgb, safeColor(kit.colors?.surface, d.surface).rgb) < BUTTON_STANDS_OUT;
+  return lost ? safeColor(kit.colors?.ink, d.ink) : primary;
+}
+
 /**
  * How the kit reads on the storefront's page colour. `inkOnSurface`: body
  * text, as a WCAG contrast ratio. `primaryFromSurface`: how clearly a button
@@ -143,7 +158,7 @@ function colorDistance(a: Rgb, b: Rgb): number {
  * is not. Invalid colours read as the storefront's own defaults, as they
  * render.
  */
-export function brandKitContrast(kit: Pick<BrandKit, "colors"> | undefined): {
+export function brandKitContrast(kit: FillKit | undefined): {
   inkOnSurface: number;
   primaryFromSurface: number;
 } {
@@ -151,7 +166,7 @@ export function brandKitContrast(kit: Pick<BrandKit, "colors"> | undefined): {
   const surface = safeColor(kit?.colors?.surface, d.surface).rgb;
   return {
     inkOnSurface: contrastRatio(safeColor(kit?.colors?.ink, d.ink).rgb, surface),
-    primaryFromSurface: colorDistance(safeColor(kit?.colors?.primary, d.primary).rgb, surface),
+    primaryFromSurface: colorDistance(buttonColor(kit).rgb, surface),
   };
 }
 
@@ -594,7 +609,7 @@ export function buildBrandKitVars(
   const defaults = EMPTY_BRAND_KIT.colors;
 
   // Colors — sanitize all inputs against EMPTY_BRAND_KIT.
-  const primaryC = safeColor(kit.colors?.primary, defaults.primary);
+  const primaryC = buttonColor(kit);
   const secondaryC = safeColor(kit.colors?.secondary, defaults.secondary);
   const accentC = safeColor(kit.colors?.accent, defaults.accent);
   const surfaceC = safeColor(kit.colors?.surface, defaults.surface);

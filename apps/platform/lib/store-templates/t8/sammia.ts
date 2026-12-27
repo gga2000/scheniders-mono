@@ -88,7 +88,7 @@ export const sammiaTemplate: StoreTemplate = {
             danger: "#ffe08a",
         },
         typography: { display: "Cairo", body: "DM Sans", display_ar: "Cairo", body_ar: "Cairo", scale: "comfortable" },
-        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none", button_fill: "stand_out" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },

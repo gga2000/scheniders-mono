@@ -87,7 +87,7 @@ export const dugmaTemplate: StoreTemplate = {
             danger: "#ffb3a1",
         },
         typography: { display: "Mada", body: "DM Sans", display_ar: "Mada", body_ar: "Cairo", scale: "comfortable" },
-        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none", button_fill: "stand_out" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },

@@ -88,7 +88,7 @@ export const shashaTemplate: StoreTemplate = {
             danger: "#ffc0b8",
         },
         typography: { display: "Vazirmatn", body: "DM Sans", display_ar: "Vazirmatn", body_ar: "IBM Plex Sans Arabic", scale: "comfortable" },
-        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none" },
+        shape: { radius: "round", border_thickness: "thin", shadow_style: "soft", rotation_intensity: "none", button_fill: "stand_out" },
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },

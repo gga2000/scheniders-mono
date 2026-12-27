@@ -720,6 +720,7 @@ export const STRINGS = {
         field_border_thickness: { en: "Border thickness", ar: "سماكة الحدود", ku: "ئەستووری چوارچێوە" },
         field_shadow_style: { en: "Shadow style", ar: "نمط الظل", ku: "شێوازی سێبەر" },
         field_rotation: { en: "Rotation intensity", ar: "شدة الميلان", ku: "توندی لارکردنەوە" },
+        field_button_fill: { en: "Button colour", ar: "لون الأزرار", ku: "ڕەنگی دوگمەکان" },
         field_motion_enabled: { en: "Motion enabled", ar: "الحركة شغّالة", ku: "جوڵە چالاکە" },
         field_speed: { en: "Speed", ar: "السرعة", ku: "خێرایی" },
         field_formality: { en: "Formality", ar: "الرسمية", ku: "ڕەسمییەت" },
