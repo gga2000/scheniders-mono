@@ -43,7 +43,7 @@ export const takkaGrid: LookGrid = {
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-6 lg:mb-10",
-    title: "text-[length:min(3rem,var(--phone))] font-extrabold leading-[1.25] lg:text-[length:min(6rem,var(--wide))] lg:leading-[1.2]",
+    title: "text-[length:min(3rem,var(--phone))] font-extrabold lg:text-[length:min(6rem,var(--wide))]",
     line: "mt-0.5 lg:mt-3 lg:text-xl",
     stretch: TAKKA,
   }),

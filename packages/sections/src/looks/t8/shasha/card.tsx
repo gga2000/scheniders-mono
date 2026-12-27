@@ -45,7 +45,7 @@ export const shashaGrid: LookGrid = {
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-8 lg:mb-14",
-    title: "text-[length:min(3.1rem,var(--phone))] font-black leading-[1.25] lg:text-[length:min(7rem,var(--wide))] lg:leading-[1.2]",
+    title: "text-[length:min(3.1rem,var(--phone))] font-black lg:text-[length:min(7rem,var(--wide))]",
     line: "mt-1 text-lg lg:mt-3 lg:text-2xl",
     stretch: VAZIR,
   }),

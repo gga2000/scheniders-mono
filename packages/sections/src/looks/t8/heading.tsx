@@ -8,7 +8,7 @@ import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { categoryName } from "../t4/shell/category-name";
 import type { LookGrid } from "../types";
-import { titleType, type Stretch } from "./title";
+import { titleLeading, titleType, type Stretch } from "./title";
 
 interface Face {
   box: string;
@@ -30,10 +30,11 @@ export function bigWords(face: Face): Pick<LookGrid, "Heading" | "CategoryHead">
     <div className={cn(face.box, readsRtl(locale) ? "text-right" : "text-left")}>
       {title && (
         <Title
-          className={cn("text-balance font-bk-display", face.title)}
+          className={cn("text-balance font-bk-display leading-[var(--leading)]", face.title)}
           style={{
-            "--phone": titleType(title, { wide: "(100vw - 2.75rem)", high: "9.5rem", leading: 1.25 }, face.stretch),
-            "--wide": titleType(title, { wide: "min(90vw,84rem)", high: "10rem", leading: 1.2 }, face.stretch),
+            "--leading": titleLeading(title, 1.22),
+            "--phone": titleType(title, { wide: "(100vw - 2.75rem)", high: "9.5rem", leading: 1.22 }, face.stretch),
+            "--wide": titleType(title, { wide: "min(90vw,84rem)", high: "10rem", leading: 1.22 }, face.stretch),
           } as CSSProperties}
         >
           {title}

@@ -11,7 +11,7 @@ import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/sha
 import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 import { quiet } from "../motion";
-import { MADA, titleType } from "../title";
+import { MADA, titleLeading, titleType } from "../title";
 import { BOX_CSS, ProductBox, STANDING } from "./box";
 import { Led, ledWidth } from "./led";
 import { CODES, onPhone, PLACES, refill, stock } from "./machine";
@@ -146,8 +146,8 @@ export function PressDropClient({ heading, screen, products, button, locale }: {
 
           <div className={cn("vend-at grid place-items-center text-center", SIGN)}>
             <h1
-              className="-translate-y-[.05em] text-balance font-bk-display text-[length:var(--phone)] font-black leading-[1.16] text-[#00513a] lg:text-[length:var(--wide)]"
-              style={{ "--phone": titleType(heading, { wide: "(var(--w)*.4)", high: "(var(--w)*.074)", leading: 1.16 }, MADA), "--wide": titleType(heading, { wide: "(var(--w)*.16)", high: "(var(--w)*.074)", leading: 1.16 }, MADA) } as CSSProperties}
+              className="-translate-y-[.05em] text-balance font-bk-display text-[length:var(--phone)] font-black leading-[var(--leading)] text-[#00513a] lg:text-[length:var(--wide)]"
+              style={{ "--leading": titleLeading(heading, 1.16), "--phone": titleType(heading, { wide: "(var(--w)*.4)", high: "(var(--w)*.074)", leading: 1.16 }, MADA), "--wide": titleType(heading, { wide: "(var(--w)*.16)", high: "(var(--w)*.074)", leading: 1.16 }, MADA) } as CSSProperties}
             >
               {heading}
             </h1>

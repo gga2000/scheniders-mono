@@ -50,7 +50,7 @@ export const dugmaGrid: LookGrid = {
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-7 lg:mb-12",
-    title: "text-[length:min(3.2rem,var(--phone))] font-black leading-[1.25] lg:text-[length:min(7rem,var(--wide))] lg:leading-[1.2]",
+    title: "text-[length:min(3.2rem,var(--phone))] font-black lg:text-[length:min(7rem,var(--wide))]",
     line: "mt-3 text-lg font-medium lg:mt-7 lg:text-2xl",
     stretch: MADA,
   }),

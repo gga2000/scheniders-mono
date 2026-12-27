@@ -8,7 +8,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { say } from "../say";
-import { RUBIK, titleType } from "../title";
+import { RUBIK, titleLeading, titleType } from "../title";
 import type { Device } from "./how_long";
 import { hoursOf, hoursText, type Store } from "./hours";
 
@@ -89,8 +89,8 @@ export function HowLongClient({ heading, body, note, devices, batteries, locale 
               behind them: a click goes through, and a dark edge keeps them readable. */}
           <div className={cn("pointer-events-none relative px-5 pt-12 [text-shadow:0_0_.25rem_#05070e,0_0_.9rem_#05070e] lg:mx-auto lg:max-w-[92rem] lg:px-12 lg:pt-20", rtl ? "text-right" : "text-left")}>
             <h2
-              className={cn("font-bk-display text-[length:var(--phone)] font-black leading-[1.15] lg:max-w-[44%] lg:text-[length:var(--wide)] lg:leading-[1.2]", rtl && "lg:ml-auto")}
-              style={{ "--phone": titleType(heading, { wide: "88vw", high: "calc(var(--h)*.2)", leading: 1.15 }, RUBIK), "--wide": titleType(heading, { wide: "min(36vw,40rem)", high: "calc(var(--h)*.36)", leading: 1.2 }, RUBIK) } as CSSProperties}
+              className={cn("font-bk-display text-[length:var(--phone)] font-black leading-[var(--leading)] lg:max-w-[min(36vw,40rem)] lg:text-[length:var(--wide)]", rtl && "lg:ml-auto")}
+              style={{ "--leading": titleLeading(heading, 1.18), "--phone": titleType(heading, { wide: "88vw", high: "calc(var(--h)*.2)", leading: 1.18 }, RUBIK), "--wide": titleType(heading, { wide: "min(36vw,40rem)", high: "calc(var(--h)*.36)", leading: 1.18 }, RUBIK) } as CSSProperties}
             >
               {heading}
             </h2>

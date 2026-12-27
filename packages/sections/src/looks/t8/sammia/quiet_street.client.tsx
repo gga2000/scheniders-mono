@@ -5,7 +5,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { ScenePhoto, type SlimProduct } from "../../t3/shared";
-import { CAIRO, titleType } from "../title";
+import { CAIRO, titleLeading, titleType } from "../title";
 import { NowPlaying } from "./now_playing";
 
 /** The silence opens from the headphones: 50% across, 57% down the tall
@@ -40,10 +40,11 @@ export function QuietStreetClient({ loud, hush, label, products, locale }: { lou
   const rtl = readsRtl(locale);
   const size = (text: string) =>
     ({
+      "--leading": titleLeading(text, 1.15),
       "--phone": titleType(text, { wide: "90vw", high: "8.5rem", leading: 1.15 }, CAIRO),
       "--wide": titleType(text, { wide: "min(38vw,42rem)", high: "min(24rem,42svh)", leading: 1.15 }, CAIRO),
     }) as CSSProperties;
-  const word = cn("street-word col-start-1 row-start-1 text-balance font-bk-display text-[length:clamp(3rem,var(--phone),7rem)] font-black leading-[1.15] lg:text-[length:var(--wide)]");
+  const word = cn("street-word col-start-1 row-start-1 text-balance font-bk-display text-[length:clamp(3rem,var(--phone),7rem)] font-black leading-[var(--leading)] lg:max-w-[min(38vw,42rem)] lg:text-[length:var(--wide)]", rtl && "lg:ml-auto");
   return (
     <section data-quiet-street="" className="bg-[#3a0201] text-[#fff4ef]">
       <style href="bk-quiet-street" precedence="bk-sections">{CSS}</style>

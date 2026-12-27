@@ -9,7 +9,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { say } from "../say";
-import { TAKKA, titleType } from "../title";
+import { TAKKA, titleLeading, titleType } from "../title";
 import type { Model } from "./models";
 import { TONE_CSS } from "./tones";
 
@@ -83,8 +83,8 @@ export function PhoneMatchClient({
         >
           <h2
             key={title}
-            className="text-balance font-bk-display text-[length:clamp(2rem,var(--phone),4.2rem)] font-extrabold leading-[1.15] lg:text-[length:var(--wide)] lg:leading-[1.15]"
-            style={{ "--phone": titleType(title, { wide: "88vw", high: "(var(--w)*.155 - 2.75rem)", leading: 1.15 }, TAKKA), "--wide": titleType(title, { wide: "min(36vw,38rem)", high: "min(20rem,44svh)", leading: 1.15 }, TAKKA) } as CSSProperties}
+            className={cn("text-balance font-bk-display text-[length:clamp(2rem,var(--phone),4.2rem)] font-extrabold leading-[var(--leading)] lg:max-w-[min(36vw,38rem)] lg:text-[length:var(--wide)]", rtl && "lg:ml-auto")}
+            style={{ "--leading": titleLeading(title, 1.15), "--phone": titleType(title, { wide: "88vw", high: "(var(--w)*.155 - 2.75rem)", leading: 1.15 }, TAKKA), "--wide": titleType(title, { wide: "min(36vw,38rem)", high: "min(20rem,44svh)", leading: 1.15 }, TAKKA) } as CSSProperties}
           >
             {title}
           </h2>

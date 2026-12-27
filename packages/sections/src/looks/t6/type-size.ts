@@ -4,13 +4,28 @@
 
 import { blockWidth } from "../t3/mist/letters";
 
-/** `wide` and `high` are the place, in CSS; `stretch` is how much wider the
- *  look's own title letters are than the measured ones. */
-export function largestType(text: string, { wide, high, leading, stretch }: { wide: string; high: string; leading: number; stretch: number }): string {
+interface Place {
+  /** The place, in CSS. */
+  wide: string;
+  high: string;
+  leading: number;
+  /** From one line to the next, where that must be more than `leading`. */
+  between?: number;
+  /** How much wider the look's own title letters are than the measured ones. */
+  stretch: number;
+}
+
+/** The words on one line, two or more: how wide, in em, and how large. */
+export function waysToBreak(text: string, { wide, high, leading, between, stretch }: Place): { across: number; size: string }[] {
   const words = text.trim().split(/\s+/).length;
-  const sizes = Array.from({ length: Math.min(words, 4) }, (_, i) => {
+  return Array.from({ length: Math.min(words, 4) }, (_, i) => {
     const across = blockWidth(text, i + 1) * stretch;
-    return `min(calc(${wide} / ${across.toFixed(2)}), calc(${high} / ${((i + 1) * leading).toFixed(2)}))`;
+    const tall = between === undefined ? (i + 1) * leading : leading + i * between;
+    return { across, size: `min(calc(${wide} / ${across.toFixed(2)}), calc(${high} / ${tall.toFixed(2)}))` };
   });
+}
+
+export function largestType(text: string, place: Place): string {
+  const sizes = waysToBreak(text, place).map((way) => way.size);
   return sizes.length === 1 ? sizes[0] : `max(${sizes.join(", ")})`;
 }

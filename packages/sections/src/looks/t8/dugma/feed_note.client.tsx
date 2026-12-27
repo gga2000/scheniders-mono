@@ -9,7 +9,7 @@ import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { say } from "../say";
 import { quiet } from "../motion";
-import { MADA, titleType } from "../title";
+import { MADA, titleLeading, titleType } from "../title";
 import { BOX_CSS, ProductBox } from "./box";
 import { Led, ledWidth } from "./led";
 
@@ -155,8 +155,8 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
           </div>
           <div className="feed-title absolute grid place-items-center text-center">
             <h2
-              className="text-balance font-bk-display text-[length:var(--phone)] font-black leading-[1.12] lg:text-[length:var(--wide)]"
-              style={{ "--phone": titleType(heading, { wide: "(var(--w)*.9)", high: "(var(--w)*.25)", leading: 1.12 }, MADA), "--wide": titleType(heading, { wide: "(var(--w)*.34)", high: "(var(--w)*.176)", leading: 1.12 }, MADA) } as CSSProperties}
+              className="text-balance font-bk-display text-[length:var(--phone)] font-black leading-[var(--leading)] lg:text-[length:var(--wide)]"
+              style={{ "--leading": titleLeading(heading, 1.12), "--phone": titleType(heading, { wide: "(var(--w)*.9)", high: "(var(--w)*.25)", leading: 1.12 }, MADA), "--wide": titleType(heading, { wide: "(var(--w)*.34)", high: "(var(--w)*.176)", leading: 1.12 }, MADA) } as CSSProperties}
             >
               {heading}
             </h2>

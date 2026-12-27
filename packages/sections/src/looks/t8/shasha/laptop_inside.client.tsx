@@ -7,7 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { FillPhoto } from "../../t3/shared";
 import { quiet } from "../motion";
-import { VAZIR, titleType } from "../title";
+import { VAZIR, titleLeading, titleType } from "../title";
 import type { Layer } from "./laptop_inside";
 
 /** Each layer in the photo they were shot in together: where it begins and
@@ -80,8 +80,8 @@ export function LaptopInsideClient({ heading, body, parts, locale }: { heading: 
       <style href="bk-laptop-inside" precedence="bk-sections">{CSS}</style>
       <div className={cn("px-5 lg:absolute lg:inset-y-0 lg:w-[46%] lg:pt-[max(5rem,14svh)]", rtl ? "text-right lg:right-0 lg:pr-[max(3rem,calc(50%-43rem))]" : "text-left lg:left-0 lg:pl-[max(3rem,calc(50%-43rem))]")}>
         <h2
-          className="font-bk-display text-[length:clamp(2.6rem,var(--phone),5rem)] font-black leading-[1.12] lg:text-[length:var(--wide)]"
-          style={{ "--phone": titleType(heading, { wide: "88vw", high: "9rem", leading: 1.12 }, VAZIR), "--wide": titleType(heading, { wide: "min(38vw,40rem)", high: "min(20rem,34svh)", leading: 1.12 }, VAZIR) } as CSSProperties}
+          className={cn("font-bk-display text-[length:clamp(2.6rem,var(--phone),5rem)] font-black leading-[var(--leading)] lg:max-w-[min(38vw,40rem)] lg:text-[length:var(--wide)]", rtl && "lg:ml-auto")}
+          style={{ "--leading": titleLeading(heading, 1.12), "--phone": titleType(heading, { wide: "88vw", high: "9rem", leading: 1.12 }, VAZIR), "--wide": titleType(heading, { wide: "min(38vw,40rem)", high: "min(20rem,34svh)", leading: 1.12 }, VAZIR) } as CSSProperties}
         >
           {heading}
         </h2>

@@ -7,7 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, ScenePhoto } from "../../t3/shared";
 import { say } from "../say";
-import { CAIRO, titleType } from "../title";
+import { CAIRO, titleLeading, titleType, titleWidth } from "../title";
 import { angleOf, bandAt, LOUDEST, makeBooth } from "./booth";
 import { makeDrum } from "./drum";
 import type { Band } from "./loudness";
@@ -18,7 +18,8 @@ import { makePowder } from "./powder";
  *  phone gets a tall photo as high as the stage; a computer a wide one with
  *  the speaker in the half the words leave free, turned round for a page
  *  that reads from the left. On a narrow one (an iPad on its side) the stage
- *  is only as high as leaves 18rem beside the knob for the product. */
+ *  is only as high as leaves 18rem beside the knob for the product. The words
+ *  have the room from the page's edge to the speaker's ring. */
 const CSS = `
 .loud{--high:max(33rem,min(100svh - var(--above,2.25rem),205vw));--w:max(100vw,calc(var(--high)/1.2289));--cone-x:50%;--cone-y:calc(var(--high) - var(--w)*.68505);--knob-x:calc(50% - var(--w)*.0006);--knob-y:calc(var(--high) - var(--w)*.30366);--r:calc(var(--w)*.098);--cone:calc(var(--w)*.4234);--photo-h:calc(var(--w)*1.2289);--photo-x:calc(50% - var(--w)/2);height:var(--high)}
 .loud-photo{left:var(--photo-x);bottom:0;width:var(--w);height:var(--photo-h)}
@@ -30,15 +31,19 @@ const CSS = `
 .loud-hot{background:radial-gradient(circle at var(--cone-x) var(--cone-y),#fff,rgb(255 255 255/0) 68%);mix-blend-mode:soft-light;transition:opacity 300ms}
 .loud-dot{left:50%;top:50%;width:calc(var(--r)*.095);height:calc(var(--r)*.095);margin:calc(var(--r)*-.0475);transition:background-color 200ms,box-shadow 200ms}
 .loud[data-level="10"] .loud-shake{animation:loud-shake 90ms linear infinite alternate}
-@media (max-width:1023px) and (max-height:600px){.loud-hear{margin-top:-1.1rem}}
+@media (max-width:1023px) and (max-height:600px){.loud-hear,.loud-band{margin-top:-1.1rem}}
 @keyframes loud-shake{from{translate:-1.5px 1px}to{translate:1.5px -1px}}
 @media (min-width:1024px){
-.loud{--high:max(34rem,min(100svh - var(--above,2.25rem),60rem,(75vw - 21rem)*1.21));--w:max(106vw,calc(var(--high)*2.459));--cone-x:25%;--cone-y:calc(var(--high) - var(--w)*.20293);--knob-x:calc(25% + var(--w)*.24382);--knob-y:calc(var(--high) - var(--w)*.0854);--r:calc(var(--w)*.0616);--cone:calc(var(--w)*.2681);--photo-h:calc(var(--w)*.40667);--photo-x:calc(25% - var(--w)*.32139);--side:max(3rem,calc(50% - 43rem));--free:calc(75% - var(--w)*.24382 - var(--r)*1.5 - var(--side))}
+.loud{--high:max(34rem,min(100svh - var(--above,2.25rem),60rem,(75vw - 21rem)*1.21));--w:max(106vw,calc(var(--high)*2.459));--cone-x:25%;--cone-y:calc(var(--high) - var(--w)*.20293);--knob-x:calc(25% + var(--w)*.24382);--knob-y:calc(var(--high) - var(--w)*.0854);--r:calc(var(--w)*.0616);--cone:calc(var(--w)*.2681);--photo-h:calc(var(--w)*.40667);--photo-x:calc(25% - var(--w)*.32139);--side:max(3rem,calc(50% - 43rem));--free:calc(75vw - var(--w)*.24382 - var(--r)*1.5 - max(3rem,50vw - 43rem) - .5rem);--room:min(calc(75vw - var(--w)*.163 - max(3rem,50vw - 43rem) - 2rem),47rem)}
 .loud[data-turned]{--cone-x:75%;--knob-x:calc(75% - var(--w)*.24382);--photo-x:calc(75% - var(--w)*.67861)}
 .loud[data-turned] :is(.loud-photo,.loud-cone){scale:-1 1}
 }
 @media (prefers-reduced-motion:reduce){.loud-word,.loud-dim,.loud-hot,.loud-dot{transition:none}.loud[data-level] .loud-shake{animation:none}}
 `;
+
+const ON_PHONE = { wide: "93vw", high: "(var(--cone-y) - var(--w)*.262 - 4rem)", leading: 1.1 };
+const ON_COMPUTER = { wide: "var(--room)", high: "(var(--knob-y) - var(--r)*1.42 - 6.5rem)", leading: 1.14 };
+const BESIDE_KNOB = { wide: "min(25rem,var(--free))", high: "3.2rem", leading: 1.22 };
 
 /** Where the knob stands when the page is new: loud enough to see it move. */
 const FIRST_LEVEL = 5;
@@ -102,8 +107,16 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
         </div>
 
         <h1
-          className={cn("pointer-events-none absolute inset-x-0 top-16 flex h-[calc(var(--cone-y)-var(--w)*.262-4rem)] items-center justify-center text-center font-bk-display text-[length:var(--phone)] leading-[1.12] lg:top-24 lg:h-[calc(var(--knob-y)-var(--r)*1.42-6.5rem)] lg:w-[48%] lg:text-[length:var(--wide)]", rtl ? "lg:left-auto lg:right-[var(--side)] lg:justify-start lg:text-right lg:[direction:rtl]" : "lg:left-[var(--side)] lg:right-auto lg:justify-start lg:text-left")}
-          style={{ "--phone": titleType(heading, { wide: "93vw", high: "(var(--cone-y) - var(--w)*.262 - 4rem)", leading: 1.1 }, CAIRO), "--wide": titleType(heading, { wide: "min(45vw,47rem)", high: "(var(--knob-y) - var(--r)*1.42 - 6.5rem)", leading: 1.14 }, CAIRO) } as CSSProperties}
+          className={cn("pointer-events-none absolute inset-x-0 top-16 flex h-[calc(var(--cone-y)-var(--w)*.262-4rem)] items-center justify-center text-center font-bk-display text-[length:var(--phone)] leading-[var(--leading)] lg:top-24 lg:h-[calc(var(--knob-y)-var(--r)*1.42-6.5rem)] lg:w-[48%] lg:text-[length:var(--wide)] [&>span]:w-[var(--phone-block)] [&>span]:shrink-0 lg:[&>span]:w-[var(--wide-block)]", rtl ? "lg:left-auto lg:right-[var(--side)] lg:justify-start lg:text-right lg:[direction:rtl]" : "lg:left-[var(--side)] lg:right-auto lg:justify-start lg:text-left")}
+          style={
+            {
+              "--leading": titleLeading(heading, 1.12),
+              "--phone": titleType(heading, ON_PHONE, CAIRO),
+              "--phone-block": titleWidth(heading, ON_PHONE, CAIRO),
+              "--wide": titleType(heading, ON_COMPUTER, CAIRO),
+              "--wide-block": titleWidth(heading, ON_COMPUTER, CAIRO),
+            } as CSSProperties
+          }
         >
           <span ref={word} className="loud-word block text-balance" style={{ fontWeight: Math.min(900, 340 + level * 70), scale: `${(0.9 + level * 0.01).toFixed(3)}` }}>{heading}</span>
         </h1>
@@ -129,9 +142,16 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
           </span>
         </div>
 
-        <p className={cn("pointer-events-none absolute top-[var(--knob-y)] flex w-[calc(50%-var(--r)*1.42-1rem)] -translate-y-1/2 flex-col font-bold leading-tight lg:top-auto lg:w-[17rem] lg:translate-y-0 lg:bottom-[calc(3.5rem+7.4rem)]", rtl ? "right-4 items-end text-right lg:right-[var(--side)]" : "left-4 items-start text-left lg:left-[var(--side)]")}>
+        <p className={cn("loud-band pointer-events-none absolute top-[var(--knob-y)] flex w-[calc(50%-var(--r)*1.42-1rem)] -translate-y-1/2 flex-col font-bold leading-tight lg:top-auto lg:w-[min(25rem,var(--free))] lg:translate-y-0 lg:bottom-[calc(3.5rem+7.4rem)]", rtl ? "right-4 items-end text-right lg:right-[var(--side)]" : "left-4 items-start text-left lg:left-[var(--side)]")}>
           <span className="font-bk-display text-[2.9rem] font-black leading-none tabular-nums lg:hidden">{level}</span>
-          <span key={band?.word} aria-live="polite" className="mt-1 text-[1.15rem] text-balance lg:font-bk-display lg:text-[2.6rem] lg:font-black lg:leading-[1.2]">{band?.word}</span>
+          <span
+            key={band?.word}
+            aria-live="polite"
+            className="mt-1 text-[1.15rem] text-balance lg:font-bk-display lg:text-[length:var(--band)] lg:font-black lg:leading-[1.2]"
+            style={{ "--band": titleType(band?.word ?? "", BESIDE_KNOB, CAIRO) } as CSSProperties}
+          >
+            {band?.word}
+          </span>
         </p>
 
         {sound && (

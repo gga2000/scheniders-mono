@@ -7,7 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, ScenePhoto } from "../../t3/shared";
-import { RUBIK, titleType } from "../title";
+import { RUBIK, titleLeading, titleType } from "../title";
 import { makeLever } from "./lever";
 import { NIGHT_CSS } from "./night";
 
@@ -71,10 +71,11 @@ export function PowerBackClient({
 
   const size = (text: string) =>
     ({
+      "--leading": titleLeading(text, 1.12),
       "--phone": titleType(text, { wide: "89vw", high: "(var(--hub-y) - var(--w)*.4 - 4.7rem)", leading: 1.12 }, RUBIK),
       "--wide": titleType(text, { wide: "min(46vw,48rem)", high: "min(27rem,var(--high)*.48)", leading: 1.12 }, RUBIK),
     }) as CSSProperties;
-  const word = "col-start-1 row-start-1 block text-balance font-bk-display text-[length:var(--phone)] font-black leading-[1.12] lg:text-[length:var(--wide)]";
+  const word = "col-start-1 row-start-1 block text-balance font-bk-display text-[length:var(--phone)] font-black leading-[var(--leading)] lg:max-w-[min(46vw,48rem)] lg:text-[length:var(--wide)]";
   const side = (at: 1 | -1) => ({ left: `calc(var(--hub-x) + ${at}*var(--beside))` });
 
   return (

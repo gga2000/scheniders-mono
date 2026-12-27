@@ -34,7 +34,8 @@ const RIM_COLOUR: Record<Tone, readonly [number, number, number]> = {
 
 const CSS = `${TONE_CSS}
 .spin-stage{--high:max(31rem,min(100svh - var(--above,2.25rem),54rem));--foot:max(5.6rem,13svh);--ph:min(53svh,80svh - 11.6rem,120vw,33rem);--free:calc(var(--high) - var(--foot) - var(--ph) - 4.2rem);--side:calc((100vw - var(--ph) / ${TALL / 100}) / 2 - 1.4rem)}
-@media (min-width:1024px){.spin-stage{--high:max(33rem,min(100svh - var(--above,2.25rem),58rem));--foot:8svh;--ph:min(74svh,38vw,44rem)}}
+@media (min-width:1024px){.spin-stage{--high:max(33rem,min(100svh - var(--above,2.25rem),58rem));--foot:8svh;--ph:min(74svh,38vw,44rem);--tallest:30svh;--room:calc(73vw - var(--ph) / ${TALL / 50} - max(3rem,50vw - 43rem) - 2.5rem)}}
+@media (min-width:1024px) and (max-height:640px){.spin-stage{--tallest:25svh}}
 .spin-phone{container-type:inline-size;height:var(--ph);width:calc(var(--ph) / ${TALL / 100});perspective:calc(var(--ph) * 2.6);animation:spin-float 5.5s ease-in-out infinite alternate}
 .spin-body,.spin-body *{transform-style:preserve-3d}
 .spin-body{position:absolute;inset:0;will-change:transform}
@@ -54,14 +55,14 @@ const CSS = `${TONE_CSS}
 `;
 
 /** As big as each word's own letters allow: between the bar and the phone, or
- *  in the half of a computer the phone leaves free. A mark over the letters
- *  («ّ») needs room of its own. */
+ *  on a computer beside the phone, from the page's edge to it. A mark over the
+ *  letters («ّ») needs room of its own. */
 const wordSize = (word: string) => {
   const em = Math.max(emWidth(word), 1.5) * 0.98;
   const marked = /[\u064b-\u0652]/.test(word);
   return {
     "--word": `min(${(86 / em).toFixed(2)}vw,var(--free) / ${marked ? 1.27 : 1.12},11rem)`,
-    "--word-wide": `min(${(44 / em).toFixed(2)}vw,${marked ? 26 : 30}svh,${marked ? 17.5 : 20}rem)`,
+    "--word-wide": `min(${(44 / em).toFixed(2)}vw,var(--room) / ${em.toFixed(2)},var(--tallest) * ${marked ? 0.87 : 1},${marked ? 17.5 : 20}rem)`,
   } as CSSProperties;
 };
 
@@ -238,7 +239,7 @@ function TurnMark({ label, rtl }: { label: string; rtl: boolean }) {
       {label && (
         <span
           style={{ "--turn": `min(1rem,var(--ph) * ${((rtl ? 0.14 : 0.118) / em).toFixed(4)})`, "--turn-wide": `min(1.125rem,var(--ph) * ${(0.106 / em).toFixed(4)})` } as CSSProperties}
-          className={cn("absolute bottom-full whitespace-nowrap text-[length:var(--turn)] font-bold lg:text-[length:var(--turn-wide)]", rtl ? "left-[3%] lg:left-[7%]" : "right-[3%] lg:right-[7%]")}
+          className={cn("absolute bottom-full whitespace-nowrap text-[length:var(--turn)] font-bold lg:text-[length:var(--turn-wide)]", rtl ? "left-[3%] lg:left-[7%]" : "right-[3%] lg:right-[2%]")}
         >
           {label}
         </span>
@@ -289,8 +290,8 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
   const add = useAddProducts();
   const [added, setAdded] = useState(false);
   const p = cover.product;
-  const pill = cn("inline-flex min-h-[3.25rem] shrink-0 items-center gap-2 rounded-full bg-[var(--tk-ink,var(--bk-ink))] px-[clamp(1.1rem,5.8vw,1.5rem)] text-base font-bold text-[var(--tk-light,var(--bk-surface))] lg:min-h-16 lg:px-9 lg:text-xl", PRESSABLE);
-  const box = cn("spin-foot absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 px-5 pb-[max(1rem,2.6svh)] lg:static lg:mt-[min(1.5rem,3svh)] lg:justify-start lg:gap-10 lg:p-0", rtl ? "text-right [direction:rtl]" : "text-left");
+  const pill = cn("inline-flex min-h-[3.25rem] shrink-0 items-center gap-2 rounded-full bg-[var(--tk-ink,var(--bk-ink))] px-[clamp(1.1rem,5.8vw,1.5rem)] text-base font-bold text-[var(--tk-light,var(--bk-surface))] lg:min-h-16 lg:px-6 lg:text-xl xl:px-9", PRESSABLE);
+  const box = cn("spin-foot absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 px-5 pb-[max(1rem,2.6svh)] lg:static lg:mt-[min(1.5rem,3svh)] lg:flex-wrap lg:justify-start lg:gap-x-6 lg:p-0 xl:gap-x-10", rtl ? "text-right [direction:rtl]" : "text-left");
   if (!p) {
     return button ? (
       <div className={cn(box, "justify-center")}>
@@ -302,7 +303,7 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
     <div className={box}>
       <StoreLink href={p.href} className="min-w-0">
         <span className="block truncate text-[0.95rem] font-semibold leading-snug lg:text-xl">{p.name}</span>
-        <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[length:min(1.7rem,7vw)] font-extrabold leading-tight lg:text-5xl" />
+        <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[length:min(1.7rem,7vw)] font-extrabold leading-tight lg:text-4xl xl:text-5xl" />
       </StoreLink>
       {p.quick ? (
         <button
