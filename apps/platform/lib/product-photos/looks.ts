@@ -27,6 +27,8 @@ export const SCENES_TO_PICK = SCENES.filter((scene) => scene !== "auto");
 
 export const isScene = (look: string): look is Scene => (SCENES as readonly string[]).includes(look);
 export const isAngle = (look: PhotoLook): look is Angle => (ANGLES as readonly string[]).includes(look);
+/** Whether the photo is taken in a place, and not on a plain background. */
+export const isInPlace = (look: PhotoLook): boolean => look !== "clean" && !isAngle(look);
 
 export const WORDS_MIN = 2;
 export const WORDS_MAX = 120;

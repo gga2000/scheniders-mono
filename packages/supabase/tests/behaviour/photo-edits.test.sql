@@ -1244,6 +1244,9 @@ BEGIN
     PERFORM pg_temp.check(NOT has_function_privilege('authenticated', 'public.end_season_photos()', 'EXECUTE')
         AND NOT has_function_privilege('service_role', 'public.end_season_photo(uuid)', 'EXECUTE'), 'season: ended by the server only');
     PERFORM pg_temp.check(NOT has_table_privilege('authenticated', 'public.photo_shop_looks', 'SELECT') AND has_table_privilege('service_role', 'public.photo_shop_looks', 'UPDATE'), 'the look of a shop goes through the server');
+    INSERT INTO public.photo_shop_looks (tenant_id, background, place) VALUES (v_a, 'studio', 'auto') ON CONFLICT (tenant_id) DO UPDATE SET place = 'auto', words = NULL;
+    PERFORM pg_temp.check((SELECT feel FROM public.photo_shop_looks WHERE tenant_id = v_a) = 'real', 'a shop''s photos look real until it asks for a photographer''s');
+    PERFORM pg_temp.check(pg_temp.error_of(format('UPDATE public.photo_shop_looks SET feel = %L WHERE tenant_id = %L', 'loud', v_a)) = '23514', 'the look of a shop: only the two ways we have');
 END $$;
 
 -- A whole shop in one go: the wallet that can pay opens one photo for each product.

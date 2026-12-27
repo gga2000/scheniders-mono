@@ -5,9 +5,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useOrdersContext } from "@/components/providers/orders-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { letBimoOut, type BimoOut } from "@/components/helper/page/bimo-out";
+import { sing } from "@/components/helper/page/bimo-voice";
 import { OrderNews } from "@/components/helper/page/order-news";
+import { useBimoSpeaks } from "@/hooks/use-bimo-speaks";
 import { inTransitKeys } from "@/hooks/use-in-transit-orders";
+import { useNotificationSettings } from "@/hooks/use-notification-settings";
 import { orderKeys, orderSearchKeys } from "@/hooks/use-orders-query";
+import { isWithinQuietHours, minutesOfDay } from "@/lib/notification-chime";
 import { baghdadDayKey } from "@/lib/order-window";
 import { useHelperStore } from "@/store/use-helper-store";
 import type { Order } from "@/types/order";
@@ -41,6 +45,9 @@ export function BimoOnPage({ onStays }: { onStays: () => void }) {
     const touchRef = useRef<HTMLDivElement>(null);
     const outRef = useRef<BimoOut | null>(null);
     const onStaysRef = useRef(onStays);
+    const { speaks } = useBimoSpeaks();
+    const { quietHours } = useNotificationSettings();
+    const isHeardRef = useRef<() => boolean>(() => false);
     const queryClient = useQueryClient();
     const isOpen = useHelperStore((s) => s.isOpen);
     const { t } = useLanguage();
@@ -48,6 +55,9 @@ export function BimoOnPage({ onStays }: { onStays: () => void }) {
     useEffect(() => {
         onStaysRef.current = onStays;
     }, [onStays]);
+    useEffect(() => {
+        isHeardRef.current = () => speaks && !isWithinQuietHours(minutesOfDay(new Date()), quietHours);
+    }, [speaks, quietHours]);
 
     useEffect(() => {
         const touch = touchRef.current;
@@ -60,7 +70,7 @@ export function BimoOnPage({ onStays }: { onStays: () => void }) {
         canvas.className = "pointer-events-none absolute left-0 top-0 z-20 transition-none!";
         touch.before(canvas);
         const { open, setOut } = useHelperStore.getState();
-        const out = letBimoOut({ root, canvas, touch, home: his }, { onPress: open, onHome: () => onStaysRef.current(), onAway: setOut }, { greets: isFirstToday(), after: COMES_AFTER });
+        const out = letBimoOut({ root, canvas, touch, home: his }, { onPress: open, onSay: (...what) => void (isHeardRef.current() && sing(...what)), onHome: () => onStaysRef.current(), onAway: setOut }, { greets: isFirstToday(), after: COMES_AFTER });
         if (!out) {
             canvas.remove();
             return;

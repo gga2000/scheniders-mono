@@ -13,6 +13,7 @@ import { FIRST_SHOP_LOOK, shopStyle, type ShopLook } from "@/lib/product-photos/
 import { BackgroundPicker } from "./background-picker";
 import { CleanExample } from "./clean-example";
 import { ExampleCorner } from "./example-corner";
+import { FeelPicker } from "./feel-picker";
 import { LookFilm, LookFilms } from "./look-film";
 import { lookPicture } from "./look-picture";
 import { PhotosHeader } from "./photos-header";
@@ -32,7 +33,7 @@ interface ShopLookPageProps {
     onBack: () => void;
 }
 
-/** The look of every new photo of the shop, chosen once: a background, and a place that is Fermi's idea, the merchant's words, or always one scene (Ali's vote, 25 Dec 2026). */
+/** The look of every new photo of the shop, chosen once: a background, how the photo is taken, and a place that is Fermi's idea, the merchant's words, or always one scene (Ali's vote, 25 Dec 2026). */
 export function ShopLookPage({ edits: { offer, saveLook }, onSaved, onBack }: ShopLookPageProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
@@ -43,11 +44,12 @@ export function ShopLookPage({ edits: { offer, saveLook }, onSaved, onBack }: Sh
     const [turn, setTurn] = useState(before.turn);
     const [text, setText] = useState(before.words ?? "");
     const [scene, setScene] = useState<Scene>(before.place === "auto" || before.place === "words" ? ALL_YEAR[0] : before.place);
+    const [feel, setFeel] = useState(before.feel);
     const [saving, setSaving] = useState(false);
 
     const words = placeWords.safeParse(text);
     const style = shopStyle(tenantId ?? "", turn);
-    const look: ShopLook = { background, turn, place: way === "scene" ? scene : way, words: way === "words" ? (words.data ?? null) : null };
+    const look: ShopLook = { background, turn, feel, place: way === "scene" ? scene : way, words: way === "words" ? (words.data ?? null) : null };
     const complete = way !== "words" || words.success;
 
     const save = async () => {
@@ -93,6 +95,7 @@ export function ShopLookPage({ edits: { offer, saveLook }, onSaved, onBack }: Sh
                     </>
                 }
             >
+                <FeelPicker value={feel} onChange={setFeel} />
                 <section className="space-y-1.5">
                     <h2 className="text-base font-bold text-foreground">{t("photos.shopLook.where")}</h2>
                     <LookFilms label={t("photos.shopLook.where")}>

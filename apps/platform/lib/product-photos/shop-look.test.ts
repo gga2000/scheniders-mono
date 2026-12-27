@@ -23,14 +23,21 @@ describe("a style of its own for every shop", () => {
 
 describe("what a photo in the shop's place is drawn as", () => {
     it("takes the words, the scene, or the style of the shop", () => {
-        expect(drawnAs("auto", null, shops[0], null)).toEqual({ look: "auto", words: null, style: shopStyle(shops[0], 0) });
+        expect(drawnAs("auto", null, shops[0], null)).toEqual({ look: "auto", words: null, style: shopStyle(shops[0], 0), feel: "real" });
         expect(drawnAs("auto", null, shops[0], { ...FIRST_SHOP_LOOK, turn: 4 }).style).toEqual(shopStyle(shops[0], 4));
-        expect(drawnAs("auto", null, shops[0], { ...FIRST_SHOP_LOOK, place: "words", words: "يم الشط" })).toEqual({ look: "words", words: "يم الشط", style: null });
-        expect(drawnAs("auto", null, shops[0], { ...FIRST_SHOP_LOOK, place: "oud" })).toEqual({ look: "oud", words: null, style: null });
+        expect(drawnAs("auto", null, shops[0], { ...FIRST_SHOP_LOOK, place: "words", words: "يم الشط" })).toEqual({ look: "words", words: "يم الشط", style: null, feel: "real" });
+        expect(drawnAs("auto", null, shops[0], { ...FIRST_SHOP_LOOK, place: "oud" })).toEqual({ look: "oud", words: null, style: null, feel: "real" });
     });
 
     it("leaves a look that was asked for as it is", () => {
-        expect(drawnAs("garden", null, shops[0], { ...FIRST_SHOP_LOOK, place: "oud" })).toEqual({ look: "garden", words: null, style: null });
+        expect(drawnAs("garden", null, shops[0], { ...FIRST_SHOP_LOOK, place: "oud" })).toEqual({ look: "garden", words: null, style: null, feel: "real" });
+    });
+
+    it("takes every photo in a place the way the shop chose, and one from a page without the choice as real", () => {
+        expect(drawnAs("garden", null, shops[0], { ...FIRST_SHOP_LOOK, feel: "pro" }).feel).toBe("pro");
+        const { background, place, words, turn } = FIRST_SHOP_LOOK;
+        expect(saveShopLookBody.parse({ background, place, words, turn }).feel).toBe("real");
+        expect(saveShopLookBody.safeParse({ ...FIRST_SHOP_LOOK, feel: "loud" }).success).toBe(false);
     });
 
     it("takes words only with the place of that name, and cleans them", () => {

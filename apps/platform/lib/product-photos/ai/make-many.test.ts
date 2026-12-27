@@ -7,7 +7,7 @@ import { finishTry, tellPhotosReady } from "./records";
 vi.mock("./make-photo", () => ({ makePhoto: vi.fn() }));
 vi.mock("./records", () => ({ finishTry: vi.fn(), tellPhotosReady: vi.fn() }));
 
-const jobs = Array.from({ length: 50 }, (_, i): PhotoJob => ({ id: `try-${i}`, productId: `p-${i}`, tenantId: "shop", sourceUrl: "https://shop.test/a.jpg", sideUrl: null, background: "studio", look: "clean", words: null, style: null, fix: null }));
+const jobs = Array.from({ length: 50 }, (_, i): PhotoJob => ({ id: `try-${i}`, productId: `p-${i}`, tenantId: "shop", sourceUrl: "https://shop.test/a.jpg", sideUrl: null, background: "studio", look: "clean", words: null, style: null, feel: "real", fix: null }));
 
 afterEach(() => vi.clearAllMocks());
 

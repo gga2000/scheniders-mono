@@ -9,6 +9,7 @@ import { noAi, photosOn } from "@/lib/product-photos/ai/offered";
 import { photoAi } from "@/lib/product-photos/ai/provider";
 import { photoRefusal, readShopLook, startTries } from "@/lib/product-photos/ai/records";
 import { startManyBody } from "@/lib/product-photos/edits";
+import { isInPlace } from "@/lib/product-photos/looks";
 import { endOf, SEASON_LOOK } from "@/lib/product-photos/seasons";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ async function handlePOST(request: NextRequest): Promise<Response> {
     const ours = photos.filter(({ photoUrl }) => isOurPhoto(photoUrl));
     const [opened, chosen] = await Promise.all([
         startTries(caller, { photos: ours, background, look, seasonEnds }),
-        look === "auto" ? readShopLook(caller.tenantId) : null,
+        isInPlace(look) ? readShopLook(caller.tenantId) : null,
     ]);
     const products = new Map(ours.map(({ id, productId }) => [id, productId]));
     const drawn = drawnAs(look, null, caller.tenantId, chosen);

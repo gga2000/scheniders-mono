@@ -1,6 +1,7 @@
 import { TICK } from "@/lib/helper/bimo/liquid";
 import { PageBimo } from "@/lib/helper/bimo/page/bimo";
 import { Life, type News } from "@/lib/helper/bimo/page/life";
+import type { Saying } from "@/lib/helper/bimo/page/tunes";
 import { isInView } from "@/lib/helper/bimo/page/world";
 import { pageBrushFor } from "./paint-on-page";
 import { PageReader } from "./read-page";
@@ -10,6 +11,8 @@ type Parts = { root: HTMLElement; canvas: HTMLCanvasElement; touch: HTMLElement;
 type Told = {
     /** Pressed. */
     onPress: () => void;
+    /** He sings something, higher by so many half tones. */
+    onSay: (what: Saying, higher?: number) => void;
     /** Someone put him back into his button, and he is in it now. */
     onHome: () => void;
     /** His button is empty, or he is back in it. */
@@ -57,10 +60,11 @@ const isCovered = () => document.body.hasAttribute("data-scroll-locked") && docu
  * timer waits, and while nobody can see him nothing runs. Null where the browser
  * can't draw him.
  */
-export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHome, onAway }: Told, { greets = false, after = 1.2 } = {}): BimoOut | null {
+export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onSay, onHome, onAway }: Told, { greets = false, after = 1.2 } = {}): BimoOut | null {
     const brush = pageBrushFor(canvas);
     if (!brush) return null;
     const bimo = new PageBimo(document.documentElement.lang === "ar");
+    bimo.say = onSay;
     const life = new Life(bimo, greets);
     let [frame, timer, last, readAt, pressedAt] = [0, 0, 0, -Infinity, -Infinity];
     let [away, putBack] = [false, false];
@@ -223,7 +227,9 @@ export function letBimoOut({ root, canvas, touch, home }: Parts, { onPress, onHo
     touch.addEventListener(
         "pointerup",
         () => {
-            if (held && !letGo()) onPress();
+            if (!held || letGo()) return;
+            onSay("name");
+            onPress();
         },
         quietly,
     );
