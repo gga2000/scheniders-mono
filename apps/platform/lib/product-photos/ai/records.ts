@@ -91,7 +91,7 @@ export async function startTries(
 
 /** The look the shop chose for its photos. Null until it did. */
 export async function readShopLook(tenantId: string): Promise<ShopLook | null> {
-    const { data, error } = await createTypedSupabaseServiceClient().from("photo_shop_looks").select("background, place, words, turn").eq("tenant_id", tenantId).maybeSingle();
+    const { data, error } = await createTypedSupabaseServiceClient().from("photo_shop_looks").select("background, place, words, turn, feel").eq("tenant_id", tenantId).maybeSingle();
     if (error) throw new Error(`product photo edits: ${error.message}`);
     return data && shopLook.parse(data);
 }
