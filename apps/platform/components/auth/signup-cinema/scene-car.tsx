@@ -1,6 +1,6 @@
 import { Art } from "./art";
-import { ReadyLine } from "./ready-line";
 import { Words } from "./words";
+import "./scene-car.css";
 
 /** A car parts shop: which car is it for? (look t2_livery) */
 export function SceneCar() {
@@ -10,7 +10,6 @@ export function SceneCar() {
             <div className="sc-car-words absolute inset-0">
                 <Words file="car" x="100% - var(--u) * 14" y={142} />
             </div>
-            <ReadyLine />
         </div>
     );
 }

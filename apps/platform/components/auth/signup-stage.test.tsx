@@ -110,23 +110,19 @@ describe("SignupStage", () => {
         expect(signupCalls()).toHaveLength(0);
     });
 
-    it("fills the side with ready shops from the first question, and writes the name on the bottle", async () => {
+    it("fills the side with ready shops from the first question, and puts the name on them", () => {
         open();
         const cinema = screen.getByTestId("signup-cinema");
-        expect(cinema.dataset.scene).toBe("books");
+        expect(cinema.dataset.scene).toBe("camp");
+        expect(cinema.textContent).toContain("signup.film.ready");
         expect(screen.queryByTestId("promise")).toBeNull();
         fireEvent.click(screen.getByTestId("signup-sells-clothing"));
         next();
-        await waitFor(() => expect(cinema.dataset.scene).toBe("bottle"));
-        expect(screen.getByTestId("signup-bottle-name").textContent).toBe("signup.look.name");
         type("signup-business-name", "Noon");
-        expect(screen.getByTestId("signup-bottle-name").textContent).toBe("Noon");
-        await waitFor(() => expect(cinema.textContent).toContain("noon.usefermi.com"), { timeout: 4000 });
+        expect(screen.getByTestId("signup-shop-name").textContent).toBe("Noon");
+        expect(cinema.textContent).toContain("noon.usefermi.com");
         next();
-        await waitFor(() => expect(cinema.dataset.scene).toBe("shop"));
-        expect(cinema.textContent).toContain("signup.film.lastStep");
-        // Their own kind of shop.
-        expect(cinema.querySelector('img[src="/onboarding/shop-clothing-end.jpg"]')).toBeTruthy();
+        expect(screen.getByTestId("signup-shop-name").textContent).toBe("Noon");
     });
 
     it("on a phone keeps the shop itself over the question", async () => {

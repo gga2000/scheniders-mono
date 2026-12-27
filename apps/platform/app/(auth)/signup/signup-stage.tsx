@@ -29,8 +29,8 @@ const ShopInTheMakingBand = dynamic(() => import("@/components/auth/shop-in-the-
 
 /**
  * The sign-up page. Beside the questions, on a computer: Fermi's ready shops
- * and its own film from the first moment (SignupCinema), and once the shop
- * exists the live one while they open the email. A phone has the promise over
+ * from the first moment (SignupCinema), and once the shop exists the live one
+ * while they open the email. A phone has the promise over
  * the first question, the shop over the next ones (the first is a long list,
  * and nothing may move under the thumb), and the live one under the email card
  * (SignupForm).
@@ -54,7 +54,7 @@ export function SignupStage({ handover, google, looks }: {
         <>
             {(isDesktop || !measured) && (
                 <div className="hidden h-full lg:block">
-                    {shop ? <WaitingShop {...shop} /> : <SignupCinema step={draft.step} trade={draft.sells[0]} name={name} address={address} />}
+                    {shop ? <WaitingShop {...shop} /> : <SignupCinema name={name} address={address} />}
                 </div>
             )}
             {(!isDesktop || !measured) && (

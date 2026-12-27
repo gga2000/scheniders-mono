@@ -1,32 +1,30 @@
-import { SIGNUP_STEPS, type SignupStep } from "@/lib/signup-draft";
+/**
+ * The shops beside the sign-up questions: Ali's own twelve, in his own order
+ * (27 Dec). One film for the whole sign-up: a new question does not cut it,
+ * and the last scene stays, because nothing loops (Ali, 16 Dec).
+ */
+export const REEL = [
+    { id: "camp", ms: 5400, ink: "#fff1df", shade: null, mark: "black" },
+    { id: "shave", ms: 6000, ink: "#ffffff", shade: "#02243a", mark: "white" },
+    { id: "bar", ms: 4800, ink: "#fff4ea", shade: "#1b0f0b", mark: "white" },
+    { id: "lipstick", ms: 5800, ink: "#fff1ea", shade: "#5d0412", mark: "white" },
+    { id: "ride", ms: 5500, ink: "#11140a", shade: null, mark: "black" },
+    { id: "phones", ms: 5000, ink: "#111315", shade: null, mark: "black" },
+    { id: "dawn", ms: 5000, ink: "#fdf0e6", shade: "#5a2a18", mark: "white" },
+    { id: "tools", ms: 4400, ink: "#17140e", shade: null, mark: "black" },
+    { id: "car", ms: 4400, ink: "#ffffff", shade: "#1d2a33", mark: "black" },
+    { id: "dress", ms: 5200, ink: "#fff0e2", shade: "#4d0204", mark: "white" },
+    { id: "cat", ms: 5000, ink: "#ffffff", shade: "#2b1266", mark: "white" },
+    { id: "plant", ms: 10_000, ink: "#fff4ea", shade: "#5a0f33", mark: "white" },
+] as const satisfies readonly {
+    id: string;
+    /** How long it stays, its rise from under the scene before it included. */
+    ms: number;
+    /** The merchant's own name at its foot, and what the photo runs out into behind it. */
+    ink: string;
+    shade: string | null;
+    /** Fermi's name over it, as the scene ends. */
+    mark: "white" | "black";
+}[];
 
-export type SceneId = "books" | "roses" | "desk" | "tray" | "oranges" | "opened" | "bottle" | "shop" | "car" | "gold";
-
-/** The scenes of each question, in order. The last one stays: nothing loops (Ali, 16 Dec). */
-export const REELS: Readonly<Record<SignupStep, readonly SceneId[]>> = {
-    sells: ["books", "roses", "desk", "tray", "oranges", "opened"],
-    shop: ["bottle"],
-    account: ["shop", "car", "gold"],
-};
-
-/** How long a scene that is not the last stands still on the screen, in ms: as long as in the film Ali approved (26 Dec). */
-export const HOLD_MS: Readonly<Partial<Record<SceneId, number>>> = {
-    books: 4300,
-    roses: 5350,
-    desk: 3150,
-    tray: 3150,
-    oranges: 4050,
-    shop: 4650,
-    car: 2950,
-};
-
-/** The scene to have ready behind this one: the next of the question, or the next question's first. */
-export function sceneAfter(id: SceneId, step: SignupStep): SceneId | null {
-    const reel = REELS[step];
-    const place = reel.indexOf(id);
-    // -1: the question has changed, and its own first scene is wanted.
-    const next = reel[place + 1];
-    if (next) return next;
-    const following = SIGNUP_STEPS[SIGNUP_STEPS.indexOf(step) + 1];
-    return following ? REELS[following][0] : null;
-}
+export type SceneId = (typeof REEL)[number]["id"];

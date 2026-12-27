@@ -1,67 +1,61 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { balooArabic } from "@/app/fonts/baloo";
 import { useReducedMotion } from "@/components/first-run/film";
 import { useLanguage } from "@/hooks/use-language";
-import { signupShopFilm } from "@/lib/merchant-guide/intro-films";
-import type { SignupStep } from "@/lib/signup-draft";
 import { cn } from "@/lib/utils";
-import type { SceneId } from "./reel";
-import { SceneBooks } from "./scene-books";
-import { SceneBottle } from "./scene-bottle";
+import { Foot } from "./foot";
+import { REEL, type SceneId } from "./reel";
+import { SceneBar } from "./scene-bar";
+import { SceneCamp } from "./scene-camp";
 import { SceneCar } from "./scene-car";
-import { SceneDesk } from "./scene-desk";
-import { SceneFilm } from "./scene-film";
-import { SceneGold } from "./scene-gold";
-import { SceneOranges } from "./scene-oranges";
-import { SceneRoses } from "./scene-roses";
-import { SceneTray } from "./scene-tray";
-import { useReel, type Layer } from "./use-reel";
+import { SceneCat } from "./scene-cat";
+import { SceneDawn } from "./scene-dawn";
+import { SceneDress } from "./scene-dress";
+import { SceneLipstick } from "./scene-lipstick";
+import { ScenePhones } from "./scene-phones";
+import { ScenePlant } from "./scene-plant";
+import { SceneRide } from "./scene-ride";
+import { SceneShave } from "./scene-shave";
+import { SceneTools } from "./scene-tools";
+import { useReel } from "./use-reel";
 import "./signup-cinema.css";
 
+const SCENES: Record<SceneId, (live: boolean) => ReactNode> = {
+    camp: (live) => <SceneCamp live={live} />,
+    shave: (live) => <SceneShave live={live} />,
+    bar: (live) => <SceneBar live={live} />,
+    lipstick: (live) => <SceneLipstick live={live} />,
+    ride: (live) => <SceneRide live={live} />,
+    phones: () => <ScenePhones />,
+    dawn: (live) => <SceneDawn live={live} />,
+    tools: () => <SceneTools />,
+    car: () => <SceneCar />,
+    dress: (live) => <SceneDress live={live} />,
+    cat: (live) => <SceneCat live={live} />,
+    plant: (live) => <ScenePlant live={live} />,
+};
+
 interface SignupCinemaProps {
-    step: SignupStep;
-    /** What they sell first, once ticked: it picks the shop beside the last question. */
-    trade: string | undefined;
     name: string;
     /** `noon.usefermi.com`, or null until there is a name to make one from. */
     address: string | null;
 }
 
 /**
- * Beside the sign-up questions on a wide screen: Fermi's best ready shops,
- * one at a time and filling the whole side, cut together with Fermi's own film
- * (Ali, 26 Dec: "replace it with our cinematic videos, and some of the
- * templates shown in a cinematic way", then "Yes, build it in"). What they
- * sell: five shops, then «هذا محلك». The name: written on a perfume bottle's
- * label as they type it. The account: a shop of their own trade, then two more.
+ * Beside the sign-up questions on a wide screen: twelve of Fermi's ready
+ * shops, picked one by one, each filling the whole side and doing the one
+ * thing it is loved for. The name they type is on every shop from that moment.
  *
  * Each scene is the template's own photos and letters moved by the page, not a
  * recording, so it is sharp and whole in a window of any shape.
  */
-export function SignupCinema({ step, trade, name, address }: SignupCinemaProps) {
+export function SignupCinema({ name, address }: SignupCinemaProps) {
     const { t } = useLanguage();
-    const { off, on, next, started, onRef, nextRef } = useReel(step, useReducedMotion());
-    const [cloud, setCloud] = useState(false);
-
-    const scenes: Record<SceneId, (live: boolean) => ReactNode> = {
-        books: () => <SceneBooks />,
-        roses: (live) => <SceneRoses live={live} />,
-        desk: () => <SceneDesk />,
-        tray: () => <SceneTray />,
-        oranges: (live) => <SceneOranges live={live} />,
-        opened: (live) => <SceneFilm film="opened" live={live} title={t("signup.look.title")} delay={1.5} className="sc-title-opened" />,
-        bottle: (live) => <SceneBottle live={live} name={name} address={address} onCloud={setCloud} />,
-        shop: (live) => <SceneFilm {...signupShopFilm(trade)} live={live} title={t("signup.film.lastStep")} delay={1} className="sc-title-shop" />,
-        car: () => <SceneCar />,
-        gold: () => <SceneGold />,
-    };
-    const layers: { layer: Layer; is: "off" | "on" | "next" }[] = [];
-    if (off) layers.push({ layer: off, is: "off" });
-    layers.push({ layer: on, is: "on" });
-    if (next) layers.push({ layer: next, is: "next" });
+    const { at, lifting, waiting, started, onRef, nextRef } = useReel(useReducedMotion());
+    const on = REEL[at] ?? REEL[0];
     return (
         <section
             aria-label={name || t("signup.look.title")}
@@ -69,18 +63,24 @@ export function SignupCinema({ step, trade, name, address }: SignupCinemaProps) 
             data-scene={on.id}
             className={cn(balooArabic.variable, "relative isolate h-full overflow-hidden bg-[#0b0907] [container-type:size]")}
         >
-            {layers.map(({ layer: { n, id }, is }) => (
-                <div
-                    key={n}
-                    ref={is === "on" ? onRef : is === "next" ? nextRef : undefined}
-                    className={`sc-scene sc-${is}`}
-                    data-first={n === 0 || undefined}
-                    data-waits={is === "next" || !started || undefined}
-                >
-                    {scenes[id](is !== "next" && started)}
-                </div>
-            ))}
-            <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={92} height={28} unoptimized className="sc-mark absolute z-10 h-auto" data-cloud={cloud || undefined} data-waits={!started || undefined} />
+            {REEL.map(({ id, ink, shade }, i) => {
+                const is = i === at ? "on" : i === at - 1 && lifting ? "off" : i === at + 1 && waiting ? "next" : null;
+                if (!is) return null;
+                return (
+                    <div
+                        key={id}
+                        ref={is === "on" ? onRef : is === "next" ? nextRef : undefined}
+                        className={`sc-scene sc-${is}`}
+                        data-first={i === 0 || undefined}
+                        data-waits={is === "next" || !started || undefined}
+                        style={{ "--ink": ink, "--shade": shade ?? "transparent" } as CSSProperties}
+                    >
+                        {SCENES[id](is !== "next" && started)}
+                        <Foot name={name} address={address} />
+                    </div>
+                );
+            })}
+            <Image src="/brand/fermi-wordmark.svg" alt="Fermi" width={92} height={28} unoptimized className="sc-mark absolute z-10 h-auto" data-ink={on.mark} data-waits={!started || undefined} />
         </section>
     );
 }
