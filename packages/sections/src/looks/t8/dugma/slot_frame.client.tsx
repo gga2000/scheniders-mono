@@ -7,8 +7,7 @@
 
 import { cn } from "../../../helpers/utils";
 import { FillPhoto } from "../../t3/shared";
-import { say } from "../say";
-import { Track, useGallery, type FrameProps } from "../gallery";
+import { namesPhoto, placesOf, Track, useGallery, type FrameProps } from "../gallery";
 import { Led } from "./led";
 
 /** Past this many there is no room left for the price. */
@@ -18,7 +17,7 @@ const METAL = "bg-[linear-gradient(102deg,#0c7d58,#05603f_20%,#0b7150_44%,#04583
 
 export function SlotFrame(p: FrameProps) {
   const g = useGallery(p);
-  const keys = g.list.slice(0, KEYS);
+  const keys = placesOf(g, KEYS);
   const panel = keys.length > 1;
   return (
     <div className="px-3 pt-1 lg:p-0">
@@ -33,20 +32,22 @@ export function SlotFrame(p: FrameProps) {
             <Led style={{ fontSize: `min(1em,${(178 / p.price.length).toFixed(1)}cqw)` }}>{p.price}</Led>
           </span>
           {panel &&
-            keys.map((src, i) => (
+            keys.map((key, i) => (
               <button
-                key={src}
+                key={i}
                 type="button"
-                onClick={() => g.go(i)}
-                aria-label={say(p.locale, `صورة ${i + 1}`, `Photo ${i + 1}`, `وێنەی ${i + 1}`)}
-                aria-current={i === g.at}
+                onClick={key.press}
+                {...namesPhoto(key.photo, key.on, p.locale)}
                 className="relative h-14 w-14 shrink-0 text-lg font-bold tabular-nums transition-transform duration-100 active:scale-95 lg:h-20 lg:w-20 lg:text-2xl"
               >
                 <FillPhoto src="/example-products/looks/t8_dugma/key.webp" sizes="80px" />
-                <span className={cn("absolute -inset-[23%] transition-opacity duration-bk-base", i !== g.at && "opacity-0")}>
+                <span className={cn("absolute -inset-[23%] transition-opacity duration-bk-base", !key.on && "opacity-0")}>
                   <FillPhoto src="/example-products/looks/t8_dugma/key-lit.webp" sizes="120px" />
                 </span>
-                <span className={cn("absolute inset-0 grid place-items-center", i === g.at ? "text-[#00513a]" : "text-[#f6fffb]")}>{i + 1}</span>
+                {/* «4+»: the fourth, and there are more behind it. */}
+                <span className={cn("absolute inset-0 grid place-items-center", key.on ? "text-[#00513a]" : "text-[#f6fffb]")}>
+                  {`${key.photo + 1}${key.more > 0 ? "+" : ""}`}
+                </span>
               </button>
             ))}
           {/* Where the change comes out. */}

@@ -20,9 +20,10 @@ export function beatAt(ms: number): number {
 }
 
 export interface Drum {
-  /** Only ever from a press: a browser lets nothing sound before one. */
-  play: (level: number) => void;
+  /** The first time only from a press: a browser lets nothing sound before one. */
+  play: () => void;
   stop: () => void;
+  /** How loud it is, whether it plays now or later. */
   level: (level: number) => void;
 }
 
@@ -34,6 +35,7 @@ export function makeDrum(): Drum {
   let noise: AudioBuffer | null = null;
   let timer = 0;
   let next = 0;
+  let loud = 0;
 
   const hit = (when: number, hard: number, low: boolean) => {
     if (!audio || !out || !noise) return;
@@ -83,15 +85,15 @@ export function makeDrum(): Drum {
     for (let i = 0; i < grain.length; i++) grain[i] = Math.random() * 2 - 1;
   };
 
-  const level = (to: number) => {
-    if (audio && out) out.gain.setTargetAtTime(loudness(to), audio.currentTime, 0.04);
+  const tune = () => {
+    if (audio && out) out.gain.setTargetAtTime(loud, audio.currentTime, 0.04);
   };
 
   return {
-    play: (at) => {
+    play: () => {
       if (!audio) make();
       void audio?.resume();
-      level(at);
+      tune();
       clearInterval(timer);
       ahead();
       timer = window.setInterval(ahead, 90);
@@ -100,6 +102,9 @@ export function makeDrum(): Drum {
       clearInterval(timer);
       void audio?.suspend();
     },
-    level,
+    level: (to) => {
+      loud = loudness(to);
+      tune();
+    },
   };
 }

@@ -3,15 +3,25 @@
 // Shasha's product page: the photo is open in a window on the desktop, and
 // the other photos wait in the strip under it, or beside it on a computer.
 
+import { useEffect, useRef } from "react";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
-import { Jump, Track, useGallery, type FrameProps } from "../gallery";
-
-const STRIP = 6;
+import { Jump, placesOf, Track, useGallery, type FrameProps } from "../gallery";
 
 export function WindowFrame(p: FrameProps) {
   const g = useGallery(p);
   const rtl = readsRtl(p.locale);
+  const strip = useRef<HTMLDivElement>(null);
+
+  // A long strip follows the photo that shows; the page itself stays put.
+  useEffect(() => {
+    const el = strip.current;
+    const small = el?.children[g.at]?.getBoundingClientRect();
+    if (!el || !small) return;
+    const box = el.getBoundingClientRect();
+    el.scrollBy({ left: small.left + small.width / 2 - box.left - box.width / 2, top: small.top + small.height / 2 - box.top - box.height / 2, behavior: "smooth" });
+  }, [g.at]);
+
   return (
     <div className="px-3 lg:p-0">
       <div className="flex w-full flex-col overflow-hidden rounded-[1.25rem] bg-[#f4f7ff] text-[#0b21b8] shadow-[0_24px_60px_-20px_rgb(2_8_60/.8)] lg:h-[var(--frame)] lg:rounded-[2rem]">
@@ -33,9 +43,9 @@ export function WindowFrame(p: FrameProps) {
             <Track gallery={g} p={p} sizes="(min-width:1024px) 53vw, 100vw" />
           </div>
           {g.list.length > 1 && (
-            <div className={cn("hide-scrollbar flex shrink-0 gap-2 overflow-x-auto p-2.5 [@media(max-width:1023px)_and_(max-height:600px)]:hidden lg:flex-col lg:gap-3 lg:px-4 lg:pb-4 lg:pt-1", rtl && "[direction:rtl]")}>
-              {g.list.slice(0, STRIP).map((src, i) => (
-                <Jump key={src} gallery={g} i={i} locale={p.locale} className={cn("h-12 w-12 rounded-lg transition-shadow duration-bk-base lg:h-20 lg:w-20 lg:rounded-2xl", i === g.at && "shadow-[inset_0_0_0_3px_#0b21b8,0_0_0_2px_#0b21b8]")} />
+            <div ref={strip} className={cn("hide-scrollbar flex shrink-0 gap-2 overflow-x-auto p-2.5 [@media(max-width:1023px)_and_(max-height:600px)]:hidden lg:flex-col lg:gap-3 lg:px-4 lg:pb-4 lg:pt-1", rtl && "[direction:rtl]")}>
+              {placesOf(g, g.list.length).map((place) => (
+                <Jump key={place.photo} gallery={g} place={place} locale={p.locale} className={cn("h-12 w-12 rounded-lg transition-shadow duration-bk-base lg:h-20 lg:w-20 lg:rounded-2xl", place.on && "shadow-[inset_0_0_0_3px_#0b21b8,0_0_0_2px_#0b21b8]")} />
               ))}
             </div>
           )}

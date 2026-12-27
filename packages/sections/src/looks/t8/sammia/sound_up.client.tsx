@@ -77,17 +77,17 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
 
   useEffect(() => (stage.current ? booth.start(stage.current, FIRST_LEVEL) : undefined), [booth]);
   useEffect(() => drum.level(level), [drum, level]);
-  // Out of sight, or in another tab, it is quiet.
+  // Out of sight, or in another tab, it is quiet; back again, it goes on.
   useEffect(() => {
     if (!playing || !seen) return;
-    const listen = () => (document.hidden ? drum.stop() : drum.play(level));
+    const listen = () => (document.hidden ? drum.stop() : drum.play());
+    listen();
     document.addEventListener("visibilitychange", listen);
     return () => {
       document.removeEventListener("visibilitychange", listen);
       drum.stop();
     };
-    // The level has its own effect; this one only starts and stops.
-  }, [drum, playing, seen, level]);
+  }, [drum, playing, seen]);
 
   return (
     <section data-sound-up="" className="bg-[#7d0402] text-[#fff4ef]">
@@ -160,8 +160,7 @@ export function SoundUpClient({ heading, bands, sound, button, locale }: { headi
             aria-pressed={playing}
             onClick={() => {
               // The first sound must start inside the press itself.
-              if (playing) drum.stop();
-              else drum.play(level);
+              if (!playing) drum.play();
               setPlaying(!playing);
             }}
             className={cn("loud-hear absolute top-[var(--knob-y)] flex w-[calc(50%-var(--r)*1.42-1rem)] -translate-y-1/2 flex-col gap-1.5 text-[.95rem] font-bold lg:top-auto lg:bottom-10 lg:w-24 lg:translate-y-0 lg:items-center lg:text-lg", rtl ? "left-4 items-start lg:left-10" : "right-4 items-end lg:right-10", PRESSABLE)}

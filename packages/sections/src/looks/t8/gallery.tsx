@@ -59,6 +59,26 @@ export function useGallery({ productId, photos, variantPhotos, locale }: FramePr
   };
 }
 
+/** One small place of a frame: the photo it stands for, and what a press on it does. */
+export interface Place {
+  photo: number;
+  on: boolean;
+  /** How many photos wait behind it, in the place that stands for the rest. */
+  more: number;
+  press: () => void;
+}
+
+/** The places of a frame that has room for only so many. With more photos the
+ *  last place stands for all the rest, and every press on it brings the next. */
+export function placesOf(g: Pick<Gallery, "list" | "at" | "go">, room: number): Place[] {
+  const count = g.list.length;
+  const own = count > room ? room - 1 : count;
+  const places = Array.from({ length: own }, (_, i) => ({ photo: i, on: i === g.at, more: 0, press: () => g.go(i) }));
+  if (own === count) return places;
+  const photo = Math.max(own, g.at);
+  return [...places, { photo, on: photo === g.at, more: count - 1 - photo, press: () => g.go(g.at < own ? own : (g.at + 1) % count) }];
+}
+
 /** The row itself; it fills the box a frame gives it. */
 export function Track({ gallery: g, p, sizes, className }: { gallery: Gallery; p: FrameProps; sizes: string; className?: string }) {
   return (
@@ -74,11 +94,14 @@ export function Track({ gallery: g, p, sizes, className }: { gallery: Gallery; p
 }
 
 /** One small photo that jumps to its big one. */
-export function Jump({ gallery: g, i, locale, className, children }: { gallery: Gallery; i: number; locale: LocaleCode; className: string; children?: ReactNode }) {
+export function Jump({ gallery: g, place, locale, className, children }: { gallery: Gallery; place: Place; locale: LocaleCode; className: string; children?: ReactNode }) {
   return (
-    <button type="button" onClick={() => g.go(i)} aria-label={say(locale, `صورة ${i + 1}`, `Photo ${i + 1}`, `وێنەی ${i + 1}`)} aria-current={i === g.at} className={cn("relative shrink-0 overflow-hidden", className)}>
-      <FillPhoto src={g.list[i]} sizes="96px" />
+    <button type="button" onClick={place.press} {...namesPhoto(place.photo, place.on, locale)} className={cn("relative shrink-0 overflow-hidden", className)}>
+      <FillPhoto src={g.list[place.photo]} sizes="96px" />
       {children}
     </button>
   );
 }
+
+/** What a button for this photo is called, and whether it is the one on show. */
+export const namesPhoto = (photo: number, on: boolean, locale: LocaleCode) => ({ "aria-label": say(locale, `صورة ${photo + 1}`, `Photo ${photo + 1}`, `وێنەی ${photo + 1}`), "aria-current": on });
