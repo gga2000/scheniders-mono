@@ -74,7 +74,8 @@
     "radius": "round",
     "border_thickness": "thin",
     "shadow_style": "soft",
-    "rotation_intensity": "none"
+    "rotation_intensity": "none",
+    "button_fill": "stand_out"
    },
    "motion": {
     "enabled": true,
