@@ -10,6 +10,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
 import { bigWords } from "../heading";
+import { SHELF } from "../shelf";
 import { RUBIK } from "../title";
 
 function FuseCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
@@ -29,7 +30,7 @@ function FuseCard({ product, locale, priority, lowStockThreshold }: LookCardProp
         </StoreLink>
       </div>
       <StoreLink href={productHref(product)} className="mt-6 flex flex-1 flex-col px-1.5 lg:mt-9 lg:px-2">
-        <span className="font-bold leading-snug text-pretty lg:text-xl lg:leading-snug">{cardName(product)}</span>
+        <span className="text-[length:var(--name,1rem)] font-bold leading-snug text-pretty lg:text-[length:var(--name,1.25rem)]">{cardName(product)}</span>
         {off !== null && (
           <span className="mt-0.5 flex gap-2 text-sm tabular-nums lg:text-base">
             <s className="opacity-70"><bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi></s>
@@ -44,7 +45,7 @@ function FuseCard({ product, locale, priority, lowStockThreshold }: LookCardProp
 
 export const fuseGrid: LookGrid = {
   Card: FuseCard,
-  gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-16",
+  gridClassName: `${SHELF} gap-x-3 gap-y-8 lg:gap-x-7 lg:gap-y-16`,
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-7 lg:mb-12",

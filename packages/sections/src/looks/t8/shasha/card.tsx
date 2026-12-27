@@ -30,9 +30,9 @@ function ShashaCard({ product, locale, priority, lowStockThreshold }: LookCardPr
         </div>
       </div>
       <StoreLink href={productHref(product)} className="mt-4 flex flex-1 flex-col pe-14 lg:mt-6">
-        <span className="font-semibold leading-snug text-pretty lg:text-lg">{cardName(product)}</span>
+        <span className="font-semibold leading-snug text-pretty lg:text-[length:var(--name,1.125rem)]">{cardName(product)}</span>
         {line && <span className="shasha-line mt-1 hidden text-base leading-relaxed text-bk-ink-soft lg:text-lg">{line}</span>}
-        <LookPrice product={product} locale={locale} className="mt-auto pt-1 font-bk-display text-[1.45rem] font-black leading-tight lg:text-[1.9rem]" showOff />
+        <LookPrice product={product} locale={locale} className="mt-auto pt-1 font-bk-display text-[1.45rem] font-black leading-tight lg:text-[length:var(--price,1.9rem)]" showOff />
         <LowStock product={product} threshold={lowStockThreshold} locale={locale} />
       </StoreLink>
     </article>
@@ -41,7 +41,7 @@ function ShashaCard({ product, locale, priority, lowStockThreshold }: LookCardPr
 
 export const shashaGrid: LookGrid = {
   Card: ShashaCard,
-  gridClassName: "shasha-grid grid grid-cols-2 gap-x-5 gap-y-10 px-1.5 lg:grid-cols-4 lg:gap-x-11 lg:gap-y-16 lg:px-3",
+  gridClassName: "t8-shelf shasha-grid grid grid-cols-2 gap-x-5 gap-y-10 px-1.5 lg:grid-cols-4 lg:gap-x-11 lg:gap-y-16 lg:px-3",
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-8 lg:mb-14",

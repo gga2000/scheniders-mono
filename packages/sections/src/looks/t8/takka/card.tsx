@@ -9,6 +9,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
 import { bigWords } from "../heading";
+import { SHELF } from "../shelf";
 import { TAKKA } from "../title";
 
 function TakkaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
@@ -29,8 +30,8 @@ function TakkaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
         </div>
       </div>
       <StoreLink href={productHref(product)} className="mt-3 flex flex-1 flex-col px-2">
-        <span className="font-semibold leading-snug text-pretty lg:text-lg">{cardName(product)}</span>
-        <LookPrice product={product} locale={locale} className="mt-auto pt-1 font-bk-display text-[1.6rem] font-extrabold leading-tight lg:text-[2.1rem]" showOff />
+        <span className="text-[length:var(--name,1rem)] font-semibold leading-snug text-pretty lg:text-[length:var(--name,1.125rem)]">{cardName(product)}</span>
+        <LookPrice product={product} locale={locale} className="mt-auto pt-1 font-bk-display text-[length:var(--price,1.6rem)] font-extrabold leading-tight lg:text-[length:var(--price,2.1rem)]" showOff />
         <LowStock product={product} threshold={lowStockThreshold} locale={locale} />
       </StoreLink>
     </article>
@@ -39,7 +40,7 @@ function TakkaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
 
 export const takkaGrid: LookGrid = {
   Card: TakkaCard,
-  gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-14",
+  gridClassName: `${SHELF} gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-14`,
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-6 lg:mb-10",

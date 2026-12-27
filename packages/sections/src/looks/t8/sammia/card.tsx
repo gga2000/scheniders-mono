@@ -9,6 +9,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
 import { bigWords } from "../heading";
+import { SHELF } from "../shelf";
 import { CAIRO } from "../title";
 
 function SammiaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
@@ -25,8 +26,8 @@ function SammiaCard({ product, locale, priority, lowStockThreshold }: LookCardPr
         <CardBuy product={product} locale={locale} onPhoto />
       </div>
       <StoreLink href={productHref(product)} className="mt-2 flex flex-1 flex-col px-1.5 lg:mt-3 lg:px-2">
-        <span className="text-[.95rem] font-semibold leading-snug text-pretty lg:text-lg lg:leading-snug">{cardName(product)}</span>
-        <LookPrice product={product} locale={locale} className="mt-auto pt-0.5 font-bk-display text-[1.5rem] font-black leading-tight lg:text-[2rem]" showOff />
+        <span className="text-[length:var(--name,.95rem)] font-semibold leading-snug text-pretty lg:text-[length:var(--name,1.125rem)]">{cardName(product)}</span>
+        <LookPrice product={product} locale={locale} className="mt-auto pt-0.5 font-bk-display text-[length:var(--price,1.5rem)] font-black leading-tight lg:text-[length:var(--price,2rem)]" showOff />
         <LowStock product={product} threshold={lowStockThreshold} locale={locale} />
       </StoreLink>
     </article>
@@ -35,7 +36,7 @@ function SammiaCard({ product, locale, priority, lowStockThreshold }: LookCardPr
 
 export const sammiaGrid: LookGrid = {
   Card: SammiaCard,
-  gridClassName: "grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4 lg:gap-6",
+  gridClassName: `${SHELF} gap-2.5 lg:gap-6`,
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-7 px-1 lg:mb-12",

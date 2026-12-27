@@ -12,7 +12,7 @@ import { ShopName } from "../../t6/shop-name";
 import { skinOf } from "../skin";
 import { ASK_CSS } from "./tones";
 
-const SKIN = `${skinOf("999px", 800)}${findingCss({ photo: "4/5.7", corner: "1.6rem", weight: 800, box: "1.6rem" })}${ASK_CSS}`;
+const SKIN = `${skinOf("cover_spin", "999px", 800)}${findingCss({ photo: "4/5.7", corner: "1.6rem", weight: 800, box: "1.6rem" })}${ASK_CSS}`;
 
 export function TakkaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
@@ -44,7 +44,7 @@ export function TakkaFooter(p: LookFooterProps) {
       p={p}
       className="bg-[var(--tk-ink,var(--bk-secondary))] text-[var(--tk-light,var(--bk-on-secondary))]"
       nameClassName="text-6xl font-extrabold leading-[1.2] lg:text-8xl lg:leading-[1.2]"
-      buttonClassName="bg-[var(--tk-light,var(--bk-accent))] text-[var(--tk-ink,var(--bk-secondary))]"
+      buttonClassName="bg-[var(--tk-light,var(--bk-on-secondary))] text-[var(--tk-ink,var(--bk-secondary))]"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بپرسە")}
     />
   );

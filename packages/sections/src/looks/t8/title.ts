@@ -18,6 +18,9 @@ interface Place {
   wide: string;
   high: string;
   leading: number;
+  /** How much larger a second line has to make the letters to be worth its
+   *  height: 1.25 is a quarter larger. Any gain is, where it is left out. */
+  worth?: number;
 }
 
 /** How far a word goes under its line, in em, in all five fonts: the dots of
@@ -37,7 +40,16 @@ export function titleLeading(text: string, least: number): number {
 
 const inLetters = (text: string, place: Place, [arabic, latin]: Stretch) => ({ ...place, between: titleLeading(text, place.leading), stretch: LATIN.test(text) ? latin : arabic });
 
-export const titleType = (text: string, place: Place, stretch: Stretch): string => largestType(text, inLetters(text, place, stretch));
+/** The size of a title that fills its place. The element may not be wider
+ *  than the place, or words reckoned for two lines stand on one, from edge
+ *  to edge. */
+export function titleType(text: string, place: Place, stretch: Stretch): string {
+  const inPlace = inLetters(text, place, stretch);
+  if (!place.worth) return largestType(text, inPlace);
+  const [one, ...more] = waysToBreak(text, inPlace).map((way) => way.size);
+  const worthIt = more.map((size) => `calc(${size} - 1000 * max(0px, ${place.worth} * ${one} - ${size}))`);
+  return worthIt.length === 0 ? one : `max(${[one, ...worthIt].join(", ")})`;
+}
 
 /** How wide the block is that `titleType` reckoned with, for a title whose
  *  letters change weight: thin ones would fit on fewer lines, and the words

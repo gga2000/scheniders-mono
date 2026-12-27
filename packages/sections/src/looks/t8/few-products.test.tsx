@@ -6,7 +6,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AnySectionDefinition, SectionRenderContext } from "../../_types";
 import type { Product } from "../../types";
+import { t8Looks } from "./index";
 import { t8Sections } from "./sections";
+import { SHELF_CSS } from "./shelf";
+import { skinOf } from "./skin";
 
 const NAMES = ["كفر سيليكون وردي", "لابتوب للدراسة", "سبيكر حفلات", "باور بانك 20000"];
 const products = NAMES.map((name, i) => ({ id: `p${i}`, slug: `p${i}`, name, price: 10_000 * (i + 1), image_url: `/${i}.jpg`, stock_quantity: 5, reserved_quantity: 0 }) as unknown as Product);
@@ -44,5 +47,20 @@ describe("the sums on the notes", () => {
 
   it("a row the shop has not filled yet is not a note of nothing", () => {
     expect(draw("feed_note", 4, { props: { sums: [0] } })).toBe(draw("feed_note", 4));
+  });
+});
+
+describe("a product left alone in its row", () => {
+  it("is on the shelf of every look, and every page carries its rules", () => {
+    for (const grid of Object.values(t8Looks.grids ?? {})) expect(grid.gridClassName.split(" ")).toContain("t8-shelf");
+    expect(skinOf("cover_spin", "0", 800)).toContain(SHELF_CSS);
+  });
+
+  it.each(Object.entries(t8Looks.grids ?? {}))("%s: has its photo first and its words last, which is how they come to stand side by side", (_id, { Card }) => {
+    const html = renderToStaticMarkup(<Card product={products[0]} locale="ar" priority={false} lowStockThreshold={9} />);
+    expect(html.startsWith("<article")).toBe(true);
+    expect(html.indexOf("<img")).toBeGreaterThan(0);
+    expect(html.indexOf("<img")).toBeLessThan(html.lastIndexOf(NAMES[0]));
+    expect(html.lastIndexOf(NAMES[0])).toBeLessThan(html.lastIndexOf("باقي 5"));
   });
 });

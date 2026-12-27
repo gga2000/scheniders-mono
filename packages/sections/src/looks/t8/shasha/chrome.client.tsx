@@ -17,14 +17,15 @@ const FIRST = "[data-store-root] .shasha-grid>:first-child";
 const ALONE = "[data-store-root] .shasha-grid>:last-child:nth-child(even)";
 const across = (at: string) => `${at}{grid-column:1/-1}${at} .shasha-photo{aspect-ratio:4/3}${at} .shasha-line{display:block}`;
 
-const SKIN = `${skinOf("999px", 900)}${findingCss({ photo: "1/1", corner: ".7rem", weight: 900, box: "1rem" })}
+const SKIN = `${skinOf("laptop_open", "999px", 900)}${findingCss({ photo: "1/1", corner: ".7rem", weight: 900, box: "1rem" })}
 @media (max-width:1023px){${across(FIRST)}${across(ALONE)}}
+@media (min-width:1024px){[data-store-root] .shasha-grid>:only-child .shasha-line{display:block}}
 `;
 
 export function ShashaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="shasha" className={cn("z-40 w-full text-bk-ink", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
+    <header data-look-header="shasha" className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 text-[#f7f9ff]" : "relative bg-bk-surface text-bk-ink")}>
       <style href="bk-t8_shasha" precedence="bk-sections">{SKIN}</style>
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[92rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-12", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
@@ -48,7 +49,7 @@ export function ShashaFooter(p: LookFooterProps) {
       p={p}
       className="bg-bk-secondary text-bk-on-secondary"
       nameClassName="text-7xl font-black leading-[1.15] lg:text-9xl lg:leading-[1.15]"
-      buttonClassName="bg-[#f7f9ff] text-[#0b21b8]"
+      buttonClassName="bg-bk-on-secondary text-bk-secondary"
       ask={say(p.ctx.runtime.locale, "اسألنا واتساب", "Ask us on WhatsApp", "لە واتسئاپ بپرسە")}
     />
   );

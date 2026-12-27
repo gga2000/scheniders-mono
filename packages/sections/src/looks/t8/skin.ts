@@ -8,10 +8,15 @@
 // «الكل» in it asks nothing, so it is not drawn. `--above` is what stands
 // over an opening: the shop's strip of news and, in a preview shop, the
 // merchant app's own bar.
+//
+// The home page's bar lies on the opening. Where the shop hides it, or puts
+// another part first, the bar takes a line of its own, as on every other
+// page: on that part the shop's name would lie on the part's own title.
 
 import { skinOf as baseSkin } from "../t6/skin";
+import { SHELF_CSS } from "./shelf";
 
-export const skinOf = (buttonRadius: string, weight: number) => `${baseSkin(buttonRadius, weight)}
+export const skinOf = (opening: string, buttonRadius: string, weight: number) => `${baseSkin(buttonRadius, weight)}${SHELF_CSS}[data-store-root]:has(main>div:first-of-type>[data-section-type]:not([data-section-type=${opening}])) [data-look-header]{position:relative;background:var(--bk-surface);color:var(--bk-ink)}
 @media (max-width:1023px){[data-store-root] [data-photo-ask]{aspect-ratio:9/16;max-height:52rem}}
 [data-store-root] [data-photo-ask] h2{font-size:clamp(2.5rem,11vw,3.6rem);line-height:1.2}
 [data-store-root] [data-photo-ask] p{font-size:1.125rem;font-weight:600}

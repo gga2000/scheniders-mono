@@ -28,6 +28,17 @@ describe("a title in a look's heavy letters", () => {
     expect(titleLeading("Turn it up", 1.12)).toBe(1.12);
   });
 
+  it("takes a second line only where that makes the letters much larger, when it is asked to", () => {
+    const text = "راحت الكهرباء؟";
+    const at = (high: number, worth?: number) => px(titleType(text, { wide: "350", high: String(high), leading: 1.12, worth }, RUBIK).replaceAll("0px", "0"));
+    const one = 350 / blockWidth(text, 1);
+    // A seventh larger on two lines, then half as large again.
+    expect(at(1.14 * one * 2.24)).toBeCloseTo(1.14 * one, 3);
+    expect(at(1.14 * one * 2.24, 1.25)).toBeCloseTo(one, 3);
+    expect(at(1.5 * one * 2.24, 1.25)).toBeCloseTo(1.5 * one, 3);
+    expect(at(60, 1.25)).toBeCloseTo(at(60), 3);
+  });
+
   it.each(["علّي الصوت", "Turn it up", "دەنگ بەرز بکەوە", "صوت"])("«%s» gets a block as wide as the way it was broken, not as the page", (text) => {
     for (const [wide, high] of [[300, 90], [300, 400], [700, 420], [900, 60]]) {
       const place = { wide: String(wide), high: String(high), leading: 1.12 };

@@ -61,7 +61,7 @@ ${PLACES}
 .vend-key{width:calc(var(--w)*.0345);height:calc(var(--w)*.036);font-size:calc(var(--w)*.0112)}
 .vend-lit{width:calc(var(--w)*.0745);height:calc(var(--w)*.0745);margin:calc(var(--w)*-.03725) 0 0 calc(var(--w)*-.03725)}
 }
-@media (prefers-reduced-motion:reduce){.vend-up,.vend-up>*,.vend-fall,.vend-land,.vend-words,.vend-m[data-thud],.vend-lit,.vend-code,.vend-hand{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.vend-up,.vend-up>*,.vend-fall,.vend-land,.vend-words,.vend-m[data-thud],.vend-lit,.vend-code,.vend-led-a,.vend-led-b,.vend-hand{animation:none!important}.vend-led-b{opacity:0}}
 `;
 
 const at = (l: string, t: string, wd: string, ht: string) => ({ "--l": l, "--t": t, "--wd": wd, "--ht": ht }) as CSSProperties;
@@ -243,7 +243,11 @@ function Invite({ text, className }: { text: string; className?: string }) {
   );
 }
 
-/** Beside the box in the tray: what it is, what it costs, and the way to have it. */
+/** How wide a price stands, in its own letters: the digits, then the small currency. */
+const priceWide = (price: number, locale: LocaleCode) => formatPriceParts(price, locale).amount.length * 0.55 + 1.2;
+
+/** Beside the box in the tray: what it is, what it costs, and the way to have
+ *  it. In the machine of a small phone the price gives way to the button. */
 function Words({ product: p, slot, locale }: { product: SlimProduct; slot: number; locale: LocaleCode }) {
   const add = useAddProducts();
   const [added, setAdded] = useState(false);
@@ -251,9 +255,9 @@ function Words({ product: p, slot, locale }: { product: SlimProduct; slot: numbe
   const round = cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#00684a] text-[#f6fffb] shadow-[inset_0_2px_3px_rgb(255_255_255/.35),0_4px_10px_rgb(0_60_40/.35)] lg:h-14 lg:w-14", PRESSABLE);
   return (
     <div className={cn(`vend-words at-${slot} absolute left-[var(--from)] right-[var(--to)] top-[calc(var(--w)*(var(--trayy)+.012))] ml-[var(--push)] lg:w-fit lg:max-w-[calc(var(--w)*.25)] flex h-[calc(var(--w)*(var(--trayh)-.024))] items-center gap-2 text-[#00452f] lg:gap-5`, rtl && "[direction:rtl]")}>
-      <StoreLink href={p.href} className="min-w-0 flex-1 text-start">
+      <StoreLink href={p.href} className="min-w-0 flex-1 text-start max-lg:[container-type:inline-size]" style={{ "--fits": `calc(100cqw / ${priceWide(p.price, locale).toFixed(2)})` } as CSSProperties}>
         <span className="line-clamp-2 text-[.9rem] font-bold leading-snug lg:line-clamp-1 lg:text-xl lg:leading-snug">{p.name}</span>
-        <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[1.55rem] font-black leading-tight lg:text-[2.1rem]" />
+        <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[length:min(1.55rem,var(--fits))] font-black leading-tight lg:text-[2.1rem]" />
       </StoreLink>
       {p.quick ? (
         <button

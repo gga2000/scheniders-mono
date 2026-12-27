@@ -10,6 +10,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardBuy, LookPrice, LowStock, ProductPhoto, productHref } from "../../t3/shared";
 import { bigWords } from "../heading";
+import { SHELF } from "../shelf";
 import { MADA } from "../title";
 
 function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
@@ -29,7 +30,7 @@ function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
       </div>
       <StoreLink href={productHref(product)} className="relative flex flex-1 flex-col">
         <span className="flex min-h-[2.9rem] flex-wrap content-center items-center gap-x-2 gap-y-1.5 rounded-b-[.9rem] bg-bk-primary px-3 py-2.5 text-bk-on-primary shadow-[0_.6rem_1.2rem_rgb(0_45_32/.35)] lg:min-h-[4.2rem] lg:rounded-b-[1.3rem] lg:px-5">
-          <LookPrice product={{ price: product.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[1.45rem] font-black leading-none lg:text-[2.1rem]" />
+          <LookPrice product={{ price: product.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[length:var(--price,1.45rem)] font-black leading-none lg:text-[length:var(--price,2.1rem)]" />
           {off !== null && (
             <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums lg:text-base">
               <s className="font-normal opacity-70"><bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi></s>
@@ -37,7 +38,7 @@ function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
             </span>
           )}
         </span>
-        <span className="mt-3 px-1 font-bold leading-snug text-pretty lg:mt-5 lg:px-1.5 lg:text-xl lg:leading-snug">{cardName(product)}</span>
+        <span className="mt-3 px-1 text-[length:var(--name,1rem)] font-bold leading-snug text-pretty lg:mt-5 lg:px-1.5 lg:text-[length:var(--name,1.25rem)]">{cardName(product)}</span>
         <span className="px-1 lg:px-1.5"><LowStock product={product} threshold={lowStockThreshold} locale={locale} /></span>
       </StoreLink>
     </article>
@@ -46,7 +47,7 @@ function DugmaCard({ product, locale, priority, lowStockThreshold }: LookCardPro
 
 export const dugmaGrid: LookGrid = {
   Card: DugmaCard,
-  gridClassName: "grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14",
+  gridClassName: `${SHELF} gap-x-3 gap-y-8 lg:gap-x-7 lg:gap-y-14`,
   boxClassName: "mx-auto max-w-[86rem]",
   ...bigWords({
     box: "mb-7 lg:mb-12",

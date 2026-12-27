@@ -33,7 +33,7 @@ const CSS = `
 @keyframes room-on{0%{opacity:0}16%{opacity:.8}34%,52%{opacity:.2}60%,100%{opacity:1}}
 ${Object.entries(SPOTS).map(([d, s]) => `.room-${d}{--x1:${s.tall[0]}%;--y1:${s.tall[1]}%;--w1:${s.tall[2]}%;--h1:${s.tall[3]}%;--bx:${s.tall[4]}%;--by:${s.tall[5]}%}`).join("\n")}
 @media (min-width:1024px){
-.room{--h:max(56.15vw,46rem);--w:calc(var(--h)*1.781)}
+.room{--h:max(56.15vw,46rem);--w:calc(var(--h)*1.781);--wall:calc(50vw - var(--w)*.085 - max(3rem,50vw - 43rem))}
 ${Object.entries(SPOTS).map(([d, s]) => `.room-${d}{--x1:${s.wide[0]}%;--y1:${s.wide[1]}%;--w1:${s.wide[2]}%;--h1:${s.wide[3]}%;--bx:${s.wide[4]}%;--by:${s.wide[5]}%}`).join("\n")}
 }
 @media (prefers-reduced-motion:reduce){.room-light[data-on]{animation:none}.room-fill{transition:none}}
@@ -85,16 +85,19 @@ export function HowLongClient({ heading, body, note, devices, batteries, locale 
               );
             })}
           </div>
-          {/* On a computer these words share their row with the TV, and a light may be lit
-              behind them: a click goes through, and a dark edge keeps them readable. */}
-          <div className={cn("pointer-events-none relative px-5 pt-12 [text-shadow:0_0_.25rem_#05070e,0_0_.9rem_#05070e] lg:mx-auto lg:max-w-[92rem] lg:px-12 lg:pt-20", rtl ? "text-right" : "text-left")}>
+          {/* On a phone the line stands under the buttons it speaks of: over
+              them a heading of two lines leaves it no room but the lit TV.
+              On a computer the words stand to the right of the TV in every
+              language, where the wall is free. A light may be lit behind
+              them: a click goes through, and a dark edge keeps them readable. */}
+          <div className={cn("pointer-events-none absolute inset-0 px-5 pt-12 lg:relative lg:inset-auto [text-shadow:0_0_.25rem_#05070e,0_0_.9rem_#05070e] lg:mx-auto lg:max-w-[92rem] lg:px-12 lg:pt-20", rtl ? "text-right" : "text-left")}>
             <h2
-              className={cn("font-bk-display text-[length:var(--phone)] font-black leading-[var(--leading)] lg:max-w-[min(36vw,40rem)] lg:text-[length:var(--wide)]", rtl && "lg:ml-auto")}
-              style={{ "--leading": titleLeading(heading, 1.18), "--phone": titleType(heading, { wide: "88vw", high: "calc(var(--h)*.2)", leading: 1.18 }, RUBIK), "--wide": titleType(heading, { wide: "min(36vw,40rem)", high: "calc(var(--h)*.36)", leading: 1.18 }, RUBIK) } as CSSProperties}
+              className="font-bk-display text-[length:var(--phone)] font-black leading-[var(--leading)] lg:ml-auto lg:w-[var(--wall)] lg:text-[length:var(--wide)]"
+              style={{ "--leading": titleLeading(heading, 1.18), "--phone": titleType(heading, { wide: "88vw", high: "calc(var(--h)*.2)", leading: 1.18 }, RUBIK), "--wide": titleType(heading, { wide: "var(--wall)", high: "calc(var(--h)*.36)", leading: 1.18 }, RUBIK) } as CSSProperties}
             >
               {heading}
             </h2>
-            {body && <p className="mt-1.5 text-lg font-medium lg:mt-6 lg:text-2xl">{body}</p>}
+            {body && <p className={cn("absolute inset-x-5 bottom-2 text-balance text-center text-lg font-medium leading-snug lg:static lg:ml-auto lg:mt-6 lg:w-[var(--wall)] lg:text-2xl", rtl ? "lg:text-right" : "lg:text-left")}>{body}</p>}
           </div>
         </div>
 
