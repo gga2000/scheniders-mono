@@ -124,33 +124,42 @@ export function WholePhoto(props: WholePhotoProps) {
 function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhotoProps) {
   // Undefined until the photo is measured: it shows whole from the start, and what surrounds it fades in.
   const [free, setFree] = useState<FreeEdges | null>();
+  const frame = useRef<HTMLSpanElement>(null);
   const photo = useRef<HTMLImageElement>(null);
   const plain = useRef<Partial<Record<FreeEdges["axis"], boolean>>>({});
   const measure = useCallback(() => {
+    const box = frame.current;
     const img = photo.current;
     // A photo knows its shape before all of it has come, but its edges cannot be read until then.
-    if (!img?.complete || !(img.naturalHeight > 0 && img.clientHeight > 0)) return;
-    const shapes = [img.naturalWidth / img.naturalHeight, img.clientWidth / img.clientHeight] as const;
-    const whole = freeEdges(...shapes);
-    const next = crop && whole && !(plain.current[whole.axis] ??= hasPlainGround(img, whole.axis)) ? freeEdges(...shapes, crop) : whole;
+    if (!box || !img?.complete || !(img.naturalHeight > 0 && box.clientHeight > 0)) return;
+    const shape = img.naturalWidth / img.naturalHeight;
+    const around = (el: Element, most = 0) => freeEdges(shape, el.clientWidth / el.clientHeight, most);
+    // Asked of the box: a look may give the frame the photo's own shape (`keepsShape` in looks/t2/page-skin).
+    const whole = around(box.offsetParent ?? box);
+    const isOnPlain = whole !== null && (plain.current[whole.axis] ??= hasPlainGround(img, whole.axis));
+    // The frame takes it from here. Told by hand and not with the next drawing, so that what is measured below is the
+    // frame the photo ends up in.
+    box.dataset.ground = isOnPlain ? "plain" : "own";
+    box.style.setProperty("--photo-shape", String(shape));
+    const next = around(box, isOnPlain ? 0 : crop);
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
   }, [crop]);
 
   useEffect(() => {
-    const img = photo.current;
-    if (!img || typeof ResizeObserver === "undefined") return;
-    // Measures at once (a photo that came before this code did fires no load event any more), and again when the box
+    const box = frame.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    // Measures at once (a photo that came before this code did fires no load event any more), and again when the frame
     // takes another shape on another screen.
-    const box = new ResizeObserver(measure);
-    box.observe(img);
-    return () => box.disconnect();
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    return () => watch.disconnect();
   }, [measure]);
 
   // Until it is measured the photo stands as large as it most likely will.
   const zoom = free ? free.zoom : free === undefined ? zoomFor(crop) : 1;
 
   return (
-    <span className="absolute inset-0 overflow-hidden">
+    <span ref={frame} data-photo-frame="" className="absolute inset-0 overflow-hidden">
       {free &&
         (["start", "end"] as const).map((end) => (
           <canvas

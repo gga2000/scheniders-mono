@@ -1,7 +1,7 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
 import { FILLS_BOX } from "../kit";
-import { behindHeader, FOOT_UNDER_PROMISES, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { behindHeader, FOOT_UNDER_PROMISES, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large panel, four small ones, then a lying one between them. */
@@ -43,6 +43,11 @@ const BESIDE = `${LARGE}
 & .lv-words{min-width:0}
 & .lv-foot{padding-top:20px}`;
 
+/** On a computer's large panels a shop's photo has its own shape: on the ground over the name, or at the panel's end. */
+const PRINT = "border-radius:20px";
+const OVER_NAME = keepsShape("&[data-own] .lv-photo", { drawn: PRINT, block: "end", inline: "start" });
+const AT_END = keepsShape("&[data-own] .lv-photo", { drawn: PRINT, block: "center", inline: "end" });
+
 const WALL = wallCss(".lv-wall", LIVERY_WALL, {
   phone: {
     lying: `${LARGE}
@@ -55,7 +60,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-step{min-width:132px}`,
   },
   computer: {
-    lying: `&{min-height:clamp(320px,28vw,430px)}${BESIDE}
+    lying: `&{min-height:clamp(320px,28vw,430px)}${BESIDE}${AT_END}
 & .lv-stripes{inset-inline-end:40%;width:12%}
 & .lv-photo{margin-block:20px;margin-inline-end:20px}
 & .lv-words{padding:28px}
@@ -65,7 +70,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-amount{padding:11px 14px;font-size:32px}
 & .lv-add,& .lv-step{height:52px;font-size:17px}
 & .lv-step{min-width:132px}`,
-    big: `&{min-height:520px}${LARGE}
+    big: `&{min-height:520px}${LARGE}${OVER_NAME}
 & .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin-block:24px 18px;margin-inline:24px 24%}
 & .lv-words{flex:none;padding:0 36px 36px}
 & .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:calc(clamp(36px,8cqi,64px)*var(--long,1))}
@@ -73,7 +78,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-amount{padding:12px 16px;font-size:42px}
 & .lv-add,& .lv-step{height:60px;font-size:19px}
 & .lv-step{min-width:150px}`,
-    band: `&{min-height:clamp(420px,38vw,580px)}${BESIDE}
+    band: `&{min-height:clamp(420px,38vw,580px)}${BESIDE}${AT_END}
 & .lv-stripes{inset-inline-end:42%;width:10%}
 & .lv-photo{margin-block:28px;margin-inline-end:28px}
 & .lv-words{padding:clamp(32px,4cqi,64px)}

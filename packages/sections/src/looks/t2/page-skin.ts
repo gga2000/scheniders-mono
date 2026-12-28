@@ -52,11 +52,59 @@ const LAST_ROWS = 60;
  *  own, so its product page treats them like a shop's photos. */
 export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"]):not([src*="t2_nightdesk"])';
 
+/** Where a photo smaller than its box stands in it: its margins there, and the
+ *  same in the words of `object-position`. */
+const AT = {
+  start: { margins: "0 auto", position: "0%" },
+  center: { margins: "auto", position: "50%" },
+  end: { margins: "auto 0", position: "100%" },
+} as const;
+
+interface ShapeOptions {
+  /** What the look puts round the photo: corners, a frame, a shadow. */
+  drawn?: string;
+  /** The room that needs above it and at its sides, and below it. */
+  room?: string;
+  under?: string;
+  /** Where the photo stands in the box; on a line, `start` is the reader's. */
+  block?: keyof typeof AT;
+  inline?: keyof typeof AT;
+  /** How much of a tall photo may be cut off for it to stand wider: less than the
+   *  section allows its WholePhoto, or that one melts the sides all the same. */
+  crop?: number;
+}
+
+/** A box in which a shop's photo keeps its own shape, as large as the box lets
+ *  it: for the large boxes of a page, where the sides that carry its ground on
+ *  (helpers/whole-photo) would show. One on a plain ground still fills the box:
+ *  nobody sees where it ends.
+ *  It has this shape before the page's code runs; only one on a plain ground, one
+ *  that lies and one that loads when it comes near are measured first. While it
+ *  loads, a quiet panel stands in its place. */
+export const keepsShape = (box: string, { drawn = "", room = "0px", under = room, block = "start", inline = "center", crop = 0 }: ShapeOptions = {}): string => {
+  const frame = (more = "", photo = "") => `${box} [data-photo-frame]${more}:has(>img:not(${CUT_OUT})${photo})`;
+  const zoom = 1 / (1 - crop);
+  const early = frame(":not([data-ground])", ':not([sizes^="auto"])');
+  return `
+${box}{container-type:size;overflow:visible}
+${frame()}{--w:calc(100cqw - 2*${room});--h:calc(100cqh - ${room} - ${under});inset:${room} ${room} ${under}}
+${frame()}>img{transform:none!important}
+${frame('[data-ground="own"]')}{margin-block:${AT[block].margins};margin-inline:${AT[inline].margins};width:min(var(--w),var(--h)*var(--photo-shape)*${zoom.toFixed(3)});height:min(var(--h),var(--w)/var(--photo-shape))}
+${early}{margin-inline:${AT[inline].margins};width:fit-content;min-width:min(var(--w),var(--h)*.5625);background-color:color-mix(in srgb,var(--bk-ink) 6%,transparent)}
+${early}>img{position:relative!important;inset:calc(var(--h)*${((1 - zoom) / 2).toFixed(4)}) auto auto!important;width:auto!important;height:calc(var(--h)*${zoom.toFixed(3)})!important;max-width:var(--w);margin-inline:auto;object-position:50% ${AT[block].position}}
+${frame("[data-ground]")},${early}{${drawn}}`;
+};
+
 /** An opening that goes on behind the header. Only right under it: further down
  *  the page it would lie over the end of the section above. */
 export const behindHeader = (opening: string): string => `
 [data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-4rem}
 @media (min-width:1024px){[data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-5rem}}`;
+
+/** One photo of the product page's stage, to use with `keepsShape`. */
+export const STAGE_PHOTO = "[data-gallery-stage]>div>div";
+/** On a phone the stage is square and as wide as the page: a tall photo gives up this much for a wider place. */
+export const STAGE_CROP = 0.11;
 
 /** The promises' own colour runs down to the footer when they end the page. */
 export const FOOT_UNDER_PROMISES = 'main:has(>:last-child>[data-section-type="shop_promises"])+[data-section-type="site_footer"]>footer{margin-top:-1px}';
@@ -153,7 +201,9 @@ ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-pick
 [data-buy-cluster] a[href^="https://wa.me"] svg{filter:none}
 [data-gallery-stage]{max-width:none;border-radius:var(--t2-stage)}
 [data-gallery-stage] canvas:has(~img${CUT_OUT}){display:none}
-[data-gallery-stage] img${CUT_OUT}{-webkit-mask-image:none!important;mask-image:none!important;object-fit:contain}
+[data-gallery-stage] img${CUT_OUT}{-webkit-mask-image:none!important;mask-image:none!important;transform:none!important;object-fit:contain}
+[data-gallery-stage]:has(img:not(${CUT_OUT})){background-color:transparent}
+@media (max-width:1023.98px){${keepsShape(STAGE_PHOTO, { drawn: "border-radius:var(--t2-stage)", block: "center", crop: STAGE_CROP })}}
 [data-gallery-thumbs]{max-width:none;margin-top:10px;gap:8px}
 [data-gallery-thumbs]>button{border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 :is([data-catalog-filter-open],[data-catalog-sort]){min-height:48px;padding-inline:16px;font-weight:700;color:var(--bk-ink)!important;background-color:transparent!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important}
@@ -173,6 +223,7 @@ ${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0;padding-top:va
 ${PDP} [data-section-type="pdp_info_block"]>section{padding-top:max(var(--t2-gap),1rem)}
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
 ${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-over) - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
+${keepsShape(STAGE_PHOTO, { drawn: "border-radius:var(--t2-stage)" })}
 ${BUY_BOXES},${LIST_UNDER}{grid-column:buy}
 ${LAST_BOX}{grid-row:span ${LAST_ROWS}}
 :is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}

@@ -8,17 +8,20 @@
 // sets. A shop's own photo is shown whole, whatever its shape.
 // =====================================================================
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useVariantStore } from "./helpers/variant-store";
-import { freeEdges, isPlain, meltMask } from "./helpers/whole-photo";
+import { freeEdges, isPlain, meltMask, WholePhoto } from "./helpers/whole-photo";
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
 import fit_finder from "./looks/t2/enamel/fit_finder";
 import product_size from "./looks/t2/enamel/product_size";
+import { STAGE_CROP } from "./looks/t2/page-skin";
 import product_facts from "./looks/t2/product_facts";
 import type { Product } from "./types";
 
@@ -173,5 +176,42 @@ describe("a shop's own photo", () => {
     // A table in front of a wall, a full shop.
     expect(isPlain(ground(...Array<number>(32).fill(230), ...Array<number>(32).fill(120)))).toBe(false);
     expect(isPlain(ground(...Array.from({ length: 64 }, (_, i) => (i % 3) * 90)))).toBe(false);
+  });
+
+  /** One of 3:4 in a square box of 400, in the frame `frame` gives it once it says what it stands on. */
+  async function inSquare(frame: (el: HTMLElement) => { width: number; height: number }) {
+    const { container } = render(<WholePhoto src="https://shop.example/phone.jpg" alt="phone" sizes="100vw" crop={0.12} />);
+    const box = container.querySelector<HTMLElement>("[data-photo-frame]");
+    const img = container.querySelector("img");
+    if (!box || !img) throw new Error("no photo");
+    const has = (el: Element, sizes: Record<string, () => unknown>) =>
+      Object.entries(sizes).forEach(([key, get]) => Object.defineProperty(el, key, { configurable: true, get }));
+    has(container, { clientWidth: () => 400, clientHeight: () => 400 });
+    has(box, { offsetParent: () => container, clientWidth: () => frame(box).width, clientHeight: () => frame(box).height });
+    has(img, { complete: () => true, naturalWidth: () => 750, naturalHeight: () => 1000 });
+    await act(async () => void fireEvent.load(img));
+    return { box, img };
+  }
+
+  it("says its shape and what it stands on, and carries its ground on where it fills the box", async () => {
+    const { box, img } = await inSquare(() => ({ width: 400, height: 400 }));
+    expect(box.dataset.ground).toBe("own");
+    expect(box.style.getPropertyValue("--photo-shape")).toBe("0.75");
+    expect(box.querySelectorAll("canvas")).toHaveLength(2);
+    expect(img.style.maskImage).toContain("linear-gradient");
+  });
+
+  it("has sharp edges and nothing beside it in a frame that takes its shape", async () => {
+    // What `keepsShape` (looks/t2/page-skin) does with it on a phone's product page.
+    const { box, img } = await inSquare((el) => ({ width: el.dataset.ground === "own" ? (400 * Number(el.style.getPropertyValue("--photo-shape"))) / (1 - STAGE_CROP) : 400, height: 400 }));
+    expect(box.querySelectorAll("canvas")).toHaveLength(0);
+    expect(img.style.maskImage).toBe("");
+    expect(img.className).toContain("object-cover");
+  });
+
+  it("gives up less for a wider place on the product page than the page lets it", () => {
+    const allowed = Number(/<WholePhoto[^>]* crop=\{([\d.]+)\}/.exec(readFileSync(join(__dirname, "pdp_gallery.stage.client.tsx"), "utf8"))?.[1]);
+    expect(allowed).toBeGreaterThan(STAGE_CROP);
+    for (const photo of [0.46, 0.5625, 0.75, 0.8, 0.95]) expect(freeEdges(photo, Math.min(1, photo / (1 - STAGE_CROP)), allowed)).toBeNull();
   });
 });

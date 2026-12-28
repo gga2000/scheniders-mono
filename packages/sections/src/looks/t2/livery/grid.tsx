@@ -32,7 +32,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
   const sizes = wallSizes(wide ? "(max-width:1024px) 70vw, 36vw" : "(max-width:1024px) 46vw, 23vw");
   const faded = f.soldOut && "opacity-40 grayscale";
   return (
-    <article className={cn("group relative isolate flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt [container-type:inline-size]", flow(locale))}>
+    <article data-own={own || undefined} className={cn("group relative isolate flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt [container-type:inline-size]", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       <span aria-hidden="true" className="lv-stripes absolute -inset-y-1/4 end-[4%] -z-10 hidden w-[15%]" />
       <div className={cn("lv-photo relative mb-3 lg:mb-4", own ? "aspect-square overflow-hidden" : "mx-3 mt-[54px] aspect-[6/5] lg:mx-8 lg:mt-14 lg:aspect-[4/3]")}>

@@ -159,8 +159,17 @@ const NIGHT = `
 @supports (color:oklab(from red l a b)){[data-store-root]{--glow:oklab(from var(--bk-primary-text) l a b/clamp(0,(l - .3)*3,.62))}}
 .nd-night{--bk-surface:var(--night);--bk-surface-alt:var(--night-alt);--bk-ink:var(--night-ink);--bk-ink-soft:color-mix(in srgb,var(--night-ink) 70%,var(--night));--bk-primary-text:var(--night-mark);--bk-button-edge:var(--night-edge)}`;
 
+/** A shop's own photo, taken by day and mostly on white, would light the whole
+ *  room up. Here it stands in a pool of light, and falls off to the page around
+ *  it as far as the page is dark: on a light one nothing is seen of it. */
+const LIT = '[data-photo-frame]:has(>img:not([src*="t2_nightdesk"]))';
+const lit = (dark: number) => `oklab(from var(--bk-surface) 0 0 0/calc(1 - ${dark}*clamp(0,(.8 - l)*2,1)))`;
+const POOL_OF_LIGHT = `radial-gradient(ellipse 84% 84% at 50% 46%,#000 8%,${lit(0.06)} 28%,${lit(0.19)} 44%,${lit(0.42)} 60%,${lit(0.66)} 78%,${lit(0.84)})`;
+const POOL = `
+@supports (color:oklab(from red l a b)){${LIT}{-webkit-mask-image:${POOL_OF_LIGHT};mask-image:${POOL_OF_LIGHT}}}`;
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}
+export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}${POOL}
 .nd-cta{background:var(--pick,var(--bk-primary));color:var(--on-pick,var(--bk-on-primary));outline:1.5px solid var(--pick,var(--night-edge));outline-offset:-1.5px}
 .nd-beam{background:var(--bk-primary-text);box-shadow:0 0 28px 3px var(--glow)}
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
@@ -191,6 +200,6 @@ export const NIGHT_CSS = `
 [data-pdp-info-plain]>div{margin-top:.75rem}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--glow) 56%,transparent)}
-${PRODUCT_PAGE_CSS}
+${PRODUCT_PAGE_CSS}${POOL}
 ${OPEN_ORDER_FORM}
 `;

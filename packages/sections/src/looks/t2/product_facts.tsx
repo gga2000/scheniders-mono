@@ -54,7 +54,7 @@ type Style = Props["style"];
 
 const BOX: Record<Style, string> = {
   tiles: "grid grid-cols-2 gap-1.5",
-  rows: "border-t border-bk-ink/20",
+  rows: "border-t border-bk-ink/20 [&>div:last-child]:border-0",
   plate: "rounded-bk-card border-2 border-current p-1.5 [&>div:last-child]:border-0",
 };
 const ROW: Record<Style, string> = {
@@ -65,7 +65,7 @@ const ROW: Record<Style, string> = {
 /** The owner's own table, in the same three hands. */
 const TABLE: Record<Style, string> = {
   tiles: "overflow-hidden rounded-[20px] bg-bk-surface-alt px-1.5 py-1 [&_tr:last-child]:border-0",
-  rows: "border-t border-bk-ink/20",
+  rows: "border-t border-bk-ink/20 [&>div:last-child]:border-0",
   plate: "rounded-bk-card border-2 border-current p-1.5 [&_tr:last-child]:border-0",
 };
 

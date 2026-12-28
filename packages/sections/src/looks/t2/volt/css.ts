@@ -2,7 +2,7 @@
 // shared product, cart and order sections keep their markup; only their
 // surfaces change, and only inside a store that wears this look.
 
-import { OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large tile and four small ones. */
@@ -36,6 +36,11 @@ const BESIDE = `${LARGE}
 & .vt-words{width:54%}
 &[data-own] .vt-words{width:46%}`;
 
+/** On a computer's large tiles a shop's photo has its own shape: over the name, or at the end of the tile. */
+const PRINT = "border-radius:14px";
+const OVER_NAME = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", under: "2px", block: "center", inline: "start" });
+const AT_END = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", block: "center", inline: "end" });
+
 const WALL = wallCss(".volt-wall", VOLT_WALL, {
   phone: {
     lying: `&{min-height:max(252px,50vw)}${BESIDE}
@@ -45,20 +50,20 @@ const WALL = wallCss(".volt-wall", VOLT_WALL, {
 & .vt-price{font-size:21px;font-size:clamp(20px,calc((46cqi - 62px)/var(--len)*1.62),clamp(28px,7cqi,44px))}`,
   },
   computer: {
-    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--put:20px}${BESIDE}
+    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--put:20px}${BESIDE}${AT_END}
 & .vt-words{padding:28px}
 & .vt-name{font-size:30px;font-size:calc(clamp(21px,4.9cqi,36px)*var(--long,1))}
 & .vt-specs{margin-top:16px;font-size:15px;line-height:2.5}
 & .vt-price{font-size:32px;font-size:clamp(24px,calc((46cqi - 88px)/var(--len)*1.62),42px)}
 & .vt-add,& .vt-step{height:52px;font-size:17px}`,
-    big: `&{--pad:40px}${LARGE}
+    big: `&{--pad:40px}${LARGE}${OVER_NAME}
 & .vt-photo{flex:1;aspect-ratio:auto}
 & .vt-words{flex:none;padding:24px 28px 28px}
 & .vt-specs{margin-top:10px;font-size:15px;line-height:2.4}
 & .vt-name{font-size:34px;font-size:calc(clamp(24px,5.2cqi,38px)*var(--long,1))}
 & .vt-price{font-size:42px;font-size:clamp(30px,6.4cqi,48px)}
 & .vt-add,& .vt-step{height:56px;font-size:18px}`,
-    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px;--put:clamp(20px,2.2cqi,32px)}${BESIDE}
+    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px;--put:clamp(20px,2.2cqi,32px)}${BESIDE}${AT_END}
 & .vt-words{padding:clamp(28px,3.4cqi,52px)}
 & .vt-name{font-size:50px;font-size:calc(clamp(34px,4.3cqi,64px)*var(--long,1));line-height:1.25}
 & .vt-specs{max-width:30rem;margin-top:clamp(12px,2cqi,28px);font-size:17px;line-height:2.7}

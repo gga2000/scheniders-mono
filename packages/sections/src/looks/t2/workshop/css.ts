@@ -2,7 +2,7 @@
 // the warning stripes.
 
 import { FILLS_BOX } from "../kit";
-import { CUT_OUT, FOOT_UNDER_PROMISES, PRODUCT_PAGE_CSS } from "../page-skin";
+import { CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
 import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 import { TOOLS } from "./tools";
 
@@ -18,6 +18,9 @@ const hole = (r: number): string => {
   ].join(",");
 };
 
+/** The black hook a print hangs from. */
+const HOOK = "background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)";
+
 /** The round head of a steel pin. */
 const STEEL = "radial-gradient(circle at 37% 30%,#fbfcfc 0 9%,#c3c9ce 30%,#7c848b 66%,#3f454b)";
 
@@ -25,7 +28,7 @@ const STEEL = "radial-gradient(circle at 37% 30%,#fbfcfc 0 9%,#c3c9ce 30%,#7c848
 export const WORKSHOP_PARTS = `
 .ws-board{background-color:var(--bk-surface);background-image:${hole(3)};background-size:28px 28px;background-position:50% 0}
 /* Over the top edge of what hangs in a square box: a print starts 6% down, an example tool 6.9%. */
-.ws-hook{position:absolute;left:50%;top:calc(6.9% - 10px);width:9px;height:16px;margin-left:-4.5px;border-radius:2px 2px 5px 5px;background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)}
+.ws-hook{position:absolute;left:50%;top:calc(6.9% - 10px);width:9px;height:16px;margin-left:-4.5px;border-radius:2px 2px 5px 5px;${HOOK}}
 /* The steel pins an example tool rests on (see tools.ts). */
 .ws-pin{position:absolute;width:max(7px,2.3%);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:${STEEL};box-shadow:0 0 0 .5px rgb(0 0 0/.35),2px 4px 3px rgb(0 0 0/.42)}
 /* A cut-out tool throws its own shadow on the board: close and hard where it touches, wide and soft below. */
@@ -112,6 +115,9 @@ export const TOOL_WALL = `
 }
 `;
 
+/** On the product page a shop's own photo is a paper print, `edge` its white. */
+const print = (edge: string) => `border-radius:1px;background-color:var(--bk-surface-alt);box-shadow:0 0 0 ${edge} var(--bk-surface-alt),0 1px 1px ${edge} rgb(0 0 0/.22),0 14px 18px -2px rgb(0 0 0/.3)`;
+
 /** The product page's frame round one of our example tools. */
 const HELD = '[data-gallery-stage]>div>div:has(img[src*="t2_workshop"])';
 
@@ -129,11 +135,12 @@ ${FOOT_UNDER_PROMISES}
 [data-store-root] .tabular-nums{font-variant-numeric:normal}
 [data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:${hole(3)};background-size:28px 28px}
 [data-section-type="pdp_gallery"] section{position:relative;padding:28px 14px 20px}
-/* A shop's own photo hangs there as a print on paper, from one hook. */
+/* Without a photo a sheet of paper hangs there, from one hook. */
 [data-gallery-stage]{padding:10px;background-color:var(--bk-surface-alt);box-shadow:0 1px 1px rgb(0 0 0/.22),0 18px 26px -16px rgb(0 0 0/.55)}
-[data-section-type="pdp_gallery"] section:not(:has(img${CUT_OUT}))::before{content:"";position:absolute;z-index:1;top:16px;left:50%;width:11px;height:20px;margin-left:-5.5px;border-radius:2px 2px 6px 6px;background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)}
+[data-section-type="pdp_gallery"] section:not(:has(img))::before,${STAGE_PHOTO}:has(img:not(${CUT_OUT}))::before{content:"";position:absolute;z-index:1;top:2px;left:50%;width:11px;height:20px;margin-left:-5.5px;border-radius:2px 2px 6px 6px;pointer-events:none;${HOOK}}
+[data-section-type="pdp_gallery"] section:not(:has(img))::before{top:16px}
 /* An example tool hangs bare, on its painted place and its own pins, as on the opening's wall. */
-[data-gallery-stage]:has(img${CUT_OUT}){padding:0;background-color:transparent;box-shadow:none}
+[data-gallery-stage]:has(img){padding:0;background-color:transparent;box-shadow:none}
 ${HELD}{container-type:size;--pin:#fbfcfc 0 .2cqmin,#c3c9ce .5cqmin,#7c848b .95cqmin,#3f454b 1.2cqmin,transparent 1.25cqmin}
 /* Its shadow ends inside the 7% of free room round it. */
 ${HELD} img{filter:drop-shadow(0 .4cqmin .25cqmin rgb(0 0 0/.34)) drop-shadow(.7cqmin 2.2cqmin 1.7cqmin rgb(0 0 0/.3))}
@@ -148,4 +155,11 @@ ${Object.entries(TOOLS)
 [data-facts="plate"]{border-radius:4px}
 [data-buy-button] button{border:2px solid var(--bk-ink)!important}
 ${PRODUCT_PAGE_CSS}
+/* Every print has the shape of its photo, with the board around it. On a phone the stage takes the room of the hook and of the shadow from the section's own. */
+@media (max-width:1023.98px){
+[data-section-type="pdp_gallery"] section:has([data-gallery-stage] img:not(${CUT_OUT})){padding-block:14px 6px}
+[data-gallery-stage]:has(img:not(${CUT_OUT})){aspect-ratio:auto;height:100vw}
+${keepsShape(STAGE_PHOTO, { drawn: print("10px"), room: "24px", under: "32px", crop: STAGE_CROP })}
+}
+@media (min-width:1024px){${keepsShape(STAGE_PHOTO, { drawn: print("11px"), room: "24px", under: "40px" })}}
 `;

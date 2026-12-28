@@ -2,7 +2,7 @@
 // enamel plate, the three things this shop is made of.
 
 import { FILLS_BOX } from "../kit";
-import { CUT_OUT, FOOT_UNDER_PROMISES, PRODUCT_PAGE_CSS } from "../page-skin";
+import { CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
 import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 
 /** The photos the kitchen is made of: a shop with products of its own keeps them. */
@@ -85,6 +85,11 @@ canvas.en-way{opacity:0}
 @keyframes en-tag{0%{transform:rotate(-14deg)}30%{transform:rotate(10deg)}60%{transform:rotate(-5deg)}82%{transform:rotate(2deg)}}
 `;
 
+/** A shop's photo as a print that stands on the shelf. */
+const PRINT = "border-radius:8px;background-color:color-mix(in srgb,var(--bk-surface) 45%,#fff);box-shadow:0 0 0 1px rgb(40 20 5/.1),0 3px 5px rgb(40 20 5/.34)";
+/** The last of an odd number of products has a phone's whole shelf to itself. */
+const ALONE = ".en-cupboards>:last-child:nth-child(odd)";
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
 .en-awning{height:20px;background:linear-gradient(90deg,var(--bk-primary) 32px,var(--bk-surface) 0) 0 0/64px 4px repeat-x,radial-gradient(circle 16px at 16px 3px,var(--bk-primary) 97%,transparent) 0 0/64px 40px repeat-x,radial-gradient(circle 16px at 48px 3px,var(--bk-surface) 97%,transparent) 0 0/64px 40px repeat-x;filter:drop-shadow(0 3px 3px rgb(0 0 0/.2))}
@@ -94,7 +99,7 @@ export const ENAMEL_PARTS = `
 .en-label{${GLOSS};border-radius:999px;box-shadow:inset 0 0 0 3px var(--bk-surface),inset 0 0 0 4.5px var(--bk-primary),0 0 0 .5px rgb(40 20 5/.25),0 2px 4px rgb(40 20 5/.32)}
 .en-shelf{position:relative;margin-block:-10px -${SHADE}px;${shelf(22)}}
 @media (min-width:1024px){.en-shelf{margin-top:-15px;${shelf(30)}}}
-.en-print{overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px rgb(40 20 5/.1),0 3px 5px rgb(40 20 5/.34)}
+.en-print{overflow:hidden;${PRINT}}
 .en-panel{position:relative;overflow:hidden;border-radius:6px;background:var(--bk-surface);--rim:clamp(2px,calc(var(--cm,4px)*.9),3.5px)}
 .en-panel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 var(--rim) var(--bk-primary),inset 0 0 0 calc(var(--rim) + 1.5px) var(--bk-surface);pointer-events:none}
 @keyframes en-swing{0%{transform:rotate(-7deg)}35%{transform:rotate(4deg)}65%{transform:rotate(-2deg)}}
@@ -106,8 +111,10 @@ export const ENAMEL_PARTS = `
 }}
 ${evenWallCss(".en-cupboards")}
 ${ON_PHONE}{
-.en-cupboards>:last-child:nth-child(odd){grid-column:1/-1}
-.en-cupboards>:last-child:nth-child(odd):not(:first-child) .en-inside{aspect-ratio:3/2}
+${ALONE}{grid-column:1/-1}
+${ALONE}:not(:first-child) .en-inside{aspect-ratio:3/2}
+${ALONE}:not(:first-child) .en-print{box-shadow:none}
+${keepsShape(`${ALONE}:not(:first-child) .en-print`, { drawn: PRINT, block: "end" })}
 }
 ${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "99px" })}`;
 
@@ -164,14 +171,14 @@ main>section:first-child{padding-top:36px}
 [data-section-type="pdp_gallery"] section{padding-inline:16px}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
 /* The product stands on the wall's own shelf: a cut-out on its board, a shop's photo as a print at its edge. */
-[data-gallery-stage]{isolation:isolate;overflow:visible;background-color:transparent;--in:8px}
+[data-gallery-stage]{isolation:isolate;overflow:visible;background-color:transparent;--in:14px}
 [data-gallery-stage]>div{border-radius:inherit}
 [data-gallery-stage]:has(img)::before{content:"";position:absolute;z-index:-1;left:calc(50% - 50vw);width:100vw;top:calc(100% - var(--in));${shelf(22)}}
-[data-gallery-stage]:has(img:not(${CUT_OUT})){box-shadow:0 0 0 1px rgb(40 20 5/.1),0 3px 6px rgb(40 20 5/.34)}
 [data-gallery-stage]:has(img${CUT_OUT}){--in:17px}
 [data-section-type="pdp_gallery"] img${CUT_OUT}{padding:4% 4% 0;object-position:50% 100%}
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"]) :not(h1,h2,[class*="material"]){font-family:var(--bk-font-body)!important}
 ${PRODUCT_PAGE_CSS}
+@media (max-width:1023.98px){${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "6px", block: "end", crop: STAGE_CROP })}}
 [data-gallery-thumbs]{margin-top:30px}
 /* This title font is small for its size: what is written in it on a product page is set larger. */
 :is([data-buy-button] button,[data-buy-cluster]>a){font-size:21px;font-weight:700}
@@ -181,7 +188,8 @@ ${PRODUCT_PAGE_CSS}
 dl[data-facts] dd{font-size:20px}
 dl[data-facts="plate"]{margin-inline:6px;border:0;border-radius:20px;padding:15px 14px;${GLOSS};box-shadow:inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 0 0 .5px rgb(40 20 5/.25),0 3px 7px rgb(40 20 5/.24)}
 @media (min-width:1024px){
-[data-gallery-stage]{--in:10px}
+[data-gallery-stage]{--in:18px}
+${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "10px", under: "8px", block: "end" })}
 [data-gallery-stage]:has(img)::before{left:0;width:100%;${shelf(30)}}
 [data-gallery-stage]:has(img${CUT_OUT}){--in:33px}
 [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:7.25rem}
