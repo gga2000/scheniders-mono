@@ -151,6 +151,16 @@ function findSection(el: EventTarget | null): HTMLElement | null {
   return null;
 }
 
+/** Goes to a section: into the middle of the screen, or to the start of one
+ *  taller than what the pinned header leaves of it. The middle of a long
+ *  section shows neither its title nor where it begins. */
+function bringIntoView(node: Element): void {
+  const { top, height } = node.getBoundingClientRect();
+  const header = document.querySelector("[data-section-chrome]")?.getBoundingClientRect().height ?? 0;
+  if (height > window.innerHeight - header) window.scrollBy({ top: top - header, behavior: "smooth" });
+  else node.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
 /** The shortest time between two rounds of rects sent without being asked. */
 const RECTS_INTERVAL_MS = 200;
 
@@ -334,7 +344,7 @@ export function SchneidersPreviewBridge(): null {
     let looking = 0;
     function scrollTo(id: string, looks: number): void {
       const node = document.querySelector(`[data-section-id="${cssEscape(id)}"]`);
-      if (node) node.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (node) bringIntoView(node);
       else if (looks > 0) looking = window.setTimeout(() => scrollTo(id, looks - 1), 100);
     }
 

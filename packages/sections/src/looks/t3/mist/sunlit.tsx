@@ -7,10 +7,14 @@ import { ScenePhoto } from "../shared";
 const PHOTOS = "/example-products/looks/t3_mist";
 
 /** Cream on the shaded wall: every colour the buy box draws with. */
-const SHADE = "--bk-ink:#fff3dc;--bk-ink-soft:rgb(255 243 220/.84);--bk-surface:#613211;--bk-surface-alt:rgb(255 243 220/.16);--bk-primary:#fff3dc;--bk-on-primary:#2b1505;--bk-divider:rgb(255 243 220/.34);--bk-danger:#ffc2a3";
+const SHADE = "--bk-ink:#fff3dc;--bk-ink-soft:rgb(255 243 220/.84);--bk-surface:#613211;--bk-surface-alt:rgb(255 243 220/.16);--bk-primary:#fff3dc;--bk-on-primary:#2b1505;--bk-divider:rgb(255 243 220/.34);--bk-danger:#ffc2a3;--bk-danger-text:#ffc2a3";
 
+/** The buy bar at the foot of the screen is drawn in here, over a wall that
+ *  hangs behind everything. So the whole stands as high as that bar does
+ *  (`SCREEN_BAR_LAYER`): any lower, and the parts further down the page are
+ *  drawn over the bar. The header stays above it. */
 const CSS = `
-.sunlit{position:relative;isolation:isolate}
+.sunlit{position:relative;z-index:35}
 .sunlit-wall{position:absolute;inset:0 0 auto;z-index:-1;height:calc(4.75rem + 97.5vw + 30vw);overflow:hidden}
 .sunlit-wall::after{content:"";position:absolute;inset:auto 0 0;height:24vw;background:linear-gradient(to bottom,transparent,var(--bk-surface) 96%)}
 @media (min-width:1024px){

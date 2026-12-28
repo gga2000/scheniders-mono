@@ -44,7 +44,7 @@ function FloorPlanStepsRender({ props, ctx }: { props: Props; ctx: SectionRender
       <HousePlan steps={steps.length} />
       <ol>
         {steps.map((s, i) => (
-          <li key={s.title}>
+          <li key={s.field}>
             <b>{i + 1}</b>
             <h3 data-i18n-field={`${s.field}.title_i18n`}>{s.title}</h3>
             {s.body && <p data-i18n-field={`${s.field}.body_i18n`}>{s.body}</p>}
@@ -63,6 +63,7 @@ const definition: SectionDefinition<Props> = {
     en: "The steps from the order to the shopper's room, walked on a drawn house plan as they scroll.",
     ar: "الخطوات من الطلب لغرفة الزبون، تنمشي على خريطة بيت مرسومة وهو ينزل.",
   },
+  showsWhen: { en: "Needs a step with a title.", ar: "يحتاج خطوة وحدة عالأقل مكتوب عنوانها." },
   thumbnail: "/sections/floor_plan_steps.svg",
   valid_on: ["home", "product", "about"],
   schema,
