@@ -174,6 +174,24 @@ async function groundOf(picture) {
 
 const grounds = existsSync(GROUNDS) ? JSON.parse(readFileSync(GROUNDS, "utf8")) : {};
 
+/** Runs before the page's own scripts: its clock starts at this moment and runs
+ *  on. Playwright's clock would also empty the page's list of what it has
+ *  loaded, and the store waits for that list before it brings its small
+ *  letters' font (lib/brand-font-release.ts). */
+function startAt(moment) {
+    const RealDate = Date;
+    const ahead = moment - RealDate.now();
+    window.Date = class extends RealDate {
+        constructor(...given) {
+            if (given.length > 0) super(...given);
+            else super(RealDate.now() + ahead);
+        }
+        static now() {
+            return RealDate.now() + ahead;
+        }
+    };
+}
+
 /** Opens the look's preview shop in a window of its own and hands the page to
  *  `take`. Fails when the page or one of its photos did. */
 async function visit(browser, port, look, window, take) {
@@ -188,7 +206,7 @@ async function visit(browser, port, look, window, take) {
         ...window,
     });
     try {
-        await context.clock.setFixedTime(MORNING);
+        await context.addInitScript(startAt, MORNING.getTime());
         const page = await context.newPage();
         const problems = new Set();
         page.on("pageerror", (error) => problems.add(error.message));
@@ -196,6 +214,9 @@ async function visit(browser, port, look, window, take) {
         await page.goto(`http://preview-${look.replaceAll("_", "-")}.localhost:${port}/`, { waitUntil: "load", timeout: 120_000 });
         // The line over a preview shop is not part of the look. It goes, not
         // hides: an opening as tall as the screen leaves room for it while it is there.
+        // Only once React has taken the page over: it would miss the line and
+        // draw the whole page anew, without that font.
+        await page.waitForFunction(() => Object.keys(document.querySelector("[data-look-strip]") ?? {}).some((key) => key.startsWith("__reactFiber")));
         await page.locator("[data-look-strip]").evaluate((strip) => strip.remove());
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
         const taken = await take(page, problems);
