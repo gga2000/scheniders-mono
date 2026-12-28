@@ -17,10 +17,10 @@ import { useVariantStore } from "./helpers/variant-store";
 import { freeEdges, isBright, isPlain, meltMask, WholePhoto } from "./helpers/whole-photo";
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
-import { findFront, type Front } from "./looks/t2/enamel/find_front";
+import { findFront, findShoulders, type Front } from "./looks/t2/enamel/find_front";
 import fit_finder from "./looks/t2/enamel/fit_finder";
 import { spaceRange } from "./looks/t2/enamel/fit_finder.client";
-import { findPiece, layPhoto, setUpright } from "./looks/t2/enamel/piece_photo.client";
+import { cutLid, findPiece, layPhoto, setUpright } from "./looks/t2/enamel/piece_photo.client";
 import product_size from "./looks/t2/enamel/product_size";
 import { STAGE_CROP } from "./looks/t2/page-skin";
 import product_facts from "./looks/t2/product_facts";
@@ -359,6 +359,28 @@ describe("a machine in a shop's photo of a room", () => {
         expect(y ? oy! > 1 : oy! < 0).toBe(true);
       });
     }
+  });
+
+  it("is cut along its lid where that runs together to the back, and nowhere else", () => {
+    const [WHITE, BROWN]: Colour[] = [[240, 241, 242], [120, 90, 70]];
+    const boxes: [Corner[], Colour] = [[[0, 0], [1, 0], [1, 0.8], [0, 0.8]], BROWN!];
+    const washer: Corner[] = [[0.32, 0.2], [0.68, 0.2], [0.75, 0.24], [0.75, 0.9], [0.25, 0.9], [0.25, 0.24]];
+    const front: Front = [[0.25, 0.2], [0.75, 0.2], [0.75, 0.9], [0.25, 0.9]];
+    const isLid = (shoulder: readonly [number, number]) => {
+      expect(shoulder[0]).toBeCloseTo(0.14, 1);
+      expect(shoulder[1]).toBeCloseTo(0.057, 1);
+      expect(Math.abs(shoulder[1] / shoulder[0] - 0.057 / 0.14)).toBeLessThan(0.1);
+    };
+    findShoulders(room([boxes, [washer, WHITE!]]), front).forEach(isLid);
+    // What stands behind one corner is as white as the lid: it is cut like the other.
+    findShoulders(room([boxes, [[[0, 0], [0.35, 0], [0.35, 0.3], [0, 0.3]], WHITE!], [washer, WHITE!]]), front).forEach(isLid);
+    // A machine whose corners are its own keeps them.
+    expect(findShoulders(room([boxes, [[...front], WHITE!]]), front)).toEqual([[0, 0], [0, 0]]);
+    expect(findShoulders(room([[fridge, STEEL]]), fridge as Front)).toEqual([[0, 0], [0, 0]]);
+    expect(findShoulders(() => null, front)).toEqual([[0, 0], [0, 0]]);
+
+    expect(cutLid([[0, 0], [0, 0]])).toBeUndefined();
+    expect(cutLid([[0.14, 0.057], [0, 0]])).toBe("polygon(0 6.3%,14.6% 0,100% 0,100% 0%,100% 100%,0 100%)");
   });
 });
 

@@ -6,7 +6,7 @@
 import { cn } from "../../../helpers/utils";
 import { isCutOut, Pic } from "../pic";
 import { PiecePhoto } from "./piece_photo.lazy";
-import { cm, TALL_FROM_CM } from "./room";
+import { cm } from "./room";
 
 export function Piece({ src, width, height, sizes, className }: { src: string; width: number; height: number; sizes: string; className?: string }) {
   const cut = isCutOut(src);
@@ -18,7 +18,7 @@ export function Piece({ src, width, height, sizes, className }: { src: string; w
           <Pic src={src} alt="" sizes={sizes} className="object-bottom" />
         </span>
       ) : (
-        <PiecePhoto src={src} shape={width / height} machine={height >= TALL_FROM_CM} sizes={sizes} />
+        <PiecePhoto src={src} shape={width / height} high={height} sizes={sizes} />
       )}
     </span>
   );

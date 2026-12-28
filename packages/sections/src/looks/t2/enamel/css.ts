@@ -137,7 +137,6 @@ const ON_THE_FLOOR = `
 ${under(HEAVY_ROW, ">.en-shelf")}{margin-block:-24px 0;height:${FLOOR_HIGH}px;background:${FLOOR}}
 ${under(HEAVY_FIRST, ">.en-shelf")}{width:200%}
 ${under(HEAVY_SECOND, ">.en-shelf")}{visibility:hidden}
-${under(HEAVY_ROW, ">.en-sized>img")}{scale:min(1,var(--high)/85)}
 `;
 /** A tower on a phone: it stands on the kitchen's floor and is as tall as two
  *  shelves, with its height drawn beside it and its words, larger, next to
@@ -159,6 +158,21 @@ ${TOWER}>:not(.en-print)~.en-shelf{margin-block:-24px 0;height:${FLOOR_HIGH}px;b
 ${TOWER}>:not(.en-print) .en-height{display:grid;place-items:center;position:absolute;inset-block:1% 4%;inset-inline-end:-22px;width:20px;background:linear-gradient(currentcolor 0 0) 50% 0/9px 1.5px no-repeat,linear-gradient(currentcolor 0 0) 50% 100%/9px 1.5px no-repeat,linear-gradient(currentcolor 0 0) 50% 0/1.5px calc(50% - 34px) no-repeat,linear-gradient(currentcolor 0 0) 50% 100%/1.5px calc(50% - 34px) no-repeat;color:var(--bk-primary-text)}
 ${TOWER} .en-height>span{writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;line-height:1}
 `;
+
+/** The shelves of a row are one shelf, however high the things on it: every
+ *  product shares the row's four lines (what stands there, the shelf, its
+ *  price, its words), and small things stand under a lower shelf. A cut-out's
+ *  place is as high as it is drawn (`--drawn`, grid.tsx), on a phone, where two
+ *  stand side by side, a little higher. */
+const ON_ONE_LINE = `
+@supports (grid-template-rows:subgrid){
+.en-cupboards>*{grid-row:span 4}
+.en-cupboards>article{display:grid;grid-template:subgrid/minmax(0,1fr)}
+.en-cupboards>article>.en-inside{place-self:end stretch}
+.en-cupboards .en-sized{aspect-ratio:calc(1/var(--drawn))}
+${ON_PHONE}{
+.en-cupboards>:not(:only-child)>.en-sized{aspect-ratio:calc(1/(var(--drawn)*1.2))}
+}}`;
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
@@ -183,13 +197,13 @@ ${keepsShape(".en-print", { drawn: PRINT, block: "end", crop: 0.12 })}
 .en-stand{animation:en-stand linear both;animation-timeline:view(block);animation-range:entry 0% entry 70%}
 }}
 ${evenWallCss(".en-cupboards")}
-.en-sized>img{scale:var(--share);transform-origin:50% 100%}
+${ON_ONE_LINE}
 ${ON_PHONE}{
-.en-sized>img{scale:min(1,var(--share)*1.37)}
 ${ALONE}{grid-column:1/-1}
 ${ON_THE_FLOOR}
 ${TOWER_CSS}
 ${ALONE}:not(:first-child) .en-inside{aspect-ratio:3/2}
+${ALONE}:not(:first-child)>.en-sized{aspect-ratio:calc(1.36/var(--drawn))}
 ${ALONE}:not(:first-child) .en-print:has([data-photo-frame]){background:none;box-shadow:none}
 ${keepsShape(`${ALONE}:not(:first-child) .en-print`, { drawn: PRINT, block: "end" })}
 }

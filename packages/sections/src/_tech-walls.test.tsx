@@ -229,19 +229,32 @@ describe("Enamel's machines that are too heavy for a shelf", () => {
     const card = (image_url: string, height_cm: number, width_cm = 60) => {
       const product = { id: "p", slug: "p", name: "غسالة", price: 520_000, image_url, stock_quantity: 5, reserved_quantity: 0, dimensions: { width_cm, height_cm, depth_cm: 55 } } as unknown as Product;
       const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
-      return { floor: container.querySelector("article[data-floor]") !== null, share: Number(container.querySelector<HTMLElement>(".en-sized")?.style.getPropertyValue("--share") ?? Number.NaN) };
+      return { floor: container.querySelector("article[data-floor]") !== null, drawn: Number(container.querySelector<HTMLElement>(".en-sized")?.style.getPropertyValue("--drawn") ?? Number.NaN) };
     };
     const ours = "/example-products/looks/t2_enamel/washer.webp";
     expect(card(ours, 85).floor).toBe(true);
     expect(card(ours, 39).floor).toBe(false);
-    expect(card("https://shop.supabase.co/storage/v1/object/public/washer.jpg", 85)).toEqual({ floor: false, share: Number.NaN });
+    expect(card("https://shop.supabase.co/storage/v1/object/public/washer.jpg", 85)).toEqual({ floor: false, drawn: Number.NaN });
     // The smaller the thing, the smaller it is drawn, and never too small to see.
-    const [fridge, washer, mixer, kettle] = [card(ours, 176), card(ours, 85), card(ours, 39, 34), card(ours, 22, 22)].map((c) => c.share);
-    expect(fridge).toBe(1);
-    expect(washer).toBeLessThan(1);
-    expect(mixer).toBeLessThan(washer);
+    const [fridge, washer, mixer, kettle] = [card(ours, 176), card(ours, 85), card(ours, 39, 34), card(ours, 22, 22)].map((c) => c.drawn);
+    expect(fridge).toBeGreaterThan(washer);
+    expect(washer).toBe(1);
+    expect(mixer).toBeLessThan(0.75);
     expect(kettle).toBeLessThan(mixer);
-    expect(kettle).toBeGreaterThan(0.55);
+    expect(kettle).toBeGreaterThan(0.5);
+    // A microwave is wider than it is high: its place is as low as the drawing.
+    expect(card(ours, 30, 48).drawn).toBeCloseTo(0.787 * (30 / 48), 2);
+  });
+
+  it("puts every product of a row on one shelf, whatever its photo: the row's lines are shared", () => {
+    expect(ENAMEL_PARTS).toContain(".en-cupboards>*{grid-row:span 4}");
+    expect(ENAMEL_PARTS).toContain(".en-cupboards>article{display:grid;grid-template:subgrid/minmax(0,1fr)}");
+    const Card = t2Looks.grids?.[ENAMEL_ID]?.Card;
+    if (!Card) throw new Error("no card for Enamel");
+    const product = { id: "p", slug: "p", name: "غسالة", price: 520_000, image_url: "https://x.example/p.jpg", stock_quantity: 5, reserved_quantity: 0 } as unknown as Product;
+    const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
+    const lines = [...(container.querySelector("article")?.children ?? [])].filter((e) => e.tagName !== "STYLE");
+    expect(lines.map((e) => e.className.split(" ")[0])).toEqual(["en-inside", "en-shelf", "en-label", "flex"]);
   });
 });
 

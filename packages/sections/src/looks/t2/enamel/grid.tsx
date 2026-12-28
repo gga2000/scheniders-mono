@@ -22,10 +22,14 @@ import { wallSizes } from "../wall";
 import { ENAMEL_PARTS, ROOM } from "./css";
 import { TALL_FROM_CM, TOWERS_FROM_CM } from "./room";
 
-/** What a cut-out fills of its place: all of it as tall as a fridge, less the
- *  smaller the thing is, and never so little that it cannot be seen well. */
-const FRIDGE_CM = 176;
-const shareOf = (longest: number) => Math.min(1, (longest / FRIDGE_CM) ** 0.25).toFixed(3);
+/** How high a cut-out is drawn, in widths of its place: a washing machine as
+ *  high as its place is wide, a fridge higher, and what is smaller less, though
+ *  never so little that it cannot be seen well. */
+const WASHER_CM = 85;
+const drawnHigh = ({ width_cm, height_cm }: { width_cm: number; height_cm: number }) => {
+  const longest = Math.max(width_cm, height_cm);
+  return ((longest / WASHER_CM) ** (longest > WASHER_CM ? 0.28 : 0.42) * Math.min(1, height_cm / width_cm)).toFixed(3);
+};
 
 function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
@@ -37,7 +41,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   const size = shownSize(product, undefined)?.size;
   const height = size?.height_cm ?? 0;
   const tower = height >= TOWERS_FROM_CM;
-  const drawn = !own && size ? ({ "--high": height, "--share": shareOf(Math.max(height, size.width_cm)) } as CSSProperties) : undefined;
+  const drawn = !own && size ? ({ "--drawn": drawnHigh(size) } as CSSProperties) : undefined;
   return (
     <article data-long={(tower && f.long) || undefined} data-floor={(!own && height >= TALL_FROM_CM) || undefined} className={cn("group relative flex flex-col", tower && "en-tower")}>
       <Paint look="enamel" css={ENAMEL_PARTS} />

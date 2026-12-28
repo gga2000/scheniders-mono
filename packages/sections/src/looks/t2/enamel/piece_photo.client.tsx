@@ -13,7 +13,8 @@ import Image from "next/image";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { cn } from "../../../helpers/utils";
 import { isPlain, readPhoto } from "../../../helpers/whole-photo";
-import { findFront, type Front } from "./find_front";
+import { findFront, findShoulders, type Front, type Shoulder } from "./find_front";
+import { TALL_FROM_CM } from "./room";
 
 /** How finely the photo is read, and how far from the ground's colour the piece begins. */
 const GRAIN = 96;
@@ -102,12 +103,23 @@ export function setUpright(front: Front, width: number, height: number): string 
   return `matrix3d(${[0, 1].map((i) => [across[i], down[i], 0, deep[i]].join(",")).join(",")},0,0,1,0,${across[2]},${down[2]},0,1)`;
 }
 
+/** Whoever takes the photo looks down on a machine lower than this. */
+const LID_SHOWS_CM = 130;
+
+/** Cuts off what is seen of the room beside the lid, a hair inside the lid's own edge. */
+export function cutLid(shoulders: readonly [Shoulder, Shoulder]): string | undefined {
+  if (shoulders.every(([, down]) => down === 0)) return undefined;
+  const inside = ([across, down]: Shoulder): Shoulder => (down ? [across + 2 * INSIDE, down + 2 * INSIDE] : [0, 0]);
+  const [[left, leftDown], [right, rightDown]] = [inside(shoulders[0]), inside(shoulders[1])];
+  return `polygon(0 ${pc(leftDown)},${pc(left)} 0,${pc(1 - right)} 0,100% ${pc(rightDown)},100% 100%,0 100%)`;
+}
+
 interface PiecePhotoProps {
   src: string;
   /** The piece's width over its height. */
   shape: number;
-  /** A machine that stands on the floor. */
-  machine: boolean;
+  /** Its height in centimetres. */
+  high: number;
   sizes: string;
 }
 
@@ -116,22 +128,32 @@ export function PiecePhoto(props: PiecePhotoProps) {
   return <Photo key={props.src} {...props} />;
 }
 
-function Photo({ src, shape, machine, sizes }: PiecePhotoProps) {
+function Photo({ src, shape, high, sizes }: PiecePhotoProps) {
   const frame = useRef<HTMLSpanElement>(null);
   const photo = useRef<HTMLImageElement>(null);
   const [found, setFound] = useState<(Found & { photo: number }) | null>(null);
   const [front, setFront] = useState<Front | null>(null);
+  const [lid, setLid] = useState<string>();
   const [upright, setUprightAs] = useState<string>();
   const read = useCallback(() => {
     const img = photo.current;
     if (!img?.complete || !img.naturalHeight) return;
-    const pixels = (side: number) => readPhoto(img, side)?.getImageData(0, 0, side, side).data ?? null;
+    const readings = new Map<number, Uint8ClampedArray | null>();
+    const pixels = (side: number) => {
+      const reading = readings.get(side) ?? readPhoto(img, side)?.getImageData(0, 0, side, side).data ?? null;
+      readings.set(side, reading);
+      return reading;
+    };
     const own = img.naturalWidth / img.naturalHeight;
     const rough = pixels(GRAIN);
     const piece = rough && findPiece(rough, GRAIN);
     if (piece) setFound({ ...piece, photo: own });
-    else if (machine) setFront(findFront(pixels, own, shape));
-  }, [shape, machine]);
+    else if (high >= TALL_FROM_CM) {
+      const its = findFront(pixels, own, shape);
+      setFront(its);
+      setLid(its && high < LID_SHOWS_CM ? cutLid(findShoulders(pixels, its)) : undefined);
+    }
+  }, [shape, high]);
   // A photo that came before this code did fires no load event any more.
   useEffect(read, [read]);
   // The frame is as large as the screen makes its centimetres.
@@ -156,7 +178,7 @@ function Photo({ src, shape, machine, sizes }: PiecePhotoProps) {
       data-piece-photo={front || (found && found.ground === null) ? "cut" : ""}
       // The corners of a machine are a little round.
       className={cn("absolute inset-0", front && "overflow-hidden rounded-[calc(var(--cm,4px)*1.2)]")}
-      style={found?.ground ? { backgroundColor: found.ground } : undefined}
+      style={found?.ground ? { backgroundColor: found.ground } : { clipPath: lid }}
     >
       <span className="absolute inset-0" style={place}>
         <Image ref={photo} onLoad={read} src={src} alt="" fill sizes={sizes} unoptimized={!isOptimizableImageHost(src)} className={place ? "object-fill" : "object-cover"} />
