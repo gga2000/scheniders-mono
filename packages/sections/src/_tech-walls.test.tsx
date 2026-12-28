@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { drawInTestBrowser } from "./_every-section";
 import { StoreBaseProvider } from "./helpers/store-context";
+import { freeEdges } from "./helpers/whole-photo";
 import { t2Looks } from "./looks/t2";
 import { ENAMEL_PARTS } from "./looks/t2/enamel/css";
 import { ENAMEL_ID, LIVERY_ID, NIGHTDESK_ID, VOLT_ID, WORKSHOP_ID } from "./looks/t2/ids";
@@ -199,6 +200,18 @@ describe("a tile", () => {
 
   it.each(LOOKS)("%s shows the first letter of a product that has no photo", (id) => {
     expect(draw(id, { image_url: null }).querySelector("[data-name-letter]")?.textContent).toBe("س");
+  });
+
+  it.each(LOOKS)("%s is covered by a shop's own photo, upright from a phone or square, with nothing melted beside it", (id) => {
+    const frame = draw(id).querySelector("[data-photo-frame]");
+    const [, width, height] = /aspect-\[(\d+)\/(\d+)\]/.exec(frame?.closest('[class*="aspect-["]')?.className ?? "") ?? [];
+    const crop = Number(/--photo-crop,([\d.]+)/.exec(frame?.querySelector("img")?.getAttribute("style") ?? "")?.[1]);
+    expect(crop).toBeGreaterThan(0);
+    for (const photo of [3 / 4, 4 / 5, 1]) expect(freeEdges(photo, Number(width) / Number(height), crop)).toBeNull();
+  });
+
+  it.each([VOLT_ID, ENAMEL_ID, LIVERY_ID, WORKSHOP_ID])("%s plays a clip on the photo itself, not on the room a photo of another shape leaves beside it", (id) => {
+    expect(draw(id, { clip: { url: "https://x.example/c.mp4", seconds: 6, sound: false } }).querySelector("[data-photo-frame]>[data-clip]")).toBeTruthy();
   });
 
   it.each(LOOKS)("%s opens the product from its price too, and leaves its button a tap of its own", (id) => {

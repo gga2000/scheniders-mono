@@ -45,9 +45,12 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
   const ours = isCutOut(s.image);
   const onPhoto = ours && s.scene;
   const overDevice = ours && !s.scene;
+  // A phone's window may leave a shop's photo more height than an upright or a
+  // square one can cover: the line's tile takes the rest.
+  const own = !ours;
   const enter = first && "volt-photo";
   return (
-    <article ref={card} data-lit={light.lit || undefined} className={cn("vt-slide grid min-h-[max(460px,min(calc(100svh_-_var(--t2-over,0px)_-_80px),780px))] w-full shrink-0 snap-center gap-1.5 lg:min-h-[max(470px,min(calc(100svh_-_var(--t2-over,0px)_-_96px),820px))] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", onPhoto ? "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_1fr_auto]")}>
+    <article ref={card} data-lit={light.lit || undefined} className={cn("vt-slide grid min-h-[max(460px,min(calc(100svh_-_var(--t2-over,0px)_-_80px),780px))] w-full shrink-0 snap-center gap-1.5 lg:min-h-[max(470px,min(calc(100svh_-_var(--t2-over,0px)_-_96px),820px))] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", onPhoto ? "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_1fr_auto]", own && "max-lg:flex max-lg:flex-col")}>
       <div
         ref={room}
         {...(torch ? light.hold : {})}
@@ -55,6 +58,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
           "vt-room relative col-start-1 select-none overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2 lg:row-start-1",
           onPhoto ? "row-start-1 md:max-lg:row-start-2" : "row-start-2",
           overDevice && "max-md:-mt-2 max-md:rounded-t-none",
+          own && "max-lg:max-h-[calc((100vw_-_16px)/.735)] max-lg:flex-[1000_1_0%]",
         )}
       >
         {onPhoto ? (
@@ -69,7 +73,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
           </div>
         ) : (
           <div className={cn("absolute inset-0", enter)}>
-            <WholePhoto src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} crop={0.2} />
+            <WholePhoto src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} crop={0.22} />
           </div>
         )}
         {torch && (
@@ -106,6 +110,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
           "vt-words pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1",
           onPhoto ? "vt-on-photo max-md:[@media(max-height:700px)]:pt-4 md:max-lg:rounded-[28px] md:max-lg:bg-bk-surface-alt md:max-lg:pb-5" : "rounded-[28px] bg-bk-surface-alt pb-5",
           overDevice && "max-md:rounded-b-none max-md:pb-0",
+          own && "max-lg:order-first max-lg:flex max-lg:flex-1 max-lg:shrink-0 max-lg:basis-auto max-lg:flex-col max-lg:justify-center",
           "lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:px-10 lg:py-[clamp(24px,4.4svh,40px)]",
         )}
       >

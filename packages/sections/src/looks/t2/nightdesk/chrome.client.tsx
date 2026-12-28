@@ -10,7 +10,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
@@ -106,11 +106,7 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
               {f.name}
             </p>
           </div>
-          {f.tagline && (
-            <p data-i18n-field="tagline_i18n" className="mt-1 max-w-md font-bk-body text-[16px] leading-relaxed lg:mt-2 lg:text-[17px]">
-              {f.tagline}
-            </p>
-          )}
+          {f.tagline && <FootLine line={f.tagline} className="mt-1 max-w-md font-bk-body leading-relaxed [--line:16px] lg:mt-2 lg:[--line:17px]" />}
           <p className="mt-3 flex flex-wrap gap-x-8 gap-y-1 lg:mt-6">
             {f.whatsapp && (
               <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center border-b-2 border-current font-bk-display text-[24px] font-semibold">

@@ -16,6 +16,10 @@ const MODES = {
   fill: "object-cover",
 } as const;
 
+/** The box of a shop's own photo on a tile: as near to an upright phone photo
+ *  (3:4) as to a square one. Each gives up 13% and covers it. */
+export const OWN_BOX = "aspect-[13/15]";
+
 export const isCutOut = (src: string | null | undefined): boolean => (src ?? "").includes("/example-products/looks/t2_");
 
 export function Pic({

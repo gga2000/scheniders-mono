@@ -51,7 +51,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
   phone: {
     lying: `${LARGE}
 & .lv-photo{aspect-ratio:5/4;margin:18px 22px 10px}
-&[data-own] .lv-photo{--photo-crop:.2;aspect-ratio:1;margin:0 0 18px;border-radius:0}
+&[data-own] .lv-photo{--photo-crop:.2;aspect-ratio:13/15;margin:0 0 18px;border-radius:0}
 & .lv-words{padding:0 20px 20px}
 & .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:calc(clamp(28px,9.2cqi,66px)*var(--long,1))}
 & .lv-coin{font-size:13px}

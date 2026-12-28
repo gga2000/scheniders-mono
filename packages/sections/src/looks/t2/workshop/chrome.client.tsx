@@ -10,7 +10,7 @@ import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { BUTTON_ON_INK, flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
@@ -127,11 +127,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
               {f.name}
             </p>
           </div>
-          {f.tagline && (
-            <p data-i18n-field="tagline_i18n" className="mx-auto max-w-lg text-balance font-bk-body text-[16px] font-medium leading-relaxed lg:text-[22px]">
-              {f.tagline}
-            </p>
-          )}
+          {f.tagline && <FootLine line={f.tagline} className="mx-auto max-w-lg font-bk-body font-medium leading-relaxed [--line:16px] lg:[--line:22px]" />}
         </div>
         <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-10">
           <p className="flex flex-wrap gap-2 [&>a]:flex-1">

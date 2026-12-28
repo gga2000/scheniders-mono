@@ -15,7 +15,7 @@ import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, markRoom, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
 import { Paint } from "../paint";
-import { isCutOut, PhotoLink, Pic } from "../pic";
+import { isCutOut, OWN_BOX, PhotoLink, Pic } from "../pic";
 import { FitsMyCar } from "./car-badge.lazy";
 import { wallSizes } from "../wall";
 import { LIVERY_PARTS, LIVERY_WALL } from "./css";
@@ -32,16 +32,21 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
   const wide = LIVERY_WALL.phone.some((p) => !p.left && index % LIVERY_WALL.group === p.at - 1);
   const sizes = wallSizes(wide ? "(max-width:1024px) 95vw, 36vw" : "(max-width:1024px) 46vw, 23vw");
   const faded = f.soldOut && "opacity-40 grayscale";
+  const clip = <CardClip product={product} locale={locale} />;
   return (
     <article data-own={own || undefined} className={cn("group relative isolate flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt [container-type:inline-size]", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
-      <div className={cn("lv-photo relative mb-3 lg:mb-4", own ? "aspect-square overflow-hidden" : "mx-3 mt-[54px] aspect-[6/5] lg:mx-8 lg:mt-14 lg:aspect-[4/3]")}>
+      <div className={cn("lv-photo relative mb-3 lg:mb-4", own ? cn(OWN_BOX, "overflow-hidden") : "mx-3 mt-[54px] aspect-[6/5] lg:mx-8 lg:mt-14 lg:aspect-[4/3]")}>
         {own && product.image_url ? (
-          <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)} />
+          <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)}>
+            {clip}
+          </WholePhoto>
         ) : (
-          <Pic src={product.image_url} alt="" priority={priority} name={f.name} sizes={sizes} className={cn("lv-drives transition-transform duration-500 group-hover:-translate-x-2 motion-reduce:transition-none", faded)} />
+          <>
+            <Pic src={product.image_url} alt="" priority={priority} name={f.name} sizes={sizes} className={cn("lv-drives transition-transform duration-500 group-hover:-translate-x-2 motion-reduce:transition-none", faded)} />
+            {clip}
+          </>
         )}
-        <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
         {cars && (
           <FitsMyCar

@@ -81,10 +81,11 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
                 href={tool.href}
                 aria-label={tool.name}
                 data-tool={tool.id}
+                data-takes-shape={held ? undefined : ""}
                 draggable={false}
                 onClick={(e) => take(e, tool.id)}
                 className={cn("ws-item", held ? "is-tool" : "is-print", top > 40 && "is-low", isUp ? "is-up" : isOff ? "is-off" : "is-home")}
-                style={vars({ "--x": `${left}%`, "--y": `${top}%`, "--size": size / 100, "--from": held?.from ?? 0, "--wide": held ? held.to - held.from : 1, "--turn": `${(i % 2 ? 1 : -1) * (held ? 13 : 8)}deg`, "--after": wasOff || moved.includes(tool.id) ? "0s" : `${HOME.after + i * HOME.step}ms`, ...(wasOff && { "--start": "var(--off)" }), ...(held && { "--shape": `url(${held.place})` }) })}
+                style={vars({ "--x": `${left}%`, "--y": `${top}%`, "--size": size / 100, ...(held && { "--from": held.from, "--wide": held.to - held.from }), "--turn": `${(i % 2 ? 1 : -1) * (held ? 13 : 8)}deg`, "--after": wasOff || moved.includes(tool.id) ? "0s" : `${HOME.after + i * HOME.step}ms`, ...(wasOff && { "--start": "var(--off)" }), ...(held && { "--shape": `url(${held.place})` }) })}
               >
                 <span className="ws-square">
                   <span aria-hidden="true" className="ws-place" />

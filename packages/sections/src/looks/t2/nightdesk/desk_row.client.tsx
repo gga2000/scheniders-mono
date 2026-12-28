@@ -12,7 +12,7 @@ import { buzz } from "../../t5/press";
 import { useAdd } from "../add.client";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut, OWN_BOX, Pic } from "../pic";
 import type { PartItem } from "./parts";
 
 export interface DeskPart extends PartItem {
@@ -43,7 +43,7 @@ function Part({ part, locale }: { part: DeskPart; locale: LocaleCode }) {
   return (
     <li className="flex min-w-0 flex-col [container-type:inline-size]">
       <StoreLink href={part.href} className="group flex flex-1 flex-col">
-        <span key={on ? "on" : "off"} className={cn("relative block aspect-square overflow-hidden", !own && "nd-hue", on && "motion-safe:animate-[nd-on_.7s_linear_both]")}>
+        <span key={on ? "on" : "off"} className={cn("relative block overflow-hidden", own ? OWN_BOX : "nd-hue aspect-square", on && "motion-safe:animate-[nd-on_.7s_linear_both]")}>
           {own && part.image_url ? <WholePhoto src={part.image_url} alt="" sizes={SIZES} crop={0.12} /> : <Pic src={part.image_url} alt="" mode="fill" sizes={SIZES} />}
         </span>
         <span aria-hidden="true" className={cn("nd-beam h-[3px] transition-opacity duration-500 motion-reduce:transition-none", !on && "opacity-0")} />

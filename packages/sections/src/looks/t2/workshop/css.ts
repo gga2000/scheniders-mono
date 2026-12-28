@@ -35,6 +35,10 @@ const HOOK = `url("data:image/svg+xml,${[
 const HOOK_WIDE = 2.7;
 const HOOK_BEND = 74;
 
+/** A shop's own photo is a print: its paper, and how much of that shows round it. */
+const PAPER = "color-mix(in srgb,var(--bk-surface-alt) 30%,white)";
+const EDGE = "clamp(5px,4cqw,13px)";
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const WORKSHOP_PARTS = `
 .ws-board{background-color:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px;background-position:50% 0}
@@ -70,7 +74,11 @@ export const WORKSHOP_PARTS = `
 ${foldsOver({ steps: ".ws-put>.ws-step", row: ".ws-buy", price: ".ws-cost", count: "var(--put)" })}
 @media (min-width:1024px){.ws-buy{--put:60px;--most:30px}}
 /* A shop's own photo: printed on paper and hung, never laid bare on the board. */
-.ws-print{background:color-mix(in srgb,var(--bk-surface-alt) 30%,white);box-shadow:0 1px 1px rgb(0 0 0/.22),0 14px 20px -12px rgb(0 0 0/.5)}
+.ws-print{position:absolute;inset:6% 4% 2%;background:${PAPER};box-shadow:0 1px 1px rgb(0 0 0/.22),0 14px 20px -12px rgb(0 0 0/.5)}
+.ws-paper{position:absolute;inset:4%;overflow:hidden}
+.ws-hung .ws-print:has([data-photo-frame]){background:none;box-shadow:none}
+.ws-hung .ws-paper{inset:0}
+${keepsShape(".ws-hung .ws-paper", { drawn: `background-color:${PAPER};box-shadow:0 0 0 ${EDGE} ${PAPER},0 1px 1px ${EDGE} rgb(0 0 0/.22),0 14px 18px -2px rgb(0 0 0/.32)`, room: EDGE, crop: 0.12 })}
 @keyframes ws-swing{0%{transform:rotate(var(--sw,8deg))}30%{transform:rotate(calc(var(--sw,8deg)*-.55))}60%{transform:rotate(calc(var(--sw,8deg)*.25))}82%{transform:rotate(calc(var(--sw,8deg)*-.1))}}
 @keyframes ws-run{to{transform:translateX(calc(var(--way)*var(--run)))}}
 ${UNFOLD}
@@ -99,7 +107,9 @@ const LIT = "linear-gradient(172deg,rgb(255 255 255/.55),transparent 46%,rgb(0 0
  *  From the wall to the eye: the steel, the painted places, the holes, the tools,
  *  the hooks that hold them, and the one in the hand. A tool at home covers its
  *  painted place. The first one hangs half off it (.is-off, to the side --way
- *  points to), until the shopper takes a tool. */
+ *  points to), until the shopper takes a tool. A shop's own photo hangs as a print
+ *  in the photo's shape (--photo-shape, once it is known), 92% of the square at
+ *  most, and so does its painted place. An upright one gives up 12% to be wider. */
 export const TOOL_WALL = `
 .ws-open{--S:max(208px,min(88vw,calc(100svh - var(--t2-over,0px) - 238px - var(--th) - var(--more,0px))));--tw:calc(100vw - 32px);--th:clamp(92px,20svh,170px)}
 .ws-room{position:relative}
@@ -111,15 +121,14 @@ export const TOOL_WALL = `
 .ws-sheet{position:relative;isolation:isolate;overflow-x:clip;display:flex;gap:calc(.11*var(--S));width:max-content;min-width:100%;padding:14px 16px 84px}
 .ws-sheet::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:${hole(4.2, 58)};background-size:32px 32px}
 .ws-item{--side:var(--S);--rise:1%;--hand:translate(0,var(--rise)) rotate(var(--turn)) scale(1.12);--off:translate(calc(var(--way)*8%),2.4%) rotate(-8deg) scale(1.02);position:relative;flex:none;width:calc(var(--wide)*var(--side));height:var(--S);scroll-snap-align:center;-webkit-tap-highlight-color:transparent}
-.ws-item.is-print{--side:calc(.94*var(--S));--off:translate(calc(var(--way)*3%),3.5%) rotate(-4deg)}
+.ws-item.is-print{--ratio:min(1.136*var(--photo-shape,.766),max(1,var(--photo-shape,.766)));--w:calc(.92*min(1,var(--ratio)));--h:calc(.92*min(1,1/var(--ratio)));--wide:calc(var(--w) + .06);--from:calc(.47 - var(--w)/2);--side:calc(.94*var(--S));--off:translate(calc(var(--way)*3%),3.5%) rotate(-4deg)}
 .ws-square{position:absolute;top:0;left:calc(var(--from)*-1*var(--side));width:var(--side);height:var(--side)}
 .ws-place{position:absolute;inset:0;z-index:0;opacity:0;background:var(--bk-primary);-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
-.is-print .ws-place{inset:6% 4% 2%;-webkit-mask:none;mask:none}
+.is-print :is(.ws-print,.ws-place,.ws-shade>span){inset:6% auto auto calc(50% - 50%*var(--w));width:calc(100%*var(--w));height:calc(100%*var(--h));-webkit-mask:none;mask:none}
 :is(.is-up,.is-off) .ws-place{opacity:1}
 .ws-tool{position:absolute;inset:0;z-index:2;transform-origin:50% 12%}
 .ws-shade{position:absolute;inset:0;z-index:-1;opacity:0;filter:blur(calc(.03*var(--side)));transform:translate(8%,15%)}
 .ws-shade>span{position:absolute;inset:0;background:#000;-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
-.is-print .ws-shade>span{inset:6% 4% 2%;-webkit-mask:none;mask:none}
 .ws-item :is(.ws-hook,.ws-pin){z-index:3}
 .is-up .ws-tool{z-index:5;transform:var(--hand)}
 .is-up .ws-shade{opacity:.4}

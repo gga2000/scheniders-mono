@@ -16,7 +16,7 @@ import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, markRoom, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
-import { isCutOut, PhotoLink, Pic } from "../pic";
+import { isCutOut, OWN_BOX, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { NIGHT_PARTS, NIGHT_WALL } from "./css";
@@ -35,7 +35,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
       style={{ "--to": readsRtl(locale) ? "left" : "right" } as CSSProperties}
     >
       <Paint look="nightdesk" css={NIGHT_PARTS} />
-      <div className={cn("nd-photo relative aspect-square shrink-0 overflow-hidden bg-bk-surface-alt", !own && "nd-hue", f.soldOut && "opacity-40 grayscale")}>
+      <div className={cn("nd-photo relative shrink-0 overflow-hidden bg-bk-surface-alt", own ? OWN_BOX : "nd-hue aspect-square", f.soldOut && "opacity-40 grayscale")}>
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none">
           {own && product.image_url ? (
             <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} />

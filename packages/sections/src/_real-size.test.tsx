@@ -10,7 +10,7 @@
 
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, type RenderOptions } from "@testing-library/react";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useVariantStore } from "./helpers/variant-store";
@@ -215,6 +215,11 @@ describe("a shop's own photo", () => {
     expect(freeEdges(Number.NaN, 1)).toBeNull();
   });
 
+  it("covers a box that lacks but a sliver of it once all that may be cut is cut", () => {
+    expect(freeEdges(0.77, 1, 0.2)).toBeNull();
+    expect(freeEdges(0.735, 1, 0.2)).toMatchObject({ axis: "x", zoom: 1.25 });
+  });
+
   it("melts at its two free edges, where its own ground carries on", () => {
     // A square photo in a box three times as tall: a third of it, in the middle, comes up over a tenth of its own height.
     expect(meltMask(freeEdges(1, 1 / 3)!)).toBe(
@@ -251,8 +256,8 @@ describe("a shop's own photo", () => {
   });
 
   /** One of 3:4 in a square box of 400, in the frame `frame` gives it once it says what it stands on. */
-  async function inSquare(frame: (el: HTMLElement) => { width: number; height: number }) {
-    const { container } = render(<WholePhoto src="https://shop.example/phone.jpg" alt="phone" sizes="100vw" crop={0.12} />);
+  async function inSquare(frame: (el: HTMLElement) => { width: number; height: number }, options?: RenderOptions) {
+    const { container } = render(<WholePhoto src="https://shop.example/phone.jpg" alt="phone" sizes="100vw" crop={0.12} />, options);
     const box = container.querySelector<HTMLElement>("[data-photo-frame]");
     const img = container.querySelector("img");
     if (!box || !img) throw new Error("no photo");
@@ -271,6 +276,13 @@ describe("a shop's own photo", () => {
     expect(box.style.getPropertyValue("--photo-shape")).toBe("0.75");
     expect(box.querySelectorAll("canvas")).toHaveLength(2);
     expect(img.style.maskImage).toContain("linear-gradient");
+  });
+
+  it("tells its shape to the part of the look round it that takes it", async () => {
+    // A print on Workshop's wall: its painted place and its shade have the photo's shape too.
+    const { box } = await inSquare(() => ({ width: 400, height: 400 }), { wrapper: ({ children }) => <a data-takes-shape="">{children}</a> });
+    expect(box.closest<HTMLElement>("a")!.style.getPropertyValue("--photo-shape")).toBe("0.75");
+    expect(box.style.getPropertyValue("--photo-shape")).toBe("");
   });
 
   it("tells only a look that asks whether it shines", async () => {

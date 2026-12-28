@@ -215,6 +215,20 @@ export const wholeWords = (title: string, size: string): { fontSize: string } =>
   return { fontSize: `min(${size},calc(100cqw/(${longest}*${HEAVY})))` };
 };
 
+/** A line that breaks after its comma, «منتجات مختارة، / تدفع لما تستلم», and
+ *  not inside a phrase of it, unless that one is longer than a phone's row (12
+ *  ems). In one piece of text: one cut into parts cannot be typed on in the
+ *  editor's preview. */
+export const keepPhrases = (line: string): string =>
+  line
+    .trim()
+    .split(/([،,]\s+)/)
+    .map((part, i) => {
+      const whole = part.replace(/\s+/g, "\u00a0");
+      return i % 2 === 1 || wordWidth(whole) > 12 ? part : whole;
+    })
+    .join("");
+
 /** The names of a list in one size: `size`, or less when the longest of them
  *  needs the room to stand on one line. Under `least` pixels a name takes a
  *  second line instead, and only its longest word has to fit. */

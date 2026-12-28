@@ -146,6 +146,8 @@ export const ENAMEL_PARTS = `
 .en-shelf{position:relative;margin-block:-10px -${SHADE}px;${shelf(22)}}
 @media (min-width:1024px){.en-shelf{margin-top:-15px;${shelf(30)}}}
 .en-print{overflow:hidden;${PRINT}}
+.en-print:has([data-photo-frame]){background:none;box-shadow:none}
+${keepsShape(".en-print", { drawn: PRINT, block: "end", crop: 0.12 })}
 .en-panel{position:relative;overflow:hidden;border-radius:6px;background:var(--bk-surface);--rim:clamp(2px,calc(var(--cm,4px)*.9),3.5px)}
 .en-panel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 var(--rim) var(--bk-primary),inset 0 0 0 calc(var(--rim) + 1.5px) var(--bk-surface);pointer-events:none}
 .en-panel:has([data-piece-photo=cut]){overflow:visible;background:none;filter:drop-shadow(-3px 3px 3px rgb(30 15 5/.35))}
@@ -232,7 +234,7 @@ ${PRODUCT_PAGE_CSS}
 @media (max-width:1023.98px){${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "6px", block: "end", crop: STAGE_CROP })}}
 [data-gallery-thumbs]{margin-top:30px}
 /* This title font is small for its size: what is written in it on a product page is set larger. */
-:is([data-buy-button] button,[data-buy-cluster]>a){font-size:21px;font-weight:700}
+:is([data-buy-button] button,[data-buy-cluster]>a[href^="https://wa.me"]){font-size:21px;font-weight:700}
 [data-buy-bar] button{font-size:19px;font-weight:700}
 [data-section-type="accordion_richtext"] button>span{font-size:20px}
 [data-section-type="product_facts"] h2{font-size:28px;color:var(--bk-primary-text)}

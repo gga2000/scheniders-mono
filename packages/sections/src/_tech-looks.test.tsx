@@ -19,6 +19,7 @@ import announcement_bar from "./announcement_bar";
 import countdown_announcement from "./countdown_announcement";
 import { wordWidth } from "./helpers/name-width";
 import { StoreBaseProvider } from "./helpers/store-context";
+import { freeEdges } from "./helpers/whole-photo";
 import { OVER_HEADER_CSS } from "./looks/over-header";
 import { t2Looks } from "./looks/t2";
 import { WORKSHOP_ID } from "./looks/t2/ids";
@@ -353,6 +354,15 @@ describe("a shop's own opening photo, dark or busy anywhere", () => {
     expect(row("h2")).toEqual([" row-start-1"]);
     expect(slide?.className).toMatch(/(^| )min-h-\[.* lg:min-h-\[/);
     expect(slide?.className).not.toMatch(/(^| |:)h-\[/);
+  });
+
+  it("fills its tile in Volt on a phone of any height, upright or square: the line's tile takes what it cannot", () => {
+    const props = device_stage.schema.parse({ ...device_stage.defaultProps, image_url: night });
+    const room = draw(createElement(device_stage.render, { props, ctx: shop() })).querySelector("article .vt-room");
+    const tallest = Number(/max-h-\[calc\(\(100vw_-_16px\)\/([.\d]+)\)\]/.exec(room?.className ?? "")?.[1]);
+    const crop = Number(/--photo-crop,([\d.]+)/.exec(room?.querySelector("img")?.getAttribute("style") ?? "")?.[1]);
+    for (const photo of [3 / 4, 1]) expect(freeEdges(photo, tallest, crop)).toBeNull();
+    expect(room?.nextElementSibling?.className).toMatch(/max-lg:flex-1/);
   });
 
   it.each(["شنو سيارتك؟", ""])("has the look's sky over it behind the header and the line in Livery: %s", (line) => {

@@ -16,6 +16,7 @@ import { StoreBaseProvider } from "./helpers/store-context";
 import { useCart } from "./helpers/cart-store";
 import { useVariantStore } from "./helpers/variant-store";
 import { PRODUCT_PAGE_CSS } from "./looks/t2/page-skin";
+import cart_line_items from "./cart_line_items";
 import product_facts from "./looks/t2/product_facts";
 import pdp_add_to_cart from "./pdp_add_to_cart";
 import pdp_info_block from "./pdp_info_block";
@@ -209,6 +210,19 @@ describe("the add button", () => {
     cleanup();
     expect(hidden(draw(pdp_add_to_cart, { stock_quantity: 0 }, props))).toEqual(["buyQuantity", "buyNote", "buyBar"]);
     expect(buttons(/نفد المخزون/)[0]).toHaveProperty("disabled", true);
+  });
+
+  it("has + on the left in an Arabic store, here and in the cart, as the looks' own cards do", () => {
+    const [from, turned] = PRODUCT_PAGE_CSS.match(/^\[data-store-root\](:is\(:lang\(ar\)[^ ]*) (.*\[data-buy-quantity\].*)\{flex-direction:row-reverse\}$/m)?.slice(1) ?? [];
+    expect(from).toContain(":lang(ckb)");
+    useCart.getState().addItem({ product_id: "drill", variant_id: null, name: "دريل", variant_name: null, price: 50000, quantity: 1, image_url: null, base_price: 50000 });
+    const page = draw(pdp_add_to_cart, {}, { show_quantity_picker: true });
+    const cart = draw(cart_line_items, {});
+    cart.dataset.sectionType = "cart_line_items";
+    for (const steps of [page.querySelector("[data-buy-quantity] button")?.parentElement, cart.querySelector("[role=group] button")?.parentElement]) {
+      expect(steps?.querySelectorAll("button")).toHaveLength(2);
+      expect(steps?.matches(String(turned))).toBe(true);
+    }
   });
 
   it("makes room for the pinned bar inside the store's own page, whose colour it is", () => {

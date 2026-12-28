@@ -15,7 +15,7 @@ import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, productSpecs, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
-import { isCutOut, PhotoLink, Pic } from "../pic";
+import { isCutOut, OWN_BOX, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { VOLT_PARTS, VOLT_WALL } from "./css";
@@ -30,16 +30,21 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
   const specs = productSpecs(product, locale).filter((s) => s.value.length <= 18).slice(0, 3);
   const sizes = wallSizes(index % VOLT_WALL.group === 0 ? "(max-width:1024px) 56vw, 48vw" : "(max-width:1024px) 48vw, 24vw");
   const faded = f.soldOut && "opacity-40 grayscale";
+  const clip = <CardClip product={product} locale={locale} />;
   return (
     <article data-own={own || undefined} className={cn("volt-rise group relative flex flex-col overflow-hidden rounded-[24px] bg-bk-surface-alt [--pad:10px] [container-type:inline-size] lg:[--pad:16px]", flow(locale))}>
       <Paint look="volt" css={VOLT_PARTS} />
-      <div className="vt-photo relative aspect-square">
+      <div className={cn("vt-photo relative", own ? OWN_BOX : "aspect-square")}>
         {own && product.image_url ? (
-          <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)} />
+          <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)}>
+            {clip}
+          </WholePhoto>
         ) : (
-          <Pic src={product.image_url} alt="" priority={priority} name={f.name} sizes={sizes} className={cn("p-[--pad] transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none", faded)} />
+          <>
+            <Pic src={product.image_url} alt="" priority={priority} name={f.name} sizes={sizes} className={cn("p-[--pad] transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none", faded)} />
+            {clip}
+          </>
         )}
-        <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
       </div>
       <div className={cn("vt-words relative flex flex-1 flex-col pb-1.5 pe-1.5 ps-3.5 lg:pb-3 lg:pe-3 lg:ps-5", own ? "pt-3" : "pt-1")}>

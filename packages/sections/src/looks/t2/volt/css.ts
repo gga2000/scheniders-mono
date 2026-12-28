@@ -47,8 +47,9 @@ const AT_END = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px",
 const WALL = wallCss(".volt-wall", VOLT_WALL, {
   phone: {
     lying: `&{min-height:clamp(288px,74vw,440px);--most:30px}
-&[data-own]{min-height:clamp(256px,50vw,440px)}${BESIDE}
+&[data-own]{min-height:min(55vw,440px)}${BESIDE}
 & .vt-words{padding:16px 0 8px;padding-inline-start:16px}
+&[data-own] .vt-photo{--photo-crop:.16}
 &[data-own] .vt-words{padding-inline-end:10px}
 &[data-own] .vt-specs{margin-inline-end:0}
 & .vt-name{font-size:21px;font-size:calc(clamp(20px,5.6cqi,38px)*var(--long,1))}

@@ -21,15 +21,20 @@ export function Hung({
   /** See `Pic`. */
   name?: string;
   className?: string;
-  /** Laid over the print, inside its paper edge. */
+  /** Laid over the photo, inside its paper edge. */
   children?: ReactNode;
 }) {
   if (isCutOut(src)) return <Pic src={src} alt="" priority={priority} sizes={sizes} className={cn("ws-cut", className)} />;
   return (
-    <span className={cn("ws-print absolute inset-x-[4%] bottom-[2%] top-[6%] block", className)}>
-      <span className="absolute inset-[4%] block overflow-hidden">
-        {src ? <WholePhoto src={src} alt="" priority={priority} sizes={sizes} crop={0.12} /> : <Pic src={src} alt="" name={name} sizes={sizes} />}
-        {children}
+    <span className={cn("ws-print block", className)}>
+      <span className="ws-paper block">
+        {src ? (
+          <WholePhoto src={src} alt="" priority={priority} sizes={sizes} crop={0.12}>
+            {children}
+          </WholePhoto>
+        ) : (
+          <Pic src={src} alt="" name={name} sizes={sizes} />
+        )}
       </span>
     </span>
   );

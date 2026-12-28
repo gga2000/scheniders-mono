@@ -13,7 +13,7 @@ import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
-import { PhotoLink } from "../pic";
+import { isCutOut, OWN_BOX, PhotoLink } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { WORKSHOP_PARTS } from "./css";
@@ -25,7 +25,7 @@ function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCard
   return (
     <article className={cn("group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
-      <div className="relative mt-1.5 aspect-square">
+      <div className={cn("ws-hung relative mt-1.5", isCutOut(product.image_url) ? "aspect-square" : OWN_BOX)}>
         <div className="absolute inset-0">
           <Hung src={product.image_url} name={f.name} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
             <CardClip product={product} locale={locale} />

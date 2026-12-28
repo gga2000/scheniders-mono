@@ -619,6 +619,7 @@ describe("Workshop: the tool wall", () => {
     const page = open(pegboard_hero, Array.from({ length: count }, (_, i) => product(`p${i}`, own(`p${i}`))));
     const prints = [...page.querySelectorAll<HTMLElement>(".ws-item.is-print")];
     expect(prints).toHaveLength(count);
+    expect(prints.every((print) => print.hasAttribute("data-takes-shape"))).toBe(true);
     expect(page.querySelectorAll(".ws-hook")).toHaveLength(count);
     expect(apart(page)).toBe("");
   });

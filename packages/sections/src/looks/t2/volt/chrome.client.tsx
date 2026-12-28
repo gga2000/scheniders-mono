@@ -9,7 +9,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { BUTTON_ON_INK, flow, QUIET_ON_INK, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
@@ -120,11 +120,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
       <div className="mx-auto max-w-[92rem] overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface">
         <div className="grid gap-7 px-5 pb-5 pt-6 lg:grid-cols-[1.2fr_2fr] lg:gap-10 lg:p-12">
           <div>
-            {f.tagline && (
-              <p data-i18n-field="tagline_i18n" className="max-w-[22ch] font-bk-display text-[26px] font-bold leading-[1.35]">
-                {f.tagline}
-              </p>
-            )}
+            {f.tagline && <FootLine line={f.tagline} className="max-w-sm font-bk-display font-bold leading-[1.35] [--line:26px]" />}
             <div className="mt-5 flex flex-wrap gap-2 lg:mt-6">
               {f.whatsapp && (
                 <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-12 items-center rounded-full px-6 font-bk-body text-[15px] font-bold", BUTTON_ON_INK)}>

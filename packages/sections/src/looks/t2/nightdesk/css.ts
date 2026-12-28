@@ -65,6 +65,7 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
   computer: {
     lying: `&{aspect-ratio:8/5}${BESIDE}
 & .nd-photo{width:58%}
+&[data-own] .nd-photo{--photo-crop:.16}
 & .nd-words{padding:28px 24px 28px 28px}
 & .nd-name{font-size:38px;font-size:calc(clamp(26px,5.8cqi,46px)*var(--long,1))}
 & .nd-price{font-size:28px;font-size:clamp(24px,4.4cqi,34px)}

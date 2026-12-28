@@ -14,7 +14,7 @@ import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
 import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut, OWN_BOX, Pic } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { ENAMEL_PARTS, ROOM } from "./css";
@@ -26,12 +26,13 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   const own = !isCutOut(product.image_url);
   const sizes = wallSizes("(max-width:1024px) 48vw, 24vw");
   const faded = f.soldOut && "opacity-45 grayscale";
+  const clip = <CardClip product={product} locale={locale} />;
   const height = shownSize(product, undefined)?.size.height_cm ?? 0;
   const tower = height >= TOWERS_FROM_CM;
   return (
     <article data-long={(tower && f.long) || undefined} className={cn("group relative flex flex-col", tower && "en-tower")}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("en-inside relative z-[1] aspect-square", own ? "en-print mx-2.5 mb-1 mt-4 lg:mx-6 lg:mt-8" : "mx-4 mt-6 lg:mx-10 lg:mt-10")}>
+      <div className={cn("en-inside relative z-[1]", own ? cn(OWN_BOX, "en-print mx-2.5 mb-1 mt-4 lg:mx-6 lg:mt-8") : "mx-4 mt-6 aspect-square lg:mx-10 lg:mt-10")}>
         {own && product.image_url ? (
           <WholePhoto
             src={product.image_url}
@@ -40,18 +41,22 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
             sizes={sizes}
             crop={0.12}
             className={cn("transition-[scale] duration-300 group-hover:scale-105 motion-reduce:transition-none", faded)}
-          />
+          >
+            {clip}
+          </WholePhoto>
         ) : (
-          <Pic
-            src={product.image_url}
-            alt=""
-            priority={priority}
-            name={f.name}
-            sizes={sizes}
-            className={cn("en-stand object-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none", faded)}
-          />
+          <>
+            <Pic
+              src={product.image_url}
+              alt=""
+              priority={priority}
+              name={f.name}
+              sizes={sizes}
+              className={cn("en-stand object-bottom transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none", faded)}
+            />
+            {clip}
+          </>
         )}
-        <CardClip product={product} locale={locale} />
         {tower && (
           <p className="en-height hidden font-bk-body text-[15px] font-bold tabular-nums">
             <span>

@@ -10,7 +10,7 @@ import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
 import { flow, markRoom, t2String } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut, OWN_BOX, Pic } from "../pic";
 import type { PartItem } from "./parts";
 
 export interface Part {
@@ -129,7 +129,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
               const itself = part.label === item.title;
               return (
                 <li key={part.key} className={cn("relative flex flex-col overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
-                  <div key={item.id} className={cn("relative aspect-[6/5] shrink-0 overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both] lg:aspect-square", !own && "nd-hue", !on && "opacity-25 grayscale")}>
+                  <div key={item.id} className={cn("relative shrink-0 overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both]", own ? OWN_BOX : "nd-hue aspect-[6/5] lg:aspect-square", !on && "opacity-25 grayscale")}>
                     {own && item.image_url ? (
                       <WholePhoto src={item.image_url} alt={item.title} sizes={SIZES} crop={0.12} />
                     ) : (

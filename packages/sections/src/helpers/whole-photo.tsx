@@ -10,7 +10,7 @@
 // a photo that may lose a little is drawn larger than the box.
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { isOptimizableImageHost } from "./image";
 import { cn } from "./utils";
 
@@ -47,11 +47,11 @@ const zoomFor = (crop = 0) => 1 / (1 - crop);
 /** How much may be cut off in this frame. A look's wall says it for its large tiles (`--photo-crop`): a card does not know which one it is. */
 const cropIn = (frame: Element, crop = 0): number => Number(getComputedStyle(frame).getPropertyValue("--photo-crop")) || crop;
 
-/** What a photo leaves free in its box, from the two shapes (width over height); null when it fills the box. */
+/** What a photo leaves free in its box, from the two shapes (width over height), once all that may be cut is cut; null when it fills the box. */
 export function freeEdges(photo: number, box: number, crop = 0): FreeEdges | null {
   const share = photo > box ? box / photo : photo / box;
-  if (!(share < 1 - Math.max(NEAR, crop))) return null;
   const zoom = zoomFor(crop);
+  if (!(share * zoom < 1 - NEAR)) return null;
   return { axis: photo > box ? "y" : "x", bar: (1 - share * zoom) / 2, melt: share * zoom * MELT, zoom };
 }
 
@@ -148,6 +148,8 @@ interface WholePhotoProps {
   className?: string;
   /** Told once the photo has come and stands as it will. */
   onReady?: () => void;
+  /** Laid over the photo, exactly as large as it stands: a look may give it a shape of its own. */
+  children?: ReactNode;
 }
 
 export function WholePhoto(props: WholePhotoProps) {
@@ -155,7 +157,7 @@ export function WholePhoto(props: WholePhotoProps) {
   return <Photo key={props.src} {...props} />;
 }
 
-function Photo({ src, alt, sizes, priority = false, crop, className, onReady }: WholePhotoProps) {
+function Photo({ src, alt, sizes, priority = false, crop, className, onReady, children }: WholePhotoProps) {
   // Undefined until the photo is measured: it shows whole from the start, and what surrounds it fades in.
   const [free, setFree] = useState<FreeEdges | null>();
   const frame = useRef<HTMLSpanElement>(null);
@@ -172,10 +174,10 @@ function Photo({ src, alt, sizes, priority = false, crop, className, onReady }: 
     // Asked of the box: a look may give the frame the photo's own shape (`keepsShape` in looks/t2/page-skin).
     const whole = around(box.offsetParent ?? box);
     const isOnPlain = whole !== null && (plain.current[whole.axis] ??= hasPlainGround(img, whole.axis));
-    // The frame takes it from here. Told by hand and not with the next drawing, so that what is measured below is the
-    // frame the photo ends up in.
+    // The frame takes it from here, or a part of the look round it that takes the photo's shape too (`data-takes-shape`).
+    // Told by hand and not with the next drawing, so that what is measured below is the frame the photo ends up in.
     box.dataset.ground = isOnPlain ? "plain" : "own";
-    box.style.setProperty("--photo-shape", String(shape));
+    (box.closest<HTMLElement>("[data-takes-shape]") ?? box).style.setProperty("--photo-shape", String(shape));
     if (asksBright(box)) box.toggleAttribute("data-bright", (bright.current ??= isBright(rimOf(img))));
     const next = around(box, isOnPlain ? 0 : cropIn(box, crop));
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
@@ -234,6 +236,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className, onReady }: 
           ...(scale !== 1 ? { transform: `scale(${scale})` } : {}),
         }}
       />
+      {children}
     </span>
   );
 }

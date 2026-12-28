@@ -9,7 +9,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
@@ -132,11 +132,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
       </div>
       <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-12">
         <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
-          {f.tagline && (
-            <p data-i18n-field="tagline_i18n" className="max-w-lg text-balance font-bk-display text-[22px] font-bold leading-[1.5] lg:text-[32px]">
-              {f.tagline}
-            </p>
-          )}
+          {f.tagline && <FootLine line={f.tagline} className="max-w-lg font-bk-display font-bold leading-[1.5] [--line:22px] lg:flex-1 lg:[--line:32px]" />}
           <p className="mt-5 flex flex-wrap gap-2 max-sm:[&>a]:flex-1 lg:mt-0 lg:gap-2.5">
             {f.whatsapp && (
               <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap rounded-2xl bg-bk-surface px-3.5 font-bk-display text-[17px] font-extrabold text-bk-ink lg:min-h-16 lg:gap-8 lg:px-6 lg:text-[20px]">

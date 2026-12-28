@@ -17,7 +17,7 @@ import { LocaleSwitch, readEnabledLocales } from "../../helpers/locale-switch";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
-import { flow, t2String } from "./kit";
+import { flow, keepPhrases, t2String, TITLE_BOX, wholeWords } from "./kit";
 
 export interface ShopBar {
   locale: LocaleCode;
@@ -158,6 +158,18 @@ export function shopFacts(props: FooterProps, ctx: ClientSectionContext): ShopFa
 }
 
 /** The email line, when the merchant turned it on. */
+/** What the shop says of itself above its buttons, in the size `--line` or less when a phrase of it needs the room. */
+export function FootLine({ line, className }: { line: string; className: string }) {
+  const phrases = keepPhrases(line);
+  return (
+    <div className={cn(TITLE_BOX, className)}>
+      <p data-i18n-field="tagline_i18n" className="text-balance text-[length:var(--line)]" style={wholeWords(phrases, "var(--line)")}>
+        {phrases}
+      </p>
+    </div>
+  );
+}
+
 export function Newsletter({ props, ctx }: { props: FooterProps; ctx: ClientSectionContext }) {
   const n = props.newsletter;
   const locale = ctx.runtime.locale;

@@ -9,7 +9,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, t2String, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
@@ -119,11 +119,7 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
       <div className="relative -mt-px bg-bk-primary text-bk-on-primary">
         <div className="mx-auto max-w-[92rem] px-4 pb-7 pt-8 lg:px-8 lg:pb-12 lg:pt-14">
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
-            {f.tagline && (
-              <p data-i18n-field="tagline_i18n" className="max-w-xl text-balance font-bk-display text-[25px] font-semibold leading-[1.5] lg:text-[40px]">
-                {f.tagline}
-              </p>
-            )}
+            {f.tagline && <FootLine line={f.tagline} className="max-w-xl font-bk-display font-semibold leading-[1.5] [--line:25px] lg:flex-1 lg:[--line:40px]" />}
             <p className="mt-4 flex flex-wrap gap-2.5 lg:mt-0">
               {f.whatsapp && (
                 <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center rounded-full bg-bk-surface px-7 font-bk-body text-[17px] font-bold text-bk-ink">

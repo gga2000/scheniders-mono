@@ -251,6 +251,10 @@ const TITLE_FACE = `[data-store-root]{--t2-other:min(1,max(var(--bk-display-wide
 /** A field to write in: an order's, the tracking page's, the search. */
 const FIELD = ':is(:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea),[data-catalog-search])';
 
+/** The shared − n + of the product page and the cart. In an Arabic store + stands
+ *  on the left, where a look's own cards have it (add.client.tsx). */
+const STEPPERS = '[data-buy-quantity]>div,[data-section-type="cart_line_items"] [role="group"]';
+
 export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}${SOLID_INK}${TITLE_FACE}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
@@ -284,7 +288,8 @@ ${SOLD_OUT}{background-color:color-mix(in srgb,var(--bk-ink) 9%,transparent)!imp
 ${SOLD_OUT}>.material-symbols-outlined{display:none}
 [data-buy-cluster]:has([data-buy-button] button:disabled)>:is([data-buy-quantity],[data-buy-note]),[data-buy-bar]:has(button:disabled){display:none}
 [data-bar-product]>:first-child>span:first-child:has(img){border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
-[data-store-root]${ARABIC} :is([data-buy-cluster],[data-buy-button] button,[data-buy-bar] button,[data-buy-cluster]>a){flex-direction:row-reverse}
+[data-store-root]${ARABIC} :is([data-buy-cluster],[data-buy-button] button,[data-buy-bar] button,[data-buy-cluster]>a,${STEPPERS}){flex-direction:row-reverse}
+:is([data-section-type="cart_line_items"],[data-section-type="checkout_order_summary"]) .line-clamp-2{text-wrap:balance}
 :is([data-buy-cluster],[data-section-type="cart_summary"]) a[href^="https://wa.me"]{min-height:56px}
 :is([data-buy-cluster],[data-section-type="cart_summary"],[data-section-type="sticky_cta_bar"]) a[href^="https://wa.me"]{background-color:transparent!important;color:var(--bk-ink)!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important;box-shadow:none!important}
 [data-buy-cluster] a[href^="https://wa.me"] svg{filter:none}

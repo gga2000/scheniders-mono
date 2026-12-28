@@ -3,19 +3,21 @@
 // desk have no ground of their own until the page moves. Under a finger that
 // ground fades in; a page that opens further down, as on the way back from a
 // product, has it at once, or its photos would show through the shop's name
-// for a moment. And the cart in every bar says how much lies in it.
+// for a moment. The cart in every bar says how much lies in it. And the line in
+// a footer breaks after its comma.
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClientSectionContext } from "../../_types";
 import { useCart } from "../../helpers/cart-store";
 import { StoreBaseProvider } from "../../helpers/store-context";
+import siteFooter from "../../site_footer";
 import siteHeader from "../../site_header";
-import { EnamelHeader } from "./enamel/chrome.client";
-import { LiveryHeader } from "./livery/chrome.client";
-import { NightHeader } from "./nightdesk/chrome.client";
-import { VoltHeader } from "./volt/chrome.client";
-import { WorkshopHeader } from "./workshop/chrome.client";
+import { EnamelFooter, EnamelHeader } from "./enamel/chrome.client";
+import { LiveryFooter, LiveryHeader } from "./livery/chrome.client";
+import { NightFooter, NightHeader } from "./nightdesk/chrome.client";
+import { VoltFooter, VoltHeader } from "./volt/chrome.client";
+import { WorkshopFooter, WorkshopHeader } from "./workshop/chrome.client";
 
 afterEach(() => {
   cleanup();
@@ -101,5 +103,35 @@ describe.each([
     const link = cart();
     expect(link.textContent).toContain("3");
     expect(link.getAttribute("aria-label") ?? link.textContent).toMatch(/^السلة.*3/);
+  });
+});
+
+describe.each([
+  ["Volt", VoltFooter],
+  ["Night desk", NightFooter],
+  ["Enamel", EnamelFooter],
+  ["Livery", LiveryFooter],
+  ["Workshop", WorkshopFooter],
+])("the line in %s's footer", (_, Footer) => {
+  /** Where the line may break, as «/». In one piece of text, or it could not be typed on in the editor's preview. */
+  const breaks = (ar: string): string => {
+    render(
+      <StoreBaseProvider base="">
+        <Footer props={{ ...siteFooter.defaultProps, tagline_i18n: { ar } }} ctx={ctx} />
+      </StoreBaseProvider>,
+    );
+    const line = document.querySelector("[data-i18n-field=tagline_i18n]") as HTMLElement;
+    expect([...line.childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    return (line.textContent ?? "").replace(/ /g, "/").replace(/\u00a0/g, " ");
+  };
+
+  it("breaks after its comma, and not inside a phrase", () => {
+    expect(breaks("منتجات مختارة، تدفع لما تستلم")).toBe("منتجات مختارة،/تدفع لما تستلم");
+  });
+
+  it("breaks between any two words of a phrase that is longer than a phone's row", () => {
+    expect(breaks("كل شي يحتاجه بيتك من الثلاجة للغسالة وبأسعار تناسبك، ونوصل لكل العراق")).toBe(
+      "كل/شي/يحتاجه/بيتك/من/الثلاجة/للغسالة/وبأسعار/تناسبك،/ونوصل لكل العراق",
+    );
   });
 });
