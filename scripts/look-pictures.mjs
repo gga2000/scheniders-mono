@@ -174,23 +174,25 @@ async function groundOf(picture) {
 
 const grounds = existsSync(GROUNDS) ? JSON.parse(readFileSync(GROUNDS, "utf8")) : {};
 
-/** Runs before the page's own scripts: its clock starts at this moment and runs
- *  on. Playwright's clock would also empty the page's list of what it has
- *  loaded, and the store waits for that list before it brings its small
- *  letters' font (lib/brand-font-release.ts). */
-function startAt(moment) {
-    const RealDate = Date;
-    const ahead = moment - RealDate.now();
-    window.Date = class extends RealDate {
-        constructor(...given) {
-            if (given.length > 0) super(...given);
-            else super(RealDate.now() + ahead);
+/** Runs before the page: tells it the hour, and only that. Playwright's own
+ *  clock also empties `performance`, by which a store knows that its scripts
+ *  are in before it starts its fonts (brand-font-release.ts): every picture
+ *  came out in the fallback font. */
+function setTheHour(hour) {
+    const Real = Date;
+    const ahead = hour - Real.now();
+    globalThis.Date = class extends Real {
+        constructor(...at) {
+            super(...(at.length > 0 ? at : [Real.now() + ahead]));
         }
         static now() {
-            return RealDate.now() + ahead;
+            return Real.now() + ahead;
         }
     };
 }
+
+/** The shop's own faces are in: none is still on its way, and at least one came. */
+const fontsAreIn = () => document.fonts.status === "loaded" && [...document.fonts].some((face) => face.status === "loaded" && !/Symbols/.test(face.family));
 
 /** Opens the look's preview shop in a window of its own and hands the page to
  *  `take`. Fails when the page or one of its photos did. */
@@ -206,7 +208,7 @@ async function visit(browser, port, look, window, take) {
         ...window,
     });
     try {
-        await context.addInitScript(startAt, MORNING.getTime());
+        await context.addInitScript(setTheHour, MORNING.getTime());
         const page = await context.newPage();
         const problems = new Set();
         page.on("pageerror", (error) => problems.add(error.message));
@@ -215,10 +217,11 @@ async function visit(browser, port, look, window, take) {
         // The line over a preview shop is not part of the look. It goes, not
         // hides: an opening as tall as the screen leaves room for it while it is there.
         // Only once React has taken the page over: it would miss the line and
-        // draw the whole page anew, without that font.
+        // draw the whole page anew, without the shop's fonts.
         await page.waitForFunction(() => Object.keys(document.querySelector("[data-look-strip]") ?? {}).some((key) => key.startsWith("__reactFiber")));
         await page.locator("[data-look-strip]").evaluate((strip) => strip.remove());
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+        await page.waitForFunction(fontsAreIn, undefined, { timeout: 15_000 });
         const taken = await take(page, problems);
         if (problems.size > 0) throw new Error([...problems].join("\n  "));
         return taken;
