@@ -424,6 +424,18 @@ describe("Enamel: the fridge", () => {
       expect(await hrefs({}, [])).toEqual([]);
     });
 
+    it("are the low ones before what towers over a shelf, which would hang there as a stripe", async () => {
+      const tall = (id: string, height_cm: number) => ({ ...product(id, own(id)), dimensions: { width_cm: 60, height_cm, depth_cm: 65 } }) as Product;
+      const hrefs = async (props: Record<string, unknown>, products: Product[]) => prints((await kitchen(props, products)).page).map((a) => a.getAttribute("href"));
+      const shop = [tall("fridge", 176), tall("washer", 85), product("fan", own("fan")), tall("freezer", 150)];
+      expect(await hrefs({}, shop)).toEqual(["/products/washer", "/products/fan"]);
+      cleanup();
+      // With nothing else in the shop they hang there all the same, and so does one the merchant picked.
+      expect(await hrefs({}, [tall("fridge", 176), tall("freezer", 150)])).toEqual(["/products/fridge", "/products/freezer"]);
+      cleanup();
+      expect(await hrefs({ product_ids: ["fridge"] }, shop)).toEqual(["/products/fridge"]);
+    });
+
     it("open the product with a tap, and leave the door shut", async () => {
       const { page, arrive, isOpen } = await kitchen({}, three);
       arrive();

@@ -11,7 +11,7 @@ export const cm = (n: number) => `calc(var(--cm) * ${n})`;
 /** The photo of the cupboards: their height with the worktop, the width of one door, and what stands out past the doors at either end. */
 export const CUPBOARD_CM = 90;
 export const DOOR_CM = 61.8;
-const END_CM = 4.2;
+export const END_CM = 4.2;
 /** The photo has four doors. */
 export const MOST_DOORS = 4;
 /** A piece stands a little in from the worktop's back edge. */

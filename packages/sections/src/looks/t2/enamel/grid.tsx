@@ -1,7 +1,9 @@
 // Enamel's product wall: long oak shelves. Every product stands on its shelf,
 // and its price hangs from the shelf's edge on a small enamel plate. On a
 // phone the first one that is taller than the shelves are high stands on the
-// floor beside its words, with its height next to it (css.ts, TOWER).
+// floor beside its words, with its height next to it (css.ts, TOWER), and so
+// do two heavy machines beside each other (HEAVY). A cut-out is drawn the
+// smaller, the smaller the thing is.
 
 import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
@@ -18,7 +20,12 @@ import { isCutOut, OWN_BOX, Pic } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { ENAMEL_PARTS, ROOM } from "./css";
-import { TOWERS_FROM_CM } from "./room";
+import { TALL_FROM_CM, TOWERS_FROM_CM } from "./room";
+
+/** What a cut-out fills of its place: all of it as tall as a fridge, less the
+ *  smaller the thing is, and never so little that it cannot be seen well. */
+const FRIDGE_CM = 176;
+const shareOf = (longest: number) => Math.min(1, (longest / FRIDGE_CM) ** 0.25).toFixed(3);
 
 function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
@@ -27,12 +34,17 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   const sizes = wallSizes("(max-width:1024px) 48vw, 24vw");
   const faded = f.soldOut && "opacity-45 grayscale";
   const clip = <CardClip product={product} locale={locale} />;
-  const height = shownSize(product, undefined)?.size.height_cm ?? 0;
+  const size = shownSize(product, undefined)?.size;
+  const height = size?.height_cm ?? 0;
   const tower = height >= TOWERS_FROM_CM;
+  const drawn = !own && size ? ({ "--high": height, "--share": shareOf(Math.max(height, size.width_cm)) } as CSSProperties) : undefined;
   return (
-    <article data-long={(tower && f.long) || undefined} className={cn("group relative flex flex-col", tower && "en-tower")}>
+    <article data-long={(tower && f.long) || undefined} data-floor={(!own && height >= TALL_FROM_CM) || undefined} className={cn("group relative flex flex-col", tower && "en-tower")}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("en-inside relative z-[1]", own ? cn(OWN_BOX, "en-print mx-2.5 mb-1 mt-4 lg:mx-6 lg:mt-8") : "mx-4 mt-6 aspect-square lg:mx-10 lg:mt-10")}>
+      <div
+        className={cn("en-inside relative z-[1]", own ? cn(OWN_BOX, "en-print mx-2.5 mb-1 mt-4 lg:mx-6 lg:mt-8") : "mx-4 mt-6 aspect-square lg:mx-10 lg:mt-10", drawn && "en-sized")}
+        style={drawn}
+      >
         {own && product.image_url ? (
           <WholePhoto
             src={product.image_url}

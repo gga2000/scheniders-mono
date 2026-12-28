@@ -176,6 +176,67 @@ describe("Enamel's fridges and other towers", () => {
   });
 });
 
+describe("Enamel's machines that are too heavy for a shelf", () => {
+  const rules = [...inside(ENAMEL_PARTS.replace(/\/\*[^]*?\*\//g, ""), ON_PHONE).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = "", body = ""]) => ({ selector: selector.trim(), body }));
+  /** The cards whose shelf a rule changes. (jsdom finds nothing by `:is(…)>x`, so ask the card itself.) */
+  const cardsWhose = (body: string) => {
+    const mine = rules.filter((r) => r.selector.includes("[data-floor]") && r.body.includes(body)).flatMap((r) => r.selector.split(/,(?=\.en-cupboards)/));
+    if (mine.length === 0 || !mine.every((selector) => selector.endsWith(">.en-shelf"))) throw new Error(`no rule for a heavy machine's shelf says ${body}`);
+    return mine.map((selector) => selector.slice(0, -">.en-shelf".length));
+  };
+  const floor = cardsWhose("height:");
+  const twice = cardsWhose("width:200%");
+  const hidden = cardsWhose("visibility:hidden");
+
+  it("stand on the floor when a phone's row is theirs alone, on one strip from edge to edge", () => {
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      for (const tower of [0, ...COUNTS.slice(0, n)]) {
+        const rows = layOut(tilesOf(ENAMEL_PARTS, "en-cupboards", ON_PHONE, 2, n, tower ? [tower] : []), 2, true);
+        for (let set = 0; set < 2 ** n; set += 1) {
+          const heavy = (at: number | undefined): at is number => at !== undefined && at !== tower && (set & (1 << (at - 1))) > 0;
+          const box = document.createElement("div");
+          box.className = "en-cupboards";
+          const cards = COUNTS.slice(0, n).map((at) => {
+            const card = document.createElement("article");
+            card.classList.toggle("en-tower", at === tower);
+            card.toggleAttribute("data-floor", at === tower || heavy(at));
+            return card;
+          });
+          box.append(...cards);
+          const standing = (selectors: string[]) => cards.flatMap((card, i) => (i + 1 !== tower && selectors.some((selector) => card.matches(selector)) ? [i + 1] : []));
+          const pairs = rows.flatMap(([a, b]) => (a !== b && heavy(a) && heavy(b) ? [[a, b].sort()] : [])) as [number, number][];
+          const alone = rows.flatMap(([a, b]) => (a === b && heavy(a) ? [a] : []));
+          const which = `${n} products, tower ${tower}, heavy ${COUNTS.slice(0, n).filter(heavy)}`;
+          expect(standing(floor), which).toEqual([...pairs.flat(), ...alone].sort());
+          expect(standing(twice), which).toEqual(pairs.map(([a]) => a).sort());
+          expect(standing(hidden), which).toEqual(pairs.map(([, b]) => b).sort());
+        }
+      }
+    }
+  });
+
+  it("are our own cut-outs from 60 cm up; a shop's photo keeps the shelf, for its own floor is in it", () => {
+    const Card = t2Looks.grids?.[ENAMEL_ID]?.Card;
+    if (!Card) throw new Error("no card for Enamel");
+    const card = (image_url: string, height_cm: number, width_cm = 60) => {
+      const product = { id: "p", slug: "p", name: "غسالة", price: 520_000, image_url, stock_quantity: 5, reserved_quantity: 0, dimensions: { width_cm, height_cm, depth_cm: 55 } } as unknown as Product;
+      const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
+      return { floor: container.querySelector("article[data-floor]") !== null, share: Number(container.querySelector<HTMLElement>(".en-sized")?.style.getPropertyValue("--share") ?? Number.NaN) };
+    };
+    const ours = "/example-products/looks/t2_enamel/washer.webp";
+    expect(card(ours, 85).floor).toBe(true);
+    expect(card(ours, 39).floor).toBe(false);
+    expect(card("https://shop.supabase.co/storage/v1/object/public/washer.jpg", 85)).toEqual({ floor: false, share: Number.NaN });
+    // The smaller the thing, the smaller it is drawn, and never too small to see.
+    const [fridge, washer, mixer, kettle] = [card(ours, 176), card(ours, 85), card(ours, 39, 34), card(ours, 22, 22)].map((c) => c.share);
+    expect(fridge).toBe(1);
+    expect(washer).toBeLessThan(1);
+    expect(mixer).toBeLessThan(washer);
+    expect(kettle).toBeLessThan(mixer);
+    expect(kettle).toBeGreaterThan(0.55);
+  });
+});
+
 describe("a tile", () => {
   const product = { id: "p", slug: "p", name: "سماعة بلوتوث", price: 25_000, image_url: "https://x.example/p.jpg", stock_quantity: 5, reserved_quantity: 0 } as unknown as Product;
   const LOOKS = [VOLT_ID, NIGHTDESK_ID, ENAMEL_ID, LIVERY_ID, WORKSHOP_ID];

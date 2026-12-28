@@ -48,7 +48,7 @@ export function ProductSizeWall({ piece, heading, locale }: { piece: SizedPiece;
    *  cupboard door that says how high the counter is. */
   const across = tall ? widest + DOOR_CM - 6 : widest;
   return (
-    <section id="real-size" className={cn("mt-10 scroll-mt-[100px] overflow-hidden text-bk-ink lg:mt-16 lg:scroll-mt-[136px]", flow(locale))}>
+    <section id="real-size" data-stands={tall ? "floor" : "counter"} className={cn("mt-10 scroll-mt-[100px] overflow-hidden text-bk-ink lg:mt-16 lg:scroll-mt-[136px]", flow(locale))}>
       {heading && (
         <h2 data-i18n-field="heading_i18n" className="mb-5 text-balance px-5 text-center font-bk-display text-[36px] font-bold leading-[1.4] text-bk-primary-text lg:mb-8 lg:text-[60px]">
           {heading}

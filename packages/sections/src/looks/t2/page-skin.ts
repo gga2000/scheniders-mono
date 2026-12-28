@@ -32,7 +32,7 @@
 import { OVER_HEADER_CSS } from "../over-header";
 
 const PDP = '[data-store-root]:has([data-section-type="product_facts"])';
-const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
+export const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
 /** The box around one section of the page. */
 const boxOf = (type: string) => `div:has(>[data-section-type="${type}"])`;
 /** Beside the photo on a computer, in the order the merchant keeps them. */
@@ -61,6 +61,15 @@ const PHOTO_COLUMN = "[photo-start] minmax(0,1fr) [photo-end]";
 /** A tall photo spreads its spare height evenly over the rows beside it: what
  *  ends the column takes nearly all of them, so the others stay close. */
 const LAST_ROWS = 60;
+
+/** On a computer: the photo's own part of the page reaches the window's edge
+ *  beside it, and the photo stays where it is. For a look that draws something
+ *  under the photo which comes in from there. */
+export const PHOTO_FROM_THE_EDGE = `
+${PDP} ${boxOf("pdp_gallery")}{grid-column:full-start/photo-end;display:grid;grid-template-columns:subgrid;align-items:start;overflow-x:clip}
+${PDP}${ARABIC} ${boxOf("pdp_gallery")}{grid-column:photo-start/full-end}
+${PDP} ${boxOf("pdp_gallery")}>*{grid-column:photo}
+`;
 
 /** Our own cut-out example photos in a page's CSS, plain or through the image
  *  optimizer (see `isCutOut` in pic.tsx). Night desk's stand in a room of their
@@ -254,6 +263,11 @@ const FIELD = ':is(:is([data-section-type="checkout_form"],[data-section-type="o
 /** The shared − n + of the product page and the cart. In an Arabic store + stands
  *  on the left, where a look's own cards have it (add.client.tsx). */
 const STEPPERS = '[data-buy-quantity]>div,[data-section-type="cart_line_items"] [role="group"]';
+
+/** For a look whose own titles are bold, not black: what other sections set in the
+ *  heaviest letters a face has (cart, order form, the bar under a product) is as
+ *  heavy as the rest of the page, and no page loads one more file for it. */
+export const BOLD_AT_MOST = "[data-store-root] .font-black{font-weight:700}";
 
 /** Half of the sorting box's arrow, a line that runs a little above the corner of
  *  its tile so that the two meet in a point. A browser draws its own arrow on

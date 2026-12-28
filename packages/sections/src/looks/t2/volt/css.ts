@@ -4,7 +4,7 @@
 
 import { foldsOver, UNFOLD } from "../fold";
 import { FILLS_BOX } from "../kit";
-import { evenGround, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { BOLD_AT_MOST, evenGround, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large tile and four small ones. */
@@ -262,6 +262,7 @@ export const VOLT_CSS = `
 [data-pdp-info-plain]>div>bdi{font-size:clamp(34px,9vw,52px);line-height:max(36px,1.15em);font-weight:700}
 [data-section-type="trust_strip"] li,[data-section-type="cart_line_items"] article{border-radius:20px}
 @media (min-width:1024px){[data-store-root]:has([data-section-type="cart_summary"]) [data-section-type="site_footer"]{padding-top:3.5rem}}
+${BOLD_AT_MOST}
 ${PRODUCT_PAGE_CSS}${DARK_TILE}
 ${OPEN_ORDER_FORM}
 [data-section-type="checkout_form"] ol+div{background-color:var(--bk-surface-alt)!important}

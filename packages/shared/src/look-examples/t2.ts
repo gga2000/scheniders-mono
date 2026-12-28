@@ -198,10 +198,10 @@ const ENAMEL = set("t2_enamel", "home", [
     facts: [["تشيل", "8 كيلو", "Load", "8 kg"], ["العصر", "1200 دورة", "Spin", "1,200 rpm"], ["البرامج", "12", "Programmes", "12"]],
   },
   {
-    photo: "mixer", ar: "عجانة", en: "Stand mixer", price: 195_000, size: [35, 24, 39],
-    descAr: "تعجن وتخفق وحدها وأنت تكمّل شغلك.",
-    descEn: "Kneads and whisks by itself while you get on with things.",
-    facts: [["القدر", "4.8 لتر", "Bowl", "4.8 L"], ["السرعات", "10", "Speeds", "10"], ["القوة", "300 واط", "Power", "300 W"]],
+    photo: "cooker", ar: "طباخ 4 عيون", en: "Cooker, 4 burners", price: 410_000, size: [60, 60, 84],
+    descAr: "أربع عيون وفرن يخبز بالتساوي، وتنظيفه سهل.",
+    descEn: "Four burners and an oven that bakes evenly, easy to clean.",
+    facts: [["العيون", "4", "Burners", "4"], ["الفرن", "65 لتر", "Oven", "65 L"], ["الاشتعال", "ذاتي", "Ignition", "Automatic"]],
   },
   {
     photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [60, 65, 176],
@@ -210,10 +210,10 @@ const ENAMEL = set("t2_enamel", "home", [
     facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],
   },
   {
-    photo: "cooker", ar: "طباخ 4 عيون", en: "Cooker, 4 burners", price: 410_000, size: [60, 60, 84],
-    descAr: "أربع عيون وفرن يخبز بالتساوي، وتنظيفه سهل.",
-    descEn: "Four burners and an oven that bakes evenly, easy to clean.",
-    facts: [["العيون", "4", "Burners", "4"], ["الفرن", "65 لتر", "Oven", "65 L"], ["الاشتعال", "ذاتي", "Ignition", "Automatic"]],
+    photo: "mixer", ar: "عجانة", en: "Stand mixer", price: 195_000, size: [35, 24, 39],
+    descAr: "تعجن وتخفق وحدها وأنت تكمّل شغلك.",
+    descEn: "Kneads and whisks by itself while you get on with things.",
+    facts: [["القدر", "4.8 لتر", "Bowl", "4.8 L"], ["السرعات", "10", "Speeds", "10"], ["القوة", "300 واط", "Power", "300 W"]],
   },
   {
     photo: "kettle", ar: "كتلي كهربائي", en: "Electric kettle", price: 45_000, size: [24, 18, 22],

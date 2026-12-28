@@ -7,6 +7,8 @@
 // example shop a look is drawn with, and every one of them is in a real one.
 // =====================================================================
 
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -32,7 +34,7 @@ import { LIVERY_CSS, LIVERY_PARTS, ROAD } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
 import { DESK, NIGHT_CSS, NIGHT_PARTS } from "./looks/t2/nightdesk/css";
 import setup_builder from "./looks/t2/nightdesk/setup_builder";
-import { CUT_OUT } from "./looks/t2/page-skin";
+import { BOLD_AT_MOST, CUT_OUT } from "./looks/t2/page-skin";
 import { VOLT_CSS, VOLT_PARTS } from "./looks/t2/volt/css";
 import device_stage from "./looks/t2/volt/device_stage";
 import spec_compare from "./looks/t2/volt/spec_compare";
@@ -351,6 +353,17 @@ describe("an opening's place on the page", () => {
 
   it("goes on behind the header of Night desk and Livery, right under it", () => {
     expect(openings.filter(([, section]) => marginOver(section, 0) < 0).map(([type]) => type).sort()).toEqual(["car_picker", "scene_hero"]);
+  });
+});
+
+describe("the weight of the words", () => {
+  // The cart and the order set their titles in the heaviest letters a font has.
+  it.each(Object.entries({ Volt: VOLT_CSS, "Night desk": NIGHT_CSS, Enamel: ENAMEL_CSS, Livery: LIVERY_CSS, Workshop: WORKSHOP_CSS }))("%s sets the shared parts as heavy as its own titles, and loads no file for them alone", (look, css) => {
+    const black = ["Livery", "Workshop"].includes(look);
+    expect(css.includes(BOLD_AT_MOST)).toBe(!black);
+    const folder = path.resolve(__dirname, "looks/t2", { Volt: "volt", "Night desk": "nightdesk", Enamel: "enamel", Livery: "livery", Workshop: "workshop" }[look] ?? "");
+    const own = readdirSync(folder).filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."));
+    expect(own.some((file) => /font-black|font-weight:\s*900/.test(readFileSync(path.join(folder, file), "utf8")))).toBe(black);
   });
 });
 

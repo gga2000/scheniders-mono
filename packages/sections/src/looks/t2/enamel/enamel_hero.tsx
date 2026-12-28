@@ -13,6 +13,8 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import type { Product } from "../../../types";
+import { shownSize } from "../../../helpers/fit-scale";
 import { nameWidth } from "../../../helpers/name-width";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { StoreLink } from "../../../helpers/store-context";
@@ -27,6 +29,7 @@ import { Paint } from "../paint";
 import { ENAMEL_PARTS, KITCHEN, WIDE_KITCHEN } from "./css";
 import { DOOR_PRINTS, DoorPrints } from "./door_prints";
 import { Kitchen } from "./kitchen.lazy";
+import { TOWERS_FROM_CM } from "./room";
 
 const kitchen = photosOf(ENAMEL_ID);
 
@@ -40,7 +43,7 @@ const schema = z.object({
   image_url: z.string().describe("image"),
   /** Photos of the shop's own products on the fridge's door. On unless turned off. */
   door_photos: z.boolean().optional().catch(undefined),
-  /** Which ones; empty = the first in stock. */
+  /** Which ones; empty = the first in stock, the very tall ones last. */
   product_ids: z.array(z.string()).max(DOOR_PRINTS).optional().catch(undefined),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
@@ -92,6 +95,11 @@ function Plates({ doors }: { doors: readonly Door[] }) {
   );
 }
 
+/** A print is square: what towers over a shelf would be a thin stripe in it, and
+ *  a fridge on the fridge's door at that. Those come after the others. */
+const towers = (p: Product) => (shownSize(p, undefined)?.size.height_cm ?? 0) >= TOWERS_FROM_CM;
+const lowFirst = (products: readonly Product[]) => [...products].sort((a, b) => Number(towers(a)) - Number(towers(b)));
+
 function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
   const own = props.image_url.trim();
@@ -115,7 +123,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
     );
     const line = "en-line text-balance font-bk-display font-bold text-bk-primary-text";
     const picked = pickedProducts(props.product_ids ?? [], ctx);
-    const prints = props.door_photos === false ? [] : (picked.length > 0 ? picked : showable(ctx.products)).filter((p) => p.image_url);
+    const prints = props.door_photos === false ? [] : (picked.length > 0 ? picked : lowFirst(showable(ctx.products))).filter((p) => p.image_url);
     return (
       <section className={cn("en-open relative bg-bk-surface-alt pb-10 lg:pb-14", flow(locale))}>
         <Paint look="enamel" css={ENAMEL_PARTS} />

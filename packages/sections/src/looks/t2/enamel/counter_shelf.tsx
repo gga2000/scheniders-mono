@@ -3,9 +3,10 @@
 // =====================================================================
 // A kitchen seen from the front, drawn to scale: the tall appliances stand
 // on the floor and the small ones on cupboards 90 cm high, every one at its
-// real height beside the others, from the size the merchant entered. Only
-// products with a size stand in it; with fewer than three of them it stays
-// off the page, since a row that is not to scale only repeats the products.
+// real height beside the others, from the size the merchant entered. Where
+// they leave the wall free, cupboards run on to the window's edge. Only
+// products with a size stand in it, two of them at the least: with one there
+// is nothing to see it beside.
 // =====================================================================
 
 import { z } from "zod";
@@ -23,7 +24,7 @@ import { flow, productHref, showable, shownName } from "../kit";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS, ROOM } from "./css";
 import { Piece } from "./piece";
-import { cm, Cupboards, DOOR_CM, MOST_DOORS, runWidth, TALL_FROM_CM, WORKTOP_CM } from "./room";
+import { cm, Cupboards, DOOR_CM, END_CM, MOST_DOORS, runWidth, TALL_FROM_CM, WORKTOP_CM } from "./room";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -97,6 +98,8 @@ const unitWidth = (u: Unit) => ("tall" in u ? Math.max(DOOR_CM, u.tall.size.widt
 const LIFT = "mx-auto transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none";
 /** Free wall at either end of the kitchen, and over its tallest piece. */
 const SIDE_CM = 4;
+/** On a phone with room to spare, so much more at either end, for the cupboards that go on there. */
+const MORE_CM = 16;
 const HEADROOM = "pt-[calc(var(--cm)*18)]";
 
 /** From end to end, in centimetres. */
@@ -107,12 +110,13 @@ const WORDS_CM = 22;
 const PHONE_CM = 190;
 
 /** How much of the kitchen a phone shows, in centimetres: about PHONE_CM. All of
- *  it where that is enough; else its edge cuts through a piece or a cupboard, so
- *  the kitchen is seen to go on, and never through a price: half a price reads as
- *  another one. */
+ *  it where that is enough, with the cupboards beside it where they have room;
+ *  else its edge cuts through a piece or a cupboard, so the kitchen is seen to go
+ *  on, and never through a price: half a price reads as another one. */
 export function seenOnPhone(units: readonly Unit[]): number {
   const all = lengthOf(units);
-  if (all <= PHONE_CM + 15) return Math.max(all, PHONE_CM - 20);
+  const most = PHONE_CM + 15;
+  if (all <= most) return all + 2 * MORE_CM > most ? all : Math.max(all + 2 * MORE_CM, PHONE_CM - 20);
   let at = SIDE_CM;
   const drawn: [number, number][] = [];
   const words: number[] = [];
@@ -136,6 +140,22 @@ export function seenOnPhone(units: readonly Unit[]): number {
   const near = Array.from({ length: 37 }, (_, i) => PHONE_CM + (i % 2 ? 1 : -1) * Math.ceil(i / 2));
   const clear = near.filter((edge) => words.every((middle) => Math.abs(edge - middle) >= WORDS_CM));
   return clear.find((edge) => drawn.some(([from, to]) => edge > from + 4 && edge < to - 4)) ?? clear[0] ?? PHONE_CM;
+}
+
+/** The kitchen goes on past its first and its last piece, as far as the window
+ *  does: a little wall beside a machine, then cupboards. Those beside a run of
+ *  cupboards close up with it. */
+function GoesOn({ at, beside }: { at: "start" | "end"; beside: Unit }) {
+  const closed = "small" in beside;
+  return (
+    <span
+      aria-hidden="true"
+      className="relative row-start-1 self-stretch overflow-x-clip"
+      style={{ gridColumn: at === "start" ? 1 : -2, [at === "start" ? "marginInlineEnd" : "marginInlineStart"]: closed ? cm(-END_CM) : undefined }}
+    >
+      <span className="en-run !bottom-0" style={{ [at === "start" ? "insetInlineEnd" : "insetInlineStart"]: closed ? 0 : cm(SIDE_CM) }} />
+    </span>
+  );
 }
 
 /** On the floor, its price under it once the floor is drawn. */
@@ -176,7 +196,7 @@ function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext 
       return size ? [{ product, size }] : [];
     })
     .slice(0, 12);
-  if (pieces.length < 3) return null;
+  if (pieces.length < 2) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   const sub = resolveI18n(props.subheading_i18n, locale).trim();
   const units = layoutKitchen(pieces);
@@ -198,10 +218,13 @@ function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           </p>
         )}
       </div>
-      <div className="mt-8 overflow-x-auto overscroll-x-contain bg-bk-surface [scrollbar-width:none] lg:mt-12">
+      {/* No ground of its own: on a phone of 1.5 or 2.6 dots a pixel its lower edge would show as a hair-thin line. */}
+      <div className="mt-8 overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:mt-12">
         {/* A column to a unit, between two that take what is left: the pieces before their wall, the floor under all of them, the prices. */}
         <div className="grid w-max min-w-full items-end" style={{ gridTemplateColumns: `minmax(${cm(SIDE_CM)},1fr) repeat(${units.length},auto) minmax(${cm(SIDE_CM)},1fr)` }}>
           <div className="en-tiles row-start-1 self-stretch" style={{ gridColumn: "1 / -1" }} aria-hidden="true" />
+          <GoesOn at="start" beside={units[0]} />
+          <GoesOn at="end" beside={units[units.length - 1]} />
           {units.map((u, i) =>
             "tall" in u ? (
               <Tall key={u.tall.product.id} piece={u.tall} locale={locale} column={i + 2} />
@@ -231,7 +254,7 @@ const definition: SectionDefinition<Props> = {
     en: "Your appliances side by side at their real height, from the size on each product.",
     ar: "أجهزتك وحدة يم الثانية بطولها الحقيقي، من قياسات كل منتج.",
   },
-  showsWhen: { en: "Needs 3 products with a photo, a width and a height.", ar: "يحتاج 3 منتجات عليها صورة وعرض وارتفاع.", at: "products" },
+  showsWhen: { en: "Needs 2 products with a photo, a width and a height.", ar: "يحتاج منتجين على كل واحد صورة وعرض وارتفاع.", at: "products" },
   thumbnail: "/sections/counter_shelf.svg",
   valid_on: ["home"],
   schema,

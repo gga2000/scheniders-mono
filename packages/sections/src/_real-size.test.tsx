@@ -19,6 +19,7 @@ import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
 import { findFront, type Front } from "./looks/t2/enamel/find_front";
 import fit_finder from "./looks/t2/enamel/fit_finder";
+import { spaceRange } from "./looks/t2/enamel/fit_finder.client";
 import { findPiece, layPhoto, setUpright } from "./looks/t2/enamel/piece_photo.client";
 import product_size from "./looks/t2/enamel/product_size";
 import { STAGE_CROP } from "./looks/t2/page-skin";
@@ -164,8 +165,25 @@ describe("the kitchen", () => {
     }
   });
 
-  it("stays away until three products have a size", () => {
-    expect(draw(counter_shelf, { products: [kettle, fridge, mixer] }).innerHTML).toBe("");
+  it("needs two products with a size: beside one there is nothing to see it by", () => {
+    expect(draw(counter_shelf, { products: [kettle, mixer] }).innerHTML).toBe("");
+    const page = draw(counter_shelf, { products: [kettle, mixer, fridge] });
+    expect([...page.querySelectorAll("a.group")].map((a) => a.getAttribute("href"))).toEqual(["/products/fridge", "/products/kettle"]);
+  });
+
+  it("goes on past its last piece on either side, so a small one never stands before half an empty wall", () => {
+    const goesOn = (products: Product[]) => {
+      const page = draw(counter_shelf, { products });
+      const cupboards = [...page.querySelectorAll<HTMLElement>(".en-run")].map((run) => [run.parentElement?.style.marginInlineEnd || run.parentElement?.style.marginInlineStart, run.style.insetInlineEnd || run.style.insetInlineStart]);
+      cleanup();
+      return cupboards;
+    };
+    // Beside a run of cupboards they close up with it, beside a machine a little wall stays free.
+    const close = ["calc(var(--cm) * -4.2)", "0px"];
+    const apart = ["", "calc(var(--cm) * 4)"];
+    expect(goesOn([fridge, kettle])).toEqual([apart, close]);
+    expect(goesOn([fridge, oven])).toEqual([apart, apart]);
+    expect(goesOn([kettle, appliance("toaster", { dimensions: cm(28, 20) })])).toEqual([close, close]);
   });
 
   it("offers what fits the space the shopper sets", () => {
@@ -178,6 +196,39 @@ describe("the kitchen", () => {
     expect(screen.getByRole("button", { name: "oven" }).getAttribute("aria-pressed")).toBe("true");
     // The row stands at its start, where the one in the kitchen is.
     expect(row.scrollLeft).toBe(0);
+  });
+
+  it("asks it with one product too: it fits or it does not, and nothing below moves meanwhile", () => {
+    const page = draw(fit_finder, { products: [oven, mixer] });
+    // One of a kind has no row of others to choose from.
+    expect(page.querySelector("ul")).toBeNull();
+    const slider = screen.getByRole<HTMLInputElement>("slider");
+    const words = page.querySelectorAll('a[href="/products/oven"]')[1] as HTMLElement;
+    expect(words.textContent).toContain("250,000");
+    expect(words.closest(".invisible")).toBeNull();
+    fireEvent.change(slider, { target: { value: slider.min } });
+    expect(screen.getByText("ماكو شي يدخل بهالعرض")).toBeTruthy();
+    expect(words.isConnected).toBe(true);
+    expect(words.closest(".invisible")).not.toBeNull();
+    fireEvent.change(slider, { target: { value: slider.max } });
+    expect(screen.queryByText("ماكو شي يدخل بهالعرض")).toBeNull();
+    expect(words.closest(".invisible")).toBeNull();
+  });
+
+  it("lets the slider run from under the narrowest piece to over the widest one", () => {
+    const range = (...widths: number[]) => spaceRange(widths.map((width) => ({ width })));
+    for (const widths of [[60], [20], [15, 18], [20, 60, 91], [150], [34, 165]]) {
+      const { least, most } = range(...widths);
+      expect(least, `${widths}`).toBeLessThan(Math.min(...widths));
+      expect(most, `${widths}`).toBeGreaterThanOrEqual(Math.max(...widths) + 4);
+      expect(most - least, `${widths}`).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it("leaves out what is wider than the kitchen on a phone can show", () => {
+    expect(draw(fit_finder, { products: [appliance("chest", { dimensions: cm(180, 90) })] }).innerHTML).toBe("");
+    draw(fit_finder, { products: [appliance("tv", { dimensions: cm(145, 84) }), oven] });
+    expect(screen.getByRole("button", { name: "tv" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("has every piece standing there already, and asks for a large photo only once the slider rests", () => {

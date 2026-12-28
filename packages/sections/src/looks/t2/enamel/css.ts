@@ -2,7 +2,7 @@
 // enamel plate, the three things this shop is made of.
 
 import { FILLS_BOX } from "../kit";
-import { CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
+import { ARABIC, BOLD_AT_MOST, CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PHOTO_FROM_THE_EDGE, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
 import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 
 /** The photos the kitchen is made of: a shop with products of its own keeps them. */
@@ -14,6 +14,12 @@ const PHOTOS = "/example-products/looks/t2_enamel";
 const SHADE = 16;
 const shelf = (thick: number) =>
   `height:${thick + SHADE}px;background:url(${PHOTOS}/shelf.webp) 0 0/auto ${thick}px round no-repeat,linear-gradient(rgb(40 20 5/.26),rgb(40 20 5/.08) 45%,transparent) 0 ${thick}px/100% ${SHADE}px no-repeat`;
+
+/** The kitchen's floor in the shop's own colour, in the shade where it begins:
+ *  what is too heavy for a shelf stands on it. */
+const FLOOR_HIGH = 54;
+const FLOOR =
+  "linear-gradient(rgb(40 20 5/.34),rgb(40 20 5/.05) 40%,transparent 70%),repeating-conic-gradient(color-mix(in srgb,var(--bk-primary) 74%,var(--bk-surface)) 0 25%,color-mix(in srgb,var(--bk-primary) 14%,var(--bk-surface)) 0 50%) 50% 0/56px 36px";
 
 /** The light on an enamel plate: the page's own colour, a touch lighter in the
  *  upper part, on a cream page as on a dark one. */
@@ -106,7 +112,8 @@ canvas.en-way{opacity:0}
 /** A shop's photo as a print that stands on the shelf. */
 const PRINT = "border-radius:8px;background-color:color-mix(in srgb,var(--bk-surface) 45%,#fff);box-shadow:0 0 0 1px rgb(40 20 5/.1),0 3px 5px rgb(40 20 5/.34)";
 /** The first of the products that tower over a shelf (room.tsx). */
-const TOWER = ".en-cupboards>.en-tower:not(.en-tower~.en-tower)";
+const FIRST_TOWER = ".en-tower:not(.en-tower~.en-tower)";
+const TOWER = `.en-cupboards>${FIRST_TOWER}`;
 /** The last product has a phone's whole shelf to itself when the others stand
  *  there two by two: in an odd number of them, or with a tower, which has a row
  *  of its own, in an even one. When the tower is the last, it is the one before. */
@@ -115,10 +122,26 @@ const ALONE = `.en-cupboards>:is(${[
   ".en-tower~:last-child:nth-child(even)",
   ":nth-last-child(2):nth-child(odd):not(.en-tower,.en-tower~*):has(+.en-tower)",
 ].join()})`;
+/** A phone's row of two machines that are too heavy for a shelf, ours cut out of
+ *  their photo (`data-floor`), stands on the floor like the tower. A row begins
+ *  with an odd one, after the tower with an even one; the tower may stand
+ *  between the two of them. */
+const HEAVY = "[data-floor]";
+const FIRST_OF_TWO = `.en-cupboards>:is(:nth-child(odd):not(.en-tower,.en-tower~*),.en-tower~:nth-child(even))${HEAVY}`;
+const HEAVY_FIRST = [`+${HEAVY}:not(${FIRST_TOWER})`, `+${FIRST_TOWER}+${HEAVY}`].map((second) => `${FIRST_OF_TWO}:has(${second})`).join();
+const HEAVY_SECOND = [`${FIRST_OF_TWO}+${HEAVY}:not(${FIRST_TOWER})`, `${FIRST_OF_TWO}+${FIRST_TOWER}+${HEAVY}`].join();
+const HEAVY_ROW = [HEAVY_FIRST, HEAVY_SECOND, `${ALONE}${HEAVY}`].join();
+const under = (cards: string, part: string) => cards.replace(/,(?=\.en-cupboards)/g, `${part},`) + part;
+/** Their floor is one piece from edge to edge: the first one's, twice as wide as its half. */
+const ON_THE_FLOOR = `
+${under(HEAVY_ROW, ">.en-shelf")}{margin-block:-24px 0;height:${FLOOR_HIGH}px;background:${FLOOR}}
+${under(HEAVY_FIRST, ">.en-shelf")}{width:200%}
+${under(HEAVY_SECOND, ">.en-shelf")}{visibility:hidden}
+${under(HEAVY_ROW, ">.en-sized>img")}{scale:min(1,var(--high)/85)}
+`;
 /** A tower on a phone: it stands on the kitchen's floor and is as tall as two
  *  shelves, with its height drawn beside it and its words, larger, next to
- *  that. A photo with a ground of its own stands on a shelf, as a large print,
- *  and the price hangs from the shelf's edge as everywhere. */
+ *  that. A photo with a ground of its own stands on a shelf, as a large print. */
 const TOWER_CSS = `
 ${TOWER}{grid-column:1/-1;display:grid;grid-template:"photo ." 1fr "photo price" auto "photo words" auto "photo ." 1fr "floor floor" auto/47% 1fr;padding-bottom:30px}
 ${TOWER}>.en-inside{grid-area:photo;aspect-ratio:auto;height:min(96vw,430px);margin-inline:14px 22px}
@@ -127,12 +150,12 @@ ${TOWER}>.en-label{grid-area:price;justify-self:start;margin:0;padding:.35em .9e
 ${TOWER}>.en-label~div{grid-area:words;align-items:start;padding:14px 0 0;padding-inline-start:20px;text-align:-webkit-match-parent;text-align:match-parent}
 ${TOWER} h3{-webkit-line-clamp:5;font-family:var(--bk-font-display);font-size:27px;font-weight:700;line-height:1.35}
 ${TOWER}[data-long] h3{font-size:21px;line-height:1.45}
-${TOWER}:has(>.en-print){grid-template:"photo words" 1fr "floor floor" auto ". price" auto/54% 1fr}
+${TOWER}:has(>.en-print){grid-template:"photo ." 1fr "photo price" auto "photo words" auto "floor floor" auto/54% 1fr}
 ${TOWER}>.en-print{align-self:end;height:min(57vw,240px);margin-inline:14px 12px;background:none;box-shadow:none}
-${TOWER}>.en-print~.en-label{margin-top:-24px;margin-inline-start:-4px}
-${TOWER}>.en-print~.en-label~div{align-self:end;padding:0 0 26px;padding-inline-end:14px}
+${TOWER}>.en-print~.en-label{margin-inline-start:-4px}
+${TOWER}>.en-print~.en-label~div{padding:10px 0 24px;padding-inline:12px 14px}
 ${keepsShape(`${TOWER}>.en-print`, { drawn: PRINT, block: "end" })}
-${TOWER}>:not(.en-print)~.en-shelf{margin-block:-24px 0;height:54px;background:linear-gradient(rgb(40 20 5/.34),rgb(40 20 5/.05) 40%,transparent 70%),repeating-conic-gradient(color-mix(in srgb,var(--bk-primary) 74%,var(--bk-surface)) 0 25%,color-mix(in srgb,var(--bk-primary) 14%,var(--bk-surface)) 0 50%) 50% 0/56px 36px}
+${TOWER}>:not(.en-print)~.en-shelf{margin-block:-24px 0;height:${FLOOR_HIGH}px;background:${FLOOR}}
 ${TOWER}>:not(.en-print) .en-height{display:grid;place-items:center;position:absolute;inset-block:1% 4%;inset-inline-end:-22px;width:20px;background:linear-gradient(currentcolor 0 0) 50% 0/9px 1.5px no-repeat,linear-gradient(currentcolor 0 0) 50% 100%/9px 1.5px no-repeat,linear-gradient(currentcolor 0 0) 50% 0/1.5px calc(50% - 34px) no-repeat,linear-gradient(currentcolor 0 0) 50% 100%/1.5px calc(50% - 34px) no-repeat;color:var(--bk-primary-text)}
 ${TOWER} .en-height>span{writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;line-height:1}
 `;
@@ -160,8 +183,11 @@ ${keepsShape(".en-print", { drawn: PRINT, block: "end", crop: 0.12 })}
 .en-stand{animation:en-stand linear both;animation-timeline:view(block);animation-range:entry 0% entry 70%}
 }}
 ${evenWallCss(".en-cupboards")}
+.en-sized>img{scale:var(--share);transform-origin:50% 100%}
 ${ON_PHONE}{
+.en-sized>img{scale:min(1,var(--share)*1.37)}
 ${ALONE}{grid-column:1/-1}
+${ON_THE_FLOOR}
 ${TOWER_CSS}
 ${ALONE}:not(:first-child) .en-inside{aspect-ratio:3/2}
 ${ALONE}:not(:first-child) .en-print:has([data-photo-frame]){background:none;box-shadow:none}
@@ -209,6 +235,11 @@ export const ROOM = `
 .en-range::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:50%;background:linear-gradient(var(--bk-primary),var(--bk-primary)) 50% 7px/3px 13px no-repeat,radial-gradient(circle at 40% 30%,white,var(--bk-surface) 60%);box-shadow:inset 0 0 0 2.5px var(--bk-primary),0 3px 7px rgb(0 0 0/.28)}
 `;
 
+/** What the product of a page stands on. */
+const BOARD = "[data-gallery-stage]:has(img)::before";
+/** One of our cut-outs that is too heavy for a shelf (product_size.client.tsx knows its size). */
+const HEAVY_STAGE = `[data-store-root]:has(#real-size[data-stands=floor]) [data-gallery-stage]:has(img${CUT_OUT})`;
+
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
 [data-store-root]{--t2-name:clamp(34px,10vw,60px);--t2-own:.9;--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-field:color-mix(in srgb,var(--bk-surface) 40%,white);--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px;--t2-wide:92rem;--t2-side:2rem}
@@ -226,10 +257,13 @@ main>section:first-child{padding-top:36px}
 /* The product stands on the wall's own shelf: a cut-out on its board, a shop's photo as a print at its edge. */
 [data-gallery-stage]{isolation:isolate;overflow:visible;background-color:transparent;--in:14px}
 [data-gallery-stage]>div{border-radius:inherit}
-[data-gallery-stage]:has(img)::before{content:"";position:absolute;z-index:-1;left:calc(50% - 50vw);width:100vw;top:calc(100% - var(--in));${shelf(22)}}
+${BOARD}{content:"";position:absolute;z-index:-1;left:calc(50% - 50vw);width:100vw;top:calc(100% - var(--in));${shelf(22)}}
 [data-gallery-stage]:has(img${CUT_OUT}){--in:17px}
+${HEAVY_STAGE}{--in:30px}
+${HEAVY_STAGE}::before{height:${FLOOR_HIGH}px;background:${FLOOR}}
 [data-section-type="pdp_gallery"] img${CUT_OUT}{padding:4% 4% 0;object-position:50% 100%}
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"]) :not(h1,h2,[class*="material"]){font-family:var(--bk-font-body)!important}
+${BOLD_AT_MOST}
 ${PRODUCT_PAGE_CSS}
 @media (max-width:1023.98px){${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "6px", block: "end", crop: STAGE_CROP })}}
 [data-gallery-thumbs]{margin-top:30px}
@@ -243,8 +277,18 @@ dl[data-facts="plate"]{border:0;border-radius:20px;padding:15px 14px;${GLOSS};bo
 @media (min-width:1024px){
 [data-gallery-stage]{--in:18px}
 ${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "10px", under: "8px", block: "end", inline: "start" })}
-[data-gallery-stage]:has(img)::before{left:0;width:100%;${shelf(30)}}
+/* The board comes in from the wall beside the window's edge, and ends past the photo. */
+${BOARD}{left:0;width:100%;${shelf(30)}}
 [data-gallery-stage]:has(img${CUT_OUT}){--in:33px}
+@supports (grid-template-columns:subgrid){
+${PHOTO_FROM_THE_EDGE}
+[data-gallery-stage]:not(${ARABIC}):has(img)::before{left:-50vw;width:calc(100% + 50vw)}
+[data-gallery-stage]${ARABIC}:has(img)::before{width:calc(100% + 50vw)}
+}
+/* A shelf has an end, a floor fades out before the words. */
+[data-gallery-stage]{--ends:-90deg}
+[data-gallery-stage]${ARABIC}{--ends:90deg}
+${HEAVY_STAGE}::before{-webkit-mask-image:linear-gradient(var(--ends),transparent,#000 180px);mask-image:linear-gradient(var(--ends),transparent,#000 180px)}
 [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:7.25rem}
 [data-gallery-thumbs]{margin-top:36px}
 }

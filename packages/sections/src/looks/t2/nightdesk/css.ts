@@ -4,7 +4,7 @@
 
 import { foldsOver, UNFOLD } from "../fold";
 import { FILLS_BOX } from "../kit";
-import { behindHeader, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS, SMALL_PHOTOS, STAGE_PHOTO } from "../page-skin";
+import { behindHeader, BOLD_AT_MOST, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS, SMALL_PHOTOS, STAGE_PHOTO } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 import { SHADES, STRIP } from "./light";
 
@@ -307,6 +307,7 @@ export const NIGHT_CSS = `
 [data-pdp-info-plain] h1{line-height:calc(1.1em + 4px);font-weight:700}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--glow) 56%,transparent)}${ROOM}
+${BOLD_AT_MOST}
 ${PRODUCT_PAGE_CSS}${POOL}${SMALL_POOL}${BACKLIGHT}${takesTheLight(`:is([data-gallery-stage],[data-gallery-large],${SMALL_PHOTOS}) :has(>img[src*="t2_nightdesk"])`)}
 ${OPEN_ORDER_FORM}
 `;
