@@ -21,6 +21,10 @@ const PATHS = {
   cut: <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0-10 2.5 3M20 12l-3 2.5M12 20l-2.5-3M4 12l3-2.5" />,
   fasten: <path d="M8 3h8v4H8V3Zm2 4v11l2 3 2-3V7m-4 3.5 4-1.5m-4 5 4-1.5m-4 5 4-1.5" />,
   torch: <path d="M8 3h8v4l-2 3v11h-4V10L8 7V3Zm0 4h8m-4 6v2.5" />,
+  home: <path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4v-9.5Z" />,
+  apps: <path d="M4 4h6.5v6.5H4V4Zm9.5 0H20v6.5h-6.5V4ZM4 13.5h6.5V20H4v-6.5Zm9.5 0H20V20h-6.5v-6.5Z" />,
+  track: <path d="M3 6h11v11H3V6Zm11 4h4l3 3.5V17h-7v-7ZM7 20a1.75 1.75 0 1 0 0-3.5A1.75 1.75 0 0 0 7 20Zm10 0a1.75 1.75 0 1 0 0-3.5A1.75 1.75 0 0 0 17 20Z" />,
+  page: <path d="M6 3h8l4 4v14H6V3Zm3.5 9h5m-5 4h5" />,
   measure: <path d="M4 5h9a6 6 0 0 1 6 6v8H4V5Zm15 14h2.5M11 14.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />,
 } as const satisfies Record<string, ReactNode>;
 

@@ -19,7 +19,8 @@ import { DOORS, doorSchema, goodsBehind, openedPicks, resolveDoors, type Door } 
 import { cardFacts } from "../kit";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
-import type { Folder, FolderGood, Wallpaper } from "./folders.client";
+import { DUNES } from "./dunes";
+import type { Folder, FolderGood } from "./folders.client";
 import { Folders } from "./folders.lazy";
 
 const schema = z.object({
@@ -40,9 +41,6 @@ const defaultProps: Props = {
 const INSIDE = 6;
 /** Fewer products than this do not fill folders. */
 const ENOUGH = 8;
-
-const PHOTOS = "/example-products/looks/t2_volt";
-const DUNES: Wallpaper = { tall: `${PHOTOS}/wallpaper.webp`, wide: `${PHOTOS}/wallpaper-wide.webp`, own: false };
 
 function productsInShop(ctx: SectionRenderContext): number {
   return Math.max(ctx.products.length, new Set(Object.values(ctx.category_product_ids ?? {}).flat()).size);
@@ -77,7 +75,7 @@ function BentoLinks({ props, ctx }: { props: Props; ctx: SectionRenderContext })
       <Folders
         folders={doors.map((d) => toFolder(d, ctx))}
         heading={resolveI18n(props.heading_i18n, locale).trim()}
-        wallpaper={own ? { tall: own, wide: "", own: true } : DUNES}
+        wallpaper={own ? { tall: own, wide: "", own: true } : { ...DUNES, own: false }}
         locale={locale}
       />
     </>

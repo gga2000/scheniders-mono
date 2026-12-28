@@ -179,11 +179,26 @@ describe("a long category name", () => {
     // Two phones of one kind have the same photo.
     const twin = { ...product("p4"), image_url: product("p0").image_url };
     const many = [0, 1, 2, 3].map((n) => product(`p${n}`));
+    // Volt's name stands over its wallpaper, which is no product's photo.
     const photos = (products: Product[], category: Partial<Category> = {}) =>
-      [...draw(createElement(Head, { ctx: shop({ category: { ...LONG, ...category }, products }), count: products.length })).querySelectorAll("img")].map((img) => img.getAttribute("src"));
+      [...draw(createElement(Head, { ctx: shop({ category: { ...LONG, ...category }, products }), count: products.length })).querySelectorAll('img:not([src*="wallpaper"])')].map((img) => img.getAttribute("src"));
     expect(photos(many.slice(0, 1))).toEqual([]);
     expect(photos([...many, twin])).toEqual([]);
     for (const src of photos([...many, twin, product("p5")])) expect(src).toContain("p5.jpg");
+  });
+
+  it("stands in the sky of Volt's wallpaper, on the side it is read from", () => {
+    const Head = t2Looks.grids?.t2_volt?.CategoryHead;
+    if (!Head) throw new Error("no category head");
+    const sky = (locale: string) => {
+      const ctx = shop({ category: { ...LONG, description: "كل شي لجهازك" } });
+      const page = draw(createElement(Head, { ctx: { ...ctx, runtime: { ...ctx.runtime, locale } } as SectionRenderContext, count: 1 }));
+      return page.querySelector("h1")?.closest<HTMLElement>(".vt-sky");
+    };
+    expect(sky("ar")?.querySelector("img")?.getAttribute("src")).toContain("wallpaper-wide.webp");
+    expect(sky("ar")?.textContent).toBe("إكسسواراتكل شي لجهازك");
+    // The crest falls to the right: for words that start on the left it is turned round.
+    expect(["ar", "ku", "en"].map((locale) => sky(locale)?.dataset.side)).toEqual([undefined, undefined, "left"]);
   });
 
   it("stands on Livery's road sign, whose arrow points down to the products", () => {

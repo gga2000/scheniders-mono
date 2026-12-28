@@ -2,19 +2,19 @@
 
 // Volt's header and footer: four loose tiles on the silver ground (menu,
 // name, search, cart), and a footer that ends on the shop's name set as wide
-// as the page.
+// as the page. The menu: menu.tsx.
 
 import Image from "next/image";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLine, FootLinks, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { BUTTON_ON_INK, flow, QUIET_ON_INK, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
-import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
+import { VoltMenu } from "./menu";
 
 const TILE =
   "flex h-14 items-center justify-center rounded-[18px] bg-bk-surface-alt text-bk-ink transition-transform duration-bk-fast active:scale-95 motion-reduce:transition-none";
@@ -72,42 +72,7 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
           </StoreLink>
         )}
       </div>
-      <MenuPanel bar={bar} className="gap-1.5 bg-bk-surface p-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))]">
-        <div className="flex gap-1.5">
-          <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={cn(TILE, "w-14 bg-bk-ink text-bk-surface")}>
-            <T2Icon name="close" />
-          </button>
-          <StoreLink href="/search" onClick={bar.close} className={cn(TILE, "flex-1 justify-start gap-3 px-5 font-bk-body text-base text-bk-ink-soft")}>
-            <T2Icon name="search" />
-            {t2String("search", locale)}
-          </StoreLink>
-        </div>
-        <ul className="grid grid-cols-2 gap-1.5">
-          {(categories.length > 0
-            ? categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, image: c.image }))
-            : [{ href: "/products", label: t2String("all", locale), image: null }]
-          ).map((c, i, all) => (
-            <li key={c.href} className={cn(i === 0 && all.length % 2 === 1 && "col-span-2")}>
-              <StoreLink href={c.href} onClick={bar.close} className="relative flex h-32 items-start overflow-hidden rounded-[18px] bg-bk-surface-alt p-4 font-bk-display text-lg font-bold leading-tight">
-                {c.label}
-                {c.image && (
-                  <Image src={c.image} alt="" width={120} height={120} unoptimized={!isOptimizableImageHost(c.image)} className={cn("absolute end-0", isCutOut(c.image) ? "-bottom-3 h-24 w-24 object-contain" : "bottom-0 h-20 w-20 rounded-ss-[18px] object-cover")} />
-                )}
-              </StoreLink>
-            </li>
-          ))}
-        </ul>
-        <ul className="rounded-[18px] bg-bk-surface-alt px-5">
-          {bar.links.map((l) => (
-            <li key={l.href + l.label} className="border-b border-bk-ink/10 last:border-0">
-              <StoreLink href={l.href} onClick={bar.close} className="flex min-h-14 items-center justify-between font-bk-body text-[17px] font-medium">
-                {l.label}
-                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4 opacity-50" />
-              </StoreLink>
-            </li>
-          ))}
-        </ul>
-      </MenuPanel>
+      <VoltMenu bar={bar} categories={categories} />
     </header>
   );
 }

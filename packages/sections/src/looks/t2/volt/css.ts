@@ -230,6 +230,37 @@ const HOME_SCREEN = `
 [data-open] .vh-soft{opacity:1}
 [data-open] .vh-sharp{opacity:0}`;
 
+/** The menu: the same screen at night, its words white on it, its corners under
+ *  a thumb. What moves is a phone being unlocked. */
+const MENU = `
+.vh-menu{background:#0c0d0f;color:#fff}
+.vh-menu .vh-wall{background:linear-gradient(#0c0d0f,#25272b 40%)}
+.vh-menu .vh-land{top:24%}
+.vh-menu .vh-land img{filter:brightness(.62)}
+.vh-out{background-color:#fff;color:#111315}
+.vh-glass{background-color:rgb(255 255 255/.17)}
+/* As large as the screen's height lets every row stand over the dock. */
+.vh-apps{grid-template-columns:repeat(var(--cols),minmax(0,1fr));max-width:clamp(272px,calc(((100svh - var(--rest))/var(--rows) - 58px)*var(--cols) + 20px*var(--cols) + 12px),460px)}
+.vh-dock{grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-reduced-motion:no-preference){
+.vh-app{animation:vh-app .52s cubic-bezier(.2,.85,.25,1) both}
+.vh-menu .vh-land{animation:vh-land .8s cubic-bezier(.2,.85,.25,1) both;transform-origin:50% 100%}
+.vh-dock{animation:vh-dock .46s .06s cubic-bezier(.2,.85,.25,1) both}
+}
+@keyframes vh-app{from{opacity:0;transform:translate(calc(var(--x)*58px),calc(var(--y)*58px)) scale(1.35)}}
+@keyframes vh-land{from{transform:scale(1.16)}}
+@keyframes vh-dock{from{opacity:0;transform:translateY(40px)}}`;
+
+/** A category's page: its name in the sky over the same dunes. */
+const SKY = `
+.vt-sky{color:#111315;--land:112px}
+/* What the merchant wrote about the category is small: it keeps clear of the sand. */
+.vt-sky:has(p){padding-bottom:calc(var(--land) + 4px)}
+.vt-sky .vh-wall{background:linear-gradient(#c6c8ca,#e6e7e7 82%)}
+.vt-sky .vh-land{top:auto;height:var(--land)}
+.vt-sky[data-side="left"] .vh-land{transform:scaleX(-1)}
+@media (min-width:1024px){.vt-sky{--land:clamp(170px,16vw,250px)}}`;
+
 /** The page of a product: what the opening says about a device on its dark tile,
  *  every product says on the same one, right under its photo. The numbers
  *  (spec_bar.tsx) and the name with its price are two sections; one after the
@@ -251,7 +282,7 @@ ${NAME}>section{margin-inline:0;margin-top:0;padding:24px 28px 28px!important}
 }`;
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const VOLT_PARTS = `${DARK_COLOURS}${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}
+export const VOLT_PARTS = `${DARK_COLOURS}${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}${MENU}${SKY}
 @keyframes volt-in{from{opacity:0;transform:translateY(18px)}}
 @keyframes volt-photo{from{transform:scale(1.08)}}
 @media (prefers-reduced-motion:no-preference){

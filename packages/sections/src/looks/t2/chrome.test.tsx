@@ -128,6 +128,38 @@ describe("the menu", () => {
     expect(menu(id, nine)).toHaveLength(8);
   });
 
+  it("of Volt is a phone's home screen: an app for every category, the shop's own links in the dock", () => {
+    const categories = [
+      { id: "c1", href: "/categories/phones", label: "موبايلات", count: 3, image: "https://shop.supabase.co/storage/v1/object/public/phone.jpg" },
+      { id: "c2", href: "/categories/audio", label: "سماعات", count: 2, image: null },
+    ];
+    const nav_links = [...siteHeader.defaultProps.nav_links, { label_i18n: { ar: "منو احنا", en: "About us" }, href: "/about" }];
+    const open = (shown: typeof categories) => {
+      cleanup();
+      render(
+        <StoreBaseProvider base="">
+          <VoltHeader props={{ ...siteHeader.defaultProps, nav_links }} ctx={ctx} categories={shown} />
+        </StoreBaseProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "القائمة" }));
+      const rows = (selector: string) => [...screen.getByRole("dialog").querySelectorAll<HTMLAnchorElement>(`${selector} a`)];
+      return { apps: rows(".vh-apps"), dock: rows(".vh-dock") };
+    };
+    const { apps, dock } = open(categories);
+    expect(apps.map((a) => [a.getAttribute("href"), a.querySelector(".vh-label")?.textContent, a.querySelectorAll("img").length])).toEqual([
+      ["/categories/phones", "موبايلات", 1],
+      // Without a photo it has its first letter, as a product has.
+      ["/categories/audio", "سماعات", 0],
+    ]);
+    expect(dock.map((a) => a.textContent)).toEqual([...siteHeader.defaultProps.nav_links.map((l) => l.label_i18n.ar), "منو احنا"]);
+    // Every page the shop has by itself has a sign of its own.
+    expect(new Set(dock.map((a) => a.querySelector("path")?.getAttribute("d"))).size).toBe(dock.length);
+    fireEvent.click(screen.getByRole("button", { name: "سدّ" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // A shop with no categories yet still has one app to tap.
+    expect(open([]).apps.map((a) => a.getAttribute("href"))).toEqual(["/products"]);
+  });
+
   it.each(["t2_nightdesk", "t2_workshop"])("of %s says how many products each holds, but not while one holds a single product", (id) => {
     expect(menu(id, [12, 5, 30]).map((row) => row.replace(/\D/g, ""))).toEqual(["12", "5", "30"]);
     cleanup();

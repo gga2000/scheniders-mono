@@ -6,10 +6,10 @@
 import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
-import { formatPriceParts, formatCount, formatPercent } from "../../../helpers/format";
+import { formatPriceParts, formatPercent } from "../../../helpers/format";
 import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
-import { readingTextClass } from "../../../helpers/reading";
+import { readingTextClass, readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
@@ -19,6 +19,7 @@ import { isCutOut, OWN_BOX, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { VOLT_PARTS, VOLT_WALL } from "./css";
+import { Dunes } from "./dunes";
 
 /** A circle; on a computer's large tiles the wall opens it into a pill with its word. */
 const ADD = "vt-add inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full font-bk-body text-[16px] font-bold [&>span]:hidden";
@@ -142,7 +143,7 @@ export const voltGrid: LookGrid = {
       )}
     </div>
   ),
-  CategoryHead: ({ ctx, count }) => {
+  CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
     const photo = ctx.category?.banner_url || ctx.category?.image_url;
     // Without a photo of its own it borrows one from further down its wall: the
@@ -153,10 +154,8 @@ export const voltGrid: LookGrid = {
     return (
       <div className={cn("vt-lead mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
         <Paint look="volt" css={VOLT_PARTS} />
-        <div className="flex min-h-44 min-w-0 flex-[1.7] flex-col justify-between rounded-[24px] bg-bk-primary p-5 text-bk-on-primary lg:min-h-72 lg:flex-[3] lg:p-9">
-          <bdi className="self-end font-bk-body text-[17px] font-bold tabular-nums lg:text-[26px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
-            {count}
-          </bdi>
+        <div data-side={readsRtl(locale) ? undefined : "left"} className="vt-sky relative isolate flex min-h-48 min-w-0 flex-[1.7] flex-col overflow-hidden rounded-[24px] p-5 pb-[84px] lg:min-h-80 lg:flex-[3] lg:px-9 lg:pb-[clamp(110px,10vw,170px)] lg:pt-8">
+          <Dunes photo="wide" sizes="(max-width:1024px) 160vw, 96vw" />
           <div className={TITLE_BOX}>
             <h1 className="text-balance font-bk-display text-[34px] font-bold leading-[1.2] lg:text-[80px]" style={wholeWords(ctx.category?.name ?? "", alone ? "clamp(56px,9vw,130px)" : "clamp(40px,6.7vw,96px)")}>
               {ctx.category?.name}

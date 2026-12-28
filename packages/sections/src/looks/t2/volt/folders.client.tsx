@@ -14,6 +14,7 @@ import { useStill } from "../../t5/press";
 import { T2Icon } from "../icons";
 import { flow, longLine, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
+import { AppTile } from "./app-tile";
 import type { LocaleCode } from "@scheniders/shared";
 
 export interface FolderGood {
@@ -80,18 +81,6 @@ function fly(el: Element, from: Element): Animation {
 
 const appear = (el: Element): Animation => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], WORDS);
 
-/** A product's picture, as a phone draws an app. `before`: the size it had in the
- *  folder; that file is there already and stands in until the larger one is. */
-function Tile({ good, sizes, before }: { good: FolderGood; sizes: string; before?: string }) {
-  const room = cn(isCutOut(good.image) && "p-[11%]");
-  return (
-    <span className="vh-tile vh-round relative block aspect-square overflow-hidden">
-      {before && <Pic src={good.image} alt="" sizes={before} className={room} />}
-      <Pic src={good.image} alt="" name={good.name} sizes={sizes} className={room} />
-    </span>
-  );
-}
-
 function Face({ folder }: { folder: Folder }) {
   const { goods, photo, label } = folder;
   if (photo || goods.length === 0) {
@@ -107,14 +96,14 @@ function Face({ folder }: { folder: Folder }) {
     <span data-face={Math.min(goods.length, FACE)} className="vh-face absolute">
       {large.map((g, k) => (
         <span key={g.id} data-mini={k} className="vh-round block">
-          <Tile good={g} sizes={littleOf(goods)} />
+          <AppTile src={g.image} name={g.name} sizes={littleOf(goods)} />
         </span>
       ))}
       {packed && (
         <span className="vh-cluster grid grid-cols-2">
           {goods.slice(FACE - 1, FACE * 2 - 1).map((g, k) => (
             <span key={g.id} data-mini={FACE - 1 + k} className="vh-round block">
-              <Tile good={g} sizes={LITTLE} />
+              <AppTile src={g.image} name={g.name} sizes={LITTLE} />
             </span>
           ))}
         </span>
@@ -141,7 +130,7 @@ function OpenFolder({ folder, onShut, locale }: { folder: Folder; onShut: () => 
             <li key={g.id} className="min-w-0 [container-type:inline-size]">
               <StoreLink href={g.href} className={cn("block", g.soldOut && "opacity-60")}>
                 <span data-good={k} className="vh-round block">
-                  <Tile good={g} sizes="(max-width:1024px) 144px, 260px" before={littleOf(goods)} />
+                  <AppTile src={g.image} name={g.name} sizes="(max-width:1024px) 144px, 260px" before={littleOf(goods)} />
                 </span>
                 <span data-words="" className="mt-2 block">
                   <span className={cn("line-clamp-2 text-balance pb-[.1em] font-bk-body text-[13px] font-medium leading-[1.5] lg:text-[16px]", readingTextClass(locale))}>{g.name}</span>
