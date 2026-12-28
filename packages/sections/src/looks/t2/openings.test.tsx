@@ -180,6 +180,21 @@ describe("Volt: the flash", () => {
     expect(opening(open(device_stage, [product("a", own("a")), ...phone]))).toContain(own("a"));
   });
 
+  it("leaves room on the screen for the dots under several photos, and gives it to a photo that stands alone", () => {
+    const beside = (products: Product[]) => {
+      const page = open(device_stage, products);
+      const [, phones, computers] = /\[--round:(\d+)px\] lg:\[--round:(\d+)px\]/.exec(the(page, "section").className) ?? [];
+      const dots = page.querySelectorAll("button[aria-current]").length;
+      cleanup();
+      return { dots, phones: Number(phones), computers: Number(computers) };
+    };
+    const alone = beside([product("a", own("a"))]);
+    const several = beside([product("a", own("a")), product("b", own("b"))]);
+    expect([alone.dots, several.dots]).toEqual([0, 2]);
+    expect(several.phones).toBeGreaterThan(alone.phones);
+    expect(several.computers).toBeGreaterThan(alone.computers);
+  });
+
   it("darkens a shop's own photo too, without our night photo over it", () => {
     const page = open(device_stage, [product("a", own("a"))]);
     fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));

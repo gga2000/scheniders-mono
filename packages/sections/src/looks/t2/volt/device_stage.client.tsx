@@ -65,7 +65,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
   const own = !ours;
   const enter = first && "volt-photo";
   return (
-    <article ref={card} data-lit={light.lit || undefined} className={cn("vt-slide grid min-h-[max(460px,min(calc(100svh_-_var(--t2-over,0px)_-_80px),780px))] w-full shrink-0 snap-center gap-1.5 lg:min-h-[max(470px,min(calc(100svh_-_var(--t2-over,0px)_-_96px),820px))] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", onPhoto ? "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_1fr_auto]", own && "max-lg:flex max-lg:flex-col")}>
+    <article ref={card} data-lit={light.lit || undefined} className={cn("vt-slide grid min-h-[max(460px,min(calc(100svh_-_var(--t2-over,0px)_-_var(--round)),780px))] w-full shrink-0 snap-center gap-1.5 lg:min-h-[max(470px,min(calc(100svh_-_var(--t2-over,0px)_-_var(--round)),820px))] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", onPhoto ? "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_1fr_auto]", own && "max-lg:flex max-lg:flex-col")}>
       <div
         ref={room}
         {...(torch ? light.hold : {})}
@@ -164,8 +164,10 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
 
 export function DeviceStageClient({ slides, cta, torch, locale }: { slides: StageSlide[]; cta: string; torch: boolean; locale: LocaleCode }) {
   const { ref, active, go } = useSnap(slides.length);
+  // What the screen holds besides a slide: the bar, and the dots that say there are more.
+  const round = slides.length > 1 ? "[--round:104px] lg:[--round:112px]" : "[--round:80px] lg:[--round:96px]";
   return (
-    <section className={cn("relative px-2 lg:px-4", flow(locale))}>
+    <section className={cn("relative px-2 lg:px-4", round, flow(locale))}>
       <div ref={ref} className="volt-track mx-auto flex max-w-[92rem] snap-x snap-mandatory gap-1.5 overflow-x-auto lg:gap-2">
         {slides.map((s, i) => (
           <Slide key={s.id} slide={s} first={i === 0} torch={torch && i === 0} cta={cta} locale={locale} />

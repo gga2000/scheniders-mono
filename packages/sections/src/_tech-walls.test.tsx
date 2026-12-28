@@ -196,9 +196,11 @@ describe("Enamel's machines that are too heavy for a shelf", () => {
   const twice = cardsWhose("width:200%");
   const fromTheStart = cardsWhose("margin-inline-start:-100%");
   const hidden = cardsWhose("visibility:hidden");
-  const board = cardsWhose("z-index:1");
+  const onTheWall = cardsWhose("z-index:1");
+  /** Every card whose shelf or whose machine is hung this high on the wall. */
+  const hung = rules.filter((r) => r.selector.includes("[data-floor]") && r.body.startsWith("translate:0 -")).flatMap((r) => r.selector.split(/,(?=\.en-cupboards)/));
 
-  it("stand on a phone's floor, one strip from edge to edge, and what is light beside one stands there on a board", () => {
+  it("stand on a phone's floor, one strip from edge to edge, and what is light beside one stands on a wall shelf over it", () => {
     for (const n of [1, 2, 3, 4, 5, 6]) {
       for (const tower of [0, ...COUNTS.slice(0, n)]) {
         const rows = layOut(tilesOf(ENAMEL_PARTS, "en-cupboards", ON_PHONE, 2, n, tower ? [tower] : []), 2, true);
@@ -222,10 +224,18 @@ describe("Enamel's machines that are too heavy for a shelf", () => {
           expect(standing(twice), which).toEqual([...both.map(([a]) => a), ...heavyFirst.map(([a]) => a), ...lightFirst.map(([, b]) => b)].sort());
           expect(standing(fromTheStart), which).toEqual(lightFirst.map(([, b]) => b).sort());
           expect(standing(hidden), which).toEqual(both.map(([, b]) => b).sort());
-          expect(standing(board), which).toEqual([...heavyFirst.map(([, b]) => b), ...lightFirst.map(([a]) => a)].sort());
+          expect(standing(onTheWall), which).toEqual([...heavyFirst.map(([, b]) => b), ...lightFirst.map(([a]) => a)].sort());
         }
       }
     }
+  });
+
+  it("leaves a light thing's shelf under it when it is hung on the wall, and a framed photo's where it was", () => {
+    for (const card of onTheWall) {
+      expect(hung).toContain(`${card}>.en-inside:not(.en-print)`);
+      expect(hung).toContain(`${card}>.en-inside:not(.en-print)+.en-shelf`);
+    }
+    expect(hung).toHaveLength(2 * onTheWall.length);
   });
 
   it("are our own cut-outs from 60 cm up; a shop's photo keeps the shelf, for its own floor is in it", () => {

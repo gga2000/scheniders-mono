@@ -162,8 +162,8 @@ const deskEnds = (edge: number): string => `linear-gradient(to top,${RUNS_OUT.ma
  *  takes the light of the room to that one, and the button says its name and
  *  price in the place of the ways in, which keep their room under it. The light
  *  walks from one thing to the next where the browser knows the numbers. */
-const POOL_AT = "radial-gradient(max(calc(var(--nd-w)*.9%),17%) max(calc(var(--nd-h)*.95%),12%) at calc((var(--nd-l) + var(--nd-w)/2)*1%) calc((var(--nd-t) + var(--nd-h)/2)*1%),#000 42%,rgb(0 0 0/calc(.62 + .38*var(--nd-rest))) 64%,rgb(0 0 0/calc(.18 + .82*var(--nd-rest))) 86%,rgb(0 0 0/var(--nd-rest)))";
-const NUMBERS = ["l", "t", "w", "h", "rest"].map((name) => `--nd-${name}`);
+const POOL_AT = "radial-gradient(max(calc(var(--nd-w)*.9%),17%) max(calc(var(--nd-h)*.8%),var(--low,12%)) at calc((var(--nd-l) + var(--nd-w)/2)*1%) calc((var(--nd-t) + var(--nd-h)/2)*1%),#000 42%,rgb(0 0 0/calc(.62 + .38*var(--nd-rest))) 64%,rgb(0 0 0/calc(.18 + .82*var(--nd-rest))) 86%,rgb(0 0 0/var(--nd-rest)))";
+const NUMBERS = ["l", "t", "w", "h", "rest", "lift"].map((name) => `--nd-${name}`);
 const TOUCHED = `
 ${NUMBERS.map((name) => `@property ${name}{syntax:"<number>";inherits:true;initial-value:1}`).join("")}
 .nd-spots{pointer-events:none}
@@ -178,13 +178,16 @@ ${LEDS}
 [data-held]>.nd-spots>.nd-spot::after{opacity:.5}
 [data-held]>.nd-spots>.nd-spot[aria-current]::after{opacity:0}
 @media (hover:hover){.nd-spot:hover::after{scale:1.3}}
-[data-touched]>.nd-room>.nd-lamp{--lamp:${POOL_AT}}
-.nd-lamp{--nd-rest:1}
-[data-held]>.nd-room>.nd-lamp{--nd-rest:.2}
+[data-touched]>.nd-room>.nd-lamp{--lamp:${POOL_AT};filter:brightness(var(--nd-lift))}
+.nd-lamp{--nd-rest:1;--nd-lift:1}
+[data-held]>.nd-room>.nd-lamp{--nd-rest:calc(.2/var(--nd-lift))}
+/* What lies on the desk has the glow of the wall right over it: a lower light, and a brighter one. */
+:is([data-touched=keyboard],[data-touched=mouse])>.nd-room{--low:6.6%}
+[data-held]:is([data-touched=keyboard],[data-touched=mouse])>.nd-room>.nd-lamp{--nd-lift:2.4}
 [data-held]>.nd-ways>:not(.nd-held){visibility:hidden}
 .nd-held{position:absolute;inset:0}
 @media (min-width:1280px){.nd-held{inset-inline-end:auto;width:max(100%,340px)}}
-@media (prefers-reduced-motion:no-preference){.nd-lamp{transition:--nd-rest .5s}[data-held]>.nd-room>.nd-lamp{transition:${NUMBERS.map((name) => `${name} .5s cubic-bezier(.3,.7,.2,1)`).join(",")}}.nd-held>*{animation:nd-up .35s cubic-bezier(.2,.8,.2,1)}}`;
+@media (prefers-reduced-motion:no-preference){.nd-lamp{transition:--nd-rest .5s,--nd-lift .5s}[data-held]>.nd-room>.nd-lamp{transition:${NUMBERS.map((name) => `${name} .5s cubic-bezier(.3,.7,.2,1)`).join(",")}}.nd-held>*{animation:nd-up .35s cubic-bezier(.2,.8,.2,1)}}`;
 /** The opening's own desk. The photo stands so that the desk's front edge lies
  *  just over the strip of light, whatever the window: below the edge the photo
  *  falls off to black, and its box may go on under the words. --h is the

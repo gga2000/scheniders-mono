@@ -135,16 +135,20 @@ const inOneRow = (first: string, second: string) => {
   return { first: next.map((it) => `${begins}:has(${it})`), second: next.map((it) => begins + it) };
 };
 const [BOTH, HEAVY_LIGHT, LIGHT_HEAVY] = [inOneRow(HEAVY, HEAVY), inOneRow(HEAVY, LIGHT), inOneRow(LIGHT, HEAVY)];
-const under = (cards: readonly string[]) => cards.map((card) => `${card}>.en-shelf`).join();
+const under = (cards: readonly string[], place = "") => cards.map((card) => `${card}>${place}.en-shelf`).join();
+/** The light one of such a row. */
+const LIGHT_ONE = [...HEAVY_LIGHT.second, ...LIGHT_HEAVY.first];
 /** Their floor is one piece from edge to edge: that of one of them, twice as wide
- *  as its half. What is light stands on the same floor, on a board of its own. */
+ *  as its half. What is light stands beside it on a small shelf on the wall, high
+ *  enough to see the wall under it; a print, as tall as its place, on a board. */
 const ON_THE_FLOOR = `
 @supports selector(:has(a)){
 .en-cupboards>${HEAVY}>.en-shelf{margin-block:-24px 0;height:${FLOOR_HIGH}px;background:${FLOOR}}
 ${under([...BOTH.first, ...HEAVY_LIGHT.first, ...LIGHT_HEAVY.second])}{width:200%}
 ${under(LIGHT_HEAVY.second)}{margin-inline-start:-100%}
 ${under(BOTH.second)}{visibility:hidden}
-${under([...HEAVY_LIGHT.second, ...LIGHT_HEAVY.first])}{z-index:1;margin-inline:var(--side,11%);border-radius:3px 3px 0 0}
+${under(LIGHT_ONE)}{z-index:1;margin-inline:var(--side,11%);border-radius:3px}
+${LIGHT_ONE.map((card) => `${card}>.en-inside:not(.en-print)`).join()},${under(LIGHT_ONE, ".en-inside:not(.en-print)+")}{translate:0 -54px}
 .en-print~.en-shelf{--side:3%}
 }
 `;
