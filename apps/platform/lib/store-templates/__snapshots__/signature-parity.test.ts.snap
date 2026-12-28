@@ -779,6 +779,7 @@ exports[`scheniders_signature parity > produces the same config as before the di
             "heading_i18n": {
               "ar": "التفاصيل",
               "en": "Details",
+              "ku": "وردەکاری",
             },
             "layout": "stacked",
             "start_collapsed": false,
@@ -1104,6 +1105,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "empty_state_message_i18n": {
               "ar": "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
               "en": "Nothing matches that name. Try a shorter word.",
+              "ku": "هیچ بەرهەمێکمان بەم ناوە نەدۆزییەوە. وشەیەکی کورتتر تاقی بکەرەوە.",
             },
           },
           "enabled": true,
@@ -1138,6 +1140,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "heading_i18n": {
               "ar": "ملخّص الطلب",
               "en": "Order summary",
+              "ku": "پوختەی داواکاری",
             },
             "show_promo_input": false,
           },
@@ -1154,6 +1157,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
                 "label_i18n": {
                   "ar": "الدفع عند الاستلام",
                   "en": "Cash on delivery",
+                  "ku": "پارەدان لە کاتی وەرگرتن",
                 },
               },
               {
@@ -1162,6 +1166,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
                 "label_i18n": {
                   "ar": "توصيل لكل المحافظات",
                   "en": "Delivery across Iraq",
+                  "ku": "گەیاندن بۆ هەموو پارێزگاکان",
                 },
               },
             ],
@@ -1176,11 +1181,13 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "primary_label_i18n": {
               "ar": "كمّل طلبك",
               "en": "Finish your order",
+              "ku": "داواکارییەکەت تەواو بکە",
             },
             "secondary_kind": "whatsapp",
             "secondary_label_i18n": {
               "ar": "تواصل",
               "en": "Chat",
+              "ku": "پەیوەندی",
             },
             "show_product_price": false,
             "show_total": false,
@@ -1199,10 +1206,12 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "call_promise_i18n": {
               "ar": "راح نتواصل وياك حتى نأكد طلبك",
               "en": "We'll contact you to confirm your order",
+              "ku": "بۆ پشتڕاستکردنەوە پەیوەندیت پێوە دەکەین",
             },
             "call_promise_note_i18n": {
               "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
               "en": "Nothing to pay now. You pay the courier when your order arrives.",
+              "ku": "ئێستا هیچ نادەیت، کاتێک داواکارییەکەت گەیشت پارە بە گەیەنەر دەدەیت.",
             },
             "payment_methods": [
               "cod",
@@ -1220,10 +1229,12 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "cod_note_i18n": {
               "ar": "تدفع نقداً لما يوصلك الطلب.",
               "en": "You pay cash when your order arrives.",
+              "ku": "کاتێک داواکارییەکەت گەیشت بە کاش پارە دەدەیت.",
             },
             "heading_i18n": {
               "ar": "ملخّص الطلب",
               "en": "Order summary",
+              "ku": "پوختەی داواکاری",
             },
             "show_thumbnails": true,
             "sticky": true,
@@ -1241,6 +1252,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
                 "label_i18n": {
                   "ar": "الدفع عند الاستلام",
                   "en": "Cash on delivery",
+                  "ku": "پارەدان لە کاتی وەرگرتن",
                 },
               },
               {
@@ -1249,6 +1261,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
                 "label_i18n": {
                   "ar": "توصيل لكل المحافظات",
                   "en": "Delivery across Iraq",
+                  "ku": "گەیاندن بۆ هەموو پارێزگاکان",
                 },
               },
             ],
@@ -1267,58 +1280,72 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "call_promise_i18n": {
               "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
               "en": "We'll contact you on your number to confirm your order and address before it ships.",
+              "ku": "پێش ناردنی، لەسەر ژمارەکەت پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوەی داواکاری و ناونیشانەکە.",
             },
             "continue_label_i18n": {
               "ar": "كمّل التسوّق",
               "en": "Continue shopping",
+              "ku": "بەردەوام بە لە بازاڕکردن",
             },
             "copied_label_i18n": {
               "ar": "انتسخ",
               "en": "Copied",
+              "ku": "کۆپی کرا",
             },
             "copy_label_i18n": {
               "ar": "انسخ",
               "en": "Copy",
+              "ku": "کۆپی بکە",
             },
             "eta_label_i18n": {
               "ar": "وقت التوصيل",
               "en": "Estimated delivery",
+              "ku": "کاتی گەیاندن",
             },
             "eyebrow_i18n": {
               "ar": "طلبك وصلنا",
               "en": "We have your order",
+              "ku": "داواکارییەکەتمان پێ گەیشت",
             },
             "heading_i18n": {
               "ar": "شكراً على طلبك",
               "en": "Thank you for your order",
+              "ku": "سوپاس بۆ داواکارییەکەت",
             },
             "heading_named_i18n": {
               "ar": "شكراً {name}",
               "en": "Thanks, {name}",
+              "ku": "سوپاس {name}",
             },
             "order_label_i18n": {
               "ar": "رقم الطلب",
               "en": "Order number",
+              "ku": "ژمارەی داواکاری",
             },
             "recap_heading_i18n": {
               "ar": "ملخّص طلبك",
               "en": "Your order",
+              "ku": "پوختەی داواکارییەکەت",
             },
             "referral_body_i18n": {
               "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
               "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered.",
+              "ku": "کۆدەکە بۆ هاوڕێیەک بنێرە: ئەو لە یەکەم داواکاریدا {discount} داشکاندن وەردەگرێت، و تۆش کاتێک داواکارییەکەی گەیشت {points} وەردەگریت.",
             },
             "referral_heading_i18n": {
               "ar": "عندك رمز تشاركه",
               "en": "You have a code to share",
+              "ku": "کۆدێکت هەیە بۆ هاوبەشکردن",
             },
             "referral_share_label_i18n": {
               "ar": "شارك على واتساب",
               "en": "Share on WhatsApp",
+              "ku": "لە واتسئاپ هاوبەشی بکە",
             },
             "referral_share_message_i18n": {
               "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
               "en": "Order from {store} with my code {code} for {discount} off your first order: {link}",
+              "ku": "لە {store} داوا بکە و کۆدەکەم {code} بەکاربهێنە، لە یەکەم داواکاریت {discount} داشکاندن وەردەگریت: {link}",
             },
             "show_order_recap": true,
             "steps": [
@@ -1326,52 +1353,63 @@ You may keep and test the perfume for a full week from delivery; if the experien
                 "body_i18n": {
                   "ar": "نراجع وياك الطلب والعنوان.",
                   "en": "We double-check your order and address with you.",
+                  "ku": "لەگەڵت لە داواکاری و ناونیشانەکە دڵنیا دەبینەوە.",
                 },
                 "title_i18n": {
                   "ar": "نتواصل وياك حتى نأكد",
                   "en": "We contact you to confirm",
+                  "ku": "پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوە",
                 },
               },
               {
                 "body_i18n": {
                   "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
                   "en": "We pack it with care and hand it to the courier.",
+                  "ku": "بە باشی دەیپێچینەوە و دەیدەینە گەیەنەر.",
                 },
                 "title_i18n": {
                   "ar": "نجهّز طلبك",
                   "en": "We prepare your order",
+                  "ku": "داواکارییەکەت ئامادە دەکەین",
                 },
               },
               {
                 "body_i18n": {
                   "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
                   "en": "You pay the courier in cash, nothing upfront.",
+                  "ku": "بە کاش پارە بە گەیەنەر دەدەیت، و پێش ئەوە هیچ نادەیت.",
                 },
                 "title_i18n": {
                   "ar": "تستلم وتدفع عند الباب",
                   "en": "You receive and pay at the door",
+                  "ku": "لەبەر دەرگا وەریدەگریت و پارە دەدەیت",
                 },
               },
             ],
             "steps_heading_i18n": {
               "ar": "شنو يصير هسه؟",
               "en": "What happens next",
+              "ku": "ئێستا چی دەبێت؟",
             },
             "total_label_i18n": {
               "ar": "المجموع",
               "en": "Total",
+              "ku": "کۆی گشتی",
             },
             "track_label_i18n": {
               "ar": "تتبّع طلبك",
               "en": "Track your order",
+              "ku": "شوێن داواکارییەکەت بکەوە",
             },
             "whatsapp_label_i18n": {
               "ar": "راسلنا واتساب",
               "en": "Message us on WhatsApp",
+              "ku": "لە واتسئاپ نامەمان بۆ بنێرە",
             },
             "whatsapp_message_i18n": {
               "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
               "en": "Hi! I have a question about my order {order}",
+              "ku": "سڵاو، پرسیارێکم هەیە دەربارەی داواکارییەکەم، ژمارە {order}",
             },
           },
           "enabled": true,
@@ -1383,22 +1421,27 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "accept_label_i18n": {
               "ar": "إي، ضيفها",
               "en": "Yes, add it",
+              "ku": "بەڵێ، زیادی بکە",
             },
             "accepted_i18n": {
               "ar": "انضافت لطلبك. مجموع طلبك هسه {total}",
               "en": "Added. Your order total is now {total}",
+              "ku": "بۆ داواکارییەکەت زیاد کرا. ئێستا کۆی گشتی {total}",
             },
             "decline_label_i18n": {
               "ar": "لا، شكراً",
               "en": "No thanks",
+              "ku": "نەخێر، سوپاس",
             },
             "eyebrow_i18n": {
               "ar": "عرض لمرة وحدة — خصم {discount}٪",
               "en": "One-time offer — {discount}% off",
+              "ku": "ئۆفەری یەکجارە: {discount}٪ داشکاندن",
             },
             "heading_i18n": {
               "ar": "تضيفها على نفس الطلب؟",
               "en": "Add it to this order?",
+              "ku": "بیخەیتە سەر هەمان داواکاری؟",
             },
             "max_offers": 2,
           },
@@ -1413,6 +1456,7 @@ You may keep and test the perfume for a full week from delivery; if the experien
             "heading_i18n": {
               "ar": "وصل جديد",
               "en": "Just dropped",
+              "ku": "تازە گەیشتووە",
             },
             "manual_product_ids": [],
             "mode": "auto",
@@ -1826,11 +1870,13 @@ Address: Iraq - Baghdad - Zayouna",
             "eyebrow_i18n": {
               "ar": "السياسات",
               "en": "Policies",
+              "ku": "ڕێساکان",
             },
             "heading_i18n": {},
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",
+              "ku": "دواین نوێکردنەوە",
             },
           },
           "enabled": true,
@@ -1918,6 +1964,7 @@ Address: Iraq - Baghdad - Zayouna",
             "eyebrow_i18n": {
               "ar": "السياسات",
               "en": "Policies",
+              "ku": "ڕێساکان",
             },
             "heading_i18n": {
               "ar": "سياسة الشحن",
@@ -1926,6 +1973,7 @@ Address: Iraq - Baghdad - Zayouna",
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",
+              "ku": "دواین نوێکردنەوە",
             },
           },
           "enabled": true,
@@ -1967,6 +2015,7 @@ Address: Iraq - Baghdad - Zayouna",
             "eyebrow_i18n": {
               "ar": "السياسات",
               "en": "Policies",
+              "ku": "ڕێساکان",
             },
             "heading_i18n": {
               "ar": "سياسة الاسترجاع",
@@ -1976,6 +2025,7 @@ Address: Iraq - Baghdad - Zayouna",
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",
+              "ku": "دواین نوێکردنەوە",
             },
           },
           "enabled": true,
@@ -2029,6 +2079,7 @@ Address: Iraq - Baghdad - Zayouna",
             "eyebrow_i18n": {
               "ar": "السياسات",
               "en": "Policies",
+              "ku": "ڕێساکان",
             },
             "heading_i18n": {
               "ar": "سياسة الخصوصية",
@@ -2038,6 +2089,7 @@ Address: Iraq - Baghdad - Zayouna",
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",
+              "ku": "دواین نوێکردنەوە",
             },
           },
           "enabled": true,
@@ -2097,6 +2149,7 @@ Address: Iraq - Baghdad - Zayouna",
             "eyebrow_i18n": {
               "ar": "السياسات",
               "en": "Policies",
+              "ku": "ڕێساکان",
             },
             "heading_i18n": {
               "ar": "الشروط والاحكام",
@@ -2106,6 +2159,7 @@ Address: Iraq - Baghdad - Zayouna",
             "last_updated_label_i18n": {
               "ar": "آخر تحديث",
               "en": "Last updated",
+              "ku": "دواین نوێکردنەوە",
             },
           },
           "enabled": true,
