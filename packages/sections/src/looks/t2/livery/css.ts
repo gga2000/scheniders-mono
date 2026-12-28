@@ -148,7 +148,7 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-coin{padding-inline:var(--coin-pad);font-size:var(--coin)}
 .lv-amount{padding:8px var(--pad);font-size:min(var(--most),calc((100cqi - var(--beside) - 5px - 2*var(--pad) - 2*var(--coin-pad) - var(--coin)*var(--unit))/var(--ems)))}
 /* The band goes on under the frame: where its corner is cut round, nothing light shows between the two. */
-.lv-plate{background:linear-gradient(var(--bk-primary) 0 0) var(--band,left)/14.5px 100% no-repeat border-box,var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
+.lv-plate{background:linear-gradient(var(--sign,var(--bk-primary)) 0 0) var(--band,left)/14.5px 100% no-repeat border-box,var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
 /* The strip runs over the car it says yes to, and over the year once nothing is left open. */
 .lv-mine{--year:104px;background-size:18.5px 100%;border-radius:18px;transition:background-size .5s cubic-bezier(.2,.8,.2,1);box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 8px 10px -7px rgb(0 0 0/.6)}
 /* A bar with a search of its own needs no second one beside the plate. */
@@ -157,9 +157,16 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 [data-car-check] .lv-mine{box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 3px 8px -3px rgb(0 0 0/.3)}
 .lv-mine[data-yes="car"]{--year:130px;background-size:calc(100% - var(--year) - 1px) 100%}
 .lv-mine[data-yes="whole"]{background-size:100% 100%}
-[data-car-check] .lv-mine[data-yes]{box-shadow:0 3px 8px -3px rgb(0 0 0/.3)}
+[data-car-check] .lv-mine:is([data-yes],[data-unsure]){box-shadow:0 3px 8px -3px rgb(0 0 0/.3)}
+/* Where the list does not say, the strip only makes room for a question mark, in the second colour, and the way to the shop's chat hangs on the plate. */
+.lv-mine{--strip:clamp(52px,16vw,62px)}
+.lv-mine[data-unsure]{--sign:var(--bk-secondary);background-size:calc(var(--strip) + 2.5px) 100%}
+.lv-mark{color:var(--bk-words-on-secondary)}
+[data-car-check] .lv-mine[data-joined]{border-radius:18px 18px 0 0;box-shadow:none}
+.lv-next{border:2.5px solid var(--bk-ink);border-top-width:0;border-radius:0 0 18px 18px;background:var(--bk-surface-alt);box-shadow:0 3px 8px -3px rgb(0 0 0/.3)}
+.lv-next:active{background:color-mix(in srgb,var(--bk-surface-alt) 80%,var(--bk-surface))}
 .lv-mine>label{transition:opacity .15s}
-.lv-mine[data-yes]>.lv-car-field,.lv-mine[data-yes="whole"]>.lv-year-field{opacity:0}
+.lv-mine:is([data-yes],[data-unsure])>.lv-car-field,.lv-mine:is([data-yes="whole"],[data-unsure="whole"])>.lv-year-field{opacity:0}
 /* Beside the add button of a small panel; on the smallest phones the years need the strip's room. */
 .lv-fits{font-size:12px;font-size:clamp(10.5px,6.9cqi,12px)}
 @container (max-width:165px){.lv-fits>:first-child{width:18px}.lv-fits>:last-child{padding-inline:4px}}
@@ -169,8 +176,8 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-every{border-radius:16px;background-size:20px 100%}
 /* A car's name as large as its field has room for. */
 .lv-fitted{font-size:clamp(17px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15))),26px)}
-.lv-said{font-size:clamp(17px,calc((100cqi - 50px)/(var(--ems)*var(--bk-display-wide,1.15))),30px)}
-@media (min-width:1024px){.lv-mine[data-yes="car"]{--year:160px}.lv-fitted{font-size:clamp(20px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15))),34px)}.lv-said{font-size:clamp(20px,calc((100cqi - 62px)/(var(--ems)*var(--bk-display-wide,1.15))),40px)}}
+.lv-said{font-size:clamp(17px,calc((100cqi - 2px)/(var(--ems)*var(--bk-display-wide,1.15))),30px)}
+@media (min-width:1024px){.lv-mine{--strip:76px}.lv-mine[data-yes="car"]{--year:160px}.lv-fitted{font-size:clamp(20px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15))),34px)}.lv-said{font-size:clamp(20px,calc((100cqi - 2px)/(var(--ems)*var(--bk-display-wide,1.15))),40px)}}
 .lv-tick path{stroke-dasharray:1}
 [data-answered] .lv-names,[data-answered] .lv-one-car{display:none}
 [data-answered] .lv-else{display:inline}
@@ -213,11 +220,11 @@ ${UNFOLD}
 [data-car-found] .lv-wall>:nth-child(-n+3){--from:-24%;animation:lv-in .8s cubic-bezier(.16,.9,.25,1) both}
 [data-car-found] .lv-wall>:nth-child(2){animation-delay:60ms}
 [data-car-found] .lv-wall>:nth-child(3){animation-delay:.12s}
-.lv-yes>span{animation:lv-yes .35s .12s cubic-bezier(.2,.8,.2,1) both}
+.lv-lid>span{animation:lv-yes .35s .12s cubic-bezier(.2,.8,.2,1) both}
 /* The year crosses over from its own field only once the strip is there. */
-.lv-yes .lv-late{animation:lv-late .25s .28s both}
+.lv-lid .lv-late{animation:lv-late .25s .28s both}
 .lv-said{transition:font-size .3s}
-.lv-yes .lv-tick path{animation:lv-tick .38s .3s ease-out both}
+.lv-lid .lv-tick path{animation:lv-tick .38s .3s ease-out both}
 .lv-hangs{animation:lv-hangs .55s cubic-bezier(.2,.9,.25,1.15) both}
 .lv-points{animation:lv-points 1.2s .5s ease-in-out}
 .lv-in{animation:lv-in .8s cubic-bezier(.16,.9,.25,1) both}

@@ -78,7 +78,8 @@ describe("a product page", () => {
   const year = () => screen.getByLabelText<HTMLInputElement>("الموديل");
   /** How far the plate's own strip runs, and what stands on it. */
   const filled = (page: Element) => page.querySelector<HTMLElement>(".lv-mine")?.dataset.yes;
-  const lid = (page: Element) => page.querySelector<HTMLElement>(".lv-yes");
+  const unsure = (page: Element) => page.querySelector<HTMLElement>(".lv-mine")?.dataset.unsure;
+  const lid = (page: Element) => page.querySelector<HTMLElement>(".lv-lid");
   const answer = (page: Element) => page.querySelector("[role=status]")?.textContent;
   const chat = (page: Element) => page.querySelector('a[href^="https://wa.me/"]');
   const carsLine = (list: Element | null) => list?.querySelector("summary .lv-names")?.textContent;
@@ -110,7 +111,51 @@ describe("a product page", () => {
     expect(page.querySelector("[data-answered]")).not.toBeNull();
     fireEvent.change(year(), { target: { value: "2010" } });
     expect(filled(page)).toBeUndefined();
+    expect(page.querySelector("[data-answered]")).toBeNull();
+  });
+
+  it("puts a question mark on the plate where the list does not say, as large as the tick", () => {
+    drive("كيا سبورتج", "2010");
+    const page = check(MATS);
+    expect(unsure(page)).toBe("whole");
+    expect(lid(page)?.textContent).toBe("؟مكتوب لموديلات 2016 لحد 2022غيّرهاكيا سبورتج 2010");
+    expect(lid(page)?.querySelector(".lv-tick")).toBeNull();
+    // The way to the shop hangs on it, and reads as one thing with it.
+    expect(page.querySelector(".lv-mine")?.hasAttribute("data-joined")).toBe(true);
+    expect(chat(page)?.classList.contains("lv-next")).toBe(true);
+    // A tap opens the plate again, and nothing covers what is being written.
+    fireEvent.click(lid(page) as HTMLElement);
+    expect(document.activeElement).toBe(plate());
     expect(lid(page)).toBeNull();
+    fireEvent.change(plate() as HTMLElement, { target: { value: "فورد فيوجن" } });
+    expect(lid(page)).toBeNull();
+    act(() => plate()?.blur());
+    expect(lid(page)?.textContent).toBe("؟مو بالقائمةغيّرهافورد فيوجن 2010");
+    // Without a year the year stays open: the shop will ask for it.
+    fireEvent.change(year(), { target: { value: "" } });
+    expect(unsure(page)).toBe("car");
+    expect(year().placeholder).toBe("مثل 2021");
+    // The right year turns it into a yes.
+    cleanup();
+    drive("كيا سبورتج", "2010");
+    const again = check(MATS);
+    fireEvent.change(year(), { target: { value: "2018" } });
+    expect(unsure(again)).toBeUndefined();
+    expect(filled(again)).toBe("whole");
+    expect(chat(again)).toBeNull();
+  });
+
+  it("asks for the model of a make alone, and says nothing to two letters", () => {
+    const page = check(MATS);
+    const car = screen.getByLabelText("سيارتك");
+    fireEvent.change(car, { target: { value: "فو" } });
+    expect(unsure(page)).toBeUndefined();
+    expect(answer(page)).toBe("");
+    fireEvent.change(car, { target: { value: "كيا" } });
+    expect(answer(page)).toBe("اكتب نوع السيارة هم، مثل كيا سبورتج.");
+    expect(page.querySelector("[role=status] p")).not.toBeNull();
+    expect(lid(page)).toBeNull();
+    expect(chat(page)).toBeNull();
   });
 
   it("goes on to the year when the car picked hangs on it, and lets go of it at the fourth digit", () => {
@@ -154,10 +199,10 @@ describe("a product page", () => {
   it("asks the shop about a car or a year that is not on the list, and never says no", () => {
     drive("كيا سبورتج", "2010");
     const page = check(MATS);
-    expect(answer(page)).toBe("مكتوب لموديلات 2016 لحد 2022. اسألنا ونتأكد وياك.");
+    expect(answer(page)).toBe("كيا سبورتج 2010: مكتوب لموديلات 2016 لحد 2022. اسألنا ونتأكد وياك.");
     expect(chatText(page)).toContain("هلو، «دعاسات» يركب على كيا سبورتج 2010؟");
     fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "فورد فيوجن" } });
-    expect(answer(page)).toBe("فورد فيوجن 2010 مو بالقائمة. اسألنا ونتأكد وياك.");
+    expect(answer(page)).toBe("فورد فيوجن 2010: مو بالقائمة. اسألنا ونتأكد وياك.");
     expect(page.textContent).not.toMatch(/ما يركب|ميركب/);
   });
 
@@ -179,6 +224,9 @@ describe("a product page", () => {
     fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "كيا سبورتج" } });
     expect(page.textContent).not.toContain("اكتب سيارتك ونتأكد");
     expect(chatText(page)).toContain("هلو، «رشاش» يركب على كيا سبورتج؟");
+    // It has no list the car could be missing from.
+    expect(lid(page)?.textContent).toBe("؟نتأكد وياككيا سبورتج");
+    expect(answer(page)).toBe("كيا سبورتج: اسألنا ونتأكد وياك.");
   });
 
   it("answers for every car without asking for one", () => {
@@ -203,8 +251,10 @@ describe("a product page", () => {
   it("works from the list in a shop without a number, and shows nothing with neither", () => {
     drive("هيونداي توسان", "2010");
     const page = check(MATS, { tenant: noNumber });
-    expect(answer(page)).toBe("مكتوب لموديلات من 2018.");
+    expect(answer(page)).toBe("هيونداي توسان 2010: مكتوب لموديلات من 2018.");
+    expect(unsure(page)).toBe("whole");
     expect(chat(page)).toBeNull();
+    expect(page.querySelector("[data-joined]")).toBeNull();
     cleanup();
     expect(check(SPRAY, { tenant: noNumber }).querySelector("section")).toBeNull();
   });
@@ -312,7 +362,13 @@ describe("the top of the shop", () => {
     const page = draw(car_picker, { products: [SPRAY] });
     expect(page.querySelector("[data-car-found]")).toBeNull();
     expect(chatText(page)).toContain("هلو، سيارتي كيا سبورتج 2018. شنو عندكم يركب عليها؟");
+    // The button says where it leads: the chat, or the search of a shop without a number.
+    expect(page.querySelector('a[href^="https://wa.me/"]')?.textContent).toBe("اسألنا على واتساب");
     expect(page.querySelector('a[href^="/search"]')?.getAttribute("href")).toBe(`/search?q=${encodeURIComponent("كيا سبورتج")}`);
+    cleanup();
+    const quiet = draw(car_picker, { products: [SPRAY], tenant: noNumber });
+    const search = quiet.querySelectorAll('a[href^="/search"]');
+    expect([...search].map((a) => a.textContent)).toEqual(["دوّر بالمتجر"]);
   });
 });
 

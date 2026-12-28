@@ -1,5 +1,6 @@
 // A price on a number plate (the strip carries the currency), and the plate
-// that says yes: the strip has run over all of it, and a tick stands there.
+// that answers: its strip has run over all of it and a tick stands there, or
+// a question mark stands on it where the shop has to be asked.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
@@ -30,15 +31,25 @@ export function Tick({ className }: { className?: string }) {
   );
 }
 
-/** What a filled plate says: a tick, «يركب على», and the car as large as the
- *  plate has room for. */
-export function Yes({ over, car, year = "", end }: { over: string; car: string; year?: string; end?: ReactNode }) {
+/** In the tick's place where a list has nothing to say: a question, never a "no". */
+export function Unsure({ locale }: { locale: LocaleCode }) {
   return (
-    <span className="flex w-full items-center gap-3 text-bk-on-primary [container-type:inline-size] lg:gap-4">
-      <Tick className="size-9 lg:size-11" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-3 font-bk-body text-[14px] font-medium leading-[1.4] lg:text-[15px]">
-          {over}
+    <span aria-hidden="true" className="lv-mark grid w-[var(--strip)] shrink-0 place-items-center font-bk-display text-[46px] font-black leading-none lg:text-[58px]">
+      {locale === "en" ? "?" : "؟"}
+    </span>
+  );
+}
+
+/** What a plate that answers says: its sign, a short line, and the car as large
+ *  as the plate has room for. */
+export function Said({ sign, over, car, year = "", end }: { sign: ReactNode; over: string; car: string; year?: string; end?: ReactNode }) {
+  return (
+    <span className="flex w-full items-center gap-3 lg:gap-4">
+      {sign}
+      <span className="min-w-0 flex-1 [container-type:inline-size]">
+        {/* Where the line leaves no room beside it, the word at the end goes to a second line, which is out of sight. */}
+        <span className="-mb-1 flex max-h-6 flex-wrap items-baseline justify-between gap-x-3 gap-y-2 overflow-hidden whitespace-nowrap pb-1 font-bk-body text-[14px] font-medium leading-[1.4] lg:text-[15px]">
+          <span>{over}</span>
           {end}
         </span>
         <bdi className="lv-said block whitespace-nowrap font-bk-display font-black leading-[42px] lg:leading-[52px]" style={{ "--ems": lineWidths(`${car} ${year}`, 1)[0] } as CSSProperties}>

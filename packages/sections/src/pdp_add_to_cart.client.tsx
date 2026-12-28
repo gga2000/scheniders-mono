@@ -13,7 +13,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy, type LocaleCode } from "@scheniders/shared";
 import { focusVariantPicker, pickerOnPage, stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { trackPixel, trackProductView } from "./helpers/pixels";
@@ -27,6 +27,7 @@ import { StoreLink, useStoreBase } from "./helpers/store-context";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
+import { nameWidth } from "./helpers/name-width";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
@@ -391,12 +392,18 @@ function BarWithProduct({
   const inside = (
     <>
       {photo && (
-        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface">
+        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface max-[339px]:hidden">
           <Image src={photo} alt="" fill sizes="48px" unoptimized={!isOptimizableImageHost(photo)} className="object-cover" />
         </span>
       )}
-      <span className={cn("min-w-0 flex-1", readingTextClass(locale))}>
-        <bdi className={cn("block whitespace-nowrap font-bk-display font-black leading-snug text-bk-ink max-[374px]:text-base", price.length > 11 ? "text-base" : "text-lg")}>{price}</bdi>
+      <span className={cn("min-w-0 flex-1 [container-type:inline-size]", readingTextClass(locale))}>
+        {/* As large as its room beside the button: the digits of the heaviest title faces are the widest. */}
+        <bdi
+          style={{ "--ems": nameWidth(price) } as CSSProperties}
+          className="block whitespace-nowrap font-bk-display text-[length:min(18px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15)*1.1)))] font-black leading-snug text-bk-ink"
+        >
+          {price}
+        </bdi>
         <span
           className={cn(
             "block truncate font-bk-body text-xs [unicode-bidi:plaintext]",
@@ -419,9 +426,9 @@ function BarWithProduct({
       )}
       <div
         className={cn(
-          "w-44 shrink-0 [&_button]:px-3 max-[374px]:w-36 max-[374px]:[&_button]:px-2 sm:w-72",
+          "w-44 shrink-0 [&_button]:px-3 max-[389px]:w-36 max-[389px]:[&_button]:px-2 sm:w-72",
           // «بخە ناو سەبەتە» and the bag together are wider than the button of a small phone.
-          locale === "ku" && "max-[374px]:[&_.material-symbols-outlined]:hidden",
+          locale === "ku" && "max-[389px]:[&_.material-symbols-outlined]:hidden",
         )}
       >
         {children}
