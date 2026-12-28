@@ -1,18 +1,22 @@
 // A price on a number plate (the strip carries the currency), and the green
 // road sign that says a product fits the shopper's car.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 
+/** As large as its panel asks for (`--most`), smaller where a long price would
+ *  run out of it (`.lv-amount`). Digits of Rubik 900 stand 1.27 of `nameWidth`,
+ *  the widest of the title faces. */
 export function PricePlate({ price, locale }: { price: number; locale: LocaleCode }) {
   const p = formatPriceParts(price, locale);
   return (
-    <span className="lv-plate inline-flex items-stretch overflow-hidden whitespace-nowrap [direction:ltr]">
-      <span className="lv-coin grid place-items-center bg-bk-primary px-1.5 font-bk-body text-[10.5px] font-bold text-bk-on-primary">{p.currency}</span>
-      <bdi className="lv-amount px-2.5 py-2 font-bk-display text-[19px] font-black tabular-nums leading-none text-bk-ink lg:text-[25px]">{p.amount}</bdi>
+    <span className="lv-plate inline-flex items-stretch overflow-hidden whitespace-nowrap [direction:ltr]" style={{ "--ems": (nameWidth(p.amount) * 1.27).toFixed(2), "--unit": nameWidth(p.currency) } as CSSProperties}>
+      <span className="lv-coin grid place-items-center bg-bk-primary font-bk-body font-bold text-bk-on-primary">{p.currency}</span>
+      <bdi className="lv-amount font-bk-display font-black leading-none text-bk-ink">{p.amount}</bdi>
     </span>
   );
 }

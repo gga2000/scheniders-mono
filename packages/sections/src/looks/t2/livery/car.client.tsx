@@ -332,16 +332,17 @@ export function CarHome({
         </div>
         {found.length > 0 && (
           <ul ref={rowRef} className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:gap-4 lg:px-0">
+            {/* Two of them and the edge of a third on a phone, so the row is seen to go on. */}
             {found.slice(0, 12).map(({ product, note, rank }, i) => (
               <li
                 key={product.id}
                 style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}
-                className="lv-in relative flex w-[46vw] max-w-[220px] shrink-0 snap-start flex-col overflow-hidden rounded-[22px] bg-bk-surface-alt [--from:-40%] lg:w-[240px] lg:max-w-none"
+                className="lv-in relative flex w-[42vw] max-w-[220px] shrink-0 snap-start flex-col overflow-hidden rounded-[22px] bg-bk-surface-alt [--from:-40%] [container-type:inline-size] lg:w-[240px] lg:max-w-none"
               >
                 <span className="relative block aspect-[6/5]">
-                  <Pic src={product.image_url} alt="" sizes="(max-width:1024px) 46vw, 240px" className="p-4" />
+                  <Pic src={product.image_url} alt="" sizes="(max-width:1024px) 42vw, 240px" className="p-4" />
                 </span>
-                <span className="flex flex-1 flex-col p-3.5">
+                <span className="flex flex-1 flex-col p-3 [&_.lv-plate]:[--beside:24px]">
                   <StoreLink href={product.href} className="line-clamp-2 text-balance font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink after:absolute after:inset-0 after:content-['']">
                     {product.name}
                   </StoreLink>
@@ -353,7 +354,7 @@ export function CarHome({
               </li>
             ))}
             {whatsapp && (
-              <li className="flex w-[46vw] max-w-[220px] shrink-0 snap-start lg:w-[240px] lg:max-w-none">
+              <li className="flex w-[42vw] max-w-[220px] shrink-0 snap-start lg:w-[240px] lg:max-w-none">
                 <a {...chat(whatsapp, ask)} className={cn("flex w-full flex-col justify-between gap-6 rounded-[22px] p-4 font-bk-display", FIRST)}>
                   <span className="text-[22px] font-extrabold leading-[1.25]">{say("more", locale)}</span>
                   <span className="flex items-center justify-between gap-2 text-[16px] font-bold">

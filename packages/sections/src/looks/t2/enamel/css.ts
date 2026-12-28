@@ -174,7 +174,7 @@ ${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "
  *  through a window, `--sill` cm over the foot of the wall, and lights the tiles
  *  up without covering them. */
 export const ROOM = `
-.en-kitchen{--cm:2.05px}
+.en-kitchen{--cm:min(calc(100vw/var(--seen,190)),2.3px)}
 @media (min-width:1024px){.en-kitchen{--cm:clamp(2.3px,calc(100vw/var(--fit,430)),3.3px)}}
 .en-tiles{position:relative;color:#2b130d;background:url(${PHOTOS}/sun.webp) var(--sun,58%) calc(100% - var(--cm)*var(--sill,97))/calc(var(--cm)*95) auto no-repeat,linear-gradient(200deg,rgb(255 246 220/.2),rgb(255 246 220/0) 45%,rgb(38 42 16/.16)),url(${PHOTOS}/wall.webp) 50% 100%/calc(var(--cm)*80) #a3b08f;background-blend-mode:soft-light,normal,normal}
 .en-tiles::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--cm)*var(--skirting,9));background:linear-gradient(#fbf4e8,#eadfcd 12% 84%,#c4b49d)}

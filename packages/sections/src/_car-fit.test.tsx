@@ -235,6 +235,19 @@ describe("the top of the shop", () => {
     expect(row.firstElementChild?.textContent).toContain("دعاسات");
   });
 
+  it("leaves the edge of a third part in view on every phone, so the row is seen to go on", () => {
+    drive("كيا سبورتج");
+    const page = draw(car_picker, {});
+    for (const card of page.querySelectorAll("[data-car-found] li")) {
+      const share = Number(/(?:^| )w-\[(\d+)vw\]/.exec(card.className)?.[1]) / 100;
+      for (const phone of [320, 360, 390, 412, 430]) {
+        const third = phone - 16 - 2 * (share * phone + 10);
+        expect(third).toBeGreaterThan(12);
+        expect(third).toBeLessThan((share * phone) / 2);
+      }
+    }
+  });
+
   it("puts the merchant's own cars before the rest", () => {
     const page = draw(car_picker, {}, { cars: ["تاتا زينون"] });
     fireEvent.focus(plate());

@@ -533,6 +533,32 @@ describe("comparing two products", () => {
   });
 });
 
+describe("a price on طريق's number plate", () => {
+  const plates = (page: Element) => [...page.querySelectorAll<HTMLElement>(".lv-plate:not(.lv-mine)")];
+
+  it("is measured against its own panel, wherever it hangs", () => {
+    const products = [{ ...product("one"), price: 12_750_000 }, { ...product("two"), price: 55_000 }];
+    const wall = plates(grid("t2_livery", shop({ products })));
+    expect(wall).toHaveLength(2);
+    for (const plate of wall) expect(plate.closest('[class*="container-type:inline-size"]')?.tagName).toBe("ARTICLE");
+    expect(Number(wall[0]!.style.getPropertyValue("--ems"))).toBeGreaterThan(Number(wall[1]!.style.getPropertyValue("--ems")));
+  });
+
+  it("stays inside a small panel on a 360 px phone, and can still be read", () => {
+    const [most, pad, coin, coinPad, beside] = /\.lv-plate\{--most:([\d.]+)px;--pad:([\d.]+)px;--coin:([\d.]+)px;--coin-pad:([\d.]+)px;--beside:([\d.]+)px\}/.exec(LIVERY_PARTS)!.slice(1).map(Number) as [number, number, number, number, number];
+    expect(LIVERY_PARTS).toContain("font-size:min(var(--most),calc((100cqi - var(--beside) - 5px - 2*var(--pad) - 2*var(--coin-pad) - var(--coin)*var(--unit))/var(--ems)))");
+    const size = (price: number) => {
+      const plate = plates(grid("t2_livery", shop({ products: [{ ...product("one"), price }] })))[0]!;
+      const [ems, unit] = ["--ems", "--unit"].map((name) => Number(plate.style.getPropertyValue(name))) as [number, number];
+      cleanup();
+      return Math.min(most, ((360 - 2 * 16 - 10) / 2 - beside - 5 - 2 * pad - 2 * coinPad - coin * unit) / ems);
+    };
+    expect(size(55_000)).toBe(most);
+    expect(size(1_385_000)).toBeGreaterThan(12.5);
+    expect(size(12_750_000)).toBeGreaterThan(11);
+  });
+});
+
 describe("the row of categories over a look's catalogue", () => {
   const chips = (over: Partial<SectionRenderContext>) =>
     [...grid(ids[0]!, shop(over), { catalog_controls: true, look_id: ids[0] }).querySelectorAll("[data-catalog-rail] button")].map((b) => b.textContent);

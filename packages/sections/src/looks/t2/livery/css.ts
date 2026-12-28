@@ -54,8 +54,8 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 &[data-own] .lv-photo{--photo-crop:.2;aspect-ratio:13/15;margin:0 0 18px;border-radius:0}
 & .lv-words{padding:0 20px 20px}
 & .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:calc(clamp(28px,9.2cqi,66px)*var(--long,1))}
-& .lv-coin{font-size:13px}
-& .lv-amount{padding-block:10px;font-size:28px}
+& .lv-plate{--most:28px;--coin:13px;--beside:40px}
+& .lv-amount{padding-block:10px}
 & .lv-add,& .lv-step{height:56px;font-size:17px}
 & .lv-step{min-width:132px}`,
   },
@@ -65,24 +65,24 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-words{padding:28px}
 & .lv-foot{flex-direction:column;align-items:flex-start}
 & .lv-name{font-size:36px;font-size:calc(clamp(26px,5.6cqi,44px)*var(--long,1))}
-& .lv-coin{padding-inline:10px;font-size:14px}
-& .lv-amount{padding:11px 14px;font-size:32px}
+& .lv-plate{--most:32px;--pad:14px;--coin:14px;--coin-pad:10px;--beside:calc(47cqi + 56px)}
+& .lv-amount{padding-block:11px}
 & .lv-add,& .lv-step{height:52px;font-size:17px}
 & .lv-step{min-width:132px}`,
     big: `&{min-height:520px}${LARGE}${OVER_NAME}
 & .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin:24px 24px 18px}
 & .lv-words{flex:none;padding:0 36px 36px}
 & .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:calc(clamp(36px,8cqi,64px)*var(--long,1))}
-& .lv-coin{padding-inline:12px;font-size:16px}
-& .lv-amount{padding:12px 16px;font-size:42px}
+& .lv-plate{--most:42px;--pad:16px;--coin:16px;--coin-pad:12px;--beside:72px}
+& .lv-amount{padding-block:12px}
 & .lv-add,& .lv-step{height:60px;font-size:19px}
 & .lv-step{min-width:150px}`,
     band: `&{min-height:clamp(420px,38vw,580px)}${BESIDE}${AT_END}
 & .lv-photo{margin-block:28px;margin-inline-end:28px}
 & .lv-words{padding:clamp(32px,4cqi,64px)}
 & .lv-name{font-size:72px;font-size:calc(clamp(44px,6cqi,92px)*var(--long,1))}
-& .lv-coin{padding-inline:16px;font-size:20px}
-& .lv-amount{padding:16px 20px;font-size:54px}
+& .lv-plate{--most:54px;--pad:20px;--coin:20px;--coin-pad:16px;--beside:calc(47cqi + 2*clamp(32px,4cqi,64px))}
+& .lv-amount{padding-block:16px}
 & .lv-add,& .lv-step{height:68px;font-size:21px}
 & .lv-step{min-width:170px}`,
   },
@@ -145,6 +145,11 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-stripes::before,.lv-stripes::after{content:"";position:absolute;inset-block:0;width:40%;background:var(--bk-secondary)}
 .lv-stripes::before{left:0}
 .lv-stripes::after{right:0}
+/* A price: the amount at \`--most\`, or what leaves it inside its panel. \`--beside\` is what the panel keeps on both sides of the plate. */
+.lv-plate{--most:19px;--pad:10px;--coin:10.5px;--coin-pad:6px;--beside:32px}
+@media (min-width:1024px){.lv-plate{--most:25px}}
+.lv-coin{padding-inline:var(--coin-pad);font-size:var(--coin)}
+.lv-amount{padding:8px var(--pad);font-size:min(var(--most),calc((100cqi - var(--beside) - 5px - 2*var(--pad) - 2*var(--coin-pad) - var(--coin)*var(--unit))/var(--ems)))}
 /* The band goes on under the frame: where its corner is cut round, nothing light shows between the two. */
 .lv-plate{background:linear-gradient(var(--bk-primary) 0 0) var(--band,left)/14.5px 100% no-repeat border-box,var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
 .lv-mine{background-size:18.5px 100%;border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 8px 10px -7px rgb(0 0 0/.6)}

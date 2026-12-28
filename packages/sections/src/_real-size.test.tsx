@@ -128,6 +128,41 @@ describe("the kitchen", () => {
     expect(page.querySelector('a[href="/products/mixer"]')).toBeNull();
   });
 
+  it("runs on past a phone's edge, which never cuts through a price", () => {
+    const mixer = appliance("mixer", { dimensions: cm(34, 39) });
+    const wide = (el: Element) => Number(/\* ([\d.]+)\)/.exec((el as HTMLElement).style.width)?.[1]);
+    const shops = [
+      [fridge, kettle, mixer, oven],
+      [oven, kettle, mixer, fridge],
+      [kettle, mixer, fridge],
+      [fridge, oven, kettle, mixer, { ...kettle, id: "k2", slug: "k2" }, { ...mixer, id: "m2", slug: "m2" }],
+      [{ ...fridge, dimensions: cm(91, 180, 70) }, kettle, mixer, oven, { ...kettle, id: "k2", slug: "k2" }],
+    ];
+    for (const products of shops) {
+      const page = draw(counter_shelf, { products });
+      const seen = Number((page.querySelector(".en-kitchen") as HTMLElement).style.getPropertyValue("--seen"));
+      expect(seen).toBeGreaterThanOrEqual(170);
+      expect(seen).toBeLessThanOrEqual(208);
+      // Every piece stands in a link as wide as its place; the first of a kitchen stands 4 cm in.
+      let at = 4;
+      const middles: number[] = [];
+      for (const unit of page.querySelectorAll('.en-kitchen .grid > a.group, .en-kitchen .grid > div.row-start-1:not([aria-hidden])')) {
+        const places = unit.matches("a") ? [unit] : [...unit.querySelectorAll("a")];
+        const width = wide(unit.matches("a") ? unit : unit.querySelector(".en-units")!);
+        let x = at + (width - places.reduce((n, a) => n + wide(a), 0)) / 2;
+        for (const a of places) {
+          middles.push(x + wide(a) / 2);
+          x += wide(a);
+        }
+        at += width;
+      }
+      expect(middles).toHaveLength(products.length);
+      if (at + 4 <= 205) expect(seen).toBeGreaterThanOrEqual(at);
+      else for (const middle of middles) expect(Math.abs(seen - middle)).toBeGreaterThanOrEqual(22);
+      cleanup();
+    }
+  });
+
   it("stays away until three products have a size", () => {
     expect(draw(counter_shelf, { products: [kettle, fridge, mixer] }).innerHTML).toBe("");
   });

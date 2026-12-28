@@ -99,6 +99,45 @@ const LIFT = "mx-auto transition-transform duration-300 group-hover:-translate-y
 const SIDE_CM = 4;
 const HEADROOM = "pt-[calc(var(--cm)*18)]";
 
+/** From end to end, in centimetres. */
+const lengthOf = (units: readonly Unit[]) => units.reduce((n, u) => n + unitWidth(u), 2 * SIDE_CM);
+
+/** Half of a price under its piece, on a phone. */
+const WORDS_CM = 22;
+const PHONE_CM = 190;
+
+/** How much of the kitchen a phone shows, in centimetres: about PHONE_CM. All of
+ *  it where that is enough; else its edge cuts through a piece or a cupboard, so
+ *  the kitchen is seen to go on, and never through a price: half a price reads as
+ *  another one. */
+export function seenOnPhone(units: readonly Unit[]): number {
+  const all = lengthOf(units);
+  if (all <= PHONE_CM + 15) return Math.max(all, PHONE_CM - 20);
+  let at = SIDE_CM;
+  const drawn: [number, number][] = [];
+  const words: number[] = [];
+  for (const u of units) {
+    const width = unitWidth(u);
+    if ("tall" in u) {
+      const half = u.tall.size.width_cm / 2;
+      words.push(at + width / 2);
+      drawn.push([at + width / 2 - half, at + width / 2 + half]);
+    } else {
+      drawn.push([at, at + width]);
+      let door = at + (width - u.small.reduce((n, p) => n + doorsFor(p), 0) * DOOR_CM) / 2;
+      for (const p of u.small) {
+        const room = doorsFor(p) * DOOR_CM;
+        words.push(door + room / 2);
+        door += room;
+      }
+    }
+    at += width;
+  }
+  const near = Array.from({ length: 37 }, (_, i) => PHONE_CM + (i % 2 ? 1 : -1) * Math.ceil(i / 2));
+  const clear = near.filter((edge) => words.every((middle) => Math.abs(edge - middle) >= WORDS_CM));
+  return clear.find((edge) => drawn.some(([from, to]) => edge > from + 4 && edge < to - 4)) ?? clear[0] ?? PHONE_CM;
+}
+
 /** On the floor, its price under it once the floor is drawn. */
 function Tall({ piece: { product, size }, locale, column }: { piece: Sized; locale: LocaleCode; column: number }) {
   return (
@@ -142,9 +181,9 @@ function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const sub = resolveI18n(props.subheading_i18n, locale).trim();
   const units = layoutKitchen(pieces);
   // On a computer the whole kitchen shows at once, as long as it can still be read.
-  const fit = Math.ceil(units.reduce((n, u) => n + unitWidth(u), 2 * SIDE_CM));
+  const fit = Math.ceil(lengthOf(units));
   return (
-    <section className={cn("en-kitchen bg-bk-surface pt-14 lg:pt-24", flow(locale))} style={{ ["--fit" as string]: fit }}>
+    <section className={cn("en-kitchen bg-bk-surface pt-14 lg:pt-24", flow(locale))} style={{ ["--fit" as string]: fit, ["--seen" as string]: seenOnPhone(units) }}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
       <Paint look="enamel-room" css={ROOM} />
       <div className="px-5 text-center">
