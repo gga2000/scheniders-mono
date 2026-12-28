@@ -12,7 +12,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, oneSize, t2String, TITLE_BOX, WHOLE_NAME, wholeName, worthCounting } from "../kit";
+import { flow, ONE_LINE_OF_LINKS, oneSize, t2String, TITLE_BOX, WHOLE_NAME, wholeName, worthCounting } from "../kit";
 import { Paint } from "../paint";
 import { NIGHT_CSS, NIGHT_PARTS } from "./css";
 
@@ -31,11 +31,11 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
         {NIGHT_CSS}
       </style>
       <div className="mx-auto grid h-16 max-w-[96rem] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 lg:h-20 lg:px-10">
-        <div className="flex items-center gap-8">
+        <div className="flex min-w-0 items-center">
           <button ref={bar.toggleRef} type="button" onClick={bar.toggle} aria-expanded={bar.open} aria-controls={bar.sheetId} className={cn(WORD, "lg:hidden")}>
             {t2String("menu", locale)}
           </button>
-          <nav aria-label={t2String("menu", locale)} className="hidden gap-8 lg:flex">
+          <nav aria-label={t2String("menu", locale)} className={ONE_LINE_OF_LINKS}>
             {bar.links.map((l) => (
               <StoreLink key={l.href + l.label} href={l.href} className={cn(WORD, "whitespace-nowrap transition-colors hover:text-bk-primary-text")}>
                 {l.label}

@@ -312,6 +312,8 @@ ${SOLD_OUT}>.material-symbols-outlined{display:none}
 :is([data-buy-cluster],[data-section-type="cart_summary"]) a[href^="https://wa.me"]{min-height:56px}
 :is([data-buy-cluster],[data-section-type="cart_summary"],[data-section-type="sticky_cta_bar"]) a[href^="https://wa.me"]{background-color:transparent!important;color:var(--bk-ink)!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important;box-shadow:none!important}
 [data-buy-cluster] a[href^="https://wa.me"] svg{filter:none}
+[data-section-type="sticky_cta_bar"] a{text-align:center;text-wrap:balance}
+@media (max-width:339px){[data-order-bar]>:last-child>:first-child{display:none}}
 [data-gallery-stage]{max-width:none;border-radius:var(--t2-stage)}
 [data-gallery-stage] canvas:has(~img${CUT_OUT}){display:none}
 [data-gallery-stage] img${CUT_OUT}{-webkit-mask-image:none!important;mask-image:none!important;transform:none!important;object-fit:contain}

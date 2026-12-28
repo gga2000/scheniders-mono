@@ -46,6 +46,8 @@ interface Drawing {
   /** The drawing's box, and its line weight on the 48 grid. */
   emblem: string;
   weight: number;
+  /** How the words share the line with the drawing: all the room beside it, and on a computer only their own where they stand under it. */
+  words?: string;
 }
 
 const DRAW: Record<Props["style"], Drawing> = {
@@ -55,6 +57,7 @@ const DRAW: Record<Props["style"], Drawing> = {
     item: "flex min-h-[168px] flex-col items-start justify-between gap-5 rounded-[24px] bg-bk-surface-alt p-4 text-[20px] font-bold leading-[1.4] text-bk-ink first:col-span-2 first:flex-row-reverse first:items-end [&:last-child:nth-child(even)]:col-span-2 [&:last-child:nth-child(even)]:min-h-[132px] [&:last-child:nth-child(even)]:flex-row-reverse [&:last-child:nth-child(even)]:items-end first:min-h-[148px] first:bg-bk-primary first:text-[30px] first:text-bk-on-primary lg:min-h-[320px] lg:p-7 lg:text-[30px] lg:first:col-span-1 lg:first:flex-col lg:first:items-start lg:[&:last-child:nth-child(even)]:col-span-1 lg:[&:last-child:nth-child(even)]:flex-col lg:[&:last-child:nth-child(even)]:items-start lg:first:text-[34px]",
     emblem: "h-14 w-14 lg:h-24 lg:w-24",
     weight: 1.7,
+    words: "flex-1 lg:flex-none",
   },
   lines: {
     section: "px-4 pb-6 pt-20 lg:px-10 lg:pb-16 lg:pt-32",
@@ -77,6 +80,7 @@ const DRAW: Record<Props["style"], Drawing> = {
     item: "flex flex-row-reverse items-center justify-between gap-4 border-b-[3px] border-current py-4 text-[25px] font-black leading-[1.35] last:border-0 lg:py-7 lg:text-[46px] lg:[&:nth-last-child(-n+2)]:border-0",
     emblem: "h-14 w-14 rounded-[12px] bg-bk-primary p-2.5 text-bk-on-primary shadow-[inset_0_0_0_2.5px_var(--bk-primary),inset_0_0_0_4px_currentColor] lg:h-24 lg:w-24 lg:rounded-[18px] lg:p-4",
     weight: 3,
+    words: "flex-1",
   },
   cells: {
     section: "bg-bk-primary text-bk-on-primary",
@@ -84,6 +88,7 @@ const DRAW: Record<Props["style"], Drawing> = {
     item: "pr-ten relative flex min-h-[136px] flex-row-reverse items-center justify-between gap-4 py-7 pe-4 ps-[58px] text-[28px] font-black leading-[1.4] lg:min-h-[340px] lg:flex-col lg:items-start lg:pb-11 lg:pe-6 lg:ps-10 lg:pt-24 lg:text-[34px]",
     emblem: "h-14 w-14 lg:h-24 lg:w-24",
     weight: 3.2,
+    words: "flex-1 lg:flex-none",
   },
 };
 
@@ -134,7 +139,7 @@ function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext 
             )}
             {l.icon && <Emblem name={l.icon} weight={d.weight} className={cn("shrink-0", d.emblem)} />}
             {props.style !== "lines" && (
-              <span data-i18n-field={l.field} className={cn("min-w-0 text-balance", props.style === "sign" ? !l.icon && "row-span-full" : "flex-1 lg:flex-none")}>
+              <span data-i18n-field={l.field} className={cn("min-w-0 text-balance", d.words, props.style === "sign" && !l.icon && "row-span-full")}>
                 {l.label}
               </span>
             )}

@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, t2String, WHOLE_NAME, wholeName } from "../kit";
+import { flow, ONE_LINE_OF_LINKS, t2String, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { ENAMEL_CSS, ENAMEL_PARTS } from "./css";
 
@@ -28,7 +28,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
         {ENAMEL_CSS}
       </style>
       <div className="mx-auto grid h-[68px] max-w-[92rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-px lg:h-24 lg:px-8">
-        <div className="flex items-center gap-8">
+        <div className="flex min-w-0 items-center">
           <button
             ref={bar.toggleRef}
             type="button"
@@ -40,7 +40,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
           >
             <T2Icon name="menu" className="h-6 w-6" />
           </button>
-          <nav aria-label={t2String("menu", locale)} className="hidden gap-8 lg:flex">
+          <nav aria-label={t2String("menu", locale)} className={ONE_LINE_OF_LINKS}>
             {bar.links.map((l) => (
               <StoreLink key={l.href + l.label} href={l.href} className={LINK}>
                 {l.label}

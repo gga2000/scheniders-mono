@@ -308,13 +308,18 @@ export const wholeName = (name: string, less = 0): CSSProperties =>
     fontSize: `max(11px,min(var(--one),${FILLS_BOX}))`,
   }) as CSSProperties;
 
+/** A bar's links on a computer, on one line. A link without room for it goes
+ *  under that line, out of sight: a shop's own long names never push the cart
+ *  off the screen. */
+export const ONE_LINE_OF_LINKS = "-mx-1 hidden h-12 min-w-0 flex-wrap gap-x-8 overflow-hidden px-1 lg:flex";
+
 /** Whether a list of categories says how many products each holds: not while one
  *  holds a single product, for a row of ones only makes a young shop look empty. */
 export const worthCounting = (categories: readonly { count: number | null }[]): boolean => categories.every((c) => c.count !== 1);
 
-/** Kurdish hangs a mark under its strong r (ڕ): a tight title leaves it room,
- *  or it falls on what stands below. */
-export const markRoom = (locale: LocaleCode): string => (locale === "ku" ? "!leading-[1.25] pb-[0.12em]" : "");
+/** Kurdish hangs a mark under its strong r (ڕ), .55em under the line the letters
+ *  stand on: a tight title leaves it room, or it falls on what stands below. */
+export const markRoom = (locale: LocaleCode): string => (locale === "ku" ? "!leading-[1.25] pb-[0.3em]" : "");
 
 /** On a computer the look's grids run wider than the shared content box. */
 export const WIDE_BOX = "lg:relative lg:left-1/2 lg:w-[min(92rem,calc(100vw_-_2rem))] lg:-translate-x-1/2";

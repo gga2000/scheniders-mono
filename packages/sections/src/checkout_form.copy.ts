@@ -28,7 +28,7 @@ export const CHECKOUT_CALLOUT_COPY = {
   call_promise_i18n: {
     ar: "راح نتواصل وياك حتى نأكد طلبك",
     en: "We'll contact you to confirm your order",
-    ku: "پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوەی داواکارییەکەت",
+    ku: "بۆ پشتڕاستکردنەوە پەیوەندیت پێوە دەکەین",
   },
   call_promise_note_i18n: {
     ar: "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",

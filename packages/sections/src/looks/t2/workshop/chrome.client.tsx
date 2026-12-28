@@ -12,7 +12,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { BUTTON_ON_INK, flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName, worthCounting } from "../kit";
+import { BUTTON_ON_INK, flow, ONE_LINE_OF_LINKS, t2String, TITLE_BOX, WHOLE_NAME, wholeName, worthCounting } from "../kit";
 import { Paint } from "../paint";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 
@@ -49,13 +49,13 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
         {WORKSHOP_CSS}
       </style>
       <div className="mx-auto flex h-[60px] max-w-[96rem] items-center gap-1 px-2 lg:h-[76px] lg:gap-10 lg:px-10">
-        <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:ps-0">
+        <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:shrink-0 lg:ps-0">
           {bar.logo && <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 object-cover" />}
           <span translate="no" className={cn(WHOLE_NAME, "font-black text-bk-primary-on-ink [--one:22px] [--room:calc(100vw_-_165px)] [--th:44px] lg:[--one:30px] lg:[--room:26vw] lg:[--th:52px]")} style={wholeName(bar.name, bar.logo ? 48 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
-        <nav aria-label={t2String("menu", locale)} className="hidden gap-8 lg:flex">
+        <nav aria-label={t2String("menu", locale)} className={ONE_LINE_OF_LINKS}>
           {bar.links.map((l) => (
             <StoreLink key={l.href + l.label} href={l.href} className={LINK}>
               {l.label}

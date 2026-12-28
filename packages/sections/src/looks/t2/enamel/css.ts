@@ -55,8 +55,9 @@ canvas.en-way{opacity:0}
 .en-pull:active{cursor:grabbing}
 .en-pull:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:24px}
 [data-open] .en-pull{left:5%;width:56%}
-.en-tag{position:absolute;left:54.4%;top:63.8%;white-space:nowrap;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;pointer-events:auto;padding:.55em 1.12em .7em;border-radius:99px;background:#fffaf0;color:#33150f;font-family:var(--bk-font-body);font-size:clamp(13.5px,.0305*var(--pw),16px);font-weight:700;line-height:1.5;box-shadow:0 3px 4px rgb(30 10 5/.3),0 10px 18px rgb(30 10 5/.28);translate:-50% 0;transform-origin:50% -22px;transition:opacity .25s,scale .25s}
-.en-tag::before{content:"";position:absolute;left:50%;bottom:calc(100% - 4px);width:28px;height:34px;margin-left:-14px;background:${STRING}}
+/* The tag hangs from the handle by its middle, and further along where the screen ends sooner (--end: how far that is from the handle). */
+.en-tag{--end:calc(100vw - 10px - .544*var(--pw));position:absolute;left:54.4%;top:63.8%;white-space:nowrap;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;pointer-events:auto;padding:.55em 1.12em .7em;border-radius:99px;background:#fffaf0;color:#33150f;font-family:var(--bk-font-body);font-size:clamp(13.5px,.0305*var(--pw),16px);font-weight:700;line-height:1.5;box-shadow:0 3px 4px rgb(30 10 5/.3),0 10px 18px rgb(30 10 5/.28);translate:min(-50%,calc(var(--end) - 100%)) 0;transform-origin:max(50%,calc(100% - var(--end))) -22px;transition:opacity .25s,scale .25s}
+.en-tag::before{content:"";position:absolute;left:max(50%,calc(100% - var(--end)));bottom:calc(100% - 4px);width:28px;height:34px;margin-left:-14px;background:${STRING}}
 .en-tag[data-gone]{opacity:0;scale:.9;pointer-events:none}
 .en-plane{position:absolute;left:0;top:17.6%;width:60.2%;height:80.6%;container-type:size}
 .en-front{position:absolute;left:0;top:0;width:45.3cqw;height:100%;transform-origin:0 48%}
@@ -93,7 +94,7 @@ canvas.en-way{opacity:0}
 .en-hang{width:var(--wall);height:calc(.76*var(--h));align-items:center}
 .en-sign{max-width:none;transform-origin:50% -20svh}
 .en-face .en-more{display:block;max-width:34ch;margin-top:.5em;font-size:clamp(16px,1.35vw,21px);line-height:1.6}
-.en-tag{font-size:16px}
+.en-tag{--end:100vw;font-size:16px}
 .en-go{left:calc(.5*var(--wall));top:calc(.8*var(--h));translate:-50% -50%}
 .en-under{padding-top:26px}
 .en-under>.en-more{display:none}

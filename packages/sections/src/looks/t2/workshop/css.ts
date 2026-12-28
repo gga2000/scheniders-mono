@@ -54,7 +54,8 @@ const RHYTHM: Rhythm = {
 const BESIDE_ITS_PLACE = "translate(calc(var(--way)*4.5%),1.5%) rotate(-7deg)";
 /** The one that hangs alone: its tag hangs beside it, and is long enough for a
  *  button as wide as itself. It is about half as large again as the others, with
- *  an end of it under its tag. */
+ *  an end of it under its tag. It goes 8px into the edge of its place and no
+ *  more: turned on its pins it would be wider than the screen. */
 const ALONE = [
   "&{display:grid;grid-template-columns:minmax(0,59fr) minmax(0,41fr);column-gap:6px;align-items:center;padding-block:20px 12px}",
   "& .ws-tag{z-index:2;flex:none;margin-top:0;padding-top:30px}",
@@ -63,8 +64,8 @@ const ALONE = [
   "& .ws-put>*{width:100%}",
   "& .ws-put>*>span{display:inline}",
   "& .ws-put>.ws-step{--fold:100%}",
-  "& .ws-hung{width:118%;margin-inline-start:-4%}",
-  "& .ws-hung:has(>.ws-spot){width:122%;margin:-7% 0 -7%;margin-inline-start:-8%}",
+  "& .ws-hung{width:118%;margin-inline-start:max(-4%,-8px)}",
+  "& .ws-hung:has(>.ws-spot){margin-block:-7%}",
   "& .ws-spot{display:block}",
   "& .ws-spot~div{z-index:1;pointer-events:none}",
   `& .ws-spot~div .ws-cut{transform:${BESIDE_ITS_PLACE}}`,

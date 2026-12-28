@@ -71,7 +71,7 @@ export function ProductSizeWall({ piece, heading, locale }: { piece: SizedPiece;
             {tall && (
               <>
                 <span aria-hidden="true" className="en-run" style={{ right: `calc(100% + ${cm(4)})` }} />
-                <span aria-hidden="true" className="absolute grid place-items-center px-2 text-center font-bk-body text-[12px] font-semibold leading-[1.6] text-[#2b130d] lg:text-[17px]" style={{ right: `calc(100% + ${cm(8)})`, bottom: cm(20), width: cm(DOOR_CM), height: cm(54) }}>
+                <span aria-hidden="true" className="absolute grid place-items-center px-2 text-center font-bk-body text-[12px] font-semibold leading-[1.6] text-[#2b130d] lg:text-[17px]" style={{ right: `calc(100% + ${cm(8)})`, bottom: cm(20), width: `min(${cm(DOOR_CM)}, calc(100vw - 92px - ${cm(size.width_cm + 8)}))`, height: cm(54) }}>
                   <span>
                     {say("counter", locale)}
                     <bdi className="block font-bk-display text-[17px] font-bold leading-[1.5] lg:text-[26px]">{say("cm", locale, CUPBOARD_CM)}</bdi>

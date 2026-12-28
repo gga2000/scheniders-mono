@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { pixelContentsFromItems, type LocaleCode } from "@scheniders/shared";
 import { useCart, useCartHydrated } from "../../../helpers/cart-store";
 import { formatPieces, formatPriceParts } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
 import { trackPixel } from "../../../helpers/pixels";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -39,13 +40,13 @@ const say = (k: keyof typeof TEXT, l: LocaleCode, part = "") => (TEXT[k][l] ?? T
 /** What the set costs under its line of light, which goes down with every part
  *  that leaves, and the one button that adds it. */
 function SetTotal({ count, lit, total, done, onAdd, cta, locale, className }: { count: number; lit: number; total: { amount: string; currency: string }; done: boolean; onAdd: () => void; cta: string; locale: LocaleCode; className: string }) {
-  const button = "inline-flex min-h-14 shrink-0 items-center justify-center gap-2 px-6 font-bk-body text-[16px] font-bold lg:min-h-[68px] lg:text-[20px]";
+  const button = "inline-flex min-h-14 min-w-0 items-center justify-center gap-2 text-balance px-4 py-1.5 text-center font-bk-body text-[16px] font-bold leading-[1.35] sm:px-6 lg:min-h-[68px] lg:text-[20px]";
   return (
     <div className={className}>
       <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 h-[2px] transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: Math.max(0.15, lit) }} />
-      <p aria-live="polite" className="min-w-0">
+      <p aria-live="polite" className="shrink-0 lg:min-w-0 lg:[container-type:inline-size]">
         <span className="block font-bk-body text-[13px] text-bk-ink-soft lg:text-[16px]">{formatPieces(count, locale)}</span>
-        <span className="whitespace-nowrap font-bk-display text-[27px] font-bold leading-tight tabular-nums text-bk-ink lg:text-[56px]">
+        <span className="nd-sum whitespace-nowrap font-bk-display font-bold leading-tight tabular-nums text-bk-ink" style={{ "--ems": nameWidth(total.amount), "--unit": nameWidth(total.currency) } as CSSProperties}>
           <bdi>{total.amount}</bdi> <span className="font-bk-body text-[12px] font-normal text-bk-ink-soft lg:text-[15px]">{total.currency}</span>
         </span>
       </p>

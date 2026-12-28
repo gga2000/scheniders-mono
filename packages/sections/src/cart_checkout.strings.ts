@@ -31,7 +31,7 @@ export const CART_STRINGS = {
   emptyCart: { en: "Your cart is empty.", ar: "ماكو شي بسلتك.", ku: "سەبەتەکە بەتاڵە." },
   /** The way out of an empty cart or checkout: back to the catalogue. */
   browseProducts: { en: "Browse products", ar: "شوف المنتجات", ku: "بەرهەمەکان ببینە" },
-  orderOnWhatsapp: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب", ku: "لە ڕێگەی واتسئاپەوە داوا بکە" },
+  orderOnWhatsapp: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب", ku: "بە واتسئاپ داوا بکە" },
   /** What the shopper's code took off, a row of its own. */
   codeDiscount: { en: "Code discount", ar: "خصم الكود", ku: "داشکاندنی کۆد" },
   promoLabel: { en: "Have a promo code?", ar: "عندك كود خصم؟", ku: "کۆدی داشکاندنت هەیە؟" },

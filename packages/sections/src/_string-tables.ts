@@ -9,12 +9,6 @@
 // that creates it (1d: image_gallery.strings.ts, 1e:
 // faq_contact_split.strings.ts, 1f: sticky_cta_bar.strings.ts).
 //
-// `helpers/chrome-strings.ts` is deliberately NOT on the list: four of its
-// entries (company_legal_name_label, business_license_label, made_in_iraq,
-// newsletter_success) have no `ku` by design (`ChromeEntry.ku` is
-// optional), so it would fail the coverage check. Do not add new strings
-// there.
-//
 // Paths are relative to packages/sections/src.
 // =====================================================================
 
@@ -30,6 +24,7 @@ export const STRING_TABLE_FILES: readonly string[] = [
   "search_results_grid.client.tsx",
   "site_header.drawer.tsx",
   "track_order_lookup.client.tsx",
+  "helpers/chrome-strings.ts",
   "helpers/live-results.tsx",
   "helpers/vcard.ts",
   "helpers/address-strings.ts",

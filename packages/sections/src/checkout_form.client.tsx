@@ -145,9 +145,8 @@ const STRINGS = {
   enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
   /** What the points take off, beside their box. */
   pointsOff: { en: "−{amount} off", ar: "خصم −{amount}", ku: "داشکاندن −{amount}" },
-  placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داواکاری پشتڕاست بکەرەوە" },
-  /** The bottom bar has half the width: Sorani's full label does not fit it. */
-  placeOrderShort: { en: "Place order", ar: "أكّد الطلب", ku: "پشتڕاستی بکەرەوە" },
+  /** Also on the bottom bar, which has half the width: two words in every language. */
+  placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داوا بکە" },
   placingOrder: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
   finePrint: {
     en: "By placing this order, you agree to pay cash on delivery. No hidden fees.",
@@ -1673,7 +1672,7 @@ export function CheckoutFormRender({
           total={payTotal}
           delivery={deliveryFee === null ? "unknown" : deliveryFee === 0 ? "free" : "included"}
           deliveryTime={!needsDelivery ? "none" : deliveryPick ? "picked" : "missing"}
-          label={namedSubmit || s("placeOrderShort")}
+          label={submitLabel}
           press={press}
           soft={soft}
           locale={locale}

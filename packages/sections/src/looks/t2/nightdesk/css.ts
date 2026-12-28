@@ -136,9 +136,11 @@ const SET = `
 [data-preview] .nd-kind{pointer-events:auto}
 .nd-itself{font-size:clamp(17px,calc(8px + 5.4cqi),32px)}
 .nd-costs{font-size:clamp(16px,calc(8px + 4.2cqi),26px)}
+.nd-sum{font-size:clamp(20px,7vw,27px)}
 .nd-set:not([data-parts="2"])>:first-child{grid-column:1/-1}
 .nd-set:not([data-parts="2"])>:first-child .nd-tick{width:36px;height:36px}${lies(".nd-part:nth-child(2n+4):last-child")}
 @media (min-width:1024px){
+.nd-sum{font-size:min(56px,calc((100cqi - 8px - 15px*var(--unit))/(var(--ems)*max(1.2,var(--bk-display-wide,1.2)))))}
 .nd-set{--under:60px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .nd-set[data-parts="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .nd-part .nd-shot{flex:1 0 auto}

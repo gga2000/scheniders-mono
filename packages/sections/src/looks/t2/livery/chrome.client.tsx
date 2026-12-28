@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, oneSize, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
+import { flow, ONE_LINE_OF_LINKS, oneSize, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { LIVERY_CSS, LIVERY_PARTS } from "./css";
 
@@ -40,7 +40,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
         {LIVERY_CSS}
       </style>
       <div className="mx-auto flex h-16 max-w-[96rem] items-center gap-3 px-4 lg:h-20 lg:gap-10 lg:px-10">
-        <StoreLink href="/" className="flex min-w-0 items-center gap-3.5">
+        <StoreLink href="/" className="flex min-w-0 items-center gap-3.5 lg:shrink-0">
           {bar.logo ? (
             <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 rounded-lg object-cover" />
           ) : (
@@ -50,7 +50,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
             {bar.name}
           </span>
         </StoreLink>
-        <nav aria-label={t2String("menu", locale)} className="hidden gap-8 lg:flex">
+        <nav aria-label={t2String("menu", locale)} className={ONE_LINE_OF_LINKS}>
           {bar.links.map((l) => (
             <StoreLink key={l.href + l.label} href={l.href} className={LINK}>
               {l.label}

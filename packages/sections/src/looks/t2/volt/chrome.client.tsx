@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { BUTTON_ON_INK, flow, QUIET_ON_INK, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
+import { BUTTON_ON_INK, flow, ONE_LINE_OF_LINKS, QUIET_ON_INK, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
 import { VoltMenu } from "./menu";
@@ -49,9 +49,9 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
             {bar.name}
           </span>
         </StoreLink>
-        <nav aria-label={t2String("menu", locale)} className={cn(TILE, "hidden flex-1 justify-start gap-8 px-7 active:scale-100 lg:flex")}>
+        <nav aria-label={t2String("menu", locale)} className={cn(TILE, ONE_LINE_OF_LINKS, "mx-0 h-14 flex-1 justify-start px-7 active:scale-100")}>
           {[...bar.links, ...categories.slice(0, 4).map((c) => ({ href: c.href, label: c.label }))].map((l) => (
-            <StoreLink key={l.href + l.label} href={l.href} className="whitespace-nowrap font-bk-body text-[15px] font-medium underline-offset-[6px] hover:underline">
+            <StoreLink key={l.href + l.label} href={l.href} className="flex h-14 items-center whitespace-nowrap font-bk-body text-[15px] font-medium underline-offset-[6px] hover:underline">
               {l.label}
             </StoreLink>
           ))}
