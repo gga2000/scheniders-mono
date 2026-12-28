@@ -294,7 +294,7 @@ ${SOLD_OUT}>.material-symbols-outlined{display:none}
 [data-buy-cluster]:has([data-buy-button] button:disabled)>:is([data-buy-quantity],[data-buy-note]),[data-buy-bar]:has(button:disabled){display:none}
 [data-bar-product]>:first-child>span:first-child:has(img){border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 [data-store-root]${ARABIC} :is([data-buy-cluster],[data-buy-button] button,[data-buy-bar] button,[data-buy-cluster]>a,${STEPPERS}){flex-direction:row-reverse}
-:is([data-section-type="cart_line_items"],[data-section-type="checkout_order_summary"]) .line-clamp-2{text-wrap:balance}
+:is([data-section-type="cart_line_items"],[data-section-type="checkout_order_summary"]) .line-clamp-2,[data-section-type="trust_strip"]{text-wrap:balance}
 :is([data-buy-cluster],[data-section-type="cart_summary"]) a[href^="https://wa.me"]{min-height:56px}
 :is([data-buy-cluster],[data-section-type="cart_summary"],[data-section-type="sticky_cta_bar"]) a[href^="https://wa.me"]{background-color:transparent!important;color:var(--bk-ink)!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important;box-shadow:none!important}
 [data-buy-cluster] a[href^="https://wa.me"] svg{filter:none}
