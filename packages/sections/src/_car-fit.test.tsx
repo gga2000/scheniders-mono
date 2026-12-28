@@ -18,6 +18,7 @@ import { StoreBaseProvider } from "./helpers/store-context";
 import { fixtureTenant } from "./_pdp-fixtures";
 import car_check from "./looks/t2/livery/car_check";
 import car_picker from "./looks/t2/livery/car_picker";
+import { LIVERY_PARTS } from "./looks/t2/livery/css";
 import { savedCar } from "./looks/t2/livery/use-car";
 import product_facts from "./looks/t2/product_facts";
 import product_grid from "./product_grid";
@@ -269,7 +270,11 @@ describe("the top of the shop", () => {
     expect(offered(page)[0]).toBe("هيونداي توسان");
     fireEvent.click(screen.getByRole("button", { name: "هيونداي توسان" }));
     const fitting = page.querySelectorAll("[data-car-found] li").length - 1;
-    expect(screen.getByRole("button", { name: `شنو يركب عليها؟${fitting}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${fitting} تركب عليها` })).toBeTruthy();
+    // With the first of them in it, and the question again once the plate is empty.
+    expect(page.querySelectorAll(".lv-peek img")).toHaveLength(fitting);
+    fireEvent.change(plate(), { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "شنو يركب عليها؟" })).toBeTruthy();
   });
 
   it("shows another car's answer from its start, with the parts made for it in view", () => {
@@ -308,6 +313,72 @@ describe("the top of the shop", () => {
     expect(page.querySelector("[data-car-found]")).toBeNull();
     expect(chatText(page)).toContain("هلو، سيارتي كيا سبورتج 2018. شنو عندكم يركب عليها؟");
     expect(page.querySelector('a[href^="/search"]')?.getAttribute("href")).toBe(`/search?q=${encodeURIComponent("كيا سبورتج")}`);
+  });
+});
+
+describe("the shelf under the opening", () => {
+  const names = (box: Element | null) => [...(box?.querySelectorAll("article h3") ?? [])].map((h) => h.textContent);
+  /** The opening with a shelf of the shop's first products under it. */
+  const page = (limit: number, over: Partial<SectionRenderContext> = {}, see_all = false) => {
+    const products = [BULBS, SPRAY, HOLDER, MATS].map((p, i) => ({ ...p, created_at: `2026-12-0${9 - i}T00:00:00Z` }));
+    const ctx = { tenant: fixtureTenant, products, categories: [], runtime: { page_id: "home", breakpoint: "mobile", locale: "ar", audience_segments: [], ab_test_arms: {}, now: new Date("2026-12-25T00:00:00Z") }, ...over } as unknown as SectionRenderContext;
+    const shelf = { ...product_grid.defaultProps, look_id: "t2_livery", query: { sort: "newest" as const, limit }, ...(see_all ? { see_all_href: "/products", see_all_label_i18n: { ar: "شوف الكل" } } : {}) };
+    const { container } = render(
+      <StoreBaseProvider base="">
+        {createElement(car_picker.render, { props: car_picker.defaultProps, ctx })}
+        <div data-section-type="product_grid">{createElement(product_grid.render, { props: shelf, ctx })}</div>
+      </StoreBaseProvider>,
+    );
+    return { answer: () => container.querySelector("[data-car-found]"), shelf: () => container.querySelector('[data-section-type="product_grid"]') };
+  };
+  const write = (name: string) => fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: name } });
+
+  it("keeps the shop's order while no car is written", () => {
+    const { answer, shelf } = page(4);
+    expect(answer()).toBeNull();
+    expect(names(shelf())).toEqual(["لايتات", "رشاش", "حامل موبايل", "دعاسات"]);
+  });
+
+  it("hands the parts that fit to the wall under the plate, its own first, and keeps the others", () => {
+    const { answer, shelf } = page(4);
+    write("كيا سبورتج");
+    expect(answer()?.querySelector("h2")?.textContent).toBe("يركب على كيا سبورتج");
+    expect(names(answer())).toEqual(["دعاسات", "حامل موبايل"]);
+    expect(names(shelf())).toEqual(["لايتات", "رشاش"]);
+    // One wall instead of the row, laid as the shelf is, with the way to the shop's chat under it.
+    expect(answer()?.querySelector("ul")).toBeNull();
+    expect(answer()?.querySelector(".lv-wall")?.className).toBe(shelf()?.querySelector(".lv-wall")?.className);
+    expect(chatText(answer() as Element)).toContain("سيارتي كيا سبورتج");
+    // Another car is another answer, and no car gives them all back.
+    write("تويوتا كورولا");
+    expect(names(answer())).toEqual(["لايتات", "حامل موبايل"]);
+    write("");
+    expect(answer()).toBeNull();
+    expect(names(shelf())).toEqual(["لايتات", "رشاش", "حامل موبايل", "دعاسات"]);
+  });
+
+  it("only puts them first when the shop has more of them than the shelf shows", () => {
+    const { answer, shelf } = page(3);
+    write("كيا سبورتج");
+    expect([...(answer()?.querySelectorAll("ul li") ?? [])].map((li) => li.textContent)).toHaveLength(3);
+    expect(names(answer())).toEqual([]);
+    expect(names(shelf())).toEqual(["حامل موبايل", "لايتات", "رشاش"]);
+  });
+
+  it("leaves the page when all of it fits, but for its way to the rest of the shop", () => {
+    const rules = LIVERY_PARTS.split("\n").filter((line) => line.includes(".lv-wall:empty")).flatMap((line) => line.replace(/\{.*/, "").split(/,(?=\[)/));
+    const gone = (shelf: Element | null) => rules.filter((rule) => shelf?.parentElement?.querySelector(rule)).map((rule) => (rule.endsWith(".lv-head") ? "heading" : "all"));
+    const fitting = { products: [HOLDER, MATS] };
+    const alone = page(4, fitting);
+    expect(gone(alone.shelf())).toEqual([]);
+    write("كيا سبورتج");
+    expect(names(alone.answer())).toEqual(["دعاسات", "حامل موبايل"]);
+    expect(gone(alone.shelf())).toContain("all");
+    cleanup();
+    window.localStorage.clear();
+    const more = page(4, { ...fitting, products_partial: true }, true);
+    write("كيا سبورتج");
+    expect(gone(more.shelf())).toEqual(["heading"]);
   });
 });
 

@@ -753,6 +753,8 @@ function ProductGridRender({
               {cards}
             </RevealMore>
           </div>
+        ) : look?.Shelf ? (
+          <look.Shelf products={pillItems} cards={cards} className={gridCls} />
         ) : (
           <div
             data-layer="cards"

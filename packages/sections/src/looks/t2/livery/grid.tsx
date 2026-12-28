@@ -24,6 +24,7 @@ import { LIVERY_PARTS, LIVERY_WALL } from "./css";
 import { carFitLine } from "./fits";
 import { PricePlate } from "./plate";
 import { RoadSign } from "./road-sign";
+import { CarShelf } from "./shelf.lazy";
 
 /** A square on a small panel; the wall opens it with its word on a large one. */
 const ADD = "lv-add inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-[14px] font-bk-body font-bold [&>span]:hidden";
@@ -104,8 +105,10 @@ export const liveryGrid: LookGrid = {
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
   moreNeedsMore: true,
+  // What fits the shopper's car goes up under the plate they wrote it on, or first.
+  Shelf: ({ products, cards, className }) => <CarShelf ids={products.map((p) => p.id)} cards={cards} className={className} />,
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", WORDS_EDGE, TITLE_BOX, flow(locale))}>
+    <div className={cn("lv-head mb-6 mt-10 lg:mb-10 lg:mt-20", WORDS_EDGE, TITLE_BOX, flow(locale))}>
       {heading && (
         <h2 data-i18n-field="heading_i18n" className={cn("text-balance font-bk-display text-[clamp(44px,12vw,110px)] font-black leading-[max(1.08,var(--t2-lead,0))] text-bk-ink", markRoom(locale))} style={wholeWords(heading, "clamp(48px,14.5vw,128px)")}>
           {heading}

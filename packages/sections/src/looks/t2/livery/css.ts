@@ -174,7 +174,15 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-tick path{stroke-dasharray:1}
 [data-answered] .lv-names,[data-answered] .lv-one-car{display:none}
 [data-answered] .lv-else{display:inline}
+.lv-whose{line-height:max(1.22,var(--t2-lead,0));font-size:clamp(28px,calc(100cqi/(var(--ems)*max(1.2,var(--bk-display-wide,1.2)))),48px)}
+@media (min-width:1024px){.lv-whose{font-size:clamp(44px,calc(100cqi/(var(--ems)*max(1.2,var(--bk-display-wide,1.2)))),84px)}}
 .lv-count{background:var(--bk-on-primary);color:var(--bk-primary)}
+.lv-peek>*{box-shadow:0 0 0 2px var(--bk-primary)}
+.lv-peek>*+*{margin-inline-start:-9px}
+@media (max-width:389px){.lv-peek>:nth-child(3){display:none}}
+@media (max-width:339px){.lv-peek>:nth-child(2){display:none}}
+/* A shelf whose parts all fit stands empty: they are the wall under the plate. Only its way to the rest of the shop stays. */
+[data-section-type="product_grid"]:has(.lv-wall:empty) .lv-head,[data-section-type="product_grid"]:has(.lv-wall:empty):not(:has([data-i18n-field="see_all_label_i18n"])){display:none}
 .lv-sky::before{content:"";position:absolute;inset:0 0 -7rem;background:linear-gradient(to bottom,var(--bk-surface) calc(100% - 13rem),color-mix(in srgb,var(--bk-surface) 84%,transparent) calc(100% - 10.5rem),color-mix(in srgb,var(--bk-surface) 48%,transparent) calc(100% - 7rem),color-mix(in srgb,var(--bk-surface) 15%,transparent) calc(100% - 3.5rem),transparent)}
 /* A category's sign hangs on a beam over the road, from one edge of the window to the other. */
 .lv-gantry{--letters:clamp(52px,15vw,84px);--most:168px}
@@ -199,6 +207,12 @@ ${UNFOLD}
 @keyframes lv-points{35%{transform:translateY(9px)}60%{transform:none}80%{transform:translateY(5px)}}
 @media (prefers-reduced-motion:no-preference){
 .lv-fits{animation:lv-pop .32s cubic-bezier(.3,1.6,.5,1) both}
+.lv-peek>*{animation:lv-pop .32s cubic-bezier(.3,1.6,.5,1) both}
+.lv-peek>:nth-child(2){animation-delay:60ms}
+.lv-peek>:nth-child(3){animation-delay:.12s}
+[data-car-found] .lv-wall>:nth-child(-n+3){--from:-24%;animation:lv-in .8s cubic-bezier(.16,.9,.25,1) both}
+[data-car-found] .lv-wall>:nth-child(2){animation-delay:60ms}
+[data-car-found] .lv-wall>:nth-child(3){animation-delay:.12s}
 .lv-yes>span{animation:lv-yes .35s .12s cubic-bezier(.2,.8,.2,1) both}
 /* The year crosses over from its own field only once the strip is there. */
 .lv-yes .lv-late{animation:lv-late .25s .28s both}

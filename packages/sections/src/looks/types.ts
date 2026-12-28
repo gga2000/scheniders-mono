@@ -15,7 +15,7 @@
 // shop, never downloads the drawings.
 // =====================================================================
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import type { AnySectionDefinition, ClientSectionContext, SectionDefinition, SectionRenderContext } from "../_types";
 import type { Product } from "../types";
@@ -48,6 +48,9 @@ export interface LookGrid {
   moreClassName?: string;
   /** That link leaves a shelf that holds the whole shop: it would open the same products again. */
   moreNeedsMore?: true;
+  /** Lays the drawn cards of a shelf in the grid, where a look gives them another order in the browser.
+   *  Never asked where the shopper sorts and filters (catalog-grid.tsx). */
+  Shelf?: ComponentType<{ products: readonly Product[]; cards: ReactNode[]; className: string }>;
 }
 
 export interface LookHeaderProps {

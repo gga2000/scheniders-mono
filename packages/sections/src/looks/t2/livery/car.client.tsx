@@ -6,7 +6,7 @@
 // the plate itself says yes. What the lists do not say is a WhatsApp question
 // to the shop, never a "no".
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type RefObject } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { askCarFits, carLabel, carYears, readCarFits, suggestCars, writeCarFits, type CarFits } from "@scheniders/shared/car-fit";
 import { lineWidths } from "../../../helpers/name-width";
@@ -15,8 +15,9 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { buzz, useStill } from "../../t5/press";
 import { T2Icon } from "../icons";
-import { flow, latinDigits } from "../kit";
-import { Pic } from "../pic";
+import { flow, latinDigits, TITLE_BOX, WORDS_EDGE } from "../kit";
+import { isCutOut, Pic } from "../pic";
+import { answerWall, useCarAnswer } from "./answer";
 import { PricePlate, Yes } from "./plate";
 import { sayCar, useCar, type Car } from "./use-car";
 
@@ -31,6 +32,7 @@ const TEXT = {
   ask_product: { ar: "هلو، «{product}» يركب على {car}؟", en: "Hello, does “{product}” fit a {car}?", ku: "سڵاو، «{product}» لەگەڵ {car} دەگونجێت؟" },
   fits: { ar: "يركب على {car}", en: "Fits {car}", ku: "لەگەڵ {car} دەگونجێت" },
   fits_on: { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" },
+  so_many: { ar: "تركب عليها", en: "fit it", ku: "دەگونجێن" },
   needs_year: { ar: "يركب على {car} {years}. اكتب الموديل ونتأكد.", en: "Fits {car} {years}. Add your year to be sure.", ku: "لەگەڵ {car} {years} دەگونجێت. مۆدێلەکەت بنووسە." },
   other_years: { ar: "مكتوب لموديلات {years}.", en: "Listed for models {years}.", ku: "بۆ مۆدێلی {years} نووسراوە." },
   needs_model: { ar: "اكتب نوع السيارة هم، مثل {car}.", en: "Add the model too, like {car}.", ku: "جۆری ئۆتۆمبێلەکەش بنووسە، وەک {car}." },
@@ -51,6 +53,8 @@ function say(k: keyof typeof TEXT, l: LocaleCode, vars: Record<string, string> =
 const written = (car: Car, locale: LocaleCode): string => (car.name.trim() ? `${carLabel(car.name, locale)} ${car.year}`.trim() : "");
 
 const OFFERED = 6;
+/** So many of the parts that fit show in the button that leads to them. */
+const PEEK = 3;
 /** Like the two blinks of the car's lights. */
 const UNLOCKED = [18, 60, 18];
 
@@ -316,21 +320,40 @@ export function CarHome({
   const found = useMemo(() => (typed ? findFits(read, car, locale).filter((f) => f.rank < 2 || typed.length > 2) : []), [read, typed, car, locale]);
   const mine = written(car, locale);
   const ask = say("ask_shop", locale, { car: mine });
+  const whose = found[0]?.rank === 2 ? writeCarFits("all", locale) : mine;
+  // The shelf that has every part that fits hands its cards over (answer.ts).
+  // They follow the typing at a slower step: a card that moves is drawn again.
+  const fits = useDeferredValue(found);
+  const shelf = useCarAnswer(({ shelves }) => (fits.length > 0 ? Object.keys(shelves).find((id) => fits.every((f) => shelves[id].ids.includes(f.product.id))) : undefined));
+  const wall = useCarAnswer(({ shelves }) => (shelf ? shelves[shelf]?.className : undefined));
+  useEffect(() => useCarAnswer.setState({ fits: fits.map((f) => f.product.id), from: shelf ?? null }), [fits, shelf]);
+  useEffect(() => () => useCarAnswer.setState({ fits: [], from: null }), []);
   // Another car is another answer, read from its start. The browser would keep the
   // card that stood first in view, and hide the parts made for this car before it.
   useLayoutEffect(() => {
     if (rowRef.current) rowRef.current.scrollLeft = 0;
   }, [mine]);
   const lookUp = typed ? `/search?q=${encodeURIComponent(carLabel(typed, locale))}` : "/search";
-  const label = (
-    <>
-      <span data-i18n-field="cta_label_i18n">{cta}</span>
-      {found.length > 0 && (
-        <bdi key={mine} className="lv-count grid h-8 min-w-8 place-items-center rounded-[10px] px-2 text-[18px] font-black leading-none tabular-nums lg:h-9 lg:min-w-9">{found.length}</bdi>
-      )}
-      <Arrow locale={locale} />
-    </>
-  );
+  // The button asks what the shopper wants to know, and then says it: how many, and the first of them.
+  const label =
+    found.length > 0 ? (
+      <span key={mine} className="flex w-full items-center gap-2.5">
+        <bdi className="lv-count grid h-8 min-w-8 shrink-0 place-items-center rounded-[10px] px-2 text-[18px] font-black leading-none tabular-nums lg:h-9 lg:min-w-9">{found.length}</bdi>{" "}
+        <span>{say("so_many", locale)}</span>
+        <span aria-hidden="true" className="lv-peek ms-auto flex shrink-0">
+          {found.slice(0, PEEK).map(({ product }) => (
+            <span key={product.id} className="relative block size-9 overflow-hidden rounded-full bg-bk-surface-alt lg:size-11">
+              <Pic src={product.image_url} alt="" sizes="44px" className={isCutOut(product.image_url) ? "p-1" : "!object-cover"} />
+            </span>
+          ))}
+        </span>
+      </span>
+    ) : (
+      <>
+        <span data-i18n-field="cta_label_i18n">{cta}</span>
+        <Arrow locale={locale} />
+      </>
+    );
   return (
     <div className={flow(locale)}>
       <div className="lv-ask relative z-[2] mx-auto -mt-16 max-w-[96rem] px-4 lg:-mt-24 lg:px-10">
@@ -363,15 +386,33 @@ export function CarHome({
           </div>
         </div>
       </div>
-      <div ref={foundRef} data-car-found={found.length > 0 || undefined} className="mx-auto max-w-[96rem] scroll-mt-20 px-4 lg:scroll-mt-[104px] lg:px-10">
+      {/* The wall is as wide as the shelf its cards come from. */}
+      <div ref={foundRef} data-car-found={found.length > 0 || undefined} className={cn("mx-auto scroll-mt-20 lg:scroll-mt-[104px]", wall ? "w-[min(92rem,calc(100vw_-_2rem))]" : "max-w-[96rem] px-4 lg:px-10")}>
         <div role="status">
           {found.length > 0 && (
-            <h2 className="mb-4 mt-8 font-bk-display text-[clamp(28px,8vw,52px)] font-black leading-[max(1.15,var(--t2-lead,0))] text-bk-ink">
-              {say("fits", locale, { car: found[0].rank === 2 ? writeCarFits("all", locale) : mine })}
+            <h2 className={cn("mb-4 mt-8 text-bk-ink lg:mb-6 lg:mt-12", TITLE_BOX, wall && WORDS_EDGE)}>
+              <span className="block font-bk-body text-[17px] font-medium leading-[1.5] lg:text-[20px]">{say("fits_on", locale)} </span>
+              <bdi className="lv-whose block text-balance font-bk-display font-black" style={{ "--ems": lineWidths(whose, 1)[0] } as CSSProperties}>
+                {whose}
+              </bdi>
             </h2>
           )}
         </div>
-        {found.length > 0 && (
+        {found.length > 0 && wall && (
+          <>
+            <div ref={answerWall} className={wall} />
+            {whatsapp && (
+              <a {...chat(whatsapp, ask)} className={cn("mt-2.5 flex min-h-[84px] items-center gap-4 rounded-[26px] px-5 font-bk-display lg:mt-4 lg:min-h-[104px] lg:px-9", FIRST)}>
+                <span className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-baseline lg:gap-4">
+                  <span className="text-[20px] font-extrabold leading-[1.45] lg:text-[28px]">{say("more", locale)}</span>
+                  <span className="text-[15px] font-medium leading-[1.5] lg:text-[19px]">{say("whatsapp", locale)}</span>
+                </span>
+                <Arrow locale={locale} />
+              </a>
+            )}
+          </>
+        )}
+        {found.length > 0 && !wall && (
           <ul ref={rowRef} className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:gap-4 lg:px-0">
             {/* Two of them and the edge of a third on a phone, so the row is seen to go on. */}
             {found.slice(0, 12).map(({ product, note, rank }, i) => (
