@@ -13,9 +13,9 @@ export const NIGHT_WALL: Rhythm = {
   group: 7,
   phone: [
     { shape: "lying", at: 1 },
-    { shape: "lying", at: 2, left: LAST },
-    { shape: "lying", at: 4, left: LAST },
-    { shape: "lying", at: 6, left: LAST },
+    { shape: "band", at: 2, left: LAST },
+    { shape: "band", at: 4, left: LAST },
+    { shape: "band", at: 6, left: LAST },
   ],
   computer: [
     { shape: "big", at: 1, left: [4], turns: true },
@@ -61,6 +61,13 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
 & .nd-name{font-size:30px;font-size:calc(clamp(26px,7.8cqi,58px)*var(--long,1))}
 & .nd-price{font-size:24px;font-size:clamp(24px,6.4cqi,40px)}
 & .nd-add,& .nd-step{height:48px}`,
+    band: `${BESIDE}
+& .nd-photo{width:58%;aspect-ratio:13/15}
+& .nd-words{gap:14px;padding:16px 16px 16px 8px}
+:is(:lang(ar),:lang(ckb),:lang(ku)) & .nd-words{padding:16px 16px 16px 8px}
+& .nd-name{font-size:24px;font-size:calc(clamp(20px,6.2cqi,48px)*var(--long,1))}
+& .nd-price{font-size:22px;font-size:clamp(16px,calc((42cqi - 52px)/var(--ems)),34px)}
+& .nd-add,& .nd-step{height:48px}`,
   },
   computer: {
     lying: `&{aspect-ratio:8/5}${BESIDE}
@@ -104,7 +111,8 @@ ${foldsOver({ steps: ".nd-step", row: ".nd-words", under: ".nd-name~p", count: "
 ${UNFOLD}`;
 
 /** A part of the desk that lies across two columns: its photo first, its words
- *  on the dark beside it. Ours melts into that dark. */
+ *  on the dark beside it. Ours melts into that dark, a shop's own ends on a line
+ *  of light. */
 const lies = (part: string): string => `
 ${part}{grid-column:span 2;flex-direction:row}
 ${part} .nd-shot{flex:none;width:62%;aspect-ratio:4/5;--photo-crop:.16}
@@ -112,7 +120,8 @@ ${part} .nd-says{flex:1;justify-content:flex-end;padding-bottom:var(--under)}
 ${part} .nd-says a{margin-inline-end:0;-webkit-line-clamp:4}
 ${part} .nd-costs{margin-top:.5em}
 ${part}:not([data-own]) .nd-shot>div{-webkit-mask-image:linear-gradient(to var(--to),#000 48%,transparent 98%);mask-image:linear-gradient(to var(--to),#000 48%,transparent 98%)}
-${part}:not([data-own]) .nd-says{margin-inline-start:-8%}`;
+${part}:not([data-own]) .nd-says{margin-inline-start:-8%}
+${part}[data-own] .nd-shot::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;width:3px;background:var(--bk-primary-text);box-shadow:0 0 28px 3px var(--glow);pointer-events:none}`;
 
 /** The desk's parts, by how many there are. The first of three or more has the
  *  large photo, the rest stand in pairs, and the last of an even number lies
@@ -248,9 +257,17 @@ const BACKLIGHT = `
 ${STAGE_PHOTO} [data-photo-frame]{--asks-bright:1}
 ${STAGE_PHOTO} [data-photo-frame][data-ground="own"]:not([data-bright]){-webkit-mask-image:none;mask-image:none;box-shadow:${BEHIND}}`;
 
+/** The one filled button of the opening, in the light the shopper picked. */
+const WAY_IN = "background:var(--pick,var(--bk-primary));color:var(--on-pick,var(--bk-on-primary));outline:1.5px solid var(--pick,var(--night-edge));outline-offset:-1.5px";
+/** A page whose builder has nothing to build with (one kind of product, or
+ *  switched off). The button that leads there leaves, and the next one is it. */
+const NO_DESK = "[data-store-root]:not(:has(#setup))";
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}${POOL}${takesTheLight(".nd-hue")}
-.nd-cta{background:var(--pick,var(--bk-primary));color:var(--on-pick,var(--bk-on-primary));outline:1.5px solid var(--pick,var(--night-edge));outline-offset:-1.5px}
+.nd-cta{${WAY_IN}}
+${NO_DESK} .nd-cta[href="#setup"]{display:none}
+${NO_DESK} .nd-cta[href="#setup"]+a{${WAY_IN};min-height:56px;padding-inline:min(28px,6vw);font-weight:700;text-decoration:none}
 .nd-beam{background:var(--bk-primary-text);box-shadow:0 0 28px 3px var(--glow)}
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
 .nd-shade-top{background:linear-gradient(to bottom,color-mix(in srgb,var(--bk-surface) 88%,transparent) 0%,color-mix(in srgb,var(--bk-surface) 62%,transparent) 42%,transparent 72%)}

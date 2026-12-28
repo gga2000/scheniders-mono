@@ -4,9 +4,10 @@
 // A dark room, full screen, whose lights come on one after the other, one
 // line set very large on its wall, and one way in. The shop's own name stands on
 // the screen, and a strip of light under the desk colours the whole room under
-// the shopper's finger, and then the rest of the shop. It slides under the header. The desk is the look's own; a shop can put its own photo there, or
-// open on its first product in stock. A product photo is rarely taken in the
-// dark, so it stands beside the line, under a line of light, never behind it.
+// the shopper's finger, and then the rest of the shop. It slides under the header.
+// The desk is the look's own; a shop can put its own photo there, or open on its
+// first product in stock. A product photo is rarely taken in the dark, so it
+// stands beside the line, under a line of light, never behind it.
 // =====================================================================
 
 import type { CSSProperties } from "react";
