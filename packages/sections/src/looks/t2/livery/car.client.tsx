@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { askCarFits, carLabel, carYears, readCarFits, suggestCars, writeCarFits, type CarFits } from "@scheniders/shared/car-fit";
+import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { buzz, useStill } from "../../t5/press";
@@ -126,7 +127,7 @@ function Plate({
 
   return (
     <div ref={plate} className="relative">
-      <div className="lv-plate lv-mine flex h-[84px] items-stretch overflow-hidden lg:h-[100px]">
+      <div className={cn("lv-plate lv-mine flex h-[84px] items-stretch overflow-hidden lg:h-[100px]", readsRtl(locale) && "[--band:right]")}>
         <span aria-hidden="true" className="w-4 bg-bk-primary lg:w-5" />
         <label className="flex min-w-0 flex-1 cursor-text flex-col justify-center px-4">
           <span className={FIELD_NAME}>{say("car", locale)}</span>
@@ -308,7 +309,7 @@ export function CarHome({
               </StoreLink>
             )}
             {search && (
-              <StoreLink href={lookUp} aria-label={say("search", locale)} className={cn("grid w-[60px] shrink-0 place-items-center rounded-2xl lg:w-16", SECOND)}>
+              <StoreLink href={lookUp} aria-label={say("search", locale)} className={cn("lv-look-up grid w-[60px] shrink-0 place-items-center rounded-2xl lg:w-16", SECOND)}>
                 <T2Icon name="search" className="h-6 w-6" />
               </StoreLink>
             )}
@@ -335,7 +336,7 @@ export function CarHome({
                   <Pic src={product.image_url} alt="" sizes="(max-width:1024px) 46vw, 240px" className="p-4" />
                 </span>
                 <span className="flex flex-1 flex-col p-3.5">
-                  <StoreLink href={product.href} className="line-clamp-2 font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink after:absolute after:inset-0 after:content-['']">
+                  <StoreLink href={product.href} className="line-clamp-2 text-balance font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink after:absolute after:inset-0 after:content-['']">
                     {product.name}
                   </StoreLink>
                   {note && (rank === 1 || found[0].rank < 2) && <span className="mt-1 line-clamp-2 font-bk-body text-[13px] tabular-nums text-bk-ink-soft">{note}</span>}

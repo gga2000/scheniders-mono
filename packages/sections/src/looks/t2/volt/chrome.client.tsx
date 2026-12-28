@@ -64,7 +64,7 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
         {props.show_cart && (
           <StoreLink
             href="/cart"
-            aria-label={`${t2String("cart", locale)} (${bar.count})`}
+            aria-label={bar.cartLabel}
             className={cn(TILE, "min-w-14 shrink-0 gap-2 px-4", bar.count > 0 && "bg-bk-primary text-bk-on-primary")}
           >
             <T2Icon name="bag" />

@@ -50,6 +50,10 @@ export const WORKSHOP_PARTS = `
   "repeating-linear-gradient(var(--to),transparent 0 9px,currentColor 9px 10px)",
 ].join()};background-size:100% 100%,100% 12px,100% 7px;background-position:0 100%;background-repeat:no-repeat}
 .ws-tape b{color:var(--bk-button-on-ink);background:var(--bk-words-on-ink-button);border-radius:2px}
+/* The menu is a piece of it: ten marks a line, the fifth a longer one. */
+.ws-ten::before,.ws-ten::after{content:"";position:absolute;pointer-events:none;inset-inline-end:0}
+.ws-ten::before{inset-block:0 -3px;width:14px;background:repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 10%)}
+.ws-ten::after{top:50%;width:24px;height:2px;background:currentColor}
 /* The steel lip at its end. */
 .ws-lip{background:linear-gradient(90deg,#5d656b,#eef1f3 22%,#c9ced2 48%,#868e94 86%,#4a5055);box-shadow:0 0 5px rgb(0 0 0/.45)}
 .ws-tag{background:var(--bk-surface-alt);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
@@ -94,6 +98,8 @@ ${moreTileCss(".ws-wall", { ground: "var(--bk-primary)", ink: "var(--bk-on-prima
 
 /** A window wide enough for the line beside the wall: a computer's, and a phone's on its side. */
 const WIDE_WALL = "(min-width:1024px),(min-width:600px) and (orientation:landscape)";
+const STEEL = "color-mix(in srgb,var(--bk-surface) 72%,white)";
+const LIT = "linear-gradient(172deg,rgb(255 255 255/.55),transparent 46%,rgb(0 0 0/.08))";
 /** The opening's steel wall. On a phone it is a rack that slides under the finger,
  *  on a computer one sheet that runs off the window's edge. --S is the square a
  *  tool hangs in, --W and --H the computer's wall, --tw and --th the line's box.
@@ -102,14 +108,14 @@ const WIDE_WALL = "(min-width:1024px),(min-width:600px) and (orientation:landsca
  *  painted place. The first one hangs half off it (.is-off, to the side --way
  *  points to), until the shopper takes a tool. */
 export const TOOL_WALL = `
-.ws-open{--S:max(208px,min(88vw,calc(100svh - var(--t2-over,0px) - 238px - var(--th) - var(--more,0px))));--tw:calc(100vw - 36px);--th:clamp(92px,20svh,170px)}
+.ws-open{--S:max(208px,min(88vw,calc(100svh - var(--t2-over,0px) - 238px - var(--th) - var(--more,0px))));--tw:calc(100vw - 32px);--th:clamp(92px,20svh,170px)}
 .ws-room{position:relative}
-.ws-say{padding:18px 18px 6px}
+.ws-say{padding:18px 16px 6px}
 .ws-line{font-size:clamp(32px,${FILLS_BOX},38vw);line-height:var(--lead)}
-.ws-rack{overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding-top:20px}
+/* On a phone the wall itself stands still, from edge to edge; its holes and its tools move. */
+.ws-rack{overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding-top:20px;background:linear-gradient(rgb(0 0 0/.18) 0 0) 0 19px/100% 1px no-repeat,linear-gradient(rgb(255 255 255/.9) 0 0) 0 20px/100% 2px no-repeat,linear-gradient(to top,rgb(0 0 0/.17),rgb(0 0 0/.06) 45%,transparent) 0 0/100% 20px no-repeat,${LIT} 0 20px/100% calc(100% - 20px) no-repeat,linear-gradient(${STEEL} 0 0) 0 20px/100% calc(100% - 20px) no-repeat}
 .ws-rack::-webkit-scrollbar{display:none}
-.ws-sheet{position:relative;isolation:isolate;display:flex;gap:calc(.11*var(--S));width:max-content;min-width:100%;padding:14px 18px 84px}
-.ws-sheet::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(172deg,rgb(255 255 255/.55),transparent 46%,rgb(0 0 0/.08)),color-mix(in srgb,var(--bk-surface) 72%,white);box-shadow:inset 0 2px 0 rgb(255 255 255/.9),0 -1px 0 rgb(0 0 0/.18),0 -12px 22px -14px rgb(0 0 0/.4)}
+.ws-sheet{position:relative;isolation:isolate;overflow-x:clip;display:flex;gap:calc(.11*var(--S));width:max-content;min-width:100%;padding:14px 16px 84px}
 .ws-sheet::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:${hole(4.2, 58)};background-size:32px 32px}
 .ws-item{--side:var(--S);--rise:1%;--hand:translate(0,var(--rise)) rotate(var(--turn)) scale(1.12);--off:translate(calc(var(--way)*8%),2.4%) rotate(-8deg) scale(1.02);position:relative;flex:none;width:calc(var(--wide)*var(--side));height:var(--S);scroll-snap-align:center;-webkit-tap-highlight-color:transparent}
 .ws-item.is-print{--side:calc(.94*var(--S));--off:translate(calc(var(--way)*3%),3.5%) rotate(-4deg)}
@@ -152,10 +158,10 @@ export const TOOL_WALL = `
 .ws-room{display:grid;grid-template:1fr auto auto 1fr/minmax(0,1fr) var(--W);column-gap:calc(1.6*var(--side-room));height:var(--H);max-width:96rem;margin-inline:auto;padding-inline-start:var(--side-room)}
 .ws-say{grid-area:2/1;padding:0}
 .ws-line{font-size:clamp(28px,${FILLS_BOX},230px)}
-.ws-rack{grid-area:1/2/5/3;overflow:visible;padding:0}
-.ws-sheet{display:block;width:100%;height:100%;padding:0}
+.ws-rack{grid-area:1/2/5/3;overflow:visible;padding:0;background:none}
+.ws-sheet{overflow:visible;display:block;width:100%;height:100%;padding:0}
 .ws-sheet::before,.ws-sheet::after{inset-inline-end:min(0px,calc((96rem - 100vw)/2))}
-.ws-sheet::after{box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.8),0 0 0 1px rgb(0 0 0/.16),0 10px 34px -6px rgb(0 0 0/.38)}
+.ws-sheet::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;z-index:-1;background:${LIT},${STEEL};box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.8),0 0 0 1px rgb(0 0 0/.16),0 10px 34px -6px rgb(0 0 0/.38)}
 .ws-sheet::before{background-size:38px 38px}
 .ws-item,.ws-item.is-print{--side:calc(var(--size)*var(--W));position:absolute;top:var(--y);left:calc(var(--x) + var(--from)*var(--side));height:var(--side)}
 .ws-item.is-low{--rise:-9%}
@@ -189,7 +195,7 @@ ${FOOT_UNDER_PROMISES}
 /* This title font's equal-width digits stand far apart. */
 [data-store-root] .tabular-nums{font-variant-numeric:normal}
 [data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px}
-[data-section-type="pdp_gallery"] section{position:relative;padding:28px 14px 20px}
+[data-section-type="pdp_gallery"] section{position:relative;padding:28px 16px 20px}
 /* Without a photo a sheet of paper hangs there, from one hook. */
 [data-gallery-stage]{padding:10px;background-color:var(--bk-surface-alt);box-shadow:0 1px 1px rgb(0 0 0/.22),0 18px 26px -16px rgb(0 0 0/.55)}
 [data-section-type="pdp_gallery"] section:not(:has(img))::before,${STAGE_PHOTO}:has(img:not(${CUT_OUT}))::before{content:"";position:absolute;z-index:1;top:0;left:50%;width:8px;height:24px;margin-left:-4px;border-radius:99px;pointer-events:none;background:${HOOK} 0 0/100% 100%;box-shadow:2px 5px 4px rgb(0 0 0/.38)}
@@ -198,8 +204,8 @@ ${FOOT_UNDER_PROMISES}
 [data-gallery-stage]:has(img){padding:0;background-color:transparent;box-shadow:none}
 ${HELD}{container-type:size;isolation:isolate}
 /* Its shadow ends inside the 7% of free room round it. */
-${HELD} img{translate:-6cqmin 2cqmin;rotate:-8deg;scale:.97;filter:drop-shadow(0 .4cqmin .25cqmin rgb(0 0 0/.34)) drop-shadow(.7cqmin 2.2cqmin 1.7cqmin rgb(0 0 0/.3))}
-${HELD}::before,${HELD}::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none}
+${HELD} img{translate:-4cqmin 2cqmin;rotate:-8deg;scale:.97;filter:drop-shadow(0 .4cqmin .25cqmin rgb(0 0 0/.34)) drop-shadow(.7cqmin 2.2cqmin 1.7cqmin rgb(0 0 0/.3))}
+${HELD}::before,${HELD}::after{content:"";position:absolute;z-index:-1;inset:0;translate:2cqmin;pointer-events:none}
 ${HELD}::before{background:var(--bk-primary);-webkit-mask:var(--place) 50%/contain no-repeat;mask:var(--place) 50%/contain no-repeat}
 ${HELD}::after{inset:calc(50cqh - 50cqmin) calc(50cqw - 50cqmin);background:var(--hooks);filter:drop-shadow(.3cqmin 1cqmin .6cqmin rgb(0 0 0/.38))}
 ${Object.entries(TOOLS)

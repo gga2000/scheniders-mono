@@ -200,6 +200,26 @@ describe("pdp_gallery — look stage", () => {
     expect(screen.queryByRole("button", { name: "الصورة التالية" })).toBeNull();
   });
 
+  it("says over the photo that nothing is left, also of a product sold in colours, on the side it is read from", () => {
+    const sold = () => document.querySelector<HTMLElement>("[data-stage-sold]");
+    draw();
+    expect(sold()).toBeNull();
+    cleanup();
+    draw({ product: { stock_quantity: 0 } });
+    expect(sold()?.textContent).toBe("نفد المخزون");
+    expect(sold()?.className).toMatch(/\bright-3\b/);
+    cleanup();
+    draw({ product: { stock_quantity: 0 }, locale: "en" });
+    expect(sold()?.className).toMatch(/\bleft-3\b/);
+    cleanup();
+    // Its own count is not what counts once it is sold in colours.
+    draw({ product: { ...colours, stock_quantity: 0 } });
+    expect(sold()).toBeNull();
+    cleanup();
+    draw({ product: { ...colours, variants: colours.variants.map((v) => ({ ...v, stock_quantity: 0 })) } });
+    expect(sold()?.textContent).toBe("نفد المخزون");
+  });
+
   it("only the photos one above the other become a stage; a grid or a row stays what it is, without stickers", () => {
     const grid = draw({ props: { layout: "grid" }, product: { stock_quantity: 2 } });
     expect(stage()).toBeNull();

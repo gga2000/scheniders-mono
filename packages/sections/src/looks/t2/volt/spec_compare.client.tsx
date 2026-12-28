@@ -94,7 +94,7 @@ export function SpecCompareClient({
                     <span key={c.id} className="relative block aspect-square overflow-hidden rounded-[20px] motion-safe:animate-[volt-in_.45s_cubic-bezier(.2,.8,.2,1)_both] lg:aspect-[4/3]">
                       <Pic src={c.image} alt="" sizes="(max-width:1024px) 45vw, 28vw" className={cn(isCutOut(c.image) && "p-1")} />
                     </span>
-                    <span className="mt-3 line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] lg:text-base">{c.name}</span>
+                    <span className="mt-3 line-clamp-2 text-balance font-bk-body text-[14px] font-medium leading-[1.5] lg:text-base">{c.name}</span>
                   </StoreLink>
                   <div className="mt-1 flex min-h-11 items-center gap-1">
                     <p className="min-w-0 flex-1 [container-type:inline-size]">

@@ -94,7 +94,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
     <section id="setup" className={cn("scroll-mt-10 pt-14 lg:scroll-mt-6 lg:pt-24", flow(locale))}>
       <div className="mx-auto max-w-[96rem] lg:grid lg:grid-cols-[minmax(320px,1fr)_2.3fr] lg:gap-10 lg:px-10">
         <div className="lg:sticky lg:top-24 lg:flex lg:h-fit lg:flex-col">
-          <div className="mb-6 flex gap-4 px-5 lg:mb-8 lg:px-0">
+          <div className="mb-6 flex gap-4 px-4 lg:mb-8 lg:px-0">
             {/* The room's light: it dims as parts leave the desk. */}
             <span aria-hidden="true" className="nd-beam nd-grow w-[3px] shrink-0 rounded-full transition-opacity duration-500 motion-reduce:transition-none" style={{ opacity: 0.15 + 0.85 * lit }} />
             <div>
@@ -145,15 +145,15 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                         setDone(false);
                       }}
                       aria-label={say("swap", locale, part.label)}
-                      className="absolute inset-0 z-[1] grid justify-items-end p-3 text-bk-ink disabled:hidden"
+                      className="absolute inset-0 z-[1] grid justify-items-end p-4 text-bk-ink disabled:hidden lg:p-3"
                     >
                       <span className={cn("grid h-11 w-11 place-items-center", own ? "bg-bk-surface" : "bg-bk-surface/50 backdrop-blur-sm")}>
                         <T2Icon name="swap" />
                       </span>
                     </button>
                   )}
-                  <div className="pointer-events-none relative flex flex-1 flex-col px-3.5 pb-4 pt-3 lg:p-5">
-                    <p className={cn("font-bk-display font-bold text-bk-ink", itself ? "mb-1.5 line-clamp-2 text-[17px] leading-[1.5] lg:mb-0 lg:me-10 lg:text-[21px]" : "pe-10 text-[23px] leading-[1.3] lg:text-[30px]")}>{part.label}</p>
+                  <div className="pointer-events-none relative flex flex-1 flex-col px-4 pb-4 pt-3 lg:p-5">
+                    <p className={cn("font-bk-display font-bold text-bk-ink", itself ? "mb-1.5 line-clamp-2 text-balance text-[17px] leading-[1.5] lg:mb-0 lg:me-10 lg:text-[21px]" : "pe-10 text-[23px] leading-[1.3] lg:text-[30px]")}>{part.label}</p>
                     {!itself && <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:me-10 lg:text-[14px]">{item.title}</p>}
                     <p className={cn("mt-auto whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
                       <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
@@ -168,7 +168,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                       setOut((s) => ({ ...s, [part.key]: on }));
                       setDone(false);
                     }}
-                    className={cn("absolute bottom-0 end-0 z-[2] flex items-end justify-end p-3.5 lg:p-5", part.options.length > 1 ? "h-1/2 w-1/2" : "inset-0")}
+                    className={cn("absolute bottom-0 end-0 z-[2] flex items-end justify-end p-4 lg:p-5", part.options.length > 1 ? "h-1/2 w-1/2" : "inset-0")}
                   >
                     <span className={cn("grid h-7 w-7 place-items-center transition-colors motion-reduce:transition-none lg:h-8 lg:w-8", on ? "bg-bk-primary text-bk-on-primary" : "border-2 border-bk-ink/60 text-bk-ink")}>
                       <T2Icon name={on ? "check" : "plus"} className="h-4 w-4" />
@@ -178,7 +178,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
               );
             })}
           </ul>
-          <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary-text bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ps-5 lg:hidden" />
+          <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary-text bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden" />
         </div>
       </div>
     </section>

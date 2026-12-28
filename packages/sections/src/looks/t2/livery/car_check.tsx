@@ -8,6 +8,7 @@
 // opens on a tap. A car the list does not have, or a product without one, is
 // a WhatsApp question to the shop: the store never says that a part does not
 // fit. A product without a list, in a shop without a number, shows nothing.
+// One that is sold out asks nothing either, and only names its cars.
 // =====================================================================
 
 import { z } from "zod";
@@ -20,7 +21,7 @@ import { cardName } from "../../../helpers/product-name";
 import { cn } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { T2Icon } from "../icons";
-import { flow } from "../kit";
+import { cardFacts, flow } from "../kit";
 import { Paint } from "../paint";
 import { CarCheck as CarCheckPlate } from "./car.lazy";
 import { LIVERY_PARTS } from "./css";
@@ -74,19 +75,23 @@ function CarCheck({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const wa = resolveTenantWhatsapp(ctx.tenant);
   const line = carFitLine(ctx.product);
   const fits = readCarFits(line);
-  if (!fits && !wa) return null;
+  const asks = !cardFacts(ctx.product).soldOut;
+  if (!fits && !(wa && asks)) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
+  const list = fits && fits !== "all" && <CarList cars={fits} locale={locale} />;
   return (
     <section className="px-4 pb-1 pt-7" data-car-check>
       <Paint look="livery" css={LIVERY_PARTS} />
       <div className={cn("mx-auto max-w-3xl", flow(locale))}>
-        {heading && fits !== "all" && (
+        {heading && asks && fits !== "all" && (
           <h2 data-i18n-field="heading_i18n" className="mb-2 font-bk-display text-[21px] font-extrabold leading-[max(1.4,var(--t2-lead,0))] text-bk-ink lg:text-[24px]">
             {heading}
           </h2>
         )}
         {fits === "all" ? (
           <FitSign>{resolveI18n(EVERY, locale)}</FitSign>
+        ) : !asks ? (
+          list
         ) : (
           <CarCheckPlate
             cars={line}
@@ -95,7 +100,7 @@ function CarCheck({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
             whatsapp={wa ? `https://wa.me/${whatsappDigits(wa)}` : null}
             cta={resolveI18n(props.cta_label_i18n, locale).trim() || resolveI18n(defaultProps.cta_label_i18n, locale)}
           >
-            {fits && <CarList cars={fits} locale={locale} />}
+            {list}
           </CarCheckPlate>
         )}
       </div>

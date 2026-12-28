@@ -31,6 +31,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
   const bar = useShopBar(props, ctx);
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
+  const inCart = props.show_cart && bar.count > 0;
   return (
     <header data-bare={bare || undefined} className={cn("relative text-bk-ink", !bar.jumped && "transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
@@ -44,7 +45,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
           ) : (
             <Stripes className="h-7 lg:h-9" />
           )}
-          <span translate="no" className={cn(WHOLE_NAME, "font-black [--one:27px] [--room:calc(100vw_-_181px)] [--th:50px] lg:[--one:36px] lg:[--room:26vw] lg:[--th:62px]")} style={wholeName(bar.name, bar.logo ? 15 : 0)}>
+          <span translate="no" className={cn(WHOLE_NAME, "font-black [--one:27px] [--room:calc(100vw_-_166px)] [--th:50px] lg:[--one:36px] lg:[--room:26vw] lg:[--th:62px]")} style={wholeName(bar.name, (bar.logo ? 15 : 0) + (inCart ? 6 + 14 * String(bar.count).length : 0))}>
             {bar.name}
           </span>
         </StoreLink>
@@ -55,15 +56,17 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
             </StoreLink>
           ))}
         </nav>
-        <div className="ms-auto flex items-center gap-1.5">
+        {/* The last icon's own lines end where the page's words do. */}
+        <div className={cn("-me-[15px] ms-auto flex shrink-0 items-center gap-1.5", inCart ? "lg:me-0" : "lg:-me-4")}>
           {props.show_search && (
-            <StoreLink href="/search" aria-label={t2String("search", locale)} className={cn(ICON, "hidden lg:grid")}>
+            <StoreLink data-bar-search="" href="/search" aria-label={t2String("search", locale)} className={cn(ICON, "hidden lg:grid")}>
               <T2Icon name="search" className="h-6 w-6" />
             </StoreLink>
           )}
           {props.show_cart && (
-            <StoreLink href="/cart" aria-label={t2String("cart", locale)} className={cn(ICON, bar.count > 0 && "bg-bk-ink text-bk-surface")}>
-              {bar.count > 0 ? <bdi className="font-bk-display text-[20px] font-black tabular-nums">{bar.count}</bdi> : <T2Icon name="bag" className="h-6 w-6" />}
+            <StoreLink href="/cart" aria-label={bar.cartLabel} className={cn(ICON, inCart && "flex w-auto items-center gap-1.5 bg-bk-ink px-3 text-bk-surface")}>
+              <T2Icon name="bag" className={inCart ? "h-[22px] w-[22px]" : "h-6 w-6"} />
+              {inCart && <bdi className="font-bk-display text-[20px] font-black leading-none tabular-nums">{bar.count}</bdi>}
             </StoreLink>
           )}
           <button
@@ -82,11 +85,11 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
       <MenuPanel bar={bar} className="bg-bk-primary text-bk-on-primary">
         <div className="flex h-16 shrink-0 items-center justify-between px-4">
           <Stripes className="h-7" />
-          <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={ICON}>
+          <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={cn(ICON, "-me-[15px]")}>
             <T2Icon name="close" className="h-6 w-6" />
           </button>
         </div>
-        <ul className="flex-1 px-5 py-4">
+        <ul className="flex-1 px-4 py-4">
           {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label })), { href: "/search", label: t2String("search", locale) }].map((l) => (
             <li key={l.href}>
               <StoreLink href={l.href} onClick={bar.close} className="flex items-center justify-between py-2 font-bk-display text-[40px] font-black leading-[1.3]">
@@ -127,7 +130,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
           <span className="lv-dash lv-drive absolute inset-y-0 -left-24 right-0" />
         </div>
       </div>
-      <div className="mx-auto max-w-[96rem] px-5 pb-7 lg:px-10 lg:pb-12">
+      <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-12">
         <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
           {f.tagline && (
             <p data-i18n-field="tagline_i18n" className="max-w-lg text-balance font-bk-display text-[22px] font-bold leading-[1.5] lg:text-[32px]">

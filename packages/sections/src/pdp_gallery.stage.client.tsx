@@ -23,6 +23,7 @@ import { NameLetter } from "./helpers/name-letter";
 import { productTint } from "./helpers/product-tint";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
+import { useSelectedVariant } from "./helpers/variant-store";
 import { WholePhoto } from "./helpers/whole-photo";
 import type { Props } from "./pdp_gallery";
 import { PhotoArrows } from "./pdp_gallery.arrows.client";
@@ -62,6 +63,7 @@ export function GalleryStage({
   const [onShow, setOnShow] = useState(0);
   /** The photo fills the screen: the one it opened with, and its shape where that was known. */
   const [large, setLarge] = useState<{ start: number; shape: number | undefined } | null>(null);
+  const { soldByVariant, soldOut } = useSelectedVariant(product);
   const last = Math.max(images.length - 1, 0);
   const at = Math.min(onShow, last);
   const rtl = readsRtl(locale);
@@ -154,6 +156,19 @@ export function GalleryStage({
             );
           })}
         </div>
+        {/* Told where the page opens: the button that says it too can lie under
+            the colours, or under what a look asks before it. */}
+        {(soldByVariant ? soldOut : !inStock) && (
+          <p
+            data-stage-sold=""
+            className={cn(
+              "pointer-events-none absolute top-3 z-10 rounded-bk-pill bg-bk-ink px-3.5 py-1 font-bk-body text-sm font-bold text-bk-surface lg:top-4 lg:text-base",
+              rtl ? "right-3 lg:right-4" : "left-3 lg:left-4",
+            )}
+          >
+            {label("sold_out", locale)}
+          </p>
+        )}
         <PhotoArrows at={at} last={last} locale={locale} onStep={(step) => show(at + step)} />
         {images.length > 1 && !thumbs && (
           <span

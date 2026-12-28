@@ -28,7 +28,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
       <style href="bk-t2-nightdesk" precedence="bk-sections">
         {NIGHT_CSS}
       </style>
-      <div className="mx-auto grid h-16 max-w-[96rem] grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 lg:h-20 lg:px-10">
+      <div className="mx-auto grid h-16 max-w-[96rem] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 lg:h-20 lg:px-10">
         <div className="flex items-center gap-8">
           <button ref={bar.toggleRef} type="button" onClick={bar.toggle} aria-expanded={bar.open} aria-controls={bar.sheetId} className={cn(WORD, "lg:hidden")}>
             {t2String("menu", locale)}
@@ -43,7 +43,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
         </div>
         <StoreLink href="/" className="flex min-w-0 items-center gap-2.5">
           {bar.logo && <Image src={bar.logo} alt="" width={30} height={30} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-[30px] w-[30px] object-cover" />}
-          <span translate="no" className={cn(WHOLE_NAME, "text-center font-bold text-bk-ink [--one:22px] [--room:calc(100vw_-_200px)] [--th:44px] lg:[--one:28px] lg:[--room:30vw] lg:[--th:57px]")} style={wholeName(bar.name, bar.logo ? 40 : 0)}>
+          <span translate="no" className={cn(WHOLE_NAME, "text-center font-bold text-bk-ink [--one:22px] [--room:calc(100vw_-_192px)] [--th:44px] lg:[--one:28px] lg:[--room:30vw] lg:[--th:57px]")} style={wholeName(bar.name, bar.logo ? 40 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
@@ -63,7 +63,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
       </div>
       <span aria-hidden="true" className={cn("nd-beam absolute inset-x-0 bottom-0 h-px", !bar.jumped && "transition-opacity duration-500 motion-reduce:transition-none", bare ? "opacity-0" : "opacity-60")} />
       <MenuPanel bar={bar} className="bg-bk-surface">
-        <div className="flex h-16 shrink-0 items-center justify-between px-5">
+        <div className="flex h-16 shrink-0 items-center justify-between px-4">
           <button type="button" onClick={bar.close} className={WORD}>
             {t2String("close", locale)}
           </button>
@@ -72,7 +72,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
             <T2Icon name="search" className="h-[18px] w-[18px]" />
           </StoreLink>
         </div>
-        <div className="flex flex-1 gap-6 px-5 py-6">
+        <div className="flex flex-1 gap-6 px-4 py-6">
           <span aria-hidden="true" className="nd-beam w-[3px] shrink-0 rounded-full" />
           <ul className="flex-1">
             {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, count: c.count, big: true })), ...bar.links.map((l) => ({ ...l, count: 0, big: categories.length === 0 }))].map((l) => (
@@ -99,7 +99,7 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
   const { locale } = f;
   return (
     <footer className={cn("relative mt-16 overflow-hidden bg-bk-primary text-bk-on-primary", flow(locale))}>
-      <div className="relative mx-auto flex max-w-[96rem] gap-6 px-5 pb-7 pt-9 lg:gap-14 lg:px-10 lg:pb-16 lg:pt-14">
+      <div className="relative mx-auto flex max-w-[96rem] gap-6 px-4 pb-7 pt-9 lg:gap-14 lg:px-10 lg:pb-16 lg:pt-14">
         <div className="min-w-0 flex-1">
           <div className={TITLE_BOX}>
             <p translate="no" className={cn(WHOLE_NAME, "font-bold [--lead:1.2] [--one:clamp(52px,17vw,180px)] [--room:100cqw] [--th:46cqw] lg:[--th:20cqw]")} style={wholeName(f.name)}>

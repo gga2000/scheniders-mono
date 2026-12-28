@@ -43,7 +43,7 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
         <PhotoLink href={f.href} />
       </div>
       <div className={cn("vt-words relative flex flex-1 flex-col pb-1.5 pe-1.5 ps-3.5 lg:pb-3 lg:pe-3 lg:ps-5", own ? "pt-3" : "pt-1")}>
-        <h3 data-long={f.long || undefined} className={cn("vt-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.55] lg:text-[16px]", readingTextClass(locale))}>
+        <h3 data-long={f.long || undefined} className={cn("vt-name line-clamp-2 text-balance font-bk-body text-[14px] font-medium leading-[1.55] lg:text-[16px]", readingTextClass(locale))}>
           {/* The whole tile opens the product. */}
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}

@@ -47,7 +47,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   const pictured = doors.some((d) => d.image);
   const room = pictured ? "lg:[li:first-child:nth-last-child(odd)_&]:max-w-[calc(50%-13rem)]" : "lg:[li:first-child:nth-last-child(odd)_&]:max-w-[calc(50%-6rem)]";
   return (
-    <section className={cn("px-2.5 pt-16 lg:px-8 lg:pt-28", flow(locale))}>
+    <section className={cn("px-4 pt-16 lg:px-8 lg:pt-28", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       <div className="mx-auto max-w-[92rem]">
         <div className="relative rounded-[30px] bg-bk-primary p-2 text-bk-on-primary lg:rounded-[44px] lg:p-3">

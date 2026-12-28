@@ -50,7 +50,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       <div className="mx-auto flex h-[60px] max-w-[96rem] items-center gap-1 px-2 lg:h-[76px] lg:gap-10 lg:px-10">
         <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:ps-0">
           {bar.logo && <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 object-cover" />}
-          <span translate="no" className={cn(WHOLE_NAME, "font-black text-bk-primary-on-ink [--one:22px] [--room:calc(100vw_-_172px)] [--th:44px] lg:[--one:30px] lg:[--room:26vw] lg:[--th:52px]")} style={wholeName(bar.name, bar.logo ? 48 : 0)}>
+          <span translate="no" className={cn(WHOLE_NAME, "font-black text-bk-primary-on-ink [--one:22px] [--room:calc(100vw_-_165px)] [--th:44px] lg:[--one:30px] lg:[--room:26vw] lg:[--th:52px]")} style={wholeName(bar.name, bar.logo ? 48 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
@@ -61,14 +61,14 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
             </StoreLink>
           ))}
         </nav>
-        <div className="ms-auto flex items-center">
+        <div className="-me-[7px] ms-auto flex items-center lg:-me-4">
           {props.show_search && (
             <StoreLink href="/search" aria-label={t2String("search", locale)} className={ICON}>
               <T2Icon name="search" className="h-6 w-6" />
             </StoreLink>
           )}
           {props.show_cart && (
-            <StoreLink href="/cart" aria-label={t2String("cart", locale)} className={ICON}>
+            <StoreLink href="/cart" aria-label={bar.cartLabel} className={ICON}>
               <T2Icon name="bag" className="h-6 w-6" />
               {bar.count > 0 && (
                 <bdi className={cn("absolute end-0 top-0.5 grid h-[22px] min-w-[22px] place-items-center px-1 font-bk-body text-[13px] font-bold tabular-nums", BUTTON_ON_INK)}>{bar.count}</bdi>
@@ -94,14 +94,14 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
           <span translate="no" className={cn(WHOLE_NAME, "font-black [--one:22px] [--room:calc(100vw_-_80px)] [--th:44px]")} style={wholeName(bar.name)}>
             {bar.name}
           </span>
-          <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={cn(ICON, "-me-2")}>
+          <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={cn(ICON, "-me-[15px]")}>
             <T2Icon name="close" className="h-6 w-6" />
           </button>
         </div>
-        <ul className="flex-1 px-4 py-3">
+        <ul className="flex-1 pb-3">
           {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, count: c.count })), ...bar.links.map((l) => ({ ...l, count: 0 }))].map((l) => (
-            <li key={l.href + l.label} className="border-b-2 border-current">
-              <StoreLink href={l.href} onClick={bar.close} className="flex min-h-16 items-center justify-between gap-3 font-bk-display text-[24px] font-black leading-[1.7]">
+            <li key={l.href + l.label} className="ws-ten relative border-b-[3px] border-current">
+              <StoreLink href={l.href} onClick={bar.close} className="flex min-h-16 items-center justify-between gap-3 pe-10 ps-4 font-bk-display text-[24px] font-black leading-[1.7]">
                 {l.label}
                 {l.count > 0 && <bdi className="font-bk-body text-[16px] font-bold tabular-nums">{l.count}</bdi>}
               </StoreLink>

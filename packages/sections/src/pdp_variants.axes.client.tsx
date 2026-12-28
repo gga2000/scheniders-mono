@@ -89,7 +89,7 @@ export function VariantAxes({
       <div className={cn("mx-auto flex max-w-xl flex-col gap-bk-md", readsRtl(locale) && "[direction:rtl]")}>
         {rows.map((row) => (
           <div key={row.name} role="group" aria-label={row.name}>
-            <p data-ask={picks[row.name] ? undefined : boutiqueString("choose", locale)} className="mb-2 flex items-baseline gap-2 font-bk-body text-sm text-bk-ink">
+            <p data-ask={picks[row.name] || !row.values.some((v) => v.available) ? undefined : boutiqueString("choose", locale)} className="mb-2 flex items-baseline gap-2 font-bk-body text-sm text-bk-ink">
               <b className="font-bold">{row.name}</b>
               {picks[row.name] && <span className="text-bk-ink-soft">{picks[row.name]}</span>}
             </p>

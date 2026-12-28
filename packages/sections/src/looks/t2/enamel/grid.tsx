@@ -76,7 +76,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
             <bdi className="font-bold text-bk-primary-text">{formatPercent(f.off, locale)}</bdi>
           </p>
         )}
-        <h3 className="line-clamp-2 font-bk-body text-[15px] font-semibold leading-[1.6] text-bk-ink lg:text-[17px]">
+        <h3 className="line-clamp-2 text-balance font-bk-body text-[15px] font-semibold leading-[1.6] text-bk-ink lg:text-[17px]">
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:z-[1] after:content-['']">
             {f.name}
           </StoreLink>

@@ -17,7 +17,7 @@ import { LocaleSwitch, readEnabledLocales } from "../../helpers/locale-switch";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
-import { flow } from "./kit";
+import { flow, t2String } from "./kit";
 
 export interface ShopBar {
   locale: LocaleCode;
@@ -25,7 +25,9 @@ export interface ShopBar {
   name: string;
   logo: string | null;
   links: NavLink[];
+  /** How many things are in the cart, and what its icon is called. */
   count: number;
+  cartLabel: string;
   isHome: boolean;
   /** The page has moved away from its top. */
   scrolled: boolean;
@@ -65,6 +67,7 @@ export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopB
   }, []);
   const hydrated = useCartHydrated();
   const count = useCart((s) => s.getItemCount());
+  const inCart = hydrated ? count : 0;
   const wa = resolveTenantWhatsapp(ctx.tenant);
   return {
     locale,
@@ -72,7 +75,8 @@ export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopB
     name: resolveI18n(props.wordmark_i18n, locale).trim() || ctx.tenant.business_name,
     logo: props.logo_image_url || ctx.tenant.branding?.logo_url || null,
     links: props.nav_links.map((l) => ({ href: l.href, label: resolveI18n(l.label_i18n, locale) })),
-    count: hydrated ? count : 0,
+    count: inCart,
+    cartLabel: `${t2String("cart", locale)}${inCart > 0 ? ` (${inCart})` : ""}`,
     isHome: ctx.runtime.page_id === "home",
     scrolled,
     jumped,
@@ -104,7 +108,7 @@ export function MenuPanel({ bar, className, children }: { bar: ShopBar; classNam
     >
       {children}
       {bar.locales.length > 1 && (
-        <div className="mx-5 mb-8 mt-2 shrink-0 overflow-hidden rounded-full bg-bk-surface text-bk-ink">
+        <div className="mx-4 mb-8 mt-2 shrink-0 overflow-hidden rounded-bk-pill bg-bk-surface text-bk-ink">
           <LocaleSwitch locales={bar.locales} current={bar.locale} variant="row" />
         </div>
       )}

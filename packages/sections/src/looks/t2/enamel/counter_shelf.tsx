@@ -75,7 +75,7 @@ function Name({ product, locale, className, priceClassName }: { product: Product
   const price = formatPriceParts(product.price, locale);
   return (
     <span className={cn("block text-center", className)}>
-      <span className="line-clamp-2 font-bk-body text-[13px] font-semibold leading-[1.5] lg:text-[16px]">{shownName(product)}</span>
+      <span className="line-clamp-2 text-balance font-bk-body text-[13px] font-semibold leading-[1.5] lg:text-[16px]">{shownName(product)}</span>
       <span className={cn("block whitespace-nowrap font-bk-display text-[18px] font-bold leading-[1.6] tabular-nums lg:text-[24px]", priceClassName)}>
         <bdi>{price.amount}</bdi> <span className="font-bk-body text-[10.5px] font-medium lg:text-[12px]">{price.currency}</span>
       </span>

@@ -27,7 +27,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
       <style href="bk-t2-enamel" precedence="bk-sections">
         {ENAMEL_CSS}
       </style>
-      <div className="mx-auto grid h-[68px] max-w-[92rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 lg:h-24 lg:px-8">
+      <div className="mx-auto grid h-[68px] max-w-[92rem] grid-cols-[1fr_auto_1fr] items-center gap-2 px-px lg:h-24 lg:px-8">
         <div className="flex items-center gap-8">
           <button
             ref={bar.toggleRef}
@@ -50,18 +50,18 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
         </div>
         <StoreLink href="/" className="flex min-w-0 items-center gap-3">
           {bar.logo && <Image src={bar.logo} alt="" width={40} height={40} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-10 w-10 rounded-full bg-bk-surface object-cover" />}
-          <span translate="no" className={cn(WHOLE_NAME, "text-center font-bold [--one:28px] [--room:calc(100vw_-_128px)] [--th:54px] lg:[--one:42px] lg:[--room:30vw] lg:[--th:78px]")} style={wholeName(bar.name, bar.logo ? 52 : 0)}>
+          <span translate="no" className={cn(WHOLE_NAME, "text-center font-bold [--one:28px] [--room:calc(100vw_-_114px)] [--th:54px] lg:[--one:42px] lg:[--room:30vw] lg:[--th:78px]")} style={wholeName(bar.name, bar.logo ? 52 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
-        <div className="flex items-center justify-end lg:gap-3">
+        <div className="flex items-center justify-end lg:-me-4 lg:gap-3">
           {props.show_search && (
             <StoreLink href="/search" aria-label={t2String("search", locale)} className={cn(ICON, "hidden lg:grid")}>
               <T2Icon name="search" className="h-6 w-6" />
             </StoreLink>
           )}
           {props.show_cart && (
-            <StoreLink href="/cart" aria-label={t2String("cart", locale)} className={cn(ICON, "relative")}>
+            <StoreLink href="/cart" aria-label={bar.cartLabel} className={cn(ICON, "relative")}>
               <T2Icon name="bag" className="h-6 w-6" />
               {bar.count > 0 && (
                 <bdi className="absolute end-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-bk-surface px-1 font-bk-body text-[12px] font-bold tabular-nums text-bk-ink">{bar.count}</bdi>
@@ -72,7 +72,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
       </div>
       <span aria-hidden="true" className="en-awning pointer-events-none absolute inset-x-0 top-full -mt-px" />
       <MenuPanel bar={bar} className="bg-bk-surface-alt text-bk-ink">
-        <div className="flex h-[68px] shrink-0 items-center justify-between bg-bk-primary px-2 text-bk-on-primary">
+        <div className="flex h-[68px] shrink-0 items-center justify-between bg-bk-primary px-px text-bk-on-primary">
           <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={ICON}>
             <T2Icon name="close" className="h-6 w-6" />
           </button>
@@ -117,7 +117,7 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
         </div>
       </div>
       <div className="relative -mt-px bg-bk-primary text-bk-on-primary">
-        <div className="mx-auto max-w-[92rem] px-5 pb-7 pt-8 lg:px-8 lg:pb-12 lg:pt-14">
+        <div className="mx-auto max-w-[92rem] px-4 pb-7 pt-8 lg:px-8 lg:pb-12 lg:pt-14">
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
             {f.tagline && (
               <p data-i18n-field="tagline_i18n" className="max-w-xl text-balance font-bk-display text-[25px] font-semibold leading-[1.5] lg:text-[40px]">

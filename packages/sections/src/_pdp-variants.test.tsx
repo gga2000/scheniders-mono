@@ -245,6 +245,10 @@ describe("one shared variant choice across the PDP", () => {
     expect(asked()).toEqual(["اختار", "اختار"]);
     fireEvent.click(screen.getByRole("button", { name: "أسود" }));
     expect(asked()).toEqual([null, "اختار"]);
+    cleanup();
+    // Nothing is left to choose from.
+    render(page(axes({ ...shirt, variants: shirt.variants?.map((v) => ({ ...v, stock_quantity: 0 })) })));
+    expect(asked()).toEqual([null, null]);
   });
 
   it("shows the colours' own photos where the shop asks for them, and dots where they have none of their own", () => {

@@ -58,7 +58,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
         flow(locale),
       )}
     >
-      <div className="px-5 text-center lg:row-start-2 lg:px-12">
+      <div className="px-4 text-center lg:row-start-2 lg:px-12">
         {heading && (
           <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary-text lg:text-[60px]">
             {heading}
@@ -114,7 +114,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
       <div className="bg-bk-surface py-6 lg:row-start-3 lg:bg-transparent lg:px-6 lg:pt-3">
         {shown ? (
           <>
-            <ul className="flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:px-0">
+            <ul className="flex gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:px-0">
               {fits.map((i) => (
                 <li key={i.id} className="shrink-0">
                   <button
@@ -131,7 +131,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
                 </li>
               ))}
             </ul>
-            <StoreLink href={shown.href} className="mx-auto mt-4 flex w-fit max-w-full items-center gap-4 px-5">
+            <StoreLink href={shown.href} className="mx-auto mt-4 flex w-fit max-w-full items-center gap-4 px-4">
               <span className="min-w-0">
                 <span className="block truncate font-bk-body text-[17px] font-semibold">{shown.name}</span>
                 <span className="block font-bk-display text-[24px] font-bold leading-[1.4] tabular-nums text-bk-primary-text">
@@ -144,7 +144,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
             </StoreLink>
           </>
         ) : (
-          <p className="px-5 text-center font-bk-body text-[17px] font-medium">{say("none")}</p>
+          <p className="px-4 text-center font-bk-body text-[17px] font-medium">{say("none")}</p>
         )}
       </div>
     </section>

@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
 import { formatPriceParts, formatPercent } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass, readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
@@ -45,17 +46,17 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
         <CardClip product={product} locale={locale} />
       </div>
       <PhotoLink href={f.href} />
-      <div className="nd-words relative flex flex-1 items-end justify-between gap-2 px-3.5 pb-5 pt-3 lg:px-5 lg:pb-7 lg:pt-4">
+      <div className="nd-words relative flex flex-1 items-end justify-between gap-2 px-4 pb-5 pt-3 lg:px-5 lg:pb-7 lg:pt-4">
         {/* Only a large tile lights the edge of its photo. */}
         <span aria-hidden="true" className="nd-edge nd-beam absolute inset-x-0 top-0 hidden h-[3px]" />
         <div className="flex min-w-0 flex-col self-stretch">
-          <h3 data-long={f.long || undefined} className={cn("nd-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink lg:text-[16px]", readingTextClass(locale))}>
+          <h3 data-long={f.long || undefined} className={cn("nd-name line-clamp-2 text-balance font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink lg:text-[16px]", readingTextClass(locale))}>
             <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
               {f.name}
             </StoreLink>
           </h3>
           <p className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-0.5 font-bk-display text-bk-ink">
-            <span className="nd-price whitespace-nowrap text-[20px] font-semibold tabular-nums">
+            <span className="nd-price whitespace-nowrap text-[20px] text-[length:min(20px,calc((100cqi_-_105px)/var(--ems)))] font-semibold lg:text-[20px]" style={{ "--ems": (nameWidth(price.amount) * 1.07 + 0.25).toFixed(2) } as CSSProperties}>
               <bdi>{price.amount}</bdi> <span className="font-bk-body text-[12px] font-normal text-bk-ink-soft">{price.currency}</span>
             </span>
             {f.off !== null && (
@@ -97,9 +98,9 @@ export const nightGrid: LookGrid = {
   Card: NightCard,
   gridClassName: "nd-wall -mx-4 grid grid-flow-dense grid-cols-2 gap-[3px] lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
-  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary-text px-1 text-[24px] font-bold text-bk-ink lg:text-[32px]",
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary-text px-0 text-[24px] font-bold text-bk-ink lg:text-[32px]",
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-6 mt-10 flex gap-4 px-1 lg:mb-10 lg:mt-20", WORDS_EDGE, flow(locale))}>
+    <div className={cn("mb-6 mt-10 flex gap-4 lg:mb-10 lg:mt-20", WORDS_EDGE, flow(locale))}>
       <span aria-hidden="true" className="nd-beam nd-grow w-[3px] shrink-0 rounded-full" />
       <div>
         {heading && (
@@ -132,7 +133,7 @@ export const nightGrid: LookGrid = {
         )}
         <div className="relative lg:flex lg:min-w-0 lg:flex-1 lg:items-end">
           {lead && <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 h-[3px] lg:inset-y-0 lg:start-auto lg:h-auto lg:w-[3px]" />}
-          <div className={cn("relative flex w-full gap-4 px-1 py-5 lg:gap-6 lg:py-10", WORDS_EDGE)}>
+          <div className={cn("relative flex w-full gap-4 py-5 lg:gap-6 lg:py-10", WORDS_EDGE)}>
             {!lead && <span aria-hidden="true" className="nd-beam w-[3px] shrink-0 rounded-full" />}
             <div className={cn("min-w-0 flex-1", TITLE_BOX)}>
               <h1 className="font-bk-display text-[44px] font-bold leading-[max(1.15,var(--t2-lead,0))] text-bk-ink lg:text-[104px]" style={wholeWords(ctx.category?.name ?? "", "clamp(56px,8.4vw,120px)")}>

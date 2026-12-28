@@ -52,7 +52,7 @@ const BESIDE = `${LARGE}
 const WALL = wallCss(".nd-wall", NIGHT_WALL, {
   phone: {
     lying: `${LARGE}
-& .nd-words{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;padding:18px}
+& .nd-words{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;padding:18px 16px}
 & .nd-words>div{display:contents}
 & .nd-words>div>*{grid-column:1}
 & .nd-words>div>.nd-name{grid-column:1/-1}
@@ -97,7 +97,7 @@ const THUMB = "box-sizing:border-box;width:34px;height:34px;border:5px solid #ff
  *  name (.nd-sign) lies on the dark half of the screen, clear of the headset. */
 export const DESK = `
 .nd-desk,[data-store-root]:has(.nd-desk) [data-bare]{--bk-ink:var(--night-ink)}
-.nd-desk{--h:max(520px,min(100svh - var(--t2-over,0px),1000px));--foot:164px;--desk:56.4vw;--top:clamp(74px,10svh,92px);--tw:calc(100vw - 40px);--th:calc(var(--h) - var(--foot) - var(--desk) - var(--top) - var(--sub,0px) - 14px);isolation:isolate;display:flex;flex-direction:column;box-sizing:border-box;min-height:var(--h);padding:var(--top) 20px 24px;background:var(--night)}
+.nd-desk{--h:max(520px,min(100svh - var(--t2-over,0px),1000px));--foot:164px;--desk:56.4vw;--top:clamp(74px,10svh,92px);--tw:calc(100vw - 32px);--th:calc(var(--h) - var(--foot) - var(--desk) - var(--top) - var(--sub,0px) - 14px);isolation:isolate;display:flex;flex-direction:column;box-sizing:border-box;min-height:var(--h);padding:var(--top) 16px 24px;background:var(--night)}
 .nd-line,.nd-ways,.nd-strip{position:relative;z-index:1}
 .nd-line{pointer-events:none;padding-bottom:calc(var(--desk) + 38px)}
 [data-preview] .nd-line>*{pointer-events:auto}

@@ -142,7 +142,7 @@ function OpenFolder({ folder, onShut, locale }: { folder: Folder; onShut: () => 
                   <Tile good={g} sizes="(max-width:1024px) 144px, 260px" before={littleOf(goods)} />
                 </span>
                 <span data-words="" className="mt-2 block">
-                  <span className={cn("line-clamp-2 pb-[.1em] font-bk-body text-[13px] font-medium leading-[1.5] lg:text-[16px]", readingTextClass(locale))}>{g.name}</span>
+                  <span className={cn("line-clamp-2 text-balance pb-[.1em] font-bk-body text-[13px] font-medium leading-[1.5] lg:text-[16px]", readingTextClass(locale))}>{g.name}</span>
                   {g.soldOut ? (
                     <b className="block font-bk-body text-[13px]">{t2String("sold_out", locale)}</b>
                   ) : (

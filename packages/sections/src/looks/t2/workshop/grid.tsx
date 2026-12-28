@@ -35,7 +35,7 @@ function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCard
         <PhotoLink href={f.href} />
       </div>
       <div className="ws-tag relative -mt-1 flex flex-1 flex-col pt-[26px] text-bk-ink">
-        <h3 className={cn("line-clamp-2 px-3 font-bk-body text-[15px] font-bold leading-[1.6] lg:px-5 lg:text-[18px]", readingTextClass(locale))}>
+        <h3 className={cn("line-clamp-2 text-balance px-3 font-bk-body text-[15px] font-bold leading-[1.6] lg:px-5 lg:text-[18px]", readingTextClass(locale))}>
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}
           </StoreLink>
@@ -75,7 +75,7 @@ function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCard
 
 export const workshopGrid: LookGrid = {
   Card: WorkshopCard,
-  gridClassName: "ws-wall ws-board -mx-4 grid grid-cols-2 gap-y-4 px-1.5 pb-10 pt-2 lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))] lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
+  gridClassName: "ws-wall ws-board -mx-4 grid grid-cols-2 gap-y-4 px-2 pb-10 pt-2 lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))] lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary-on-ink lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (

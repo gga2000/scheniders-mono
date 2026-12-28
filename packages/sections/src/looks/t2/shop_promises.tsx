@@ -53,7 +53,7 @@ const DRAW: Record<Props["style"], Drawing> = {
     weight: 1.7,
   },
   lines: {
-    section: "px-5 pb-6 pt-20 lg:px-10 lg:pb-16 lg:pt-32",
+    section: "px-4 pb-6 pt-20 lg:px-10 lg:pb-16 lg:pt-32",
     list: "mx-auto max-w-[96rem] border-t border-bk-ink/25",
     item: "flex items-center justify-between gap-5 border-b border-bk-ink/25 py-4 text-[26px] font-bold leading-[1.45] text-bk-ink lg:py-6 lg:text-[60px]",
     emblem: "pr-glow h-11 w-11 text-bk-primary-text lg:h-20 lg:w-20",

@@ -47,7 +47,7 @@ function Part({ part, locale }: { part: DeskPart; locale: LocaleCode }) {
           {own && part.image_url ? <WholePhoto src={part.image_url} alt="" sizes={SIZES} crop={0.12} /> : <Pic src={part.image_url} alt="" mode="fill" sizes={SIZES} />}
         </span>
         <span aria-hidden="true" className={cn("nd-beam h-[3px] transition-opacity duration-500 motion-reduce:transition-none", !on && "opacity-0")} />
-        <span className="line-clamp-2 pb-2 pt-1.5 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink group-hover:underline lg:text-[15px]">{part.title}</span>
+        <span className="line-clamp-2 text-balance pb-2 pt-1.5 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink group-hover:underline lg:text-[15px]">{part.title}</span>
       </StoreLink>
       <button
         type="button"

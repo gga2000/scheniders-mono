@@ -139,6 +139,18 @@ describe("a product page", () => {
     expect(plate()).toBeNull();
   });
 
+  it("asks for no car on a product that is sold out, and still names the cars it fits", () => {
+    drive("كيا سبورتج", "2020");
+    const page = check({ ...MATS, stock_quantity: 0 });
+    expect(plate()).toBeNull();
+    expect(page.querySelector("h2, .lv-sign, [role=status]")).toBeNull();
+    expect(page.querySelector("summary")?.textContent).toBe("يركب على كيا سبورتج، هيونداي توسان");
+    cleanup();
+    expect(check({ ...SPRAY, stock_quantity: 0 }).querySelector("section")).toBeNull();
+    cleanup();
+    expect(check({ ...HOLDER, stock_quantity: 0 }).querySelector(".lv-sign")?.textContent).toBe("يركب على كل السيارات");
+  });
+
   it("works from the list in a shop without a number, and shows nothing with neither", () => {
     drive("هيونداي توسان", "2010");
     const page = check(MATS, { tenant: noNumber });

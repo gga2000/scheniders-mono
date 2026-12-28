@@ -80,7 +80,7 @@ function Pane({ src, nth }: { src: string; nth: number }) {
 function Plates({ doors }: { doors: readonly Door[] }) {
   if (doors.length < 2) return null;
   return (
-    <ul className="mx-auto flex w-fit max-w-full snap-x gap-2.5 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
+    <ul className="mx-auto flex w-fit max-w-full snap-x gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
       {doors.map((d) => (
         <li key={d.key} className="shrink-0 snap-start">
           <StoreLink href={d.href} className="en-label inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">

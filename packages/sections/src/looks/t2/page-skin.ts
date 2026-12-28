@@ -278,7 +278,7 @@ ${SMALL_PHOTOS} img${CUT_OUT}{object-fit:contain!important}
 [data-buy-quantity] button{width:46px;height:100%}
 [data-buy-button]{flex:1 1 11rem}
 [data-buy-button] button{height:100%;min-height:60px;padding-block:12px;font-size:18px;border-radius:var(--t2-button)!important}
-[data-buy-bar]{border-top:0!important;background-color:var(--bk-surface)!important;box-shadow:0 -1px 0 color-mix(in srgb,var(--bk-ink) 9%,transparent),0 -10px 28px -14px rgb(0 0 0/.24)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+[data-buy-bar]{border-top:0!important;background-color:var(--bk-surface)!important;box-shadow:0 -1px 0 color-mix(in srgb,var(--bk-ink) 9%,transparent),0 -10px 28px -14px rgb(0 0 0/.24)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding-inline:16px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 [data-buy-bar] button{min-height:52px;font-size:16px;border-radius:var(--t2-button)!important}
 ${SOLD_OUT}{background-color:color-mix(in srgb,var(--bk-ink) 9%,transparent)!important;color:var(--bk-ink-soft-solid)!important;border-color:transparent!important;outline:0!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
 ${SOLD_OUT}>.material-symbols-outlined{display:none}

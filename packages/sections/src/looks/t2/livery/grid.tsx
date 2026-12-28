@@ -52,7 +52,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
         )}
       </div>
       <div className="lv-words flex flex-1 flex-col p-4 pt-0">
-        <h3 data-long={f.long || undefined} className={cn("lv-name -mb-[.085em] line-clamp-2 pb-[.085em] font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
+        <h3 data-long={f.long || undefined} className={cn("lv-name -mb-[.085em] line-clamp-2 text-balance pb-[.085em] font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
           {/* The whole panel opens the product. */}
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}
@@ -96,7 +96,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
 
 export const liveryGrid: LookGrid = {
   Card: LiveryCard,
-  gridClassName: "lv-wall -mx-1.5 grid grid-flow-dense grid-cols-2 gap-2.5 lg:mx-0 lg:grid-cols-4 lg:gap-4",
+  gridClassName: "lv-wall grid grid-flow-dense grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (

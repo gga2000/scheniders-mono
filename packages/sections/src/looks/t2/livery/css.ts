@@ -113,7 +113,7 @@ const WIDE_SKY = evenGround(".lv-shot", {
  *  header and the car, and the plate lies over the photo's lower edge. Numbers
  *  with a dot are parts of the photo. What lies on it has colours of its own. */
 export const ROAD = `
-.lv-scene{--head:64px;--h:clamp(400px,calc(100svh - var(--t2-over,0px) - 106px),205vw);--pw:max(112vw,calc(.5464*var(--h)));--ph:calc(var(--pw)/.5464);--tw:calc(100vw - 36px);--th:calc(var(--h) - .665*var(--pw) - var(--head))}
+.lv-scene{--head:64px;--h:clamp(400px,calc(100svh - var(--t2-over,0px) - 106px),205vw);--pw:max(112vw,calc(.5464*var(--h)));--ph:calc(var(--pw)/.5464);--tw:calc(100vw - 32px);--th:calc(var(--h) - .665*var(--pw) - var(--head))}
 [data-section-type="site_header"]:has(+main>:first-child .lv-scene) [data-bare]{--bk-ink:#0a1b33;--bk-surface:#fff}
 .lv-window{position:relative;height:var(--h);overflow:hidden}
 .lv-shot{position:absolute;bottom:0;left:calc(50% - var(--pw)/2);width:var(--pw);height:var(--ph)}
@@ -123,7 +123,7 @@ ${TALL_SKY}
 .lv-lamps.is-lit{opacity:1}
 .lv-lamps img{object-fit:contain;object-position:50% 100%}
 .lv-car{position:absolute;bottom:calc(.14*var(--pw));left:calc(50% - .41*var(--pw));width:calc(.81*var(--pw));height:calc(.47*var(--pw))}
-.lv-say{position:absolute;top:var(--head);inset-inline:18px;height:var(--th);display:grid;align-content:center}
+.lv-say{position:absolute;top:var(--head);inset-inline:16px;height:var(--th);display:grid;align-content:center}
 .lv-say h1{font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead);color:#0a1b33}
 @media (min-width:1024px){.lv-scene{--head:80px}}
 @media ${WIDE_ROAD}{
@@ -145,8 +145,11 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-stripes::before,.lv-stripes::after{content:"";position:absolute;inset-block:0;width:40%;background:var(--bk-secondary)}
 .lv-stripes::before{left:0}
 .lv-stripes::after{right:0}
-.lv-plate{background:var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
-.lv-mine{border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 18px 30px -14px rgb(0 0 0/.6)}
+/* The band goes on under the frame: where its corner is cut round, nothing light shows between the two. */
+.lv-plate{background:linear-gradient(var(--bk-primary) 0 0) var(--band,left)/14.5px 100% no-repeat border-box,var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
+.lv-mine{background-size:18.5px 100%;border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 18px 30px -14px rgb(0 0 0/.6)}
+/* A bar with a search of its own needs no second one beside the plate. */
+@media (min-width:1024px){.lv-mine{background-size:22.5px 100%}[data-store-root]:has([data-bar-search]) .lv-look-up{display:none}}
 /* In the page's own column it lies flat: something stands right under it there. */
 [data-car-check] .lv-mine{box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 3px 8px -3px rgb(0 0 0/.3)}
 .lv-count{background:var(--bk-on-primary);color:var(--bk-primary)}

@@ -153,7 +153,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
           <div className="nd-shade absolute inset-x-0 bottom-0 h-3/5" aria-hidden="true" />
         </>
       )}
-      <div className={cn("relative mx-auto flex min-h-[inherit] max-w-[96rem] flex-col px-5 pb-8 pt-28 lg:px-10 lg:pb-14 lg:pt-32", beside ? "lg:pe-[min(52%,50rem)]" : "justify-between")}>
+      <div className={cn("relative mx-auto flex min-h-[inherit] max-w-[96rem] flex-col px-4 pb-8 pt-28 lg:px-10 lg:pb-14 lg:pt-32", beside ? "lg:pe-[min(52%,50rem)]" : "justify-between")}>
         <div className="nd-up">
           {line(
             cn(
@@ -165,7 +165,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
           )}
         </div>
         {beside && (
-          <div className="relative -mx-5 -mb-8 mt-7 min-h-[280px] flex-1 lg:absolute lg:bottom-0 lg:end-0 lg:top-20 lg:m-0 lg:w-[50%]">
+          <div className="relative -mx-4 -mb-8 mt-7 min-h-[280px] flex-1 lg:absolute lg:bottom-0 lg:end-0 lg:top-20 lg:m-0 lg:w-[50%]">
             <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 z-[1] h-[3px] lg:inset-y-0 lg:end-auto lg:start-0 lg:h-auto lg:w-[3px]" />
             <div className="nd-on absolute inset-0 overflow-hidden">
               {photo && !isCutOut(photo) ? (
@@ -177,7 +177,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
             <div className="nd-shade absolute inset-0 lg:hidden" aria-hidden="true" />
           </div>
         )}
-        <div className={cn("nd-up flex flex-wrap items-center gap-x-[min(28px,6vw)] gap-y-2", beside && "absolute inset-x-5 bottom-8 lg:static lg:mt-auto")}>{ways}</div>
+        <div className={cn("nd-up flex flex-wrap items-center gap-x-[min(28px,6vw)] gap-y-2", beside && "absolute inset-x-4 bottom-8 lg:static lg:mt-auto")}>{ways}</div>
       </div>
     </section>
   );

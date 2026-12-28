@@ -74,7 +74,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                     <Pic src={r.item.image_url} alt="" sizes="(max-width:1024px) 84px, 190px" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <StoreLink href={r.href} className="line-clamp-2 font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
+                    <StoreLink href={r.href} className="line-clamp-2 text-balance font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
                       {r.name}
                     </StoreLink>
                     {/* A line each: a fact can be a list of its own («خشب، حديد»). */}
