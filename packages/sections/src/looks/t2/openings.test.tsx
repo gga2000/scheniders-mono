@@ -117,6 +117,22 @@ describe("Volt: the flash", () => {
     expect(lit(page)).toBe(false);
   });
 
+  it("shows the inside of the phone in its light, and fetches it only once the light goes on", () => {
+    const page = open(device_stage, phone);
+    expect(page.querySelector(".vt-inside")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));
+    const inside = the<HTMLImageElement>(page, ".vt-inside img");
+    expect(decodeURIComponent(inside.src)).toContain(example(VOLT_ID, "hero-in"));
+    expect(existsSync(path.join(PUBLIC, example(VOLT_ID, "hero-in")))).toBe(true);
+    // It lies under the dark, over the day: what the light does not reach stays dark.
+    const layers = [...the(page, ".vt-room").children].map((el) => el.className.split(" ")[0]);
+    expect(layers.indexOf("vt-inside")).toBeGreaterThan(layers.indexOf("vt-scene"));
+    expect(layers.indexOf("vt-inside")).toBeLessThan(layers.indexOf("vt-night"));
+    // It stays there for the next time, with nothing to load.
+    fireEvent.click(screen.getByRole("button", { name: "طفّي الفلاش" }));
+    expect(page.querySelector(".vt-inside img")).toBe(inside);
+  });
+
   it("keeps a thumb that goes down at the top of the page for the light, and leaves any other to the page's scroll", async () => {
     const page = open(device_stage, phone);
     const room = the(page, ".vt-room");
@@ -169,6 +185,8 @@ describe("Volt: the flash", () => {
     fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));
     expect(lit(page)).toBe(true);
     expect(page.querySelector(".vt-night img")).toBeNull();
+    // Our phone's inside is nothing to be seen in it.
+    expect(page.querySelector(".vt-inside")).toBeNull();
   });
 });
 

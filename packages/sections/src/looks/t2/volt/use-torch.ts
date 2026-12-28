@@ -13,6 +13,8 @@ const WALK = 360;
 const FOLLOW = 70;
 /** Close enough to stop drawing, in pixels. */
 const THERE = 0.4;
+/** How near its first place may be to the photo's edge, in parts of the light. */
+const MOST = 0.72;
 
 interface Light {
   x: number;
@@ -22,6 +24,8 @@ interface Light {
 
 export interface Torch {
   lit: boolean;
+  /** It is on, or was on before: what only the light shows is worth loading. */
+  used: boolean;
   /** The shopper has moved the light at least once. */
   moved: boolean;
   toggle: () => void;
@@ -29,21 +33,30 @@ export interface Torch {
   hold: { onPointerDown: (e: PointerEvent) => void; onPointerMove: (e: PointerEvent) => void };
 }
 
-/** `slide` carries the light, `room` is the photo's box, `flash` the lens it comes out of (none: the middle), `line`
- *  the words that stand on the photo and turn dark where the light falls. */
+/** The middle of `el` as `box` sees it. */
+const middleOf = (el: HTMLElement | null, box: DOMRect) => {
+  const at = el?.getBoundingClientRect();
+  return at && { x: at.left + at.width / 2 - box.left, y: at.top + at.height / 2 - box.top };
+};
+
+/** `slide` carries the light, `room` is the photo's box, `flash` the lens it comes out of (none: the middle), `aim`
+ *  what it walks to first (none: the middle), `line` the words that stand on the photo and turn dark where the light falls. */
 export function useTorch({
   slide,
   room,
   flash,
+  aim,
   line,
 }: {
   slide: RefObject<HTMLElement | null>;
   room: RefObject<HTMLElement | null>;
   flash: RefObject<HTMLElement | null>;
+  aim: RefObject<HTMLElement | null>;
   line: RefObject<HTMLElement | null>;
 }): Torch {
   const still = useStill();
   const [lit, setLit] = useState(false);
+  const [used, setUsed] = useState(false);
   const [moved, setMoved] = useState(false);
   const at = useRef<Light>({ x: 0, y: 0, r: 0 });
   const to = useRef<Light>({ x: 0, y: 0, r: 0 });
@@ -107,20 +120,21 @@ export function useTorch({
     const box = room.current?.getBoundingClientRect();
     if (!box) return;
     if (!lit) {
-      const lens = flash.current?.getBoundingClientRect();
       const words = line.current?.getBoundingClientRect();
       if (words) {
         slide.current?.style.setProperty("--ox", `${words.left - box.left}px`);
         slide.current?.style.setProperty("--oy", `${words.top - box.top}px`);
       }
-      at.current = lens
-        ? { x: lens.left + lens.width / 2 - box.left, y: lens.top + lens.height / 2 - box.top, r: 0 }
-        : { x: box.width / 2, y: box.height / 2, r: 0 };
-      to.current = { x: box.width / 2, y: box.height * 0.58, r: clamp(Math.min(box.width, box.height) * 0.36, 110, 230) };
+      const r = clamp(Math.min(box.width, box.height) * 0.36, 110, 230);
+      const end = middleOf(aim.current, box) ?? { x: box.width / 2, y: box.height * 0.58 };
+      at.current = { ...(middleOf(flash.current, box) ?? { x: box.width / 2, y: box.height / 2 }), r: 0 };
+      // Most of the light stays in the photo, whatever the window has cut off of it.
+      to.current = { x: clamp(end.x, r * MOST, box.width - r * MOST), y: clamp(end.y, r * MOST, box.height - r * MOST), r };
       behind.current = WALK;
       wake.current();
     }
     buzz(12);
+    setUsed(true);
     setLit(!lit);
   };
 
@@ -128,5 +142,5 @@ export function useTorch({
     if (lit) place(e.clientX, e.clientY);
   };
 
-  return { lit, moved, toggle, hold: { onPointerDown: follow, onPointerMove: follow } };
+  return { lit, used, moved, toggle, hold: { onPointerDown: follow, onPointerMove: follow } };
 }

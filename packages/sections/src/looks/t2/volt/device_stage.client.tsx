@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -22,8 +22,9 @@ export interface StageSlide {
   image: string;
   /** A full photo with its own background, not a product shot on white. */
   scene: boolean;
-  /** The same photo in the dark with the phone's flash on; only our own opening photo has one. */
+  /** The same photo in the dark with the phone's flash on, and the phone with its inside in view; only our own opening photo has them. */
   night: string;
+  inside: string;
   href: string;
   amount: string;
   currency: string;
@@ -34,12 +35,25 @@ export interface StageSlide {
 const SCENE_SIZES = "(max-width:1024px) 120vw, 55vw";
 const PHOTO_SIZES = "(max-width:1024px) 100vw, 55vw";
 
+/** What the light shows through the phone's back. It is only fetched once the light has been on. */
+function Inside({ src }: { src: string }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <div aria-hidden="true" data-ready={ready || undefined} className="vt-inside">
+      <div className="vt-scene">
+        <Image src={src} alt="" fill loading="eager" sizes={SCENE_SIZES} onLoad={() => setReady(true)} className="object-cover" />
+      </div>
+    </div>
+  );
+}
+
 function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; first: boolean; torch: boolean; cta: string; locale: LocaleCode }) {
   const card = useRef<HTMLElement>(null);
   const room = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLButtonElement>(null);
+  const aim = useRef<HTMLSpanElement>(null);
   const line = useRef<HTMLHeadingElement>(null);
-  const light = useTorch({ slide: card, room, flash, line });
+  const light = useTorch({ slide: card, room, flash, aim, line });
   // On a phone the line stands on our own opening photo, which leaves it the
   // room, and over a cut-out in the same tile. A shop's own photo may be dark
   // or busy anywhere: there the line has a tile above it.
@@ -79,6 +93,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         )}
         {torch && (
           <>
+            {s.inside && light.used && <Inside src={s.inside} />}
             <div aria-hidden="true" className="vt-night">
               {s.night && (
                 <div className="vt-scene">
@@ -89,6 +104,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
             {s.night && (
               <div className="vt-scene pointer-events-none">
                 <span aria-hidden="true" className="vt-pop" />
+                <span ref={aim} aria-hidden="true" className="vt-aim" />
                 <button ref={flash} type="button" tabIndex={-1} aria-hidden="true" onClick={light.toggle} className="vt-flash pointer-events-auto" />
               </div>
             )}

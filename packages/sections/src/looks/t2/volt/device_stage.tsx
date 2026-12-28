@@ -58,6 +58,7 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
   const slides = devices.map((p, i): StageSlide => {
     const price = formatPriceParts(p.price, locale);
     const written = i === 0 && headline !== "";
+    const ours = (photo: string) => (i === 0 && !own ? starterPhoto(ctx.products, VOLT_ID, photo) : "");
     return {
       id: p.id,
       title: written ? headline : shownName(p),
@@ -65,8 +66,9 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       name: shownName(p),
       image: i === 0 && opening ? opening : (p.image_url ?? ""),
       scene: i === 0 && opening !== "",
-      // The same photo at night, with the phone's own flash on.
-      night: i === 0 && !own ? starterPhoto(ctx.products, VOLT_ID, "hero-on") : "",
+      // The same photo at night, with the phone's own flash on, and what its light shows of the inside.
+      night: ours("hero-on"),
+      inside: ours("hero-in"),
       href: productHref(p),
       amount: price.amount,
       currency: price.currency,

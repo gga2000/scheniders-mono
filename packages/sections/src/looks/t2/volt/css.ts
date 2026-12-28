@@ -24,17 +24,23 @@ export const VOLT_WALL: Rhythm = {
   ],
 };
 
+/** The look's dark tile. What the opening says about its phone stands on it, and
+ *  so does what every product's page and every large tile of a wall says. */
+const DARK_COLOURS = `
+[data-store-root]{--vt-ground:var(--bk-ink);--vt-on:var(--bk-surface);--vt-quiet:color-mix(in srgb,var(--bk-surface) 68%,var(--bk-ink))}`;
+const WORDS_ON_DARK = "--bk-ink:var(--vt-on);--bk-ink-soft:var(--vt-quiet);--bk-primary-text:var(--bk-primary-on-ink);--bk-danger-text:var(--bk-primary-on-ink)";
+
 /** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
  *  for a browser that does not know them. */
 const LARGE = `
+& .vt-words{${WORDS_ON_DARK};--bk-surface:var(--vt-ground);--bk-primary:var(--bk-button-on-ink);--bk-on-primary:var(--bk-words-on-ink-button);color:var(--vt-on);background-color:var(--vt-ground)}
 & .vt-name{-webkit-line-clamp:4;padding-bottom:.24em;font-family:var(--bk-font-display);font-weight:700;line-height:1.35}
 & .vt-name[data-long]{--long:.78;padding-bottom:.115em;line-height:1.56}
 & .vt-specs{display:block}`;
 /** The words in one half, the photo free in the other. */
 const BESIDE = `${LARGE}
 & .vt-photo{position:absolute;inset-block:0;inset-inline-end:0;width:48%;aspect-ratio:auto}
-& .vt-words{width:54%}
-&[data-own] .vt-words{width:52%}`;
+& .vt-words{width:52%}`;
 /** On a computer a large tile has room for the button's word. */
 const PILL = `
 & .vt-add{width:auto;padding-inline:1.25em}
@@ -48,10 +54,13 @@ const FACTS_THAT_FIT = `
 &[data-own] .vt-specs::before{content:"";width:100%;height:1px}
 &[data-own] .vt-specs>*{width:100%}`;
 
-/** On a computer's large tiles a shop's photo has its own shape: over the name, or at the end of the tile. */
+/** On a computer's large tiles a shop's photo has its own shape, over the name or
+ *  at the end of the tile, and the dark ground of the words goes on round it. */
 const PRINT = "border-radius:14px";
-const OVER_NAME = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", under: "2px", block: "center", inline: "start" });
-const AT_END = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", block: "center", inline: "end" });
+const ON_DARK = `
+&[data-own]{background-color:var(--vt-ground)}`;
+const OVER_NAME = `${ON_DARK}${keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", under: "2px" })}`;
+const AT_END = `${ON_DARK}${keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", block: "center", inline: "end" })}`;
 
 const WALL = wallCss(".volt-wall", VOLT_WALL, {
   phone: {
@@ -122,16 +131,23 @@ const TORCH = `
 @media (min-width:768px){.vt-scene{--at:.25}}
 @media (min-width:1024px){.vt-scene{--at:.4}}
 ${PHOTO_GROUND}
+/* In the middle of the light the phone's inside is seen through its back. */
+.vt-inside{position:absolute;inset:0;overflow:hidden;visibility:hidden;pointer-events:none;--seen:calc(var(--r,0px)*var(--in,1));--lens:radial-gradient(circle var(--seen) at var(--x,50%) var(--y,50%),#000 91%,transparent 100%);-webkit-mask-image:var(--lens);mask-image:var(--lens)}
+[data-lit] .vt-inside{visibility:visible}
+.vt-inside img{opacity:0;transition:opacity .4s ease-out}
+.vt-inside[data-ready] img{opacity:1}
 .vt-night{position:absolute;inset:0;overflow:hidden;background-color:var(--dark);opacity:0;pointer-events:none;--hole:radial-gradient(circle var(--r,0px) at var(--x,50%) var(--y,50%),rgb(0 0 0/.04) 0 48%,rgb(0 0 0/.42) 74%,#000 100%);-webkit-mask-image:var(--hole);mask-image:var(--hole);transition:opacity .3s ease-out}
 .vt-night:empty{background-color:color-mix(in srgb,var(--dark) 94%,transparent)}
 [data-lit] .vt-night{opacity:1;transition-duration:.12s}
 [data-lit] .vt-room{touch-action:pan-y}
+/* The light walks to the copper ring inside the phone. */
+.vt-aim{position:absolute;left:58.6%;top:72%}
 .vt-flash{position:absolute;left:var(--fx);top:var(--fy);width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:99px;cursor:pointer}
 .vt-flash::before{content:"";position:absolute;inset:6px;border:2.5px solid #fff;border-radius:99px;opacity:0}
 [data-lit] .vt-flash::before{display:none}
 .vt-pop{position:absolute;left:var(--fx);top:var(--fy);width:170%;aspect-ratio:1;margin:-85% 0 0 -85%;border-radius:50%;background:radial-gradient(closest-side,#fff 0 4%,rgb(255 251 243/.72) 12%,rgb(255 244 226/.2) 42%,transparent 74%);opacity:0}
 .vt-switch{background-color:var(--bk-surface-alt);color:var(--bk-ink);box-shadow:0 10px 26px -12px rgb(0 0 0/.5);transition:background-color .3s,color .3s}
-[data-lit] .vt-switch{background-color:rgb(255 255 255/.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.34)}
+[data-lit] .vt-switch{background-color:color-mix(in srgb,var(--dark) 72%,transparent);color:#fff;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.34)}
 .vt-hint{color:#fff;text-shadow:0 1px 10px #000}
 @media (hover:hover){.vt-hint{display:none}}
 .vt-words{transition:background-color .3s,color .3s}
@@ -223,9 +239,8 @@ const NAME = '[data-section-type="pdp_info_block"]';
 /** The numbers with the name right after them. */
 const JOINED = `div:has(>${NUMBERS} .vt-readout)+div>${NAME}`;
 const DARK_TILE = `
-[data-store-root]{--vt-ground:var(--bk-ink);--vt-on:var(--bk-surface);--vt-quiet:color-mix(in srgb,var(--bk-surface) 68%,var(--bk-ink))}
 ${NUMBERS}>section{padding:6px 8px 0}
-${NAME}{--bk-ink:var(--vt-on);--bk-ink-soft:var(--vt-quiet);--bk-primary-text:var(--bk-primary-on-ink)}
+${NAME}{${WORDS_ON_DARK}}
 ${NAME}>section{margin:6px 8px 0;padding:18px 20px 20px!important;border-radius:28px;background-color:var(--vt-ground)}
 div:has(>${NUMBERS}):has(+div>${NAME}) .vt-readout{border-end-start-radius:0;border-end-end-radius:0;border-bottom:1px solid color-mix(in srgb,var(--vt-on) 15%,var(--vt-ground))}
 ${JOINED}>section{margin-top:0;border-start-start-radius:0;border-start-end-radius:0}
@@ -236,7 +251,7 @@ ${NAME}>section{margin-inline:0;margin-top:0;padding:24px 28px 28px!important}
 }`;
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const VOLT_PARTS = `${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}
+export const VOLT_PARTS = `${DARK_COLOURS}${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}
 @keyframes volt-in{from{opacity:0;transform:translateY(18px)}}
 @keyframes volt-photo{from{transform:scale(1.08)}}
 @media (prefers-reduced-motion:no-preference){
@@ -258,7 +273,7 @@ export const VOLT_CSS = `
 [data-store-root]{background:var(--bk-surface)}
 [data-section-type="pdp_gallery"] section{padding:0 8px}
 [data-section-type="pdp_gallery"] section>div{max-width:none}
-[data-pdp-info-plain] h1{line-height:1.3;font-weight:700}
+[data-pdp-info-plain] h1{line-height:1.42;font-weight:700}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(34px,9vw,52px);line-height:max(36px,1.15em);font-weight:700}
 [data-section-type="trust_strip"] li,[data-section-type="cart_line_items"] article{border-radius:20px}
 @media (min-width:1024px){[data-store-root]:has([data-section-type="cart_summary"]) [data-section-type="site_footer"]{padding-top:3.5rem}}

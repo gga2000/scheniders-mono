@@ -22,7 +22,9 @@ export const VOLT_ID = "t2_volt";
 const s = makeSectionFactory(VOLT_ID);
 const pack = electronicsPack;
 
-const door = (ar: string, en: string, href = "/products") => ({ label_i18n: { ar, en }, href, image_url: "" });
+/** The folders on the home screen. Each says its category's own name, as the menu does. */
+const FOLDERS = ["phones", "audio", "wearables", "accessories"];
+const folders = pack.categories.filter((c) => FOLDERS.includes(c.slug)).map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, image_url: "" }));
 
 export const voltTemplate: StoreTemplate = {
     id: VOLT_ID,
@@ -64,14 +66,7 @@ export const voltTemplate: StoreTemplate = {
         pack,
         home: [
             s("device_stage"),
-            s("bento_links", {
-                items: [
-                    door("موبايلات", "Phones", "/categories/phones"),
-                    door("سماعات", "Audio", "/categories/audio"),
-                    door("ساعات", "Watches", "/categories/wearables"),
-                    door("إكسسوارات", "Accessories", "/categories/accessories"),
-                ],
-            }),
+            s("bento_links", { items: folders }),
             lookProducts(s, VOLT_ID, {
                 heading_i18n: { ar: "كل الأجهزة", en: "Every device", ku: "هەموو ئامێرەکان" },
                 see_all_href: "/products",
