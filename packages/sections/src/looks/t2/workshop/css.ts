@@ -49,23 +49,27 @@ const RHYTHM: Rhythm = {
   ],
   computer: [],
 };
+/** An example tool that was taken down and put back in a hurry hangs on the
+ *  holes beside its painted place, a little turned. */
+const BESIDE_ITS_PLACE = "translate(calc(var(--way)*4.5%),1.5%) rotate(-7deg)";
 /** The one that hangs alone: its tag hangs beside it, and is long enough for a
- *  button as wide as itself. An example tool has been taken off its hooks and
- *  put back in a hurry, so that its painted place shows; it is half as large
- *  again as the others, with an end of it under its tag. */
+ *  button as wide as itself. It is about half as large again as the others, with
+ *  an end of it under its tag. */
 const ALONE = [
   "&{display:grid;grid-template-columns:minmax(0,59fr) minmax(0,41fr);column-gap:6px;align-items:center;padding-block:20px 12px}",
-  "& .ws-tag{flex:none;margin-top:0;padding-top:30px}",
+  "& .ws-tag{z-index:2;flex:none;margin-top:0;padding-top:30px}",
   "& .ws-buy{--most:27px;flex-direction:column;align-items:stretch;padding-top:6px}",
   "& .ws-cost{flex:none;padding:0 12px 12px;opacity:1!important}",
   "& .ws-put>*{width:100%}",
   "& .ws-put>*>span{display:inline}",
   "& .ws-put>.ws-step{--fold:100%}",
+  "& .ws-hung{width:118%;margin-inline-start:-4%}",
   "& .ws-hung:has(>.ws-spot){width:122%;margin:-7% 0 -7%;margin-inline-start:-8%}",
-  "& .ws-hung:has(>.ws-spot)~.ws-tag{z-index:2}",
   "& .ws-spot{display:block}",
   "& .ws-spot~div{z-index:1;pointer-events:none}",
-  "& .ws-spot~div .ws-cut{transform:translate(calc(var(--way)*4.5%),1.5%) rotate(-7deg)}",
+  `& .ws-spot~div .ws-cut{transform:${BESIDE_ITS_PLACE}}`,
+  `& .ws-pins{z-index:1;transform:${BESIDE_ITS_PLACE}}`,
+  "& .ws-pin{rotate:7deg}",
 ].join("");
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
@@ -159,7 +163,7 @@ export const TOOL_WALL = `
 .ws-tool{position:absolute;inset:0;z-index:2;transform-origin:50% 12%}
 .ws-shade{position:absolute;inset:0;z-index:-1;opacity:0;filter:blur(calc(.03*var(--side)));transform:translate(8%,15%)}
 .ws-shade>span{position:absolute;inset:0;background:#000;-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
-.ws-item :is(.ws-hook,.ws-pin){z-index:3}
+.ws-item :is(.ws-hook,.ws-pins){z-index:3}
 .is-up .ws-tool{z-index:5;transform:var(--hand)}
 .is-up .ws-shade{opacity:.4}
 .is-off .ws-tool{z-index:5;transform:var(--off)}

@@ -45,5 +45,11 @@ export function Hung({
 export function Holds({ src }: { src: string | null | undefined }) {
   const tool = heldTool(src);
   if (!tool) return <span aria-hidden="true" className="ws-hook" />;
-  return tool.pins.map(([x, y]) => <span key={x} aria-hidden="true" className="ws-pin" style={{ left: `${x}%`, top: `${y}%` }} />);
+  return (
+    <span aria-hidden="true" className="ws-pins pointer-events-none absolute inset-0">
+      {tool.pins.map(([x, y]) => (
+        <span key={x} className="ws-pin" style={{ left: `${x}%`, top: `${y}%` }} />
+      ))}
+    </span>
+  );
 }

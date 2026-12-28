@@ -145,6 +145,7 @@ export const voltGrid: LookGrid = {
   ),
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
+    const name = ctx.category?.name ?? "";
     const photo = ctx.category?.banner_url || ctx.category?.image_url;
     // Without a photo of its own it borrows one from further down its wall: the
     // photos that stand right under it would be there twice.
@@ -154,11 +155,11 @@ export const voltGrid: LookGrid = {
     return (
       <div className={cn("vt-lead mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
         <Paint look="volt" css={VOLT_PARTS} />
-        <div data-side={readsRtl(locale) ? undefined : "left"} className="vt-sky relative isolate flex min-h-48 min-w-0 flex-[1.7] flex-col overflow-hidden rounded-[24px] p-5 pb-[84px] lg:min-h-80 lg:flex-[3] lg:px-9 lg:pb-[clamp(110px,10vw,170px)] lg:pt-8">
+        <div data-side={readsRtl(locale) ? undefined : "left"} className="vt-sky relative isolate flex min-h-48 min-w-0 flex-[1.7] flex-col overflow-hidden rounded-[24px] px-5 pt-5 lg:min-h-80 lg:flex-[3] lg:px-9 lg:pt-8">
           <Dunes photo="wide" sizes="(max-width:1024px) 160vw, 96vw" />
           <div className={TITLE_BOX}>
-            <h1 className="text-balance font-bk-display text-[34px] font-bold leading-[1.2] lg:text-[80px]" style={wholeWords(ctx.category?.name ?? "", alone ? "clamp(56px,9vw,130px)" : "clamp(40px,6.7vw,96px)")}>
-              {ctx.category?.name}
+            <h1 className="text-balance font-bk-display text-[34px] font-bold leading-[1.2] lg:text-[80px]" style={{ ...wholeWords(name, alone ? "clamp(56px,9vw,130px)" : "clamp(40px,6.7vw,96px)"), "--ems": nameWidth(name) } as CSSProperties}>
+              {name}
             </h1>
             {ctx.category?.description && <p className="mt-1.5 max-w-prose font-bk-body text-[15px] leading-relaxed lg:mt-3 lg:text-lg">{ctx.category.description}</p>}
           </div>

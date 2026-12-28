@@ -194,9 +194,11 @@ describe("Enamel's machines that are too heavy for a shelf", () => {
   };
   const floor = cardsWhose("height:");
   const twice = cardsWhose("width:200%");
+  const fromTheStart = cardsWhose("margin-inline-start:-100%");
   const hidden = cardsWhose("visibility:hidden");
+  const board = cardsWhose("z-index:1");
 
-  it("stand on the floor when a phone's row is theirs alone, on one strip from edge to edge", () => {
+  it("stand on a phone's floor, one strip from edge to edge, and what is light beside one stands there on a board", () => {
     for (const n of [1, 2, 3, 4, 5, 6]) {
       for (const tower of [0, ...COUNTS.slice(0, n)]) {
         const rows = layOut(tilesOf(ENAMEL_PARTS, "en-cupboards", ON_PHONE, 2, n, tower ? [tower] : []), 2, true);
@@ -212,12 +214,15 @@ describe("Enamel's machines that are too heavy for a shelf", () => {
           });
           box.append(...cards);
           const standing = (selectors: string[]) => cards.flatMap((card, i) => (i + 1 !== tower && selectors.some((selector) => card.matches(selector)) ? [i + 1] : []));
-          const pairs = rows.flatMap(([a, b]) => (a !== b && heavy(a) && heavy(b) ? [[a, b].sort()] : [])) as [number, number][];
-          const alone = rows.flatMap(([a, b]) => (a === b && heavy(a) ? [a] : []));
+          const pairs = rows.flatMap(([a = 0, b = 0]) => (a === b ? [] : [[Math.min(a, b), Math.max(a, b)] as const]));
+          const both = pairs.filter(([a, b]) => heavy(a) && heavy(b));
+          const [heavyFirst, lightFirst] = [pairs.filter(([a, b]) => heavy(a) && !heavy(b)), pairs.filter(([a, b]) => !heavy(a) && heavy(b))];
           const which = `${n} products, tower ${tower}, heavy ${COUNTS.slice(0, n).filter(heavy)}`;
-          expect(standing(floor), which).toEqual([...pairs.flat(), ...alone].sort());
-          expect(standing(twice), which).toEqual(pairs.map(([a]) => a).sort());
-          expect(standing(hidden), which).toEqual(pairs.map(([, b]) => b).sort());
+          expect(standing(floor), which).toEqual(COUNTS.slice(0, n).filter(heavy));
+          expect(standing(twice), which).toEqual([...both.map(([a]) => a), ...heavyFirst.map(([a]) => a), ...lightFirst.map(([, b]) => b)].sort());
+          expect(standing(fromTheStart), which).toEqual(lightFirst.map(([, b]) => b).sort());
+          expect(standing(hidden), which).toEqual(both.map(([, b]) => b).sort());
+          expect(standing(board), which).toEqual([...heavyFirst.map(([, b]) => b), ...lightFirst.map(([a]) => a)].sort());
         }
       }
     }

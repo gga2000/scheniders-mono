@@ -162,7 +162,7 @@ const deskEnds = (edge: number): string => `linear-gradient(to top,${RUNS_OUT.ma
  *  takes the light of the room to that one, and the button says its name and
  *  price in the place of the ways in, which keep their room under it. The light
  *  walks from one thing to the next where the browser knows the numbers. */
-const POOL_AT = "radial-gradient(calc(var(--nd-w)*.9%) calc(var(--nd-h)*.95%) at calc((var(--nd-l) + var(--nd-w)/2)*1%) calc((var(--nd-t) + var(--nd-h)/2)*1%),#000 42%,rgb(0 0 0/calc(.62 + .38*var(--nd-rest))) 64%,rgb(0 0 0/calc(.18 + .82*var(--nd-rest))) 86%,rgb(0 0 0/var(--nd-rest)))";
+const POOL_AT = "radial-gradient(max(calc(var(--nd-w)*.9%),17%) max(calc(var(--nd-h)*.95%),12%) at calc((var(--nd-l) + var(--nd-w)/2)*1%) calc((var(--nd-t) + var(--nd-h)/2)*1%),#000 42%,rgb(0 0 0/calc(.62 + .38*var(--nd-rest))) 64%,rgb(0 0 0/calc(.18 + .82*var(--nd-rest))) 86%,rgb(0 0 0/var(--nd-rest)))";
 const NUMBERS = ["l", "t", "w", "h", "rest"].map((name) => `--nd-${name}`);
 const TOUCHED = `
 ${NUMBERS.map((name) => `@property ${name}{syntax:"<number>";inherits:true;initial-value:1}`).join("")}
@@ -180,7 +180,7 @@ ${LEDS}
 @media (hover:hover){.nd-spot:hover::after{scale:1.3}}
 [data-touched]>.nd-room>.nd-lamp{--lamp:${POOL_AT}}
 .nd-lamp{--nd-rest:1}
-[data-held]>.nd-room>.nd-lamp{--nd-rest:.1}
+[data-held]>.nd-room>.nd-lamp{--nd-rest:.2}
 [data-held]>.nd-ways>:not(.nd-held){visibility:hidden}
 .nd-held{position:absolute;inset:0}
 @media (min-width:1280px){.nd-held{inset-inline-end:auto;width:max(100%,340px)}}

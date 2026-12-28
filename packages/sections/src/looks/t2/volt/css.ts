@@ -50,7 +50,7 @@ const PILL = `
  *  (57vw), whatever the words are. The facts take the room the name leaves: one
  *  that finds none starts a second column, and that is cut off. */
 const FACTS_THAT_FIT = `
-&[data-own] .vt-specs{flex:1 1 0;min-height:0;display:flex;flex-flow:column wrap;overflow:hidden;margin-inline-end:0}
+&[data-own] .vt-specs{flex:1 1 0;min-height:0;display:flex;flex-flow:column wrap;overflow:hidden}
 &[data-own] .vt-specs::before{content:"";width:100%;height:1px}
 &[data-own] .vt-specs>*{width:100%}`;
 
@@ -66,11 +66,10 @@ const WALL = wallCss(".volt-wall", VOLT_WALL, {
   phone: {
     lying: `&{min-height:clamp(288px,74vw,440px);--most:30px}
 &[data-own]{min-height:min(57vw,440px)}${BESIDE}
-& .vt-words{padding:16px 0 8px;padding-inline-start:16px}
+& .vt-words{padding:16px 8px 8px;padding-inline-start:16px}
 &[data-own] .vt-photo{--photo-crop:.16}
-&[data-own] .vt-words{padding-inline-end:10px}
 & .vt-name{font-size:21px;font-size:calc(clamp(20px,5.6cqi,38px)*var(--long,1))}
-& .vt-specs{margin:10px 0 0;margin-inline-end:10px;font-size:12.5px;line-height:2}${FACTS_THAT_FIT}`,
+& .vt-specs{margin:10px 0 0;margin-inline-end:2px;font-size:12.5px;line-height:2}${FACTS_THAT_FIT}`,
   },
   computer: {
     lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--most:42px}${BESIDE}${PILL}${AT_END}
@@ -253,13 +252,16 @@ const MENU = `
 
 /** A category's page: its name in the sky over the same dunes. */
 const SKY = `
-.vt-sky{color:#111315;--land:112px}
+.vt-sky{color:#111315;--land:112px;--dip:28px;padding-bottom:calc(var(--land) - var(--dip))}
+/* A title stands between the dunes, a little lower than their crest. One long
+ * enough to reach the crest at its far end stands over it. */
+.vt-sky h1{padding-bottom:clamp(0px,(var(--ems)*var(--bk-display-wide,1.2)*1em - 52cqi)*.36,var(--dip) + 6px)}
 /* What the merchant wrote about the category is small: it keeps clear of the sand. */
-.vt-sky:has(p){padding-bottom:calc(var(--land) + 4px)}
+.vt-sky:has(p){--dip:-4px}
 .vt-sky .vh-wall{background:linear-gradient(#c6c8ca,#e6e7e7 82%)}
 .vt-sky .vh-land{top:auto;height:var(--land)}
 .vt-sky[data-side="left"] .vh-land{transform:scaleX(-1)}
-@media (min-width:1024px){.vt-sky{--land:clamp(170px,16vw,250px)}}`;
+@media (min-width:1024px){.vt-sky{--land:clamp(170px,16vw,250px);--dip:clamp(60px,6vw,80px)}}`;
 
 /** The page of a product: what the opening says about a device on its dark tile,
  *  every product says on the same one, right under its photo. The numbers

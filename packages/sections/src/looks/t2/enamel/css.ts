@@ -122,21 +122,31 @@ const ALONE = `.en-cupboards>:is(${[
   ".en-tower~:last-child:nth-child(even)",
   ":nth-last-child(2):nth-child(odd):not(.en-tower,.en-tower~*):has(+.en-tower)",
 ].join()})`;
-/** A phone's row of two machines that are too heavy for a shelf, ours cut out of
- *  their photo (`data-floor`), stands on the floor like the tower. A row begins
- *  with an odd one, after the tower with an even one; the tower may stand
- *  between the two of them. */
+/** What is too heavy for a shelf, ours cut out of its photo (`data-floor`), stands
+ *  on the floor like the tower. */
 const HEAVY = "[data-floor]";
-const FIRST_OF_TWO = `.en-cupboards>:is(:nth-child(odd):not(.en-tower,.en-tower~*),.en-tower~:nth-child(even))${HEAVY}`;
-const HEAVY_FIRST = [`+${HEAVY}:not(${FIRST_TOWER})`, `+${FIRST_TOWER}+${HEAVY}`].map((second) => `${FIRST_OF_TWO}:has(${second})`).join();
-const HEAVY_SECOND = [`${FIRST_OF_TWO}+${HEAVY}:not(${FIRST_TOWER})`, `${FIRST_OF_TWO}+${FIRST_TOWER}+${HEAVY}`].join();
-const HEAVY_ROW = [HEAVY_FIRST, HEAVY_SECOND, `${ALONE}${HEAVY}`].join();
-const under = (cards: string, part: string) => cards.replace(/,(?=\.en-cupboards)/g, `${part},`) + part;
-/** Their floor is one piece from edge to edge: the first one's, twice as wide as its half. */
+const LIGHT = ":not([data-floor])";
+/** Two that share a phone's row, by what the first and the second of them are. A
+ *  row begins with an odd one, after the tower with an even one; the tower may
+ *  stand between the two. */
+const inOneRow = (first: string, second: string) => {
+  const begins = `.en-cupboards>:is(:nth-child(odd):not(.en-tower,.en-tower~*),.en-tower~:nth-child(even))${first}`;
+  const next = [`+${second}:not(${FIRST_TOWER})`, `+${FIRST_TOWER}+${second}`];
+  return { first: next.map((it) => `${begins}:has(${it})`), second: next.map((it) => begins + it) };
+};
+const [BOTH, HEAVY_LIGHT, LIGHT_HEAVY] = [inOneRow(HEAVY, HEAVY), inOneRow(HEAVY, LIGHT), inOneRow(LIGHT, HEAVY)];
+const under = (cards: readonly string[]) => cards.map((card) => `${card}>.en-shelf`).join();
+/** Their floor is one piece from edge to edge: that of one of them, twice as wide
+ *  as its half. What is light stands on the same floor, on a board of its own. */
 const ON_THE_FLOOR = `
-${under(HEAVY_ROW, ">.en-shelf")}{margin-block:-24px 0;height:${FLOOR_HIGH}px;background:${FLOOR}}
-${under(HEAVY_FIRST, ">.en-shelf")}{width:200%}
-${under(HEAVY_SECOND, ">.en-shelf")}{visibility:hidden}
+@supports selector(:has(a)){
+.en-cupboards>${HEAVY}>.en-shelf{margin-block:-24px 0;height:${FLOOR_HIGH}px;background:${FLOOR}}
+${under([...BOTH.first, ...HEAVY_LIGHT.first, ...LIGHT_HEAVY.second])}{width:200%}
+${under(LIGHT_HEAVY.second)}{margin-inline-start:-100%}
+${under(BOTH.second)}{visibility:hidden}
+${under([...HEAVY_LIGHT.second, ...LIGHT_HEAVY.first])}{z-index:1;margin-inline:var(--side,11%);border-radius:3px 3px 0 0}
+.en-print~.en-shelf{--side:3%}
+}
 `;
 /** A tower on a phone: it stands on the kitchen's floor and is as tall as two
  *  shelves, with its height drawn beside it and its words, larger, next to
