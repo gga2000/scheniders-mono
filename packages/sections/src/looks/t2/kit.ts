@@ -36,7 +36,7 @@ const STRINGS = {
   home: { ar: "الرئيسية", en: "Home", ku: "سەرەکی" },
   whatsapp: { ar: "واتساب", en: "WhatsApp", ku: "واتسئاپ" },
   call: { ar: "اتصل بينا", en: "Call us", ku: "پەیوەندیمان پێوە بکە" },
-  cod: { ar: "الدفع كاش عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی گەیاندن" },
+  cod: { ar: "الدفع كاش عند الاستلام", en: "Cash on delivery", ku: "پارەدان بە کاش لە کاتی وەرگرتن" },
   next: { ar: "التالي", en: "Next", ku: "دواتر" },
   previous: { ar: "السابق", en: "Previous", ku: "پێشوو" },
   slide: { ar: "الصورة {n}", en: "Photo {n}", ku: "وێنەی {n}" },

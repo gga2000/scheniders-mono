@@ -143,7 +143,7 @@ describe("order_confirmation", () => {
     expect(html).toContain('href="/s/acme/products"');
   });
 
-  it("falls back to English copy for the en locale and Arabic for ku", () => {
+  it("says its own words in English and in Kurdish", () => {
     const en = render(
       {},
       { runtime: { ...runtime, locale: "en", order_number: "A1" } },
@@ -154,7 +154,8 @@ describe("order_confirmation", () => {
       {},
       { runtime: { ...runtime, locale: "ku", order_number: "A1" } },
     );
-    expect(ku).toContain("طلبك وصلنا");
+    expect(ku).toContain("داواکارییەکەتمان پێ گەیشت");
+    expect(ku).not.toContain("طلبك وصلنا");
   });
 
   it("uses brand tokens, never the Candy palette", () => {
@@ -180,6 +181,7 @@ describe("order_confirmation", () => {
       expect(parsed.data.heading_named_i18n).toEqual({
         ar: "شكراً {name}",
         en: "Thanks, {name}",
+        ku: "سوپاس {name}",
       });
     }
   });
@@ -191,7 +193,7 @@ describe("resolveGreeting", () => {
   it("greets by name when the stash carries one", () => {
     expect(resolveGreeting(props, "ar", "علي")).toBe("شكراً علي");
     expect(resolveGreeting(props, "en", "Ali")).toBe("Thanks, Ali");
-    expect(resolveGreeting(props, "ku", "علي")).toBe("شكراً علي");
+    expect(resolveGreeting(props, "ku", "علي")).toBe("سوپاس علي");
   });
 
   it("falls back to the generic heading without a name (or a blank one)", () => {

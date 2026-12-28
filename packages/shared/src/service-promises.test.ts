@@ -261,11 +261,11 @@ describe("one rule for every delivery time: the store-wide time first, then the 
     expect(policy).not.toContain("يوم واحد");
   });
 
-  it("says a time in the words its lines say it, rounded up, Kurdish stores in the Arabic line's words", () => {
+  it("says a time in the words its lines say it, rounded up", () => {
     expect(deliveryTimeWords(6, "ar")).toBe("6 ساعات");
     expect(deliveryTimeWords(30, "ar")).toBe("يومين");
     expect(deliveryTimeWords(168, "en")).toBe("7 days");
-    expect(deliveryTimeWords(24, "ku")).toBe("يوم واحد");
+    expect(deliveryTimeWords(30, "ku")).toBe("2 ڕۆژ");
   });
 });
 
@@ -331,14 +331,14 @@ describe("deliveryTimeLine — one line in the template's voice", () => {
     const settings = withShipping({ default_rate: { fee_iqd: 5000, eta_hours: 48 } });
     expect(deliveryTimeLine(settings, "ar")).toBe("يوصلك الطلب خلال يومين");
     expect(deliveryTimeLine(settings, "en")).toBe("Your order arrives within 2 days");
-    // Kurdish stores read the Arabic line, as every template text falls back.
-    expect(deliveryTimeLine(settings, "ku")).toBe("يوصلك الطلب خلال يومين");
+    expect(deliveryTimeLine(settings, "ku")).toBe("داواکارییەکەت لە ماوەی 2 ڕۆژدا دەگات");
   });
 
   it("names Baghdad and the other governorates when they differ", () => {
     const settings = withShipping({ default_rate: { fee_iqd: 5000, eta_hours: 72 }, rates: { BG: { fee_iqd: 3000, eta_hours: 24 } } });
     expect(deliveryTimeLine(settings, "ar")).toBe("بغداد خلال يوم واحد، وباقي المحافظات خلال 3 أيام");
     expect(deliveryTimeLine(settings, "en")).toBe("Baghdad within 1 day, other governorates within 3 days");
+    expect(deliveryTimeLine(settings, "ku")).toBe("بەغدا لە ماوەی 1 ڕۆژدا، و پارێزگاکانی تر لە ماوەی 3 ڕۆژدا");
   });
 
   it("says the store-wide promise, one time when both read the same", () => {
@@ -465,7 +465,9 @@ describe("returns — a window only when the merchant set one", () => {
       expect(returnsLine(settings, "en")).toBe(
         "You can change or cancel your order when we contact you to confirm it, before it leaves with the courier.",
       );
-      expect(returnsLine(settings, "ku")).toBe(returnsLine(settings, "ar"));
+      expect(returnsLine(settings, "ku")).toBe(
+        "کاتێک پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوە، دەتوانیت داواکارییەکەت بگۆڕیت یان هەڵیبوەشێنیتەوە، پێش ئەوەی لەگەڵ گەیەنەر بڕوات.",
+      );
     }
     // The policy pages of such a shop say the same.
     const terms = buildPolicyPage("terms", { shopName: "", commerce: null, whatsapp: null, phone: null }, "ar").body_md;
@@ -476,7 +478,7 @@ describe("returns — a window only when the merchant set one", () => {
 describe("shownLabel — a pill, chip or message as the store shows it", () => {
   it("shows a door-check label only while the door check is on", () => {
     for (const label of DOOR_CHECK_LABELS) {
-      for (const text of [label.ar, label.en]) {
+      for (const text of [label.ar, label.en, label.ku]) {
         if (!text) continue;
         expect(shownLabel(text, ON, "ar")).toEqual({ text, own: true });
         expect(shownLabel(text, OFF, "ar")).toBeNull();
@@ -490,6 +492,7 @@ describe("shownLabel — a pill, chip or message as the store shows it", () => {
     expect(isDeliveryTimeLabel(DELIVERY_TIME_LABEL.ar)).toBe(true);
     expect(shownLabel(DELIVERY_TIME_LABEL.ar ?? "", settings, "ar")).toEqual({ text: "يوصلك الطلب خلال يوم واحد", own: false });
     expect(shownLabel(DELIVERY_TIME_LABEL.en ?? "", settings, "en")).toEqual({ text: "Your order arrives within 1 day", own: false });
+    expect(shownLabel(DELIVERY_TIME_LABEL.ku ?? "", settings, "ku")).toEqual({ text: "داواکارییەکەت لە ماوەی 1 ڕۆژدا دەگات", own: false });
     expect(shownLabel(DELIVERY_TIME_LABEL.ar ?? "", null, "ar")).toBeNull();
   });
 
@@ -511,7 +514,7 @@ describe("doorCheckSlot — one rule for every door-check line", () => {
 
   it("a line the templates seed shows only while on", () => {
     for (const line of DOOR_CHECK_SLOT_LINES) {
-      for (const text of [line.ar, line.en]) {
+      for (const text of [line.ar, line.en, line.ku]) {
         if (!text) continue;
         expect(doorCheckSlot(text, ON, "ar")).toEqual({ text, own: true });
         expect(doorCheckSlot(text, OFF, "ar")).toBeNull();
@@ -559,8 +562,10 @@ describe("promiseTopic / promiseAnswer — questions the store answers from its 
   it("recognises the seeded questions and headings, spaces aside, and nothing else", () => {
     expect(promiseTopic("شكد يطول التوصيل؟")).toBe("delivery_time");
     expect(promiseTopic(" How long does delivery take? ")).toBe("delivery_time");
+    expect(promiseTopic("گەیاندن چەند دەخایەنێت؟")).toBe("delivery_time");
     expect(promiseTopic("التوصيل")).toBe("delivery");
     expect(promiseTopic("Exchange and returns")).toBe("returns");
+    expect(promiseTopic("گۆڕینەوە و گەڕاندنەوە")).toBe("returns");
     expect(promiseTopic("هل المنتجات أصلية؟")).toBeNull();
     expect(promiseTopic("")).toBeNull();
     expect(promiseTopic(undefined)).toBeNull();

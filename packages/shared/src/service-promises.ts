@@ -629,6 +629,7 @@ export type PromiseTopic = "delivery_time" | "delivery" | "returns";
 const TOPIC_HEADINGS: Readonly<Record<PromiseTopic, readonly string[]>> = {
   delivery_time: [
     "شكد يطول التوصيل؟",
+    "شكد ياخذ التوصيل؟",
     "How long does delivery take?",
     "گەیاندن چەند دەخایەنێت؟",
     "متى يوصل طلبي؟",
