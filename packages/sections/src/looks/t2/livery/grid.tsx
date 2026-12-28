@@ -1,19 +1,21 @@
 // Livery's shelf: soft panels with the photo large on them and the price on a
 // number plate. A panel is drawn once here, small; the wall makes the large
 // ones by the place they stand in (LIVERY_WALL). The racing stripes stay on
-// the sign, the opening and the head of a category: on every second panel
-// they only took the photo's room.
+// the shop's sign and the opening: on every second panel they only took the
+// photo's room.
 
+import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
 import { formatPriceParts, formatPercent } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
-import { cardFacts, flow, markRoom, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
+import { cardFacts, fillsBox, flow, markRoom, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut, OWN_BOX, PhotoLink, Pic } from "../pic";
 import { FitsMyCar } from "./car-badge.lazy";
@@ -21,6 +23,7 @@ import { wallSizes } from "../wall";
 import { LIVERY_PARTS, LIVERY_WALL } from "./css";
 import { carFitLine } from "./fits";
 import { PricePlate } from "./plate";
+import { RoadSign } from "./road-sign";
 
 /** A square on a small panel; the wall opens it with its word on a large one. */
 const ADD = "lv-add inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-[14px] font-bk-body font-bold [&>span]:hidden";
@@ -117,16 +120,20 @@ export const liveryGrid: LookGrid = {
   ),
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
+    const name = ctx.category?.name ?? "";
     return (
-      <div className={cn("relative mb-6 overflow-hidden pb-6 pt-12 lg:pb-10 lg:pt-20", WORDS_EDGE, flow(locale))}>
+      <div className={cn("lv-gantry mb-7 lg:mb-12", flow(locale))} style={{ "--ems": nameWidth(name) } as CSSProperties}>
         <Paint look="livery" css={LIVERY_PARTS} />
-        <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 end-[14%] w-[88px] [--from:-300%] lg:w-[190px]" />
-        <div className={cn("relative", TITLE_BOX)}>
-          <h1 className={cn("font-bk-display text-[clamp(44px,13vw,120px)] font-black leading-[max(1.08,var(--t2-lead,0))] text-bk-ink", markRoom(locale))} style={wholeWords(ctx.category?.name ?? "", "clamp(64px,20vw,200px)")}>
-            {ctx.category?.name}
-          </h1>
-        </div>
-        {ctx.category?.description && <p className="relative mt-3 max-w-prose font-bk-body text-[16px] leading-relaxed text-bk-ink">{ctx.category.description}</p>}
+        {/* You are here: this exit of the sign on the home page, and its arrow points down to the shelf. */}
+        <RoadSign className="lv-hangs" inside="flex items-center gap-4 pb-3 pe-4 ps-5 pt-4 lg:gap-12 lg:px-12 lg:pb-7 lg:pt-8">
+          <div className={cn("min-w-0 flex-1", TITLE_BOX)}>
+            <h1 className="text-balance pb-[.14em] font-bk-display font-black leading-[var(--lead)]" style={fillsBox(name, locale, 1.2, 1.28)}>
+              {name}
+            </h1>
+          </div>
+          <T2Icon name="down" className="lv-points h-[52px] w-[52px] shrink-0 [stroke-linecap:butt] [stroke-width:3] lg:h-24 lg:w-24" />
+        </RoadSign>
+        {ctx.category?.description && <p className={cn("mt-5 max-w-prose font-bk-body text-[16px] leading-relaxed text-bk-ink", WORDS_EDGE)}>{ctx.category.description}</p>}
       </div>
     );
   },

@@ -28,6 +28,7 @@ import { WORKSHOP_ID } from "./looks/t2/ids";
 import { t2Sections } from "./looks/t2/sections";
 import shop_promises from "./looks/t2/shop_promises";
 import { ENAMEL_CSS, ENAMEL_PARTS, KITCHEN, ROOM } from "./looks/t2/enamel/css";
+import { T2Icon } from "./looks/t2/icons";
 import { fillsBox, longLine, oneSize, wholeWords } from "./looks/t2/kit";
 import car_picker from "./looks/t2/livery/car_picker";
 import { LIVERY_CSS, LIVERY_PARTS, ROAD } from "./looks/t2/livery/css";
@@ -155,13 +156,18 @@ describe("a long category name", () => {
     if (!title?.closest(".\\[container-type\\:inline-size\\]")) expect(title?.className).toMatch(/clamp\((3|4)\dpx|text-\[(3|4)\dpx\]/);
   });
 
-  it.each(["t2_livery", "t2_workshop"])("%s starts it on the page's line on a phone", (id) => {
+  it.each([
+    ["t2_livery", "its sign", ".bg-bk-primary"],
+    ["t2_workshop", "it", "h1"],
+  ])("%s starts %s on the page's line on a phone", (id, _, first) => {
     const Head = t2Looks.grids?.[id]?.CategoryHead;
     if (!Head) throw new Error("no category head");
     const page = draw(createElement(Head, { ctx: shop({ category: LONG }), count: 1 }));
+    const start = page.querySelector<HTMLElement>("h1")?.closest<HTMLElement>(first);
+    expect(start).toBeTruthy();
     // The shelf's box already keeps the page's sides: a head that takes them again must first run out over them.
     let steps = 0;
-    for (let el = page.querySelector<HTMLElement>("h1"); el && el !== page; el = el.parentElement) {
+    for (let el = start === page.querySelector("h1") ? start : start?.parentElement; el && el !== page; el = el.parentElement) {
       for (const [, out, by] of el.className.matchAll(/(?:^| )(-m|p)[xs]-(\d+)(?= |$)/g)) steps += out === "p" ? Number(by) : -Number(by);
     }
     expect(steps).toBe(0);
@@ -180,6 +186,19 @@ describe("a long category name", () => {
     for (const src of photos([...many, twin, product("p5")])) expect(src).toContain("p5.jpg");
   });
 
+  it("stands on Livery's road sign, whose arrow points down to the products", () => {
+    const Head = t2Looks.grids?.t2_livery?.CategoryHead;
+    if (!Head) throw new Error("no category head");
+    const head = (category: Category) => draw(createElement(Head, { ctx: shop({ category }), count: 1 }));
+    const page = head({ ...LONG, description: "كل شي لسيارتك" });
+    const sign = page.querySelector("h1")?.closest<HTMLElement>(".bg-bk-primary");
+    expect(sign?.querySelector("svg path")?.getAttribute("d")).toBe(renderToStaticMarkup(<T2Icon name="down" />).match(/ d="([^"]+)"/)?.[1]);
+    // The merchant's own line stands under the sign, not on it.
+    expect(sign?.textContent).toBe("إكسسوارات");
+    expect(page.textContent).toBe("إكسسواراتكل شي لسيارتك");
+    expect(head(LONG).querySelector("p")).toBeNull();
+  });
+
   it("is never broken in the middle on the road sign", () => {
     const cables: Category = { id: "cables", name: "كيبلات", slug: "cables", image_url: null };
     const sign = draw(createElement(route_list.render, { props: route_list.defaultProps, ctx: shop({ categories: [LONG, cables], category_product_ids: { long: ["one"], cables: ["one"] } }) }));
@@ -189,7 +208,7 @@ describe("a long category name", () => {
 
   it("says how large all the names on the road sign are", () => {
     const names = ["الأكثر مبيعاً", "عروض", "أساسيات"];
-    const sizes = names.map((name) => oneSize(names[0], name, "60px", 26).fontSize);
+    const sizes = names.map((name) => oneSize(names, name, "60px", 26).fontSize);
     // The same for every name, down to 26 px; then a name takes a second line, and only its longest word has to fit.
     const shared = sizes.map((size) => /^min\((max\(26px,min\(60px,calc\(100cqw\/.+?\)\)\)\)\)),calc/.exec(size)?.[1]);
     expect(shared[0]).toBeTruthy();

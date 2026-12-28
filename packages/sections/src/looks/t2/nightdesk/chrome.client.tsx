@@ -12,7 +12,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
+import { flow, oneSize, t2String, TITLE_BOX, WHOLE_NAME, wholeName, worthCounting } from "../kit";
 import { Paint } from "../paint";
 import { NIGHT_CSS, NIGHT_PARTS } from "./css";
 
@@ -22,6 +22,8 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
   const bar = useShopBar(props, ctx);
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
+  const counted = worthCounting(categories);
+  const names = (categories.length > 0 ? categories.slice(0, 8) : bar.links).map((l) => l.label);
   return (
     <header data-bare={bare || undefined} className={cn("relative", !bar.jumped && "transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
@@ -74,13 +76,15 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
         </div>
         <div className="flex flex-1 gap-6 px-4 py-6">
           <span aria-hidden="true" className="nd-beam w-[3px] shrink-0 rounded-full" />
-          <ul className="flex-1">
-            {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, count: c.count, big: true })), ...bar.links.map((l) => ({ ...l, count: 0, big: categories.length === 0 }))].map((l) => (
+          {/* The names share one size, set by the longest; a count hangs into the room kept beside them. */}
+          <ul className={cn("flex-1 pe-10", TITLE_BOX)}>
+            {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, count: counted ? c.count : 0, big: true })), ...bar.links.map((l) => ({ ...l, count: 0, big: categories.length === 0 }))].map((l) => (
               <li key={l.href + l.label}>
                 <StoreLink
                   href={l.href}
                   onClick={bar.close}
-                  className={cn("flex items-baseline gap-3 text-bk-ink", l.big ? "py-1.5 font-bk-display text-[40px] font-bold leading-[1.3]" : "min-h-12 pt-3 font-bk-body text-[17px]")}
+                  className={cn("-me-10 flex items-baseline gap-3 text-bk-ink", l.big ? "py-1.5 font-bk-display text-[40px] font-bold leading-[1.3]" : "min-h-12 pt-3 font-bk-body text-[17px]")}
+                  style={l.big ? oneSize(names, l.label, "40px", 28) : undefined}
                 >
                   {l.label}
                   {l.count > 0 && <bdi className="font-bk-body text-sm font-medium tabular-nums text-bk-ink-soft">{l.count}</bdi>}

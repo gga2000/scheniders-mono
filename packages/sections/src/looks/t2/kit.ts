@@ -229,12 +229,13 @@ export const keepPhrases = (line: string): string =>
     })
     .join("");
 
-/** The names of a list in one size: `size`, or less when the longest of them
- *  needs the room to stand on one line. Under `least` pixels a name takes a
+/** One of a list's `names`, all in one size: `size`, or less when the longest of
+ *  them needs the room to stand on one line. Under `least` pixels a name takes a
  *  second line instead, and only its longest word has to fit. */
-export const oneSize = (longest: string, name: string, size: string, least: number): { fontSize: string } => {
+export const oneSize = (names: readonly string[], name: string, size: string, least: number): { fontSize: string } => {
+  const longest = Math.max(nameWidth(name), ...names.map(nameWidth));
   const word = Math.max(...wordsOf(name).map(nameWidth));
-  return { fontSize: `min(max(${least}px,min(${size},calc(100cqw/(${nameWidth(longest)}*${HEAVY})))),calc(100cqw/(${word}*${HEAVY})))` };
+  return { fontSize: `min(max(${least}px,min(${size},calc(100cqw/(${longest}*${HEAVY})))),calc(100cqw/(${word}*${HEAVY})))` };
 };
 
 /** An opening line covers about the same part of the screen however long the
@@ -305,6 +306,10 @@ export const wholeName = (name: string, less = 0): CSSProperties =>
     maxWidth: `calc(var(--room) - ${less}px)`,
     fontSize: `max(11px,min(var(--one),${FILLS_BOX}))`,
   }) as CSSProperties;
+
+/** Whether a list of categories says how many products each holds: not while one
+ *  holds a single product, for a row of ones only makes a young shop look empty. */
+export const worthCounting = (categories: readonly { count: number | null }[]): boolean => categories.every((c) => c.count !== 1);
 
 /** Kurdish hangs a mark under its strong r (ڕ): a tight title leaves it room,
  *  or it falls on what stands below. */

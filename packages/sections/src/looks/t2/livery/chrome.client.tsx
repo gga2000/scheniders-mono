@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
+import { flow, oneSize, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { LIVERY_CSS, LIVERY_PARTS } from "./css";
 
@@ -32,6 +32,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
   const inCart = props.show_cart && bar.count > 0;
+  const names = categories.slice(0, 8).map((c) => c.label);
   return (
     <header data-bare={bare || undefined} className={cn("relative text-bk-ink", !bar.jumped && "transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
@@ -89,16 +90,17 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
             <T2Icon name="close" className="h-6 w-6" />
           </button>
         </div>
-        <ul className="flex-1 px-4 py-4">
+        {/* The names share one size, set by the longest; the arrow has its room beside them. */}
+        <ul className={cn("flex-1 py-4 pe-14 ps-4", TITLE_BOX)}>
           {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label })), { href: "/search", label: t2String("search", locale) }].map((l) => (
             <li key={l.href}>
-              <StoreLink href={l.href} onClick={bar.close} className="flex items-center justify-between py-2 font-bk-display text-[40px] font-black leading-[1.3]">
+              <StoreLink href={l.href} onClick={bar.close} className="-me-10 flex items-center justify-between py-2 font-bk-display text-[40px] font-black leading-[1.3]" style={oneSize(names, l.label, "40px", 28)}>
                 {l.label}
-                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-7 w-7 opacity-60" />
+                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-7 w-7 shrink-0 opacity-60" />
               </StoreLink>
             </li>
           ))}
-          <li className="mt-6 flex flex-wrap gap-x-7">
+          <li className="-me-10 mt-6 flex flex-wrap gap-x-7">
             {bar.links.map((l) => (
               <StoreLink key={l.href + l.label} href={l.href} onClick={bar.close} className={LINK}>
                 {l.label}

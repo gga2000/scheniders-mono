@@ -3,12 +3,14 @@
 // desk have no ground of their own until the page moves. Under a finger that
 // ground fades in; a page that opens further down, as on the way back from a
 // product, has it at once, or its photos would show through the shop's name
-// for a moment. The cart in every bar says how much lies in it. And the line in
-// a footer breaks after its comma.
+// for a moment. The cart in every bar says how much lies in it. The menus have
+// room for eight categories, and count them only where it says something. And
+// the line in a footer breaks after its comma.
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ClientSectionContext } from "../../_types";
+import type { ClientSectionContext, SectionRenderContext } from "../../_types";
 import { useCart } from "../../helpers/cart-store";
 import { StoreBaseProvider } from "../../helpers/store-context";
 import siteFooter from "../../site_footer";
@@ -103,6 +105,33 @@ describe.each([
     const link = cart();
     expect(link.textContent).toContain("3");
     expect(link.getAttribute("aria-label") ?? link.textContent).toMatch(/^السلة.*3/);
+  });
+});
+
+describe("the menu", () => {
+  /** Opens it in a shop with `held.length` categories that hold so many products each. */
+  const menu = (look_id: string, held: number[]) => {
+    const categories = held.map((_, i) => ({ id: `c${i}`, name: `تصنيف ${"abcdefghij"[i]}`, slug: `c${i}`, image_url: null }));
+    const shop = {
+      ...ctx,
+      products: [],
+      categories,
+      category_covers: Object.fromEntries(held.map((count, i) => [`c${i}`, { count, image: null }])),
+    } as unknown as SectionRenderContext;
+    render(<StoreBaseProvider base="">{createElement(siteHeader.render, { props: { ...siteHeader.defaultProps, look_id }, ctx: shop })}</StoreBaseProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "القائمة" }));
+    return [...screen.getByRole("dialog").querySelectorAll<HTMLAnchorElement>("a[href^='/categories/']")].map((a) => a.textContent ?? "");
+  };
+  const nine = Array.from({ length: 9 }, () => 12);
+
+  it.each(["t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"])("of %s lists eight categories", (id) => {
+    expect(menu(id, nine)).toHaveLength(8);
+  });
+
+  it.each(["t2_nightdesk", "t2_workshop"])("of %s says how many products each holds, but not while one holds a single product", (id) => {
+    expect(menu(id, [12, 5, 30]).map((row) => row.replace(/\D/g, ""))).toEqual(["12", "5", "30"]);
+    cleanup();
+    expect(menu(id, [12, 1, 30]).map((row) => row.replace(/\D/g, ""))).toEqual(["", "", ""]);
   });
 });
 

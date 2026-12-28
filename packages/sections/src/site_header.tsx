@@ -19,9 +19,9 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteHeaderRender } from "./site_header.client";
-import { buildDrawerCategories, drawerRows } from "./site_header.drawer-data";
+import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT, drawerRows } from "./site_header.drawer-data";
 import { toClientContext } from "./helpers/client-context";
-import { lookHeader } from "./looks";
+import { lookHeader, menuCategories } from "./looks";
 
 const navLinkSchema = z.object({
   label_i18n: i18nStringSchema,
@@ -91,14 +91,15 @@ function SiteHeader({ props, ctx }: { props: Props; ctx: SectionRenderContext })
     // Every page loads its own products; a menu built from those would list
     // the categories on the home page and none on a product's.
     const covers = ctx.category_covers;
+    const limit = menuCategories(props.look_id) ?? DRAWER_CATEGORY_LIMIT;
     return (
       <Look
         props={props}
         ctx={toClientContext(ctx)}
         categories={
           covers
-            ? drawerRows(ctx.categories, (id) => covers[id])
-            : buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids)
+            ? drawerRows(ctx.categories, (id) => covers[id], limit)
+            : buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids, limit)
         }
       />
     );

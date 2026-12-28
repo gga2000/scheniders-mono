@@ -12,7 +12,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLine, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { BUTTON_ON_INK, flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
+import { BUTTON_ON_INK, flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName, worthCounting } from "../kit";
 import { Paint } from "../paint";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 
@@ -41,6 +41,7 @@ function Tape({ rtl }: { rtl: boolean }) {
 export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
   const bar = useShopBar(props, ctx);
   const { locale } = bar;
+  const counted = worthCounting(categories);
   return (
     <header className={cn("relative bg-bk-ink text-bk-surface", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
@@ -99,7 +100,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
           </button>
         </div>
         <ul className="flex-1 pb-3">
-          {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, count: c.count })), ...bar.links.map((l) => ({ ...l, count: 0 }))].map((l) => (
+          {[...categories.slice(0, 8).map((c) => ({ href: c.href, label: c.label, count: counted ? c.count : 0 })), ...bar.links.map((l) => ({ ...l, count: 0 }))].map((l) => (
             <li key={l.href + l.label} className="ws-ten relative border-b-[3px] border-current">
               <StoreLink href={l.href} onClick={bar.close} className="flex min-h-16 items-center justify-between gap-3 pe-10 ps-4 font-bk-display text-[24px] font-black leading-[1.7]">
                 {l.label}

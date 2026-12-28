@@ -176,6 +176,15 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 [data-answered] .lv-else{display:inline}
 .lv-count{background:var(--bk-on-primary);color:var(--bk-primary)}
 .lv-sky::before{content:"";position:absolute;inset:0 0 -7rem;background:linear-gradient(to bottom,var(--bk-surface) calc(100% - 13rem),color-mix(in srgb,var(--bk-surface) 84%,transparent) calc(100% - 10.5rem),color-mix(in srgb,var(--bk-surface) 48%,transparent) calc(100% - 7rem),color-mix(in srgb,var(--bk-surface) 15%,transparent) calc(100% - 3.5rem),transparent)}
+/* A category's sign hangs on a beam over the road, from one edge of the window to the other. */
+.lv-gantry{--letters:clamp(52px,15vw,84px);--most:168px}
+.lv-gantry h1{--tw:94cqw;--th:var(--most);font-size:min(var(--letters),${FILLS_BOX})}
+[data-section-type=product_grid]:has(.lv-gantry)>section{padding-top:20px;background-image:linear-gradient(color-mix(in srgb,var(--bk-ink) 70%,var(--bk-surface)) 0 0);background-size:100% 14px;background-position:0 58px;background-repeat:no-repeat}
+@media (min-width:1024px){
+.lv-gantry{--letters:clamp(88px,8.6vw,140px);--most:236px}
+.lv-hangs{width:min(100%,calc(var(--ems)*max(1.2,var(--bk-display-wide,1.2))*var(--letters) + 96px + 48px + 2*63px))}
+[data-section-type=product_grid]:has(.lv-gantry)>section{padding-top:36px;background-size:100% 22px;background-position:0 104px}
+}
 .lv-road{background:var(--bk-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 .lv-dash{background:repeating-linear-gradient(90deg,var(--bk-surface-alt) 0 46px,transparent 46px 92px)}
 ${UNFOLD}
@@ -186,6 +195,8 @@ ${UNFOLD}
 @keyframes lv-pop{from{opacity:0;transform:scale(.5)}}
 @keyframes lv-late{from{opacity:0}}
 @keyframes lv-tick{from{stroke-dashoffset:1}}
+@keyframes lv-hangs{from{transform:translateY(-20px)}}
+@keyframes lv-points{35%{transform:translateY(9px)}60%{transform:none}80%{transform:translateY(5px)}}
 @media (prefers-reduced-motion:no-preference){
 .lv-fits{animation:lv-pop .32s cubic-bezier(.3,1.6,.5,1) both}
 .lv-yes>span{animation:lv-yes .35s .12s cubic-bezier(.2,.8,.2,1) both}
@@ -193,6 +204,8 @@ ${UNFOLD}
 .lv-yes .lv-late{animation:lv-late .25s .28s both}
 .lv-said{transition:font-size .3s}
 .lv-yes .lv-tick path{animation:lv-tick .38s .3s ease-out both}
+.lv-hangs{animation:lv-hangs .55s cubic-bezier(.2,.9,.25,1.15) both}
+.lv-points{animation:lv-points 1.2s .5s ease-in-out}
 .lv-in{animation:lv-in .8s cubic-bezier(.16,.9,.25,1) both}
 .lv-zoom{transform-origin:50% 75%;animation:lv-zoom 1.6s cubic-bezier(.16,.9,.25,1) both}
 .lv-drive{animation:lv-drive 1.4s linear infinite}
