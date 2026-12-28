@@ -6,16 +6,20 @@
 const ROUND = 0.1;
 
 /** How light a colour is drawn at each part of the round, so that a blue lights
- *  the room as well as a yellow does. */
+ *  the room as well as a yellow does. Every blue and violet stays deep enough
+ *  for white words: black ones on them pass a contrast count, not the eye. */
 const LIGHTNESS: readonly [hue: number, percent: number][] = [
   [0, 56],
   [36, 53],
   [56, 50],
   [130, 45],
   [186, 48],
-  [220, 59],
+  [213, 48.2],
+  [220, 55.5],
+  [232, 63],
   [250, 66],
-  [282, 63],
+  [262, 64.5],
+  [274, 60.2],
   [326, 59],
   [360, 56],
 ];
@@ -38,8 +42,8 @@ export function lightAt(place: number): string {
   return `hsl(0 ${(100 * near).toFixed(1)}% ${(95 - 39 * near).toFixed(1)}%)`;
 }
 
-/** Between these hues the light is too deep for black words. */
-const DEEP: readonly [from: number, to: number] = [225, 261];
+/** Between these hues, the blues and violets, the light takes white words. */
+const DEEP: readonly [from: number, to: number] = [213, 274];
 
 /** The words on a button in the colour of one place of the strip. */
 export function wordsAt(place: number): string {

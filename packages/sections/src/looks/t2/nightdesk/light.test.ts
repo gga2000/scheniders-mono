@@ -31,6 +31,12 @@ describe("the strip of light", () => {
     expect(PLACES.filter((at) => contrast(at) < 4.5)).toEqual([]);
   });
 
+  it("writes white on every blue, black on the bright colours either side", () => {
+    const at = (hue: number) => wordsAt(0.1 + (0.9 * hue) / 360);
+    expect([214, 220, 230, 245, 260, 273].map(at)).toEqual(Array(6).fill("#fff"));
+    expect([0, 60, 130, 190, 210, 280, 330].map(at)).toEqual(Array(7).fill("#000"));
+  });
+
   it("goes on without a jump, from white into the first red and round to it again", () => {
     const step = (a: number, b: number) => Math.max(...rgb(lightAt(a)).map((v, i) => Math.abs(v - rgb(lightAt(b))[i]!)));
     expect(Math.max(...PLACES.slice(1).map((at, i) => step(PLACES[i]!, at)))).toBeLessThan(0.05);
