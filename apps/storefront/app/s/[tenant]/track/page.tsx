@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { resolveI18n } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
 import {
@@ -26,7 +27,7 @@ export async function generateMetadata({
   const locale = v2?.default_locale ?? "ar";
   // Fallback title mirrors cart/checkout: localised page name + the
   // tenant's own name — never the platform brand.
-  const pageName = locale === "en" ? "Track order" : "تتبّع الطلب";
+  const pageName = resolveI18n({ ar: "تتبّع الطلب", en: "Track order", ku: "شوێنکەوتنی داواکاری" }, locale);
   const fallbackTitle = tenant
     ? `${pageName} — ${storeDisplayName(tenant)}`
     : pageName;

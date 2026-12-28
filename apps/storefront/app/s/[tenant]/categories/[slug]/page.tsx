@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { resolveI18n } from "@scheniders/shared";
 import { optionalPart } from "@/lib/catalog-lookup";
 import { liveStoreExamples } from "@/lib/example-products";
 import { resolveStoreTenant, requireCategory } from "@/lib/route-guards";
@@ -75,7 +76,7 @@ export default async function CategoryPage({ params }: Props) {
       })),
     });
     const breadcrumb = breadcrumbJsonLd([
-      { name: v2.default_locale === "en" ? "Home" : "الرئيسية", url: baseUrl || "/" },
+      { name: resolveI18n({ ar: "الرئيسية", en: "Home", ku: "سەرەکی" }, v2.default_locale ?? "ar"), url: baseUrl || "/" },
       { name: category.name, url: `${baseUrl}/categories/${encodeURIComponent(category.slug)}` },
     ]);
     return (

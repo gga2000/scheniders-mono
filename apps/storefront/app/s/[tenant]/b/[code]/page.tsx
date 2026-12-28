@@ -69,12 +69,11 @@ function promisesFor(tenant: Tenant, { basket }: BasketLink): PromiseSettings {
 
 function BasketLine({ line: { line, state, title, price, quantity }, locale }: { line: CheckedLine; locale: LocaleCode }) {
   const gone = state === "gone";
-  const words = locale === "en" ? "en" : "ar";
   return (
     <ReceiptLine locale={locale} value={gone ? null : <Amount of={price * quantity} locale={locale} />}>
       <p className={gone ? "text-bk-ink-faint line-through" : undefined}>
         {[title, line.variant_name].filter(Boolean).join(locale === "en" ? ", " : "، ")}
-        {!gone && (quantity > 1 || line.unit) ? <>{" "}<bdi className="whitespace-nowrap tabular-nums">{lineQuantityText({ ...line, quantity }, words)}</bdi></> : null}
+        {!gone && (quantity > 1 || line.unit) ? <>{" "}<bdi className="whitespace-nowrap tabular-nums">{lineQuantityText({ ...line, quantity }, locale)}</bdi></> : null}
       </p>
       {state === "ready" ? null : (
         <p className="text-[13px] font-bold text-bk-danger">

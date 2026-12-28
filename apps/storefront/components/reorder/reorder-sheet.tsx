@@ -78,7 +78,7 @@ function Piece({ piece: { line, quantity, price }, least, onChange, locale }: { 
       <div className={cn("min-w-0 flex-1 font-bk-body text-sm", readingTextClass(locale))}>
         <p className={cn("text-pretty text-[15px] font-bold leading-snug", off && "text-bk-ink-faint")}>
           {title}
-          {unit && !off ? <>{" "}<bdi className="whitespace-nowrap tabular-nums">{lineQuantityText({ unit, unit_step, quantity }, locale === "en" ? "en" : "ar")}</bdi></> : null}
+          {unit && !off ? <>{" "}<bdi className="whitespace-nowrap tabular-nums">{lineQuantityText({ unit, unit_step, quantity }, locale)}</bdi></> : null}
         </p>
         {variant ? <p className="text-[13px] text-bk-ink-soft">{variant}</p> : null}
         {most === 0 ? (

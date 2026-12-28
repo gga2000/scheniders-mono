@@ -69,7 +69,6 @@ export function CartSummaryRender({
   groupBasket: boolean;
 }) {
   const locale = ctx.runtime.locale;
-  const t = locale !== "en";
   const base = useStoreBase();
   const items = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
@@ -94,8 +93,6 @@ export function CartSummaryRender({
   const eta = summarizeDelivery(commerce, now.basket).eta_hours;
   const gives = whatItGives(code, locale);
   const needs = worksFrom(code);
-  /** The default style's chrome: Arabic in every locale but English. */
-  const chrome: LocaleCode = t ? "ar" : "en";
   const framed = props.style !== "soft";
 
   const group = useGroup();
@@ -234,14 +231,14 @@ export function CartSummaryRender({
         <dl className="space-y-bk-xs font-body text-sm tabular-nums">
           <div className={line}>
             <dt className="text-bk-ink-soft">
-              {t ? "المجموع الفرعي" : "Subtotal"}
+              {cs("subtotal", locale)}
             </dt>
             <dd className="font-display font-black text-bk-ink">
               <bdi>{formatPrice(bill.subtotal, locale)}</bdi>
             </dd>
           </div>
           <div className={line}>
-            <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
+            <dt className="text-bk-ink-soft">{cs("delivery", locale)}</dt>
             <dd className="font-display font-black text-bk-ink">
               {figure("delivery", ({ delivery }) => <ChunkyDelivery delivery={delivery} locale={locale} />, true)}
             </dd>
@@ -249,12 +246,14 @@ export function CartSummaryRender({
           {(!bill.delivery.known || eta) && (
             <div className={cn("-mt-1 text-xs text-bk-ink-soft", readingTextClass(locale))} data-delivery-note>
               {[
-                bill.delivery.known ? null : cs("deliveryVaries", chrome),
+                bill.delivery.known ? null : cs("deliveryVaries", locale),
                 eta
-                  ? (t ? "التوصيل خلال " : "Delivery in ") +
-                    (eta.min === eta.max
-                      ? formatHours(eta.min, locale)
-                      : `${formatHours(eta.min, locale)} – ${formatHours(eta.max, locale)}`)
+                  ? cs("deliveryWithin", locale, {
+                      hours:
+                        eta.min === eta.max
+                          ? formatHours(eta.min, locale)
+                          : `${formatHours(eta.min, locale)} – ${formatHours(eta.max, locale)}`,
+                    })
                   : null,
               ]
                 .filter(Boolean)
@@ -263,7 +262,7 @@ export function CartSummaryRender({
           )}
           {(bill.offer > 0 || now.codeRow === "offer") && (
             <div className={line} data-offer-discount data-ticket-row={opens("offer", bill.offer > 0)}>
-              <dt className="text-bk-ink-soft">{t ? "خصم العرض" : "Offer"}</dt>
+              <dt className="text-bk-ink-soft">{cs("offerDiscount", locale)}</dt>
               <dd className="font-display font-black text-bk-success">
                 {figure("offer", (of) => off(of.offer), bill.offer > 0)}
               </dd>
@@ -272,7 +271,7 @@ export function CartSummaryRender({
           {now.coupon > 0 && (
             <div className={line} data-ticket-row={opens("coupon", bill.coupon > 0)}>
               <dt className="text-bk-ink-soft">
-                {ticketOf ? cs("codeDiscount", chrome) : `${t ? "الخصم" : "Discount"} (${code.on ?? ""})`}
+                {ticketOf ? cs("codeDiscount", locale) : `${cs("discount", locale)} (${code.on ?? ""})`}
               </dt>
               <dd className="font-display font-black text-bk-success">
                 {figure("coupon", (of) => off(of.coupon), bill.coupon > 0)}
@@ -281,7 +280,7 @@ export function CartSummaryRender({
           )}
           {bill.bundle > 0 && (
             <div className={line}>
-              <dt className="text-bk-ink-soft">{t ? "الخصم" : "Discount"}</dt>
+              <dt className="text-bk-ink-soft">{cs("discount", locale)}</dt>
               <dd className="font-display font-black text-bk-success">{off(bill.bundle)}</dd>
             </div>
           )}
@@ -290,10 +289,10 @@ export function CartSummaryRender({
             style={{ borderTop: DASHED_DIVIDER }}
           >
             <dt className="font-display font-black bk-caps text-bk-ink">
-              {t ? "المجموع" : "Total"}
+              {cs("total", locale)}
               {!bill.delivery.known && (
                 <span className="ms-1 font-body text-xs font-normal normal-case text-bk-ink-soft">
-                  {cs("totalBeforeDelivery", chrome)}
+                  {cs("totalBeforeDelivery", locale)}
                 </span>
               )}
             </dt>
@@ -311,7 +310,7 @@ export function CartSummaryRender({
                 readingTextClass(locale),
               )}
             >
-              {t ? "كود الخصم" : "Promo code"}
+              {cs("promoCode", locale)}
             </label>
             <TicketSpot
               forms={ticket.forms}
@@ -333,10 +332,10 @@ export function CartSummaryRender({
                       borderRadius: "var(--bk-radius-input, 0.75rem)",
                       color: "var(--bk-ink, #1a1a1a)",
                     }}
-                    placeholder={t ? "اكتب الكود" : "Enter code"}
+                    placeholder={cs("promoPlaceholder", locale)}
                   />
                   <ChunkyButton type="button" bg="butter" size="sm" onClick={applyCode}>
-                    {t ? "تطبيق" : "Apply"}
+                    {cs("promoApplyPlain", locale)}
                   </ChunkyButton>
                 </div>
               }
@@ -352,7 +351,7 @@ export function CartSummaryRender({
                 role="alert"
                 className="font-label font-bold text-xs text-bk-danger"
               >
-                {t ? "الكود مو صحيح" : "Code not valid"}
+                {cs("promoInvalid", locale)}
               </p>
             )}
             {code.answer === "yes" && (
@@ -360,15 +359,15 @@ export function CartSummaryRender({
                 id="cart-promo-status"
                 className="font-label font-bold text-xs text-bk-ink"
               >
-                {t ? "انطبق الكود" : "Code applied"}
+                {cs("promoApplied", locale)}
               </p>
             )}
             {ticketOf && (
               <div className={cn(line, "items-center font-label text-xs font-bold text-bk-ink")}>
                 <p role="status">
                   {now.codeRow === null && needs !== null
-                    ? cs("promoFrom", chrome, { amount: formatPrice(needs, locale) })
-                    : cs("promoApplied", chrome)}
+                    ? cs("promoFrom", locale, { amount: formatPrice(needs, locale) })
+                    : cs("promoApplied", locale)}
                 </p>
                 <RemoveCode code={ticketOf} locale={locale} busy={code.busy} onRemove={() => void code.remove()} />
               </div>
@@ -396,9 +395,7 @@ export function CartSummaryRender({
             </ChunkyLink>
           )}
           <p className="mt-bk-xs text-center font-body text-xs text-bk-ink-soft">
-            {t
-              ? "تدفع نقداً للمندوب، وما تدفع شي قبلها."
-              : "You pay the courier in cash, nothing upfront."}
+            {cs("payCourier", locale)}
           </p>
         </div>
 
@@ -415,7 +412,7 @@ export function CartSummaryRender({
                 }}
               />
               <span className="font-display font-black text-sm bk-caps text-bk-ink-soft">
-                {t ? "أو" : "Or"}
+                {cs("or", locale)}
               </span>
               <span
                 aria-hidden="true"
@@ -427,7 +424,7 @@ export function CartSummaryRender({
               />
             </div>
             <WhatsAppButton href={waHref} tone="solid" size="lg" fullWidth>
-              {t ? "اطلب عبر واتساب" : "Order on WhatsApp"}
+              {cs("orderOnWhatsapp", locale)}
             </WhatsAppButton>
           </>
         )}
@@ -439,8 +436,7 @@ export function CartSummaryRender({
 
 /** The default style's delivery figure, «مجاني» on a small pill. */
 function ChunkyDelivery({ delivery, locale }: { delivery: DeliveryQuote; locale: LocaleCode }) {
-  const arabic = locale !== "en";
-  if (!delivery.known) return <bdi>{deliveryRangeText(delivery.range, arabic ? "ar" : "en")}</bdi>;
+  if (!delivery.known) return <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>;
   if (delivery.fee_iqd > 0) return <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>;
   return (
     <span
@@ -453,7 +449,7 @@ function ChunkyDelivery({ delivery, locale }: { delivery: DeliveryQuote; locale:
         borderRadius: "var(--bk-radius-pill, 9999px)",
       }}
     >
-      {arabic ? "مجاني" : "Free"}
+      {cs("deliveryFree", locale)}
     </span>
   );
 }

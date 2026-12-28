@@ -55,7 +55,6 @@ export function CheckoutOrderSummaryRender({
   // words, the merchant's own as written (checkout_order_summary.copy).
   const props = withCurrentCheckoutSummaryCopy(stored);
   const locale = ctx.runtime.locale;
-  const t = locale !== "en";
   const cartItems = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
   // What only the order form knows, so both name one total (checkout-receipt).
@@ -104,8 +103,6 @@ export function CheckoutOrderSummaryRender({
   const total = agreed
     ? agreed.total
     : subtotal - offerAmount - discountAmount - referralAmount - pointsAmount - creditAmount + (delivery.known ? delivery.fee_iqd : 0);
-  /** The default style's chrome: Arabic in every locale but English. */
-  const chrome: LocaleCode = t ? "ar" : "en";
 
   // The checkout form shows the empty-cart state (with its way back to the
   // catalogue) once the saved cart has loaded empty; a second "empty" card
@@ -160,7 +157,7 @@ export function CheckoutOrderSummaryRender({
 
           {items.length === 0 ? (
             <p className="font-body text-sm text-bk-ink-soft">
-              {t ? "ماكو شي بسلتك." : "Your cart is empty."}
+              {cs("emptyCart", locale)}
             </p>
           ) : (
             <ul className="space-y-bk-sm mb-bk-md">
@@ -200,7 +197,7 @@ export function CheckoutOrderSummaryRender({
                       {item.name}
                     </p>
                     <p className="font-label text-xs tabular-nums text-bk-ink-soft">
-                      {t ? "الكمية" : "Qty"} {item.quantity}
+                      {cs("lineQuantity", locale, { count: item.quantity })}
                       {item.variant_name ? ` · ${item.variant_name}` : ""}
                     </p>
                   </div>
@@ -218,23 +215,19 @@ export function CheckoutOrderSummaryRender({
           >
             <div className={line}>
               <dt className="text-bk-ink-soft">
-                {t ? "المجموع الفرعي" : "Subtotal"}
+                {cs("subtotal", locale)}
               </dt>
               <dd className="font-display font-black text-bk-ink">
                 <bdi>{formatPrice(subtotal, locale)}</bdi>
               </dd>
             </div>
             <div className={line} data-receipt-line="delivery">
-              <dt className="text-bk-ink-soft">{t ? "التوصيل" : "Delivery"}</dt>
+              <dt className="text-bk-ink-soft">{cs("delivery", locale)}</dt>
               <dd className="font-display font-black text-bk-ink">
                 {!delivery.known ? (
-                  <bdi>{deliveryRangeText(delivery.range, chrome)}</bdi>
+                  <bdi>{deliveryRangeText(delivery.range, locale)}</bdi>
                 ) : delivery.fee_iqd === 0 ? (
-                  t ? (
-                    "مجاني"
-                  ) : (
-                    "Free"
-                  )
+                  cs("deliveryFree", locale)
                 ) : (
                   <bdi>{formatPrice(delivery.fee_iqd, locale)}</bdi>
                 )}
@@ -242,12 +235,12 @@ export function CheckoutOrderSummaryRender({
             </div>
             {!delivery.known && (
               <div className={cn("-mt-1 text-xs text-bk-ink-soft", readingTextClass(locale))} data-delivery-note>
-                {cs("deliveryVaries", chrome)}
+                {cs("deliveryVaries", locale)}
               </div>
             )}
             {offerAmount > 0 && (
               <div className={line} data-offer-discount>
-                <dt className="text-bk-ink-soft">{t ? "خصم العرض" : "Offer"}</dt>
+                <dt className="text-bk-ink-soft">{cs("offerDiscount", locale)}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(offerAmount, locale)}</bdi>
                 </dd>
@@ -256,7 +249,7 @@ export function CheckoutOrderSummaryRender({
             {discountAmount > 0 && (
               <div className={line} data-receipt-line="discount">
                 <dt className="text-bk-ink-soft">
-                  {t ? "الخصم" : "Discount"}
+                  {cs("discount", locale)}
                   {discount ? ` (${discount.code})` : ""}
                 </dt>
                 <dd className="font-display font-black text-bk-success">
@@ -266,7 +259,7 @@ export function CheckoutOrderSummaryRender({
             )}
             {referralAmount > 0 && (
               <div className={line} data-receipt-line="referral">
-                <dt className="text-bk-ink-soft">{cs("friendCode", chrome)}</dt>
+                <dt className="text-bk-ink-soft">{cs("friendCode", locale)}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(referralAmount, locale)}</bdi>
                 </dd>
@@ -274,7 +267,7 @@ export function CheckoutOrderSummaryRender({
             )}
             {pointsAmount > 0 && (
               <div className={line} data-receipt-line="points">
-                <dt className="text-bk-ink-soft">{cs("yourPoints", chrome)}</dt>
+                <dt className="text-bk-ink-soft">{cs("yourPoints", locale)}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(pointsAmount, locale)}</bdi>
                 </dd>
@@ -282,7 +275,7 @@ export function CheckoutOrderSummaryRender({
             )}
             {creditAmount > 0 && (
               <div className={line} data-sorry-credit>
-                <dt className="text-bk-ink-soft">{cs("credit", chrome)}</dt>
+                <dt className="text-bk-ink-soft">{cs("credit", locale)}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(creditAmount, locale)}</bdi>
                 </dd>
@@ -293,10 +286,10 @@ export function CheckoutOrderSummaryRender({
               style={{ borderTop: DASHED_DIVIDER }}
             >
               <dt className="font-display font-black bk-caps text-bk-ink">
-                {t ? "المجموع" : "Total"}
+                {cs("total", locale)}
                 {!delivery.known && (
                   <span className="ms-1 font-body text-xs font-normal normal-case text-bk-ink-soft">
-                    {cs("totalBeforeDelivery", chrome)}
+                    {cs("totalBeforeDelivery", locale)}
                   </span>
                 )}
               </dt>

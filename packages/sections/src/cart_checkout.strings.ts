@@ -1,9 +1,7 @@
-// Chrome strings for the soft cart, checkout summary and thank-you recap
-// (slice 1h, `style: "soft"`). The default style keeps its own inline text
-// byte for byte; only the soft renders read this table. Every entry carries
-// ar, en and ku (guarded by _kurdish-coverage via _string-tables.ts), and
-// «اطلب عبر واتساب» is the same words as the express page's WhatsApp tile
-// (one name per action, F12).
+// The words of the cart's bill, the checkout summary and the thank-you
+// recap, in both styles. Every entry carries ar, en and ku (guarded by
+// _kurdish-coverage via _string-tables.ts), and «اطلب عبر واتساب» is the
+// same words as the express page's WhatsApp tile (one name per action, F12).
 
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode, Range } from "@scheniders/shared";
@@ -37,13 +35,24 @@ export const CART_STRINGS = {
   /** What the shopper's code took off, a row of its own. */
   codeDiscount: { en: "Code discount", ar: "خصم الكود", ku: "داشکاندنی کۆد" },
   promoLabel: { en: "Have a promo code?", ar: "عندك كود خصم؟", ku: "کۆدی داشکاندنت هەیە؟" },
+  /** The default style's code box says it shorter. */
+  promoCode: { en: "Promo code", ar: "كود الخصم", ku: "کۆدی داشکاندن" },
   promoPlaceholder: { en: "Enter code", ar: "اكتب الكود", ku: "کۆدەکە بنووسە" },
   promoApply: { en: "Apply", ar: "طبّق", ku: "جێبەجێکردن" },
+  promoApplyPlain: { en: "Apply", ar: "تطبيق", ku: "جێبەجێکردن" },
   promoInvalid: { en: "Code not valid", ar: "الكود مو صحيح", ku: "کۆدەکە دروست نییە" },
   promoApplied: { en: "Code applied", ar: "انطبق الكود", ku: "کۆدەکە جێبەجێکرا" },
   /** A code that is on while the basket is still too small for it. */
   promoFrom: { en: "Works from {amount}", ar: "يشتغل من {amount} وفوق", ku: "لە {amount} بەرەوژوور کار دەکات" },
   promoRemove: { en: "Remove", ar: "شيل", ku: "لابردن" },
+  /** Under the default style's order button. */
+  payCourier: {
+    en: "You pay the courier in cash, nothing upfront.",
+    ar: "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+    ku: "بە کاش پارە بە گەیەنەر دەدەیت، پێشوەختە هیچ نادەیت.",
+  },
+  /** Between the order button and WhatsApp. */
+  or: { en: "Or", ar: "أو", ku: "یان" },
   /** Under a gift the cart has earned: the checkout adds it by itself. */
   giftComesWith: { en: "Comes with your order", ar: "تجي ويا طلبك", ku: "لەگەڵ داواکارییەکەت دێت" },
 } as const;
