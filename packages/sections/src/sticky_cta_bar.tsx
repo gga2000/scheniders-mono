@@ -56,8 +56,10 @@ const schema = z.object({
   /** With show_product_price: "hero_button" also hides the bar while the
    *  page's opening order button (the colour-block hero's, marked with
    *  STICKY_TWIN_ATTR) is on screen, hidden from first paint, so the
-   *  shopper never sees two copies of one button. Absent = unchanged. */
-  hide_with: z.enum(["hero_button"]).optional().catch(undefined),
+   *  shopper never sees two copies of one button. "page_button" does the
+   *  same on the cart page, without show_product_price, for the summary's own
+   *  order button (helpers/page-button). Absent = unchanged. */
+  hide_with: z.enum(["hero_button", "page_button"]).optional().catch(undefined),
   /** "chunky" (default): today's outlined, hard-shadow buttons. "soft": the
    *  express form's own button look — token radius and shadow, no ink
    *  outline — on a plain surface bar (issue I14). */

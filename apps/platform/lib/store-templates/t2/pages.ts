@@ -101,7 +101,7 @@ export function lookPages(
                 heading_i18n: opts.related,
             }),
         ],
-        ...commercePages(s, { lookId, trust: [...pack.trust] }),
+        ...commercePages(s, { lookId, trust: [...pack.trust], oneOrderButton: true }),
         search: [catalogue(s, lookId, true)],
         ...storyPages(s, pack),
     };

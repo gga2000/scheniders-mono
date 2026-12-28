@@ -478,6 +478,7 @@ export const CATALOGUE_ENUM_LABELS: Record<string, EditorString> = {
     submit: { en: "Send the order", ar: "إرسال الطلب", ku: "ناردنی داواکاری" },
     form: { en: "Order form visible", ar: "نموذج الطلب ظاهر", ku: "فۆڕمی داواکاری دیارە" },
     hero_button: { en: "Opening button visible", ar: "زر الغلاف ظاهر", ku: "دوگمەی سەرەتا دیارە" },
+    page_button: { en: "The page's own order button visible", ar: "زر الطلب بالصفحة ظاهر", ku: "دوگمەی داواکاری پەڕەکە دیارە" },
     chunky: { en: "Bold", ar: "عريض", ku: "ئەستوور" },
     soft: { en: "Soft", ar: "ناعم", ku: "نەرم" },
     button: { en: "Button", ar: "زر", ku: "دوگمە" },

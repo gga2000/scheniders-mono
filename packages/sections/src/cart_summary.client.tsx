@@ -25,6 +25,7 @@ import { useStoreBase } from "./helpers/store-context";
 import { formatPrice } from "./helpers/format";
 import { cartBill, type CartBill, type CodeRow } from "./helpers/cart-bill";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
+import { pageButton } from "./helpers/page-button";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { RollingPrice } from "./helpers/rolling-price";
 import {
@@ -379,11 +380,12 @@ export function CartSummaryRender({
               the CTA is an anchor when it can go somewhere and a disabled
               button when the cart is empty. */}
           {empty ? (
-            <ChunkyButton type="button" bg="pink" size="lg" fullWidth disabled>
+            <ChunkyButton ref={pageButton} type="button" bg="pink" size="lg" fullWidth disabled>
               {checkoutLabel}
             </ChunkyButton>
           ) : (
             <ChunkyLink
+              ref={pageButton}
               href={`${base}/checkout`}
               bg="pink"
               size="lg"
@@ -552,11 +554,11 @@ function SoftCartSummary({
       </div>
       <div className="mt-bk-md space-y-bk-xs">
         {checkoutHref ? (
-          <a href={checkoutHref} className={SOFT_PRIMARY}>
+          <a ref={pageButton} href={checkoutHref} className={SOFT_PRIMARY}>
             <SoftPrimaryBody label={checkoutLabel} labelField="checkout_label_i18n" rtl={rtl} />
           </a>
         ) : (
-          <button type="button" disabled className={SOFT_PRIMARY}>
+          <button ref={pageButton} type="button" disabled className={SOFT_PRIMARY}>
             <SoftPrimaryBody label={checkoutLabel} rtl={rtl} />
           </button>
         )}

@@ -566,7 +566,8 @@
        },
        "secondary_kind": "whatsapp",
        "show_total": false,
-       "show_product_price": false
+       "show_product_price": false,
+       "hide_with": "page_button"
       }
      }
     ]

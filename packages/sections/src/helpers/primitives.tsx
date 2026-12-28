@@ -16,8 +16,8 @@ import type {
   CSSProperties,
   ReactNode,
   HTMLAttributes,
-  ButtonHTMLAttributes,
   AnchorHTMLAttributes,
+  ComponentPropsWithRef,
 } from "react";
 
 /* ============================================================
@@ -346,7 +346,7 @@ export function ChunkyButton({
   fullWidth,
   style,
   ...props
-}: ChunkyButtonProps & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: ChunkyButtonProps & ComponentPropsWithRef<"button">) {
   return (
     <button
       className={cn(baseBtn, BG_MAP[bg], BTN_SIZE[size], fullWidth && "w-full", className)}
@@ -366,7 +366,7 @@ export function ChunkyLink({
   fullWidth,
   style,
   ...props
-}: ChunkyButtonProps & AnchorHTMLAttributes<HTMLAnchorElement>) {
+}: ChunkyButtonProps & ComponentPropsWithRef<"a">) {
   return (
     <a
       className={cn(baseBtn, BG_MAP[bg], BTN_SIZE[size], fullWidth && "w-full", className)}
