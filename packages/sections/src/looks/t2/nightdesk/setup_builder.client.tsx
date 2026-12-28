@@ -91,7 +91,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
   const lit = parts.length === 0 ? 1 : chosen.length / parts.length;
 
   return (
-    <section id="setup" className={cn("scroll-mt-20 pt-14 lg:pt-24", flow(locale))}>
+    <section id="setup" className={cn("scroll-mt-10 pt-14 lg:scroll-mt-6 lg:pt-24", flow(locale))}>
       <div className="mx-auto max-w-[96rem] lg:grid lg:grid-cols-[minmax(320px,1fr)_2.3fr] lg:gap-10 lg:px-10">
         <div className="lg:sticky lg:top-24 lg:flex lg:h-fit lg:flex-col">
           <div className="mb-6 flex gap-4 px-5 lg:mb-8 lg:px-0">

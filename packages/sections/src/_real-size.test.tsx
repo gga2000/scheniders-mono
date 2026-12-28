@@ -139,6 +139,21 @@ describe("the kitchen", () => {
     expect(screen.queryByRole("button", { name: "fridge" })).toBeNull();
     expect(screen.getByRole("button", { name: "oven" }).getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("has every piece standing there already, and asks for a large photo only once the slider rests", () => {
+    vi.useFakeTimers();
+    const page = draw(fit_finder, { products: [kettle, fridge, oven] });
+    const pieces = () => [...page.querySelectorAll(".en-fit a")].map((piece) => [piece.getAttribute("aria-label"), !piece.classList.contains("invisible"), piece.querySelector("img")?.sizes]);
+    expect(pieces()).toEqual([["fridge", true, "360px"], ["oven", false, "72px"], ["kettle", false, "72px"]]);
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "65" } });
+    act(() => void vi.advanceTimersByTime(100));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "30" } });
+    act(() => void vi.advanceTimersByTime(200));
+    expect(pieces()).toEqual([["fridge", false, "360px"], ["oven", false, "72px"], ["kettle", true, "72px"]]);
+    act(() => void vi.advanceTimersByTime(60));
+    expect(pieces()).toEqual([["fridge", false, "72px"], ["oven", false, "72px"], ["kettle", true, "360px"]]);
+    vi.useRealTimers();
+  });
 });
 
 describe("a shop's photo at the piece's real size", () => {

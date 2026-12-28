@@ -315,7 +315,7 @@ export function CarHome({
           </div>
         </div>
       </div>
-      <div ref={foundRef} data-car-found={found.length > 0 || undefined} className="mx-auto max-w-[96rem] scroll-mt-12 px-4 lg:scroll-mt-16 lg:px-10">
+      <div ref={foundRef} data-car-found={found.length > 0 || undefined} className="mx-auto max-w-[96rem] scroll-mt-20 px-4 lg:scroll-mt-[104px] lg:px-10">
         <div role="status">
           {found.length > 0 && (
             <h2 className="mb-4 mt-8 font-bk-display text-[clamp(28px,8vw,52px)] font-black leading-[max(1.15,var(--t2-lead,0))] text-bk-ink">

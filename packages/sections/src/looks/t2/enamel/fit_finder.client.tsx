@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { readsRtl } from "../../../helpers/reading";
@@ -31,14 +31,22 @@ const TEXT = {
 /** Cupboards that have closed up stand side against side, their worktops as one. */
 const CLOSED = -4.2;
 
+/** How long the thumb rests before the large photo of a piece is asked for (ms). On the way there its button's small one does. */
+const REST = 250;
+
 export function FitFinderClient({ items, locale, heading, sub }: { items: FitItem[]; locale: LocaleCode; heading: string; sub: string }) {
   const least = Math.max(10, Math.floor(items[items.length - 1].width / 5) * 5 - 5);
   const most = Math.min(110, Math.ceil(items[0].width / 5) * 5 + 10);
   const [space, setSpace] = useState(Math.min(most, Math.ceil(items[0].width) + 4));
   const [picked, setPicked] = useState<string | null>(null);
+  const [sharp, setSharp] = useState<string | undefined>(items[0].id);
   const say = (k: keyof typeof TEXT) => TEXT[k][locale] ?? TEXT[k].ar;
   const fits = items.filter((i) => i.width <= space);
   const shown = fits.find((i) => i.id === picked) ?? fits[0];
+  useEffect(() => {
+    const rest = setTimeout(() => setSharp(shown?.id), REST);
+    return () => clearTimeout(rest);
+  }, [shown?.id]);
   /** The small ones stand on the worktop, once the cupboards have closed up. */
   const onTop = shown !== undefined && shown.height < TALL_FROM_CM;
   const view = Math.min(230, Math.max(...items.map((i) => i.height + (i.height < TALL_FROM_CM ? CUPBOARD_CM : 0))) + 14);
@@ -90,17 +98,18 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
         <span className="en-run" data-side="right" aria-hidden="true" />
         <div className="en-ground" aria-hidden="true" />
         <span className="en-tape" aria-hidden="true" style={{ width: cm(space), bottom: onTop ? `calc(var(--floor) + ${cm(CUPBOARD_CM - 7.8)})` : "calc(var(--floor) - 27px)" }} />
-        {shown ? (
+        {/* All of them stand there from the start, so the kitchen is never empty while the thumb moves. */}
+        {items.map((i) => (
           <StoreLink
-            key={shown.id}
-            href={shown.href}
-            aria-label={shown.name}
-            className="absolute inset-x-0 mx-auto block w-fit motion-safe:animate-[en-stand_.35s_ease-out_both]"
-            style={{ bottom: onTop ? `calc(var(--floor) + ${cm(WORKTOP_CM)})` : "var(--floor)" }}
+            key={i.id}
+            href={i.href}
+            aria-label={i.name}
+            className={cn("absolute inset-x-0 mx-auto block w-fit", i.id === shown?.id ? "motion-safe:animate-[en-put_.3s_ease-out]" : "invisible")}
+            style={{ bottom: i.height < TALL_FROM_CM ? `calc(var(--floor) + ${cm(WORKTOP_CM)})` : "var(--floor)" }}
           >
-            <Piece src={shown.image} width={shown.width} height={shown.height} sizes="360px" />
+            <Piece src={i.image} width={i.width} height={i.height} sizes={i.id === sharp ? "360px" : "72px"} />
           </StoreLink>
-        ) : null}
+        ))}
       </div>
       <div className="bg-bk-surface py-6 lg:row-start-3 lg:bg-transparent lg:px-6 lg:pt-3">
         {shown ? (

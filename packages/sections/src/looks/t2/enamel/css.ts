@@ -189,6 +189,7 @@ export const ROOM = `
 .en-fit{--floor:46px;position:relative;overflow:hidden;height:calc(var(--view)*var(--cm) + var(--floor))}
 .en-fit>.en-tiles{position:absolute;inset:0 0 var(--floor)}
 .en-fit>.en-ground{position:absolute;inset:auto 0 0;height:var(--floor)}
+@keyframes en-put{from{transform:translateY(-20px)}}
 .en-run,.en-shade{position:absolute;bottom:var(--floor);height:calc(var(--cm)*90);transition:transform .45s cubic-bezier(.25,.8,.3,1),width .45s cubic-bezier(.25,.8,.3,1)}
 .en-run{pointer-events:none;width:calc(var(--cm)*255.5);background:url(${PHOTOS}/units.webp) 0 0/100% 100%;filter:drop-shadow(-4px 0 6px rgb(34 36 14/.4))}
 .en-run[data-side=left]{right:50%;transform:translateX(calc(var(--gap)*var(--cm)/-2))}

@@ -416,6 +416,10 @@ form:has([data-stage="name"][data-early-open]) [data-fold-fields] {
     transform: translateY(28px);
     will-change: opacity, transform;
   }
+  /* A link on the page goes straight to where this one stands. */
+  .schn-section.reveal-init[data-section-jump-target] {
+    transform: none;
+  }
   .schn-section.reveal-in {
     opacity: 1;
     transform: none;
