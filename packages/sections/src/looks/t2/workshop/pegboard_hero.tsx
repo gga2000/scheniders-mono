@@ -22,7 +22,7 @@ import { Paint } from "../paint";
 import { TOOL_WALL, WORKSHOP_PARTS } from "./css";
 import type { WallTool } from "./tool_wall.client";
 import { ToolWall } from "./tool_wall.lazy";
-import { heldTool, type Spot } from "./tools";
+import { heldTool, TOOLS, type Spot } from "./tools";
 
 const MOST = 5;
 
@@ -55,6 +55,8 @@ const SIDE_BY_SIDE: readonly (readonly Spot[])[] = [
 ];
 
 const spotOf = (p: Product): Spot | undefined => heldTool(p.image_url)?.spot;
+/** The drill hangs first, and beside it what shows best at a phone's edge. */
+const SPOTS = Object.values(TOOLS).map((tool) => tool.spot);
 
 /** The merchant's picks, or the shop's newest. A shop that still sells nothing
  *  but our examples shows the five that were drawn to hang together. */
@@ -62,7 +64,7 @@ function toolsOf(props: Props, ctx: SectionRenderContext): Product[] {
   const chosen = showable(pickedProducts(props.product_ids, ctx));
   if (chosen.length > 0) return chosen.slice(0, MOST);
   const all = showable(ctx.products);
-  const together = all.every((p) => heldTool(p.image_url)) ? all.filter(spotOf) : [];
+  const together = all.every((p) => heldTool(p.image_url)) ? all.filter(spotOf).sort((a, b) => SPOTS.indexOf(spotOf(a)) - SPOTS.indexOf(spotOf(b))) : [];
   return together.length === MOST ? together : all.slice(0, MOST);
 }
 

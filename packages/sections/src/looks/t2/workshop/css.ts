@@ -4,8 +4,8 @@
 import { foldsOver, UNFOLD } from "../fold";
 import { FILLS_BOX } from "../kit";
 import { CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
-import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
-import { TOOLS } from "./tools";
+import { evenWallCss, LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
+import { PRINT_HOOK, TOOLS } from "./tools";
 
 /** One hole in the steel, lit from the upper left: its depth, the wall the light
  *  reaches, its lit lower lip and the shade of its upper one. `dark` is how much
@@ -39,14 +39,41 @@ const HOOK_BEND = 74;
 const PAPER = "color-mix(in srgb,var(--bk-surface-alt) 30%,white)";
 const EDGE = "clamp(5px,4cqw,13px)";
 
+/** On a phone the tools hang in pairs, and after each pair one hangs alone, larger. */
+const RHYTHM: Rhythm = {
+  group: 5,
+  phone: [
+    { shape: "lying", at: 3, left: [3] },
+    { shape: "lying", at: 3, left: LAST },
+    { shape: "lying", at: 1, left: LAST },
+  ],
+  computer: [],
+};
+/** The one that hangs alone: its tag hangs beside it, and is long enough for a
+ *  button as wide as itself. An example tool has been taken off its hooks and
+ *  put back in a hurry, so that its painted place shows. */
+const ALONE = [
+  "&{display:grid;grid-template-columns:minmax(0,59fr) minmax(0,41fr);column-gap:6px;align-items:center;padding-block:20px 12px}",
+  "& .ws-tag{flex:none;margin-top:0;padding-top:30px}",
+  "& .ws-buy{--most:27px;flex-direction:column;align-items:stretch;padding-top:6px}",
+  "& .ws-cost{flex:none;padding:0 12px 12px;opacity:1!important}",
+  "& .ws-put>*{width:100%}",
+  "& .ws-put>*>span{display:inline}",
+  "& .ws-put>.ws-step{--fold:100%}",
+  "& .ws-spot{display:block}",
+  "& .ws-spot~div{z-index:1;pointer-events:none}",
+  "& .ws-spot~div .ws-cut{transform:translate(calc(var(--way)*4.5%),1.5%) rotate(-7deg)}",
+].join("");
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const WORKSHOP_PARTS = `
 .ws-board{background-color:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px;background-position:50% 0}
-/* What hangs from a hook rests on its bend: a print by the middle of its upper edge, 6% down the square box it hangs in, an example tool where tools.ts says. */
+/* What hangs from a hook rests on its bend: a print by the middle of its upper edge, 6% down the square box it hangs in (PRINT_HOOK), an example tool where tools.ts says. */
 .ws-hook,.ws-pin{position:absolute;width:max(7px,${HOOK_WIDE}%);aspect-ratio:1/3;translate:-50% -${HOOK_BEND}%;border-radius:99px;background:${HOOK} 0 0/100% 100%;box-shadow:2px 5px 4px rgb(0 0 0/.38)}
-.ws-hook{left:50%;top:8.2%;width:max(8px,3%)}
+.ws-hook{left:${PRINT_HOOK[0]}%;top:${PRINT_HOOK[1]}%;width:max(8px,3%)}
 /* A cut-out tool throws its own shadow on the board: close and hard where it touches, wide and soft below. */
 .ws-cut{filter:drop-shadow(0 2px 1.5px rgb(0 0 0/.34)) drop-shadow(3px 15px 11px rgb(0 0 0/.27))}
+.ws-spot{position:absolute;inset:0;display:none;background:var(--bk-primary);-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
 .ws-hazard{background:repeating-linear-gradient(-45deg,var(--bk-button-on-ink) 0 22px,var(--bk-ink) 22px 44px)}
 /* The tape is measured from the side the page is read from (--to): a short mark at every unit, a longer one at the fives, and at the tens a line across it with their number. --run is how far the page's scroll pulls it out. */
 .ws-tape{--run:clamp(0px,3600px - 100vw,900px);color:var(--bk-words-on-ink-button);background-color:var(--bk-button-on-ink);background-image:${[
@@ -90,10 +117,7 @@ ${UNFOLD}
 .ws-tape{animation:ws-run linear both;animation-timeline:scroll(root)}
 }}
 ${evenWallCss(".ws-wall")}
-${ON_PHONE}{
-.ws-wall>:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}
-.ws-wall>:first-child:last-child{width:78%}
-}
+${wallCss(".ws-wall", RHYTHM, { phone: { lying: ALONE }, computer: {} })}
 ${moreTileCss(".ws-wall", { ground: "var(--bk-primary)", ink: "var(--bk-on-primary)", number: "var(--bk-on-primary)", pill: "var(--bk-ink)", pillInk: "var(--bk-primary-on-ink)", corner: "0", pillCorner: "4px" })}.ws-wall>[data-load-more]{margin:16px 8px 0;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
 `;
 
@@ -118,14 +142,15 @@ export const TOOL_WALL = `
 /* On a phone the wall itself stands still, from edge to edge; its holes and its tools move. */
 .ws-rack{overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding-top:20px;background:linear-gradient(rgb(0 0 0/.18) 0 0) 0 19px/100% 1px no-repeat,linear-gradient(rgb(255 255 255/.9) 0 0) 0 20px/100% 2px no-repeat,linear-gradient(to top,rgb(0 0 0/.17),rgb(0 0 0/.06) 45%,transparent) 0 0/100% 20px no-repeat,${LIT} 0 20px/100% calc(100% - 20px) no-repeat,linear-gradient(${STEEL} 0 0) 0 20px/100% calc(100% - 20px) no-repeat}
 .ws-rack::-webkit-scrollbar{display:none}
-.ws-sheet{position:relative;isolation:isolate;overflow-x:clip;display:flex;gap:calc(.11*var(--S));width:max-content;min-width:100%;padding:14px 16px 84px}
+.ws-sheet{position:relative;isolation:isolate;overflow-x:clip;display:flex;gap:calc(.08*var(--S));width:max-content;min-width:100%;padding:14px 16px 84px}
 .ws-sheet::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:${hole(4.2, 58)};background-size:32px 32px}
 .ws-item{--side:var(--S);--rise:1%;--hand:translate(0,var(--rise)) rotate(var(--turn)) scale(1.12);--off:translate(calc(var(--way)*8%),2.4%) rotate(-8deg) scale(1.02);position:relative;flex:none;width:calc(var(--wide)*var(--side));height:var(--S);scroll-snap-align:center;-webkit-tap-highlight-color:transparent}
 .ws-item.is-print{--ratio:min(1.136*var(--photo-shape,.766),max(1,var(--photo-shape,.766)));--w:calc(.92*min(1,var(--ratio)));--h:calc(.92*min(1,1/var(--ratio)));--wide:calc(var(--w) + .06);--from:calc(.47 - var(--w)/2);--side:calc(.94*var(--S));--off:translate(calc(var(--way)*3%),3.5%) rotate(-4deg)}
+.ws-item+.is-print{margin-inline-start:calc(-.05*var(--S))}
 .ws-square{position:absolute;top:0;left:calc(var(--from)*-1*var(--side));width:var(--side);height:var(--side)}
 .ws-place{position:absolute;inset:0;z-index:0;opacity:0;background:var(--bk-primary);-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
 .is-print :is(.ws-print,.ws-place,.ws-shade>span){inset:6% auto auto calc(50% - 50%*var(--w));width:calc(100%*var(--w));height:calc(100%*var(--h));-webkit-mask:none;mask:none}
-:is(.is-up,.is-off) .ws-place{opacity:1}
+:is(.is-up,.is-off,.is-gone) .ws-place{opacity:1}
 .ws-tool{position:absolute;inset:0;z-index:2;transform-origin:50% 12%}
 .ws-shade{position:absolute;inset:0;z-index:-1;opacity:0;filter:blur(calc(.03*var(--side)));transform:translate(8%,15%)}
 .ws-shade>span{position:absolute;inset:0;background:#000;-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
@@ -134,6 +159,12 @@ export const TOOL_WALL = `
 .is-up .ws-shade{opacity:.4}
 .is-off .ws-tool{z-index:5;transform:var(--off)}
 .is-off .ws-shade{opacity:.34}
+/* In the cart: a tag hangs on the hook by its eyelet (12.5px down), before a print, or over the empty place of a tool. */
+.is-gone .ws-tool{opacity:0;transform:var(--hand)}
+.is-print .ws-taken~.ws-hook{z-index:6}
+.ws-taken{position:absolute;z-index:5;left:var(--at);top:var(--down);translate:-50% -12.5px;transform-origin:50% 12.5px;transform:rotate(-4deg);filter:drop-shadow(0 1px 1px rgb(0 0 0/.24)) drop-shadow(2px 9px 8px rgb(0 0 0/.24))}
+.is-tool .ws-taken{z-index:2}
+.ws-taken>.ws-tag{padding:27px 15px 9px;font-size:clamp(15px,1.25vw,19px);line-height:1.6}
 .ws-act{position:absolute;inset:auto 16px 16px;z-index:6}
 .ws-bare .ws-act{position:static;margin:14px 16px 28px}
 .ws-button{box-shadow:0 16px 26px -12px rgb(0 0 0/.55)}
@@ -146,7 +177,8 @@ export const TOOL_WALL = `
 @keyframes ws-offer-shade{0%{opacity:.4}13%,64%{opacity:0}}
 @keyframes ws-turned{from{transform:perspective(700px) rotateX(-80deg)}}
 @media (prefers-reduced-motion:no-preference){
-.ws-tool{transition:transform .42s cubic-bezier(.2,.9,.25,1)}
+.ws-tool{transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .2s}
+.ws-taken{animation:ws-swing .9s ease-out}
 .ws-shade{transition:opacity .3s ease-out}
 .is-home .ws-tool{animation:ws-home 1.1s ease-out var(--after) backwards,ws-over .33s step-end var(--after) backwards}
 .is-home .ws-shade{animation:ws-shade .33s ease-in var(--after) backwards}
@@ -165,7 +197,7 @@ export const TOOL_WALL = `
 .ws-sheet::before,.ws-sheet::after{inset-inline-end:min(0px,calc((96rem - 100vw)/2))}
 .ws-sheet::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;z-index:-1;background:${LIT},${STEEL};box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.8),0 0 0 1px rgb(0 0 0/.16),0 10px 34px -6px rgb(0 0 0/.38)}
 .ws-sheet::before{background-size:38px 38px}
-.ws-item,.ws-item.is-print{--side:calc(var(--size)*var(--W));position:absolute;top:var(--y);left:calc(var(--x) + var(--from)*var(--side));height:var(--side)}
+.ws-item,.ws-item.is-print{--side:calc(var(--size)*var(--W));margin:0;position:absolute;top:var(--y);left:calc(var(--x) + var(--from)*var(--side));height:var(--side)}
 .ws-item.is-low{--rise:-9%}
 .ws-act{grid-area:3/1;position:static;max-width:460px;margin-top:clamp(14px,3.4vh,30px)}
 }
@@ -211,7 +243,7 @@ ${HELD}::before,${HELD}::after{content:"";position:absolute;z-index:-1;inset:0;t
 ${HELD}::before{background:var(--bk-primary);-webkit-mask:var(--place) 50%/contain no-repeat;mask:var(--place) 50%/contain no-repeat}
 ${HELD}::after{inset:calc(50cqh - 50cqmin) calc(50cqw - 50cqmin);background:var(--hooks);filter:drop-shadow(.3cqmin 1cqmin .6cqmin rgb(0 0 0/.38))}
 ${Object.entries(TOOLS)
-  .map(([name, { pins }]) => `${HELD}:has([src*="${name}.webp"]){--place:url(/example-products/looks/t2_workshop/${name}-place.webp);--hooks:${pins.map(([x, y]) => hookAt(x, y)).join(",")}}`)
+  .map(([name, { pins }]) => `${HELD}:has([src*="${name}.webp"]){--place:url(/example-products/looks/t2_workshop/${name}-place.svg);--hooks:${pins.map(([x, y]) => hookAt(x, y)).join(",")}}`)
   .join("\n")}
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}

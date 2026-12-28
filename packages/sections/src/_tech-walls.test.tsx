@@ -142,6 +142,14 @@ describe.each([
   });
 });
 
+describe("Workshop's wall on a phone", () => {
+  it("hangs one tool in five alone, larger and beside its tag, and never two of them in a row", () => {
+    const alone = (n: number) => tilesOf(WORKSHOP_PARTS, "ws-wall", ON_PHONE, 2, n).flatMap((t, i) => (t.columns === 2 ? [i + 1] : []));
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(alone)).toEqual([[1], [], [3], [], [3], [3, 6], [3], [3, 8]]);
+    expect(alone(20)).toEqual([3, 8, 13, 18]);
+  });
+});
+
 describe("Enamel's fridges and other towers", () => {
   const onPhone = (count: number, towers: number[]) => tilesOf(ENAMEL_PARTS, "en-cupboards", ON_PHONE, 2, count, towers);
 

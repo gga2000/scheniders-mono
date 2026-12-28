@@ -447,8 +447,8 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         shop_name: "ورشة",
         shelves: {
             "power-tools": goods("t2_workshop", "shop-drill", "shop-saw"),
-            cutting: goods("t2_workshop", "shop-saw", "shop-pliers"),
             "hand-tools": goods("t2_workshop", "shop-screwdrivers", "shop-pliers", "shop-hammer", "shop-spanners"),
+            cutting: goods("t2_workshop", "shop-saw", "shop-pliers"),
             measuring: goods("t2_workshop", "shop-tape", "shop-toolbox"),
         },
     },

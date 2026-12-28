@@ -23,6 +23,7 @@ const STRINGS = {
   more: { ar: "زيد", en: "More", ku: "زیاتر" },
   less: { ar: "نقّص", en: "Less", ku: "کەمتر" },
   count_in_cart: { ar: "{n} بالسلة، غيّر العدد", en: "{n} in the cart, change it", ku: "{n} لە سەبەتەدایە، ژمارەکە بگۆڕە" },
+  in_cart: { ar: "بالسلة", en: "In your cart", ku: "لە سەبەتەدایە" },
   sold_out: { ar: "خلص", en: "Sold out", ku: "نەماوە" },
   left: { ar: "باقي {n}", en: "{n} left", ku: "{n} ماوە" },
   cart: { ar: "السلة", en: "Cart", ku: "سەبەتە" },

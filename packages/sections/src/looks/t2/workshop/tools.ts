@@ -1,6 +1,8 @@
 // Our example tools on the wall: what holds each of them, and the part of its
-// square picture it stands in. Behind each is its painted place, a small mask
-// beside its photo (<tool>-place.webp), so it wears the shop's own colour.
+// square picture it stands in. Behind each is its painted place: the tool's
+// outline as a few straight cuts with round corners, the way a painter tapes it
+// off, a bit wider than the tool all round. It is a mask beside its photo
+// (<tool>-place.svg), so it wears the shop's own colour.
 
 /** Where a tool hangs on a computer's wall: from the left and from the top, and how large, in % of the wall. */
 export type Spot = readonly [left: number, top: number, size: number];
@@ -27,11 +29,14 @@ export const TOOLS: Readonly<Record<string, HeldTool>> = {
   toolbox: { pins: [[43, 11.6], [57, 11.6]], from: 0.07, to: 0.95 },
 };
 
+/** Where the one hook of a print is, in % of the box it hangs in. */
+export const PRINT_HOOK = [50, 8.2] as const;
+
 const FILE = /\/t2_workshop\/([a-z]+)\.webp$/;
 
 /** The example tool in a photo, or null for a photo of the shop's own. */
 export function heldTool(src: string | null | undefined): (HeldTool & { place: string }) | null {
   const name = FILE.exec(src ?? "")?.[1];
   const tool = name ? TOOLS[name] : undefined;
-  return src && tool ? { ...tool, place: src.replace(/\.webp$/, "-place.webp") } : null;
+  return src && tool ? { ...tool, place: src.replace(/\.webp$/, "-place.svg") } : null;
 }

@@ -7,7 +7,7 @@ import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
 import { formatPriceParts, formatPercent } from "../../../helpers/format";
 import { nameWidth } from "../../../helpers/name-width";
-import { readingTextClass } from "../../../helpers/reading";
+import { readingTextClass, readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
@@ -18,14 +18,20 @@ import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { WORKSHOP_PARTS } from "./css";
 import { Holds, Hung } from "./hung";
+import { heldTool } from "./tools";
+
+/** The tag's corner to buy with: a sign alone, and its word too on the tag of a tool that hangs alone (css.ts). */
+const PUT = "font-bk-display text-[17px] font-black [&>span]:hidden [&>svg]:h-5 [&>svg]:w-5";
 
 function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
+  const place = heldTool(product.image_url)?.place;
   return (
-    <article className={cn("group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8", flow(locale))}>
+    <article className={cn("group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8", readsRtl(locale) ? "[--way:-1]" : "[--way:1]", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
       <div className={cn("ws-hung relative mt-1.5", isCutOut(product.image_url) ? "aspect-square" : OWN_BOX)}>
+        {place && <span aria-hidden="true" className="ws-spot" style={{ "--shape": `url(${place})` } as CSSProperties} />}
         <div className="absolute inset-0">
           <Hung src={product.image_url} name={f.name} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
             <CardClip product={product} locale={locale} />
@@ -59,11 +65,12 @@ function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCard
           {!f.soldOut && (
             <div className={cn("ws-put z-10 shrink-0", !f.needsChoice && "pointer-events-auto")}>
               {f.needsChoice ? (
-                <span aria-hidden="true" className="grid place-items-center bg-bk-ink text-bk-primary-on-ink">
-                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-5 w-5" />
+                <span aria-hidden="true" className={cn(PUT, "inline-flex items-center justify-center gap-1.5 bg-bk-ink text-bk-primary-on-ink")}>
+                  <span>{t2String("options", locale)}</span>
+                  <T2Icon name={locale === "en" ? "forward" : "back"} />
                 </span>
               ) : (
-                <AddButton item={toAddItem(product)} locale={locale} folds className="bg-bk-primary text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink [&>svg]:h-5 [&>svg]:w-5" stepperClassName="ws-step bg-bk-ink text-bk-primary-on-ink" />
+                <AddButton item={toAddItem(product)} locale={locale} label folds className={cn(PUT, "bg-bk-primary text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink")} stepperClassName="ws-step bg-bk-ink text-bk-primary-on-ink" />
               )}
             </div>
           )}

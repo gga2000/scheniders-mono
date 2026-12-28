@@ -34,6 +34,13 @@ describe("the materials a tool works on", () => {
     expect(names("خشب صلب", "en")).toEqual(["خشب صلب"]);
   });
 
+  it("shows a plaster board on the plaster's photo, by its own name", () => {
+    expect(ids("خشب، جبسن بورد، جبس")).toEqual(["wood", "plaster", "plaster"]);
+    expect(names("جبسن بورد", "ar")).toEqual(["جبسن بورد"]);
+    expect(names("جبسن بورد", "en")).toEqual(["Drywall"]);
+    expect(names("Gypsum board", "ar")).toEqual(["جبسن بورد"]);
+  });
+
   it("has no photo for a word it does not know, and still shows it", () => {
     expect(readWorksOn("جلد، ورق وكارتون")).toEqual([
       { id: null, said: "جلد" },

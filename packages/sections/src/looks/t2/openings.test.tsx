@@ -13,7 +13,9 @@ import path from "node:path";
 import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import type { CartItem } from "@scheniders/shared";
 import type { AnySectionDefinition, SectionRenderContext } from "../../_types";
+import { useCart } from "../../helpers/cart-store";
 import { StoreBaseProvider } from "../../helpers/store-context";
 import type { Product } from "../../types";
 import { LIVERY_ID, NIGHTDESK_ID, VOLT_ID, WORKSHOP_ID } from "./ids";
@@ -24,7 +26,7 @@ import { lightAt, wordsAt } from "./nightdesk/light";
 import scene_hero from "./nightdesk/scene_hero";
 import device_stage from "./volt/device_stage";
 import pegboard_hero from "./workshop/pegboard_hero";
-import { TOOLS } from "./workshop/tools";
+import { heldTool, TOOLS } from "./workshop/tools";
 
 const PUBLIC = path.resolve(__dirname, "../../../../../apps/storefront/public");
 const example = (look: string, name: string) => `/example-products/looks/${look}/${name}.webp`;
@@ -537,6 +539,7 @@ describe("Workshop: the tool wall", () => {
   const tools = NAMES.map((name, i) => product(name, example(WORKSHOP_ID, name), (i + 1) * 10_000));
   const onWall = (page: Element, id: string) => the<HTMLAnchorElement>(page, `[data-tool="${id}"]`);
   const button = (page: Element) => the<HTMLAnchorElement>(page, ".ws-act a");
+  const inCart = (id: string): CartItem => ({ product_id: id, variant_id: null, variant_name: null, name: `منتج ${id}`, price: 25_000, quantity: 1, image_url: null });
 
   /** The faults of a computer's wall: what leaves it and what covers another. */
   const apart = (page: Element): string => {
@@ -603,10 +606,30 @@ describe("Workshop: the tool wall", () => {
     expect(page.querySelector(".is-up")).toBeNull();
   });
 
+  it("leaves the place of a tool that is in the cart empty, with a tag on its hook, and a shop's own photo hanging behind that tag", async () => {
+    await useCart.persist.rehydrate();
+    const page = open(pegboard_hero, [...tools.slice(0, 4), product("print", own("print"))]);
+    const tag = (id: string) => onWall(page, id).querySelector(".ws-taken")?.textContent;
+    act(() => useCart.setState({ items: [inCart("saw"), inCart("print")] }));
+    expect([...page.querySelectorAll("[data-tool]")].filter((el) => el.querySelector(".ws-taken")).map((el) => el.getAttribute("data-tool"))).toEqual(["saw", "print"]);
+    expect(tag("saw")).toBe("بالسلة");
+    expect(onWall(page, "saw").getAttribute("aria-label")).toBe("منتج saw، بالسلة");
+    expect(onWall(page, "saw").classList).toContain("is-gone");
+    expect(onWall(page, "print").classList).not.toContain("is-gone");
+    // A tap brings it back into the hand; hung back, its place is empty again.
+    tap(onWall(page, "saw"));
+    expect(onWall(page, "saw").classList).toContain("is-up");
+    expect(tag("saw")).toBeUndefined();
+    fireEvent.click(the(page, ".ws-sheet"));
+    expect(tag("saw")).toBe("بالسلة");
+    act(() => useCart.setState({ items: [] }));
+    expect(page.querySelector(".ws-taken, .is-gone")).toBeNull();
+  });
+
   it("holds every example tool on pins inside its own picture, before its painted place", () => {
     for (const [name, { pins, from, to }] of Object.entries(TOOLS)) {
       expect(existsSync(path.join(PUBLIC, example(WORKSHOP_ID, name))), name).toBe(true);
-      expect(existsSync(path.join(PUBLIC, example(WORKSHOP_ID, `${name}-place`))), `${name}'s place`).toBe(true);
+      expect(existsSync(path.join(PUBLIC, heldTool(example(WORKSHOP_ID, name))?.place ?? "?")), `${name}'s place`).toBe(true);
       for (const [x, y] of pins) expect(x / 100 >= from && x / 100 <= to && y > 0 && y < 100, `${name}: a pin at ${x}, ${y}`).toBe(true);
     }
     const page = open(pegboard_hero, tools);

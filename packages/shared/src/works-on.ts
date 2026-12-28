@@ -39,7 +39,10 @@ const MATERIALS = {
     { ar: ["سيراميك"], en: ["Ceramic", "Ceramics"], ku: ["سیرامیک"] },
     { ar: ["بورسلين"], en: ["Porcelain"], ku: ["پۆرسلین"] },
   ],
-  plaster: [{ ar: ["جص", "بورق", "بورك", "جبس"], en: ["Plaster", "Gypsum"], ku: ["گەچ"] }],
+  plaster: [
+    { ar: ["جص", "بورق", "بورك", "جبس"], en: ["Plaster", "Gypsum"], ku: ["گەچ"] },
+    { ar: ["جبسن بورد", "جبسم بورد", "جبس بورد", "كبسن بورد"], en: ["Drywall", "Gypsum board", "Plasterboard"], ku: ["جبسن بۆرد"] },
+  ],
   marble: [
     { ar: ["مرمر", "رخام"], en: ["Marble"], ku: ["مەڕمەڕ"] },
     { ar: ["كرانيت"], en: ["Granite"], ku: ["گرانیت"] },

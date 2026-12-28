@@ -4,18 +4,22 @@
 // the tools land there one after another; the first comes half off again and
 // shows what is behind it. A tap takes a tool into the hand: its place stays
 // empty and the button under the wall says its name and price; a second tap
-// opens it. A tap on another tool, or on the wall, hangs it back. On a phone
-// the wall slides sideways under the finger.
+// opens it. A tap on another tool, or on the wall, hangs it back. What lies in
+// the cart has a tag on its hook that says so, and a tool itself is not on the
+// wall then: its place is empty. On a phone the wall slides sideways under the
+// finger.
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { LocaleCode } from "@scheniders/shared";
+import { useCart, useCartHydrated } from "../../../helpers/cart-store";
 import { formatPriceParts } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { buzz } from "../../t5/press";
 import { T2Icon } from "../icons";
+import { t2String } from "../kit";
 import { Holds, Hung } from "./hung";
-import { heldTool, type Spot } from "./tools";
+import { heldTool, PRINT_HOOK, type Spot } from "./tools";
 
 export interface WallTool {
   id: string;
@@ -38,6 +42,8 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
    *  order. From the first of them on, every tool hangs at home. */
   const [moved, setMoved] = useState<readonly string[]>([]);
   const wall = useRef<HTMLDivElement | null>(null);
+  const cartLoaded = useCartHydrated();
+  const cart = useCart((s) => s.items);
   const inHand = tools.find((t) => t.id === up);
 
   // A tool that slides out of sight goes back on its hook.
@@ -71,7 +77,10 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
           {tools.map((tool, i) => {
             const held = heldTool(tool.src);
             const [left, top, size] = spots[i];
+            const pins = held?.pins ?? [PRINT_HOOK];
+            const hook = pins[Math.floor(pins.length / 2)];
             const isUp = up === tool.id;
+            const inCart = !isUp && cartLoaded && cart.some((item) => item.product_id === tool.id);
             const isOff = i === 0 && moved.length === 0;
             // The first tool, when another one was taken before it.
             const wasOff = i === 0 && !isOff && !moved.includes(tool.id);
@@ -79,12 +88,12 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
               <StoreLink
                 key={tool.id}
                 href={tool.href}
-                aria-label={tool.name}
+                aria-label={inCart ? `${tool.name}${locale === "en" ? ", " : "، "}${t2String("in_cart", locale)}` : tool.name}
                 data-tool={tool.id}
                 data-takes-shape={held ? undefined : ""}
                 draggable={false}
                 onClick={(e) => take(e, tool.id)}
-                className={cn("ws-item", held ? "is-tool" : "is-print", top > 40 && "is-low", isUp ? "is-up" : isOff ? "is-off" : "is-home")}
+                className={cn("ws-item", held ? "is-tool" : "is-print", top > 40 && "is-low", isUp ? "is-up" : inCart && held ? "is-gone" : isOff ? "is-off" : "is-home")}
                 style={vars({ "--x": `${left}%`, "--y": `${top}%`, "--size": size / 100, ...(held && { "--from": held.from, "--wide": held.to - held.from }), "--turn": `${(i % 2 ? 1 : -1) * (held ? 13 : 8)}deg`, "--after": wasOff || moved.includes(tool.id) ? "0s" : `${HOME.after + i * HOME.step}ms`, ...(wasOff && { "--start": "var(--off)" }), ...(held && { "--shape": `url(${held.place})` }) })}
               >
                 <span className="ws-square">
@@ -95,6 +104,14 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
                     </span>
                     <Hung src={tool.src} priority={i < 2} sizes="(max-width:1023px) 88vw, 34vw" />
                   </span>
+                  {inCart && (
+                    <span className="ws-taken" style={vars({ "--at": `${hook[0]}%`, "--down": `${hook[1]}%` })}>
+                      <span className="ws-tag flex items-center gap-1.5 whitespace-nowrap font-bk-body font-bold text-bk-ink">
+                        <T2Icon name="check" className="h-[1.2em] w-[1.2em] shrink-0 [stroke-width:2.6]" />
+                        {t2String("in_cart", locale)}
+                      </span>
+                    </span>
+                  )}
                   <Holds src={tool.src} />
                 </span>
               </StoreLink>
