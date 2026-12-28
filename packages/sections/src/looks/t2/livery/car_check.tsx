@@ -4,11 +4,12 @@
 // On a product page, right over the button: does it fit the shopper's car?
 // They write it on the plate (it is remembered from the top of the shop, and
 // then the answer already stands there), and the cars the merchant wrote on
-// the product answer it, year and all. The list is one line under it, and
-// opens on a tap. A car the list does not have, or a product without one, is
-// a WhatsApp question to the shop: the store never says that a part does not
-// fit. A product without a list, in a shop without a number, shows nothing.
-// One that is sold out asks nothing either, and only names its cars.
+// the product answer it, year and all: the plate fills with its own colour
+// and a tick. The list is one quiet line under it, and opens on a tap. A car
+// the list does not have, or a product without one, is a WhatsApp question to
+// the shop: the store never says that a part does not fit. A product without
+// a list, in a shop without a number, shows nothing. One that is sold out
+// asks nothing either, and only names its cars.
 // =====================================================================
 
 import { z } from "zod";
@@ -26,7 +27,7 @@ import { Paint } from "../paint";
 import { CarCheck as CarCheckPlate } from "./car.lazy";
 import { LIVERY_PARTS } from "./css";
 import { carFitLine } from "./fits";
-import { FitSign } from "./plate";
+import { EveryCar } from "./plate";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -39,8 +40,10 @@ const defaultProps: Props = {
   cta_label_i18n: { ar: "اسألنا على واتساب", en: "Ask us on WhatsApp", ku: "لە واتسئاپ لێمان بپرسە" },
 };
 
+const FITS_ON = { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" };
 const EVERY = { ar: "يركب على كل السيارات", en: "Fits every car", ku: "لەگەڵ هەموو ئۆتۆمبێلێک دەگونجێت" };
-const FITS = { ar: "يركب على {cars}", en: "Fits {cars}", ku: "دەگونجێت لەگەڵ {cars}" };
+/** The list's own line once the plate has said yes: the car on it is not named twice. */
+const WHAT_ELSE = { ar: "على شنو بعد يركب؟", en: "What else does it fit?", ku: "لەگەڵ چی تر دەگونجێت؟" };
 const MORE = { ar: "{cars}، وبعد\u00a0{n}", en: "{cars} and\u00a0{n}\u00a0more", ku: "{cars}، و\u00a0{n}ی\u00a0تر" };
 
 /** Cars named in the one line; more than one over that are a number there. */
@@ -51,14 +54,15 @@ function CarList({ cars, locale }: { cars: CarFit[]; locale: LocaleCode }) {
   const rest = all.length > NAMED + 1 ? all.length - NAMED : 0;
   // The words of one car stay together.
   const names = all.slice(0, rest > 0 ? NAMED : undefined).map((name) => name.replaceAll(" ", "\u00a0")).join(locale === "en" ? ", " : "، ");
-  const line = resolveI18n(FITS, locale).replace("{cars}", rest > 0 ? resolveI18n(MORE, locale).replace("{cars}", names).replace("{n}", String(rest)) : names);
+  const line = `${resolveI18n(FITS_ON, locale)} ${rest > 0 ? resolveI18n(MORE, locale).replace("{cars}", names).replace("{n}", String(rest)) : names}`;
   return (
-    <details className="group rounded-2xl bg-bk-surface-alt text-bk-ink">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-bk-body text-[16px] font-bold leading-snug [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 text-pretty [overflow-wrap:anywhere]">{line}</span>
-        <T2Icon name="unfold" className="h-5 w-5 shrink-0 transition-transform duration-bk-fast group-open:rotate-180 motion-reduce:transition-none" />
+    <details className={cn("group text-bk-ink", all.length === 1 && "lv-one-car")}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-bk-body text-[15px] font-medium leading-snug [&::-webkit-details-marker]:hidden">
+        <span className="lv-names min-w-0 text-pretty [overflow-wrap:anywhere]">{line}</span>
+        <span className="lv-else hidden">{resolveI18n(WHAT_ELSE, locale)}</span>
+        <T2Icon name="unfold" className="h-4 w-4 shrink-0 transition-transform duration-bk-fast group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
-      <ul className="px-5 pb-1 font-bk-body text-[16px] leading-snug">
+      <ul className="pb-1 font-bk-body text-[16px] leading-snug">
         {cars.map((fit, i) => (
           <li key={i} className="flex items-baseline justify-between gap-4 border-t border-bk-ink/10 py-3">
             <bdi className="font-bold">{carLabel(fit.car, locale)}</bdi>
@@ -90,7 +94,7 @@ function CarCheck({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
           </h2>
         )}
         {fits === "all" ? (
-          <FitSign>{resolveI18n(EVERY, locale)}</FitSign>
+          <EveryCar locale={locale}>{resolveI18n(EVERY, locale)}</EveryCar>
         ) : !asks ? (
           list
         ) : (

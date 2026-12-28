@@ -48,14 +48,9 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
           </>
         )}
         <PhotoLink href={f.href} />
-        {cars && (
-          <FitsMyCar
-            cars={cars}
-            locale={locale}
-            className="pointer-events-none absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-lg bg-bk-success px-2 py-1 font-bk-body text-[12px] font-bold text-[color:var(--bk-ink-on-success)] lg:bottom-3 lg:start-3 lg:px-3 lg:py-1.5 lg:text-[14px]"
-          />
-        )}
       </div>
+      {/* On the add button's line, at the panel's other end: never over the product. */}
+      {cars && <FitsMyCar cars={cars} locale={locale} className="pointer-events-none absolute end-2.5 top-[18px] z-10" />}
       <div className="lv-words flex flex-1 flex-col p-4 pt-0">
         <h3 data-long={f.long || undefined} className={cn("lv-name -mb-[.085em] line-clamp-2 text-balance pb-[.085em] font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
           {/* The whole panel opens the product. */}
@@ -87,6 +82,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
                   item={toAddItem(product)}
                   locale={locale}
                   label
+                  folds
                   className={cn(ADD, "bg-bk-primary text-bk-on-primary")}
                   stepperClassName="lv-step h-11 rounded-[14px] bg-bk-primary text-bk-on-primary"
                 />

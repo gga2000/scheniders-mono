@@ -1,5 +1,6 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
+import { foldsOver, UNFOLD } from "../fold";
 import { FILLS_BOX } from "../kit";
 import { behindHeader, evenGround, FOOT_UNDER_PROMISES, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
@@ -27,13 +28,13 @@ export const LIVERY_WALL: Rhythm = {
 };
 
 /** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
- *  for a browser that does not know them. */
+ *  for a browser that does not know them. − n + is as wide as the button it
+ *  comes from: the line, and the panel, stay as they are under the finger. */
 const LARGE = `
 & .lv-photo{border-radius:20px}
 & .lv-name{-webkit-line-clamp:3;padding-bottom:.17em;font-weight:900;line-height:max(1.24,var(--t2-lines,0))}
 & .lv-name[data-long]{--long:.8;padding-bottom:.095em;line-height:max(1.4,var(--t2-lines,0))}
 & .lv-put{position:relative;inset:auto}
-& .lv-add{width:auto;padding-inline:1.6em}
 & .lv-add>span{display:inline}`;
 /** Parked at the tile's end, the words at its start. */
 const BESIDE = `${LARGE}
@@ -54,10 +55,9 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 &[data-own] .lv-photo{--photo-crop:.2;aspect-ratio:13/15;margin:0 0 18px;border-radius:0}
 & .lv-words{padding:0 20px 20px}
 & .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:calc(clamp(28px,9.2cqi,66px)*var(--long,1))}
-& .lv-plate{--most:28px;--coin:13px;--beside:40px}
+& .lv-plate{--most:28px;--most:min(7.5cqi,28px);--coin:13px;--beside:40px}
 & .lv-amount{padding-block:10px}
-& .lv-add,& .lv-step{height:56px;font-size:17px}
-& .lv-step{min-width:132px}`,
+& .lv-add,& .lv-step{width:112px;height:56px;font-size:17px}`,
   },
   computer: {
     lying: `&{min-height:clamp(320px,28vw,430px)}${BESIDE}${AT_END}
@@ -67,24 +67,21 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-name{font-size:36px;font-size:calc(clamp(26px,5.6cqi,44px)*var(--long,1))}
 & .lv-plate{--most:32px;--pad:14px;--coin:14px;--coin-pad:10px;--beside:calc(47cqi + 56px)}
 & .lv-amount{padding-block:11px}
-& .lv-add,& .lv-step{height:52px;font-size:17px}
-& .lv-step{min-width:132px}`,
+& .lv-add,& .lv-step{width:132px;height:52px;font-size:17px}`,
     big: `&{min-height:520px}${LARGE}${OVER_NAME}
 & .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin:24px 24px 18px}
 & .lv-words{flex:none;padding:0 36px 36px}
 & .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:calc(clamp(36px,8cqi,64px)*var(--long,1))}
 & .lv-plate{--most:42px;--pad:16px;--coin:16px;--coin-pad:12px;--beside:72px}
 & .lv-amount{padding-block:12px}
-& .lv-add,& .lv-step{height:60px;font-size:19px}
-& .lv-step{min-width:150px}`,
+& .lv-add,& .lv-step{width:140px;height:60px;font-size:19px}`,
     band: `&{min-height:clamp(420px,38vw,580px)}${BESIDE}${AT_END}
 & .lv-photo{margin-block:28px;margin-inline-end:28px}
 & .lv-words{padding:clamp(32px,4cqi,64px)}
 & .lv-name{font-size:72px;font-size:calc(clamp(44px,6cqi,92px)*var(--long,1))}
 & .lv-plate{--most:54px;--pad:20px;--coin:20px;--coin-pad:16px;--beside:calc(47cqi + 2*clamp(32px,4cqi,64px))}
 & .lv-amount{padding-block:16px}
-& .lv-add,& .lv-step{height:68px;font-size:21px}
-& .lv-step{min-width:170px}`,
+& .lv-add,& .lv-step{width:164px;height:68px;font-size:21px}`,
   },
 });
 
@@ -152,20 +149,50 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-amount{padding:8px var(--pad);font-size:min(var(--most),calc((100cqi - var(--beside) - 5px - 2*var(--pad) - 2*var(--coin-pad) - var(--coin)*var(--unit))/var(--ems)))}
 /* The band goes on under the frame: where its corner is cut round, nothing light shows between the two. */
 .lv-plate{background:linear-gradient(var(--bk-primary) 0 0) var(--band,left)/14.5px 100% no-repeat border-box,var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
-.lv-mine{background-size:18.5px 100%;border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 8px 10px -7px rgb(0 0 0/.6)}
+/* The strip runs over the car it says yes to, and over the year once nothing is left open. */
+.lv-mine{--year:104px;background-size:18.5px 100%;border-radius:18px;transition:background-size .5s cubic-bezier(.2,.8,.2,1);box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 8px 10px -7px rgb(0 0 0/.6)}
 /* A bar with a search of its own needs no second one beside the plate. */
-@media (min-width:1024px){.lv-mine{background-size:22.5px 100%}[data-store-root]:has([data-bar-search]) .lv-look-up{display:none}}
+@media (min-width:1024px){.lv-mine{--year:144px;background-size:22.5px 100%}[data-store-root]:has([data-bar-search]) .lv-look-up{display:none}}
 /* In the page's own column it lies flat: something stands right under it there. */
 [data-car-check] .lv-mine{box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 3px 8px -3px rgb(0 0 0/.3)}
+.lv-mine[data-yes="car"]{--year:130px;background-size:calc(100% - var(--year) - 1px) 100%}
+.lv-mine[data-yes="whole"]{background-size:100% 100%}
+[data-car-check] .lv-mine[data-yes]{box-shadow:0 3px 8px -3px rgb(0 0 0/.3)}
+.lv-mine>label{transition:opacity .15s}
+.lv-mine[data-yes]>.lv-car-field,.lv-mine[data-yes="whole"]>.lv-year-field{opacity:0}
+/* Beside the add button of a small panel; on the smallest phones the years need the strip's room. */
+.lv-fits{font-size:12px;font-size:clamp(10.5px,6.9cqi,12px)}
+@container (max-width:165px){.lv-fits>:first-child{width:18px}.lv-fits>:last-child{padding-inline:4px}}
+@container (max-width:150px){.lv-fits>[data-years]{display:none}}
+@media (min-width:1024px){.lv-fits{font-size:14px}}
+@container (max-width:250px){${foldsOver({ steps: ".lv-step", row: ".lv-wall>*", under: ".lv-fits", count: "44px", width: "108px", at: "top:0;inset-inline-start:0" })}}
+.lv-every{border-radius:16px;background-size:20px 100%}
+/* A car's name as large as its field has room for. */
+.lv-fitted{font-size:clamp(17px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15))),26px)}
+.lv-said{font-size:clamp(17px,calc((100cqi - 50px)/(var(--ems)*var(--bk-display-wide,1.15))),30px)}
+@media (min-width:1024px){.lv-mine[data-yes="car"]{--year:160px}.lv-fitted{font-size:clamp(20px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15))),34px)}.lv-said{font-size:clamp(20px,calc((100cqi - 62px)/(var(--ems)*var(--bk-display-wide,1.15))),40px)}}
+.lv-tick path{stroke-dasharray:1}
+[data-answered] .lv-names,[data-answered] .lv-one-car{display:none}
+[data-answered] .lv-else{display:inline}
 .lv-count{background:var(--bk-on-primary);color:var(--bk-primary)}
-.lv-sign{box-shadow:inset 0 0 0 4px var(--bk-success),inset 0 0 0 6px currentColor}
 .lv-sky::before{content:"";position:absolute;inset:0 0 -7rem;background:linear-gradient(to bottom,var(--bk-surface) calc(100% - 13rem),color-mix(in srgb,var(--bk-surface) 84%,transparent) calc(100% - 10.5rem),color-mix(in srgb,var(--bk-surface) 48%,transparent) calc(100% - 7rem),color-mix(in srgb,var(--bk-surface) 15%,transparent) calc(100% - 3.5rem),transparent)}
 .lv-road{background:var(--bk-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 .lv-dash{background:repeating-linear-gradient(90deg,var(--bk-surface-alt) 0 46px,transparent 46px 92px)}
+${UNFOLD}
 @keyframes lv-in{from{transform:translateX(var(--from,60%));opacity:0}}
 @keyframes lv-drive{from{transform:translateX(0)}to{transform:translateX(92px)}}
 @keyframes lv-zoom{from{transform:scale(1.14)}}
+@keyframes lv-yes{from{opacity:0;transform:translateX(var(--from,14px))}}
+@keyframes lv-pop{from{opacity:0;transform:scale(.5)}}
+@keyframes lv-late{from{opacity:0}}
+@keyframes lv-tick{from{stroke-dashoffset:1}}
 @media (prefers-reduced-motion:no-preference){
+.lv-fits{animation:lv-pop .32s cubic-bezier(.3,1.6,.5,1) both}
+.lv-yes>span{animation:lv-yes .35s .12s cubic-bezier(.2,.8,.2,1) both}
+/* The year crosses over from its own field only once the strip is there. */
+.lv-yes .lv-late{animation:lv-late .25s .28s both}
+.lv-said{transition:font-size .3s}
+.lv-yes .lv-tick path{animation:lv-tick .38s .3s ease-out both}
 .lv-in{animation:lv-in .8s cubic-bezier(.16,.9,.25,1) both}
 .lv-zoom{transform-origin:50% 75%;animation:lv-zoom 1.6s cubic-bezier(.16,.9,.25,1) both}
 .lv-drive{animation:lv-drive 1.4s linear infinite}

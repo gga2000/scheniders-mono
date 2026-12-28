@@ -94,7 +94,7 @@ const BUY = `
 @media (min-width:1024px){.vt-price{font-size:min(var(--most,28px),calc((100cqi - 14px - 14px*var(--unit))/var(--ems)))}.vt-unit{font-size:14px}.vt-step{min-width:132px}}
 @media (max-width:1023.98px){
 .vt-put{position:static}
-${foldsOver({ steps: ".vt-step", row: ".vt-buy", price: ".vt-cost", count: "44px", width: "calc(100% + 8px)" })}
+${foldsOver({ steps: ".vt-step", row: ".vt-buy", under: ".vt-cost", count: "44px", width: "calc(100% + 8px)" })}
 }
 ${UNFOLD}
 @keyframes vt-shot{14%{opacity:1}}`;

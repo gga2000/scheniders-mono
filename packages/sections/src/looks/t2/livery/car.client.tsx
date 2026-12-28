@@ -2,12 +2,14 @@
 
 // The number plate the shopper writes their car on, and what the shop
 // answers from the cars written on its products: at the top of the shop the
-// products that fit it, on a product page whether this one does. What the
-// lists do not say is a WhatsApp question to the shop, never a "no".
+// products that fit it, on a product page whether this one does, and there
+// the plate itself says yes. What the lists do not say is a WhatsApp question
+// to the shop, never a "no".
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { askCarFits, carLabel, carYears, readCarFits, suggestCars, writeCarFits, type CarFits } from "@scheniders/shared/car-fit";
+import { lineWidths } from "../../../helpers/name-width";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -15,8 +17,8 @@ import { buzz, useStill } from "../../t5/press";
 import { T2Icon } from "../icons";
 import { flow, latinDigits } from "../kit";
 import { Pic } from "../pic";
-import { FitSign, PricePlate } from "./plate";
-import { savedCar, sayCar, useCar, type Car } from "./use-car";
+import { PricePlate, Yes } from "./plate";
+import { sayCar, useCar, type Car } from "./use-car";
 
 const TEXT = {
   car: { ar: "سيارتك", en: "Your car", ku: "ئۆتۆمبێلەکەت" },
@@ -28,8 +30,9 @@ const TEXT = {
   ask_shop: { ar: "هلو، سيارتي {car}. شنو عندكم يركب عليها؟", en: "Hello, my car is a {car}. What do you have that fits it?", ku: "سڵاو، ئۆتۆمبێلەکەم {car}ە. چیتان هەیە بۆی بگونجێت؟" },
   ask_product: { ar: "هلو، «{product}» يركب على {car}؟", en: "Hello, does “{product}” fit a {car}?", ku: "سڵاو، «{product}» لەگەڵ {car} دەگونجێت؟" },
   fits: { ar: "يركب على {car}", en: "Fits {car}", ku: "لەگەڵ {car} دەگونجێت" },
+  fits_on: { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" },
   needs_year: { ar: "يركب على {car} {years}. اكتب الموديل ونتأكد.", en: "Fits {car} {years}. Add your year to be sure.", ku: "لەگەڵ {car} {years} دەگونجێت. مۆدێلەکەت بنووسە." },
-  other_years: { ar: "مكتوب لموديلات {years}.", en: "Listed for {years} models.", ku: "بۆ مۆدێلی {years} نووسراوە." },
+  other_years: { ar: "مكتوب لموديلات {years}.", en: "Listed for models {years}.", ku: "بۆ مۆدێلی {years} نووسراوە." },
   needs_model: { ar: "اكتب نوع السيارة هم، مثل {car}.", en: "Add the model too, like {car}.", ku: "جۆری ئۆتۆمبێلەکەش بنووسە، وەک {car}." },
   not_listed: { ar: "{car} مو بالقائمة.", en: "{car} isn't on the list.", ku: "{car} لە لیستەکەدا نییە." },
   ask_us: { ar: "اسألنا ونتأكد وياك.", en: "Ask us and we'll check.", ku: "لێمان بپرسە، بۆت دڵنیا دەبینەوە." },
@@ -54,7 +57,7 @@ const UNLOCKED = [18, 60, 18];
 // A field cuts at its line: this one has room for the tail of «سبورتج». Its hint
 // cuts at a shorter line that no class can change, so it is not cut downwards.
 const FIELD =
-  "-mt-1 w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.7] text-bk-ink outline-none placeholder:text-bk-ink placeholder:opacity-55 placeholder:[overflow:clip_visible] lg:text-[34px]";
+  "-mt-1 h-11 w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.7] text-bk-ink outline-none placeholder:text-bk-ink placeholder:opacity-55 placeholder:[overflow:clip_visible] lg:h-[58px] lg:text-[34px]";
 const FIELD_NAME = "block font-bk-body text-[13px] font-medium leading-[1.4] text-bk-ink-soft lg:text-[14px]";
 
 /** What stays free over the plate and under its list when the page moves for them. */
@@ -79,26 +82,42 @@ function useListInSight(open: boolean, plate: RefObject<HTMLElement | null>, lis
   }, [open, plate, list, still]);
 }
 
+/** What a product's list says yes to. */
+interface Answer {
+  car: string;
+  /** The years it is written for, while the shopper has not given theirs. */
+  years: string;
+}
+
 function Plate({
   own,
   locale,
   nameRef,
+  yesTo,
 }: {
   /** The shop's cars, offered before the common ones. */
   own: string[];
   locale: LocaleCode;
   nameRef: RefObject<HTMLInputElement | null>;
+  /** On a product page the plate says yes itself: its strip runs over the car,
+   *  and over the year once nothing is left open. */
+  yesTo?: (car: Car) => Answer | null;
 }) {
   const [car, save] = useCar();
   // "" = the list is open on the best known cars; null = it is closed.
   const [typed, setTyped] = useState<string | null>(null);
+  /** The field being written in: the answer never covers it. */
+  const [at, setAt] = useState<"car" | "year" | null>(null);
   const plate = useRef<HTMLDivElement | null>(null);
   const list = useRef<HTMLUListElement | null>(null);
+  const yearRef = useRef<HTMLInputElement | null>(null);
   /** The car as it was last said: a name that is left unchanged is not said again. */
   const said = useRef("");
   const name = car.name.trim();
   const offered = typed === null ? [] : suggestCars(typed, locale, OFFERED + 1, own).filter((c) => c !== name).slice(0, OFFERED);
   useListInSight(offered.length > 0, plate, list, useStill());
+  const yes = at === "car" ? null : (yesTo?.(car) ?? null);
+  const whole = yes !== null && !yes.years && at === null;
 
   const tell = (next: Car) => {
     said.current = next.name.trim();
@@ -116,20 +135,23 @@ function Plate({
     tell(next);
     buzz(UNLOCKED);
     setTyped(null);
-    nameRef.current?.blur();
+    // A yes that hangs on the year goes on to it.
+    if (yesTo?.(next)?.years) yearRef.current?.focus();
+    else nameRef.current?.blur();
   };
   const leave = (e: FocusEvent) => {
     if (e.relatedTarget instanceof Node && list.current?.contains(e.relatedTarget)) return;
     // The list is already closed when a car was picked from it.
     if (typed !== null && name !== said.current) tell(car);
     setTyped(null);
+    setAt((now) => (now === "car" ? null : now));
   };
 
   return (
     <div ref={plate} className="relative">
-      <div className={cn("lv-plate lv-mine flex h-[84px] items-stretch overflow-hidden lg:h-[100px]", readsRtl(locale) && "[--band:right]")}>
+      <div data-yes={yes ? (whole ? "whole" : "car") : undefined} className={cn("lv-plate lv-mine relative flex h-[84px] items-stretch overflow-hidden lg:h-[100px]", readsRtl(locale) && "[--band:right]")}>
         <span aria-hidden="true" className="w-4 bg-bk-primary lg:w-5" />
-        <label className="flex min-w-0 flex-1 cursor-text flex-col justify-center px-4">
+        <label className="lv-car-field flex min-w-0 flex-1 cursor-text flex-col justify-center px-4 [container-type:inline-size]">
           <span className={FIELD_NAME}>{say("car", locale)}</span>
           <input
             ref={nameRef}
@@ -142,29 +164,48 @@ function Plate({
             onFocus={(e) => {
               said.current = name;
               setTyped("");
+              setAt("car");
               e.target.select();
             }}
             onBlur={leave}
             onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className={cn(FIELD, "placeholder:text-[clamp(15px,4.8vw,20px)] placeholder:font-medium lg:placeholder:text-[25px]")}
+            style={name ? ({ "--ems": lineWidths(name, 1)[0] } as CSSProperties) : undefined}
+            className={cn(FIELD, name && "lv-fitted", "placeholder:text-[clamp(15px,4.8vw,20px)] placeholder:font-medium lg:placeholder:text-[25px]")}
           />
         </label>
-        <label className="flex w-[104px] shrink-0 cursor-text flex-col justify-center border-s-[2.5px] border-bk-ink px-3 lg:w-[144px] lg:px-4">
+        <label className="lv-year-field flex w-[var(--year)] shrink-0 cursor-text flex-col justify-center border-s-[2.5px] border-bk-ink px-3 lg:px-4">
           <span className={FIELD_NAME}>{say("year", locale)}</span>
           <input
+            ref={yearRef}
             type="text"
             inputMode="numeric"
             value={car.year}
             maxLength={4}
             autoComplete="off"
             enterKeyHint="done"
-            placeholder={say("year_hint", locale)}
-            onChange={(e) => save({ ...car, year: latinDigits(e.target.value).replace(/\D/g, "") })}
+            placeholder={yes?.years || say("year_hint", locale)}
+            onFocus={(e) => {
+              setAt("year");
+              e.target.select();
+            }}
+            onBlur={() => setAt((now) => (now === "year" ? null : now))}
+            onChange={(e) => {
+              const year = latinDigits(e.target.value).replace(/\D/g, "");
+              save({ ...car, year });
+              // A whole year is an answer: the keyboard gives it room.
+              if (year.length === 4) e.target.blur();
+            }}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className={cn(FIELD, "tabular-nums placeholder:text-[clamp(14px,4.1vw,16.5px)] placeholder:font-medium lg:placeholder:text-[23px]")}
+            className={cn(FIELD, "tabular-nums placeholder:text-[clamp(14px,4.1vw,16.5px)] lg:placeholder:text-[23px]", yes?.years ? "placeholder:text-[clamp(13px,3.7vw,15px)] placeholder:font-bold placeholder:opacity-100 lg:placeholder:text-[17px]" : "placeholder:font-medium")}
           />
         </label>
+        {yes && (
+          // It lies over the fields, which still say it all to a screen reader; a tap opens them again.
+          <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => nameRef.current?.focus()} className={cn("lv-yes absolute inset-y-0 start-0 flex items-center ps-4 text-start lg:ps-5", whole ? "end-0 pe-4 lg:pe-5" : "end-[var(--year)] pe-3")}>
+            <Yes over={say("fits_on", locale)} car={yes.car} year={whole ? car.year : ""} end={whole && <span className="lv-late font-bold underline underline-offset-4">{say("change", locale)}</span>} />
+          </button>
+        )}
       </div>
       {offered.length > 0 && (
         <ul ref={list} onBlur={leave} className="absolute inset-x-0 top-full z-10 mt-2 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-1.5 rounded-[20px] bg-bk-surface-alt p-2 shadow-[0_28px_56px_-18px_rgb(0_0_0/.55),0_0_0_1px_rgb(0_0_0/.06)]">
@@ -373,38 +414,26 @@ export function CarHome({
 
 /* ── A product page ────────────────────────────────────────────────── */
 
-/** What the list says to a car it does not simply name. */
+/** The list's yes to a car, or null when it has none for it. */
+function yesOf(fits: CarFits, car: Car, locale: LocaleCode): Answer | null {
+  if (!car.name.trim()) return null;
+  const answer = askCarFits(fits, car);
+  if (answer.is !== "fits" && answer.is !== "needs_year") return null;
+  return { car: carLabel(car.name, locale), years: answer.is === "needs_year" ? carYears(answer.fit, locale) : "" };
+}
+
+/** What the list says to a car it has no yes for. */
 function lineFor(fits: CarFits, car: Car, locale: LocaleCode, canAsk: boolean): string {
   const answer = askCarFits(fits, car);
-  switch (answer.is) {
-    case "fits":
-      return "";
-    case "needs_year":
-      return say("needs_year", locale, { car: carLabel(answer.fit.car, locale), years: carYears(answer.fit, locale) });
-    case "needs_model":
-      return say("needs_model", locale, { car: carLabel(answer.fits[0].car, locale) });
-    default: {
-      const line = answer.is === "other_years" ? say("other_years", locale, { years: carYears(answer.fit, locale) }) : say("not_listed", locale, { car: written(car, locale) });
-      return canAsk ? `${line} ${say("ask_us", locale)}` : line;
-    }
-  }
+  if (answer.is === "needs_model") return say("needs_model", locale, { car: carLabel(answer.fits[0].car, locale) });
+  const line = answer.is === "other_years" ? say("other_years", locale, { years: carYears(answer.fit, locale) }) : say("not_listed", locale, { car: written(car, locale) });
+  return canAsk ? `${line} ${say("ask_us", locale)}` : line;
 }
 
-function Sign({ fits, car, locale, action }: { fits: CarFits; car: Car; locale: LocaleCode; action?: ReactNode }) {
-  const answer = askCarFits(fits, car);
-  return (
-    <FitSign className="min-h-[84px] lg:min-h-[100px]" note={answer.is === "fits" && answer.fit ? carYears(answer.fit, locale) : undefined} action={action}>
-      {say("fits", locale, { car: written(car, locale) })}
-    </FitSign>
-  );
-}
-
-const fitsNow = (fits: CarFits | null, car: Car): boolean => fits !== null && car.name.trim() !== "" && askCarFits(fits, car).is === "fits";
-
-/** Right over the page's own button. The plate, and under it what the list says
- *  to the car on it. A shopper whose car is known already reads the answer in
- *  the plate's place. The way to the shop's chat is there only once the list has
- *  nothing to say to their car, and never as loud as the button under it. */
+/** Right over the page's own button. The plate says yes itself; what the list
+ *  has to say to any other car stands under it. The way to the shop's chat is
+ *  there only once the list has nothing to say to their car, and never as loud
+ *  as the button under it. */
 export function CarCheck({
   cars,
   product,
@@ -426,59 +455,24 @@ export function CarCheck({
   const nameRef = useRef<HTMLInputElement | null>(null);
   const fits = useMemo(() => readCarFits(cars), [cars]);
   const own = useMemo(() => (fits && fits !== "all" ? fits.map((f) => f.car) : []), [fits]);
-  // Told by the car the page opened with, not by the one being typed: the plate
-  // never goes away under the shopper's fingers.
-  const [known, setKnown] = useState(false);
-  useEffect(() => setKnown(fitsNow(fits, savedCar())), [fits]);
-  const change = useRef(false);
-  useEffect(() => {
-    if (known || !change.current) return;
-    change.current = false;
-    nameRef.current?.focus();
-  }, [known]);
   const typed = car.name.trim() !== "";
-  const answered = fitsNow(fits, car);
-
-  if (fits && known && answered) {
-    return (
-      <div className={cn("space-y-2.5", flow(locale))}>
-        <Sign
-          fits={fits}
-          car={car}
-          locale={locale}
-          action={
-            <button
-              type="button"
-              onClick={() => {
-                change.current = true;
-                setKnown(false);
-              }}
-              className="-my-2 ms-auto min-h-12 shrink-0 font-bk-body text-[15px] font-bold underline underline-offset-4"
-            >
-              {say("change", locale)}
-            </button>
-          }
-        />
-        {children}
-      </div>
-    );
-  }
-  const line = fits && typed ? lineFor(fits, car, locale, whatsapp !== null) : "";
+  const yes = fits && yesOf(fits, car, locale);
+  const line = fits && typed && !yes ? lineFor(fits, car, locale, whatsapp !== null) : "";
   const unanswered = typed && (!fits || ["not_listed", "other_years"].includes(askCarFits(fits, car).is));
   return (
-    <div className={cn("space-y-2.5", flow(locale))}>
-      <Plate own={own} locale={locale} nameRef={nameRef} />
+    <div data-answered={yes ? "" : undefined} className={flow(locale)}>
+      <Plate own={own} locale={locale} nameRef={nameRef} yesTo={fits ? (asked) => yesOf(fits, asked, locale) : undefined} />
       <div role="status">
-        {fits && answered && <Sign fits={fits} car={car} locale={locale} />}
-        {line && <p className="rounded-2xl bg-bk-surface-alt px-5 py-4 font-bk-body text-[17px] font-medium leading-[1.7] text-bk-ink">{line}</p>}
+        {yes && <span className="sr-only">{yes.years ? say("needs_year", locale, { car: yes.car, years: yes.years }) : say("fits", locale, { car: `${yes.car} ${car.year}`.trim() })}</span>}
+        {line && <p className="mt-3 font-bk-body text-[17px] font-medium leading-[1.7] text-bk-ink">{line}</p>}
       </div>
       {whatsapp && unanswered && (
-        <a {...chat(whatsapp, say("ask_product", locale, { product, car: written(car, locale) }))} className={cn(ACT, SECOND)}>
+        <a {...chat(whatsapp, say("ask_product", locale, { product, car: written(car, locale) }))} className={cn(ACT, SECOND, "mt-3")}>
           <span data-i18n-field="cta_label_i18n">{cta}</span>
           <Arrow locale={locale} />
         </a>
       )}
-      {!fits && !typed && <p className="font-bk-body text-[15px] leading-relaxed text-bk-ink">{say("no_list", locale)}</p>}
+      {!fits && !typed && <p className="mt-2.5 font-bk-body text-[15px] leading-relaxed text-bk-ink">{say("no_list", locale)}</p>}
       {children}
     </div>
   );

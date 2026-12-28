@@ -10,7 +10,7 @@
 
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { resolveProductAttributes, type ProductAttributeDef } from "@scheniders/shared";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { drawInTestBrowser } from "./_every-section";
@@ -74,31 +74,79 @@ afterEach(() => {
 describe("a product page", () => {
   const check = (product: Product, over: Partial<SectionRenderContext> = {}) => draw(car_check, { product, ...over });
   const plate = () => screen.queryByLabelText<HTMLInputElement>("سيارتك");
+  const year = () => screen.getByLabelText<HTMLInputElement>("الموديل");
+  /** How far the plate's own strip runs, and what stands on it. */
+  const filled = (page: Element) => page.querySelector<HTMLElement>(".lv-mine")?.dataset.yes;
+  const lid = (page: Element) => page.querySelector<HTMLElement>(".lv-yes");
   const answer = (page: Element) => page.querySelector("[role=status]")?.textContent;
   const chat = (page: Element) => page.querySelector('a[href^="https://wa.me/"]');
+  const carsLine = (list: Element | null) => list?.querySelector("summary .lv-names")?.textContent;
 
   it("says it fits, with the years, once the shopper writes a car on the list", () => {
     const page = check(MATS);
     expect(answer(page)).toBe("");
     fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "سبورتاج" } });
     expect(answer(page)).toBe("يركب على كيا سبورتج 2016 لحد 2022. اكتب الموديل ونتأكد.");
-    fireEvent.change(screen.getByLabelText("الموديل"), { target: { value: "٢٠١٨" } });
-    expect(answer(page)).toBe("يركب على كيا سبورتج 20182016 لحد 2022");
+    fireEvent.change(year(), { target: { value: "٢٠١٨" } });
+    expect(answer(page)).toBe("يركب على كيا سبورتج 2018");
     // The plate stays under the shopper's fingers.
     expect(plate()?.value).toBe("سبورتاج");
   });
 
-  it("answers in the plate's place when the car is known already, and lets the shopper change it", async () => {
+  it("fills the plate as far as the list says yes: the car, and the year once it is written", () => {
+    const page = check(MATS);
+    expect(filled(page)).toBeUndefined();
+    fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "كيا سبورتج" } });
+    expect(filled(page)).toBe("car");
+    expect(lid(page)?.querySelector(".lv-said")?.textContent).toBe("كيا سبورتج");
+    // The years it is written for stand where the shopper's own goes.
+    expect(year().placeholder).toBe("2016 لحد 2022");
+    fireEvent.change(year(), { target: { value: "2018" } });
+    expect(filled(page)).toBe("whole");
+    expect(lid(page)?.querySelector(".lv-said")?.textContent).toBe("كيا سبورتج 2018");
+    // Nothing is left to say in a line of its own, nor the car twice.
+    expect(page.querySelector("[role=status] p:not(.sr-only)")).toBeNull();
+    expect(page.querySelector("[data-answered]")).not.toBeNull();
+    fireEvent.change(year(), { target: { value: "2010" } });
+    expect(filled(page)).toBeUndefined();
+    expect(lid(page)).toBeNull();
+  });
+
+  it("goes on to the year when the car picked hangs on it, and lets go of it at the fourth digit", () => {
+    const page = check(MATS);
+    const car = screen.getByLabelText("سيارتك");
+    act(() => car.focus());
+    fireEvent.click(screen.getByRole("button", { name: "كيا سبورتج" }));
+    expect(document.activeElement).toBe(year());
+    fireEvent.change(year(), { target: { value: "201" } });
+    expect(document.activeElement).toBe(year());
+    fireEvent.change(year(), { target: { value: "2018" } });
+    expect(document.activeElement).not.toBe(year());
+    expect(filled(page)).toBe("whole");
+    // A car without years is answered by the tap alone.
+    cleanup();
+    window.localStorage.clear();
+    const box = check(part("box", "صندوق", "نيسان باترول"));
+    act(() => screen.getByLabelText("سيارتك").focus());
+    fireEvent.click(screen.getByRole("button", { name: "نيسان باترول" }));
+    expect(filled(box)).toBe("whole");
+    expect(document.activeElement).not.toBe(year());
+  });
+
+  it("answers at once when the car is known already, and a tap on the answer opens the plate again", () => {
     drive("كيا سبورتج", "2020");
     const page = check(MATS);
-    expect(page.querySelector(".lv-sign")?.textContent).toBe("يركب على كيا سبورتج 20202016 لحد 2022غيّرها");
-    expect(plate()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "غيّرها" }));
-    expect(plate()?.value).toBe("كيا سبورتج");
+    expect(filled(page)).toBe("whole");
+    fireEvent.click(lid(page) as HTMLElement);
     expect(document.activeElement).toBe(plate());
+    // Never a cover over the field that is being written in.
+    expect(filled(page)).toBeUndefined();
+    expect(plate()?.value).toBe("كيا سبورتج");
+    act(() => plate()?.blur());
+    expect(filled(page)).toBe("whole");
     // Another product reads another answer: here the plate and what to do next.
     cleanup();
-    check(BULBS);
+    expect(filled(check(BULBS))).toBeUndefined();
     expect(plate()?.value).toBe("كيا سبورتج");
   });
 
@@ -134,7 +182,7 @@ describe("a product page", () => {
 
   it("answers for every car without asking for one", () => {
     const page = check(HOLDER);
-    expect(page.querySelector(".lv-sign")?.textContent).toBe("يركب على كل السيارات");
+    expect(page.querySelector(".lv-every")?.textContent).toBe("يركب على كل السيارات");
     expect(page.querySelector("h2")).toBeNull();
     expect(plate()).toBeNull();
   });
@@ -143,12 +191,12 @@ describe("a product page", () => {
     drive("كيا سبورتج", "2020");
     const page = check({ ...MATS, stock_quantity: 0 });
     expect(plate()).toBeNull();
-    expect(page.querySelector("h2, .lv-sign, [role=status]")).toBeNull();
-    expect(page.querySelector("summary")?.textContent).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان");
+    expect(page.querySelector("h2, .lv-mine, .lv-every, [role=status]")).toBeNull();
+    expect(carsLine(page)).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان");
     cleanup();
     expect(check({ ...SPRAY, stock_quantity: 0 }).querySelector("section")).toBeNull();
     cleanup();
-    expect(check({ ...HOLDER, stock_quantity: 0 }).querySelector(".lv-sign")?.textContent).toBe("يركب على كل السيارات");
+    expect(check({ ...HOLDER, stock_quantity: 0 }).querySelector(".lv-every")?.textContent).toBe("يركب على كل السيارات");
   });
 
   it("works from the list in a shop without a number, and shows nothing with neither", () => {
@@ -165,10 +213,10 @@ describe("a product page", () => {
       cleanup();
       return check(part("p", "قطعة", cars)).querySelector("details");
     };
-    const line = (cars: string) => list(cars)?.querySelector("summary")?.textContent;
+    const line = (cars: string) => carsLine(list(cars));
     const mats = list("كيا سبورتج 2016 لحد 2022، هيونداي توسان من 2018");
     // The words of one car never part at the end of a line.
-    expect(mats?.querySelector("summary")?.textContent).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان");
+    expect(carsLine(mats)).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان");
     expect([...(mats?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual(["كيا سبورتج2016 لحد 2022", "هيونداي توسانمن 2018"]);
     // One car over the two is written out: a number would take its room.
     expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا")).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان، تويوتا\u00a0كورولا");
@@ -267,11 +315,30 @@ describe("a card", () => {
   const grid = () => draw(product_grid, {}, { look_id: "t2_livery" });
   const card = (page: Element, name: string) => [...page.querySelectorAll("article")].find((a) => a.textContent?.includes(name));
 
-  it("says it fits the shopper's car, on that car's parts only", async () => {
+  const mark = (page: Element, name: string) => card(page, name)?.querySelector("[data-fits-my-car]");
+
+  it("says it fits, on every part that does: that car's own and those for all cars", async () => {
     drive("كيا سبورتج", "2020");
     const page = grid();
-    await waitFor(() => expect(card(page, "دعاسات")?.textContent).toContain("يركب على سيارتك"));
-    for (const other of ["حامل موبايل", "لايتات", "رشاش"]) expect(card(page, other)?.textContent).not.toContain("يركب على سيارتك");
+    await waitFor(() => expect(mark(page, "دعاسات")?.textContent).toContain("يركب على سيارتك"));
+    expect(mark(page, "حامل موبايل")?.textContent).toContain("يركب على سيارتك");
+    // Another car's part, and one with no cars written on it, say nothing.
+    for (const other of ["لايتات", "رشاش"]) expect(mark(page, other)).toBeNull();
+  });
+
+  it("names the years it fits while the shopper's own is not known", async () => {
+    drive("كيا سبورتج");
+    const page = grid();
+    await waitFor(() => expect(mark(page, "دعاسات")?.querySelector("bdi")?.textContent).toBe("2016-2022"));
+    expect(mark(page, "حامل موبايل")?.querySelector("bdi")).toBeNull();
+    cleanup();
+    drive("هيونداي توسان");
+    const other = grid();
+    await waitFor(() => expect(mark(other, "دعاسات")?.querySelector("bdi")?.textContent).toBe("من 2018"));
+  });
+
+  it("marks nothing before a car is written", () => {
+    expect(grid().querySelector("[data-fits-my-car]")).toBeNull();
   });
 
   it("asks for the details only for a look whose card reads them", () => {

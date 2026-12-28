@@ -71,7 +71,7 @@ export const WORKSHOP_PARTS = `
 .ws-put,.ws-put>*{height:var(--put)}
 .ws-put>*{width:var(--put)}
 .ws-price{font-size:min(var(--most),calc((100cqi - 12px - 11px*var(--unit))/var(--ems)))}
-${foldsOver({ steps: ".ws-put>.ws-step", row: ".ws-buy", price: ".ws-cost", count: "var(--put)" })}
+${foldsOver({ steps: ".ws-put>.ws-step", row: ".ws-buy", under: ".ws-cost", count: "var(--put)" })}
 @media (min-width:1024px){.ws-buy{--put:60px;--most:30px}}
 /* A shop's own photo: printed on paper and hung, never laid bare on the board. */
 .ws-print{position:absolute;inset:6% 4% 2%;background:${PAPER};box-shadow:0 1px 1px rgb(0 0 0/.22),0 14px 20px -12px rgb(0 0 0/.5)}

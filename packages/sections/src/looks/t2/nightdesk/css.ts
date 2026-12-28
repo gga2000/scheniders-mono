@@ -99,7 +99,7 @@ article>.nd-words>:not(div,.nd-edge){grid-column:2;grid-row:2}
 article>.nd-words:has(>div>p+p)>:not(div,.nd-edge){grid-row:2/span 2}
 .nd-words>.nd-put{position:static;min-width:44px;min-height:44px}
 .nd-words>.nd-put>.nd-add{position:relative;z-index:10}
-${foldsOver({ steps: ".nd-step", row: ".nd-words", price: ".nd-name~p", count: "44px", width: "calc(100% - 32px)", foot: "20px", side: "16px" })}
+${foldsOver({ steps: ".nd-step", row: ".nd-words", under: ".nd-name~p", count: "44px", width: "calc(100% - 32px)", at: "bottom:20px;inset-inline-end:16px" })}
 }
 ${UNFOLD}`;
 
