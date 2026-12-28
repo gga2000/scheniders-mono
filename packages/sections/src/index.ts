@@ -144,6 +144,7 @@ export type {
   SectionDefinition,
   SectionNeeds,
   SectionRenderContext,
+  ShopShelves,
   AnySectionDefinition,
 } from "./_types";
 export type {

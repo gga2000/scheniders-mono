@@ -1,12 +1,12 @@
 // =====================================================================
 // Store template — Volt («فولت»)
 // =====================================================================
-// For phones and electronics. The page is a set of loose tiles on a cool
-// silver ground, like parts laid out on a bench: one device fills the
-// first tile with its own numbers under it, the shop's sections are tiles
-// of different sizes, the price is the biggest thing on every product,
-// and any two devices can be put face to face with every fact lined up.
-// Vermilion is kept for buying and for one tile.
+// For phones and electronics. The page is a set of tiles on a cool silver
+// ground, and the first two are the phone itself: its flash lights a dark
+// room under the shopper's finger, and its home screen holds the shop's
+// categories as folders that open where they stand. The price is the biggest
+// thing on every product, and any two devices can be put face to face with
+// every fact lined up. Vermilion is kept for buying and for the wallpaper.
 //
 // Honesty: every number on the stage and in the comparison is the
 // product's own; the opening photo leaves by itself once the shop sells
@@ -29,8 +29,8 @@ export const voltTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "فولت", en: "Volt" },
     description_i18n: {
-        ar: "للموبايلات والإلكترونيات: جهاز واحد يملي الشاشة ويا أرقامه، أقسام بمربعات بأحجام مختلفة، ومقارنة بين أي جهازين.",
-        en: "For phones and electronics: one device fills the screen with its numbers, sections as tiles of mixed sizes, and any two devices compared side by side.",
+        ar: "للموبايلات والإلكترونيات: فلاش يشغّله الزبون بإصبعه، وتصنيفات مثل فولدرات الموبايل، ومقارنة بين أي جهازين.",
+        en: "For phones and electronics: a flash the shopper lights with a finger, categories as folders on a phone's home screen, and any two devices compared side by side.",
     },
     brand_kit: {
         colors: {

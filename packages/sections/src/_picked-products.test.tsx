@@ -77,7 +77,7 @@ const shop = (over: Partial<SectionRenderContext> = {}): SectionRenderContext =>
   runtime: { ...productRuntime, page_id: "home" },
   products: FIRST_OF_THE_SHOP,
   categories: [{ id: "c1", name: "أجهزة", slug: "devices" }],
-  category_product_ids: { c1: FIRST_OF_THE_SHOP.map((p) => p.id) },
+  category_product_ids: { c1: [...FIRST_OF_THE_SHOP, ...PICKED].map((p) => p.id) },
   ...over,
 });
 

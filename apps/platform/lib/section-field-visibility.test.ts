@@ -57,6 +57,13 @@ describe("isFieldRelevant — the product page", () => {
         expect(isFieldRelevant("low_stock_threshold", { look: "stage" }, gallery)).toBe(false);
         expect(isFieldRelevant("low_stock_threshold", { look: "stage" }, ["low_stock_threshold", "layout"])).toBe(true);
     });
+
+    it("offers the colours' photos and the last pieces only for rows of colours and sizes", () => {
+        const picker = ["layout", "show_oos", "low_stock_threshold", "colour_photos"];
+        const shown = (layout: string) => picker.filter((key) => isFieldRelevant(key, { layout }, picker));
+        expect(shown("axes")).toEqual(picker);
+        expect(shown("buttons")).toEqual(["layout", "show_oos"]);
+    });
 });
 
 describe("isFieldRelevant — an opening with the template's own scene", () => {

@@ -133,6 +133,15 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // pdp_variants: only the rows of colours and sizes show the colours'
+        // photos and how many are left.
+        switchKey: "colour_photos",
+        rules: {
+            colour_photos: (s) => s.layout === "axes",
+            low_stock_threshold: (s) => s.layout === "axes",
+        },
+    },
+    {
         // pdp_gallery: only the oldest look puts the stock on the photo.
         switchKey: "letter_without_photo",
         rules: {

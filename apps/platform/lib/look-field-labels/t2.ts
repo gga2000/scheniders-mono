@@ -70,6 +70,7 @@ export const T2_LABELS: LookLabels = {
         show_shortcuts: { en: "Line to the size or the comparison", ar: "سطر يودّي للقياس أو المقارنة", ku: "دێڕێک بەرەو قەبارە یان بەراورد" },
         slide_count: { en: "How many products", ar: "عدد المنتجات", ku: "ژمارەی بەرهەمەکان" },
         torch: { en: "Flashlight the shopper can switch on", ar: "فلاش يشغّله الزبون", ku: "فلاشێک کە کڕیار دەیکاتەوە" },
+        wallpaper_url: { en: "Wallpaper", ar: "خلفية الشاشة", ku: "پاشبنەمای شاشە" },
     },
     options: {
         agree: { en: "Ticked order", ar: "طلب مأكّد", ku: "داواکاری پشتڕاستکراو" },
@@ -123,14 +124,30 @@ export const T2_LABELS: LookLabels = {
                 },
             },
         },
-        bento_links: DOORS,
+        bento_links: {
+            ...DOORS,
+            image_url: {
+                help: {
+                    en: "Covers the whole folder. Left empty, its products show in it.",
+                    ar: "تغطّي الفولدر كله. إذا خلّيتها فاضية تطلع بيه صور منتجاته.",
+                    ku: "هەموو فۆڵدەرەکە دادەپۆشێت. ئەگەر بەتاڵ بێت، وێنەی بەرهەمەکانی تێدا دەردەکەون.",
+                },
+            },
+            wallpaper_url: {
+                help: {
+                    en: "The picture behind the folders. Left empty, the template's desert shows in your brand colour.",
+                    ar: "الصورة ورا الفولدرات. إذا خلّيتها فاضية تطلع صحراء القالب بلون متجرك.",
+                    ku: "وێنەی پشت فۆڵدەرەکان. ئەگەر بەتاڵ بێت، بیابانی قاڵبەکە بە ڕەنگی فرۆشگاکەت دەردەکەوێت.",
+                },
+            },
+        },
         spec_compare: {
             product_ids: {
                 label: { en: "Products to compare", ar: "المنتجات اللي تنقارن", ku: "بەرهەمەکانی بەراورد" },
                 help: {
-                    en: "Two or more, compared by the specs on their product pages. Left empty, your products in stock show.",
-                    ar: "اثنين أو أكثر، والمقارنة من مواصفاتهم بصفحة المنتج. إذا خلّيتها فاضية تطلع المنتجات المتوفرة.",
-                    ku: "دوو یان زیاتر، بە تایبەتمەندییەکانی پەڕەی بەرهەم بەراورد دەکرێن. ئەگەر بەتاڵ بێت، بەرهەمە بەردەستەکانت دەردەکەون.",
+                    en: "Two or more, compared by the specs on their product pages. Left empty, two of one category show first.",
+                    ar: "اثنين أو أكثر، والمقارنة من مواصفاتهم بصفحة المنتج. إذا خلّيتها فاضية يطلعون أول اثنين من نفس التصنيف.",
+                    ku: "دوو یان زیاتر، بە تایبەتمەندییەکانی پەڕەی بەرهەم بەراورد دەکرێن. ئەگەر بەتاڵ بێت، سەرەتا دووان لە یەک پۆل دەردەکەون.",
                 },
             },
         },

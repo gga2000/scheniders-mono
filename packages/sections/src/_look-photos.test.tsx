@@ -27,7 +27,7 @@ describe("photos in the tech looks", () => {
   it.each(["t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"])("%s: a shop's own photo fills its card", (id) => {
     const Card = lookGrid(id)!.Card;
     for (const index of [0, 1, 5]) {
-      const card = (url: string) => renderToStaticMarkup(<Card product={product(url)} locale="ar" index={index} priority={false} />);
+      const card = (url: string) => renderToStaticMarkup(<Card product={product(url)} locale="ar" index={index} priority={false} />).replace(/<style.*?<\/style>/gs, "");
       const photo = (url: string) => card(url).match(/<img[^>]*>/)?.[0] ?? "";
       // Drawn a little larger than whole, and cut by a box of its own: no gap beside it, and nothing over the words.
       expect(photo(OWN)).toMatch(/scale\(calc\(1\/\(1 - var\(--photo-crop,0\.[12]/);

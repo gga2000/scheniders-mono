@@ -5,7 +5,7 @@
 // the light stands (--x, --y and its size --r, on the slide); the dark photo,
 // the words and the tiles read it in Volt's CSS.
 
-import { useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { buzz, clamp, useFrames, useStill } from "../../t5/press";
 
 /** How far the light stays behind: a slow walk out of the flash, then close to the finger. In milliseconds. */
@@ -25,7 +25,7 @@ export interface Torch {
   /** The shopper has moved the light at least once. */
   moved: boolean;
   toggle: () => void;
-  /** Goes on the photo's box: the finger, or the mouse, moves the light. */
+  /** Goes on the photo's box: the light jumps to the finger that comes down, and walks with the mouse. */
   hold: { onPointerDown: (e: PointerEvent) => void; onPointerMove: (e: PointerEvent) => void };
 }
 
@@ -63,6 +63,46 @@ export function useTorch({
     return far > THERE;
   });
 
+  const place = useCallback(
+    (x: number, y: number) => {
+      const box = room.current?.getBoundingClientRect();
+      if (!box) return;
+      to.current = { ...to.current, x: x - box.left, y: y - box.top };
+      behind.current = FOLLOW;
+      setMoved(true);
+      wake.current();
+    },
+    [room, wake],
+  );
+
+  // A finger that moves. At the top of the page there is nothing to scroll to
+  // above, so a thumb that goes down there is for the light alone: left to the
+  // browser, the gesture would be taken for a scroll and the light would stay
+  // behind. Any other gesture scrolls, with the light under the finger.
+  useEffect(() => {
+    const box = room.current;
+    if (!lit || !box) return;
+    let from: number | null = null;
+    let forLight = false;
+    const down = (e: TouchEvent) => {
+      from = e.touches[0].clientY;
+      forLight = false;
+    };
+    const move = (e: TouchEvent) => {
+      const finger = e.touches[0];
+      if (from !== null) forLight = window.scrollY <= 0 && finger.clientY > from;
+      from = null;
+      if (forLight && e.cancelable) e.preventDefault();
+      place(finger.clientX, finger.clientY);
+    };
+    box.addEventListener("touchstart", down, { passive: true });
+    box.addEventListener("touchmove", move, { passive: false });
+    return () => {
+      box.removeEventListener("touchstart", down);
+      box.removeEventListener("touchmove", move);
+    };
+  }, [lit, room, place]);
+
   const toggle = () => {
     const box = room.current?.getBoundingClientRect();
     if (!box) return;
@@ -85,12 +125,7 @@ export function useTorch({
   };
 
   const follow = (e: PointerEvent) => {
-    const box = room.current?.getBoundingClientRect();
-    if (!lit || !box) return;
-    to.current = { ...to.current, x: e.clientX - box.left, y: e.clientY - box.top };
-    behind.current = FOLLOW;
-    if (!moved) setMoved(true);
-    wake.current();
+    if (lit) place(e.clientX, e.clientY);
   };
 
   return { lit, moved, toggle, hold: { onPointerDown: follow, onPointerMove: follow } };

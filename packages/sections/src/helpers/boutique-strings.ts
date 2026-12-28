@@ -12,6 +12,7 @@ import type { LocaleCode } from "@scheniders/shared";
 const STRINGS = {
   left_in_size: { ar: "باقي {count} من هذا الاختيار", en: "{count} left in this choice", ku: "{count} ماوە لەم هەڵبژاردنە" },
   unavailable: { ar: "{label} مو متوفر", en: "{label} is not available", ku: "{label} بەردەست نییە" },
+  choose: { ar: "اختار", en: "Choose", ku: "دیاری بکە" },
   choose_first: { ar: "اختار {label} أول.", en: "Choose {label} first.", ku: "سەرەتا {label} دیاری بکە." },
   an_option: { ar: "الخيار", en: "an option", ku: "هەڵبژاردەیەک" },
   added: { ar: "انضاف للسلة", en: "Added to cart", ku: "خرایە ناو سەبەتە" },

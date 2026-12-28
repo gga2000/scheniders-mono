@@ -95,6 +95,9 @@ export interface SectionRenderContext {
   };
 }
 
+/** The shop's categories and the products in each. */
+export type ShopShelves = Pick<SectionRenderContext, "categories" | "category_product_ids">;
+
 /** A question the shop answered and chose to show. */
 export interface ProductQuestion {
   id: string;
@@ -217,9 +220,10 @@ export interface SectionDefinition<Props> {
    * where the pick is a link), read off the stored props as they are. A route
    * loads part of a big catalogue, so it reads these as well (`pagePicks`)
    * and a pick shows whatever the size of the shop. `commerce` is the shop's
-   * settings, for a pick that lives there (the free gift).
+   * settings, for a pick that lives there (the free gift); `shelves` its
+   * categories and what stands in each, for a section that opens them.
    */
-  picks?: (rawProps: unknown, commerce?: StoreConfigV2["commerce"] | null) => string[];
+  picks?: (rawProps: unknown, commerce?: StoreConfigV2["commerce"] | null, shelves?: ShopShelves) => string[];
   /**
    * The section draws products to scale from their real size: a shop whose
    * look has one is asked for the size on each product (the platform's

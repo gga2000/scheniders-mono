@@ -14,16 +14,46 @@ interface Row {
   descAr: string;
   descEn: string;
   facts: Fact[];
-  colours?: [ar: string, en: string, hex: string][];
+  /** `photo`: the same product in that colour. */
+  colours?: [ar: string, en: string, hex: string, photo?: string][];
   /** Width, depth, height in cm. */
   size?: [number, number, number];
   /** The cars it fits, as a shop writes them on a product. */
   fits?: [ar: string, en: string];
 }
 
+/** The starter category each product stands in, so a new shop opens with its
+ *  shelves filled. The categories are the look's own
+ *  (apps/platform/lib/store-templates/t2). */
+const SHELVES: Record<string, Record<string, string[]>> = {
+  t2_volt: { phones: ["phone", "phone-night", "tablet"], audio: ["headphones", "earbuds", "speaker"], wearables: ["watch"], accessories: ["powerbank", "charger"] },
+  t2_nightdesk: {
+    "gaming-pcs": ["tower"],
+    monitors: ["monitor"],
+    keyboards: ["keyboard"],
+    mice: ["mouse"],
+    headsets: ["headset", "mic"],
+    chairs: ["chair"],
+    controllers: ["controller"],
+  },
+  t2_enamel: { fridges: ["fridge"], washers: ["washer"], cookers: ["cooker"], kitchen: ["mixer", "kettle", "microwave", "toaster", "blender"] },
+  t2_livery: {
+    travel: ["roofbox"],
+    cameras: ["dashcam"],
+    mats: ["mats"],
+    lights: ["bulbs"],
+    "phone-holders": ["holder"],
+    tyres: ["inflator"],
+    cleaning: ["wash", "vacuum"],
+  },
+  t2_workshop: { "power-tools": ["drill", "saw"], "hand-tools": ["screwdrivers", "pliers", "hammer", "spanners"], measuring: ["tape", "toolbox"] },
+};
+
 function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
+  const shelves = Object.entries(SHELVES[templateId] ?? {});
   return rows.map((r) => ({
     slug: `${prefix}-${r.photo}`,
+    category: shelves.find(([, photos]) => photos.includes(r.photo))?.[0],
     name_i18n: { ar: r.ar, en: r.en },
     price: r.price,
     description_i18n: { ar: r.descAr, en: r.descEn },
@@ -32,7 +62,15 @@ function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
       body_i18n: { ar: arValue, en: enValue },
     })),
     image_url: lookExampleImage(templateId, r.photo),
-    ...(r.colours ? { colours: r.colours.map(([ar, en, hex]) => ({ label_i18n: { ar, en }, hex })) } : {}),
+    ...(r.colours
+      ? {
+          colours: r.colours.map(([ar, en, hex, photo]) => ({
+            label_i18n: { ar, en },
+            hex,
+            ...(photo ? { image_url: lookExampleImage(templateId, photo) } : {}),
+          })),
+        }
+      : {}),
     ...(r.size ? { size_cm: { width_cm: r.size[0], depth_cm: r.size[1], height_cm: r.size[2] } } : {}),
     ...(r.fits ? { fits_i18n: { ar: r.fits[0], en: r.fits[1] } } : {}),
   }));
@@ -42,11 +80,11 @@ const EVERY_CAR: Row["fits"] = ["كل السيارات", "All cars"];
 
 const VOLT = set("t2_volt", "volt", [
   {
-    photo: "phone", ar: "موبايل برتقالي 256 كيكا", en: "Orange phone, 256 GB", price: 865_000,
-    descAr: "شاشة كبيرة وناعمة، ثلاث كاميرات، وبطارية تكمّل وياك اليوم كله.",
-    descEn: "A large smooth screen, three cameras and a battery that lasts the day.",
+    photo: "phone", ar: "موبايل كبير 256 كيكا", en: "Large phone, 256 GB", price: 865_000,
+    descAr: "شاشة كبيرة وناعمة، كاميرتين وفلاش قوي، وبطارية تكمّل وياك اليوم كله.",
+    descEn: "A large smooth screen, two cameras with a strong flash and a battery that lasts the day.",
     facts: [["الشاشة", "6.7 إنج", "Screen", "6.7 in"], ["الذاكرة", "256 كيكا", "Storage", "256 GB"], ["البطارية", "5000 ملي أمبير", "Battery", "5000 mAh"], ["الوزن", "195 غرام", "Weight", "195 g"]],
-    colours: [["برتقالي", "Orange", "#ef5a22"], ["أسود", "Black", "#1d1f22"], ["فضي", "Silver", "#cfd2d6"]],
+    colours: [["برتقالي", "Orange", "#ef5a22", "phone"], ["أسود", "Black", "#1d1f22", "phone-black"], ["فضي", "Silver", "#cfd2d6", "phone-silver"]],
   },
   {
     photo: "headphones", ar: "سماعة راس عازلة", en: "Noise-cancelling headphones", price: 145_000,
@@ -71,6 +109,12 @@ const VOLT = set("t2_volt", "volt", [
     descAr: "صوته أكبر من حجمه، وتعلّقه وين ما تريد.",
     descEn: "Sounds bigger than it is, and hangs anywhere.",
     facts: [["البطارية", "12 ساعة", "Battery", "12 hours"], ["ضد الماي", "رذاذ", "Water", "Splash"], ["الوزن", "540 غرام", "Weight", "540 g"]],
+  },
+  {
+    photo: "phone-night", ar: "موبايل صغير 128 كيكا", en: "Small phone, 128 GB", price: 540_000,
+    descAr: "خفيف وصغير، يقعد بالإيد وبالجيب، وبطاريته تكفيك لليل.",
+    descEn: "Light and small, easy in one hand, with a battery that lasts until night.",
+    facts: [["الشاشة", "6.1 إنج", "Screen", "6.1 in"], ["الذاكرة", "128 كيكا", "Storage", "128 GB"], ["البطارية", "4200 ملي أمبير", "Battery", "4200 mAh"], ["الوزن", "168 غرام", "Weight", "168 g"]],
   },
   {
     photo: "tablet", ar: "تابلت 11 إنج", en: "11-inch tablet", price: 520_000,

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SectionInstance, StoreConfigV2 } from "@scheniders/shared";
-import { pagePicks, type Product } from "@scheniders/sections";
+import { pagePicks, type Product, type ShopShelves } from "@scheniders/sections";
 
 /**
  * The products the merchant has just picked in the store editor. The canvas
@@ -13,6 +13,7 @@ export function useEditorPicks({
   url,
   sections,
   commerce,
+  shelves,
   loaded,
 }: {
   /** Where the canvas reads products (/api/preview-products); the picks are
@@ -21,13 +22,15 @@ export function useEditorPicks({
   sections: readonly SectionInstance[];
   /** The shop's settings: the free gift is picked there. */
   commerce?: StoreConfigV2["commerce"] | null;
+  /** The shop's categories: a section may open them on the page. */
+  shelves?: ShopShelves;
   /** What the canvas opened with. */
   loaded: readonly Product[];
 }): Product[] {
   const [found, setFound] = useState<Product[]>([]);
   const asked = useRef<ReadonlySet<string>>(new Set());
   const here = new Set([...loaded, ...found].flatMap((p) => [p.id, p.slug]));
-  const missing = JSON.stringify(pagePicks(sections, commerce).filter((key) => !here.has(key)));
+  const missing = JSON.stringify(pagePicks(sections, commerce, shelves).filter((key) => !here.has(key)));
 
   useEffect(() => {
     const keys = (JSON.parse(missing) as string[]).filter((key) => !asked.current.has(key));

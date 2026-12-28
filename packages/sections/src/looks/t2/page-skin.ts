@@ -158,6 +158,11 @@ ${LINE_RUNS}{flex-shrink:0}
 const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-buy-cluster] [data-layer="offer-cards"] label)';
 const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
 
+/** A colour shown as its own photo: the photo stays on the light tile, and the name under it takes the picked tile's ground. */
+const COLOUR_PHOTO = '[data-section-type="pdp_variants"] [data-axis-value]:has([data-axis-photo])';
+/** The small photos of the shared pages fill their box; one of our own cut-outs has the product's shape and is shown whole. */
+const SMALL_PHOTOS = ':is([data-axis-photo],[data-bar-product],[data-gallery-thumbs],[data-live-results],[data-section-type^="cart_"],[data-section-type^="checkout_"])';
+
 /** A cut line («…») is cut at the box of its text, and the tail of «ج», the dots
  *  of «ي» and the three over «ش» stand a little outside it. The box holds them
  *  and gives the room back as margin; a class of the element's own wins. After
@@ -192,7 +197,14 @@ ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-pick
 [data-section-type="pdp_variants"] [role="group"]>p{margin-bottom:10px;font-size:16px}
 [data-section-type="pdp_variants"] [data-axis-value]{height:auto;min-height:52px;min-width:68px;padding-inline:18px;border-radius:var(--t2-pick)!important;font-size:16px;font-weight:700}
 [data-section-type="pdp_variants"] [data-axis-value]>span[aria-hidden]{width:24px;height:24px;margin-inline-start:-4px;box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(0 0 0/.28)!important}
+[data-variant-axes] [data-ask]::after{content:attr(data-ask);border-radius:99px;padding:2px 10px;background-color:var(--bk-primary);color:var(--bk-on-primary);font-size:13px;font-weight:700}
+${COLOUR_PHOTO}{flex:1 1 78px;max-width:124px;min-width:0;padding:10px 4px;gap:8px}
+${COLOUR_PHOTO}[aria-pressed="true"]{background-color:var(--t2-tile)!important;border-color:var(--t2-picked)!important;color:var(--bk-ink)!important}
+[data-axis-photo]{height:84px}
+[data-axis-name]{border-radius:99px;padding:1px 10px;font-size:15px}
+[aria-pressed="true"]>[data-axis-name]{background-color:var(--t2-picked);color:var(--t2-on-picked)}
 [data-axes-stock]:empty{display:none}
+${SMALL_PHOTOS} img${CUT_OUT}{object-fit:contain!important}
 [data-buy-cluster]{flex-flow:row wrap;gap:12px 10px}
 [data-buy-cluster]>*{flex:1 0 100%}
 [data-buy-cluster] [data-layer="offer-cards"]{margin-bottom:6px}

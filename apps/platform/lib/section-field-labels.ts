@@ -349,6 +349,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     show_5_star_rating: { en: "Show star rating", ar: "إظهار النجوم", ku: "ئەستێرەکان پیشان بدە" },
     show_sku: { en: "Show product code", ar: "إظهار رمز المنتج", ku: "کۆدی بەرهەم پیشان بدە" },
     sale_sticker_label: { en: "Sale sticker text", ar: "نص ملصق التخفيض", ku: "دەقی نیشانەی داشکاندن" },
+    colour_photos: { en: "Each colour's photo instead of a dot", ar: "صورة كل لون بدل النقطة", ku: "وێنەی هەر ڕەنگێک لەجیاتی خاڵ" },
     show_oos: { en: "Show sold-out options", ar: "إظهار الخيارات الخالصة", ku: "هەڵبژاردە نەماوەکان پیشان بدە" },
     intro: { en: "Intro line", ar: "سطر التعريف", ku: "دێڕی ناساندن" },
     questions: { en: "Questions", ar: "الأسئلة", ku: "پرسیارەکان" },

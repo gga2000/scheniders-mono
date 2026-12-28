@@ -101,6 +101,23 @@ describe("pdp_gallery — look stage", () => {
     expect(drawn()).toEqual([url("blue"), url(1)]);
   });
 
+  it("puts the picked colour in the place of another colour's photo, and the row under it neither comes nor goes", () => {
+    const colours = { variants: ["orange", "black"].map((c) => ({ id: c, product_id: "p-1", name: c, price: 1, stock_quantity: 1, image_url: url(c) })) };
+    const pick = (c: string) => act(() => useVariantStore.getState().setPreview("p-1", url(c)));
+    draw({ product: { ...colours, image_url: url("orange"), images: [] } });
+    expect(drawn()).toEqual([url("orange")]);
+    pick("black");
+    expect(drawn()).toEqual([url("black")]);
+    expect(document.querySelector("[data-gallery-thumbs]")).toBeNull();
+    cleanup();
+    draw({ product: { ...colours, image_url: url("orange"), images: [url("box")] } });
+    pick("black");
+    expect(drawn()).toEqual([url("black"), url("box")]);
+    expect(document.querySelectorAll("[data-gallery-thumbs] button")).toHaveLength(2);
+    pick("orange");
+    expect(drawn()).toEqual([url("orange"), url("box")]);
+  });
+
   it("opens the photo on show large", () => {
     HTMLDialogElement.prototype.showModal = vi.fn();
     draw();

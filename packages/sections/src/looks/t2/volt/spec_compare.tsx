@@ -5,19 +5,23 @@
 // against the other. Rows come from the products' own facts; a fact only
 // one of them has shows a dash for the other, and a number that is clearly
 // bigger gets a bar, never a "winner". On a product page the page's own
-// product takes the first place. It opens on the two that say most about each
-// other, and a shop with no such two (a phone and a case) shows nothing.
+// product takes the first place. It opens on the two of one kind that say most
+// about each other, and a shop with no such two (a phone and a tablet) shows
+// nothing.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { namesAKind } from "@scheniders/shared/category-kind";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
+import type { Product } from "../../../types";
 import { productHref, productSpecs, showable } from "../kit";
+import { areRivals, inCommon } from "./rivals";
 import type { Contender } from "./spec_compare.client";
 import { SpecCompareClient } from "./spec_compare.lazy";
 import { Paint } from "../paint";
@@ -37,28 +41,14 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
-/** Facts two products must have in common to be worth comparing, unless the
- *  merchant chose the products. */
-const IN_COMMON = 2;
+type Pair = readonly [Contender, Contender];
 
-interface Match {
-  pair: [Contender, Contender];
-  /** Facts both of them have. */
-  facts: number;
-}
+/** The first two with the most facts in common. */
+const closest = (pairs: Pair[]): Pair | null =>
+  pairs.reduce<Pair | null>((best, pair) => (best && inCommon(best[0].specs, best[1].specs) >= inCommon(pair[0].specs, pair[1].specs) ? best : pair), null);
 
-const match = (a: Contender, b: Contender): Match => ({ pair: [a, b], facts: a.specs.filter((s) => b.specs.some((x) => x.key === s.key)).length });
-
-const mostFacts = (list: Match[]): Match | null => list.reduce<Match | null>((best, x) => (best && best.facts >= x.facts ? best : x), null);
-
-/** The first two with the most facts in common. Two of one category come first
- *  when they are worth comparing: a phone against a phone, not against a watch
- *  that happens to have a screen and a battery too. */
-function closest(first: Contender[], all: Contender[], kindOf: (id: string) => string | null): Match | null {
-  const pairs = first.flatMap((a) => all.filter((b) => b !== a).map((b) => match(a, b)));
-  const alike = mostFacts(pairs.filter(({ pair: [a, b] }) => kindOf(a.id) !== null && kindOf(a.id) === kindOf(b.id)));
-  return alike && alike.facts >= IN_COMMON ? alike : mostFacts(pairs);
-}
+/** The categories that say what a thing is: «عروض» holds a phone and a watch. */
+const kindsIn = (ctx: SectionRenderContext): ReadonlySet<string> => new Set((ctx.categories ?? []).filter((c) => namesAKind(c.name)).map((c) => c.id));
 
 function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
@@ -81,15 +71,21 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
     .filter((c) => c.image && c.specs.length > 0)
     .slice(0, 12);
   const own = ctx.product ? contenders.filter((c) => c.id === ctx.product?.id) : contenders;
-  const kinds = new Map(list.map((p) => [p.id, p.category_id ?? null]));
-  const start = closest(own, contenders, (id) => kinds.get(id) ?? null);
-  if (!start || (picked.length < 2 && start.facts < IN_COMMON)) return null;
+  const pairs = own.flatMap((a) => contenders.filter((b) => b !== a).map((b): Pair => [a, b]));
+  const kinds = kindsIn(ctx);
+  const kindOf = new Map(list.map((p: Product) => [p.id, p.category_id && kinds.has(p.category_id) ? p.category_id : p.id]));
+  // A phone against a phone, never against a watch that happens to have a
+  // screen and a battery too. What the merchant chose is compared in any case.
+  const chosen = picked.length > 1;
+  const start = closest(pairs.filter(([a, b]) => kindOf.get(a.id) === kindOf.get(b.id) && areRivals(a.specs, b.specs))) ?? (chosen ? closest(pairs) : null);
+  if (!start) return null;
   return (
     <>
       <Paint look="volt" css={VOLT_PARTS} />
       <SpecCompareClient
         contenders={contenders}
-        start={[start.pair[0].id, start.pair[1].id]}
+        start={[start[0].id, start[1].id]}
+        anyTwo={chosen}
         heading={resolveI18n(props.heading_i18n, locale)}
         sub={resolveI18n(props.subheading_i18n, locale)}
         locale={locale}
@@ -107,7 +103,7 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper puts two products side by side and every fact lines up.",
     ar: "الزبون يحط منتجين جنب بعض وكل معلومة تجي قبال الثانية.",
   },
-  showsWhen: { en: "Needs 2 products with a photo and two details in common.", ar: "يحتاج منتجين عليهم صورة، وعندهم مواصفتين من نفس النوع.", at: "products" },
+  showsWhen: { en: "Needs 2 products of one category, with a photo and two details in common, or two you pick yourself.", ar: "يحتاج منتجين من نفس التصنيف، عليهم صورة وعندهم مواصفتين من نفس النوع، أو اثنين تختارهم انت.", at: "products" },
   thumbnail: "/sections/spec_compare.svg",
   valid_on: ["home", "category", "product"],
   schema,

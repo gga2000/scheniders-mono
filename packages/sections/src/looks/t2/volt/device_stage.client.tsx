@@ -64,12 +64,9 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         ) : s.scene ? (
           <Pic src={s.image} alt={s.name} mode="fill" priority={first} sizes={PHOTO_SIZES} className={cn("object-center", enter)} />
         ) : ours ? (
-          // As large as the tile lets the device itself be, not the blank round it in its photo.
-          <span className="absolute inset-0 grid place-items-center [container-type:size] [grid:100%/100%]">
-            <span className={cn("relative aspect-square w-[min(114cqw,110cqh)] lg:w-[calc(100cqmin_-_7rem)]", enter)}>
-              <Pic src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} />
-            </span>
-          </span>
+          <div className={cn("absolute inset-0", enter)}>
+            <Pic src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} className="px-5 pb-6 pt-1 lg:p-14" />
+          </div>
         ) : (
           <div className={cn("absolute inset-0", enter)}>
             <WholePhoto src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} crop={0.2} />

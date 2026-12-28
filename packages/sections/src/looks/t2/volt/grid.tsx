@@ -1,11 +1,13 @@
-// Volt's product tiles. The photo melts into a white tile and the price is the
-// biggest thing on it. A tile is drawn once here, small; the wall makes the
-// large ones by the place they stand in (VOLT_WALL).
+// Volt's product tiles. The photo melts into a white tile with nothing lying on
+// it, and the price is the biggest thing under it, the way to buy beside it. A
+// tile is drawn once here, small; the wall makes the large ones by the place
+// they stand in (VOLT_WALL).
 
 import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
 import { formatPriceParts, formatCount, formatPercent } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
@@ -18,7 +20,7 @@ import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { VOLT_PARTS, VOLT_WALL } from "./css";
 
-/** A circle on a small tile; the wall opens it into a pill with its word on a large one. */
+/** A circle; on a computer's large tiles the wall opens it into a pill with its word. */
 const ADD = "vt-add inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full font-bk-body text-[16px] font-bold [&>span]:hidden";
 
 function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
@@ -39,26 +41,8 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
         )}
         <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
-        {!f.soldOut && (
-          <div className={cn("vt-put absolute end-3 z-10 lg:end-4", own ? "bottom-3 lg:bottom-4" : "bottom-0 lg:bottom-1")}>
-            {f.needsChoice ? (
-              <span aria-hidden="true" className={cn(ADD, "pointer-events-none bg-bk-ink text-bk-surface")}>
-                <span>{t2String("options", locale)}</span>
-                <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
-              </span>
-            ) : (
-              <AddButton
-                item={toAddItem(product)}
-                locale={locale}
-                label
-                className={cn(ADD, "bg-bk-primary text-bk-on-primary")}
-                stepperClassName="vt-step h-11 rounded-full bg-bk-ink text-bk-surface [&>button]:w-10"
-              />
-            )}
-          </div>
-        )}
       </div>
-      <div className={cn("vt-words relative flex flex-1 flex-col p-4", own ? "pt-3" : "pt-1")}>
+      <div className={cn("vt-words relative flex flex-1 flex-col pb-1.5 pe-1.5 ps-3.5 lg:pb-3 lg:pe-3 lg:ps-5", own ? "pt-3" : "pt-1")}>
         <h3 data-long={f.long || undefined} className={cn("vt-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.55] lg:text-[16px]", readingTextClass(locale))}>
           {/* The whole tile opens the product. */}
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
@@ -84,20 +68,41 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             ))}
           </dl>
         )}
-        <div className="mt-auto pt-3">
-          {f.off !== null && (
-            <p className="font-bk-body text-[12px] tabular-nums text-bk-ink-soft [unicode-bidi:isolate]">
-              <s>
-                <bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi>
-              </s>{" "}
-              <b className="text-bk-danger">
-                <bdi>{formatPercent(f.off, locale)}</bdi>
-              </b>
+        <div className="vt-buy relative mt-auto flex items-center gap-1 pt-2.5">
+          <div className="vt-cost min-w-0 flex-1 [container-type:inline-size]">
+            {f.off !== null && (
+              <p className="font-bk-body text-[12px] leading-[1.4] tabular-nums text-bk-ink-soft [unicode-bidi:isolate]">
+                <s>
+                  <bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi>
+                </s>{" "}
+                <b className="text-bk-danger">
+                  <bdi>{formatPercent(f.off, locale)}</bdi>
+                </b>
+              </p>
+            )}
+            <p className="vt-price whitespace-nowrap font-bk-display text-[18px] font-bold leading-[1.3]" style={{ "--ems": (nameWidth(price.amount) * 1.2).toFixed(2), "--unit": nameWidth(price.currency) } as CSSProperties}>
+              <bdi>{price.amount}</bdi> <span className="vt-unit font-bk-body text-[11px] font-normal text-bk-ink-soft">{price.currency}</span>
             </p>
+          </div>
+          {!f.soldOut && (
+            <div className="vt-put relative z-10 flex h-11 min-w-11 shrink-0 justify-end">
+              {f.needsChoice ? (
+                <span aria-hidden="true" className={cn(ADD, "pointer-events-none bg-bk-ink text-bk-surface")}>
+                  <span>{t2String("options", locale)}</span>
+                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
+                </span>
+              ) : (
+                <AddButton
+                  item={toAddItem(product)}
+                  locale={locale}
+                  label
+                  folds
+                  className={cn(ADD, "bg-bk-primary text-bk-on-primary")}
+                  stepperClassName="vt-step h-11 rounded-full bg-bk-ink text-bk-surface"
+                />
+              )}
+            </div>
           )}
-          <p className="vt-price font-bk-display text-[21px] font-bold leading-tight tabular-nums lg:text-[24px]" style={{ "--len": price.amount.length } as CSSProperties}>
-            <bdi className="whitespace-nowrap">{price.amount}</bdi> <span className="whitespace-nowrap font-bk-body text-[12px] font-normal text-bk-ink-soft">{price.currency}</span>
-          </p>
         </div>
       </div>
     </article>

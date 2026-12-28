@@ -23,18 +23,20 @@ export const VOLT_WALL: Rhythm = {
 };
 
 /** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
- *  for a browser that does not know them. `--len` is how long the price is. */
+ *  for a browser that does not know them. */
 const LARGE = `
 & .vt-name{-webkit-line-clamp:4;padding-bottom:.24em;font-family:var(--bk-font-display);font-weight:700;line-height:1.35}
 & .vt-name[data-long]{--long:.78;padding-bottom:.115em;line-height:1.56}
-& .vt-add{width:auto;padding-inline:1.1em}
-& .vt-add>span{display:inline}
 & .vt-specs{display:block}`;
+/** The words in one half, the photo free in the other. */
 const BESIDE = `${LARGE}
-& .vt-photo{position:absolute;inset-block:0;inset-inline-end:0;width:54%;aspect-ratio:auto}
-& .vt-put{bottom:var(--put,12px);inset-inline-end:var(--put,12px)}
+& .vt-photo{position:absolute;inset-block:0;inset-inline-end:0;width:48%;aspect-ratio:auto}
 & .vt-words{width:54%}
-&[data-own] .vt-words{width:46%}`;
+&[data-own] .vt-words{width:52%}`;
+/** On a computer a large tile has room for the button's word. */
+const PILL = `
+& .vt-add{width:auto;padding-inline:1.25em}
+& .vt-add>span{display:inline}`;
 
 /** On a computer's large tiles a shop's photo has its own shape: over the name, or at the end of the tile. */
 const PRINT = "border-radius:14px";
@@ -43,34 +45,64 @@ const AT_END = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px",
 
 const WALL = wallCss(".volt-wall", VOLT_WALL, {
   phone: {
-    lying: `&{min-height:max(252px,50vw)}${BESIDE}
-& .vt-words{padding-top:16px}
+    lying: `&{min-height:clamp(288px,74vw,440px);--most:30px}
+&[data-own]{min-height:clamp(256px,50vw,440px)}${BESIDE}
+& .vt-words{padding:16px 0 8px;padding-inline-start:16px}
+&[data-own] .vt-words{padding-inline-end:10px}
+&[data-own] .vt-specs{margin-inline-end:0}
 & .vt-name{font-size:21px;font-size:calc(clamp(20px,5.6cqi,38px)*var(--long,1))}
-& .vt-specs{margin-top:10px;font-size:12.5px;line-height:2}
-& .vt-price{font-size:21px;font-size:clamp(20px,calc((46cqi - 62px)/var(--len)*1.62),clamp(28px,7cqi,44px))}`,
+& .vt-specs{margin:10px 0 0;margin-inline-end:10px;font-size:12.5px;line-height:2}`,
   },
   computer: {
-    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--put:20px}${BESIDE}${AT_END}
+    lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--most:42px}${BESIDE}${PILL}${AT_END}
 & .vt-words{padding:28px}
 & .vt-name{font-size:30px;font-size:calc(clamp(21px,4.9cqi,36px)*var(--long,1))}
 & .vt-specs{margin-top:16px;font-size:15px;line-height:2.5}
-& .vt-price{font-size:32px;font-size:clamp(24px,calc((46cqi - 88px)/var(--len)*1.62),42px)}
-& .vt-add,& .vt-step{height:52px;font-size:17px}`,
-    big: `&{--pad:40px}${LARGE}${OVER_NAME}
+& .vt-put,& .vt-add,& .vt-step{height:52px;font-size:17px}`,
+    big: `&{--pad:40px;--most:48px}${LARGE}${PILL}${OVER_NAME}
 & .vt-photo{flex:1;aspect-ratio:auto}
 & .vt-words{flex:none;padding:24px 28px 28px}
 & .vt-specs{margin-top:10px;font-size:15px;line-height:2.4}
 & .vt-name{font-size:34px;font-size:calc(clamp(24px,5.2cqi,38px)*var(--long,1))}
-& .vt-price{font-size:42px;font-size:clamp(30px,6.4cqi,48px)}
-& .vt-add,& .vt-step{height:56px;font-size:18px}`,
-    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px;--put:clamp(20px,2.2cqi,32px)}${BESIDE}${AT_END}
+& .vt-put,& .vt-add,& .vt-step{height:56px;font-size:18px}`,
+    band: `&{min-height:clamp(380px,36vw,560px);--pad:36px;--most:62px}${BESIDE}${PILL}${AT_END}
 & .vt-words{padding:clamp(28px,3.4cqi,52px)}
 & .vt-name{font-size:50px;font-size:calc(clamp(34px,4.3cqi,64px)*var(--long,1));line-height:1.25}
-& .vt-specs{max-width:30rem;margin-top:clamp(12px,2cqi,28px);font-size:17px;line-height:2.7}
-& .vt-price{font-size:50px;font-size:clamp(34px,4.2cqi,62px)}
-& .vt-add,& .vt-step{height:60px;font-size:19px}`,
+& .vt-specs,& .vt-buy{max-width:30rem}
+& .vt-specs{margin-top:clamp(12px,2cqi,28px);font-size:17px;line-height:2.7}
+& .vt-put,& .vt-add,& .vt-step{height:60px;font-size:19px}`,
   },
 });
+
+/** The price is as large as its line has room for. On a phone − and + lie over
+ *  that line while they are in use, then fold into the count (add.client.tsx).
+ *  What goes into the cart is lit by the flash of the opening for a moment. */
+const BUY = `
+.vt-photo::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#fff 24%,rgb(255 255 255/.5) 60%,transparent 82%);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.vt-photo:has(~.vt-words .vt-step:not([data-folded]))::after{animation:vt-shot .55s ease-out}}
+.vt-price{font-size:min(var(--most,22px),calc((100cqi - 8px - 11px*var(--unit))/var(--ems)))}
+@media (min-width:1024px){.vt-price{font-size:min(var(--most,28px),calc((100cqi - 14px - 14px*var(--unit))/var(--ems)))}.vt-unit{font-size:14px}.vt-step{min-width:132px}}
+@media (max-width:1023.98px){
+.vt-put{position:static}
+.vt-step{position:absolute;bottom:0;inset-inline-end:0;z-index:10;width:calc(100% + 8px);overflow:hidden}
+.vt-step>button{width:44px;transition:opacity .18s}
+.vt-step[data-folded]{width:44px;justify-content:center}
+.vt-step[data-folded]>button{width:0;opacity:0;visibility:hidden}
+.vt-step[data-folded]>[data-unfold]{display:block;width:44px;opacity:1;visibility:visible}
+.vt-buy:has(.vt-step:not([data-folded]))>.vt-cost{opacity:0}
+@media (prefers-reduced-motion:no-preference){
+.vt-cost{transition:opacity .16s}
+.vt-step{transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.vt-step:not([data-folded]){animation:vt-unfold .3s cubic-bezier(.2,.8,.2,1)}
+}
+}
+@keyframes vt-unfold{from{width:44px}}
+@keyframes vt-shot{14%{opacity:1}}`;
+
+/** Two products face to face: their bars grow out of the middle while the page is scrolled to them. */
+const FACE_TO_FACE = `
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.vt-bar{animation:vt-grow linear both;animation-timeline:view();animation-range:entry 0% cover 34%}}}
+@keyframes vt-grow{from{max-width:0}to{max-width:100%}}`;
 
 /** The opening's flashlight. Our own photo is 3 by 4 and lies in its tile so
  *  that the phone's flash is always at the same part of it (--fx, --fy). In the
@@ -112,8 +144,65 @@ const TORCH = `
 }
 @media (prefers-reduced-motion:reduce){.vt-flash::before{opacity:.8}}`;
 
+/** The categories on a phone's home screen (bento_links.tsx). The words lie on
+ *  our own picture, a light sky over deep sand, whatever the shop's colours
+ *  are; of the brand they take the colour of the sand. */
+const HOME_SCREEN = `
+.vh-screen{min-height:580px;color:#fff}
+.vh-wall{background:linear-gradient(#cbcccd,#e3e4e4 56%,color-mix(in srgb,var(--bk-primary) 78%,#000) 66%)}
+.vh-wall::after{content:"";position:absolute;inset:0;background-color:var(--bk-primary);mix-blend-mode:hue}
+.vh-land{top:32%}
+.vh-land img{object-position:50% 0}
+.vh-soft{opacity:0;filter:blur(18px)}
+.vh-heading{color:#111315}
+[data-wall] .vh-wall{background:#23262a}
+[data-wall] .vh-wall::after{background:linear-gradient(rgb(0 0 0/.52),rgb(0 0 0/.1) 42%,rgb(0 0 0/.5));mix-blend-mode:normal}
+[data-wall] .vh-land{top:0}
+[data-wall] .vh-land img{object-position:center}
+[data-wall] .vh-soft{transform:scale(1.2)}
+[data-wall] .vh-heading{color:#fff}
+.vh-grid{--cols:3;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:14px}
+.vh-grid:is([data-folders="2"],[data-folders="4"]){--cols:2}
+.vh-round{border-radius:24%}
+.vh-folder{background-color:rgb(255 255 255/.42)}
+.vh-tile{background-color:#fff}
+.vh-face{inset:9%;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:7%}
+.vh-face[data-face="1"]{inset:15%;grid-template-columns:1fr}
+.vh-face[data-face="3"]>:last-child{grid-column:1/-1;width:46.5%;justify-self:center}
+.vh-cluster{align-content:center;gap:9%;padding:3%}
+.vh-label{text-shadow:0 1px 3px rgb(0 0 0/.4),0 0 16px rgb(0 0 0/.3)}
+.vh-sheet{--per:3;--cell:minmax(0,1fr);scroll-margin:84px 0 16px;color:#111315}
+.vh-sheet:is([data-goods="2"],[data-goods="3"],[data-goods="4"]){--per:2;--cell:minmax(0,144px)}
+.vh-sheet[data-goods="1"]{--per:1;--cell:minmax(0,208px)}
+.vh-goods{grid-template-columns:repeat(var(--per),var(--cell));justify-content:center;gap:14px 12px}
+/* Three stand in it as they do in the closed folder. */
+@media (max-width:1023.98px){.vh-sheet[data-goods="3"] .vh-goods>:last-child{grid-column:1/-1;justify-self:center;width:min(144px,50% - 6px)}}
+.vh-ground{border-radius:34px;background-color:rgb(255 255 255/.7)}
+.vh-shut{background-color:rgb(17 19 21/.09)}
+.vh-all{background-color:#111315;color:#fff}
+@media (max-width:767.98px){.vh-sheet:not([data-goods="1"]){width:100%}[data-rows="3"]:not([data-wall]) .vh-land{top:20%}}
+@media (min-width:768px){.vh-grid{grid-template-columns:repeat(4,minmax(0,190px))}}
+@media (min-width:1024px){
+.vh-screen{min-height:clamp(600px,46vw,740px)}
+.vh-grid{grid-template-columns:repeat(var(--n),minmax(0,264px));gap:clamp(14px,1.7vw,28px)}
+.vh-goods{grid-template-columns:repeat(var(--count),minmax(0,260px));gap:22px}
+}
+@media (hover:hover){.vh-folder:hover{background-color:rgb(255 255 255/.56)}}
+@media (prefers-reduced-motion:no-preference){
+.vh-soft{transition:opacity .36s ease}
+.vh-sharp{transition:opacity .2s ease}
+[data-open] .vh-sharp{transition-delay:.18s}
+.vh-rest{transition:opacity .22s ease,transform .44s cubic-bezier(.22,.9,.24,1)}
+[data-open] .vh-rest{transform:scale(.94)}
+.vh-folder{transition:transform .22s cubic-bezier(.2,.7,.3,1),background-color .2s}
+.vh-folder:active{transform:scale(.94)}
+}
+[data-open]>.vh-rest{opacity:0}
+[data-open] .vh-soft{opacity:1}
+[data-open] .vh-sharp{opacity:0}`;
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const VOLT_PARTS = `${TORCH}
+export const VOLT_PARTS = `${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}
 @keyframes volt-in{from{opacity:0;transform:translateY(18px)}}
 @keyframes volt-photo{from{transform:scale(1.08)}}
 @media (prefers-reduced-motion:no-preference){

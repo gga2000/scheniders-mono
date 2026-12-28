@@ -14,7 +14,7 @@
 // =====================================================================
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { fillCount, VIEWER_STRINGS } from "./image-gallery-viewer-strings";
 import { chromeString } from "./helpers/chrome-strings";
@@ -27,27 +27,35 @@ import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { WholePhoto } from "./helpers/whole-photo";
 import type { Props } from "./pdp_gallery";
-import { label, Wipe, WipeStyle, ZoomDialog } from "./pdp_gallery.parts";
+import { gatherImages, label, Wipe, WipeStyle, ZoomDialog } from "./pdp_gallery.parts";
 import type { Product } from "./types";
 
 const NO_BAR = "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
+/** The picked colour's photo first. One the product's own photos do not have
+ *  takes the place of another colour's: a black phone has no orange one beside it. */
+function withPicked(own: string[], lead: string | null, variants: Product["variants"]): string[] {
+  if (!lead) return own;
+  const colours = own.includes(lead) ? [] : (variants ?? []).map((v) => v.image_url);
+  return [lead, ...own.filter((src) => src !== lead && !colours.includes(src))];
+}
+
 export function GalleryStage({
   props,
   product,
-  images,
   lead,
   inStock,
   locale,
 }: {
   props: Props;
   product: Product;
-  images: string[];
-  /** The photo of the colour the shopper picked, first in `images`. */
+  /** The photo of the colour the shopper picked. */
   lead: string | null;
   inStock: boolean;
   locale: LocaleCode;
 }) {
+  const own = useMemo(() => gatherImages(product), [product]);
+  const images = useMemo(() => withPicked(own, lead, product.variants), [own, lead, product.variants]);
   const track = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const [onShow, setOnShow] = useState(0);
@@ -57,7 +65,9 @@ export function GalleryStage({
   const rtl = readsRtl(locale);
   const words = VIEWER_STRINGS[locale === "en" ? "en" : "ar"];
   const name = product.name ?? "";
-  const thumbs = props.show_thumbnails && images.length > 1;
+  // By the product's own photos, so the row neither comes nor goes under the
+  // finger that picks a colour below it.
+  const thumbs = props.show_thumbnails && own.length > 1;
 
   // A picked colour's photo comes in at the head of the row.
   useEffect(() => {

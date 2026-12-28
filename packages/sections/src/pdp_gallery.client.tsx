@@ -195,7 +195,7 @@ export function PdpGalleryRender({
   const stage = props.stage_tint ? { backgroundColor: productTint(product) } : undefined;
   if (props.look === "stage" && props.layout === "stacked") {
     return (
-      <GalleryStage props={props} product={product} images={images} lead={lead ?? null} inStock={stockLeft > 0} locale={locale} />
+      <GalleryStage props={props} product={product} lead={lead ?? null} inStock={stockLeft > 0} locale={locale} />
     );
   }
   // The plain look reads from the reader's side: the document is LTR in

@@ -10,7 +10,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ResolvedProductAttribute } from "@scheniders/shared";
 import type { SectionRenderContext } from "./_types";
 import { drawInTestBrowser, examplesOf, show } from "./_every-section";
@@ -348,8 +348,10 @@ describe("the page's own side", () => {
 });
 
 describe("comparing two products", () => {
+  const PHONES: Category = { id: "phones", name: "موبايلات", slug: "phones", image_url: null };
+  const OFFERS: Category = { id: "offers", name: "عروض", slug: "offers", image_url: null };
   const compare = (products: Product[], over: Partial<SectionRenderContext> = {}, product_ids: string[] = []) =>
-    [...draw(createElement(spec_compare.render, { props: { ...spec_compare.defaultProps, product_ids }, ctx: shop({ products, ...over }) })).querySelectorAll("a[href^='/products/']")].map((a) =>
+    [...draw(createElement(spec_compare.render, { props: { ...spec_compare.defaultProps, product_ids }, ctx: shop({ products, categories: [LONG, PHONES, OFFERS], ...over }) })).querySelectorAll("a[href^='/products/']")].map((a) =>
       a.getAttribute("href")?.replace("/products/", ""),
     );
   const cable = product("cable", [amount("length", 2)]);
@@ -369,6 +371,43 @@ describe("comparing two products", () => {
     expect(compare([cable, lamp, saw])).toEqual([]);
     expect(compare([cable, saw, drill], { product: cable })).toEqual([]);
     expect(compare([cable, lamp, saw], {}, ["cable", "saw"])).toEqual(["cable", "saw"]);
+  });
+
+  const of = (id: string, category_id: string, facts: Record<string, number>) => ({ ...product(id, Object.entries(facts).map(([f, n]) => amount(f, n))), category_id });
+  const phone = of("phone", "phones", { screen: 6.7, storage: 256, battery: 5000 });
+  const tablet = of("tablet", "long", { screen: 11, storage: 128, battery: 8000 });
+  const older = of("older", "phones", { screen: 6.1, battery: 4000 });
+
+  it("compares two of one category, however much another product says", () => {
+    expect(compare([phone, tablet, older])).toEqual(["phone", "older"]);
+    expect(compare([phone, tablet])).toEqual([]);
+    expect(compare([phone, tablet], { product: phone })).toEqual([]);
+    expect(compare([phone, tablet], {}, ["phone", "tablet"])).toEqual(["phone", "tablet"]);
+  });
+
+  it("a category that only says when or why makes no two alike, nor do numbers worlds apart", () => {
+    expect(compare([{ ...phone, category_id: "offers" }, { ...older, category_id: "offers" }])).toEqual([]);
+    const watch = of("watch", "long", { screen: 1.4, battery: 300 });
+    expect(compare([watch, tablet])).toEqual([]);
+  });
+
+  it("changes a side to what can stand against the other, and to anything the merchant chose", () => {
+    const cable2 = of("cable", "long", { length: 2, screen: 1 });
+    const turn = () => fireEvent.click(screen.getAllByRole("button")[1] as HTMLElement);
+    const now = () => [...document.querySelectorAll("#compare a[href^='/products/']")].map((a) => a.getAttribute("href")?.replace("/products/", ""));
+    compare([phone, older, cable2, tablet]);
+    turn();
+    expect(now()).toEqual(["phone", "tablet"]);
+    turn();
+    expect(now()).toEqual(["phone", "older"]);
+    cleanup();
+    compare([phone, older, cable2, tablet], {}, ["phone", "older", "cable"]);
+    turn();
+    expect(now()).toEqual(["phone", "cable"]);
+    cleanup();
+    // Nothing else to change to: no button.
+    compare([phone, older, cable2]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
   });
 });
 

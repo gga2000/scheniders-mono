@@ -115,6 +115,32 @@ describe("Volt: the flash", () => {
     expect(lit(page)).toBe(false);
   });
 
+  it("keeps a thumb that goes down at the top of the page for the light, and leaves any other to the page's scroll", async () => {
+    const page = open(device_stage, phone);
+    const room = the(page, ".vt-room");
+    /** One stroke of a finger down the middle; true when the page may not scroll with it. */
+    const stroke = (from: number, ...to: number[]): boolean[] => {
+      fireEvent.touchStart(room, { touches: [{ clientX: 90, clientY: from }] });
+      return to.map((clientY) => {
+        const move = createEvent.touchMove(room, { touches: [{ clientX: 90, clientY }], cancelable: true });
+        fireEvent(room, move);
+        return move.defaultPrevented;
+      });
+    };
+    expect(stroke(100, 140)).toEqual([false]);
+    fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));
+    // Once it is the light's, the whole stroke is, back up too.
+    expect(stroke(100, 140, 300, 90)).toEqual([true, true, true]);
+    await wait(1500);
+    expect(the(page, ".vt-slide").style.getPropertyValue("--y")).toBe("90.0px");
+    expect(stroke(300, 260, 320)).toEqual([false, false]);
+    vi.stubGlobal("scrollY", 240);
+    expect(stroke(100, 140)).toEqual([false]);
+    await wait(1500);
+    // The light is under the finger all the same.
+    expect(the(page, ".vt-slide").style.getPropertyValue("--y")).toBe("140.0px");
+  });
+
   it("is on the first photo only, and gone when the merchant turns it off", () => {
     open(device_stage, [...phone, product("tablet", example(VOLT_ID, "tablet"))]);
     expect(screen.getAllByRole("button", { name: "شغّل الفلاش" })).toHaveLength(1);

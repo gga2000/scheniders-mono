@@ -63,7 +63,7 @@ export function lookPages(
                 ...opts.gallery,
             }),
             s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-            s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
+            s("pdp_variants", { layout: "axes", low_stock_threshold: 3, colour_photos: true }),
             ...(opts.productAsk ?? []),
             s("pdp_add_to_cart", {
                 primary_label_i18n: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },

@@ -206,10 +206,15 @@ describe("a tile", () => {
     expect(word?.nextElementSibling?.tagName).toBe("svg");
   });
 
-  it("keeps Volt's button off the edge of a tile whose photo reaches down to it", () => {
-    const reaching = VOLT_PARTS.match(/\.vt-photo\{position:absolute;inset-block:0/g) ?? [];
-    expect(reaching.length).toBeGreaterThan(0);
-    expect(VOLT_PARTS.match(/\.vt-put\{bottom:var\(--put,12px\)/g)).toHaveLength(reaching.length);
+  it("lays nothing over the photo on Volt's tiles: the way to buy stands beside the price", () => {
+    const Card = t2Looks.grids?.[VOLT_ID]?.Card;
+    if (!Card) throw new Error("no card for Volt");
+    for (const over of [{}, { sold_by_variant: true }]) {
+      const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product: { ...product, ...over }, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
+      expect(container.querySelector(".vt-buy .vt-price")).toBeTruthy();
+      expect(container.querySelector(".vt-buy .vt-put")).toBeTruthy();
+      expect(container.querySelector(".vt-photo .vt-put, .vt-photo button")).toBeNull();
+    }
   });
 
   it("the wall these rules shape is the one each look draws, and its last tile, that opens the rest of the list, wears the look too", () => {
