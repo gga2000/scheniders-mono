@@ -17,8 +17,9 @@ import { useVariantStore } from "./helpers/variant-store";
 import { freeEdges, isBright, isPlain, meltMask, WholePhoto } from "./helpers/whole-photo";
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
+import { findFront, type Front } from "./looks/t2/enamel/find_front";
 import fit_finder from "./looks/t2/enamel/fit_finder";
-import { findPiece, layPhoto } from "./looks/t2/enamel/piece_photo.client";
+import { findPiece, layPhoto, setUpright } from "./looks/t2/enamel/piece_photo.client";
 import product_size from "./looks/t2/enamel/product_size";
 import { STAGE_CROP } from "./looks/t2/page-skin";
 import product_facts from "./looks/t2/product_facts";
@@ -233,6 +234,79 @@ describe("a shop's photo at the piece's real size", () => {
       expect(left + (piece.left + piece.width / 2) * width).toBeCloseTo(0.5, 2);
       expect(top + (piece.top + piece.height) * height).toBeCloseTo(1, 2);
       expect(Math.max(piece.width * width, piece.height * height)).toBeCloseTo(1, 2);
+    }
+  });
+});
+
+describe("a machine in a shop's photo of a room", () => {
+  type Corner = readonly [number, number];
+  type Colour = readonly [number, number, number];
+  const WALL: Colour = [222, 224, 220];
+  const TILES: Colour = [160, 140, 118];
+  const STEEL: Colour = [92, 96, 101];
+  /** Whether a point lies in a shape with these corners, given clockwise. */
+  const isIn = (corners: readonly Corner[], x: number, y: number) =>
+    corners.every(([ax, ay], i) => {
+      const [bx, by] = corners[(i + 1) % corners.length]!;
+      return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0;
+    });
+  /** A photo of a room, read as finely as it is asked for: the wall, the floor, and what stands there. */
+  const room =
+    (things: readonly (readonly [readonly Corner[], Colour])[]) =>
+    (side: number): number[] =>
+      Array.from({ length: side * side }, (_, i) => [((i % side) + 0.5) / side, (Math.floor(i / side) + 0.5) / side] as const).flatMap(([x, y]) => {
+        const thing = things.findLast(([corners]) => isIn(corners, x, y));
+        return [...(thing?.[1] ?? (y > 0.8 ? TILES : WALL)), 255];
+      });
+  // Taken from standing height, so the fridge is wider at the top than at its foot. The photo is upright, 3 by 4.
+  const fridge: readonly Corner[] = [[0.28, 0.1], [0.73, 0.11], [0.7, 0.93], [0.31, 0.92]];
+  const [photo, shape] = [0.75, (0.43 * 0.75) / 0.82];
+
+  it("finds its front by the width and the height the shop typed", () => {
+    const front = findFront(room([[fridge, STEEL]]), photo, shape);
+    expect(front).not.toBeNull();
+    front!.forEach(([x, y], i) => {
+      expect(Math.abs(x - fridge[i]![0])).toBeLessThan(0.008);
+      expect(Math.abs(y - fridge[i]![1])).toBeLessThan(0.008);
+    });
+    // A white one too, before a darker wall and beside another.
+    expect(findFront(room([[[[0, 0], [1, 0], [1, 0.8], [0, 0.8]], [120, 90, 70]], [[[0.8, 0.2], [1, 0.2], [1, 0.9], [0.8, 0.9]], STEEL], [fridge, [246, 246, 244]]]), photo, shape)).not.toBeNull();
+  });
+
+  it("does not guess: not a part of it, not another shape, not one that is hardly there", () => {
+    const not = (things: Parameters<typeof room>[0], own = shape) => expect(findFront(room(things), photo, own)).toBeNull();
+    not([]);
+    // The machine runs out of the photo.
+    not([[[[0.28, -0.2], [0.73, -0.2], [0.7, 1.2], [0.31, 1.2]], STEEL]]);
+    // It is far off, or not what the photo is of.
+    not([[[[0.4, 0.5], [0.6, 0.5], [0.6, 0.87], [0.4, 0.87]], STEEL]]);
+    not([[[[0.68, 0.1], [0.98, 0.1], [0.98, 0.9], [0.68, 0.9]], STEEL]], 0.28);
+    // The shop typed the size of something else.
+    not([[fridge, STEEL]], 1.4);
+    // A round thing, and a white one before a white wall.
+    not([[Array.from({ length: 40 }, (_, i) => [0.5 + 0.34 * Math.cos((i / 20) * Math.PI), 0.5 + 0.36 * Math.sin((i / 20) * Math.PI)] as const), STEEL]], 0.7);
+    not([[fridge, [226, 228, 224]]]);
+    // Only the upper doors have the shape that was typed: the sides run on under them.
+    not([[fridge, STEEL], [[[0.28, 0.66], [0.72, 0.66], [0.72, 0.675], [0.28, 0.675]], [20, 20, 20]]], (0.44 * 0.75) / 0.56);
+  });
+
+  it("is set upright in its frame, whatever size that has", () => {
+    for (const [width, height] of [[84, 178], [210, 445]] as const) {
+      const m = setUpright(fridge as Front, width, height).slice(9, -1).split(",").map(Number);
+      const size = { width: 1 / (0.73 - 0.28), height: 1 / (0.93 - 0.1) };
+      const at = ([x, y]: Corner) => {
+        const [px, py] = [x * size.width * width, y * size.height * height];
+        const deep = m[3]! * px + m[7]! * py + m[15]!;
+        return [(m[0]! * px + m[4]! * py + m[12]!) / deep / width, (m[1]! * px + m[5]! * py + m[13]!) / deep / height];
+      };
+      [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([x, y], i) => {
+        // Just outside the frame: no hair of the room is left at its edge.
+        const [ox, oy] = at(fridge[i]!);
+        expect(Math.abs(ox! - x!)).toBeLessThan(0.02);
+        expect(Math.abs(oy! - y!)).toBeLessThan(0.02);
+        expect(x ? ox! > 1 : ox! < 0).toBe(true);
+        expect(y ? oy! > 1 : oy! < 0).toBe(true);
+      });
     }
   });
 });
