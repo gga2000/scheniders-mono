@@ -31,7 +31,8 @@ export const LIVERY_WALL: Rhythm = {
 const LARGE = `
 & .lv-stripes{display:block}
 & .lv-photo{border-radius:20px}
-& .lv-name{-webkit-line-clamp:3;padding-bottom:.14em;font-weight:900;line-height:1.24}
+& .lv-name{-webkit-line-clamp:3;padding-bottom:.17em;font-weight:900;line-height:1.24}
+& .lv-name[data-long]{--long:.8;padding-bottom:.095em;line-height:1.4}
 & .lv-put{position:relative;inset:auto}
 & .lv-add{width:auto;padding-inline:1.6em}
 & .lv-add>span{display:inline}`;
@@ -47,7 +48,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
     lying: `${LARGE}
 & .lv-photo{aspect-ratio:1;margin-block:20px 16px;margin-inline:16px 27%}
 & .lv-words{padding:0 20px 20px}
-& .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:clamp(28px,9.2cqi,66px)}
+& .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:calc(clamp(28px,9.2cqi,66px)*var(--long,1))}
 & .lv-coin{font-size:13px}
 & .lv-amount{padding-block:10px;font-size:28px}
 & .lv-add,& .lv-step{height:56px;font-size:17px}
@@ -59,7 +60,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-photo{margin-block:20px;margin-inline-end:20px}
 & .lv-words{padding:28px}
 & .lv-foot{flex-direction:column;align-items:flex-start}
-& .lv-name{font-size:36px;font-size:clamp(26px,5.6cqi,44px)}
+& .lv-name{font-size:36px;font-size:calc(clamp(26px,5.6cqi,44px)*var(--long,1))}
 & .lv-coin{padding-inline:10px;font-size:14px}
 & .lv-amount{padding:11px 14px;font-size:32px}
 & .lv-add,& .lv-step{height:52px;font-size:17px}
@@ -67,7 +68,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
     big: `&{min-height:520px}${LARGE}
 & .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin-block:24px 18px;margin-inline:24px 24%}
 & .lv-words{flex:none;padding:0 36px 36px}
-& .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:clamp(36px,8cqi,64px)}
+& .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:calc(clamp(36px,8cqi,64px)*var(--long,1))}
 & .lv-coin{padding-inline:12px;font-size:16px}
 & .lv-amount{padding:12px 16px;font-size:42px}
 & .lv-add,& .lv-step{height:60px;font-size:19px}
@@ -76,7 +77,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-stripes{inset-inline-end:42%;width:10%}
 & .lv-photo{margin-block:28px;margin-inline-end:28px}
 & .lv-words{padding:clamp(32px,4cqi,64px)}
-& .lv-name{font-size:72px;font-size:clamp(44px,6cqi,92px)}
+& .lv-name{font-size:72px;font-size:calc(clamp(44px,6cqi,92px)*var(--long,1))}
 & .lv-coin{padding-inline:16px;font-size:20px}
 & .lv-amount{padding:16px 20px;font-size:54px}
 & .lv-add,& .lv-step{height:68px;font-size:21px}
@@ -151,7 +152,7 @@ ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(36px,11vw,68px);line-height:1.12;font-weight:900}
 [data-pdp-info-plain]>div{margin-top:.75rem}
-[data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900}
+[data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7.5vw,42px);line-height:max(36px,1.15em);font-weight:900}
 ${PRODUCT_PAGE_CSS}
 ${OPEN_ORDER_FORM}
 `;

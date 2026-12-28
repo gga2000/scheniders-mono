@@ -19,7 +19,7 @@ import { sayCar, useCar, type Car } from "./use-car";
 
 const TEXT = {
   car: { ar: "سيارتك", en: "Your car", ku: "ئۆتۆمبێلەکەت" },
-  car_hint: { ar: "مثلاً كيا سبورتج", en: "Like Kia Sportage", ku: "وەک کیا سپۆرتاج" },
+  car_hint: { ar: "مثل كيا سبورتج", en: "Like Kia Sportage", ku: "وەک کیا سپۆرتاج" },
   year: { ar: "الموديل", en: "Year", ku: "مۆدێل" },
   search: { ar: "دوّر بالمتجر", en: "Search the shop", ku: "لە فرۆشگا بگەڕێ" },
   ask_shop: { ar: "هلو، سيارتي {car}. شنو عندكم يركب عليها؟", en: "Hello, my car is a {car}. What do you have that fits it?", ku: "سڵاو، ئۆتۆمبێلەکەم {car}ە. چیتان هەیە بۆی بگونجێت؟" },

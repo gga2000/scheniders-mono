@@ -2,7 +2,9 @@
 // Section — route_list
 // =====================================================================
 // The shop's categories written on a big road sign: a name, an arrow and how
-// many products are down that way. The count is the shop's own.
+// many products are down that way. The count is the shop's own, and stays off
+// the sign while a category holds a single product: a row of ones only makes a
+// young shop look empty.
 // =====================================================================
 
 import { z } from "zod";
@@ -37,6 +39,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   const doors = resolveDoors(props.items, ctx, 8);
   if (doors.length < 2) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
+  const counted = doors.every((d) => d.count !== 1);
   return (
     <section className={cn("px-2.5 pt-16 lg:px-8 lg:pt-28", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
@@ -56,7 +59,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
                       <span className="block font-bk-display text-[28px] font-black leading-[1.15] lg:text-[60px]" style={wholeWords(d.label, "clamp(38px,11.5vw,76px)")}>
                         {d.label}
                       </span>
-                      {d.count !== null && (
+                      {counted && d.count !== null && (
                         <span className="block font-bk-body text-[14px] font-medium tabular-nums">{formatPieces(d.count, locale)}</span>
                       )}
                     </span>
@@ -86,8 +89,8 @@ const definition: SectionDefinition<Props> = {
   category: "products",
   name: { en: "Categories on a road sign", ar: "التصنيفات على لوحة طريق" },
   description: {
-    en: "Your categories in very large type on a road sign, each with its number of products.",
-    ar: "تصنيفاتك بخط كبير على لوحة طريق، ويم كل تصنيف عدد منتجاته.",
+    en: "Your categories in very large type on a road sign, with their number of products once each holds two or more.",
+    ar: "تصنيفاتك بخط كبير على لوحة طريق، ويطلع عدد منتجاتهم من يصير بكل تصنيف منتجين أو أكثر.",
   },
   showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/route_list.svg",

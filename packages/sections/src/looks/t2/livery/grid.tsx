@@ -52,7 +52,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
         )}
       </div>
       <div className="lv-words flex flex-1 flex-col p-4 pt-0">
-        <h3 className={cn("lv-name line-clamp-2 font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
+        <h3 data-long={f.long || undefined} className={cn("lv-name -mb-[.085em] line-clamp-2 pb-[.085em] font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
           {/* The whole panel opens the product. */}
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}

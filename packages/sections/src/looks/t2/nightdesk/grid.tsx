@@ -50,7 +50,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
         {/* Only a large tile lights the edge of its photo. */}
         {own && <span aria-hidden="true" className="nd-edge nd-beam absolute inset-x-0 top-0 hidden h-[3px]" />}
         <div className={cn("min-w-0", own && "flex flex-col self-stretch")}>
-          <h3 className={cn("nd-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink lg:text-[16px]", readingTextClass(locale))}>
+          <h3 data-long={f.long || undefined} className={cn("nd-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink lg:text-[16px]", readingTextClass(locale))}>
             <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
               {f.name}
             </StoreLink>

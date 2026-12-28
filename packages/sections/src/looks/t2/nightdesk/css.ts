@@ -32,6 +32,7 @@ export const NIGHT_WALL: Rhythm = {
  *  for a browser that does not know them. */
 const LARGE = `
 & .nd-name{padding-bottom:.28em;font-family:var(--bk-font-display);font-weight:700;line-height:1.25;text-wrap:balance}
+& .nd-name[data-long]{--long:.8;padding-bottom:.085em;line-height:1.46}
 & .nd-add{display:inline-flex;width:auto;padding-inline:1.3em;border:0;background:var(--bk-primary);color:var(--bk-on-primary);outline:1.5px solid var(--bk-primary-text);outline-offset:-1.5px}
 & .nd-add>span{display:inline}
 & .nd-edge{display:block}`;
@@ -51,9 +52,16 @@ const BESIDE = `${LARGE}
 
 const WALL = wallCss(".nd-wall", NIGHT_WALL, {
   phone: {
-    lying: `&:not([data-own]){aspect-ratio:10/9}${LARGE}
-& .nd-words{padding:18px}
-& .nd-name{font-size:30px;font-size:clamp(26px,7.8cqi,58px)}
+    // Our photo ends over the words and melts into the dark they stand on, so a
+    // name never lies across a lit product.
+    lying: `&:not([data-own]){aspect-ratio:13/14}${LARGE}
+&:not([data-own]) .nd-photo{bottom:17%;-webkit-mask-image:linear-gradient(to top,transparent,#000 30%);mask-image:linear-gradient(to top,transparent,#000 30%)}
+& .nd-words{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;padding:18px}
+& .nd-words>div{display:contents}
+& .nd-words>div>*{grid-column:1}
+& .nd-words>div>.nd-name{grid-column:1/-1}
+& .nd-words>span:not(.nd-edge){grid-column:2;grid-row:2/span 2}
+& .nd-name{font-size:30px;font-size:calc(clamp(26px,7.8cqi,58px)*var(--long,1))}
 & .nd-price{font-size:24px;font-size:clamp(24px,6.4cqi,40px)}
 & .nd-add,& .nd-step{height:48px}`,
   },
@@ -63,14 +71,14 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
 &[data-own] .nd-photo{width:58%}
 & .nd-words{width:46%;padding:28px;padding-inline-end:0}
 &[data-own] .nd-words{padding-inline-end:24px}
-& .nd-name{font-size:38px;font-size:clamp(26px,5.8cqi,46px)}
+& .nd-name{font-size:38px;font-size:calc(clamp(26px,5.8cqi,46px)*var(--long,1))}
 & .nd-price{font-size:28px;font-size:clamp(24px,4.4cqi,34px)}
 & .nd-add,& .nd-step{height:52px;font-size:17px}`,
     big: `&{aspect-ratio:auto;min-height:440px}${LARGE}
 &[data-own] .nd-photo{flex:1;aspect-ratio:auto;min-height:0}
 &[data-own] .nd-words{flex:none}
 & .nd-words{padding:32px}
-& .nd-name{font-size:52px;font-size:clamp(34px,7.6cqi,60px)}
+& .nd-name{font-size:52px;font-size:calc(clamp(34px,7.6cqi,60px)*var(--long,1))}
 & .nd-price{font-size:34px;font-size:clamp(26px,5cqi,40px)}
 & .nd-add,& .nd-step{height:56px;font-size:18px}`,
     band: `&{aspect-ratio:auto;height:clamp(420px,40vw,620px)}${BESIDE}
@@ -78,7 +86,7 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
 &[data-own] .nd-photo{width:52%}
 & .nd-words{width:48%;gap:24px;padding:clamp(28px,3.6cqi,56px);padding-inline-end:0}
 &[data-own] .nd-words{padding-inline-end:32px}
-& .nd-name{font-size:72px;font-size:clamp(44px,6cqi,92px)}
+& .nd-name{font-size:72px;font-size:calc(clamp(44px,6cqi,92px)*var(--long,1))}
 & .nd-price{font-size:42px;font-size:clamp(32px,3.4cqi,50px)}
 & .nd-add,& .nd-step{height:60px;font-size:19px}`,
   },
@@ -104,7 +112,7 @@ export const DESK = `
 .nd-line,.nd-ways,.nd-strip{position:relative;z-index:1}
 .nd-line{pointer-events:none;padding-bottom:calc(var(--desk) + 38px)}
 [data-preview] .nd-line>*{pointer-events:auto}
-.nd-title{font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead)}
+.nd-title{--hang:.2;font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead)}
 .nd-room{--tower:radial-gradient(38% 15% at 85% 78%,#000 25%,transparent);--screen:radial-gradient(48% 15% at 46% 74%,#000 35%,transparent);position:absolute;inset-inline-end:0;bottom:calc(var(--foot) - 20.4vw);width:100%;aspect-ratio:9/16;mix-blend-mode:lighten;-webkit-tap-highlight-color:transparent}
 .nd-room img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .nd-room::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to bottom,#000 0%,transparent 14%),linear-gradient(to top,#000 5%,transparent 11%)}
@@ -173,7 +181,7 @@ export const NIGHT_CSS = `
 [data-gallery-thumbs]{padding-inline:16px}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,58px);line-height:1.2;font-weight:700}
 [data-pdp-info-plain]>div{margin-top:.75rem}
-[data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);font-weight:600;color:var(--bk-primary-text)}
+[data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--bk-primary) 35%,transparent)}
 ${PRODUCT_PAGE_CSS}
 ${OPEN_ORDER_FORM}

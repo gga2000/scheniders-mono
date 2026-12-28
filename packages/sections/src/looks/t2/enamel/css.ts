@@ -156,9 +156,11 @@ ${FOOT_UNDER_PROMISES}
 /* This title font has a narrow space: «ضيف للسلة» read as one word. */
 [data-store-root] :is(.font-bk-display,.font-display,.font-headline){word-spacing:.16em}
 [data-store-root] :is(.font-bk-body,.font-body){word-spacing:0}
+/* A customer who comes back finds the last order on top of the page: clear of the awning. */
+main>section:first-child{padding-top:36px}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
 [data-pdp-info-plain]>div{margin-top:.5rem}
-[data-pdp-info-plain]>div>bdi{font-size:clamp(26px,7vw,38px);font-weight:700}
+[data-pdp-info-plain]>div>bdi{font-size:clamp(26px,7vw,38px);line-height:max(36px,1.15em);font-weight:700}
 [data-section-type="pdp_gallery"] section{padding-inline:16px}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}
 /* The product stands on the wall's own shelf: a cut-out on its board, a shop's photo as a print at its edge. */

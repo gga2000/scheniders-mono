@@ -129,7 +129,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
               <div key={x.label} className="min-w-0 flex-1 px-4 pb-2.5 pt-3.5 lg:px-6 lg:py-5">
                 <dt className="truncate font-bk-body text-[12px] leading-[1.6] text-bk-surface/60">{x.label}</dt>
                 {/* The clamp cuts at the line box: it leaves room for the tail of «ج». */}
-                <dd className="line-clamp-2 pb-1 font-bk-display text-[15px] font-bold leading-[1.5] lg:text-xl lg:leading-[1.5]">
+                <dd className="line-clamp-2 pb-[.115em] font-bk-display text-[15px] font-bold leading-[1.57] lg:text-xl lg:leading-[1.57]">
                   <bdi>{x.value}</bdi>
                 </dd>
               </div>

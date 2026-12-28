@@ -69,10 +69,14 @@ export const OPEN_ORDER_FORM = '[data-section-type="checkout_form"] div:has(>for
  *  first word first. A line with a clock is read from its words to the clock. */
 const LINE = '[data-section-type="announcement_bar"]';
 const LINE_RUNS = `${LINE} .animate-marquee`;
-const standsStill = (line: string, dots: string): string => `
-${line}{flex-wrap:wrap;justify-content:center;width:100%;white-space:normal;text-align:center;text-wrap:balance;animation:none}
-${line}>span{flex-wrap:wrap;justify-content:center}
-${line}>span+span,${line}>span>span${dots}>[aria-hidden]{display:none}`;
+/** The dot between two messages is painted on a space: where the line breaks,
+ *  the browser drops the space, and no dot is left hanging. */
+const standsStill = (line: string): string => `
+${line}{display:block;width:100%;padding-inline:14px;white-space:normal;text-align:center;text-wrap:balance;animation:none}
+${line}>span,${line}>span>span{display:inline}
+${line}>span .font-label{display:inline-block;padding-inline:0}
+${line}>span>span:not(:last-child)::after{content:" ";font-size:14px;word-spacing:26px;background:radial-gradient(circle at 50% 50%,currentColor 2.2px,transparent 3px);opacity:.5}
+${line}>span+span,${line}>span>span>[aria-hidden]{display:none}`;
 const LINE_CSS = `
 ${LINE} [role="region"]{display:flex;align-items:center;min-height:37px;border:0!important}
 ${LINE} .font-label{padding-inline:14px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
@@ -82,18 +86,21 @@ ${LINE_RUNS}{flex-shrink:0}
 :where([data-store-root]${ARABIC}) ${LINE_RUNS}{animation-name:t2-line}
 [data-store-root]${ARABIC} [data-section-type="countdown_announcement"] [role="region"]>div{flex-direction:row-reverse}
 @keyframes t2-line{to{transform:translateX(50%)}}
-@media (max-width:1023px){${standsStill(`${LINE_RUNS}:not(:has(>span>span:nth-child(3)))`, "")}}
-@media (min-width:1024px){${standsStill(LINE_RUNS, ":last-child")}}
-@media (prefers-reduced-motion:reduce){${standsStill(LINE_RUNS, ":last-child")}}`;
+@media (max-width:1023px){${standsStill(`${LINE_RUNS}:not(:has(>span>span:nth-child(3)))`)}}
+@media (min-width:1024px){${standsStill(LINE_RUNS)}}
+@media (prefers-reduced-motion:reduce){${standsStill(LINE_RUNS)}}`;
 
 const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-buy-cluster] [data-layer="offer-cards"] label)';
 const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
 
 /** A cut line («…») is cut at the box of its text, and the tail of «ج», the dots
  *  of «ي» and the three over «ش» stand a little outside it. The box holds them
- *  and gives the room back as margin; a class of the element's own wins. */
+ *  and gives the room back as margin; a class of the element's own wins. After
+ *  the last of several lines comes the hidden next one: small text gets less
+ *  room under it, or the hamza of that line looks out. */
 const WHOLE_LETTERS = `
-html body :where([data-store-root]) :where(.truncate,[class*="line-clamp-"]){padding-block:.06em .16em;margin-block:-.06em -.16em}`;
+html body :where([data-store-root]) :where(.truncate,[class*="line-clamp-"]){padding-block:.06em .16em;margin-block:-.06em -.16em}
+html body :where([data-store-root]) :where([class*="line-clamp-"]:not(.font-bk-display)){padding-bottom:.08em;margin-bottom:-.08em}`;
 
 export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}

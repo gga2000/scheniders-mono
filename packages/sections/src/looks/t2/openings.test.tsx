@@ -118,6 +118,18 @@ describe("Volt: the flash", () => {
     expect(page.querySelector(".vt-night")).toBeNull();
   });
 
+  it("opens on our photo while every product is one of our examples, whatever their ids are, and on the shop's own after that", () => {
+    const opening = (page: Element) => decodeURIComponent(the<HTMLImageElement>(page, ".vt-room img").src);
+    // A new store's examples say so in their ids; a preview shop's have ids like any product's.
+    for (const id of ["example-phone", "0b6f1c1e-6a53-8d11-8a20-3c1f5e7a9b01"]) {
+      const page = open(device_stage, [product(id, example(VOLT_ID, "phone")), product(`${id}-2`, example(VOLT_ID, "tablet"))]);
+      expect(opening(page)).toContain(example(VOLT_ID, "hero"));
+      expect(decodeURIComponent(the<HTMLImageElement>(page, ".vt-night img").src)).toContain(example(VOLT_ID, "hero-on"));
+      cleanup();
+    }
+    expect(opening(open(device_stage, [product("a", own("a")), ...phone]))).toContain(own("a"));
+  });
+
   it("darkens a shop's own photo too, without our night photo over it", () => {
     const page = open(device_stage, [product("a", own("a"))]);
     fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));

@@ -3,7 +3,7 @@
 // Server-safe: no hooks, no "use client".
 
 import type { CSSProperties } from "react";
-import { CAR_FIT_KEY, EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
+import { CAR_FIT_KEY, resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
 import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { discountPercent } from "../../helpers/format";
@@ -12,6 +12,7 @@ import { lineWidths, nameWidth, wordWidth } from "../../helpers/name-width";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { productAxes, type ColourChoice } from "../../helpers/variant-axes";
+import { isCutOut } from "./pic";
 
 const STRINGS = {
   add: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
@@ -70,6 +71,8 @@ export const productHref = (p: Pick<Product, "slug" | "id">): string =>
 
 export interface CardFacts {
   name: string;
+  /** More letters than the few large lines of a wide tile hold. */
+  long: boolean;
   href: string;
   left: number;
   soldOut: boolean;
@@ -84,8 +87,10 @@ export interface CardFacts {
 export function cardFacts(product: Product, lowAt?: number): CardFacts {
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
+  const name = cardName(product);
   return {
-    name: cardName(product),
+    name,
+    long: name.length > 32,
     href: productHref(product),
     left,
     soldOut,
@@ -175,12 +180,12 @@ export function productSpecs(p: Product, locale: LocaleCode, { lists = false } =
   return [...own, ...cards];
 }
 
-const starts = (p: Product) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX);
-
 /** The look's own opening photo, only while the shop still shows example
- *  products: the day it sells its own, its own products open the page. */
+ *  products: the day it sells its own, its own products open the page. An
+ *  example is told by its photo, as in a preview shop it has an id like any
+ *  product's. */
 export function starterPhoto(products: readonly Product[], templateId: string, name = "hero"): string {
-  return products.length > 0 && products.every(starts) ? `/example-products/looks/${templateId}/${name}.webp` : "";
+  return products.length > 0 && products.every((p) => isCutOut(p.image_url)) ? `/example-products/looks/${templateId}/${name}.webp` : "";
 }
 
 /** Orderable products with a photo, best first as the page gives them. */
@@ -240,8 +245,10 @@ function lead(title: string, locale: LocaleCode, closest: number, dotted: number
  *  meet between them). */
 export const fillsBox = (title: string, locale: LocaleCode, stands = 1.15, closest = 1.04, dotted = 1.2): CSSProperties =>
   Object.fromEntries([["--lead", lead(title, locale, closest, dotted)], ...lineWidths(title, MOST_LINES).map((ems, i) => [`--l${i + 1}`, (ems * stands).toFixed(2)])]) as CSSProperties;
-/** The font size: --tw and --th are the box, --lead the title's line height. */
-export const FILLS_BOX = `max(${eachLine.map((n) => `min(var(--tw)/var(--l${n}),var(--th)/${n}/var(--lead))`).join(",")})`;
+/** The font size: --tw and --th are the box, --lead the title's line height and
+ *  --hang, where something stands right under it, how far a hamza or two dots
+ *  come down out of the last line. */
+export const FILLS_BOX = `max(${eachLine.map((n) => `min(var(--tw)/var(--l${n}),var(--th)/(${n}*var(--lead) + var(--hang,0)))`).join(",")})`;
 
 /** Kurdish hangs a mark under its strong r (ڕ): a tight title leaves it room,
  *  or it falls on what stands below. */
