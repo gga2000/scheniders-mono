@@ -27,6 +27,7 @@ import type {
   BrandMotion,
   BrandTypography,
 } from "./types/store-config-v2";
+import { titleLeading } from "./title-leading";
 import { EMPTY_BRAND_KIT } from "./types/store-config-v2-resolver";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -567,11 +568,12 @@ export const BK_VAR_NAMES = [
   // Colors — the ground of a place to write in, with an edge and without (2)
   "--bk-field",
   "--bk-field-bare",
-  // Typography (6)
+  // Typography (7)
   "--bk-font-display",
   "--bk-font-body",
   "--bk-font-display-ar",
   "--bk-font-body-ar",
+  "--bk-display-leading",
   "--bk-scale-base",
   "--bk-scale-leading",
   // Shape (8)
@@ -847,6 +849,7 @@ export function buildBrandKitVars(
     "--bk-font-body": fontBody,
     "--bk-font-display-ar": fontDisplayAr,
     "--bk-font-body-ar": fontBodyAr,
+    "--bk-display-leading": String(isArabicScript ? titleLeading(arDisplayName || undefined) : 0),
     "--bk-scale-base": `${scaleBase}rem`,
     "--bk-scale-leading": String(scaleLeading),
     // Shape

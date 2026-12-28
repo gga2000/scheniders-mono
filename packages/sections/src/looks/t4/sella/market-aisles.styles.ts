@@ -1,5 +1,5 @@
 import { LONE_CHILD } from "../shell/base.styles";
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 import { sellaAcross } from "./card.styles";
 import { AFTER_OWN } from "./laps";
 
@@ -25,7 +25,7 @@ ${AFTER_OWN} .t4ai-room:first-child{margin-top:calc(var(--lap)*-1)}
 .t4ai-photo img{object-position:50% 100%}
 .t4ai-photo .t4ai-wide{display:none}
 .t4ai-name{position:absolute;inset-inline:0;top:0;display:flex;flex-direction:column;align-items:flex-start;padding:5.75rem 1.25rem 0}
-.t4ai-name h2{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,14.5vw,5.5rem)", "89vw", 3)};line-height:1.12;text-wrap:balance}
+.t4ai-name h2{font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,14.5vw,5.5rem)", "89vw", 3)};line-height:${titleLines(1.12)};text-wrap:balance}
 .t4ai-name span{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;font-weight:600;font-size:1.0625rem}
 .t4ai-row{position:relative;display:flex;gap:.75rem;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:1.25rem;padding-inline:1.25rem;scrollbar-width:none}
 .t4ai-row::-webkit-scrollbar{display:none}
@@ -48,7 +48,7 @@ ${AFTER_OWN} .t4ai-room:first-child{margin-top:calc(var(--lap)*-1)}
 .t4ai-full[data-text=light] .t4ai-photo::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 78% 100%,rgb(0 0 0/.21),transparent)}
 .t4ai-goods{--edge:max(2.5rem,calc((100vw - 84rem)/2));position:relative;min-width:0;padding:6.5rem 0 3rem;padding-inline-start:var(--edge)}
 .t4ai-name{position:static;padding:0}
-.t4ai-name h2{font-size:${titleSize("clamp(4rem,7vw,8rem)", "42vw", 3)};line-height:1.1}
+.t4ai-name h2{font-size:${titleSize("clamp(4rem,7vw,8rem)", "42vw", 3)};line-height:${titleLines(1.1)}}
 .t4ai-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin-top:1.75rem;padding:0;overflow:visible}
 .t4ai-row>*{max-width:none}
 .t4ai-row>:nth-child(n+4){display:none}

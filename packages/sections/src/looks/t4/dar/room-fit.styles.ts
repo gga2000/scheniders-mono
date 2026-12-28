@@ -1,4 +1,4 @@
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // Everything on the stage is placed in centimetres: --s is how many pixels
 // one of them takes, so the wall, the pieces and the tape share one scale.
@@ -6,7 +6,7 @@ export const ROOM_FIT_CSS = `
 .t4rf{background:var(--bk-surface);color:var(--bk-ink);padding-top:4.5rem;--paint:var(--bk-accent);--mark:var(--bk-words-on-accent)}
 .t4rf[data-paint=dark]{--paint:var(--bk-secondary);--mark:var(--bk-words-on-secondary)}
 .t4rf[data-paint=light]{--paint:color-mix(in srgb,var(--bk-light) 45%,white);--mark:var(--bk-dark)}
-.t4rf h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3.2rem,15.5vw,7rem)", "91vw")};line-height:1.12;padding:0 1rem 1.5rem;text-wrap:balance}
+.t4rf h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3.2rem,15.5vw,7rem)", "91vw")};line-height:${titleLines(1.12)};padding:0 1rem 1.5rem;text-wrap:balance}
 .t4rf-stage{position:relative;height:min(24rem,56svh);container-type:size;overflow:hidden}
 .t4rf-room{position:absolute;inset:0;--s:min(100cqw/(var(--wall) + 70),84cqh/(var(--tall) + 15));--half:calc(var(--wall)*var(--s)/2);--floor:15cqh;--top:calc(100% - var(--floor) - var(--tall)*var(--s));background:color-mix(in srgb,var(--paint) 55%,white)}
 .t4rf-room::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--paint) 84%,black);clip-path:polygon(0 0,calc(50% - var(--half)) var(--top),calc(50% - var(--half)) calc(100% - var(--floor)),0 100%,0 100%,100% 100%,calc(50% + var(--half)) calc(100% - var(--floor)),calc(50% + var(--half)) var(--top),100% 0,100% 100%,0 100%)}

@@ -1,4 +1,4 @@
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 import { AFTER_OWN } from "./laps";
 
 // The table: one cloth in window light, the dish in the middle of it and
@@ -12,7 +12,7 @@ div:has(>[data-section-type=piece_story])+div .t4di{margin-top:2.5rem}
 .t4di-cloth img{object-position:50% 0}
 .t4di-cloth .t4di-wide{display:none}
 .t4di-in{padding:5.5rem 0 1rem}
-.t4di h2{padding-inline:1.25rem;font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,14.5vw,5.5rem)", "89vw")};line-height:1.12;text-wrap:balance}
+.t4di h2{padding-inline:1.25rem;font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,14.5vw,5.5rem)", "89vw")};line-height:${titleLines(1.12)};text-wrap:balance}
 .t4di-tabs{display:flex;gap:1.5rem;overflow-x:auto;padding-inline:1.25rem;margin-top:.35rem;scrollbar-width:none}
 .t4di-tabs::-webkit-scrollbar{display:none}
 .t4di-tabs button{flex:none;min-height:3rem;font-weight:700;font-size:1.1875rem;opacity:.66;transition:opacity .25s,color .25s}

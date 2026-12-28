@@ -1,6 +1,6 @@
 import { RTL } from "../shell/base.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // The header floats over whatever comes first, so the page's ground shows
 // around it: `--t4m-over` is its height, and how far the opening, a list's
@@ -73,7 +73,7 @@ ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0 0 2.25rem 2.25rem!important;background:none!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
 ${S} [data-section-type=pdp_gallery]{--t4-blank:var(--bk-secondary);--bk-letter:var(--bk-accent)}
-${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.4rem,11vw,3.5rem);line-height:1.2}
+${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.4rem,11vw,3.5rem);line-height:${titleLines(1.2)}}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important}
@@ -84,6 +84,6 @@ ${photoToEdge(S)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_gallery]){margin-top:calc(var(--t4m-over)*-1)}
 ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:0!important;max-width:none!important;aspect-ratio:auto!important;height:min(100svh,60rem)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(3rem,13svh,8rem)}
-${S} [data-section-type=pdp_info_block] h1{--t4-name:4rem;line-height:1.15}
+${S} [data-section-type=pdp_info_block] h1{--t4-name:4rem;line-height:${titleLines(1.15)}}
 }
 `;

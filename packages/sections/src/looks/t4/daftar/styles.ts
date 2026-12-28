@@ -4,7 +4,7 @@
 import { DAFTAR_CARD_CSS, daftarAcross } from "./card.styles";
 import { GLOW, INK, NIGHT, PAPER } from "./tones";
 import { LONE_CHILD } from "../shell/base.styles";
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // The folded strip: every second page is hinged to the one before it, so
 // the fold between two pairs comes toward the reader and the one inside a
@@ -57,14 +57,14 @@ export const DAFTAR_CSS = `${DAFTAR_CARD_CSS}
 
 .t4n-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.9rem .8rem;padding-bottom:4rem}
 .t4n-heading{padding:4.5rem 0 1.75rem}
-.t4n-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,15.5vw,7rem)", "91vw")};line-height:1.2;text-wrap:balance}
+.t4n-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(3.1rem,15.5vw,7rem)", "91vw")};line-height:${titleLines(1.2)};text-wrap:balance}
 .t4n-heading p{margin-top:.4rem;font-size:1.0625rem;line-height:1.75;max-width:34rem}
 @media (min-width:900px){.t4n-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3rem 1.5rem;padding-bottom:7rem}.t4n-heading{padding:7rem 0 2.5rem}.t4n-card h3{font-size:1.125rem}.t4n-price{font-size:1.8rem}}
 ${LONE}{grid-template-columns:minmax(0,46rem)}${daftarAcross(LONE)}
 ${STRIP}
 .t4n-foot{background:${NIGHT};color:var(--bk-light);padding:3.5rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom,0px))}
 .t4n-foot-in{max-width:80rem;margin-inline:auto}
-.t4n-foot h2{font-family:var(--bk-font-display);font-weight:900;--t4-foot:clamp(3.4rem,17vw,11rem);line-height:1.2;text-wrap:balance}
+.t4n-foot h2{font-family:var(--bk-font-display);font-weight:900;--t4-foot:clamp(3.4rem,17vw,11rem);line-height:${titleLines(1.2)};text-wrap:balance}
 .t4n-foot-say{font-size:1.125rem;line-height:1.75}
 .t4n-foot-lines{display:flex;flex-wrap:wrap;gap:0 1.75rem;margin-top:1.25rem;font-weight:700}
 .t4n-foot-lines>*{display:inline-flex;align-items:center;min-height:2.75rem}

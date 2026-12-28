@@ -1,3 +1,4 @@
+import { titleLines } from "../shell/title-size";
 import { daftarAcross } from "./card.styles";
 import { INK } from "./tones";
 
@@ -29,8 +30,8 @@ export const WORLD_PAGES_CSS = `
 .t4wp-world::after{bottom:0;background:linear-gradient(transparent,color-mix(in srgb,black 34%,transparent))}
 .t4wp-goods::after{top:0;background:linear-gradient(color-mix(in srgb,black 30%,transparent),transparent)}
 .t4wp-world img{object-fit:cover;object-position:50% 100%}
-.t4wp-world h2{position:relative;z-index:2;padding:clamp(.8rem,2.6svh,1.75rem) 1.1rem 0;font-family:var(--bk-font-display);font-weight:900;font-size:min(17vw,var(--tall,9.6svh),91vw/(var(--ems)*1.07),6.5rem);line-height:1.2;text-wrap:balance}
-.t4wp-world h2[data-lines="2"]{--tall:7.4svh;line-height:1.15}
+.t4wp-world h2{position:relative;z-index:2;padding:clamp(.8rem,2.6svh,1.75rem) 1.1rem 0;font-family:var(--bk-font-display);font-weight:900;font-size:min(17vw,var(--tall,9.6svh),91vw/(var(--ems)*1.07),6.5rem);line-height:${titleLines(1.2)};text-wrap:balance}
+.t4wp-world h2[data-lines="2"]{--tall:7.4svh;line-height:${titleLines(1.15)}}
 .t4wp-goods{display:flex;flex-direction:column;padding:1.35rem 1.1rem calc(.9rem + env(safe-area-inset-bottom,0px))}
 .t4wp-row{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .t4wp-row>:nth-child(n+3){display:none}

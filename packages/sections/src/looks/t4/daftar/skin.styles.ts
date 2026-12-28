@@ -1,6 +1,7 @@
 import { ORDER_SHEET, RTL } from "../shell/base.styles";
 import { QUESTION_FORM } from "../shell/finding.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
+import { titleLines } from "../shell/title-size";
 import { INK, SHEET, SKY } from "./tones";
 
 // The page is the blue; whatever is filled in or added up lies on it as a
@@ -79,7 +80,7 @@ ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important;background:none!important;aspect-ratio:4/5!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
 ${S} [data-section-type=pdp_gallery]{--bk-letter:var(--bk-primary)}
-${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.6rem,12.5vw,3.9rem);line-height:1.25}
+${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.6rem,12.5vw,3.9rem);line-height:${titleLines(1.25)}}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
 ${S} [data-variant-picker] button>span[aria-hidden]{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bk-ink) 70%,transparent)!important}
 ${S} .tabular-nums{font-variant-numeric:normal}
@@ -89,6 +90,6 @@ ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!import
 ${photoToEdge(S)}
 ${S} [data-section-type=pdp_gallery] .bento-card{max-width:none!important;aspect-ratio:auto!important;height:min(calc(100svh - 5rem),58rem)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(2.5rem,11svh,7rem)}
-${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:1.2}
+${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:${titleLines(1.2)}}
 }
 `;

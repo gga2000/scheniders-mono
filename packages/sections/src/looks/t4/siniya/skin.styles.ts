@@ -1,6 +1,7 @@
 import { ORDER, ORDER_SHEET, RTL } from "../shell/base.styles";
 import { SHELVES } from "../shell/finding.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
+import { titleLines } from "../shell/title-size";
 
 // The product page serves the sweet on its plate; the forms are plain and
 // round on the same cloth. A page without sections starts below the syrup,
@@ -40,14 +41,14 @@ ${S} [data-section-type=pdp_gallery] .bento-card{border-radius:50%!important;bor
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important;scale:1.045}
 @media (max-width:1023px){${S} [data-section-type=pdp_gallery] .bento-card:has(>[data-name-letter]){max-width:min(58vw,19rem)}${S} [data-section-type=pdp_gallery]:not(:has(.bento-card)){padding-top:3.5rem}}
 ${S} [data-section-type=pdp_gallery] [data-clip-badge]{right:auto;left:50%;translate:-50%;bottom:1.25rem}
-${S} [data-section-type=pdp_info_block] h1{font-weight:800;--t4-name:clamp(2.4rem,11vw,3.75rem);line-height:1.12}
+${S} [data-section-type=pdp_info_block] h1{font-weight:800;--t4-name:clamp(2.4rem,11vw,3.75rem);line-height:${titleLines(1.12)}}
 ${S} [data-section-type=pdp_info_block] section>div{text-align:center}
 ${S} [data-section-type=pdp_info_block] section>div>div{justify-content:center}
 ${S} [data-section-type=pdp_gallery] .bento-card+div{justify-content:safe center}
 ${S} [data-variant-picker] :is(p,div){justify-content:center;text-align:center}
 ${S} [data-choose-first]{text-align:center}
 ${S} :is([data-section-type=cart_line_items],[data-section-type=checkout_form],[data-section-type=order_tracker],[data-section-type=order_confirmation],[data-section-type=policy_content],[data-section-type=faq_contact_split],[data-section-type=brand_story]):first-of-type{padding-top:3rem}
-${S} [data-section-type=order_timeline] h2{font-weight:800!important;font-size:clamp(3rem,14vw,5.5rem)!important;line-height:1.15!important;margin-bottom:1.5rem}
+${S} [data-section-type=order_timeline] h2{font-weight:800!important;font-size:clamp(3rem,14vw,5.5rem)!important;line-height:${titleLines(1.15)}!important;margin-bottom:1.5rem}
 ${S} .t4s-grid-box{padding-top:1.75rem}
 ${UNDER_THE_SYRUP} .t4s-grid-box{padding-top:0}
 @media (min-width:1024px){
@@ -57,7 +58,7 @@ ${S} [data-section-type=pdp_gallery] section{padding:3.25rem 0 3.5rem}
 ${S}${PDP} [data-section-type=pdp_gallery] .bento-card{max-width:none;width:clamp(34rem,calc(100svh - 7rem),50rem);margin-inline:-9rem 0}
 ${S}${PDP}${RTL} [data-section-type=pdp_gallery] .bento-card{margin-inline:auto -9rem}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(5rem,20svh,11rem)}
-${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:1.1}
+${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:${titleLines(1.1)}}
 ${S} :is([data-section-type=cart_line_items],[data-section-type=checkout_form]):first-of-type{padding-top:4.5rem}
 ${S}>main>div:has(>:is([data-section-type=cart_summary],[data-section-type=checkout_order_summary])){margin-top:4.5rem}
 ${S}>main>:first-child:not(:empty,.sr-only,:has([data-section-type])){padding-top:5.5rem}

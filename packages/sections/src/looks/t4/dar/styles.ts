@@ -1,5 +1,5 @@
 import { awayFrom, KNOWS_FROM } from "../shell/away-from";
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // «دار»: a house you walk through. Bare walls, no boxes, no corners, big
 // round letters written on the wall itself.
@@ -29,6 +29,7 @@ export const DAR_CSS = `
 @media (min-width:900px){.t4d-bar{padding-inline:2.5rem;height:4.5rem}.t4d-head[data-over]{margin-bottom:-4.5rem}.t4d-links{display:flex}.t4d-mark{--t4-bar:36rem;font-size:2rem}}
 
 section:has(>.t4d-grid-box){padding-inline:0}
+.t4d-grid-box>div>a{box-shadow:none!important}
 .t4d-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
 .t4d-card{position:relative;display:flex;flex-direction:column;height:100%;color:var(--bk-ink)}
 .t4d-shot{position:relative;aspect-ratio:4/5;overflow:hidden;background:var(--bk-surface-alt)}
@@ -42,11 +43,11 @@ section:has(>.t4d-grid-box){padding-inline:0}
 .t4d-tag small{font-size:.75em}
 .t4d-tag s,.t4d-dims{color:var(--bk-ink-soft)}
 .t4d-dims{font-size:.8125rem;font-variant-numeric:tabular-nums}
-.t4d-grid>*:nth-child(5n+1) .t4d-tag h3{font-size:2rem;line-height:1.25}
+.t4d-grid>*:nth-child(5n+1) .t4d-tag h3{font-size:2rem;line-height:${titleLines(1.25)}}
 .t4d-gone .t4d-shot img{opacity:.45}
 .t4d-note{position:absolute;inset-block-start:.85rem;inset-inline-start:1rem;font-size:.8125rem;font-weight:500}
 .t4d-heading{padding:3.5rem 1rem 1.75rem}
-.t4d-heading h1,.t4d-heading h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3.2rem,15.5vw,7rem)", "91vw")};line-height:1.12;text-wrap:balance}
+.t4d-heading h1,.t4d-heading h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3.2rem,15.5vw,7rem)", "91vw")};line-height:${titleLines(1.12)};text-wrap:balance}
 .t4d-heading p{max-width:34rem;margin-top:.5rem;color:var(--bk-ink-soft);line-height:1.8}
 @media (min-width:900px){
 .t4d-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense}

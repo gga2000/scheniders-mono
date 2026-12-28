@@ -37,6 +37,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-decor-a": "#f2e4b0",
         "--bk-decor-b": "#d2f2b0",
         "--bk-decor-c": "#b8b0f2",
+        "--bk-display-leading": "0",
         "--bk-divider": "rgb(26 26 26 / 0.1)",
         "--bk-duration-base": "250ms",
         "--bk-duration-drift": "22000ms",
@@ -328,6 +329,21 @@ describe("fontStack — self-hosted faces resolve through their next/font variab
     const v = buildBrandKitVars(k, { locale: "ar" }) as Record<string, string>;
     expect(v["--bk-font-display"]).toMatch(/^var\(--font-cairo, 'Cairo'\), /);
     expect(v["--bk-font-body"]).toMatch(/^'Tajawal', /);
+  });
+
+  it("keeps the lines of a title in a tall Arabic face apart, on Arabic pages only", () => {
+    const leading = (face: string | undefined, locale: "ar" | "en" | "ku") => {
+      const k = cloneKit();
+      k.typography.display_ar = face;
+      return (buildBrandKitVars(k, { locale }) as Record<string, string>)["--bk-display-leading"];
+    };
+    expect(leading("Noto Kufi Arabic", "ar")).toBe("1.2");
+    expect(leading("Noto Kufi Arabic", "ku")).toBe("1.2");
+    expect(leading("Noto Kufi Arabic", "en")).toBe("0");
+    expect(leading("Beiruti", "ar")).toBe("0");
+    // No Arabic title face: the letters come from Noto Sans Arabic.
+    expect(leading(undefined, "ar")).toBe("1.1");
+    expect(leading("", "ar")).toBe("1.1");
   });
 
   it("tries the Arabic body face before Noto for letters the Arabic display face lacks", () => {

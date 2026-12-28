@@ -1,10 +1,12 @@
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // A room's title has three lines of room between the header and the price
 // tags at the bottom (`--taken` is the height they and the link use), so on a
-// short screen it is set smaller instead of running behind the tags.
+// short screen it is set smaller instead of running behind the tags. A tall
+// title face stands lower (`--down`), or a shadda on its first line would
+// touch the shop's name in the header.
 export const ROOM_WALK_CSS = `
-.t4rw{position:relative;--taken:13.25rem;--fit:calc((100svh - var(--taken))/3.36)}
+.t4rw{position:relative;--taken:13.25rem;--down:calc(var(--bk-display-leading,0)*.25);--fit:calc((100svh - var(--taken))/(${titleLines(1.12)}*3 + var(--down)))}
 .t4rw-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bk-surface-alt)}
 .t4rw-room{position:absolute;inset:0;background:var(--bk-surface-alt);color:var(--bk-ink)}
 .t4rw-room[data-wall=light]{background:var(--bk-light);color:color-mix(in srgb,var(--bk-dark) 80%,black)}
@@ -13,7 +15,7 @@ export const ROOM_WALK_CSS = `
 .t4rw-room>picture,.t4rw-room>picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .t4rw-room>picture{transform:scale(calc(1 + var(--z,0)*.22));transform-origin:38% 70%;will-change:transform}
 .t4rw-words{position:absolute;inset-inline:1.25rem;top:calc(4.75rem + env(safe-area-inset-top,0px));display:grid;justify-items:start;gap:.35rem}
-.t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3rem,min(19.5vw,var(--fit)),9rem)", "89vw")};line-height:1.12;text-wrap:balance}
+.t4rw-words h1,.t4rw-words h2{font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(3rem,min(19.5vw,var(--fit)),9rem)", "89vw")};line-height:${titleLines(1.12)};margin-top:calc(var(--down)*1em);text-wrap:balance}
 .t4rw-words a{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;font-size:1.0625rem;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.45em}
 .t4rw-room[data-wall=light] .t4rw-words a{color:color-mix(in srgb,var(--bk-dark) 45%,black)}
 .t4rw-foot{position:absolute;inset-inline:0;bottom:0;background:var(--bk-surface);color:var(--bk-ink);padding-bottom:env(safe-area-inset-bottom,0px)}

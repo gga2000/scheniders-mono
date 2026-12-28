@@ -1,5 +1,5 @@
 import { LONE_CHILD } from "../shell/base.styles";
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // «صينية»: everything round, everything big. Plum syrup runs down from the
 // header over a pistachio cloth, sweets come on plates with the price on a
@@ -63,14 +63,14 @@ export const SINIYA_CSS = `
 .t4s-gone .t4s-disc{filter:saturate(.25) opacity(.6)}
 .t4s-act-out{white-space:nowrap;inset-inline:auto;left:50%;translate:-50% 0;align-items:center;min-height:2.5rem;padding-inline:1.1rem;border-radius:99px;background:var(--bk-surface-alt);font-weight:700}
 .t4s-heading{padding:3.25rem 0 2.75rem;text-align:center}
-.t4s-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "91vw")};line-height:1.08;text-wrap:balance}
+.t4s-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "91vw")};line-height:${titleLines(1.08)};text-wrap:balance}
 .t4s-heading p{margin-top:.6rem;font-size:1.0625rem;line-height:1.75;max-width:32rem;margin-inline:auto}
 @media (min-width:900px){.t4s-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4rem 2.25rem;padding-bottom:3.5rem}.t4s-grid>*:nth-child(even){transform:translateY(3.5rem)}.t4s-heading{padding:5rem 0 3.5rem}.t4s-name{font-size:1.4rem}.t4s-flag{height:5rem}.t4s-flag [data-t4-price]{font-size:1.2rem}}
 .t4s-grid${LONE_CHILD}{grid-template-columns:minmax(0,20rem);justify-content:center}
 
 .t4s-foot{position:relative;margin-top:3.5rem;background:var(--bk-secondary);color:var(--bk-primary-on-secondary);padding:3.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom,0px));text-align:center}
 .t4s-foot::before{content:"";position:absolute;inset-inline:0;bottom:calc(100% - 1px);height:1.25rem;background:var(--bk-secondary);transform:scaleY(-1);-webkit-mask:${SCALLOP} 50% 0/2.5rem 1.25rem repeat-x;mask:${SCALLOP} 50% 0/2.5rem 1.25rem repeat-x}
-.t4s-foot .t4-foot-name{font-family:var(--bk-font-display);font-weight:800;--t4-foot:clamp(3.4rem,17vw,11rem);line-height:1.05;text-wrap:balance}
+.t4s-foot .t4-foot-name{font-family:var(--bk-font-display);font-weight:800;--t4-foot:clamp(3.4rem,17vw,11rem);line-height:${titleLines(1.05)};text-wrap:balance}
 .t4s-foot-tag{font-size:1.15rem;font-weight:600;margin-top:.75rem}
 .t4s-foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.4rem;max-width:72rem;margin:2rem auto 0}
 .t4s-foot a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600}

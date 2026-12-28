@@ -1,3 +1,4 @@
+import { titleLines } from "../shell/title-size";
 import { DRIP, SCALLOP_CARD } from "./styles";
 
 export const SINIYA_STORY_CSS = `
@@ -15,7 +16,7 @@ div:has(>[data-section-type=piece_story])+div .t4gt{padding-top:2.5rem}
 .t4s-st li:has(>p:only-child){align-content:center}
 .t4s-st-doily{position:relative;display:grid;place-items:center;width:8.75rem;aspect-ratio:1;color:var(--bk-secondary)}
 .t4s-st-doily svg{position:absolute;inset:0;width:100%;height:100%}
-.t4s-st-doily b{position:relative;max-width:6.5rem;color:var(--bk-primary-on-secondary);font-family:var(--bk-font-display);font-weight:800;font-size:1.5rem;line-height:1.15;text-wrap:balance}
+.t4s-st-doily b{position:relative;max-width:6.5rem;color:var(--bk-primary-on-secondary);font-family:var(--bk-font-display);font-weight:800;font-size:1.5rem;line-height:${titleLines(1.15)};text-wrap:balance}
 .t4s-st-doily[data-long] b{font-size:1.12rem}
 .t4s-st-doily[data-card]{--bump:1.4rem;width:100%;aspect-ratio:auto;padding:1.5rem 1rem}
 .t4s-st-doily[data-card]::before{content:"";position:absolute;inset:0;background:currentColor;-webkit-mask:${SCALLOP_CARD};mask:${SCALLOP_CARD}}

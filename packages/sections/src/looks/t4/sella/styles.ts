@@ -3,7 +3,7 @@
 // ground, one heavy round face and large prices.
 import { SELLA_CARD_CSS, sellaAcross } from "./card.styles";
 import { LONE_CHILD } from "../shell/base.styles";
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // A list with one product has it lying across, or half a phone is empty.
 const LONE = `.t4m-grid${LONE_CHILD}`;
@@ -27,14 +27,14 @@ export const SELLA_CSS = `${SELLA_CARD_CSS}
 
 .t4m-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem .75rem;padding-bottom:3.5rem}
 .t4m-heading{padding:3.5rem 0 1.5rem}
-.t4m-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(2.9rem,13.5vw,5.5rem)", "89vw")};line-height:1.12;text-wrap:balance}
+.t4m-heading :is(h1,h2){font-family:var(--bk-font-display);font-weight:900;font-size:${titleSize("clamp(2.9rem,13.5vw,5.5rem)", "89vw")};line-height:${titleLines(1.12)};text-wrap:balance}
 .t4m-heading p{margin-top:.4rem;font-size:1.0625rem;line-height:1.7;max-width:34rem}
 @media (min-width:900px){.t4m-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:2.75rem 1.5rem;padding-bottom:6rem}.t4m-heading{padding:5.5rem 0 2.25rem}.t4m-card h3{font-size:1.125rem}.t4m-grid .t4m-price{font-size:1.9rem}}
 ${LONE}{grid-template-columns:minmax(0,46rem)}${sellaAcross(LONE)}
 
 .t4m-foot{position:relative;overflow:clip;border-radius:2.25rem 2.25rem 0 0;background:var(--bk-ink);color:var(--bk-surface);padding:3rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom,0px))}
 .t4m-foot-in{max-width:84rem;margin-inline:auto}
-.t4m-foot h2{font-family:var(--bk-font-display);font-weight:900;--t4-foot:clamp(3.4rem,16.5vw,11rem);line-height:1.15;color:var(--bk-accent-on-ink);text-wrap:balance}
+.t4m-foot h2{font-family:var(--bk-font-display);font-weight:900;--t4-foot:clamp(3.4rem,16.5vw,11rem);line-height:${titleLines(1.15)};color:var(--bk-accent-on-ink);text-wrap:balance}
 .t4m-foot-say{font-size:1.1875rem;line-height:1.7;margin-top:.35rem}
 .t4m-foot-pay{display:flex;flex-wrap:wrap;gap:.15rem 1.75rem;margin-top:1.35rem;font-weight:700;font-size:1.0625rem}
 .t4m-foot-pay>*{display:inline-flex;align-items:center;min-height:2.75rem}

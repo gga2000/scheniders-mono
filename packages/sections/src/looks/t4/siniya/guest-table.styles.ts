@@ -1,11 +1,11 @@
-import { titleSize } from "../shell/title-size";
+import { titleLines, titleSize } from "../shell/title-size";
 
 // A plate goes round the table to its seat (`--a`) and turns back by as much:
 // a jar or a letter on it stands upright wherever it sits.
 export const GUEST_TABLE_CSS = `
 .t4gt{position:relative;background:var(--bk-secondary);color:var(--bk-primary-on-secondary);padding:7.25rem 0 3rem;overflow:hidden}
 .t4gt-words{padding-inline:1.25rem;text-align:center}
-.t4gt h2{font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "89vw")};line-height:1.08;text-wrap:balance}
+.t4gt h2{font-family:var(--bk-font-display);font-weight:800;font-size:${titleSize("clamp(3rem,14vw,6.5rem)", "89vw")};line-height:${titleLines(1.08)};text-wrap:balance}
 .t4gt-words p{margin:.6rem auto 0;max-width:26rem;font-size:1.0625rem;font-weight:500;line-height:1.75;text-wrap:balance}
 .t4gt-table{container-type:inline-size;position:relative;width:min(100% - .5rem,40rem);aspect-ratio:1;margin:1rem auto 0}
 .t4gt-cloth{position:absolute;inset:-2%;width:104%;height:104%;color:var(--bk-surface-alt);filter:drop-shadow(0 1rem 1.2rem color-mix(in srgb,var(--bk-dark) 35%,transparent))}
