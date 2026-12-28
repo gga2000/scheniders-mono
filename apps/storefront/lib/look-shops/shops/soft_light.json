@@ -110,15 +110,18 @@
       "base": {
        "headline_i18n": {
         "ar": "يا هلا بيك!",
-        "en": "Welcome!"
+        "en": "Welcome!",
+        "ku": "بەخێربێیت!"
        },
        "sub_i18n": {
         "ar": "منتجات مختارة بعناية، توصل لباب بيتك وتدفع لما تستلم.",
-        "en": "Carefully chosen products, delivered to your door, paid when they arrive."
+        "en": "Carefully chosen products, delivered to your door, paid when they arrive.",
+        "ku": "بەرهەمی هەڵبژێردراو، دەگاتە بەر دەرگای ماڵەکەت و لە کاتی وەرگرتن پارە دەدەیت."
        },
        "cta_label_i18n": {
         "ar": "تصفح المنتجات",
-        "en": "Browse products"
+        "en": "Browse products",
+        "ku": "بەرهەمەکان ببینە"
        },
        "cta_href": "/products",
        "card_align": "end",
@@ -142,28 +145,32 @@
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          }
         }
        ]
@@ -183,22 +190,26 @@
        "pinned_product_ids": [],
        "heading_i18n": {
         "ar": "منتجاتنا",
-        "en": "Our products"
+        "en": "Our products",
+        "ku": "بەرهەمەکانمان"
        },
        "enable_filters": false,
        "scribble_color": "butter",
        "card_style": "price_pill",
        "eyebrow_i18n": {
         "ar": "من متجرنا",
-        "en": "From our store"
+        "en": "From our store",
+        "ku": "لە فرۆشگاکەمانەوە"
        },
        "subheading_i18n": {
         "ar": "اختار اللي يعجبك وادفع لما يوصلك",
-        "en": "Pick what you like and pay when it arrives"
+        "en": "Pick what you like and pay when it arrives",
+        "ku": "ئەوەی بەدڵتە هەڵیبژێرە و کاتێک گەیشت پارە بدە"
        },
        "see_all_label_i18n": {
         "ar": "شوفهم كلهم",
-        "en": "See them all"
+        "en": "See them all",
+        "ku": "هەموویان ببینە"
        },
        "see_all_href": "/products",
        "show_stars": true
@@ -211,11 +222,13 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "آراء زبائننا",
-        "en": "What our customers say"
+        "en": "What our customers say",
+        "ku": "بۆچوونی کڕیارەکانمان"
        },
        "title_i18n": {
         "ar": "بكلام زبائننا",
-        "en": "In our customers' words"
+        "en": "In our customers' words",
+        "ku": "بە قسەی کڕیارەکانمان"
        },
        "items": []
       }
@@ -227,44 +240,52 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "ضماناتنا",
-        "en": "Our guarantees"
+        "en": "Our guarantees",
+        "ku": "گەرەنتییەکانمان"
        },
        "title_i18n": {
         "ar": "ليش تشتري منّا؟",
-        "en": "Why shop with us?"
+        "en": "Why shop with us?",
+        "ku": "بۆچی لە ئێمە بکڕیت؟"
        },
        "items": [
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1059c16f-4311-4ceb-9365-ed7d3563d8dd.svg",
          "title_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          },
          "body_i18n": {
           "ar": "تدفع كاش للمندوب لما يوصلك الطلب، وما تدفع شي مقدماً.",
-          "en": "Pay the courier in cash when your order arrives; nothing is paid up front."
+          "en": "Pay the courier in cash when your order arrives; nothing is paid up front.",
+          "ku": "کاتێک داواکارییەکەت گەیشت بە کاش پارە بە گەیەنەر دەدەیت، و پێشوەختە هیچ نادەیت."
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/0eed8928-51d1-422b-89d0-edf7cb5c56e5.svg",
          "title_i18n": {
           "ar": "سعر عادل",
-          "en": "Fair price"
+          "en": "Fair price",
+          "ku": "نرخی گونجاو"
          },
          "body_i18n": {
           "ar": "أسعار واضحة بدون رسوم مخفية، وأجرة التوصيل تنعرض قبل ما تأكد.",
-          "en": "Clear prices with no hidden fees; the delivery fee shows before you confirm."
+          "en": "Clear prices with no hidden fees; the delivery fee shows before you confirm.",
+          "ku": "نرخی ڕوون بەبێ کرێی شاراوە، کرێی گەیاندنیش پێش پشتڕاستکردنەوە پیشان دەدرێت."
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a018156e-4fe5-4010-ba33-90322ea745e1.svg",
          "title_i18n": {
           "ar": "نتابع وياك",
-          "en": "We follow up"
+          "en": "We follow up",
+          "ku": "لەگەڵتین"
          },
          "body_i18n": {
           "ar": "من الطلب لحد الاستلام، راسلنا على واتساب ونتابع وياك.",
-          "en": "From order to delivery, message us on WhatsApp and we follow it with you."
+          "en": "From order to delivery, message us on WhatsApp and we follow it with you.",
+          "ku": "لە داواکردنەوە تا وەرگرتن، لە واتسئاپ نامەمان بۆ بنێرە و لەگەڵت دەبین."
          }
         }
        ]
@@ -277,32 +298,38 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "أسئلة وأجوبة",
-        "en": "Questions & answers"
+        "en": "Questions & answers",
+        "ku": "پرسیار و وەڵام"
        },
        "title_i18n": {
         "ar": "الأسئلة الأكثر شيوعاً",
-        "en": "Frequently asked questions"
+        "en": "Frequently asked questions",
+        "ku": "پرسیارە باوەکان"
        },
        "sub_i18n": {
         "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
-        "en": "Answers to the questions we hear most"
+        "en": "Answers to the questions we hear most",
+        "ku": "وەڵامی ئەو پرسیارانەی زۆر پێمان دەگەن"
        },
        "items": [
         {
          "q_i18n": {
           "ar": "شكد يطول التوصيل؟",
-          "en": "How long does delivery take?"
+          "en": "How long does delivery take?",
+          "ku": "گەیاندن چەند دەخایەنێت؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "أكدر أدفع عند الاستلام؟",
-          "en": "Can I pay on delivery?"
+          "en": "Can I pay on delivery?",
+          "ku": "دەتوانم لە کاتی وەرگرتن پارە بدەم؟"
          },
          "a_i18n": {
           "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
-          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+          "en": "Yes — payment is cash on delivery, with nothing paid up front.",
+          "ku": "بەڵێ، لە کاتی وەرگرتن بە کاش پارە دەدەیت، و پێشوەختە هیچ نادەیت."
          }
         }
        ],
@@ -310,15 +337,18 @@
         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
         "title_i18n": {
          "ar": "عندك سؤال؟",
-         "en": "Have a question?"
+         "en": "Have a question?",
+         "ku": "پرسیارت هەیە؟"
         },
         "sub_i18n": {
          "ar": "اكتبلنا سؤالك على واتساب",
-         "en": "Send us your question on WhatsApp"
+         "en": "Send us your question on WhatsApp",
+         "ku": "پرسیارەکەت لە واتسئاپ بۆمان بنووسە"
         },
         "cta_label_i18n": {
          "ar": "راسلنا على واتساب",
-         "en": "Chat on WhatsApp"
+         "en": "Chat on WhatsApp",
+         "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
         },
         "whatsapp_number": ""
        },
@@ -336,28 +366,32 @@
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          }
         }
        ]
@@ -382,7 +416,8 @@
        "pinned_product_ids": [],
        "heading_i18n": {
         "ar": "منتجاتنا",
-        "en": "Our products"
+        "en": "Our products",
+        "ku": "بەرهەمەکانمان"
        },
        "enable_filters": false,
        "scribble_color": "butter",
@@ -401,28 +436,32 @@
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          }
         }
        ]
@@ -464,14 +503,16 @@
        "show_whatsapp": true,
        "stock_urgency_i18n": {
         "ar": "باقي {count} بس",
-        "en": "Only {count} left"
+        "en": "Only {count} left",
+        "ku": "تەنها {count} ماوە"
        },
        "show_description": true,
        "max_qty": 10,
        "urgency_max_stock": 10,
        "feature_cards_title_i18n": {
         "ar": "شنو يميز هذا المنتج؟",
-        "en": "What makes this product special?"
+        "en": "What makes this product special?",
+        "ku": "تایبەتمەندی ئەم بەرهەمە چییە؟"
        },
        "trust_chips": [
         {
@@ -489,7 +530,8 @@
        "show_gallery": true,
        "reassurance_i18n": {
         "ar": "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام",
-        "en": "Open and check before you pay — cash on delivery"
+        "en": "Open and check before you pay — cash on delivery",
+        "ku": "پێش پارەدان دەیکەیتەوە و دەیپشکنیت. پارەدان لە کاتی وەرگرتن"
        }
       }
      },
@@ -500,7 +542,8 @@
       "base": {
        "heading_i18n": {
         "en": "Details",
-        "ar": "التفاصيل"
+        "ar": "التفاصيل",
+        "ku": "وردەکاری"
        },
        "layout": "stacked",
        "attribute_keys": [],
@@ -517,35 +560,41 @@
         {
          "title_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          },
          "body_i18n": {
           "ar": "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
-          "en": "Pay the courier in cash when your order arrives. Nothing is paid up front."
+          "en": "Pay the courier in cash when your order arrives. Nothing is paid up front.",
+          "ku": "کاتێک داواکارییەکەت گەیشت بە کاش پارە بە گەیەنەر دەدەیت. یەک دیناریش پێشوەختە نادەیت."
          }
         },
         {
          "title_i18n": {
           "ar": "التوصيل",
-          "en": "Delivery"
+          "en": "Delivery",
+          "ku": "گەیاندن"
          },
          "body_i18n": {}
         },
         {
          "title_i18n": {
           "ar": "الاستبدال والإرجاع",
-          "en": "Exchange and returns"
+          "en": "Exchange and returns",
+          "ku": "گۆڕینەوە و گەڕاندنەوە"
          },
          "body_i18n": {}
         },
         {
          "title_i18n": {
           "ar": "خدمة الزبائن",
-          "en": "Customer care"
+          "en": "Customer care",
+          "ku": "خزمەتگوزاری کڕیاران"
          },
          "body_i18n": {
           "ar": "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
-          "en": "Message us on WhatsApp and we follow your order with you until it arrives."
+          "en": "Message us on WhatsApp and we follow your order with you until it arrives.",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە، تا داواکارییەکەت دەگات لەگەڵت دەبین."
          }
         }
        ]
@@ -562,28 +611,32 @@
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          }
         }
        ]
@@ -608,32 +661,38 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "أسئلة وأجوبة",
-        "en": "Questions & answers"
+        "en": "Questions & answers",
+        "ku": "پرسیار و وەڵام"
        },
        "title_i18n": {
         "ar": "الأسئلة الأكثر شيوعاً",
-        "en": "Frequently asked questions"
+        "en": "Frequently asked questions",
+        "ku": "پرسیارە باوەکان"
        },
        "sub_i18n": {
         "ar": "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاج شي ثاني راسلنا.",
-        "en": "Answers to the questions we hear most — message us for anything else."
+        "en": "Answers to the questions we hear most — message us for anything else.",
+        "ku": "لێرە وەڵامی ئەو پرسیارانەیە کە زۆر پێمان دەگەن، بۆ هەر شتێکی تر نامەمان بۆ بنێرە."
        },
        "items": [
         {
          "q_i18n": {
           "ar": "شكد يطول التوصيل؟",
-          "en": "How long does delivery take?"
+          "en": "How long does delivery take?",
+          "ku": "گەیاندن چەند دەخایەنێت؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "أكدر أدفع عند الاستلام؟",
-          "en": "Can I pay on delivery?"
+          "en": "Can I pay on delivery?",
+          "ku": "دەتوانم لە کاتی وەرگرتن پارە بدەم؟"
          },
          "a_i18n": {
           "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
-          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+          "en": "Yes — payment is cash on delivery, with nothing paid up front.",
+          "ku": "بەڵێ، لە کاتی وەرگرتن بە کاش پارە دەدەیت، و پێشوەختە هیچ نادەیت."
          }
         }
        ],
@@ -641,15 +700,18 @@
         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
         "title_i18n": {
          "ar": "عندك أسئلة ثانية؟",
-         "en": "More questions?"
+         "en": "More questions?",
+         "ku": "پرسیاری ترت هەیە؟"
         },
         "sub_i18n": {
          "ar": "إذا تحتاج معلومات أكثر، راسلنا.",
-         "en": "If you need anything else, message us."
+         "en": "If you need anything else, message us.",
+         "ku": "ئەگەر زانیاری زیاترت دەوێت، نامەمان بۆ بنێرە."
         },
         "cta_label_i18n": {
          "ar": "تواصل ويانا",
-         "en": "Contact us"
+         "en": "Contact us",
+         "ku": "پەیوەندیمان پێوە بکە"
         },
         "whatsapp_number": ""
        },
@@ -670,22 +732,26 @@
        "pinned_product_ids": [],
        "heading_i18n": {
         "ar": "منتجاتنا",
-        "en": "Our products"
+        "en": "Our products",
+        "ku": "بەرهەمەکانمان"
        },
        "enable_filters": false,
        "scribble_color": "butter",
        "card_style": "price_pill",
        "eyebrow_i18n": {
         "ar": "من متجرنا",
-        "en": "From our store"
+        "en": "From our store",
+        "ku": "لە فرۆشگاکەمانەوە"
        },
        "subheading_i18n": {
         "ar": "اختار اللي يعجبك وادفع لما يوصلك",
-        "en": "Pick what you like and pay when it arrives"
+        "en": "Pick what you like and pay when it arrives",
+        "ku": "ئەوەی بەدڵتە هەڵیبژێرە و کاتێک گەیشت پارە بدە"
        },
        "see_all_label_i18n": {
         "ar": "عرض المزيد",
-        "en": "Show more"
+        "en": "Show more",
+        "ku": "زیاتر پیشان بدە"
        },
        "see_all_href": "/products",
        "show_stars": true
@@ -723,7 +789,8 @@
       "base": {
        "empty_state_message_i18n": {
         "ar": "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
-        "en": "Nothing matches that name. Try a shorter word."
+        "en": "Nothing matches that name. Try a shorter word.",
+        "ku": "هیچ بەرهەمێکمان بەم ناوە نەدۆزییەوە. وشەیەکی کورتتر تاقی بکەرەوە."
        },
        "cols_mobile": 2,
        "cols_desktop": 4,
@@ -755,7 +822,8 @@
       "base": {
        "heading_i18n": {
         "en": "Order summary",
-        "ar": "ملخّص الطلب"
+        "ar": "ملخّص الطلب",
+        "ku": "پوختەی داواکاری"
        },
        "checkout_label_i18n": {
         "en": "Finish your order",
@@ -774,7 +842,8 @@
         {
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          },
          "icon": "local_shipping",
          "bg": "mint"
@@ -782,7 +851,8 @@
         {
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          },
          "icon": "payments",
          "bg": "butter"
@@ -790,14 +860,16 @@
         {
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          },
          "icon": "fact_check"
         },
         {
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          },
          "icon": "chat"
         }
@@ -810,13 +882,15 @@
       "enabled": true,
       "base": {
        "primary_label_i18n": {
+        "en": "Finish your order",
         "ar": "كمّل طلبك",
-        "en": "Finish your order"
+        "ku": "داواکارییەکەت تەواو بکە"
        },
        "primary_href": "/checkout",
        "secondary_label_i18n": {
         "en": "Chat",
-        "ar": "تواصل"
+        "ar": "تواصل",
+        "ku": "پەیوەندی"
        },
        "secondary_kind": "whatsapp",
        "show_total": false,
@@ -840,11 +914,13 @@
        ],
        "call_promise_i18n": {
         "ar": "راح نتواصل وياك حتى نأكد طلبك",
-        "en": "We'll contact you to confirm your order"
+        "en": "We'll contact you to confirm your order",
+        "ku": "بۆ پشتڕاستکردنەوە پەیوەندیت پێوە دەکەین"
        },
        "call_promise_note_i18n": {
         "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
-        "en": "Nothing to pay now. You pay the courier when your order arrives."
+        "en": "Nothing to pay now. You pay the courier when your order arrives.",
+        "ku": "ئێستا هیچ نادەیت، کاتێک داواکارییەکەت گەیشت پارە بە گەیەنەر دەدەیت."
        },
        "trust_pills": []
       }
@@ -856,11 +932,13 @@
       "base": {
        "heading_i18n": {
         "en": "Order summary",
-        "ar": "ملخّص الطلب"
+        "ar": "ملخّص الطلب",
+        "ku": "پوختەی داواکاری"
        },
        "cod_note_i18n": {
         "ar": "تدفع نقداً لما يوصلك الطلب.",
-        "en": "You pay cash when your order arrives."
+        "en": "You pay cash when your order arrives.",
+        "ku": "کاتێک داواکارییەکەت گەیشت بە کاش پارە دەدەیت."
        },
        "sticky": true,
        "show_thumbnails": true
@@ -875,7 +953,8 @@
         {
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          },
          "icon": "local_shipping",
          "bg": "mint"
@@ -883,7 +962,8 @@
         {
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          },
          "icon": "payments",
          "bg": "butter"
@@ -891,14 +971,16 @@
         {
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          },
          "icon": "fact_check"
         },
         {
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          },
          "icon": "chat"
         }
@@ -917,111 +999,136 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "طلبك وصلنا",
-        "en": "We have your order"
+        "en": "We have your order",
+        "ku": "داواکارییەکەتمان پێ گەیشت"
        },
        "heading_i18n": {
         "ar": "شكراً على طلبك",
-        "en": "Thank you for your order"
+        "en": "Thank you for your order",
+        "ku": "سوپاس بۆ داواکارییەکەت"
        },
        "call_promise_i18n": {
         "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
-        "en": "We'll contact you on your number to confirm your order and address before it ships."
+        "en": "We'll contact you on your number to confirm your order and address before it ships.",
+        "ku": "پێش ناردنی، لەسەر ژمارەکەت پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوەی داواکاری و ناونیشانەکە."
        },
        "copy_label_i18n": {
         "ar": "انسخ",
-        "en": "Copy"
+        "en": "Copy",
+        "ku": "کۆپی بکە"
        },
        "copied_label_i18n": {
         "ar": "انتسخ",
-        "en": "Copied"
+        "en": "Copied",
+        "ku": "کۆپی کرا"
        },
        "steps_heading_i18n": {
         "ar": "شنو يصير هسه؟",
-        "en": "What happens next"
+        "en": "What happens next",
+        "ku": "ئێستا چی دەبێت؟"
        },
        "eta_label_i18n": {
         "ar": "وقت التوصيل",
-        "en": "Estimated delivery"
+        "en": "Estimated delivery",
+        "ku": "کاتی گەیاندن"
        },
        "whatsapp_label_i18n": {
         "ar": "راسلنا واتساب",
-        "en": "Message us on WhatsApp"
+        "en": "Message us on WhatsApp",
+        "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
        },
        "whatsapp_message_i18n": {
         "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
-        "en": "Hi! I have a question about my order {order}"
+        "en": "Hi! I have a question about my order {order}",
+        "ku": "سڵاو، پرسیارێکم هەیە دەربارەی داواکارییەکەم، ژمارە {order}"
        },
        "continue_label_i18n": {
         "ar": "كمّل التسوّق",
-        "en": "Continue shopping"
+        "en": "Continue shopping",
+        "ku": "بەردەوام بە لە بازاڕکردن"
        },
        "referral_share_message_i18n": {
         "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
-        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}"
+        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}",
+        "ku": "لە {store} داوا بکە و کۆدەکەم {code} بەکاربهێنە، لە یەکەم داواکاریت {discount} داشکاندن وەردەگریت: {link}"
        },
        "heading_named_i18n": {
         "ar": "شكراً {name}",
-        "en": "Thanks, {name}"
+        "en": "Thanks, {name}",
+        "ku": "سوپاس {name}"
        },
        "order_label_i18n": {
         "ar": "رقم الطلب",
-        "en": "Order number"
+        "en": "Order number",
+        "ku": "ژمارەی داواکاری"
        },
        "steps": [
         {
          "title_i18n": {
           "ar": "نتواصل وياك حتى نأكد",
-          "en": "We contact you to confirm"
+          "en": "We contact you to confirm",
+          "ku": "پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوە"
          },
          "body_i18n": {
           "ar": "نراجع وياك الطلب والعنوان.",
-          "en": "We double-check your order and address with you."
+          "en": "We double-check your order and address with you.",
+          "ku": "لەگەڵت لە داواکاری و ناونیشانەکە دڵنیا دەبینەوە."
          }
         },
         {
          "title_i18n": {
           "ar": "نجهّز طلبك",
-          "en": "We prepare your order"
+          "en": "We prepare your order",
+          "ku": "داواکارییەکەت ئامادە دەکەین"
          },
          "body_i18n": {
           "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
-          "en": "We pack it with care and hand it to the courier."
+          "en": "We pack it with care and hand it to the courier.",
+          "ku": "بە باشی دەیپێچینەوە و دەیدەینە گەیەنەر."
          }
         },
         {
          "title_i18n": {
           "ar": "تستلم وتدفع عند الباب",
-          "en": "You receive and pay at the door"
+          "en": "You receive and pay at the door",
+          "ku": "لەبەر دەرگا وەریدەگریت و پارە دەدەیت"
          },
          "body_i18n": {
           "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
-          "en": "You pay the courier in cash, nothing upfront."
+          "en": "You pay the courier in cash, nothing upfront.",
+          "ku": "بە کاش پارە بە گەیەنەر دەدەیت، و پێش ئەوە هیچ نادەیت."
          }
         }
        ],
        "track_label_i18n": {
         "ar": "تتبّع طلبك",
-        "en": "Track your order"
+        "en": "Track your order",
+        "ku": "شوێن داواکارییەکەت بکەوە"
        },
        "referral_heading_i18n": {
         "ar": "عندك رمز تشاركه",
-        "en": "You have a code to share"
+        "en": "You have a code to share",
+        "ku": "کۆدێکت هەیە بۆ هاوبەشکردن"
        },
        "referral_body_i18n": {
         "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
-        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered."
+        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered.",
+        "ku": "کۆدەکە بۆ هاوڕێیەک بنێرە: ئەو لە یەکەم داواکاریدا {discount} داشکاندن وەردەگرێت، و تۆش کاتێک داواکارییەکەی گەیشت {points} وەردەگریت."
        },
        "referral_share_label_i18n": {
         "ar": "شارك على واتساب",
-        "en": "Share on WhatsApp"
+        "en": "Share on WhatsApp",
+        "ku": "لە واتسئاپ هاوبەشی بکە"
        },
        "recap_heading_i18n": {
         "ar": "ملخّص طلبك",
-        "en": "Your order"
+        "en": "Your order",
+        "ku": "پوختەی داواکارییەکەت"
        },
        "total_label_i18n": {
         "ar": "المجموع",
-        "en": "Total"
+        "en": "Total",
+        "ku": "کۆی گشتی"
        },
        "show_order_recap": true
       }
@@ -1033,23 +1140,28 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "عرض لمرة وحدة — خصم {discount}٪",
-        "en": "One-time offer — {discount}% off"
+        "en": "One-time offer — {discount}% off",
+        "ku": "ئۆفەری یەکجارە: {discount}٪ داشکاندن"
        },
        "heading_i18n": {
         "ar": "تضيفها على نفس الطلب؟",
-        "en": "Add it to this order?"
+        "en": "Add it to this order?",
+        "ku": "بیخەیتە سەر هەمان داواکاری؟"
        },
        "accept_label_i18n": {
         "ar": "إي، ضيفها",
-        "en": "Yes, add it"
+        "en": "Yes, add it",
+        "ku": "بەڵێ، زیادی بکە"
        },
        "decline_label_i18n": {
         "ar": "لا، شكراً",
-        "en": "No thanks"
+        "en": "No thanks",
+        "ku": "نەخێر، سوپاس"
        },
        "accepted_i18n": {
         "ar": "انضافت لطلبك. مجموع طلبك هسه {total}",
-        "en": "Added. Your order total is now {total}"
+        "en": "Added. Your order total is now {total}",
+        "ku": "بۆ داواکارییەکەت زیاد کرا. ئێستا کۆی گشتی {total}"
        },
        "max_offers": 2
       }
@@ -1068,7 +1180,8 @@
        "pinned_product_ids": [],
        "heading_i18n": {
         "en": "Just dropped",
-        "ar": "وصل جديد"
+        "ar": "وصل جديد",
+        "ku": "تازە گەیشتووە"
        },
        "enable_filters": false,
        "scribble_color": "butter",
@@ -1106,11 +1219,13 @@
       "base": {
        "headline_i18n": {
         "ar": "منو احنا؟",
-        "en": "Who we are"
+        "en": "Who we are",
+        "ku": "ئێمە کێین؟"
        },
        "sub_i18n": {
         "ar": "متجر عراقي. اختار اللي يعجبك، واسألنا عن أي منتج قبل ما تطلب. الدفع عند الاستلام، والتوصيل لكل المحافظات.",
-        "en": "An Iraqi store. Choose what you like, and ask us about any product before you order. Cash on delivery, to every governorate."
+        "en": "An Iraqi store. Choose what you like, and ask us about any product before you order. Cash on delivery, to every governorate.",
+        "ku": "فرۆشگایەکی عێراقین. ئەوەی بەدڵتە هەڵیبژێرە، و پێش داواکردن دەربارەی هەر بەرهەمێک لێمان بپرسە. پارەدان لە کاتی وەرگرتن، و گەیاندن بۆ هەموو پارێزگاکان."
        },
        "cta_label_i18n": {
         "ar": "منتجاتنا",
@@ -1133,44 +1248,52 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "مميزاتنا",
-        "en": "Highlights"
+        "en": "Highlights",
+        "ku": "تایبەتمەندییەکانمان"
        },
        "title_i18n": {
         "ar": "شنو يميّزنا؟",
-        "en": "What sets us apart"
+        "en": "What sets us apart",
+        "ku": "چی جیامان دەکاتەوە؟"
        },
        "items": [
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1059c16f-4311-4ceb-9365-ed7d3563d8dd.svg",
          "title_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          },
          "body_i18n": {
           "ar": "تدفع كاش للمندوب لما يوصلك الطلب، وما تدفع شي مقدماً.",
-          "en": "Pay the courier in cash when your order arrives; nothing is paid up front."
+          "en": "Pay the courier in cash when your order arrives; nothing is paid up front.",
+          "ku": "کاتێک داواکارییەکەت گەیشت بە کاش پارە بە گەیەنەر دەدەیت، و پێشوەختە هیچ نادەیت."
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/0eed8928-51d1-422b-89d0-edf7cb5c56e5.svg",
          "title_i18n": {
           "ar": "سعر عادل",
-          "en": "Fair price"
+          "en": "Fair price",
+          "ku": "نرخی گونجاو"
          },
          "body_i18n": {
           "ar": "أسعار واضحة بدون رسوم مخفية، وأجرة التوصيل تنعرض قبل ما تأكد.",
-          "en": "Clear prices with no hidden fees; the delivery fee shows before you confirm."
+          "en": "Clear prices with no hidden fees; the delivery fee shows before you confirm.",
+          "ku": "نرخی ڕوون بەبێ کرێی شاراوە، کرێی گەیاندنیش پێش پشتڕاستکردنەوە پیشان دەدرێت."
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a018156e-4fe5-4010-ba33-90322ea745e1.svg",
          "title_i18n": {
           "ar": "نتابع وياك",
-          "en": "We follow up"
+          "en": "We follow up",
+          "ku": "لەگەڵتین"
          },
          "body_i18n": {
           "ar": "من الطلب لحد الاستلام، راسلنا على واتساب ونتابع وياك.",
-          "en": "From order to delivery, message us on WhatsApp and we follow it with you."
+          "en": "From order to delivery, message us on WhatsApp and we follow it with you.",
+          "ku": "لە داواکردنەوە تا وەرگرتن، لە واتسئاپ نامەمان بۆ بنێرە و لەگەڵت دەبین."
          }
         }
        ]
@@ -1183,11 +1306,13 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "آراء زبائننا",
-        "en": "What our customers say"
+        "en": "What our customers say",
+        "ku": "بۆچوونی کڕیارەکانمان"
        },
        "title_i18n": {
         "ar": "بكلام زبائننا",
-        "en": "In our customers' words"
+        "en": "In our customers' words",
+        "ku": "بە قسەی کڕیارەکانمان"
        },
        "items": []
       }
@@ -1199,42 +1324,50 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "أسئلة وأجوبة",
-        "en": "Questions & answers"
+        "en": "Questions & answers",
+        "ku": "پرسیار و وەڵام"
        },
        "title_i18n": {
         "ar": "الأسئلة الأكثر شيوعاً",
-        "en": "Frequently asked questions"
+        "en": "Frequently asked questions",
+        "ku": "پرسیارە باوەکان"
        },
        "sub_i18n": {
         "ar": "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاج شي ثاني راسلنا.",
-        "en": "Answers to the questions we hear most — message us for anything else."
+        "en": "Answers to the questions we hear most — message us for anything else.",
+        "ku": "لێرە وەڵامی ئەو پرسیارانەیە کە زۆر پێمان دەگەن، بۆ هەر شتێکی تر نامەمان بۆ بنێرە."
        },
        "items": [
         {
          "q_i18n": {
           "ar": "شلون ألغي طلبي؟",
-          "en": "How do I cancel an order?"
+          "en": "How do I cancel an order?",
+          "ku": "چۆن داواکارییەکەم هەڵبوەشێنمەوە؟"
          },
          "a_i18n": {
           "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
-          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can.",
+          "ku": "دەتەوێت داواکارییەکەت هەڵبوەشێنیتەوە؟ هەرچی زووە لە واتسئاپ نامەمان بۆ بنێرە."
          }
         },
         {
          "q_i18n": {
           "ar": "متى يوصل طلبي؟",
-          "en": "When will my order arrive?"
+          "en": "When will my order arrive?",
+          "ku": "کەی داواکارییەکەم دەگات؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "شلون أتابع طلبي؟",
-          "en": "How do I track my order?"
+          "en": "How do I track my order?",
+          "ku": "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟"
          },
          "a_i18n": {
           "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
-          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
+          "ku": "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت، یان لە واتسئاپ نامەمان بۆ بنێرە."
          }
         }
        ],
@@ -1242,15 +1375,18 @@
         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
         "title_i18n": {
          "ar": "عندك أسئلة ثانية؟",
-         "en": "More questions?"
+         "en": "More questions?",
+         "ku": "پرسیاری ترت هەیە؟"
         },
         "sub_i18n": {
          "ar": "إذا تحتاج معلومات أكثر، راسلنا.",
-         "en": "If you need anything else, message us."
+         "en": "If you need anything else, message us.",
+         "ku": "ئەگەر زانیاری زیاترت دەوێت، نامەمان بۆ بنێرە."
         },
         "cta_label_i18n": {
          "ar": "تواصل ويانا",
-         "en": "Contact us"
+         "en": "Contact us",
+         "ku": "پەیوەندیمان پێوە بکە"
         },
         "whatsapp_number": ""
        },
@@ -1269,59 +1405,70 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "أسئلة وأجوبة",
-        "en": "Questions & answers"
+        "en": "Questions & answers",
+        "ku": "پرسیار و وەڵام"
        },
        "title_i18n": {
         "ar": "الأسئلة الأكثر شيوعاً",
-        "en": "Frequently asked questions"
+        "en": "Frequently asked questions",
+        "ku": "پرسیارە باوەکان"
        },
        "sub_i18n": {
         "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
-        "en": "Answers to the questions we hear most"
+        "en": "Answers to the questions we hear most",
+        "ku": "وەڵامی ئەو پرسیارانەی زۆر پێمان دەگەن"
        },
        "items": [
         {
          "q_i18n": {
           "ar": "شكد يطول التوصيل؟",
-          "en": "How long does delivery take?"
+          "en": "How long does delivery take?",
+          "ku": "گەیاندن چەند دەخایەنێت؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "أكدر أدفع عند الاستلام؟",
-          "en": "Can I pay on delivery?"
+          "en": "Can I pay on delivery?",
+          "ku": "دەتوانم لە کاتی وەرگرتن پارە بدەم؟"
          },
          "a_i18n": {
           "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
-          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+          "en": "Yes — payment is cash on delivery, with nothing paid up front.",
+          "ku": "بەڵێ، لە کاتی وەرگرتن بە کاش پارە دەدەیت، و پێشوەختە هیچ نادەیت."
          }
         },
         {
          "q_i18n": {
           "ar": "شلون ألغي طلبي؟",
-          "en": "How do I cancel an order?"
+          "en": "How do I cancel an order?",
+          "ku": "چۆن داواکارییەکەم هەڵبوەشێنمەوە؟"
          },
          "a_i18n": {
           "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
-          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can.",
+          "ku": "دەتەوێت داواکارییەکەت هەڵبوەشێنیتەوە؟ هەرچی زووە لە واتسئاپ نامەمان بۆ بنێرە."
          }
         },
         {
          "q_i18n": {
           "ar": "متى يوصل طلبي؟",
-          "en": "When will my order arrive?"
+          "en": "When will my order arrive?",
+          "ku": "کەی داواکارییەکەم دەگات؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "شلون أتابع طلبي؟",
-          "en": "How do I track my order?"
+          "en": "How do I track my order?",
+          "ku": "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟"
          },
          "a_i18n": {
           "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
-          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
+          "ku": "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت، یان لە واتسئاپ نامەمان بۆ بنێرە."
          }
         }
        ],
@@ -1329,15 +1476,18 @@
         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
         "title_i18n": {
          "ar": "عندك سؤال؟",
-         "en": "Have a question?"
+         "en": "Have a question?",
+         "ku": "پرسیارت هەیە؟"
         },
         "sub_i18n": {
          "ar": "اكتبلنا سؤالك على واتساب",
-         "en": "Send us your question on WhatsApp"
+         "en": "Send us your question on WhatsApp",
+         "ku": "پرسیارەکەت لە واتسئاپ بۆمان بنووسە"
         },
         "cta_label_i18n": {
          "ar": "راسلنا على واتساب",
-         "en": "Chat on WhatsApp"
+         "en": "Chat on WhatsApp",
+         "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
         },
         "whatsapp_number": ""
        },
@@ -1356,32 +1506,38 @@
       "base": {
        "eyebrow_i18n": {
         "ar": "تواصل ويانا",
-        "en": "Contact us"
+        "en": "Contact us",
+        "ku": "پەیوەندیمان پێوە بکە"
        },
        "title_i18n": {
         "ar": "عندك سؤال؟ خلّي نساعدك",
-        "en": "Questions? Let us help"
+        "en": "Questions? Let us help",
+        "ku": "پرسیارت هەیە؟ با یارمەتیت بدەین"
        },
        "sub_i18n": {
         "ar": "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
-        "en": "Send us any question — the FAQ may help too."
+        "en": "Send us any question — the FAQ may help too.",
+        "ku": "هەر پرسیارێکت هەیە بۆمان بنێرە، و دەتوانیت پرسیارە باوەکانیش ببینیت."
        },
        "items": [
         {
          "q_i18n": {
           "ar": "شكد يطول التوصيل؟",
-          "en": "How long does delivery take?"
+          "en": "How long does delivery take?",
+          "ku": "گەیاندن چەند دەخایەنێت؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "أكدر أدفع عند الاستلام؟",
-          "en": "Can I pay on delivery?"
+          "en": "Can I pay on delivery?",
+          "ku": "دەتوانم لە کاتی وەرگرتن پارە بدەم؟"
          },
          "a_i18n": {
           "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
-          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+          "en": "Yes — payment is cash on delivery, with nothing paid up front.",
+          "ku": "بەڵێ، لە کاتی وەرگرتن بە کاش پارە دەدەیت، و پێشوەختە هیچ نادەیت."
          }
         }
        ],
@@ -1389,15 +1545,18 @@
         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
         "title_i18n": {
          "ar": "عندك سؤال؟",
-         "en": "Have a question?"
+         "en": "Have a question?",
+         "ku": "پرسیارت هەیە؟"
         },
         "sub_i18n": {
          "ar": "اكتبلنا سؤالك على واتساب",
-         "en": "Send us your question on WhatsApp"
+         "en": "Send us your question on WhatsApp",
+         "ku": "پرسیارەکەت لە واتسئاپ بۆمان بنووسە"
         },
         "cta_label_i18n": {
          "ar": "راسلنا على واتساب",
-         "en": "Chat on WhatsApp"
+         "en": "Chat on WhatsApp",
+         "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
         },
         "whatsapp_number": ""
        },
@@ -1415,28 +1574,32 @@
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
          "label_i18n": {
           "ar": "توصيل لكل المحافظات",
-          "en": "Delivery to every governorate"
+          "en": "Delivery to every governorate",
+          "ku": "گەیاندن بۆ هەموو پارێزگاکان"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
          "label_i18n": {
           "ar": "الدفع عند الاستلام",
-          "en": "Cash on delivery"
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
          "label_i18n": {
           "ar": "افتح وتأكد قبل ما تدفع",
-          "en": "Check before you pay"
+          "en": "Check before you pay",
+          "ku": "پێش پارەدان بیکەرەوە و بیپشکنە"
          }
         },
         {
          "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
          "label_i18n": {
           "ar": "راسلنا على واتساب",
-          "en": "Message us on WhatsApp"
+          "en": "Message us on WhatsApp",
+          "ku": "لە واتسئاپ نامەمان بۆ بنێرە"
          }
         }
        ]
@@ -1455,12 +1618,14 @@
        "heading_i18n": {},
        "eyebrow_i18n": {
         "en": "Policies",
-        "ar": "السياسات"
+        "ar": "السياسات",
+        "ku": "ڕێساکان"
        },
        "body_md_i18n": {},
        "last_updated_label_i18n": {
         "en": "Last updated",
-        "ar": "آخر تحديث"
+        "ar": "آخر تحديث",
+        "ku": "دواین نوێکردنەوە"
        }
       }
      }
@@ -1477,12 +1642,14 @@
        "heading_i18n": {},
        "eyebrow_i18n": {
         "en": "Policies",
-        "ar": "السياسات"
+        "ar": "السياسات",
+        "ku": "ڕێساکان"
        },
        "body_md_i18n": {},
        "last_updated_label_i18n": {
         "en": "Last updated",
-        "ar": "آخر تحديث"
+        "ar": "آخر تحديث",
+        "ku": "دواین نوێکردنەوە"
        }
       }
      }
@@ -1499,12 +1666,14 @@
        "heading_i18n": {},
        "eyebrow_i18n": {
         "en": "Policies",
-        "ar": "السياسات"
+        "ar": "السياسات",
+        "ku": "ڕێساکان"
        },
        "body_md_i18n": {},
        "last_updated_label_i18n": {
         "en": "Last updated",
-        "ar": "آخر تحديث"
+        "ar": "آخر تحديث",
+        "ku": "دواین نوێکردنەوە"
        }
       }
      }
@@ -1521,12 +1690,14 @@
        "heading_i18n": {},
        "eyebrow_i18n": {
         "en": "Policies",
-        "ar": "السياسات"
+        "ar": "السياسات",
+        "ku": "ڕێساکان"
        },
        "body_md_i18n": {},
        "last_updated_label_i18n": {
         "en": "Last updated",
-        "ar": "آخر تحديث"
+        "ar": "آخر تحديث",
+        "ku": "دواین نوێکردنەوە"
        }
       }
      }
@@ -1587,7 +1758,8 @@
     "base": {
      "tagline_i18n": {
       "ar": "منتجات مختارة، تدفع لما تستلم",
-      "en": "Chosen products, paid on delivery"
+      "en": "Chosen products, paid on delivery",
+      "ku": "بەرهەمی هەڵبژێردراو، لە کاتی وەرگرتن پارە دەدەیت"
      },
      "columns": [
       {

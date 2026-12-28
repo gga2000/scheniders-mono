@@ -13,11 +13,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ResolvedProductAttribute } from "@scheniders/shared";
+import type { CartItem, ResolvedProductAttribute } from "@scheniders/shared";
 import type { SectionRenderContext } from "./_types";
 import { drawInTestBrowser, examplesOf, show } from "./_every-section";
 import { fixtureTenant } from "./_pdp-fixtures";
 import announcement_bar from "./announcement_bar";
+import { OrderBar } from "./checkout_form/order-bar.client";
 import countdown_announcement from "./countdown_announcement";
 import { wordWidth } from "./helpers/name-width";
 import { StoreBaseProvider } from "./helpers/store-context";
@@ -287,6 +288,23 @@ describe("Workshop's tape measure", () => {
     expect(signs.map((sign) => sign.matches(".row-span-2.grid-rows-subgrid"))).toEqual([true, true]);
     expect(signs.map((sign) => sign.querySelector("span:last-child")?.matches(".row-span-full"))).toEqual([false, true]);
   });
+
+  // Words as wide as they like ran over those of the next promise on a small computer.
+  it.each(["band", "sign"] as const)("gives the words the room beside their drawing on every screen: %s", (style) => {
+    const props = shop_promises.schema.parse({ style, promises: [{ label_i18n: { ar: "تدفع لما تستلم" }, icon: "cash" }, { label_i18n: { ar: "نوصل لكل المحافظات" }, icon: "map" }] });
+    const words = [...draw(createElement(shop_promises.render, { props, ctx: shop() })).querySelectorAll("li [data-i18n-field]")];
+    expect(words).toHaveLength(2);
+    expect(words.some((w) => w.className.includes("flex-none"))).toBe(false);
+  });
+});
+
+describe("Workshop's large tool", () => {
+  // It hangs past the edge of its place, turned on its pins: by a share of its size it made a phone's page wider than the phone.
+  it("goes past the edge by a few points and no more", () => {
+    const past = [...WORKSHOP_PARTS.matchAll(/margin-inline-start:([^;}]*%[^;}]*)/g)].map(([, by]) => by);
+    expect(past.length).toBeGreaterThan(0);
+    for (const by of past) expect(by).toMatch(/^max\(-\d+%,-8px\)$/);
+  });
 });
 
 describe("an example photo taken in the dark", () => {
@@ -429,6 +447,20 @@ describe("what a shop has over its header", () => {
     const [words, clock] = (await show(countdown_announcement, props, shop())).querySelector('[role="region"]>div')?.children ?? [];
     expect(words?.textContent).toBe("ينتهي العرض");
     expect(clock?.getAttribute("aria-live")).toBe("off");
+  });
+});
+
+// On the narrowest phones the looks leave its photos out (page-skin.ts), so that the price and the button stand on a line each.
+describe("the order bar at the foot of the checkout", () => {
+  it("begins with its photos, then the price, then the button", () => {
+    const none = { current: null };
+    const item = { product_id: "p", name: "سماعة", price: 25_000, base_price: 25_000, quantity: 1, image_url: null } as unknown as CartItem;
+    const bar = draw(
+      createElement(OrderBar, { formId: "f", formRef: none, ownButtonRef: none, items: [item], total: 25_000, delivery: "included", deliveryTime: "none", label: "أكّد الطلب", press: null, soft: false, locale: "ar" }),
+    );
+    const parts = [...(bar.querySelector("[data-order-bar]>:last-child")?.children ?? [])];
+    expect(parts.map((part) => [part.tagName, part.getAttribute("aria-hidden")])).toEqual([["SPAN", "true"], ["SPAN", null], ["BUTTON", null]]);
+    expect(VOLT_CSS).toContain("[data-order-bar]>:last-child>:first-child{display:none}");
   });
 });
 

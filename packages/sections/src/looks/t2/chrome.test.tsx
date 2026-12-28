@@ -3,9 +3,10 @@
 // desk have no ground of their own until the page moves. Under a finger that
 // ground fades in; a page that opens further down, as on the way back from a
 // product, has it at once, or its photos would show through the shop's name
-// for a moment. The cart in every bar says how much lies in it. The menus have
-// room for eight categories, and count them only where it says something. And
-// the line in a footer breaks after its comma.
+// for a moment. The cart in every bar says how much lies in it, and no name in
+// the bar takes its place. The menus have room for eight categories, and count
+// them only where it says something. And the line in a footer breaks after its
+// comma.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
@@ -16,6 +17,7 @@ import { StoreBaseProvider } from "../../helpers/store-context";
 import siteFooter from "../../site_footer";
 import siteHeader from "../../site_header";
 import { EnamelFooter, EnamelHeader } from "./enamel/chrome.client";
+import { ONE_LINE_OF_LINKS } from "./kit";
 import { LiveryFooter, LiveryHeader } from "./livery/chrome.client";
 import { NightFooter, NightHeader } from "./nightdesk/chrome.client";
 import { VoltFooter, VoltHeader } from "./volt/chrome.client";
@@ -105,6 +107,15 @@ describe.each([
     const link = cart();
     expect(link.textContent).toContain("3");
     expect(link.getAttribute("aria-label") ?? link.textContent).toMatch(/^السلة.*3/);
+  });
+
+  // On a small computer eight long names have no room beside the shop's own: those that find none go under the line, out of sight.
+  it("keeps its place beside a line of names that is cut, not widened", () => {
+    const link = cart();
+    const names = document.querySelector("header nav") as HTMLElement;
+    expect(ONE_LINE_OF_LINKS.split(" ")).toEqual(expect.arrayContaining(["h-12", "min-w-0", "flex-wrap", "overflow-hidden"]));
+    expect(names.matches(".min-w-0.flex-wrap.overflow-hidden")).toBe(true);
+    expect(names.contains(link)).toBe(false);
   });
 });
 

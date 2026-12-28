@@ -9,6 +9,7 @@ import { useCart } from "../../../helpers/cart-store";
 import { StoreBaseProvider } from "../../../helpers/store-context";
 import type { SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { NIGHT_PARTS } from "./css";
 import setup_builder, { resolveParts, type Props } from "./setup_builder";
 
 const good = (id: string, name: string, price: number, over: Partial<Product> = {}): Product =>
@@ -147,5 +148,24 @@ describe("the one button", () => {
     fireEvent.click(screen.getByRole("switch", { name: "شيل المايك" }));
     fireEvent.click(screen.getByRole("switch", { name: "شيل اليدّة" }));
     expect(screen.getAllByRole<HTMLButtonElement>("button", { name: /^ضيفهم كلهم/ }).every((b) => b.disabled)).toBe(true);
+  });
+});
+
+describe("what the set costs", () => {
+  // On a computer it is as large as its column allows, by the width of its own numbers; on a phone the button gives way, never the price.
+  it("is sized by how wide it is, and keeps its room beside the button", () => {
+    const sums = (price: number) => {
+      const { container, unmount } = show(shop([good("rig", "تجميعة", price), MOUSE]));
+      const all = [...container.querySelectorAll<HTMLElement>(".nd-sum")];
+      const seen = all.map((sum) => ({ ems: Number(sum.style.getPropertyValue("--ems")), kept: sum.parentElement?.classList.contains("shrink-0") }));
+      unmount();
+      return seen;
+    };
+    const [thousands] = sums(151_000);
+    const millions = sums(12_051_000);
+    expect(millions).toHaveLength(2);
+    for (const sum of millions) expect(sum).toEqual({ ems: expect.any(Number), kept: true });
+    expect(millions[0].ems).toBeGreaterThan(thousands.ems);
+    expect(NIGHT_PARTS).toMatch(/\.nd-sum\{font-size:min\(56px,calc\(\(100cqi .*var\(--ems\)/);
   });
 });
