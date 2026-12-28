@@ -6,6 +6,7 @@ import productSize from "./enamel/product_size";
 import carCheck from "./livery/car_check";
 import carPicker from "./livery/car_picker";
 import routeList from "./livery/route_list";
+import deskRow from "./nightdesk/desk_row";
 import sceneHero from "./nightdesk/scene_hero";
 import setupBuilder from "./nightdesk/setup_builder";
 import productFacts from "./product_facts";
@@ -24,6 +25,7 @@ export const t2Sections = lookSections(
   specCompare,
   sceneHero,
   setupBuilder,
+  deskRow,
   enamelHero,
   counterShelf,
   fitFinder,

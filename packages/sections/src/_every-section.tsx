@@ -98,6 +98,9 @@ const deviceShop: Partial<SectionRenderContext> = {
   category_product_ids: {},
 };
 
+/** What stands beside a device on a desk, each a kind of its own. */
+const deskParts: Product[] = ["كيبورد ميكانيك", "ماوس خفيف", "سماعة كيمنك"].map((name, i) => ({ ...plainProduct, id: `part-${i}`, slug: `part-${i}`, name, category_id: null }));
+
 /** Things with their measure in their names, for the scenes that draw them to size. */
 const measured = (...names: string[]): Partial<SectionRenderContext> => ({
   product: undefined,
@@ -139,6 +142,7 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   category_lanes: { categories: [category, { ...category, id: "c2", name: "بخور", slug: "incense" }], category_product_ids: { c1: [product.id], c2: [extra.id] } },
   spec_compare: deviceShop,
   setup_builder: deviceShop,
+  desk_row: { ...deviceShop, product: devices[0], products: [devices[0], ...deskParts] },
   fit_finder: deviceShop,
   counter_shelf: deviceShop,
   job_picker: deviceShop,

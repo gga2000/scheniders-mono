@@ -2,7 +2,7 @@
 // place, and a button in that light can be read.
 
 import { describe, expect, it } from "vitest";
-import { lightAt, lightOf, placeOf, roundFrom, wordsAt } from "./light";
+import { contrast, lightAt, lightOf, placeOf, roundFrom, shadeIn, wordsAt, wordsIn } from "./light";
 
 const PLACES = Array.from({ length: 501 }, (_, i) => i / 500);
 
@@ -57,5 +57,40 @@ describe("the strip of light", () => {
       expect(roundFrom(from, by)).toBeLessThanOrEqual(1);
     }
     expect(roundFrom(0.4, 1)).toBeCloseTo(0.4);
+  });
+});
+
+describe("the shop in another light", () => {
+  const RED = "#ff5040";
+  const NIGHT = "#120709";
+  const CARD = "#211013";
+  /** How bright a colour is, told by black beside it. */
+  const bright = (colour: string) => contrast(colour, "#000000");
+
+  it("can be read as small words on the night, the cards and a white page", () => {
+    const least = (ink: string, grounds: string[]) => Math.min(...PLACES.flatMap((at) => grounds.map((ground) => contrast(wordsIn(written(lightAt(at)), ink, grounds), ground))));
+    expect(least("#f8ebe6", [NIGHT, CARD])).toBeGreaterThanOrEqual(4.5);
+    expect(least("#111111", ["#ffffff", "#f4f1ee"])).toBeGreaterThanOrEqual(4.5);
+    // A light that reads as it is stays as it is.
+    expect(wordsIn("rgb(0, 229, 31)", "#f8ebe6", [NIGHT, CARD])).toBe("rgb(0,229,31)");
+  });
+
+  it("draws the shades of the main colour in it, as bright as they were", () => {
+    for (const at of PLACES.filter((_, i) => i % 25 === 0)) {
+      const light = written(lightAt(at));
+      const turned = [NIGHT, CARD, "#5a1d1f", "#e9babb"].map((shade) => ({ shade, colour: shadeIn(shade, RED, light) }));
+      for (const { shade, colour } of turned) expect(Math.abs(bright(colour) / bright(shade) - 1)).toBeLessThan(0.05);
+      // The strip's two ends are white and red again; in between every colour has one place.
+      if (at > 0.12 && at < 0.98) expect(Math.abs(placeOf(turned[2].colour) - at)).toBeLessThan(0.02);
+    }
+  });
+
+  it("leaves out the colour in a white light, and a colour of its own alone", () => {
+    const grey = shadeIn(CARD, RED, "rgb(242, 242, 242)").match(/\d+/g);
+    expect(new Set(grey).size).toBe(1);
+    // A green or grey card in a red shop; any card in a black one.
+    expect(shadeIn("#10211a", RED, "rgb(65, 77, 255)")).toBe("#10211a");
+    expect(shadeIn("#181818", RED, "rgb(65, 77, 255)")).toBe("#181818");
+    expect(shadeIn(CARD, "#111111", "rgb(65, 77, 255)")).toBe(CARD);
   });
 });

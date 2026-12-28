@@ -1,8 +1,8 @@
-// Night desk's product wall: photos edge to edge with no frames. Our own were
-// taken in the dark, and the name and price rise out of them. Any other photo
-// shows whole and bright, with its words beside it on the dark. A tile is drawn
-// once here, small; the wall makes the large ones by the place they stand in
-// (NIGHT_WALL).
+// Night desk's product wall: photos edge to edge with no frames, each whole and
+// bright, with its words under it on the dark. On a computer a lying tile has
+// them beside the photo; ours were taken in the dark and melt into it there. A
+// tile is drawn once here, small; the wall makes the large ones by the place
+// they stand in (NIGHT_WALL).
 
 import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
@@ -30,32 +30,31 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
   return (
     <article
       data-own={own || undefined}
-      className={cn("group relative place-self-stretch overflow-hidden [container-type:inline-size]", own ? "flex flex-col" : "nd-night aspect-[3/4] bg-bk-surface-alt lg:aspect-[4/5]", flow(locale))}
+      className={cn("group relative flex flex-col place-self-stretch overflow-hidden [container-type:inline-size]", !own && "nd-night bg-bk-surface", flow(locale))}
       style={{ "--to": readsRtl(locale) ? "left" : "right" } as CSSProperties}
     >
       <Paint look="nightdesk" css={NIGHT_PARTS} />
-      <div className={cn("nd-photo overflow-hidden", own ? "relative aspect-square shrink-0 bg-bk-surface-alt" : "absolute inset-0", f.soldOut && "opacity-40 grayscale")}>
+      <div className={cn("nd-photo relative aspect-square shrink-0 overflow-hidden bg-bk-surface-alt", !own && "nd-hue", f.soldOut && "opacity-40 grayscale")}>
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none">
           {own && product.image_url ? (
             <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} />
           ) : (
-            <Pic src={product.image_url} alt="" mode="fill" priority={priority} name={f.name} sizes={sizes} className="object-[50%_30%]" />
+            <Pic src={product.image_url} alt="" mode="fill" priority={priority} name={f.name} sizes={sizes} />
           )}
         </div>
         <CardClip product={product} locale={locale} />
       </div>
-      {!own && <div className="nd-dark nd-shade absolute inset-0" aria-hidden="true" />}
       <PhotoLink href={f.href} />
-      <div className={cn("nd-words flex items-end justify-between gap-2", own ? "relative flex-1 px-3.5 pb-5 pt-3 lg:px-5 lg:pb-7 lg:pt-4" : "absolute inset-x-0 bottom-0 p-3.5 lg:p-6")}>
+      <div className="nd-words relative flex flex-1 items-end justify-between gap-2 px-3.5 pb-5 pt-3 lg:px-5 lg:pb-7 lg:pt-4">
         {/* Only a large tile lights the edge of its photo. */}
-        {own && <span aria-hidden="true" className="nd-edge nd-beam absolute inset-x-0 top-0 hidden h-[3px]" />}
-        <div className={cn("min-w-0", own && "flex flex-col self-stretch")}>
+        <span aria-hidden="true" className="nd-edge nd-beam absolute inset-x-0 top-0 hidden h-[3px]" />
+        <div className="flex min-w-0 flex-col self-stretch">
           <h3 data-long={f.long || undefined} className={cn("nd-name line-clamp-2 font-bk-body text-[14px] font-medium leading-[1.5] text-bk-ink lg:text-[16px]", readingTextClass(locale))}>
             <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
               {f.name}
             </StoreLink>
           </h3>
-          <p className={cn("flex flex-wrap items-baseline gap-x-2 font-bk-display text-bk-ink", own ? "mt-auto pt-0.5" : "mt-0.5")}>
+          <p className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-0.5 font-bk-display text-bk-ink">
             <span className="nd-price whitespace-nowrap text-[20px] font-semibold tabular-nums">
               <bdi>{price.amount}</bdi> <span className="font-bk-body text-[12px] font-normal text-bk-ink-soft">{price.currency}</span>
             </span>
@@ -135,7 +134,9 @@ export const nightGrid: LookGrid = {
       return (
         <div className={cn("nd-night relative mb-6 flex h-[46svh] min-h-72 items-end overflow-hidden bg-bk-surface", flow(locale))}>
           <Paint look="nightdesk" css={NIGHT_PARTS} />
-          <Pic src={lead} alt="" mode="fill" priority sizes="100vw" className="nd-on" />
+          <div className="nd-on nd-hue absolute inset-0">
+            <Pic src={lead} alt="" mode="fill" priority sizes="100vw" />
+          </div>
           <div className="nd-shade absolute inset-0" aria-hidden="true" />
           {words}
         </div>

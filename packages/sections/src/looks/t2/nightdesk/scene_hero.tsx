@@ -2,9 +2,9 @@
 // Section — scene_hero
 // =====================================================================
 // A dark room, full screen, whose lights come on one after the other, one
-// line set very large on its wall, and one way in. A strip of light under the
-// desk colours the whole room under the shopper's finger. It slides under the
-// header. The desk is the look's own; a shop can put its own photo there, or
+// line set very large on its wall, and one way in. The shop's own name stands on
+// the screen, and a strip of light under the desk colours the whole room under
+// the shopper's finger, and then the rest of the shop. It slides under the header. The desk is the look's own; a shop can put its own photo there, or
 // open on its first product in stock. A product photo is rarely taken in the
 // dark, so it stands beside the line, under a line of light, never behind it.
 // =====================================================================
@@ -22,7 +22,7 @@ import { WholePhoto } from "../../../helpers/whole-photo";
 import { Art, photosOf } from "../../t5/scene";
 import { T2Icon } from "../icons";
 import { NIGHTDESK_ID } from "../ids";
-import { fillsBox, flow, longLine, markRoom, showable, t2String } from "../kit";
+import { fillsBox, flow, longLine, markRoom, showable, t2String, WHOLE_NAME, wholeName } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { DESK, NIGHT_PARTS, WIDE_DESK } from "./css";
@@ -37,6 +37,10 @@ const schema = z.object({
   show_scene: z.boolean().optional().catch(undefined),
   /** The strip that colours the light of the desk. On unless turned off. */
   light_strip: z.boolean().optional().catch(undefined),
+  /** The light the shopper picks goes on through the whole shop. On unless turned off. */
+  light_shop: z.boolean().optional().catch(undefined),
+  /** The shop's name on the screen of the desk. On unless turned off. */
+  screen_name: z.boolean().optional().catch(undefined),
   image_url: z.string().describe("image"),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
@@ -50,6 +54,8 @@ const defaultProps: Props = {
   sub_i18n: undefined,
   show_scene: true,
   light_strip: true,
+  light_shop: true,
+  screen_name: true,
   image_url: "",
   cta_label_i18n: { ar: "ركّب مكتبك", en: "Build your desk", ku: "مێزەکەت ڕێکبخە" },
   cta_href: "#setup",
@@ -114,12 +120,20 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
 
   if (ours) {
     const strip = props.light_strip !== false;
+    const name = props.screen_name === false ? "" : ctx.tenant.business_name.trim();
+    const sign = name && (
+      <span className="nd-sign">
+        <span className={WHOLE_NAME} style={wholeName(name)}>
+          {name}
+        </span>
+      </span>
+    );
     const art = (name: string, eager = false) => <Art tall={desk(name)} wide={desk(`${name}-wide`)} when={WIDE_DESK} vw={[100, 90]} eager={eager} />;
     return (
       <section data-plain={strip ? undefined : ""} className={cn(FULL, "nd-desk", flow(locale))} style={{ "--far": readsRtl(locale) ? "left" : "right", ...(sub && { "--sub": `${44 + 28 * Math.ceil(sub.length / 38)}px` }) } as CSSProperties}>
         <Paint look="nightdesk" css={NIGHT_PARTS} />
         <Paint look="nightdesk-desk" css={DESK} />
-        <DeskLight dark={art("hero-off", true)} lit={art("hero-lit")} lamps={art("hero-core")} label={t2String("light_colour", locale)} strip={strip}>
+        <DeskLight dark={art("hero-off", true)} lit={art("hero-lit")} lamps={art("hero-core")} sign={sign} label={t2String("light_colour", locale)} strip={strip} carries={strip && props.light_shop !== false}>
           <div className="nd-line">{line("nd-title", fillsBox(headline, locale))}</div>
           <div className="nd-ways flex flex-wrap items-center gap-x-[min(28px,6vw)] gap-y-2">{ways}</div>
         </DeskLight>

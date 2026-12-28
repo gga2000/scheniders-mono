@@ -257,6 +257,75 @@ describe("Night desk: the strip of light", () => {
     expect(box.hasAttribute("data-on")).toBe(true);
   });
 
+  it("writes the shop's own name on the desk's screen, unless the merchant leaves it empty", () => {
+    expect(the(desk().page, ".nd-sign").textContent).toBe("متجر");
+    cleanup();
+    expect(desk({ screen_name: false }).page.querySelector(".nd-sign")).toBeNull();
+  });
+
+  describe("in the rest of the shop", () => {
+    const { documentElement: html } = document;
+    const lit = () => "deskLight" in html.dataset;
+    let shop: HTMLElement;
+    beforeEach(() => {
+      shop = document.body.appendChild(document.createElement("div"));
+      shop.dataset.storeRoot = "";
+    });
+    afterEach(() => {
+      shop.remove();
+      delete html.dataset.deskLight;
+      html.removeAttribute("style");
+    });
+
+    it("comes on once the finger rests on a colour", async () => {
+      desk();
+      const slider = screen.getByRole("slider");
+      fireEvent.change(slider, { target: { value: "0.5" } });
+      await wait(150);
+      fireEvent.change(slider, { target: { value: "0.69" } });
+      await wait(150);
+      expect(lit()).toBe(false);
+      await wait(100);
+      expect(lit()).toBe(true);
+      expect(html.style.getPropertyValue("--desk-light")).toBe("rgb(255, 122, 26)");
+      expect(html.style.getPropertyValue("--desk-words")).toBe(wordsAt(0.69));
+    });
+
+    it("comes on after a tap on the desk, with movement and without", async () => {
+      for (const quiet of [false, true]) {
+        still = quiet;
+        fireEvent.click(the(desk().page, ".nd-room"));
+        expect(lit()).toBe(false);
+        await wait(900);
+        expect(lit()).toBe(true);
+        cleanup();
+        delete html.dataset.deskLight;
+      }
+    });
+
+    it("stays the shop's own while the desk shows by itself what the strip does", async () => {
+      desk().arrive();
+      await wait(7000);
+      expect(lit()).toBe(false);
+    });
+
+    it("does not show it again to a shopper who has chosen a light", async () => {
+      html.dataset.deskLight = "dark";
+      const { arrive, colour } = desk();
+      const home = colour();
+      arrive();
+      await wait(4000);
+      expect(colour()).toBe(home);
+    });
+
+    it("stays the shop's own when the merchant says so", async () => {
+      desk({ light_shop: false });
+      fireEvent.change(screen.getByRole("slider"), { target: { value: "0.5" } });
+      await wait(1000);
+      expect(lit()).toBe(false);
+    });
+  });
+
   it("never lays the line over a shop's own product", () => {
     const page = open(scene_hero, [product("a", own("a"))], { show_scene: false });
     expect(page.querySelector(".nd-room")).toBeNull();

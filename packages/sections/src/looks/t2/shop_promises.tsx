@@ -101,9 +101,9 @@ function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext 
       <ul className={d.list}>
         {lines.map((l) => (
           <li key={l.label} className={cn("font-bk-display", d.item)}>
-            {props.style === "lines" && <span className="min-w-0">{l.label}</span>}
+            {props.style === "lines" && <span className="min-w-0 text-balance">{l.label}</span>}
             {l.icon && <Emblem name={l.icon} weight={d.weight} className={cn("shrink-0", d.emblem)} />}
-            {props.style !== "lines" && <span className={cn("min-w-0 lg:flex-none", props.style === "sign" ? "text-balance" : "flex-1")}>{l.label}</span>}
+            {props.style !== "lines" && <span className={cn("min-w-0 text-balance lg:flex-none", props.style !== "sign" && "flex-1")}>{l.label}</span>}
           </li>
         ))}
       </ul>

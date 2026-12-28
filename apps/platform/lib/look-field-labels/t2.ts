@@ -61,9 +61,11 @@ export const T2_LABELS: LookLabels = {
         cars: { en: "Cars to suggest", ar: "سيارات نقترحها", ku: "ئۆتۆمبێلە پێشنیارکراوەکان" },
         door_photos: { en: "Your products on the fridge door", ar: "منتجاتك على باب الثلاجة", ku: "بەرهەمەکانت لەسەر دەرگای ساردکەرەوەکە" },
         job_icon: { en: "Job icon", ar: "أيقونة الشغل", ku: "ئایکۆنی کار" },
+        light_shop: { en: "The light colours the whole shop", ar: "الضوء يلوّن كل المتجر", ku: "ڕووناکییەکە هەموو فرۆشگاکە ڕەنگ دەکات" },
         light_strip: { en: "Light strip under the desk", ar: "شريط الضوء جوّه المكتب", ku: "شریتی ڕووناکی ژێر مێزەکە" },
         open_headline: { en: "Line when the fridge is open", ar: "الجملة لما تنفتح الثلاجة", ku: "ڕستەکە کاتێک ساردکەرەوەکە دەکرێتەوە" },
         promises: { en: "Lines", ar: "السطور", ku: "دێڕەکان" },
+        screen_name: { en: "Your shop's name on the screen", ar: "اسم متجرك على الشاشة", ku: "ناوی فرۆشگاکەت لەسەر شاشەکە" },
         second_href: { en: "Second button link", ar: "رابط الزر الثاني", ku: "بەستەری دوگمەی دووەم" },
         second_label: { en: "Second button text", ar: "نص الزر الثاني", ku: "دەقی دوگمەی دووەم" },
         show_scene: { en: "The template's own scene", ar: "مشهد القالب", ku: "دیمەنی قاڵبەکە" },
@@ -168,6 +170,20 @@ export const T2_LABELS: LookLabels = {
                     ku: "کڕیار پەنجەی بەسەردا دەهێنێت و ڕەنگی هەموو ژوورەکە دەگۆڕێت.",
                 },
             },
+            light_shop: {
+                help: {
+                    en: "The colour the shopper stops on stays with them on every page. Turned off, it changes the desk only.",
+                    ar: "اللون اللي يوكف عليه الزبون يبقى وياه بكل صفحات المتجر. إذا طفّيته يتغيّر المكتب بس.",
+                    ku: "ئەو ڕەنگەی کڕیار لەسەری دەوەستێت لە هەموو پەڕەکاندا لەگەڵی دەمێنێتەوە. ئەگەر بیکوژێنیتەوە، تەنها مێزەکە دەگۆڕێت.",
+                },
+            },
+            screen_name: {
+                help: {
+                    en: "Turned off, the screen on the desk stays empty.",
+                    ar: "إذا طفّيته تبقى شاشة المكتب فاضية.",
+                    ku: "ئەگەر بیکوژێنیتەوە، شاشەی سەر مێزەکە بەتاڵ دەمێنێتەوە.",
+                },
+            },
             image_url: {
                 label: PLACE,
                 help: {
@@ -193,6 +209,16 @@ export const T2_LABELS: LookLabels = {
                     en: "Products with a colour or size to choose don't show here.",
                     ar: "المنتجات اللي بيها اختيار لون أو قياس ما تطلع هنا.",
                     ku: "ئەو بەرهەمانەی هەڵبژاردنی ڕەنگ یان قەبارەیان هەیە لێرە دەرناکەون.",
+                },
+            },
+        },
+        desk_row: {
+            product_ids: {
+                label: { en: "Products to show first", ar: "منتجات تطلع أول", ku: "ئەو بەرهەمانەی سەرەتا دەردەکەون" },
+                help: {
+                    en: "The same ones under every product. Left empty, one product from each of your other categories shows.",
+                    ar: "نفسها تطلع جوّه كل منتج. إذا خلّيتها فاضية يطلع منتج من كل تصنيف ثاني عندك.",
+                    ku: "هەمان بەرهەم لە ژێر هەموو بەرهەمێکدا. ئەگەر بەتاڵ بێت، لە هەر پۆلێکی ترت بەرهەمێک دەردەکەوێت.",
                 },
             },
         },

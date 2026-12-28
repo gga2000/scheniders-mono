@@ -115,6 +115,9 @@ function withPicks(type: string, path: string): Record<string, unknown> {
   return section.schema.parse(props) as Record<string, unknown>;
 }
 
+/** The page a section only shows on. */
+const ON_PAGE: Record<string, Partial<SectionRenderContext>> = { desk_row: { product: FIRST_OF_THE_SHOP[0] } };
+
 /** What the picked products must be for the section to draw them. */
 const PICKED_AS: Record<string, Partial<Product>> = {
   "hand_swatch product_ids": {
@@ -150,7 +153,7 @@ describe("a product picked by hand", () => {
   it.each(pickers)("$type $path: shows, though the page did not load it", ({ type, path }) => {
     const props = withPicks(type, path);
     expect(getSection(type)?.picks?.(props)).toEqual(expect.arrayContaining(pickedFor(type, path).map((p) => p.id)));
-    let html = drawn(type, props, shop({ picked_products: PICKED.map((p) => ({ ...p, ...PICKED_AS[`${type} ${path}`] })) }));
+    let html = drawn(type, props, shop({ ...ON_PAGE[type], picked_products: PICKED.map((p) => ({ ...p, ...PICKED_AS[`${type} ${path}`] })) }));
     const button = OPENED_BY[`${type} ${path}`];
     if (button) {
       fireEvent.click(screen.getByRole("button", { name: button }));

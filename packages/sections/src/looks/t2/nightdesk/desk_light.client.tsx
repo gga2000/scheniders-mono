@@ -4,11 +4,13 @@
 // are drawn on the server: the desk in the dark, the same desk lit in white, and
 // only its lamps. The colour of the light lies between the last two, so one flat
 // layer is all that changes while a finger moves along the strip. A tap on the
-// desk itself takes the light one colour on, like the button of a real one.
+// desk itself takes the light one colour on, like the button of a real one. The
+// colour the shopper leaves it on lights the rest of the shop too (room.ts).
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { buzz, ease, useFrames, useStill } from "../../t5/press";
 import { isNight, lightAt, lightOf, placeOf, roundFrom, wordsAt } from "./light";
+import { isShopLit, lightTheShop } from "./room";
 
 /** The light on its way round: how far, and how long that takes, in milliseconds. */
 interface Way {
@@ -25,8 +27,23 @@ const SHOW = { by: 1, time: 3200, passed: -2400, home: true };
 const TAP = { by: 1 / 6, time: 420, passed: 0, home: false };
 /** Places on the strip between two small knocks under the finger. */
 const KNOCK = 0.06;
+/** How long the finger rests before the rest of the shop takes the light, in milliseconds. */
+const REST = 200;
 
-export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: ReactNode; lit: ReactNode; lamps: ReactNode; label: string; strip: boolean; children: ReactNode }) {
+interface DeskLightProps {
+  /** The desk in the dark, the same desk lit, its lamps alone, and what stands on its screen. */
+  dark: ReactNode;
+  lit: ReactNode;
+  lamps: ReactNode;
+  sign: ReactNode;
+  label: string;
+  strip: boolean;
+  /** The light goes on through the whole shop. */
+  carries: boolean;
+  children: ReactNode;
+}
+
+export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, children }: DeskLightProps) {
   const box = useRef<HTMLDivElement>(null);
   const lamp = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
@@ -36,6 +53,7 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
   const place = useRef(0);
   const knocked = useRef(0);
   const way = useRef<Way | null>(null);
+  const rest = useRef<number | undefined>(undefined);
   const still = useStill();
 
   /** Lights the desk. The button takes the light's colour too, until the light
@@ -49,6 +67,14 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     style?.setProperty("--on-pick", home ? "" : wordsAt(at));
   };
 
+  /** The shopper chose this light: the rest of the shop takes it. */
+  const carry = () => {
+    if (!carries) return;
+    window.clearTimeout(rest.current);
+    rest.current = window.setTimeout(() => lamp.current && lightTheShop(getComputedStyle(lamp.current).color, wordsAt(place.current)), REST);
+  };
+  useEffect(() => () => window.clearTimeout(rest.current), []);
+
   const wake = useFrames(box, (elapsed) => {
     const on = way.current;
     if (!on) return false;
@@ -59,6 +85,7 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     if (there) way.current = null;
     if (there && on.home) paint(own.current.at, own.current.light, own.current.shows);
     else paint(at, lightAt(at));
+    if (there && !on.home) carry();
     return !there;
   });
 
@@ -74,7 +101,7 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     const on = () => {
       if (!box.current || photo.naturalWidth === 0) return;
       box.current.dataset.on = "";
-      if (!strip || still) return;
+      if (!strip || still || isShopLit()) return;
       way.current = { from: own.current.at, ...SHOW };
       wake.current();
     };
@@ -90,6 +117,7 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     way.current = null;
     const at = Number(value);
     paint(at, lightAt(at));
+    carry();
     if (Math.abs(at - knocked.current) < KNOCK) return;
     knocked.current = at;
     buzz(5);
@@ -100,8 +128,9 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     buzz(12);
     const from = place.current;
     way.current = still ? null : { from, ...TAP };
-    if (still) paint(roundFrom(from, TAP.by), lightAt(roundFrom(from, TAP.by)));
-    else wake.current();
+    if (!still) return wake.current();
+    paint(roundFrom(from, TAP.by), lightAt(roundFrom(from, TAP.by)));
+    carry();
   };
 
   return (
@@ -112,13 +141,16 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
           {lit}
           <span className="nd-colour" />
           {lamps}
+          {sign}
         </div>
       </div>
       {children}
       {strip && (
         <label className="nd-strip">
           <span className="shrink-0">{label}</span>
-          <input ref={slider} type="range" min={0} max={1} step={0.002} defaultValue={0} onChange={(e) => pick(e.target.value)} />
+          <span className="nd-track">
+            <input ref={slider} type="range" min={0} max={1} step={0.002} defaultValue={0} onChange={(e) => pick(e.target.value)} />
+          </span>
         </label>
       )}
     </div>

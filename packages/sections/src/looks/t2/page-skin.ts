@@ -35,7 +35,7 @@ const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
 /** The box around one section of the page. */
 const boxOf = (type: string) => `div:has(>[data-section-type="${type}"])`;
 /** Beside the photo on a computer, in the order the merchant keeps them. */
-const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_facts", "car_check"];
+const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "desk_row", "product_facts", "car_check"];
 const BUY_BOXES = BUY.map((t) => `${PDP} ${boxOf(t)}`).join(",");
 /** What a look draws about the product across the page: how large it is, how it
  *  compares. It may stand between the facts and the questions. */
@@ -161,7 +161,7 @@ const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pr
 /** A colour shown as its own photo: the photo stays on the light tile, and the name under it takes the picked tile's ground. */
 const COLOUR_PHOTO = '[data-section-type="pdp_variants"] [data-axis-value]:has([data-axis-photo])';
 /** The small photos of the shared pages fill their box; one of our own cut-outs has the product's shape and is shown whole. */
-const SMALL_PHOTOS = ':is([data-axis-photo],[data-bar-product],[data-gallery-thumbs],[data-live-results],[data-section-type^="cart_"],[data-section-type^="checkout_"])';
+export const SMALL_PHOTOS = ':is([data-axis-photo],[data-bar-product],[data-gallery-thumbs],[data-live-results],[data-section-type^="cart_"],[data-section-type^="checkout_"])';
 
 /** A cut line («…») is cut at the box of its text, and the tail of «ج», the dots
  *  of «ي» and the three over «ش» stand a little outside it. The box holds them

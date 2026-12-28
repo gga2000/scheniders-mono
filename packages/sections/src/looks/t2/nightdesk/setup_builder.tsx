@@ -11,15 +11,14 @@
 
 import { z } from "zod";
 import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
-import { namesAKind } from "@scheniders/shared/category-kind";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
-import { cardName } from "../../../helpers/product-name";
 import { slugInLink } from "../../../helpers/slug-in-link";
 import { doorSchema } from "../doors";
-import { cardFacts, showable, toAddItem } from "../kit";
+import { showable } from "../kit";
+import { inCategory, isReady, onceEach, shopKinds, toPartItem, type Kind } from "./parts";
 import type { Part } from "./setup_builder.client";
 import { SetupBuilderClient } from "./setup_builder.lazy";
 import { Paint } from "../paint";
@@ -41,44 +40,40 @@ const defaultProps: Props = {
   cta_label_i18n: { ar: "ضيفهم كلهم", en: "Add them all", ku: "هەموویان زیاد بکە" },
 };
 
-const ready = (p: Product) => !cardFacts(p).needsChoice;
+const toPart = ({ key, label, products }: Kind): Part => ({ key, label, options: products.slice(0, 8).map(toPartItem) });
+
+/** Where the last row of `count` parts begins: they lie two to a row on a phone,
+ *  and three on a computer once there are more than four. */
+const lastRow = (count: number): number => {
+  const across = count > 4 ? 3 : 2;
+  return Math.floor((count - 1) / across) * across;
+};
+
+/** The shelf under the builder opens on the shop's first product, very large.
+ *  Its part then stands first here, not in the row right above it. */
+function clearOf(first: Product | undefined, parts: Part[]): Part[] {
+  const at = parts.findIndex((part) => part.options[0].id === first?.id);
+  const row = lastRow(parts.length);
+  return row > 0 && at >= row ? [parts[at], ...parts.slice(0, at), ...parts.slice(at + 1)] : parts;
+}
 
 export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
   const { locale } = ctx.runtime;
-  const pool = showable(ctx.products).filter(ready);
-  const members = ctx.category_product_ids ?? {};
-  const inCategory = (id: string) => pool.filter((p) => p.category_id === id || members[id]?.includes(p.id));
-  // A product filed under two kinds («كيمنك» and «شاشات») is one part of the
-  // desk, never counted twice: it stands under the smaller of them.
-  const partsOf = (kinds: { key: string; label: string; products: Product[] }[]): Part[] => {
-    const home = new Map<Product, string>();
-    for (const { key, products } of [...kinds].sort((a, b) => a.products.length - b.products.length)) {
-      for (const p of products) if (!home.has(p)) home.set(p, key);
-    }
-    return kinds.flatMap(({ key, label, products }) => {
-      const options = products.filter((p) => home.get(p) === key).slice(0, 8);
-      return label && options.length > 0 ? [{ key, label, options: options.map((p) => ({ ...toAddItem(p), title: cardName(p) })) }] : [];
-    });
-  };
-  const own = (): Part[] => {
-    const kinds = ctx.categories.filter((c) => namesAKind(c.name)).map((c) => ({ key: c.id, label: c.name, products: inCategory(c.id) }));
-    const filed = new Set(kinds.flatMap((k) => k.products));
-    const loose = pool.filter((p) => !filed.has(p)).map((p) => ({ key: p.id, label: cardName(p), products: [p] }));
-    return partsOf([...kinds, ...loose]).slice(0, 6);
-  };
+  const pool = showable(ctx.products).filter(isReady);
+  const own = (): Part[] => clearOf(ctx.products[0], shopKinds(pool, ctx).slice(0, 6).map(toPart));
   if (props.items.length === 0) return own();
   // The example set ends with the desk's main parts, so the shelf below can
   // open on something else: the builder reads it from the end.
   const examples = pool.length > 0 && pool.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX));
-  const chosen = partsOf(
+  const chosen = onceEach(
     props.items.map((it, i) => {
       const slug = slugInLink(it.href, "categories");
       const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
       const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
-      return { key: `${i}`, label, products: examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(cat.id) : [] };
+      return { key: `${i}`, label, products: examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(pool, cat.id, ctx) : [] };
     }),
-  );
-  return chosen.length > 1 ? chosen : own();
+  ).map(toPart);
+  return chosen.length > 1 ? clearOf(ctx.products[0], chosen) : own();
 }
 
 function SetupBuilder({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

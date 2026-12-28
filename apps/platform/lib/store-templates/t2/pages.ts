@@ -39,6 +39,8 @@ export function lookPages(
         facts: "tiles" | "rows" | "plate";
         /** Asked beside the photo, right over the button. */
         productAsk?: SectionInstance[];
+        /** Right under the button: what goes with the product. */
+        productWith?: SectionInstance[];
         /** Across the page, right after the facts; on a computer the questions still go on beside the photo. */
         productScene?: SectionInstance[];
         related: I18nString;
@@ -74,6 +76,7 @@ export function lookPages(
                 // What an Iraqi shopper asks with a thumb on the button.
                 note_i18n: { ar: "تدفع لما تستلم", en: "Pay when it reaches you", ku: "پارە لە کاتی وەرگرتن دەدەیت" },
             }),
+            ...(opts.productWith ?? []),
             s("product_facts", { style: opts.facts }),
             ...(opts.productScene ?? []),
             // Beside the photo too, not at the end of the page: paying on

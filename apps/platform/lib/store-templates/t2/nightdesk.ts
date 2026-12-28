@@ -101,7 +101,8 @@ export const nightdeskTemplate: StoreTemplate = {
             PROMISES(s, pack, "lines"),
         ],
         facts: "rows",
+        productWith: [s("desk_row", { heading_i18n: { ar: "كمّل مكتبك", en: "Finish your desk", ku: "مێزەکەت تەواو بکە" } })],
         relatedCount: 5,
-        related: { ar: "يكمّل المكتب", en: "Goes on the same desk", ku: "مێزەکە تەواو دەکات" },
+        related: { ar: "هم على الرف", en: "Also on the shelf", ku: "ئەمانەش لەسەر ڕەفن" },
     }),
 };

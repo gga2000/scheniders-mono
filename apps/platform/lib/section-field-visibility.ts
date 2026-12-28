@@ -114,6 +114,8 @@ const RULE_SETS: readonly RuleSet[] = [
         rules: {
             show_scene: (s) => !hasText(s.image_url),
             light_strip: hasOwnScene,
+            light_shop: (s) => hasOwnScene(s) && s.light_strip !== false,
+            screen_name: hasOwnScene,
             open_headline_i18n: hasOwnScene,
         },
     },
