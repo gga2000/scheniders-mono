@@ -41,7 +41,8 @@ export function WornCover({ image, first, shown, pageLoaded }: { image: string; 
   const [file, setFile] = useState("");
 
   useEffect(() => {
-    const photo = asked ? back.current?.querySelector<HTMLImageElement>(".spin-cover") : null;
+    // Its own photo lies over the small one.
+    const photo = asked ? [...(back.current?.querySelectorAll("img") ?? [])].at(-1) : undefined;
     if (!photo) return;
     let gone = false;
     const lay = (src: string) => {
@@ -64,7 +65,7 @@ export function WornCover({ image, first, shown, pageLoaded }: { image: string; 
   return (
     <span ref={back} className={cn("absolute inset-0", !shown && "invisible")}>
       {!first && !file && <FillPhoto src={image} sizes={SAMPLE_SIZES} className="object-fill" />}
-      {asked && <FillPhoto src={image} sizes="(min-width:1024px) 330px, 52vw" priority={first} className="spin-cover object-fill" />}
+      {asked && <FillPhoto src={image} sizes="(min-width:1024px) 330px, 52vw" priority={first} className="object-fill" />}
       {cut && <span className="spin-shine absolute inset-0" style={{ maskImage: cut, WebkitMaskImage: cut }} />}
     </span>
   );

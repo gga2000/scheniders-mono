@@ -11,7 +11,7 @@ const FILE = "http://shop.test/_next/image?url=%2Fshop%2Fcover.png&w=640&q=75";
 /** The browser has brought the cover's own photo, in the size that fits this screen. */
 const arrive = (drawn: HTMLElement, decode = () => Promise.resolve()) =>
   act(async () => {
-    const photo = drawn.querySelector(".spin-cover") as HTMLImageElement;
+    const photo = [...drawn.querySelectorAll("img")].at(-1) as HTMLImageElement;
     Object.defineProperties(photo, { currentSrc: { value: FILE }, decode: { value: decode } });
     photo.dispatchEvent(new Event("load"));
   });
