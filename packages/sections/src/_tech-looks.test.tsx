@@ -142,6 +142,18 @@ describe("a long category name", () => {
     if (!title?.closest(".\\[container-type\\:inline-size\\]")) expect(title?.className).toMatch(/clamp\((3|4)\dpx|text-\[(3|4)\dpx\]/);
   });
 
+  it.each(["t2_livery", "t2_workshop"])("%s starts it on the page's line on a phone", (id) => {
+    const Head = t2Looks.grids?.[id]?.CategoryHead;
+    if (!Head) throw new Error("no category head");
+    const page = draw(createElement(Head, { ctx: shop({ category: LONG }), count: 1 }));
+    // The shelf's box already keeps the page's sides: a head that takes them again must first run out over them.
+    let steps = 0;
+    for (let el = page.querySelector<HTMLElement>("h1"); el && el !== page; el = el.parentElement) {
+      for (const [, out, by] of el.className.matchAll(/(?:^| )(-m|p)[xs]-(\d+)(?= |$)/g)) steps += out === "p" ? Number(by) : -Number(by);
+    }
+    expect(steps).toBe(0);
+  });
+
   it.each(ids)("%s never opens it on a photo that stands right under it", (id) => {
     const Head = t2Looks.grids?.[id]?.CategoryHead;
     if (!Head) throw new Error("no category head");

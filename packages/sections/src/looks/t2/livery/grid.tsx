@@ -121,7 +121,7 @@ export const liveryGrid: LookGrid = {
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
     return (
-      <div className={cn("relative mb-6 overflow-hidden px-4 pb-6 pt-12 lg:px-10 lg:pb-10 lg:pt-20", flow(locale))}>
+      <div className={cn("relative mb-6 overflow-hidden pb-6 pt-12 lg:pb-10 lg:pt-20", WORDS_EDGE, flow(locale))}>
         <Paint look="livery" css={LIVERY_PARTS} />
         <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 end-[14%] w-[88px] [--from:-300%] lg:w-[190px]" />
         <div className={cn("relative", TITLE_BOX)}>

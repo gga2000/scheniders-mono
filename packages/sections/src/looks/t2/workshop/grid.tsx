@@ -97,7 +97,7 @@ export const workshopGrid: LookGrid = {
     return (
       <div className={cn("-mx-4 mb-6 bg-bk-primary text-bk-on-primary lg:mx-0", flow(locale))}>
         <Paint look="workshop" css={WORKSHOP_PARTS} />
-        <div className="flex items-end justify-between gap-4 px-4 py-6 lg:px-10 lg:py-10">
+        <div className="flex items-end justify-between gap-4 px-4 py-6 lg:px-6 lg:py-10">
         <div className={cn("min-w-0 flex-1", TITLE_BOX)}>
           <h1 className="font-bk-display text-[clamp(38px,11vw,110px)] font-black leading-[1.45]" style={wholeWords(ctx.category?.name ?? "", "clamp(44px,14vw,130px)")}>
             {ctx.category?.name}
