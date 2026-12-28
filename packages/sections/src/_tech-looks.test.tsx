@@ -141,6 +141,19 @@ describe("a long category name", () => {
     if (!title?.closest(".\\[container-type\\:inline-size\\]")) expect(title?.className).toMatch(/clamp\((3|4)\dpx|text-\[(3|4)\dpx\]/);
   });
 
+  it.each(ids)("%s never opens it on a photo that stands right under it", (id) => {
+    const Head = t2Looks.grids?.[id]?.CategoryHead;
+    if (!Head) throw new Error("no category head");
+    // Two phones of one kind have the same photo.
+    const twin = { ...product("p4"), image_url: product("p0").image_url };
+    const many = [0, 1, 2, 3].map((n) => product(`p${n}`));
+    const photos = (products: Product[], category: Partial<Category> = {}) =>
+      [...draw(createElement(Head, { ctx: shop({ category: { ...LONG, ...category }, products }), count: products.length })).querySelectorAll("img")].map((img) => img.getAttribute("src"));
+    expect(photos(many.slice(0, 1))).toEqual([]);
+    expect(photos([...many, twin])).toEqual([]);
+    for (const src of photos([...many, twin, product("p5")])) expect(src).toContain("p5.jpg");
+  });
+
   it("is never broken in the middle on the road sign", () => {
     const cables: Category = { id: "cables", name: "كيبلات", slug: "cables", image_url: null };
     const sign = draw(createElement(route_list.render, { props: route_list.defaultProps, ctx: shop({ categories: [LONG, cables], category_product_ids: { long: ["one"], cables: ["one"] } }) }));

@@ -117,33 +117,11 @@ export const nightGrid: LookGrid = {
   ),
   CategoryHead: ({ ctx }) => {
     const { locale } = ctx.runtime;
-    const first = ctx.products[0]?.image_url;
-    // A category without a photo of its own opens on its name: its first
+    // A category without a photo opens on its name, beside the light: its first
     // product is the wall's large photo right under it.
-    const lead = ctx.category?.banner_url || ctx.category?.image_url || (isCutOut(first) ? first : null);
-    const own = !isCutOut(lead);
-    const words = (
-      <div className={cn("relative w-full p-5 lg:p-10", TITLE_BOX)}>
-        <h1 className="font-bk-display text-[44px] font-bold leading-[max(1.15,var(--t2-lead,0))] text-bk-ink lg:text-[104px]" style={wholeWords(ctx.category?.name ?? "", "clamp(56px,8.4vw,120px)")}>
-          {ctx.category?.name}
-        </h1>
-        {ctx.category?.description && <p className="mt-1 max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{ctx.category.description}</p>}
-      </div>
-    );
-    if (lead && !own) {
-      return (
-        <div className={cn("nd-night relative mb-6 flex h-[46svh] min-h-72 items-end overflow-hidden bg-bk-surface", flow(locale))}>
-          <Paint look="nightdesk" css={NIGHT_PARTS} />
-          <div className="nd-on nd-hue absolute inset-0">
-            <Pic src={lead} alt="" mode="fill" priority sizes="100vw" />
-          </div>
-          <div className="nd-shade absolute inset-0" aria-hidden="true" />
-          {words}
-        </div>
-      );
-    }
+    const lead = ctx.category?.banner_url || ctx.category?.image_url;
     return (
-      <div className={cn("mb-6 overflow-hidden", lead ? "lg:flex lg:h-[46svh] lg:min-h-80 lg:flex-row-reverse" : "pt-4 lg:pt-10", flow(locale))}>
+      <div className={cn("mb-6", lead ? "overflow-hidden lg:flex lg:h-[46svh] lg:min-h-80 lg:flex-row-reverse" : "pt-4 lg:pt-10", flow(locale))}>
         <Paint look="nightdesk" css={NIGHT_PARTS} />
         {lead && (
           <div className="relative h-[34svh] min-h-60 shrink-0 overflow-hidden lg:h-auto lg:w-[54%]">
@@ -154,7 +132,15 @@ export const nightGrid: LookGrid = {
         )}
         <div className="relative lg:flex lg:min-w-0 lg:flex-1 lg:items-end">
           {lead && <span aria-hidden="true" className="nd-beam absolute inset-x-0 top-0 h-[3px] lg:inset-y-0 lg:start-auto lg:h-auto lg:w-[3px]" />}
-          {words}
+          <div className={cn("relative flex w-full gap-4 px-1 py-5 lg:gap-6 lg:py-10", WORDS_EDGE)}>
+            {!lead && <span aria-hidden="true" className="nd-beam w-[3px] shrink-0 rounded-full" />}
+            <div className={cn("min-w-0 flex-1", TITLE_BOX)}>
+              <h1 className="font-bk-display text-[44px] font-bold leading-[max(1.15,var(--t2-lead,0))] text-bk-ink lg:text-[104px]" style={wholeWords(ctx.category?.name ?? "", "clamp(56px,8.4vw,120px)")}>
+                {ctx.category?.name}
+              </h1>
+              {ctx.category?.description && <p className="mt-1 max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{ctx.category.description}</p>}
+            </div>
+          </div>
         </div>
       </div>
     );

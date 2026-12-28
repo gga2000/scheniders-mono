@@ -112,6 +112,9 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
   );
 }
 
+/** The products that stand on one screen with a category's name. */
+const FIRST_ROWS = 4;
+
 const HEAD = "px-2 font-bk-display text-[34px] font-bold leading-[1.25] text-bk-ink text-balance lg:text-[56px]";
 
 export const voltGrid: LookGrid = {
@@ -136,7 +139,11 @@ export const voltGrid: LookGrid = {
   CategoryHead: ({ ctx, count }) => {
     const { locale } = ctx.runtime;
     const photo = ctx.category?.banner_url || ctx.category?.image_url;
-    const cut = ctx.products[0]?.image_url;
+    // Without a photo of its own it borrows one from further down its wall: the
+    // photos that stand right under it would be there twice.
+    const under = ctx.products.slice(0, FIRST_ROWS).map((p) => p.image_url);
+    const cut = ctx.products.find((p) => p.image_url && !under.includes(p.image_url))?.image_url;
+    const alone = !photo && !cut;
     return (
       <div className={cn("mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
         <Paint look="volt" css={VOLT_PARTS} />
@@ -145,13 +152,13 @@ export const voltGrid: LookGrid = {
             {count}
           </bdi>
           <div className={TITLE_BOX}>
-            <h1 className="text-balance font-bk-display text-[34px] font-bold leading-[1.2] lg:text-[80px]" style={wholeWords(ctx.category?.name ?? "", "clamp(40px,6.7vw,96px)")}>
+            <h1 className="text-balance font-bk-display text-[34px] font-bold leading-[1.2] lg:text-[80px]" style={wholeWords(ctx.category?.name ?? "", alone ? "clamp(56px,9vw,130px)" : "clamp(40px,6.7vw,96px)")}>
               {ctx.category?.name}
             </h1>
-            {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed">{ctx.category.description}</p>}
+            {ctx.category?.description && <p className="mt-1.5 max-w-prose font-bk-body text-[15px] leading-relaxed lg:mt-3 lg:text-lg">{ctx.category.description}</p>}
           </div>
         </div>
-        {(photo || cut) && (
+        {!alone && (
           <div className="relative flex-1 overflow-hidden rounded-[24px] bg-bk-surface-alt">
             <Pic src={photo || cut} alt="" mode={photo ? "fill" : "cut"} priority sizes="(max-width:1024px) 40vw, 26vw" className={cn("volt-photo", !photo && "p-3 lg:p-8")} />
           </div>

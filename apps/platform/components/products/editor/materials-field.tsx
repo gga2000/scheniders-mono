@@ -52,7 +52,7 @@ export function MaterialsField({
 
     return (
         <div className="space-y-2" data-materials>
-            <span className="text-sm font-medium text-foreground">{name}</span>
+            <span className="block text-sm font-medium text-foreground">{name}</span>
             <div role="group" aria-label={name} className="flex flex-wrap gap-2">
                 {MATERIAL_IDS.map((id) => {
                     const picked = list.some((one) => isMaterial(one, id));
