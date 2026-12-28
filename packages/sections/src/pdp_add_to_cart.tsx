@@ -33,8 +33,8 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  primary_label_i18n: { en: "Add to cart", ar: "أضف للسلة" },
-  whatsapp_label_i18n: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب" },
+  primary_label_i18n: { en: "Add to cart", ar: "أضف للسلة", ku: "بخە ناو سەبەتە" },
+  whatsapp_label_i18n: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب", ku: "بە واتسئاپ داوا بکە" },
   show_quantity_picker: true,
   sticky_on_mobile: true,
 };

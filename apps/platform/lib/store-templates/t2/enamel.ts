@@ -23,21 +23,43 @@ const s = makeSectionFactory(ENAMEL_ID);
 
 const adaptPack = tradePack({
     over: ["general"],
-    headline: t("بيتك يستاهل", "Your home deserves it"),
-    sub: t("أجهزة للمطبخ والبيت، توصل لبابك وتدفع لما تستلم.", "Appliances for the kitchen and home, delivered to your door and paid on arrival."),
-    cta: t("شوف الأجهزة", "See the appliances"),
-    story: t("محل أجهزة منزلية عراقي. دزلنا قياس المكان، ونكلك شنو يدخل بيه قبل ما تطلب.", "An Iraqi home appliance shop. Send us the size of the space and we tell you what fits it before you order."),
-    tagline: t("أجهزة تدخل بمكانها، وتدفع لما تستلم", "Appliances that fit, paid on delivery"),
-    pillar: { title_i18n: t("اسألنا شنو يدخل بمكانك", "Ask us what fits"), body_i18n: t("دزلنا قياس المكان على واتساب قبل ما تطلب.", "Send us the size of the space on WhatsApp before you order.") },
-    promise: t("قيس المكان قبل ما تطلب", "Measure the space before you order"),
-    question: { q_i18n: t("شلون أعرف الجهاز يدخل بالمكان؟", "How do I know it fits my space?"), a_i18n: t("قيس المكان وقارنه بقياس الجهاز بصفحته، وإذا مو متأكد دزلنا القياس على واتساب.", "Measure the space and compare it with the size on the product's page. If you are not sure, send us the measurement on WhatsApp.") },
+    headline: t("بيتك يستاهل", "Your home deserves it", "ماڵەکەت شایستەیەتی"),
+    sub: t(
+        "أجهزة للمطبخ والبيت، توصل لبابك وتدفع لما تستلم.",
+        "Appliances for the kitchen and home, delivered to your door and paid on arrival.",
+        "ئامێر بۆ چێشتخانە و ماڵ، دەگاتە بەر دەرگاکەت و لە کاتی وەرگرتن پارە دەدەیت.",
+    ),
+    cta: t("شوف الأجهزة", "See the appliances", "ئامێرەکان ببینە"),
+    story: t(
+        "محل أجهزة منزلية عراقي. دزلنا قياس المكان، ونكلك شنو يدخل بيه قبل ما تطلب.",
+        "An Iraqi home appliance shop. Send us the size of the space and we tell you what fits it before you order.",
+        "فرۆشگایەکی عێراقین بۆ ئامێری ناوماڵ. پێوانەی شوێنەکەمان بۆ بنێرە، و پێش داواکردن پێت دەڵێین چی تێیدا جێی دەبێتەوە.",
+    ),
+    tagline: t("أجهزة تدخل بمكانها، وتدفع لما تستلم", "Appliances that fit, paid on delivery", "ئامێر کە لە شوێنی خۆی جێی دەبێتەوە، و لە کاتی وەرگرتن پارە دەدەیت"),
+    pillar: {
+        title_i18n: t("اسألنا شنو يدخل بمكانك", "Ask us what fits", "بپرسە چی لە شوێنەکەت جێی دەبێتەوە"),
+        body_i18n: t(
+            "دزلنا قياس المكان على واتساب قبل ما تطلب.",
+            "Send us the size of the space on WhatsApp before you order.",
+            "پێش داواکردن پێوانەی شوێنەکە لە واتسئاپ بۆمان بنێرە.",
+        ),
+    },
+    promise: t("قيس المكان قبل ما تطلب", "Measure the space before you order", "پێش داواکردن شوێنەکە بپێوە"),
+    question: {
+        q_i18n: t("شلون أعرف الجهاز يدخل بالمكان؟", "How do I know it fits my space?", "چۆن بزانم ئامێرەکە لە شوێنەکەم جێی دەبێتەوە؟"),
+        a_i18n: t(
+            "قيس المكان وقارنه بقياس الجهاز بصفحته، وإذا مو متأكد دزلنا القياس على واتساب.",
+            "Measure the space and compare it with the size on the product's page. If you are not sure, send us the measurement on WhatsApp.",
+            "شوێنەکە بپێوە و لەگەڵ قەبارەی ئامێرەکە لە پەڕەکەیدا بەراوردی بکە، ئەگەر دڵنیا نەبوویت پێوانەکە لە واتسئاپ بۆمان بنێرە.",
+        ),
+    },
     categories: [
-        ["fridges", "ثلاجات", "Fridges"],
-        ["washers", "غسالات", "Washers"],
-        ["cookers", "طباخات", "Cookers"],
-        ["kitchen", "أجهزة مطبخ", "Kitchen"],
-        ["cleaning", "تنظيف", "Cleaning"],
-        ["cooling", "تبريد وتدفئة", "Cooling and heating"],
+        ["fridges", "ثلاجات", "Fridges", "بەفرگر"],
+        ["washers", "غسالات", "Washers", "جلشۆر"],
+        ["cookers", "طباخات", "Cookers", "تەباخ"],
+        ["kitchen", "أجهزة مطبخ", "Kitchen", "ئامێری چێشتخانە"],
+        ["cleaning", "تنظيف", "Cleaning", "پاککردنەوە"],
+        ["cooling", "تبريد وتدفئة", "Cooling and heating", "ساردکردنەوە و گەرمکردنەوە"],
     ],
     attributes: ENAMEL_DETAILS,
 });
@@ -78,7 +100,7 @@ export const enamelTemplate: StoreTemplate = {
         pack,
         home: [
             s("enamel_hero", {
-                headline_i18n: { ...pack.hero.headline_i18n, ku: "ماڵەکەت شایستەیە" },
+                headline_i18n: pack.hero.headline_i18n,
                 items: pack.categories.map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}` })),
             }),
             s("counter_shelf"),

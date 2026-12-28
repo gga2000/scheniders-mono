@@ -31,7 +31,7 @@ import { LiveResults } from "./helpers/live-results";
 import { inAnswerOrder, searchEntries } from "./helpers/live-search";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { FIELD_BORDER, cn } from "./helpers/utils";
-import { formatCount } from "./helpers/format";
+import { formatCount, type CountForms } from "./helpers/format";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
@@ -83,21 +83,20 @@ export function filterProductsByQuery(
   }));
 }
 
+const RESULTS_FOR: Record<LocaleCode, CountForms> = {
+  ar: {
+    one: "نتيجة واحدة لـ",
+    two: "نتيجتين لـ",
+    few: "{count} نتائج لـ",
+    many: "{count} نتيجة لـ",
+    other: "{count} نتيجة لـ",
+  },
+  en: { one: "{count} result for", other: "{count} results for" },
+  ku: { other: "{count} ئەنجام بۆ" },
+};
+
 function resultsLine(count: number, query: string, locale: LocaleCode): string {
-  const line =
-    locale === "en"
-      ? formatCount(count, locale, {
-          one: "{count} result for",
-          other: "{count} results for",
-        })
-      : formatCount(count, locale, {
-          one: "نتيجة واحدة لـ",
-          two: "نتيجتين لـ",
-          few: "{count} نتائج لـ",
-          many: "{count} نتيجة لـ",
-          other: "{count} نتيجة لـ",
-        });
-  return `${line} "${query}"`;
+  return `${formatCount(count, locale, RESULTS_FOR[locale])} "${query}"`;
 }
 
 /** "Personal shopper" help card shown under the results (and the empty

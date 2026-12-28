@@ -9,6 +9,7 @@
 // what they came for.
 // =====================================================================
 
+import type { I18nString } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
@@ -21,28 +22,50 @@ const s = makeSectionFactory(WORKSHOP_ID);
 
 const adaptPack = tradePack({
     over: ["general"],
-    headline: t("كل عدّة ومكانها", "Every tool in its place"),
-    sub: t("عدّة شغل وبيت، توصل لبابك وتدفع لما تستلم.", "Tools for the trade and the home, delivered to your door and paid on arrival."),
-    cta: t("شوف العدّة", "See the tools"),
-    story: t("محل عدّة عراقي، للأسطة وللي يصلّح بيته بنفسه. اكتبلنا شنو الشغل، ونكلك شنو تحتاج.", "An Iraqi tool shop, for tradespeople and for anyone fixing their own home. Tell us the job and we tell you what you need."),
-    tagline: t("عدّة الشغل توصل لموقعك، وتدفع لما تستلم", "Tools delivered to your site, paid on delivery"),
-    pillar: { title_i18n: t("اسألنا شنو تحتاج", "Ask us what you need"), body_i18n: t("اكتبلنا شنو الشغل على واتساب قبل ما تطلب.", "Tell us the job on WhatsApp before you order.") },
-    promise: t("تأكد من القياس قبل ما تطلب", "Check the size before you order"),
-    question: { q_i18n: t("توصلون لموقع العمل؟", "Do you deliver to a work site?"), a_i18n: t("إي، اكتب عنوان الموقع بالطلب ورقم اللي يستلم.", "Yes. Write the site's address in the order and the number of whoever receives it.") },
+    headline: t("كل عدّة ومكانها", "Every tool in its place", "هەر ئامرازێک لە شوێنی خۆی"),
+    sub: t(
+        "عدّة شغل وبيت، توصل لبابك وتدفع لما تستلم.",
+        "Tools for the trade and the home, delivered to your door and paid on arrival.",
+        "ئامرازی کار و ماڵ، دەگاتە بەر دەرگاکەت و لە کاتی وەرگرتن پارە دەدەیت.",
+    ),
+    cta: t("شوف العدّة", "See the tools", "ئامرازەکان ببینە"),
+    story: t(
+        "محل عدّة عراقي، للأسطة وللي يصلّح بيته بنفسه. اكتبلنا شنو الشغل، ونكلك شنو تحتاج.",
+        "An Iraqi tool shop, for tradespeople and for anyone fixing their own home. Tell us the job and we tell you what you need.",
+        "فرۆشگایەکی عێراقین بۆ ئامرازی کار، بۆ وەستا و بۆ ئەو کەسەی خۆی ماڵەکەی چاک دەکاتەوە. بۆمان بنووسە کارەکە چییە، و پێت دەڵێین چیت پێویستە.",
+    ),
+    tagline: t("عدّة الشغل توصل لموقعك، وتدفع لما تستلم", "Tools delivered to your site, paid on delivery", "ئامرازی کار دەگاتە شوێنەکەت، و لە کاتی وەرگرتن پارە دەدەیت"),
+    pillar: {
+        title_i18n: t("اسألنا شنو تحتاج", "Ask us what you need", "بپرسە چیت پێویستە"),
+        body_i18n: t(
+            "اكتبلنا شنو الشغل على واتساب قبل ما تطلب.",
+            "Tell us the job on WhatsApp before you order.",
+            "پێش داواکردن لە واتسئاپ بۆمان بنووسە کارەکە چییە.",
+        ),
+    },
+    promise: t("تأكد من القياس قبل ما تطلب", "Check the size before you order", "پێش داواکردن لە قەبارەکە دڵنیا ببەوە"),
+    question: {
+        q_i18n: t("توصلون لموقع العمل؟", "Do you deliver to a work site?", "بۆ شوێنی کار دەیگەیەنن؟"),
+        a_i18n: t(
+            "إي، اكتب عنوان الموقع بالطلب ورقم اللي يستلم.",
+            "Yes. Write the site's address in the order and the number of whoever receives it.",
+            "بەڵێ، ناونیشانی شوێنەکە و ژمارەی ئەو کەسەی وەریدەگرێت لە داواکارییەکەدا بنووسە.",
+        ),
+    },
     categories: [
-        ["power-tools", "عدّة كهربائية", "Power tools"],
-        ["cutting", "قص", "Cutting"],
-        ["hand-tools", "عدّة يدوية", "Hand tools"],
-        ["measuring", "قياس وترتيب", "Measuring and storage"],
-        ["electrical", "كهربائيات", "Electrical"],
-        ["plumbing", "صحيات", "Plumbing"],
-        ["paint", "أصباغ", "Paint"],
+        ["power-tools", "عدّة كهربائية", "Power tools", "ئامرازی کارەبایی"],
+        ["cutting", "قص", "Cutting", "بڕین"],
+        ["hand-tools", "عدّة يدوية", "Hand tools", "ئامرازی دەستی"],
+        ["measuring", "قياس وترتيب", "Measuring and storage", "پێوان و ڕێکخستن"],
+        ["electrical", "كهربائيات", "Electrical", "کارەبا"],
+        ["plumbing", "صحيات", "Plumbing", "بۆڕیچێتی"],
+        ["paint", "أصباغ", "Paint", "بۆیاخ"],
     ],
     attributes: WORKSHOP_DETAILS,
 });
 const pack = adaptPack(generalPack);
 
-const job = (ar: string, en: string, slug: string, job_icon: string) => ({ label_i18n: t(ar, en), href: `/categories/${slug}`, job_icon });
+const job = (label_i18n: I18nString, slug: string, job_icon: string) => ({ label_i18n, href: `/categories/${slug}`, job_icon });
 
 export const workshopTemplate: StoreTemplate = {
     id: WORKSHOP_ID,
@@ -81,10 +104,10 @@ export const workshopTemplate: StoreTemplate = {
             s("pegboard_hero"),
             s("job_picker", {
                 items: [
-                    job("تثقب وتبرّم", "Drill and drive", "power-tools", "drill"),
-                    job("تقص", "Cut", "cutting", "cut"),
-                    job("تدق وتشد", "Hit and tighten", "hand-tools", "fasten"),
-                    job("تقيس وترتّب", "Measure and store", "measuring", "measure"),
+                    job(t("تثقب وتبرّم", "Drill and drive", "کونکردن و بورغی"), "power-tools", "drill"),
+                    job(t("تقص", "Cut", "بڕین"), "cutting", "cut"),
+                    job(t("تدق وتشد", "Hit and tighten", "کوتان و توندکردن"), "hand-tools", "fasten"),
+                    job(t("تقيس وترتّب", "Measure and store", "پێوان و ڕێکخستن"), "measuring", "measure"),
                 ],
             }),
             lookProducts(s, WORKSHOP_ID, {

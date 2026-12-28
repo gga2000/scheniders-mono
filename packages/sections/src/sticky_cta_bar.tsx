@@ -80,7 +80,7 @@ const defaultProps: Props = {
   // (./sticky_cta_bar.copy).
   primary_label_i18n: STICKY_BAR_COPY.primary_label_i18n,
   primary_href: "/checkout",
-  secondary_label_i18n: { en: "Chat", ar: "تواصل" },
+  secondary_label_i18n: { en: "Chat", ar: "تواصل", ku: "پەیوەندی" },
   secondary_kind: "whatsapp",
   show_total: false,
   show_product_price: false,

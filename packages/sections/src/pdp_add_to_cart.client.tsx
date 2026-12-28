@@ -44,6 +44,13 @@ const WHOLE = 0.97;
 /** The room a header that stays in place takes from the page, as every anchor on it counts it (`scroll-mt-24`). */
 const HEADER_PX = 96;
 
+const WORDS = {
+  sold_out: { ar: "نفد المخزون", en: "Out of stock", ku: "لە کۆگا نەماوە" },
+  quantity: { ar: "الكمية", en: "Qty", ku: "بڕ" },
+  fewer: { ar: "نقّص الكمية", en: "Decrease quantity", ku: "کەمکردنەوەی بڕ" },
+  more: { ar: "زيد الكمية", en: "Increase quantity", ku: "زیادکردنی بڕ" },
+} satisfies Record<string, Record<LocaleCode, string>>;
+
 export function PdpAddToCartRender({
   props,
   ctx,
@@ -207,7 +214,7 @@ export function PdpAddToCartRender({
   const face = (words: ReactNode) => (
     <>
       <MaterialIcon name={saysAdded && !oos ? "check" : "shopping_bag"} />
-      {oos ? (locale !== "en" ? "نفد المخزون" : "Out of stock") : saysAdded ? boutiqueString("added", locale) : words}
+      {oos ? WORDS.sold_out[locale] : saysAdded ? boutiqueString("added", locale) : words}
     </>
   );
   const cartWords = adds > 0 && inCart > 0 ? boutiqueString("see_cart", locale, { count: inCart }) : null;
@@ -248,7 +255,7 @@ export function PdpAddToCartRender({
       {props.show_quantity_picker && (
         <div data-buy-quantity="" className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
           <span className="bk-caps font-label font-bold text-xs tracking-[0.2em] text-bk-ink-soft">
-            {locale !== "en" ? "الكمية" : "Qty"}
+            {WORDS.quantity[locale]}
           </span>
           <div
             className="flex items-center bg-bk-surface-alt"
@@ -262,7 +269,7 @@ export function PdpAddToCartRender({
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              aria-label={locale !== "en" ? "نقّص الكمية" : "Decrease quantity"}
+              aria-label={WORDS.fewer[locale]}
               className="w-10 h-10 flex items-center justify-center"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
@@ -277,7 +284,7 @@ export function PdpAddToCartRender({
             <button
               type="button"
               onClick={() => setQty((q) => q + 1)}
-              aria-label={locale !== "en" ? "زيد الكمية" : "Increase quantity"}
+              aria-label={WORDS.more[locale]}
               className="w-10 h-10 flex items-center justify-center"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >

@@ -89,7 +89,7 @@ export function LargeView({ images, start, shape, name, locale, photoOnPage, onS
   const [near, setNear] = useState(false);
   const last = images.length - 1;
   const rtl = readsRtl(locale);
-  const words = VIEWER_STRINGS[locale === "en" ? "en" : "ar"];
+  const words = VIEWER_STRINGS[locale];
 
   // The next photo lies where the reader looks for it: at the left in Arabic.
   const toward = (side: Side) => at + (rtl ? -side : side);

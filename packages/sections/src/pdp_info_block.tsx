@@ -7,7 +7,7 @@
 
 import type { CSSProperties } from "react";
 import { z } from "zod";
-import { leadTimeLine, resolveI18n } from "@scheniders/shared";
+import { leadTimeLine, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import {
   ScribbleHeading,
   Section,
@@ -51,8 +51,19 @@ const defaultProps: Props = {
   // still opt in, but no store ships a fake rating unknowingly.
   show_5_star_rating: false,
   show_sku: false,
-  sale_sticker_label_i18n: { en: "On sale", ar: "تخفيض" },
+  sale_sticker_label_i18n: { en: "On sale", ar: "تخفيض", ku: "داشکاندن" },
 };
+
+const LINES = {
+  only_left: { ar: "باقي {n} بس", en: "Only {n} left", ku: "تەنها {n} ماوە" },
+  saves: { ar: "وفّر {n}", en: "Save {n}", ku: "{n} پاشەکەوت بکە" },
+  sku: { ar: "الرمز", en: "SKU", ku: "کۆد" },
+  five_of_five: { ar: "5.0 من 5", en: "5.0 / 5", ku: "5.0 لە 5" },
+} satisfies Record<string, Record<LocaleCode, string>>;
+
+function line(key: keyof typeof LINES, locale: LocaleCode, n: string | number = ""): string {
+  return LINES[key][locale].replace("{n}", () => String(n));
+}
 
 function PdpInfoBlockRender({
   props,
@@ -119,7 +130,7 @@ function PdpInfoBlockRender({
           </div>
           {props.show_stock_urgency && lowStock != null && !lead && (
             <p className="mt-1 font-bk-body text-sm font-semibold text-bk-primary-text">
-              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+              {line("only_left", locale, lowStock)}
             </p>
           )}
         </div>
@@ -175,7 +186,7 @@ function PdpInfoBlockRender({
             )}
             {saving && (
               <span className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-success-text, #14804a)" }}>
-                {locale !== "en" ? `وفّر ${saving}` : `Save ${saving}`}
+                {line("saves", locale, saving)}
               </span>
             )}
           </div>
@@ -186,12 +197,12 @@ function PdpInfoBlockRender({
           )}
           {props.show_stock_urgency && lowStock != null && !lead && (
             <p data-pdp-stock className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger-text, #b54708)" }}>
-              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+              {line("only_left", locale, lowStock)}
             </p>
           )}
           {props.show_sku && product.sku && (
             <p className="font-bk-body text-xs text-bk-ink-soft">
-              {locale !== "en" ? "الرمز" : "SKU"}: <bdi>{product.sku}</bdi>
+              {line("sku", locale)}: <bdi>{product.sku}</bdi>
             </p>
           )}
         </div>
@@ -221,7 +232,7 @@ function PdpInfoBlockRender({
               <MaterialIcon key={i} name="star" className="text-xl" />
             ))}
             <span className="ml-1 font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
-              {locale !== "en" ? "5.0 من 5" : "5.0 / 5"}
+              {line("five_of_five", locale)}
             </span>
           </div>
         )}
@@ -236,23 +247,19 @@ function PdpInfoBlockRender({
           )}
           {savings && (
             <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary-text">
-              {locale !== "en"
-                ? `وفّر ${savings}`
-                : `Save ${savings}`}
+              {line("saves", locale, savings)}
             </span>
           )}
         </div>
         {props.show_stock_urgency && lowStock != null && (
           <p className="font-label font-bold text-sm uppercase tracking-[0.15em] text-bk-primary-text inline-flex items-center gap-bk-xs">
             <MaterialIcon name="local_fire_department" className="text-xl" />
-            {locale !== "en"
-              ? `باقي ${lowStock} بس`
-              : `Only ${lowStock} left`}
+            {line("only_left", locale, lowStock)}
           </p>
         )}
         {props.show_sku && product.sku && (
           <p className="font-label text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
-            {locale !== "en" ? "الرمز" : "SKU"}: {product.sku}
+            {line("sku", locale)}: {product.sku}
           </p>
         )}
       </div>

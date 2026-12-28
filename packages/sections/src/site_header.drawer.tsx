@@ -32,7 +32,7 @@ import { LocaleSwitch } from "./helpers/locale-switch";
 import { LiveResults } from "./helpers/live-results";
 import type { SearchEntry } from "./helpers/live-search";
 import { readsRtl } from "./helpers/reading";
-import { formatCount } from "./helpers/format";
+import { formatProducts } from "./helpers/format";
 import { MenuCloseForReader, type NavLink } from "./site_header.menu";
 
 /** One category row in the drawer, already resolved for the locale. */
@@ -52,17 +52,6 @@ const STRINGS = {
   track: { ar: "تتبّع طلبك", en: "Track your order", ku: "شوێن داواکارییەکەت بکەوە" },
   whatsapp: { ar: "راسلنا واتساب", en: "WhatsApp us", ku: "واتسئاپ" },
 } as const;
-
-function countLabel(n: number, locale: LocaleCode): string {
-  if (locale === "ku") return formatCount(n, locale, { other: "{count} بەرهەم" });
-  return formatCount(n, locale, {
-    one: locale === "en" ? "1 product" : "منتج واحد",
-    two: locale === "en" ? "2 products" : "منتجين",
-    few: locale === "en" ? "{count} products" : "{count} منتجات",
-    many: locale === "en" ? "{count} products" : "{count} منتج",
-    other: locale === "en" ? "{count} products" : "{count} منتج",
-  });
-}
 
 /** Rows fade up one after another; capped so a long list never waits. */
 function stagger(index: number): React.CSSProperties {
@@ -264,7 +253,7 @@ export function MenuDrawer({
                           {c.label}
                         </span>
                         <span className={cn("font-bk-body text-sm tabular-nums text-bk-ink-soft", rtl && "[direction:rtl]")}>
-                          {countLabel(c.count, locale)}
+                          {formatProducts(c.count, locale)}
                         </span>
                       </span>
                       {c.image ? (

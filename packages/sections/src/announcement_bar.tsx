@@ -14,7 +14,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { shownLabel } from "@scheniders/shared/service-promises";
 import { promiseSettingsOf } from "./helpers/promise-settings";
 import { i18nStringSchema } from "./_schema";
@@ -39,8 +39,8 @@ const defaultProps: Props = {
   // here would be an offer the merchant never made: this bar is also the
   // storefront's fallback when a store sets no top bar of its own.
   messages_i18n: [
-    { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
-    { en: "Delivery to every governorate", ar: "توصيل لكل المحافظات" },
+    { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
+    { en: "Delivery to every governorate", ar: "توصيل لكل المحافظات", ku: "گەیاندن بۆ هەموو پارێزگاکان" },
   ],
   bg: "butter",
   speed: "normal",
@@ -49,6 +49,9 @@ const defaultProps: Props = {
 /** Background reads brand tokens only — the three decorative surfaces plus
  *  accent/primary/ink — so the bar recolours with the tenant. Enum keys are
  *  schema values and must not be renamed. */
+/** What a screen reader calls the bar. */
+const ANNOUNCEMENT: Record<LocaleCode, string> = { ar: "إعلان", en: "Announcement", ku: "ڕاگەیاندن" };
+
 const BAR_BG: Record<z.infer<typeof barBg>, string> = {
   butter: "var(--bk-accent, #ffd84a)",
   mint: "var(--bk-decor-a, #7cf0bd)",
@@ -116,7 +119,7 @@ function AnnouncementBar({
           "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
       }}
       role="region"
-      aria-label={locale !== "en" ? "إعلان" : "Announcement"}
+      aria-label={ANNOUNCEMENT[locale]}
     >
       <div
         className="inline-flex whitespace-nowrap animate-marquee will-change-transform motion-reduce:animate-none"

@@ -40,6 +40,7 @@ const STRINGS = {
 /** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them. */
 function itemCountLine(count: number, locale: LocaleCode): string {
   const pieces = formatPieces(count, locale);
+  if (locale === "ku") return `${pieces} لە سەبەتەکەتدا`;
   return locale === "en" ? `${pieces} in your cart` : `${pieces} بسلتك`;
 }
 

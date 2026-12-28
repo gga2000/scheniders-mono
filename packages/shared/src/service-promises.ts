@@ -33,7 +33,7 @@
 
 import { formatHours } from "./format-hours";
 import { resolveShippingRate } from "./delivery";
-import { IRAQ_GOVERNORATES, type GovernorateCode } from "./governorates";
+import { IRAQ_GOVERNORATES, governorateLabel, type GovernorateCode } from "./governorates";
 import { roadDelayDays } from "./road-notice";
 import { firstPlausiblePhone, toLatinDigits } from "./phone";
 import type { GovernorateShippingConfig, I18nString, LocaleCode, StoreCommerceConfig } from "./types/store-config-v2";
@@ -62,12 +62,6 @@ export function seededTextKey(text: string): string {
   return toLatinDigits(text.replace(/\r\n/g, "\n").trim());
 }
 
-/** The language a line is written in: Kurdish stores read the Arabic
- *  line, as every template text falls back (policy-pages does the same). */
-function voiceLocale(locale: LocaleCode): "ar" | "en" {
-  return locale === "en" ? "en" : "ar";
-}
-
 /* ─────────────────────────────────────────────────────────────────── */
 /* The door check                                                      */
 /* ─────────────────────────────────────────────────────────────────── */
@@ -94,10 +88,10 @@ export const DOOR_CHECK_LINE: Readonly<Record<LocaleCode, string>> = {
  * these is a door-check promise and shows only while the door check is on.
  */
 export const DOOR_CHECK_LABELS: readonly I18nString[] = [
-  { ar: "افتح وتأكد قبل ما تدفع", en: "Check before you pay" },
-  { ar: "تفحص قبل ما تدفع", en: "Check before you pay" },
+  { ar: "افتح وتأكد قبل ما تدفع", en: "Check before you pay", ku: "پێش پارەدان بیکەرەوە و بیپشکنە" },
+  { ar: "تفحص قبل ما تدفع", en: "Check before you pay", ku: "پێش پارەدان بیپشکنە" },
   { ar: "تجرّب قبل ما تدفع", en: "Try before you pay" },
-  { ar: "تشغّل وتفحص قبل ما تدفع", en: "Test before you pay" },
+  { ar: "تشغّل وتفحص قبل ما تدفع", en: "Test before you pay", ku: "پێش پارەدان تاقیی بکەرەوە" },
   { ar: "تفتحين وتتأكدين", en: "Open and check" },
   { ar: "تدفع بعد ما ترضى", en: "Pay when you are happy" },
 ];
@@ -109,7 +103,7 @@ export const DOOR_CHECK_LABELS: readonly I18nString[] = [
  * line promises the door check and shows only while it is on.
  */
 export const DOOR_CHECK_SLOT_LINES: readonly I18nString[] = [
-  { ar: "افتح الطلب وتأكد قبل ما تدفع", en: "Open and check your order before you pay" },
+  { ar: "افتح الطلب وتأكد قبل ما تدفع", en: "Open and check your order before you pay", ku: "پێش پارەدان بیکەرەوە و بیپشکنە" },
   { ar: "افتحي الطلب وتأكدي قبل ما تدفعين", en: "Open and check your order before you pay" },
   { ar: "تفتحين وتتأكدين قبل ما تدفعين — الدفع عند الاستلام", en: "Open and check before you pay — cash on delivery" },
   { ar: "افتح الطلب وتأكد من العطر والختم قبل ما تدفع", en: "Open your order and check the perfume and its seal before you pay" },
@@ -117,8 +111,16 @@ export const DOOR_CHECK_SLOT_LINES: readonly I18nString[] = [
   { ar: "تشوف القطعة قبل ما تدفع", en: "See the piece before you pay" },
   { ar: "تشوف الهدية قبل ما تدفع", en: "See the gift before you pay" },
   { ar: "تشوف الطلب قبل ما تدفع", en: "See the order before you pay" },
-  { ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام", en: "Open and check before you pay — cash on delivery" },
-  { ar: "تشغّله وتفحصه عند المندوب — تدفع بعدها", en: "Power it on and check it with the courier — pay after" },
+  {
+    ar: "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام",
+    en: "Open and check before you pay — cash on delivery",
+    ku: "پێش پارەدان دەیکەیتەوە و دەیپشکنیت. پارەدان لە کاتی وەرگرتن",
+  },
+  {
+    ar: "تشغّله وتفحصه عند المندوب — تدفع بعدها",
+    en: "Power it on and check it with the courier — pay after",
+    ku: "لەبەردەم گەیەنەر هەڵیبکە و بیپشکنە، دواتر پارە بدە",
+  },
   { ar: "تجرّبها عند المندوب — تدفع إذا عجبتك", en: "Try it with the courier — pay only if you like it" },
 ];
 
@@ -297,12 +299,12 @@ export function baghdadAndProvincesHours(settings: PromiseSettings): { baghdad: 
 
 /**
  * A delivery time in the words the store's lines say it for a shopper
- * reading `locale`: rounded up the way every promise is (promisedHours), a
- * Kurdish store in the Arabic line's words. The settings screen labels its
- * choices with it, so the merchant picks the words shoppers read.
+ * reading `locale`: rounded up the way every promise is (promisedHours). The
+ * settings screen labels its choices with it, so the merchant picks the
+ * words shoppers read.
  */
 export function deliveryTimeWords(hours: number, locale: LocaleCode): string {
-  return formatHours(promisedHours(hours), voiceLocale(locale));
+  return formatHours(promisedHours(hours), locale);
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -372,7 +374,7 @@ interface LineVoice {
 }
 
 const AR_LINES: LineVoice = {
-  governorate: (code) => IRAQ_GOVERNORATES.find((g) => g.code === code)?.name ?? code,
+  governorate: (code) => governorateLabel(code, "ar"),
   names: (names) => names.join("، "),
   baghdad: "بغداد",
   rest: "باقي المحافظات",
@@ -387,7 +389,7 @@ const AR_LINES: LineVoice = {
 };
 
 const EN_LINES: LineVoice = {
-  governorate: (code) => IRAQ_GOVERNORATES.find((g) => g.code === code)?.name_en ?? code,
+  governorate: (code) => governorateLabel(code, "en"),
   names: (names) => names.join(", "),
   baghdad: "Baghdad",
   rest: "other governorates",
@@ -401,9 +403,22 @@ const EN_LINES: LineVoice = {
   changeAtConfirm: "You can change or cancel your order when we contact you to confirm it, before it leaves with the courier.",
 };
 
-function linesFor(locale: LocaleCode): LineVoice {
-  return voiceLocale(locale) === "en" ? EN_LINES : AR_LINES;
-}
+const KU_LINES: LineVoice = {
+  governorate: (code) => governorateLabel(code, "ku"),
+  names: (names) => names.join("، "),
+  baghdad: "بەغدا",
+  rest: "پارێزگاکانی تر",
+  outsideBaghdad: "پارێزگاکان جگە لە بەغدا",
+  all: (time) => `داواکارییەکەت لە ماوەی ${time}دا دەگات`,
+  part: (where, time) => `${where} لە ماوەی ${time}دا`,
+  join: (parts) => parts.join("، و "),
+  feeNote: "کرێی گەیاندن لە سەبەتەدا دەبینیت، پێش ئەوەی داواکارییەکەت پشتڕاست بکەیتەوە.",
+  returnWindow: (days) => `دەتوانیت لە ماوەی ${days}دا دوای وەرگرتن، داواکارییەکەت بگەڕێنیتەوە.`,
+  returnProblem: "ئەگەر داواکارییەکەت کێشەیەکی هەبوو یان وەک ئەوە نەبوو کە داوات کردووە، نامەمان بۆ بنێرە و پێکەوە چارەسەری دەکەین.",
+  changeAtConfirm: "کاتێک پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوە، دەتوانیت داواکارییەکەت بگۆڕیت یان هەڵیبوەشێنیتەوە، پێش ئەوەی لەگەڵ گەیەنەر بڕوات.",
+};
+
+const LINES: Record<LocaleCode, LineVoice> = { ar: AR_LINES, en: EN_LINES, ku: KU_LINES };
 
 /**
  * The store's delivery time in one line («بغداد خلال يوم واحد، وباقي
@@ -414,7 +429,7 @@ function linesFor(locale: LocaleCode): LineVoice {
 export function deliveryTimeLine(settings: PromiseSettings, locale: LocaleCode): string | null {
   const times = deliveryTimes(settings, locale);
   if (!times) return null;
-  const v = linesFor(locale);
+  const v = LINES[locale];
   const time = (hours: number) => deliveryTimeWords(hours, locale);
   if (times.from === "rates") {
     if (times.all !== null) return v.all(time(times.all));
@@ -432,7 +447,7 @@ export function deliveryTimeLine(settings: PromiseSettings, locale: LocaleCode):
 
 /** Where the delivery fee is shown: true for every store, whatever its fees. */
 export function deliveryFeeNote(locale: LocaleCode): string {
-  return linesFor(locale).feeNote;
+  return LINES[locale].feeNote;
 }
 
 /** What a shopper can still do about an order without a way to reach the
@@ -440,7 +455,7 @@ export function deliveryFeeNote(locale: LocaleCode): string {
  *  which every store does before an order leaves. The returns answer says
  *  it (returnsLine), and so do the policy pages (policy-pages). */
 export function changeAtConfirmLine(locale: LocaleCode): string {
-  return linesFor(locale).changeAtConfirm;
+  return LINES[locale].changeAtConfirm;
 }
 
 /** What a store says about returns: the window when the merchant set one;
@@ -448,9 +463,9 @@ export function changeAtConfirmLine(locale: LocaleCode): string {
  *  with an order is sorted out; else what they can still do, change or
  *  cancel the order when the shop confirms it. No window is said. */
 export function returnsLine(settings: PromiseSettings, locale: LocaleCode): string {
-  const v = linesFor(locale);
+  const v = LINES[locale];
   const days = returnWindowDays(settings);
-  if (days !== null) return v.returnWindow(formatHours(days * 24, voiceLocale(locale)));
+  if (days !== null) return v.returnWindow(formatHours(days * 24, locale));
   return settings?.reachable === true ? v.returnProblem : v.changeAtConfirm;
 }
 
@@ -463,7 +478,7 @@ export function returnsLine(settings: PromiseSettings, locale: LocaleCode): stri
  * store's delivery time. It is never shown as written: it shows the time
  * the merchant entered (deliveryTimeLine), and nothing when none is set.
  */
-export const DELIVERY_TIME_LABEL: I18nString = { ar: "مدة التوصيل", en: "Delivery time" };
+export const DELIVERY_TIME_LABEL: I18nString = { ar: "مدة التوصيل", en: "Delivery time", ku: "ماوەی گەیاندن" };
 
 const DELIVERY_TIME_LABEL_TEXT = new Set(
   Object.values(DELIVERY_TIME_LABEL).filter((t): t is string => typeof t === "string").map(seededTextKey),
@@ -615,23 +630,28 @@ const TOPIC_HEADINGS: Readonly<Record<PromiseTopic, readonly string[]>> = {
   delivery_time: [
     "شكد يطول التوصيل؟",
     "How long does delivery take?",
+    "گەیاندن چەند دەخایەنێت؟",
     "متى يوصل طلبي؟",
     "When will my order arrive?",
+    "کەی داواکارییەکەم دەگات؟",
     "كم تستغرق مدة التوصيل؟",
     "How long does shipping take?",
   ],
-  delivery: ["التوصيل", "Delivery", "الشحن", "Shipping"],
+  delivery: ["التوصيل", "Delivery", "گەیاندن", "الشحن", "Shipping", "ناردن"],
   returns: [
     "الاستبدال والإرجاع",
     "Exchange and returns",
+    "گۆڕینەوە و گەڕاندنەوە",
     "الإرجاع",
     "Returns",
+    "گەڕاندنەوە",
     "شنو سياسة الإرجاع؟",
     "ما هي سياسة الإرجاع؟",
     "What is the return policy?",
     "أكدر أبدّل أو أرجّع الطلب؟",
     "هل أقدر أستبدل أو أرجع الطلب؟",
     "Can I exchange or return my order?",
+    "دەتوانم داواکارییەکەم بگۆڕمەوە یان بیگەڕێنمەوە؟",
     "أكدر أبدّل المقاس؟",
     "Can I exchange the size?",
   ],

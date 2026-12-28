@@ -1,9 +1,9 @@
 // Chrome strings for image_gallery's whole-picture viewer, shared by the
 // whole carousel (image_gallery.tsx) and the proof stack
 // (image_gallery.proofstack.tsx). `{n}` / `{total}` / `{alt}` are filled
-// on the server. Kurdish falls back to Arabic. Kept in a plain module: a
-// value exported from the "use client" viewer would reach a server import
-// as a reference proxy, not the strings.
+// on the server. Kept in a plain module: a value exported from the
+// "use client" viewer would reach a server import as a reference proxy, not
+// the strings.
 
 export const VIEWER_STRINGS = {
   ar: {
@@ -21,6 +21,14 @@ export const VIEWER_STRINGS = {
     prev: "Previous image",
     next: "Next image",
     counter: "{n} of {total}",
+  },
+  ku: {
+    open: "وێنەی {n} لە {total} گەورە بکە",
+    openNamed: "وێنەکە گەورە بکە: {alt}",
+    viewer: "پیشاندانی وێنەکان",
+    prev: "وێنەی پێشوو",
+    next: "وێنەی دواتر",
+    counter: "{n} لە {total}",
   },
 } as const;
 

@@ -14,8 +14,8 @@ export function packShelves(shelves: Shelves): Pick<ContentPack, "categories" | 
     const collection = (shelf: Shelf) => ({
         slug: shelf[0],
         title_i18n: name(shelf),
-        sub_i18n: { ar: "شوف الموجود", en: "See what we have" },
-        cta_label_i18n: { ar: "شوفهم", en: "See them" },
+        sub_i18n: { ar: "شوف الموجود", en: "See what we have", ku: "ئەوەی هەمانە ببینە" },
+        cta_label_i18n: { ar: "شوفهم", en: "See them", ku: "بیانبینە" },
     });
     const [first, second, third, fourth, fifth] = shelves;
     return {

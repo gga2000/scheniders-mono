@@ -43,7 +43,7 @@ const STRINGS = {
   torch_on: { ar: "شغّل الفلاش", en: "Turn the flash on", ku: "فلاشەکە هەڵکە" },
   torch_off: { ar: "طفّي الفلاش", en: "Turn the flash off", ku: "فلاشەکە بکوژێنەوە" },
   light_colour: { ar: "غيّر لون الضوة", en: "Change the light", ku: "ڕەنگی ڕووناکی بگۆڕە" },
-  fridge_open: { ar: "افتح الثلاجة", en: "Open the fridge", ku: "بەفرگرەکە بکەوە" },
+  fridge_open: { ar: "افتح الثلاجة", en: "Open the fridge", ku: "بەفرگرەکە بکەرەوە" },
   fridge_shut: { ar: "سدّ الثلاجة", en: "Close the fridge", ku: "بەفرگرەکە دابخە" },
   lights_on: { ar: "شغّل لايتات السيارة", en: "Turn the car's lights on", ku: "چرای ئۆتۆمبێلەکە داگیرسێنە" },
   lights_off: { ar: "طفّي لايتات السيارة", en: "Turn the car's lights off", ku: "چرای ئۆتۆمبێلەکە بکوژێنەوە" },

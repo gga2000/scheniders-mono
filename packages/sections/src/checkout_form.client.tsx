@@ -143,6 +143,8 @@ const STRINGS = {
   referralUnknown: { en: "We don't recognise that code.", ar: "ما نعرف هذا الرمز.", ku: "ئەم کۆدە ناناسین." },
   referralIneligible: { en: "This code can't be used with this number.", ar: "هذا الرمز ما ينفع مع هذا الرقم.", ku: "ئەم کۆدە لەگەڵ ئەم ژمارەیەدا کار ناکات." },
   enterPoints: { en: "Enter points to redeem", ar: "اكتب عدد النقاط", ku: "ژمارەی خاڵەکان بنووسە" },
+  /** What the points take off, beside their box. */
+  pointsOff: { en: "−{amount} off", ar: "خصم −{amount}", ku: "داشکاندن −{amount}" },
   placeOrder: { en: "Place order", ar: "أكّد الطلب", ku: "داواکاری پشتڕاست بکەرەوە" },
   /** The bottom bar has half the width: Sorani's full label does not fit it. */
   placeOrderShort: { en: "Place order", ar: "أكّد الطلب", ku: "پشتڕاستی بکەرەوە" },
@@ -214,6 +216,30 @@ const STRINGS = {
   },
 } as const;
 
+const ISSUES = {
+  an_item: { ar: "أحد المنتجات", en: "An item", ku: "یەکێک لە بەرهەمەکان" },
+  price_from_to: {
+    ar: "{name}: تغيّر السعر من {from} إلى {to}.",
+    en: "{name}: price changed from {from} to {to}.",
+    ku: "{name}: نرخەکە لە {from} گۆڕا بۆ {to}.",
+  },
+  price_to: {
+    ar: "{name}: تغيّر السعر إلى {to}.",
+    en: "{name}: price changed to {to}.",
+    ku: "{name}: نرخەکە گۆڕا بۆ {to}.",
+  },
+  quantity: {
+    ar: "{name}: هاي الكمية مو متوفرة، شلناه من السلة.",
+    en: "{name}: that quantity isn't available — it was removed from your cart.",
+    ku: "{name}: ئەم بڕە بەردەست نییە، لە سەبەتەکەت لامانبرد.",
+  },
+  gone: {
+    ar: "{name} ما بقى متوفر، شلناه من السلة.",
+    en: "{name} is no longer available — it was removed from your cart.",
+    ku: "{name} چیتر بەردەست نییە، لە سەبەتەکەت لامانبرد.",
+  },
+} satisfies Record<string, Record<LocaleCode, string>>;
+
 /** One human sentence per server issue, using the cart's own line names
  *  (the server only echoes ids) and the old → new price where it moved. */
 function describeIssue(
@@ -223,29 +249,14 @@ function describeIssue(
     | undefined,
   locale: LocaleCode,
 ): string {
-  const en = locale === "en";
-  const name = line
-    ? line.variant_name
-      ? `${line.name} (${line.variant_name})`
-      : line.name
-    : en
-      ? "An item"
-      : "أحد المنتجات";
+  const name = line ? (line.variant_name ? `${line.name} (${line.variant_name})` : line.name) : ISSUES.an_item[locale];
+  const say = (words: Record<LocaleCode, string>, from = "", to = "") =>
+    words[locale].replace(/\{(name|from|to)\}/g, (_, slot: "name" | "from" | "to") => ({ name, from, to })[slot]);
   if (issue.reason === "price_changed" && typeof issue.new_price === "number") {
-    const from = line ? formatPrice(line.price, locale) : null;
     const to = formatPrice(issue.new_price, locale);
-    return en
-      ? `${name}: price changed${from ? ` from ${from}` : ""} to ${to}.`
-      : `${name}: تغيّر السعر${from ? ` من ${from}` : ""} إلى ${to}.`;
+    return line ? say(ISSUES.price_from_to, formatPrice(line.price, locale), to) : say(ISSUES.price_to, "", to);
   }
-  if (issue.reason === "invalid_quantity") {
-    return en
-      ? `${name}: that quantity isn't available — it was removed from your cart.`
-      : `${name}: هاي الكمية مو متوفرة، شلناه من السلة.`;
-  }
-  return en
-    ? `${name} is no longer available — it was removed from your cart.`
-    : `${name} ما بقى متوفر، شلناه من السلة.`;
+  return say(issue.reason === "invalid_quantity" ? ISSUES.quantity : ISSUES.gone);
 }
 
 const INK_BORDER =
@@ -1523,9 +1534,7 @@ export function CheckoutFormRender({
                   />
                   <span className="font-label font-bold text-sm tabular-nums">
                     {pointsDiscount > 0
-                      ? t
-                        ? `خصم −${formatPrice(pointsDiscount, locale)}`
-                        : `−${formatPrice(pointsDiscount, locale)} off`
+                      ? s("pointsOff").replace("{amount}", () => formatPrice(pointsDiscount, locale))
                       : s("enterPoints")}
                   </span>
                 </div>

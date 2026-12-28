@@ -73,9 +73,9 @@ export type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   wordmark_style: "pill",
   nav_links: [
-    { label_i18n: { ar: "الرئيسية", en: "Home" }, href: "/" },
-    { label_i18n: { ar: "المنتجات", en: "Shop" }, href: "/products" },
-    { label_i18n: { ar: "تتبّع الطلب", en: "Track order" }, href: "/track" },
+    { label_i18n: { ar: "الرئيسية", en: "Home", ku: "سەرەکی" }, href: "/" },
+    { label_i18n: { ar: "المنتجات", en: "Shop", ku: "بەرهەمەکان" }, href: "/products" },
+    { label_i18n: { ar: "تتبّع الطلب", en: "Track order", ku: "شوێنکەوتنی داواکاری" }, href: "/track" },
   ],
   show_search: true,
   show_cart: true,

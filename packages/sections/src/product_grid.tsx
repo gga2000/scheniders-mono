@@ -33,7 +33,7 @@ import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
-import { formatCount } from "./helpers/format";
+import { formatProducts } from "./helpers/format";
 import { newestFirst } from "./helpers/newest-first";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { pickedProducts, picksFrom } from "./helpers/picked-products";
@@ -191,7 +191,7 @@ const defaultProps: Props = {
   query: { sort: "newest", limit: 8 },
   manual_product_ids: [],
   pinned_product_ids: [],
-  heading_i18n: { en: "Just dropped", ar: "وصل جديد" },
+  heading_i18n: { en: "Just dropped", ar: "وصل جديد", ku: "تازە گەیشتووە" },
   enable_filters: false,
   scribble_color: "butter",
   card_style: "standard",
@@ -322,17 +322,6 @@ function sameCategory(pool: Product[], ctx: SectionRenderContext, query: Props["
   return pool.filter(
     (p) => (p.category_id != null && cats.has(p.category_id)) || [...cats].some((c) => members[c]?.includes(p.id)),
   );
-}
-
-/** Localised "N products" for the category hero count sticker. */
-function productCountLabel(count: number, locale: LocaleCode): string {
-  return formatCount(count, locale, {
-    one: locale === "en" ? "1 product" : "منتج واحد",
-    two: "منتجين",
-    few: "{count} منتجات",
-    many: "{count} منتج",
-    other: locale === "en" ? "{count} products" : "{count} منتج",
-  });
 }
 
 /* ---- render ----------------------------------------------------------- */
@@ -863,7 +852,7 @@ function ProductGridRender({
                   size="xs"
                   className="tabular-nums"
                 >
-                  {productCountLabel(catCount, locale)}
+                  {formatProducts(catCount, locale)}
                 </Sticker>
               </div>
             </BentoCard>

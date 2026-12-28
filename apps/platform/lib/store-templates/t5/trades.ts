@@ -4,7 +4,9 @@
 import { generalPack } from "../content-packs/general";
 import { packShelves, type Shelves } from "../content-packs/shelves";
 import type { ContentPack, PackAttribute } from "../content-packs/types";
-import { num, text } from "../t2/details";
+import { MATERIAL, WEIGHT, num, t, text } from "../t2/details";
+
+const KILO = t("كغم", "kg", "کگم");
 
 const tradeOf = (shelves: Shelves, attributes: PackAttribute[]): ContentPack => ({ ...generalPack, ...packShelves(shelves), attributes });
 
@@ -17,9 +19,9 @@ export const eyewear = tradeOf(
         ["cases", "بيوت ومناديل", "Cases and cloths", "قاوغ و دەستماڵ"],
     ],
     [
-        text("frame_size", "المقاس", "Size", 1),
-        text("frame", "الإطار", "Frame", 2),
-        text("lens", "العدسة", "Lens", 3),
+        text("frame_size", t("المقاس", "Size", "قەبارە"), 1),
+        text("frame", t("الإطار", "Frame", "چوارچێوە"), 2),
+        text("lens", t("العدسة", "Lens", "هاوێنە"), 3),
     ],
 );
 
@@ -32,9 +34,9 @@ export const pets = tradeOf(
         ["travel", "سفر وطلعات", "Out and about", "گەشت"],
     ],
     [
-        num("weight", "الوزن", "Weight", "كغم", "kg", 50, 1),
-        text("flavour", "النكهة", "Flavour", 2),
-        text("material", "المادة", "Material", 3),
+        num("weight", WEIGHT, KILO, 50, 1),
+        text("flavour", t("النكهة", "Flavour", "تام"), 2),
+        text("material", MATERIAL, 3),
     ],
 );
 
@@ -47,9 +49,9 @@ export const gym = tradeOf(
         ["belts", "أحزمة وقفازات", "Belts and gloves", "پشتێن و دەستکێش"],
     ],
     [
-        num("weight", "الوزن", "Weight", "كغم", "kg", 300, 1),
-        text("material", "المادة", "Material", 2),
-        text("dimensions", "الأبعاد", "Dimensions", 3),
+        num("weight", WEIGHT, KILO, 300, 1),
+        text("material", MATERIAL, 2),
+        text("dimensions", t("الأبعاد", "Dimensions", "پێوانەکان"), 3),
     ],
 );
 
@@ -62,9 +64,9 @@ export const grooming = tradeOf(
         ["fragrance", "عطور", "Fragrance", "بۆن"],
     ],
     [
-        num("volume", "الحجم", "Size", "مل", "ml", 1000, 1),
-        text("scent", "الريحة", "Scent", 2),
-        text("material", "المادة", "Material", 3),
+        num("volume", t("الحجم", "Size", "قەبارە"), t("مل", "ml", "مل"), 1000, 1),
+        text("scent", t("الريحة", "Scent", "بۆن"), 2),
+        text("material", MATERIAL, 3),
     ],
 );
 
@@ -77,8 +79,8 @@ export const watches = tradeOf(
         ["kids", "أطفال", "Kids", "منداڵان"],
     ],
     [
-        num("case_width", "قطر العلبة", "Case width", "ملم", "mm", 60, 1),
-        num("water", "مقاومة الماي", "Water resistance", "متر", "m", 2000, 2),
-        text("strap", "السير", "Strap", 3),
+        num("case_width", t("قطر العلبة", "Case width", "تیرەی کاتژمێر"), t("ملم", "mm", "ملم"), 60, 1),
+        num("water", t("مقاومة الماي", "Water resistance", "بەرگری ئاو"), t("متر", "m", "مەتر"), 2000, 2),
+        text("strap", t("السير", "Strap", "قایش"), 3),
     ],
 );

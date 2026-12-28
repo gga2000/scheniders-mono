@@ -54,7 +54,7 @@ const THUMB_RAIL =
 /** Tiles shown before the grid collapses the rest behind "+N". */
 const GRID_VISIBLE = 6;
 
-const LOW_STOCK_FORMS: Record<"ar" | "en", CountForms> = {
+const LOW_STOCK_FORMS: Record<LocaleCode, CountForms> = {
   ar: {
     one: "آخر قطعة",
     two: "آخر قطعتين",
@@ -63,9 +63,10 @@ const LOW_STOCK_FORMS: Record<"ar" | "en", CountForms> = {
     other: "آخر {count} قطعة",
   },
   en: { one: "Last {count} in stock", other: "Last {count} in stock" },
+  ku: { other: "تەنها {count} دانە ماوە" },
 };
 
-const MORE_IMAGES_FORMS: Record<"ar" | "en", CountForms> = {
+const MORE_IMAGES_FORMS: Record<LocaleCode, CountForms> = {
   ar: {
     one: "عرض صورة إضافية",
     two: "عرض صورتين إضافيتين",
@@ -74,22 +75,15 @@ const MORE_IMAGES_FORMS: Record<"ar" | "en", CountForms> = {
     other: "عرض {count} صورة إضافية",
   },
   en: { one: "Show {count} more image", other: "Show {count} more images" },
+  ku: { other: "{count} وێنەی تر ببینە" },
 };
 
 function lowStockLabel(count: number, locale: LocaleCode): string {
-  return formatCount(
-    count,
-    locale,
-    LOW_STOCK_FORMS[locale === "en" ? "en" : "ar"],
-  );
+  return formatCount(count, locale, LOW_STOCK_FORMS[locale]);
 }
 
 function moreImagesLabel(count: number, locale: LocaleCode): string {
-  return formatCount(
-    count,
-    locale,
-    MORE_IMAGES_FORMS[locale === "en" ? "en" : "ar"],
-  );
+  return formatCount(count, locale, MORE_IMAGES_FORMS[locale]);
 }
 
 /* ─── Frame ratio ───────────────────────────────────────────────────── */

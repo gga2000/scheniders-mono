@@ -18,6 +18,11 @@ import { readsRtl } from "./reading";
 import { cn } from "./utils";
 import { variantStockLeft } from "./variant-store";
 
+const WORDS = {
+  option: { ar: "الخيار", en: "Option", ku: "هەڵبژاردە" },
+  choose: { ar: "اختار الخيار", en: "Choose an option", ku: "هەڵبژاردەیەک دیاری بکە" },
+} satisfies Record<string, Record<LocaleCode, string>>;
+
 export function VariantSelect({
   id,
   variants,
@@ -36,13 +41,12 @@ export function VariantSelect({
   basePrice: number;
   invalid?: boolean;
 }) {
-  const t = locale !== "en";
   return (
     // The document is LTR in every locale: in Arabic the label and the
     // list read from the right, the list's arrow on the left.
     <div className={cn("flex flex-col gap-bk-2xs", readsRtl(locale) && "text-right [direction:rtl]")}>
       <label htmlFor={id} className="font-label text-xs font-bold uppercase tracking-[0.2em] text-bk-ink-soft">
-        {t ? "الخيار" : "Option"}
+        {WORDS.option[locale]}
       </label>
       <select
         id={id}
@@ -57,7 +61,7 @@ export function VariantSelect({
           borderRadius: "var(--bk-radius-input, 0.75rem)",
         }}
       >
-        <option value="">{t ? "اختار الخيار" : "Choose an option"}</option>
+        <option value="">{WORDS.choose[locale]}</option>
         {variants.map((v) => (
           // Units held by unpaid orders are not for sale: the same count
           // the buy buttons use to say a variant is sold out.

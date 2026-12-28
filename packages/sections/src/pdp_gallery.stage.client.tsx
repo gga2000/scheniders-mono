@@ -67,7 +67,7 @@ export function GalleryStage({
   const last = Math.max(images.length - 1, 0);
   const at = Math.min(onShow, last);
   const rtl = readsRtl(locale);
-  const words = VIEWER_STRINGS[locale === "en" ? "en" : "ar"];
+  const words = VIEWER_STRINGS[locale];
   const name = product.name ?? "";
   // By the product's own photos, so the row neither comes nor goes under the
   // finger that picks a colour below it.

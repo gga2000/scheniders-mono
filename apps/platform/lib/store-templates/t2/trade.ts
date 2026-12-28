@@ -30,10 +30,15 @@ export function tradePack(w: TradeWords): (pack: ContentPack) => ContentPack {
         return {
             ...pack,
             hero: { headline_i18n: w.headline, sub_i18n: w.sub, cta_label_i18n: w.cta },
-            story: { title_i18n: t("منو احنا؟", "Who we are"), body_i18n: w.story },
+            story: { title_i18n: t("منو احنا؟", "Who we are", "ئێمە کێین؟"), body_i18n: w.story },
             about: { title_i18n: w.tagline, body_i18n: w.story },
             pillars: [w.pillar, pack.pillars[1], pack.pillars[2]],
-            trust: [w.promise, t("الدفع عند الاستلام", "Cash on delivery"), t("توصيل لكل المحافظات", "Delivery to every governorate"), t("راسلنا على واتساب", "Message us on WhatsApp")],
+            trust: [
+                w.promise,
+                t("الدفع عند الاستلام", "Cash on delivery", "پارەدان لە کاتی وەرگرتن"),
+                t("توصيل لكل المحافظات", "Delivery to every governorate", "گەیاندن بۆ هەموو پارێزگاکان"),
+                t("راسلنا على واتساب", "Message us on WhatsApp", "لە واتسئاپ نامەمان بۆ بنێرە"),
+            ],
             faq: [w.question, ...pack.faq.slice(-1)],
             tagline_i18n: w.tagline,
             ...packShelves(w.categories),

@@ -23,7 +23,7 @@ import { applyCatalog, matchesNeed, priceSplitFrom, SORTS } from "./catalog-filt
 import { filterByQuery } from "./product-search";
 import type { CatalogSort } from "./catalog-filter";
 import { buildFacets, matchesFacets, type FacetId } from "./attribute-facets";
-import { formatCount, formatPrice } from "./format";
+import { formatPrice, formatProducts } from "./format";
 import { cn, PRESSABLE } from "./utils";
 import { MaterialIcon } from "./primitives";
 import { useCatalogQuery } from "./catalog-query";
@@ -32,63 +32,66 @@ import { StoreLink } from "./store-context";
 import { readsRtl } from "./reading";
 import { useGlidingCards } from "./use-gliding-cards";
 
-const SORT_LABELS: Record<CatalogSort, Record<"ar" | "en", string>> = {
-  bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling" },
-  price_asc: { ar: "الأرخص أولاً", en: "Price: low to high" },
-  price_desc: { ar: "الأغلى أولاً", en: "Price: high to low" },
-  newest: { ar: "الأحدث", en: "Newest" },
+const SORT_LABELS: Record<CatalogSort, Record<LocaleCode, string>> = {
+  bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling", ku: "زۆرترین فرۆش" },
+  price_asc: { ar: "الأرخص أولاً", en: "Price: low to high", ku: "هەرزانترین سەرەتا" },
+  price_desc: { ar: "الأغلى أولاً", en: "Price: high to low", ku: "گرانترین سەرەتا" },
+  newest: { ar: "الأحدث", en: "Newest", ku: "نوێترین" },
 };
 
 const T = {
-  all: { ar: "الكل", en: "All" },
-  clear: { ar: "مسح الفلاتر", en: "Clear filters" },
-  more: { ar: "شوف أكثر", en: "Show more" },
-  under: { ar: "أقل من", en: "Under" },
-  over: { ar: "وأكثر", en: "and up" },
-  sort: { ar: "ترتيب", en: "Sort" },
-  search: { ar: "دوّر على منتج", en: "Find a product" },
-  search_clear: { ar: "مسح البحث", en: "Clear search" },
+  all: { ar: "الكل", en: "All", ku: "هەموو" },
+  clear: { ar: "مسح الفلاتر", en: "Clear filters", ku: "فلتەرەکان بسڕەوە" },
+  more: { ar: "شوف أكثر", en: "Show more", ku: "زیاتر ببینە" },
+  under: { ar: "أقل من", en: "Under", ku: "کەمتر لە" },
+  over: { ar: "وأكثر", en: "and up", ku: "و زیاتر" },
+  sort: { ar: "ترتيب", en: "Sort", ku: "ڕیزکردن" },
+  search: { ar: "دوّر على منتج", en: "Find a product", ku: "بەدوای بەرهەمێکدا بگەڕێ" },
+  search_clear: { ar: "مسح البحث", en: "Clear search", ku: "گەڕانەکە بسڕەوە" },
   no_match: {
     ar: "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
     en: "Nothing by that name. Try a shorter word.",
+    ku: "هیچ بەرهەمێکمان بەم ناوە نەدۆزییەوە. وشەیەکی کورتتر تاقی بکەرەوە.",
   },
   /** A sample or one category cannot say what the store lacks. */
   no_match_here: {
     ar: "ما لكيناه هنا، يمكن موجود بباقي المتجر.",
     en: "Not here. It may be in the rest of the store.",
+    ku: "لێرە نەماندۆزییەوە، لەوانەیە لە شوێنێکی تری فرۆشگادا هەبێت.",
   },
-  all_products: { ar: "شوف كل المنتجات", en: "All products" },
-  ask_us: { ar: "اسألنا", en: "Ask us" },
-  price: { ar: "السعر", en: "Price" },
-  empty: { ar: "ما لكينا منتجات بهذا الفلتر.", en: "No products match this filter." },
+  all_products: { ar: "شوف كل المنتجات", en: "All products", ku: "هەموو بەرهەمەکان ببینە" },
+  ask_us: { ar: "اسألنا", en: "Ask us", ku: "لێمان بپرسە" },
+  price: { ar: "السعر", en: "Price", ku: "نرخ" },
+  empty: {
+    ar: "ما لكينا منتجات بهذا الفلتر.",
+    en: "No products match this filter.",
+    ku: "هیچ بەرهەمێکمان بەم فلتەرە نەدۆزییەوە.",
+  },
   /** Progress under the reveal control: "12 من 43". */
-  shown_of: { ar: "معروض {shown} من {total}", en: "Showing {shown} of {total}" },
-  more_tile_kicker: { ar: "بعدهم أكثر", en: "More to see" },
-  more_tile_note: { ar: "منتج ثاني بانتظارك", en: "more products waiting" },
-  filter: { ar: "فلتر", en: "Filter" },
-  in_stock: { ar: "متوفر هسه", en: "In stock now" },
-  clear_all: { ar: "امسح البحث والفلاتر", en: "Clear search and filters" },
+  shown_of: {
+    ar: "معروض {shown} من {total}",
+    en: "Showing {shown} of {total}",
+    ku: "{shown} لە {total} پیشان دراوە",
+  },
+  more_tile_kicker: { ar: "بعدهم أكثر", en: "More to see", ku: "هێشتا زیاتر هەیە" },
+  more_tile_note: { ar: "منتج ثاني بانتظارك", en: "more products waiting", ku: "بەرهەمی تر چاوەڕێتن" },
+  filter: { ar: "فلتر", en: "Filter", ku: "فلتەر" },
+  in_stock: { ar: "متوفر هسه", en: "In stock now", ku: "ئێستا هەیە" },
+  clear_all: { ar: "امسح البحث والفلاتر", en: "Clear search and filters", ku: "گەڕان و فلتەرەکان بسڕەوە" },
   /** A capped list cannot answer for the store: hand over to /search. */
-  search_all: { ar: "شوف كل النتائج عن «{q}»", en: "See every result for “{q}”" },
-  filter_title: { ar: "فلتر المنتجات", en: "Filter products" },
-  close: { ar: "إغلاق", en: "Close" },
+  search_all: {
+    ar: "شوف كل النتائج عن «{q}»",
+    en: "See every result for “{q}”",
+    ku: "هەموو ئەنجامەکانی «{q}» ببینە",
+  },
+  filter_title: { ar: "فلتر المنتجات", en: "Filter products", ku: "فلتەری بەرهەمەکان" },
+  close: { ar: "إغلاق", en: "Close", ku: "داخستن" },
   /** The sheet's primary action carries the live yield: «اعرض 12 منتج». */
-  show_results: { ar: "اعرض {label}", en: "Show {label}" },
+  show_results: { ar: "اعرض {label}", en: "Show {label}", ku: "{label} پیشان بدە" },
 } as const;
 
 function t(key: keyof typeof T, locale: LocaleCode): string {
-  return T[key][locale === "en" ? "en" : "ar"];
-}
-
-/** "٤٣ منتج" — the live result count, in the merchant's plural forms. */
-function resultLabel(n: number, locale: LocaleCode): string {
-  return formatCount(n, locale, {
-    one: locale === "en" ? "1 product" : "منتج واحد",
-    two: "منتجين",
-    few: "{count} منتجات",
-    many: "{count} منتج",
-    other: locale === "en" ? "{count} products" : "{count} منتج",
-  });
+  return T[key][locale];
 }
 
 /** Identity of the current view. When it changes, paging starts over. */
@@ -608,7 +611,7 @@ export function CatalogGrid({
               className="font-body text-sm tabular-nums"
               style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
             >
-              {resultLabel(visible.length, locale)}
+              {formatProducts(visible.length, locale)}
             </span>
           )}
 
@@ -668,7 +671,7 @@ export function CatalogGrid({
                 >
                   {SORTS.map((s) => (
                     <option key={s} value={s}>
-                      {SORT_LABELS[s][locale === "en" ? "en" : "ar"]}
+                      {SORT_LABELS[s][locale]}
                     </option>
                   ))}
                 </select>
@@ -877,7 +880,7 @@ export function CatalogGrid({
                 >
                   {t("show_results", locale)
                     .split("{label}")
-                    .join(resultLabel(visible.length, locale))}
+                    .join(formatProducts(visible.length, locale))}
                 </button>
               </div>
             </div>

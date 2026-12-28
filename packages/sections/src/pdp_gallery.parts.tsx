@@ -12,25 +12,24 @@ import { isOptimizableImageHost } from "./helpers/image";
 import { cn } from "./helpers/utils";
 import type { SectionRenderContext } from "./_types";
 
-/* ─── Localised labels (ar / en; ku follows ar like the rest of the
-   storefront's fallback chain) ─────────────────────────────────────── */
+/* ─── Localised labels ──────────────────────────────────────────────── */
 
 const LABELS = {
-  zoom_image: { ar: "تكبير الصورة", en: "Zoom image" },
-  view_image: { ar: "عرض الصورة {n}", en: "View image {n}" },
+  zoom_image: { ar: "تكبير الصورة", en: "Zoom image", ku: "وێنەکە گەورە بکە" },
+  view_image: { ar: "عرض الصورة {n}", en: "View image {n}", ku: "وێنەی {n} ببینە" },
   zoomed_image_of: {
     ar: "صورة مكبّرة لـ {name}",
     en: "Zoomed image of {name}",
+    ku: "وێنەی گەورەکراوی {name}",
   },
-  save: { ar: "وفّر ", en: "Save " },
-  sold_out: { ar: "نفد المخزون", en: "Sold Out" },
+  save: { ar: "وفّر ", en: "Save ", ku: "پاشەکەوت " },
+  sold_out: { ar: "نفد المخزون", en: "Sold Out", ku: "لە کۆگا نەماوە" },
 } as const;
 
 type LabelKey = keyof typeof LABELS;
 
 export function label(key: LabelKey, locale: LocaleCode): string {
-  const entry = LABELS[key];
-  return locale === "en" ? entry.en : entry.ar;
+  return LABELS[key][locale];
 }
 
 /* ─── Zoom dialog ───────────────────────────────────────────────────── */

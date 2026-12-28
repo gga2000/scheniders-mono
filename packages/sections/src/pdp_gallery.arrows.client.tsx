@@ -19,7 +19,7 @@ interface Props {
 
 export function PhotoArrows({ at, last, locale, onStep }: Props) {
   const rtl = readsRtl(locale);
-  const words = VIEWER_STRINGS[locale === "en" ? "en" : "ar"];
+  const words = VIEWER_STRINGS[locale];
   if (last < 1) return null;
   return (
     <div

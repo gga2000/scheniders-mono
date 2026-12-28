@@ -13,6 +13,7 @@
 // leaves once the shop sells its own products.
 // =====================================================================
 
+import type { I18nString } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { electronicsPack } from "../content-packs/electronics";
@@ -25,28 +26,50 @@ const s = makeSectionFactory(NIGHTDESK_ID);
 
 const adaptPack = tradePack({
     over: ["electronics"],
-    headline: t("الليل إلك", "The night is yours"),
-    sub: t("كيسات وشاشات وكل اللي يحتاجه مكتبك، توصل لبابك وتدفع لما تستلم.", "PCs, screens and everything your desk needs, delivered to your door and paid on arrival."),
-    cta: t("شوف القطع", "See the gear"),
-    story: t("متجر عراقي للكمبيوتر والكيمنك. دزلنا مواصفات جهازك، ونكلك شنو يركب عليه قبل ما تطلب.", "An Iraqi store for computers and gaming. Send us your computer's specifications and we tell you what fits it before you order."),
-    tagline: t("كل اللي يحتاجه مكتبك، وتدفع لما تستلم", "Everything your desk needs, paid on delivery"),
-    pillar: { title_i18n: t("اسألنا شنو يركب", "Ask us what fits"), body_i18n: t("دزلنا مواصفات جهازك على واتساب قبل ما تطلب.", "Send us your computer's specifications on WhatsApp before you order.") },
-    promise: t("كمّل مكتبك قطعة قطعة", "Build your desk piece by piece"),
-    question: { q_i18n: t("شلون أعرف القطعة تركب عندي؟", "How do I know a part fits mine?"), a_i18n: t("شوف مواصفاتها بصفحتها، وإذا مو متأكد دزلنا مواصفات جهازك على واتساب.", "Check the specifications on its page, and if you are not sure send us your computer's on WhatsApp.") },
+    headline: t("الليل إلك", "The night is yours", "شەو هی تۆیە"),
+    sub: t(
+        "كيسات وشاشات وكل اللي يحتاجه مكتبك، توصل لبابك وتدفع لما تستلم.",
+        "PCs, screens and everything your desk needs, delivered to your door and paid on arrival.",
+        "کۆمپیوتەر و شاشە و هەرچی مێزەکەت پێویستی پێیەتی، دەگاتە بەر دەرگاکەت و لە کاتی وەرگرتن پارە دەدەیت.",
+    ),
+    cta: t("شوف القطع", "See the gear", "پارچەکان ببینە"),
+    story: t(
+        "متجر عراقي للكمبيوتر والكيمنك. دزلنا مواصفات جهازك، ونكلك شنو يركب عليه قبل ما تطلب.",
+        "An Iraqi store for computers and gaming. Send us your computer's specifications and we tell you what fits it before you order.",
+        "فرۆشگایەکی عێراقین بۆ کۆمپیوتەر و گەیمینگ. تایبەتمەندییەکانی کۆمپیوتەرەکەتمان بۆ بنێرە، و پێش داواکردن پێت دەڵێین چی لەگەڵی دەگونجێت.",
+    ),
+    tagline: t("كل اللي يحتاجه مكتبك، وتدفع لما تستلم", "Everything your desk needs, paid on delivery", "هەرچی مێزەکەت پێویستی پێیەتی، و لە کاتی وەرگرتن پارە دەدەیت"),
+    pillar: {
+        title_i18n: t("اسألنا شنو يركب", "Ask us what fits", "بپرسە چی دەگونجێت"),
+        body_i18n: t(
+            "دزلنا مواصفات جهازك على واتساب قبل ما تطلب.",
+            "Send us your computer's specifications on WhatsApp before you order.",
+            "پێش داواکردن تایبەتمەندییەکانی کۆمپیوتەرەکەت لە واتسئاپ بۆمان بنێرە.",
+        ),
+    },
+    promise: t("كمّل مكتبك قطعة قطعة", "Build your desk piece by piece", "مێزەکەت پارچە بە پارچە تەواو بکە"),
+    question: {
+        q_i18n: t("شلون أعرف القطعة تركب عندي؟", "How do I know a part fits mine?", "چۆن بزانم پارچەکە بۆ کۆمپیوتەرەکەم دەگونجێت؟"),
+        a_i18n: t(
+            "شوف مواصفاتها بصفحتها، وإذا مو متأكد دزلنا مواصفات جهازك على واتساب.",
+            "Check the specifications on its page, and if you are not sure send us your computer's on WhatsApp.",
+            "تایبەتمەندییەکانی لە پەڕەکەیدا ببینە، ئەگەر دڵنیا نەبوویت تایبەتمەندییەکانی کۆمپیوتەرەکەت لە واتسئاپ بۆمان بنێرە.",
+        ),
+    },
     categories: [
-        ["gaming-pcs", "كيسات", "PCs"],
-        ["monitors", "شاشات", "Screens"],
-        ["keyboards", "كيبوردات", "Keyboards"],
-        ["mice", "ماوسات", "Mice"],
-        ["headsets", "سماعات", "Headsets"],
-        ["chairs", "كراسي", "Chairs"],
-        ["controllers", "يدّات", "Controllers"],
+        ["gaming-pcs", "كيسات", "PCs", "کۆمپیوتەر"],
+        ["monitors", "شاشات", "Screens", "شاشە"],
+        ["keyboards", "كيبوردات", "Keyboards", "کیبۆرد"],
+        ["mice", "ماوسات", "Mice", "ماوس"],
+        ["headsets", "سماعات", "Headsets", "هێدسێت"],
+        ["chairs", "كراسي", "Chairs", "کورسی"],
+        ["controllers", "يدّات", "Controllers", "کۆنترۆڵەر"],
     ],
     attributes: NIGHTDESK_DETAILS,
 });
 const pack = adaptPack(electronicsPack);
 
-const part = (ar: string, en: string, slug: string) => ({ label_i18n: t(ar, en), href: `/categories/${slug}` });
+const part = (label_i18n: I18nString, slug: string) => ({ label_i18n, href: `/categories/${slug}` });
 
 export const nightdeskTemplate: StoreTemplate = {
     id: NIGHTDESK_ID,
@@ -85,12 +108,12 @@ export const nightdeskTemplate: StoreTemplate = {
             s("scene_hero"),
             s("setup_builder", {
                 items: [
-                    part("الكيسة", "PC", "gaming-pcs"),
-                    part("الشاشة", "Screen", "monitors"),
-                    part("الماوس", "Mouse", "mice"),
-                    part("السماعة", "Headset", "headsets"),
-                    part("الكيبورد", "Keyboard", "keyboards"),
-                    part("الكرسي", "Chair", "chairs"),
+                    part(t("الكيسة", "PC", "کۆمپیوتەر"), "gaming-pcs"),
+                    part(t("الشاشة", "Screen", "شاشە"), "monitors"),
+                    part(t("الماوس", "Mouse", "ماوس"), "mice"),
+                    part(t("السماعة", "Headset", "هێدسێت"), "headsets"),
+                    part(t("الكيبورد", "Keyboard", "کیبۆرد"), "keyboards"),
+                    part(t("الكرسي", "Chair", "کورسی"), "chairs"),
                 ],
             }),
             lookProducts(s, NIGHTDESK_ID, {

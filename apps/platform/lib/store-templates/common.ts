@@ -34,6 +34,7 @@ export const WHATSAPP_CTA = {
     secondary_cta_label_i18n: {
         en: "Order on WhatsApp",
         ar: "اطلب عبر واتساب",
+        ku: "بە واتسئاپ داوا بکە",
     },
 };
 
