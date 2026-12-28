@@ -5,7 +5,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SAMPLE_SIZES, WornCover } from "./worn_cover";
 
-const cover = (when: { first?: boolean; shown?: boolean; rest?: boolean }) => <WornCover image="/shop/cover.png" first={false} shown={false} rest={false} {...when} />;
+const cover = (when: { first?: boolean; shown?: boolean; pageLoaded?: boolean }) => <WornCover image="/shop/cover.png" first={false} shown={false} pageLoaded={false} {...when} />;
 const FILE = "http://shop.test/_next/image?url=%2Fshop%2Fcover.png&w=640&q=75";
 
 /** The browser has brought the cover's own photo, in the size that fits this screen. */
@@ -32,7 +32,7 @@ describe("a cover on the phone", () => {
   it("shows the small photo of its sample until its own can be drawn", async () => {
     const { container, rerender } = render(cover({}));
     expect(sizes(container)).toEqual([SAMPLE_SIZES]);
-    rerender(cover({ rest: true }));
+    rerender(cover({ pageLoaded: true }));
     expect(sizes(container)).toHaveLength(2);
     await arrive(container);
     expect(sizes(container)).toHaveLength(1);

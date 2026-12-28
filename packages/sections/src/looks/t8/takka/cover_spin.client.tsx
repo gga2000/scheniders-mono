@@ -6,7 +6,6 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
-import { whenIdle } from "../../../helpers/when-idle";
 import { emWidth, widestWord } from "../../t3/mist/letters";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { Name } from "../name";
@@ -17,7 +16,7 @@ import { DEEP, glow, RIM, TALL } from "./phone-body";
 import { around, makeSpin, type Spin } from "./spin";
 import type { Tone } from "./tone-names";
 import { TONE_CSS, useWorn } from "./tones";
-import { SAMPLE_SIZES, WORN_CSS, WornCover } from "./worn_cover";
+import { SAMPLE_SIZES, usePageLoaded, WORN_CSS, WornCover } from "./worn_cover";
 
 export interface Cover {
   word: string;
@@ -191,8 +190,7 @@ function SpinningPhone({
   spin: string;
   locale: LocaleCode;
 }) {
-  const [rest, setRest] = useState(false);
-  useEffect(() => whenIdle(() => setRest(true)), []);
+  const loaded = usePageLoaded();
   return (
     <div className="relative">
       <div ref={shade} aria-hidden="true" className="spin-shade absolute inset-0 rounded-[calc(var(--ph)/11)] bg-[color-mix(in_srgb,var(--tk-deep)_72%,#000)] opacity-50" />
@@ -202,7 +200,7 @@ function SpinningPhone({
           <div className="spin-face spin-back">
             {covers.map((c, i) => (
               // Every cover waits in place, so none has to load while the phone turns.
-              <WornCover key={i} image={c.image} first={i === 0} shown={i === on} rest={rest} />
+              <WornCover key={i} image={c.image} first={i === 0} shown={i === on} pageLoaded={loaded} />
             ))}
           </div>
           <div className="spin-face spin-screen overflow-hidden bg-[var(--tk-light)]">

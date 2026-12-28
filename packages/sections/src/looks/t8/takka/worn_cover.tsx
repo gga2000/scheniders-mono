@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "../../../helpers/utils";
 import { FillPhoto } from "../../t3/shared";
 
@@ -13,14 +13,29 @@ export const WORN_CSS = `
 @media (prefers-reduced-motion:reduce){.spin-shine{animation:none}}
 `;
 
+const onLoad = (tell: () => void) => {
+  window.addEventListener("load", tell, { once: true });
+  return () => window.removeEventListener("load", tell);
+};
+
+/** Not `whenIdle`: other parts of the page bring that helper too, and a scene
+ *  that shares it is asked for under a name no file has
+ *  (apps/storefront/scripts/page-files.mjs). The phone then turns a second later. */
+export const usePageLoaded = () =>
+  useSyncExternalStore(
+    onLoad,
+    () => document.readyState === "complete",
+    () => false,
+  );
+
 /** A cover on the phone's back, and the light that runs over it. Only the
- *  first one's photo loads with the page; the others follow once the page has
- *  `rest`, or when they are put on. Until then a cover shows the small photo
- *  its round sample already brought, so the phone never comes round bare. */
-export function WornCover({ image, first, shown, rest }: { image: string; first: boolean; shown: boolean; rest: boolean }) {
+ *  first one's photo loads with the page; the others come after it, or when
+ *  they are put on. Until then a cover shows the small photo its round sample
+ *  already brought, so the phone never comes round bare. */
+export function WornCover({ image, first, shown, pageLoaded }: { image: string; first: boolean; shown: boolean; pageLoaded: boolean }) {
   const back = useRef<HTMLSpanElement>(null);
   const [asked, setAsked] = useState(first);
-  if (!asked && (shown || rest)) setAsked(true);
+  if (!asked && (shown || pageLoaded)) setAsked(true);
   // The light is cut to the cover's outline with the very file its photo came
   // in: the one the shop uploaded can weigh many times more.
   const [file, setFile] = useState("");
