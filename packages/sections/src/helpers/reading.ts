@@ -33,3 +33,10 @@ export function readingRowClass(locale: LocaleCode): string {
 export function readingTextClass(locale: LocaleCode): string {
   return readsRtl(locale) ? "text-right" : "text-left";
 }
+
+/** A name on one line that ends after the last whole word it has room for.
+ *  Half the shops are called something in both languages («عالم الموبايل
+ *  Baghdad»), and such a line runs both ways: the «…» of `truncate` eats
+ *  letters out of its middle. A single word too long still ends in «…». */
+export const WHOLE_WORDS_LINE =
+  "line-clamp-1 text-ellipsis supports-[max-height:1lh]:block supports-[max-height:1lh]:max-h-[1lh]";

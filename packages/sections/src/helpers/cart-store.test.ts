@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { MAX_LINE_QUANTITY, useCart } from "./cart-store";
 import { cartKeyFor } from "./phone-storage";
+import { cardName } from "./product-name";
 
 const BASE = "scheniders-cart";
 
@@ -152,5 +153,14 @@ describe("a cart line the server corrects or caps", () => {
     expect(useCart.getState().items[0].quantity).toBe(MAX_LINE_QUANTITY);
     useCart.getState().addItem(line({ quantity: 5 }) as never);
     expect(useCart.getState().items[0].quantity).toBe(MAX_LINE_QUANTITY);
+  });
+});
+
+describe("the name a line keeps", () => {
+  it("is the merchant's, without the mark a card shows it with", () => {
+    useCart.setState({ items: [] });
+    useCart.getState().addItem({ product_id: "p", variant_id: null, name: cardName({ name: "كفر Samsung S25+" }), variant_name: null, price: 1000, quantity: 1, image_url: null });
+    expect(useCart.getState().items[0].name).toBe("كفر Samsung S25+");
+    useCart.setState({ items: [] });
   });
 });

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { pageNeedsFullCatalogue } from "../../_registry";
+import "../../index";
 import type { Product } from "../../types";
 import { findFor } from "./find";
 
@@ -39,7 +41,19 @@ describe("finding the products a section speaks about", () => {
     expect(found.sure).toBe(true);
   });
 
+  it("reads whole words: a bike is not in a biker's jacket", () => {
+    const found = findFor(shop("Bikerjacket", "Kids bike"), { ids: [], words: ["bike"], limit: 4, least: 1 });
+    expect(names(found)).toEqual(["Kids bike"]);
+  });
+
   it("an empty shop has nothing, and says so", () => {
     expect(findFor(shop(), TEA)).toEqual({ products: [], sure: false });
   });
+});
+
+describe("sections that pick by name, size or price", () => {
+  it.each(["hold_ride", "wheel_size", "light_spots", "camp_hours", "tea_strength", "charm_rail", "hair_part", "pot_lid", "stove_knob", "hand_swatch", "ribbon_pull", "routine_switch", "price_baskets", "fabric_sheer", "silk_touch", "weight_size", "hand_spans"])(
+    "%s looks through the whole shop, not the home page's first products",
+    (type) => expect(pageNeedsFullCatalogue([{ id: type, type, enabled: true, base: {} }] as never)).toBe(true),
+  );
 });

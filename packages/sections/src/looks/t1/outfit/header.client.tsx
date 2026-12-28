@@ -13,7 +13,7 @@ import { chromeString } from "../../../helpers/chrome-strings";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { LocaleSwitch, readEnabledLocales } from "../../../helpers/locale-switch";
 import { MaterialIcon } from "../../../helpers/primitives";
-import { readsRtl } from "../../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { MobileMenuSheet, useMenuSheet, type NavLink } from "../../../site_header.menu";
@@ -52,7 +52,7 @@ export function OutfitHeader({ props, ctx, categories }: LookHeaderProps) {
           {logo && (
             <Image src={logo} alt="" width={40} height={40} sizes="40px" unoptimized={!isOptimizableImageHost(logo)} className="size-10 shrink-0 object-contain" />
           )}
-          <span translate="no">{name}</span>
+          <span translate="no" className={WHOLE_WORDS_LINE}>{name}</span>
         </StoreLink>
         <nav className="t1o-nav font-bk-body">
           {nav

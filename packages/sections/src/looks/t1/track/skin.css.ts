@@ -69,7 +69,6 @@ ${PDP_PARTS}:has(>${types(BUY)})+div:has(>[data-section-type=product_grid]){bord
 .tk-top{--ln:4px;--paint:var(--bk-ink);position:relative;z-index:40;background:var(--bk-surface);color:var(--paint);border-bottom:var(--ln) solid var(--paint);padding-top:env(safe-area-inset-top,0px)}
 .tk-bar{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding-inline:16px 6px;background:var(--bk-surface)}
 .tk-brand{display:flex;min-width:0;min-height:44px;align-items:center;gap:10px;font-family:var(--bk-font-display);font-weight:900;font-size:26px;line-height:1.3}
-.tk-brand>span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tk-nav{display:none}
 .tk-tools{display:flex;flex:none;align-items:center}
 .tk-tool{position:relative;display:inline-flex;width:46px;height:46px;align-items:center;justify-content:center}

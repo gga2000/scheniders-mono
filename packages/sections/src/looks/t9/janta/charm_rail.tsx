@@ -94,6 +94,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/charm_rail.svg",
   valid_on: ["home", "category", "product", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("product_ids"),

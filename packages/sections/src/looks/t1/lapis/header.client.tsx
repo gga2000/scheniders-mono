@@ -9,7 +9,7 @@ import { formatPieces } from "../../../helpers/format";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { LocaleSwitch, readEnabledLocales } from "../../../helpers/locale-switch";
 import { MaterialIcon, WhatsAppOutlineIcon } from "../../../helpers/primitives";
-import { readsRtl } from "../../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../../helpers/reading";
 import { StoreLink, useStoreBase } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
@@ -85,7 +85,7 @@ export function LapisHeader({ props, ctx, categories }: LookHeaderProps) {
           {logo && (
             <Image src={logo} alt="" width={36} height={36} sizes="36px" unoptimized={!isOptimizableImageHost(logo)} className="h-9 w-9 shrink-0 rounded-bk-input object-cover" />
           )}
-          <span translate="no" className="lz-title truncate py-1 text-[1.5rem] font-medium leading-[1.5] md:text-[1.75rem]">
+          <span translate="no" className={cn(WHOLE_WORDS_LINE, "lz-title text-center text-[1.5rem] font-medium leading-[1.5] md:text-[1.75rem]")}>
             {name}
           </span>
         </StoreLink>

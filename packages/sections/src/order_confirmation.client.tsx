@@ -48,6 +48,7 @@ import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
 import { withCurrentThankYouCopy } from "./order_confirmation.copy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_confirmation";
+import { shownName } from "./helpers/product-name";
 
 /* ─── Session stash (written by checkout_form / pdp_direct_order) ───── */
 
@@ -314,7 +315,7 @@ function Recap({
             className={line}
           >
             <span className={cn("min-w-0 font-body", readingTextClass(locale))}>
-              <span className="font-bold">{it.name}</span>
+              <span className="font-bold">{shownName(it.name)}</span>
               {it.variant ? (
                 <span className="text-bk-ink-soft"> · {it.variant}</span>
               ) : null}
@@ -394,7 +395,7 @@ function SoftRecap({
             <li key={`${i}-${it.name}`}>
               <ReceiptRow
                 rtl={rtl}
-                label={it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name)}
+                label={shownName(it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name))}
                 note={`× ${it.qty}`}
                 tag={it.is_new ? resolveI18n(RECEIPT_STRINGS.added, locale) : undefined}
                 value={<bdi>{formatPrice(it.price * it.qty, locale)}</bdi>}

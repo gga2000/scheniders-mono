@@ -18,7 +18,7 @@ import { chromeString } from "../../helpers/chrome-strings";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { readEnabledLocales } from "../../helpers/locale-switch";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
-import { readsRtl } from "../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../helpers/reading";
 import { StoreLink } from "../../helpers/store-context";
 import { cn, PRESSABLE } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
@@ -149,7 +149,7 @@ export function Wordmark({
   className,
   style,
   logoClassName,
-  nameClassName = "truncate",
+  nameClassName = WHOLE_WORDS_LINE,
 }: {
   h: LookHeaderState;
   className?: string;

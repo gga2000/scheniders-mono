@@ -71,6 +71,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/silk_touch.svg",
   valid_on: ["home", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: SilkTouchRender,

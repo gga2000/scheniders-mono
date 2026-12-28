@@ -77,6 +77,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/hand_swatch.svg",
   valid_on: ["home", "product", "category", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("product_ids"),

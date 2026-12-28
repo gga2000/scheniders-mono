@@ -65,6 +65,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/price_baskets.svg",
   valid_on: ["home", "category", "product", "search"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: PriceBasketsRender,

@@ -194,7 +194,6 @@ const CHROME = `
 .t1o-header{background:var(--bk-surface);color:var(--bk-ink);padding-top:env(safe-area-inset-top,0px)}
 .t1o-header-row{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:3.5rem;padding-inline:1rem .25rem;background:var(--bk-surface)}
 .t1o-word{display:flex;align-items:center;gap:.625rem;min-width:2.75rem;min-height:2.75rem;font-size:1.875rem;line-height:1.3;${LIGHT}}
-.t1o-word span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t1o-ic{position:relative;display:inline-grid;place-items:center;width:2.75rem;height:2.75rem}
 .t1o-ic:focus-visible,.t1o-word:focus-visible,.t1o-nav a:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-3px}
 .t1o-count{position:absolute;top:.125rem;inset-inline-start:.125rem;min-width:1.125rem;height:1.125rem;padding-inline:.1875rem;background:var(--bk-ink);color:var(--bk-surface);font-size:.6875rem;font-weight:700;line-height:1.125rem;text-align:center;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}

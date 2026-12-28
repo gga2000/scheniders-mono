@@ -20,7 +20,7 @@ import { chromeString } from "../../../helpers/chrome-strings";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { LocaleSwitch, readEnabledLocales } from "../../../helpers/locale-switch";
 import { MaterialIcon } from "../../../helpers/primitives";
-import { readsRtl } from "../../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { MobileMenuSheet, useMenuSheet, type NavLink } from "../../../site_header.menu";
@@ -82,7 +82,7 @@ export function TrackHeader({ props, ctx, categories }: LookHeaderProps) {
           {logo && (
             <Image src={logo} alt="" width={40} height={40} sizes="40px" unoptimized={!isOptimizableImageHost(logo)} className="h-10 w-10 shrink-0 object-cover" />
           )}
-          <span translate="no">{wordmark}</span>
+          <span translate="no" className={WHOLE_WORDS_LINE}>{wordmark}</span>
         </StoreLink>
         {pages.length > 0 && (
           <nav className="tk-nav">

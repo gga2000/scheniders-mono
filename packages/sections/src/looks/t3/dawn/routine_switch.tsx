@@ -10,10 +10,11 @@
 // =====================================================================
 
 import { z } from "zod";
-import { matchesAllTokens, resolveI18n, searchTokens, type LocaleCode } from "@scheniders/shared";
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema, urlString } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { named } from "../../../helpers/named";
 import { picksFrom } from "../../../helpers/picked-products";
 import { chooseProducts, slim, wideOf } from "../shared";
 import type { Routine } from "./routine_switch.client";
@@ -72,12 +73,14 @@ const ELSEWHERE = ["شعر", "hair", "جسم", "body", "اساس", "foundation"]
 /** The shop's own products for each step of a routine. Only the name is
  *  read: a cream's description says «بعد الغسول» too. */
 function findSteps(kinds: string[][], ctx: SectionRenderContext): string[] {
-  const named = (name: string, words: string[]) => words.some((w) => matchesAllTokens(name, searchTokens(w)));
-  const free = chooseProducts([], ctx, ctx.products.length).filter((p) => !named(p.name, ELSEWHERE));
+  const elsewhere = named(ELSEWHERE);
+  const sunscreen = named(SUNSCREEN);
+  const free = chooseProducts([], ctx, ctx.products.length).filter((p) => !elsewhere(p.name));
   const found: string[] = [];
   for (const kind of kinds) {
+    const is = named(kind);
     // «كريم واقي شمس» is the morning's last step, never the night cream.
-    const hit = free.find((p) => !found.includes(p.id) && named(p.name, kind) && (kind === SUNSCREEN || !named(p.name, SUNSCREEN)));
+    const hit = free.find((p) => !found.includes(p.id) && is(p.name) && (kind === SUNSCREEN || !sunscreen(p.name)));
     if (hit) found.push(hit.id);
   }
   return found;
@@ -131,6 +134,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/routine_switch.svg",
   valid_on: ["home"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: (raw) => [...picksFrom("morning_steps", "product_id")(raw), ...picksFrom("evening_steps", "product_id")(raw)],

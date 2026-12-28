@@ -21,6 +21,7 @@ import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
+import { shownName } from "./helpers/product-name";
 
 const schema = z.object({
   show_stock_urgency: z.boolean(),
@@ -95,7 +96,7 @@ function PdpInfoBlockRender({
             className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance"
             style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
           >
-            {product.name}
+            {shownName(product.name)}
           </h1>
           {product.short_description && (
             <p className="mt-1 font-bk-body text-[14.5px] leading-[1.85] text-bk-ink-soft">{product.short_description}</p>
@@ -153,7 +154,7 @@ function PdpInfoBlockRender({
               rtl ? "text-right" : "text-left",
             )}
           >
-            {product.name}
+            {shownName(product.name)}
           </h1>
           {product.short_description && (
             <p data-pdp-short className={cn("whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink-soft", rtl ? "text-right" : "text-left")}>
@@ -200,7 +201,7 @@ function PdpInfoBlockRender({
       <div className="space-y-bk-sm">
         <div className="flex items-start gap-bk-sm flex-wrap">
           <ScribbleHeading color="pink" as="h1" className="flex-1 min-w-0">
-            {product.name}
+            {shownName(product.name)}
           </ScribbleHeading>
           {onSale && (
             <Sticker bg="pink" rotate={-4} size="md">

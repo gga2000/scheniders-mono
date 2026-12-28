@@ -40,7 +40,7 @@ const defaultProps: Props = {
 };
 
 /** What people come to this shop for, before its bells and locks. */
-const BIKES = ["بايسكل", "بايسكلات", "دراجة", "سكوتر", "bike", "bicycle", "scooter"];
+const BIKES = ["بايسكل", "بايسكلات", "دراجة", "سكوتر", "bike", "bicycle", "scooter", "ebike"];
 const PARTS = ["قفل", "خوذة", "لايت", "ضوه", "منفاخ", "كفوف", "جرس", "سلة", "تاير", "ساعة", "حقيبة", "جنطة"];
 
 function HoldRideRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -67,6 +67,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/hold_ride.svg",
   valid_on: ["home"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("product_ids"),

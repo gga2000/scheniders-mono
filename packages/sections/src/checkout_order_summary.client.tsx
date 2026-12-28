@@ -35,6 +35,7 @@ import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import { withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./checkout_order_summary";
+import { shownName } from "./helpers/product-name";
 
 const INK_BORDER =
   "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)";
@@ -197,7 +198,7 @@ export function CheckoutOrderSummaryRender({
                   )}
                   <div className={cn("flex-1 min-w-0", readingTextClass(locale))}>
                     <p className="font-display font-black text-sm leading-snug line-clamp-2 text-bk-ink">
-                      {item.name}
+                      {shownName(item.name)}
                     </p>
                     <p className="font-label text-xs tabular-nums text-bk-ink-soft">
                       {t ? "الكمية" : "Qty"} {item.quantity}
@@ -385,7 +386,7 @@ function SoftOrderSummary({
                       </div>
                     )}
                     <div className={cn("min-w-0 flex-1", rtl ? "text-right" : "text-left")}>
-                      <p className="line-clamp-2 font-bk-body text-sm font-bold leading-snug text-bk-ink">{item.name}</p>
+                      <p className="line-clamp-2 font-bk-body text-sm font-bold leading-snug text-bk-ink">{shownName(item.name)}</p>
                       <p className="font-bk-body text-xs tabular-nums text-bk-ink-soft">
                         {cs("lineQuantity", locale, { count: item.quantity })}
                         {item.variant_name ? ` · ${item.variant_name}` : ""}

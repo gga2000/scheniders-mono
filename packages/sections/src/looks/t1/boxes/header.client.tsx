@@ -16,7 +16,7 @@ import { chromeString } from "../../../helpers/chrome-strings";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { LocaleSwitch, readEnabledLocales } from "../../../helpers/locale-switch";
 import { MaterialIcon } from "../../../helpers/primitives";
-import { readsRtl } from "../../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { MobileMenuSheet, useMenuSheet } from "../../../site_header.menu";
@@ -78,7 +78,7 @@ export function BoxesHeader({ props, ctx, categories }: LookHeaderProps) {
             {logo && (
               <Image src={logo} alt="" width={36} height={36} sizes="36px" unoptimized={!isOptimizableImageHost(logo)} className="h-9 w-9 shrink-0 rounded-[2px] bg-bk-surface-alt object-contain" />
             )}
-            <span translate="no" className={cn("truncate font-bk-display font-bold leading-[1.5]", wordmark.length > 14 ? "text-[20px] lg:text-[24px]" : "text-[27px] lg:text-[34px]")}>
+            <span translate="no" className={cn(WHOLE_WORDS_LINE, "font-bk-display font-bold leading-[1.5]", wordmark.length > 14 ? "text-[20px] lg:text-[24px]" : "text-[27px] lg:text-[34px]")}>
               {wordmark}
             </span>
           </StoreLink>

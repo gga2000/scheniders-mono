@@ -11,7 +11,7 @@ import { useCart } from "../../../helpers/cart-store";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { LocaleSwitch, readEnabledLocales } from "../../../helpers/locale-switch";
 import { MaterialIcon } from "../../../helpers/primitives";
-import { readsRtl } from "../../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { useMenuSheet } from "../../../site_header.menu";
@@ -96,7 +96,7 @@ export function RailHeader({ props, ctx, categories }: LookHeaderProps) {
           {logo && (
             <Image src={logo} alt="" width={36} height={36} sizes="36px" unoptimized={!isOptimizableImageHost(logo)} className="h-9 w-9 shrink-0 object-contain" />
           )}
-          <span className="truncate font-bk-display text-[25px] font-medium leading-[1.7] lg:text-[32px]">{name}</span>
+          <span className={cn(WHOLE_WORDS_LINE, "text-center font-bk-display text-[25px] font-medium leading-[1.7] lg:text-[32px]")}>{name}</span>
         </StoreLink>
 
         <div className="flex items-center justify-self-end">
