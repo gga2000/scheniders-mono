@@ -255,6 +255,11 @@ const FIELD = ':is(:is([data-section-type="checkout_form"],[data-section-type="o
  *  on the left, where a look's own cards have it (add.client.tsx). */
 const STEPPERS = '[data-buy-quantity]>div,[data-section-type="cart_line_items"] [role="group"]';
 
+/** Half of the sorting box's arrow, a line that runs a little above the corner of
+ *  its tile so that the two meet in a point. A browser draws its own arrow on
+ *  the very edge of the box. */
+const half = (to: string) => `linear-gradient(${to},transparent calc(50% - .3px),currentColor 50% calc(50% + 1.8px),transparent calc(50% + 2.1px))`;
+
 export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}${SOLID_INK}${TITLE_FACE}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
@@ -304,6 +309,8 @@ ${SOLD_OUT}>.material-symbols-outlined{display:none}
 [data-gallery-thumbs]>button{border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 :is([data-catalog-filter-open],[data-catalog-sort]){min-height:48px;padding-inline:16px;font-weight:700;color:var(--bk-ink)!important;background-color:transparent!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important}
 [data-catalog-sort] option{color:var(--bk-ink);background-color:var(--bk-surface)}
+[data-catalog-sort]{appearance:none;padding-inline-end:44px;background:${half("to top right")} right 23px center/8px 8px no-repeat,${half("to top left")} right 15px center/8px 8px no-repeat}
+[class*="direction:rtl"] [data-catalog-sort]{background-position:left 15px center,left 23px center}
 [data-catalog-rail] button{min-height:48px;padding-inline:20px;font-size:16px;font-weight:700;border-width:2px;border-radius:var(--t2-corner)!important}
 [data-catalog-rail]:has(>button:only-child){display:none}
 [data-section-id="__catalog_all_products__"]>section{padding-top:1.5rem}

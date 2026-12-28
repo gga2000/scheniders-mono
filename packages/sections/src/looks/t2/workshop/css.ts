@@ -114,7 +114,7 @@ export const TOOL_WALL = `
 .ws-open{--S:max(208px,min(88vw,calc(100svh - var(--t2-over,0px) - 238px - var(--th) - var(--more,0px))));--tw:calc(100vw - 32px);--th:clamp(92px,20svh,170px)}
 .ws-room{position:relative}
 .ws-say{padding:18px 16px 6px}
-.ws-line{font-size:clamp(32px,${FILLS_BOX},38vw);line-height:var(--lead)}
+.ws-line{margin-inline-start:var(--out);font-size:clamp(32px,${FILLS_BOX},38vw);line-height:var(--lead)}
 /* On a phone the wall itself stands still, from edge to edge; its holes and its tools move. */
 .ws-rack{overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding-top:20px;background:linear-gradient(rgb(0 0 0/.18) 0 0) 0 19px/100% 1px no-repeat,linear-gradient(rgb(255 255 255/.9) 0 0) 0 20px/100% 2px no-repeat,linear-gradient(to top,rgb(0 0 0/.17),rgb(0 0 0/.06) 45%,transparent) 0 0/100% 20px no-repeat,${LIT} 0 20px/100% calc(100% - 20px) no-repeat,linear-gradient(${STEEL} 0 0) 0 20px/100% calc(100% - 20px) no-repeat}
 .ws-rack::-webkit-scrollbar{display:none}
@@ -196,7 +196,7 @@ ${FOOT_UNDER_PROMISES}
 [data-pdp-info-plain]>div>bdi::before{content:"";position:absolute;inset-inline-start:17px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
 /* This title font's equal-width digits stand far apart. */
 [data-store-root] .tabular-nums{font-variant-numeric:normal}
-[data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px}
+[data-section-type="pdp_gallery"]{background:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px;background-repeat:round}
 [data-section-type="pdp_gallery"] section{position:relative;padding:28px 16px 20px}
 /* Without a photo a sheet of paper hangs there, from one hook. */
 [data-gallery-stage]{padding:10px;background-color:var(--bk-surface-alt);box-shadow:0 1px 1px rgb(0 0 0/.22),0 18px 26px -16px rgb(0 0 0/.55)}
@@ -216,6 +216,7 @@ ${Object.entries(TOOLS)
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}
 [data-facts="plate"]{border-radius:4px}
+[data-section-type="product_facts"] h2{font-weight:800}
 [data-buy-button] button{border:2px solid var(--bk-ink)!important}
 ${PRODUCT_PAGE_CSS}
 /* Every print has the shape of its photo, with the board around it. On a phone the stage takes the room of the hook and of the shadow from the section's own. */

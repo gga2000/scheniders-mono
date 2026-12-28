@@ -102,7 +102,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                 {heading}
               </h2>
               {sub && (
-                <p data-i18n-field="subheading_i18n" className="font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
+                <p data-i18n-field="subheading_i18n" className="text-balance font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
                   {sub}
                 </p>
               )}

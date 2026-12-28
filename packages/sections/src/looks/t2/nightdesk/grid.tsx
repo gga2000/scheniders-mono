@@ -110,7 +110,7 @@ export const nightGrid: LookGrid = {
           </h2>
         )}
         {subheading && (
-          <p data-i18n-field="subheading_i18n" className="font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
+          <p data-i18n-field="subheading_i18n" className="text-balance font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
             {subheading}
           </p>
         )}

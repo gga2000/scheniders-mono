@@ -86,7 +86,7 @@ export const workshopGrid: LookGrid = {
         </h2>
       )}
       {subheading && (
-        <p data-i18n-field="subheading_i18n" className="font-bk-body text-[16px] text-bk-ink-soft">
+        <p data-i18n-field="subheading_i18n" className="text-balance font-bk-body text-[16px] text-bk-ink-soft">
           {subheading}
         </p>
       )}

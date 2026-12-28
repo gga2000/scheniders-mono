@@ -100,7 +100,7 @@ export function SpecCompareClient({
           </h2>
           <div>
             {sub && (
-              <p data-i18n-field="subheading_i18n" className="mt-1 font-bk-body text-[15px] text-bk-ink-soft lg:text-[22px] lg:text-bk-surface">
+              <p data-i18n-field="subheading_i18n" className="mt-1 text-balance font-bk-body text-[15px] text-bk-ink-soft lg:text-[22px] lg:text-bk-surface">
                 {sub}
               </p>
             )}

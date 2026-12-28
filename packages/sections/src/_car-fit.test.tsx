@@ -144,7 +144,7 @@ describe("a product page", () => {
     const page = check({ ...MATS, stock_quantity: 0 });
     expect(plate()).toBeNull();
     expect(page.querySelector("h2, .lv-sign, [role=status]")).toBeNull();
-    expect(page.querySelector("summary")?.textContent).toBe("يركب على كيا سبورتج، هيونداي توسان");
+    expect(page.querySelector("summary")?.textContent).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان");
     cleanup();
     expect(check({ ...SPRAY, stock_quantity: 0 }).querySelector("section")).toBeNull();
     cleanup();
@@ -167,13 +167,14 @@ describe("a product page", () => {
     };
     const line = (cars: string) => list(cars)?.querySelector("summary")?.textContent;
     const mats = list("كيا سبورتج 2016 لحد 2022، هيونداي توسان من 2018");
-    expect(mats?.querySelector("summary")?.textContent).toBe("يركب على كيا سبورتج، هيونداي توسان");
+    // The words of one car never part at the end of a line.
+    expect(mats?.querySelector("summary")?.textContent).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان");
     expect([...(mats?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual(["كيا سبورتج2016 لحد 2022", "هيونداي توسانمن 2018"]);
     // One car over the two is written out: a number would take its room.
-    expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا")).toBe("يركب على كيا سبورتج، هيونداي توسان، تويوتا كورولا");
-    expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا، نيسان صني")).toBe("يركب على كيا سبورتج، هيونداي توسان، وبعد\u00a02");
+    expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا")).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان، تويوتا\u00a0كورولا");
+    expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا، نيسان صني")).toBe("يركب على كيا\u00a0سبورتج، هيونداي\u00a0توسان، وبعد\u00a02");
     // The same car for two spans of years is one car.
-    expect(line("كيا سبورتج 2011 لحد 2015، كيا سبورتج من 2019")).toBe("يركب على كيا سبورتج");
+    expect(line("كيا سبورتج 2011 لحد 2015، كيا سبورتج من 2019")).toBe("يركب على كيا\u00a0سبورتج");
   });
 
   it("lists the cars once: in the facts only when nothing else on the page does", () => {

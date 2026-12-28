@@ -210,6 +210,17 @@ describe("a tile", () => {
     for (const photo of [3 / 4, 4 / 5, 1]) expect(freeEdges(photo, Number(width) / Number(height), crop)).toBeNull();
   });
 
+  it("Volt's lying tile on a phone is as tall as its photo can cover, however much there is to say beside it", () => {
+    const told = (rule: RegExp) => Number(rule.exec(VOLT_PARTS)?.[1] ?? Number.NaN);
+    const tall = told(/\[data-own\]\{min-height:min\((\d+)vw,440px\)/);
+    const wide = told(/\.vt-photo\{position:absolute;[^}]*width:(\d+)%/);
+    const crop = told(/\[data-own\] \.vt-photo\{--photo-crop:([.\d]+)\}/);
+    expect(Math.min(tall, wide, crop)).toBeGreaterThan(0);
+    for (const screen of [360, 390, 430]) for (const photo of [3 / 4, 0.89, 1]) expect(freeEdges(photo, ((screen - 16) * wide) / (screen * tall), crop)).toBeNull();
+    // The facts take the room that is left, and never make it taller.
+    expect(VOLT_PARTS).toMatch(/\[data-own\] \.vt-specs\{flex:1 1 0;min-height:0;/);
+  });
+
   it.each([VOLT_ID, ENAMEL_ID, LIVERY_ID, WORKSHOP_ID])("%s plays a clip on the photo itself, not on the room a photo of another shape leaves beside it", (id) => {
     expect(draw(id, { clip: { url: "https://x.example/c.mp4", seconds: 6, sound: false } }).querySelector("[data-photo-frame]>[data-clip]")).toBeTruthy();
   });

@@ -112,7 +112,7 @@ export const liveryGrid: LookGrid = {
         </h2>
       )}
       {subheading && (
-        <p data-i18n-field="subheading_i18n" className="mt-2 font-bk-body text-[16px] text-bk-ink">
+        <p data-i18n-field="subheading_i18n" className="mt-2 text-balance font-bk-body text-[16px] text-bk-ink">
           {subheading}
         </p>
       )}

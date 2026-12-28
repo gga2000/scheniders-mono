@@ -3,6 +3,7 @@
 // surfaces change, and only inside a store that wears this look.
 
 import { foldsOver, UNFOLD } from "../fold";
+import { FILLS_BOX } from "../kit";
 import { evenGround, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
@@ -39,6 +40,14 @@ const PILL = `
 & .vt-add{width:auto;padding-inline:1.25em}
 & .vt-add>span{display:inline}`;
 
+/** As tall as a shop's photo may be beside the words and still cover its half
+ *  (57vw), whatever the words are. The facts take the room the name leaves: one
+ *  that finds none starts a second column, and that is cut off. */
+const FACTS_THAT_FIT = `
+&[data-own] .vt-specs{flex:1 1 0;min-height:0;display:flex;flex-flow:column wrap;overflow:hidden;margin-inline-end:0}
+&[data-own] .vt-specs::before{content:"";width:100%;height:1px}
+&[data-own] .vt-specs>*{width:100%}`;
+
 /** On a computer's large tiles a shop's photo has its own shape: over the name, or at the end of the tile. */
 const PRINT = "border-radius:14px";
 const OVER_NAME = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px", under: "2px", block: "center", inline: "start" });
@@ -47,13 +56,12 @@ const AT_END = keepsShape("&[data-own] .vt-photo", { drawn: PRINT, room: "12px",
 const WALL = wallCss(".volt-wall", VOLT_WALL, {
   phone: {
     lying: `&{min-height:clamp(288px,74vw,440px);--most:30px}
-&[data-own]{min-height:min(55vw,440px)}${BESIDE}
+&[data-own]{min-height:min(57vw,440px)}${BESIDE}
 & .vt-words{padding:16px 0 8px;padding-inline-start:16px}
 &[data-own] .vt-photo{--photo-crop:.16}
 &[data-own] .vt-words{padding-inline-end:10px}
-&[data-own] .vt-specs{margin-inline-end:0}
 & .vt-name{font-size:21px;font-size:calc(clamp(20px,5.6cqi,38px)*var(--long,1))}
-& .vt-specs{margin:10px 0 0;margin-inline-end:10px;font-size:12.5px;line-height:2}`,
+& .vt-specs{margin:10px 0 0;margin-inline-end:10px;font-size:12.5px;line-height:2}${FACTS_THAT_FIT}`,
   },
   computer: {
     lying: `&{min-height:clamp(300px,29vw,440px);--pad:28px;--most:42px}${BESIDE}${PILL}${AT_END}
@@ -130,7 +138,12 @@ ${PHOTO_GROUND}
 /* In the store editor its line can be written on where it stands. */
 [data-preview] .vt-words>*{pointer-events:auto}
 /* As light on the letters stops at the box of their line, the box holds the dots and tails too. */
-.vt-line{margin-block:-.2em;padding-block:.2em}
+.vt-line{margin-block:-.2em;margin-inline-start:var(--out);padding-block:.2em}
+@media (max-width:1023.98px){.vt-say{display:contents}}
+@media (min-width:1024px){
+.vt-say{flex:1 1 0;min-height:0;container-type:size;--tw:100cqw;--th:100cqh}
+.vt-say .vt-line{font-size:clamp(36px,min(11.4vw,18svh,${FILLS_BOX}),196px);line-height:var(--lead)}
+}
 [data-lit] .vt-line{color:#fff}
 /* The same dark as over the photo: on a phone the two make one tile. */
 [data-lit] .vt-words:not(.vt-on-photo){background-color:var(--dim);color:#fff}

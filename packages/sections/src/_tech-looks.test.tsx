@@ -26,7 +26,7 @@ import { WORKSHOP_ID } from "./looks/t2/ids";
 import { t2Sections } from "./looks/t2/sections";
 import shop_promises from "./looks/t2/shop_promises";
 import { ENAMEL_CSS, ENAMEL_PARTS, KITCHEN, ROOM } from "./looks/t2/enamel/css";
-import { longLine, oneSize, wholeWords } from "./looks/t2/kit";
+import { fillsBox, longLine, oneSize, wholeWords } from "./looks/t2/kit";
 import car_picker from "./looks/t2/livery/car_picker";
 import { LIVERY_CSS, LIVERY_PARTS, ROAD } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
@@ -218,6 +218,16 @@ describe("Workshop's tape measure", () => {
     // The number is part of the drawing, not of what is read out.
     expect(tens.every((ten) => ten.querySelector("b")?.getAttribute("aria-hidden") === "true")).toBe(true);
   });
+
+  it("hangs them as signs with their drawings on one line, and gives a sign without one the whole height for its words", () => {
+    const props = shop_promises.schema.parse({
+      style: "sign",
+      promises: [{ label_i18n: { ar: "الدفع عند الاستلام" }, icon: "cash" }, { label_i18n: { ar: "توصيل لكل المحافظات" } }],
+    });
+    const signs = [...draw(createElement(shop_promises.render, { props, ctx: shop() })).querySelectorAll("li")];
+    expect(signs.map((sign) => sign.matches(".row-span-2.grid-rows-subgrid"))).toEqual([true, true]);
+    expect(signs.map((sign) => sign.querySelector("span:last-child")?.matches(".row-span-full"))).toEqual([false, true]);
+  });
 });
 
 describe("an example photo taken in the dark", () => {
@@ -263,19 +273,28 @@ describe("an opening line", () => {
     expect((longLine("شنو سيارتك؟", 14, 3.7, 4.2) as Record<string, string>)["--k"]).toContain("min(1,var(--t2-own,var(--bk-display-wide,1))/var(--bk-display-wide,1))");
   });
 
+  it("moves out to the page's line by the gap its letters leave before them, and never past it", () => {
+    const out = (line: string) => Number.parseFloat((fillsBox(line, "ar") as Record<string, string>)["--out"] ?? "");
+    expect(out("أجهزة البيت")).toBe(-0.06);
+    // One of its words may begin the next line, and has less of a gap, or none.
+    expect(out("الجديد وصل")).toBe(-0.03);
+    expect(Math.abs(out("كل عدّة ومكانها"))).toBe(0);
+    expect(Math.abs(out("Every tool in its place"))).toBe(0);
+  });
+
   it.each(openings)("%s sets its own size by it, with the look's own scene and without it", (_, section) => {
     const line = "وللمستخدمين";
     for (const show_scene of [true, false]) {
       const html = opened(section, { show_scene, headline_i18n: { ar: line, en: line } });
       const [, title = ""] = new RegExp(`<h[12]([^>]*)>${line}<`).exec(html) ?? [];
       // It fills the wall it stands on (FILLS_BOX), or shrinks by its longest word, on a phone and on a computer.
-      if (/--l1:/.test(title)) {
+      const fills = /--l1:/.test(title);
+      if (fills) {
         expect(Number(/--l1:([\d.]+)/.exec(title)?.[1])).toBeGreaterThanOrEqual(wordWidth(line) * 0.89);
         expect(html).toContain("var(--tw)/(var(--l1)*var(--bk-display-wide,1.15))");
-      } else {
-        expect(title).toMatch(/--k:calc\(0\.\d+\*/);
-        expect(title).toMatch(/var\(--k\).* lg:text-\[length:[^ ]*var\(--k-lg\)/);
       }
+      if (!fills || title.includes("var(--k)")) expect(title).toMatch(/--k:calc\(0\.\d+\*/);
+      if (!fills) expect(title).toMatch(/var\(--k\).* lg:text-\[length:[^ ]*var\(--k-lg\)/);
     }
   });
 });

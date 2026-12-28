@@ -124,7 +124,7 @@ ${TALL_SKY}
 .lv-lamps img{object-fit:contain;object-position:50% 100%}
 .lv-car{position:absolute;bottom:calc(.14*var(--pw));left:calc(50% - .41*var(--pw));width:calc(.81*var(--pw));height:calc(.47*var(--pw))}
 .lv-say{position:absolute;top:var(--head);inset-inline:16px;height:var(--th);display:grid;align-content:center}
-.lv-say h1{font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead);color:#0a1b33}
+.lv-say h1{margin-inline-start:var(--out);font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead);color:#0a1b33}
 @media (min-width:1024px){.lv-scene{--head:80px}}
 @media ${WIDE_ROAD}{
 .lv-scene{--low:clamp(28px,5.5vh,64px);--side:24px;--h:clamp(430px,calc(100svh - var(--t2-over,0px)),75vw);--pw:100vw;--ph:75vw;--tw:calc(44vw - var(--side));--th:calc(var(--h) - var(--head) - max(.325*var(--ph),${ASK + 24}px + var(--low)))}
@@ -147,7 +147,7 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-stripes::after{right:0}
 /* The band goes on under the frame: where its corner is cut round, nothing light shows between the two. */
 .lv-plate{background:linear-gradient(var(--bk-primary) 0 0) var(--band,left)/14.5px 100% no-repeat border-box,var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
-.lv-mine{background-size:18.5px 100%;border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 18px 30px -14px rgb(0 0 0/.6)}
+.lv-mine{background-size:18.5px 100%;border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 8px 10px -7px rgb(0 0 0/.6)}
 /* A bar with a search of its own needs no second one beside the plate. */
 @media (min-width:1024px){.lv-mine{background-size:22.5px 100%}[data-store-root]:has([data-bar-search]) .lv-look-up{display:none}}
 /* In the page's own column it lies flat: something stands right under it there. */
@@ -176,6 +176,7 @@ ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{line-height:max(1.03em + 6px,1em*var(--t2-lead,0));font-weight:900}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7.5vw,42px);line-height:max(36px,1.15em);font-weight:900}
+[data-section-type="product_facts"] h2{font-weight:800}
 ${PRODUCT_PAGE_CSS}
 ${OPEN_ORDER_FORM}
 `;

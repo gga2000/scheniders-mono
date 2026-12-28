@@ -241,15 +241,16 @@ export const oneSize = (longest: string, name: string, size: string, least: numb
  *  merchant writes it: past `roomy` letters its sizes are multiplied by `--k`
  *  (`--k-lg` on a computer). And its longest word stays inside its box
  *  («إكسسوارات» would run off a phone): `phone` and `wide` are how wide a
- *  word, by `wordWidth`, the box holds at the look's full size. A title face
- *  wider than the look's own (`--t2-own`) is set as much smaller. */
-export const longLine = (line: string, roomy: number, phone: number, wide: number): CSSProperties => {
+ *  word, by `wordWidth`, the box holds at the look's full size; without `wide`
+ *  the look sizes it another way on a computer. A title face wider than the
+ *  look's own (`--t2-own`) is set as much smaller. */
+export const longLine = (line: string, roomy: number, phone: number, wide?: number): CSSProperties => {
   const text = line.trim();
   const byLength = Math.sqrt(roomy / Math.max(1, text.length));
   const word = Math.max(...wordsOf(text).map(wordWidth));
   // A word that is too wide gets a little more room than the estimate may miss by.
   const k = (box: number) => `calc(${Math.min(1, byLength, word > box ? box / (word * 1.06) : 1).toFixed(3)}*min(1,var(--t2-own,var(--bk-display-wide,1))/var(--bk-display-wide,1)))`;
-  return { "--k": k(phone), "--k-lg": k(wide) } as CSSProperties;
+  return { "--k": k(phone), ...(wide !== undefined && { "--k-lg": k(wide) }) } as CSSProperties;
 };
 
 /** How close the lines of a big title may stand in a face that is not the look's
@@ -270,13 +271,21 @@ function lead(title: string, locale: LocaleCode, closest: number, dotted: number
   const under = words.findIndex((w) => DOTS_UNDER.test(w));
   return under >= 0 && words.slice(under + 1).some((w) => DOTS_OVER.test(w)) ? dotted : closest;
 }
+/** An Arabic letter stands a little inside its line. At the size of an opening's
+ *  title that is a gap beside the words over and under it: by how much of its
+ *  size the title can move out, whichever of its words begins a line. */
+const STEMS = /^[اأإل]/;
+const NARROW_GAP = /^[بدذرزسشصضطظعغفقمنهو]/;
+const movesOut = (title: string): number => Math.min(0.06, ...wordsOf(title).map((w) => (STEMS.test(w) ? 0.06 : NARROW_GAP.test(w) ? 0.03 : 0)));
+
 /** A title as large as its box lets it be, on as many lines as that takes: the
  *  words' part of it, with FILLS_BOX in the look's CSS. A title face with deep
  *  letters says how close its lines may stand with `closest` (with `dotted` when
  *  dots meet between them); in another face of the shop's choosing they keep the
- *  room that one needs. */
+ *  room that one needs. Where the title stands on the page's text line, the
+ *  look's CSS moves it out by --out. */
 export const fillsBox = (title: string, locale: LocaleCode, closest = 1.04, dotted = 1.2): CSSProperties =>
-  ({ "--lead": `max(${lead(title, locale, closest, dotted)},${OTHER_FACE_LEAD})`, ...linesOf(title) }) as CSSProperties;
+  ({ "--lead": `max(${lead(title, locale, closest, dotted)},${OTHER_FACE_LEAD})`, "--out": `-${movesOut(title)}em`, ...linesOf(title) }) as CSSProperties;
 /** The font size: --tw and --th are the box, --lead the title's line height and
  *  --hang, where something stands right under it, how far a hamza or two dots
  *  come down out of the last line. How wide the words stand in the shop's title

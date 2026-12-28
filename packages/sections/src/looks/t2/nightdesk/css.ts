@@ -121,7 +121,7 @@ export const DESK = `
 .nd-line,.nd-ways,.nd-strip{position:relative;z-index:1}
 .nd-line{pointer-events:none;padding-bottom:calc(var(--desk) + 38px)}
 [data-preview] .nd-line>*{pointer-events:auto}
-.nd-title{--hang:.2;font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead)}
+.nd-title{--hang:.2;margin-inline-start:var(--out);font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead)}
 .nd-room{--tower:radial-gradient(34% 15% at 82% 63%,#000 25%,transparent);--screen:radial-gradient(48% 15% at 42% 59%,#000 35%,transparent);position:absolute;inset-inline-end:0;bottom:calc(var(--foot) - 37.2vw);width:100%;aspect-ratio:9/16;mix-blend-mode:lighten;-webkit-tap-highlight-color:transparent}
 .nd-room img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .nd-room::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to bottom,#000 0%,transparent 14%),linear-gradient(to top,#000 14%,transparent 20.5%)}

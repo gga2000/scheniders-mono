@@ -61,8 +61,9 @@ const DRAW: Record<Props["style"], Drawing> = {
   },
   sign: {
     section: "bg-bk-surface-alt px-4 pb-14 pt-10 lg:px-10 lg:pb-20 lg:pt-16",
-    list: "mx-auto grid max-w-[84rem] grid-cols-2 gap-x-3 gap-y-9 lg:flex lg:justify-center lg:gap-8",
-    item: "pr-plate relative flex flex-1 flex-col items-center justify-center gap-3 px-3 py-7 text-center text-[19px] font-bold leading-[1.45] text-bk-primary-text [&:last-child:nth-child(odd)]:col-span-2 lg:max-w-[300px] lg:gap-5 lg:px-6 lg:py-11 lg:text-[28px]",
+    list: "mx-auto grid max-w-[84rem] grid-cols-2 gap-3 lg:auto-cols-[minmax(0,300px)] lg:grid-flow-col lg:grid-cols-none lg:grid-rows-[auto_auto] lg:justify-center lg:gap-8",
+    // Drawings side by side stand at one height, words too, however many lines each sign has.
+    item: "pr-plate relative row-span-2 grid grid-rows-subgrid place-items-center content-center gap-3 px-3 py-7 text-center text-[19px] font-bold leading-[1.45] text-bk-primary-text [&:last-child:nth-child(odd)]:col-span-2 lg:gap-5 lg:px-6 lg:py-11 lg:text-[28px] lg:[&:last-child:nth-child(odd)]:col-span-1",
     emblem: "h-16 w-16 text-bk-primary lg:h-24 lg:w-24",
     weight: 1.7,
   },
@@ -119,7 +120,7 @@ function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext 
             {props.style === "cells" && <b aria-hidden="true">{(i + 1) * 10}</b>}
             {props.style === "lines" && <span className="min-w-0 text-balance">{l.label}</span>}
             {l.icon && <Emblem name={l.icon} weight={d.weight} className={cn("shrink-0", d.emblem)} />}
-            {props.style !== "lines" && <span className={cn("min-w-0 text-balance lg:flex-none", props.style !== "sign" && "flex-1")}>{l.label}</span>}
+            {props.style !== "lines" && <span className={cn("min-w-0 text-balance", props.style === "sign" ? !l.icon && "row-span-full" : "flex-1 lg:flex-none")}>{l.label}</span>}
           </li>
         ))}
       </ul>

@@ -135,7 +135,7 @@ export const voltGrid: LookGrid = {
         </h2>
       )}
       {subheading && (
-        <p data-i18n-field="subheading_i18n" className="px-2 font-bk-body text-[15px] text-bk-ink-soft">
+        <p data-i18n-field="subheading_i18n" className="px-2 text-balance font-bk-body text-[15px] text-bk-ink-soft">
           {subheading}
         </p>
       )}

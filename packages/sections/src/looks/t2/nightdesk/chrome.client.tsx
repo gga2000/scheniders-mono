@@ -119,7 +119,7 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
               </a>
             )}
           </p>
-          <FootLinks facts={f} className="mt-7 lg:mt-10" headingClassName="font-bk-body text-[13px]" linkClassName="underline-offset-4 hover:underline">
+          <FootLinks facts={f} className="mt-7 lg:mt-10" headingClassName="font-bk-display text-[16px] font-bold leading-[1.7]" linkClassName="underline-offset-4 hover:underline">
             <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
           </FootLinks>
           <Newsletter props={props} ctx={ctx} />

@@ -49,12 +49,13 @@ const NAMED = 2;
 function CarList({ cars, locale }: { cars: CarFit[]; locale: LocaleCode }) {
   const all = [...new Set(cars.map((c) => carLabel(c.car, locale)))];
   const rest = all.length > NAMED + 1 ? all.length - NAMED : 0;
-  const names = all.slice(0, rest > 0 ? NAMED : undefined).join(locale === "en" ? ", " : "، ");
+  // The words of one car stay together.
+  const names = all.slice(0, rest > 0 ? NAMED : undefined).map((name) => name.replaceAll(" ", "\u00a0")).join(locale === "en" ? ", " : "، ");
   const line = resolveI18n(FITS, locale).replace("{cars}", rest > 0 ? resolveI18n(MORE, locale).replace("{cars}", names).replace("{n}", String(rest)) : names);
   return (
     <details className="group rounded-2xl bg-bk-surface-alt text-bk-ink">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-bk-body text-[16px] font-bold leading-snug [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 text-pretty">{line}</span>
+        <span className="min-w-0 text-pretty [overflow-wrap:anywhere]">{line}</span>
         <T2Icon name="unfold" className="h-5 w-5 shrink-0 transition-transform duration-bk-fast group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <ul className="px-5 pb-1 font-bk-body text-[16px] leading-snug">

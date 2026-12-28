@@ -7,7 +7,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
-import { BUTTON_ON_INK, flow, longLine, QUIET_ON_INK, t2String } from "../kit";
+import { BUTTON_ON_INK, fillsBox, flow, longLine, QUIET_ON_INK, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
 import { useTorch } from "./use-torch";
@@ -111,18 +111,21 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
           onPhoto ? "vt-on-photo max-md:[@media(max-height:700px)]:pt-4 md:max-lg:rounded-[28px] md:max-lg:bg-bk-surface-alt md:max-lg:pb-5" : "rounded-[28px] bg-bk-surface-alt pb-5",
           overDevice && "max-md:rounded-b-none max-md:pb-0",
           own && "max-lg:order-first max-lg:flex max-lg:flex-1 max-lg:shrink-0 max-lg:basis-auto max-lg:flex-col max-lg:justify-center",
-          "lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:px-10 lg:py-[clamp(24px,4.4svh,40px)]",
+          "lg:flex lg:flex-col lg:rounded-[28px] lg:bg-bk-surface-alt lg:px-10 lg:py-[clamp(24px,4.4svh,40px)]",
         )}
       >
-        <h2
-          ref={line}
-          data-i18n-field={s.written ? "headline_i18n" : undefined}
-          className={cn("vt-line text-balance font-bk-display text-[length:max(28px,var(--k)*clamp(44px,14.5vw,68px))] font-bold leading-[max(1.12,var(--t2-lead,0))] lg:max-w-[9ch] lg:text-[length:max(36px,var(--k-lg)*clamp(72px,min(9.6vw,15svh,(91svh_-_20rem)*0.38),164px))]", locale === "ku" && "leading-[1.24]", first && "volt-in")}
-          // Kurdish letters carry marks over and under them: its lines stand further apart, and smaller, over the phone.
-          style={longLine(s.title, locale === "ku" ? 9 : 12, 5.3, 3.4)}
-        >
-          {s.title}
-        </h2>
+        {/* On a computer its line takes the room above the name of the phone, and no more. */}
+        <div className="vt-say">
+          <h2
+            ref={line}
+            data-i18n-field={s.written ? "headline_i18n" : undefined}
+            className={cn("vt-line text-balance font-bk-display text-[length:max(28px,var(--k)*clamp(44px,14.5vw,68px))] font-bold leading-[max(1.12,var(--t2-lead,0))]", locale === "ku" && "leading-[1.24]", first && "volt-in")}
+            // Kurdish letters carry marks over and under them: its lines stand further apart, and smaller, over the phone.
+            style={{ ...longLine(s.title, locale === "ku" ? 9 : 12, 5.3), ...fillsBox(s.title, locale, 1.12, 1.12) }}
+          >
+            {s.title}
+          </h2>
+        </div>
         {s.title !== s.name && <p className="mt-2 hidden font-bk-body text-xl font-medium lg:block">{s.name}</p>}
       </div>
       <div className={cn("col-start-1 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface lg:row-start-2", onPhoto ? "row-start-2 md:max-lg:row-start-3" : "row-start-3")}>

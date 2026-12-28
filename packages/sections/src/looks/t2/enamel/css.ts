@@ -239,7 +239,7 @@ ${PRODUCT_PAGE_CSS}
 [data-section-type="accordion_richtext"] button>span{font-size:20px}
 [data-section-type="product_facts"] h2{font-size:28px;color:var(--bk-primary-text)}
 dl[data-facts] dd{font-size:20px}
-dl[data-facts="plate"]{margin-inline:6px;border:0;border-radius:20px;padding:15px 14px;${GLOSS};box-shadow:inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 0 0 .5px rgb(40 20 5/.25),0 3px 7px rgb(40 20 5/.24)}
+dl[data-facts="plate"]{border:0;border-radius:20px;padding:15px 14px;${GLOSS};box-shadow:inset 0 0 0 .5px rgb(40 20 5/.3),inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 6px 6px -5px rgb(40 20 5/.44)}
 @media (min-width:1024px){
 [data-gallery-stage]{--in:18px}
 ${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "10px", under: "8px", block: "end", inline: "start" })}
