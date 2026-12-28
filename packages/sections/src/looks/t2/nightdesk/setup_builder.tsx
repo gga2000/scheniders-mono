@@ -6,8 +6,8 @@
 // on the photo swaps it for the next one from the same section, a switch
 // leaves it out, and the running total adds everything at once. Only products
 // that can go straight in the cart are offered; the total is the plain sum of
-// their prices. A product filed under no kind of its own («عروض», «وصل جديد»)
-// is a part by itself. The shelf further down goes on with the rest (`shows`).
+// their prices. A shop that never sorted its goods into kinds still gets one of
+// each (kinds.ts). The shelf further down goes on with the rest (`shows`).
 // =====================================================================
 
 import { z } from "zod";
@@ -18,7 +18,8 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { slugInLink } from "../../../helpers/slug-in-link";
 import { doorSchema } from "../doors";
 import { showable } from "../kit";
-import { inCategory, isReady, onceEach, shopKinds, toPartItem, type Kind } from "./parts";
+import { inCategory, onceEach, shopKinds, type Kind } from "./kinds";
+import { isReady, toPartItem } from "./parts";
 import type { Part } from "./setup_builder.client";
 import { SetupBuilderClient } from "./setup_builder.lazy";
 import { Paint } from "../paint";
@@ -54,7 +55,7 @@ function dearestFirst(parts: Part[]): Part[] {
 export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
   const { locale } = ctx.runtime;
   const pool = showable(ctx.products).filter(isReady);
-  const own = (): Part[] => dearestFirst(shopKinds(pool, ctx).slice(0, 6).map(toPart));
+  const own = (): Part[] => dearestFirst(shopKinds(pool, ctx, locale).slice(0, 6).map(toPart));
   if (props.items.length === 0) return own();
   // Our examples stand in none of the shop's categories: their set ends with
   // the desk's main parts, so the builder reads it from the end.

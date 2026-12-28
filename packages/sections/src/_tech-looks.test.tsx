@@ -86,32 +86,32 @@ const opened = (section: Opening, props: Record<string, unknown> = {}): string =
 describe("a shop whose categories say when, not what", () => {
   const kind = (id: string, name: string): Category => ({ id, name, slug: id, image_url: null });
   const shelves = [kind("new", "وصل جديد"), kind("offers", "عروض"), kind("gifts", "هدايا")];
-  const goods = ["screen", "mouse", "keyboard", "chair"].map((id) => ({ ...product(id), category_id: null }));
+  const goods = ["lamp", "rack", "cable", "box"].map((id) => ({ ...product(id), category_id: null }));
   const filed = (categories: Category[], category_product_ids: Record<string, string[]>) => shop({ products: goods, categories, category_product_ids });
   const drawn = (section: typeof setup_builder | typeof job_picker, ctx: SectionRenderContext) =>
     draw(createElement(section.render as typeof setup_builder.render, { props: section.schema.parse({ ...section.defaultProps, items: [] }) as never, ctx }));
   const parts = (el: HTMLElement) => [...el.querySelectorAll(".nd-says")].map((words) => [...words.children].map((line) => line.textContent));
 
   it("builds a desk of its products, each named once", () => {
-    const el = drawn(setup_builder, filed(shelves, { new: ["screen", "mouse"], offers: ["keyboard"], gifts: ["chair"] }));
+    const el = drawn(setup_builder, filed(shelves, { new: ["lamp", "rack"], offers: ["cable"], gifts: ["box"] }));
     expect(parts(el)).toEqual(goods.map((g) => [g.name, "25,000"]));
     expect(el.textContent).not.toMatch(/وصل جديد|عروض|هدايا/);
   });
 
   it("puts its own kinds first, and what is under none of them after", () => {
-    const el = drawn(setup_builder, filed([...shelves, kind("screens", "شاشات")], { offers: ["screen", "chair"], screens: ["screen"], new: ["mouse"] }));
-    expect(parts(el)).toEqual([["شاشات", "screen", "25,000"], ["mouse", "25,000"], ["keyboard", "25,000"], ["chair", "25,000"]]);
+    const el = drawn(setup_builder, filed([...shelves, kind("lamps", "لمبات")], { offers: ["lamp", "box"], lamps: ["lamp"], new: ["rack"] }));
+    expect(parts(el)).toEqual([["لمبات", "lamp", "25,000"], ["rack", "25,000"], ["cable", "25,000"], ["box", "25,000"]]);
   });
 
   it("counts a product filed under two kinds once, under the smaller", () => {
-    const el = drawn(setup_builder, filed([kind("gaming", "كيمنك"), kind("screens", "شاشات")], { gaming: ["screen", "mouse", "keyboard", "chair"], screens: ["screen"] }));
-    expect(parts(el)).toEqual([["كيمنك", "mouse", "25,000"], ["شاشات", "screen", "25,000"]]);
+    const el = drawn(setup_builder, filed([kind("gaming", "كيمنك"), kind("lamps", "لمبات")], { gaming: ["lamp", "rack", "cable", "box"], lamps: ["lamp"] }));
+    expect(parts(el)).toEqual([["كيمنك", "rack", "25,000"], ["لمبات", "lamp", "25,000"]]);
   });
 
   it("asks for no job until two categories are one", () => {
     const jobs = (el: HTMLElement) => [...el.querySelectorAll("button[aria-pressed],[role=tab]")].map((b) => b.textContent);
-    expect(drawn(job_picker, filed([...shelves, kind("cutting", "قص")], { new: ["screen"], offers: ["mouse"], cutting: ["keyboard"] })).innerHTML).toBe("");
-    const two = drawn(job_picker, filed([...shelves, kind("cutting", "قص"), kind("drills", "دريلات")], { new: ["screen"], cutting: ["keyboard"], drills: ["mouse"] }));
+    expect(drawn(job_picker, filed([...shelves, kind("cutting", "قص")], { new: ["lamp"], offers: ["rack"], cutting: ["cable"] })).innerHTML).toBe("");
+    const two = drawn(job_picker, filed([...shelves, kind("cutting", "قص"), kind("drills", "دريلات")], { new: ["lamp"], cutting: ["cable"], drills: ["rack"] }));
     expect(jobs(two)).toEqual(["1قص", "1دريلات"]);
   });
 });

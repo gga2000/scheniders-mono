@@ -55,8 +55,21 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("which parts stand on the desk", () => {
-  it("gives the large photo to the dearest of the shop's own kinds, and leaves the rest as they come", () => {
-    expect(standing(shop([MOUSE, KEYBOARD, CHAIR, HEADSET]))).toEqual(["chair", "mouse", "keyboard", "headset"]);
+  it("gives the large photo to the dearest of the shop's own kinds, and lays the rest out as a desk", () => {
+    expect(standing(shop([MOUSE, HEADSET, KEYBOARD, CHAIR]))).toEqual(["chair", "keyboard", "mouse", "headset"]);
+  });
+
+  it("has the main parts of a shop that files them all under one name, and two mice are one part", () => {
+    const goods = [CHAIR, PAD, HEADSET, MOUSE, MIC, good("screen", "شاشة 27 إنج", 310_000), good("mouse2", "ريزر ماوس", 60_000), good("pc", "تجميعة كاملة بكرت شاشة", 1_450_000), KEYBOARD];
+    const ctx = shop(goods, { all: ["إكسسوارات", goods.slice(1).map((p) => p.id)], new: ["وصل جديد", ["chair"]] });
+    expect(resolveParts(props(), ctx).map((part) => [part.label, ...part.options.map((o) => o.id)])).toEqual([
+      ["الكيسة", "pc"],
+      ["الشاشة", "screen"],
+      ["الكيبورد", "keyboard"],
+      ["الماوس", "mouse", "mouse2"],
+      ["السماعة", "headset"],
+      ["الكرسي", "chair"],
+    ]);
   });
 
   it("keeps the merchant's own order", () => {
@@ -66,7 +79,7 @@ describe("which parts stand on the desk", () => {
   });
 
   it("says which products it shows, and none where it is not drawn", () => {
-    expect(setup_builder.shows?.(props(), shop([MOUSE, KEYBOARD, CHAIR]))).toEqual(["chair", "mouse", "keyboard"]);
+    expect(setup_builder.shows?.(props(), shop([MOUSE, KEYBOARD, CHAIR]))).toEqual(["chair", "keyboard", "mouse"]);
     expect(setup_builder.shows?.(props(), shop([MOUSE]))).toEqual([]);
     expect(show(shop([MOUSE])).container.innerHTML).toBe("");
   });
@@ -97,11 +110,11 @@ describe("a part of the desk", () => {
     const desk = shop([CHAIR, HEADSET, BUDS, MOUSE], { seats: ["كراسي", ["chair"]], sound: ["سماعات", ["headset", "buds"]] });
     const first = show(desk);
     fireEvent.click(screen.getByRole("button", { name: "بدّل سماعات" }));
-    fireEvent.click(screen.getByRole("switch", { name: "شيل ماوس خفيف" }));
+    fireEvent.click(screen.getByRole("switch", { name: "شيل الماوس" }));
     first.unmount();
     show(desk);
     expect(screen.getByRole("link", { name: "سماعة أذن" })).toBeTruthy();
-    expect(screen.getByRole("switch", { name: "رجّع ماوس خفيف" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("switch", { name: "رجّع الماوس" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getAllByText("قطعتين")).toHaveLength(2);
   });
 });
@@ -131,8 +144,8 @@ describe("the one button", () => {
 
   it("has nothing to add when every part is left out", () => {
     show(shop([MIC, PAD]));
-    fireEvent.click(screen.getByRole("switch", { name: "شيل مايك بث" }));
-    fireEvent.click(screen.getByRole("switch", { name: "شيل يدّة لاسلكية" }));
+    fireEvent.click(screen.getByRole("switch", { name: "شيل المايك" }));
+    fireEvent.click(screen.getByRole("switch", { name: "شيل اليدّة" }));
     expect(screen.getAllByRole<HTMLButtonElement>("button", { name: /^ضيفهم كلهم/ }).every((b) => b.disabled)).toBe(true);
   });
 });

@@ -40,9 +40,11 @@ describe("what a product's page offers beside it", () => {
   });
 
   it("never a second one of the product's own kind, told by its category or by its name", () => {
-    const shelves = { categories: [category("audio", "صوتيات"), category("new", "وصل جديد")], category_product_ids: { audio: ["headset", "mic"], new: ["headset", "mouse"] } };
-    expect(offered(page([HEADSET, MIC, MOUSE, KEYBOARD], shelves as unknown as ShopShelves))).toEqual(["mouse", "keyboard"]);
-    expect(offered(page([HEADSET, good("buds", "سماعات بلوتوث", 30_000), good("cable", "سماعة سلك", 9_000), MOUSE, KEYBOARD]))).toEqual(["buds", "mouse", "keyboard"]);
+    const shelves = { categories: [category("audio", "صوتيات"), category("new", "وصل جديد")], category_product_ids: { audio: ["headset", "tune"], new: ["headset", "mouse"] } };
+    expect(offered(page([HEADSET, good("tune", "JBL Tune 520", 45_000), MOUSE, KEYBOARD], shelves as unknown as ShopShelves))).toEqual(["mouse", "keyboard"]);
+    expect(offered(page([HEADSET, good("buds", "سماعات بلوتوث", 30_000), good("cable", "سماعة سلك", 9_000), MOUSE, KEYBOARD]))).toEqual(["mouse", "keyboard"]);
+    // Neither is a part of a desk: their names begin alike.
+    expect(offered(page([good("stand", "حامل موبايل", 9_000), good("rack", "حامل كتب", 8_000), good("lamp", "لمبة ليلية", 5_000), MOUSE]))).toEqual(["lamp", "mouse"]);
   });
 
   it("nothing that has to be chosen first, is sold out or has no photo", () => {

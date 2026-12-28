@@ -22,7 +22,8 @@ import { showable } from "../kit";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
 import { DeskRowClient } from "./desk_row.lazy";
-import { isReady, ROW_SHOWS, shopKinds, toPartItem } from "./parts";
+import { shopKinds } from "./kinds";
+import { isReady, ROW_SHOWS, toPartItem } from "./parts";
 
 /** What the browser is given: those to show, and as many to take the place of
  *  what the cart has. */
@@ -42,15 +43,16 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
-/** «سماعة بلوتوث» and «سماعة كيمنك» are two of a kind, whatever shelf they stand
- *  on. A name in Latin letters begins with its brand and says nothing here. */
+/** What is no part of a desk (kinds.ts) is of a kind when the names begin alike:
+ *  «حامل جوال» and «حامل كتب». A name in Latin letters begins with its brand and
+ *  says nothing here. */
 const kindWord = (p: Product): string => /^[\u0600-\u06ff]+/.exec(normalizeArabic(cardName(p)))?.[0] ?? "";
 
-/** One product of each kind the shop sells, but for the kind of `product`: in the
- *  shop's order, and what costs more than the product itself after the rest. */
+/** One product of each kind the shop sells, but for the kind of `product`: the
+ *  desk's main parts first, and what costs more than the product itself after the rest. */
 function fromOtherKinds(product: Product, pool: readonly Product[], ctx: SectionRenderContext): Product[] {
   const seen = new Set([kindWord(product)]);
-  const others = shopKinds([product, ...pool], ctx).flatMap(({ products: [first, ...more] }) => {
+  const others = shopKinds([product, ...pool], ctx, ctx.runtime.locale).flatMap(({ products: [first, ...more] }) => {
     if ([first, ...more].includes(product)) return [];
     const word = kindWord(first);
     if (word && seen.has(word)) return [];

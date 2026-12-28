@@ -15,7 +15,7 @@ import "./index";
 const good = (id: string, price: number): Product =>
   ({ id, slug: id, name: id, price, image_url: `https://shop.example/${id}.jpg`, stock_quantity: 5, category_id: null, created_at: "2026-12-01T00:00:00Z" }) as unknown as Product;
 /** Eight products under no kind of their own: the desk takes six, the dearest first. */
-const GOODS = ["chair", "mouse", "keyboard", "headset", "mic", "pad", "lamp", "cable"].map((id, i) => good(id, 90_000 - i * 1_000));
+const GOODS = ["seat", "rack", "clock", "frame", "vase", "mirror", "lamp", "cable"].map((id, i) => good(id, 90_000 - i * 1_000));
 
 const section = (id: string, type: string, base: Record<string, unknown> = {}, over: Partial<SectionInstance> = {}): SectionInstance =>
   ({ id, type, enabled: true, base, ...over }) as SectionInstance;
@@ -60,7 +60,7 @@ describe("a shelf under a section that says what it shows", () => {
     expect(drawn([{ ...desk, enabled: false }, shelf()]).shelves).toEqual([all]);
     cleanup();
     // One part is no set: the desk stays away.
-    expect(drawn([desk, shelf()], { products: GOODS.slice(0, 1) }).shelves).toEqual([["chair"]]);
+    expect(drawn([desk, shelf()], { products: GOODS.slice(0, 1) }).shelves).toEqual([["seat"]]);
   });
 
   it("leaves the page when nothing is left for it", () => {
@@ -68,9 +68,9 @@ describe("a shelf under a section that says what it shows", () => {
   });
 
   it("keeps what the merchant picked by hand, and fills up with the rest", () => {
-    expect(drawn([desk, shelf({ mode: "manual", manual_product_ids: ["chair", "cable"] })]).shelves).toEqual([["chair", "cable"]]);
+    expect(drawn([desk, shelf({ mode: "manual", manual_product_ids: ["seat", "cable"] })]).shelves).toEqual([["seat", "cable"]]);
     cleanup();
-    expect(drawn([desk, shelf({ mode: "mixed", pinned_product_ids: ["mouse"] })]).shelves).toEqual([["mouse", "lamp", "cable"]]);
+    expect(drawn([desk, shelf({ mode: "mixed", pinned_product_ids: ["rack"] })]).shelves).toEqual([["rack", "lamp", "cable"]]);
   });
 
   it("does not take back what was shown to finish its row", () => {
@@ -94,7 +94,7 @@ describe("pageContexts", () => {
     const ctx = ctxOf();
     const [first, second, third] = pageContexts([desk, shelf(), shelf({}, {}, "last")], runtime, ctx);
     expect(first).toBe(ctx);
-    expect([...(second.shown_above ?? [])]).toEqual(["chair", "mouse", "keyboard", "headset", "mic", "pad"]);
+    expect([...(second.shown_above ?? [])]).toEqual(["seat", "rack", "clock", "frame", "vase", "mirror"]);
     expect(third).toBe(second);
     expect(pageContexts([shelf(), shelf()], runtime, ctx).every((own) => own === ctx)).toBe(true);
   });
