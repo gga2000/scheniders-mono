@@ -96,6 +96,7 @@ const definition: SectionDefinition<Props> = {
     en: "Name a few dishes and their ingredients; the shopper unticks what is at home and adds the rest in one tap.",
     ar: "اكتب كم أكلة ومكوناتها، الزبون يشيل اللي عنده بالبيت ويضيف الباقي بضغطة وحدة.",
   },
+  showsWhen: { en: "Needs a dish with half of its ingredients or more among your products.", ar: "يحتاج أكلة نص مكوناتها أو أكثر من منتجاتك.", at: "products", perProduct: true },
   thumbnail: "/sections/dish_basket.svg",
   valid_on: ["home", "product"],
   schema,

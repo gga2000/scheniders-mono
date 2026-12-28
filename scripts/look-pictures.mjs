@@ -216,6 +216,9 @@ async function visit(browser, port, look, window, take) {
         await page.goto(`http://preview-${look.replaceAll("_", "-")}.localhost:${port}/`, { waitUntil: "load", timeout: 120_000 });
         // The line over a preview shop is not part of the look. It goes, not
         // hides: an opening as tall as the screen leaves room for it while it is there.
+        // Only once React has taken the page over: it would miss the line and
+        // draw the whole page anew, without the shop's fonts.
+        await page.waitForFunction(() => Object.keys(document.querySelector("[data-look-strip]") ?? {}).some((key) => key.startsWith("__reactFiber")));
         await page.locator("[data-look-strip]").evaluate((strip) => strip.remove());
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
         await page.waitForFunction(fontsAreIn, undefined, { timeout: 15_000 });

@@ -69,6 +69,7 @@ const definition: SectionDefinition<Props> = {
     en: "A round table the shopper sets with your products, with the total in the middle and one button to add it all.",
     ar: "سفرة مدوّرة يرتبها الزبون من منتجاتك، المجموع بالنص وزر واحد يضيفها كلها.",
   },
+  showsWhen: { en: "Needs 2 products in stock, sold without a choice of size.", ar: "يحتاج منتجين متوفرين، ينباعون بدون اختيار قياس.", at: "products", perProduct: true },
   thumbnail: "/sections/guest_table.svg",
   valid_on: ["home", "product"],
   schema,
