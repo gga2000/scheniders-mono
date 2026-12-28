@@ -13,6 +13,7 @@ const PATHS = {
   forward: <path d="M4 12h16m-6-6 6 6-6 6" />,
   back: <path d="M20 12H4m6-6-6 6 6 6" />,
   down: <path d="M12 4v16m6-6-6 6-6-6" />,
+  unfold: <path d="m5 9 7 7 7-7" />,
   swap: <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4" />,
   ruler: <path d="M3 8h18v8H3V8Zm4 0v3m4-3v4m4-4v3" />,
   phone: <path d="M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2.5 2.5 0 0 1-2.7 2.5C10.5 19.8 4.2 13.5 3.5 5.7A2.5 2.5 0 0 1 6 3Z" />,

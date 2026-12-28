@@ -37,7 +37,7 @@ export function lookPages(
         home: SectionInstance[];
         /** How the product page draws its facts. */
         facts: "tiles" | "rows" | "plate";
-        /** Asked beside the photo, right under the button. */
+        /** Asked beside the photo, right over the button. */
         productAsk?: SectionInstance[];
         /** Across the page, above the related products. */
         productExtra?: SectionInstance[];
@@ -64,6 +64,7 @@ export function lookPages(
             }),
             s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
             s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
+            ...(opts.productAsk ?? []),
             s("pdp_add_to_cart", {
                 primary_label_i18n: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
                 show_quantity_picker: true,
@@ -73,7 +74,6 @@ export function lookPages(
                 // What an Iraqi shopper asks with a thumb on the button.
                 note_i18n: { ar: "تدفع لما تستلم", en: "Pay when it reaches you", ku: "پارە لە کاتی وەرگرتن دەدەیت" },
             }),
-            ...(opts.productAsk ?? []),
             s("product_facts", { style: opts.facts }),
             // Beside the photo too, not at the end of the page: paying on
             // delivery and sending it back are part of the decision.

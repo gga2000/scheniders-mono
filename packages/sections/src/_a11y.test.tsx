@@ -118,7 +118,7 @@ describe("states a shopper brings about", () => {
     window.localStorage.setItem("schn-my-car", JSON.stringify({ name: "كيا سبورتج", year: "2018" }));
     const section = BUILTIN_SECTIONS.find((s) => s.type === type) as AnySectionDefinition;
     const root = await show(section, section.defaultProps);
-    expect(root.querySelector("[role=status]")?.textContent).toContain("يركب على كيا سبورتج 2018");
+    await waitFor(() => expect(root.textContent).toContain("يركب على كيا سبورتج 2018"));
     expect(await violations(root)).toEqual([]);
   });
 

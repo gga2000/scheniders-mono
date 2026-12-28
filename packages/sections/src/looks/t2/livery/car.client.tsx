@@ -5,7 +5,7 @@
 // products that fit it, on a product page whether this one does. What the
 // lists do not say is a WhatsApp question to the shop, never a "no".
 
-import { useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { askCarFits, carLabel, carYears, readCarFits, suggestCars, writeCarFits, type CarFits } from "@scheniders/shared/car-fit";
 import { StoreLink } from "../../../helpers/store-context";
@@ -15,12 +15,14 @@ import { T2Icon } from "../icons";
 import { flow, latinDigits } from "../kit";
 import { Pic } from "../pic";
 import { FitSign, PricePlate } from "./plate";
-import { sayCar, useCar, type Car } from "./use-car";
+import { savedCar, sayCar, useCar, type Car } from "./use-car";
 
 const TEXT = {
   car: { ar: "سيارتك", en: "Your car", ku: "ئۆتۆمبێلەکەت" },
-  car_hint: { ar: "مثل كيا سبورتج", en: "Kia Sportage", ku: "وەک کیا سپۆرتاج" },
+  car_hint: { ar: "مثل كيا سبورتج", en: "Like Kia Sportage", ku: "وەک کیا سپۆرتاج" },
   year: { ar: "الموديل", en: "Year", ku: "مۆدێل" },
+  year_hint: { ar: "مثل 2021", en: "Like 2021", ku: "وەک 2021" },
+  change: { ar: "غيّرها", en: "Change", ku: "بیگۆڕە" },
   search: { ar: "دوّر بالمتجر", en: "Search the shop", ku: "لە فرۆشگا بگەڕێ" },
   ask_shop: { ar: "هلو، سيارتي {car}. شنو عندكم يركب عليها؟", en: "Hello, my car is a {car}. What do you have that fits it?", ku: "سڵاو، ئۆتۆمبێلەکەم {car}ە. چیتان هەیە بۆی بگونجێت؟" },
   ask_product: { ar: "هلو، «{product}» يركب على {car}؟", en: "Hello, does “{product}” fit a {car}?", ku: "سڵاو، «{product}» لەگەڵ {car} دەگونجێت؟" },
@@ -30,6 +32,7 @@ const TEXT = {
   needs_model: { ar: "اكتب نوع السيارة هم، مثل {car}.", en: "Add the model too, like {car}.", ku: "جۆری ئۆتۆمبێلەکەش بنووسە، وەک {car}." },
   not_listed: { ar: "{car} مو بالقائمة.", en: "{car} isn't on the list.", ku: "{car} لە لیستەکەدا نییە." },
   ask_us: { ar: "اسألنا ونتأكد وياك.", en: "Ask us and we'll check.", ku: "لێمان بپرسە، بۆت دڵنیا دەبینەوە." },
+  no_list: { ar: "اكتب سيارتك ونتأكد وياك على واتساب.", en: "Write your car and we'll check with you on WhatsApp.", ku: "ئۆتۆمبێلەکەت بنووسە، لە واتسئاپ بۆت دڵنیا دەبینەوە." },
   more: { ar: "ما لكيت اللي تريده؟", en: "Didn't find it?", ku: "ئەوەی دەتەوێت نەتدۆزیەوە؟" },
   whatsapp: { ar: "اسألنا على واتساب", en: "Ask us on WhatsApp", ku: "لە واتسئاپ لێمان بپرسە" },
 } as const;
@@ -53,6 +56,28 @@ const FIELD =
   "-mt-1 w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.7] text-bk-ink outline-none placeholder:text-bk-ink placeholder:opacity-55 placeholder:[overflow:clip_visible] lg:text-[34px]";
 const FIELD_NAME = "block font-bk-body text-[13px] font-medium leading-[1.4] text-bk-ink-soft lg:text-[14px]";
 
+/** What stays free over the plate and under its list when the page moves for them. */
+const AROUND = 12;
+
+/** A phone's keyboard covers half the window: the page moves up until the cars
+ *  under the plate stand over it, but never the plate itself out of sight. */
+function useListInSight(open: boolean, plate: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>, still: boolean) {
+  useEffect(() => {
+    const seen = window.visualViewport;
+    if (!open || !seen) return;
+    const move = () => {
+      const from = plate.current?.getBoundingClientRect().top;
+      const to = list.current?.getBoundingClientRect().bottom;
+      if (from === undefined || to === undefined) return;
+      const by = Math.min(to + AROUND - (seen.offsetTop + seen.height), from - AROUND - seen.offsetTop);
+      if (by > 1) window.scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+    };
+    move();
+    seen.addEventListener("resize", move);
+    return () => seen.removeEventListener("resize", move);
+  }, [open, plate, list, still]);
+}
+
 function Plate({
   own,
   locale,
@@ -66,11 +91,13 @@ function Plate({
   const [car, save] = useCar();
   // "" = the list is open on the best known cars; null = it is closed.
   const [typed, setTyped] = useState<string | null>(null);
+  const plate = useRef<HTMLDivElement | null>(null);
   const list = useRef<HTMLUListElement | null>(null);
   /** The car as it was last said: a name that is left unchanged is not said again. */
   const said = useRef("");
   const name = car.name.trim();
   const offered = typed === null ? [] : suggestCars(typed, locale, OFFERED + 1, own).filter((c) => c !== name).slice(0, OFFERED);
+  useListInSight(offered.length > 0, plate, list, useStill());
 
   const tell = (next: Car) => {
     said.current = next.name.trim();
@@ -98,7 +125,7 @@ function Plate({
   };
 
   return (
-    <div className="relative">
+    <div ref={plate} className="relative">
       <div className="lv-plate lv-mine flex h-[84px] items-stretch overflow-hidden lg:h-[100px]">
         <span aria-hidden="true" className="w-4 bg-bk-primary lg:w-5" />
         <label className="flex min-w-0 flex-1 cursor-text flex-col justify-center px-4">
@@ -119,10 +146,10 @@ function Plate({
             onBlur={leave}
             onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className={cn(FIELD, "placeholder:text-[clamp(16px,5.3vw,20px)] placeholder:font-bold lg:placeholder:text-[26px]")}
+            className={cn(FIELD, "placeholder:text-[clamp(15px,4.8vw,20px)] placeholder:font-medium lg:placeholder:text-[25px]")}
           />
         </label>
-        <label className="flex w-[104px] shrink-0 cursor-text flex-col justify-center border-s-[2.5px] border-bk-ink px-3 lg:w-[136px] lg:px-4">
+        <label className="flex w-[104px] shrink-0 cursor-text flex-col justify-center border-s-[2.5px] border-bk-ink px-3 lg:w-[144px] lg:px-4">
           <span className={FIELD_NAME}>{say("year", locale)}</span>
           <input
             type="text"
@@ -131,10 +158,10 @@ function Plate({
             maxLength={4}
             autoComplete="off"
             enterKeyHint="done"
-            placeholder="2021"
+            placeholder={say("year_hint", locale)}
             onChange={(e) => save({ ...car, year: latinDigits(e.target.value).replace(/\D/g, "") })}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className={cn(FIELD, "tabular-nums placeholder:text-[22px] placeholder:font-bold lg:placeholder:text-[28px]")}
+            className={cn(FIELD, "tabular-nums placeholder:text-[clamp(14px,4.1vw,16.5px)] placeholder:font-medium lg:placeholder:text-[23px]")}
           />
         </label>
       </div>
@@ -338,22 +365,38 @@ export function CarHome({
 
 /* ── A product page ────────────────────────────────────────────────── */
 
-function Answer({ fits, car, locale, canAsk }: { fits: CarFits; car: Car; locale: LocaleCode; canAsk: boolean }) {
+/** What the list says to a car it does not simply name. */
+function lineFor(fits: CarFits, car: Car, locale: LocaleCode, canAsk: boolean): string {
   const answer = askCarFits(fits, car);
-  const mine = written(car, locale);
-  if (answer.is === "fits") return <FitSign note={answer.fit && carYears(answer.fit, locale)}>{say("fits", locale, { car: mine })}</FitSign>;
-  const line =
-    answer.is === "needs_year"
-      ? say("needs_year", locale, { car: carLabel(answer.fit.car, locale), years: carYears(answer.fit, locale) })
-      : answer.is === "needs_model"
-        ? say("needs_model", locale, { car: carLabel(answer.fits[0].car, locale) })
-        : answer.is === "other_years"
-          ? say("other_years", locale, { years: carYears(answer.fit, locale) })
-          : say("not_listed", locale, { car: mine });
-  const ask = canAsk && (answer.is === "other_years" || answer.is === "not_listed") ? ` ${say("ask_us", locale)}` : "";
-  return <p className="rounded-2xl bg-bk-surface-alt px-5 py-4 font-bk-body text-[17px] font-medium leading-[1.7] text-bk-ink">{line + ask}</p>;
+  switch (answer.is) {
+    case "fits":
+      return "";
+    case "needs_year":
+      return say("needs_year", locale, { car: carLabel(answer.fit.car, locale), years: carYears(answer.fit, locale) });
+    case "needs_model":
+      return say("needs_model", locale, { car: carLabel(answer.fits[0].car, locale) });
+    default: {
+      const line = answer.is === "other_years" ? say("other_years", locale, { years: carYears(answer.fit, locale) }) : say("not_listed", locale, { car: written(car, locale) });
+      return canAsk ? `${line} ${say("ask_us", locale)}` : line;
+    }
+  }
 }
 
+function Sign({ fits, car, locale, action }: { fits: CarFits; car: Car; locale: LocaleCode; action?: ReactNode }) {
+  const answer = askCarFits(fits, car);
+  return (
+    <FitSign className="min-h-[84px] lg:min-h-[100px]" note={answer.is === "fits" && answer.fit ? carYears(answer.fit, locale) : undefined} action={action}>
+      {say("fits", locale, { car: written(car, locale) })}
+    </FitSign>
+  );
+}
+
+const fitsNow = (fits: CarFits | null, car: Car): boolean => fits !== null && car.name.trim() !== "" && askCarFits(fits, car).is === "fits";
+
+/** Right over the page's own button. The plate, and under it what the list says
+ *  to the car on it. A shopper whose car is known already reads the answer in
+ *  the plate's place. The way to the shop's chat is there only once the list has
+ *  nothing to say to their car, and never as loud as the button under it. */
 export function CarCheck({
   cars,
   product,
@@ -375,33 +418,60 @@ export function CarCheck({
   const nameRef = useRef<HTMLInputElement | null>(null);
   const fits = useMemo(() => readCarFits(cars), [cars]);
   const own = useMemo(() => (fits && fits !== "all" ? fits.map((f) => f.car) : []), [fits]);
-  const typed = car.name.trim();
-  const answer = fits && typed ? askCarFits(fits, car).is : null;
-  const label = (
-    <>
-      <span data-i18n-field="cta_label_i18n">{cta}</span>
-      <Arrow locale={locale} />
-    </>
-  );
-  // The page's own button is the loud one. Asking is as loud only once the
-  // shopper has written their car and the list has nothing to say to it.
-  const unanswered = typed !== "" && (!fits || answer === "not_listed" || answer === "other_years");
-  const act = cn(ACT, unanswered ? FIRST : SECOND);
+  // Told by the car the page opened with, not by the one being typed: the plate
+  // never goes away under the shopper's fingers.
+  const [known, setKnown] = useState(false);
+  useEffect(() => setKnown(fitsNow(fits, savedCar())), [fits]);
+  const change = useRef(false);
+  useEffect(() => {
+    if (known || !change.current) return;
+    change.current = false;
+    nameRef.current?.focus();
+  }, [known]);
+  const typed = car.name.trim() !== "";
+  const answered = fitsNow(fits, car);
+
+  if (fits && known && answered) {
+    return (
+      <div className={cn("space-y-2.5", flow(locale))}>
+        <Sign
+          fits={fits}
+          car={car}
+          locale={locale}
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                change.current = true;
+                setKnown(false);
+              }}
+              className="-my-2 ms-auto min-h-12 shrink-0 font-bk-body text-[15px] font-bold underline underline-offset-4"
+            >
+              {say("change", locale)}
+            </button>
+          }
+        />
+        {children}
+      </div>
+    );
+  }
+  const line = fits && typed ? lineFor(fits, car, locale, whatsapp !== null) : "";
+  const unanswered = typed && (!fits || ["not_listed", "other_years"].includes(askCarFits(fits, car).is));
   return (
     <div className={cn("space-y-2.5", flow(locale))}>
       <Plate own={own} locale={locale} nameRef={nameRef} />
-      <div role="status">{fits && typed && <Answer fits={fits} car={car} locale={locale} canAsk={whatsapp !== null} />}</div>
+      <div role="status">
+        {fits && answered && <Sign fits={fits} car={car} locale={locale} />}
+        {line && <p className="rounded-2xl bg-bk-surface-alt px-5 py-4 font-bk-body text-[17px] font-medium leading-[1.7] text-bk-ink">{line}</p>}
+      </div>
+      {whatsapp && unanswered && (
+        <a {...chat(whatsapp, say("ask_product", locale, { product, car: written(car, locale) }))} className={cn(ACT, SECOND)}>
+          <span data-i18n-field="cta_label_i18n">{cta}</span>
+          <Arrow locale={locale} />
+        </a>
+      )}
+      {!fits && !typed && <p className="font-bk-body text-[15px] leading-relaxed text-bk-ink">{say("no_list", locale)}</p>}
       {children}
-      {whatsapp &&
-        (typed ? (
-          <a {...chat(whatsapp, say("ask_product", locale, { product, car: written(car, locale) }))} className={act}>
-            {label}
-          </a>
-        ) : (
-          <button type="button" onClick={() => nameRef.current?.focus()} className={act}>
-            {label}
-          </button>
-        ))}
     </div>
   );
 }

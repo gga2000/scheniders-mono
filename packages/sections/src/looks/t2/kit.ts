@@ -210,6 +210,14 @@ export const wholeWords = (title: string, size: string): { fontSize: string } =>
   return { fontSize: `min(${size},calc(100cqw/(${longest}*${HEAVY})))` };
 };
 
+/** The names of a list in one size: `size`, or less when the longest of them
+ *  needs the room to stand on one line. Under `least` pixels a name takes a
+ *  second line instead, and only its longest word has to fit. */
+export const oneSize = (longest: string, name: string, size: string, least: number): { fontSize: string } => {
+  const word = Math.max(...wordsOf(name).map(nameWidth));
+  return { fontSize: `min(max(${least}px,min(${size},calc(100cqw/(${nameWidth(longest)}*${HEAVY})))),calc(100cqw/(${word}*${HEAVY})))` };
+};
+
 /** An opening line covers about the same part of the screen however long the
  *  merchant writes it: past `roomy` letters its sizes are multiplied by `--k`
  *  (`--k-lg` on a computer). And its longest word stays inside its box

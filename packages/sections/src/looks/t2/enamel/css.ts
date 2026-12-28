@@ -157,7 +157,7 @@ export const ROOM = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--t2-own:.9;--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-field:color-mix(in srgb,var(--bk-surface) 40%,white);--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px}
+[data-store-root]{--t2-own:.9;--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-field:color-mix(in srgb,var(--bk-surface) 40%,white);--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px;--t2-wide:92rem;--t2-side:2rem}
 ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 /* This title font has a narrow space: «ضيف للسلة» read as one word. */
@@ -189,7 +189,7 @@ dl[data-facts] dd{font-size:20px}
 dl[data-facts="plate"]{margin-inline:6px;border:0;border-radius:20px;padding:15px 14px;${GLOSS};box-shadow:inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 0 0 .5px rgb(40 20 5/.25),0 3px 7px rgb(40 20 5/.24)}
 @media (min-width:1024px){
 [data-gallery-stage]{--in:18px}
-${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "10px", under: "8px", block: "end" })}
+${keepsShape(STAGE_PHOTO, { drawn: PRINT, room: "10px", under: "8px", block: "end", inline: "start" })}
 [data-gallery-stage]:has(img)::before{left:0;width:100%;${shelf(30)}}
 [data-gallery-stage]:has(img${CUT_OUT}){--in:33px}
 [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:7.25rem}

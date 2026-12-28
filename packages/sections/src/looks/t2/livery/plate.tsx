@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "../../../helpers/format";
+import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 
 export function PricePlate({ price, locale }: { price: number; locale: LocaleCode }) {
@@ -16,14 +17,16 @@ export function PricePlate({ price, locale }: { price: number; locale: LocaleCod
   );
 }
 
-export function FitSign({ children, note }: { children: ReactNode; note?: string }) {
+/** As tall as the plate where it answers one, so nothing under it moves when it takes its place. */
+export function FitSign({ children, note, action, className }: { children: ReactNode; note?: string; action?: ReactNode; className?: string }) {
   return (
-    <div className="lv-sign flex min-h-[72px] items-center gap-4 rounded-2xl bg-bk-success px-6 py-4 text-[color:var(--bk-ink-on-success)]">
+    <div className={cn("lv-sign flex min-h-16 items-center gap-4 rounded-2xl bg-bk-success px-5 py-3 text-[color:var(--bk-ink-on-success)] lg:px-6", className)}>
       <T2Icon name="check" className="size-7 shrink-0" />
-      <p className="min-w-0 font-bk-display text-[21px] font-extrabold leading-[1.3] lg:text-[24px]">
+      <p className="min-w-0 flex-1 text-balance font-bk-display text-[20px] font-extrabold leading-[1.3] lg:text-[24px]">
         {children}
         {note && <span className="block font-bk-body text-[15px] font-medium tabular-nums">{note}</span>}
       </p>
+      {action}
     </div>
   );
 }

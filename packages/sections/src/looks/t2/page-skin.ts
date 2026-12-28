@@ -19,6 +19,10 @@
 //   --t2-stage, --t2-thumb      the photo's frame and the small photos
 //   --t2-bar, --t2-gap          what the header covers of a computer's window,
 //                               and the room between it and the photo
+//   --t2-name-gap   the same over the product's name, where the photo has none
+//   --t2-wide, --t2-side        how wide the header is on a computer, and its
+//                               room at each side: the photo and the words end
+//                               where the header does
 //   --t2-letter-ground, --bk-letter   the first letter of a product that has
 //                                     no photo, and the ground it stands on
 // The page says one thing back: --t2-over, the height of what a shop has over
@@ -42,6 +46,11 @@ const LAST_BOX = [
   `${PDP} :is(${BUY.map(boxOf).join(",")})${NONE_AFTER}:not(:has(+div>[data-section-type="accordion_richtext"]))`,
   ...BUY.map((t) => `${PDP} ${boxOf(t)}+${boxOf("accordion_richtext")}${NONE_AFTER}`),
 ].join(",");
+
+/** The room beside the page on a computer, and the column for what is written beside the photo. */
+const BESIDE = "max(var(--t2-side,2.5rem),50% - var(--t2-wide,96rem)/2 + var(--t2-side,2.5rem))";
+const BUY_COLUMN = "[buy-start] minmax(0,clamp(22rem,36%,34rem)) [buy-end]";
+const PHOTO_COLUMN = "[photo-start] minmax(0,1fr) [photo-end]";
 
 /** A tall photo spreads its spare height evenly over the rows beside it: what
  *  ends the column takes nearly all of them, so the others stay close. */
@@ -213,17 +222,17 @@ ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-pick
 [data-section-id="__catalog_all_products__"]>section{padding-top:1.5rem}
 [data-section-id="__catalog_all_products__"] [data-catalog-width]>div:first-child{margin-top:0}
 @media (min-width:1024px){
-${PDP}{display:grid;grid-auto-flow:row dense;align-content:start;grid-template-columns:[full-start] minmax(1rem,1fr) [photo-start] minmax(0,52rem) [photo-end] 2.5rem [buy-start] minmax(0,32rem) [buy-end] minmax(1rem,1fr) [full-end]}
-${PDP}${ARABIC}{grid-template-columns:[full-start] minmax(1rem,1fr) [buy-start] minmax(0,32rem) [buy-end] 2.5rem [photo-start] minmax(0,52rem) [photo-end] minmax(1rem,1fr) [full-end]}
+${PDP}{display:grid;grid-auto-flow:row dense;align-content:start;grid-template-columns:[full-start] ${BESIDE} ${PHOTO_COLUMN} 2.5rem ${BUY_COLUMN} ${BESIDE} [full-end]}
+${PDP}${ARABIC}{grid-template-columns:[full-start] ${BESIDE} ${BUY_COLUMN} 2.5rem ${PHOTO_COLUMN} ${BESIDE} [full-end]}
 ${PDP}>*,${PDP}>:where(main)>*{grid-column:full;min-width:0}
 ${PDP} ${boxOf("pdp_gallery")}{grid-column:photo;grid-row:span ${BUY.length + LAST_ROWS}}
 ${PDP} [data-section-type="pdp_gallery"]{position:sticky!important;top:var(--t2-bar);padding-top:0;--small:0rem}
 ${PDP} [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:6rem}
 ${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0;padding-top:var(--t2-gap)}
-${PDP} [data-section-type="pdp_info_block"]>section{padding-top:max(var(--t2-gap),1rem)}
+${PDP} [data-section-type="pdp_info_block"]>section{padding-top:var(--t2-name-gap,var(--t2-gap))}
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
 ${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-over) - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
-${keepsShape(STAGE_PHOTO, { drawn: "border-radius:var(--t2-stage)" })}
+${keepsShape(STAGE_PHOTO, { drawn: "border-radius:var(--t2-stage)", inline: "start" })}
 ${BUY_BOXES},${LIST_UNDER}{grid-column:buy}
 ${LAST_BOX}{grid-row:span ${LAST_ROWS}}
 :is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}

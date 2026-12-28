@@ -41,6 +41,9 @@ export interface FreeEdges {
 
 const zoomFor = (crop = 0) => 1 / (1 - crop);
 
+/** How much may be cut off in this frame. A look's wall says it for its large tiles (`--photo-crop`): a card does not know which one it is. */
+const cropIn = (frame: Element, crop = 0): number => Number(getComputedStyle(frame).getPropertyValue("--photo-crop")) || crop;
+
 /** What a photo leaves free in its box, from the two shapes (width over height); null when it fills the box. */
 export function freeEdges(photo: number, box: number, crop = 0): FreeEdges | null {
   const share = photo > box ? box / photo : photo / box;
@@ -141,7 +144,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
     // frame the photo ends up in.
     box.dataset.ground = isOnPlain ? "plain" : "own";
     box.style.setProperty("--photo-shape", String(shape));
-    const next = around(box, isOnPlain ? 0 : crop);
+    const next = around(box, isOnPlain ? 0 : cropIn(box, crop));
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
   }, [crop]);
 
@@ -156,7 +159,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
   }, [measure]);
 
   // Until it is measured the photo stands as large as it most likely will.
-  const zoom = free ? free.zoom : free === undefined ? zoomFor(crop) : 1;
+  const scale = free ? free.zoom : free === undefined && crop ? `calc(1/(1 - var(--photo-crop,${crop})))` : 1;
 
   return (
     <span ref={frame} data-photo-frame="" className="absolute inset-0 overflow-hidden">
@@ -190,7 +193,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
         className={cn("transition-transform duration-500 motion-reduce:transition-none", free === null ? "object-cover" : "object-contain", className)}
         style={{
           ...(free ? { maskImage: meltMask(free), WebkitMaskImage: meltMask(free) } : {}),
-          ...(zoom > 1 ? { transform: `scale(${zoom})` } : {}),
+          ...(scale !== 1 ? { transform: `scale(${scale})` } : {}),
         }}
       />
     </span>

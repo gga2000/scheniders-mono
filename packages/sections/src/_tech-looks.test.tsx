@@ -23,7 +23,7 @@ import { OVER_HEADER_CSS } from "./looks/over-header";
 import { t2Looks } from "./looks/t2";
 import { t2Sections } from "./looks/t2/sections";
 import { ENAMEL_CSS, ENAMEL_PARTS, KITCHEN, ROOM } from "./looks/t2/enamel/css";
-import { longLine, wholeWords } from "./looks/t2/kit";
+import { longLine, oneSize, wholeWords } from "./looks/t2/kit";
 import car_picker from "./looks/t2/livery/car_picker";
 import { LIVERY_CSS, LIVERY_PARTS, ROAD } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
@@ -144,6 +144,16 @@ describe("a long category name", () => {
     const sign = draw(createElement(route_list.render, { props: route_list.defaultProps, ctx: shop({ categories: [LONG, cables], category_product_ids: { long: ["one"], cables: ["one"] } }) }));
     expect(sign.textContent).toContain("إكسسوارات");
     expect(sign.innerHTML).not.toContain("overflow-wrap:anywhere");
+  });
+
+  it("says how large all the names on the road sign are", () => {
+    const names = ["الأكثر مبيعاً", "عروض", "أساسيات"];
+    const sizes = names.map((name) => oneSize(names[0], name, "60px", 26).fontSize);
+    // The same for every name, down to 26 px; then a name takes a second line, and only its longest word has to fit.
+    const shared = sizes.map((size) => /^min\((max\(26px,min\(60px,calc\(100cqw\/.+?\)\)\)\)\)),calc/.exec(size)?.[1]);
+    expect(shared[0]).toBeTruthy();
+    expect(new Set(shared).size).toBe(1);
+    expect(sizes[0]).toContain(wholeWords(names[0], "60px").fontSize.slice("min(60px,".length));
   });
 });
 

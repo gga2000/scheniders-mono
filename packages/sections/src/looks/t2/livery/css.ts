@@ -29,14 +29,13 @@ export const LIVERY_WALL: Rhythm = {
 /** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
  *  for a browser that does not know them. */
 const LARGE = `
-& .lv-stripes{display:block}
 & .lv-photo{border-radius:20px}
 & .lv-name{-webkit-line-clamp:3;padding-bottom:.17em;font-weight:900;line-height:max(1.24,var(--t2-lines,0))}
 & .lv-name[data-long]{--long:.8;padding-bottom:.095em;line-height:max(1.4,var(--t2-lines,0))}
 & .lv-put{position:relative;inset:auto}
 & .lv-add{width:auto;padding-inline:1.6em}
 & .lv-add>span{display:inline}`;
-/** Parked at the tile's end over the stripes, the words at its start. */
+/** Parked at the tile's end, the words at its start. */
 const BESIDE = `${LARGE}
 &{flex-direction:row-reverse}
 & .lv-photo{flex:0 0 47%;aspect-ratio:auto;margin-inline-start:0}
@@ -51,7 +50,8 @@ const AT_END = keepsShape("&[data-own] .lv-photo", { drawn: PRINT, block: "cente
 const WALL = wallCss(".lv-wall", LIVERY_WALL, {
   phone: {
     lying: `${LARGE}
-& .lv-photo{aspect-ratio:1;margin-block:20px 16px;margin-inline:16px 27%}
+& .lv-photo{aspect-ratio:5/4;margin:18px 22px 10px}
+&[data-own] .lv-photo{--photo-crop:.2;aspect-ratio:1;margin:0 0 18px;border-radius:0}
 & .lv-words{padding:0 20px 20px}
 & .lv-name{max-width:86%;text-wrap:balance;font-size:34px;font-size:calc(clamp(28px,9.2cqi,66px)*var(--long,1))}
 & .lv-coin{font-size:13px}
@@ -61,7 +61,6 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
   },
   computer: {
     lying: `&{min-height:clamp(320px,28vw,430px)}${BESIDE}${AT_END}
-& .lv-stripes{inset-inline-end:40%;width:12%}
 & .lv-photo{margin-block:20px;margin-inline-end:20px}
 & .lv-words{padding:28px}
 & .lv-foot{flex-direction:column;align-items:flex-start}
@@ -71,7 +70,7 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-add,& .lv-step{height:52px;font-size:17px}
 & .lv-step{min-width:132px}`,
     big: `&{min-height:520px}${LARGE}${OVER_NAME}
-& .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin-block:24px 18px;margin-inline:24px 24%}
+& .lv-photo{flex:1;aspect-ratio:auto;min-height:360px;margin:24px 24px 18px}
 & .lv-words{flex:none;padding:0 36px 36px}
 & .lv-name{max-width:88%;text-wrap:balance;font-size:56px;font-size:calc(clamp(36px,8cqi,64px)*var(--long,1))}
 & .lv-coin{padding-inline:12px;font-size:16px}
@@ -79,7 +78,6 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
 & .lv-add,& .lv-step{height:60px;font-size:19px}
 & .lv-step{min-width:150px}`,
     band: `&{min-height:clamp(420px,38vw,580px)}${BESIDE}${AT_END}
-& .lv-stripes{inset-inline-end:42%;width:10%}
 & .lv-photo{margin-block:28px;margin-inline-end:28px}
 & .lv-words{padding:clamp(32px,4cqi,64px)}
 & .lv-name{font-size:72px;font-size:calc(clamp(44px,6cqi,92px)*var(--long,1))}
@@ -133,6 +131,8 @@ export const LIVERY_PARTS = `${behindHeader(".lv-open")}
 .lv-stripes::after{right:0}
 .lv-plate{background:var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
 .lv-mine{border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 18px 30px -14px rgb(0 0 0/.6)}
+/* In the page's own column it lies flat: something stands right under it there. */
+[data-car-check] .lv-mine{box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 3px 8px -3px rgb(0 0 0/.3)}
 .lv-count{background:var(--bk-on-primary);color:var(--bk-primary)}
 .lv-sign{box-shadow:inset 0 0 0 4px var(--bk-success),inset 0 0 0 6px currentColor}
 .lv-sky::before{content:"";position:absolute;inset:0 0 -7rem;background:linear-gradient(to bottom,var(--bk-surface) calc(100% - 13rem),color-mix(in srgb,var(--bk-surface) 84%,transparent) calc(100% - 10.5rem),color-mix(in srgb,var(--bk-surface) 48%,transparent) calc(100% - 7rem),color-mix(in srgb,var(--bk-surface) 15%,transparent) calc(100% - 3.5rem),transparent)}

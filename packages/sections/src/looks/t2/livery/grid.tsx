@@ -1,7 +1,8 @@
 // Livery's shelf: soft panels with the photo large on them and the price on a
-// number plate. The wide ones park the photo over two racing stripes. A panel
-// is drawn once here, small; the wall makes the large ones by the place they
-// stand in (LIVERY_WALL).
+// number plate. A panel is drawn once here, small; the wall makes the large
+// ones by the place they stand in (LIVERY_WALL). The racing stripes stay on
+// the sign, the opening and the head of a category: on every second panel
+// they only took the photo's room.
 
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
@@ -29,12 +30,11 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
   const own = !isCutOut(product.image_url);
   const cars = carFitLine(product);
   const wide = LIVERY_WALL.phone.some((p) => !p.left && index % LIVERY_WALL.group === p.at - 1);
-  const sizes = wallSizes(wide ? "(max-width:1024px) 70vw, 36vw" : "(max-width:1024px) 46vw, 23vw");
+  const sizes = wallSizes(wide ? "(max-width:1024px) 95vw, 36vw" : "(max-width:1024px) 46vw, 23vw");
   const faded = f.soldOut && "opacity-40 grayscale";
   return (
     <article data-own={own || undefined} className={cn("group relative isolate flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt [container-type:inline-size]", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
-      <span aria-hidden="true" className="lv-stripes absolute -inset-y-1/4 end-[4%] -z-10 hidden w-[15%]" />
       <div className={cn("lv-photo relative mb-3 lg:mb-4", own ? "aspect-square overflow-hidden" : "mx-3 mt-[54px] aspect-[6/5] lg:mx-8 lg:mt-14 lg:aspect-[4/3]")}>
         {own && product.image_url ? (
           <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)} />

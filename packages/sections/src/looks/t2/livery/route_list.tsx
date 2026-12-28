@@ -17,7 +17,8 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { T2Icon } from "../icons";
-import { flow, TITLE_BOX, wholeWords } from "../kit";
+import { nameWidth } from "../../../helpers/name-width";
+import { flow, oneSize, TITLE_BOX } from "../kit";
 import { Pic } from "../pic";
 import { Paint } from "../paint";
 import { LIVERY_PARTS } from "./css";
@@ -40,6 +41,11 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   if (doors.length < 2) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   const counted = doors.every((d) => d.count !== 1);
+  // A road sign has one size of letters: the longest name says how large, down to where it takes a second line.
+  // So every name has the same room, whether its row has a photo or is as wide as two (the first of an odd number).
+  const longest = doors.reduce((a, d) => (nameWidth(d.label) > nameWidth(a) ? d.label : a), "");
+  const pictured = doors.some((d) => d.image);
+  const room = pictured ? "lg:[li:first-child:nth-last-child(odd)_&]:max-w-[calc(50%-13rem)]" : "lg:[li:first-child:nth-last-child(odd)_&]:max-w-[calc(50%-6rem)]";
   return (
     <section className={cn("px-2.5 pt-16 lg:px-8 lg:pt-28", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
@@ -55,17 +61,17 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
               {doors.map((d) => (
                 <li key={d.key} className="border-b-2 border-current/20 last:border-b-0 lg:[&:first-child:nth-last-child(odd)]:col-span-2 lg:[&:nth-last-child(2)]:border-b-0">
                   <StoreLink href={d.href} className="group flex min-h-[92px] items-center gap-4 py-2 lg:min-h-[128px]">
-                    <span className={cn("min-w-0 flex-1", TITLE_BOX)}>
-                      <span className="block font-bk-display text-[28px] font-black pb-[.14em] leading-[max(1.15,var(--t2-lead,0))] lg:text-[60px]" style={wholeWords(d.label, "clamp(38px,11.5vw,76px)")}>
+                    <span className={cn("me-auto min-w-0 flex-1", TITLE_BOX, room)}>
+                      <span className="block text-balance pb-[.14em] font-bk-display text-[28px] font-black leading-[max(1.28,var(--t2-lead,0))] lg:text-[60px]" style={oneSize(longest, d.label, "clamp(38px,11.5vw,76px)", 26)}>
                         {d.label}
                       </span>
                       {counted && d.count !== null && (
                         <span className="block font-bk-body text-[14px] font-medium tabular-nums">{formatPieces(d.count, locale)}</span>
                       )}
                     </span>
-                    {d.image && (
-                      <span className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-2xl bg-bk-surface-alt lg:h-[96px] lg:w-[96px]">
-                        <Pic src={d.image} alt="" sizes="96px" className="p-1.5" />
+                    {pictured && (
+                      <span className={cn("relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-2xl lg:h-[96px] lg:w-[96px]", d.image && "bg-bk-surface-alt")}>
+                        {d.image && <Pic src={d.image} alt="" sizes="96px" className="p-1.5" />}
                       </span>
                     )}
                     <T2Icon name={locale === "en" ? "forward" : "back"} className="h-9 w-9 shrink-0 transition-transform group-hover:-translate-x-1.5 motion-reduce:transition-none lg:h-12 lg:w-12" />

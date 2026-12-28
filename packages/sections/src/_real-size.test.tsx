@@ -201,6 +201,15 @@ describe("a shop's own photo", () => {
     expect(img.style.maskImage).toContain("linear-gradient");
   });
 
+  it("may lose more in a large tile whose wall says so", async () => {
+    const { box, img } = await inSquare((el) => {
+      el.style.setProperty("--photo-crop", "0.26");
+      return { width: 400, height: 400 };
+    });
+    expect(box.querySelectorAll("canvas")).toHaveLength(0);
+    expect(img.className).toContain("object-cover");
+  });
+
   it("has sharp edges and nothing beside it in a frame that takes its shape", async () => {
     // What `keepsShape` (looks/t2/page-skin) does with it on a phone's product page.
     const { box, img } = await inSquare((el) => ({ width: el.dataset.ground === "own" ? (400 * Number(el.style.getPropertyValue("--photo-shape"))) / (1 - STAGE_CROP) : 400, height: 400 }));

@@ -73,62 +73,95 @@ afterEach(() => {
 
 describe("a product page", () => {
   const check = (product: Product, over: Partial<SectionRenderContext> = {}) => draw(car_check, { product, ...over });
+  const plate = () => screen.queryByLabelText<HTMLInputElement>("سيارتك");
+  const answer = (page: Element) => page.querySelector("[role=status]")?.textContent;
+  const chat = (page: Element) => page.querySelector('a[href^="https://wa.me/"]');
 
   it("says it fits, with the years, once the shopper writes a car on the list", () => {
     const page = check(MATS);
-    expect(page.querySelector("[role=status]")?.textContent).toBe("");
+    expect(answer(page)).toBe("");
     fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "سبورتاج" } });
-    expect(page.querySelector("[role=status]")?.textContent).toBe("يركب على كيا سبورتج 2016 لحد 2022. اكتب الموديل ونتأكد.");
+    expect(answer(page)).toBe("يركب على كيا سبورتج 2016 لحد 2022. اكتب الموديل ونتأكد.");
     fireEvent.change(screen.getByLabelText("الموديل"), { target: { value: "٢٠١٨" } });
-    expect(page.querySelector("[role=status]")?.textContent).toBe("يركب على كيا سبورتج 20182016 لحد 2022");
-    // The list itself stays in sight.
-    expect(screen.getByRole("heading", { name: "يركب على" }).parentElement?.textContent).toContain("هيونداي توسانمن 2018");
+    expect(answer(page)).toBe("يركب على كيا سبورتج 20182016 لحد 2022");
+    // The plate stays under the shopper's fingers.
+    expect(plate()?.value).toBe("سبورتاج");
+  });
+
+  it("answers in the plate's place when the car is known already, and lets the shopper change it", async () => {
+    drive("كيا سبورتج", "2020");
+    const page = check(MATS);
+    expect(page.querySelector(".lv-sign")?.textContent).toBe("يركب على كيا سبورتج 20202016 لحد 2022غيّرها");
+    expect(plate()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "غيّرها" }));
+    expect(plate()?.value).toBe("كيا سبورتج");
+    expect(document.activeElement).toBe(plate());
+    // Another product reads another answer: here the plate and what to do next.
+    cleanup();
+    check(BULBS);
+    expect(plate()?.value).toBe("كيا سبورتج");
   });
 
   it("asks the shop about a car or a year that is not on the list, and never says no", () => {
     drive("كيا سبورتج", "2010");
     const page = check(MATS);
-    expect(page.querySelector("[role=status]")?.textContent).toBe("مكتوب لموديلات 2016 لحد 2022. اسألنا ونتأكد وياك.");
+    expect(answer(page)).toBe("مكتوب لموديلات 2016 لحد 2022. اسألنا ونتأكد وياك.");
     expect(chatText(page)).toContain("هلو، «دعاسات» يركب على كيا سبورتج 2010؟");
     fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "فورد فيوجن" } });
-    expect(page.querySelector("[role=status]")?.textContent).toBe("فورد فيوجن 2010 مو بالقائمة. اسألنا ونتأكد وياك.");
+    expect(answer(page)).toBe("فورد فيوجن 2010 مو بالقائمة. اسألنا ونتأكد وياك.");
     expect(page.textContent).not.toMatch(/ما يركب|ميركب/);
   });
 
-  it("keeps the question to the shop quiet beside the page's own button, until the list has nothing to say", () => {
-    const loud = (page: Element) => page.querySelector('a[href^="https://wa.me/"], button')?.classList.contains("bg-bk-primary");
+  it("shows the way to the shop only when the list has nothing to say, and quieter than the page's own button", () => {
     const page = check(MATS);
-    expect(loud(page)).toBe(false);
+    expect(chat(page)).toBeNull();
     const car = screen.getByLabelText("سيارتك");
     fireEvent.change(car, { target: { value: "كيا سبورتج" } });
-    expect(loud(page)).toBe(false);
+    expect(chat(page)).toBeNull();
     fireEvent.change(car, { target: { value: "فورد فيوجن" } });
-    expect(loud(page)).toBe(true);
-    cleanup();
-    // No list on the product: only the shop can answer, once the car is written.
-    window.localStorage.clear();
-    expect(loud(check(SPRAY))).toBe(false);
-    cleanup();
-    drive("كيا سبورتج");
-    expect(loud(check(SPRAY))).toBe(true);
+    expect(chat(page)?.textContent).toBe("اسألنا على واتساب");
+    expect(chat(page)?.classList.contains("bg-bk-primary")).toBe(false);
+  });
+
+  it("says before the car is written that the shop answers, on a product without a list", () => {
+    const page = check(SPRAY);
+    expect(page.textContent).toContain("اكتب سيارتك ونتأكد وياك على واتساب.");
+    expect(chat(page)).toBeNull();
+    fireEvent.change(screen.getByLabelText("سيارتك"), { target: { value: "كيا سبورتج" } });
+    expect(page.textContent).not.toContain("اكتب سيارتك ونتأكد");
+    expect(chatText(page)).toContain("هلو، «رشاش» يركب على كيا سبورتج؟");
   });
 
   it("answers for every car without asking for one", () => {
     const page = check(HOLDER);
-    expect(page.textContent).toContain("يركب على كل السيارات");
-    expect(screen.queryByLabelText("سيارتك")).toBeNull();
+    expect(page.querySelector(".lv-sign")?.textContent).toBe("يركب على كل السيارات");
+    expect(page.querySelector("h2")).toBeNull();
+    expect(plate()).toBeNull();
   });
 
   it("works from the list in a shop without a number, and shows nothing with neither", () => {
-    drive("هيونداي توسان", "2020");
+    drive("هيونداي توسان", "2010");
     const page = check(MATS, { tenant: noNumber });
-    expect(page.querySelector("[role=status]")?.textContent).toContain("يركب على هيونداي توسان 2020");
-    expect(page.querySelector('a[href^="https://wa.me/"]')).toBeNull();
+    expect(answer(page)).toBe("مكتوب لموديلات من 2018.");
+    expect(chat(page)).toBeNull();
     cleanup();
     expect(check(SPRAY, { tenant: noNumber }).querySelector("section")).toBeNull();
-    cleanup();
-    // Without a list the plate is still a question to the shop.
-    expect(chatText(check(SPRAY))).toContain("«رشاش»");
+  });
+
+  it("names the cars of the list in one line, and opens it with the years on a tap", () => {
+    const list = (cars: string) => {
+      cleanup();
+      return check(part("p", "قطعة", cars)).querySelector("details");
+    };
+    const line = (cars: string) => list(cars)?.querySelector("summary")?.textContent;
+    const mats = list("كيا سبورتج 2016 لحد 2022، هيونداي توسان من 2018");
+    expect(mats?.querySelector("summary")?.textContent).toBe("يركب على كيا سبورتج، هيونداي توسان");
+    expect([...(mats?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual(["كيا سبورتج2016 لحد 2022", "هيونداي توسانمن 2018"]);
+    // One car over the two is written out: a number would take its room.
+    expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا")).toBe("يركب على كيا سبورتج، هيونداي توسان، تويوتا كورولا");
+    expect(line("كيا سبورتج، هيونداي توسان، تويوتا كورولا، نيسان صني")).toBe("يركب على كيا سبورتج، هيونداي توسان، وبعد\u00a02");
+    // The same car for two spans of years is one car.
+    expect(line("كيا سبورتج 2011 لحد 2015، كيا سبورتج من 2019")).toBe("يركب على كيا سبورتج");
   });
 
   it("lists the cars once: in the facts only when nothing else on the page does", () => {

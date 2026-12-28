@@ -189,7 +189,7 @@ ${WALL}${moreTileCss(".nd-wall", { ground: "color-mix(in srgb,var(--bk-ink) 8%,v
 
 /** The rest of the page, only in a store that wears this look. */
 export const NIGHT_CSS = `
-[data-store-root]{--t2-own:1.15;--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px}
+[data-store-root]{--t2-own:1.15;--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px;--t2-name-gap:40px}
 [data-store-root]{background:var(--bk-surface);color-scheme:var(--bk-scheme,dark)}
 /* A main colour as dark as the room: its buttons keep an edge of light. */
 [data-store-root] :is(a,button).bg-bk-primary:not(:focus-visible){outline:1.5px solid var(--bk-button-edge);outline-offset:-1.5px}

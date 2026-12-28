@@ -1,11 +1,12 @@
 // =====================================================================
 // Section — car_check
 // =====================================================================
-// On a product page: does it fit the shopper's car? They write it on the
-// plate (it is remembered from the top of the shop), and the cars the
-// merchant wrote on the product answer it, year and all. The list stands
-// under it. A car the list does not have, or a product without one, is a
-// WhatsApp question to the shop: the store never says that a part does not
+// On a product page, right over the button: does it fit the shopper's car?
+// They write it on the plate (it is remembered from the top of the shop, and
+// then the answer already stands there), and the cars the merchant wrote on
+// the product answer it, year and all. The list is one line under it, and
+// opens on a tap. A car the list does not have, or a product without one, is
+// a WhatsApp question to the shop: the store never says that a part does not
 // fit. A product without a list, in a shop without a number, shows nothing.
 // =====================================================================
 
@@ -18,6 +19,7 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { cardName } from "../../../helpers/product-name";
 import { cn } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
+import { T2Icon } from "../icons";
 import { flow } from "../kit";
 import { Paint } from "../paint";
 import { CarCheck as CarCheckPlate } from "./car.lazy";
@@ -36,41 +38,33 @@ const defaultProps: Props = {
   cta_label_i18n: { ar: "اسألنا على واتساب", en: "Ask us on WhatsApp", ku: "لە واتسئاپ لێمان بپرسە" },
 };
 
-const FITS = { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" };
 const EVERY = { ar: "يركب على كل السيارات", en: "Fits every car", ku: "لەگەڵ هەموو ئۆتۆمبێلێک دەگونجێت" };
-const REST = { ar: "شوف الباقي ({n})", en: "See the rest ({n})", ku: "ئەوانی تر ببینە ({n})" };
+const FITS = { ar: "يركب على {cars}", en: "Fits {cars}", ku: "دەگونجێت لەگەڵ {cars}" };
+const MORE = { ar: "{cars}، وبعد\u00a0{n}", en: "{cars} and\u00a0{n}\u00a0more", ku: "{cars}، و\u00a0{n}ی\u00a0تر" };
 
-/** Cars in plain sight; a longer list opens on a tap. */
-const IN_SIGHT = 6;
-
-function CarRows({ cars, locale }: { cars: CarFit[]; locale: LocaleCode }) {
-  return (
-    <ul className="font-bk-body text-[16px] leading-snug">
-      {cars.map((fit, i) => (
-        <li key={i} className="flex items-baseline justify-between gap-4 border-t border-bk-ink/10 py-3">
-          <bdi className="font-bold">{carLabel(fit.car, locale)}</bdi>
-          <span className="shrink-0 tabular-nums text-bk-ink-soft">{carYears(fit, locale)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** Cars named in the one line; more than one over that are a number there. */
+const NAMED = 2;
 
 function CarList({ cars, locale }: { cars: CarFit[]; locale: LocaleCode }) {
-  const rest = cars.slice(IN_SIGHT);
+  const all = [...new Set(cars.map((c) => carLabel(c.car, locale)))];
+  const rest = all.length > NAMED + 1 ? all.length - NAMED : 0;
+  const names = all.slice(0, rest > 0 ? NAMED : undefined).join(locale === "en" ? ", " : "، ");
+  const line = resolveI18n(FITS, locale).replace("{cars}", rest > 0 ? resolveI18n(MORE, locale).replace("{cars}", names).replace("{n}", String(rest)) : names);
   return (
-    <div className="rounded-2xl bg-bk-surface-alt px-5 pb-1 pt-4 text-bk-ink">
-      <h3 className="pb-3 font-bk-display text-[17px] font-extrabold">{resolveI18n(FITS, locale)}</h3>
-      <CarRows cars={cars.slice(0, IN_SIGHT)} locale={locale} />
-      {rest.length > 0 && (
-        <details>
-          <summary className="flex min-h-12 cursor-pointer items-center border-t border-bk-ink/10 font-bk-body text-[15px] font-bold underline underline-offset-4">
-            {resolveI18n(REST, locale).replace("{n}", String(rest.length))}
-          </summary>
-          <CarRows cars={rest} locale={locale} />
-        </details>
-      )}
-    </div>
+    <details className="group rounded-2xl bg-bk-surface-alt text-bk-ink">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-bk-body text-[16px] font-bold leading-snug [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 text-pretty">{line}</span>
+        <T2Icon name="unfold" className="h-5 w-5 shrink-0 transition-transform duration-bk-fast group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <ul className="px-5 pb-1 font-bk-body text-[16px] leading-snug">
+        {cars.map((fit, i) => (
+          <li key={i} className="flex items-baseline justify-between gap-4 border-t border-bk-ink/10 py-3">
+            <bdi className="font-bold">{carLabel(fit.car, locale)}</bdi>
+            <span className="shrink-0 tabular-nums text-bk-ink-soft">{carYears(fit, locale)}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -83,11 +77,11 @@ function CarCheck({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   if (!fits && !wa) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   return (
-    <section className="px-4 py-8" data-car-check>
+    <section className="px-4 pb-1 pt-7" data-car-check>
       <Paint look="livery" css={LIVERY_PARTS} />
       <div className={cn("mx-auto max-w-3xl", flow(locale))}>
         {heading && fits !== "all" && (
-          <h2 data-i18n-field="heading_i18n" className="mb-4 font-bk-display text-[clamp(30px,9vw,52px)] font-black leading-[max(1.15,var(--t2-lead,0))] text-bk-ink">
+          <h2 data-i18n-field="heading_i18n" className="mb-2 font-bk-display text-[21px] font-extrabold leading-[max(1.4,var(--t2-lead,0))] text-bk-ink lg:text-[24px]">
             {heading}
           </h2>
         )}
