@@ -124,6 +124,17 @@ describe("a shop with one product", () => {
   });
 });
 
+describe("a category with one product", () => {
+  const page = (id: string, products: Product[]) => {
+    const category_product_ids = { long: products.map((p) => p.id) };
+    return grid(id, shop({ category: LONG, products, category_product_ids }), { enable_filters: true, catalog_page_size: 12 });
+  };
+  it.each(ids)("%s offers it in no other order", (id) => {
+    const orders = [[product("one")], [product("one"), product("two")]].map((products) => page(id, products).querySelectorAll("[data-catalog-sort]").length);
+    expect(orders).toEqual([0, 1]);
+  });
+});
+
 describe("a long category name", () => {
   it("is set as large as its longest word allows", () => {
     const { fontSize } = wholeWords("قطع وإكسسوارات", "60px");

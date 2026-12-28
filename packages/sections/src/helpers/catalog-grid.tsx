@@ -199,6 +199,7 @@ export function CatalogGrid({
   initialQuery = "",
   wish,
   toolbar = true,
+  sortable = true,
   gridClassName = CATALOG_GRID,
 }: {
   items: CatalogItem[];
@@ -244,6 +245,8 @@ export function CatalogGrid({
   /** Draw the chips, sort and filter controls. Off, the grid still answers
    *  the page's search and need tiles (Beauty), with nothing of its own. */
   toolbar?: boolean;
+  /** Offer the list in another order. One product has none. */
+  sortable?: boolean;
   /** The cards' grid. By default two across on a phone, up to five on a
    *  wide screen; Showroom's big pieces take one, then two. */
   gridClassName?: string;
@@ -638,35 +641,39 @@ export function CatalogGrid({
                 )}
               </button>
             )}
-            <label
-              className="sr-only"
-              htmlFor="catalog-sort"
-            >
-              {t("sort", locale)}
-            </label>
-            <select
-              id="catalog-sort"
-              data-catalog-sort
-              value={sort}
-              onChange={(e) => {
-                remember();
-                setSort(e.target.value as CatalogSort);
-              }}
-              className="min-h-11 border px-3 font-body text-sm font-semibold"
-              style={{
-                backgroundColor: "var(--bk-surface, #ffffff)",
-                color: "var(--bk-ink, #1a1a1a)",
-                borderColor: "var(--bk-divider, rgb(26 26 26 / 0.15))",
-                borderRadius: "var(--bk-radius-pill, 9999px)",
-                fontFamily: "var(--bk-font-body, inherit)",
-              }}
-            >
-              {SORTS.map((s) => (
-                <option key={s} value={s}>
-                  {SORT_LABELS[s][locale === "en" ? "en" : "ar"]}
-                </option>
-              ))}
-            </select>
+            {sortable && (
+              <>
+                <label
+                  className="sr-only"
+                  htmlFor="catalog-sort"
+                >
+                  {t("sort", locale)}
+                </label>
+                <select
+                  id="catalog-sort"
+                  data-catalog-sort
+                  value={sort}
+                  onChange={(e) => {
+                    remember();
+                    setSort(e.target.value as CatalogSort);
+                  }}
+                  className="min-h-11 border px-3 font-body text-sm font-semibold"
+                  style={{
+                    backgroundColor: "var(--bk-surface, #ffffff)",
+                    color: "var(--bk-ink, #1a1a1a)",
+                    borderColor: "var(--bk-divider, rgb(26 26 26 / 0.15))",
+                    borderRadius: "var(--bk-radius-pill, 9999px)",
+                    fontFamily: "var(--bk-font-body, inherit)",
+                  }}
+                >
+                  {SORTS.map((s) => (
+                    <option key={s} value={s}>
+                      {SORT_LABELS[s][locale === "en" ? "en" : "ar"]}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </div>
         </div>
 

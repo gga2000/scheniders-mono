@@ -711,6 +711,7 @@ function ProductGridRender({
               initialQuery={ctx.runtime.search_query}
               wish={wish}
               toolbar={props.catalog_toolbar !== false}
+              sortable={!look || pillItems.length > 1}
               gridClassName={showroomCards || look ? pillGridCls : undefined}
             />
           </div>
