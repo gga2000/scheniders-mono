@@ -170,10 +170,12 @@ const SMALL_POOL = pool(`${SMALL_PHOTOS} img:not([src*="t2_nightdesk"])`);
 
 /** Our example photos were all taken in one red light. They take the shop's own,
  *  or the one the shopper picked: only their hue changes, a grey or black main
- *  colour makes them black and white. A copy of one that flies over the page
- *  reads the colour here (helpers/photo-light). */
+ *  colour makes them black and white. The box has a ground of its own: over
+ *  nothing, while a photo is on its way, the layer is a plain sheet of that
+ *  colour. A copy of a photo that flies over the page reads the colour here
+ *  (helpers/photo-light). */
 const takesTheLight = (box: string): string => `
-${box}{isolation:isolate;--photo-light:var(--bk-primary)}
+${box}{isolation:isolate;background-color:var(--bk-surface-alt);--photo-light:var(--bk-primary)}
 ${box}::after{content:"";position:absolute;inset:0;background:var(--bk-primary);mix-blend-mode:hue;pointer-events:none}`;
 
 /** The product page's large photo. One with a ground of its own hangs on the dark

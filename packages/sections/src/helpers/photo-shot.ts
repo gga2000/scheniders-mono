@@ -41,7 +41,7 @@ const px = (length: string) => parseFloat(length) || 0;
 const radius = (length: string, { left, right }: Box) => (length.endsWith("%") ? (px(length) * (right - left)) / 100 : px(length));
 
 /** `picture` tells the shape of the photo's file: the photo itself may still be loading. */
-export function shotOf(photo: HTMLImageElement, picture: HTMLImageElement): Shot {
+function lie(photo: HTMLImageElement, picture: HTMLImageElement) {
   const style = getComputedStyle(photo);
   const outer = photo.getBoundingClientRect();
   const box = {
@@ -61,7 +61,14 @@ export function shotOf(photo: HTMLImageElement, picture: HTMLImageElement): Shot
   const [across, down] = own ? [0, 0] : style.objectPosition.split(" ").map((part) => (part.endsWith("%") ? px(part) / 100 : 0.5));
   const left = box.left + (box.right - box.left - width) * (across ?? 0.5);
   const top = box.top + (box.bottom - box.top - height) * (down ?? 0.5);
-  const whole = { left, top, right: left + width, bottom: top + height };
+  return { style, outer, box, whole: { left, top, right: left + width, bottom: top + height } };
+}
+
+/** Where the whole picture lies. Its box may change without moving it. */
+export const wholeOf = (photo: HTMLImageElement, picture: HTMLImageElement): Box => lie(photo, picture).whole;
+
+export function shotOf(photo: HTMLImageElement, picture: HTMLImageElement): Shot {
+  const { style, outer, box, whole } = lie(photo, picture);
 
   // What the boxes around it leave of that, and the corners they round.
   let seen = meet(whole, box);

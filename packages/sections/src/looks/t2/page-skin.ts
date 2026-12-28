@@ -68,11 +68,13 @@ const LAST_ROWS = 60;
 export const CUT_OUT = ':is([src*="looks%2Ft2_"],[src*="looks/t2_"]):not([src*="t2_nightdesk"])';
 
 /** Where a photo smaller than its box stands in it: its margins there, and the
- *  same in the words of `object-position`. */
+ *  same in the words of `object-position` for a photo drawn before it is
+ *  measured. That one reaches `over` past the box at both ends, for the part of a
+ *  tall photo that is cut off there. */
 const AT = {
-  start: { margins: "0 auto", position: "0%" },
-  center: { margins: "auto", position: "50%" },
-  end: { margins: "auto 0", position: "100%" },
+  start: { margins: "0 auto", position: (over: string) => `min(50%,${over})` },
+  center: { margins: "auto", position: () => "50%" },
+  end: { margins: "auto 0", position: (over: string) => `max(50%,100% - ${over})` },
 } as const;
 
 interface ShapeOptions {
@@ -99,6 +101,7 @@ interface ShapeOptions {
 export const keepsShape = (box: string, { drawn = "", room = "0px", under = room, block = "start", inline = "center", crop = 0 }: ShapeOptions = {}): string => {
   const frame = (more = "", photo = "") => `${box} [data-photo-frame]${more}:has(>img:not(${CUT_OUT})${photo})`;
   const zoom = 1 / (1 - crop);
+  const over = `var(--h)*${((zoom - 1) / 2).toFixed(4)}`;
   const early = frame(":not([data-ground])", ':not([sizes^="auto"])');
   return `
 ${box}{container-type:size;overflow:visible}
@@ -106,7 +109,7 @@ ${frame()}{--w:calc(100cqw - 2*${room});--h:calc(100cqh - ${room} - ${under});in
 ${frame()}>img{transform:none!important}
 ${frame('[data-ground="own"]')}{margin-block:${AT[block].margins};margin-inline:${AT[inline].margins};width:min(var(--w),var(--h)*var(--photo-shape)*${zoom.toFixed(3)});height:min(var(--h),var(--w)/var(--photo-shape))}
 ${early}{margin-inline:${AT[inline].margins};width:fit-content;min-width:min(var(--w),var(--h)*.5625);background-color:color-mix(in srgb,var(--bk-ink) 6%,transparent)}
-${early}>img{position:relative!important;inset:calc(var(--h)*${((1 - zoom) / 2).toFixed(4)}) auto auto!important;width:auto!important;height:calc(var(--h)*${zoom.toFixed(3)})!important;max-width:var(--w);margin-inline:auto;object-position:50% ${AT[block].position}}
+${early}>img{position:relative!important;inset:calc(-1*${over}) auto auto!important;width:auto!important;height:calc(var(--h)*${zoom.toFixed(3)})!important;max-width:var(--w);margin-inline:auto;object-position:50% ${AT[block].position(over)}}
 ${frame("[data-ground]")},${early}{${drawn}}`;
 };
 

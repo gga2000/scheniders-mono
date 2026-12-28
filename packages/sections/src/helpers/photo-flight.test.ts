@@ -170,6 +170,16 @@ describe("a tapped product's photo", () => {
     expect(find("section img").style.backgroundSize).toBe("100%");
   });
 
+  it("lands where the picture lies, also when only its box changes once the photo is there", async () => {
+    tap();
+    show(OUD, product("0,40,400,440").replace("object-fit:cover", "object-fit:contain"));
+    await pass(16);
+    expect(way()[1]).toBe(ON_PAGE);
+    find("section img").dataset.box = "0,60,400,400";
+    await pass(300);
+    expect(find("[data-photo-flight] > div").style.transform).toBe("translate(0px,0px)");
+  });
+
   it("leaves a round plate as the circle it was", async () => {
     show("/", card("20,200,100,100").replaceAll("radius:16px", "radius:50%"));
     tap();

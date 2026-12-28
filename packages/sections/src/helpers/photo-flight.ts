@@ -9,7 +9,7 @@
 
 import { motionSpeed } from "./motion-speed";
 import { sheetFor } from "./photo-light";
-import { meet, pose, shotOf, type Box, type Pose, type Shot } from "./photo-shot";
+import { meet, pose, shotOf, wholeOf, type Box, type Pose, type Shot } from "./photo-shot";
 
 const PRODUCT = 'a[href*="/products/"]';
 /** What a card may carry inside its link that does not open the product. */
@@ -125,7 +125,7 @@ export function watchPhotos(): () => void {
     flight = { copy, sheet, home, course, photo, end };
     fade.finished.then(end, () => {});
 
-    const start = photo.getBoundingClientRect();
+    const start = wholeOf(photo, copy);
     let last = { top: start.top, scroll: scrollY };
     let kept = 0;
     let aside = 0;
@@ -138,9 +138,10 @@ export function watchPhotos(): () => void {
       }
       if (Number(fade.currentTime) >= ms * GIVE_WAY) photo.style.visibility = "";
       // When the page shifts by itself, the copy keeps its place on the screen and makes up for the shift on the way.
-      // A photo that changes its size has not shifted: its card zooms it under the mouse.
-      const { left, top, width } = photo.getBoundingClientRect();
-      if (Math.abs(width - start.width) < 1) {
+      // A photo that changes its size has not shifted: its card zooms it under the mouse. Nor has one whose box does,
+      // round a picture that stays where it is: it takes its shape once it has loaded.
+      const { left, right, top } = wholeOf(photo, copy);
+      if (Math.abs(right - left - (start.right - start.left)) < 1) {
         const scrolled = scrollY - last.scroll;
         if (Math.abs(top - last.top + scrolled) > 1) {
           kept += scrolled;
