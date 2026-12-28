@@ -12,6 +12,7 @@
    "name_en": "Phones",
    "goods": [
     "t2_volt/volt-phone",
+    "t2_volt/volt-phone-night",
     "t2_volt/volt-tablet"
    ]
   },
@@ -110,6 +111,11 @@
       "type": "bento_links",
       "enabled": true,
       "base": {
+       "heading_i18n": {
+        "ar": "شتدوّر؟",
+        "en": "What are you after?",
+        "ku": "بەدوای چیدا دەگەڕێیت؟"
+       },
        "items": [
         {
          "label_i18n": {
@@ -143,7 +149,8 @@
          "href": "/categories/accessories",
          "image_url": ""
         }
-       ]
+       ],
+       "wallpaper_url": ""
       }
      },
      {
@@ -302,7 +309,8 @@
       "base": {
        "layout": "axes",
        "show_oos": true,
-       "low_stock_threshold": 3
+       "low_stock_threshold": 3,
+       "colour_photos": true
       }
      },
      {
@@ -347,6 +355,24 @@
      },
      {
       "id": "product-6",
+      "type": "spec_compare",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "قارنه ويا غيره",
+        "en": "Compare it",
+        "ku": "بەراوردی بکە"
+       },
+       "subheading_i18n": {
+        "ar": "حطهم جنب بعض وشوف الفرق",
+        "en": "Put them side by side and see",
+        "ku": "بیانخە تەنیشت یەک و جیاوازییەکە ببینە"
+       },
+       "product_ids": []
+      }
+     },
+     {
+      "id": "product-7",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -389,24 +415,6 @@
        ],
        "layout": "quiet",
        "column": true
-      }
-     },
-     {
-      "id": "product-7",
-      "type": "spec_compare",
-      "enabled": true,
-      "base": {
-       "heading_i18n": {
-        "ar": "قارنه ويا غيره",
-        "en": "Compare it",
-        "ku": "بەراوردی بکە"
-       },
-       "subheading_i18n": {
-        "ar": "حطهم جنب بعض وشوف الفرق",
-        "en": "Put them side by side and see",
-        "ku": "بیانخە تەنیشت یەک و جیاوازییەکە ببینە"
-       },
-       "product_ids": []
       }
      },
      {

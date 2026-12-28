@@ -289,11 +289,24 @@
       "base": {
        "layout": "axes",
        "show_oos": true,
-       "low_stock_threshold": 3
+       "low_stock_threshold": 3,
+       "colour_photos": true
       }
      },
      {
       "id": "product-4",
+      "type": "works_on",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "يشتغل على",
+        "en": "Works on",
+        "ku": "کار دەکات لەسەر"
+       }
+      }
+     },
+     {
+      "id": "product-5",
       "type": "pdp_add_to_cart",
       "enabled": true,
       "base": {
@@ -318,7 +331,7 @@
       }
      },
      {
-      "id": "product-5",
+      "id": "product-6",
       "type": "product_facts",
       "enabled": true,
       "base": {
@@ -333,7 +346,7 @@
       }
      },
      {
-      "id": "product-6",
+      "id": "product-7",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -379,7 +392,7 @@
       }
      },
      {
-      "id": "product-7",
+      "id": "product-8",
       "type": "product_grid",
       "enabled": true,
       "base": {

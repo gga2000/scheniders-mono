@@ -334,11 +334,29 @@
       "base": {
        "layout": "axes",
        "show_oos": true,
-       "low_stock_threshold": 3
+       "low_stock_threshold": 3,
+       "colour_photos": true
       }
      },
      {
       "id": "product-4",
+      "type": "car_check",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "يركب على سيارتك؟",
+        "en": "Does it fit your car?",
+        "ku": "بۆ ئۆتۆمبێلەکەت دەگونجێت؟"
+       },
+       "cta_label_i18n": {
+        "ar": "اسألنا على واتساب",
+        "en": "Ask us on WhatsApp",
+        "ku": "لە واتسئاپ لێمان بپرسە"
+       }
+      }
+     },
+     {
+      "id": "product-5",
       "type": "pdp_add_to_cart",
       "enabled": true,
       "base": {
@@ -359,23 +377,6 @@
         "ar": "تدفع لما تستلم",
         "en": "Pay when it reaches you",
         "ku": "پارە لە کاتی وەرگرتن دەدەیت"
-       }
-      }
-     },
-     {
-      "id": "product-5",
-      "type": "car_check",
-      "enabled": true,
-      "base": {
-       "heading_i18n": {
-        "ar": "يركب على سيارتك؟",
-        "en": "Does it fit your car?",
-        "ku": "بۆ ئۆتۆمبێلەکەت دەگونجێت؟"
-       },
-       "cta_label_i18n": {
-        "ar": "اسألنا على واتساب",
-        "en": "Ask us on WhatsApp",
-        "ku": "لە واتسئاپ لێمان بپرسە"
        }
       }
      },

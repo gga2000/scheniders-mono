@@ -119,6 +119,8 @@
        },
        "show_scene": true,
        "image_url": "",
+       "door_photos": true,
+       "product_ids": [],
        "cta_label_i18n": {
         "ar": "شوف الأجهزة",
         "en": "See the appliances",
@@ -344,7 +346,8 @@
       "base": {
        "layout": "axes",
        "show_oos": true,
-       "low_stock_threshold": 3
+       "low_stock_threshold": 3,
+       "colour_photos": true
       }
      },
      {
@@ -389,6 +392,18 @@
      },
      {
       "id": "product-6",
+      "type": "product_size",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "شكد ياخذ مكان؟",
+        "en": "How much room it takes",
+        "ku": "چەند شوێن دەگرێت؟"
+       }
+      }
+     },
+     {
+      "id": "product-7",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -431,18 +446,6 @@
        ],
        "layout": "quiet",
        "column": true
-      }
-     },
-     {
-      "id": "product-7",
-      "type": "product_size",
-      "enabled": true,
-      "base": {
-       "heading_i18n": {
-        "ar": "شكد ياخذ مكان؟",
-        "en": "How much room it takes",
-        "ku": "چەند شوێن دەگرێت؟"
-       }
       }
      },
      {

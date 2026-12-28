@@ -117,6 +117,8 @@
        },
        "show_scene": true,
        "light_strip": true,
+       "light_shop": true,
+       "screen_name": true,
        "image_url": "",
        "cta_label_i18n": {
         "ar": "ركّب مكتبك",
@@ -336,7 +338,8 @@
       "base": {
        "layout": "axes",
        "show_oos": true,
-       "low_stock_threshold": 3
+       "low_stock_threshold": 3,
+       "colour_photos": true
       }
      },
      {
@@ -366,6 +369,19 @@
      },
      {
       "id": "product-5",
+      "type": "desk_row",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "كمّل مكتبك",
+        "en": "Finish your desk",
+        "ku": "مێزەکەت تەواو بکە"
+       },
+       "product_ids": []
+      }
+     },
+     {
+      "id": "product-6",
       "type": "product_facts",
       "enabled": true,
       "base": {
@@ -380,7 +396,7 @@
       }
      },
      {
-      "id": "product-6",
+      "id": "product-7",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -426,7 +442,7 @@
       }
      },
      {
-      "id": "product-7",
+      "id": "product-8",
       "type": "product_grid",
       "enabled": true,
       "base": {
@@ -439,9 +455,9 @@
        "manual_product_ids": [],
        "pinned_product_ids": [],
        "heading_i18n": {
-        "ar": "يكمّل المكتب",
-        "en": "Goes on the same desk",
-        "ku": "مێزەکە تەواو دەکات"
+        "ar": "هم على الرف",
+        "en": "Also on the shelf",
+        "ku": "ئەمانەش لەسەر ڕەفن"
        },
        "enable_filters": false,
        "scribble_color": "butter",
