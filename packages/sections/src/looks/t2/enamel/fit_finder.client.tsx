@@ -8,7 +8,8 @@ import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
-import { cm, Piece } from "./piece";
+import { Piece } from "./piece";
+import { cm, CUPBOARD_CM, TALL_FROM_CM, WORKTOP_CM } from "./room";
 
 export interface FitItem {
   id: string;
@@ -27,6 +28,9 @@ const TEXT = {
   none: { ar: "ماكو شي يدخل بهالعرض", en: "Nothing fits this width", ku: "هیچ شتێک جێی نابێتەوە" },
 } as const;
 
+/** Cupboards that have closed up stand side against side, their worktops as one. */
+const CLOSED = -4.2;
+
 export function FitFinderClient({ items, locale, heading, sub }: { items: FitItem[]; locale: LocaleCode; heading: string; sub: string }) {
   const least = Math.max(10, Math.floor(items[items.length - 1].width / 5) * 5 - 5);
   const most = Math.min(110, Math.ceil(items[0].width / 5) * 5 + 10);
@@ -35,12 +39,14 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
   const say = (k: keyof typeof TEXT) => TEXT[k][locale] ?? TEXT[k].ar;
   const fits = items.filter((i) => i.width <= space);
   const shown = fits.find((i) => i.id === picked) ?? fits[0];
-  const tallest = Math.min(200, Math.max(...items.map((i) => i.height)));
+  /** The small ones stand on the worktop, once the cupboards have closed up. */
+  const onTop = shown !== undefined && shown.height < TALL_FROM_CM;
+  const view = Math.min(230, Math.max(...items.map((i) => i.height + (i.height < TALL_FROM_CM ? CUPBOARD_CM : 0))) + 14);
 
   return (
     <section
       className={cn(
-        "en-kitchen mt-16 overflow-hidden bg-bk-surface-alt pt-12 text-bk-ink [--tile:calc(var(--cm)*20)] lg:mt-28 lg:grid lg:grid-cols-[minmax(400px,1fr)_1.7fr] lg:grid-rows-[1fr_auto_auto_1fr] lg:pt-0 lg:[--cm:min(4.1px,.46svh)]",
+        "en-kitchen mt-16 overflow-hidden bg-bk-surface-alt pt-12 text-bk-ink lg:mt-28 lg:grid lg:grid-cols-[minmax(400px,1fr)_1.7fr] lg:grid-rows-[1fr_auto_auto_1fr] lg:pt-0 lg:[--cm:min(4.1px,.46svh)]",
         flow(locale),
       )}
     >
@@ -74,27 +80,27 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
           />
         </label>
       </div>
-      <div className="lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-end">
-        <div className="en-wall relative mt-4 flex items-end justify-center [direction:ltr] lg:mt-0 lg:pt-16">
-          <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
-          <div
-            className="en-recess relative shrink-0 transition-[width] duration-150 motion-reduce:transition-none"
-            style={{ width: cm(space), height: cm(tallest + 8) }}
+      <div
+        className="en-fit mt-4 [--sun:64%] [direction:ltr] lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0 lg:self-end"
+        style={{ ["--view" as string]: view, ["--gap" as string]: onTop ? CLOSED : space }}
+      >
+        <div className="en-tiles" aria-hidden="true" />
+        <span className="en-shade" aria-hidden="true" />
+        <span className="en-run" data-side="left" aria-hidden="true" />
+        <span className="en-run" data-side="right" aria-hidden="true" />
+        <div className="en-ground" aria-hidden="true" />
+        <span className="en-tape" aria-hidden="true" style={{ width: cm(space), bottom: onTop ? `calc(var(--floor) + ${cm(CUPBOARD_CM - 7.8)})` : "calc(var(--floor) - 27px)" }} />
+        {shown ? (
+          <StoreLink
+            key={shown.id}
+            href={shown.href}
+            aria-label={shown.name}
+            className="absolute inset-x-0 mx-auto block w-fit motion-safe:animate-[en-stand_.35s_ease-out_both]"
+            style={{ bottom: onTop ? `calc(var(--floor) + ${cm(WORKTOP_CM)})` : "var(--floor)" }}
           >
-            {shown ? (
-              <StoreLink
-                key={shown.id}
-                href={shown.href}
-                aria-label={shown.name}
-                className={cn("absolute inset-x-0 bottom-0 mx-auto block w-fit motion-safe:animate-[en-stand_.35s_ease-out_both]", isCutOut(shown.image) && "mix-blend-multiply")}
-              >
-                <Piece src={shown.image} width={shown.width} height={shown.height} sizes="360px" />
-              </StoreLink>
-            ) : null}
-          </div>
-          <span aria-hidden="true" className="en-door h-[calc(var(--cm)*88)] flex-1 border-t-[10px] border-bk-primary !bg-bk-surface" />
-        </div>
-        <div className="en-floor h-[44px] border-t-[3px] border-bk-primary" aria-hidden="true" />
+            <Piece src={shown.image} width={shown.width} height={shown.height} sizes="360px" />
+          </StoreLink>
+        ) : null}
       </div>
       <div className="bg-bk-surface py-6 lg:row-start-3 lg:bg-transparent lg:px-6 lg:pt-3">
         {shown ? (

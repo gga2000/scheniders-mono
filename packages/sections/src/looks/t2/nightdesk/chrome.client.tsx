@@ -10,7 +10,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
@@ -23,7 +23,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
   return (
-    <header className={cn("relative transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface/95", flow(locale))}>
+    <header data-bare={bare || undefined} className={cn("relative transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface/95", flow(locale))}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
       <style href="bk-t2-nightdesk" precedence="bk-sections">
         {NIGHT_CSS}
@@ -99,17 +99,17 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
   const { locale } = f;
   return (
     <footer className={cn("relative mt-16 overflow-hidden bg-bk-primary text-bk-on-primary", flow(locale))}>
-      <div className="relative mx-auto flex max-w-[96rem] gap-6 px-5 pb-10 pt-14 lg:gap-14 lg:px-10 lg:pb-16">
+      <div className="relative mx-auto flex max-w-[96rem] gap-6 px-5 pb-7 pt-9 lg:gap-14 lg:px-10 lg:pb-16 lg:pt-14">
         <div className="min-w-0 flex-1">
           <p translate="no" className="break-words font-bk-display text-[clamp(52px,17vw,180px)] font-bold leading-[1.1]">
             {f.name}
           </p>
           {f.tagline && (
-            <p data-i18n-field="tagline_i18n" className="mt-2 max-w-md font-bk-body text-[17px] leading-relaxed">
+            <p data-i18n-field="tagline_i18n" className="mt-1 max-w-md font-bk-body text-[16px] leading-relaxed lg:mt-2 lg:text-[17px]">
               {f.tagline}
             </p>
           )}
-          <p className="mt-6 flex flex-wrap gap-x-8 gap-y-1">
+          <p className="mt-3 flex flex-wrap gap-x-8 gap-y-1 lg:mt-6">
             {f.whatsapp && (
               <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center border-b-2 border-current font-bk-display text-[24px] font-semibold">
                 {t2String("whatsapp", locale)}
@@ -121,21 +121,11 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
               </a>
             )}
           </p>
-          <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-            {f.columns.map((c) => (
-              <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
-                <p className="font-bk-body text-[13px]">{c.heading}</p>
-                {c.links.map((l) => (
-                  <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">
-                    {l.label}
-                  </StoreLink>
-                ))}
-              </nav>
-            ))}
+          <FootLinks facts={f} className="mt-7 lg:mt-10" headingClassName="font-bk-body text-[13px]" linkClassName="underline-offset-4 hover:underline">
             <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
-          </div>
+          </FootLinks>
           <Newsletter props={props} ctx={ctx} />
-          <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
+          <p className="mt-5 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] lg:mt-10">
             <span>{f.rights}</span>
             {f.cod && <span>{t2String("cod", locale)}</span>}
           </p>

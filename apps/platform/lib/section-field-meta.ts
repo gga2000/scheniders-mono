@@ -217,6 +217,16 @@ const SECTION_FIELD_META: Record<string, Record<string, SectionFieldWords>> = {
     ...LOOK_SECTION_FIELDS,
     // Generic labels cover the common catalog; a section gets its own
     // entry where its field needs saying in its own words.
+    pdp_add_to_cart: {
+        note: {
+            label: { en: "Line under the button", ar: "سطر جوّه الزر", ku: "دێڕی ژێر دوگمەکە" },
+            help: {
+                en: "One short line, such as how the order is paid.",
+                ar: "سطر قصير، مثل طريقة الدفع.",
+                ku: "دێڕێکی کورت، وەک شێوازی پارەدان.",
+            },
+        },
+    },
     delivery_promise: {
         // The card's own times, in the words Delivery fees' times are named.
         own_baghdad_hours: { label: STRINGS.advanced_chrome.ship_time_baghdad_hours },

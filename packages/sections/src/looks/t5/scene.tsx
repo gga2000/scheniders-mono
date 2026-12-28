@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 import { getImageProps } from "next/image";
 import { isOptimizableImageHost } from "../../helpers/image";
 
-/** From this width on, a scene takes its computer layout. */
+/** From this width on, a scene takes its computer layout, unless it says otherwise. */
 const WIDE = "(min-width:760px)";
 
 const FILL: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
@@ -21,6 +21,8 @@ interface ArtProps {
   tall: string;
   /** Left out, the tall photo serves computers too. */
   wide?: string;
+  /** When the wide photo takes over. */
+  when?: string;
   /** The part of the screen's width it takes, in vw: on a phone, on a computer. */
   vw?: readonly [phone: number, computer: number];
   className?: string;
@@ -30,12 +32,12 @@ interface ArtProps {
 }
 
 /** A piece of a scene. Its place comes from the scene's own CSS. */
-export function Art({ tall, wide, vw = [100, 100], className, style, eager = false }: ArtProps) {
+export function Art({ tall, wide, when = WIDE, vw = [100, 100], className, style, eager = false }: ArtProps) {
   const computer = wide && wide !== tall ? sourceOf(wide, `${vw[1]}vw`) : null;
-  const phone = sourceOf(tall, computer ? `${vw[0]}vw` : `${WIDE} ${vw[1]}vw, ${vw[0]}vw`);
+  const phone = sourceOf(tall, computer ? `${vw[0]}vw` : `${when} ${vw[1]}vw, ${vw[0]}vw`);
   return (
     <picture>
-      {computer && <source media={WIDE} srcSet={computer.srcSet ?? computer.src} sizes={computer.sizes} />}
+      {computer && <source media={when} srcSet={computer.srcSet ?? computer.src} sizes={computer.sizes} />}
       <img
         {...phone}
         alt=""

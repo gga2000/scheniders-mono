@@ -72,7 +72,7 @@ export function SpecCompareClient({
     .slice(0, 8);
 
   return (
-    <section className={cn("px-2 py-1.5 lg:px-4 lg:py-2", flow(locale))}>
+    <section id="compare" className={cn("scroll-mt-20 px-2 py-1.5 lg:px-4 lg:py-2", flow(locale))}>
       <div className="mx-auto max-w-[92rem] overflow-hidden rounded-[28px] bg-bk-surface-alt lg:grid lg:grid-cols-[1fr_1.7fr]">
         <div className="p-5 pb-2 pt-7 lg:flex lg:flex-col lg:justify-between lg:bg-bk-ink lg:p-12 lg:text-bk-surface">
           <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[34px] font-bold leading-[1.25] lg:text-[84px]">
@@ -125,7 +125,7 @@ export function SpecCompareClient({
                       <bdi>{s?.value ?? "–"}</bdi>
                       {bars && (
                         <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-bk-ink/10 lg:h-2.5">
-                          <span className={cn("block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none", bars[i] === 100 ? "bg-bk-primary text-bk-on-primary" : "bg-bk-ink")} style={{ width: `${bars[i]}%` }} />
+                          <span className={cn("block h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none", i === 0 ? "bg-bk-primary" : "bg-bk-ink")} style={{ width: `${bars[i]}%` }} />
                         </span>
                       )}
                     </dd>

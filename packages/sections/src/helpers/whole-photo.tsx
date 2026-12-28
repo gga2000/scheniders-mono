@@ -6,7 +6,8 @@
 // edges of the box, as if the photo had been taken for it. For photos a shop
 // took itself, which come in every shape and with a ground of their own.
 //
-// It goes in a `relative overflow-hidden` box, like a `fill` image.
+// It goes in a `relative` box, like a `fill` image, and is cut at its edges:
+// a photo that may lose a little is drawn larger than the box.
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -84,7 +85,8 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
   const photo = useRef<HTMLImageElement>(null);
   const measure = useCallback(() => {
     const img = photo.current;
-    if (!img || !(img.naturalHeight > 0 && img.clientHeight > 0)) return;
+    // A photo knows its shape before all of it has come, but its edges cannot be read until then.
+    if (!img?.complete || !(img.naturalHeight > 0 && img.clientHeight > 0)) return;
     const next = freeEdges(img.naturalWidth / img.naturalHeight, img.clientWidth / img.clientHeight, crop);
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
   }, [crop]);
@@ -103,7 +105,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
   const zoom = free ? free.zoom : free === undefined ? zoomFor(crop) : 1;
 
   return (
-    <>
+    <span className="absolute inset-0 overflow-hidden">
       {free &&
         (["start", "end"] as const).map((end) => (
           <canvas
@@ -137,6 +139,6 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
           ...(zoom > 1 ? { transform: `scale(${zoom})` } : {}),
         }}
       />
-    </>
+    </span>
   );
 }

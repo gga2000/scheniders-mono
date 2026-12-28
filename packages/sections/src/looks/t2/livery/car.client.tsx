@@ -5,20 +5,21 @@
 // products that fit it, on a product page whether this one does. What the
 // lists do not say is a WhatsApp question to the shop, never a "no".
 
-import { useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { askCarFits, carLabel, carYears, readCarFits, suggestCars, writeCarFits, type CarFits } from "@scheniders/shared/car-fit";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { buzz, useStill } from "../../t5/press";
 import { T2Icon } from "../icons";
 import { flow, latinDigits } from "../kit";
 import { Pic } from "../pic";
 import { FitSign, PricePlate } from "./plate";
-import { useCar, type Car } from "./use-car";
+import { sayCar, useCar, type Car } from "./use-car";
 
 const TEXT = {
   car: { ar: "سيارتك", en: "Your car", ku: "ئۆتۆمبێلەکەت" },
-  car_hint: { ar: "كيا سبورتج", en: "Kia Sportage", ku: "کیا سپۆرتاج" },
+  car_hint: { ar: "مثلاً كيا سبورتج", en: "Like Kia Sportage", ku: "وەک کیا سپۆرتاج" },
   year: { ar: "الموديل", en: "Year", ku: "مۆدێل" },
   search: { ar: "دوّر بالمتجر", en: "Search the shop", ku: "لە فرۆشگا بگەڕێ" },
   ask_shop: { ar: "هلو، سيارتي {car}. شنو عندكم يركب عليها؟", en: "Hello, my car is a {car}. What do you have that fits it?", ku: "سڵاو، ئۆتۆمبێلەکەم {car}ە. چیتان هەیە بۆی بگونجێت؟" },
@@ -43,63 +44,107 @@ function say(k: keyof typeof TEXT, l: LocaleCode, vars: Record<string, string> =
 const written = (car: Car, locale: LocaleCode): string => (car.name.trim() ? `${carLabel(car.name, locale)} ${car.year}`.trim() : "");
 
 const OFFERED = 6;
+/** Like the two blinks of the car's lights. */
+const UNLOCKED = [18, 60, 18];
+
+const FIELD = "w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.35] text-bk-ink outline-none placeholder:text-bk-ink/35 lg:text-[34px]";
+const FIELD_NAME = "block font-bk-body text-[13px] font-medium leading-[1.4] text-bk-ink-soft lg:text-[14px]";
 
 function Plate({
   own,
-  first = false,
   locale,
   nameRef,
 }: {
   /** The shop's cars, offered before the common ones. */
   own: string[];
-  /** Offers a few before anything is typed, on one line at most. */
-  first?: boolean;
   locale: LocaleCode;
-  nameRef?: RefObject<HTMLInputElement | null>;
+  nameRef: RefObject<HTMLInputElement | null>;
 }) {
   const [car, save] = useCar();
+  // "" = the list is open on the best known cars; null = it is closed.
+  const [typed, setTyped] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement | null>(null);
+  /** The car as it was last said: a name that is left unchanged is not said again. */
+  const said = useRef("");
   const name = car.name.trim();
-  const offered = name || first ? suggestCars(name, locale, OFFERED, own) : [];
+  const offered = typed === null ? [] : suggestCars(typed, locale, OFFERED + 1, own).filter((c) => c !== name).slice(0, OFFERED);
+
+  const tell = (next: Car) => {
+    said.current = next.name.trim();
+    sayCar(next);
+  };
+  const write = (value: string) => {
+    const next = { ...car, name: value };
+    save(next);
+    setTyped(value.trim());
+    if (!value.trim()) tell(next);
+  };
+  const pick = (value: string) => {
+    const next = { ...car, name: value };
+    save(next);
+    tell(next);
+    buzz(UNLOCKED);
+    setTyped(null);
+    nameRef.current?.blur();
+  };
+  const leave = (e: FocusEvent) => {
+    if (e.relatedTarget instanceof Node && list.current?.contains(e.relatedTarget)) return;
+    // The list is already closed when a car was picked from it.
+    if (typed !== null && name !== said.current) tell(car);
+    setTyped(null);
+  };
+
   return (
-    <div className="space-y-2.5">
-      <div className="lv-plate flex items-stretch overflow-hidden !rounded-2xl">
-        <span aria-hidden="true" className="w-3.5 bg-bk-primary" />
-        <label className="min-w-0 flex-1 px-4 py-2.5">
-          <span className="block font-bk-body text-[12.5px] font-medium text-bk-ink-soft">{say("car", locale)}</span>
+    <div className="relative">
+      <div className="lv-plate lv-mine flex h-[84px] items-stretch overflow-hidden lg:h-[100px]">
+        <span aria-hidden="true" className="w-4 bg-bk-primary lg:w-5" />
+        <label className="flex min-w-0 flex-1 cursor-text flex-col justify-center px-4">
+          <span className={FIELD_NAME}>{say("car", locale)}</span>
           <input
             ref={nameRef}
             type="text"
             value={car.name}
             maxLength={40}
             autoComplete="off"
-            enterKeyHint="next"
+            enterKeyHint="done"
             placeholder={say("car_hint", locale)}
-            onChange={(e) => save({ ...car, name: e.target.value })}
-            className="w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.35] text-bk-ink outline-none placeholder:text-bk-ink/30 lg:text-[36px]"
+            onFocus={(e) => {
+              said.current = name;
+              setTyped("");
+              e.target.select();
+            }}
+            onBlur={leave}
+            onChange={(e) => write(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className={cn(FIELD, "placeholder:text-[20px] placeholder:font-bold lg:placeholder:text-[26px]")}
           />
         </label>
-        <label className="w-[104px] shrink-0 border-s-[2.5px] border-bk-ink px-3 py-2.5 lg:w-[140px]">
-          <span className="block font-bk-body text-[12.5px] font-medium text-bk-ink-soft">{say("year", locale)}</span>
+        <label className="flex w-[104px] shrink-0 cursor-text flex-col justify-center border-s-[2.5px] border-bk-ink px-3 lg:w-[136px] lg:px-4">
+          <span className={FIELD_NAME}>{say("year", locale)}</span>
           <input
             type="text"
             inputMode="numeric"
             value={car.year}
             maxLength={4}
             autoComplete="off"
+            enterKeyHint="done"
             placeholder="2021"
             onChange={(e) => save({ ...car, year: latinDigits(e.target.value).replace(/\D/g, "") })}
-            className="w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.35] tabular-nums text-bk-ink outline-none placeholder:text-bk-ink/30 lg:text-[36px]"
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className={cn(FIELD, "tabular-nums placeholder:text-[22px] placeholder:font-bold lg:placeholder:text-[28px]")}
           />
         </label>
       </div>
-      {offered.length > 0 && !offered.includes(name) && (
-        <ul className={cn("-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0", first && "max-lg:[@media(max-height:600px)]:hidden lg:h-11 lg:overflow-hidden")}>
+      {offered.length > 0 && (
+        <ul ref={list} onBlur={leave} className="absolute inset-x-0 top-full z-10 mt-2 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-1.5 rounded-[20px] bg-bk-surface-alt p-2 shadow-[0_28px_56px_-18px_rgb(0_0_0/.55),0_0_0_1px_rgb(0_0_0/.06)]">
           {offered.map((c) => (
-            <li key={c} className="shrink-0">
+            <li key={c}>
               <button
                 type="button"
-                onClick={() => save({ ...car, name: c })}
-                className="min-h-11 rounded-xl bg-bk-surface-alt px-4 font-bk-body text-[15px] font-bold text-bk-ink transition-transform duration-bk-fast active:scale-95 motion-reduce:transition-none"
+                // The field keeps the keyboard until the tap has landed.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(c)}
+                className="flex min-h-12 w-full items-center rounded-xl bg-bk-surface/50 px-4 text-start font-bk-body text-[16px] font-bold leading-snug text-bk-ink transition-colors duration-bk-fast hover:bg-bk-surface active:bg-bk-surface"
               >
                 <bdi>{c}</bdi>
               </button>
@@ -111,14 +156,14 @@ function Plate({
   );
 }
 
-const ACT = "flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl px-6 font-bk-display text-[19px] font-extrabold transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none";
+const ACT = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-[min(24px,5.5vw)] font-bk-display text-[length:clamp(16px,5.1vw,20px)] font-extrabold transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none lg:min-h-16 lg:text-[22px]";
 const FIRST = "bg-bk-primary text-bk-on-primary";
 const SECOND = "bg-bk-surface-alt text-bk-ink";
 
 const chat = (whatsapp: string, text: string) => ({ href: `${whatsapp}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener noreferrer" });
 
 function Arrow({ locale }: { locale: LocaleCode }) {
-  return <T2Icon name={locale === "en" ? "forward" : "back"} />;
+  return <T2Icon name={locale === "en" ? "forward" : "back"} className="ms-auto h-5 w-5 shrink-0" />;
 }
 
 /* ── The top of the shop ───────────────────────────────────────────── */
@@ -188,6 +233,7 @@ export function CarHome({
   search: boolean;
 }) {
   const [car] = useCar();
+  const still = useStill();
   const nameRef = useRef<HTMLInputElement | null>(null);
   const foundRef = useRef<HTMLDivElement | null>(null);
   const read = useMemo(() => products.flatMap((p) => { const fits = readCarFits(p.cars); return fits ? [{ ...p, fits }] : []; }), [products]);
@@ -200,42 +246,46 @@ export function CarHome({
   const lookUp = typed ? `/search?q=${encodeURIComponent(carLabel(typed, locale))}` : "/search";
   const label = (
     <>
-      {cta}
+      <span data-i18n-field="cta_label_i18n">{cta}</span>
+      {found.length > 0 && (
+        <bdi key={mine} className="lv-count grid h-8 min-w-8 place-items-center rounded-[10px] px-2 text-[18px] font-black leading-none tabular-nums lg:h-9 lg:min-w-9">{found.length}</bdi>
+      )}
       <Arrow locale={locale} />
     </>
   );
   return (
     <div className={flow(locale)}>
-      <div className="space-y-2.5 lg:me-auto lg:max-w-3xl">
-        <Plate own={own} first locale={locale} nameRef={nameRef} />
-        <div className={cn("grid gap-2.5", search && "sm:grid-cols-2")}>
-          {!typed || found.length > 0 ? (
-            // No car yet: the button takes the shopper to the plate. With one: to what fits it.
-            <button
-              type="button"
-              onClick={() => (typed ? foundRef.current?.scrollIntoView({ block: "center" }) : nameRef.current?.focus())}
-              className={cn(ACT, FIRST)}
-            >
-              {label}
-            </button>
-          ) : whatsapp ? (
-            <a {...chat(whatsapp, ask)} className={cn(ACT, FIRST)}>
-              {label}
-            </a>
-          ) : (
-            <StoreLink href={lookUp} className={cn(ACT, FIRST)}>
-              {label}
-            </StoreLink>
-          )}
-          {search && (
-            <StoreLink href={lookUp} className={cn(ACT, SECOND)}>
-              {say("search", locale)}
-              <T2Icon name="search" />
-            </StoreLink>
-          )}
+      <div className="lv-ask relative z-[2] mx-auto -mt-16 max-w-[96rem] px-4 lg:-mt-24 lg:px-10">
+        <div className="lg:me-auto lg:max-w-3xl">
+          <Plate own={own} locale={locale} nameRef={nameRef} />
+          <div className="mt-2.5 flex gap-2.5 lg:mt-3">
+            {!typed || found.length > 0 ? (
+              // No car yet: the button takes the shopper to the plate. With one: to what fits it.
+              <button
+                type="button"
+                onClick={() => (typed ? foundRef.current?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" }) : nameRef.current?.focus())}
+                className={cn(ACT, FIRST)}
+              >
+                {label}
+              </button>
+            ) : whatsapp ? (
+              <a {...chat(whatsapp, ask)} className={cn(ACT, FIRST)}>
+                {label}
+              </a>
+            ) : (
+              <StoreLink href={lookUp} className={cn(ACT, FIRST)}>
+                {label}
+              </StoreLink>
+            )}
+            {search && (
+              <StoreLink href={lookUp} aria-label={say("search", locale)} className={cn("grid w-[60px] shrink-0 place-items-center rounded-2xl lg:w-16", SECOND)}>
+                <T2Icon name="search" className="h-6 w-6" />
+              </StoreLink>
+            )}
+          </div>
         </div>
       </div>
-      <div ref={foundRef} data-car-found={found.length > 0 || undefined} className="scroll-mt-24">
+      <div ref={foundRef} data-car-found={found.length > 0 || undefined} className="mx-auto max-w-[96rem] scroll-mt-12 px-4 lg:scroll-mt-16 lg:px-10">
         <div role="status">
           {found.length > 0 && (
             <h2 className="mb-4 mt-8 font-bk-display text-[clamp(28px,8vw,52px)] font-black leading-[1.15] text-bk-ink">
@@ -244,7 +294,7 @@ export function CarHome({
           )}
         </div>
         {found.length > 0 && (
-          <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:mx-0 lg:gap-4 lg:px-0">
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:gap-4 lg:px-0">
             {found.slice(0, 12).map(({ product, note, rank }, i) => (
               <li
                 key={product.id}
@@ -323,15 +373,17 @@ export function CarCheck({
   const fits = useMemo(() => readCarFits(cars), [cars]);
   const own = useMemo(() => (fits && fits !== "all" ? fits.map((f) => f.car) : []), [fits]);
   const typed = car.name.trim();
-  const sure = Boolean(fits && typed && askCarFits(fits, car).is === "fits");
+  const answer = fits && typed ? askCarFits(fits, car).is : null;
   const label = (
     <>
-      {cta}
+      <span data-i18n-field="cta_label_i18n">{cta}</span>
       <Arrow locale={locale} />
     </>
   );
-  // Once the list has said yes, asking is the smaller thing to do.
-  const act = cn(ACT, sure ? "bg-bk-surface-alt text-bk-ink" : FIRST);
+  // The page's own button is the loud one. Asking is as loud only once the
+  // shopper has written their car and the list has nothing to say to it.
+  const unanswered = typed !== "" && (!fits || answer === "not_listed" || answer === "other_years");
+  const act = cn(ACT, unanswered ? FIRST : SECOND);
   return (
     <div className={cn("space-y-2.5", flow(locale))}>
       <Plate own={own} locale={locale} nameRef={nameRef} />

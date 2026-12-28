@@ -1,6 +1,7 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
-import { behindHeader, CUT_OUT, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { FILLS_BOX } from "../kit";
+import { behindHeader, FOOT_UNDER_PROMISES, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large panel, four small ones, then a lying one between them. */
@@ -30,7 +31,7 @@ export const LIVERY_WALL: Rhythm = {
 const LARGE = `
 & .lv-stripes{display:block}
 & .lv-photo{border-radius:20px}
-& .lv-name{-webkit-line-clamp:3;padding-bottom:.14em;font-weight:900;line-height:1.15}
+& .lv-name{-webkit-line-clamp:3;padding-bottom:.14em;font-weight:900;line-height:1.24}
 & .lv-put{position:relative;inset:auto}
 & .lv-add{width:auto;padding-inline:1.6em}
 & .lv-add>span{display:inline}`;
@@ -83,10 +84,50 @@ const WALL = wallCss(".lv-wall", LIVERY_WALL, {
   },
 });
 
+/** From here on the road has its wide photo, the car on one side of it and the
+ *  line with the plate on the other. */
+export const WIDE_ROAD = "(min-width:760px) and (orientation:landscape)";
+/** What the plate and the row under it take on a computer. */
+const ASK = 176;
+
+/** The car on the road, whole in every window: the photo (--pw wide, --ph high)
+ *  stands on the window's floor, the line fills the sky (--tw, --th) between the
+ *  header and the car, and the plate lies over the photo's lower edge. Numbers
+ *  with a dot are parts of the photo. What lies on it has colours of its own. */
+export const ROAD = `
+.lv-scene{--head:64px;--h:clamp(400px,calc(100svh - var(--t2-over,0px) - 106px),205vw);--pw:max(112vw,calc(.5464*var(--h)));--ph:calc(var(--pw)/.5464);--tw:calc(100vw - 36px);--th:calc(var(--h) - .615*var(--pw) - var(--head) - 22px)}
+[data-section-type="site_header"]:has(+main>:first-child .lv-scene) [data-bare]{--bk-ink:#0a1b33;--bk-surface:#fff}
+.lv-window{position:relative;height:var(--h);overflow:hidden}
+.lv-shot{position:absolute;bottom:0;left:calc(50% - var(--pw)/2);width:var(--pw);height:var(--ph)}
+.lv-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lv-lamps{opacity:0;transition:opacity .35s ease-out}
+.lv-lamps.is-lit{opacity:1}
+.lv-lamps img{object-fit:contain;object-position:50% 100%}
+.lv-car{position:absolute;bottom:calc(.14*var(--pw));left:calc(50% - .41*var(--pw));width:calc(.81*var(--pw));height:calc(.47*var(--pw))}
+.lv-say{position:absolute;top:var(--head);inset-inline:18px;height:var(--th);display:grid;align-content:center}
+.lv-say h1{font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead);color:#0a1b33}
+@media (min-width:1024px){.lv-scene{--head:80px}}
+@media ${WIDE_ROAD}{
+.lv-scene{--low:clamp(28px,5.5vh,64px);--side:24px;--h:clamp(430px,calc(100svh - var(--t2-over,0px)),75vw);--pw:100vw;--ph:75vw;--tw:calc(44vw - var(--side));--th:calc(var(--h) - var(--head) - max(.325*var(--ph),${ASK + 24}px + var(--low)))}
+.lv-say{inset-inline:var(--side) auto;width:var(--tw)}
+.lv-say h1{font-size:clamp(28px,${FILLS_BOX},260px)}
+.lv-scene .lv-ask{position:absolute;top:calc(var(--h) - ${ASK}px - var(--low));inset-inline-start:var(--side);width:min(var(--tw),720px);margin:0;padding:0}
+.lv-car{left:10.4%;bottom:calc(.075*var(--ph));width:43.6%;height:calc(.31*var(--ph))}
+.lv-mirror .lv-shot{scale:-1 1}
+.lv-mirror .lv-car{left:46%}
+}
+@media ${WIDE_ROAD} and (min-width:1024px){.lv-scene{--side:max(40px,calc(50vw - 48rem + 40px))}}
+`;
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const LIVERY_PARTS = `${behindHeader(".lv-open")}
-.lv-stripes{background:linear-gradient(90deg,var(--bk-secondary) 0 40%,transparent 40% 60%,var(--bk-secondary) 60%);rotate:22deg}
+.lv-stripes{rotate:22deg}
+.lv-stripes::before,.lv-stripes::after{content:"";position:absolute;inset-block:0;width:40%;background:var(--bk-secondary)}
+.lv-stripes::before{left:0}
+.lv-stripes::after{right:0}
 .lv-plate{background:var(--bk-surface-alt);border:2.5px solid var(--bk-ink);border-radius:12px;box-shadow:0 6px 14px -6px rgb(0 0 0/.45)}
+.lv-mine{border-radius:18px;box-shadow:inset 0 2px 0 rgb(255 255 255/.55),inset 0 -4px 0 rgb(0 0 0/.07),0 18px 30px -14px rgb(0 0 0/.6)}
+.lv-count{background:var(--bk-on-primary);color:var(--bk-primary)}
 .lv-sign{box-shadow:inset 0 0 0 4px var(--bk-success),inset 0 0 0 6px currentColor}
 .lv-sky::before{content:"";position:absolute;inset:0 0 -7rem;background:linear-gradient(to bottom,var(--bk-surface) calc(100% - 13rem),color-mix(in srgb,var(--bk-surface) 84%,transparent) calc(100% - 10.5rem),color-mix(in srgb,var(--bk-surface) 48%,transparent) calc(100% - 7rem),color-mix(in srgb,var(--bk-surface) 15%,transparent) calc(100% - 3.5rem),transparent)}
 .lv-road{background:var(--bk-ink);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
@@ -106,12 +147,11 @@ ${WALL}${moreTileCss(".lv-wall", { ground: "var(--bk-primary)", ink: "var(--bk-o
 /** The rest of the page, only in a store that wears this look. */
 export const LIVERY_CSS = `
 [data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:color-mix(in srgb,var(--bk-surface) 72%,var(--bk-surface-alt));--t2-corner:16px;--t2-button:16px;--t2-pick:12px;--t2-card:16px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:28px;--t2-thumb:14px;--t2-bar:80px;--t2-gap:20px}
-:has(>[data-section-type="shop_promises"]:last-child)+[data-section-type="site_footer"]>footer{margin-top:0}
+${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(36px,11vw,68px);line-height:1.12;font-weight:900}
-[data-pdp-info-plain] h1+div{margin-top:.75rem}
-[data-pdp-info-plain] h1+div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900}
-[data-section-type="pdp_gallery"] img${CUT_OUT}{mix-blend-mode:multiply}
+[data-pdp-info-plain]>div{margin-top:.75rem}
+[data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7.5vw,42px);font-weight:900}
 ${PRODUCT_PAGE_CSS}
 ${OPEN_ORDER_FORM}
 `;

@@ -92,7 +92,6 @@ export const enamelTemplate: StoreTemplate = {
             PROMISES(s, pack, "sign"),
         ],
         facts: "plate",
-        specsHeading: { ar: "مواصفاته", en: "Specifications", ku: "تایبەتمەندییەکان" },
         productExtra: [s("product_size")],
         related: { ar: "يفيدون بيتك هم", en: "Good at home too", ku: "ئەمانەش بۆ ماڵەکەت" },
     }),

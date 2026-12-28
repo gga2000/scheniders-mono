@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameWidth, wordWidth } from "./name-width";
+import { lineWidths, nameWidth, wordWidth } from "./name-width";
 
 describe("a name's width", () => {
   it("counts wide letters as wide and narrow ones as narrow", () => {
@@ -46,5 +46,28 @@ describe("one word's width", () => {
   });
   it("is never nothing", () => {
     expect(wordWidth("")).toBeGreaterThan(0);
+  });
+});
+
+describe("a title on one line, two, or more", () => {
+  it("is as wide as its words and the room between them", () => {
+    const [one] = lineWidths("الليل إلك", 1);
+    expect(one).toBeCloseTo(wordWidth("الليل") + wordWidth("إلك") + 0.24, 2);
+  });
+  it("takes the most even break its words allow", () => {
+    const words = ["The", "night", "is", "yours"].map(wordWidth);
+    const [, two, three, four, five] = lineWidths("The night is yours", 5);
+    expect(two).toBeCloseTo(Math.max(words[0] + words[1], words[2] + words[3]) + 0.24, 2);
+    expect(three).toBeCloseTo(Math.min(Math.max(words[0] + words[1] + 0.24, words[3]), Math.max(words[1] + words[2] + 0.24, words[3])), 2);
+    expect(four).toBeCloseTo(Math.max(...words), 2);
+    // No more lines than words.
+    expect(five).toBe(four);
+  });
+  it("never gets wider with one line more", () => {
+    const widths = lineWidths("إكسسوارات الكمبيوتر وكل شي يحتاجه مكتبك", 6);
+    expect([...widths].sort((a, b) => b - a)).toEqual(widths);
+  });
+  it("is never nothing", () => {
+    expect(Math.min(...lineWidths("", 3))).toBeGreaterThan(0);
   });
 });

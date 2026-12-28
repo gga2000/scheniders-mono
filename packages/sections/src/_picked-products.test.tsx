@@ -60,6 +60,7 @@ const product = (name: string): Product => ({
   image_url: `https://x.example/${name}.jpg`,
   stock_quantity: 5,
   category_id: "c1",
+  dimensions: { width_cm: 60, height_cm: 85, depth_cm: 60 },
   // The scenes that draw to size, or count by weight, read it off the product.
   feature_cards: [
     { title: "القدرة", body: "900 واط" },

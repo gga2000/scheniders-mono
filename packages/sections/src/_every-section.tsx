@@ -140,6 +140,7 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   spec_compare: deviceShop,
   setup_builder: deviceShop,
   fit_finder: deviceShop,
+  counter_shelf: deviceShop,
   job_picker: deviceShop,
   frame_numbers: measured("إطار 50-20-145", "إطار 54-18-145"),
   feed_days: measured("أكل بزازين 3 كغم", "أكل چلاب 15 كغم"),
@@ -213,6 +214,8 @@ export function drawInTestBrowser(): void {
     vi.stubGlobal("IntersectionObserver", Observer);
     vi.stubGlobal("ResizeObserver", Observer);
     HTMLMediaElement.prototype.play = async () => {};
+    HTMLImageElement.prototype.decode = async () => {};
+    Element.prototype.animate = () => new EventTarget() as Animation;
     Element.prototype.scrollTo = () => {};
     Element.prototype.scrollIntoView = () => {};
   });

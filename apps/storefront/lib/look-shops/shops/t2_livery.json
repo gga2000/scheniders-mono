@@ -115,6 +115,7 @@
         "en": "What do you drive?",
         "ku": "ئۆتۆمبێلت چییە؟"
        },
+       "show_scene": true,
        "image_url": "",
        "cta_label_i18n": {
         "ar": "شنو يركب عليها؟",
@@ -353,25 +354,16 @@
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
        "show_price_breaks": true,
-       "bar_shows_product": true
+       "bar_shows_product": true,
+       "note_i18n": {
+        "ar": "تدفع لما تستلم",
+        "en": "Pay when it reaches you",
+        "ku": "پارە لە کاتی وەرگرتن دەدەیت"
+       }
       }
      },
      {
       "id": "product-5",
-      "type": "product_facts",
-      "enabled": true,
-      "base": {
-       "heading_i18n": {
-        "ar": "المواصفات",
-        "en": "Specifications",
-        "ku": "تایبەتمەندییەکان"
-       },
-       "style": "tiles",
-       "show_description": true
-      }
-     },
-     {
-      "id": "product-6",
       "type": "car_check",
       "enabled": true,
       "base": {
@@ -385,6 +377,21 @@
         "en": "Ask us on WhatsApp",
         "ku": "لە واتسئاپ لێمان بپرسە"
        }
+      }
+     },
+     {
+      "id": "product-6",
+      "type": "product_facts",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "المواصفات",
+        "en": "Specifications",
+        "ku": "تایبەتمەندییەکان"
+       },
+       "style": "tiles",
+       "show_description": true,
+       "show_shortcuts": true
       }
      },
      {

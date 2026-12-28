@@ -145,7 +145,7 @@ const NIGHTDESK = set("t2_nightdesk", "desk", [
 
 const ENAMEL = set("t2_enamel", "home", [
   {
-    photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [70, 68, 140],
+    photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [60, 65, 176],
     descAr: "ثلاجة بشكل قديم وشغل جديد، وفريزرها من جوّه.",
     descEn: "An old shape that works like new, with the freezer inside.",
     facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],

@@ -3,7 +3,9 @@
 
 import type { ReactNode } from "react";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { isCutOut, Pic } from "../pic";
+import { heldTool } from "./tools";
 
 export function Hung({
   src,
@@ -22,13 +24,21 @@ export function Hung({
   /** Laid over the print, inside its paper edge. */
   children?: ReactNode;
 }) {
-  if (isCutOut(src)) return <Pic src={src} alt="" mode="lift" priority={priority} sizes={sizes} className={className} />;
+  if (isCutOut(src)) return <Pic src={src} alt="" priority={priority} sizes={sizes} className={cn("ws-cut", className)} />;
   return (
     <span className={cn("ws-print absolute inset-x-[4%] bottom-[2%] top-[6%] block", className)}>
       <span className="absolute inset-[4%] block overflow-hidden">
-        <Pic src={src} alt="" mode="fill" priority={priority} name={name} sizes={sizes} />
+        {src ? <WholePhoto src={src} alt="" priority={priority} sizes={sizes} crop={0.12} /> : <Pic src={src} alt="" name={name} sizes={sizes} />}
         {children}
       </span>
     </span>
   );
+}
+
+/** What holds it: an example tool rests on its own steel pins, a print hangs
+ *  from one hook. Laid over the same box. */
+export function Holds({ src }: { src: string | null | undefined }) {
+  const tool = heldTool(src);
+  if (!tool) return <span aria-hidden="true" className="ws-hook" />;
+  return tool.pins.map(([x, y]) => <span key={x} aria-hidden="true" className="ws-pin" style={{ left: `${x}%`, top: `${y}%` }} />);
 }

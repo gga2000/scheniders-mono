@@ -60,10 +60,15 @@ export const T2_LABELS: LookLabels = {
     fields: {
         cars: { en: "Cars to suggest", ar: "سيارات نقترحها", ku: "ئۆتۆمبێلە پێشنیارکراوەکان" },
         job_icon: { en: "Job icon", ar: "أيقونة الشغل", ku: "ئایکۆنی کار" },
+        light_strip: { en: "Light strip under the desk", ar: "شريط الضوء جوّه المكتب", ku: "شریتی ڕووناکی ژێر مێزەکە" },
+        open_headline: { en: "Line when the fridge is open", ar: "الجملة لما تنفتح الثلاجة", ku: "ڕستەکە کاتێک ساردکەرەوەکە دەکرێتەوە" },
         promises: { en: "Lines", ar: "السطور", ku: "دێڕەکان" },
         second_href: { en: "Second button link", ar: "رابط الزر الثاني", ku: "بەستەری دوگمەی دووەم" },
         second_label: { en: "Second button text", ar: "نص الزر الثاني", ku: "دەقی دوگمەی دووەم" },
+        show_scene: { en: "The template's own scene", ar: "مشهد القالب", ku: "دیمەنی قاڵبەکە" },
+        show_shortcuts: { en: "Line to the size or the comparison", ar: "سطر يودّي للقياس أو المقارنة", ku: "دێڕێک بەرەو قەبارە یان بەراورد" },
         slide_count: { en: "How many products", ar: "عدد المنتجات", ku: "ژمارەی بەرهەمەکان" },
+        torch: { en: "Flashlight the shopper can switch on", ar: "فلاش يشغّله الزبون", ku: "فلاشێک کە کڕیار دەیکاتەوە" },
     },
     options: {
         agree: { en: "Ticked order", ar: "طلب مأكّد", ku: "داواکاری پشتڕاستکراو" },
@@ -109,6 +114,13 @@ export const T2_LABELS: LookLabels = {
                     ku: "ژمارەکانی ژێر هەر ئامێرێک تایبەتمەندییەکانی پەڕەی بەرهەمەکەن. ئەگەر بەتاڵ بێت، یەکەم بەرهەمە بەردەستەکانت دەردەکەون.",
                 },
             },
+            torch: {
+                help: {
+                    en: "On the first device: the tile turns dark and the light follows the finger.",
+                    ar: "على أول جهاز: الصورة تظلم والضوء يمشي ويا الإصبع.",
+                    ku: "لەسەر یەکەم ئامێر: وێنەکە تاریک دەبێت و ڕووناکییەکە لەگەڵ پەنجە دەڕوات.",
+                },
+            },
         },
         bento_links: DOORS,
         spec_compare: {
@@ -123,12 +135,27 @@ export const T2_LABELS: LookLabels = {
         },
         /* ── Night desk (gaming) ── */
         scene_hero: {
+            show_scene: {
+                label: { en: "The template's own desk", ar: "مكتب القالب", ku: "مێزەکەی قاڵبەکە" },
+                help: {
+                    en: "The desk whose lights come on. Turned off, your first product stands beside the line.",
+                    ar: "المكتب اللي تنشعل أضويته. إذا طفّيته يوكف أول منتج عندك يم الجملة.",
+                    ku: "ئەو مێزەی ڕووناکییەکانی دادەگیرسێن. ئەگەر بیکوژێنیتەوە، یەکەم بەرهەمت لە تەنیشت ڕستەکە دەوەستێت.",
+                },
+            },
+            light_strip: {
+                help: {
+                    en: "The shopper slides along it and the whole room changes colour.",
+                    ar: "الزبون يمشّي إصبعه عليه ويتغيّر لون الغرفة كلها.",
+                    ku: "کڕیار پەنجەی بەسەردا دەهێنێت و ڕەنگی هەموو ژوورەکە دەگۆڕێت.",
+                },
+            },
             image_url: {
                 label: PLACE,
                 help: {
-                    en: "A dark one works best, like a desk at night. Left empty, your first product stands beside the line.",
-                    ar: "الغامقة أحلى، مثل مكتب بالليل. إذا خلّيتها فاضية يوكف أول منتج عندك يم الجملة.",
-                    ku: "وێنەی تاریک باشترە، وەک مێزێک لە شەودا. ئەگەر بەتاڵ بێت، یەکەم بەرهەمت لە تەنیشت ڕستەکە دەوەستێت.",
+                    en: "Takes the place of the template's desk. A dark one works best, like a desk at night.",
+                    ar: "تجي مكان مكتب القالب. الغامقة أحلى، مثل مكتب بالليل.",
+                    ku: "شوێنی مێزەکەی قاڵبەکە دەگرێتەوە. وێنەی تاریک باشترە، وەک مێزێک لە شەودا.",
                 },
             },
         },
@@ -153,12 +180,27 @@ export const T2_LABELS: LookLabels = {
         },
         /* ── Enamel (appliances) ── */
         enamel_hero: {
+            open_headline: {
+                help: {
+                    en: "On the back of the sign. Left empty, the sign stays as it is.",
+                    ar: "بظهر اللوحة. إذا خلّيتها فاضية تبقى اللوحة مثل ما هي.",
+                    ku: "لە پشتی تابلۆکە. ئەگەر بەتاڵ بێت، تابلۆکە وەک خۆی دەمێنێتەوە.",
+                },
+            },
+            show_scene: {
+                label: { en: "The template's own kitchen", ar: "مطبخ القالب", ku: "چێشتخانەکەی قاڵبەکە" },
+                help: {
+                    en: "The kitchen whose fridge opens. Turned off, your first products stand in the window.",
+                    ar: "المطبخ اللي تنفتح ثلاجته. إذا طفّيته تطلع أول منتجاتك بالواجهة.",
+                    ku: "ئەو چێشتخانەیەی ساردکەرەوەکەی دەکرێتەوە. ئەگەر بیکوژێنیتەوە، یەکەم بەرهەمەکانت لە پەنجەرەکەدا دەوەستن.",
+                },
+            },
             image_url: {
                 label: PLACE,
                 help: {
-                    en: "A kitchen or a room. Left empty, your first products stand in the window.",
-                    ar: "مطبخ أو غرفة. إذا خلّيتها فاضية تطلع أول منتجاتك بالواجهة.",
-                    ku: "چێشتخانە یان ژوورێک. ئەگەر بەتاڵ بێت، یەکەم بەرهەمەکانت لە پەنجەرەکەدا دەوەستن.",
+                    en: "A kitchen or a room. Takes the place of the template's kitchen.",
+                    ar: "مطبخ أو غرفة. تجي مكان مطبخ القالب.",
+                    ku: "چێشتخانە یان ژوورێک. شوێنی چێشتخانەکەی قاڵبەکە دەگرێتەوە.",
                 },
             },
             items: { label: { en: "Small plates", ar: "اللوحات الصغيرة", ku: "تابلۆ بچووکەکان" }, help: DOORS.items.help },
@@ -179,12 +221,20 @@ export const T2_LABELS: LookLabels = {
         },
         /* ── Livery (car accessories) ── */
         car_picker: {
+            show_scene: {
+                label: { en: "The template's own road", ar: "طريق القالب", ku: "ڕێگاکەی قاڵبەکە" },
+                help: {
+                    en: "The car that blinks its lights at the shopper's answer. Turned off, your first product stands beside the line.",
+                    ar: "السيارة اللي تغمز بأضويتها من يجاوب الزبون. إذا طفّيته يوكف أول منتج عندك يم الجملة.",
+                    ku: "ئەو ئۆتۆمبێلەی بە وەڵامی کڕیار ڕووناکییەکانی دەترووکێنێت. ئەگەر بیکوژێنیتەوە، یەکەم بەرهەمت لە تەنیشت ڕستەکە دەوەستێت.",
+                },
+            },
             image_url: {
                 label: { en: "Photo of the road", ar: "صورة الطريق", ku: "وێنەی ڕێگاکە" },
                 help: {
-                    en: "A car or a road. Best with the car low in the photo, for the line stands over the top of it. Left empty, your first product shows.",
-                    ar: "سيارة أو طريق، والأحسن السيارة تكون جوّه بالصورة لأن الجملة تجي فوق. إذا خلّيتها فاضية يطلع أول منتج عندك.",
-                    ku: "ئۆتۆمبێلێک یان ڕێگایەک. باشترە ئۆتۆمبێلەکە لە خوارەوەی وێنەکە بێت، چونکە ڕستەکە لە سەرەوە دێت. ئەگەر بەتاڵ بێت، یەکەم بەرهەمت دەردەکەوێت.",
+                    en: "Takes the place of the template's road. Best with the car low in the photo, for the line stands over the top of it.",
+                    ar: "تجي مكان طريق القالب. الأحسن السيارة تكون جوّه بالصورة لأن الجملة تجي فوق.",
+                    ku: "شوێنی ڕێگاکەی قاڵبەکە دەگرێتەوە. باشترە ئۆتۆمبێلەکە لە خوارەوەی وێنەکە بێت، چونکە ڕستەکە لە سەرەوە دێت.",
                 },
             },
             cta_label: {
@@ -244,6 +294,15 @@ export const T2_LABELS: LookLabels = {
             href: CATEGORY,
         },
         /* ── All five ── */
+        product_facts: {
+            show_shortcuts: {
+                help: {
+                    en: "First under the button, while this page has “At its real size” or “Compare two products”.",
+                    ar: "أول شي جوّه الزر، طول ما الصفحة بيها «بحجمه الحقيقي» أو «قارن بين منتجين».",
+                    ku: "یەکەم شت لە ژێر دوگمەکە، تا ئەم پەڕەیە بەشی قەبارەی ڕاستەقینە یان بەراوردی تێدا بێت.",
+                },
+            },
+        },
         shop_promises: {
             label: { label: { en: "What the line says", ar: "نص السطر", ku: "دەقی دێڕەکە" } },
             icon: { label: { en: "Drawing", ar: "الرسمة", ku: "وێنە کێشراوەکە" } },

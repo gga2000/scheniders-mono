@@ -129,6 +129,8 @@ const definition: SectionDefinition<Props> = {
   defaultProps,
   render: CarCheck,
   needsProductAttributes: true,
+  // The list of cars opens over what follows; a lazy box would cut it.
+  pinnedPart: true,
 };
 
 registerSection(definition);

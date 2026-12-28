@@ -9,7 +9,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, nameFit, oneLine, t2String, TITLE_BOX, wholeWords } from "../kit";
 import { Paint } from "../paint";
@@ -32,7 +32,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
   return (
-    <header className={cn("relative text-bk-ink transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
+    <header data-bare={bare || undefined} className={cn("relative text-bk-ink transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       <style href="bk-t2-livery" precedence="bk-sections">
         {LIVERY_CSS}
@@ -113,55 +113,47 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
   const { locale } = f;
   return (
     <footer className={cn("mt-20 overflow-hidden bg-bk-ink text-bk-surface", flow(locale))}>
-      <div className="relative py-12 lg:py-16">
+      <div className="relative pb-7 pt-9 lg:py-14">
         <div className={cn("mx-4", TITLE_BOX)}>
           <p
             translate="no"
             className="text-center font-bk-display text-[10vw] font-black leading-[1.15]"
-            style={f.name.length > 14 ? wholeWords(f.name, "clamp(38px,13.5vw,153px)") : oneLine(f.name, "clamp(84px,30vw,340px)")}
+            style={f.name.length > 14 ? wholeWords(f.name, "clamp(38px,13.5vw,153px)") : oneLine(f.name, "clamp(72px,24vw,250px)")}
           >
             {f.name}
           </p>
         </div>
-        <div aria-hidden="true" className="relative mt-6 h-3 lg:h-5">
+        <div aria-hidden="true" className="relative mt-3 h-2.5 lg:mt-6 lg:h-5">
           <span className="lv-dash lv-drive absolute inset-y-0 -left-24 right-0" />
         </div>
       </div>
-      <div className="mx-auto max-w-[96rem] px-5 pb-12 lg:px-10">
-        {f.tagline && (
-          <p data-i18n-field="tagline_i18n" className="max-w-lg text-balance font-bk-display text-[24px] font-bold leading-[1.5] lg:text-[32px]">
-            {f.tagline}
+      <div className="mx-auto max-w-[96rem] px-5 pb-7 lg:px-10 lg:pb-12">
+        <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
+          {f.tagline && (
+            <p data-i18n-field="tagline_i18n" className="max-w-lg text-balance font-bk-display text-[22px] font-bold leading-[1.5] lg:text-[32px]">
+              {f.tagline}
+            </p>
+          )}
+          <p className="mt-5 flex flex-wrap gap-2 max-sm:[&>a]:flex-1 lg:mt-0 lg:gap-2.5">
+            {f.whatsapp && (
+              <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap rounded-2xl bg-bk-surface px-3.5 font-bk-display text-[17px] font-extrabold text-bk-ink lg:min-h-16 lg:gap-8 lg:px-6 lg:text-[20px]">
+                {t2String("whatsapp", locale)}
+                <T2Icon name={locale === "en" ? "forward" : "back"} />
+              </a>
+            )}
+            {f.phone && (
+              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap rounded-2xl border-2 border-current px-3.5 font-bk-display text-[17px] font-extrabold tabular-nums lg:min-h-16 lg:gap-8 lg:px-6 lg:text-[20px]">
+                <bdi>{f.phone.text}</bdi>
+                <T2Icon name="phone" />
+              </a>
+            )}
           </p>
-        )}
-        <p className="mt-6 grid gap-2.5 sm:flex">
-          {f.whatsapp && (
-            <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="flex min-h-16 items-center justify-between gap-8 rounded-2xl bg-bk-surface px-6 font-bk-display text-[20px] font-extrabold text-bk-ink">
-              {t2String("whatsapp", locale)}
-              <T2Icon name={locale === "en" ? "forward" : "back"} />
-            </a>
-          )}
-          {f.phone && (
-            <a href={f.phone.href} className="flex min-h-16 items-center justify-between gap-8 rounded-2xl border-2 border-current px-6 font-bk-display text-[20px] font-extrabold tabular-nums">
-              <bdi>{f.phone.text}</bdi>
-              <T2Icon name="phone" />
-            </a>
-          )}
-        </p>
-        <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-4">
-          {f.columns.map((c) => (
-            <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
-              <p className="font-bk-display text-[18px] font-extrabold">{c.heading}</p>
-              {c.links.map((l) => (
-                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">
-                  {l.label}
-                </StoreLink>
-              ))}
-            </nav>
-          ))}
-          <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="rounded-xl border border-current" />
         </div>
+        <FootLinks facts={f} className="mt-7 lg:mt-12" headingClassName="font-bk-display text-[17px] font-extrabold lg:text-[18px]" linkClassName="underline-offset-4 hover:underline">
+          <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="rounded-xl border border-current" />
+        </FootLinks>
         <Newsletter props={props} ctx={ctx} />
-        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
+        <p className="mt-5 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] lg:mt-10">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </p>

@@ -18,7 +18,7 @@ import { productHref, showable } from "../kit";
 import type { FitItem } from "./fit_finder.client";
 import { FitFinderClient } from "./fit_finder.lazy";
 import { Paint } from "../paint";
-import { ENAMEL_PARTS } from "./css";
+import { ENAMEL_PARTS, ROOM } from "./css";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -46,6 +46,7 @@ function FitFinder({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   return (
     <>
       <Paint look="enamel" css={ENAMEL_PARTS} />
+      <Paint look="enamel-room" css={ROOM} />
       <FitFinderClient items={items} locale={locale} heading={resolveI18n(props.heading_i18n, locale).trim()} sub={resolveI18n(props.subheading_i18n, locale).trim()} />
     </>
   );

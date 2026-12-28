@@ -37,8 +37,7 @@ export function lookPages(
         home: SectionInstance[];
         /** How the product page draws its facts. */
         facts: "tiles" | "rows" | "plate";
-        specsHeading: I18nString;
-        /** Asked beside the photo, right under the facts. */
+        /** Asked beside the photo, right under the button. */
         productAsk?: SectionInstance[];
         /** Across the page, above the related products. */
         productExtra?: SectionInstance[];
@@ -71,9 +70,11 @@ export function lookPages(
                 show_price_breaks: true,
                 sticky_on_mobile: true,
                 bar_shows_product: true,
+                // What an Iraqi shopper asks with a thumb on the button.
+                note_i18n: { ar: "تدفع لما تستلم", en: "Pay when it reaches you", ku: "پارە لە کاتی وەرگرتن دەدەیت" },
             }),
-            s("product_facts", { style: opts.facts, heading_i18n: opts.specsHeading }),
             ...(opts.productAsk ?? []),
+            s("product_facts", { style: opts.facts }),
             // Beside the photo too, not at the end of the page: paying on
             // delivery and sending it back are part of the decision.
             s("accordion_richtext", {

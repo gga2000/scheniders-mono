@@ -90,7 +90,6 @@ export const liveryTemplate: StoreTemplate = {
             PROMISES(s, pack, "band"),
         ],
         facts: "tiles",
-        specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
         productAsk: [s("car_check")],
         related: { ar: "للطريق هم", en: "Also for the road", ku: "ئەمانەش بۆ ڕێگا" },
         relatedCount: 5,

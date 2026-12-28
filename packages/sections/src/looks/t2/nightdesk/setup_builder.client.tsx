@@ -7,6 +7,7 @@ import { formatPieces, formatPriceParts } from "../../../helpers/format";
 import { trackPixel } from "../../../helpers/pixels";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
 import { flow, markRoom, t2String, type AddItem } from "../kit";
 import { isCutOut, Pic } from "../pic";
@@ -23,6 +24,8 @@ const TEXT = {
   take: { ar: "رجّع {part}", en: "Put back {part}", ku: "{part} بگەڕێنەوە" },
   done: { ar: "صاروا بالسلة", en: "In your cart", ku: "لە سەبەتەدان" },
 } as const;
+/** What a part's photo takes of the screen. */
+const SIZES = "(max-width:1024px) 50vw, 24vw";
 const say = (k: keyof typeof TEXT, l: LocaleCode, part = "") => (TEXT[k][l] ?? TEXT[k].ar).replace("{part}", part);
 
 /** What the set costs, and the one button that adds it. */
@@ -49,7 +52,7 @@ function SetTotal({ count, total, done, onAdd, cta, locale, className }: { count
           aria-label={`${cta} (${t2String("cart", locale)})`}
           className={cn(button, "bg-bk-primary text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] disabled:opacity-40 motion-reduce:transition-none")}
         >
-          {cta}
+          <span data-i18n-field="cta_label_i18n">{cta}</span>
         </button>
       )}
     </div>
@@ -119,52 +122,60 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
         {/* On a phone the total stays in reach while the parts scroll by, and never covers the line above them. */}
         <div className="lg:contents">
           <ul className={cn("grid grid-cols-2 gap-[3px]", parts.length === 2 || parts.length === 4 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
-            {shown.map(({ part, item, on }, i) => (
-              <li key={part.key} className={cn("relative overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
-                <div key={item.id} className={cn("relative aspect-[6/5] overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both] lg:aspect-[8/9]", !on && "opacity-25 grayscale")}>
-                  <Pic src={item.image_url} alt={item.title} mode="fill" sizes="(max-width:1024px) 50vw, 24vw" />
-                </div>
-                {part.options.length > 1 && (
+            {shown.map(({ part, item, on }, i) => {
+              // Our own photos were taken in the dark and carry the words; a shop's own stands over them.
+              const own = !isCutOut(item.image_url);
+              return (
+                <li key={part.key} className={cn("relative overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
+                  <div key={item.id} className={cn("relative aspect-[6/5] overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both]", own ? "lg:aspect-square" : "lg:aspect-[8/9]", !on && "opacity-25 grayscale")}>
+                    {own && item.image_url ? (
+                      <WholePhoto src={item.image_url} alt={item.title} sizes={SIZES} crop={0.12} />
+                    ) : (
+                      <Pic src={item.image_url} alt={item.title} mode="fill" sizes={SIZES} />
+                    )}
+                  </div>
+                  {part.options.length > 1 && (
+                    <button
+                      type="button"
+                      disabled={!on}
+                      onClick={() => {
+                        setAt((s) => ({ ...s, [part.key]: ((s[part.key] ?? 0) + 1) % part.options.length }));
+                        setDone(false);
+                      }}
+                      aria-label={say("swap", locale, part.label)}
+                      className="absolute inset-0 z-[1] grid justify-items-end p-3 text-bk-ink disabled:hidden"
+                    >
+                      <span className={cn("grid h-11 w-11 place-items-center", own ? "bg-bk-surface" : "bg-bk-surface/50 backdrop-blur-sm")}>
+                        <T2Icon name="swap" />
+                      </span>
+                    </button>
+                  )}
+                  {!own && <span aria-hidden="true" className="nd-shade absolute inset-0 hidden lg:block" />}
+                  <div className={cn("pointer-events-none relative px-3.5 pb-4 pt-3 lg:p-5", !own && "lg:absolute lg:inset-x-0 lg:bottom-0")}>
+                    <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[30px]">{part.label}</p>
+                    <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:pe-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>
+                    <p className={cn("whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
+                      <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    disabled={!on}
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={say(on ? "leave" : "take", locale, part.label)}
                     onClick={() => {
-                      setAt((s) => ({ ...s, [part.key]: ((s[part.key] ?? 0) + 1) % part.options.length }));
+                      setOut((s) => ({ ...s, [part.key]: on }));
                       setDone(false);
                     }}
-                    aria-label={say("swap", locale, part.label)}
-                    className="absolute inset-0 z-[1] grid justify-items-end p-3 text-bk-ink disabled:hidden"
+                    className={cn("absolute bottom-0 end-0 z-[2] flex items-end justify-end p-3.5 lg:p-5", part.options.length > 1 ? "h-1/2 w-1/2" : "inset-0")}
                   >
-                    <span className="grid h-11 w-11 place-items-center bg-bk-surface/50 backdrop-blur-sm">
-                      <T2Icon name="swap" />
+                    <span className={cn("grid h-7 w-7 place-items-center transition-colors motion-reduce:transition-none lg:h-8 lg:w-8", on ? "bg-bk-primary text-bk-on-primary" : "border-2 border-bk-ink/60 text-bk-ink")}>
+                      <T2Icon name={on ? "check" : "plus"} className="h-4 w-4" />
                     </span>
                   </button>
-                )}
-                <span aria-hidden="true" className={cn(isCutOut(item.image_url) ? "nd-shade" : "nd-shade-own", "absolute inset-0 hidden lg:block")} />
-                <div className="pointer-events-none relative px-3.5 pb-4 pt-3 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-5">
-                  <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[30px]">{part.label}</p>
-                  <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:pe-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>
-                  <p className={cn("whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
-                    <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={say(on ? "leave" : "take", locale, part.label)}
-                  onClick={() => {
-                    setOut((s) => ({ ...s, [part.key]: on }));
-                    setDone(false);
-                  }}
-                  className={cn("absolute bottom-0 end-0 z-[2] flex items-end justify-end p-3.5 lg:p-5", part.options.length > 1 ? "h-1/2 w-1/2" : "inset-0")}
-                >
-                  <span className={cn("grid h-7 w-7 place-items-center transition-colors motion-reduce:transition-none lg:h-8 lg:w-8", on ? "bg-bk-primary text-bk-on-primary" : "border-2 border-bk-ink/60 text-bk-ink")}>
-                    <T2Icon name={on ? "check" : "plus"} className="h-4 w-4" />
-                  </span>
-                </button>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
           <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary-text bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ps-5 lg:hidden" />
         </div>

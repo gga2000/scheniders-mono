@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { useRef } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -8,86 +10,157 @@ import { T2Icon } from "../icons";
 import { flow, INK_EDGE, longLine, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
+import { useTorch } from "./use-torch";
 
 export interface StageSlide {
   id: string;
   title: string;
+  /** The title is the shop's own line, not the product's name. */
+  written: boolean;
   name: string;
   image: string;
   /** A full photo with its own background, not a product shot on white. */
   scene: boolean;
+  /** The same photo in the dark with the phone's flash on; only our own opening photo has one. */
+  night: string;
   href: string;
   amount: string;
   currency: string;
   specs: { label: string; value: string }[];
 }
 
-export function DeviceStageClient({ slides, cta, locale }: { slides: StageSlide[]; cta: string; locale: LocaleCode }) {
-  const { ref, active, go } = useSnap(slides.length);
-  const many = slides.length > 1;
+/** Our opening photo stands taller than a phone's tile is wide. */
+const SCENE_SIZES = "(max-width:1024px) 120vw, 55vw";
+const PHOTO_SIZES = "(max-width:1024px) 100vw, 55vw";
+
+function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; first: boolean; torch: boolean; cta: string; locale: LocaleCode }) {
+  const card = useRef<HTMLElement>(null);
+  const room = useRef<HTMLDivElement>(null);
+  const flash = useRef<HTMLButtonElement>(null);
+  const line = useRef<HTMLHeadingElement>(null);
+  const light = useTorch({ slide: card, room, flash, line });
+  // On a phone the line stands on our own opening photo, which leaves it the
+  // room, and over a cut-out in the same tile. A shop's own photo may be dark
+  // or busy anywhere: there the line has a tile above it.
+  const ours = isCutOut(s.image);
+  const onPhoto = ours && s.scene;
+  const overDevice = ours && !s.scene;
+  const enter = first && "volt-photo";
   return (
-    <section className={cn("relative px-2 lg:px-4", flow(locale))}>
-      <div ref={ref} className="volt-track mx-auto flex max-w-[92rem] snap-x snap-mandatory gap-1.5 overflow-x-auto lg:gap-2">
-        {slides.map((s, i) => {
-          // On a phone the line stands on our own opening photo, which leaves it
-          // the room, and over a cut-out in the same tile. A shop's own photo
-          // may be dark or busy anywhere: there the line has a tile above it.
-          const ours = isCutOut(s.image);
-          const onPhoto = ours && s.scene;
-          const overDevice = ours && !s.scene;
-          return (
-          <article key={s.id} className={cn("grid min-h-[max(460px,min(calc(100svh_-_var(--t2-over,0px)_-_80px),780px))] w-full shrink-0 snap-center gap-1.5 lg:min-h-[max(470px,min(calc(100svh_-_var(--t2-over,0px)_-_96px),820px))] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", onPhoto ? "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_1fr_auto]")}>
-            <div className={cn("relative col-start-1 overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2 lg:row-start-1", onPhoto ? "row-start-1 md:max-lg:row-start-2" : "row-start-2", overDevice && "max-md:-mt-2 max-md:rounded-t-none")}>
-              {s.scene ? (
-                <Pic src={s.image} alt={s.name} mode="fill" priority={i === 0} sizes="(max-width:1024px) 100vw, 55vw" className={cn(ours ? "object-[50%_0%] md:object-[50%_25%] lg:object-[50%_40%]" : "object-center", i === 0 && "volt-photo")} />
-              ) : ours ? (
-                // As large as the tile lets the device itself be, not the blank round it in its photo.
-                <span className="absolute inset-0 grid place-items-center bg-bk-surface-alt [container-type:size] [grid:100%/100%]">
-                  <span className={cn("relative aspect-square w-[min(114cqw,110cqh)] lg:w-[calc(100cqmin_-_7rem)]", i === 0 && "volt-photo")}>
-                    <Pic src={s.image} alt={s.name} priority={i === 0} sizes="(max-width:1024px) 100vw, 55vw" />
-                  </span>
-                </span>
-              ) : (
-                <div className={cn("absolute inset-0", i === 0 && "volt-photo")}>
-                  <WholePhoto src={s.image} alt={s.name} priority={i === 0} sizes="(max-width:1024px) 100vw, 55vw" crop={0.2} />
+    <article ref={card} data-lit={light.lit || undefined} className={cn("vt-slide grid min-h-[max(460px,min(calc(100svh_-_var(--t2-over,0px)_-_80px),780px))] w-full shrink-0 snap-center gap-1.5 lg:min-h-[max(470px,min(calc(100svh_-_var(--t2-over,0px)_-_96px),820px))] lg:grid-cols-[5fr_6fr] lg:grid-rows-[1fr_auto] lg:gap-2", onPhoto ? "grid-rows-[1fr_auto] md:max-lg:grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_1fr_auto]")}>
+      <div
+        ref={room}
+        {...(torch ? light.hold : {})}
+        className={cn(
+          "vt-room relative col-start-1 select-none overflow-hidden rounded-[28px] bg-bk-surface-alt lg:col-start-2 lg:row-span-2 lg:row-start-1",
+          onPhoto ? "row-start-1 md:max-lg:row-start-2" : "row-start-2",
+          overDevice && "max-md:-mt-2 max-md:rounded-t-none",
+        )}
+      >
+        {onPhoto ? (
+          <div className={cn("vt-scene", enter)}>
+            <Pic src={s.image} alt={s.name} mode="fill" priority={first} sizes={SCENE_SIZES} />
+          </div>
+        ) : s.scene ? (
+          <Pic src={s.image} alt={s.name} mode="fill" priority={first} sizes={PHOTO_SIZES} className={cn("object-center", enter)} />
+        ) : ours ? (
+          // As large as the tile lets the device itself be, not the blank round it in its photo.
+          <span className="absolute inset-0 grid place-items-center [container-type:size] [grid:100%/100%]">
+            <span className={cn("relative aspect-square w-[min(114cqw,110cqh)] lg:w-[calc(100cqmin_-_7rem)]", enter)}>
+              <Pic src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} />
+            </span>
+          </span>
+        ) : (
+          <div className={cn("absolute inset-0", enter)}>
+            <WholePhoto src={s.image} alt={s.name} priority={first} sizes={PHOTO_SIZES} crop={0.2} />
+          </div>
+        )}
+        {torch && (
+          <>
+            <div aria-hidden="true" className="vt-night">
+              {s.night && (
+                <div className="vt-scene">
+                  <Image src={s.night} alt="" fill loading="lazy" fetchPriority="low" sizes={SCENE_SIZES} className="object-cover" />
                 </div>
               )}
             </div>
-            <div className={cn("pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1", onPhoto ? "max-md:[@media(max-height:700px)]:pt-4 md:max-lg:rounded-[28px] md:max-lg:bg-bk-surface-alt md:max-lg:pb-5" : "rounded-[28px] bg-bk-surface-alt pb-5", overDevice && "max-md:rounded-b-none max-md:pb-0", "lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:px-10 lg:py-[clamp(24px,4.4svh,40px)]")}>
-              <h2 className={cn("text-balance font-bk-display text-[length:max(28px,var(--k)*clamp(44px,14.5vw,68px))] font-bold leading-[1.12] lg:max-w-[9ch] lg:text-[length:max(36px,var(--k-lg)*clamp(72px,min(9.6vw,15svh,(91svh_-_20rem)*0.38),164px))]", i === 0 && "volt-in")} style={longLine(s.title, 12, 5.3, 3.4)}>
-                {s.title}
-              </h2>
-              {s.title !== s.name && <p className="mt-2 hidden font-bk-body text-xl font-medium lg:block">{s.name}</p>}
+            {s.night && (
+              <div className="vt-scene pointer-events-none">
+                <span aria-hidden="true" className="vt-pop" />
+                <button ref={flash} type="button" tabIndex={-1} aria-hidden="true" onClick={light.toggle} className="vt-flash pointer-events-auto" />
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-center justify-end gap-3 lg:inset-x-5 lg:bottom-5">
+              {light.lit && !light.moved && <p className="vt-hint min-w-0 flex-1 text-balance ps-2 font-bk-body text-[14px] font-medium leading-[1.5]">{t2String("torch_move", locale)}</p>}
+              <button
+                type="button"
+                onClick={light.toggle}
+                className="vt-switch pointer-events-auto inline-flex min-h-[52px] shrink-0 items-center gap-2.5 rounded-[18px] px-5 font-bk-body text-[15px] font-bold lg:min-h-14 lg:text-[17px]"
+              >
+                <T2Icon name="torch" className="h-5 w-5" />
+                {t2String(light.lit ? "torch_off" : "torch_on", locale)}
+              </button>
             </div>
-            <div className={cn("col-start-1 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface lg:row-start-2", onPhoto ? "row-start-2 md:max-lg:row-start-3" : "row-start-3")}>
-              {s.specs.length > 0 && (
-                <dl className="flex divide-x divide-bk-surface/15 border-b border-bk-surface/15 max-lg:[@media(max-height:600px)]:hidden [&>div:first-child]:border-s-0">
-                  {s.specs.map((x) => (
-                    <div key={x.label} className="min-w-0 flex-1 px-4 pb-3 pt-3.5 lg:px-6 lg:py-5">
-                      <dt className="truncate font-bk-body text-[12px] text-bk-surface/60">{x.label}</dt>
-                      <dd className="line-clamp-2 font-bk-display text-[15px] font-bold leading-[1.45] lg:text-xl">
-                        <bdi>{x.value}</bdi>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <StoreLink href={s.href} className="flex items-center justify-between gap-3 p-2.5 ps-5 lg:p-4 lg:ps-7">
-                <span className="min-w-0 font-bk-display text-[26px] font-bold leading-none tabular-nums lg:text-[40px]">
-                  {s.title !== s.name && <span className="mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] text-bk-surface/75 lg:hidden">{s.name}</span>}
-                  <bdi>{s.amount}</bdi> <span className="font-bk-body text-[13px] font-medium text-bk-surface/60">{s.currency}</span>
-                </span>
-                <span className={cn("inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary", INK_EDGE)}>
-                  {cta}
-                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
-                </span>
-              </StoreLink>
-            </div>
-          </article>
-          );
-        })}
+          </>
+        )}
       </div>
-      {many && (
+      <div
+        className={cn(
+          "vt-words pointer-events-none row-start-1 px-5 pt-6 max-lg:relative max-lg:col-start-1 lg:col-start-1",
+          onPhoto ? "vt-on-photo max-md:[@media(max-height:700px)]:pt-4 md:max-lg:rounded-[28px] md:max-lg:bg-bk-surface-alt md:max-lg:pb-5" : "rounded-[28px] bg-bk-surface-alt pb-5",
+          overDevice && "max-md:rounded-b-none max-md:pb-0",
+          "lg:flex lg:flex-col lg:justify-between lg:rounded-[28px] lg:bg-bk-surface-alt lg:px-10 lg:py-[clamp(24px,4.4svh,40px)]",
+        )}
+      >
+        <h2
+          ref={line}
+          data-i18n-field={s.written ? "headline_i18n" : undefined}
+          className={cn("vt-line text-balance font-bk-display text-[length:max(28px,var(--k)*clamp(44px,14.5vw,68px))] font-bold leading-[1.12] lg:max-w-[9ch] lg:text-[length:max(36px,var(--k-lg)*clamp(72px,min(9.6vw,15svh,(91svh_-_20rem)*0.38),164px))]", first && "volt-in")}
+          style={longLine(s.title, 12, 5.3, 3.4)}
+        >
+          {s.title}
+        </h2>
+        {s.title !== s.name && <p className="mt-2 hidden font-bk-body text-xl font-medium lg:block">{s.name}</p>}
+      </div>
+      <div className={cn("col-start-1 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface lg:row-start-2", onPhoto ? "row-start-2 md:max-lg:row-start-3" : "row-start-3")}>
+        {s.specs.length > 0 && (
+          <dl className="flex border-b border-bk-surface/15 max-lg:[@media(max-height:600px)]:hidden [&>div+div]:border-s [&>div+div]:border-bk-surface/15">
+            {s.specs.map((x) => (
+              <div key={x.label} className="min-w-0 flex-1 px-4 pb-2.5 pt-3.5 lg:px-6 lg:py-5">
+                <dt className="truncate font-bk-body text-[12px] leading-[1.6] text-bk-surface/60">{x.label}</dt>
+                {/* The clamp cuts at the line box: it leaves room for the tail of «ج». */}
+                <dd className="line-clamp-2 pb-1 font-bk-display text-[15px] font-bold leading-[1.5] lg:text-xl lg:leading-[1.5]">
+                  <bdi>{x.value}</bdi>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <StoreLink href={s.href} className="flex items-center justify-between gap-3 p-2.5 ps-5 lg:p-4 lg:ps-7">
+          <span className="min-w-0 font-bk-display text-[26px] font-bold leading-none tabular-nums lg:text-[40px]">
+            {s.title !== s.name && <span className="mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] text-bk-surface/75 lg:hidden">{s.name}</span>}
+            <bdi>{s.amount}</bdi> <span className="font-bk-body text-[13px] font-medium text-bk-surface/60">{s.currency}</span>
+          </span>
+          <span className={cn("inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary", INK_EDGE)}>
+            <span data-i18n-field="cta_label_i18n">{cta}</span>
+            <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
+          </span>
+        </StoreLink>
+      </div>
+    </article>
+  );
+}
+
+export function DeviceStageClient({ slides, cta, torch, locale }: { slides: StageSlide[]; cta: string; torch: boolean; locale: LocaleCode }) {
+  const { ref, active, go } = useSnap(slides.length);
+  return (
+    <section className={cn("relative px-2 lg:px-4", flow(locale))}>
+      <div ref={ref} className="volt-track mx-auto flex max-w-[92rem] snap-x snap-mandatory gap-1.5 overflow-x-auto lg:gap-2">
+        {slides.map((s, i) => (
+          <Slide key={s.id} slide={s} first={i === 0} torch={torch && i === 0} cta={cta} locale={locale} />
+        ))}
+      </div>
+      {slides.length > 1 && (
         <div className="mx-auto mt-1 flex max-w-[92rem] items-center justify-center">
           {slides.map((s, i) => (
             <button key={s.id} type="button" onClick={() => go(i)} aria-label={t2String("slide", locale, { n: i + 1 })} aria-current={i === active} className="grid h-11 place-items-center px-1">

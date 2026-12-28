@@ -9,9 +9,10 @@ import { formatPriceParts, formatPercent } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
-import { cardFacts, flow, markRoom, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
+import { cardFacts, flow, markRoom, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut, PhotoLink, Pic } from "../pic";
 import { FitsMyCar } from "./car-badge.lazy";
@@ -28,19 +29,18 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
   const own = !isCutOut(product.image_url);
   const cars = carFitLine(product);
   const wide = LIVERY_WALL.phone.some((p) => !p.left && index % LIVERY_WALL.group === p.at - 1);
+  const sizes = wallSizes(wide ? "(max-width:1024px) 70vw, 36vw" : "(max-width:1024px) 46vw, 23vw");
+  const faded = f.soldOut && "opacity-40 grayscale";
   return (
     <article className={cn("group relative isolate flex flex-col overflow-hidden rounded-[26px] bg-bk-surface-alt [container-type:inline-size]", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       <span aria-hidden="true" className="lv-stripes absolute -inset-y-1/4 end-[4%] -z-10 hidden w-[15%]" />
-      <div className={cn("lv-photo relative mb-3 lg:mb-4", own ? "aspect-[6/5] overflow-hidden" : "mx-2 mt-11 aspect-[6/5] lg:mx-8 lg:mt-14 lg:aspect-[4/3]")}>
-        <Pic
-          src={product.image_url}
-          alt=""
-          priority={priority}
-          name={f.name}
-          sizes={wallSizes(wide ? "(max-width:1024px) 70vw, 36vw" : "(max-width:1024px) 46vw, 23vw")}
-          className={cn("transition-transform duration-500 motion-reduce:transition-none", own ? "group-hover:scale-105" : "lv-drives group-hover:-translate-x-2", f.soldOut && "opacity-40 grayscale")}
-        />
+      <div className={cn("lv-photo relative mb-3 lg:mb-4", own ? "aspect-square overflow-hidden" : "mx-3 mt-[54px] aspect-[6/5] lg:mx-8 lg:mt-14 lg:aspect-[4/3]")}>
+        {own && product.image_url ? (
+          <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)} />
+        ) : (
+          <Pic src={product.image_url} alt="" priority={priority} name={f.name} sizes={sizes} className={cn("lv-drives transition-transform duration-500 group-hover:-translate-x-2 motion-reduce:transition-none", faded)} />
+        )}
         <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
         {cars && (
@@ -100,7 +100,7 @@ export const liveryGrid: LookGrid = {
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", TITLE_BOX, flow(locale))}>
+    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", WORDS_EDGE, TITLE_BOX, flow(locale))}>
       {heading && (
         <h2 data-i18n-field="heading_i18n" className={cn("text-balance font-bk-display text-[clamp(44px,12vw,110px)] font-black leading-[1.08] text-bk-ink", markRoom(locale))} style={wholeWords(heading, "clamp(48px,14.5vw,128px)")}>
           {heading}

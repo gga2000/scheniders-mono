@@ -7,27 +7,26 @@ import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/f
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
-import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
-import { LiftFilter, PhotoLink } from "../pic";
+import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
+import { PhotoLink } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { WORKSHOP_PARTS } from "./css";
-import { Hung } from "./hung";
+import { Holds, Hung } from "./hung";
 
-function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
+function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
   return (
     <article className="group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8">
       <Paint look="workshop" css={WORKSHOP_PARTS} />
-      {index === 0 && <LiftFilter />}
       <div className="relative mt-1.5 aspect-square">
-        <div className="ws-nudge absolute inset-0">
+        <div className="absolute inset-0">
           <Hung src={product.image_url} name={f.name} priority={priority} sizes={wallSizes("(max-width:1024px) 48vw, 24vw")} className={cn(f.soldOut && "opacity-40 grayscale")}>
             <CardClip product={product} locale={locale} />
           </Hung>
         </div>
-        <span aria-hidden="true" className="ws-hook" />
+        <Holds src={product.image_url} />
         <PhotoLink href={f.href} />
       </div>
       <div className={cn("ws-tag relative -mt-1 flex flex-1 flex-col px-3.5 pb-3.5 pt-7 text-center lg:px-5 lg:pb-5")}>
@@ -74,7 +73,7 @@ export const workshopGrid: LookGrid = {
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary-on-ink lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-5 mt-12 lg:mb-8 lg:mt-20", flow(locale))}>
+    <div className={cn("mb-5 mt-12 lg:mb-8 lg:mt-20", WORDS_EDGE, flow(locale))}>
       {heading && (
         <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[36px] font-black leading-[1.55] text-bk-ink lg:text-[64px]">
           {heading}

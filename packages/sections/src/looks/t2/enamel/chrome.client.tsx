@@ -9,7 +9,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
@@ -84,7 +84,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
         <ul className="flex flex-col items-center gap-3 px-6 py-8">
           {categories.slice(0, 8).map((c) => (
             <li key={c.href} className="w-full max-w-sm">
-              <StoreLink href={c.href} onClick={bar.close} className="en-plate flex min-h-16 items-center justify-center gap-2 px-8 font-bk-display text-[26px] font-semibold text-bk-primary-text">
+              <StoreLink href={c.href} onClick={bar.close} className="en-label flex min-h-16 items-center justify-center gap-2 px-8 font-bk-display text-[26px] font-semibold text-bk-primary-text">
                 {c.label}
               </StoreLink>
             </li>
@@ -107,7 +107,7 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
   const { locale } = f;
   return (
     <footer className={cn("mt-20", flow(locale))}>
-      <div className="en-floor relative h-44 lg:h-[220px]">
+      <div className="en-floor relative h-32 lg:h-[200px]">
         <div className="absolute inset-0 grid place-items-center px-6">
           <p translate="no" className={cn("en-plate max-w-full px-12 py-3 text-center font-bk-display font-bold text-bk-primary-text lg:px-20", nameFit(f.name, "text-[clamp(36px,11vw,84px)] leading-[1.5]", "text-[clamp(24px,6.6vw,54px)]"))}>
             {f.name}
@@ -115,14 +115,14 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
         </div>
       </div>
       <div className="bg-bk-primary text-bk-on-primary">
-        <div className="mx-auto max-w-[92rem] px-6 py-12 lg:px-8 lg:py-16">
+        <div className="mx-auto max-w-[92rem] px-5 pb-7 pt-8 lg:px-8 lg:pb-12 lg:pt-14">
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
             {f.tagline && (
-              <p data-i18n-field="tagline_i18n" className="max-w-xl text-balance font-bk-display text-[28px] font-semibold leading-[1.55] lg:text-[40px]">
+              <p data-i18n-field="tagline_i18n" className="max-w-xl text-balance font-bk-display text-[25px] font-semibold leading-[1.5] lg:text-[40px]">
                 {f.tagline}
               </p>
             )}
-            <p className="mt-6 flex flex-wrap gap-3 lg:mt-0">
+            <p className="mt-4 flex flex-wrap gap-2.5 lg:mt-0">
               {f.whatsapp && (
                 <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-14 items-center rounded-full bg-bk-surface px-7 font-bk-body text-[17px] font-bold text-bk-ink">
                   {t2String("whatsapp", locale)}
@@ -135,21 +135,11 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
               )}
             </p>
           </div>
-          <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-            {f.columns.map((c) => (
-              <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
-                <p className="font-bk-display text-[20px] font-semibold">{c.heading}</p>
-                {c.links.map((l) => (
-                  <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] underline-offset-4 hover:underline">
-                    {l.label}
-                  </StoreLink>
-                ))}
-              </nav>
-            ))}
+          <FootLinks facts={f} className="mt-7 lg:mt-10" headingClassName="font-bk-display text-[19px] font-semibold lg:text-[20px]" linkClassName="underline-offset-4 hover:underline">
             <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="rounded-full border border-current" />
-          </div>
+          </FootLinks>
           <Newsletter props={props} ctx={ctx} />
-          <p className="mt-10 flex flex-wrap justify-between gap-2 border-t border-current/30 pt-5 font-bk-body text-[13px]">
+          <p className="mt-5 flex flex-wrap justify-between gap-2 border-t border-current/30 pt-4 font-bk-body text-[13px] lg:mt-10 lg:pt-5">
             <span>{f.rights}</span>
             {f.cod && <span>{t2String("cod", locale)}</span>}
           </p>

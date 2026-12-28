@@ -1,10 +1,11 @@
 // =====================================================================
 // Section — enamel_hero
 // =====================================================================
-// The shop window under the awning: one photo of the room, the opening line
-// on a big enamel plate hung over its lower edge, and the shop's categories
-// on small plates below. With no photo the plate hangs on a painted wall
-// beside the first product in stock.
+// The kitchen under the shop's awning. Its fridge opens under a finger, and
+// the opening line hangs over it on an enamel sign, which turns round to a
+// second line when the fridge is open. The shop's categories stand below on
+// small plates. A shop can put a photo of its own there, or its own products;
+// the sign then hangs over their lower edge.
 // =====================================================================
 
 import { z } from "zod";
@@ -16,16 +17,24 @@ import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
-import { doorPicks, doorSchema, resolveDoors } from "../doors";
+import { Art, photosOf } from "../../t5/scene";
+import { doorPicks, doorSchema, resolveDoors, type Door } from "../doors";
 import { ENAMEL_ID } from "../ids";
-import { flow, longLine, showable, starterPhoto } from "../kit";
+import { fillsBox, flow, longLine, showable, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
-import { ENAMEL_PARTS } from "./css";
+import { ENAMEL_PARTS, KITCHEN, WIDE_KITCHEN } from "./css";
+import { Kitchen } from "./kitchen.lazy";
+
+const kitchen = photosOf(ENAMEL_ID);
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
+  /** On the back of the sign: it shows when the fridge is open. */
+  open_headline_i18n: i18nStringOptional,
   sub_i18n: i18nStringOptional,
+  /** The look's own kitchen with its fridge. On unless turned off; the shop's own photo takes its place. */
+  show_scene: z.boolean().optional().catch(undefined),
   image_url: z.string().describe("image"),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
@@ -36,15 +45,19 @@ export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   headline_i18n: { ar: "كل شي لبيتك", en: "Everything for home", ku: "هەموو شتێک بۆ ماڵەکەت" },
+  open_headline_i18n: { ar: "تفضّل، البيت بيتك", en: "Make yourself at home", ku: "فەرموو، ماڵی خۆتە" },
   sub_i18n: undefined,
+  show_scene: true,
   image_url: "",
   cta_label_i18n: { ar: "شوف الأجهزة", en: "See the appliances", ku: "ئامێرەکان ببینە" },
   cta_href: "/products",
   items: [],
 };
 
-/** This look's title letters are narrower than the usual one. */
-const NARROW = 0.85;
+/** This look's title letters are narrower than the usual ones, by this much at least. */
+const NARROW = 0.9;
+
+const CTA = "inline-flex min-h-14 items-center whitespace-nowrap rounded-full bg-bk-primary px-9 font-bk-body text-[18px] font-bold text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none lg:min-h-16 lg:px-12 lg:text-[20px]";
 
 /** One pane of the window. Our cut-out examples stand in it; a shop's own
  *  photo, with its own ground, is an enamel panel that fills it. */
@@ -59,23 +72,96 @@ function Pane({ src, nth }: { src: string; nth: number }) {
   );
 }
 
+function Plates({ doors }: { doors: readonly Door[] }) {
+  if (doors.length < 2) return null;
+  return (
+    <ul className="mx-auto flex w-fit max-w-full snap-x gap-2.5 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
+      {doors.map((d) => (
+        <li key={d.key} className="shrink-0 snap-start">
+          <StoreLink href={d.href} className="en-label inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
+            {d.label}
+          </StoreLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const room = props.image_url.trim() || starterPhoto(ctx.products, ENAMEL_ID);
-  // With no photo of a room, the products themselves stand in the window.
-  const panes = room ? [] : showable(ctx.products).filter((p) => p.image_url).slice(0, 3);
+  const own = props.image_url.trim();
   const headline = resolveI18n(props.headline_i18n, locale).trim();
-  if (!room && panes.length === 0 && !headline) return null;
   const sub = resolveI18n(props.sub_i18n, locale).trim();
   const cta = resolveI18n(props.cta_label_i18n, locale).trim();
   const doors = resolveDoors(props.items, ctx, 8);
+  const go = (className: string) =>
+    cta && (
+      <StoreLink href={props.cta_href || "/products"} data-i18n-field="cta_label_i18n" className={cn(CTA, className)}>
+        {cta}
+      </StoreLink>
+    );
+
+  if (!own && props.show_scene !== false) {
+    const back = resolveI18n(props.open_headline_i18n, locale).trim();
+    const more = sub && (
+      <p data-i18n-field="sub_i18n" className="en-more font-bk-body text-bk-ink">
+        {sub}
+      </p>
+    );
+    const line = "en-line text-balance font-bk-display font-bold text-bk-primary-text";
+    return (
+      <section className={cn("en-open relative bg-bk-surface-alt pb-10 lg:pb-14", flow(locale))}>
+        <Paint look="enamel" css={ENAMEL_PARTS} />
+        <Paint look="enamel-kitchen" css={KITCHEN} />
+        <div className="en-window">
+          <Kitchen
+            photo={<Art tall={kitchen("hero")} wide={kitchen("hero-wide")} when={WIDE_KITCHEN} vw={[150, 116]} eager />}
+            steps={kitchen("door")}
+            inside={kitchen("open")}
+            words={{ open: t2String("fridge_open", locale), shut: t2String("fridge_shut", locale) }}
+          >
+            {headline && (
+              <div className="en-hang">
+                <div className="en-sign">
+                  <div className="en-turn">
+                    <div className="en-plate en-face">
+                      <h1 data-i18n-field="headline_i18n" className={line} style={fillsBox(headline, locale, NARROW)}>
+                        {headline}
+                      </h1>
+                      {more}
+                    </div>
+                    {back && (
+                      <div className="en-plate en-face">
+                        <p data-i18n-field="open_headline_i18n" className={line} style={fillsBox(back, locale, NARROW)}>
+                          {back}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </Kitchen>
+        </div>
+        {go("en-go absolute z-[1]")}
+        <div className="en-under">
+          {more}
+          <Plates doors={doors} />
+        </div>
+      </section>
+    );
+  }
+
+  // With no photo of a room, the products themselves stand in the window.
+  const panes = own ? [] : showable(ctx.products).filter((p) => p.image_url).slice(0, 3);
+  if (!own && panes.length === 0 && !headline) return null;
   return (
     // Clipped sideways: the plate swings in, and its corner would widen the page on a phone.
     <section className={cn("relative overflow-x-clip bg-bk-surface-alt pb-12 lg:pb-16", flow(locale))}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
-      <div className={cn("relative overflow-hidden", room ? "h-[min(62svh,100svh_-_17rem_-_var(--t2-over,0px))] max-h-[640px] min-h-[300px] lg:h-[min(66svh,100svh_-_19.25rem_-_var(--t2-over,0px))] lg:max-h-[760px] lg:min-h-[250px]" : "h-[min(56svh,100svh_-_17rem_-_var(--t2-over,0px))] max-h-[640px] min-h-[290px] lg:h-[min(56svh,100svh_-_19.25rem_-_var(--t2-over,0px))] lg:min-h-[250px]")}>
-        {room ? (
-          <Pic src={room} alt="" mode="fill" priority sizes="100vw" className="object-[12%_60%] lg:object-[50%_70%]" />
+      <div className={cn("relative overflow-hidden", own ? "h-[min(62svh,100svh_-_17rem_-_var(--t2-over,0px))] max-h-[640px] min-h-[300px] lg:h-[min(66svh,100svh_-_19.25rem_-_var(--t2-over,0px))] lg:max-h-[760px] lg:min-h-[250px]" : "h-[min(56svh,100svh_-_17rem_-_var(--t2-over,0px))] max-h-[640px] min-h-[290px] lg:h-[min(56svh,100svh_-_19.25rem_-_var(--t2-over,0px))] lg:min-h-[250px]")}>
+        {own ? (
+          <Pic src={own} alt="" mode="fill" priority sizes="100vw" className="object-[50%_60%]" />
         ) : (
           <div className="flex h-full gap-2.5 bg-bk-surface p-2.5 pt-7 lg:gap-4 lg:p-4 lg:pt-9">
             {panes.map((p, i) => (
@@ -100,27 +186,11 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
             {sub}
           </p>
         )}
-        {cta && (
-          <StoreLink
-            href={props.cta_href || "/products"}
-            data-i18n-field="cta_label_i18n"
-            className="mt-6 inline-flex min-h-14 items-center rounded-full bg-bk-primary px-9 font-bk-body text-[18px] lg:mt-5 lg:min-h-16 lg:px-12 lg:text-[20px] font-bold text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none"
-          >
-            {cta}
-          </StoreLink>
-        )}
+        {go("mt-6 lg:mt-5")}
       </div>
-      {doors.length > 1 && (
-        <ul className="mx-auto mt-9 flex w-fit max-w-full snap-x gap-2.5 overflow-x-auto scroll-px-5 px-5 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
-          {doors.map((d) => (
-            <li key={d.key} className="shrink-0 snap-start">
-              <StoreLink href={d.href} className="en-plate inline-flex min-h-[52px] items-center px-7 font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
-                {d.label}
-              </StoreLink>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="mt-9">
+        <Plates doors={doors} />
+      </div>
     </section>
   );
 }
@@ -128,10 +198,10 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
 const definition: SectionDefinition<Props> = {
   type: "enamel_hero",
   category: "hero",
-  name: { en: "Shop window with a plate", ar: "واجهة المحل واللوحة" },
+  name: { en: "Kitchen with a fridge that opens", ar: "مطبخ وثلاجته تنفتح" },
   description: {
-    en: "One photo of the room, a big enamel plate with your line, and your categories on small plates.",
-    ar: "صورة للمكان، ولوحة كبيرة عليها جملتك، وتصنيفاتك على لوحات صغيرة.",
+    en: "A kitchen whose fridge opens under a finger, your line on a sign over it, and your categories on small plates. Your own photo can take its place.",
+    ar: "مطبخ ثلاجته تنفتح بالإصبع، وجملتك على لوحة فوگها، وتصنيفاتك على لوحات صغيرة. وتكدر تحط صورتك بداله.",
   },
   showsWhen: { en: "Needs a photo of the place, a headline, or a product with a photo.", ar: "يحتاج صورة للمكان، أو جملة، أو منتج عليه صورة." },
   thumbnail: "/sections/enamel_hero.svg",

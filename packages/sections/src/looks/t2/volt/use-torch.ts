@@ -1,0 +1,97 @@
+"use client";
+
+// The light of the opening: switched on, the room goes dark and a pool of light
+// comes out of the phone's flash and follows the finger. This only writes where
+// the light stands (--x, --y and its size --r, on the slide); the dark photo,
+// the words and the tiles read it in Volt's CSS.
+
+import { useRef, useState, type PointerEvent, type RefObject } from "react";
+import { buzz, clamp, useFrames, useStill } from "../../t5/press";
+
+/** How far the light stays behind: a slow walk out of the flash, then close to the finger. In milliseconds. */
+const WALK = 360;
+const FOLLOW = 70;
+/** Close enough to stop drawing, in pixels. */
+const THERE = 0.4;
+
+interface Light {
+  x: number;
+  y: number;
+  r: number;
+}
+
+export interface Torch {
+  lit: boolean;
+  /** The shopper has moved the light at least once. */
+  moved: boolean;
+  toggle: () => void;
+  /** Goes on the photo's box: the finger, or the mouse, moves the light. */
+  hold: { onPointerDown: (e: PointerEvent) => void; onPointerMove: (e: PointerEvent) => void };
+}
+
+/** `slide` carries the light, `room` is the photo's box, `flash` the lens it comes out of (none: the middle), `line`
+ *  the words that stand on the photo and turn dark where the light falls. */
+export function useTorch({
+  slide,
+  room,
+  flash,
+  line,
+}: {
+  slide: RefObject<HTMLElement | null>;
+  room: RefObject<HTMLElement | null>;
+  flash: RefObject<HTMLElement | null>;
+  line: RefObject<HTMLElement | null>;
+}): Torch {
+  const still = useStill();
+  const [lit, setLit] = useState(false);
+  const [moved, setMoved] = useState(false);
+  const at = useRef<Light>({ x: 0, y: 0, r: 0 });
+  const to = useRef<Light>({ x: 0, y: 0, r: 0 });
+  const behind = useRef(WALK);
+
+  const wake = useFrames(slide, (elapsed) => {
+    const now = at.current;
+    const end = to.current;
+    const step = still ? 1 : 1 - Math.exp(-elapsed / behind.current);
+    now.x += (end.x - now.x) * step;
+    now.y += (end.y - now.y) * step;
+    now.r += (end.r - now.r) * step;
+    const far = Math.max(Math.abs(end.x - now.x), Math.abs(end.y - now.y), Math.abs(end.r - now.r));
+    if (far <= THERE) at.current = { ...end };
+    const style = slide.current?.style;
+    for (const key of ["x", "y", "r"] as const) style?.setProperty(`--${key}`, `${at.current[key].toFixed(1)}px`);
+    return far > THERE;
+  });
+
+  const toggle = () => {
+    const box = room.current?.getBoundingClientRect();
+    if (!box) return;
+    if (!lit) {
+      const lens = flash.current?.getBoundingClientRect();
+      const words = line.current?.getBoundingClientRect();
+      if (words) {
+        slide.current?.style.setProperty("--ox", `${words.left - box.left}px`);
+        slide.current?.style.setProperty("--oy", `${words.top - box.top}px`);
+      }
+      at.current = lens
+        ? { x: lens.left + lens.width / 2 - box.left, y: lens.top + lens.height / 2 - box.top, r: 0 }
+        : { x: box.width / 2, y: box.height / 2, r: 0 };
+      to.current = { x: box.width / 2, y: box.height * 0.58, r: clamp(Math.min(box.width, box.height) * 0.36, 110, 230) };
+      behind.current = WALK;
+      wake.current();
+    }
+    buzz(12);
+    setLit(!lit);
+  };
+
+  const follow = (e: PointerEvent) => {
+    const box = room.current?.getBoundingClientRect();
+    if (!lit || !box) return;
+    to.current = { ...to.current, x: e.clientX - box.left, y: e.clientY - box.top };
+    behind.current = FOLLOW;
+    if (!moved) setMoved(true);
+    wake.current();
+  };
+
+  return { lit, moved, toggle, hold: { onPointerDown: follow, onPointerMove: follow } };
+}

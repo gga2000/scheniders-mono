@@ -26,6 +26,8 @@ const schema = z.object({
   /** The pinned bar shows the product's photo, name and price beside its
    *  button. Off: the button alone, with the price in it. */
   bar_shows_product: z.boolean().optional().catch(undefined),
+  /** One quiet line right under the button, such as how the order is paid. */
+  note_i18n: i18nStringOptional,
 });
 
 export type Props = z.infer<typeof schema>;

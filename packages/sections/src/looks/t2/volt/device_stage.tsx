@@ -5,7 +5,8 @@
 // large as the screen allows and a dark readout under it: the device's own
 // numbers and its price. A swipe brings the next device. Slides are real
 // products (picked by the merchant, or the first ones in stock); the
-// opening photo can be the shop's own.
+// opening photo can be the shop's own. Its flashlight goes on with a tap: the
+// room turns dark and the light follows the finger.
 // =====================================================================
 
 import { z } from "zod";
@@ -32,6 +33,8 @@ const schema = z.object({
   product_ids: z.array(z.string()).max(5),
   /** How many devices when none are picked. */
   slide_count: z.number().int().min(1).max(5),
+  /** A flashlight the shopper can switch on over the opening photo. On unless turned off. */
+  torch: z.boolean().optional().catch(undefined),
 });
 export type Props = z.infer<typeof schema>;
 
@@ -41,6 +44,7 @@ const defaultProps: Props = {
   cta_label_i18n: { ar: "شوفه", en: "See it", ku: "ببینە" },
   product_ids: [],
   slide_count: 4,
+  torch: true,
 };
 
 function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -48,16 +52,21 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
   const picked = pickedProducts(props.product_ids, ctx);
   const devices = (picked.length > 0 ? picked.filter((p) => p.image_url) : showable(ctx.products)).slice(0, picked.length > 0 ? 5 : props.slide_count);
   if (devices.length === 0) return null;
-  const opening = props.image_url.trim() || starterPhoto(ctx.products, VOLT_ID);
+  const own = props.image_url.trim();
+  const opening = own || starterPhoto(ctx.products, VOLT_ID);
   const headline = resolveI18n(props.headline_i18n, locale).trim();
   const slides = devices.map((p, i): StageSlide => {
     const price = formatPriceParts(p.price, locale);
+    const written = i === 0 && headline !== "";
     return {
       id: p.id,
-      title: i === 0 && headline ? headline : cardName(p),
+      title: written ? headline : cardName(p),
+      written,
       name: cardName(p),
       image: i === 0 && opening ? opening : (p.image_url ?? ""),
       scene: i === 0 && opening !== "",
+      // The same photo at night, with the phone's own flash on.
+      night: i === 0 && !own ? starterPhoto(ctx.products, VOLT_ID, "hero-on") : "",
       href: productHref(p),
       amount: price.amount,
       currency: price.currency,
@@ -69,7 +78,7 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
   return (
     <>
       <Paint look="volt" css={VOLT_PARTS} />
-      <DeviceStageClient slides={slides} cta={resolveI18n(props.cta_label_i18n, locale)} locale={locale} />
+      <DeviceStageClient slides={slides} cta={resolveI18n(props.cta_label_i18n, locale)} torch={props.torch !== false} locale={locale} />
     </>
   );
 }

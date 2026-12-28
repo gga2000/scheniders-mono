@@ -1,0 +1,436 @@
+// @vitest-environment jsdom
+// =====================================================================
+// What a finger does in the openings of the tech looks
+// =====================================================================
+// Each opening does what its product does in life: a flash lights a dark
+// room, a strip colours a desk, a fridge opens, a car answers with its lights,
+// a tool comes off the wall. A shopper who asked for less movement gets the
+// same without the way there, and a merchant can turn the scene off.
+// =====================================================================
+
+import { existsSync } from "node:fs";
+import path from "node:path";
+import type { ComponentType } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import type { AnySectionDefinition, SectionRenderContext } from "../../_types";
+import { StoreBaseProvider } from "../../helpers/store-context";
+import type { Product } from "../../types";
+import { LIVERY_ID, NIGHTDESK_ID, VOLT_ID, WORKSHOP_ID } from "./ids";
+import enamel_hero from "./enamel/enamel_hero";
+import car_picker from "./livery/car_picker";
+import { sayCar } from "./livery/use-car";
+import { lightAt, wordsAt } from "./nightdesk/light";
+import scene_hero from "./nightdesk/scene_hero";
+import device_stage from "./volt/device_stage";
+import pegboard_hero from "./workshop/pegboard_hero";
+import { TOOLS } from "./workshop/tools";
+
+const PUBLIC = path.resolve(__dirname, "../../../../../apps/storefront/public");
+const example = (look: string, name: string) => `/example-products/looks/${look}/${name}.webp`;
+const own = (name: string) => `https://shop.supabase.co/storage/v1/object/public/${name}.jpg`;
+const product = (id: string, image_url: string, price = 25_000): Product =>
+  ({ id, slug: id, name: `منتج ${id}`, price, image_url, stock_quantity: 5, reserved_quantity: 0 }) as unknown as Product;
+
+function open(section: { render: unknown; schema: AnySectionDefinition["schema"]; defaultProps: unknown }, products: Product[], props: Record<string, unknown> = {}): HTMLElement {
+  const ctx = {
+    tenant: { id: "t1", slug: "shop", business_name: "متجر", contact_phone: "07701234567" },
+    products,
+    categories: [],
+    category_product_ids: {},
+    runtime: { page_id: "home", breakpoint: "mobile", locale: "ar", audience_segments: [], ab_test_arms: {}, now: new Date("2026-12-25T00:00:00Z") },
+  } as unknown as SectionRenderContext;
+  const Section = section.render as ComponentType<{ props: unknown; ctx: SectionRenderContext }>;
+  return render(
+    <StoreBaseProvider base="">
+      <Section props={section.schema.parse({ ...(section.defaultProps as object), ...props })} ctx={ctx} />
+    </StoreBaseProvider>,
+  ).container;
+}
+
+/** The shopper asked their device for less movement. */
+let still = false;
+/** Leaves the screen: the watcher of an element that slid out of sight. */
+let slideAway: () => void = () => {};
+const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const the = <T extends Element = HTMLElement>(root: ParentNode, selector: string): T => {
+  const found = root.querySelector<T>(selector);
+  if (!found) throw new Error(`no ${selector}`);
+  return found;
+};
+
+beforeEach(() => {
+  still = false;
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  vi.stubGlobal("matchMedia", (media: string) => ({ matches: still && media.includes("reduced-motion"), media, addEventListener() {}, removeEventListener() {} }));
+  // Everything is on the screen.
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe(el: Element) {
+        this.seen([{ isIntersecting: true }]);
+        if (el.matches("[data-tool]")) slideAway = () => this.seen([{ isIntersecting: false }]);
+      }
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  Element.prototype.scrollTo = () => {};
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.animate = vi.fn(() => new EventTarget() as Animation);
+  HTMLImageElement.prototype.decode = async () => {};
+});
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("Volt: the flash", () => {
+  const phone = [product("phone", example(VOLT_ID, "phone"))];
+  const lit = (page: Element) => the(page, ".vt-slide").hasAttribute("data-lit");
+
+  it("lights the dark room, follows the finger, and goes off again", async () => {
+    const page = open(device_stage, phone);
+    expect(lit(page)).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));
+    expect(lit(page)).toBe(true);
+    expect(page.textContent).toContain("حرّك الضوة بإصبعك");
+    fireEvent.pointerMove(the(page, ".vt-room"), { clientX: 90, clientY: 140 });
+    await wait(1500);
+    const { style } = the(page, ".vt-slide");
+    expect([style.getPropertyValue("--x"), style.getPropertyValue("--y")]).toEqual(["90.0px", "140.0px"]);
+    // Said once: the shopper has found out.
+    expect(page.textContent).not.toContain("حرّك الضوة بإصبعك");
+    fireEvent.click(screen.getByRole("button", { name: "طفّي الفلاش" }));
+    expect(lit(page)).toBe(false);
+  });
+
+  it("is on the first photo only, and gone when the merchant turns it off", () => {
+    open(device_stage, [...phone, product("tablet", example(VOLT_ID, "tablet"))]);
+    expect(screen.getAllByRole("button", { name: "شغّل الفلاش" })).toHaveLength(1);
+    cleanup();
+    const page = open(device_stage, phone, { torch: false });
+    expect(screen.queryByRole("button", { name: "شغّل الفلاش" })).toBeNull();
+    expect(page.querySelector(".vt-night")).toBeNull();
+  });
+
+  it("darkens a shop's own photo too, without our night photo over it", () => {
+    const page = open(device_stage, [product("a", own("a"))]);
+    fireEvent.click(screen.getByRole("button", { name: "شغّل الفلاش" }));
+    expect(lit(page)).toBe(true);
+    expect(page.querySelector(".vt-night img")).toBeNull();
+  });
+});
+
+describe("Night desk: the strip of light", () => {
+  const desk = (props: Record<string, unknown> = {}) => {
+    const page = open(scene_hero, [], props);
+    const photo = the<HTMLImageElement>(page, ".nd-lamp img");
+    const arrive = () => {
+      Object.defineProperty(photo, "naturalWidth", { value: 800, configurable: true });
+      fireEvent.load(photo);
+    };
+    const box = the(page, ".nd-room").parentElement!;
+    return { page, arrive, box, colour: () => box.style.getPropertyValue("--light") };
+  };
+
+  it("lights the desk only once there is a lit desk to show", () => {
+    const { box, arrive } = desk();
+    expect(box.hasAttribute("data-on")).toBe(false);
+    arrive();
+    expect(box.hasAttribute("data-on")).toBe(true);
+  });
+
+  it("colours the room and the button from one place of the strip", () => {
+    const { box, colour } = desk();
+    fireEvent.change(screen.getByRole("slider", { name: "غيّر لون الضوة" }), { target: { value: "0.7" } });
+    expect(colour()).toBe(lightAt(0.7));
+    expect(box.style.getPropertyValue("--pick")).toBe(lightAt(0.7));
+    expect(box.style.getPropertyValue("--on-pick")).toBe(wordsAt(0.7));
+  });
+
+  it("shows by itself what the strip does, and comes back to the shop's own colour", async () => {
+    const { arrive, box, colour } = desk();
+    const home = colour();
+    arrive();
+    await wait(4000);
+    expect(colour()).not.toBe(home);
+    await wait(2500);
+    expect(colour()).toBe(home);
+    // The button is the shop's own again too.
+    expect(box.style.getPropertyValue("--pick")).toBe("");
+  });
+
+  it("takes the light one colour on with a tap on the desk", async () => {
+    const { page, colour } = desk();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "0.1" } });
+    fireEvent.click(the(page, ".nd-room"));
+    await wait(700);
+    expect(colour()).toBe(lightAt(0.1 + 0.9 / 6));
+  });
+
+  it("does not play by itself for a shopper who asked for less movement, and still answers a tap", async () => {
+    still = true;
+    const { page, arrive, colour } = desk();
+    const home = colour();
+    arrive();
+    await wait(5000);
+    expect(colour()).toBe(home);
+    fireEvent.click(the(page, ".nd-room"));
+    expect(colour()).not.toBe(home);
+  });
+
+  it("stays in the shop's colour when the merchant turns the strip off", async () => {
+    const { page, arrive, box, colour } = desk({ light_strip: false });
+    arrive();
+    const home = colour();
+    expect(screen.queryByRole("slider")).toBeNull();
+    fireEvent.click(the(page, ".nd-room"));
+    await wait(5000);
+    expect(colour()).toBe(home);
+    expect(box.hasAttribute("data-on")).toBe(true);
+  });
+
+  it("never lays the line over a shop's own product", () => {
+    const page = open(scene_hero, [product("a", own("a"))], { show_scene: false });
+    expect(page.querySelector(".nd-room")).toBeNull();
+    const line = the(page, "h1");
+    const photo = the(page, "img").closest<HTMLElement>(".nd-on")?.parentElement;
+    expect(photo?.contains(line)).toBe(false);
+    expect(photo?.className).toMatch(/(^| )flex-1( |$)/);
+  });
+});
+
+describe("Enamel: the fridge", () => {
+  const WIDTH = 1000;
+  let film: { onload: (() => void) | null } = { onload: null };
+  beforeEach(() => {
+    // The door's photos: jsdom loads none and has nothing to draw them on.
+    vi.stubGlobal(
+      "Image",
+      class {
+        onload: (() => void) | null = null;
+        src = "";
+        constructor() {
+          film = this;
+        }
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage() {} } as never);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(WIDTH);
+  });
+  const kitchen = async (props: Record<string, unknown> = {}) => {
+    const page = open(enamel_hero, [], props);
+    await wait(600);
+    const arrive = () => act(() => film.onload?.());
+    return { page, arrive, isOpen: () => page.querySelector("[data-open]") !== null };
+  };
+  const door = () => screen.getByRole("button", { name: /الثلاجة$/ });
+
+  it("opens with a tap and shuts with the next, and its name says which", async () => {
+    const { arrive, isOpen } = await kitchen();
+    arrive();
+    await wait(2000);
+    expect(isOpen()).toBe(false);
+    fireEvent.click(door(), { detail: 1 });
+    await wait(1500);
+    expect(isOpen()).toBe(true);
+    expect(door().getAttribute("aria-label")).toBe("سدّ الثلاجة");
+    fireEvent.click(door(), { detail: 1 });
+    await wait(1500);
+    expect(isOpen()).toBe(false);
+  });
+
+  it("follows the finger, and falls back when it was let go too soon", async () => {
+    const { arrive, isOpen } = await kitchen();
+    arrive();
+    await wait(2000);
+    const pull = async (to: number) => {
+      fireEvent.pointerDown(door(), { clientX: 520, pointerId: 1 });
+      fireEvent.pointerMove(door(), { clientX: to, pointerId: 1 });
+      fireEvent.pointerUp(door(), { clientX: to, pointerId: 1 });
+      await wait(1500);
+    };
+    await pull(450);
+    expect(isOpen()).toBe(false);
+    await pull(200);
+    expect(isOpen()).toBe(true);
+  });
+
+  it("keeps a tap that came before the door's photos did", async () => {
+    const { arrive, isOpen } = await kitchen();
+    fireEvent.click(door(), { detail: 1 });
+    await wait(1500);
+    expect(isOpen()).toBe(false);
+    arrive();
+    await wait(1500);
+    expect(isOpen()).toBe(true);
+  });
+
+  it("has a second line behind the first, or a sign that stays", async () => {
+    const { page } = await kitchen({ open_headline_i18n: { ar: "وهاي جوّاها" } });
+    expect([...page.querySelectorAll(".en-face")].map((face) => face.textContent)).toHaveLength(2);
+    cleanup();
+    expect((await kitchen({ open_headline_i18n: { ar: "" } })).page.querySelectorAll(".en-face")).toHaveLength(1);
+  });
+
+  it("stands the shop's own products in the window when the merchant turns the kitchen off", async () => {
+    const page = open(enamel_hero, [product("a", own("a")), product("b", own("b"))], { show_scene: false });
+    expect(page.querySelector("canvas")).toBeNull();
+    expect(page.querySelectorAll(".en-panel img")).toHaveLength(2);
+  });
+});
+
+describe("Livery: the car", () => {
+  const lit = (page: Element) => the(page, ".lv-lamps").classList.contains("is-lit");
+  const plate = () => screen.getByLabelText<HTMLInputElement>("سيارتك");
+  const road = async () => {
+    const page = open(car_picker, []);
+    await wait(500);
+    vi.mocked(Element.prototype.animate).mockClear();
+    return page;
+  };
+
+  it("blinks and keeps its lights on once the shopper has said their car", async () => {
+    const page = await road();
+    fireEvent.focus(plate());
+    fireEvent.change(plate(), { target: { value: "كيا" } });
+    // Not at every letter on the way there.
+    expect(Element.prototype.animate).not.toHaveBeenCalled();
+    expect(lit(page)).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "كيا سبورتج" }));
+    expect(Element.prototype.animate).toHaveBeenCalledTimes(1);
+    expect(lit(page)).toBe(true);
+  });
+
+  it("answers a car that was typed and left, and goes dark when it is taken back", async () => {
+    const page = await road();
+    fireEvent.focus(plate());
+    fireEvent.change(plate(), { target: { value: "فورد فيوجن" } });
+    fireEvent.blur(plate());
+    expect(lit(page)).toBe(true);
+    fireEvent.focus(plate());
+    fireEvent.change(plate(), { target: { value: "" } });
+    expect(lit(page)).toBe(false);
+  });
+
+  it("has its lights on for a shopper who said their car another day", async () => {
+    window.localStorage.setItem("schn-my-car", JSON.stringify({ name: "كيا سبورتج", year: "2018" }));
+    expect(lit(await road())).toBe(true);
+  });
+
+  it("takes a tap on the car itself, and does not blink for a shopper who asked for less movement", async () => {
+    still = true;
+    const page = await road();
+    fireEvent.click(screen.getByRole("button", { name: "شغّل لايتات السيارة" }));
+    expect(lit(page)).toBe(true);
+    act(() => sayCar({ name: "كيا سبورتج", year: "" }));
+    expect(Element.prototype.animate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "طفّي لايتات السيارة" }));
+    expect(lit(page)).toBe(false);
+  });
+
+  it("leaves the road for the shop's first product when the merchant turns it off", () => {
+    const page = open(car_picker, [product("mats", own("mats"))], { show_scene: false });
+    expect(page.querySelector(".lv-shot")).toBeNull();
+    expect(page.innerHTML).toContain(encodeURIComponent(own("mats")));
+    expect(plate()).toBeTruthy();
+  });
+});
+
+describe("Workshop: the tool wall", () => {
+  const NAMES = ["drill", "screwdrivers", "saw", "pliers", "hammer"];
+  const tools = NAMES.map((name, i) => product(name, example(WORKSHOP_ID, name), (i + 1) * 10_000));
+  const onWall = (page: Element, id: string) => the<HTMLAnchorElement>(page, `[data-tool="${id}"]`);
+  const button = (page: Element) => the<HTMLAnchorElement>(page, ".ws-act a");
+  /** Taps a tool; true when the tap was kept from opening the product. */
+  const tap = (el: Element, detail = 1): boolean => {
+    const click = createEvent.click(el, { detail });
+    fireEvent(el, click);
+    return click.defaultPrevented;
+  };
+
+  /** The faults of a computer's wall: what leaves it and what covers another. */
+  const apart = (page: Element): string => {
+    // The wall is at most 1.12 times as wide as it is tall (--W in css.ts): there they hang closest.
+    const [W, H] = [112, 100];
+    const boxes = [...page.querySelectorAll<HTMLElement>(".ws-item")].map(({ style }) => {
+      const [x, y, size] = ["--x", "--y", "--size"].map((name) => Number.parseFloat(style.getPropertyValue(name))) as [number, number, number];
+      return { left: (x / 100) * W, top: (y / 100) * H, side: size * W };
+    });
+    const clear = (a: (typeof boxes)[0], b: (typeof boxes)[0]) => a.left + a.side <= b.left + 0.5 || a.top + a.side <= b.top + 0.5;
+    return boxes
+      .flatMap((a, i) => [
+        ...(a.left >= 0 && a.left + a.side <= W && a.top >= 0 && a.top + a.side <= H ? [] : [`${i} leaves the wall`]),
+        ...boxes.flatMap((b, j) => (j > i && !clear(a, b) && !clear(b, a) ? [`${i} covers ${j}`] : [])),
+      ])
+      .join(", ");
+  };
+
+  it("takes a tool off with one tap and opens it with the second", () => {
+    const page = open(pegboard_hero, tools);
+    expect(button(page).getAttribute("href")).toBe("/products");
+    expect(tap(onWall(page, "saw"))).toBe(true);
+    expect(onWall(page, "saw").className).toContain("is-up");
+    // The button under the wall now sells the tool in the hand.
+    expect(button(page).textContent).toMatch(/منتج saw.*30,000/);
+    expect(button(page).getAttribute("href")).toBe(onWall(page, "saw").getAttribute("href"));
+    expect(tap(onWall(page, "saw"))).toBe(false);
+  });
+
+  it("holds one tool at a time, and hangs it back with a tap on the wall or when it slides away", () => {
+    const page = open(pegboard_hero, tools);
+    tap(onWall(page, "saw"));
+    tap(onWall(page, "drill"));
+    expect([...page.querySelectorAll(".is-up")].map((t) => t.getAttribute("data-tool"))).toEqual(["drill"]);
+    fireEvent.click(the(page, ".ws-sheet"));
+    expect(page.querySelector(".is-up")).toBeNull();
+    expect(button(page).getAttribute("href")).toBe("/products");
+    tap(onWall(page, "drill"));
+    act(() => slideAway());
+    expect(page.querySelector(".is-up")).toBeNull();
+  });
+
+  it("opens a tool at once from the keyboard or in a new tab", () => {
+    const page = open(pegboard_hero, tools);
+    expect(tap(onWall(page, "saw"), 0)).toBe(false);
+    expect(onWall(page, "saw").getAttribute("aria-label")).toBe("منتج saw");
+    expect(page.querySelector(".is-up")).toBeNull();
+  });
+
+  it("holds every example tool on pins inside its own picture, before its painted place", () => {
+    for (const [name, { pins, from, to }] of Object.entries(TOOLS)) {
+      expect(existsSync(path.join(PUBLIC, example(WORKSHOP_ID, name))), name).toBe(true);
+      expect(existsSync(path.join(PUBLIC, example(WORKSHOP_ID, `${name}-place`))), `${name}'s place`).toBe(true);
+      for (const [x, y] of pins) expect(x / 100 >= from && x / 100 <= to && y > 0 && y < 100, `${name}: a pin at ${x}, ${y}`).toBe(true);
+    }
+    const page = open(pegboard_hero, tools);
+    expect(page.querySelectorAll(".ws-hook")).toHaveLength(0);
+    expect(onWall(page, "pliers").querySelectorAll(".ws-pin")).toHaveLength(TOOLS.pliers!.pins.length);
+  });
+
+  it("hangs the five drawn to hang together each on its own spot, whatever order the shop lists them in", () => {
+    const more = ["toolbox", "tape", "spanners"].map((name) => product(name, example(WORKSHOP_ID, name)));
+    const page = open(pegboard_hero, [...more, ...[...tools].reverse()]);
+    const spots = [...page.querySelectorAll<HTMLElement>("[data-tool]")].map((el) => [el.dataset.tool!, Number.parseFloat(el.style.getPropertyValue("--x"))]);
+    expect(Object.fromEntries(spots)).toEqual(Object.fromEntries(NAMES.map((name) => [name, TOOLS[name]!.spot![0]])));
+  });
+
+  it("gives any other five squares of their own", () => {
+    const others = ["toolbox", "tape", "spanners", "drill", "saw"].map((name) => product(name, example(WORKSHOP_ID, name)));
+    const page = open(pegboard_hero, [...others, ...tools.slice(3)], { product_ids: others.map((p) => p.id) });
+    expect(apart(page)).toBe("");
+  });
+
+  it.each([1, 2, 3, 4, 5])("hangs %i photos of the shop's own as prints that never cover one another", (count) => {
+    const page = open(pegboard_hero, Array.from({ length: count }, (_, i) => product(`p${i}`, own(`p${i}`))));
+    const prints = [...page.querySelectorAll<HTMLElement>(".ws-item.is-print")];
+    expect(prints).toHaveLength(count);
+    expect(page.querySelectorAll(".ws-hook")).toHaveLength(count);
+    expect(apart(page)).toBe("");
+  });
+});

@@ -112,6 +112,12 @@
         "en": "Your home deserves it",
         "ku": "ماڵەکەت شایستەیە"
        },
+       "open_headline_i18n": {
+        "ar": "تفضّل، البيت بيتك",
+        "en": "Make yourself at home",
+        "ku": "فەرموو، ماڵی خۆتە"
+       },
+       "show_scene": true,
        "image_url": "",
        "cta_label_i18n": {
         "ar": "شوف الأجهزة",
@@ -358,7 +364,12 @@
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
        "show_price_breaks": true,
-       "bar_shows_product": true
+       "bar_shows_product": true,
+       "note_i18n": {
+        "ar": "تدفع لما تستلم",
+        "en": "Pay when it reaches you",
+        "ku": "پارە لە کاتی وەرگرتن دەدەیت"
+       }
       }
      },
      {
@@ -367,12 +378,13 @@
       "enabled": true,
       "base": {
        "heading_i18n": {
-        "ar": "مواصفاته",
+        "ar": "المواصفات",
         "en": "Specifications",
         "ku": "تایبەتمەندییەکان"
        },
        "style": "plate",
-       "show_description": true
+       "show_description": true,
+       "show_shortcuts": true
       }
      },
      {

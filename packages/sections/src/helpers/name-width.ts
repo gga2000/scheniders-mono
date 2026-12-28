@@ -52,3 +52,22 @@ export function wordWidth(word: string): number {
   }, 0);
   return Math.round(Math.max(ems, 0.5) * 100) / 100;
 }
+
+/** Between two words, in ems. */
+const SPACE = 0.24;
+
+/** The widest line of a title broken as evenly as its words allow, in ems: on
+ *  one line, on two, up to `most`. */
+export function lineWidths(title: string, most: number): number[] {
+  const words = title.trim().split(/\s+/).map(wordWidth);
+  const line = (from: number, to: number) => words.slice(from, to).reduce((sum, w) => sum + w, SPACE * (to - from - 1));
+  // widest[i]: the first i + 1 words, on as many lines as the round is at.
+  let widest = words.map((_, i) => line(0, i + 1));
+  const rounds = [widest];
+  while (rounds.length < most) {
+    const before = widest;
+    widest = before.map((oneLess, i) => words.slice(1, i + 1).reduce((best, _, k) => Math.min(best, Math.max(before[k], line(k + 1, i + 1))), oneLess));
+    rounds.push(widest);
+  }
+  return rounds.map((round) => Math.round(round[round.length - 1] * 100) / 100);
+}

@@ -115,6 +115,8 @@
         "en": "The night is yours",
         "ku": "شەو هی تۆیە"
        },
+       "show_scene": true,
+       "light_strip": true,
        "image_url": "",
        "cta_label_i18n": {
         "ar": "ركّب مكتبك",
@@ -354,7 +356,12 @@
        "show_quantity_picker": true,
        "sticky_on_mobile": true,
        "show_price_breaks": true,
-       "bar_shows_product": true
+       "bar_shows_product": true,
+       "note_i18n": {
+        "ar": "تدفع لما تستلم",
+        "en": "Pay when it reaches you",
+        "ku": "پارە لە کاتی وەرگرتن دەدەیت"
+       }
       }
      },
      {
@@ -368,7 +375,8 @@
         "ku": "تایبەتمەندییەکان"
        },
        "style": "rows",
-       "show_description": true
+       "show_description": true,
+       "show_shortcuts": true
       }
      },
      {

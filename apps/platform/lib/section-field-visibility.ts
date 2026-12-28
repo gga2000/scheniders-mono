@@ -35,6 +35,9 @@ const hasProductFaq = (s: Record<string, unknown>): boolean =>
 
 const hasText = (v: unknown): boolean => typeof v === "string" && v.trim().length > 0;
 
+/** An opening that shows the template's own scene: on unless turned off, and only while no photo stands there. */
+const hasOwnScene = (s: Record<string, unknown>): boolean => s.show_scene !== false && !hasText(s.image_url);
+
 /** The full-catalogue bar of a product grid: without it, its parts do nothing. */
 const hasCatalogueBar = (s: Record<string, unknown>): boolean => s.catalog_controls === true;
 
@@ -102,6 +105,16 @@ const RULE_SETS: readonly RuleSet[] = [
         switchKey: "slide_count",
         rules: {
             slide_count: (s) => !Array.isArray(s.product_ids) || s.product_ids.length === 0,
+        },
+    },
+    {
+        // scene_hero, enamel_hero, car_picker: the template's own scene, and
+        // what only it has. The merchant's own photo takes its place.
+        switchKey: "show_scene",
+        rules: {
+            show_scene: (s) => !hasText(s.image_url),
+            light_strip: hasOwnScene,
+            open_headline_i18n: hasOwnScene,
         },
     },
     {

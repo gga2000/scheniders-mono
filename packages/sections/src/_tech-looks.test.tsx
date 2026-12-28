@@ -8,6 +8,7 @@
 // =====================================================================
 
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import type { ResolvedProductAttribute } from "@scheniders/shared";
@@ -21,18 +22,17 @@ import { StoreBaseProvider } from "./helpers/store-context";
 import { OVER_HEADER_CSS } from "./looks/over-header";
 import { t2Looks } from "./looks/t2";
 import { t2Sections } from "./looks/t2/sections";
-import { ENAMEL_CSS, ENAMEL_PARTS } from "./looks/t2/enamel/css";
+import { ENAMEL_CSS, ENAMEL_PARTS, KITCHEN, ROOM } from "./looks/t2/enamel/css";
 import { longLine, wholeWords } from "./looks/t2/kit";
 import car_picker from "./looks/t2/livery/car_picker";
-import { LIVERY_CSS, LIVERY_PARTS } from "./looks/t2/livery/css";
+import { LIVERY_CSS, LIVERY_PARTS, ROAD } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
-import { NIGHT_CSS, NIGHT_PARTS } from "./looks/t2/nightdesk/css";
+import { DESK, NIGHT_CSS, NIGHT_PARTS } from "./looks/t2/nightdesk/css";
 import { CUT_OUT } from "./looks/t2/page-skin";
-import { heightInPhoto } from "./looks/t2/pic";
 import { VOLT_CSS, VOLT_PARTS } from "./looks/t2/volt/css";
 import device_stage from "./looks/t2/volt/device_stage";
 import spec_compare from "./looks/t2/volt/spec_compare";
-import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./looks/t2/workshop/css";
+import { TOOL_WALL, WORKSHOP_CSS, WORKSHOP_PARTS } from "./looks/t2/workshop/css";
 import product_grid from "./product_grid";
 import type { Category, Product } from "./types";
 
@@ -63,6 +63,14 @@ const draw = (node: React.ReactElement) => render(createElement(StoreBaseProvide
 const grid = (look_id: string, ctx: SectionRenderContext, props: Record<string, unknown> = {}) =>
   draw(createElement(product_grid.render, { props: product_grid.schema.parse({ ...product_grid.defaultProps, look_id, ...props }), ctx }));
 
+const openings = t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const);
+type Opening = (typeof openings)[number][1];
+/** An opening as the server sends it, with its own CSS. */
+const opened = (section: Opening, props: Record<string, unknown> = {}): string =>
+  renderToStaticMarkup(
+    createElement(StoreBaseProvider, { base: "" }, createElement(section.render, { props: section.schema.parse({ ...(section.defaultProps as object), ...props }), ctx: shop() })),
+  );
+
 describe("a shop with one product", () => {
   it.each(ids)("%s shows it on a computer too", (id) => {
     const card = grid(id, shop()).querySelector("article");
@@ -87,9 +95,8 @@ describe("a long category name", () => {
     if (!Head) throw new Error("no category head");
     const title = draw(createElement(Head, { ctx: shop({ category: LONG }), count: 1 })).querySelector("h1");
     expect(title?.textContent).toBe("إكسسوارات");
-    // Sized by its box, or small enough for any phone.
-    if (title?.style.fontSize) expect(title.closest(".\\[container-type\\:inline-size\\]")).toBeTruthy();
-    else expect(title?.className).toMatch(/clamp\((3|4)\dpx|text-\[(3|4)\dpx\]/);
+    // Sized by its box (wholeWords), or small enough for any phone.
+    if (!title?.closest(".\\[container-type\\:inline-size\\]")) expect(title?.className).toMatch(/clamp\((3|4)\dpx|text-\[(3|4)\dpx\]/);
   });
 
   it("is never broken in the middle on the road sign", () => {
@@ -113,20 +120,26 @@ describe("an opening line", () => {
     expect([size("شنو سيارتك؟", "--k"), size("شنو سيارتك؟", "--k-lg")]).toEqual([1, 1]);
   });
 
-  it.each(t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const))("%s sets its own size by it, on a phone and on a computer", (_, section) => {
+  it.each(openings)("%s sets its own size by it, with the look's own scene and without it", (_, section) => {
     const line = "وللمستخدمين";
-    const page = draw(createElement(section.render, { props: section.schema.parse({ ...(section.defaultProps as object), headline_i18n: { ar: line, en: line } }), ctx: shop() }));
-    const title = [...page.querySelectorAll<HTMLElement>("h1,h2")].find((h) => h.textContent === line);
-    expect(title?.style.getPropertyValue("--k")).toMatch(/^0\.\d+$/);
-    expect(title?.className).toMatch(/var\(--k\).* lg:text-\[length:[^ ]*var\(--k-lg\)/);
+    for (const show_scene of [true, false]) {
+      const html = opened(section, { show_scene, headline_i18n: { ar: line, en: line } });
+      const [, title = ""] = new RegExp(`<h[12]([^>]*)>${line}<`).exec(html) ?? [];
+      // It fills the wall it stands on (FILLS_BOX), or shrinks by its longest word, on a phone and on a computer.
+      if (/--l1:/.test(title)) {
+        expect(Number(/--l1:([\d.]+)/.exec(title)?.[1])).toBeGreaterThanOrEqual(wordWidth(line) * 0.89);
+        expect(html).toContain("var(--tw)/var(--l1)");
+      } else {
+        expect(title).toMatch(/--k:0\.\d+/);
+        expect(title).toMatch(/var\(--k\).* lg:text-\[length:[^ ]*var\(--k-lg\)/);
+      }
+    }
   });
 });
 
 describe("an opening's place on the page", () => {
-  const openings = t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const);
-
   /** The page as the store boxes it: the header, then a <main> with a box round every section. */
-  const marginOver = (section: (typeof openings)[number][1], sectionsAbove: number): number => {
+  const marginOver = (section: Opening, sectionsAbove: number): number => {
     const box = (key: number, inside: React.ReactNode) => createElement("div", { key }, createElement("div", null, inside));
     const page = draw(
       createElement(
@@ -157,9 +170,8 @@ describe("an opening's place on the page", () => {
 });
 
 describe("what a shop has over its header", () => {
-  it.each(t2Sections.filter((s) => s.category === "hero").map((s) => [s.type, s] as const))("%s gives it room out of its own height, so its button stays on the first screen", (_, section) => {
-    const opening = draw(createElement(section.render, { props: section.schema.parse(section.defaultProps), ctx: shop() }));
-    expect(opening.innerHTML).toContain("var(--t2-over,0px)");
+  it.each(openings)("%s gives it room out of its own height, so its button stays on the first screen", (_, section) => {
+    for (const show_scene of [true, false]) expect(opened(section, { show_scene })).toContain("var(--t2-over,0px)");
   });
 
   it.each(Object.entries({ Volt: VOLT_CSS, "Night desk": NIGHT_CSS, Enamel: ENAMEL_CSS, Livery: LIVERY_CSS, Workshop: WORKSHOP_CSS }))("%s measures the line, the clock and the strip over a preview shop", (_, css) => {
@@ -212,26 +224,15 @@ describe("a shop's own opening photo, dark or busy anywhere", () => {
 describe("an entrance", () => {
   // Held at its end, it would go on overriding the element's own style: a sold
   // out photo would never fade, and none would move under the pointer.
-  it.each(Object.entries({ Volt: VOLT_PARTS, "Night desk": NIGHT_PARTS, Enamel: ENAMEL_PARTS, Livery: LIVERY_PARTS, Workshop: WORKSHOP_PARTS }))("%s ends in the element's own style", (_, css) => {
+  it.each(Object.entries({ Volt: VOLT_PARTS, "Night desk": NIGHT_PARTS + DESK, Enamel: ENAMEL_PARTS + KITCHEN + ROOM, Livery: LIVERY_PARTS + ROAD, Workshop: WORKSHOP_PARTS + TOOL_WALL }))("%s ends in the element's own style", (_, css) => {
     expect(css).toContain("@keyframes");
     expect(css.match(/(?:to|100%)\{[^}]*(?:transform:none|opacity:1)[^}]*\}/g)).toBeNull();
   });
 });
 
-describe("a product cut out in its photo", () => {
-  it("is drawn by its own height, for one that lies wide leaves its square photo half empty", () => {
-    expect(heightInPhoto("/example-products/looks/t2_livery/roofbox.webp")).toBeLessThan(0.5);
-    expect(heightInPhoto("/example-products/looks/t2_livery/dashcam.webp")).toBe(0.86);
-  });
-});
-
 describe("an example photo on the product page", () => {
-  it.each([
-    ["Enamel", ENAMEL_CSS],
-    ["Livery", LIVERY_CSS],
-  ])("%s: melts into a ground the stage paints itself, for the gallery sticks on a computer", (_, css) => {
-    expect(css).toMatch(/"pdp_gallery"\] img[^{]*\{mix-blend-mode:multiply/);
-    expect(css).not.toMatch(/\[data-gallery-stage\]\{background-color:transparent/);
+  it.each(Object.entries({ Volt: VOLT_CSS, Enamel: ENAMEL_CSS, Livery: LIVERY_CSS, Workshop: WORKSHOP_CSS }))("%s: is cut out, so it stands on the stage without being blended into it", (_, css) => {
+    expect(css).not.toMatch(/img[^{}]*\{[^}]*mix-blend-mode/);
   });
 
   it("fills the stage from edge to edge in Night desk, whose photos have a room of their own", () => {

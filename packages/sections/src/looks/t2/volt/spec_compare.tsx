@@ -41,13 +41,23 @@ const defaultProps: Props = {
  *  merchant chose the products. */
 const IN_COMMON = 2;
 
-const inCommon = (a: Contender, b: Contender): number => a.specs.filter((s) => b.specs.some((x) => x.key === s.key)).length;
+interface Match {
+  pair: [Contender, Contender];
+  /** Facts both of them have. */
+  facts: number;
+}
 
-/** The first two with the most facts in common. */
-function closest(first: Contender[], all: Contender[]): { pair: [Contender, Contender]; facts: number } | null {
-  return first
-    .flatMap((a) => all.filter((b) => b !== a).map((b) => ({ pair: [a, b] as [Contender, Contender], facts: inCommon(a, b) })))
-    .reduce<{ pair: [Contender, Contender]; facts: number } | null>((best, x) => (best && best.facts >= x.facts ? best : x), null);
+const match = (a: Contender, b: Contender): Match => ({ pair: [a, b], facts: a.specs.filter((s) => b.specs.some((x) => x.key === s.key)).length });
+
+const mostFacts = (list: Match[]): Match | null => list.reduce<Match | null>((best, x) => (best && best.facts >= x.facts ? best : x), null);
+
+/** The first two with the most facts in common. Two of one category come first
+ *  when they are worth comparing: a phone against a phone, not against a watch
+ *  that happens to have a screen and a battery too. */
+function closest(first: Contender[], all: Contender[], kindOf: (id: string) => string | null): Match | null {
+  const pairs = first.flatMap((a) => all.filter((b) => b !== a).map((b) => match(a, b)));
+  const alike = mostFacts(pairs.filter(({ pair: [a, b] }) => kindOf(a.id) !== null && kindOf(a.id) === kindOf(b.id)));
+  return alike && alike.facts >= IN_COMMON ? alike : mostFacts(pairs);
 }
 
 function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -71,7 +81,8 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
     .filter((c) => c.image && c.specs.length > 0)
     .slice(0, 12);
   const own = ctx.product ? contenders.filter((c) => c.id === ctx.product?.id) : contenders;
-  const start = closest(own, contenders);
+  const kinds = new Map(list.map((p) => [p.id, p.category_id ?? null]));
+  const start = closest(own, contenders, (id) => kinds.get(id) ?? null);
   if (!start || (picked.length < 2 && start.facts < IN_COMMON)) return null;
   return (
     <>
@@ -89,6 +100,7 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
 
 const definition: SectionDefinition<Props> = {
   type: "spec_compare",
+  anchor: "compare",
   category: "products",
   name: { en: "Compare two products", ar: "قارن بين منتجين" },
   description: {

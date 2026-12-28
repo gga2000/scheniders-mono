@@ -56,6 +56,9 @@ export const behindHeader = (opening: string): string => `
 [data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-4rem}
 @media (min-width:1024px){[data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-5rem}}`;
 
+/** The promises' own colour runs down to the footer when they end the page. */
+export const FOOT_UNDER_PROMISES = 'main:has(>:last-child>[data-section-type="shop_promises"])+[data-section-type="site_footer"]>footer{margin-top:0}';
+
 /** An order form that stands on the page itself, in no box of its own: its
  *  fields are as wide as the note above it. */
 export const OPEN_ORDER_FORM = '[data-section-type="checkout_form"] div:has(>form){padding-inline:0}';
@@ -86,11 +89,17 @@ ${LINE_RUNS}{flex-shrink:0}
 const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-buy-cluster] [data-layer="offer-cards"] label)';
 const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
 
-export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}
+/** A cut line («…») is cut at the box of its text, and the tail of «ج», the dots
+ *  of «ي» and the three over «ش» stand a little outside it. The box holds them
+ *  and gives the room back as margin; a class of the element's own wins. */
+const WHOLE_LETTERS = `
+html body :where([data-store-root]) :where(.truncate,[class*="line-clamp-"]){padding-block:.06em .16em;margin-block:-.06em -.16em}`;
+
+export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
-[data-section-type="pdp_variants"]>section{padding-block:1.25rem 0}
+[data-section-type="pdp_variants"]>section{padding-block:1.5rem 0}
 [data-section-type="pdp_add_to_cart"]>section{padding-block:1.75rem 1rem}
 ${TILES}{background-color:var(--t2-tile)!important;border:2px solid var(--t2-edge)!important;color:var(--bk-ink)!important;box-shadow:none!important}
 ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-picked-edge,var(--t2-picked))!important;color:var(--t2-on-picked)!important}

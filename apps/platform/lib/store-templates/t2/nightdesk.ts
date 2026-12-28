@@ -101,7 +101,6 @@ export const nightdeskTemplate: StoreTemplate = {
             PROMISES(s, pack, "lines"),
         ],
         facts: "rows",
-        specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
         relatedCount: 5,
         related: { ar: "يكمّل المكتب", en: "Goes on the same desk", ku: "مێزەکە تەواو دەکات" },
     }),

@@ -158,17 +158,49 @@ export function Newsletter({ props, ctx }: { props: FooterProps; ctx: ClientSect
   );
 }
 
-/** The footer's columns stand two by two on a phone. One left alone in the
- *  last row (the four policies) takes the whole row, its links two by two:
- *  no empty half beside it, and a shorter footer on every page. */
-export const FOOT_COLUMN =
-  "max-lg:odd:last:col-span-2 max-lg:odd:last:grid max-lg:odd:last:grid-cols-2 max-lg:odd:last:gap-x-6 [&>p]:col-span-2 max-lg:[&>ul]:odd:last:contents";
+/** The footer's lists of links. On a phone three of them stand side by side, so
+ *  the end of a page is shorter than the screen; any other number stands two by
+ *  two. What else the caller has (the shop's address) goes on under them, and
+ *  beside them on a computer. */
+export function FootLinks({
+  facts,
+  className,
+  headingClassName,
+  linkClassName,
+  children,
+}: {
+  facts: ShopFacts;
+  className?: string;
+  headingClassName: string;
+  linkClassName: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 lg:gap-x-6", facts.columns.length === 3 && "max-lg:grid-cols-3", className)}>
+      {facts.columns.map((c) => (
+        <nav key={c.heading} aria-label={c.heading}>
+          <p className={headingClassName}>{c.heading}</p>
+          <ul>
+            {c.links.map((l) => (
+              <li key={l.href}>
+                <StoreLink href={l.href} className={cn("flex min-h-11 items-center font-bk-body text-[14px] leading-[1.4] lg:text-[15px]", linkClassName)}>
+                  {l.label}
+                </StoreLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+      {children}
+    </div>
+  );
+}
 
 /** Address, social accounts and the shop's papers: only what it entered. */
 export function FactLines({ facts, className, linkClassName }: { facts: ShopFacts; className?: string; linkClassName?: string }) {
   if (!facts.address && facts.socials.length === 0 && facts.legal.length === 0) return null;
   return (
-    <div className={className}>
+    <div className={cn("max-lg:col-span-full", className)}>
       {facts.address && <p>{facts.address}</p>}
       {facts.legal.map((l) => (
         <p key={l}>

@@ -9,7 +9,7 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, INK_EDGE, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
 import { Paint } from "../paint";
@@ -91,7 +91,7 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
               <StoreLink href={c.href} onClick={bar.close} className="relative flex h-32 items-start overflow-hidden rounded-[18px] bg-bk-surface-alt p-4 font-bk-display text-lg font-bold leading-tight">
                 {c.label}
                 {c.image && (
-                  <Image src={c.image} alt="" width={120} height={120} unoptimized={!isOptimizableImageHost(c.image)} className={cn("absolute end-0", isCutOut(c.image) ? "-bottom-3 h-24 w-24 object-contain mix-blend-multiply" : "bottom-0 h-20 w-20 rounded-ss-[18px] object-cover")} />
+                  <Image src={c.image} alt="" width={120} height={120} unoptimized={!isOptimizableImageHost(c.image)} className={cn("absolute end-0", isCutOut(c.image) ? "-bottom-3 h-24 w-24 object-contain" : "bottom-0 h-20 w-20 rounded-ss-[18px] object-cover")} />
                 )}
               </StoreLink>
             </li>
@@ -118,14 +118,14 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
   return (
     <footer className={cn("px-2 pb-2 pt-1.5 lg:px-4 lg:pb-4", flow(locale))}>
       <div className="mx-auto max-w-[92rem] overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface">
-        <div className="grid gap-10 p-6 lg:grid-cols-[1.2fr_2fr] lg:p-12">
+        <div className="grid gap-7 px-5 pb-5 pt-6 lg:grid-cols-[1.2fr_2fr] lg:gap-10 lg:p-12">
           <div>
             {f.tagline && (
               <p data-i18n-field="tagline_i18n" className="max-w-[22ch] font-bk-display text-[26px] font-bold leading-[1.35]">
                 {f.tagline}
               </p>
             )}
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2 lg:mt-6">
               {f.whatsapp && (
                 <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-12 items-center rounded-full bg-bk-primary px-6 font-bk-body text-[15px] font-bold text-bk-on-primary", INK_EDGE)}>
                   {t2String("whatsapp", locale)}
@@ -140,24 +140,9 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
             <FactLines facts={f} className="mt-6 font-bk-body text-sm leading-relaxed text-bk-surface/70" linkClassName="rounded-full border border-bk-surface/25" />
             <Newsletter props={props} ctx={ctx} />
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3">
-            {f.columns.map((c) => (
-              <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
-                <p className="mb-1 font-bk-body text-[13px] text-bk-surface/55">{c.heading}</p>
-                <ul>
-                  {c.links.map((l) => (
-                    <li key={l.href}>
-                      <StoreLink href={l.href} className="inline-flex min-h-11 items-center font-bk-body text-[15px] font-medium underline-offset-4 hover:underline">
-                        {l.label}
-                      </StoreLink>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-          </div>
+          <FootLinks facts={f} className="lg:grid-cols-3" headingClassName="mb-1 font-bk-body text-[13px] text-bk-surface/60" linkClassName="font-medium underline-offset-4 hover:underline" />
         </div>
-        <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-6 font-bk-body text-[13px] text-bk-surface/60 lg:px-12">
+        <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-5 font-bk-body text-[13px] text-bk-surface/60 lg:px-12">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </div>

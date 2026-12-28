@@ -43,7 +43,7 @@ const sizes = (...values: [string, Size | null][]): Partial<Product> => ({
   options: [{ name: "الحجم", option_type: "size", values: values.map(([l]) => l), values_metadata: values.map(([label, size]) => ({ label, ...(size ? { size } : {}) })) }],
 });
 
-function draw<P>(def: SectionDefinition<P>, over: Partial<SectionRenderContext>, page?: string[]) {
+function draw<P>(def: SectionDefinition<P>, over: Partial<SectionRenderContext>, page?: string[], props: Partial<P> = {}) {
   const ctx = {
     tenant: fixtureTenant,
     products: [],
@@ -51,7 +51,7 @@ function draw<P>(def: SectionDefinition<P>, over: Partial<SectionRenderContext>,
     ...over,
     runtime: { page_id: "product", breakpoint: "mobile", locale: "ar", audience_segments: [], ab_test_arms: {}, now: new Date("2026-12-25T00:00:00Z"), page_section_types: page },
   } as unknown as SectionRenderContext;
-  return render(<StoreBaseProvider base="">{createElement(def.render, { props: def.defaultProps, ctx })}</StoreBaseProvider>).container;
+  return render(<StoreBaseProvider base="">{createElement(def.render, { props: { ...def.defaultProps, ...props }, ctx })}</StoreBaseProvider>).container;
 }
 
 const drawn = (page: Element) => page.querySelector("[data-piece-size]")?.getAttribute("data-piece-size");
@@ -70,10 +70,22 @@ describe("the facts", () => {
     expect(facts.querySelector("dd")?.textContent).toBe("عرض 60 × عمق 68 × ارتفاع 180 سم");
   });
 
-  it("leave the size to a drawing on the same page, unless it cannot be drawn", () => {
-    expect(draw(product_facts, { product: fridge }, ["product_size"]).textContent).toBe("");
+  it("lead to a drawing of the size on the same page, unless it cannot be drawn", () => {
+    const facts = draw(product_facts, { product: fridge }, ["product_size"]);
+    expect(facts.querySelector(`a[href="#${product_size.anchor}"]`)?.textContent).toBe("يدخل بمكانك؟عرض 60 × عمق 68 × ارتفاع 180 سم");
+    // Said once: not in the list too.
+    expect(facts.querySelector("dl")).toBeNull();
+    cleanup();
     // No height, no drawing: the numbers are said.
-    expect(draw(product_facts, { product: { ...fridge, dimensions: cm(60, null) } }, ["product_size"]).textContent).toContain("عرض 60 سم");
+    const flat = draw(product_facts, { product: { ...fridge, dimensions: cm(60, null) } }, ["product_size"]);
+    expect(flat.querySelector("a")).toBeNull();
+    expect(flat.querySelector("dl")?.textContent).toContain("عرض 60 سم");
+  });
+
+  it("lead nowhere when the drawing is not on the page, or the merchant turned the lines off", () => {
+    expect(draw(product_facts, { product: fridge }).querySelector("a")).toBeNull();
+    cleanup();
+    expect(draw(product_facts, { product: fridge }, ["product_size"], { show_shortcuts: false }).innerHTML).toBe("");
   });
 });
 
@@ -101,27 +113,24 @@ describe("the product at its real size", () => {
 describe("the kitchen", () => {
   const kettle = appliance("kettle", { dimensions: cm(20, 25) });
   const fridge = appliance("fridge", sizes(["18 قدم", cm(70, 178)]));
+  const oven = appliance("oven", { dimensions: cm(60, 85) });
   const mixer = appliance("mixer");
 
   it("stands every piece at its own size, from its options too", () => {
-    const page = draw(counter_shelf, { products: [kettle, fridge, mixer] });
-    const box = (id: string) => page.querySelector<HTMLElement>(`a[href="/products/${id}"] .en-panel`)!;
-    expect(box("fridge").style.height).toBe("calc(var(--cm) * 178)");
-    expect(box("kettle").style.width).toBe("calc(var(--cm) * 20)");
-    // No size entered: a tile, and no measure beside it.
-    expect(box("mixer").style.height).toBe("");
-    expect(page.querySelector('a[href="/products/mixer"]')!.textContent).not.toContain("سم");
-    expect(page.querySelector("h2")).toBeTruthy();
+    const page = draw(counter_shelf, { products: [kettle, fridge, mixer, oven] });
+    const box = (id: string) => page.querySelector<HTMLElement>(`a[href="/products/${id}"] .en-panel`);
+    expect(box("fridge")?.style.height).toBe("calc(var(--cm) * 178)");
+    expect(box("kettle")?.style.width).toBe("calc(var(--cm) * 20)");
+    // A piece without a size could only stand there at a size we made up.
+    expect(page.querySelector('a[href="/products/mixer"]')).toBeNull();
   });
 
-  it("does not say «real size» for a shop that wrote none", () => {
-    const page = draw(counter_shelf, { products: ["a", "b", "c"].map((id) => appliance(id)) });
-    expect(page.querySelector("h2")).toBeNull();
-    expect(page.querySelectorAll(".en-panel")).toHaveLength(3);
+  it("stays away until three products have a size", () => {
+    expect(draw(counter_shelf, { products: [kettle, fridge, mixer] }).innerHTML).toBe("");
   });
 
   it("offers what fits the space the shopper sets", () => {
-    draw(fit_finder, { products: [kettle, fridge, appliance("oven", { dimensions: cm(60, 85) })] });
+    draw(fit_finder, { products: [kettle, fridge, oven] });
     expect(screen.getByRole("button", { name: "fridge" })).toBeTruthy();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "65" } });
     expect(screen.queryByRole("button", { name: "fridge" })).toBeNull();

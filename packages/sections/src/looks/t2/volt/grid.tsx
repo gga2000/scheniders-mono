@@ -9,6 +9,7 @@ import { formatPriceParts, formatCount, formatPercent } from "../../../helpers/f
 import { StoreLink } from "../../../helpers/store-context";
 import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
 import { cardFacts, flow, productSpecs, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
@@ -25,18 +26,17 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
   const price = formatPriceParts(product.price, locale);
   const own = !isCutOut(product.image_url);
   const specs = productSpecs(product, locale).filter((s) => s.value.length <= 18).slice(0, 3);
+  const sizes = wallSizes(index % VOLT_WALL.group === 0 ? "(max-width:1024px) 56vw, 48vw" : "(max-width:1024px) 48vw, 24vw");
+  const faded = f.soldOut && "opacity-40 grayscale";
   return (
     <article data-own={own || undefined} className={cn("volt-rise group relative flex flex-col overflow-hidden rounded-[24px] bg-bk-surface-alt [--pad:10px] [container-type:inline-size] lg:[--pad:16px]", flow(locale))}>
       <Paint look="volt" css={VOLT_PARTS} />
       <div className="vt-photo relative aspect-square">
-        <Pic
-          src={product.image_url}
-          alt=""
-          priority={priority}
-          name={f.name}
-          sizes={wallSizes(index % VOLT_WALL.group === 0 ? "(max-width:1024px) 56vw, 48vw" : "(max-width:1024px) 48vw, 24vw")}
-          className={cn("p-[--pad] transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none", f.soldOut && "opacity-40 grayscale")}
-        />
+        {own && product.image_url ? (
+          <WholePhoto src={product.image_url} alt="" priority={priority} sizes={sizes} crop={0.12} className={cn(faded)} />
+        ) : (
+          <Pic src={product.image_url} alt="" priority={priority} name={f.name} sizes={sizes} className={cn("p-[--pad] transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none", faded)} />
+        )}
         <CardClip product={product} locale={locale} />
         <PhotoLink href={f.href} />
         {!f.soldOut && (

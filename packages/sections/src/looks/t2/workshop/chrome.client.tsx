@@ -9,11 +9,10 @@ import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { FactLines, FOOT_COLUMN, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
+import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
 import { flow, INK_EDGE, nameFit, t2String } from "../kit";
 import { Paint } from "../paint";
-import { LiftFilter } from "../pic";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 
 const ICON = "relative grid h-12 w-12 place-items-center";
@@ -44,7 +43,6 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       <style href="bk-t2-workshop" precedence="bk-sections">
         {WORKSHOP_CSS}
       </style>
-      <LiftFilter />
       <div className="mx-auto flex h-[60px] max-w-[96rem] items-center gap-1 px-2 lg:h-[76px] lg:gap-10 lg:px-10">
         <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:ps-0">
           {bar.logo && <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 object-cover" />}
@@ -116,50 +114,40 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
   const { locale } = f;
   return (
     <footer className={cn("mt-16 bg-bk-ink text-bk-surface", flow(locale))}>
-      <div className="ws-hazard h-8 lg:h-12" aria-hidden="true" />
+      <div className="ws-hazard h-6 lg:h-12" aria-hidden="true" />
       <div
-        className="px-4 py-14 text-center lg:py-24"
+        className="px-4 pb-7 pt-6 text-center lg:py-16"
         style={{ backgroundImage: "repeating-linear-gradient(180deg, color-mix(in srgb, var(--bk-surface) 11%, transparent) 0 2px, transparent 2px 34px)" }}
       >
         <p translate="no" className="break-words font-bk-display text-[clamp(44px,14vw,170px)] font-black leading-[1.55] text-bk-primary-on-ink">
           {f.name}
         </p>
         {f.tagline && (
-          <p data-i18n-field="tagline_i18n" className="mx-auto max-w-lg text-balance font-bk-body text-[18px] font-medium leading-relaxed lg:text-[22px]">
+          <p data-i18n-field="tagline_i18n" className="mx-auto max-w-lg text-balance font-bk-body text-[16px] font-medium leading-relaxed lg:text-[22px]">
             {f.tagline}
           </p>
         )}
       </div>
-      <div className="mx-auto max-w-[96rem] px-4 pb-10 lg:px-10">
-        <p className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-10">
+        <p className="flex flex-wrap gap-2 [&>a]:flex-1">
           {f.whatsapp && (
-            <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-16 items-center justify-between bg-bk-primary px-5 font-bk-display text-[19px] font-black text-bk-on-primary", INK_EDGE)}>
+            <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-primary px-4 font-bk-display text-[17px] font-black text-bk-on-primary lg:min-h-16 lg:px-5 lg:text-[19px]", INK_EDGE)}>
               {t2String("whatsapp", locale)}
               <T2Icon name={locale === "en" ? "forward" : "back"} />
             </a>
           )}
           {f.phone && (
-            <a href={f.phone.href} className="flex min-h-16 items-center justify-between border-2 border-current px-5 font-bk-display text-[19px] font-black">
+            <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap border-2 border-current px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]">
               <bdi>{f.phone.text}</bdi>
               <T2Icon name="phone" />
             </a>
           )}
         </p>
-        <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-          {f.columns.map((c) => (
-            <nav key={c.heading} aria-label={c.heading} className={FOOT_COLUMN}>
-              <p className="font-bk-display text-[16px] font-extrabold leading-[1.8] text-bk-primary-on-ink">{c.heading}</p>
-              {c.links.map((l) => (
-                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:text-bk-primary-on-ink">
-                  {l.label}
-                </StoreLink>
-              ))}
-            </nav>
-          ))}
+        <FootLinks facts={f} className="mt-6 lg:mt-10" headingClassName="font-bk-display text-[16px] font-extrabold leading-[1.8] text-bk-primary-on-ink" linkClassName="hover:text-bk-primary-on-ink">
           <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
-        </div>
+        </FootLinks>
         <Newsletter props={props} ctx={ctx} />
-        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
+        <p className="mt-5 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] lg:mt-10">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </p>

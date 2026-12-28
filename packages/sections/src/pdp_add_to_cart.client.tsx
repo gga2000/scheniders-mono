@@ -113,6 +113,7 @@ export function PdpAddToCartRender({
 
   const primaryLabel = resolveI18n(props.primary_label_i18n, locale);
   const whatsappLabel = resolveI18n(props.whatsapp_label_i18n, locale);
+  const note = resolveI18n(props.note_i18n, locale).trim();
   // Resolve through the canonical store contact (store-wide WhatsApp number,
   // with optional per-section override); whatsappOrderLink returns null for
   // missing/placeholder numbers, so the button only renders when usable.
@@ -299,6 +300,12 @@ export function PdpAddToCartRender({
         >
           {cartWords}
         </StoreLink>
+      )}
+      {note && (
+        <p data-buy-note="" data-i18n-field="note_i18n" className={cn("flex items-center gap-1.5 font-bk-body text-[15px] leading-snug text-bk-ink", readingRowClass(locale), readingTextClass(locale))}>
+          <MaterialIcon name="check" className="shrink-0 !text-xl text-bk-primary-text" />
+          {note}
+        </p>
       )}
       {whatsappButton}
     </div>

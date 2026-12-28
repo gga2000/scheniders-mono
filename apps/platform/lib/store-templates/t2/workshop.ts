@@ -96,7 +96,6 @@ export const workshopTemplate: StoreTemplate = {
             PROMISES(s, pack, "cells"),
         ],
         facts: "plate",
-        specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
         related: { ar: "تحتاجهم وياها", en: "You may need these with it", ku: "لەگەڵیدا پێویستت دەبن" },
     }),
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
@@ -77,7 +77,20 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                     <StoreLink href={r.href} className="line-clamp-2 font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
                       {r.name}
                     </StoreLink>
-                    {r.facts.length > 0 && <span className="block truncate font-bk-body text-[13px] text-bk-ink-soft lg:text-[15px]">{r.facts.join("، ")}</span>}
+                    {r.facts.length > 0 && (
+                      <span className="block font-bk-body text-[13px] leading-[1.6] text-bk-ink-soft lg:text-[15px]">
+                        {/* A fact that does not fit goes on in the next line whole. */}
+                        {r.facts.map((fact, i) => (
+                          <Fragment key={fact}>
+                            {i > 0 && " "}
+                            <span className="inline-block">
+                              {fact}
+                              {i < r.facts.length - 1 && (locale === "en" ? "," : "،")}
+                            </span>
+                          </Fragment>
+                        ))}
+                      </span>
+                    )}
                     <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] lg:text-[34px]">
                       <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
                     </span>

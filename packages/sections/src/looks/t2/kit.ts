@@ -8,7 +8,7 @@ import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { discountPercent } from "../../helpers/format";
 import { attributeLabel, attributeValueText } from "../../helpers/key-spec";
-import { nameWidth, wordWidth } from "../../helpers/name-width";
+import { lineWidths, nameWidth, wordWidth } from "../../helpers/name-width";
 import { cardName } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { productAxes, type ColourChoice } from "../../helpers/variant-axes";
@@ -36,6 +36,14 @@ const STRINGS = {
   next: { ar: "التالي", en: "Next", ku: "دواتر" },
   previous: { ar: "السابق", en: "Previous", ku: "پێشوو" },
   slide: { ar: "الصورة {n}", en: "Photo {n}", ku: "وێنەی {n}" },
+  torch_on: { ar: "شغّل الفلاش", en: "Turn the flash on", ku: "فلاشەکە هەڵکە" },
+  torch_off: { ar: "طفّي الفلاش", en: "Turn the flash off", ku: "فلاشەکە بکوژێنەوە" },
+  light_colour: { ar: "غيّر لون الضوة", en: "Change the light", ku: "ڕەنگی ڕووناکی بگۆڕە" },
+  fridge_open: { ar: "افتح الثلاجة", en: "Open the fridge", ku: "بەفرگرەکە بکەوە" },
+  fridge_shut: { ar: "سدّ الثلاجة", en: "Close the fridge", ku: "بەفرگرەکە دابخە" },
+  lights_on: { ar: "شغّل لايتات السيارة", en: "Turn the car's lights on", ku: "چرای ئۆتۆمبێلەکە داگیرسێنە" },
+  lights_off: { ar: "طفّي لايتات السيارة", en: "Turn the car's lights off", ku: "چرای ئۆتۆمبێلەکە بکوژێنەوە" },
+  torch_move: { ar: "حرّك الضوة بإصبعك", en: "Move the light with your finger", ku: "ڕووناکییەکە بە پەنجەت بجوڵێنە" },
 } as const;
 
 export type T2StringKey = keyof typeof STRINGS;
@@ -212,9 +220,34 @@ export const longLine = (line: string, roomy: number, phone: number, wide: numbe
   return { "--k": k(phone), "--k-lg": k(wide) } as CSSProperties;
 };
 
+const MOST_LINES = 5;
+const eachLine = Array.from({ length: MOST_LINES }, (_, i) => i + 1);
+/** Dots under a word and dots over the one on the next line need room between
+ *  them («الكمبيوتر» over «شي»). A line without them stands closer. */
+const DOTS_UNDER = /[بپيچجإ]/;
+const DOTS_OVER = /[تثنشخغفقضظأآئؤ]/;
+function lead(title: string, locale: LocaleCode, closest: number, dotted: number): number {
+  if (locale === "ku") return 1.25;
+  const words = title.trim().split(/\s+/);
+  const under = words.findIndex((w) => DOTS_UNDER.test(w));
+  return under >= 0 && words.slice(under + 1).some((w) => DOTS_OVER.test(w)) ? dotted : closest;
+}
+/** A title as large as its box lets it be, on as many lines as that takes: the
+ *  words' part of it, with FILLS_BOX in the look's CSS. A heavy title face stands
+ *  up to 1.15 times as wide as the estimate (measured on the looks' own); one
+ *  with narrow letters says by how much less with `stands`, and one with deep
+ *  letters how close its lines may stand with `closest` (with `dotted` when dots
+ *  meet between them). */
+export const fillsBox = (title: string, locale: LocaleCode, stands = 1.15, closest = 1.04, dotted = 1.2): CSSProperties =>
+  Object.fromEntries([["--lead", lead(title, locale, closest, dotted)], ...lineWidths(title, MOST_LINES).map((ems, i) => [`--l${i + 1}`, (ems * stands).toFixed(2)])]) as CSSProperties;
+/** The font size: --tw and --th are the box, --lead the title's line height. */
+export const FILLS_BOX = `max(${eachLine.map((n) => `min(var(--tw)/var(--l${n}),var(--th)/${n}/var(--lead))`).join(",")})`;
+
 /** Kurdish hangs a mark under its strong r (ڕ): a tight title leaves it room,
  *  or it falls on what stands below. */
 export const markRoom = (locale: LocaleCode): string => (locale === "ku" ? "!leading-[1.25] pb-[0.12em]" : "");
 
 /** On a computer the look's grids run wider than the shared content box. */
 export const WIDE_BOX = "lg:relative lg:left-1/2 lg:w-[min(92rem,calc(100vw_-_2rem))] lg:-translate-x-1/2";
+/** A heading in it stands where the page's other words begin (40px from the edge of a 96rem page). */
+export const WORDS_EDGE = "lg:px-[clamp(8px,calc(40px_-_(100vw_-_92rem)/2),24px)]";

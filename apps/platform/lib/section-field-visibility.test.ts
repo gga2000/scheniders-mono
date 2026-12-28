@@ -59,6 +59,23 @@ describe("isFieldRelevant — the product page", () => {
     });
 });
 
+describe("isFieldRelevant — an opening with the template's own scene", () => {
+    const opening = ["show_scene", "light_strip", "open_headline_i18n", "image_url"];
+
+    it("offers what only the scene has while the scene shows", () => {
+        expect(isFieldRelevant("light_strip", { image_url: "" }, opening)).toBe(true);
+        expect(isFieldRelevant("open_headline_i18n", { image_url: "", show_scene: true }, opening)).toBe(true);
+        expect(isFieldRelevant("light_strip", { image_url: "", show_scene: false }, opening)).toBe(false);
+    });
+
+    it("leaves the scene's settings out once the merchant's own photo stands there", () => {
+        const own = { image_url: "https://cdn.example/desk.jpg" };
+        for (const key of ["show_scene", "light_strip", "open_headline_i18n"]) expect(isFieldRelevant(key, own, opening)).toBe(false);
+        expect(isFieldRelevant("image_url", own, opening)).toBe(true);
+        expect(isFieldRelevant("show_scene", { image_url: "" }, opening)).toBe(true);
+    });
+});
+
 describe("isFieldRelevant — layout and bar switches", () => {
     it("hides the photo shade when the photo sits beside the words", () => {
         const about = ["layout", "overlay_opacity", "bg_image_url"];

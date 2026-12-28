@@ -81,7 +81,6 @@ export const voltTemplate: StoreTemplate = {
             PROMISES(s, pack, "tiles"),
         ],
         facts: "tiles",
-        specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
         productExtra: [s("spec_compare", { heading_i18n: { ar: "قارنه ويا غيره", en: "Compare it", ku: "بەراوردی بکە" } })],
         related: { ar: "هم شوف", en: "Also look at", ku: "ئەمانەش ببینە" },
         relatedCount: 5,
