@@ -389,7 +389,8 @@ describe("the dock in a browser DOM", () => {
     expect(pill().textContent).toContain("دا نأكد طلبك…");
     expect(pill().querySelector('[data-order-press="sending"] svg')).not.toBeNull();
     expect(cartSeg().disabled).toBe(true);
-    expect(ordersCalls()).toHaveLength(1);
+    // The order leaves once the address box has read the address, with code it loads on demand.
+    await waitFor(() => expect(ordersCalls()).toHaveLength(1));
     vi.restoreAllMocks();
   });
 
