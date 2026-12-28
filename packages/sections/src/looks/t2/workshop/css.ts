@@ -51,7 +51,8 @@ const RHYTHM: Rhythm = {
 };
 /** The one that hangs alone: its tag hangs beside it, and is long enough for a
  *  button as wide as itself. An example tool has been taken off its hooks and
- *  put back in a hurry, so that its painted place shows. */
+ *  put back in a hurry, so that its painted place shows; it is half as large
+ *  again as the others, with an end of it under its tag. */
 const ALONE = [
   "&{display:grid;grid-template-columns:minmax(0,59fr) minmax(0,41fr);column-gap:6px;align-items:center;padding-block:20px 12px}",
   "& .ws-tag{flex:none;margin-top:0;padding-top:30px}",
@@ -60,6 +61,8 @@ const ALONE = [
   "& .ws-put>*{width:100%}",
   "& .ws-put>*>span{display:inline}",
   "& .ws-put>.ws-step{--fold:100%}",
+  "& .ws-hung:has(>.ws-spot){width:122%;margin:-7% 0 -7%;margin-inline-start:-8%}",
+  "& .ws-hung:has(>.ws-spot)~.ws-tag{z-index:2}",
   "& .ws-spot{display:block}",
   "& .ws-spot~div{z-index:1;pointer-events:none}",
   "& .ws-spot~div .ws-cut{transform:translate(calc(var(--way)*4.5%),1.5%) rotate(-7deg)}",
@@ -88,7 +91,9 @@ export const WORKSHOP_PARTS = `
 .ws-ten::after{top:50%;width:24px;height:2px;background:currentColor}
 /* The steel lip at its end. */
 .ws-lip{background:linear-gradient(90deg,#5d656b,#eef1f3 22%,#c9ced2 48%,#868e94 86%,#4a5055);box-shadow:0 0 5px rgb(0 0 0/.45)}
-.ws-tag{background:var(--bk-surface-alt);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
+/* A tag cut from card. Its shape lies behind what it says, so that it can throw a shadow on the board. */
+.ws-tag{position:relative;filter:drop-shadow(0 1px 1px rgb(0 0 0/.2)) drop-shadow(1px 6px 5px rgb(0 0 0/.2))}
+.ws-tag::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--bk-surface-alt);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
 .ws-tag:before,.ws-sample:before{content:"";position:absolute;z-index:1;top:7px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
 /* A material on a tag of the same card, cut from the material itself. */
 .ws-sample{position:relative;display:flex;flex-direction:column;background:var(--bk-surface-alt);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 12px)}
@@ -162,7 +167,7 @@ export const TOOL_WALL = `
 /* In the cart: a tag hangs on the hook by its eyelet (12.5px down), before a print, or over the empty place of a tool. */
 .is-gone .ws-tool{opacity:0;transform:var(--hand)}
 .is-print .ws-taken~.ws-hook{z-index:6}
-.ws-taken{position:absolute;z-index:5;left:var(--at);top:var(--down);translate:-50% -12.5px;transform-origin:50% 12.5px;transform:rotate(-4deg);filter:drop-shadow(0 1px 1px rgb(0 0 0/.24)) drop-shadow(2px 9px 8px rgb(0 0 0/.24))}
+.ws-taken{position:absolute;z-index:5;left:var(--at);top:var(--down);translate:-50% -12.5px;transform-origin:50% 12.5px;transform:rotate(-4deg)}
 .is-tool .ws-taken{z-index:2}
 .ws-taken>.ws-tag{padding:27px 15px 9px;font-size:clamp(15px,1.25vw,19px);line-height:1.6}
 .ws-act{position:absolute;inset:auto 16px 16px;z-index:6}

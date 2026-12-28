@@ -305,7 +305,7 @@ const WORKSHOP = set("t2_workshop", "shop", [
     photo: "drill", ar: "دريل شحن 20 فولت", en: "Cordless drill, 20 V", price: 125_000,
     descAr: "يثقب الخشب والحديد والطابوق، وبطاريته تنشال وتنشحن وحدها.",
     descEn: "Drills wood, metal and brick, with a battery that slides out to charge.",
-    facts: [["البطارية", "20 فولت", "Battery", "20 V"], ["العزم", "50 نيوتن متر", "Torque", "50 Nm"], ["السرعات", "2", "Speeds", "2"]],
+    facts: [["البطارية", "20 فولت", "Battery", "20 V"], ["العزم", "50 نيوتن متر", "Torque", "50 Nm"], ["البريمة", "لحد 13 ملم", "Bit", "Up to 13 mm"]],
     works: ["خشب، حديد، طابوق", "Wood, Metal, Brick"],
   },
   {

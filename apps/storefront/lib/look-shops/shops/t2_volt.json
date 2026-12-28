@@ -127,18 +127,10 @@
         },
         {
          "label_i18n": {
-          "ar": "سماعات",
+          "ar": "سماعات وصوت",
           "en": "Audio"
          },
          "href": "/categories/audio",
-         "image_url": ""
-        },
-        {
-         "label_i18n": {
-          "ar": "ساعات",
-          "en": "Watches"
-         },
-         "href": "/categories/wearables",
          "image_url": ""
         },
         {
@@ -147,6 +139,14 @@
           "en": "Accessories"
          },
          "href": "/categories/accessories",
+         "image_url": ""
+        },
+        {
+         "label_i18n": {
+          "ar": "ساعات ذكية",
+          "en": "Wearables"
+         },
+         "href": "/categories/wearables",
          "image_url": ""
         }
        ],
