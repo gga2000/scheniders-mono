@@ -23,11 +23,13 @@ import { WholePhoto } from "../../../helpers/whole-photo";
 import { Art, photosOf } from "../../t5/scene";
 import { T2Icon } from "../icons";
 import { NIGHTDESK_ID } from "../ids";
-import { fillsBox, flow, longLine, markRoom, showable, t2String, WHOLE_NAME, wholeName } from "../kit";
+import { fillsBox, flow, longLine, markRoom, productHref, showable, shownName, t2String, WHOLE_NAME, wholeName } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { DESK, NIGHT_PARTS, WIDE_DESK } from "./css";
 import { DeskLight } from "./desk_light.lazy";
+import { firstOf } from "./kinds";
+import { THING_KEYS, type Thing } from "./things";
 
 const desk = photosOf(NIGHTDESK_ID);
 
@@ -42,6 +44,8 @@ const schema = z.object({
   light_shop: z.boolean().optional().catch(undefined),
   /** The shop's name on the screen of the desk. On unless turned off. */
   screen_name: z.boolean().optional().catch(undefined),
+  /** The things on the desk that the shop sells: a tap says their price. On unless turned off. */
+  desk_parts: z.boolean().optional().catch(undefined),
   image_url: z.string().describe("image"),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
@@ -57,6 +61,7 @@ const defaultProps: Props = {
   light_strip: true,
   light_shop: true,
   screen_name: true,
+  desk_parts: true,
   image_url: "",
   cta_label_i18n: { ar: "ركّب مكتبك", en: "Build your desk", ku: "مێزەکەت ڕێکبخە" },
   cta_href: "#setup",
@@ -129,14 +134,14 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         </span>
       </span>
     );
+    const things = props.desk_parts === false ? [] : firstOf(THING_KEYS, showable(ctx.products), ctx).map(({ key, product: p }): Thing => ({ key, name: shownName(p), href: productHref(p), src: p.image_url ?? "", price: p.price }));
     const art = (name: string, eager = false) => <Art tall={desk(name)} wide={desk(`${name}-wide`)} when={WIDE_DESK} vw={[100, 90]} eager={eager} />;
     return (
       <section data-plain={strip ? undefined : ""} className={cn(FULL, "nd-desk", flow(locale))} style={{ "--far": readsRtl(locale) ? "left" : "right", ...(sub && { "--sub": `${44 + 28 * Math.ceil(sub.length / 38)}px` }) } as CSSProperties}>
         <Paint look="nightdesk" css={NIGHT_PARTS} />
         <Paint look="nightdesk-desk" css={DESK} />
-        <DeskLight dark={art("hero-off", true)} lit={art("hero-lit")} lamps={art("hero-core")} sign={sign} label={t2String("light_colour", locale)} strip={strip} carries={strip && props.light_shop !== false}>
+        <DeskLight dark={art("hero-off", true)} lit={art("hero-lit")} lamps={art("hero-core")} sign={sign} label={t2String("light_colour", locale)} strip={strip} carries={strip && props.light_shop !== false} things={things} locale={locale} ways={ways}>
           <div className="nd-line">{line("nd-title", fillsBox(headline, locale))}</div>
-          <div className="nd-ways flex flex-wrap items-center gap-x-[min(28px,6vw)] gap-y-2">{ways}</div>
         </DeskLight>
       </section>
     );

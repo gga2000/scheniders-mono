@@ -199,8 +199,8 @@ describe("Night desk: the strip of light", () => {
   });
   afterEach(() => shopColour.remove());
 
-  const desk = (props: Record<string, unknown> = {}) => {
-    const page = open(scene_hero, [], props);
+  const desk = (props: Record<string, unknown> = {}, products: Product[] = []) => {
+    const page = open(scene_hero, products, props);
     const photo = the<HTMLImageElement>(page, ".nd-lamp img");
     const arrive = () => {
       Object.defineProperty(photo, "naturalWidth", { value: 800, configurable: true });
@@ -281,6 +281,61 @@ describe("Night desk: the strip of light", () => {
     expect(the(desk().page, ".nd-sign").textContent).toBe("متجر");
     cleanup();
     expect(desk({ screen_name: false }).page.querySelector(".nd-sign")).toBeNull();
+  });
+
+  describe("on a thing the shop sells", () => {
+    const goods = [
+      { ...product("screen", own("screen"), 485_000), name: "شاشة 27 إنج" },
+      { ...product("stand", own("stand"), 9_000), name: "حامل سماعة" },
+      { ...product("headset", own("headset"), 75_000), name: "سماعة كيمنك", stock_quantity: 0 },
+      { ...product("mouse", own("mouse"), 49_000), name: "ماوس خفيف" },
+      { ...product("second", own("second"), 60_000), name: "ماوس ثاني" },
+    ];
+    const things = (page: Element) => [...page.querySelectorAll<HTMLElement>("[data-thing]")];
+    const plain = (words: string | null | undefined) => words?.replace(/\s+/g, " ");
+    const button = (page: Element) => page.querySelector<HTMLAnchorElement>(".nd-held");
+
+    it("waits a small light, one for each that is in stock", () => {
+      expect(things(desk({}, goods).page).map((el) => [el.dataset.thing, el.getAttribute("href"), plain(el.getAttribute("aria-label"))])).toEqual([
+        ["screen", "/products/screen", "شاشة 27 إنج، 485,000 د.ع"],
+        ["mouse", "/products/mouse", "ماوس خفيف، 49,000 د.ع"],
+      ]);
+      cleanup();
+      expect(things(desk({ desk_parts: false }, goods).page)).toEqual([]);
+      cleanup();
+      expect(things(desk().page)).toEqual([]);
+    });
+
+    it("falls alone after a tap, and the button says its name and price; the next tap opens it", () => {
+      const { page, box } = desk({}, goods);
+      const [display, mouse] = things(page);
+      expect(button(page)).toBeNull();
+      expect(tap(display!)).toBe(true);
+      expect([box.dataset.touched, "held" in box.dataset]).toEqual(["screen", true]);
+      expect(plain(button(page)?.textContent)).toBe("شاشة 27 إنج485,000 د.ع");
+      expect(button(page)?.getAttribute("href")).toBe("/products/screen");
+      expect(tap(display!)).toBe(false);
+      // From one to the next.
+      expect(tap(mouse!)).toBe(true);
+      expect(box.dataset.touched).toBe("mouse");
+      expect(button(page)?.getAttribute("href")).toBe("/products/mouse");
+      // Enter on the link opens it at once.
+      expect(tap(display!, 0)).toBe(false);
+    });
+
+    it("comes back to the whole room with a tap beside it, in the colour it had", async () => {
+      const { page, box, colour } = desk({}, goods);
+      fireEvent.change(screen.getByRole("slider"), { target: { value: "0.5" } });
+      tap(things(page)[1]!);
+      fireEvent.click(the(page, ".nd-room"));
+      await wait(700);
+      expect([box.dataset.touched, "held" in box.dataset, colour()]).toEqual(["mouse", false, lightAt(0.5)]);
+      expect(button(page)).toBeNull();
+      expect(screen.getByRole("link", { name: "ركّب مكتبك" })).toBeTruthy();
+      fireEvent.click(the(page, ".nd-room"));
+      await wait(700);
+      expect(colour()).not.toBe(lightAt(0.5));
+    });
   });
 
   describe("in the rest of the shop", () => {

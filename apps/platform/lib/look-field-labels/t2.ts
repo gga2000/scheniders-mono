@@ -59,6 +59,7 @@ const PLACE = { en: "Photo of the place", ar: "صورة المكان", ku: "وێ
 export const T2_LABELS: LookLabels = {
     fields: {
         cars: { en: "Cars to suggest", ar: "سيارات نقترحها", ku: "ئۆتۆمبێلە پێشنیارکراوەکان" },
+        desk_parts: { en: "Prices of the things on the desk", ar: "أسعار القطع اللي على المكتب", ku: "نرخی پارچەکانی سەر مێزەکە" },
         door_photos: { en: "Your products on the fridge door", ar: "منتجاتك على باب الثلاجة", ku: "بەرهەمەکانت لەسەر دەرگای ساردکەرەوەکە" },
         job_icon: { en: "Job icon", ar: "أيقونة الشغل", ku: "ئایکۆنی کار" },
         light_shop: { en: "The light colours the whole shop", ar: "الضوء يلوّن كل المتجر", ku: "ڕووناکییەکە هەموو فرۆشگاکە ڕەنگ دەکات" },
@@ -182,6 +183,13 @@ export const T2_LABELS: LookLabels = {
                     en: "Turned off, the screen on the desk stays empty.",
                     ar: "إذا طفّيته تبقى شاشة المكتب فاضية.",
                     ku: "ئەگەر بیکوژێنیتەوە، شاشەی سەر مێزەکە بەتاڵ دەمێنێتەوە.",
+                },
+            },
+            desk_parts: {
+                help: {
+                    en: "The shopper touches the screen, the PC or the mouse: the light goes to it, and the button says your price for it. We find them by your products' names.",
+                    ar: "الزبون يضغط على الشاشة أو الكيسة أو الماوس: يروح الضوء عليها ويطلع سعرها عندك على الزر. نعرفها من أسماء منتجاتك.",
+                    ku: "کڕیار پەنجە لەسەر شاشە یان کۆمپیوتەر یان ماوس دادەنێت: ڕووناکییەکە دەچێتە سەری و نرخەکەی لای تۆ لەسەر دوگمەکە دەردەکەوێت. لە ناوی بەرهەمەکانتەوە دەیانناسینەوە.",
                 },
             },
             image_url: {

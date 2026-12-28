@@ -7,6 +7,7 @@ import { FILLS_BOX } from "../kit";
 import { behindHeader, BOLD_AT_MOST, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS, SMALL_PHOTOS, STAGE_PHOTO } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 import { SHADES, STRIP } from "./light";
+import { LEDS, thingsAt } from "./things";
 
 /** One large photo, four small ones, then two lying ones. */
 export const NIGHT_WALL: Rhythm = {
@@ -157,6 +158,33 @@ const THUMB = "box-sizing:border-box;width:34px;height:34px;border:5px solid #ff
  *  out into the dark before that, and leaves the keyboard its light. */
 const RUNS_OUT = [[0, 1], [1.1, 0.76], [2.8, 0.38], [5.4, 0.1], [8.2, 0]];
 const deskEnds = (edge: number): string => `linear-gradient(to top,${RUNS_OUT.map(([up, dark]) => `rgb(0 0 0/${dark}) ${edge + up}%`).join(",")})`;
+/** What the shop sells of the things on the desk has a small light on it. A tap
+ *  takes the light of the room to that one, and the button says its name and
+ *  price in the place of the ways in, which keep their room under it. The light
+ *  walks from one thing to the next where the browser knows the numbers. */
+const POOL_AT = "radial-gradient(calc(var(--nd-w)*.9%) calc(var(--nd-h)*.95%) at calc((var(--nd-l) + var(--nd-w)/2)*1%) calc((var(--nd-t) + var(--nd-h)/2)*1%),#000 42%,rgb(0 0 0/calc(.62 + .38*var(--nd-rest))) 64%,rgb(0 0 0/calc(.18 + .82*var(--nd-rest))) 86%,rgb(0 0 0/var(--nd-rest)))";
+const NUMBERS = ["l", "t", "w", "h", "rest"].map((name) => `--nd-${name}`);
+const TOUCHED = `
+${NUMBERS.map((name) => `@property ${name}{syntax:"<number>";inherits:true;initial-value:1}`).join("")}
+.nd-spots{pointer-events:none}
+${thingsAt("tall")}
+${LEDS}
+.nd-spot:is([data-thing=keyboard],[data-thing=mouse]){--led:14px}
+.nd-spot{position:absolute;left:calc(var(--nd-l)*1%);top:calc(var(--nd-t)*1%);width:calc(var(--nd-w)*1%);height:calc(var(--nd-h)*1%);-webkit-tap-highlight-color:transparent}
+[data-on]>.nd-spots>.nd-spot{pointer-events:auto}
+.nd-spot::after{content:"";position:absolute;left:var(--dx);top:var(--dy);width:var(--led,18px);height:var(--led,18px);margin:calc(var(--led,18px)/-2);border-radius:50%;background:radial-gradient(circle,#fff 0 2.8px,transparent 3.5px);box-shadow:inset 0 0 0 1px rgb(255 255 255/.55),0 0 12px 1px var(--light,var(--bk-primary));opacity:0;transition:opacity .4s 1.6s,scale .2s}
+[data-on]>.nd-spots>.nd-spot::after{opacity:1}
+[data-touched]>.nd-spots>.nd-spot::after{transition-delay:0s}
+[data-held]>.nd-spots>.nd-spot::after{opacity:.5}
+[data-held]>.nd-spots>.nd-spot[aria-current]::after{opacity:0}
+@media (hover:hover){.nd-spot:hover::after{scale:1.3}}
+[data-touched]>.nd-room>.nd-lamp{--lamp:${POOL_AT}}
+.nd-lamp{--nd-rest:1}
+[data-held]>.nd-room>.nd-lamp{--nd-rest:.1}
+[data-held]>.nd-ways>:not(.nd-held){visibility:hidden}
+.nd-held{position:absolute;inset:0}
+@media (min-width:1280px){.nd-held{inset-inline-end:auto;width:max(100%,340px)}}
+@media (prefers-reduced-motion:no-preference){.nd-lamp{transition:--nd-rest .5s}[data-held]>.nd-room>.nd-lamp{transition:${NUMBERS.map((name) => `${name} .5s cubic-bezier(.3,.7,.2,1)`).join(",")}}.nd-held>*{animation:nd-up .35s cubic-bezier(.2,.8,.2,1)}}`;
 /** The opening's own desk. The photo stands so that the desk's front edge lies
  *  just over the strip of light, whatever the window: below the edge the photo
  *  falls off to black, and its box may go on under the words. --h is the
@@ -172,7 +200,8 @@ export const DESK = `
 .nd-line{pointer-events:none;padding-bottom:calc(var(--desk) + 38px)}
 [data-preview] .nd-line>*{pointer-events:auto}
 .nd-title{--hang:.2;margin-inline-start:var(--out);font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead)}
-.nd-room{--tower:radial-gradient(34% 15% at 82% 63%,#000 25%,transparent);--screen:radial-gradient(48% 15% at 42% 59%,#000 35%,transparent);position:absolute;inset-inline-end:0;bottom:calc(var(--foot) - 37.2vw);width:100%;aspect-ratio:9/16;mix-blend-mode:lighten;-webkit-tap-highlight-color:transparent}
+.nd-room,.nd-spots{position:absolute;inset-inline-end:0;bottom:calc(var(--foot) - 37.2vw);width:100%;aspect-ratio:9/16}
+.nd-room{--tower:radial-gradient(34% 15% at 82% 63%,#000 25%,transparent);--screen:radial-gradient(48% 15% at 42% 59%,#000 35%,transparent);mix-blend-mode:lighten;-webkit-tap-highlight-color:transparent}
 .nd-room img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .nd-room::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to bottom,#000 0%,transparent 14%),${deskEnds(20.6)}}
 .nd-lamp{position:absolute;inset:0;isolation:isolate;background:#000;color:var(--light,var(--bk-primary));opacity:0;-webkit-mask-image:var(--lamp,none);mask-image:var(--lamp,none)}
@@ -181,6 +210,7 @@ export const DESK = `
 .nd-sign{--room:100cqw;--th:100cqh;--one:100cqh;position:absolute;left:16%;top:48.8%;width:52.5%;height:8.6%;container-type:size;display:grid;place-items:center;text-align:center}
 .nd-sign>span{display:block;overflow:visible;unicode-bidi:plaintext;font-weight:700;color:color-mix(in oklab,currentColor 8%,#fff);text-shadow:0 0 .55em var(--light,var(--bk-primary)),0 1px 3px rgb(0 0 0/.5)}
 [data-on]>.nd-room>.nd-lamp{opacity:1}
+${TOUCHED}
 .nd-strip{--strip:${STRIP};display:flex;align-items:center;gap:14px;margin-top:auto;font-family:var(--bk-font-body);font-size:16px;font-weight:600;color:var(--bk-ink)}
 .nd-track{position:relative;display:flex;flex:1;min-width:0;opacity:.3}
 .nd-track::before{content:"";position:absolute;inset:16px 8px;border-radius:99px;background:var(--strip);filter:blur(12px);opacity:.6}
@@ -202,7 +232,10 @@ export const DESK = `
 .nd-desk{--h:max(540px,min(100svh - var(--t2-over,0px),1000px));--w:min(100vw,1.6*var(--h));--foot:128px;--desk:calc(.2278*var(--w));--top:clamp(80px,13svh,124px);--in:max(40px,(100vw - 96rem)/2 + 40px);--tw:calc(100vw - 2*var(--in));--under:clamp(0px,(400px - (100vw - .82*var(--w) - var(--in)))*999,var(--sub,0px));--th:calc(var(--h) - var(--foot) - var(--desk) - var(--top) - var(--under) - 14px);display:grid;grid-template:1fr auto/auto minmax(0,1fr);column-gap:32px;align-items:center;padding:var(--top) var(--in) 40px}
 .nd-line{grid-column:1/-1;align-self:start;padding-bottom:calc(var(--desk) + 46px - var(--sub,0px) + var(--under))}
 .nd-title{font-size:clamp(40px,${FILLS_BOX},250px)}
-.nd-room{--tower:radial-gradient(14% 30% at 75% 65%,#000 25%,transparent);--screen:radial-gradient(26% 26% at 50% 57%,#000 35%,transparent);width:var(--w);aspect-ratio:16/9;bottom:calc(var(--foot) - .0816*var(--w))}
+.nd-room,.nd-spots{width:var(--w);aspect-ratio:16/9;bottom:calc(var(--foot) - .0816*var(--w))}
+.nd-room{--tower:radial-gradient(14% 30% at 75% 65%,#000 25%,transparent);--screen:radial-gradient(26% 26% at 50% 57%,#000 35%,transparent)}
+${thingsAt("wide")}
+.nd-spot,.nd-spot:is([data-thing=keyboard],[data-thing=mouse]){--led:20px}
 .nd-room::after{background:linear-gradient(to bottom,#000 0%,transparent 22%),${deskEnds(14.4)},linear-gradient(to var(--far),#000 0%,transparent 12%)}
 .nd-sign{left:35.6%;top:46.8%;width:28.4%;height:13.4%}
 .nd-ways{order:0;margin:0}

@@ -94,10 +94,10 @@ describe("isFieldRelevant — an opening with the template's own scene", () => {
     });
 
     it("lets the light colour the whole shop only while there is a strip to pick it on", () => {
-        const desk = [...opening, "light_shop", "screen_name"];
-        const asked = (settings: Record<string, unknown>) => ["light_shop", "screen_name"].filter((key) => isFieldRelevant(key, settings, desk));
-        expect(asked({ image_url: "" })).toEqual(["light_shop", "screen_name"]);
-        expect(asked({ image_url: "", light_strip: false })).toEqual(["screen_name"]);
+        const desk = [...opening, "light_shop", "screen_name", "desk_parts"];
+        const asked = (settings: Record<string, unknown>) => ["light_shop", "screen_name", "desk_parts"].filter((key) => isFieldRelevant(key, settings, desk));
+        expect(asked({ image_url: "" })).toEqual(["light_shop", "screen_name", "desk_parts"]);
+        expect(asked({ image_url: "", light_strip: false })).toEqual(["screen_name", "desk_parts"]);
         expect(asked({ image_url: "", show_scene: false })).toEqual([]);
         expect(asked({ image_url: "https://cdn.example/desk.jpg" })).toEqual([]);
     });

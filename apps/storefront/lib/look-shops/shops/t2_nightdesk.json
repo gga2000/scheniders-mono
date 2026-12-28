@@ -119,6 +119,7 @@
        "light_strip": true,
        "light_shop": true,
        "screen_name": true,
+       "desk_parts": true,
        "image_url": "",
        "cta_label_i18n": {
         "ar": "ركّب مكتبك",

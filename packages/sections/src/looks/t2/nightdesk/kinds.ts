@@ -87,6 +87,18 @@ export function onceEach(kinds: readonly Kind[]): Kind[] {
 export const inCategory = (pool: readonly Product[], id: string, { category_product_ids: members = {} }: ShopShelves): Product[] =>
   pool.filter((p) => p.category_id === id || members[id]?.includes(p.id));
 
+/** The shop's first product for each of these parts of a desk: the first whose
+ *  name says it, else the first of a category named like it. */
+export function firstOf<Key extends string>(keys: readonly Key[], pool: readonly Product[], shelves: ShopShelves): { key: Key; product: Product }[] {
+  const named = shelves.categories.map((c) => ({ id: c.id, part: deskPart({ name: c.name })?.key }));
+  return keys.flatMap((key) => {
+    const product =
+      pool.find((p) => deskPart(p)?.key === key) ??
+      named.filter((c) => c.part === key).flatMap((c) => inCategory(pool, c.id, shelves)).find((p) => !deskPart(p));
+    return product ? [{ key, product }] : [];
+  });
+}
+
 /** The shop's own kinds out of `pool`: the parts of a desk in their order, then
  *  what else it sells. A product nothing is known of is a kind by itself. */
 export function shopKinds(pool: readonly Product[], shelves: ShopShelves, locale: LocaleCode): Kind[] {

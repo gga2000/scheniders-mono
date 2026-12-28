@@ -6,11 +6,21 @@
 // layer is all that changes while a finger moves along the strip. A tap on the
 // desk itself takes the light one colour on, like the button of a real one. The
 // colour the shopper leaves it on lights the rest of the shop too (room.ts).
+// A tap on a thing the shop sells takes the light to that one alone, and the
+// button under the desk says its name and price; a second tap opens it, one
+// beside it turns the room on again.
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import type { LocaleCode } from "@scheniders/shared";
+import { formatPriceParts } from "../../../helpers/format";
+import { StoreLink } from "../../../helpers/store-context";
+import { cn } from "../../../helpers/utils";
 import { buzz, ease, useFrames, useStill } from "../../t5/press";
+import { T2Icon } from "../icons";
+import { isCutOut, Pic } from "../pic";
 import { isNight, lightAt, lightOf, placeOf, roundFrom, wordsAt } from "./light";
 import { isShopLit, lightTheShop } from "./room";
+import type { Thing, ThingKey } from "./things";
 
 /** The light on its way round: how far, and how long that takes, in milliseconds. */
 interface Way {
@@ -40,10 +50,34 @@ interface DeskLightProps {
   strip: boolean;
   /** The light goes on through the whole shop. */
   carries: boolean;
+  /** What the shop sells of the things on the desk. */
+  things: readonly Thing[];
+  locale: LocaleCode;
+  /** The ways in: the opening's own button and link. */
+  ways: ReactNode;
   children: ReactNode;
 }
 
-export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, children }: DeskLightProps) {
+/** The thing the light stands on, in the place of the ways in. */
+function Held({ thing, locale }: { thing: Thing; locale: LocaleCode }) {
+  const { amount, currency } = formatPriceParts(thing.price, locale);
+  return (
+    <StoreLink href={thing.href} className="nd-cta nd-held flex min-h-14 items-center gap-3 pe-4 transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none">
+      <span className={cn("relative block size-14 shrink-0 overflow-hidden", isCutOut(thing.src) && "nd-hue")}>
+        <Pic src={thing.src} alt="" mode="fill" sizes="72px" className={cn(isCutOut(thing.src) && "scale-125")} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bk-body text-[14px] font-medium leading-[1.5]">{thing.name}</span>
+        <span className="block whitespace-nowrap font-bk-display text-[20px] font-bold leading-none">
+          <bdi>{amount}</bdi> <span className="font-bk-body text-[12px] font-medium">{currency}</span>
+        </span>
+      </span>
+      <T2Icon name={locale === "en" ? "forward" : "back"} className="h-5 w-5 shrink-0" />
+    </StoreLink>
+  );
+}
+
+export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, things, locale, ways, children }: DeskLightProps) {
   const box = useRef<HTMLDivElement>(null);
   const lamp = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
@@ -55,6 +89,10 @@ export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, child
   const way = useRef<Way | null>(null);
   const rest = useRef<number | undefined>(undefined);
   const still = useStill();
+  /** The thing the light stands on, or stood on last, so it goes out where it was. */
+  const [touched, setTouched] = useState<ThingKey>();
+  const [holds, setHolds] = useState(false);
+  const held = holds ? things.find((thing) => thing.key === touched) : undefined;
 
   /** Lights the desk. The button takes the light's colour too, until the light
    *  is the shop's own again (`home`). */
@@ -123,7 +161,20 @@ export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, child
     buzz(5);
   };
 
+  const touch = (e: MouseEvent, key: ThingKey) => {
+    // Enter on the link, and a second tap, open the product.
+    if (e.detail === 0 || e.metaKey || e.ctrlKey || held?.key === key) return;
+    e.preventDefault();
+    buzz(12);
+    setTouched(key);
+    setHolds(true);
+  };
+
   const next = () => {
+    if (held) {
+      buzz(5);
+      return setHolds(false);
+    }
     if (!strip) return;
     buzz(12);
     const from = place.current;
@@ -134,7 +185,7 @@ export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, child
   };
 
   return (
-    <div ref={box} className="contents">
+    <div ref={box} data-touched={touched} data-held={held && ""} className="contents">
       <div aria-hidden="true" className="nd-room" onClick={next}>
         {dark}
         <div ref={lamp} className="nd-lamp">
@@ -144,7 +195,31 @@ export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, child
           {sign}
         </div>
       </div>
+      {things.length > 0 && (
+        <div className="nd-spots">
+          {things.map((thing) => {
+            const { amount, currency } = formatPriceParts(thing.price, locale);
+            return (
+              <StoreLink
+                key={thing.key}
+                href={thing.href}
+                data-thing={thing.key}
+                aria-label={`${thing.name}${locale === "en" ? ", " : "، "}${amount} ${currency}`}
+                aria-current={held === thing || undefined}
+                draggable={false}
+                onPointerDown={() => !held && setTouched(thing.key)}
+                onClick={(e) => touch(e, thing.key)}
+                className="nd-spot"
+              />
+            );
+          })}
+        </div>
+      )}
       {children}
+      <div className="nd-ways flex min-h-14 flex-wrap items-center gap-x-[min(28px,6vw)] gap-y-2">
+        {ways}
+        {held && <Held key={held.key} thing={held} locale={locale} />}
+      </div>
       {strip && (
         <label className="nd-strip">
           <span className="shrink-0">{label}</span>

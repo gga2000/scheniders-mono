@@ -124,6 +124,7 @@ const RULE_SETS: readonly RuleSet[] = [
             light_strip: hasOwnScene,
             light_shop: (s) => hasOwnScene(s) && s.light_strip !== false,
             screen_name: hasOwnScene,
+            desk_parts: hasOwnScene,
             open_headline_i18n: hasOwnScene,
         },
     },
