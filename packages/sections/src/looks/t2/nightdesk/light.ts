@@ -131,6 +131,12 @@ export function wordsIn(light: string, ink: string, grounds: readonly string[]):
   return ink;
 }
 
+/** How much of the round lies between two places, the shorter way. */
+export function wayBetween(from: number, to: number): number {
+  const by = (to - from) / (1 - ROUND);
+  return by - Math.round(by);
+}
+
 /** The next place on the round, `by` further on; it never stops at white. */
 export const roundFrom = (place: number, by: number): number => ROUND + ((((place - ROUND) / (1 - ROUND) + by) % 1) + 1) % 1 * (1 - ROUND);
 

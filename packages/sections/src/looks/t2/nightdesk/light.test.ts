@@ -2,7 +2,7 @@
 // place, and a button in that light can be read.
 
 import { describe, expect, it } from "vitest";
-import { contrast, lightAt, lightOf, placeOf, roundFrom, shadeIn, wordsAt, wordsIn } from "./light";
+import { contrast, lightAt, lightOf, placeOf, roundFrom, shadeIn, wayBetween, wordsAt, wordsIn } from "./light";
 
 const PLACES = Array.from({ length: 501 }, (_, i) => i / 500);
 
@@ -63,6 +63,15 @@ describe("the strip of light", () => {
       expect(roundFrom(from, by)).toBeLessThanOrEqual(1);
     }
     expect(roundFrom(0.4, 1)).toBeCloseTo(0.4);
+  });
+
+  it("finds the shorter way from one colour to another", () => {
+    for (const [from, to] of [[0.2, 0.5], [0.5, 0.2], [0.95, 0.15], [0.15, 0.95]] as const) {
+      const by = wayBetween(from, to);
+      expect(Math.abs(by)).toBeLessThanOrEqual(0.5);
+      expect(roundFrom(from, by)).toBeCloseTo(to);
+    }
+    expect(wayBetween(0.4, 0.4)).toBeCloseTo(0);
   });
 });
 

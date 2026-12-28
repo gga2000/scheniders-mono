@@ -237,6 +237,25 @@ describe("Night desk: the strip of light", () => {
     expect(box.style.getPropertyValue("--pick")).toBe("");
   });
 
+  it("goes home at once when the shopper scrolls on, so the shop stands in one light", async () => {
+    const { arrive, box, colour } = desk();
+    const home = colour();
+    arrive();
+    await wait(4000);
+    expect(colour()).not.toBe(home);
+    vi.stubGlobal("scrollY", 300);
+    await wait(600);
+    expect(colour()).toBe(home);
+    expect(box.style.getPropertyValue("--pick")).toBe("");
+    cleanup();
+    // Who is further down before the show begins sees none.
+    const next = desk();
+    const paints = vi.spyOn(next.box.style, "setProperty");
+    next.arrive();
+    await wait(6000);
+    expect(paints).not.toHaveBeenCalled();
+  });
+
   it("leaves the light's colour on the button of a black shop, which could not be seen in the dark room", async () => {
     shopColour.textContent = ".nd-lamp{color:rgb(30, 30, 30)!important}";
     const { arrive, box, colour } = desk();

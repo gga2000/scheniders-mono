@@ -18,7 +18,7 @@ import { cn } from "../../../helpers/utils";
 import { buzz, ease, useFrames, useStill } from "../../t5/press";
 import { T2Icon } from "../icons";
 import { isCutOut, Pic } from "../pic";
-import { isNight, lightAt, lightOf, placeOf, roundFrom, wordsAt } from "./light";
+import { isNight, lightAt, lightOf, placeOf, roundFrom, wayBetween, wordsAt } from "./light";
 import { isShopLit, lightTheShop } from "./room";
 import type { Thing, ThingKey } from "./things";
 
@@ -30,11 +30,15 @@ interface Way {
   passed: number;
   /** Ends on the shop's own colour. */
   home: boolean;
+  /** Nobody asked for it: the strip shows by itself what it does. */
+  byItself: boolean;
 }
-/** Once the desk is lit the colours go round and come back: the strip shows by
- *  itself what it does. */
-const SHOW = { by: 1, time: 3200, passed: -2400, home: true };
-const TAP = { by: 1 / 6, time: 420, passed: 0, home: false };
+/** Once the desk is lit the colours go round and come back. */
+const SHOW = { by: 1, time: 3200, passed: -2400, home: true, byItself: true };
+const TAP = { by: 1 / 6, time: 420, passed: 0, home: false, byItself: false };
+/** How far down the page the next part of the shop, in the shop's own light,
+ *  stands beside the desk, in pixels. */
+const SCROLLED = 40;
 /** Places on the strip between two small knocks under the finger. */
 const KNOCK = 0.06;
 /** How long the finger rests before the rest of the shop takes the light, in milliseconds. */
@@ -114,6 +118,11 @@ export function DeskLight({ dark, lit, lamps, sign, label, strip, carries, thing
   useEffect(() => () => window.clearTimeout(rest.current), []);
 
   const wake = useFrames(box, (elapsed) => {
+    // Whoever scrolls on sees one light in the whole shop: the show goes home, or never begins.
+    if (way.current?.byItself && window.scrollY > SCROLLED) {
+      const from = place.current;
+      way.current = way.current.passed > 0 ? { from, by: wayBetween(from, own.current.at), time: TAP.time, passed: 0, home: true, byItself: false } : null;
+    }
     const on = way.current;
     if (!on) return false;
     on.passed += elapsed;
