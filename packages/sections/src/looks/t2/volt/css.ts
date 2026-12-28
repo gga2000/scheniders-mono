@@ -214,6 +214,27 @@ const HOME_SCREEN = `
 [data-open] .vh-soft{opacity:1}
 [data-open] .vh-sharp{opacity:0}`;
 
+/** The page of a product: what the opening says about a device on its dark tile,
+ *  every product says on the same one, right under its photo. The numbers
+ *  (spec_bar.tsx) and the name with its price are two sections; one after the
+ *  other they are one tile. */
+const NUMBERS = '[data-section-type="spec_bar"]';
+const NAME = '[data-section-type="pdp_info_block"]';
+/** The numbers with the name right after them. */
+const JOINED = `div:has(>${NUMBERS} .vt-readout)+div>${NAME}`;
+const DARK_TILE = `
+[data-store-root]{--vt-ground:var(--bk-ink);--vt-on:var(--bk-surface);--vt-quiet:color-mix(in srgb,var(--bk-surface) 68%,var(--bk-ink))}
+${NUMBERS}>section{padding:6px 8px 0}
+${NAME}{--bk-ink:var(--vt-on);--bk-ink-soft:var(--vt-quiet);--bk-primary-text:var(--bk-primary-on-ink)}
+${NAME}>section{margin:6px 8px 0;padding:18px 20px 20px!important;border-radius:28px;background-color:var(--vt-ground)}
+div:has(>${NUMBERS}):has(+div>${NAME}) .vt-readout{border-end-start-radius:0;border-end-end-radius:0;border-bottom:1px solid color-mix(in srgb,var(--vt-on) 15%,var(--vt-ground))}
+${JOINED}>section{margin-top:0;border-start-start-radius:0;border-start-end-radius:0}
+[data-section-type="product_facts"] a[href^="#"]{border:0;border-radius:20px;background-color:var(--bk-surface-alt);padding-inline:16px}
+@media (min-width:1024px){
+${NUMBERS}>section{padding-top:0!important}
+${NAME}>section{margin-inline:0;margin-top:0;padding:24px 28px 28px!important}
+}`;
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const VOLT_PARTS = `${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}
 @keyframes volt-in{from{opacity:0;transform:translateY(18px)}}
@@ -241,7 +262,7 @@ export const VOLT_CSS = `
 [data-pdp-info-plain]>div>bdi{font-size:clamp(34px,9vw,52px);line-height:max(36px,1.15em);font-weight:700}
 [data-section-type="trust_strip"] li,[data-section-type="cart_line_items"] article{border-radius:20px}
 @media (min-width:1024px){[data-store-root]:has([data-section-type="cart_summary"]) [data-section-type="site_footer"]{padding-top:3.5rem}}
-${PRODUCT_PAGE_CSS}
+${PRODUCT_PAGE_CSS}${DARK_TILE}
 ${OPEN_ORDER_FORM}
 [data-section-type="checkout_form"] ol+div{background-color:var(--bk-surface-alt)!important}
 `;

@@ -143,7 +143,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </div>
         {/* The name fills the width whatever its length. */}
-        <div className={cn("mx-5 mt-2", TITLE_BOX)}>
+        <div className={cn("mx-5 mb-3.5 mt-2 lg:mb-9", TITLE_BOX)}>
           <p translate="no" aria-hidden="true" className={cn(WHOLE_NAME, "select-none text-center font-bold text-bk-primary-on-ink [--lead:1.4] [--one:21cqw] [--room:100cqw] [--th:36cqw] lg:[--th:30cqw]")} style={wholeName(f.name)}>
             {f.name}
           </p>

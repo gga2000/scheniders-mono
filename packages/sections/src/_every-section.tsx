@@ -158,6 +158,7 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   car_picker: { ...deviceShop, products: [carPart] },
   car_check: { ...deviceShop, product: carPart },
   works_on: { ...deviceShop, product: tool },
+  spec_bar: { ...deviceShop, product: devices[0] },
   hem_length: clothesShop,
   weight_size: clothesShop,
   hand_spans: clothesShop,

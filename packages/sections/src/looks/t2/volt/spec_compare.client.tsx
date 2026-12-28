@@ -10,7 +10,7 @@ import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String, type Spec } from "../kit";
 import { isCutOut, Pic } from "../pic";
-import { areRivals, bothAmounts, type Rival } from "./rivals";
+import { areRivals, barWidths, type Rival } from "./rivals";
 
 export interface Contender extends Rival {
   id: string;
@@ -32,12 +32,6 @@ type Side = 0 | 1;
 
 /** In ems: a name wider than this takes two lines under its photo on a phone. */
 const ONE_LINE = 10;
-
-/** How long each side's bar runs, in percent of the larger amount. */
-function barWidths(a: Spec | undefined, b: Spec | undefined): number[] | null {
-  const both = bothAmounts(a, b);
-  return both && both.map((n) => Math.max(4, (n / Math.max(...both)) * 100));
-}
 
 export function SpecCompareClient({
   contenders,
@@ -80,15 +74,15 @@ export function SpecCompareClient({
     setIds(side === 0 ? [next, ids[1]] : [ids[0], next]);
   };
 
-  // Shared facts first, so the rows that can be compared lead.
+  // Shared facts first, and of those the ones with bars, so the rows that can be compared lead.
   const keys = [...new Set([...pair[0].specs, ...pair[1].specs].map((s) => s.key))];
   const rows = keys
     .map((key) => {
       const a = pair[0].specs.find((s) => s.key === key);
       const b = pair[1].specs.find((s) => s.key === key);
-      return { key, label: (a ?? b)?.label ?? key, cells: [a, b] as const, both: Boolean(a && b) };
+      return { key, label: (a ?? b)?.label ?? key, cells: [a, b] as const, both: Boolean(a && b), bars: barWidths(a, b) };
     })
-    .sort((x, y) => Number(y.both) - Number(x.both))
+    .sort((x, y) => Number(y.both) - Number(x.both) || Number(Boolean(y.bars)) - Number(Boolean(x.bars)))
     .slice(0, 8);
 
   return (
@@ -164,28 +158,25 @@ export function SpecCompareClient({
           </div>
           {/* Face to face: both numbers of a fact meet in the middle, and their bars run from there to their own product's side. */}
           <dl aria-live="polite" className="grid grid-cols-[1fr_auto_1fr] gap-x-3 gap-y-[18px] px-4 pb-7 pt-5 lg:gap-x-6 lg:gap-y-7 lg:pb-4 lg:pt-8">
-            {rows.map((r) => {
-              const bars = barWidths(...r.cells);
-              return (
-                <div key={r.key} className="col-span-3 grid grid-cols-[1fr_auto_1fr] items-baseline gap-x-3 supports-[grid-template-columns:subgrid]:grid-cols-subgrid lg:gap-x-6">
-                  <dt className="order-2 max-w-[6.5rem] text-center font-bk-body text-[13px] text-bk-ink-soft lg:max-w-[12rem] lg:text-[16px]">{r.label}</dt>
-                  {r.cells.map((s, i) => (
-                    <dd key={i} className={cn("min-w-0 font-bk-display text-[16px] font-bold leading-[1.5] lg:text-[24px]", i === 0 ? "order-1" : "order-3", (i === 0) === readsRtl(locale) ? "text-left" : "text-right", !s && "opacity-30")}>
-                      <bdi>{s?.value ?? "–"}</bdi>
-                    </dd>
-                  ))}
-                  {bars && (
-                    <span aria-hidden="true" className="order-4 col-span-3 mt-1.5 grid grid-cols-2 gap-[3px] lg:mt-2.5">
-                      {bars.map((width, i) => (
-                        <span key={i} className={cn("flex h-2.5 overflow-hidden bg-bk-ink/10 lg:h-4", i === 0 ? "justify-end rounded-s-full" : "rounded-e-full")}>
-                          <span className={cn("vt-bar h-full transition-[width] duration-500 ease-out motion-reduce:transition-none", i === 0 ? "rounded-s-full bg-bk-primary" : "rounded-e-full bg-bk-ink")} style={{ width: `${width}%` }} />
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+            {rows.map((r) => (
+              <div key={r.key} className="col-span-3 grid grid-cols-[1fr_auto_1fr] items-baseline gap-x-3 supports-[grid-template-columns:subgrid]:grid-cols-subgrid lg:gap-x-6">
+                <dt className="order-2 max-w-[6.5rem] text-center font-bk-body text-[13px] text-bk-ink-soft lg:max-w-[12rem] lg:text-[16px]">{r.label}</dt>
+                {r.cells.map((s, i) => (
+                  <dd key={i} className={cn("min-w-0 font-bk-display text-[16px] font-bold leading-[1.5] lg:text-[24px]", i === 0 ? "order-1" : "order-3", (i === 0) === readsRtl(locale) ? "text-left" : "text-right", !s && "opacity-30")}>
+                    <bdi>{s?.value ?? "–"}</bdi>
+                  </dd>
+                ))}
+                {r.bars && (
+                  <span aria-hidden="true" className="order-4 col-span-3 mt-1.5 grid grid-cols-2 gap-[3px] lg:mt-2.5">
+                    {r.bars.map((width, i) => (
+                      <span key={i} className={cn("flex h-2.5 overflow-hidden bg-bk-ink/10 lg:h-4", i === 0 ? "justify-end rounded-s-full" : "rounded-e-full")}>
+                        <span className={cn("vt-bar h-full transition-[width] duration-500 ease-out motion-reduce:transition-none", i === 0 ? "rounded-s-full bg-bk-primary" : "rounded-e-full bg-bk-ink")} style={{ width: `${width}%` }} />
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </div>
+            ))}
           </dl>
         </div>
       </div>

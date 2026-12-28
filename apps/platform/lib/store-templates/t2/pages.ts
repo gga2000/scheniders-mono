@@ -37,6 +37,8 @@ export function lookPages(
         home: SectionInstance[];
         /** How the product page draws its facts. */
         facts: "tiles" | "rows" | "plate";
+        /** Right under the photo, over the name. */
+        productNumbers?: SectionInstance[];
         /** Asked beside the photo, right over the button. */
         productAsk?: SectionInstance[];
         /** Right under the button: what goes with the product. */
@@ -64,6 +66,7 @@ export function lookPages(
                 letter_without_photo: true,
                 ...opts.gallery,
             }),
+            ...(opts.productNumbers ?? []),
             s("pdp_info_block", { show_stock_urgency: true, show_5_star_rating: false, show_sku: false, look: "plain" }),
             s("pdp_variants", { layout: "axes", low_stock_threshold: 3, colour_photos: true }),
             ...(opts.productAsk ?? []),

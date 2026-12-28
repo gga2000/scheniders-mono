@@ -13,6 +13,7 @@ import productFacts from "./product_facts";
 import shopPromises from "./shop_promises";
 import bentoLinks from "./volt/bento_links";
 import deviceStage from "./volt/device_stage";
+import specBar from "./volt/spec_bar";
 import specCompare from "./volt/spec_compare";
 import jobPicker from "./workshop/job_picker";
 import pegboardHero from "./workshop/pegboard_hero";
@@ -23,6 +24,7 @@ export const t2Sections = lookSections(
   shopPromises,
   deviceStage,
   bentoLinks,
+  specBar,
   specCompare,
   sceneHero,
   setupBuilder,

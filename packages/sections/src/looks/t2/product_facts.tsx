@@ -31,6 +31,7 @@ import { T2Icon, type T2IconName } from "./icons";
 import { flow, productSpecs, type Spec } from "./kit";
 import { Paint } from "./paint";
 import { Pic } from "./pic";
+import { forReadout } from "./volt/readout";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -159,6 +160,14 @@ function factsOf(p: Product, { locale, page_section_types: page = [] }: SectionR
   return [...specs.slice(0, 16), ...(size ? [{ key: "dimensions", label: resolveI18n(DIMENSIONS, locale), value: size }] : [])];
 }
 
+/** Those the page still has to list: none where the dark readout over the price
+ *  (volt/spec_bar) holds them all. */
+function toList(specs: Spec[], p: Product, { locale, page_section_types: page = [] }: SectionRenderContext["runtime"]): Spec[] {
+  if (!page.includes("spec_bar")) return specs;
+  const read = forReadout(productSpecs(p, locale));
+  return specs.every((s) => read.some((r) => r.key === s.key)) ? [] : specs;
+}
+
 /** Tiles stand in pairs: a long value takes the row, and so does a tile
  *  with nothing beside it. */
 function wideTiles(specs: Spec[]): boolean[] {
@@ -225,9 +234,10 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const p = ctx.product;
   if (!p) return null;
   const { locale } = ctx.runtime;
-  const specs = factsOf(p, ctx.runtime);
+  const facts = factsOf(p, ctx.runtime);
+  const specs = toList(facts, p, ctx.runtime);
   const wide = props.style === "tiles" ? wideTiles(specs) : [];
-  const said = new Set(specs.map((s) => s.key));
+  const said = new Set(facts.map((s) => s.key));
   const notes = (p.feature_cards ?? []).filter((f) => f.title.trim() && !said.has(f.title.trim()));
   const text = props.show_description ? (p.description?.trim() ?? "") : "";
   const page = props.show_shortcuts === false ? [] : (ctx.runtime.page_section_types ?? []);

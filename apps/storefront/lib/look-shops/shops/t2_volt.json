@@ -143,7 +143,7 @@
         },
         {
          "label_i18n": {
-          "ar": "ملحقات",
+          "ar": "إكسسوارات",
           "en": "Accessories"
          },
          "href": "/categories/accessories",
@@ -289,6 +289,12 @@
      },
      {
       "id": "product-2",
+      "type": "spec_bar",
+      "enabled": true,
+      "base": {}
+     },
+     {
+      "id": "product-3",
       "type": "pdp_info_block",
       "enabled": true,
       "base": {
@@ -303,7 +309,7 @@
       }
      },
      {
-      "id": "product-3",
+      "id": "product-4",
       "type": "pdp_variants",
       "enabled": true,
       "base": {
@@ -314,7 +320,7 @@
       }
      },
      {
-      "id": "product-4",
+      "id": "product-5",
       "type": "pdp_add_to_cart",
       "enabled": true,
       "base": {
@@ -339,7 +345,7 @@
       }
      },
      {
-      "id": "product-5",
+      "id": "product-6",
       "type": "product_facts",
       "enabled": true,
       "base": {
@@ -348,13 +354,13 @@
         "en": "Specifications",
         "ku": "تایبەتمەندییەکان"
        },
-       "style": "tiles",
+       "style": "rows",
        "show_description": true,
        "show_shortcuts": true
       }
      },
      {
-      "id": "product-6",
+      "id": "product-7",
       "type": "spec_compare",
       "enabled": true,
       "base": {
@@ -372,7 +378,7 @@
       }
      },
      {
-      "id": "product-7",
+      "id": "product-8",
       "type": "accordion_richtext",
       "enabled": true,
       "base": {
@@ -418,7 +424,7 @@
       }
      },
      {
-      "id": "product-8",
+      "id": "product-9",
       "type": "product_grid",
       "enabled": true,
       "base": {

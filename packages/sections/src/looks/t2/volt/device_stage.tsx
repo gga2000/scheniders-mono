@@ -22,6 +22,7 @@ import type { StageSlide } from "./device_stage.client";
 import { DeviceStageClient } from "./device_stage.lazy";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
+import { READOUT_HOLDS } from "./readout";
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
@@ -70,7 +71,7 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       amount: price.amount,
       currency: price.currency,
       specs: productSpecs(p, locale)
-        .slice(0, 3)
+        .slice(0, READOUT_HOLDS)
         .map(({ label, value }) => ({ label, value })),
     };
   });

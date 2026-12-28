@@ -131,8 +131,9 @@ describe("the product grid", () => {
     layout: { to: [{ layout: "row" }, { layout: "list" }] },
     eyebrow_i18n: { from: { heading_i18n: text }, to: [{ eyebrow_i18n: text }] },
     subheading_i18n: { to: [{ subheading_i18n: text }] },
-    see_all_label_i18n: { from: { see_all_href: "/products" }, to: [{ see_all_label_i18n: text }] },
-    see_all_href: { to: [{ see_all_href: "/products" }] },
+    // Beside a shelf that leaves something out: one that shows the whole shop has nowhere to lead (LookGrid.moreNeedsMore).
+    see_all_label_i18n: { from: { see_all_href: "/products", query: { limit: 1 } }, to: [{ see_all_label_i18n: text }] },
+    see_all_href: { from: { query: { limit: 1 } }, to: [{ see_all_href: "/products" }] },
     show_stars: { from: { card_style: "price_pill" }, to: [{ show_stars: true }] },
     show_category_links: { to: [{ show_category_links: true }] },
     category_links_limit: { from: { show_category_links: true, category_links_limit: 1 }, to: [{ category_links_limit: 6 }] },

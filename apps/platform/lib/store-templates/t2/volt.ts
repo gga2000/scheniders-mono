@@ -69,7 +69,7 @@ export const voltTemplate: StoreTemplate = {
                     door("موبايلات", "Phones", "/categories/phones"),
                     door("سماعات", "Audio", "/categories/audio"),
                     door("ساعات", "Watches", "/categories/wearables"),
-                    door("ملحقات", "Accessories", "/categories/accessories"),
+                    door("إكسسوارات", "Accessories", "/categories/accessories"),
                 ],
             }),
             lookProducts(s, VOLT_ID, {
@@ -80,7 +80,8 @@ export const voltTemplate: StoreTemplate = {
             s("spec_compare"),
             PROMISES(s, pack, "tiles"),
         ],
-        facts: "tiles",
+        productNumbers: [s("spec_bar")],
+        facts: "rows",
         productScene: [s("spec_compare", { heading_i18n: { ar: "قارنه ويا غيره", en: "Compare it", ku: "بەراوردی بکە" } })],
         related: { ar: "هم شوف", en: "Also look at", ku: "ئەمانەش ببینە" },
         relatedCount: 5,

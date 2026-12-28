@@ -1,6 +1,7 @@
 // What two products say about each other: the facts both of them have, and
 // their amounts where they count the same thing.
 
+import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import { writtenAmount, type Spec } from "../kit";
 
 /** Facts two products must have in common to be worth comparing. */
@@ -15,6 +16,18 @@ export function bothAmounts(a: Spec | undefined, b: Spec | undefined): [number, 
   const y = b.amount ?? writtenAmount(b.value);
   if (!x || !y || x.unit !== y.unit || Math.max(x.number, y.number) <= 0) return null;
   return [x.number, y.number];
+}
+
+/** Facts of which less is as good or better: a longer bar would praise the
+ *  heavier phone. */
+const LESS_IS_FINE = /وزن|سمك|زمن الاستجابه|وقت الشحن|weight|thick|response|latency|charging time|کێش|ئەستوور/i;
+
+/** How long the bars of a fact run, in percent of the larger amount; null where
+ *  there are no two amounts, or more of it says nothing good. */
+export function barWidths(a: Spec | undefined, b: Spec | undefined): number[] | null {
+  const both = bothAmounts(a, b);
+  if (!a || !both || LESS_IS_FINE.test(`${a.key} ${normalizeArabic(a.label)} ${a.label}`)) return null;
+  return both.map((n) => Math.max(4, (n / Math.max(...both)) * 100));
 }
 
 export const inCommon = (a: readonly Spec[], b: readonly Spec[]): number => a.filter((s) => b.some((x) => x.key === s.key)).length;

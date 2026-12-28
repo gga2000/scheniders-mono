@@ -10,6 +10,7 @@ import { T2Icon } from "../icons";
 import { BUTTON_ON_INK, fillsBox, flow, longLine, QUIET_ON_INK, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
+import { Readout } from "./readout";
 import { useTorch } from "./use-torch";
 
 export interface StageSlide {
@@ -129,20 +130,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         {s.title !== s.name && <p className="mt-2 hidden font-bk-body text-xl font-medium lg:block">{s.name}</p>}
       </div>
       <div className={cn("col-start-1 overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface lg:row-start-2", onPhoto ? "row-start-2 md:max-lg:row-start-3" : "row-start-3")}>
-        {s.specs.length > 0 && (
-          <dl className="flex border-b border-bk-surface/15 max-lg:[@media(max-height:600px)]:hidden [&>div+div]:border-s [&>div+div]:border-bk-surface/15">
-            {s.specs.map((x) => (
-              // As wide as its words, so that three facts keep to one line each.
-              <div key={x.label} className="min-w-0 flex-auto px-4 pb-2.5 pt-3.5 lg:px-6 lg:py-5">
-                <dt className={cn("truncate font-bk-body text-[12px] leading-[1.6]", QUIET_ON_INK)}>{x.label}</dt>
-                {/* The clamp cuts at the line box: it leaves room for the tail of «ج». */}
-                <dd className="line-clamp-2 pb-[.115em] font-bk-display text-[15px] font-bold leading-[1.57] lg:text-xl lg:leading-[1.57]">
-                  <bdi>{x.value}</bdi>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {s.specs.length > 0 && <Readout specs={s.specs} className="border-b border-bk-surface/15 max-lg:[@media(max-height:600px)]:hidden" />}
         <StoreLink href={s.href} className="flex items-center justify-between gap-3 p-2.5 ps-5 lg:p-4 lg:ps-7">
           <span className="min-w-0 font-bk-display text-[26px] font-bold leading-none tabular-nums lg:text-[40px]">
             {s.title !== s.name && <span className={cn("mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] lg:hidden", QUIET_ON_INK)}>{s.name}</span>}

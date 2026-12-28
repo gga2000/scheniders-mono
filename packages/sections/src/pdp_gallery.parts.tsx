@@ -143,7 +143,7 @@ export function gatherImages(product: SectionRenderContext["product"]): string[]
 
 /** A photo of the stage: how wide it gets, and how much of it may be cut off
  *  for it to stand larger there. */
-export const STAGE = { sizes: "(max-width: 1023px) 100vw, 832px", crop: 0.12 } as const;
+export const STAGE = { sizes: "(max-width: 1023px) 100vw, 832px", crop: 0.135 } as const;
 
 /* ─── Colour wipe ───────────────────────────────────────────────────── */
 

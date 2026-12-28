@@ -36,7 +36,7 @@ const ARABIC = ":is(:lang(ar),:lang(ckb),:lang(ku))";
 /** The box around one section of the page. */
 const boxOf = (type: string) => `div:has(>[data-section-type="${type}"])`;
 /** Beside the photo on a computer, in the order the merchant keeps them. */
-const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "desk_row", "product_facts", "car_check", "works_on"];
+const BUY = ["spec_bar", "pdp_info_block", "pdp_variants", "pdp_add_to_cart", "desk_row", "product_facts", "car_check", "works_on"];
 const BUY_BOXES = BUY.map((t) => `${PDP} ${boxOf(t)}`).join(",");
 /** What a look draws about the product across the page: how large it is, how it
  *  compares. It may stand between the facts and the questions. */
@@ -145,7 +145,7 @@ const SHAPED = '[data-ground="own"]:not([data-bright])';
 /** One photo of the product page's stage, to use with `keepsShape`. */
 export const STAGE_PHOTO = "[data-gallery-stage]>div>div";
 /** On a phone the stage is square and as wide as the page: a tall photo gives up this much for a wider place. */
-export const STAGE_CROP = 0.11;
+export const STAGE_CROP = 0.13;
 
 /** The promises' own colour runs down to the footer when they end the page. */
 export const FOOT_UNDER_PROMISES = 'main:has(>:last-child>[data-section-type="shop_promises"])+[data-section-type="site_footer"]>footer{margin-top:-1px}';
