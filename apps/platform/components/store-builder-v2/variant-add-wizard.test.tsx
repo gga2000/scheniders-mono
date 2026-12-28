@@ -57,7 +57,7 @@ describe("VariantAddWizard on Team", () => {
 
 describe("VariantAddWizard", () => {
     it("returns null when closed", () => {
-        const { container } = render(
+        render(
             <VariantAddWizard
                 open={false}
                 onClose={() => {}}
@@ -65,7 +65,18 @@ describe("VariantAddWizard", () => {
                 existingVariantCount={0}
             />,
         );
-        expect(container.firstChild).toBeNull();
+        expect(screen.queryByTestId("variant-add-wizard")).toBeNull();
+    });
+
+    it("renders into document.body, outside a transformed parent", () => {
+        // The section row it opens from carries a transform; anything
+        // `fixed` inside it covers that row, not the screen.
+        render(
+            <div style={{ transform: "translate3d(0, 0, 0)" }}>
+                <VariantAddWizard open onClose={() => {}} onAdd={() => {}} existingVariantCount={0} />
+            </div>,
+        );
+        expect(screen.getByTestId("variant-add-wizard").parentElement).toBe(document.body);
     });
 
     it("step 1 shows 9 kind cards", () => {

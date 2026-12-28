@@ -52,13 +52,13 @@ import { NotShowingNote } from "./not-showing-note";
 import { PolicyReviewCard } from "./policy-review-card";
 import { VariantList, rewritePriorities } from "./variant-list";
 import type { VariantKind } from "./variant-add-wizard";
-import { LazyPart } from "@/components/layout/lazy-part";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { useVariantKindGate } from "./setting-plan-gate";
 import { variantKindFeature } from "./setting-plan";
 
-/** The two windows of a section's versions and rules: each downloaded when it first opens. */
-const loadVariantWizard = () => import("./variant-add-wizard").then((m) => m.VariantAddWizard);
+/** The windows about a section's versions and who sees it: downloaded when one first opens. */
+const loadAddWizard = () => import("./variant-add-wizard").then((m) => m.VariantAddWizard);
 const loadVariantEditor = () => import("./variant-editor").then((m) => m.VariantEditor);
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -528,7 +528,11 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                     <VariantList
                         instance={instance}
                         onChange={handleVariantsChange}
-                        onAdd={() => setWizardOpen(true)}
+                        onAdd={() => {
+                            setWizardOpen(true);
+                            // A new version opens in its editor next.
+                            warmPart(loadVariantEditor);
+                        }}
                         onEdit={(id) => setEditingVariantId(id)}
                         experiments={experiments}
                         segments={segments}
@@ -540,8 +544,9 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
 
             {/* Add-variant wizard */}
             <LazyPart
-                load={loadVariantWizard}
+                load={loadAddWizard}
                 when={wizardOpen}
+                onFail={() => setWizardOpen(false)}
                 props={{
                     open: wizardOpen,
                     onClose: () => setWizardOpen(false),
@@ -550,15 +555,15 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                     experiments,
                     segments,
                 }}
-                onFail={() => setWizardOpen(false)}
             />
 
             {/* Add-visibility-rule wizard (reuses the variant wizard in
                 addConditionMode so the UX matches). */}
             {visibilityWizardKind && (
                 <LazyPart
-                    load={loadVariantWizard}
+                    load={loadAddWizard}
                     when
+                    onFail={() => setVisibilityWizardKind(null)}
                     props={{
                         open: true,
                         onClose: () => setVisibilityWizardKind(null),
@@ -578,7 +583,6 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                             },
                         },
                     }}
-                    onFail={() => setVisibilityWizardKind(null)}
                 />
             )}
 
@@ -587,6 +591,7 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                 <LazyPart
                     load={loadVariantEditor}
                     when
+                    onFail={() => setEditingVariantId(null)}
                     props={{
                         open: true,
                         variant: editingVariant,
@@ -599,7 +604,6 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                         tenantId,
                         activeLocale,
                     }}
-                    onFail={() => setEditingVariantId(null)}
                 />
             )}
         </Wrapper>

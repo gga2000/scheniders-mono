@@ -21,6 +21,7 @@ import {
     type ReactElement,
 } from "react";
 import { useModalFocus } from "@scheniders/ui/focus-return";
+import { createPortal } from "react-dom";
 import {
     ArrowLeft,
     ArrowRight,
@@ -483,7 +484,9 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
 
     if (!open) return null;
 
-    return (
+    // On <body>, like the variant editor: the section row it opens from
+    // carries a transform, and `fixed` inside it would cover that row only.
+    return createPortal(
         <div
             data-testid="variant-add-wizard"
             ref={modalRef}
@@ -614,7 +617,8 @@ export function VariantAddWizard(props: VariantAddWizardProps): ReactElement | n
                     </footer>
                 )}
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 }
 

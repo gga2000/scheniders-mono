@@ -12,7 +12,11 @@ export const LONE_CHILD = ":not(:has(>:nth-child(2)))";
  *  storefront's, drawn without sections. Added to a selector on the root. */
 export const ORDER = ">main>[data-order-page]";
 export const ORDER_SHEET = `${ORDER}~dialog`;
+/** What the storefront rounds by a fixed amount, whatever a look's corners
+ *  are: the photos of a basket or an order, and the shared basket's bar. */
+export const FIXED_CORNERS = ':is([data-group-bar],[class*="rounded-[14px]"],.rounded-xl,.rounded-lg)';
 const CART_LINE = "[data-section-type=cart_line_items] li>div:has(>div>[data-cart-line-name])";
+const TOP_LINE = "[data-section-type=announcement_bar]>div";
 /** Whatever is filled with the shop's green: the WhatsApp button. The server
  *  writes an inline style without the space. */
 const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="background-color: var(--bk-success"])';
@@ -45,10 +49,9 @@ const ON_GREEN = ':is([style*="background-color:var(--bk-success"],[style*="back
 // mark under a Kurdish ڕ stays clear of the line below it.
 // The green of these looks is deep, and the shop's dark ink can't be read on
 // it, so a label there takes the ink only while it reads.
-// Whatever the store says above the header (an order on its way, a late road,
-// a code that is on, the shop's own bar) stays above a colour that a page
-// runs up behind the header. The page's hidden mark up there says nothing: it
-// keeps lying over the page, taking no row of it.
+// The shop's own moving line over the header fills any screen, so it runs with
+// no gap. An Arabic one begins at the right and moves that way, so its words
+// come in in the order they are read.
 // The order buttons' words may take two lines on a small phone: the marks over
 // and under Arabic letters need the room between them.
 // A list with nothing to narrow it by has no row with only "All" in it.
@@ -63,12 +66,19 @@ ${T4_ROOT}{--t4-side:left;--bk-letter-weight:var(--t4-head,800);text-align:var(-
 ${T4_ROOT}${RTL}{--t4-side:right}
 ${T4_ROOT}${RTL} ${LIST_TITLE}{direction:rtl}
 ${T4_ROOT} .schn-section.reveal-init{opacity:1;transform:none;will-change:auto}
-${T4_ROOT}>:not([aria-hidden]):has(~[data-section-type=site_header]){position:relative;z-index:1}
+${T4_ROOT} ${TOP_LINE}{border:0!important;padding-block:.5rem}
+${T4_ROOT} ${TOP_LINE}[style*="--bk-accent"]{background:var(--bk-accent)!important;color:var(--bk-words-on-accent)!important}
+${T4_ROOT} ${TOP_LINE} .font-label{font-family:var(--bk-font-body);font-size:.8125rem;letter-spacing:0;text-transform:none}
+${T4_ROOT} ${TOP_LINE}>div>span{min-width:100vw;justify-content:space-around}
+${T4_ROOT}${RTL} ${TOP_LINE}{display:flex;justify-content:flex-end}
+${T4_ROOT}${RTL} ${TOP_LINE}>div{flex:none;animation-name:t4-line}
+${T4_ROOT}${RTL} ${TOP_LINE}>div>span{flex-direction:row-reverse}
+@keyframes t4-line{to{transform:translateX(50%)}}
 ${T4_ROOT} [data-sentence]{line-height:1.25}
 ${T4_ROOT} [data-marked]{line-height:var(--t4-marked,1.25)}
 ${T4_ROOT} ::selection{background:var(--bk-primary);color:var(--bk-on-primary)}
 ${T4_ROOT} :is(a,button,input,select,textarea,summary):focus-visible:not([data-own-focus]){outline:2.5px solid currentColor;outline-offset:3px}
-${T4_ROOT} [data-section-type=checkout_form] :where(form) .bg-bk-surface:not(:where([data-order-bar])){background-color:color-mix(in srgb,var(--bk-surface) 18%,white)}
+${T4_ROOT} [data-section-type=checkout_form] :where(form) .bg-bk-surface:not(:where([data-order-bar])){background-color:var(--bk-field)}
 ${T4_ROOT} :is([data-brand-story=plain],[data-section-type=faq_contact_split],[data-section-type=policy_content],[data-section-type=order_tracker]) h1{font-weight:var(--t4-head,800);font-size:clamp(2.7rem,12vw,5.25rem);line-height:1.25}
 ${T4_ROOT} [data-section-type=faq_contact_split] h1+p{margin-top:1.25rem;font-size:1.0625rem;line-height:1.75}
 ${T4_ROOT} [data-section-type=faq_contact_split] summary{min-height:4.25rem}
@@ -80,7 +90,7 @@ ${T4_ROOT} [data-section-type=order_tracker] section>div{padding:1.75rem 0 1rem}
 ${T4_ROOT} [data-section-type=order_tracker] h1+p{max-width:none;line-height:1.75}
 ${T4_ROOT} [data-section-type=cart_line_items] h1{font-weight:var(--t4-head,800);font-size:clamp(2.3rem,10vw,4rem);line-height:1.3}
 @media (max-width:639px){${T4_ROOT}:has([data-section-type=sticky_cta_bar] a[href$="/checkout"]) [data-section-type=cart_summary] a[href$="/checkout"]{display:none}}
-${T4_ROOT} [data-section-type=order_tracker] input{background-color:color-mix(in srgb,var(--bk-surface) 18%,white)!important;border:1px solid color-mix(in srgb,var(--bk-ink) 28%,transparent)!important}
+${T4_ROOT} [data-section-type=order_tracker] input{background-color:var(--bk-field)!important;border:1px solid color-mix(in srgb,var(--bk-ink) 28%,transparent)!important}
 ${T4_ROOT} ${ON_GREEN}{color:var(--bk-ink-on-success)!important}
 ${T4_ROOT} [data-brand-story=plain] p{font-size:1.1875rem;line-height:1.95;color:var(--bk-ink)}
 @media (min-width:900px){${T4_ROOT} [data-brand-story=plain]{max-width:72rem;column-gap:5rem;padding-block:3.5rem}${T4_ROOT} [data-section-type=faq_contact_split] section{max-width:56rem;padding-block:4.5rem}}
@@ -100,7 +110,7 @@ ${T4_ROOT} .bg-bk-primary [class*="text-bk-on-primary/"]{color:inherit}
 .t4-bar-name,.t4-foot-name{unicode-bidi:plaintext}
 .t4-bar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding-block:.15em;font-size:min(1em,max(1rem,calc((100vw - var(--t4-bar))/(var(--ems)*var(--t4-face,1)))))}
 .t4-foot-name{--t4-wide:min(100vw - 2.5rem,78rem);padding-bottom:.2em;font-size:min(var(--t4-foot),calc(var(--t4-wide)/(var(--word)*1.06)),max(2rem,calc(var(--t4-wide)*2.7/var(--ems))))}
-${T4_ROOT}${ORDER_SHEET} :is(input,select,textarea){background-color:var(--t4-field,color-mix(in srgb,var(--bk-surface) 18%,white))}
+${T4_ROOT}${ORDER_SHEET} :is(input,select,textarea){background-color:var(--t4-field,var(--bk-field))}
 ${T4_ROOT} footer :is(li,li>a){unicode-bidi:isolate}
 ${T4_ROOT} [data-section-type=order_confirmation] [data-i18n-field=eyebrow_i18n]{margin-top:1rem}
 ${T4_ROOT} [data-section-type=order_confirmation] h1{font-weight:var(--t4-head,800);font-size:clamp(2.2rem,10vw,3.4rem);line-height:1.3}

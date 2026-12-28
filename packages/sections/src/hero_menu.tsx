@@ -23,7 +23,7 @@ import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { isOptimizableImageHost } from "./helpers/image";
 import { MaterialIcon } from "./helpers/primitives";
-import { readsRtl } from "./helpers/reading";
+import { readsRtl, wordsRunRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -167,7 +167,7 @@ function HeroMenuRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
         <h1
           className={cn(
             "flex flex-wrap gap-x-[0.27em] font-bk-display text-[42px] font-black leading-[1.3] text-bk-ink md:justify-center md:text-[54px]",
-            readsRtl(locale) && "flex-row-reverse",
+            wordsRunRtl(title, locale) && "flex-row-reverse",
           )}
         >
           {words.map((w, i) => (

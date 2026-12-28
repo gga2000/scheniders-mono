@@ -1,16 +1,22 @@
 import { useId } from "react";
 
+const STREET = { x: 74, y: 392 };
+const DOOR = { x: 268, y: 392 };
+const HALL = { x: 268, y: 292 };
+const ROOM = { x: 150, y: 168 };
+
+/** Where an order stands at each of its steps, from the street inwards. */
+function stops(steps: number) {
+  if (steps === 1) return [STREET];
+  if (steps === 2) return [STREET, ROOM];
+  if (steps === 3) return [STREET, DOOR, ROOM];
+  return [STREET, DOOR, HALL, ROOM];
+}
+
 /** A small house drawn from above: the street, the front door, and the way
  *  to the living room, with a mark at each step of the order. */
 export function HousePlan({ steps }: { steps: number }) {
   const walked = useId();
-  const marks = [
-    { x: 74, y: 392 },
-    { x: 268, y: 392 },
-    { x: 268, y: 292 },
-    { x: 150, y: 168 },
-  ];
-  const shown = steps >= 4 ? marks : steps === 3 ? [marks[0], marks[1], marks[3]] : [marks[0], marks[3]];
   const route = "M74 392H250Q268 392 268 374V262Q268 236 244 224L150 168";
   return (
     <svg className="t4ps-plan" viewBox="0 0 440 430" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -40,7 +46,7 @@ export function HousePlan({ steps }: { steps: number }) {
         <path className="t4ps-walked" d={route} pathLength="1" strokeWidth="9" />
       </mask>
       <path className="t4ps-route" d={route} mask={`url(#${walked})`} />
-      {shown.map((m, i) => (
+      {stops(steps).map((m, i) => (
         <g key={`${m.x}-${m.y}`}>
           <circle className="t4ps-dot" cx={m.x} cy={m.y} r="14" />
           <text x={m.x} y={m.y + 5}>

@@ -21,7 +21,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { useCoverCrop } from "./helpers/cover-crop";
 import { isOptimizableImageHost } from "./helpers/image";
-import { readsRtl } from "./helpers/reading";
+import { readsRtl, wordsRunRtl } from "./helpers/reading";
 import { MaterialIcon } from "./helpers/primitives";
 import { showroomString } from "./helpers/showroom-strings";
 import { StoreLink } from "./helpers/store-context";
@@ -102,7 +102,7 @@ export function RoomHero({
           <h1
             className={cn(
               "mx-auto flex max-w-6xl flex-wrap gap-x-[0.27em] font-bk-display text-[40px] font-bold leading-[1.3] md:text-5xl",
-              rtl && "[direction:rtl]",
+              wordsRunRtl(title, locale) && "[direction:rtl]",
               image ? "pt-14 text-bk-surface [text-shadow:0_2px_20px_rgb(0_0_0/0.3)]" : "pt-10 text-bk-ink",
             )}
           >
