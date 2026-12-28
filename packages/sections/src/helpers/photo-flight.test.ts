@@ -26,11 +26,13 @@ function find(selector: string): HTMLElement {
 }
 const flying = () => document.querySelectorAll("[data-photo-flight]").length;
 const copy = () => find("[data-photo-flight] img") as HTMLImageElement;
+/** What the copy lies in and moves with. */
+const sheet = () => find("[data-photo-flight] div:has(> img)");
 
 let moves: { element: Element; frames: Record<string, unknown[]>; fill: string }[] = [];
 /** Where the flight in the air started and where it goes. */
 const way = () => {
-  const [move, cut] = moves.filter(({ element }) => element === copy()).slice(-3);
+  const [move, cut] = moves.filter(({ element }) => element === sheet());
   return [0, 1].map((end) => `${move.frames.transform[end]} ${cut.frames.clipPath[end]}`);
 };
 
@@ -126,7 +128,9 @@ describe("a tapped product's photo", () => {
     expect(layer.style.pointerEvents).toBe("none");
     expect(find("section img").style.visibility).toBe("hidden");
     // A browser that starts it a frame late shows its start until then, not the copy at full size.
-    expect(moves.filter(({ element }) => element === copy()).map(({ fill }) => fill)).toEqual(["both", "both", "forwards"]);
+    expect(moves.filter(({ element }) => element === sheet()).map(({ fill }) => fill)).toEqual(["both", "both", "forwards"]);
+    // No look has laid a light of its own over this photo.
+    expect(sheet().children).toHaveLength(1);
     // The real photo is there before the copy has gone.
     await pass(400);
     expect(flying()).toBe(1);
@@ -144,6 +148,14 @@ describe("a tapped product's photo", () => {
     await pass(100);
     expect(find("section img").style.backgroundImage).toBe("");
     expect(copy().src).toContain("w=1080");
+  });
+
+  it("wears the light a look lays over the page's photo", async () => {
+    tap();
+    show(OUD, `<div style="--photo-light:rgb(10, 40, 255)">${product()}</div>`);
+    await pass(16);
+    const light = copy().nextElementSibling as HTMLElement;
+    expect([light.style.background, light.style.position, light.style.cssText.includes("mix-blend-mode: hue")]).toEqual(["rgb(10, 40, 255)", "absolute", true]);
   });
 
   it("keeps its own shape where the page's photo, still loading, does not have that yet", async () => {
@@ -283,7 +295,7 @@ describe("on the way back", () => {
     show(OUD, product());
     await pass(100);
     const caught = copy();
-    caught.style.transform = "matrix(0.8, 0, 0, 0.8, 8, 36)";
+    sheet().style.transform = "matrix(0.8, 0, 0, 0.8, 8, 36)";
     back(card());
     expect(flying()).toBe(0);
     await pass(16);

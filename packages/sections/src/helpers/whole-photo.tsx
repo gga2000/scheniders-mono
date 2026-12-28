@@ -146,6 +146,8 @@ interface WholePhotoProps {
   /** How much of the photo may be cut off for it to stand larger in the box; left out, it shows whole. One taken on a plain ground always does: its sides carry on unseen. */
   crop?: number;
   className?: string;
+  /** Told once the photo has come and stands as it will. */
+  onReady?: () => void;
 }
 
 export function WholePhoto(props: WholePhotoProps) {
@@ -153,7 +155,7 @@ export function WholePhoto(props: WholePhotoProps) {
   return <Photo key={props.src} {...props} />;
 }
 
-function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhotoProps) {
+function Photo({ src, alt, sizes, priority = false, crop, className, onReady }: WholePhotoProps) {
   // Undefined until the photo is measured: it shows whole from the start, and what surrounds it fades in.
   const [free, setFree] = useState<FreeEdges | null>();
   const frame = useRef<HTMLSpanElement>(null);
@@ -188,6 +190,11 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
     watch.observe(box);
     return () => watch.disconnect();
   }, [measure]);
+
+  const measured = free !== undefined;
+  useEffect(() => {
+    if (measured) onReady?.();
+  }, [measured, onReady]);
 
   // Until it is measured the photo stands as large as it most likely will.
   const scale = free ? free.zoom : free === undefined && crop ? `calc(1/(1 - var(--photo-crop,${crop})))` : 1;

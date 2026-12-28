@@ -8,6 +8,8 @@
 // time, or not on the screen, the page simply shows.
 
 import { motionSpeed } from "./motion-speed";
+import { sheetFor } from "./photo-light";
+import { meet, pose, shotOf, type Box, type Pose, type Shot } from "./photo-shot";
 
 const PRODUCT = 'a[href*="/products/"]';
 /** What a card may carry inside its link that does not open the product. */
@@ -27,33 +29,13 @@ const LATE_MS = 250;
 /** A product page's photo is at least this wide; smaller ones are the row under it. */
 const MAIN_PX = 200;
 
-interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-/** A photo as it lies on the screen. */
-interface Shot {
-  /** The whole picture, with what object-fit and the boxes around it cut off. */
-  whole: Box;
-  /** The part that is not cut off. */
-  seen: Box;
-  /** Radius of that part's corners, from the top left one, clockwise. */
-  round: number[];
-}
-
-interface Pose {
-  transform: string;
-  clipPath: string;
-}
-
 interface Flight {
   copy: HTMLImageElement;
-  /** Where the copy is laid out: as big as the product page shows it. */
+  /** What moves: the copy, and the light a look lays over its photos. */
+  sheet: HTMLElement;
+  /** Where the sheet is laid out: as big as the product page shows it. */
   home: Box;
-  /** What the copy lies in, moved along when the page shifts under the flight. */
+  /** What the sheet lies in, moved along when the page shifts under the flight. */
   course: HTMLElement;
   /** The real photo it flies to, hidden until the copy gives way. */
   photo: HTMLImageElement;
@@ -104,9 +86,11 @@ export function watchPhotos(): () => void {
     layer.setAttribute("aria-hidden", "true");
     // Part of the page, so it scrolls along, and under the header (40), which stays where it is.
     layer.style.cssText = `position:absolute;left:${scrollX}px;top:${scrollY}px;width:${document.documentElement.clientWidth}px;height:${innerHeight}px;overflow:hidden;z-index:39;pointer-events:none`;
-    copy.style.cssText = `position:absolute;left:${home.left}px;top:${home.top}px;width:${home.right - home.left}px;height:${home.bottom - home.top}px;max-width:none;transform-origin:0 0;will-change:transform`;
+    copy.style.cssText = "display:block;width:100%;height:100%;max-width:none";
+    const sheet = sheetFor(photo, copy);
+    sheet.style.cssText = `position:absolute;left:${home.left}px;top:${home.top}px;width:${home.right - home.left}px;height:${home.bottom - home.top}px;transform-origin:0 0;will-change:transform`;
     const course = document.createElement("div");
-    course.append(copy);
+    course.append(sheet);
     layer.append(course);
     document.body.append(layer);
     photo.style.visibility = "hidden";
@@ -128,18 +112,17 @@ export function watchPhotos(): () => void {
     // not show at full size.
     const timing: KeyframeAnimationOptions = { duration: ms, easing: EASE, fill: "both" };
     // Two animations: the browser can carry the first alone while the new page keeps the main thread busy.
-    const move = copy.animate({ transform: [from.transform, to.transform] }, timing);
-    copy.animate({ clipPath: [from.clipPath, to.clipPath] }, timing);
-    const fade = copy.animate({ opacity: [1, 0] }, { duration: ms * (1 - GIVE_WAY), delay: ms * GIVE_WAY, fill: "forwards" });
+    const move = sheet.animate({ transform: [from.transform, to.transform] }, timing);
+    sheet.animate({ clipPath: [from.clipPath, to.clipPath] }, timing);
+    const fade = sheet.animate({ opacity: [1, 0] }, { duration: ms * (1 - GIVE_WAY), delay: ms * GIVE_WAY, fill: "forwards" });
 
     const end = () => {
       cancelAnimationFrame(frame);
-      copy.getAnimations().forEach((animation) => animation.cancel());
       layer.remove();
       photo.style.visibility = "";
       flight = undefined;
     };
-    flight = { copy, home, course, photo, end };
+    flight = { copy, sheet, home, course, photo, end };
     fade.finished.then(end, () => {});
 
     const start = photo.getBoundingClientRect();
@@ -228,7 +211,7 @@ export function watchPhotos(): () => void {
     let from: Pose;
     if (air) {
       // Caught in the air, it turns around where it is.
-      const { transform, clipPath } = getComputedStyle(air.copy);
+      const { transform, clipPath } = getComputedStyle(air.sheet);
       const { left: x, top: y } = air.course.getBoundingClientRect();
       copy = air.copy;
       home = { left: air.home.left + x, top: air.home.top + y, right: air.home.right + x, bottom: air.home.bottom + y };
@@ -284,76 +267,6 @@ function flightSpeed(): number {
   const weak = memory <= 2 || cores <= 2 || (cores <= 4 && memory <= 4);
   return weak || phone.connection?.saveData ? 0 : motionSpeed();
 }
-
-/** How the copy, laid out as `home`, comes to lie as the photo in `shot`. */
-function pose(home: Box, { whole, seen, round }: Shot): Pose {
-  const x = (whole.right - whole.left) / (home.right - home.left);
-  const y = (whole.bottom - whole.top) / (home.bottom - home.top);
-  const cut = [(seen.top - whole.top) / y, (whole.right - seen.right) / x, (whole.bottom - seen.bottom) / y, (seen.left - whole.left) / x];
-  return {
-    transform: `translate(${whole.left - home.left}px,${whole.top - home.top}px) scale(${x},${y})`,
-    clipPath: `inset(${cut.map((length) => `${length}px`).join(" ")} round ${round.map((radius) => `${radius / x}px`).join(" ")})`,
-  };
-}
-
-const px = (length: string) => parseFloat(length) || 0;
-/** A photo on a round plate has its corners in percent of its own width. */
-const radius = (length: string, { left, right }: Box) => (length.endsWith("%") ? (px(length) * (right - left)) / 100 : px(length));
-
-/** `picture` tells the shape of the photo's file: the photo itself may still be loading. */
-function shotOf(photo: HTMLImageElement, picture: HTMLImageElement): Shot {
-  const style = getComputedStyle(photo);
-  const outer = photo.getBoundingClientRect();
-  const box = {
-    left: outer.left + px(style.paddingLeft),
-    top: outer.top + px(style.paddingTop),
-    right: outer.right - px(style.paddingRight),
-    bottom: outer.bottom - px(style.paddingBottom),
-  };
-
-  let width = box.right - box.left;
-  let height = box.bottom - box.top;
-  const shape = picture.naturalWidth / picture.naturalHeight;
-  // Without object-fit the box takes the picture's shape as soon as that has loaded, and grows down from its top edge.
-  const own = style.objectFit === "fill";
-  if (own || width / height > shape === (style.objectFit === "cover")) height = width / shape;
-  else width = height * shape;
-  const [across, down] = own ? [0, 0] : style.objectPosition.split(" ").map((part) => (part.endsWith("%") ? px(part) / 100 : 0.5));
-  const left = box.left + (box.right - box.left - width) * (across ?? 0.5);
-  const top = box.top + (box.bottom - box.top - height) * (down ?? 0.5);
-  const whole = { left, top, right: left + width, bottom: top + height };
-
-  // What the boxes around it leave of that, and the corners they round.
-  let seen = meet(whole, box);
-  const frames: [Box, CSSStyleDeclaration][] = [[outer, style]];
-  for (let part = photo.parentElement; part && part !== document.body; part = part.parentElement) {
-    const look = getComputedStyle(part);
-    if (look.overflowX === "visible") continue;
-    const edges = part.getBoundingClientRect();
-    frames.push([edges, look]);
-    seen = meet(seen, edges);
-  }
-  const most = Math.max(0, Math.min(seen.right - seen.left, seen.bottom - seen.top) / 2);
-  const corner = (y: "top" | "bottom", x: "left" | "right", name: "borderTopLeftRadius" | "borderTopRightRadius" | "borderBottomRightRadius" | "borderBottomLeftRadius") =>
-    frames.reduce((round, [edges, look]) => {
-      const here = Math.abs(edges[x] - seen[x]) < 2 && Math.abs(edges[y] - seen[y]) < 2;
-      return here ? Math.max(round, Math.min(most, radius(look[name], edges))) : round;
-    }, 0);
-  const round = [
-    corner("top", "left", "borderTopLeftRadius"),
-    corner("top", "right", "borderTopRightRadius"),
-    corner("bottom", "right", "borderBottomRightRadius"),
-    corner("bottom", "left", "borderBottomLeftRadius"),
-  ];
-  return { whole, seen, round };
-}
-
-const meet = (a: Box, b: Box): Box => ({
-  left: Math.max(a.left, b.left),
-  top: Math.max(a.top, b.top),
-  right: Math.min(a.right, b.right),
-  bottom: Math.min(a.bottom, b.bottom),
-});
 
 /** How much of a box is on the screen, from 0 to 1. */
 function share(box: Box): number {

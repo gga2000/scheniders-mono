@@ -8,8 +8,6 @@
 // sets. A shop's own photo is shown whole, whatever its shape.
 // =====================================================================
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -24,6 +22,7 @@ import { findPiece, layPhoto } from "./looks/t2/enamel/piece_photo.client";
 import product_size from "./looks/t2/enamel/product_size";
 import { STAGE_CROP } from "./looks/t2/page-skin";
 import product_facts from "./looks/t2/product_facts";
+import { STAGE } from "./pdp_gallery.parts";
 import type { Product } from "./types";
 
 type Size = { width_cm: number; depth_cm: number | null; height_cm: number | null };
@@ -286,8 +285,7 @@ describe("a shop's own photo", () => {
   });
 
   it("gives up less for a wider place on the product page than the page lets it", () => {
-    const allowed = Number(/<WholePhoto[^>]* crop=\{([\d.]+)\}/.exec(readFileSync(join(__dirname, "pdp_gallery.stage.client.tsx"), "utf8"))?.[1]);
-    expect(allowed).toBeGreaterThan(STAGE_CROP);
-    for (const photo of [0.46, 0.5625, 0.75, 0.8, 0.95]) expect(freeEdges(photo, Math.min(1, photo / (1 - STAGE_CROP)), allowed)).toBeNull();
+    expect(STAGE.crop).toBeGreaterThan(STAGE_CROP);
+    for (const photo of [0.46, 0.5625, 0.75, 0.8, 0.95]) expect(freeEdges(photo, Math.min(1, photo / (1 - STAGE_CROP)), STAGE.crop)).toBeNull();
   });
 });

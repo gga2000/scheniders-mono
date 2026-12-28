@@ -139,14 +139,22 @@ export function gatherImages(product: SectionRenderContext["product"]): string[]
   return all;
 }
 
+/* ─── Stage ─────────────────────────────────────────────────────────── */
+
+/** A photo of the stage: how wide it gets, and how much of it may be cut off
+ *  for it to stand larger there. */
+export const STAGE = { sizes: "(max-width: 1023px) 100vw, 832px", crop: 0.12 } as const;
+
 /* ─── Colour wipe ───────────────────────────────────────────────────── */
 
-/** A newly picked colour paints itself up from the foot of the photo; with
- *  reduced motion it fades in instead. */
+/** A newly picked colour paints itself up from the foot of the photo, and the
+ *  photo it comes in over fades; with reduced motion it fades in instead. */
 const WIPE_CSS = `
 @keyframes bk-colour-wipe{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
 @keyframes bk-colour-fade{from{opacity:0}to{opacity:1}}
+@keyframes bk-colour-out{to{opacity:0}}
 .bk-colour-wipe{animation:bk-colour-wipe .7s cubic-bezier(.2,.8,.2,1) both}
+.bk-colour-out{animation:bk-colour-out .35s .25s ease both}
 @media (prefers-reduced-motion:reduce){.bk-colour-wipe{animation:bk-colour-fade .2s ease both}}
 `;
 

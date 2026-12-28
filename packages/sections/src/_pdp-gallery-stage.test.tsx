@@ -4,7 +4,8 @@
 // =====================================================================
 // One frame the photos slide through. The row is the browser's own scroller,
 // so the photo on show is read from where it stands, and only that photo and
-// its neighbours are downloaded.
+// its neighbours are downloaded. A picked colour's photo comes in over the one
+// that stands there, which goes only once it is covered.
 // =====================================================================
 
 import { createElement } from "react";
@@ -17,6 +18,9 @@ import { useVariantStore } from "./helpers/variant-store";
 import pdp_gallery from "./pdp_gallery";
 import type { Product } from "./types";
 
+// jsdom has no such event, and React would then listen for an old name of it.
+vi.hoisted(() => vi.stubGlobal("AnimationEvent", Event));
+
 const WIDTH = 400;
 const url = (n: number | string) => `https://cdn.example.com/p${n}.jpg`;
 const product = {
@@ -28,6 +32,12 @@ const product = {
   is_archived: false,
   images: [1, 2, 3, 4].map(url),
 } as Product;
+/** One sold in colours, each with a photo of its own. */
+const colours = {
+  image_url: url("orange"),
+  images: [],
+  variants: ["orange", "black", "silver"].map((c) => ({ id: c, product_id: "p-1", name: c, price: 1, stock_quantity: 1, image_url: url(c) })),
+};
 
 function draw(over: { locale?: "ar" | "en" | "ku"; product?: Partial<Product>; props?: Partial<typeof pdp_gallery.defaultProps> } = {}) {
   const ctx = {
@@ -43,7 +53,22 @@ function draw(over: { locale?: "ar" | "en" | "ku"; product?: Partial<Product>; p
 
 const stage = () => document.querySelector<HTMLElement>("[data-gallery-stage]")!;
 const row = () => stage().firstElementChild as HTMLElement;
-const drawn = () => [...stage().querySelectorAll("img")].map((img) => img.getAttribute("src"));
+const seen = () => [...stage().querySelectorAll("img")].filter((img) => !img.closest(".invisible"));
+const drawn = () => seen().map((img) => img.getAttribute("src"));
+/** Of each, the large one, or the one of a colour's tile that stands in for it: that one says nothing. */
+const sizeOf = (img: HTMLImageElement) => (img.alt === "" ? "small" : "large");
+const sizes = () => seen().map(sizeOf);
+/** One more photo has come down the line. */
+async function comes(src: string, size: "small" | "large" = "large") {
+  const img = [...stage().querySelectorAll("img")].find((el) => el.getAttribute("src") === src && !el.dataset.came && sizeOf(el) === size);
+  if (!img) throw new Error(`nobody waits for the ${size} photo of ${src}`);
+  img.dataset.came = "";
+  for (const [key, value] of Object.entries({ complete: true, naturalWidth: 800, naturalHeight: 800 })) Object.defineProperty(img, key, { configurable: true, value });
+  await act(async () => void fireEvent.load(img));
+}
+const pick = (colour: string | null) => act(() => useVariantStore.getState().setPreview("p-1", colour && url(colour)));
+/** The end of the change on the screen. */
+const covered = () => fireEvent.animationEnd(stage().querySelector(".bk-colour-wipe")!);
 const pressed = () => document.querySelector('[data-gallery-thumbs] [aria-pressed="true"]')?.getAttribute("aria-label");
 /** What a swipe leaves behind: the row stands at another photo. */
 const swipeTo = (left: number) => {
@@ -53,6 +78,7 @@ const swipeTo = (left: number) => {
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(WIDTH);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(WIDTH);
   // The browser moves the row, then says so.
   Element.prototype.scrollTo = function (this: Element, to?: ScrollToOptions | number) {
     if (typeof to !== "object") return;
@@ -93,40 +119,76 @@ describe("pdp_gallery — look stage", () => {
     expect(pressed()).toBe("عرض الصورة 3");
   });
 
-  it("leads with the photo of the colour the shopper picks", () => {
+  it("leads with the photo of the colour the shopper picks, wherever the row stands", async () => {
     draw();
     swipeTo(-2 * WIDTH);
-    act(() => useVariantStore.getState().setPreview("p-1", url("blue")));
+    pick("blue");
     expect(row().scrollLeft).toBe(0);
+    await comes(url("blue"));
+    covered();
     expect(drawn()).toEqual([url("blue"), url(1)]);
   });
 
-  it("puts the picked colour in the place of another colour's photo, and the row under it neither comes nor goes", () => {
-    const colours = { variants: ["orange", "black"].map((c) => ({ id: c, product_id: "p-1", name: c, price: 1, stock_quantity: 1, image_url: url(c) })) };
-    const pick = (c: string) => act(() => useVariantStore.getState().setPreview("p-1", url(c)));
-    draw({ product: { ...colours, image_url: url("orange"), images: [] } });
+  it("keeps the photo that stands there until the picked colour's has come and covers it", async () => {
+    draw({ product: colours });
+    pick("black");
+    expect(drawn()).toEqual([url("orange")]);
+    // The one its tile has loaded is there at once, the large one a moment later.
+    await comes(url("black"), "small");
+    expect([drawn(), sizes()]).toEqual([[url("orange"), url("black")], ["large", "small"]]);
+    await comes(url("black"));
+    expect([drawn(), sizes()]).toEqual([[url("orange"), url("black")], ["large", "large"]]);
+    covered();
+    expect(drawn()).toEqual([url("black")]);
+    expect(stage().querySelector(".bk-colour-wipe, .bk-colour-out")).toBeNull();
+  });
+
+  it("shows the last of several quick picks, and goes back at once to one that has long come", async () => {
+    draw({ product: colours });
+    await comes(url("orange"));
+    pick("black");
+    pick("silver");
+    await comes(url("silver"), "small");
+    expect(drawn()).toEqual([url("orange"), url("silver")]);
+    pick("orange");
+    // Over the silver one, which was still on its way in.
+    expect(drawn()).toEqual([url("silver"), url("orange")]);
+    covered();
+    expect(drawn()).toEqual([url("orange")]);
+  });
+
+  it("puts the picked colour in the place of another colour's photo, and the row under it neither comes nor goes", async () => {
+    draw({ product: colours });
     expect(drawn()).toEqual([url("orange")]);
     pick("black");
+    await comes(url("black"));
+    covered();
     expect(drawn()).toEqual([url("black")]);
     expect(document.querySelector("[data-gallery-thumbs]")).toBeNull();
     cleanup();
-    draw({ product: { ...colours, image_url: url("orange"), images: [url("box")] } });
+    pick(null);
+    draw({ product: { ...colours, images: [url("box")] } });
     pick("black");
+    await comes(url("black"));
+    covered();
     expect(drawn()).toEqual([url("black"), url("box")]);
     expect(document.querySelectorAll("[data-gallery-thumbs] button")).toHaveLength(2);
     pick("orange");
+    await comes(url("orange"));
+    covered();
     expect(drawn()).toEqual([url("orange"), url("box")]);
   });
 
   it("opens the photo on show large", () => {
     HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
     draw();
     swipeTo(-WIDTH);
     // The photos beside it are out of reach until they are on show.
     const zooms = [...stage().querySelectorAll('[aria-label="تكبير الصورة"]')];
     expect(zooms.map((b) => b.closest("[inert]") === null)).toEqual([false, true, false, false]);
     fireEvent.click(zooms[1]!);
-    expect(document.querySelector("dialog img")?.getAttribute("src")).toBe(url(2));
+    expect(document.querySelector("dialog [data-on-show] img")?.getAttribute("src")).toBe(url(2));
   });
 
   it("counts the photos when the small ones are off, and says nothing over a single photo", () => {

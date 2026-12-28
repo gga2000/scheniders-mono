@@ -68,6 +68,14 @@ describe("cart flight", () => {
     expect(useCart.getState().getItemCount()).toBe(1);
   });
 
+  it("the copy wears the light a look lays over the photo", () => {
+    page();
+    document.images[0].style.setProperty("--photo-light", "rgb(10, 40, 255)");
+    useCart.getState().addItem(LINE);
+    const light = document.querySelector("[data-cart-flight] img")?.nextElementSibling as HTMLElement;
+    expect(light.style.background).toBe("rgb(10, 40, 255)");
+  });
+
   it.each([
     ["the shopper's phone asks for less motion", () => { still = true; page(); }],
     ["the merchant turned motion off", () => page({ motion: "reduce" })],

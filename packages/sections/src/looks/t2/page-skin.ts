@@ -136,6 +136,9 @@ export const behindHeader = (opening: string): string => `
 [data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-4rem}
 @media (min-width:1024px){[data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-5rem}}`;
 
+/** A photo that keeps its shape. The line of the focus goes round it, not round the room beside it. */
+const SHAPED = '[data-ground="own"]:not([data-bright])';
+
 /** One photo of the product page's stage, to use with `keepsShape`. */
 export const STAGE_PHOTO = "[data-gallery-stage]>div>div";
 /** On a phone the stage is square and as wide as the page: a tall photo gives up this much for a wider place. */
@@ -287,6 +290,8 @@ ${SOLD_OUT}>.material-symbols-outlined{display:none}
 [data-gallery-stage] img${CUT_OUT}{-webkit-mask-image:none!important;mask-image:none!important;transform:none!important;object-fit:contain}
 [data-gallery-stage]:has(img:not(${CUT_OUT})){background-color:transparent}
 @media (max-width:1023.98px){${keepsShape(STAGE_PHOTO, { drawn: "border-radius:var(--t2-stage)", block: "center", crop: STAGE_CROP })}}
+[data-gallery-stage] button:focus-visible:has(${SHAPED}){box-shadow:none}
+[data-gallery-stage] button:focus-visible ${SHAPED}::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 3px var(--bk-focus-ring)}
 [data-gallery-thumbs]{max-width:none;margin-top:10px;gap:8px}
 [data-gallery-thumbs]>button{border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 :is([data-catalog-filter-open],[data-catalog-sort]){min-height:48px;padding-inline:16px;font-weight:700;color:var(--bk-ink)!important;background-color:transparent!important;border:2px solid var(--bk-ink)!important;border-radius:var(--t2-corner)!important}

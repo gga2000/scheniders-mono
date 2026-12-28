@@ -9,25 +9,26 @@
 // (helpers/whole-photo), so the frame takes whatever shape the page gives it:
 // a page with the photo beside the price can make it as tall as the window.
 //
-// Only the photo on show and the ones beside it are drawn: a product with ten
-// photos costs a phone two.
+// Only the first photo, the one on show and the ones beside it are drawn: a
+// product with ten photos costs a phone two.
 // =====================================================================
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { fillCount, VIEWER_STRINGS } from "./image-gallery-viewer-strings";
-import { chromeString } from "./helpers/chrome-strings";
 import { ClipStage } from "./helpers/clip-mark";
 import { isOptimizableImageHost } from "./helpers/image";
 import { NameLetter } from "./helpers/name-letter";
-import { MaterialIcon } from "./helpers/primitives";
 import { productTint } from "./helpers/product-tint";
 import { readsRtl } from "./helpers/reading";
-import { cn, PRESSABLE } from "./helpers/utils";
+import { cn } from "./helpers/utils";
 import { WholePhoto } from "./helpers/whole-photo";
 import type { Props } from "./pdp_gallery";
-import { gatherImages, label, Wipe, WipeStyle, ZoomDialog } from "./pdp_gallery.parts";
+import { PhotoArrows } from "./pdp_gallery.arrows.client";
+import { LargeView } from "./pdp_gallery.large.client";
+import { LeadPhoto } from "./pdp_gallery.lead.client";
+import { gatherImages, label, STAGE } from "./pdp_gallery.parts";
 import type { Product } from "./types";
 
 const NO_BAR = "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -59,7 +60,8 @@ export function GalleryStage({
   const track = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const [onShow, setOnShow] = useState(0);
-  const [zoomed, setZoomed] = useState(false);
+  /** The photo fills the screen: the one it opened with, and its shape where that was known. */
+  const [large, setLarge] = useState<{ start: number; shape: number | undefined } | null>(null);
   const last = Math.max(images.length - 1, 0);
   const at = Math.min(onShow, last);
   const rtl = readsRtl(locale);
@@ -84,33 +86,26 @@ export function GalleryStage({
     row.scrollTo?.({ left: small.offsetLeft - (row.clientWidth - small.clientWidth) / 2 });
   }, [at]);
 
-  const show = (i: number) => {
+  // The next photo slides in; one further off appears, without the ones between running past.
+  const show = (i: number, atOnce = Math.abs(i - at) > 1) => {
     const row = track.current;
     if (!row) return;
-    // The next photo slides in; one further off appears, without the ones between running past.
-    const far = Math.abs(i - at) > 1;
-    if (far) setOnShow(i);
-    row.scrollTo?.({ left: (rtl ? -i : i) * row.clientWidth, behavior: far ? "instant" : "auto" });
+    if (atOnce) setOnShow(i);
+    row.scrollTo?.({ left: (rtl ? -i : i) * row.clientWidth, behavior: atOnce ? "instant" : "auto" });
   };
 
-  const arrow = (step: 1 | -1) => (
-    <button
-      type="button"
-      onClick={() => show(at + step)}
-      disabled={step === 1 ? at === last : at === 0}
-      aria-label={step === 1 ? words.next : words.prev}
-      className={cn(
-        "pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-bk-surface-alt text-bk-ink shadow-md focus-visible:outline-none focus-visible:ring-2 ring-bk-focus disabled:invisible",
-        PRESSABLE,
-      )}
-    >
-      <MaterialIcon name={(step === 1) === rtl ? "chevron_left" : "chevron_right"} className="text-2xl" />
-    </button>
-  );
+  /** The photo on show as it is drawn: while a picked colour's is on its way, the one that still stands there. */
+  const photoOnShow = () => {
+    const drawn = track.current?.querySelectorAll<HTMLImageElement>(":scope>:not([inert]) [data-photo-frame]>img") ?? [];
+    return [...drawn].filter((img) => !img.closest(".invisible")).at(-1);
+  };
+  const open = () => {
+    const { naturalWidth: width = 0, naturalHeight: height = 0 } = photoOnShow() ?? {};
+    setLarge({ start: at, shape: height > 0 ? width / height : undefined });
+  };
 
   return (
     <section className="px-4 py-6">
-      {lead && <WipeStyle />}
       <div
         data-gallery-stage=""
         className={cn(
@@ -139,17 +134,13 @@ export function GalleryStage({
           )}
         >
           {images.map((src, i) => {
-            const photo = Math.abs(i - at) <= 1 && (
-              <Wipe on={i === 0 && lead === src} auto={false}>
-                <WholePhoto src={src} alt={name} sizes="(max-width: 1023px) 100vw, 832px" priority={i === 0} crop={0.12} />
-              </Wipe>
-            );
+            const photo = i === 0 ? <LeadPhoto src={src} alt={name} /> : Math.abs(i - at) <= 1 && <WholePhoto src={src} alt={name} {...STAGE} />;
             return (
-              <div key={src} inert={i !== at || undefined} className="relative h-full w-full shrink-0 snap-center overflow-hidden">
+              <div key={i === 0 ? "lead" : src} inert={i !== at || undefined} className="relative h-full w-full shrink-0 snap-center overflow-hidden">
                 {props.show_zoom ? (
                   <button
                     type="button"
-                    onClick={() => setZoomed(true)}
+                    onClick={open}
                     aria-label={label("zoom_image", locale)}
                     className="absolute inset-0 block cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 ring-bk-focus ring-inset"
                   >
@@ -163,17 +154,7 @@ export function GalleryStage({
             );
           })}
         </div>
-        {images.length > 1 && (
-          <div
-            className={cn(
-              "pointer-events-none absolute inset-x-4 top-1/2 z-10 hidden -translate-y-1/2 justify-between lg:flex",
-              rtl && "flex-row-reverse",
-            )}
-          >
-            {arrow(-1)}
-            {arrow(1)}
-          </div>
-        )}
+        <PhotoArrows at={at} last={last} locale={locale} onStep={(step) => show(at + step)} />
         {images.length > 1 && !thumbs && (
           <span
             data-gallery-count=""
@@ -212,13 +193,15 @@ export function GalleryStage({
           ))}
         </div>
       )}
-      {props.show_zoom && images.length > 0 && (
-        <ZoomDialog
-          src={images[at]}
-          alt={label("zoomed_image_of", locale).replace("{name}", name)}
-          open={zoomed}
-          onClose={() => setZoomed(false)}
-          closeLabel={chromeString("close", locale)}
+      {large && (
+        <LargeView
+          {...large}
+          images={images}
+          name={name}
+          locale={locale}
+          photoOnPage={photoOnShow}
+          onShow={(i) => show(i, true)}
+          onClose={() => setLarge(null)}
         />
       )}
     </section>

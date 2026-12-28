@@ -219,6 +219,8 @@ export const VOLT_PARTS = `${BUY}${FACE_TO_FACE}${TORCH}${HOME_SCREEN}
 @supports (animation-timeline:view()){
 .volt-rise{animation:volt-in linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
 }}
+/* The name of a category stands right under the header's tiles, as the opening does. */
+[data-section-type=product_grid]:has(.vt-lead)>section{padding-top:0}
 /* The row of categories runs to the window's edge, and this box stands closer to it than others do. */
 @media (max-width:639.98px){.volt-box [data-catalog-rail]{margin-inline:-.5rem;padding-inline:.5rem}}
 .volt-track{scrollbar-width:none}.volt-track::-webkit-scrollbar{display:none}

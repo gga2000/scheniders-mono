@@ -22,7 +22,7 @@ import { boutiqueString } from "./helpers/boutique-strings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
-import { optionRows, variantForPicks } from "./helpers/variant-axes";
+import { COLOUR_TILE_SIZES, optionRows, variantForPicks } from "./helpers/variant-axes";
 import { useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 
 /** Every colour with a photo has one of its own: the same photo on two of them would say nothing. */
@@ -132,7 +132,7 @@ export function VariantAxes({
                     >
                       {asPhoto ? (
                         <span data-axis-photo className="relative grid h-20 w-[4.5rem] place-items-center overflow-hidden rounded-xl">
-                          {v.image ? <Image src={v.image} alt="" fill sizes="72px" unoptimized={!isOptimizableImageHost(v.image)} className="object-cover" /> : dot}
+                          {v.image ? <Image src={v.image} alt="" fill sizes={COLOUR_TILE_SIZES} unoptimized={!isOptimizableImageHost(v.image)} className="object-cover" /> : dot}
                         </span>
                       ) : (
                         dot

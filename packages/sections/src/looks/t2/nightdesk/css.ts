@@ -170,9 +170,10 @@ const SMALL_POOL = pool(`${SMALL_PHOTOS} img:not([src*="t2_nightdesk"])`);
 
 /** Our example photos were all taken in one red light. They take the shop's own,
  *  or the one the shopper picked: only their hue changes, a grey or black main
- *  colour makes them black and white. */
+ *  colour makes them black and white. A copy of one that flies over the page
+ *  reads the colour here (helpers/photo-light). */
 const takesTheLight = (box: string): string => `
-${box}{isolation:isolate}
+${box}{isolation:isolate;--photo-light:var(--bk-primary)}
 ${box}::after{content:"";position:absolute;inset:0;background:var(--bk-primary);mix-blend-mode:hue;pointer-events:none}`;
 
 /** The product page's large photo. One with a ground of its own hangs on the dark
@@ -244,6 +245,6 @@ export const NIGHT_CSS = `
 [data-pdp-info-plain] h1{line-height:calc(1.1em + 4px);font-weight:700}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--glow) 56%,transparent)}${ROOM}
-${PRODUCT_PAGE_CSS}${POOL}${SMALL_POOL}${BACKLIGHT}${takesTheLight(`:is([data-gallery-stage],${SMALL_PHOTOS}) :has(>img[src*="t2_nightdesk"])`)}
+${PRODUCT_PAGE_CSS}${POOL}${SMALL_POOL}${BACKLIGHT}${takesTheLight(`:is([data-gallery-stage],[data-gallery-large],${SMALL_PHOTOS}) :has(>img[src*="t2_nightdesk"])`)}
 ${OPEN_ORDER_FORM}
 `;

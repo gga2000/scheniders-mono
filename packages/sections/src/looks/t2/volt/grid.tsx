@@ -145,7 +145,7 @@ export const voltGrid: LookGrid = {
     const cut = ctx.products.find((p) => p.image_url && !under.includes(p.image_url))?.image_url;
     const alone = !photo && !cut;
     return (
-      <div className={cn("mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
+      <div className={cn("vt-lead mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
         <Paint look="volt" css={VOLT_PARTS} />
         <div className="flex min-h-44 min-w-0 flex-[1.7] flex-col justify-between rounded-[24px] bg-bk-primary p-5 text-bk-on-primary lg:min-h-72 lg:flex-[3] lg:p-9">
           <bdi className="self-end font-bk-body text-[17px] font-bold tabular-nums lg:text-[26px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
