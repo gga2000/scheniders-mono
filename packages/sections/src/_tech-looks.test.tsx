@@ -87,7 +87,7 @@ describe("a shop whose categories say when, not what", () => {
   const filed = (categories: Category[], category_product_ids: Record<string, string[]>) => shop({ products: goods, categories, category_product_ids });
   const drawn = (section: typeof setup_builder | typeof job_picker, ctx: SectionRenderContext) =>
     draw(createElement(section.render as typeof setup_builder.render, { props: section.schema.parse({ ...section.defaultProps, items: [] }) as never, ctx }));
-  const parts = (el: HTMLElement) => [...el.querySelectorAll("section > div > div:last-child > ul > li")].map((li) => [...li.querySelectorAll("p")].map((p) => p.textContent));
+  const parts = (el: HTMLElement) => [...el.querySelectorAll(".nd-says")].map((words) => [...words.children].map((line) => line.textContent));
 
   it("builds a desk of its products, each named once", () => {
     const el = drawn(setup_builder, filed(shelves, { new: ["screen", "mouse"], offers: ["keyboard"], gifts: ["chair"] }));

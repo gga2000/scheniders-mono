@@ -100,6 +100,7 @@ export const liveryGrid: LookGrid = {
   gridClassName: "lv-wall grid grid-flow-dense grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[20px] bg-bk-primary px-6 text-[21px] font-black text-bk-on-primary lg:min-h-20",
+  moreNeedsMore: true,
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", WORDS_EDGE, TITLE_BOX, flow(locale))}>
       {heading && (

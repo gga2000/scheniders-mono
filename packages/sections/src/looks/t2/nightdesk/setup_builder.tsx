@@ -1,12 +1,13 @@
 // =====================================================================
 // Section — setup_builder
 // =====================================================================
-// The shopper builds a whole setup on one screen: a wall of parts (screen,
-// keyboard, mouse…), each showing one product. A tap swaps it for the next
-// one from the same section, a switch leaves it out, and the running total
-// adds everything at once. Only products that can go straight in the cart
-// are offered; the total is the plain sum of their prices. A product filed
-// under no kind of its own («عروض», «وصل جديد») is a part by itself.
+// The shopper builds a whole setup: a wall of parts (screen, keyboard, mouse…),
+// each showing one product, the first of them large. Its name opens it, a tap
+// on the photo swaps it for the next one from the same section, a switch
+// leaves it out, and the running total adds everything at once. Only products
+// that can go straight in the cart are offered; the total is the plain sum of
+// their prices. A product filed under no kind of its own («عروض», «وصل جديد»)
+// is a part by itself. The shelf further down goes on with the rest (`shows`).
 // =====================================================================
 
 import { z } from "zod";
@@ -14,10 +15,7 @@ import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import type { Product } from "../../../types";
-import { newestFirst } from "../../../helpers/newest-first";
 import { slugInLink } from "../../../helpers/slug-in-link";
-import { isBuyable } from "../../../helpers/stock";
 import { doorSchema } from "../doors";
 import { showable } from "../kit";
 import { inCategory, isReady, onceEach, shopKinds, toPartItem, type Kind } from "./parts";
@@ -42,33 +40,24 @@ const defaultProps: Props = {
   cta_label_i18n: { ar: "ضيفهم كلهم", en: "Add them all", ku: "هەموویان زیاد بکە" },
 };
 
+/** One part is no set. */
+const LEAST = 2;
+
 const toPart = ({ key, label, products }: Kind): Part => ({ key, label, options: products.slice(0, 8).map(toPartItem) });
 
-/** Where the last row of `count` parts begins: they lie two to a row on a phone,
- *  and three on a computer once there are more than four. */
-const lastRow = (count: number): number => {
-  const across = count > 4 ? 3 : 2;
-  return Math.floor((count - 1) / across) * across;
-};
-
-/** The shelf under the builder opens on the newest product in stock, very large. */
-const topOfShelf = (products: readonly Product[]): Product | undefined => products.filter(isBuyable).sort(newestFirst)[0];
-
-/** The part `first` belongs to stands first here, not in the row right above the shelf. */
-function clearOf(first: Product | undefined, parts: Part[]): Part[] {
-  const at = parts.findIndex((part) => part.options[0].id === first?.id);
-  const row = lastRow(parts.length);
-  return row > 0 && at >= row ? [parts[at], ...parts.slice(0, at), ...parts.slice(at + 1)] : parts;
+/** The first part has the large photo: of the shop's own kinds that is the dearest. */
+function dearestFirst(parts: Part[]): Part[] {
+  const [dearest] = [...parts].sort((a, b) => b.options[0].price - a.options[0].price);
+  return [...parts.filter((part) => part === dearest), ...parts.filter((part) => part !== dearest)];
 }
 
 export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
   const { locale } = ctx.runtime;
   const pool = showable(ctx.products).filter(isReady);
-  const first = topOfShelf(ctx.products);
-  const own = (): Part[] => clearOf(first, shopKinds(pool, ctx).slice(0, 6).map(toPart));
+  const own = (): Part[] => dearestFirst(shopKinds(pool, ctx).slice(0, 6).map(toPart));
   if (props.items.length === 0) return own();
-  // The example set ends with the desk's main parts, so the shelf below can
-  // open on something else: the builder reads it from the end.
+  // Our examples stand in none of the shop's categories: their set ends with
+  // the desk's main parts, so the builder reads it from the end.
   const examples = pool.length > 0 && pool.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX));
   const chosen = onceEach(
     props.items.map((it, i) => {
@@ -78,13 +67,13 @@ export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
       return { key: `${i}`, label, products: examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(pool, cat.id, ctx) : [] };
     }),
   ).map(toPart);
-  return chosen.length > 1 ? clearOf(first, chosen) : own();
+  return chosen.length >= LEAST ? chosen : own();
 }
 
 function SetupBuilder({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
   const parts = resolveParts(props, ctx);
-  if (parts.length < 2) return null;
+  if (parts.length < LEAST) return null;
   return (
     <>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
@@ -114,6 +103,10 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  shows: (props, ctx) => {
+    const parts = resolveParts(props, ctx);
+    return parts.length < LEAST ? [] : parts.map((part) => part.options[0].id);
+  },
   render: SetupBuilder,
   needsFullCatalogue: true,
 };

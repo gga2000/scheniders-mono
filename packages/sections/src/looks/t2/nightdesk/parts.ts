@@ -5,7 +5,7 @@
 import { namesAKind } from "@scheniders/shared/category-kind";
 import type { ShopShelves } from "../../../_types";
 import type { Product } from "../../../types";
-import { cardFacts, shownName, toAddItem, type AddItem } from "../kit";
+import { cardFacts, productHref, shownName, toAddItem, type AddItem } from "../kit";
 
 export interface Kind {
   key: string;
@@ -19,8 +19,12 @@ export const isReady = (p: Product): boolean => !cardFacts(p).needsChoice;
 /** What the browser half needs of a part. */
 export interface PartItem extends AddItem {
   title: string;
+  href: string;
 }
-export const toPartItem = (p: Product): PartItem => ({ ...toAddItem(p), title: shownName(p) });
+export const toPartItem = (p: Product): PartItem => ({ ...toAddItem(p), title: shownName(p), href: productHref(p) });
+
+/** How many parts the row under a product's button shows at a time. */
+export const ROW_SHOWS = 3;
 
 /** A product filed under two kinds («كيمنك» and «شاشات») is one part of the
  *  desk, never counted twice: it stands under the smaller of them. */

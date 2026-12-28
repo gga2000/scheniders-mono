@@ -88,7 +88,13 @@ export function lookPages(
                 items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
             }),
             lookProducts(s, lookId, {
-                query: { sort: "bestsellers", limit: opts.relatedCount ?? 4, exclude_out_of_stock: true },
+                query: {
+                    sort: "bestsellers",
+                    limit: opts.relatedCount ?? 4,
+                    exclude_out_of_stock: true,
+                    // What goes with the product stands under its button already.
+                    ...(opts.productWith ? { skip_shown: true } : {}),
+                },
                 heading_i18n: opts.related,
             }),
         ],

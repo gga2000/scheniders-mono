@@ -209,7 +209,8 @@
        "query": {
         "sort": "newest",
         "limit": 10,
-        "sold_out_last": true
+        "sold_out_last": true,
+        "skip_shown": true
        },
        "manual_product_ids": [],
        "pinned_product_ids": [],
@@ -450,7 +451,8 @@
        "query": {
         "sort": "bestsellers",
         "limit": 5,
-        "exclude_out_of_stock": true
+        "exclude_out_of_stock": true,
+        "skip_shown": true
        },
        "manual_product_ids": [],
        "pinned_product_ids": [],

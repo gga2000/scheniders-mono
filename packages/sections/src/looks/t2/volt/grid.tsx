@@ -127,6 +127,7 @@ export const voltGrid: LookGrid = {
   gridClassName: "volt-wall grid grid-flow-dense grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-2",
   boxClassName: `volt-box -mx-2 lg:mx-0 ${WIDE_BOX}`,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[24px] bg-bk-ink px-6 text-[20px] font-bold text-bk-surface lg:min-h-20",
+  moreNeedsMore: true,
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-4 mt-6 lg:mb-8 lg:mt-14", flow(locale))}>
       {heading && (

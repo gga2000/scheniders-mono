@@ -46,6 +46,8 @@ export interface LookGrid {
   CategoryHead?: ComponentType<{ ctx: SectionRenderContext; count: number }>;
   /** The "see all" link under the cards, drawn whole by these classes. */
   moreClassName?: string;
+  /** That link leaves a shelf that holds the whole shop: it would open the same products again. */
+  moreNeedsMore?: true;
 }
 
 export interface LookHeaderProps {

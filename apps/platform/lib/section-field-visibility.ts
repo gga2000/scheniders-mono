@@ -101,6 +101,14 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // product_grid's query: only a template that puts products of its own
+        // over the shelf sets it. In any other shop it would change nothing.
+        switchKey: "skip_shown",
+        rules: {
+            skip_shown: (s) => s.skip_shown !== undefined,
+        },
+    },
+    {
         // device_stage: how many devices, when none are picked by hand.
         switchKey: "slide_count",
         rules: {

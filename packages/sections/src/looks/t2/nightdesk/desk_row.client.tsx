@@ -13,14 +13,9 @@ import { useAdd } from "../add.client";
 import { T2Icon } from "../icons";
 import { flow, t2String } from "../kit";
 import { isCutOut, OWN_BOX, Pic } from "../pic";
-import type { PartItem } from "./parts";
-
-export interface DeskPart extends PartItem {
-  href: string;
-}
+import { ROW_SHOWS, type PartItem } from "./parts";
 
 const IN_CART = { ar: "بالسلة {pieces}", en: "{pieces} in the cart", ku: "{pieces} لە سەبەتەدا" };
-const SHOWN = 3;
 /** What a part's photo takes of the screen. */
 const SIZES = "(max-width:1023px) 31vw, 12vw";
 /** A price stands beside its plus in one line, whatever it counts. */
@@ -28,15 +23,15 @@ const PRICE_SIZE = "min(17px,calc((100cqw - 44px)/var(--ems)))";
 
 /** The parts to show: what the cart has already makes room for the next one, and
  *  comes back, lit, when the shop has no more. */
-function stillMissing(parts: readonly DeskPart[]): DeskPart[] {
+function stillMissing(parts: readonly PartItem[]): PartItem[] {
   const { items } = useCart.getState();
-  const has = (part: DeskPart) => items.some((i) => i.product_id === part.id);
+  const has = (part: PartItem) => items.some((i) => i.product_id === part.id);
   return [...parts.filter((part) => !has(part)), ...parts.filter(has)];
 }
 
 /** One part: its photo and name open it, the price under them puts it in the
  *  cart, and once more takes it out. */
-function Part({ part, locale }: { part: DeskPart; locale: LocaleCode }) {
+function Part({ part, locale }: { part: PartItem; locale: LocaleCode }) {
   const { qty, add, less } = useAdd(part);
   const on = qty > 0;
   const own = !isCutOut(part.image_url);
@@ -68,11 +63,11 @@ function Part({ part, locale }: { part: DeskPart; locale: LocaleCode }) {
   );
 }
 
-export function DeskRowClient({ parts, heading, locale }: { parts: DeskPart[]; heading: string; locale: LocaleCode }) {
+export function DeskRowClient({ parts, heading, locale }: { parts: PartItem[]; heading: string; locale: LocaleCode }) {
   const hydrated = useCartHydrated();
   const items = useCart((s) => s.items);
   // Chosen once the saved cart is read: a tap never moves the parts about.
-  const shown = useMemo(() => (hydrated ? stillMissing(parts) : parts).slice(0, SHOWN), [hydrated, parts]);
+  const shown = useMemo(() => (hydrated ? stillMissing(parts) : parts).slice(0, ROW_SHOWS), [hydrated, parts]);
   const pieces = hydrated ? items.reduce((sum, i) => sum + i.quantity, 0) : 0;
   const total = formatPriceParts(items.reduce((sum, i) => sum + i.price * i.quantity, 0), locale);
   const longest = Math.max(...shown.map((part) => nameWidth(formatPriceParts(part.price, locale).amount)));

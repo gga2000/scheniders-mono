@@ -94,6 +94,8 @@ export const nightdeskTemplate: StoreTemplate = {
                 ],
             }),
             lookProducts(s, NIGHTDESK_ID, {
+                // The desk above shows a part of every kind: the shelf goes on with the rest.
+                query: { sort: "newest", limit: 10, sold_out_last: true, skip_shown: true },
                 heading_i18n: { ar: "على الرف", en: "On the shelf", ku: "لەسەر ڕەف" },
                 see_all_href: "/products",
                 see_all_label_i18n: { ar: "شوف الكل", en: "See all", ku: "هەمووی ببینە" },

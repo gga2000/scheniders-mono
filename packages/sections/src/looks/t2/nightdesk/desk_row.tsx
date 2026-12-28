@@ -18,15 +18,17 @@ import type { SectionDefinition, SectionRenderContext, ShopShelves } from "../..
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import type { Product } from "../../../types";
-import { cardFacts, showable } from "../kit";
+import { showable } from "../kit";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
 import { DeskRowClient } from "./desk_row.lazy";
-import { isReady, shopKinds, toPartItem } from "./parts";
+import { isReady, ROW_SHOWS, shopKinds, toPartItem } from "./parts";
 
-/** What the browser is given: three to show, and as many to take the place of
+/** What the browser is given: those to show, and as many to take the place of
  *  what the cart has. */
-const MOST = 6;
+const MOST = 2 * ROW_SHOWS;
+/** Fewer parts than this say nothing about a desk. */
+const LEAST = 2;
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -71,11 +73,11 @@ export function resolveRow(props: Props, ctx: SectionRenderContext): Product[] {
 function DeskRow({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
   const row = resolveRow(props, ctx);
-  if (row.length < 2) return null;
+  if (row.length < LEAST) return null;
   return (
     <>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
-      <DeskRowClient parts={row.map((p) => ({ ...toPartItem(p), href: cardFacts(p).href }))} heading={resolveI18n(props.heading_i18n, locale).trim()} locale={locale} />
+      <DeskRowClient parts={row.map(toPartItem)} heading={resolveI18n(props.heading_i18n, locale).trim()} locale={locale} />
     </>
   );
 }
@@ -103,6 +105,10 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   picks,
+  shows: (props, ctx) => {
+    const row = resolveRow(props, ctx);
+    return row.length < LEAST ? [] : row.slice(0, ROW_SHOWS).map((p) => p.id);
+  },
   render: DeskRow,
 };
 

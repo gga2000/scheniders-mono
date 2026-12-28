@@ -17,6 +17,7 @@ vi.mock("@scheniders/sections", () => ({
   withFindingSections: <P,>(page: P): P => page,
   isAutoSection: () => false,
   pageRuntime: (runtime: RuntimeContext) => runtime,
+  pageContexts: <C,>(sections: readonly SectionInstance[], _runtime: RuntimeContext, ctx: C): C[] => sections.map(() => ctx),
   pagePicks: () => [],
   RenderSection: ({ instance, runtime }: { instance: SectionInstance; runtime: RuntimeContext }) => {
     const title = instance.base.title_i18n as Text | undefined;

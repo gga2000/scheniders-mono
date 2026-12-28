@@ -114,6 +114,7 @@ export const enamelGrid: LookGrid = {
   gridClassName: "en-cupboards -mx-4 grid grid-cols-2 max-lg:grid-flow-dense lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))]",
   boxClassName: WIDE_BOX,
   moreClassName: "en-label min-h-14 px-10 font-bk-display text-[22px] font-bold text-bk-primary-text",
+  moreNeedsMore: true,
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn(flow(locale), "mb-7 mt-10 px-5 text-center lg:mb-12 lg:mt-20")}>
       {heading && (

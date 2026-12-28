@@ -100,21 +100,19 @@ export const nightGrid: LookGrid = {
   gridClassName: "nd-wall -mx-4 grid grid-flow-dense grid-cols-2 gap-[3px] lg:mx-0 lg:grid-cols-4",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-16 border-b-2 border-bk-primary-text px-0 text-[24px] font-bold text-bk-ink lg:text-[32px]",
+  moreNeedsMore: true,
   Heading: ({ heading, subheading, locale }) => (
-    <div className={cn("mb-6 mt-10 flex gap-4 lg:mb-10 lg:mt-20", WORDS_EDGE, flow(locale))}>
-      <span aria-hidden="true" className="nd-beam nd-grow w-[3px] shrink-0 rounded-full" />
-      <div>
-        {heading && (
-          <h2 data-i18n-field="heading_i18n" className={cn("text-balance font-bk-display text-[42px] font-bold leading-[1.2] text-bk-ink lg:text-[72px]", markRoom(locale))}>
-            {heading}
-          </h2>
-        )}
-        {subheading && (
-          <p data-i18n-field="subheading_i18n" className="text-balance font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
-            {subheading}
-          </p>
-        )}
-      </div>
+    <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", WORDS_EDGE, flow(locale))}>
+      {heading && (
+        <h2 data-i18n-field="heading_i18n" className={cn("text-balance font-bk-display text-[42px] font-bold leading-[1.2] text-bk-ink lg:text-[72px]", markRoom(locale))}>
+          {heading}
+        </h2>
+      )}
+      {subheading && (
+        <p data-i18n-field="subheading_i18n" className="text-balance font-bk-body text-[15px] text-bk-ink-soft lg:text-lg">
+          {subheading}
+        </p>
+      )}
     </div>
   ),
   CategoryHead: ({ ctx }) => {

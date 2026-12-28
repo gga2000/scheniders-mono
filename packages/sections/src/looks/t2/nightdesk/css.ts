@@ -103,10 +103,50 @@ ${foldsOver({ steps: ".nd-step", row: ".nd-words", under: ".nd-name~p", count: "
 }
 ${UNFOLD}`;
 
+/** A part of the desk that lies across two columns: its photo first, its words
+ *  on the dark beside it. Ours melts into that dark. */
+const lies = (part: string): string => `
+${part}{grid-column:span 2;flex-direction:row}
+${part} .nd-shot{flex:none;width:62%;aspect-ratio:4/5;--photo-crop:.16}
+${part} .nd-says{flex:1;justify-content:flex-end;padding-bottom:var(--under)}
+${part} .nd-says a{margin-inline-end:0;-webkit-line-clamp:4}
+${part} .nd-costs{margin-top:.5em}
+${part}:not([data-own]) .nd-shot>div{-webkit-mask-image:linear-gradient(to var(--to),#000 48%,transparent 98%);mask-image:linear-gradient(to var(--to),#000 48%,transparent 98%)}
+${part}:not([data-own]) .nd-says{margin-inline-start:-8%}`;
+
+/** The desk's parts, by how many there are. The first of three or more has the
+ *  large photo, the rest stand in pairs, and the last of an even number lies
+ *  across: no set leaves a hole. On a computer they fill two rows beside the
+ *  total, eight of them three. */
+const SET = `
+.nd-set{--under:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.nd-shot{aspect-ratio:6/5}
+.nd-part[data-own] .nd-shot{aspect-ratio:13/15}
+.nd-kind{font-size:clamp(21px,calc(11px + 7cqi),46px)}
+.nd-itself{font-size:clamp(17px,calc(8px + 5.4cqi),32px)}
+.nd-costs{font-size:clamp(16px,calc(8px + 4.2cqi),26px)}
+.nd-set:not([data-parts="2"])>:first-child{grid-column:1/-1}
+.nd-set:not([data-parts="2"])>:first-child .nd-tick{width:36px;height:36px}${lies(".nd-part:nth-child(2n+4):last-child")}
+@media (min-width:1024px){
+.nd-set{--under:60px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.nd-set[data-parts="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nd-part .nd-shot{flex:1 0 auto}
+.nd-part .nd-says{flex:none;min-height:88px}
+.nd-set:not([data-parts="2"])>:first-child{grid-column:span 2;grid-row:span 2}
+.nd-set:not([data-parts="2"])>:first-child .nd-shot{flex:1 1 0;aspect-ratio:auto;min-height:0;--photo-crop:.18}${lies('.nd-set[data-parts="3"]>:nth-child(n+2)')}
+}
+@media (min-width:1024px) and (max-width:1279px){${lies(':is(.nd-set[data-parts="6"]>:nth-child(n+4),.nd-set[data-parts="7"]>:nth-child(n+6))')}
+}
+@media (min-width:1280px){.nd-set:is([data-parts="6"],[data-parts="7"]){grid-template-columns:repeat(5,minmax(0,1fr))}}`;
+
 /** A window wider than it is tall takes the wide photo of the desk. */
 export const WIDE_DESK = "(min-width:560px) and (orientation:landscape)";
 const TRACK = `box-sizing:border-box;height:12px;border:0;border-radius:99px;background:radial-gradient(circle at 50% 50%,rgb(255 255 255/.85) 0 1px,transparent 3.5px) 50% 50%/13px 100%,var(--strip)`;
 const THUMB = "box-sizing:border-box;width:34px;height:34px;border:5px solid #fff;border-radius:50%;background:var(--light,var(--bk-primary));box-shadow:0 0 22px var(--light,var(--bk-primary)),0 2px 8px rgb(0 0 0/.6)";
+/** The desk's front edge, this far up its photo, would end in a line: it runs
+ *  out into the dark before that, and leaves the keyboard its light. */
+const RUNS_OUT = [[0, 1], [1.1, 0.76], [2.8, 0.38], [5.4, 0.1], [8.2, 0]];
+const deskEnds = (edge: number): string => `linear-gradient(to top,${RUNS_OUT.map(([up, dark]) => `rgb(0 0 0/${dark}) ${edge + up}%`).join(",")})`;
 /** The opening's own desk. The photo stands so that the desk's front edge lies
  *  just over the strip of light, whatever the window: below the edge the photo
  *  falls off to black, and its box may go on under the words. --h is the
@@ -124,7 +164,7 @@ export const DESK = `
 .nd-title{--hang:.2;margin-inline-start:var(--out);font-size:clamp(34px,${FILLS_BOX},38vw);line-height:var(--lead)}
 .nd-room{--tower:radial-gradient(34% 15% at 82% 63%,#000 25%,transparent);--screen:radial-gradient(48% 15% at 42% 59%,#000 35%,transparent);position:absolute;inset-inline-end:0;bottom:calc(var(--foot) - 37.2vw);width:100%;aspect-ratio:9/16;mix-blend-mode:lighten;-webkit-tap-highlight-color:transparent}
 .nd-room img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.nd-room::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to bottom,#000 0%,transparent 14%),linear-gradient(to top,#000 14%,transparent 20.5%)}
+.nd-room::after{content:"";position:absolute;inset:-1px;background:linear-gradient(to bottom,#000 0%,transparent 14%),${deskEnds(20.6)}}
 .nd-lamp{position:absolute;inset:0;isolation:isolate;background:#000;color:var(--light,var(--bk-primary));opacity:0;-webkit-mask-image:var(--lamp,none);mask-image:var(--lamp,none)}
 .nd-colour{position:absolute;inset:0;background:currentColor;mix-blend-mode:multiply}
 .nd-colour~picture img{mix-blend-mode:screen}
@@ -153,7 +193,7 @@ export const DESK = `
 .nd-line{grid-column:1/-1;align-self:start;padding-bottom:calc(var(--desk) + 46px - var(--sub,0px) + var(--under))}
 .nd-title{font-size:clamp(40px,${FILLS_BOX},250px)}
 .nd-room{--tower:radial-gradient(14% 30% at 75% 65%,#000 25%,transparent);--screen:radial-gradient(26% 26% at 50% 57%,#000 35%,transparent);width:var(--w);aspect-ratio:16/9;bottom:calc(var(--foot) - .0816*var(--w))}
-.nd-room::after{background:linear-gradient(to bottom,#000 0%,transparent 22%),linear-gradient(to top,#000 5%,transparent 12%),linear-gradient(to var(--far),#000 0%,transparent 12%)}
+.nd-room::after{background:linear-gradient(to bottom,#000 0%,transparent 22%),${deskEnds(14.4)},linear-gradient(to var(--far),#000 0%,transparent 12%)}
 .nd-sign{left:35.6%;top:46.8%;width:28.4%;height:13.4%}
 .nd-ways{order:0;margin:0}
 .nd-strip{--side:max(0px,.5*var(--w) - 210px - var(--in));justify-self:end;width:min(420px,100% - var(--side));margin:0;margin-inline-end:var(--side)}
@@ -215,15 +255,14 @@ export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}${POOL}${takesThe
 .nd-shade-top{background:linear-gradient(to bottom,color-mix(in srgb,var(--bk-surface) 88%,transparent) 0%,color-mix(in srgb,var(--bk-surface) 62%,transparent) 42%,transparent 72%)}
 @keyframes nd-on{0%{opacity:0}8%{opacity:.55}13%{opacity:.08}24%{opacity:.8}30%{opacity:.35}52%{opacity:1}}
 @keyframes nd-up{from{opacity:0;transform:translateY(26px)}}
-@keyframes nd-grow{from{transform:scaleY(0)}}
 @media (prefers-reduced-motion:no-preference){
 .nd-on{animation:nd-on 1.5s linear both}
 .nd-up{animation:nd-up .8s cubic-bezier(.2,.8,.2,1) .7s both}
 @supports (animation-timeline:view()){
-.nd-grow{transform-origin:top;animation:nd-grow linear both;animation-timeline:view();animation-range:entry 10% cover 40%}
 .nd-wall>:nth-child(n+3) .nd-photo{animation:nd-lit linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
 @keyframes nd-lit{from{filter:brightness(.25) saturate(.6)}}
 }}
+${SET}
 ${SMALL_TILE}
 ${WALL}${moreTileCss(".nd-wall", { ground: "color-mix(in srgb,var(--bk-ink) 8%,var(--bk-surface))", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "0" })}`;
 

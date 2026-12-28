@@ -43,6 +43,17 @@ describe("isFieldRelevant — product FAQ", () => {
     });
 });
 
+describe("isFieldRelevant — a shelf under products of the template's own", () => {
+    const query = ["sort", "limit", "skip_shown"];
+
+    it("offers not to repeat them only where the template asked for it", () => {
+        expect(isFieldRelevant("skip_shown", { sort: "newest" }, query)).toBe(false);
+        expect(isFieldRelevant("skip_shown", { sort: "newest", skip_shown: true }, query)).toBe(true);
+        // Turned off, it can be turned on again.
+        expect(isFieldRelevant("skip_shown", { sort: "newest", skip_shown: false }, query)).toBe(true);
+    });
+});
+
 describe("isFieldRelevant — the product page", () => {
     it("offers what the bottom bar shows only while there is a bar", () => {
         const buy = ["sticky_on_mobile", "bar_shows_product"];

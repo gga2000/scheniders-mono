@@ -78,6 +78,7 @@ export const workshopGrid: LookGrid = {
   gridClassName: "ws-wall ws-board -mx-4 grid grid-cols-2 gap-y-4 px-2 pb-10 pt-2 lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))] lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
   boxClassName: WIDE_BOX,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary-on-ink lg:min-h-20",
+  moreNeedsMore: true,
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-5 mt-12 lg:mb-8 lg:mt-20", WORDS_EDGE, flow(locale))}>
       {heading && (

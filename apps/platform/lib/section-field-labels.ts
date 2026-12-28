@@ -270,6 +270,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     lead_step: { en: "Add the making time as a step", ar: "ضيف مدة الصنع كخطوة", ku: "ماوەی دروستکردن وەک هەنگاوێک زیاد بکە" },
     same_category: { en: "Only pieces from the same category", ar: "بس قطع من نفس التصنيف", ku: "تەنها پارچەی هەمان پۆل" },
     fill_from_all: { en: "Finish the row with other products", ar: "كمّل الصف بمنتجات ثانية", ku: "ڕیزەکە بە بەرهەمی تر تەواو بکە" },
+    skip_shown: { en: "Don't repeat the products above", ar: "لا تكرّر المنتجات اللي فوق", ku: "بەرهەمەکانی سەرەوە دووبارە مەکەرەوە" },
     ask_label: { en: "Ask button text", ar: "نص زر السؤال", ku: "دەقی دوگمەی پرسیار" },
     product_faq: { en: "Product questions", ar: "أسئلة المنتج", ku: "پرسیارەکانی بەرهەم" },
     contact: { en: "Contact details", ar: "بيانات التواصل", ku: "زانیاری پەیوەندی" },
