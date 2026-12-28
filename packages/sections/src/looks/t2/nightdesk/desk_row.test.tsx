@@ -119,7 +119,7 @@ describe("the row under the button", () => {
   });
 });
 
-describe("the builder over a shelf that opens on the shop's first product", () => {
+describe("the builder over a shelf that opens on the shop's newest product", () => {
   const goods = (n: number) => ["شاشة", "ماوس", "كيبورد", "كرسي", "مايك", "يدّة"].slice(0, n).map((name, i) => good(`p${i}`, name, 10_000));
   const order = (products: Product[], shelf: Product) => resolveParts({ ...setup_builder.defaultProps, items: [] }, page([shelf, ...products.filter((p) => p !== shelf)], { product: undefined, categories: products.map((p) => category(`c-${p.id}`, p.name)), category_product_ids: Object.fromEntries(products.map((p) => [`c-${p.id}`, [p.id]])) } as unknown as Partial<SectionRenderContext>)).map((part) => part.options[0].id);
 
@@ -127,6 +127,14 @@ describe("the builder over a shelf that opens on the shop's first product", () =
     const six = goods(6);
     expect(order(six, six[5])).toEqual(["p5", "p0", "p1", "p2", "p3", "p4"]);
     expect(order(goods(3), goods(3)[2])[0]).toBe("p2");
+  });
+
+  it("reads the newest by its date, not by its place in the shop's own order", () => {
+    const five = goods(5).map((product, i) => ({ ...product, created_at: `2026-12-2${i}T10:00:00Z` }));
+    expect(order(five, five[0])).toEqual(["p4", "p0", "p1", "p2", "p3"]);
+    // The shelf puts what is sold out at its end.
+    const soldOut = five.map((product, i) => (i === 4 ? { ...product, stock_quantity: 0 } : product));
+    expect(order(soldOut, soldOut[0])).toEqual(["p3", "p0", "p1", "p2"]);
   });
 
   it("changes nothing where it stands higher, or where there is one row", () => {

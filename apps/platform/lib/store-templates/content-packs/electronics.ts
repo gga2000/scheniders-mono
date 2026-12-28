@@ -499,7 +499,7 @@ export const electronicsPack: ContentPack = {
         {
             key: "screen_in",
             name_i18n: {
-                ar: "الشاشة (إنش)",
+                ar: "الشاشة (إنج)",
                 en: "Screen (in)",
             },
             kind: "range",
@@ -507,7 +507,7 @@ export const electronicsPack: ContentPack = {
             range_max: 20,
             display_order: 6,
             unit_i18n: {
-                ar: "إنش",
+                ar: "إنج",
                 en: "in",
             },
             is_comparable: true,

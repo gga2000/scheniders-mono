@@ -18,9 +18,8 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
-import { cardName } from "../../../helpers/product-name";
 import type { Product } from "../../../types";
-import { productHref, productSpecs, showable } from "../kit";
+import { productHref, productSpecs, showable, shownName } from "../kit";
 import { areRivals, inCommon } from "./rivals";
 import type { Contender } from "./spec_compare.client";
 import { SpecCompareClient } from "./spec_compare.lazy";
@@ -60,7 +59,7 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       const price = formatPriceParts(p.price, locale);
       return {
         id: p.id,
-        name: cardName(p),
+        name: shownName(p),
         image: p.image_url ?? "",
         href: productHref(p),
         amount: price.amount,

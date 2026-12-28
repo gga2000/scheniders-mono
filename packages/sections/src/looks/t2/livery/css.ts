@@ -152,11 +152,10 @@ ${WALL}${moreTileCss(".lv-wall", { ground: "var(--bk-primary)", ink: "var(--bk-o
 
 /** The rest of the page, only in a store that wears this look. */
 export const LIVERY_CSS = `
-[data-store-root]{--t2-own:1.16;--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:color-mix(in srgb,var(--bk-surface) 72%,var(--bk-surface-alt));--t2-corner:16px;--t2-button:16px;--t2-pick:12px;--t2-card:16px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:28px;--t2-thumb:14px;--t2-bar:80px;--t2-gap:20px}
+[data-store-root]{--t2-name:clamp(36px,11vw,68px);--t2-own:1.16;--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:color-mix(in srgb,var(--bk-surface) 72%,var(--bk-surface-alt));--t2-corner:16px;--t2-button:16px;--t2-pick:12px;--t2-card:16px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:28px;--t2-thumb:14px;--t2-bar:80px;--t2-gap:20px}
 ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
-[data-pdp-info-plain] h1{font-size:clamp(36px,11vw,68px);line-height:max(1.12,var(--t2-lead,0));font-weight:900}
-[data-pdp-info-plain]>div{margin-top:.75rem}
+[data-pdp-info-plain] h1{line-height:max(1.03em + 6px,1em*var(--t2-lead,0));font-weight:900}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7.5vw,42px);line-height:max(36px,1.15em);font-weight:900}
 ${PRODUCT_PAGE_CSS}
 ${OPEN_ORDER_FORM}

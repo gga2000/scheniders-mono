@@ -89,10 +89,13 @@ export interface CardFacts {
   colours: ColourChoice[];
 }
 
+/** A product's name as the look writes it: a number never parts from its unit. */
+export const shownName = (product: Product): string => keepUnits(cardName(product));
+
 export function cardFacts(product: Product, lowAt?: number): CardFacts {
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
-  const name = keepUnits(cardName(product));
+  const name = shownName(product);
   return {
     name,
     long: name.length > 32,
@@ -141,7 +144,7 @@ export interface Amount {
 export const latinDigits = (s: string): string =>
   s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
 
-/** «5000 ملي أمبير» → 5000 and its unit; null when it is not one amount. */
+/** «5000 mAh» → 5000 and its unit; null when it is not one amount. */
 export function writtenAmount(value: string): Amount | null {
   const m = /^(\d[\d,]*(?:\.\d+)?)\s*([^\d]*)$/.exec(latinDigits(value).trim());
   const number = m ? Number(m[1].replace(/,/g, "")) : NaN;

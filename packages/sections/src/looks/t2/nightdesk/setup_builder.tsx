@@ -15,7 +15,9 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { newestFirst } from "../../../helpers/newest-first";
 import { slugInLink } from "../../../helpers/slug-in-link";
+import { isBuyable } from "../../../helpers/stock";
 import { doorSchema } from "../doors";
 import { showable } from "../kit";
 import { inCategory, isReady, onceEach, shopKinds, toPartItem, type Kind } from "./parts";
@@ -49,8 +51,10 @@ const lastRow = (count: number): number => {
   return Math.floor((count - 1) / across) * across;
 };
 
-/** The shelf under the builder opens on the shop's first product, very large.
- *  Its part then stands first here, not in the row right above it. */
+/** The shelf under the builder opens on the newest product in stock, very large. */
+const topOfShelf = (products: readonly Product[]): Product | undefined => products.filter(isBuyable).sort(newestFirst)[0];
+
+/** The part `first` belongs to stands first here, not in the row right above the shelf. */
 function clearOf(first: Product | undefined, parts: Part[]): Part[] {
   const at = parts.findIndex((part) => part.options[0].id === first?.id);
   const row = lastRow(parts.length);
@@ -60,7 +64,8 @@ function clearOf(first: Product | undefined, parts: Part[]): Part[] {
 export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
   const { locale } = ctx.runtime;
   const pool = showable(ctx.products).filter(isReady);
-  const own = (): Part[] => clearOf(ctx.products[0], shopKinds(pool, ctx).slice(0, 6).map(toPart));
+  const first = topOfShelf(ctx.products);
+  const own = (): Part[] => clearOf(first, shopKinds(pool, ctx).slice(0, 6).map(toPart));
   if (props.items.length === 0) return own();
   // The example set ends with the desk's main parts, so the shelf below can
   // open on something else: the builder reads it from the end.
@@ -73,7 +78,7 @@ export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
       return { key: `${i}`, label, products: examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(pool, cat.id, ctx) : [] };
     }),
   ).map(toPart);
-  return chosen.length > 1 ? clearOf(ctx.products[0], chosen) : own();
+  return chosen.length > 1 ? clearOf(first, chosen) : own();
 }
 
 function SetupBuilder({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

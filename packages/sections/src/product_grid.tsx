@@ -34,6 +34,7 @@ import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
+import { newestFirst } from "./helpers/newest-first";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { pickedProducts, picksFrom } from "./helpers/picked-products";
 import { readsRtl } from "./helpers/reading";
@@ -245,12 +246,7 @@ function selectAuto(
         (a.display_order ?? 0) - (b.display_order ?? 0),
     );
   } else {
-    // newest — created_at descending; fall back to id order.
-    pool.sort((a, b) => {
-      const at = (a as Product & { created_at?: string }).created_at ?? "";
-      const bt = (b as Product & { created_at?: string }).created_at ?? "";
-      return bt.localeCompare(at);
-    });
+    pool.sort(newestFirst);
   }
   if (query?.sold_out_last) pool = soldOutLast(pool);
   if (query?.limit && pool.length > query.limit) {

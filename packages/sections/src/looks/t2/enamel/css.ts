@@ -139,8 +139,7 @@ ${TOWER} .en-height>span{writing-mode:vertical-rl;rotate:180deg;white-space:nowr
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
-.en-awning{height:20px;background:linear-gradient(90deg,var(--bk-primary) 32px,var(--bk-surface) 0) 0 0/64px 4px repeat-x,radial-gradient(circle 16px at 16px 3px,var(--bk-primary) 97%,transparent) 0 0/64px 40px repeat-x,radial-gradient(circle 16px at 48px 3px,var(--bk-surface) 97%,transparent) 0 0/64px 40px repeat-x;filter:drop-shadow(0 3px 3px rgb(0 0 0/.2))}
-.en-stripes{background:repeating-linear-gradient(90deg,var(--bk-primary) 0 32px,var(--bk-surface) 32px 64px)}
+.en-awning{height:20px;background:linear-gradient(90deg,var(--bk-primary) 50%,var(--bk-surface) 0) 0 0/64px 4px round no-repeat,radial-gradient(ellipse 25% 16px at 25% 3px,var(--bk-primary) 97%,transparent) 0 0/64px 40px round no-repeat,radial-gradient(ellipse 25% 16px at 75% 3px,var(--bk-surface) 97%,transparent) 0 0/64px 40px round no-repeat;filter:drop-shadow(0 3px 3px rgb(0 0 0/.2))}
 .en-floor{background:repeating-conic-gradient(var(--bk-primary) 0 25%,var(--bk-surface) 0 50%) 0 -2px/44px 44px}
 .en-plate{${GLOSS};border-radius:999px;box-shadow:inset 0 0 0 2.5px var(--bk-primary),inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 2px 5px rgb(0 0 0/.2)}
 .en-label{${GLOSS};border-radius:999px;box-shadow:inset 0 0 0 3px var(--bk-surface),inset 0 0 0 4.5px var(--bk-primary),0 0 0 .5px rgb(40 20 5/.25),0 2px 4px rgb(40 20 5/.32)}
@@ -207,7 +206,7 @@ export const ROOM = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--t2-own:.9;--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-field:color-mix(in srgb,var(--bk-surface) 40%,white);--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px;--t2-wide:92rem;--t2-side:2rem}
+[data-store-root]{--t2-name:clamp(34px,10vw,60px);--t2-own:.9;--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-field:color-mix(in srgb,var(--bk-surface) 40%,white);--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px;--t2-wide:92rem;--t2-side:2rem}
 ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 /* This title font has a narrow space: «ضيف للسلة» read as one word. */
@@ -215,8 +214,7 @@ ${FOOT_UNDER_PROMISES}
 [data-store-root] :is(.font-bk-body,.font-body){word-spacing:0}
 /* A customer who comes back finds the last order on top of the page: clear of the awning. */
 main>section:first-child{padding-top:36px}
-[data-pdp-info-plain] h1{font-size:clamp(34px,10vw,60px);line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
-[data-pdp-info-plain]>div{margin-top:.5rem}
+[data-pdp-info-plain] h1{line-height:1.3;font-weight:700;color:var(--bk-primary-text)}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(26px,7vw,38px);line-height:max(36px,1.15em);font-weight:700}
 [data-section-type="pdp_gallery"] section{padding-inline:16px}
 [data-store-root] :is([data-section-type="cart_line_items"],[data-section-type="checkout_form"],[data-section-type="pdp_gallery"],[data-section-type="order_tracker"],[data-section-type="policy_content"]){padding-top:22px}

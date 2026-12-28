@@ -30,3 +30,13 @@ describe("quiet words", () => {
     expect(told(strings(/\.tsx?$/).filter(([, s]) => /(?<![-\w])text-(bk-[a-z-]+|white|black)\/\d/.test(s)))).toEqual([]);
   });
 });
+
+describe("a product's facts", () => {
+  // On a page read from the right, «128 GB» beside Arabic words turned round to «GB 128».
+  it("stand on their own, so a Latin unit follows its number", () => {
+    const files = readdirSync(DIR, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx") && !f.includes(".test."));
+    const values = files.flatMap((f) => [...readFileSync(path.join(DIR, f), "utf8").matchAll(/(.{0,5})\{\w+\??\.value\b[^}]*\}/g)].map((m) => `${f}: ${m[0]}`));
+    expect(values.length).toBeGreaterThan(3);
+    expect(values.filter((v) => !v.includes(": <bdi>{"))).toEqual([]);
+  });
+});

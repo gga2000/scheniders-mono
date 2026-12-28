@@ -28,6 +28,9 @@ const SHADES = 8;
 const GRAIN = 32;
 const CLOSE = 24;
 const STRAYS = 0.08;
+/** Nearly white, of 255, and how much of a photo's rim must be for the whole of it to shine. */
+const WHITE = 200;
+const SHINES = 0.7;
 
 export interface FreeEdges {
   /** "x": the box is free at the photo's two sides; "y": above and below it. */
@@ -95,6 +98,14 @@ export function isPlain(pixels: ArrayLike<number>): boolean {
   return strays <= count * STRAYS;
 }
 
+/** Whether these pixels, a photo's rim, are nearly white: in a dark room such a photo is a lamp. */
+export function isBright(pixels: ArrayLike<number>): boolean {
+  const count = pixels.length / 4;
+  let white = 0;
+  for (let i = 0; i < count; i++) if ([0, 1, 2, 3].every((c) => (pixels[i * 4 + c] ?? 0) > WHITE)) white++;
+  return count > 0 && white >= count * SHINES;
+}
+
 /** A loaded photo drawn on a square of `grain` pixels, to read its colours from; null when they cannot be read. */
 export function readPhoto(img: HTMLImageElement, grain: number): CanvasRenderingContext2D | null {
   // Those of a photo from another address cannot.
@@ -115,6 +126,17 @@ function hasPlainGround(img: HTMLImageElement, axis: FreeEdges["axis"]): boolean
   const edge = (at: number) => (axis === "x" ? pen.getImageData(at, 0, 1, GRAIN) : pen.getImageData(0, at, GRAIN, 1)).data;
   return isPlain([...edge(0), ...edge(GRAIN - 1)]);
 }
+
+/** A photo's rim, all round; nothing when it cannot be read. */
+function rimOf(img: HTMLImageElement): number[] {
+  const pen = readPhoto(img, GRAIN);
+  if (!pen) return [];
+  const last = GRAIN - 1;
+  return [pen.getImageData(0, 0, GRAIN, 1), pen.getImageData(0, last, GRAIN, 1), pen.getImageData(0, 0, 1, GRAIN), pen.getImageData(last, 0, 1, GRAIN)].flatMap(({ data }) => [...data]);
+}
+
+/** Whether a dark look wants to know if the photo in this frame shines (`--asks-bright`): one more reading, for that look alone. */
+const asksBright = (frame: Element): boolean => getComputedStyle(frame).getPropertyValue("--asks-bright").trim() === "1";
 
 interface WholePhotoProps {
   src: string;
@@ -137,6 +159,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
   const frame = useRef<HTMLSpanElement>(null);
   const photo = useRef<HTMLImageElement>(null);
   const plain = useRef<Partial<Record<FreeEdges["axis"], boolean>>>({});
+  const bright = useRef<boolean>(undefined);
   const measure = useCallback(() => {
     const box = frame.current;
     const img = photo.current;
@@ -151,6 +174,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
     // frame the photo ends up in.
     box.dataset.ground = isOnPlain ? "plain" : "own";
     box.style.setProperty("--photo-shape", String(shape));
+    if (asksBright(box)) box.toggleAttribute("data-bright", (bright.current ??= isBright(rimOf(img))));
     const next = around(box, isOnPlain ? 0 : cropIn(box, crop));
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
   }, [crop]);

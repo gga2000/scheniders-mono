@@ -218,12 +218,11 @@ ${WALL}${moreTileCss(".volt-wall", { ground: "var(--bk-ink)", ink: "var(--bk-sur
 
 /** The rest of the page, only in a store that wears this look. */
 export const VOLT_CSS = `
-[data-store-root]{--t2-own:1.2;--bk-letter:color-mix(in srgb,var(--bk-primary) 46%,var(--bk-surface-alt));--bk-letter-weight:700;--t2-letter-ground:color-mix(in srgb,var(--bk-primary) 12%,var(--bk-surface-alt));--t2-corner:20px;--t2-button:22px;--t2-pick:18px;--t2-card:22px;--t2-tile:var(--bk-surface-alt);--t2-edge:color-mix(in srgb,var(--bk-ink) 9%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:28px;--t2-thumb:16px;--t2-bar:70px;--t2-gap:0px;--t2-name-gap:28px;--t2-wide:92rem;--t2-side:1rem}
+[data-store-root]{--t2-name:clamp(28px,8vw,44px);--t2-own:1.2;--bk-letter:color-mix(in srgb,var(--bk-primary) 46%,var(--bk-surface-alt));--bk-letter-weight:700;--t2-letter-ground:color-mix(in srgb,var(--bk-primary) 12%,var(--bk-surface-alt));--t2-corner:20px;--t2-button:22px;--t2-pick:18px;--t2-card:22px;--t2-tile:var(--bk-surface-alt);--t2-edge:color-mix(in srgb,var(--bk-ink) 9%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:28px;--t2-thumb:16px;--t2-bar:70px;--t2-gap:0px;--t2-name-gap:28px;--t2-wide:92rem;--t2-side:1rem}
 [data-store-root]{background:var(--bk-surface)}
 [data-section-type="pdp_gallery"] section{padding:0 8px}
 [data-section-type="pdp_gallery"] section>div{max-width:none}
-[data-pdp-info-plain] h1{font-size:clamp(28px,8vw,44px);line-height:1.3;font-weight:700}
-[data-pdp-info-plain]>div{margin-top:.75rem}
+[data-pdp-info-plain] h1{line-height:1.3;font-weight:700}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(34px,9vw,52px);line-height:max(36px,1.15em);font-weight:700}
 [data-section-type="trust_strip"] li,[data-section-type="cart_line_items"] article{border-radius:20px}
 @media (min-width:1024px){[data-store-root]:has([data-section-type="cart_summary"]) [data-section-type="site_footer"]{padding-top:3.5rem}}

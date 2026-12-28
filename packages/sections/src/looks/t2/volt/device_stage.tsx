@@ -16,8 +16,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
-import { cardName } from "../../../helpers/product-name";
-import { productHref, productSpecs, showable, starterPhoto } from "../kit";
+import { productHref, productSpecs, showable, shownName, starterPhoto } from "../kit";
 import { VOLT_ID } from "../ids";
 import type { StageSlide } from "./device_stage.client";
 import { DeviceStageClient } from "./device_stage.lazy";
@@ -60,9 +59,9 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
     const written = i === 0 && headline !== "";
     return {
       id: p.id,
-      title: written ? headline : cardName(p),
+      title: written ? headline : shownName(p),
       written,
-      name: cardName(p),
+      name: shownName(p),
       image: i === 0 && opening ? opening : (p.image_url ?? ""),
       scene: i === 0 && opening !== "",
       // The same photo at night, with the phone's own flash on.

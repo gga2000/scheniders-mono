@@ -65,6 +65,23 @@ describe("the title block", () => {
     expect(page.querySelector("[data-pdp-short],[data-pdp-lead]")).toBeNull();
     expect(page.textContent).toContain("باقي 2 بس");
   });
+
+  it("says how few are left, and leaves it to the picker for a product sold in sizes", () => {
+    const few = { stock_quantity: 2 };
+    expect(draw(pdp_info_block, few, { look: "plain" }).querySelector("[data-pdp-stock]")?.textContent).toBe("باقي 2 بس");
+    cleanup();
+    const variants = [{ id: "m", name: "M", stock_quantity: 9, reserved_quantity: 0, option_values: { القياس: "M" } }] as Product["variants"];
+    expect(draw(pdp_info_block, { ...few, variants }, { look: "plain" }).querySelector("[data-pdp-stock]")).toBeNull();
+  });
+
+  it("draws every part the looks lay out: the name by its width, one tag for the sale, how few are left", () => {
+    const page = draw(pdp_info_block, { compare_at_price: 80000, stock_quantity: 2, short_description: "يثقب الحديد والخشب" }, { look: "plain" });
+    const rules = PRODUCT_PAGE_CSS.split("\n").filter((rule) => rule.startsWith("[data-pdp-info-plain]"));
+    expect(rules.length).toBeGreaterThan(8);
+    for (const rule of rules) expect(page.querySelector(rule.slice(0, rule.indexOf("{")).replace("::before", "")), rule).not.toBeNull();
+    const width = (name: string) => Number(draw(pdp_info_block, { name }, { look: "plain" }).querySelector("h1")?.style.getPropertyValue("--name-ems"));
+    expect(width("دريل دقاق 750 واط ويا حقيبة و 30 قطعة")).toBeGreaterThan(width("دريل") * 4);
+  });
 });
 
 describe("the words and facts", () => {
@@ -181,6 +198,17 @@ describe("the add button", () => {
     expect(screen.queryAllByRole("button", { name: /انضاف للسلة/, hidden: true })).toHaveLength(0);
     expect(screen.getByRole("link", { name: "شوف السلة (1)" }).getAttribute("href")).toBe("/cart");
     vi.useRealTimers();
+  });
+
+  it("asks for nothing once the product is sold out: no count, no way to pay, no bar", () => {
+    // What the page's CSS puts away while the button is disabled.
+    const away = PRODUCT_PAGE_CSS.split("\n").find((rule) => rule.includes("button:disabled)") && rule.endsWith("{display:none}"));
+    const hidden = (page: Element) => [...page.querySelectorAll(String(away).replace(/\{.*$/, ""))].flatMap((el) => Object.keys((el as HTMLElement).dataset).filter((key) => key.startsWith("buy")));
+    const props = { show_quantity_picker: true, note_i18n: { ar: "تدفع لما تستلم", en: "Pay when you receive" } };
+    expect(hidden(draw(pdp_add_to_cart, {}, props))).toEqual([]);
+    cleanup();
+    expect(hidden(draw(pdp_add_to_cart, { stock_quantity: 0 }, props))).toEqual(["buyQuantity", "buyNote", "buyBar"]);
+    expect(buttons(/نفد المخزون/)[0]).toHaveProperty("disabled", true);
   });
 
   it("makes room for the pinned bar inside the store's own page, whose colour it is", () => {

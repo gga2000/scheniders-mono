@@ -4,9 +4,8 @@
 
 import { namesAKind } from "@scheniders/shared/category-kind";
 import type { ShopShelves } from "../../../_types";
-import { cardName } from "../../../helpers/product-name";
 import type { Product } from "../../../types";
-import { cardFacts, toAddItem, type AddItem } from "../kit";
+import { cardFacts, shownName, toAddItem, type AddItem } from "../kit";
 
 export interface Kind {
   key: string;
@@ -21,7 +20,7 @@ export const isReady = (p: Product): boolean => !cardFacts(p).needsChoice;
 export interface PartItem extends AddItem {
   title: string;
 }
-export const toPartItem = (p: Product): PartItem => ({ ...toAddItem(p), title: cardName(p) });
+export const toPartItem = (p: Product): PartItem => ({ ...toAddItem(p), title: shownName(p) });
 
 /** A product filed under two kinds («كيمنك» and «شاشات») is one part of the
  *  desk, never counted twice: it stands under the smaller of them. */
@@ -41,6 +40,6 @@ export const inCategory = (pool: readonly Product[], id: string, { category_prod
 export function shopKinds(pool: readonly Product[], shelves: ShopShelves): Kind[] {
   const kinds = shelves.categories.filter((c) => namesAKind(c.name)).map((c) => ({ key: c.id, label: c.name, products: inCategory(pool, c.id, shelves) }));
   const filed = new Set(kinds.flatMap((kind) => kind.products));
-  const loose = pool.filter((p) => !filed.has(p)).map((p) => ({ key: p.id, label: cardName(p), products: [p] }));
+  const loose = pool.filter((p) => !filed.has(p)).map((p) => ({ key: p.id, label: shownName(p), products: [p] }));
   return onceEach([...kinds, ...loose]);
 }

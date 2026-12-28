@@ -63,7 +63,9 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             {specs.map((s) => (
               <div key={s.key} className="flex items-baseline justify-between gap-3 border-b border-bk-ink/10">
                 <dt className="min-w-0 truncate text-bk-ink-soft">{s.label}</dt>
-                <dd className="shrink-0 font-bold tabular-nums [unicode-bidi:isolate]">{s.value}</dd>
+                <dd className="shrink-0 font-bold tabular-nums [unicode-bidi:isolate]">
+                  <bdi>{s.value}</bdi>
+                </dd>
               </div>
             ))}
           </dl>

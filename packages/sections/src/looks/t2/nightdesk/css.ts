@@ -174,10 +174,12 @@ ${box}::after{content:"";position:absolute;inset:0;background:var(--bk-primary);
 
 /** The product page's large photo. One with a ground of its own hangs on the dark
  *  wall like a screen, lit from behind, so the room it leaves free is lit too. The
- *  light comes from behind the middle of each edge: the stage cuts off nothing. */
+ *  light comes from behind the middle of each edge: the stage cuts off nothing.
+ *  One taken on white, in any shape, stays in its pool of light. */
 const BEHIND = ["0 34px", "0 -34px", "34px 0", "-34px 0"].map((side) => `${side} 54px -30px var(--glow)`).join(",");
 const BACKLIGHT = `
-${STAGE_PHOTO} [data-photo-frame][data-ground="own"]{-webkit-mask-image:none;mask-image:none;box-shadow:${BEHIND}}`;
+${STAGE_PHOTO} [data-photo-frame]{--asks-bright:1}
+${STAGE_PHOTO} [data-photo-frame][data-ground="own"]:not([data-bright]){-webkit-mask-image:none;mask-image:none;box-shadow:${BEHIND}}`;
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}${POOL}${takesTheLight(".nd-hue")}
@@ -229,15 +231,14 @@ const ROOM = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const NIGHT_CSS = `
-[data-store-root]{--t2-own:1.15;--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px;--t2-name-gap:40px}
+[data-store-root]{--t2-name:clamp(34px,10vw,58px);--t2-own:1.15;--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px;--t2-name-gap:40px}
 [data-store-root]{background:var(--bk-surface);color-scheme:var(--bk-scheme,dark)}
 /* A main colour as dark as the room: its buttons keep an edge of light. */
 [data-store-root] :is(a,button).bg-bk-primary:not(:focus-visible){outline:1.5px solid var(--bk-button-edge);outline-offset:-1.5px}
 [data-section-type="pdp_gallery"] section{padding:0}
 [data-section-type="pdp_gallery"] section>div{max-width:none;border-radius:0}
 [data-gallery-thumbs]{padding-inline:16px}
-[data-pdp-info-plain] h1{font-size:clamp(34px,10vw,58px);line-height:1.2;font-weight:700}
-[data-pdp-info-plain]>div{margin-top:.75rem}
+[data-pdp-info-plain] h1{line-height:calc(1.1em + 4px);font-weight:700}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--glow) 56%,transparent)}${ROOM}
 ${PRODUCT_PAGE_CSS}${POOL}${BACKLIGHT}${takesTheLight(`:is([data-gallery-stage],${SMALL_PHOTOS}) :has(>img[src*="t2_nightdesk"])`)}

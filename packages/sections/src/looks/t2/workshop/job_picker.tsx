@@ -59,9 +59,7 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
                 name: f.name,
                 href: f.href,
                 needsChoice: f.needsChoice,
-                facts: productSpecs(p, locale)
-                  .slice(0, 2)
-                  .map((s) => `${s.label}: ${s.value}`),
+                facts: productSpecs(p, locale).slice(0, 2),
               };
             }),
           },

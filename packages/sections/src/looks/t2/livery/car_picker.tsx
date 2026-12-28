@@ -16,14 +16,13 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { Art, photosOf } from "../../t5/scene";
 import { LIVERY_ID } from "../ids";
-import { fillsBox, flow, longLine, productHref, showable, t2String } from "../kit";
+import { fillsBox, flow, longLine, productHref, showable, shownName, t2String } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut, Pic } from "../pic";
 import type { FitProduct } from "./car.client";
@@ -64,7 +63,7 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   const wa = resolveTenantWhatsapp(ctx.tenant);
   const fitting = showable(ctx.products).flatMap((p): FitProduct[] => {
     const cars = carFitLine(p);
-    return cars && p.image_url ? [{ id: p.id, name: cardName(p), href: productHref(p), image_url: p.image_url, price: p.price, cars }] : [];
+    return cars && p.image_url ? [{ id: p.id, name: shownName(p), href: productHref(p), image_url: p.image_url, price: p.price, cars }] : [];
   });
   const plate = (
     <CarHome

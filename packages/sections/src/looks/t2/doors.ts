@@ -9,9 +9,9 @@ import type { SectionRenderContext, ShopShelves } from "../../_types";
 import { i18nStringOptional } from "../../_schema";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { pickedProducts, picksFrom } from "../../helpers/picked-products";
-import { cardName } from "../../helpers/product-name";
 import { slugInLink } from "../../helpers/slug-in-link";
 import type { Product } from "../../types";
+import { shownName } from "./kit";
 
 export const doorSchema = z.object({
   label_i18n: i18nStringOptional,
@@ -104,7 +104,7 @@ export function resolveDoors(items: readonly DoorItem[], ctx: SectionRenderConte
       // A door to a category the shop does not have, or has nothing in, stays
       // shut, and so does one to a product it no longer shows.
       if (((slug && !count) || (productKey && !product)) && !examplesOnly) return [];
-      const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || (product ? cardName(product) : "");
+      const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || (product ? shownName(product) : "");
       if (!label) return [];
       return [
         {

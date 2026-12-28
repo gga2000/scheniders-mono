@@ -72,12 +72,14 @@ function PdpInfoBlockRender({
     ? formatSavings(product.compare_at_price ?? 0, product.price)
     : null;
 
-  // Stock urgency uses BaseProduct's stock_quantity / reserved_quantity.
+  // Stock urgency uses BaseProduct's stock_quantity / reserved_quantity. A
+  // product sold in sizes or colours keeps its count on those, not on itself:
+  // the picker says how few are left of the one that is chosen.
   const available = Math.max(
     0,
     (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0),
   );
-  const lowStock = available > 0 && available <= 5 ? available : null;
+  const lowStock = !product.variants?.length && available > 0 && available <= 5 ? available : null;
 
   if (props.layout === "calm") {
     const kicker = ctx.categories.find((c) => c.id === product.category_id)?.name ?? "";
@@ -153,6 +155,7 @@ function PdpInfoBlockRender({
               "font-bk-display text-2xl font-black leading-tight text-bk-ink text-balance sm:text-3xl",
               rtl ? "text-right" : "text-left",
             )}
+            style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
           >
             {keepUnits(product.name)}
           </h1>
@@ -182,7 +185,7 @@ function PdpInfoBlockRender({
             </p>
           )}
           {props.show_stock_urgency && lowStock != null && !lead && (
-            <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger-text, #b54708)" }}>
+            <p data-pdp-stock className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger-text, #b54708)" }}>
               {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
             </p>
           )}

@@ -178,10 +178,10 @@ const HELD = '[data-gallery-stage]>div>div:has(img[src*="t2_workshop"])';
 
 /** The rest of the page, only in a store that wears this look. */
 export const WORKSHOP_CSS = `
-[data-store-root]{--t2-own:1.1;--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:none;--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-bar:100px;--t2-gap:28px}
+[data-store-root]{--t2-name:clamp(32px,9.5vw,58px);--t2-own:1.1;--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:none;--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-bar:100px;--t2-gap:28px}
 ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
-[data-pdp-info-plain] h1{font-size:clamp(32px,9.5vw,58px);line-height:1.4;font-weight:900}
+[data-pdp-info-plain] h1{line-height:1.4;font-weight:900}
 /* The price hangs on the same card tag as on the wall. */
 [data-pdp-info-plain]>div>bdi{position:relative;padding-block:5px;padding-inline:44px 20px;font-size:clamp(28px,7.5vw,42px);font-weight:900;line-height:1.5;color:var(--bk-ink);background:var(--bk-surface-alt);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
 :lang(en) [data-pdp-info-plain]>div>bdi{clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 calc(100% - 16px),0 16px)}

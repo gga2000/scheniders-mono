@@ -20,6 +20,7 @@
 //   --t2-bar, --t2-gap          what the header covers of a computer's window,
 //                               and the room between it and the photo
 //   --t2-name-gap   the same over the product's name, where the photo has none
+//   --t2-name       the size of a product's name, as long as two lines hold it
 //   --t2-wide, --t2-side        how wide the header is on a computer, and its
 //                               room at each side: the photo and the words end
 //                               where the header does
@@ -158,6 +159,11 @@ ${LINE_RUNS}{flex-shrink:0}
 const TILES = ':is([data-section-type="pdp_variants"] [data-axis-value],[data-buy-cluster] [data-layer="offer-cards"] label)';
 const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pressed="true"],[data-buy-cluster] [data-layer="offer-cards"] label:has(input:checked))';
 
+/** The button of a product, or of a colour or size of it, that is sold out: it
+ *  says so and looks it, and what belongs to buying (how many, paying at the
+ *  door, the bar at the bottom of the screen) stays away. */
+const SOLD_OUT = ":is([data-buy-button],[data-buy-bar]) button:disabled";
+
 /** A colour shown as its own photo: the photo stays on the light tile, and the name under it takes the picked tile's ground. */
 const COLOUR_PHOTO = '[data-section-type="pdp_variants"] [data-axis-value]:has([data-axis-photo])';
 /** The small photos of the shared pages fill their box; one of our own cut-outs has the product's shape and is shown whole. */
@@ -171,6 +177,26 @@ export const SMALL_PHOTOS = ':is([data-axis-photo],[data-bar-product],[data-gall
 const WHOLE_LETTERS = `
 html body :where([data-store-root]) :where(.truncate,[class*="line-clamp-"]){padding-block:.06em .16em;margin-block:-.06em -.16em}
 html body :where([data-store-root]) :where([class*="line-clamp-"]:not(.font-bk-display)){padding-bottom:.08em;margin-bottom:-.08em}`;
+
+/** The name, the price and what the price says. A name stands in its look's own
+ *  size as long as about two lines hold it (`--name-ems`: how wide it is, from
+ *  pdp_info_block), a longer one in a smaller size. The old price stands beside
+ *  the price. Under them one tag says that it is a sale and what it saves, and
+ *  how few are left follows it. */
+const INFO = "[data-pdp-info-plain]";
+const NAME_AND_PRICE = `
+${INFO}{container-type:inline-size;flex-flow:row wrap;align-items:baseline;gap:8px 10px}
+${INFO}>*{order:9;flex:0 0 100%}
+${INFO}>h1{order:1;font-size:min(var(--t2-name),max(var(--t2-name-least,1.625rem),calc(174cqw/(var(--name-ems,1)*var(--bk-display-wide,1.15)))))}
+${INFO}>[data-pdp-short]{order:2}
+${INFO}>div{display:contents}
+${INFO}>div>:is(bdi,s){order:3;margin-top:.6rem}
+${INFO}:has(>div>span,>[data-pdp-stock])::before{content:"";order:4;flex:0 0 100%;margin-bottom:-8px}
+${INFO}>span,${INFO}>div>span{--end:min(var(--t2-pick),1rem);order:5;flex:none;align-self:center;padding:4px 12px;border-radius:0;font-size:15px;line-height:24px;font-weight:700;white-space:nowrap}
+${INFO}>span{border-start-start-radius:var(--end);border-end-start-radius:var(--end);background-color:var(--bk-primary)!important;color:var(--bk-on-primary)!important}
+${INFO}>div>span{order:6;border-radius:var(--end);background-color:color-mix(in srgb,var(--bk-primary) 16%,transparent);color:var(--bk-ink)!important}
+${INFO}>span~div>span{margin-inline-start:-10px;border-start-start-radius:0;border-end-start-radius:0}
+${INFO}>[data-pdp-stock]{order:7;flex:none;align-self:center;font-size:15px;color:var(--bk-primary-text)!important}`;
 
 /** Quiet words in one solid colour: see-through Arabic shows a spot at every
  *  joint, where two letters overlap. */
@@ -189,7 +215,7 @@ const FIELD = ':is(:is([data-section-type="checkout_form"],[data-section-type="o
 export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}${SOLID_INK}${TITLE_FACE}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
-[data-section-type="pdp_info_block"]>section{padding-bottom:0}
+[data-section-type="pdp_info_block"]>section{padding-bottom:0}${NAME_AND_PRICE}
 [data-section-type="pdp_variants"]>section{padding-block:1.5rem 0}
 [data-section-type="pdp_add_to_cart"]>section{padding-block:1.75rem 1rem}
 ${TILES}{background-color:var(--t2-tile)!important;border:2px solid var(--t2-edge)!important;color:var(--bk-ink)!important;box-shadow:none!important}
@@ -220,6 +246,9 @@ ${SMALL_PHOTOS} img${CUT_OUT}{object-fit:contain!important}
 [data-buy-button] button{height:100%;min-height:60px;padding-block:12px;font-size:18px;border-radius:var(--t2-button)!important}
 [data-buy-bar]{border-top:0!important;background-color:var(--bk-surface)!important;box-shadow:0 -1px 0 color-mix(in srgb,var(--bk-ink) 9%,transparent),0 -10px 28px -14px rgb(0 0 0/.24)!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 [data-buy-bar] button{min-height:52px;font-size:16px;border-radius:var(--t2-button)!important}
+${SOLD_OUT}{background-color:color-mix(in srgb,var(--bk-ink) 9%,transparent)!important;color:var(--bk-ink-soft-solid)!important;border-color:transparent!important;outline:0!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
+${SOLD_OUT}>.material-symbols-outlined{display:none}
+[data-buy-cluster]:has([data-buy-button] button:disabled)>:is([data-buy-quantity],[data-buy-note]),[data-buy-bar]:has(button:disabled){display:none}
 [data-bar-product]>:first-child>span:first-child:has(img){border-radius:var(--t2-thumb);background-color:var(--bk-surface-alt)}
 [data-store-root]${ARABIC} :is([data-buy-cluster],[data-buy-button] button,[data-buy-bar] button,[data-buy-cluster]>a){flex-direction:row-reverse}
 :is([data-buy-cluster],[data-section-type="cart_summary"]) a[href^="https://wa.me"]{min-height:56px}
@@ -246,7 +275,7 @@ ${PDP} ${boxOf("pdp_gallery")}{grid-column:photo;grid-row:span ${BUY.length + LA
 ${PDP} [data-section-type="pdp_gallery"]{position:sticky!important;top:var(--t2-bar);padding-top:0;--small:0rem}
 ${PDP} [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:6rem}
 ${PDP} [data-section-type="pdp_gallery"] section{padding-inline:0;padding-top:var(--t2-gap)}
-${PDP} [data-section-type="pdp_info_block"]>section{padding-top:var(--t2-name-gap,var(--t2-gap))}
+${PDP} [data-section-type="pdp_info_block"]>section{padding-top:var(--t2-name-gap,var(--t2-gap));--t2-name-least:2rem}
 ${PDP} [data-section-type="pdp_gallery"] section>div{max-width:none}
 ${PDP} [data-gallery-stage]{aspect-ratio:auto;height:clamp(22rem,calc(100dvh - var(--t2-over) - var(--t2-bar) - var(--t2-gap) - var(--small) - 1.25rem),52rem)}
 ${keepsShape(STAGE_PHOTO, { drawn: "border-radius:var(--t2-stage)", inline: "start" })}

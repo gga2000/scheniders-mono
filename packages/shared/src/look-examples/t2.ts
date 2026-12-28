@@ -1,6 +1,6 @@
 // Example products of the t2 looks: phones, gaming, appliances, car, tools.
 // Feature cards are written as a label and a short value («البطارية»: «5000
-// ملي أمبير») so the looks can line two products up against each other.
+// mAh») so the looks can line two products up against each other.
 
 import { lookExampleImage, type LookExample } from "./types";
 
@@ -86,7 +86,7 @@ const VOLT = set("t2_volt", "volt", [
     photo: "phone", ar: "موبايل كبير 256 كيكا", en: "Large phone, 256 GB", price: 865_000,
     descAr: "شاشة كبيرة وناعمة، كاميرتين وفلاش قوي، وبطارية تكمّل وياك اليوم كله.",
     descEn: "A large smooth screen, two cameras with a strong flash and a battery that lasts the day.",
-    facts: [["الشاشة", "6.7 إنج", "Screen", "6.7 in"], ["الذاكرة", "256 كيكا", "Storage", "256 GB"], ["البطارية", "5000 ملي أمبير", "Battery", "5000 mAh"], ["الوزن", "195 غرام", "Weight", "195 g"]],
+    facts: [["الشاشة", "6.7 إنج", "Screen", "6.7 in"], ["الذاكرة", "256 GB", "Storage", "256 GB"], ["البطارية", "5000 mAh", "Battery", "5000 mAh"], ["الوزن", "195 غرام", "Weight", "195 g"]],
     colours: [["برتقالي", "Orange", "#ef5a22", "phone"], ["أسود", "Black", "#1d1f22", "phone-black"], ["فضي", "Silver", "#cfd2d6", "phone-silver"]],
   },
   {
@@ -117,19 +117,19 @@ const VOLT = set("t2_volt", "volt", [
     photo: "phone-night", ar: "موبايل صغير 128 كيكا", en: "Small phone, 128 GB", price: 540_000,
     descAr: "خفيف وصغير، يقعد بالإيد وبالجيب، وبطاريته تكفيك لليل.",
     descEn: "Light and small, easy in one hand, with a battery that lasts until night.",
-    facts: [["الشاشة", "6.1 إنج", "Screen", "6.1 in"], ["الذاكرة", "128 كيكا", "Storage", "128 GB"], ["البطارية", "4200 ملي أمبير", "Battery", "4200 mAh"], ["الوزن", "168 غرام", "Weight", "168 g"]],
+    facts: [["الشاشة", "6.1 إنج", "Screen", "6.1 in"], ["الذاكرة", "128 GB", "Storage", "128 GB"], ["البطارية", "4200 mAh", "Battery", "4200 mAh"], ["الوزن", "168 غرام", "Weight", "168 g"]],
   },
   {
     photo: "tablet", ar: "تابلت 11 إنج", en: "11-inch tablet", price: 520_000,
     descAr: "للدراسة والأفلام والرسم، بشاشة واضحة وخفيف بالإيد.",
     descEn: "For study, films and drawing, with a clear screen and a light body.",
-    facts: [["الشاشة", "11 إنج", "Screen", "11 in"], ["الذاكرة", "128 كيكا", "Storage", "128 GB"], ["البطارية", "8600 ملي أمبير", "Battery", "8600 mAh"], ["الوزن", "470 غرام", "Weight", "470 g"]],
+    facts: [["الشاشة", "11 إنج", "Screen", "11 in"], ["الذاكرة", "128 GB", "Storage", "128 GB"], ["البطارية", "8600 mAh", "Battery", "8600 mAh"], ["الوزن", "470 غرام", "Weight", "470 g"]],
   },
   {
     photo: "powerbank", ar: "باور بانك 10000", en: "Power bank, 10,000 mAh", price: 29_000,
     descAr: "يشحن موبايلك مرتين، والواير وياه.",
     descEn: "Charges a phone twice, cable included.",
-    facts: [["السعة", "10000 ملي أمبير", "Capacity", "10,000 mAh"], ["القوة", "22 واط", "Power", "22 W"], ["الوزن", "210 غرام", "Weight", "210 g"]],
+    facts: [["السعة", "10000 mAh", "Capacity", "10,000 mAh"], ["القوة", "22 واط", "Power", "22 W"], ["الوزن", "210 غرام", "Weight", "210 g"]],
   },
   {
     photo: "charger", ar: "شاحن سريع بمنفذين", en: "Fast charger, two ports", price: 24_000,

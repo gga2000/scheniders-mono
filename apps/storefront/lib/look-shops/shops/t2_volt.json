@@ -292,7 +292,7 @@
       "type": "pdp_info_block",
       "enabled": true,
       "base": {
-       "show_stock_urgency": false,
+       "show_stock_urgency": true,
        "show_5_star_rating": false,
        "show_sku": false,
        "sale_sticker_label_i18n": {

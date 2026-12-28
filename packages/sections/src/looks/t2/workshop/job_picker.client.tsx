@@ -1,13 +1,13 @@
 "use client";
 
-import { Fragment, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.client";
 import { T2Icon } from "../icons";
-import { BUTTON_ON_INK, flow, t2String, type AddItem } from "../kit";
+import { BUTTON_ON_INK, flow, t2String, type AddItem, type Spec } from "../kit";
 import { Pic } from "../pic";
 
 export interface Job {
@@ -15,7 +15,7 @@ export interface Job {
   label: string;
   href: string;
   icon: "drill" | "cut" | "fasten" | "measure" | null;
-  rows: { item: AddItem; name: string; href: string; needsChoice: boolean; facts: string[] }[];
+  rows: { item: AddItem; name: string; href: string; needsChoice: boolean; facts: Spec[] }[];
 }
 
 export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; heading: string; locale: LocaleCode }) {
@@ -77,20 +77,12 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                     <StoreLink href={r.href} className="line-clamp-2 font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
                       {r.name}
                     </StoreLink>
-                    {r.facts.length > 0 && (
-                      <span className="block font-bk-body text-[13px] leading-[1.6] text-bk-ink-soft lg:text-[15px]">
-                        {/* A fact that does not fit goes on in the next line whole. */}
-                        {r.facts.map((fact, i) => (
-                          <Fragment key={fact}>
-                            {i > 0 && " "}
-                            <span className="inline-block">
-                              {fact}
-                              {i < r.facts.length - 1 && (locale === "en" ? "," : "،")}
-                            </span>
-                          </Fragment>
-                        ))}
+                    {/* A line each: a fact can be a list of its own («خشب، حديد»). */}
+                    {r.facts.map((fact) => (
+                      <span key={fact.key} className="block font-bk-body text-[13px] leading-[1.6] text-bk-ink-soft lg:text-[15px]">
+                        {fact.label}: <bdi>{fact.value}</bdi>
                       </span>
-                    )}
+                    ))}
                     <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] lg:text-[34px]">
                       <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
                     </span>

@@ -11,12 +11,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useVariantStore } from "./helpers/variant-store";
-import { freeEdges, isPlain, meltMask, WholePhoto } from "./helpers/whole-photo";
+import { freeEdges, isBright, isPlain, meltMask, WholePhoto } from "./helpers/whole-photo";
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
 import fit_finder from "./looks/t2/enamel/fit_finder";
@@ -221,6 +221,17 @@ describe("a shop's own photo", () => {
     expect(isPlain(ground(...Array.from({ length: 64 }, (_, i) => (i % 3) * 90)))).toBe(false);
   });
 
+  it("shines when its rim is nearly white all round", () => {
+    const rim = (white: number, other: number) => [...Array<number[]>(white).fill([236, 238, 240, 255]), ...Array<number[]>(other).fill([150, 120, 90, 255])].flat();
+    expect(isBright(rim(128, 0))).toBe(true);
+    // A cable or a shadow at one side changes nothing; a table under it does.
+    expect(isBright(rim(110, 18))).toBe(true);
+    expect(isBright(rim(80, 48))).toBe(false);
+    // Already cut out, and one that could not be read.
+    expect(isBright(Array<number>(512).fill(0))).toBe(false);
+    expect(isBright([])).toBe(false);
+  });
+
   /** One of 3:4 in a square box of 400, in the frame `frame` gives it once it says what it stands on. */
   async function inSquare(frame: (el: HTMLElement) => { width: number; height: number }) {
     const { container } = render(<WholePhoto src="https://shop.example/phone.jpg" alt="phone" sizes="100vw" crop={0.12} />);
@@ -242,6 +253,19 @@ describe("a shop's own photo", () => {
     expect(box.style.getPropertyValue("--photo-shape")).toBe("0.75");
     expect(box.querySelectorAll("canvas")).toHaveLength(2);
     expect(img.style.maskImage).toContain("linear-gradient");
+  });
+
+  it("tells only a look that asks whether it shines", async () => {
+    const pen = { drawImage: () => undefined, clearRect: () => undefined, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(250) }) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as unknown as null);
+    const square = { width: 400, height: 400 };
+    expect((await inSquare(() => square)).box.hasAttribute("data-bright")).toBe(false);
+    const asked = await inSquare((el) => {
+      el.style.setProperty("--asks-bright", "1");
+      return square;
+    });
+    expect(asked.box.hasAttribute("data-bright")).toBe(true);
+    vi.restoreAllMocks();
   });
 
   it("may lose more in a large tile whose wall says so", async () => {
