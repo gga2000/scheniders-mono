@@ -22,11 +22,12 @@ export function forReadout<T extends Reading>(specs: readonly T[]): T[] {
  *  starts on the same line. */
 export function Readout({ specs, className }: { specs: readonly Reading[]; className?: string }) {
   const four = specs.length > READOUT_HOLDS;
+  // As wide as its words, so that the numbers keep to one line each. Two halve the row.
+  const room = specs.length === 2 ? "basis-1/2" : "flex-auto";
   return (
     <dl className={cn("flex [container-type:inline-size] [&>div+div]:border-s [&>div+div]:border-bk-surface/15 [&>div:first-child]:ps-5 lg:[&>div:first-child]:ps-7", className)}>
       {specs.map((x) => (
-        // As wide as its words, so that the numbers keep to one line each.
-        <div key={x.label} className={cn("min-w-0 flex-auto pb-2.5 pt-3.5 lg:py-5", four ? "px-[clamp(10px,2.9cqi,24px)]" : "px-[clamp(16px,4.2cqi,24px)]")}>
+        <div key={x.label} className={cn("min-w-0 pb-2.5 pt-3.5 lg:py-5", room, four ? "px-[clamp(10px,2.9cqi,24px)]" : "px-[clamp(16px,4.2cqi,24px)]")}>
           <dt className={cn("truncate font-bk-body text-[12px] leading-[1.6]", QUIET_ON_INK)}>{x.label}</dt>
           {/* The clamp cuts at the line box: it leaves room for the tail of «ج». */}
           <dd className={cn("line-clamp-2 pb-[.115em] font-bk-display font-bold", four ? "text-[length:clamp(13px,3.6cqi,20px)] leading-[1.57]" : "text-[length:clamp(15px,4cqi,20px)] leading-[1.57]")}>

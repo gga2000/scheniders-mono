@@ -4,14 +4,18 @@
 // What the shop stands by, set as large type instead of small chips: how
 // to pay, where it delivers, how to reach it. The words are the shop's
 // own, each with an optional drawing; every look sets them its own way
-// (`style`).
+// (`style`). A line that promises a service is decided by the shop's
+// settings (shownLabel): checking the order at the door only while that
+// is switched on, the delivery time as the shop set it.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { shownLabel } from "@scheniders/shared/service-promises";
 import { i18nStringSchema } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
+import { promiseSettingsOf } from "../../helpers/promise-settings";
 import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { Emblem, EMBLEMS } from "./emblems";
@@ -108,7 +112,12 @@ const PARTS = `
 
 function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const lines = props.promises.map((p) => ({ icon: p.icon, label: resolveI18n(p.label_i18n, locale).trim() })).filter((l) => l.label);
+  const settings = promiseSettingsOf(ctx.tenant);
+  const lines = props.promises.flatMap(({ icon, label_i18n }, i) => {
+    const shown = shownLabel(resolveI18n(label_i18n, locale), settings, locale);
+    // Words the store writes from its settings are not the merchant's to type over.
+    return shown ? [{ icon, label: shown.text.trim(), field: shown.own ? `promises[${i}].label_i18n` : undefined }] : [];
+  });
   if (lines.length === 0) return null;
   const d = DRAW[props.style];
   return (
@@ -118,9 +127,17 @@ function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext 
         {lines.map((l, i) => (
           <li key={l.label} className={cn("font-bk-display", d.item)}>
             {props.style === "cells" && <b aria-hidden="true">{(i + 1) * 10}</b>}
-            {props.style === "lines" && <span className="min-w-0 text-balance">{l.label}</span>}
+            {props.style === "lines" && (
+              <span data-i18n-field={l.field} className="min-w-0 text-balance">
+                {l.label}
+              </span>
+            )}
             {l.icon && <Emblem name={l.icon} weight={d.weight} className={cn("shrink-0", d.emblem)} />}
-            {props.style !== "lines" && <span className={cn("min-w-0 text-balance", props.style === "sign" ? !l.icon && "row-span-full" : "flex-1 lg:flex-none")}>{l.label}</span>}
+            {props.style !== "lines" && (
+              <span data-i18n-field={l.field} className={cn("min-w-0 text-balance", props.style === "sign" ? !l.icon && "row-span-full" : "flex-1 lg:flex-none")}>
+                {l.label}
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -141,6 +158,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "category", "cart", "about"],
   schema,
   defaultProps,
+  promiseFields: { "promises[].label_i18n": { kind: "label" } },
   render: ShopPromises,
 };
 

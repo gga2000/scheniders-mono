@@ -23,7 +23,7 @@ import {
     type PromiseCopySection,
     type ShippedCopy,
 } from "@scheniders/sections/helpers/promise-copy";
-import { isDoorCheckText, SEEDED_DELIVERY_CARD_HOURS } from "@scheniders/shared/service-promises";
+import { isDeliveryTimeLabel, isDoorCheckText, SEEDED_DELIVERY_CARD_HOURS } from "@scheniders/shared/service-promises";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { PAGE_TEMPLATES } from "@/lib/page-templates";
 import { baseAsShown, getManifestEntry } from "@/lib/sections-manifest";
@@ -305,6 +305,20 @@ describe("what a store seeded today promises", () => {
             };
             check(section.base, false);
         }
+    });
+
+    it("the door check and the delivery time only in a field its section reads by the shop's settings", () => {
+        const said = new Set<string>();
+        for (const { section } of SEEDED) {
+            const texts = new Set<string>();
+            textsIn(section.base, "", texts);
+            for (const entry of texts) {
+                const [field = "", , text = ""] = entry.split("|");
+                if (!isDoorCheckText(text) && !isDeliveryTimeLabel(text)) continue;
+                if (!getManifestEntry(section.type)?.promiseFields?.[field]) said.add(`${section.type} ${field}: «${text}»`);
+            }
+        }
+        expect([...said]).toEqual([]);
     });
 });
 
