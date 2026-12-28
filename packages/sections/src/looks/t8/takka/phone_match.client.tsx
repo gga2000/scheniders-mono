@@ -8,15 +8,21 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { Name } from "../name";
 import { say } from "../say";
 import { TAKKA, titleLeading, titleType } from "../title";
 import type { Model } from "./models";
 import { TONE_CSS } from "./tones";
 
 export interface PhoneApp extends Model {
-  name: string;
-  products: SlimProduct[];
+  /** How many covers fit it. */
+  count: number;
+  /** The first of them, by their place in the list of covers. */
+  covers: number[];
 }
+
+/** What the phone's screen shows of a cover. */
+export type Fitting = Pick<SlimProduct, "id" | "href" | "name" | "price" | "image">;
 
 /** The photo is placed by its phone: `--w` is the photo's width, and the
  *  screen is these parts of it. The tall photo is for phones, the wide one
@@ -43,6 +49,7 @@ export function PhoneMatchClient({
   heading,
   body,
   apps,
+  covers,
   other,
   whatsapp,
   locale,
@@ -50,19 +57,21 @@ export function PhoneMatchClient({
   heading: string;
   body: string;
   apps: PhoneApp[];
+  covers: Fitting[];
   other: string;
   whatsapp: string;
   locale: LocaleCode;
 }) {
-  const [open, setOpen] = useState<{ app: PhoneApp; from: string } | null>(null);
+  const [tapped, setTapped] = useState<{ name: string; from: string } | null>(null);
+  const app = apps.find(({ name }) => name === tapped?.name);
   const rtl = readsRtl(locale);
   const ask = (name: string) =>
     whatsapp
       ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(name ? say(locale, `مرحبا، عدكم كفر يركب على ${name}؟`, `Hi, do you have a cover for ${name}?`, `سڵاو، کەڤەرتان هەیە بۆ ${name}؟`) : say(locale, "مرحبا، موبايلي مو بالقائمة. نوعه: ", "Hi, my phone is not on your list. It is: ", "سڵاو، مۆبایلەکەم لە لیستەکەدا نییە. جۆرەکەی: "))}`
       : "";
-  const title = open?.app.name ?? heading;
-  const count = open?.app.products.length ?? 0;
-  const line = !open ? body : count > 0 ? say(locale, `${formatPieces(count, locale)} تركب عليه`, `${formatPieces(count, locale)} for it`, `${formatPieces(count, locale)} لێی دێت`) : "";
+  const title = app?.name ?? heading;
+  const count = app?.count ?? 0;
+  const line = !app ? body : count > 0 ? say(locale, `${formatPieces(count, locale)} تركب عليه`, `${formatPieces(count, locale)} for it`, `${formatPieces(count, locale)} لێی دێت`) : "";
 
   return (
     <section data-phone-match="" className="relative overflow-hidden bg-bk-surface text-[var(--tk-ink,var(--bk-ink))]">
@@ -73,8 +82,8 @@ export function PhoneMatchClient({
             <ScenePhoto src="/example-products/looks/t8_takka/hand.webp" wide="/example-products/looks/t8_takka/hand-wide.webp" />
           </div>
           <div className="match-screen absolute overflow-hidden bg-[linear-gradient(165deg,var(--tk-light,#ff9dc0),var(--bk-surface-alt)_70%)]">
-            <Home apps={apps} other={other} ask={ask("")} away={open !== null} onOpen={(app, from) => setOpen({ app, from })} locale={locale} />
-            {open && <AppPage key={open.app.name} app={open.app} from={open.from} ask={ask(open.app.name)} onClose={() => setOpen(null)} locale={locale} />}
+            <Home apps={apps} other={other} ask={ask("")} away={app !== undefined} onOpen={(name, from) => setTapped({ name, from })} locale={locale} />
+            {app && tapped && <AppPage app={app} covers={app.covers.map((i) => covers[i])} from={tapped.from} ask={ask(app.name)} onClose={() => setTapped(null)} locale={locale} />}
           </div>
         </div>
         <div
@@ -103,7 +112,7 @@ const TILE_OF: Record<string, string> = {
 };
 const tileOf = (maker: string) => TILE_OF[maker] ?? "bg-[var(--tk-deep,#c9376f)] text-[#fff5f9]";
 
-function Home({ apps, other, ask, away, onOpen, locale }: { apps: PhoneApp[]; other: string; ask: string; away: boolean; onOpen: (app: PhoneApp, from: string) => void; locale: LocaleCode }) {
+function Home({ apps, other, ask, away, onOpen, locale }: { apps: PhoneApp[]; other: string; ask: string; away: boolean; onOpen: (name: string, from: string) => void; locale: LocaleCode }) {
   const rtl = readsRtl(locale);
   return (
     <div inert={away} className={cn("match-home absolute inset-0 flex flex-col px-[7cqw] pb-[6cqw] pt-[15cqw]", away && "scale-90 opacity-0")}>
@@ -118,7 +127,7 @@ function Home({ apps, other, ask, away, onOpen, locale }: { apps: PhoneApp[]; ot
               onClick={(e) => {
                 const screen = e.currentTarget.closest(".match-screen")?.getBoundingClientRect();
                 const icon = e.currentTarget.getBoundingClientRect();
-                onOpen(app, screen ? `${(((icon.left + icon.width / 2 - screen.left) / screen.width) * 100).toFixed(1)}% ${(((icon.top + icon.width / 2 - screen.top) / screen.height) * 100).toFixed(1)}%` : "50% 50%");
+                onOpen(app.name, screen ? `${(((icon.left + icon.width / 2 - screen.left) / screen.width) * 100).toFixed(1)}% ${(((icon.top + icon.width / 2 - screen.top) / screen.height) * 100).toFixed(1)}%` : "50% 50%");
               }}
             >
               <span className={cn(TILE, tileOf(app.maker))}>
@@ -142,8 +151,11 @@ function Home({ apps, other, ask, away, onOpen, locale }: { apps: PhoneApp[]; ot
   );
 }
 
-function AppPage({ app, from, ask, onClose, locale }: { app: PhoneApp; from: string; ask: string; onClose: () => void; locale: LocaleCode }) {
+const WAY_ON = cn("flex min-h-12 items-center gap-2 rounded-full bg-bk-primary px-5 text-[6cqw] font-bold text-bk-on-primary", PRESSABLE);
+
+function AppPage({ app, covers, from, ask, onClose, locale }: { app: PhoneApp; covers: Fitting[]; from: string; ask: string; onClose: () => void; locale: LocaleCode }) {
   const rtl = readsRtl(locale);
+  const all = say(locale, "شوف كل شي عدنا", "See everything", "هەمووی ببینە");
   return (
     <div className="match-app absolute inset-0 flex flex-col overflow-hidden bg-bk-surface-alt" style={{ "--from": from } as CSSProperties}>
       <div className={cn("flex min-h-[21cqw] items-center gap-[1cqw] px-[3cqw] pt-[3cqw]", rtl && "flex-row-reverse")}>
@@ -152,28 +164,35 @@ function AppPage({ app, from, ask, onClose, locale }: { app: PhoneApp; from: str
         </button>
         <span className="min-w-0 truncate text-[7cqw] font-bold [direction:ltr]">{app.name}</span>
       </div>
-      {app.products.length > 0 ? (
+      {covers.length > 0 ? (
         <ul className={cn("hide-scrollbar grid flex-1 grid-cols-2 content-start gap-x-[3.5cqw] gap-y-[5cqw] overflow-y-auto px-[5cqw] pb-[8cqw]", rtl && "[direction:rtl]")}>
-          {app.products.map((p) => (
+          {covers.map((p) => (
             <li key={p.id} className="[direction:ltr]">
               <StoreLink href={p.href} className={cn("block", rtl ? "text-right" : "text-left", PRESSABLE)}>
                 <span className="relative block aspect-[4/5] overflow-hidden rounded-[7cqw] bg-bk-surface">
                   {p.image && <FillPhoto src={p.image} sizes="180px" />}
                 </span>
-                <span className="mt-[2cqw] line-clamp-2 text-[5.6cqw] font-semibold leading-tight">{p.name}</span>
+                <Name locale={locale} className="mt-[2cqw] [--lines:2] text-[5.6cqw] font-semibold leading-tight">{p.name}</Name>
                 <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[7.6cqw] font-extrabold leading-tight" />
               </StoreLink>
             </li>
           ))}
+          {app.count > covers.length && (
+            <li className="col-span-2 flex justify-center">
+              <StoreLink href="/products" className={WAY_ON}>{all}</StoreLink>
+            </li>
+          )}
         </ul>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-[6cqw] px-[8cqw] pb-[16cqw] text-center">
-          <p className="text-balance font-bk-display text-[10cqw] font-extrabold leading-[1.25]">{say(locale, "هسه ماكو إله كفر", "Nothing for it right now", "ئێستا کەڤەری نییە")}</p>
-          {ask && (
-            <a href={ask} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-12 items-center gap-2 rounded-full bg-bk-primary px-5 text-[6cqw] font-bold text-bk-on-primary", PRESSABLE)}>
+          <p className="text-balance font-bk-display text-[10cqw] font-extrabold leading-[1.25]">{say(locale, "ما لكينا كفره هنا", "We found no cover for it here", "لێرە کەڤەرمان بۆی نەدۆزییەوە")}</p>
+          {ask ? (
+            <a href={ask} target="_blank" rel="noopener noreferrer" className={WAY_ON}>
               <WhatsAppIcon className="h-5 w-5" />
               {say(locale, "اسألنا عنه", "Ask us about it", "لێمان بپرسە")}
             </a>
+          ) : (
+            <StoreLink href="/products" className={WAY_ON}>{all}</StoreLink>
           )}
         </div>
       )}

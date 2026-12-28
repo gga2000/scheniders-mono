@@ -9,13 +9,15 @@ import { Wordmark, type LookHeaderState } from "../t3/chrome.client";
  *  names should be fitted on a computer too gives `--room` there. */
 const ROOM = "var(--room, 50vw)";
 
-export function ShopName({ h, className }: { h: LookHeaderState; className?: string }) {
+/** `cut` is the class that cuts a name that still does not fit; without one it
+ *  is `truncate`. */
+export function ShopName({ h, className, cut }: { h: LookHeaderState; className?: string; cut?: string }) {
   const letters = Math.max(h.wordmark.length, 1);
   const arabic = /\p{Script=Arabic}/u.test(h.wordmark);
   return (
     <div className={cn("min-w-0 max-w-[52vw] [direction:ltr] lg:max-w-[30vw]", className)}>
       <div style={{ fontSize: `min(1em, max(1.05rem, calc(${ROOM} / ${(letters * 0.56).toFixed(2)})))` }}>
-        <Wordmark h={h} className={arabic ? "[&>span]:[direction:rtl]" : undefined} />
+        <Wordmark h={h} className={arabic ? "[&>span]:[direction:rtl]" : undefined} nameClassName={cut} />
       </div>
     </div>
   );

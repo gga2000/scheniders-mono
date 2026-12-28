@@ -45,8 +45,31 @@ describe("the sums on the notes", () => {
     expect(html.indexOf("15,000")).toBeLessThan(html.indexOf("30,000"));
   });
 
-  it("a row the shop has not filled yet is not a note of nothing", () => {
-    expect(draw("feed_note", 4, { props: { sums: [0] } })).toBe(draw("feed_note", 4));
+});
+
+describe("a row just added in the editor", () => {
+  // It is empty until the shop fills it, and the store shows nothing of it.
+  const word = { ar: "كلمة" };
+  it.each([
+    ["cover_spin", "covers", { big_word_i18n: {}, image_url: "", tone: "pink", product_ids: [] }],
+    ["phone_match", "phone_models", ""],
+    ["laptop_open", "folders", { kind: "study", label_i18n: {}, product_ids: [] }],
+    ["laptop_inside", "parts", { part: "shell", name_i18n: {}, text_i18n: {} }],
+    ["sound_up", "bands", { kind: "quiet", word_i18n: {}, product_ids: [] }],
+    ["how_long", "devices", { device: "fridge", name_i18n: {}, watts: 1 }],
+    ["how_long", "devices", { device: "tv", name_i18n: word, watts: 1 }],
+    ["how_long", "batteries", { kind: "bank", name_i18n: {}, wh: 1, max_watts: 1, product_ids: [] }],
+    ["feed_note", "sums", 0],
+  ])("%s: %s", (type, list, fresh) => {
+    const own = (t8Sections.find((s) => s.type === type)?.defaultProps as Record<string, unknown[]>)[list].slice(0, 2);
+    expect(draw(type, 4, { props: { [list]: [...own, fresh] } })).toBe(draw(type, 4, { props: { [list]: own } }));
+  });
+});
+
+describe("a big shop", () => {
+  // A home page loads 24 products, and 150 for a part that needs the whole shop.
+  it.each(["cover_spin", "phone_match", "laptop_open", "sound_up", "quiet_street", "how_long", "feed_note"])("%s, which finds products by what they are, is given all of them", (type) => {
+    expect(t8Sections.find((s) => s.type === type)?.needsFullCatalogue).toBe(true);
   });
 });
 

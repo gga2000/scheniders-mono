@@ -7,6 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { Name } from "../name";
 import { say } from "../say";
 import { quiet } from "../motion";
 import { MADA, titleLeading, titleType } from "../title";
@@ -185,7 +186,7 @@ export function FeedNoteClient({ heading, screen, notes, locale }: { heading: st
                       </span>
                       <span className="feed-words mt-2 block text-start lg:mt-2.5">
                         <LookPrice product={{ price: p.price, compare_at_price: null }} locale={locale} className="font-bk-display text-[1.12rem] font-black leading-none lg:text-[1.4rem]" />
-                        <span className="mt-1 line-clamp-2 text-[.78rem] font-semibold leading-snug lg:text-base lg:leading-snug">{p.name}</span>
+                        <Name locale={locale} className="mt-1 [--lines:2] text-[.78rem] font-semibold leading-snug lg:text-base lg:leading-snug">{p.name}</Name>
                       </span>
                     </StoreLink>
                   ))

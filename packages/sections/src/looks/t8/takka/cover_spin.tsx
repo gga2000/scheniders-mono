@@ -17,7 +17,8 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { picksFrom } from "../../../helpers/picked-products";
 import { slim } from "../../t3/shared";
-import { findFor } from "../../t6/find";
+import { finished } from "../../t7/finished";
+import { findNamed, named } from "../find";
 import type { Cover } from "./cover_spin.client";
 import { CoverSpinClient } from "./cover_spin.lazy";
 import { TONES } from "./tone-names";
@@ -63,15 +64,14 @@ const defaultProps: Props = {
 
 export function resolveCovers(props: Props, ctx: SectionRenderContext): Cover[] {
   const locale = ctx.runtime.locale;
-  return props.covers.flatMap((c) => {
-    if (!c.image_url) return [];
-    const words = Object.values(c.big_word_i18n).filter((w): w is string => typeof w === "string" && w.trim() !== "");
-    const found = findFor(ctx, { ids: c.product_ids, words, limit: 1, least: 1 });
+  return finished(props.covers, (c) => c.image_url !== "", defaultProps.covers).map((c) => {
+    const words = Object.values(c.big_word_i18n).filter((word) => typeof word === "string");
+    const [sold] = findNamed(ctx, c.product_ids, named(...words));
     return {
       word: resolveI18n(c.big_word_i18n, locale),
       image: c.image_url,
       tone: c.tone,
-      product: found.sure && found.products[0] ? slim(found.products[0]) : null,
+      product: sold ? slim(sold) : null,
     };
   });
 }
@@ -101,6 +101,8 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/cover_spin.svg",
   valid_on: ["home"],
+  // It looks through the whole shop, not the home page's first few.
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("covers", "product_ids"),

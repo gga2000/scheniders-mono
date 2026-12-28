@@ -32,6 +32,47 @@ describe("how loud people want it", () => {
     expect(read(shop("كيبل", "شاحن"))).toEqual(BANDS.map(() => null));
   });
 
+  // What stands under each word when it is all the shop has.
+  it.each([
+    ["سماعة راس بلوتوث عازلة للضوضاء Sony WH-1000XM5", "quiet alone"],
+    ["سماعات Anker Soundcore Q30 ANC", "quiet alone"],
+    ["JBL Tune 230NC TWS", "quiet alone"],
+    ["سماعة راس بعزل صوت", "quiet alone"],
+    ["سماعة JBL Tune 520BT", "alone"],
+    ["سماعة أذن سلك 3.5mm", "alone"],
+    ["TWS Earbuds with Charging Case", "alone"],
+    ["سماعة بلاي ستيشن 5 Pulse 3D", "quiet alone"],
+    ["سماعة بلوتوث سباحة عازلة للماء", "alone"],
+    ["سبيكر JBL Go 4 عازل للماء", "room"],
+    ["Speaker with SD card slot", "room"],
+    ["سماعات كمبيوتر 2.0 USB", "room"],
+    ["سبيكر حفلات JBL PartyBox 110", "crowd"],
+    ["سماعة حفلات 1000 واط بعجلات", "crowd"],
+    ["سپیکەری گەورە بۆ ئاهەنگ", "crowd"],
+    ["سماعات سيارة 6.5 انج Kenwood", "street"],
+    ["صب ووفر سيارة 12 انج Pioneer", "street"],
+    ["ساوندبار 2.1 مع صب ووفر لاسلكي", "room street"],
+    // Not one of them: what goes with it, and what only sounds like it.
+    ["كفر ايربودز برو سيليكون", ""],
+    ["AirPods Pro 2 silicone case", ""],
+    ["Headphone stand aluminium", ""],
+    ["كيبل سماعة AUX متر", ""],
+    ["SanDisk SD Card 64GB", ""],
+    ["حامل موبايل للسيارة مغناطيسي", ""],
+    ["شريط عازل كهربائي اسود", ""],
+    ["مكبر شاشة الموبايل", ""],
+    ["Low noise PC fan 120mm", ""],
+    ["سماعة باب انتركم فيديو", ""],
+    ["شاشة مكتبية مع سماعات", ""],
+  ])("%s: %s", (name, words) => {
+    const under = read(shop(name)).flatMap((found, i) => (found ? BANDS[i].kind : []));
+    expect(under.join(" ")).toBe(words);
+  });
+
+  it("headphones that shut noise out come before others that only might", () => {
+    expect(read(shop("سماعة راس سلك", "سماعة راس ANC"))[0]).toBe("سماعة راس ANC");
+  });
+
   it("the shop's own pick wins", () => {
     const own = BANDS.map((b, i) => (i === 2 ? { ...b, product_ids: ["كيبل"] } : b));
     expect(read(shop("سبيكر صغير", "كيبل"), own)[2]).toBe("كيبل");

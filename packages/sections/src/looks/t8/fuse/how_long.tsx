@@ -9,13 +9,14 @@
 // =====================================================================
 
 import { z } from "zod";
-import { resolveI18n } from "@scheniders/shared";
+import { resolveI18n, type I18nString } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
+import { picksFrom } from "../../../helpers/picked-products";
 import { slim, type SlimProduct } from "../../t3/shared";
-import { findFor } from "../../t6/find";
+import { finished } from "../../t7/finished";
+import { findNamed, named, type Says } from "../find";
 import { HowLongClient } from "./how_long.lazy";
 import { sameSize } from "./sizes";
 
@@ -67,30 +68,32 @@ const defaultProps: Props = {
   note_i18n: { ar: "حساب تقريبي، ويختلف حسب واط أجهزتك.", en: "An estimate. It depends on your own devices.", ku: "ژمارەیەکی نزیکەییە." },
 };
 
-const WORDS: Record<(typeof KINDS)[number], readonly string[]> = {
-  bank: ["باور بانك", "باوربانك", "باور بنك", "power bank", "powerbank"],
-  station: ["محطة طاقة", "محطة", "power station", "ecoflow", "jackery", "bluetti"],
-  battery: ["انفرتر", "إنفرتر", "ليثيوم", "بطارية", "inverter", "lithium", "battery"],
+const SAYS: Record<(typeof KINDS)[number], Says> = {
+  bank: named("باور بانك", "باوربانك", "باور بنك", "بور بانك", "power bank", "powerbank", "پاوەر بانک", "پاوەربانک"),
+  station: named("محطة", "power station", "ecoflow", "jackery", "bluetti", "وێستگە"),
+  battery: named("انفرتر", "عاكسة", "ليثيوم", "بطارية", "inverter", "lithium", "battery", "ئینڤێرتەر", "پاتری"),
 };
 
 /** The product a battery is: the merchant's pick, else one of its kind whose
  *  name states the same size, or the hours said would not be its hours. */
 function productOf({ kind, name_i18n, product_ids }: Props["batteries"][number], ctx: SectionRenderContext): SlimProduct | null {
-  const words = Object.values(name_i18n).filter((name) => typeof name === "string");
-  const same = findFor(ctx, { ids: [], words: WORDS[kind], limit: ctx.products.length, least: 1 });
-  const found = pickedProducts(product_ids, ctx)[0] ?? (same.sure ? same.products.find((p) => words.some((name) => sameSize(p.name, name))) : undefined);
+  const own = Object.values(name_i18n).filter((name) => typeof name === "string");
+  const [found] = findNamed(ctx, product_ids, (name) => SAYS[kind](name) && own.some((battery) => sameSize(name, battery)));
   return found ? slim(found) : null;
 }
 
 function HowLongRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
+  const isNamed = (row: { name_i18n: I18nString }) => resolveI18n(row.name_i18n, locale) !== "";
+  const devices = finished(props.devices, isNamed, defaultProps.devices);
   return (
     <HowLongClient
       heading={resolveI18n(props.heading_i18n, locale)}
       body={resolveI18n(props.body_i18n, locale)}
       note={resolveI18n(props.note_i18n, locale)}
-      devices={props.devices.map((d) => ({ device: d.device, name: resolveI18n(d.name_i18n, locale), watts: d.watts }))}
-      batteries={props.batteries.map((b) => ({ name: resolveI18n(b.name_i18n, locale), wh: b.wh, max_watts: b.max_watts, product: productOf(b, ctx) }))}
+      // Each stands at its own place in the room, once.
+      devices={devices.filter((d, i) => devices.findIndex(({ device }) => device === d.device) === i).map((d) => ({ device: d.device, name: resolveI18n(d.name_i18n, locale), watts: d.watts }))}
+      batteries={finished(props.batteries, isNamed, defaultProps.batteries).map((b) => ({ name: resolveI18n(b.name_i18n, locale), wh: b.wh, max_watts: b.max_watts, product: productOf(b, ctx) }))}
       locale={locale}
     />
   );
@@ -106,6 +109,8 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/how_long.svg",
   valid_on: ["home", "category", "about", "faq"],
+  // It looks through the whole shop, not the home page's first few.
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("batteries", "product_ids"),

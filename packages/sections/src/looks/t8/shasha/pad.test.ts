@@ -56,6 +56,18 @@ describe("the trackpad", () => {
     expect(used).toHaveBeenCalledOnce();
   });
 
+  it("puts the arrow away for a finger on the screen itself, and back for the trackpad and the mouse", () => {
+    const { screen, arrow } = desk();
+    const pad = makePad(() => ({ screen, arrow }), vi.fn());
+    pad.over({ ...on(70, 70, 0), pointerType: "touch" });
+    expect(arrow.style.opacity).toBe("0");
+    pad.onPointerDown(on(225, 454, 1000));
+    expect(arrow.style.opacity).toBe("");
+    pad.over({ ...on(70, 70, 0), pointerType: "touch" });
+    pad.over({ ...on(80, 70, 0), pointerType: "mouse" });
+    expect(arrow.style.opacity).toBe("");
+  });
+
   it("presses nothing when the finger is taken from it", () => {
     const { screen, arrow, pressed } = desk();
     const pad = makePad(() => ({ screen, arrow }), vi.fn());

@@ -41,11 +41,14 @@ const defaultProps: Props = {
 
 function PressDropRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
+  const products = chooseProducts(props.product_ids, ctx, MOST).filter((p) => p.image_url).map(slim);
   return (
     <PressDropClient
+      // Other products picked in the editor: the machine is filled anew.
+      key={products.map((p) => p.id).join()}
       heading={resolveI18n(props.heading_i18n, locale)}
       screen={resolveI18n(props.screen_i18n, locale)}
-      products={chooseProducts(props.product_ids, ctx, MOST).filter((p) => p.image_url).map(slim)}
+      products={products}
       button={props.button_href ? { label: resolveI18n(props.button_label_i18n, locale), href: props.button_href } : null}
       locale={locale}
     />

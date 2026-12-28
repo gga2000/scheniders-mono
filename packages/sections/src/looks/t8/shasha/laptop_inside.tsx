@@ -74,8 +74,8 @@ function LaptopInsideRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
       heading={resolveI18n(props.heading_i18n, locale)}
       body={resolveI18n(props.body_i18n, locale)}
       parts={LAYERS.flatMap((layer) => {
-        const said = props.parts.find((p) => p.part === layer);
-        return said ? [{ layer, name: resolveI18n(said.name_i18n, locale), text: resolveI18n(said.text_i18n, locale) }] : [];
+        const said = props.parts.map((p) => ({ layer: p.part, name: resolveI18n(p.name_i18n, locale), text: resolveI18n(p.text_i18n, locale) })).find((p) => p.layer === layer && p.name !== "");
+        return said ?? [];
       })}
       locale={locale}
     />

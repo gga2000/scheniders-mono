@@ -18,7 +18,9 @@ export const around = (i: number, n: number) => ((i % n) + n) % n;
 export interface Spin {
   /** Draws once and shows, a moment later, that the phone turns. */
   start: () => () => void;
-  /** Turn once and come back in this cover. */
+  /** Draws it where it stands: in the editor its covers change under it. */
+  refresh: () => void;
+  /** Turn once and come back in this cover, also when it has it on already. */
   wear: (cover: number) => void;
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
@@ -28,7 +30,7 @@ export interface Spin {
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
 }
 
-export function makeSpin(count: number, draw: (angle: number, cover: number) => void, onCover: (cover: number) => void): Spin {
+export function makeSpin(count: () => number, draw: (angle: number, cover: number) => void, onCover: (cover: number) => void): Spin {
   let angle = 0;
   let speed = 0;
   let turn = 0;
@@ -43,7 +45,7 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
     // Past half a turn the back is out of sight: the next cover goes on.
     const now = Math.round(angle / TURN);
     if (now !== turn) {
-      cover = next ?? around(cover + (now > turn ? 1 : -1), count);
+      cover = next ?? around(cover + (now > turn ? 1 : -1), count());
       next = null;
       turn = now;
       onCover(cover);
@@ -79,7 +81,8 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
 
   const wear = (chosen: number) => {
     touched = true;
-    if (chosen === cover && next === null) return;
+    // On its way back in it: the second of two quick taps.
+    if (chosen === cover && next === null && angle !== turn * TURN) return;
     next = chosen;
     navigator.vibrate?.(8);
     speed = Math.max(speed, 520);
@@ -107,6 +110,13 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
         clearTimeout(hint);
         cancelAnimationFrame(frame);
       };
+    },
+    refresh: () => {
+      if (cover >= count()) {
+        cover = 0;
+        onCover(cover);
+      }
+      draw(angle, cover);
     },
     wear,
     onPointerDown: (e) => {
@@ -155,7 +165,7 @@ export function makeSpin(count: number, draw: (angle: number, cover: number) => 
       const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (by === 0) return;
       e.preventDefault();
-      wear(around(cover + by, count));
+      wear(around(cover + by, count()));
     },
   };
 }

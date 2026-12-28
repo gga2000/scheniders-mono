@@ -10,6 +10,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, type SlimProduct } from "../../t3/shared";
+import { Name } from "../name";
 import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 
@@ -43,7 +44,7 @@ export function NowPlaying({ product: p, button, locale, className }: { product:
       <StoreLink href={p.href} className="play-in flex min-w-0 flex-1 items-center gap-3">
         <span className="play-photo relative h-[3.9rem] w-[3.9rem] shrink-0 overflow-hidden rounded-[1.1rem] bg-bk-surface-alt lg:h-[5.4rem] lg:w-[5.4rem]">{p.image && <FillPhoto src={p.image} sizes="110px" />}</span>
         <span className="min-w-0 flex-1 text-start">
-          <span className="line-clamp-1 text-[.95rem] font-semibold leading-snug lg:line-clamp-2 lg:text-base lg:leading-snug">{p.name}</span>
+          <Name locale={locale} className="text-[.95rem] font-semibold leading-snug lg:[--lines:2] lg:text-base lg:leading-snug">{p.name}</Name>
           <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="play-price font-bk-display text-[1.45rem] font-black leading-tight lg:text-[1.7rem]" />
         </span>
       </StoreLink>

@@ -14,9 +14,10 @@
 // page: on that part the shop's name would lie on the part's own title.
 
 import { skinOf as baseSkin } from "../t6/skin";
+import { NAME_CSS } from "./name";
 import { SHELF_CSS } from "./shelf";
 
-export const skinOf = (opening: string, buttonRadius: string, weight: number) => `${baseSkin(buttonRadius, weight)}${SHELF_CSS}[data-store-root]:has(main>div:first-of-type>[data-section-type]:not([data-section-type=${opening}])) [data-look-header]{position:relative;background:var(--bk-surface);color:var(--bk-ink)}
+export const skinOf = (opening: string, buttonRadius: string, weight: number) => `${baseSkin(buttonRadius, weight)}${SHELF_CSS}${NAME_CSS}[data-store-root]:has(main>div:first-of-type>[data-section-type]:not([data-section-type=${opening}])) [data-look-header]{position:relative;background:var(--bk-surface);color:var(--bk-ink)}
 @media (max-width:1023px){[data-store-root] [data-photo-ask]{aspect-ratio:9/16;max-height:52rem}}
 [data-store-root] [data-photo-ask] h2{font-size:clamp(2.5rem,11vw,3.6rem);line-height:1.2}
 [data-store-root] [data-photo-ask] p{font-size:1.125rem;font-weight:600}

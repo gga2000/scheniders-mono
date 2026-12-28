@@ -14,7 +14,8 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { picksFrom } from "../../../helpers/picked-products";
 import { slim } from "../../t3/shared";
-import { findFor } from "../../t6/find";
+import { findNamed } from "../find";
+import { noiseCancelling } from "./loudness";
 import { QuietStreetClient } from "./quiet_street.lazy";
 
 const schema = z.object({
@@ -34,17 +35,17 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
-const SHUTS_NOISE_OUT = ["عزل", "عازلة", "عازل", "نويز", "noise cancelling", "anc"];
+/** As many as stand in the silence. */
+const MOST = 3;
 
 function QuietStreetRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const found = findFor(ctx, { ids: props.product_ids, words: SHUTS_NOISE_OUT, limit: 3, least: 1 });
   return (
     <QuietStreetClient
       loud={resolveI18n(props.loud_heading_i18n, locale)}
       hush={resolveI18n(props.quiet_heading_i18n, locale)}
       label={resolveI18n(props.switch_label_i18n, locale)}
-      products={found.sure ? found.products.map(slim) : []}
+      products={findNamed(ctx, props.product_ids, noiseCancelling).slice(0, MOST).map(slim)}
       locale={locale}
     />
   );
@@ -60,6 +61,8 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/quiet_street.svg",
   valid_on: ["home", "category", "about"],
+  // It looks through the whole shop, not the home page's first few.
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("product_ids"),

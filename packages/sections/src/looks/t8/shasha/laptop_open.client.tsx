@@ -29,7 +29,7 @@ const CSS = `
 .lap-screen{container-type:inline-size}
 .lap-screen,.lap-point{animation:lap-on 600ms 1250ms ease-out backwards}
 .lap-shade{left:84.375%;top:71.542%;width:15.625%;height:4.347%;animation:lap-shade 1300ms 650ms cubic-bezier(.5,0,.12,1) backwards}
-.lap-arrow{width:clamp(1.9rem,9.5%,4.2rem);transition:scale 160ms}
+.lap-arrow{width:clamp(1.9rem,9.5%,4.2rem);transition:opacity 160ms}
 .lap-hint{animation:lap-hint 900ms 2300ms ease-in-out infinite alternate}
 @keyframes lap-open{from{transform:rotateX(-88deg)}to{transform:none}}
 @keyframes lap-on{from{opacity:0}}

@@ -43,6 +43,7 @@ function FeedNoteRender({ props, ctx }: { props: Props; ctx: SectionRenderContex
   const sums = own.length > 0 ? own : sumsFor(products.map((p) => p.price));
   return (
     <FeedNoteClient
+      key={sums.join()}
       heading={resolveI18n(props.heading_i18n, locale)}
       screen={resolveI18n(props.screen_i18n, locale)}
       notes={sums.map((sum) => ({ sum, products: within(products, sum, MOST).map(slim) }))}
@@ -61,6 +62,8 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/feed_note.svg",
   valid_on: ["home", "category", "about", "faq"],
+  // It looks through the whole shop, not the home page's first few.
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: FeedNoteRender,

@@ -174,6 +174,22 @@ async function groundOf(picture) {
 
 const grounds = existsSync(GROUNDS) ? JSON.parse(readFileSync(GROUNDS, "utf8")) : {};
 
+/** Runs in the page before its own scripts: the date stands still at `at`.
+ *  Playwright's own clock also empties the page's list of loaded files, and
+ *  the store waits for that list before it brings its letters in
+ *  (lib/brand-font-release.ts): every small text came out in another font. */
+function stopTheDate(at) {
+    const Running = Date;
+    globalThis.Date = class extends Running {
+        constructor(...given) {
+            super(...(given.length > 0 ? given : [at]));
+        }
+        static now() {
+            return at;
+        }
+    };
+}
+
 /** Opens the look's preview shop in a window of its own and hands the page to
  *  `take`. Fails when the page or one of its photos did. */
 async function visit(browser, port, look, window, take) {
@@ -188,7 +204,7 @@ async function visit(browser, port, look, window, take) {
         ...window,
     });
     try {
-        await context.clock.setFixedTime(MORNING);
+        await context.addInitScript(stopTheDate, MORNING.getTime());
         const page = await context.newPage();
         const problems = new Set();
         page.on("pageerror", (error) => problems.add(error.message));

@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { Jump, placesOf, Track, useGallery, type FrameProps } from "../gallery";
+import { Name } from "../name";
 
 export function WindowFrame(p: FrameProps) {
   const g = useGallery(p);
@@ -17,7 +18,7 @@ export function WindowFrame(p: FrameProps) {
   useEffect(() => {
     const el = strip.current;
     const small = el?.children[g.at]?.getBoundingClientRect();
-    if (!el || !small) return;
+    if (!el || !small || (el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)) return;
     const box = el.getBoundingClientRect();
     el.scrollBy({ left: small.left + small.width / 2 - box.left - box.width / 2, top: small.top + small.height / 2 - box.top - box.height / 2, behavior: "smooth" });
   }, [g.at]);
@@ -31,7 +32,7 @@ export function WindowFrame(p: FrameProps) {
               <span key={o} className="h-3 w-3 rounded-full bg-current lg:h-4 lg:w-4" style={{ opacity: o }} />
             ))}
           </span>
-          <span dir="auto" className={cn("min-w-0 flex-1 truncate text-sm font-bold lg:text-lg", rtl ? "text-right" : "text-left")}>{p.name}</span>
+          <Name locale={p.locale} className="min-w-0 flex-1 text-sm font-bold lg:text-lg">{p.name}</Name>
           {g.list.length > 1 && (
             <span className="text-sm font-bold tabular-nums [direction:ltr] lg:text-lg">
               {g.at + 1} / {g.list.length}

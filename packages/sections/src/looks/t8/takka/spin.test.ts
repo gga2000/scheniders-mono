@@ -23,7 +23,7 @@ afterEach(() => {
 
 function phone(covers = 5) {
   const seen = { angle: 0, worn: [] as number[] };
-  const spin = makeSpin(covers, (angle) => (seen.angle = angle), (cover) => seen.worn.push(cover));
+  const spin = makeSpin(() => covers, (angle) => (seen.angle = angle), (cover) => seen.worn.push(cover));
   return { spin, seen };
 }
 
@@ -34,6 +34,33 @@ describe("turning the phone", () => {
     spin.onPointerUp();
     vi.advanceTimersByTime(4000);
     expect(seen).toEqual({ angle: 360, worn: [1] });
+  });
+
+  it("a tap on the sample it wears turns it once and brings it back the same", () => {
+    const { spin, seen } = phone();
+    spin.wear(0);
+    vi.advanceTimersByTime(4000);
+    expect(seen).toEqual({ angle: 360, worn: [0] });
+  });
+
+  it("two quick taps on a sample are one turn", () => {
+    const { spin, seen } = phone();
+    spin.wear(3);
+    while (seen.worn.length === 0) vi.advanceTimersByTime(16);
+    spin.wear(3);
+    vi.advanceTimersByTime(4000);
+    expect(seen).toEqual({ angle: 360, worn: [3] });
+  });
+
+  it("goes back to its first cover when the one it wears is taken away", () => {
+    let covers = 5;
+    const worn: number[] = [];
+    const spin = makeSpin(() => covers, () => {}, (cover) => worn.push(cover));
+    spin.wear(4);
+    vi.advanceTimersByTime(4000);
+    covers = 4;
+    spin.refresh();
+    expect(worn).toEqual([4, 0]);
   });
 
   it("keeps its cover when the page takes the finger to scroll", () => {

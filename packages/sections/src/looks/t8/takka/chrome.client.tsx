@@ -27,7 +27,7 @@ export function TakkaHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
         </div>
-        <ShopName h={h} className="text-2xl font-extrabold lg:text-4xl" />
+        <ShopName h={h} className="text-2xl font-extrabold lg:text-4xl" cut="t8-name text-center" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[var(--tk-ink,var(--bk-ink))] text-[var(--tk-light,var(--bk-surface))]" : undefined} />}

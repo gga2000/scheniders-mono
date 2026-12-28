@@ -7,6 +7,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { Name } from "../name";
 import { say } from "../say";
 import { RUBIK, titleLeading, titleType } from "../title";
 import type { Device } from "./how_long";
@@ -102,8 +103,8 @@ export function HowLongClient({ heading, body, note, devices, batteries, locale 
         </div>
 
         <div aria-live="polite" className={cn("relative mx-auto grid max-w-[92rem] gap-2.5 px-3 pb-4 lg:gap-6 lg:px-12 lg:pb-8", batteries.length === 3 ? "lg:grid-cols-3" : batteries.length === 2 && "lg:grid-cols-2", rtl && "[direction:rtl]")}>
-          {batteries.map((b) => (
-            <BatteryRow key={b.name} battery={b} watts={watts} locale={locale} />
+          {batteries.map((b, i) => (
+            <BatteryRow key={i} battery={b} watts={watts} locale={locale} />
           ))}
         </div>
         <p className={cn("mx-auto max-w-[92rem] px-5 pb-12 text-sm opacity-80 lg:px-12 lg:pb-16 lg:text-lg", rtl ? "text-right [direction:rtl]" : "text-left")}>
@@ -124,7 +125,7 @@ function BatteryRow({ battery: b, watts, locale }: { battery: Battery; watts: nu
       <span aria-hidden="true" className="room-fill absolute inset-y-0 start-0 bg-[#ffcb1f]" style={{ width: `${hours === null ? 0 : Math.max(5, Math.min(100, (hours / FULL) * 100))}%` }} />
       <span className="absolute inset-0 flex items-center justify-between gap-3 px-4 mix-blend-difference lg:px-6">
         <span className="min-w-0 text-[#ffcb1f]">
-          <span className="line-clamp-1 text-[1rem] font-bold leading-snug lg:line-clamp-2 lg:text-lg lg:leading-tight">{b.name}</span>
+          <Name locale={locale} className="text-[1rem] font-bold leading-snug lg:[--lines:2] lg:text-lg lg:leading-tight">{b.name}</Name>
           {b.product && (
             <>
               <span className="sr-only">{b.product.name}</span>

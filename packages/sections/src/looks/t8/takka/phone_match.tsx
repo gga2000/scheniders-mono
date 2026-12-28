@@ -4,8 +4,9 @@
 // «شنو موبايلك؟»: a hand holds a phone, and the apps on it are the phones
 // people own. The shopper taps theirs, it opens like an app, and inside are
 // the covers that fit it. The phones come from the options the covers are
-// really sold in, and the merchant can name more. A phone with nothing for
-// it says so and leads to a question on WhatsApp.
+// really sold in and from their names, and the merchant can name more. Where
+// nothing was found for a phone the shopper is led on: to a question on
+// WhatsApp, else to everything the shop has.
 // =====================================================================
 
 import { z } from "zod";
@@ -15,8 +16,8 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { chooseProducts, slim } from "../../t3/shared";
-import { modelName, phonesOf } from "./models";
-import type { PhoneApp } from "./phone_match.client";
+import { phonesOf } from "./models";
+import type { Fitting, PhoneApp } from "./phone_match.client";
 import { PhoneMatchClient } from "./phone_match.lazy";
 
 const schema = z.object({
@@ -39,10 +40,20 @@ const defaultProps: Props = {
 
 /** Four rows of three: one screen of apps. */
 const MOST = 12;
+/** The covers inside one phone. After them comes the way to all of them. */
+const IN_PHONE = 12;
 
-export function resolveApps(props: Props, ctx: SectionRenderContext): PhoneApp[] {
-  const buyable = chooseProducts([], ctx, ctx.products.length);
-  return phonesOf(buyable, props.phone_models, MOST).map(({ model, products }) => ({ ...model, name: modelName(model), products: products.slice(0, 8).map(slim) }));
+/** The phones, and once each the covers that stand in any of them. */
+export function resolvePhones(props: Props, ctx: SectionRenderContext): { apps: PhoneApp[]; covers: Fitting[] } {
+  const fits = phonesOf(chooseProducts([], ctx, ctx.products.length), props.phone_models, MOST);
+  const shown = [...new Set(fits.flatMap((fit) => fit.products.slice(0, IN_PHONE)))];
+  return {
+    apps: fits.map(({ model, products }) => ({ ...model, count: products.length, covers: products.slice(0, IN_PHONE).map((p) => shown.indexOf(p)) })),
+    covers: shown.map((p) => {
+      const { id, href, name, price, image } = slim(p);
+      return { id, href, name, price, image };
+    }),
+  };
 }
 
 function PhoneMatchRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -52,7 +63,7 @@ function PhoneMatchRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
     <PhoneMatchClient
       heading={resolveI18n(props.heading_i18n, locale)}
       body={resolveI18n(props.body_i18n, locale)}
-      apps={resolveApps(props, ctx)}
+      {...resolvePhones(props, ctx)}
       other={resolveI18n(props.other_label_i18n, locale)}
       whatsapp={number ? whatsappDigits(number) : ""}
       locale={locale}
@@ -70,6 +81,8 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/phone_match.svg",
   valid_on: ["home", "category", "about"],
+  // It looks through the whole shop, not the home page's first few.
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: PhoneMatchRender,

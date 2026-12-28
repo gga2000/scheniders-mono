@@ -18,7 +18,8 @@ export interface Pad {
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   onPointerUp: (e: PointerEvent<HTMLElement>) => void;
   onPointerCancel: () => void;
-  /** The mouse, or a finger, on the screen itself. */
+  /** The mouse, or a finger, on the screen itself. A finger needs no arrow:
+   *  it goes until the trackpad is used, or it would lie on a price. */
   over: (e: PointerEvent<HTMLElement>) => void;
 }
 
@@ -83,6 +84,11 @@ export function makePad(parts: () => { screen: HTMLElement | null; arrow: HTMLEl
 
   const keep = (v: number) => Math.min(0.985, Math.max(0.015, v));
 
+  const seen = (is: boolean) => {
+    const { arrow } = parts();
+    if (arrow) arrow.style.opacity = is ? "" : "0";
+  };
+
   return {
     start: (after) => {
       show();
@@ -100,6 +106,7 @@ export function makePad(parts: () => { screen: HTMLElement | null; arrow: HTMLEl
     },
     onPointerDown: (e) => {
       take();
+      seen(true);
       e.currentTarget.setPointerCapture(e.pointerId);
       held = { x: e.clientX, y: e.clientY, at: e.timeStamp, far: 0 };
     },
@@ -128,6 +135,7 @@ export function makePad(parts: () => { screen: HTMLElement | null; arrow: HTMLEl
       const box = parts().screen?.getBoundingClientRect();
       if (!box) return;
       take();
+      seen(e.pointerType !== "touch");
       x = keep((e.clientX - box.left) / box.width);
       y = keep((e.clientY - box.top) / box.height);
       show();

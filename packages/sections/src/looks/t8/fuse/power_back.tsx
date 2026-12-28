@@ -45,6 +45,8 @@ function PowerBackRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
   const locale = ctx.runtime.locale;
   return (
     <PowerBackClient
+      // On a page that reads the other way the lever lies on the other side.
+      key={locale}
       dark={resolveI18n(props.dark_heading_i18n, locale)}
       lit={resolveI18n(props.lit_heading_i18n, locale)}
       from={resolveI18n(props.from_label_i18n, locale)}

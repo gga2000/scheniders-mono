@@ -8,6 +8,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { emWidth, widestWord } from "../../t3/mist/letters";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { Name } from "../name";
 import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 import { clock, useNow } from "../clock";
@@ -86,11 +87,16 @@ export function CoverSpinClient({
   const [on, setOn] = useState(0);
   const body = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
-  const [phone] = useState(() => makeSpin(covers.length, (angle, i) => drawPhone(body.current, shade.current, angle, covers[i]?.tone ?? "pink"), setOn));
+  const latest = useRef(covers);
+  const [phone] = useState(() => makeSpin(() => latest.current.length, (angle, i) => drawPhone(body.current, shade.current, angle, latest.current[i]?.tone ?? "pink"), setOn));
   const rtl = readsRtl(locale);
   const worn = covers[on] ?? covers[0];
 
   useEffect(() => phone.start(), [phone]);
+  useEffect(() => {
+    latest.current = covers;
+    phone.refresh();
+  }, [phone, covers]);
 
   useEffect(() => {
     useWorn.setState({ tone: tintPage && worn ? worn.tone : null });
@@ -124,14 +130,14 @@ export function CoverSpinClient({
             {heading}
           </h1>
           <p
-            key={worn.word}
+            key={on}
             aria-live="polite"
             style={wordSize(worn.word)}
             className={cn("spin-word absolute inset-x-0 bottom-[calc(var(--foot)+var(--ph))] whitespace-nowrap text-center font-bk-display text-[length:var(--word)] font-extrabold leading-[1.2] lg:static lg:text-[length:var(--word-wide)] lg:leading-[1.28]", rtl ? "lg:text-right" : "lg:text-left")}
           >
             {worn.word}
           </p>
-          <Foot key={`${worn.word}-foot`} cover={worn} button={button} locale={locale} rtl={rtl} />
+          <Foot key={`foot-${on}`} cover={worn} button={button} locale={locale} rtl={rtl} />
           <Samples covers={covers} on={on} onPick={phone.wear} rtl={rtl} />
         </div>
 
@@ -192,7 +198,7 @@ function SpinningPhone({
           <div className="spin-face spin-back">
             {covers.map((c, i) => (
               // Every cover waits in place, so none has to load while the phone turns.
-              <span key={c.image} className={cn("absolute inset-0", i !== on && "invisible")}>
+              <span key={i} className={cn("absolute inset-0", i !== on && "invisible")}>
                 <FillPhoto src={c.image} sizes="(min-width:1024px) 330px, 52vw" priority={i === 0} className="object-fill" />
                 <span className="absolute inset-0 bg-[linear-gradient(105deg,transparent_36%,rgb(255_255_255/.38)_48%,rgb(255_255_255/.08)_56%,transparent_64%)] bg-[length:240%_100%] bg-no-repeat [background-position:calc(50%+var(--shine,0%))_0]" style={{ maskImage: `url(${c.image})`, WebkitMaskImage: `url(${c.image})`, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }} />
               </span>
@@ -257,7 +263,9 @@ function LockScreen({ shop, locale }: { shop: string; locale: LocaleCode }) {
       <span className="mt-[7cqw] h-[7.4cqw] w-[26cqw] rounded-full bg-[#0d0a0c]" />
       <span className="mt-[13cqw] text-[6.4cqw] font-semibold leading-none">{day}</span>
       <span className="font-bk-display text-[29cqw] font-extrabold leading-[1.1] tabular-nums [direction:ltr]">{clock(now)}</span>
-      <span translate="no" dir="auto" className="mb-[20cqw] mt-auto max-w-[78cqw] truncate rounded-full bg-[#fff5f9]/25 px-[7cqw] py-[3.4cqw] font-bk-display text-[8.5cqw] font-bold leading-[1.3]">{shop}</span>
+      <span translate="no" className="mb-[20cqw] mt-auto max-w-[78cqw] rounded-full bg-[#fff5f9]/25 px-[7cqw] py-[3.4cqw] font-bk-display text-[8.5cqw] font-bold leading-[1.3]">
+        <Name locale={locale}>{shop}</Name>
+      </span>
       <span className="absolute bottom-[6.5cqw] h-[1.8cqw] w-[36cqw] rounded-full bg-[#fff5f9]/90" />
     </span>
   );
@@ -269,7 +277,7 @@ function Samples({ covers, on, onPick, rtl }: { covers: Cover[]; on: number; onP
     <div className={cn("absolute top-[55%] z-10 flex -translate-y-1/2 flex-col gap-2.5 lg:static lg:mt-[min(3.5rem,6svh)] lg:translate-y-0 lg:flex-row lg:gap-5", rtl ? "right-[max(.875rem,50%-13rem)] lg:flex-row-reverse" : "left-[max(.875rem,50%-13rem)]")}>
       {covers.map((c, i) => (
         <button
-          key={c.image}
+          key={i}
           type="button"
           onClick={() => onPick(i)}
           aria-label={c.word}
@@ -302,7 +310,7 @@ function Foot({ cover, button, locale, rtl }: { cover: Cover; button: { label: s
   return (
     <div className={box}>
       <StoreLink href={p.href} className="min-w-0">
-        <span className="block truncate text-[0.95rem] font-semibold leading-snug lg:text-xl">{p.name}</span>
+        <Name locale={locale} className="text-[0.95rem] font-semibold leading-snug lg:text-xl">{p.name}</Name>
         <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[length:min(1.7rem,7vw)] font-extrabold leading-tight lg:text-4xl xl:text-5xl" />
       </StoreLink>
       {p.quick ? (

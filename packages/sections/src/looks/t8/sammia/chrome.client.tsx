@@ -32,7 +32,7 @@ export function SammiaHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-bold" />
         </div>
-        <ShopName h={h} className="text-[1.75rem] font-black lg:text-[2.5rem]" />
+        <ShopName h={h} className="text-[1.75rem] font-black lg:text-[2.5rem]" cut="t8-name text-center" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} />}

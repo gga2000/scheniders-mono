@@ -15,6 +15,7 @@ import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { picksFrom } from "../../../helpers/picked-products";
+import { finished } from "../../t7/finished";
 import { bandsOf, KINDS } from "./loudness";
 import { SoundUpClient } from "./sound_up.lazy";
 
@@ -55,10 +56,11 @@ const defaultProps: Props = {
 
 function SoundUpRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
+  const bands = finished(props.bands, (b) => resolveI18n(b.word_i18n, locale) !== "", defaultProps.bands, 2);
   return (
     <SoundUpClient
       heading={resolveI18n(props.heading_i18n, locale)}
-      bands={bandsOf(props.bands, ctx)}
+      bands={bandsOf(bands, ctx)}
       sound={props.sound}
       button={props.button_href ? { label: resolveI18n(props.button_label_i18n, locale), href: props.button_href } : null}
       locale={locale}
@@ -76,6 +78,8 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/sound_up.svg",
   valid_on: ["home"],
+  // It looks through the whole shop, not the home page's first few.
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("bands", "product_ids"),

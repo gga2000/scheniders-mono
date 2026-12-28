@@ -8,6 +8,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
+import { Name } from "../name";
 import { say } from "../say";
 import { useAddProducts } from "../../t3/use-add";
 import { quiet } from "../motion";
@@ -256,7 +257,7 @@ function Words({ product: p, slot, locale }: { product: SlimProduct; slot: numbe
   return (
     <div className={cn(`vend-words at-${slot} absolute left-[var(--from)] right-[var(--to)] top-[calc(var(--w)*(var(--trayy)+.012))] ml-[var(--push)] lg:w-fit lg:max-w-[calc(var(--w)*.25)] flex h-[calc(var(--w)*(var(--trayh)-.024))] items-center gap-2 text-[#00452f] lg:gap-5`, rtl && "[direction:rtl]")}>
       <StoreLink href={p.href} className="min-w-0 flex-1 text-start max-lg:[container-type:inline-size]" style={{ "--fits": `calc(100cqw / ${priceWide(p.price, locale).toFixed(2)})` } as CSSProperties}>
-        <span className="line-clamp-2 text-[.9rem] font-bold leading-snug lg:line-clamp-1 lg:text-xl lg:leading-snug">{p.name}</span>
+        <Name locale={locale} className="[--lines:2] text-[.9rem] font-bold leading-snug lg:[--lines:1] lg:text-xl lg:leading-snug">{p.name}</Name>
         <LookPrice product={{ price: p.price, compare_at_price: p.compare }} locale={locale} className="font-bk-display text-[length:min(1.55rem,var(--fits))] font-black leading-tight lg:text-[2.1rem]" />
       </StoreLink>
       {p.quick ? (
