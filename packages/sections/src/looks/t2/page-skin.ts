@@ -37,14 +37,19 @@ const boxOf = (type: string) => `div:has(>[data-section-type="${type}"])`;
 /** Beside the photo on a computer, in the order the merchant keeps them. */
 const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_facts", "car_check"];
 const BUY_BOXES = BUY.map((t) => `${PDP} ${boxOf(t)}`).join(",");
-/** A list of questions right under one of them goes on in the column; one a
- *  merchant keeps further down stays where it stands. */
-const LIST_UNDER = BUY.map((t) => `${PDP} ${boxOf(t)}+${boxOf("accordion_richtext")}`).join(",");
+/** What a look draws about the product across the page: how large it is, how it
+ *  compares. It may stand between the facts and the questions. */
+const SCENES = `:is(${["product_size", "spec_compare"].map((t) => `[data-section-type="${t}"]`).join(",")})`;
+const QUESTIONS = '[data-section-type="accordion_richtext"]';
+/** A list of questions right under one of them, or under such a scene, goes on
+ *  in the column; one a merchant keeps further down stays where it stands. */
+const LISTS = BUY.flatMap((t) => ["", `+div:has(>${SCENES})`].map((scene) => `${PDP} ${boxOf(t)}${scene}+div:has(>${QUESTIONS})`));
+const LIST_UNDER = LISTS.join(",");
 const NONE_AFTER = `:not(:has(~div>:is(${BUY.map((t) => `[data-section-type="${t}"]`).join(",")})))`;
 /** What ends the column: the list under its last box, or that box itself. */
 const LAST_BOX = [
-  `${PDP} :is(${BUY.map(boxOf).join(",")})${NONE_AFTER}:not(:has(+div>[data-section-type="accordion_richtext"]))`,
-  ...BUY.map((t) => `${PDP} ${boxOf(t)}+${boxOf("accordion_richtext")}${NONE_AFTER}`),
+  `${PDP} :is(${BUY.map(boxOf).join(",")})${NONE_AFTER}:not(:has(+div>${QUESTIONS}),:has(+div>${SCENES}):has(+div+div>${QUESTIONS}))`,
+  ...LISTS.map((list) => `${list}${NONE_AFTER}`),
 ].join(",");
 
 /** The room beside the page on a computer, and the column for what is written beside the photo. */

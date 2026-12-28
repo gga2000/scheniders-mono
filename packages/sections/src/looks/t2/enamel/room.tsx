@@ -19,6 +19,9 @@ export const WORKTOP_CM = CUPBOARD_CM - 1.8;
 
 /** From this height a piece stands on the floor, not on a cupboard. */
 export const TALL_FROM_CM = 60;
+/** From this one it would be a thin stripe in a square: in the list of products
+ *  on a phone the first of them stands on the floor in a card of its own. */
+export const TOWERS_FROM_CM = 100;
 
 export const runWidth = (doors: number) => doors * DOOR_CM + 2 * END_CM;
 

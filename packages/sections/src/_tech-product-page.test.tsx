@@ -15,6 +15,7 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useCart } from "./helpers/cart-store";
 import { useVariantStore } from "./helpers/variant-store";
+import { PRODUCT_PAGE_CSS } from "./looks/t2/page-skin";
 import product_facts from "./looks/t2/product_facts";
 import pdp_add_to_cart from "./pdp_add_to_cart";
 import pdp_info_block from "./pdp_info_block";
@@ -233,5 +234,38 @@ describe("the add button", () => {
     expect(bar(page)?.querySelector("img")?.getAttribute("src")).toBe("https://shop.supabase.co/10 ملم.jpg");
     fireEvent.click(buttons(/أضف للسلة/)[0]!);
     expect(bar(page)?.querySelector("a")?.textContent).toContain("شوف السلة (1)");
+  });
+});
+
+describe("beside the photo on a computer", () => {
+  /** The sections a rule of the page's CSS holds for, when they follow each other like this. */
+  const held = (rule: string, ...types: string[]) => {
+    const at = PRODUCT_PAGE_CSS.indexOf(rule);
+    expect(at).toBeGreaterThan(0);
+    const page = document.createElement("div");
+    page.innerHTML = `<div data-store-root><main>${types.map((type) => `<div><div data-section-type="${type}"><section></section></div></div>`).join("")}</main></div>`;
+    document.body.append(page);
+    const boxes = [...page.querySelectorAll(PRODUCT_PAGE_CSS.slice(PRODUCT_PAGE_CSS.lastIndexOf("\n", at) + 1, at))].map((box) => box.firstElementChild?.getAttribute("data-section-type"));
+    page.remove();
+    return boxes;
+  };
+  const column = (...types: string[]) => held("{grid-column:buy}", ...types);
+  const end = (...types: string[]) => held("{grid-row:span 60}", ...types);
+  const BUY = ["pdp_info_block", "pdp_variants", "pdp_add_to_cart", "product_facts"];
+
+  it.each(["product_size", "spec_compare"])("keeps the questions in the column, also after %s, which spans the page", (scene) => {
+    for (const between of [[], [scene]]) {
+      const page = ["pdp_gallery", ...BUY, ...between, "accordion_richtext", "product_grid"];
+      expect(column(...page)).toEqual([...BUY, "accordion_richtext"]);
+      // What ends the column takes the photo's spare height, and nothing else does.
+      expect(end(...page)).toEqual(["accordion_richtext"]);
+    }
+  });
+
+  it("leaves the questions where a merchant moved them, and ends with what is last then", () => {
+    const page = ["pdp_gallery", ...BUY, "product_size", "product_grid", "accordion_richtext"];
+    expect(column(...page)).toEqual(BUY);
+    expect(end(...page)).toEqual(["product_facts"]);
+    expect(end("pdp_gallery", ...BUY, "accordion_richtext", "car_check")).toEqual(["car_check"]);
   });
 });

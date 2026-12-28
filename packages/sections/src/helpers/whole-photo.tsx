@@ -95,16 +95,23 @@ export function isPlain(pixels: ArrayLike<number>): boolean {
   return strays <= count * STRAYS;
 }
 
+/** A loaded photo drawn on a square of `grain` pixels, to read its colours from; null when they cannot be read. */
+export function readPhoto(img: HTMLImageElement, grain: number): CanvasRenderingContext2D | null {
+  // Those of a photo from another address cannot.
+  if (new URL(img.currentSrc, location.href).origin !== location.origin) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = grain;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen) return null;
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(img, 0, 0, grain, grain);
+  return pen;
+}
+
 /** Whether a photo was taken on a plain ground, read at its two free edges. */
 function hasPlainGround(img: HTMLImageElement, axis: FreeEdges["axis"]): boolean {
-  // The colours of a photo from another address cannot be read.
-  if (new URL(img.currentSrc, location.href).origin !== location.origin) return false;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = GRAIN;
-  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  const pen = readPhoto(img, GRAIN);
   if (!pen) return false;
-  pen.imageSmoothingQuality = "high";
-  pen.drawImage(img, 0, 0, GRAIN, GRAIN);
   const edge = (at: number) => (axis === "x" ? pen.getImageData(at, 0, 1, GRAIN) : pen.getImageData(0, at, GRAIN, 1)).data;
   return isPlain([...edge(0), ...edge(GRAIN - 1)]);
 }

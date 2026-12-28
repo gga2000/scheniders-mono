@@ -30,7 +30,7 @@ describe("photos in the tech looks", () => {
       const card = (url: string) => renderToStaticMarkup(<Card product={product(url)} locale="ar" index={index} priority={false} />);
       const photo = (url: string) => card(url).match(/<img[^>]*>/)?.[0] ?? "";
       // Drawn a little larger than whole, and cut by a box of its own: no gap beside it, and nothing over the words.
-      expect(photo(OWN)).toMatch(/scale\(1\.[1-3]/);
+      expect(photo(OWN)).toMatch(/scale\(calc\(1\/\(1 - var\(--photo-crop,0\.[12]/);
       expect(card(OWN)).toMatch(/overflow-hidden"><img/);
       expect(card(OWN)).not.toContain("mix-blend");
       expect(photo(EXAMPLE)).toContain(id === "t2_nightdesk" ? "object-cover" : "object-contain");

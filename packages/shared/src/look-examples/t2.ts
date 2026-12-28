@@ -145,12 +145,6 @@ const NIGHTDESK = set("t2_nightdesk", "desk", [
 
 const ENAMEL = set("t2_enamel", "home", [
   {
-    photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [60, 65, 176],
-    descAr: "ثلاجة بشكل قديم وشغل جديد، وفريزرها من جوّه.",
-    descEn: "An old shape that works like new, with the freezer inside.",
-    facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],
-  },
-  {
     photo: "washer", ar: "غسالة 8 كيلو", en: "Washing machine, 8 kg", price: 520_000, size: [60, 55, 85],
     descAr: "تغسل 8 كيلو، وصوتها ما يوصل للغرفة الثانية.",
     descEn: "Washes 8 kg, and you won't hear it from the next room.",
@@ -161,6 +155,12 @@ const ENAMEL = set("t2_enamel", "home", [
     descAr: "تعجن وتخفق وحدها وأنت تكمّل شغلك.",
     descEn: "Kneads and whisks by itself while you get on with things.",
     facts: [["القدر", "4.8 لتر", "Bowl", "4.8 L"], ["السرعات", "10", "Speeds", "10"], ["القوة", "300 واط", "Power", "300 W"]],
+  },
+  {
+    photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [60, 65, 176],
+    descAr: "ثلاجة بشكل قديم وشغل جديد، وفريزرها من جوّه.",
+    descEn: "An old shape that works like new, with the freezer inside.",
+    facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],
   },
   {
     photo: "cooker", ar: "طباخ 4 عيون", en: "Cooker, 4 burners", price: 410_000, size: [60, 60, 84],

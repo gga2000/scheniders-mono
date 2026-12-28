@@ -39,8 +39,8 @@ export function lookPages(
         facts: "tiles" | "rows" | "plate";
         /** Asked beside the photo, right over the button. */
         productAsk?: SectionInstance[];
-        /** Across the page, above the related products. */
-        productExtra?: SectionInstance[];
+        /** Across the page, right after the facts; on a computer the questions still go on beside the photo. */
+        productScene?: SectionInstance[];
         related: I18nString;
         /** How many related products fill whole rows of the look's grid. */
         relatedCount?: number;
@@ -75,6 +75,7 @@ export function lookPages(
                 note_i18n: { ar: "تدفع لما تستلم", en: "Pay when it reaches you", ku: "پارە لە کاتی وەرگرتن دەدەیت" },
             }),
             s("product_facts", { style: opts.facts }),
+            ...(opts.productScene ?? []),
             // Beside the photo too, not at the end of the page: paying on
             // delivery and sending it back are part of the decision.
             s("accordion_richtext", {
@@ -83,7 +84,6 @@ export function lookPages(
                 column: true,
                 items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
             }),
-            ...(opts.productExtra ?? []),
             lookProducts(s, lookId, {
                 query: { sort: "bestsellers", limit: opts.relatedCount ?? 4, exclude_out_of_stock: true },
                 heading_i18n: opts.related,

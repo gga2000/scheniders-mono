@@ -20,6 +20,7 @@ import { freeEdges, isPlain, meltMask, WholePhoto } from "./helpers/whole-photo"
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
 import fit_finder from "./looks/t2/enamel/fit_finder";
+import { findPiece, layPhoto } from "./looks/t2/enamel/piece_photo.client";
 import product_size from "./looks/t2/enamel/product_size";
 import { STAGE_CROP } from "./looks/t2/page-skin";
 import product_facts from "./looks/t2/product_facts";
@@ -138,6 +139,48 @@ describe("the kitchen", () => {
     fireEvent.change(screen.getByRole("slider"), { target: { value: "65" } });
     expect(screen.queryByRole("button", { name: "fridge" })).toBeNull();
     expect(screen.getByRole("button", { name: "oven" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("a shop's photo at the piece's real size", () => {
+  const SIDE = 40;
+  type Colour = readonly [number, number, number, number];
+  /** A photo of `SIDE` pixels to a side: a piece from `left`, `top` to before `right`, `bottom`, on a ground. */
+  const photo = (ground: (x: number, y: number) => Colour, [left, top, right, bottom]: readonly number[], piece: Colour = [40, 40, 44, 255]) =>
+    Array.from({ length: SIDE * SIDE }, (_, i) => [i % SIDE, Math.floor(i / SIDE)] as const).flatMap(([x, y]) => (x >= left && x < right && y >= top && y < bottom ? piece : ground(x, y)));
+  const fridge = [14, 4, 26, 36];
+  const found = { left: 14 / SIDE, top: 4 / SIDE, width: 12 / SIDE, height: 32 / SIDE };
+
+  it("finds the piece on a plain ground, a white one on white too, and leaves out a speck", () => {
+    const white: Colour = [255, 255, 255, 255];
+    expect(findPiece(photo(() => white, fridge), SIDE)).toEqual({ ...found, ground: "rgb(255 255 255)" });
+    expect(findPiece(photo(() => white, fridge, [232, 233, 232, 255]), SIDE)).toMatchObject(found);
+    expect(findPiece(photo((x, y) => (x === 3 && y === 30 ? [0, 0, 0, 255] : white), fridge), SIDE)).toMatchObject(found);
+    // Light that falls off towards the floor is still one ground.
+    expect(findPiece(photo((_, y) => [250 - y / 4, 250 - y / 4, 250 - y / 4, 255], fridge), SIDE)).toMatchObject(found);
+  });
+
+  it("knows a photo with nothing behind the piece, and one taken in a room", () => {
+    expect(findPiece(photo(() => [0, 0, 0, 0], fridge), SIDE)).toEqual({ ...found, ground: null });
+    expect(findPiece(photo((_, y) => (y > 24 ? [150, 130, 110, 255] : [225, 228, 226, 255]), fridge), SIDE)).toBeNull();
+    // Nothing on it, nothing to find.
+    expect(findPiece(photo(() => [255, 255, 255, 255], [0, 0, 0, 0]), SIDE)).toBeNull();
+  });
+
+  it("stands the piece on the floor of its frame, as large as the frame lets it", () => {
+    const of = (lay: Record<string, unknown>, key: string) => Number.parseFloat(String(lay[key])) / 100;
+    // The frame is 60 by 178 cm; the piece fills its height, or its width once it is the wider one.
+    for (const [piece, shape] of [[found, 1], [{ left: 0.1, top: 0.2, width: 0.8, height: 0.7 }, 0.75], [{ left: 0.3, top: 0.1, width: 0.5, height: 0.5 }, 1.5]] as const) {
+      const frame = 60 / 178;
+      const lay = layPhoto({ ...piece, ground: null }, shape, frame);
+      const [left, top, width, height] = ["left", "top", "width", "height"].map((key) => of(lay, key));
+      // The photo keeps its shape…
+      expect((width * frame) / height).toBeCloseTo(shape, 2);
+      // …and the piece stands in the middle, its foot on the floor, filling one way and never leaving the other.
+      expect(left + (piece.left + piece.width / 2) * width).toBeCloseTo(0.5, 2);
+      expect(top + (piece.top + piece.height) * height).toBeCloseTo(1, 2);
+      expect(Math.max(piece.width * width, piece.height * height)).toBeCloseTo(1, 2);
+    }
   });
 });
 

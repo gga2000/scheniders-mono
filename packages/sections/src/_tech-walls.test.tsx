@@ -55,8 +55,9 @@ const lineOf = (value: string, across: number): Pick<Tile, "start" | "columns"> 
   return { start: Number(start ?? 0), columns: span ? Number(span) : across };
 };
 
-/** The tiles of a wall of `count`, as the look's own rules shape them. */
-function tilesOf(css: string, wall: string, media: string, across: number, count: number): Tile[] {
+/** The tiles of a wall of `count`, as the look's own rules shape them. `towers`:
+ *  the places of Enamel's products that are taller than a shelf is high. */
+function tilesOf(css: string, wall: string, media: string, across: number, count: number, towers: readonly number[] = []): Tile[] {
   const rules = [...inside(css.replace(/\/\*[^]*?\*\//g, ""), media).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map(([, selector = "", body = ""]) => ({ selector: selector.trim(), column: /grid-column:([^;]+)/.exec(body)?.[1], row: /grid-row:span (\d)/.exec(body)?.[1] }))
     .filter((r) => r.selector.startsWith(`.${wall}>`) && (r.column || r.row))
@@ -64,6 +65,7 @@ function tilesOf(css: string, wall: string, media: string, across: number, count
   const box = document.createElement("div");
   box.className = wall;
   box.append(...Array.from({ length: count }, () => document.createElement("article")));
+  towers.forEach((at) => box.children[at - 1]?.classList.add("en-tower"));
   return [...box.children].map((tile) => {
     const mine = rules.filter((r) => tile.matches(r.selector));
     const column = mine.findLast((r) => r.column)?.column;
@@ -139,6 +141,40 @@ describe.each([
   });
 });
 
+describe("Enamel's fridges and other towers", () => {
+  const onPhone = (count: number, towers: number[]) => tilesOf(ENAMEL_PARTS, "en-cupboards", ON_PHONE, 2, count, towers);
+
+  it("give the first of them a phone's whole width and leave no hole, wherever it stands and however many there are", () => {
+    for (const n of COUNTS.slice(0, 13)) {
+      for (const at of COUNTS.slice(0, n)) {
+        for (const towers of [[at], [at, at + 1], COUNTS.slice(at - 1)]) {
+          const tiles = onPhone(n, towers);
+          const wide = tiles.flatMap((t, i) => (t.columns === 2 ? [i + 1] : []));
+          expect(wide, `${n} products, towers ${towers}`).toContain(at);
+          // One more only when the rest is an odd number: then the last of them.
+          expect(wide.length, `${n} products, towers ${towers}`).toBe(n % 2 ? 1 : 2);
+          expect(holesIn(layOut(tiles, 2, true)), `${n} products, towers ${towers}`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("change nothing on a computer", () => {
+    expect(tilesOf(ENAMEL_PARTS, "en-cupboards", ON_COMPUTER, 24, 9, [2, 5])).toEqual(tilesOf(ENAMEL_PARTS, "en-cupboards", ON_COMPUTER, 24, 9));
+  });
+
+  it("are told by the height the shop wrote, which stands beside them", () => {
+    const Card = t2Looks.grids?.[ENAMEL_ID]?.Card;
+    if (!Card) throw new Error("no card for Enamel");
+    const drawn = (height_cm: number | null) => {
+      const product = { id: "p", slug: "p", name: "ثلاجة", price: 685_000, image_url: "/example-products/looks/t2_enamel/fridge.webp", stock_quantity: 5, reserved_quantity: 0, dimensions: { width_cm: 60, height_cm, depth_cm: 65 } } as unknown as Product;
+      return render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 }))).container;
+    };
+    expect(drawn(176).querySelector("article.en-tower .en-height")?.textContent?.replace(/\s+/g, " ").trim()).toBe("176 سم");
+    for (const low of [99, null]) expect(drawn(low).querySelector(".en-tower, .en-height")).toBeNull();
+  });
+});
+
 describe("a tile", () => {
   const product = { id: "p", slug: "p", name: "سماعة بلوتوث", price: 25_000, image_url: "https://x.example/p.jpg", stock_quantity: 5, reserved_quantity: 0 } as unknown as Product;
 
@@ -178,16 +214,17 @@ describe("a tile", () => {
 
   it("the wall these rules shape is the one each look draws, and its last tile, that opens the rest of the list, wears the look too", () => {
     const walls = [
-      [VOLT_ID, VOLT_PARTS, "volt-wall", true],
-      [NIGHTDESK_ID, NIGHT_PARTS, "nd-wall", true],
-      [LIVERY_ID, LIVERY_PARTS, "lv-wall", true],
-      [ENAMEL_ID, ENAMEL_PARTS, "en-cupboards", false],
-      [WORKSHOP_ID, WORKSHOP_PARTS, "ws-wall", false],
+      [VOLT_ID, VOLT_PARTS, "volt-wall", "grid-flow-dense"],
+      [NIGHTDESK_ID, NIGHT_PARTS, "nd-wall", "grid-flow-dense"],
+      [LIVERY_ID, LIVERY_PARTS, "lv-wall", "grid-flow-dense"],
+      // A computer's rows stand in the middle: their sides stay free.
+      [ENAMEL_ID, ENAMEL_PARTS, "en-cupboards", "max-lg:grid-flow-dense"],
+      [WORKSHOP_ID, WORKSHOP_PARTS, "ws-wall", undefined],
     ] as const;
     for (const [id, css, wall, dense] of walls) {
       const classes = t2Looks.grids?.[id]?.gridClassName.split(" ") ?? [];
       expect(classes).toContain(wall);
-      expect(classes.includes("grid-flow-dense")).toBe(dense);
+      expect(classes.find((c) => c.endsWith("grid-flow-dense"))).toBe(dense);
       expect(css).toContain(`.${wall}>[data-load-more]{`);
     }
   });

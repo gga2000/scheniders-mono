@@ -118,6 +118,14 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // enamel_hero: the shop's products hang on the door of its own scene.
+        switchKey: "door_photos",
+        rules: {
+            door_photos: hasOwnScene,
+            product_ids: (s) => hasOwnScene(s) && s.door_photos !== false,
+        },
+    },
+    {
         // pdp_add_to_cart: what the pinned bar shows, while there is one.
         switchKey: "bar_shows_product",
         rules: {

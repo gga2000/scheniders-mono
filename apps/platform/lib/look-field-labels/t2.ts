@@ -59,6 +59,7 @@ const PLACE = { en: "Photo of the place", ar: "صورة المكان", ku: "وێ
 export const T2_LABELS: LookLabels = {
     fields: {
         cars: { en: "Cars to suggest", ar: "سيارات نقترحها", ku: "ئۆتۆمبێلە پێشنیارکراوەکان" },
+        door_photos: { en: "Your products on the fridge door", ar: "منتجاتك على باب الثلاجة", ku: "بەرهەمەکانت لەسەر دەرگای ساردکەرەوەکە" },
         job_icon: { en: "Job icon", ar: "أيقونة الشغل", ku: "ئایکۆنی کار" },
         light_strip: { en: "Light strip under the desk", ar: "شريط الضوء جوّه المكتب", ku: "شریتی ڕووناکی ژێر مێزەکە" },
         open_headline: { en: "Line when the fridge is open", ar: "الجملة لما تنفتح الثلاجة", ku: "ڕستەکە کاتێک ساردکەرەوەکە دەکرێتەوە" },
@@ -201,6 +202,21 @@ export const T2_LABELS: LookLabels = {
                     en: "A kitchen or a room. Takes the place of the template's kitchen.",
                     ar: "مطبخ أو غرفة. تجي مكان مطبخ القالب.",
                     ku: "چێشتخانە یان ژوورێک. شوێنی چێشتخانەکەی قاڵبەکە دەگرێتەوە.",
+                },
+            },
+            door_photos: {
+                help: {
+                    en: "Small photos under magnets, with the price. A tap on one opens the product.",
+                    ar: "صور صغيرة معلّقة بمغناطيس ويا السعر. اللي يضغط على وحدة يفتح المنتج.",
+                    ku: "وێنەی بچووک بە موگناتیس لەگەڵ نرخەکە. کلیک لەسەر هەر یەکێکیان بەرهەمەکە دەکاتەوە.",
+                },
+            },
+            product_ids: {
+                label: { en: "Products on the door", ar: "المنتجات على الباب", ku: "بەرهەمەکانی سەر دەرگاکە" },
+                help: {
+                    en: "Two at most. Left empty, your first two in stock with a photo show.",
+                    ar: "أكثر شي منتجين. إذا خلّيتها فاضية يطلعون أول منتجين متوفرين بيهم صورة.",
+                    ku: "زۆرترین دوو. ئەگەر بەتاڵ بێت، یەکەم دوو بەرهەمی بەردەست کە وێنەیان هەیە دەردەکەون.",
                 },
             },
             items: { label: { en: "Small plates", ar: "اللوحات الصغيرة", ku: "تابلۆ بچووکەکان" }, help: DOORS.items.help },

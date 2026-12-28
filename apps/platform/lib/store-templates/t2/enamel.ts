@@ -92,7 +92,7 @@ export const enamelTemplate: StoreTemplate = {
             PROMISES(s, pack, "sign"),
         ],
         facts: "plate",
-        productExtra: [s("product_size")],
+        productScene: [s("product_size")],
         related: { ar: "يفيدون بيتك هم", en: "Good at home too", ku: "ئەمانەش بۆ ماڵەکەت" },
     }),
 };

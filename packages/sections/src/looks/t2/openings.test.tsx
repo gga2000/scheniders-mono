@@ -29,7 +29,7 @@ import { TOOLS } from "./workshop/tools";
 const PUBLIC = path.resolve(__dirname, "../../../../../apps/storefront/public");
 const example = (look: string, name: string) => `/example-products/looks/${look}/${name}.webp`;
 const own = (name: string) => `https://shop.supabase.co/storage/v1/object/public/${name}.jpg`;
-const product = (id: string, image_url: string, price = 25_000): Product =>
+const product = (id: string, image_url: string | null, price = 25_000): Product =>
   ({ id, slug: id, name: `منتج ${id}`, price, image_url, stock_quantity: 5, reserved_quantity: 0 }) as unknown as Product;
 
 function open(section: { render: unknown; schema: AnySectionDefinition["schema"]; defaultProps: unknown }, products: Product[], props: Record<string, unknown> = {}): HTMLElement {
@@ -53,6 +53,12 @@ let still = false;
 /** Leaves the screen: the watcher of an element that slid out of sight. */
 let slideAway: () => void = () => {};
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+/** Taps a product's link; true when the tap was kept from opening the product. */
+const tap = (el: Element, detail = 1): boolean => {
+  const click = createEvent.click(el, { detail });
+  fireEvent(el, click);
+  return click.defaultPrevented;
+};
 const the = <T extends Element = HTMLElement>(root: ParentNode, selector: string): T => {
   const found = root.querySelector<T>(selector);
   if (!found) throw new Error(`no ${selector}`);
@@ -253,8 +259,8 @@ describe("Enamel: the fridge", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage() {} } as never);
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(WIDTH);
   });
-  const kitchen = async (props: Record<string, unknown> = {}) => {
-    const page = open(enamel_hero, [], props);
+  const kitchen = async (props: Record<string, unknown> = {}, products: Product[] = []) => {
+    const page = open(enamel_hero, products, props);
     await wait(600);
     const arrive = () => act(() => film.onload?.());
     return { page, arrive, isOpen: () => page.querySelector("[data-open]") !== null };
@@ -306,6 +312,53 @@ describe("Enamel: the fridge", () => {
     expect([...page.querySelectorAll(".en-face")].map((face) => face.textContent)).toHaveLength(2);
     cleanup();
     expect((await kitchen({ open_headline_i18n: { ar: "" } })).page.querySelectorAll(".en-face")).toHaveLength(1);
+  });
+
+  describe("the shop's products on its door", () => {
+    const three = [product("a", own("a")), product("b", null), product("c", own("c")), product("d", own("d"))];
+    const prints = (page: Element) => [...page.querySelectorAll<HTMLAnchorElement>(".en-front a")];
+
+    it("are the first two with a photo, or the ones the merchant picked, and none when it is turned off", async () => {
+      const hrefs = async (props: Record<string, unknown>, products = three) => prints((await kitchen(props, products)).page).map((a) => a.getAttribute("href"));
+      expect(await hrefs({})).toEqual(["/products/a", "/products/c"]);
+      cleanup();
+      expect(await hrefs({ product_ids: ["d"] })).toEqual(["/products/d"]);
+      cleanup();
+      expect(await hrefs({ door_photos: false })).toEqual([]);
+      cleanup();
+      expect(await hrefs({}, [])).toEqual([]);
+    });
+
+    it("open the product with a tap, and leave the door shut", async () => {
+      const { page, arrive, isOpen } = await kitchen({}, three);
+      arrive();
+      const [print] = prints(page);
+      fireEvent.pointerDown(print, { clientX: 300, pointerId: 1 });
+      fireEvent.pointerUp(print, { clientX: 300, pointerId: 1 });
+      expect(tap(print)).toBe(false);
+      await wait(1500);
+      expect(isOpen()).toBe(false);
+    });
+
+    it("let the finger pull the door by them, turn with it, and do not open the product then", async () => {
+      const { page, arrive, isOpen } = await kitchen({}, three);
+      arrive();
+      await wait(2000);
+      const [print] = prints(page);
+      const front = the(page, ".en-front");
+      const shut = front.style.transform;
+      fireEvent.pointerDown(print, { clientX: 520, pointerId: 1 });
+      fireEvent.pointerMove(print, { clientX: 400, pointerId: 1 });
+      await wait(50);
+      expect(front.style.transform).not.toBe(shut);
+      fireEvent.pointerMove(print, { clientX: 200, pointerId: 1 });
+      fireEvent.pointerUp(print, { clientX: 200, pointerId: 1 });
+      expect(tap(print)).toBe(true);
+      await wait(1500);
+      expect(isOpen()).toBe(true);
+      // The door stands edge on: nobody can see or tap what hangs on its front.
+      expect(front.style.visibility).toBe("hidden");
+    });
   });
 
   it("stands the shop's own products in the window when the merchant turns the kitchen off", async () => {
@@ -377,12 +430,6 @@ describe("Workshop: the tool wall", () => {
   const tools = NAMES.map((name, i) => product(name, example(WORKSHOP_ID, name), (i + 1) * 10_000));
   const onWall = (page: Element, id: string) => the<HTMLAnchorElement>(page, `[data-tool="${id}"]`);
   const button = (page: Element) => the<HTMLAnchorElement>(page, ".ws-act a");
-  /** Taps a tool; true when the tap was kept from opening the product. */
-  const tap = (el: Element, detail = 1): boolean => {
-    const click = createEvent.click(el, { detail });
-    fireEvent(el, click);
-    return click.defaultPrevented;
-  };
 
   /** The faults of a computer's wall: what leaves it and what covers another. */
   const apart = (page: Element): string => {

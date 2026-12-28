@@ -1,9 +1,14 @@
 // Enamel's product wall: long oak shelves. Every product stands on its shelf,
-// and its price hangs from the shelf's edge on a small enamel plate.
+// and its price hangs from the shelf's edge on a small enamel plate. On a
+// phone the first one that is taller than the shelves are high stands on the
+// floor beside its words, with its height next to it (css.ts, TOWER).
 
+import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
+import { shownSize } from "../../../helpers/fit-scale";
 import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
@@ -13,6 +18,7 @@ import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { wallSizes } from "../wall";
 import { ENAMEL_PARTS, ROOM } from "./css";
+import { TOWERS_FROM_CM } from "./room";
 
 function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
   const f = cardFacts(product, lowStockThreshold);
@@ -20,8 +26,10 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
   const own = !isCutOut(product.image_url);
   const sizes = wallSizes("(max-width:1024px) 48vw, 24vw");
   const faded = f.soldOut && "opacity-45 grayscale";
+  const height = shownSize(product, undefined)?.size.height_cm ?? 0;
+  const tower = height >= TOWERS_FROM_CM;
   return (
-    <article className="group relative flex flex-col">
+    <article data-long={(tower && f.long) || undefined} className={cn("group relative flex flex-col", tower && "en-tower")}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
       <div className={cn("en-inside relative z-[1] aspect-square", own ? "en-print mx-2.5 mb-1 mt-4 lg:mx-6 lg:mt-8" : "mx-4 mt-6 lg:mx-10 lg:mt-10")}>
         {own && product.image_url ? (
@@ -44,9 +52,19 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
           />
         )}
         <CardClip product={product} locale={locale} />
+        {tower && (
+          <p className="en-height hidden font-bk-body text-[15px] font-bold tabular-nums">
+            <span>
+              <bdi>{height}</bdi> {locale === "en" ? "cm" : "سم"}
+            </span>
+          </p>
+        )}
       </div>
       <div className="en-shelf" aria-hidden="true" />
-      <p className="en-label relative z-[1] mx-auto -mt-[15px] whitespace-nowrap px-4 py-1.5 font-bk-display text-[19px] font-bold leading-[1.35] tabular-nums text-bk-primary-text lg:-mt-5 lg:px-6 lg:py-2 lg:text-[26px]">
+      <p
+        className="en-label relative z-[1] mx-auto -mt-[15px] whitespace-nowrap px-4 py-1.5 font-bk-display text-[19px] font-bold leading-[1.35] tabular-nums text-bk-primary-text lg:-mt-5 lg:px-6 lg:py-2 lg:text-[26px]"
+        style={tower ? ({ "--ems": nameWidth(price.amount) } as CSSProperties) : undefined}
+      >
         <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
       </p>
       <div className="flex flex-1 flex-col items-center px-3 pb-7 pt-2.5 text-center lg:pb-10 lg:pt-3.5">
@@ -88,7 +106,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
 
 export const enamelGrid: LookGrid = {
   Card: EnamelCard,
-  gridClassName: "en-cupboards -mx-4 grid grid-cols-2 lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))]",
+  gridClassName: "en-cupboards -mx-4 grid grid-cols-2 max-lg:grid-flow-dense lg:mx-0 lg:grid-cols-[repeat(24,minmax(0,1fr))]",
   boxClassName: WIDE_BOX,
   moreClassName: "en-label min-h-14 px-10 font-bk-display text-[22px] font-bold text-bk-primary-text",
   Heading: ({ heading, subheading, locale }) => (

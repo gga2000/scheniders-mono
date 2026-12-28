@@ -14,6 +14,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { nameWidth } from "../../../helpers/name-width";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
@@ -24,6 +25,7 @@ import { fillsBox, flow, longLine, showable, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS, KITCHEN, WIDE_KITCHEN } from "./css";
+import { DOOR_PRINTS, DoorPrints } from "./door_prints";
 import { Kitchen } from "./kitchen.lazy";
 
 const kitchen = photosOf(ENAMEL_ID);
@@ -36,6 +38,10 @@ const schema = z.object({
   /** The look's own kitchen with its fridge. On unless turned off; the shop's own photo takes its place. */
   show_scene: z.boolean().optional().catch(undefined),
   image_url: z.string().describe("image"),
+  /** Photos of the shop's own products on the fridge's door. On unless turned off. */
+  door_photos: z.boolean().optional().catch(undefined),
+  /** Which ones; empty = the first in stock. */
+  product_ids: z.array(z.string()).max(DOOR_PRINTS).optional().catch(undefined),
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
   /** The small plates, words alone; empty = the shop's own categories. */
@@ -49,6 +55,8 @@ const defaultProps: Props = {
   sub_i18n: undefined,
   show_scene: true,
   image_url: "",
+  door_photos: true,
+  product_ids: [],
   cta_label_i18n: { ar: "شوف الأجهزة", en: "See the appliances", ku: "ئامێرەکان ببینە" },
   cta_href: "/products",
   items: [],
@@ -106,6 +114,8 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
       </p>
     );
     const line = "en-line text-balance font-bk-display font-bold text-bk-primary-text";
+    const picked = pickedProducts(props.product_ids ?? [], ctx);
+    const prints = props.door_photos === false ? [] : (picked.length > 0 ? picked : showable(ctx.products)).filter((p) => p.image_url);
     return (
       <section className={cn("en-open relative bg-bk-surface-alt pb-10 lg:pb-14", flow(locale))}>
         <Paint look="enamel" css={ENAMEL_PARTS} />
@@ -116,6 +126,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
             steps={kitchen("door")}
             inside={kitchen("open")}
             words={{ open: t2String("fridge_open", locale), shut: t2String("fridge_shut", locale) }}
+            prints={prints.length > 0 && <DoorPrints products={prints} locale={locale} />}
           >
             {headline && (
               <div className="en-hang">
@@ -205,7 +216,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
-  picks: doorPicks,
+  picks: (raw) => [...doorPicks(raw), ...picksFrom("product_ids")(raw)],
   render: EnamelHero,
 };
 

@@ -20,6 +20,11 @@ const shelf = (thick: number) =>
 const GLOSS =
   "background:var(--bk-surface);background:linear-gradient(168deg,oklab(from var(--bk-surface) calc(l + .025) calc(a*.5) calc(b*.5)) 0 42%,var(--bk-surface) 60%)";
 
+/** The string the tag hangs by: once round the handle, both ends down to the tag. */
+const STRING = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 34" fill="none" stroke-width="1.7"><path stroke="#1c0503" stroke-opacity=".5" transform="translate(-1 1.3)" d="M14 33C8 24 3.5 15 6.5 9.5 9 5 19 5 21.5 9.5 24.5 15 20 24 14 33Z"/><path stroke="#f4e4c8" d="M14 33C8 24 3.5 15 6.5 9.5 9 5 19 5 21.5 9.5 24.5 15 20 24 14 33Z"/></svg>',
+)}") 0 0/100% 100% no-repeat`;
+
 /** A window wider than it is tall takes the wide photo of the kitchen. */
 export const WIDE_KITCHEN = "(min-width:760px) and (orientation:landscape)";
 /** The opening's own kitchen. The photo always shows the whole fridge, door
@@ -39,13 +44,25 @@ export const KITCHEN = `
 canvas.en-way{opacity:0}
 .en-full{opacity:0}
 [data-open] .en-full{opacity:1;transition:opacity .25s}
-.en-pull{position:absolute;left:22%;top:21%;width:39%;height:76%;padding:0;border:0;background:none;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent}
+.en-reach{position:absolute;inset:0;pointer-events:none}
+.en-pull{position:absolute;left:22%;top:21%;width:39%;height:76%;padding:0;border:0;background:none;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent;pointer-events:auto}
 .en-pull:active{cursor:grabbing}
 .en-pull:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:24px}
 [data-open] .en-pull{left:5%;width:56%}
-.en-tag{position:absolute;left:83%;top:56%;white-space:nowrap;padding:9px min(18px,4vw) 11px;border-radius:99px;background:#fffaf0;color:#33150f;font-family:var(--bk-font-body);font-size:16px;font-weight:700;line-height:1.5;box-shadow:0 3px 4px rgb(30 10 5/.3),0 10px 18px rgb(30 10 5/.28);translate:-50% 0;transform-origin:50% -22px;transition:opacity .25s,scale .25s}
-.en-tag::before{content:"";position:absolute;left:50%;bottom:100%;width:26px;height:24px;margin-left:-13px;margin-bottom:-3px;background:linear-gradient(to top left,transparent 47%,#fff3dc 47% 55%,transparent 55%) 0 0/50% 100% no-repeat,linear-gradient(to top right,transparent 47%,#fff3dc 47% 55%,transparent 55%) 100% 0/50% 100% no-repeat}
-.en-tag[data-gone]{opacity:0;scale:.9}
+.en-tag{position:absolute;left:54.4%;top:63.8%;white-space:nowrap;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;pointer-events:auto;padding:.55em 1.12em .7em;border-radius:99px;background:#fffaf0;color:#33150f;font-family:var(--bk-font-body);font-size:clamp(13.5px,.0305*var(--pw),16px);font-weight:700;line-height:1.5;box-shadow:0 3px 4px rgb(30 10 5/.3),0 10px 18px rgb(30 10 5/.28);translate:-50% 0;transform-origin:50% -22px;transition:opacity .25s,scale .25s}
+.en-tag::before{content:"";position:absolute;left:50%;bottom:calc(100% - 4px);width:28px;height:34px;margin-left:-14px;background:${STRING}}
+.en-tag[data-gone]{opacity:0;scale:.9;pointer-events:none}
+.en-plane{position:absolute;left:0;top:17.6%;width:60.2%;height:80.6%;container-type:size}
+.en-front{position:absolute;left:0;top:0;width:45.3cqw;height:100%;transform-origin:0 48%}
+.en-snap{position:absolute;left:var(--x);top:var(--y);width:30cqw;rotate:var(--tilt);transform-origin:50% 0;pointer-events:auto}
+.en-snap:nth-child(1){--x:4.5cqw;--y:20cqw;--tilt:-3.5deg;--nth:0}
+.en-snap:nth-child(2){--x:4cqw;--y:116cqw;--tilt:3deg;--nth:50%}
+.en-snap>a{display:block;position:relative;padding:1.5cqw 1.5cqw 0;border-radius:1px;background:linear-gradient(172deg,#fffdf6 60%,#efe4d3);color:#33150f;box-shadow:-1px 1px 1px rgb(30 4 4/.5),-3px 5px 7px rgb(30 4 4/.42);touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.en-snap>a::after{content:"";position:absolute;left:50%;top:-2.2cqw;width:5.6cqw;aspect-ratio:1;margin-left:-2.8cqw;border-radius:50%;background:url(${PHOTOS}/magnets.webp) var(--nth) 0/300% 100%;box-shadow:-1px 2px 2px rgb(40 10 5/.55),-2px 3px 5px rgb(40 10 5/.3)}
+.en-shot{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:#dfe3cf}
+.en-snap:nth-child(2) .en-shot{background:#f1dcbd}
+.en-tab{display:block;padding:.6cqw 0 .9cqw;text-align:center;white-space:nowrap;font-family:var(--bk-font-display);font-weight:700;font-size:min(5.4cqw,calc(26cqw/(var(--ems)*var(--bk-display-wide,.9))));line-height:1.3;font-variant-numeric:tabular-nums}
+.en-tab small{font-family:var(--bk-font-body);font-size:.6em;font-weight:500}
 .en-hang{position:absolute;left:0;top:0;width:100%;height:var(--free);display:grid;justify-items:center;align-items:start;padding-top:var(--rope);pointer-events:none}
 .en-sign{position:relative;max-width:calc(100vw - 28px);perspective:1400px;transform-origin:50% -60px}
 .en-sign::before,.en-sign::after{content:"";position:absolute;z-index:-1;bottom:calc(100% - 8px);width:3px;height:100vh;background:linear-gradient(90deg,#4a2f22,#8b6a51 45%,#3b241a);box-shadow:-9px 6px 5px rgb(24 32 14/.22)}
@@ -60,7 +77,7 @@ canvas.en-way{opacity:0}
 .en-face .en-more{display:none}
 .en-go{position:absolute;left:50%;top:calc(var(--h) + var(--below) - 72px);translate:-50% 0}
 .en-under{padding-top:calc(72px - var(--below) + 20px)}
-@media (max-height:620px) and (max-width:759px){.en-open{--below:0px}}
+@media (max-height:620px) and (max-width:759px){.en-open{--below:0px}.en-snap+.en-snap{display:none}}
 @media (min-width:1024px){.en-open{--head:96px}}
 @media ${WIDE_KITCHEN}{
 .en-open{--below:0px;--free-h:calc(100svh - var(--head) - var(--t2-over,0px));--h:clamp(340px,max(min(var(--free-h),560px),var(--free-h) - 104px),1400px);--pw:max(100vw,2.3333*var(--h));--ph:calc(var(--pw)/2.3333);--wall:calc(100vw - .3013*var(--pw));--px:clamp(40px,5vw,96px);--py:clamp(14px,3.4svh,40px);--rope:20px;--tw:calc(min(.86*var(--wall),1180px) - 2*var(--px));--th:calc(.4*var(--h))}
@@ -70,6 +87,7 @@ canvas.en-way{opacity:0}
 .en-hang{width:var(--wall);height:calc(.76*var(--h));align-items:center}
 .en-sign{max-width:none;transform-origin:50% -20svh}
 .en-face .en-more{display:block;max-width:34ch;margin-top:.5em;font-size:clamp(16px,1.35vw,21px);line-height:1.6}
+.en-tag{font-size:16px}
 .en-go{left:calc(.5*var(--wall));top:calc(.8*var(--h));translate:-50% -50%}
 .en-under{padding-top:26px}
 .en-under>.en-more{display:none}
@@ -87,8 +105,37 @@ canvas.en-way{opacity:0}
 
 /** A shop's photo as a print that stands on the shelf. */
 const PRINT = "border-radius:8px;background-color:color-mix(in srgb,var(--bk-surface) 45%,#fff);box-shadow:0 0 0 1px rgb(40 20 5/.1),0 3px 5px rgb(40 20 5/.34)";
-/** The last of an odd number of products has a phone's whole shelf to itself. */
-const ALONE = ".en-cupboards>:last-child:nth-child(odd)";
+/** The first of the products that tower over a shelf (room.tsx). */
+const TOWER = ".en-cupboards>.en-tower:not(.en-tower~.en-tower)";
+/** The last product has a phone's whole shelf to itself when the others stand
+ *  there two by two: in an odd number of them, or with a tower, which has a row
+ *  of its own, in an even one. When the tower is the last, it is the one before. */
+const ALONE = `.en-cupboards>:is(${[
+  ":last-child:nth-child(odd):not(.en-tower,.en-tower~*)",
+  ".en-tower~:last-child:nth-child(even)",
+  ":nth-last-child(2):nth-child(odd):not(.en-tower,.en-tower~*):has(+.en-tower)",
+].join()})`;
+/** A tower on a phone: it stands on the kitchen's floor and is as tall as two
+ *  shelves, with its height drawn beside it and its words, larger, next to
+ *  that. A photo with a ground of its own stands on a shelf, as a large print,
+ *  and the price hangs from the shelf's edge as everywhere. */
+const TOWER_CSS = `
+${TOWER}{grid-column:1/-1;display:grid;grid-template:"photo ." 1fr "photo price" auto "photo words" auto "photo ." 1fr "floor floor" auto/47% 1fr;padding-bottom:30px}
+${TOWER}>.en-inside{grid-area:photo;aspect-ratio:auto;height:min(96vw,430px);margin-inline:14px 22px}
+${TOWER}>.en-shelf{grid-area:floor}
+${TOWER}>.en-label{grid-area:price;justify-self:start;margin:0;padding:.35em .9em;font-size:min(28px,calc((46vw - 28px)/(var(--ems)*var(--bk-display-wide,.9) + 1.8)))}
+${TOWER}>.en-label~div{grid-area:words;align-items:start;padding:14px 0 0;padding-inline-start:20px;text-align:-webkit-match-parent;text-align:match-parent}
+${TOWER} h3{-webkit-line-clamp:5;font-family:var(--bk-font-display);font-size:27px;font-weight:700;line-height:1.35}
+${TOWER}[data-long] h3{font-size:21px;line-height:1.45}
+${TOWER}:has(>.en-print){grid-template:"photo words" 1fr "floor floor" auto ". price" auto/54% 1fr}
+${TOWER}>.en-print{align-self:end;height:min(57vw,240px);margin-inline:14px 12px;background:none;box-shadow:none}
+${TOWER}>.en-print~.en-label{margin-top:-24px;margin-inline-start:-4px}
+${TOWER}>.en-print~.en-label~div{align-self:end;padding:0 0 26px;padding-inline-end:14px}
+${keepsShape(`${TOWER}>.en-print`, { drawn: PRINT, block: "end" })}
+${TOWER}>:not(.en-print)~.en-shelf{margin-block:-24px 0;height:54px;background:linear-gradient(rgb(40 20 5/.34),rgb(40 20 5/.05) 40%,transparent 70%),repeating-conic-gradient(color-mix(in srgb,var(--bk-primary) 74%,var(--bk-surface)) 0 25%,color-mix(in srgb,var(--bk-primary) 14%,var(--bk-surface)) 0 50%) 50% 0/56px 36px}
+${TOWER}>:not(.en-print) .en-height{display:grid;place-items:center;position:absolute;inset-block:1% 4%;inset-inline-end:-22px;width:20px;background:linear-gradient(currentcolor 0 0) 50% 0/9px 1.5px no-repeat,linear-gradient(currentcolor 0 0) 50% 100%/9px 1.5px no-repeat,linear-gradient(currentcolor 0 0) 50% 0/1.5px calc(50% - 34px) no-repeat,linear-gradient(currentcolor 0 0) 50% 100%/1.5px calc(50% - 34px) no-repeat;color:var(--bk-primary-text)}
+${TOWER} .en-height>span{writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;line-height:1}
+`;
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
@@ -102,6 +149,8 @@ export const ENAMEL_PARTS = `
 .en-print{overflow:hidden;${PRINT}}
 .en-panel{position:relative;overflow:hidden;border-radius:6px;background:var(--bk-surface);--rim:clamp(2px,calc(var(--cm,4px)*.9),3.5px)}
 .en-panel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 var(--rim) var(--bk-primary),inset 0 0 0 calc(var(--rim) + 1.5px) var(--bk-surface);pointer-events:none}
+.en-panel:has([data-piece-photo=cut]){overflow:visible;background:none;filter:drop-shadow(-3px 3px 3px rgb(30 15 5/.35))}
+.en-panel:has([data-piece-photo=cut])::after{content:none}
 @keyframes en-swing{0%{transform:rotate(-7deg)}35%{transform:rotate(4deg)}65%{transform:rotate(-2deg)}}
 @keyframes en-stand{from{opacity:0;transform:translateY(18px)}}
 @media (prefers-reduced-motion:no-preference){
@@ -112,6 +161,7 @@ export const ENAMEL_PARTS = `
 ${evenWallCss(".en-cupboards")}
 ${ON_PHONE}{
 ${ALONE}{grid-column:1/-1}
+${TOWER_CSS}
 ${ALONE}:not(:first-child) .en-inside{aspect-ratio:3/2}
 ${ALONE}:not(:first-child) .en-print:has([data-photo-frame]){background:none;box-shadow:none}
 ${keepsShape(`${ALONE}:not(:first-child) .en-print`, { drawn: PRINT, block: "end" })}

@@ -2,11 +2,13 @@
 
 // The kitchen of Enamel's opening. Its photo is drawn on the server with the
 // fridge shut. The door on its way open is 24 photos in one picture, and the
-// one that shows follows the finger; a tap takes it all the way. When the
-// fridge stands open the sign on the wall turns round to its second line.
+// one that shows follows the finger; a tap takes it all the way. What hangs on
+// the door turns with it, and a tap on that opens the product. When the fridge
+// stands open the sign on the wall turns round to its second line.
 
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { buzz, ease, useFrames, useStill } from "../../t5/press";
+import { onDoor } from "./door";
 
 /** Where the handle is at every step of the door, in parts of the photo's width. */
 const HANDLE = [0.5226, 0.4951, 0.4749, 0.4522, 0.4276, 0.403, 0.3765, 0.3589, 0.3299, 0.3097, 0.2895, 0.2706, 0.2517, 0.2246, 0.2082, 0.1836, 0.1697, 0.1489, 0.1307, 0.1136, 0.0985, 0.0878, 0.0796, 0.0626];
@@ -57,13 +59,16 @@ export interface KitchenProps {
   steps: string;
   inside: string;
   words: { open: string; shut: string };
+  /** What hangs on the door. */
+  prints: ReactNode;
   /** What hangs on the wall. */
   children: ReactNode;
 }
 
-export function Kitchen({ photo, steps, inside, words, children }: KitchenProps) {
+export function Kitchen({ photo, steps, inside, words, prints, children }: KitchenProps) {
   const box = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLCanvasElement>(null);
+  const front = useRef<HTMLUListElement>(null);
   const film = useRef<HTMLImageElement | null>(null);
   const door = useRef({ at: 0, from: 0, passed: 0, moves: [] as Move[], held: false, strayed: false, start: 0, grab: 0 });
   const [wanted, setWanted] = useState(false);
@@ -80,6 +85,7 @@ export function Kitchen({ photo, steps, inside, words, children }: KitchenProps)
     pen.drawImage(film.current, (step % inRow) * width, Math.floor(step / inRow) * height, width, height, 0, 0, width, height);
     // The shut door is the kitchen's own photo, which is sharper.
     sheet.current.style.opacity = String(Math.min(1, at * LAST));
+    if (front.current) Object.assign(front.current.style, onDoor(step));
     const past = step >= PAST_SIDE;
     box.current?.style.setProperty("--edge", `${(past ? DOOR_EDGE[step - PAST_SIDE] : SIDE) * 100}%`);
     box.current?.style.setProperty("--bar", past ? `${1 + Math.max(0, 22 - step) * 0.07}%` : "0%");
@@ -138,16 +144,20 @@ export function Kitchen({ photo, steps, inside, words, children }: KitchenProps)
   }, [wanted, steps, still, wake]);
 
   const wide = () => sheet.current?.parentElement?.offsetWidth ?? 1;
-  const take = (e: PointerEvent<HTMLButtonElement>) => {
+  const take = (e: PointerEvent<HTMLElement>) => {
+    if (e.button > 0) return;
     const d = door.current;
     Object.assign(d, { held: true, strayed: false, start: e.clientX, grab: e.clientX - handleAt(d.at) * wide() });
-    e.currentTarget.setPointerCapture(e.pointerId);
     setWanted(true);
   };
-  const pull = (e: PointerEvent<HTMLButtonElement>) => {
+  const pull = (e: PointerEvent<HTMLElement>) => {
     const d = door.current;
     if (!d.held || (!d.strayed && Math.abs(e.clientX - d.start) < TAP)) return;
-    if (!d.strayed) buzz(9);
+    if (!d.strayed) {
+      buzz(9);
+      // Not before: a tap on a print has to stay the link's own.
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
     d.strayed = true;
     setTouched(true);
     paint(doorAt((e.clientX - d.grab) / wide()));
@@ -163,9 +173,15 @@ export function Kitchen({ photo, steps, inside, words, children }: KitchenProps)
     if (e.pointerType !== "mouse" || d.held || d.at > AJAR || d.moves.some((move) => move.to === 1)) return;
     go([{ to, time: 260 }]);
   };
+  // A mouse that pulled the door clicks when it lets go; the Enter key never pulled.
+  const drop = (e: MouseEvent) => {
+    if (!door.current.strayed || e.detail === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  // On the door itself, its handle or its tag. A print is a link of its own.
   const press = (e: MouseEvent) => {
-    // A mouse that pulled the door clicks when it lets go; the Enter key never pulled.
-    if (door.current.strayed && e.detail > 0) return;
+    if (e.target instanceof Element && e.target.closest("a")) return;
     setTouched(true);
     setWanted(true);
     swing(door.current.at > 0.5 ? 0 : 1);
@@ -178,22 +194,19 @@ export function Kitchen({ photo, steps, inside, words, children }: KitchenProps)
         <div className="en-fridge">
           <canvas ref={sheet} width={STEP.width} height={STEP.height} className="en-way" />
           {wanted && <img src={inside} alt="" decoding="async" className="en-way en-full" />}
-          <button
-            type="button"
-            aria-label={open ? words.shut : words.open}
-            className="en-pull"
-            onPointerEnter={near(AJAR)}
-            onPointerLeave={near(0)}
-            onPointerDown={take}
-            onPointerMove={pull}
-            onPointerUp={letGo}
-            onPointerCancel={letGo}
-            onClick={press}
-          >
+          <div className="en-reach" onPointerDown={take} onPointerMove={pull} onPointerUp={letGo} onPointerCancel={letGo} onClickCapture={drop} onClick={press}>
+            <button type="button" aria-label={open ? words.shut : words.open} className="en-pull" onPointerEnter={near(AJAR)} onPointerLeave={near(0)} />
+            {prints && (
+              <div className="en-plane">
+                <ul ref={front} className="en-front" style={onDoor(0)}>
+                  {prints}
+                </ul>
+              </div>
+            )}
             <span aria-hidden="true" data-gone={touched || undefined} className="en-tag">
               {words.open}
             </span>
-          </button>
+          </div>
         </div>
       </div>
       {children}

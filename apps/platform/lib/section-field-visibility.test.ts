@@ -74,6 +74,17 @@ describe("isFieldRelevant — an opening with the template's own scene", () => {
         expect(isFieldRelevant("image_url", own, opening)).toBe(true);
         expect(isFieldRelevant("show_scene", { image_url: "" }, opening)).toBe(true);
     });
+
+    it("asks which products hang on the fridge's door only while there is a door for them", () => {
+        const kitchen = [...opening, "door_photos", "product_ids"];
+        const asked = (settings: Record<string, unknown>) => ["door_photos", "product_ids"].filter((key) => isFieldRelevant(key, settings, kitchen));
+        expect(asked({ image_url: "" })).toEqual(["door_photos", "product_ids"]);
+        expect(asked({ image_url: "", door_photos: false })).toEqual(["door_photos"]);
+        expect(asked({ image_url: "", show_scene: false })).toEqual([]);
+        expect(asked({ image_url: "https://cdn.example/kitchen.jpg" })).toEqual([]);
+        // The other looks' product lists have nothing to do with a door.
+        expect(isFieldRelevant("product_ids", { image_url: "https://cdn.example/kitchen.jpg" }, ["product_ids", "image_url"])).toBe(true);
+    });
 });
 
 describe("isFieldRelevant — layout and bar switches", () => {
