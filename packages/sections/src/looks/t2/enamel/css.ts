@@ -113,7 +113,7 @@ ${evenWallCss(".en-cupboards")}
 ${ON_PHONE}{
 ${ALONE}{grid-column:1/-1}
 ${ALONE}:not(:first-child) .en-inside{aspect-ratio:3/2}
-${ALONE}:not(:first-child) .en-print{box-shadow:none}
+${ALONE}:not(:first-child) .en-print:has([data-photo-frame]){background:none;box-shadow:none}
 ${keepsShape(`${ALONE}:not(:first-child) .en-print`, { drawn: PRINT, block: "end" })}
 }
 ${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "99px" })}`;

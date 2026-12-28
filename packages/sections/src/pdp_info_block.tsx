@@ -16,6 +16,7 @@ import {
 } from "./helpers/primitives";
 import { formatPrice, formatPriceParts, formatSavings } from "./helpers/format";
 import { nameWidth } from "./helpers/name-width";
+import { keepUnits } from "./helpers/product-name";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
@@ -153,7 +154,7 @@ function PdpInfoBlockRender({
               rtl ? "text-right" : "text-left",
             )}
           >
-            {product.name}
+            {keepUnits(product.name)}
           </h1>
           {product.short_description && (
             <p data-pdp-short className={cn("whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink-soft", rtl ? "text-right" : "text-left")}>

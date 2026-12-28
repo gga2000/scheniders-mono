@@ -8,8 +8,8 @@ import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { discountPercent } from "../../helpers/format";
 import { attributeLabel, attributeValueText } from "../../helpers/key-spec";
-import { lineWidths, nameWidth, wordWidth } from "../../helpers/name-width";
-import { cardName } from "../../helpers/product-name";
+import { lineWidths, nameWidth, wordsOf, wordWidth } from "../../helpers/name-width";
+import { cardName, keepUnits } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { productAxes, type ColourChoice } from "../../helpers/variant-axes";
 import { isCutOut } from "./pic";
@@ -90,7 +90,7 @@ export interface CardFacts {
 export function cardFacts(product: Product, lowAt?: number): CardFacts {
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
-  const name = cardName(product);
+  const name = keepUnits(cardName(product));
   return {
     name,
     long: name.length > 32,
@@ -206,7 +206,7 @@ export const TITLE_BOX = "[container-type:inline-size]";
 /** `size`, or less when the title's longest word needs the room («إكسسوارات»
  *  on a phone). */
 export const wholeWords = (title: string, size: string): { fontSize: string } => {
-  const longest = Math.max(...title.trim().split(/\s+/).map(nameWidth));
+  const longest = Math.max(...wordsOf(title).map(nameWidth));
   return { fontSize: `min(${size},calc(100cqw/(${longest}*${HEAVY})))` };
 };
 
@@ -219,7 +219,7 @@ export const wholeWords = (title: string, size: string): { fontSize: string } =>
 export const longLine = (line: string, roomy: number, phone: number, wide: number): CSSProperties => {
   const text = line.trim();
   const byLength = Math.sqrt(roomy / Math.max(1, text.length));
-  const word = Math.max(...text.split(/\s+/).map(wordWidth));
+  const word = Math.max(...wordsOf(text).map(wordWidth));
   // A word that is too wide gets a little more room than the estimate may miss by.
   const k = (box: number) => `calc(${Math.min(1, byLength, word > box ? box / (word * 1.06) : 1).toFixed(3)}*min(1,var(--t2-own,var(--bk-display-wide,1))/var(--bk-display-wide,1)))`;
   return { "--k": k(phone), "--k-lg": k(wide) } as CSSProperties;
@@ -239,7 +239,7 @@ const DOTS_UNDER = /[بپيچجإ]/;
 const DOTS_OVER = /[تثنشخغفقضظأآئؤ]/;
 function lead(title: string, locale: LocaleCode, closest: number, dotted: number): number {
   if (locale === "ku") return 1.25;
-  const words = title.trim().split(/\s+/);
+  const words = wordsOf(title);
   const under = words.findIndex((w) => DOTS_UNDER.test(w));
   return under >= 0 && words.slice(under + 1).some((w) => DOTS_OVER.test(w)) ? dotted : closest;
 }

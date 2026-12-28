@@ -1,6 +1,6 @@
 /** About how wide a letter is in a heavy face, in ems. */
 function letterWidth(letter: string): number {
-  if (letter === " ") return 0.22;
+  if (/\s/.test(letter)) return 0.22;
   if (/[اأإآلijl.,'!]/.test(letter)) return 0.28;
   if (/[سشصضmwMW&]/.test(letter)) return 0.95;
   if (/[A-Z]/.test(letter)) return 0.66;
@@ -14,6 +14,9 @@ export function nameWidth(name: string): number {
   const ems = [...name.trim()].reduce((sum, letter) => sum + letterWidth(letter), 0);
   return Math.round(Math.max(ems, 1) * 100) / 100;
 }
+
+/** Between two words, in ems. */
+const SPACE = 0.24;
 
 /** Letters that stand about as wide as each other in a heavy face:
  *  [letters, ems where one joins the next letter, ems where it does not].
@@ -36,6 +39,8 @@ const WIDTHS: readonly [string, number, number][] = [
   ["frt", 0.41, 0.41],
   ["mwMW", 0.83, 0.83],
   ["ABCDEFGHJKLNOPQRSTUVXYZ", 0.63, 0.63],
+  // Two words that do not part (`keepUnits`).
+  ["\u00a0", SPACE, SPACE],
 ];
 const JOINS_NEXT = /[بتثنيئیێپىلڵهھمعغحجخچكکگفقڤصضطظسش]/;
 const ARABIC_LETTER = /[\u0620-\u064a\u066e-\u06d5]/;
@@ -53,13 +58,14 @@ export function wordWidth(word: string): number {
   return Math.round(Math.max(ems, 0.5) * 100) / 100;
 }
 
-/** Between two words, in ems. */
-const SPACE = 0.24;
+/** The words of a title a line can break between: two that a no-break space
+ *  holds together («27 انش») are one. */
+export const wordsOf = (title: string): string[] => title.trim().split(/[^\S\u00a0]+/);
 
 /** The widest line of a title broken as evenly as its words allow, in ems: on
  *  one line, on two, up to `most`. */
 export function lineWidths(title: string, most: number): number[] {
-  const words = title.trim().split(/\s+/).map(wordWidth);
+  const words = wordsOf(title).map(wordWidth);
   const line = (from: number, to: number) => words.slice(from, to).reduce((sum, w) => sum + w, SPACE * (to - from - 1));
   // widest[i]: the first i + 1 words, on as many lines as the round is at.
   let widest = words.map((_, i) => line(0, i + 1));

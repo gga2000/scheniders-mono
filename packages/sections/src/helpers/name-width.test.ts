@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineWidths, nameWidth, wordWidth } from "./name-width";
+import { lineWidths, nameWidth, wordsOf, wordWidth } from "./name-width";
 
 describe("a name's width", () => {
   it("counts wide letters as wide and narrow ones as narrow", () => {
@@ -46,6 +46,14 @@ describe("one word's width", () => {
   });
   it("is never nothing", () => {
     expect(wordWidth("")).toBeGreaterThan(0);
+  });
+});
+
+describe("the words a line can break between", () => {
+  it("takes two that a no-break space holds as one, and as wide as both", () => {
+    expect(wordsOf(" شاشة  27\u00a0انش ")).toEqual(["شاشة", "27\u00a0انش"]);
+    expect(wordWidth("27\u00a0انش")).toBeCloseTo(wordWidth("27") + wordWidth("انش") + 0.24, 2);
+    expect(nameWidth("27\u00a0انش")).toBe(nameWidth("27 انش"));
   });
 });
 
