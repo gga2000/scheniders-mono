@@ -11,7 +11,8 @@ import { z } from "zod";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { flow, productSpecs } from "../kit";
-import { firstDetails, forReadout, inShopOrder, Readout } from "./readout";
+import { firstDetails, inShopOrder } from "./first-details";
+import { forReadout, Readout } from "./readout";
 
 const schema = z.object({
   attribute_keys: firstDetails,

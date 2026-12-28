@@ -22,7 +22,8 @@ import type { StageSlide } from "./device_stage.client";
 import { DeviceStageClient } from "./device_stage.lazy";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
-import { firstDetails, inShopOrder, READOUT_HOLDS } from "./readout";
+import { firstDetails, inShopOrder } from "./first-details";
+import { READOUT_HOLDS } from "./readout";
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
