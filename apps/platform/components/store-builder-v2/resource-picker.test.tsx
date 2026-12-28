@@ -217,4 +217,19 @@ describe("ProductPickerField — several products", () => {
         expect(screen.getByTestId("pick")).toBeTruthy();
         expect(screen.queryByText(/ of /)).toBeNull();
     });
+
+    it("closes on a pick where scrolling into view gives back a promise, as newer Chrome does", () => {
+        const scrollIntoView = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = () => Promise.resolve();
+        try {
+            const onChange = vi.fn();
+            render(<ProductPickerField label="Products" value={[]} onChange={onChange} multiple locale="en" testId="products" />);
+            fireEvent.click(screen.getByTestId("products"));
+            fireEvent.click(screen.getByRole("button", { name: /قهوة عربية/ }));
+            expect(onChange).toHaveBeenCalledWith(["p1"]);
+            expect(screen.queryByPlaceholderText("Search")).toBeNull();
+        } finally {
+            Element.prototype.scrollIntoView = scrollIntoView;
+        }
+    });
 });
