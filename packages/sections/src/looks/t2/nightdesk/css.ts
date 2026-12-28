@@ -123,6 +123,7 @@ const SET = `
 .nd-shot{aspect-ratio:6/5}
 .nd-part[data-own] .nd-shot{aspect-ratio:13/15}
 .nd-kind{font-size:clamp(21px,calc(11px + 7cqi),46px)}
+[data-preview] .nd-kind{pointer-events:auto}
 .nd-itself{font-size:clamp(17px,calc(8px + 5.4cqi),32px)}
 .nd-costs{font-size:clamp(16px,calc(8px + 4.2cqi),26px)}
 .nd-set:not([data-parts="2"])>:first-child{grid-column:1/-1}

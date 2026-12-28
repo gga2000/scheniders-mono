@@ -48,6 +48,8 @@ export const openedPicks =
 export interface Door {
   key: string;
   label: string;
+  /** Where its name is written in `items`; none for the shop's own category. */
+  field?: string;
   href: string;
   image: string | null;
   /** The merchant chose that photo for it. */
@@ -110,6 +112,7 @@ export function resolveDoors(items: readonly DoorItem[], ctx: SectionRenderConte
         {
           key: `${i}-${href}`,
           label,
+          field: `items[${i}].label_i18n`,
           href,
           image:
             it.image_url?.trim() ||

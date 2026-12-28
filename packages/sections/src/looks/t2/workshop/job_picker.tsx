@@ -44,12 +44,13 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
   const pool = showable(ctx.products);
   const members = ctx.category_product_ids ?? {};
   const inCategory = (id: string) => pool.filter((p) => p.category_id === id || members[id]?.includes(p.id));
-  const job = (key: string, label: string, href: string, icon: Job["icon"], products: Product[]): Job[] =>
+  const job = (key: string, label: string, href: string, icon: Job["icon"], products: Product[], field?: string): Job[] =>
     label && products.length > 0
       ? [
           {
             key,
             label,
+            field,
             href,
             icon,
             rows: products.slice(0, 5).map((p) => {
@@ -79,7 +80,7 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
     const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
     const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
     const icon = it.job_icon === "none" ? null : it.job_icon;
-    return job(`${i}`, label, href, icon, examples ? pool.slice(i * share, (i + 1) * share) : cat ? inCategory(cat.id) : []);
+    return job(`${i}`, label, href, icon, examples ? pool.slice(i * share, (i + 1) * share) : cat ? inCategory(cat.id) : [], `items[${i}].label_i18n`);
   });
   return jobs.length > 1 ? jobs : own();
 }

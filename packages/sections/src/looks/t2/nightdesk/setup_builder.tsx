@@ -43,7 +43,7 @@ const defaultProps: Props = {
 /** One part is no set. */
 const LEAST = 2;
 
-const toPart = ({ key, label, products }: Kind): Part => ({ key, label, options: products.slice(0, 8).map(toPartItem) });
+const toPart = ({ key, label, field, products }: Kind): Part => ({ key, label, field, options: products.slice(0, 8).map(toPartItem) });
 
 /** The first part has the large photo: of the shop's own kinds that is the dearest. */
 function dearestFirst(parts: Part[]): Part[] {
@@ -64,7 +64,7 @@ export function resolveParts(props: Props, ctx: SectionRenderContext): Part[] {
       const slug = slugInLink(it.href, "categories");
       const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
       const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
-      return { key: `${i}`, label, products: examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(pool, cat.id, ctx) : [] };
+      return { key: `${i}`, label, field: `items[${i}].label_i18n`, products: examples ? pool.slice(-1 - i, pool.length - i) : cat ? inCategory(pool, cat.id, ctx) : [] };
     }),
   ).map(toPart);
   return chosen.length >= LEAST ? chosen : own();

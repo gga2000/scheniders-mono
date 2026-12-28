@@ -81,6 +81,9 @@ const ctx: SectionRenderContext = {
   articles: [{ id: "a1", slug: "guide", title: { ar: "دليل العطور" }, excerpt: { ar: "شلون تختار" }, cover_url: "https://cdn.example.com/a.jpg" }],
 };
 
+/** The link names of the device shop's two categories. */
+const SHELVES = ["perfume", "screens"];
+
 /** A shop of devices: written specs, real sizes and two categories, for the sections that compare or pick between them. */
 const devices: Product[] = [0, 1, 2, 3].map((i) => ({
   ...plainProduct,
@@ -94,7 +97,7 @@ const devices: Product[] = [0, 1, 2, 3].map((i) => ({
 const deviceShop: Partial<SectionRenderContext> = {
   product: undefined,
   products: devices,
-  categories: [category, { ...category, id: "c2", name: "شاشات", slug: "screens" }],
+  categories: SHELVES.map((slug, i) => ({ ...category, id: `c${i + 1}`, name: ["عطور", "شاشات"][i], slug })),
   category_product_ids: {},
 };
 
@@ -176,6 +179,9 @@ const RECORDS: Record<string, Record<string, unknown>> = {
   },
   // An amount is money, never the three that a number is filled with.
   price_baskets: { amounts: [{ amount: 20_000 }, { amount: 50_000 }] },
+  // A part and a job are a category: a link to any other page holds no products.
+  setup_builder: { items: SHELVES.map((slug, i) => ({ label_i18n: { ar: `قطعة ${i + 1}` }, href: `/categories/${slug}` })) },
+  job_picker: { items: SHELVES.map((slug, i) => ({ label_i18n: { ar: `شغل ${i + 1}` }, href: `/categories/${slug}`, job_icon: "drill" })) },
   // Only shows words that a product in `ctx` carries.
   stage_tape: {
     items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),

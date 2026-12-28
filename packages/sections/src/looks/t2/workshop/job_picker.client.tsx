@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "../../../helpers/format";
+import { readingTextClass } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.client";
@@ -13,6 +14,8 @@ import { Pic } from "../pic";
 export interface Job {
   key: string;
   label: string;
+  /** The field its name is written in, for the store editor. */
+  field?: string;
   href: string;
   icon: "drill" | "cut" | "fasten" | "measure" | null;
   rows: { item: AddItem; name: string; href: string; needsChoice: boolean; facts: Spec[] }[];
@@ -54,12 +57,13 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                   else if (e.key === behind) step(-1);
                 }}
                 className={cn(
-                  "flex min-h-[104px] flex-col items-start justify-between p-3.5 text-start font-bk-display text-[21px] font-black leading-[1.6] transition-colors duration-bk-fast motion-reduce:transition-none lg:min-h-[150px] lg:p-5 lg:text-[28px]",
+                  "flex min-h-[104px] flex-col items-start justify-between p-3.5 font-bk-display text-[21px] font-black leading-[1.6] transition-colors duration-bk-fast motion-reduce:transition-none lg:min-h-[150px] lg:p-5 lg:text-[28px]",
+                  readingTextClass(locale),
                   i === at ? BUTTON_ON_INK : "bg-bk-surface/10 text-bk-surface hover:bg-bk-surface/20",
                 )}
               >
                 {j.icon ? <T2Icon name={j.icon} className="h-8 w-8 lg:h-10 lg:w-10" /> : <bdi className="font-bk-body text-[16px] tabular-nums">{j.rows.length}</bdi>}
-                {j.label}
+                <span data-i18n-field={j.field}>{j.label}</span>
               </button>
             ))}
           </div>

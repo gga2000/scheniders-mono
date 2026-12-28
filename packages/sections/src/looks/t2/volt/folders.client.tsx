@@ -29,6 +29,8 @@ export interface FolderGood {
 export interface Folder {
   key: string;
   label: string;
+  /** The field its name is written in, for the store editor. */
+  field?: string;
   href: string;
   /** One photo over the whole folder: the merchant's own, or that of a page with no products of its own. */
   photo: string | null;
@@ -263,7 +265,7 @@ export function Folders({ folders, heading, wallpaper, locale }: { folders: Fold
                 <span className="sr-only">{f.label}</span>
               </StoreLink>
               <span aria-hidden="true" className="vh-label mt-1.5 block text-center font-bk-body text-[length:clamp(12px,calc(100cqi/var(--ems)),17px)] font-bold leading-[1.5] lg:mt-2.5 lg:text-[21px]">
-                <span className="line-clamp-1">{f.label}</span>
+                <span data-i18n-field={f.field} className="line-clamp-1">{f.label}</span>
               </span>
             </li>
           ))}

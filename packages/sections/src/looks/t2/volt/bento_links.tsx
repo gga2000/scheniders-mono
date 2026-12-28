@@ -58,6 +58,7 @@ function toFolder(door: Door, ctx: SectionRenderContext): Folder {
   return {
     key: door.key,
     label: door.label,
+    field: door.field,
     href: door.href,
     photo: door.chosen || goods.length === 0 ? door.image : null,
     goods: goods.map((p) => toGood(p, ctx.runtime.locale)),

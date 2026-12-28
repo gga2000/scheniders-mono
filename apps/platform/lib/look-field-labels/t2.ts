@@ -77,7 +77,7 @@ export const T2_LABELS: LookLabels = {
     options: {
         agree: { en: "Ticked order", ar: "طلب مأكّد", ku: "داواکاری پشتڕاستکراو" },
         band: { en: "Colour band", ar: "شريط ملوّن", ku: "شریتی ڕەنگی" },
-        cells: { en: "Framed grid", ar: "مربعات بإطار", ku: "خانەی چوارچێوەدار" },
+        cells: { en: "Tape measure", ar: "فيتة قياس", ku: "شریتی پێوان" },
         cash: { en: "Banknotes", ar: "فلوس كاش", ku: "پارەی کاش" },
         chat: { en: "Chat bubble", ar: "محادثة", ku: "گفتوگۆ" },
         cut: { en: "Cut", ar: "قص", ku: "بڕین" },

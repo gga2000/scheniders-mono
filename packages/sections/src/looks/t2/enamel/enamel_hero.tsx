@@ -86,7 +86,7 @@ function Plates({ doors }: { doors: readonly Door[] }) {
     <ul className="mx-auto flex w-fit max-w-full snap-x gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:overflow-visible">
       {doors.map((d) => (
         <li key={d.key} className="shrink-0 snap-start">
-          <StoreLink href={d.href} className="en-label inline-flex min-h-[52px] items-center px-[clamp(22px,6.6vw,28px)] font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
+          <StoreLink href={d.href} data-i18n-field={d.field} className="en-label inline-flex min-h-[52px] items-center px-[clamp(22px,6.6vw,28px)] font-bk-display text-[20px] font-semibold text-bk-primary-text transition-transform hover:-translate-y-0.5 motion-reduce:transition-none lg:px-9 lg:text-[24px]">
             {d.label}
           </StoreLink>
         </li>

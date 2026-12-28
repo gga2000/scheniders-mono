@@ -17,6 +17,8 @@ import type { PartItem } from "./parts";
 export interface Part {
   key: string;
   label: string;
+  /** The field its name is written in, for the store editor. */
+  field?: string;
   options: PartItem[];
 }
 
@@ -118,7 +120,9 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
             <ul aria-hidden="true" className="border-t border-bk-ink/20">
               {shown.map(({ part, item, on }) => (
                 <li key={part.key} className={cn("flex items-baseline justify-between gap-4 border-b border-bk-ink/20 py-2.5 transition-opacity duration-300 motion-reduce:transition-none", !on && "opacity-35")}>
-                  <span className={cn("font-bk-body text-[16px] font-medium text-bk-ink", !on && "line-through")}>{part.label}</span>
+                  <span data-i18n-field={part.field} className={cn("font-bk-body text-[16px] font-medium text-bk-ink", !on && "line-through")}>
+                    {part.label}
+                  </span>
                   <bdi className="font-bk-display text-[18px] font-semibold tabular-nums text-bk-ink">{formatPriceParts(item.price, locale).amount}</bdi>
                 </li>
               ))}
@@ -155,7 +159,12 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                     )}
                   </div>
                   <div className="nd-says relative flex min-w-0 flex-1 flex-col px-4 pb-4 pt-3 [container-type:inline-size]">
-                    {!itself && <p className="nd-kind font-bk-display font-bold leading-[1.3] text-bk-ink">{part.label}</p>}
+                    {/* Over the link that fills the panel, so that the store editor can type on it. */}
+                    {!itself && (
+                      <p data-i18n-field={part.field} className="nd-kind pointer-events-none relative z-[1] font-bk-display font-bold leading-[1.3] text-bk-ink">
+                        {part.label}
+                      </p>
+                    )}
                     <StoreLink
                       href={item.href}
                       className={cn("after:absolute after:inset-0 after:content-['']", itself ? "nd-itself mb-1.5 line-clamp-2 text-balance font-bk-display font-bold leading-[1.5] text-bk-ink" : "line-clamp-1 font-bk-body text-[length:max(12.5px,3.4cqi)] leading-[1.55] text-bk-ink-soft lg:me-9 lg:text-[14px]")}

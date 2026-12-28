@@ -10,6 +10,8 @@ import { cardFacts, productHref, shownName, toAddItem, type AddItem } from "../k
 export interface Kind {
   key: string;
   label: string;
+  /** The field a merchant wrote its name in; none for the shop's own. */
+  field?: string;
   products: Product[];
 }
 
