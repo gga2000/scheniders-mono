@@ -6,6 +6,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn, PRESSABLE } from "../../../helpers/utils";
+import { whenIdle } from "../../../helpers/when-idle";
 import { emWidth, widestWord } from "../../t3/mist/letters";
 import { FillPhoto, LookPrice, ScenePhoto, type SlimProduct } from "../../t3/shared";
 import { Name } from "../name";
@@ -16,6 +17,7 @@ import { DEEP, glow, RIM, TALL } from "./phone-body";
 import { around, makeSpin, type Spin } from "./spin";
 import type { Tone } from "./tone-names";
 import { TONE_CSS, useWorn } from "./tones";
+import { SAMPLE_SIZES, WORN_CSS, WornCover } from "./worn_cover";
 
 export interface Cover {
   word: string;
@@ -33,7 +35,7 @@ const RIM_COLOUR: Record<Tone, readonly [number, number, number]> = {
   tomato: [232, 78, 46],
 };
 
-const CSS = `${TONE_CSS}
+const CSS = `${TONE_CSS}${WORN_CSS}
 .spin-stage{--high:max(31rem,min(100svh - var(--above,2.25rem),54rem));--foot:max(5.6rem,13svh);--ph:min(53svh,80svh - 11.6rem,120vw,33rem);--free:calc(var(--high) - var(--foot) - var(--ph) - 4.2rem);--side:calc((100vw - var(--ph) / ${TALL / 100}) / 2 - 1.4rem)}
 @media (min-width:1024px){.spin-stage{--high:max(33rem,min(100svh - var(--above,2.25rem),58rem));--foot:8svh;--ph:min(74svh,38vw,44rem);--tallest:30svh;--room:calc(73vw - var(--ph) / ${TALL / 50} - max(3rem,50vw - 43rem) - 2.5rem)}}
 @media (min-width:1024px) and (max-height:640px){.spin-stage{--tallest:25svh}}
@@ -189,6 +191,8 @@ function SpinningPhone({
   spin: string;
   locale: LocaleCode;
 }) {
+  const [rest, setRest] = useState(false);
+  useEffect(() => whenIdle(() => setRest(true)), []);
   return (
     <div className="relative">
       <div ref={shade} aria-hidden="true" className="spin-shade absolute inset-0 rounded-[calc(var(--ph)/11)] bg-[color-mix(in_srgb,var(--tk-deep)_72%,#000)] opacity-50" />
@@ -198,10 +202,7 @@ function SpinningPhone({
           <div className="spin-face spin-back">
             {covers.map((c, i) => (
               // Every cover waits in place, so none has to load while the phone turns.
-              <span key={i} className={cn("absolute inset-0", i !== on && "invisible")}>
-                <FillPhoto src={c.image} sizes="(min-width:1024px) 330px, 52vw" priority={i === 0} className="object-fill" />
-                <span className="absolute inset-0 bg-[linear-gradient(105deg,transparent_36%,rgb(255_255_255/.38)_48%,rgb(255_255_255/.08)_56%,transparent_64%)] bg-[length:240%_100%] bg-no-repeat [background-position:calc(50%+var(--shine,0%))_0]" style={{ maskImage: `url(${c.image})`, WebkitMaskImage: `url(${c.image})`, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }} />
-              </span>
+              <WornCover key={i} image={c.image} first={i === 0} shown={i === on} rest={rest} />
             ))}
           </div>
           <div className="spin-face spin-screen overflow-hidden bg-[var(--tk-light)]">
@@ -285,7 +286,7 @@ function Samples({ covers, on, onPick, rtl }: { covers: Cover[]; on: number; onP
           className={cn("relative h-12 w-12 overflow-hidden rounded-full ring-[3px] transition-[box-shadow,scale] duration-300 lg:h-[min(5rem,11svh)] lg:w-[min(5rem,11svh)]", i === on ? "scale-110 ring-white" : "ring-white/35")}
         >
           <span className="pointer-events-none absolute inset-0 scale-[1.6]">
-            <FillPhoto src={c.image} sizes="140px" className="object-[50%_78%]" />
+            <FillPhoto src={c.image} sizes={SAMPLE_SIZES} className="object-[50%_78%]" />
           </span>
         </button>
       ))}
