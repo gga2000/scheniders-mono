@@ -180,6 +180,17 @@ describe("a tapped product's photo", () => {
     expect(find("[data-photo-flight] > div").style.transform).toBe("translate(0px,0px)");
   });
 
+  it("turns with a photo that a look has hung at an angle", async () => {
+    tap();
+    // The page's photo, 400 by 400, turned by 30 degrees: the upright box around it is that much larger.
+    show(OUD, product("-73.2,-13.2,546.4,546.4").replace("object-fit:cover", "object-fit:cover;rotate:30deg"));
+    Object.defineProperties(find("section img"), { offsetWidth: { value: 400 }, offsetHeight: { value: 400 } });
+    await pass(16);
+    const [start, end] = way().map((pose) => pose.replace(/-?\d+\.\d+/g, (length) => String(Math.round(Number(length)) || 0)));
+    expect(start).toBe(ON_CARD.replace("scale(0.5,0.5)", "scale(1,1)"));
+    expect(end).toBe(ON_PAGE.replace(" scale", " translate(200px,200px) rotate(30deg) translate(-200px,-200px) scale"));
+  });
+
   it("leaves a round plate as the circle it was", async () => {
     show("/", card("20,200,100,100").replaceAll("radius:16px", "radius:50%"));
     tap();

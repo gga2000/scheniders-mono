@@ -13,6 +13,7 @@ import { cartFlight } from "./cart-bump";
 import { onCartAdd } from "./cart-store";
 import { motionSpeed } from "./motion-speed";
 import { sheetFor } from "./photo-light";
+import { hang } from "./photo-shot";
 
 /** The cart as the page shows it now: a header's icon, the live search row's, or the bar at the bottom. */
 const CART = 'header a[href$="/cart"], a[data-header-cart], a[data-search-live-cart], [data-cart-bar] a[href$="/cart"]';
@@ -49,7 +50,10 @@ function fly(item: CartItem): void {
 
   // The photo itself when it is on screen, else a small copy from under the finger.
   const seen = onScreen(photo);
-  const from = seen ? photo.getBoundingClientRect() : new DOMRect(lastPress.x - TILE / 2, lastPress.y - TILE / 2, TILE, TILE);
+  const { box: hung, turn } = hang(photo);
+  const from = seen
+    ? new DOMRect(hung.left, hung.top, hung.right - hung.left, hung.bottom - hung.top)
+    : new DOMRect(lastPress.x - TILE / 2, lastPress.y - TILE / 2, TILE, TILE);
   const to = cart.getBoundingClientRect();
   const dx = to.x + to.width / 2 - (from.x + from.width / 2);
   const dy = to.y + to.height / 2 - (from.y + from.height / 2);
@@ -89,7 +93,7 @@ function fly(item: CartItem): void {
   const landing = sheet.animate(
     [
       seen
-        ? { transform: "none", clipPath: "inset(0 round 12px)", opacity: 1, easing: "cubic-bezier(.3,0,.2,1)" }
+        ? { transform: `scale(1) rotate(${turn.by}deg)`, clipPath: "inset(0 round 12px)", opacity: 1, easing: "cubic-bezier(.3,0,.2,1)" }
         : { transform: "scale(.3)", clipPath: shut, opacity: 0.2, easing: "cubic-bezier(.2,.9,.3,1)" },
       { transform: `scale(${tile}) rotate(${-lean / 2}deg)`, clipPath: shut, opacity: 1, offset: 0.42, easing: "cubic-bezier(.5,0,.8,.6)" },
       { transform: `scale(${tile * 0.6}) rotate(${lean}deg)`, clipPath: shut, opacity: 1, offset: 0.9 },

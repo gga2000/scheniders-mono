@@ -4,7 +4,7 @@
 // count and contact facts, and the full-screen menu's behaviour. The drawing
 // is each look's own.
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import type { ClientSectionContext } from "../../_types";
 import type { Props as FooterProps } from "../../site_footer";
@@ -29,6 +29,8 @@ export interface ShopBar {
   isHome: boolean;
   /** The page has moved away from its top. */
   scrolled: boolean;
+  /** It did not move there under a finger: it opened further down, as on the way back. What the bar wears then does not fade in. */
+  jumped: boolean;
   whatsapp: string | null;
   open: boolean;
   toggle: () => void;
@@ -38,17 +40,25 @@ export interface ShopBar {
   toggleRef: RefObject<HTMLButtonElement | null>;
 }
 
+/** A finger or a wheel moves a page by less than this at a time (px). */
+const JUMP = 160;
+
 export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopBar {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [{ scrolled, jumped }, setPlace] = useState({ scrolled: false, jumped: false });
   const close = useCallback(() => setOpen(false), []);
   const sheetId = useId();
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   useMenuSheet({ open, onClose: close, sheetRef, toggleRef });
-  useEffect(() => {
-    const read = () => setScrolled(window.scrollY > 24);
+  useLayoutEffect(() => {
+    let last = -Infinity;
+    const read = () => {
+      const next = { scrolled: window.scrollY > 24, jumped: Math.abs(window.scrollY - last) > JUMP };
+      last = window.scrollY;
+      setPlace((place) => (place.scrolled === next.scrolled ? place : next));
+    };
     read();
     window.addEventListener("scroll", read, { passive: true });
     return () => window.removeEventListener("scroll", read);
@@ -65,6 +75,7 @@ export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopB
     count: hydrated ? count : 0,
     isHome: ctx.runtime.page_id === "home",
     scrolled,
+    jumped,
     whatsapp: wa ? `https://wa.me/${whatsappDigits(wa)}` : null,
     open,
     toggle: () => setOpen((o) => !o),

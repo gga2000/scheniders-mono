@@ -32,7 +32,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
   return (
-    <header data-bare={bare || undefined} className={cn("relative text-bk-ink transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
+    <header data-bare={bare || undefined} className={cn("relative text-bk-ink", !bar.jumped && "transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
       <style href="bk-t2-livery" precedence="bk-sections">
         {LIVERY_CSS}
