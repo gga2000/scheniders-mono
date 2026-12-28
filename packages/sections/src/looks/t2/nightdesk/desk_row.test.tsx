@@ -8,7 +8,8 @@ import { useCart } from "../../../helpers/cart-store";
 import { StoreBaseProvider } from "../../../helpers/store-context";
 import type { SectionRenderContext, ShopShelves } from "../../../_types";
 import type { Product } from "../../../types";
-import desk_row, { resolveRow, type Props } from "./desk_row";
+import desk_row, { type Props } from "./desk_row";
+import { resolveRow } from "./row";
 
 const good = (id: string, name: string, price: number, over: Partial<Product> = {}): Product =>
   ({ id, slug: id, name, price, image_url: `https://shop.example/${id}.jpg`, stock_quantity: 5, category_id: null, ...over }) as unknown as Product;

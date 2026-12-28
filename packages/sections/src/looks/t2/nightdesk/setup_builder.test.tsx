@@ -10,7 +10,8 @@ import { StoreBaseProvider } from "../../../helpers/store-context";
 import type { SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
 import { NIGHT_PARTS } from "./css";
-import setup_builder, { resolveParts, type Props } from "./setup_builder";
+import { resolveParts } from "./setup";
+import setup_builder, { type Props } from "./setup_builder";
 
 const good = (id: string, name: string, price: number, over: Partial<Product> = {}): Product =>
   ({ id, slug: id, name, price, image_url: `https://shop.example/${id}.jpg`, stock_quantity: 5, category_id: null, ...over }) as unknown as Product;

@@ -53,7 +53,7 @@ type Unit = { tall: Sized } | { small: Sized[] };
 const doorsFor = ({ size }: Sized) => Math.min(MOST_DOORS, Math.max(1, Math.ceil((size.width_cm - 4) / DOOR_CM)));
 
 /** Tall, cupboards, tall, cupboards… so no two big ones block the view. */
-export function layoutKitchen(pieces: Sized[]): Unit[] {
+function layoutKitchen(pieces: Sized[]): Unit[] {
   const tall = pieces.filter((p) => p.size.height_cm >= TALL_FROM_CM);
   const small = pieces.filter((p) => p.size.height_cm < TALL_FROM_CM);
   const per = Math.max(1, Math.min(3, Math.ceil(small.length / Math.max(1, tall.length))));
@@ -113,7 +113,7 @@ const PHONE_CM = 190;
  *  it where that is enough, with the cupboards beside it where they have room;
  *  else its edge cuts through a piece or a cupboard, so the kitchen is seen to go
  *  on, and never through a price: half a price reads as another one. */
-export function seenOnPhone(units: readonly Unit[]): number {
+function seenOnPhone(units: readonly Unit[]): number {
   const all = lengthOf(units);
   const most = PHONE_CM + 15;
   if (all <= most) return all + 2 * MORE_CM > most ? all : Math.max(all + 2 * MORE_CM, PHONE_CM - 20);

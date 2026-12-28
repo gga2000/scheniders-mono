@@ -39,7 +39,7 @@ const defaultProps: Props = {
   items: [],
 };
 
-export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
+function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
   const { locale } = ctx.runtime;
   const pool = showable(ctx.products);
   const members = ctx.category_product_ids ?? {};

@@ -10,26 +10,21 @@
 // =====================================================================
 
 import { z } from "zod";
-import { normalizeArabic, resolveI18n, type StoreConfigV2 } from "@scheniders/shared";
+import { resolveI18n, type StoreConfigV2 } from "@scheniders/shared";
 import { namesAKind } from "@scheniders/shared/category-kind";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext, ShopShelves } from "../../../_types";
-import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
-import { cardName } from "../../../helpers/product-name";
-import type { Product } from "../../../types";
-import { showable } from "../kit";
+import { picksFrom } from "../../../helpers/picked-products";
 import { Paint } from "../paint";
 import { NIGHT_PARTS } from "./css";
 import { DeskRowClient } from "./desk_row.lazy";
-import { shopKinds } from "./kinds";
-import { isReady, ROW_SHOWS, toPartItem } from "./parts";
+import { ROW_SHOWS, toPartItem } from "./parts";
+import { LEAST, resolveRow } from "./row";
 
-/** What the browser is given: those to show, and as many to take the place of
- *  what the cart has. */
-const MOST = 2 * ROW_SHOWS;
-/** Fewer parts than this say nothing about a desk. */
-const LEAST = 2;
+/** What the browser is given: those to show (ROW_SHOWS), and as many to take the
+ *  place of what the cart has. */
+const MOST = 6;
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -43,35 +38,6 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
-/** What is no part of a desk (kinds.ts) is of a kind when the names begin alike:
- *  «حامل جوال» and «حامل كتب». A name in Latin letters begins with its brand and
- *  says nothing here. */
-const kindWord = (p: Product): string => /^[\u0600-\u06ff]+/.exec(normalizeArabic(cardName(p)))?.[0] ?? "";
-
-/** One product of each kind the shop sells, but for the kind of `product`: the
- *  desk's main parts first, and what costs more than the product itself after the rest. */
-function fromOtherKinds(product: Product, pool: readonly Product[], ctx: SectionRenderContext): Product[] {
-  const seen = new Set([kindWord(product)]);
-  const others = shopKinds([product, ...pool], ctx, ctx.runtime.locale).flatMap(({ products: [first, ...more] }) => {
-    if ([first, ...more].includes(product)) return [];
-    const word = kindWord(first);
-    if (word && seen.has(word)) return [];
-    seen.add(word);
-    return [first];
-  });
-  const dear = others.filter((p) => p.price > product.price).sort((a, b) => a.price - b.price);
-  return [...others.filter((p) => p.price <= product.price), ...dear];
-}
-
-export function resolveRow(props: Props, ctx: SectionRenderContext): Product[] {
-  const { product } = ctx;
-  if (!product) return [];
-  const offered = (list: readonly Product[]) => showable(list).filter((p) => p.id !== product.id && isReady(p));
-  const pool = offered([...new Map([...ctx.products, ...(ctx.picked_products ?? [])].map((p) => [p.id, p])).values()]);
-  const row = [...offered(pickedProducts(props.product_ids ?? [], ctx)), ...fromOtherKinds(product, pool, ctx)];
-  return [...new Map(row.map((p) => [p.id, p])).values()].slice(0, MOST);
-}
-
 function DeskRow({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
   const row = resolveRow(props, ctx);
@@ -79,7 +45,7 @@ function DeskRow({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   return (
     <>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
-      <DeskRowClient parts={row.map(toPartItem)} heading={resolveI18n(props.heading_i18n, locale).trim()} locale={locale} />
+      <DeskRowClient parts={row.slice(0, MOST).map(toPartItem)} heading={resolveI18n(props.heading_i18n, locale).trim()} locale={locale} />
     </>
   );
 }
