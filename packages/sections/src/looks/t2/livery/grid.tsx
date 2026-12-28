@@ -52,7 +52,7 @@ function LiveryCard({ product, locale, index, priority, lowStockThreshold }: Loo
         )}
       </div>
       <div className="lv-words flex flex-1 flex-col p-4 pt-0">
-        <h3 data-long={f.long || undefined} className={cn("lv-name -mb-[.085em] line-clamp-2 pb-[.085em] font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
+        <h3 data-long={f.long || undefined} className={cn("lv-name -mb-[.085em] line-clamp-2 pb-[.085em] font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink lg:text-[21px]", readingTextClass(locale))}>
           {/* The whole panel opens the product. */}
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}
@@ -102,7 +102,7 @@ export const liveryGrid: LookGrid = {
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-6 mt-10 lg:mb-10 lg:mt-20", WORDS_EDGE, TITLE_BOX, flow(locale))}>
       {heading && (
-        <h2 data-i18n-field="heading_i18n" className={cn("text-balance font-bk-display text-[clamp(44px,12vw,110px)] font-black leading-[1.08] text-bk-ink", markRoom(locale))} style={wholeWords(heading, "clamp(48px,14.5vw,128px)")}>
+        <h2 data-i18n-field="heading_i18n" className={cn("text-balance font-bk-display text-[clamp(44px,12vw,110px)] font-black leading-[max(1.08,var(--t2-lead,0))] text-bk-ink", markRoom(locale))} style={wholeWords(heading, "clamp(48px,14.5vw,128px)")}>
           {heading}
         </h2>
       )}
@@ -120,7 +120,7 @@ export const liveryGrid: LookGrid = {
         <Paint look="livery" css={LIVERY_PARTS} />
         <span aria-hidden="true" className="lv-stripes lv-in absolute -inset-y-1/2 end-[14%] w-[88px] [--from:-300%] lg:w-[190px]" />
         <div className={cn("relative", TITLE_BOX)}>
-          <h1 className={cn("font-bk-display text-[clamp(44px,13vw,120px)] font-black leading-[1.08] text-bk-ink", markRoom(locale))} style={wholeWords(ctx.category?.name ?? "", "clamp(64px,20vw,200px)")}>
+          <h1 className={cn("font-bk-display text-[clamp(44px,13vw,120px)] font-black leading-[max(1.08,var(--t2-lead,0))] text-bk-ink", markRoom(locale))} style={wholeWords(ctx.category?.name ?? "", "clamp(64px,20vw,200px)")}>
             {ctx.category?.name}
           </h1>
         </div>

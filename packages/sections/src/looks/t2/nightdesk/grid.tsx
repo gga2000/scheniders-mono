@@ -30,7 +30,7 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
   return (
     <article
       data-own={own || undefined}
-      className={cn("group relative place-self-stretch overflow-hidden [container-type:inline-size]", own ? "flex flex-col" : "aspect-[3/4] bg-bk-surface-alt lg:aspect-[4/5]", flow(locale))}
+      className={cn("group relative place-self-stretch overflow-hidden [container-type:inline-size]", own ? "flex flex-col" : "nd-night aspect-[3/4] bg-bk-surface-alt lg:aspect-[4/5]", flow(locale))}
       style={{ "--to": readsRtl(locale) ? "left" : "right" } as CSSProperties}
     >
       <Paint look="nightdesk" css={NIGHT_PARTS} />
@@ -125,7 +125,7 @@ export const nightGrid: LookGrid = {
     const own = !isCutOut(lead);
     const words = (
       <div className={cn("relative w-full p-5 lg:p-10", TITLE_BOX)}>
-        <h1 className="font-bk-display text-[44px] font-bold leading-[1.15] text-bk-ink lg:text-[104px]" style={wholeWords(ctx.category?.name ?? "", "clamp(56px,8.4vw,120px)")}>
+        <h1 className="font-bk-display text-[44px] font-bold leading-[max(1.15,var(--t2-lead,0))] text-bk-ink lg:text-[104px]" style={wholeWords(ctx.category?.name ?? "", "clamp(56px,8.4vw,120px)")}>
           {ctx.category?.name}
         </h1>
         {ctx.category?.description && <p className="mt-1 max-w-prose font-bk-body text-[15px] leading-relaxed text-bk-ink-soft">{ctx.category.description}</p>}
@@ -133,7 +133,7 @@ export const nightGrid: LookGrid = {
     );
     if (lead && !own) {
       return (
-        <div className={cn("relative mb-6 flex h-[46svh] min-h-72 items-end overflow-hidden", flow(locale))}>
+        <div className={cn("nd-night relative mb-6 flex h-[46svh] min-h-72 items-end overflow-hidden bg-bk-surface", flow(locale))}>
           <Paint look="nightdesk" css={NIGHT_PARTS} />
           <Pic src={lead} alt="" mode="fill" priority sizes="100vw" className="nd-on" />
           <div className="nd-shade absolute inset-0" aria-hidden="true" />

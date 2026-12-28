@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { buzz, ease, useFrames, useStill } from "../../t5/press";
-import { lightAt, lightOf, placeOf, roundFrom, wordsAt } from "./light";
+import { isNight, lightAt, lightOf, placeOf, roundFrom, wordsAt } from "./light";
 
 /** The light on its way round: how far, and how long that takes, in milliseconds. */
 interface Way {
@@ -30,15 +30,16 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
   const box = useRef<HTMLDivElement>(null);
   const lamp = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
-  /** The shop's own colour: its place on the strip, and the light it gives. */
-  const own = useRef({ at: 0, light: "" });
+  /** The shop's own colour: its place on the strip, the light it gives, and
+   *  whether a button in it shows in the dark room. */
+  const own = useRef({ at: 0, light: "", shows: true });
   const place = useRef(0);
   const knocked = useRef(0);
   const way = useRef<Way | null>(null);
   const still = useStill();
 
   /** Lights the desk. The button takes the light's colour too, until the light
-   *  is the shop's own again. */
+   *  is the shop's own again (`home`). */
   const paint = (at: number, light: string, home = false) => {
     place.current = at;
     if (slider.current) slider.current.value = String(at);
@@ -56,7 +57,7 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     const at = roundFrom(on.from, on.by * ease(on.passed / on.time));
     const there = on.passed >= on.time;
     if (there) way.current = null;
-    if (there && on.home) paint(own.current.at, own.current.light, true);
+    if (there && on.home) paint(own.current.at, own.current.light, own.current.shows);
     else paint(at, lightAt(at));
     return !there;
   });
@@ -67,8 +68,8 @@ export function DeskLight({ dark, lit, lamps, label, strip, children }: { dark: 
     if (!photo || !lamp.current) return;
     if (!own.current.light) {
       const colour = getComputedStyle(lamp.current).color;
-      own.current = { at: placeOf(colour), light: lightOf(colour) };
-      paint(own.current.at, own.current.light, true);
+      own.current = { at: placeOf(colour), light: lightOf(colour), shows: !isNight(colour) };
+      paint(own.current.at, own.current.light, own.current.shows);
     }
     const on = () => {
       if (!box.current || photo.naturalWidth === 0) return;

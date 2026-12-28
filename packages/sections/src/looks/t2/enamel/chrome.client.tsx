@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, t2String } from "../kit";
+import { flow, t2String, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { ENAMEL_CSS, ENAMEL_PARTS } from "./css";
 
@@ -50,7 +50,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
         </div>
         <StoreLink href="/" className="flex min-w-0 items-center gap-3">
           {bar.logo && <Image src={bar.logo} alt="" width={40} height={40} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-10 w-10 rounded-full bg-bk-surface object-cover" />}
-          <span translate="no" className={cn("text-center font-bk-display font-bold leading-[1.5]", nameFit(bar.name, "text-[28px] lg:text-[42px]", "text-[19px] lg:text-[30px]"))}>
+          <span translate="no" className={cn(WHOLE_NAME, "text-center font-bold [--one:28px] [--room:calc(100vw_-_128px)] [--th:54px] lg:[--one:42px] lg:[--room:30vw] lg:[--th:78px]")} style={wholeName(bar.name, bar.logo ? 52 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
@@ -109,9 +109,11 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
     <footer className={cn("mt-20", flow(locale))}>
       <div className="en-floor relative h-32 lg:h-[200px]">
         <div className="absolute inset-0 grid place-items-center px-6">
-          <p translate="no" className={cn("en-plate max-w-full px-12 py-3 text-center font-bk-display font-bold text-bk-primary-text lg:px-20", nameFit(f.name, "text-[clamp(36px,11vw,84px)] leading-[1.5]", "text-[clamp(24px,6.6vw,54px)]"))}>
-            {f.name}
-          </p>
+          <div className="en-plate px-12 py-3 lg:px-20">
+            <p translate="no" className={cn(WHOLE_NAME, "text-center font-bold text-bk-primary-text [--one:clamp(36px,11vw,84px)] [--room:calc(100vw_-_144px)] [--th:80px] lg:[--room:calc(100vw_-_208px)] lg:[--th:150px]")} style={wholeName(f.name)}>
+              {f.name}
+            </p>
+          </div>
         </div>
       </div>
       <div className="relative -mt-px bg-bk-primary text-bk-on-primary">

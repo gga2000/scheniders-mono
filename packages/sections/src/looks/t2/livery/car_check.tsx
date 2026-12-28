@@ -87,7 +87,7 @@ function CarCheck({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
       <Paint look="livery" css={LIVERY_PARTS} />
       <div className={cn("mx-auto max-w-3xl", flow(locale))}>
         {heading && fits !== "all" && (
-          <h2 data-i18n-field="heading_i18n" className="mb-4 font-bk-display text-[clamp(30px,9vw,52px)] font-black leading-[1.15] text-bk-ink">
+          <h2 data-i18n-field="heading_i18n" className="mb-4 font-bk-display text-[clamp(30px,9vw,52px)] font-black leading-[max(1.15,var(--t2-lead,0))] text-bk-ink">
             {heading}
           </h2>
         )}

@@ -31,9 +31,9 @@ export const NIGHT_WALL: Rhythm = {
 /** Sizes are parts of the tile's own width (`cqi`); the first one of a pair is
  *  for a browser that does not know them. */
 const LARGE = `
-& .nd-name{padding-bottom:.28em;font-family:var(--bk-font-display);font-weight:700;line-height:1.25;text-wrap:balance}
-& .nd-name[data-long]{--long:.8;padding-bottom:.085em;line-height:1.46}
-& .nd-add{display:inline-flex;width:auto;padding-inline:1.3em;border:0;background:var(--bk-primary);color:var(--bk-on-primary);outline:1.5px solid var(--bk-primary-text);outline-offset:-1.5px}
+& .nd-name{margin-top:-.1em;padding:.1em 0 .28em;font-family:var(--bk-font-display);font-weight:700;line-height:1.25;text-wrap:balance}
+& .nd-name[data-long]{--long:.8;padding-bottom:.085em;line-height:max(1.46,var(--t2-lines,0))}
+& .nd-add{display:inline-flex;width:auto;padding-inline:1.3em;border:0;background:var(--bk-primary);color:var(--bk-on-primary);outline:1.5px solid var(--bk-button-edge);outline-offset:-1.5px}
 & .nd-add>span{display:inline}
 & .nd-edge{display:block}`;
 /** The photo stands at the tile's end, the words on the dark beside it: ours
@@ -102,11 +102,8 @@ const THUMB = "box-sizing:border-box;width:34px;height:34px;border:5px solid #ff
  *  --foot what the strip and the buttons take of it, --desk what stands on the
  *  desk; the line fills the wall over it and never comes down on the screen. A
  *  second line (--sub) stands beside the desk where a wide window has the room,
- *  or takes its height from the first (--under). The room is dark in every shop:
- *  one on a light ground gets the same night, and light words on it. */
+ *  or takes its height from the first (--under). */
 export const DESK = `
-[data-store-root]{--night:var(--bk-surface);--night-ink:var(--bk-ink)}
-@supports (color:oklab(from red min(l,.2) a b)){[data-store-root]{--night:oklab(from var(--bk-surface) min(l,.17) a b);--night-ink:oklab(from var(--bk-ink) max(l,.93) a b)}}
 .nd-desk,[data-store-root]:has(.nd-desk) [data-bare]{--bk-ink:var(--night-ink)}
 .nd-desk{--h:max(520px,min(100svh - var(--t2-over,0px),1000px));--foot:164px;--desk:36.5vw;--top:clamp(74px,10svh,92px);--tw:calc(100vw - 40px);--th:calc(var(--h) - var(--foot) - var(--desk) - var(--top) - var(--sub,0px) - 14px);isolation:isolate;display:flex;flex-direction:column;box-sizing:border-box;min-height:var(--h);padding:var(--top) 20px 24px;background:var(--night)}
 .nd-line,.nd-ways,.nd-strip{position:relative;z-index:1}
@@ -151,10 +148,21 @@ export const DESK = `
 @keyframes nd-lights{0%{opacity:0;--lamp:var(--tower)}5%{opacity:.8}9%{opacity:0}15%{opacity:1}44%{opacity:1;--lamp:var(--tower),var(--screen)}76%{opacity:.35;--lamp:none}80%{opacity:0}84%{opacity:.75}90%{opacity:.4}94%{opacity:1}}
 `;
 
+/** What was photographed in the dark stands in the dark in every shop: one that
+ *  picked a light page gets the same night there, and light words on it. In the
+ *  look's own colours the night is the page. */
+const NIGHT = `
+[data-store-root]{--night:var(--bk-surface);--night-alt:var(--bk-surface-alt);--night-ink:var(--bk-ink);--night-mark:var(--bk-primary-text);--night-edge:var(--bk-button-edge)}
+@supports (color:oklab(from red min(l,.2) a b)){[data-store-root]{--night:oklab(from var(--bk-surface) min(l,.17) a b);--night-alt:oklab(from var(--bk-surface-alt) min(l,.22) a b);--night-ink:oklab(from var(--bk-ink) max(l,.93) a b);--night-mark:oklab(from var(--bk-primary-text) max(l,.66) a b);--night-edge:oklab(from var(--bk-primary) max(l,.66) a b/clamp(0,(.33 - l)*99,1))}}
+/* The light around a lit line. A black one, on a light page, gives none. */
+[data-store-root]{--glow:color-mix(in srgb,var(--bk-primary-text) 62%,transparent)}
+@supports (color:oklab(from red l a b)){[data-store-root]{--glow:oklab(from var(--bk-primary-text) l a b/clamp(0,(l - .3)*3,.62))}}
+.nd-night{--bk-surface:var(--night);--bk-surface-alt:var(--night-alt);--bk-ink:var(--night-ink);--bk-ink-soft:color-mix(in srgb,var(--night-ink) 70%,var(--night));--bk-primary-text:var(--night-mark);--bk-button-edge:var(--night-edge)}`;
+
 /** The drawings; every section that uses one carries them (see paint.tsx). */
-export const NIGHT_PARTS = `${behindHeader(".nd-open")}
-.nd-cta{background:var(--pick,var(--bk-primary));color:var(--on-pick,var(--bk-on-primary));outline:1.5px solid var(--pick,var(--bk-primary-text));outline-offset:-1.5px}
-.nd-beam{background:var(--bk-primary-text);box-shadow:0 0 28px 3px color-mix(in srgb,var(--bk-primary-text) 62%,transparent)}
+export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}
+.nd-cta{background:var(--pick,var(--bk-primary));color:var(--on-pick,var(--bk-on-primary));outline:1.5px solid var(--pick,var(--night-edge));outline-offset:-1.5px}
+.nd-beam{background:var(--bk-primary-text);box-shadow:0 0 28px 3px var(--glow)}
 .nd-shade{background:linear-gradient(to top,var(--bk-surface) 0%,color-mix(in srgb,var(--bk-surface) 55%,transparent) 26%,transparent 52%)}
 .nd-shade-top{background:linear-gradient(to bottom,color-mix(in srgb,var(--bk-surface) 88%,transparent) 0%,color-mix(in srgb,var(--bk-surface) 62%,transparent) 42%,transparent 72%)}
 @keyframes nd-on{0%{opacity:0}8%{opacity:.55}13%{opacity:.08}24%{opacity:.8}30%{opacity:.35}52%{opacity:1}}
@@ -172,17 +180,17 @@ ${WALL}${moreTileCss(".nd-wall", { ground: "color-mix(in srgb,var(--bk-ink) 8%,v
 
 /** The rest of the page, only in a store that wears this look. */
 export const NIGHT_CSS = `
-[data-store-root]{--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px}
-[data-store-root]{background:var(--bk-surface);color-scheme:dark}
-/* A main colour as dark as the room (black, navy): its buttons keep an edge of light. */
-[data-store-root] :is(a,button).bg-bk-primary{outline:1.5px solid var(--bk-primary-text);outline-offset:-1.5px}
+[data-store-root]{--t2-own:1.15;--bk-letter:color-mix(in srgb,var(--bk-primary) 70%,transparent);--bk-letter-weight:700;--t2-letter-ground:none;--t2-corner:0px;--t2-button:0px;--t2-pick:0px;--t2-card:0px;--t2-tile:transparent;--t2-edge:color-mix(in srgb,var(--bk-ink) 32%,transparent);--t2-picked:var(--bk-ink);--t2-on-picked:var(--bk-surface);--t2-stage:0px;--t2-thumb:0px;--t2-bar:80px;--t2-gap:0px}
+[data-store-root]{background:var(--bk-surface);color-scheme:var(--bk-scheme,dark)}
+/* A main colour as dark as the room: its buttons keep an edge of light. */
+[data-store-root] :is(a,button).bg-bk-primary:not(:focus-visible){outline:1.5px solid var(--bk-button-edge);outline-offset:-1.5px}
 [data-section-type="pdp_gallery"] section{padding:0}
 [data-section-type="pdp_gallery"] section>div{max-width:none;border-radius:0}
 [data-gallery-thumbs]{padding-inline:16px}
 [data-pdp-info-plain] h1{font-size:clamp(34px,10vw,58px);line-height:1.2;font-weight:700}
 [data-pdp-info-plain]>div{margin-top:.75rem}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
-[data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--bk-primary) 35%,transparent)}
+[data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--glow) 56%,transparent)}
 ${PRODUCT_PAGE_CSS}
 ${OPEN_ORDER_FORM}
 `;

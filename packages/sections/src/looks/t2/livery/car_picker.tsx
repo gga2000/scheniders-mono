@@ -88,7 +88,7 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
           <Road photo={art("hero", true)} lamps={art("hero-on")} words={{ on: t2String("lights_on", locale), off: t2String("lights_off", locale) }} />
           {headline && (
             <div className="lv-say">
-              <h1 data-i18n-field="headline_i18n" className="lv-in text-balance font-bk-display font-black" style={fillsBox(headline, locale, 1.16, 1.1)}>
+              <h1 data-i18n-field="headline_i18n" className="lv-in text-balance font-bk-display font-black" style={fillsBox(headline, locale, 1.1)}>
                 {headline}
               </h1>
             </div>
@@ -102,7 +102,7 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   const line = headline && (
     <h1
       data-i18n-field="headline_i18n"
-      className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(22.8vw,var(--open)*0.235_-_2.55rem),300px))] font-black leading-[1.04] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k-lg)*clamp(84px,min(16.5vw,(var(--open)_-_13rem)*0.5),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k-lg)*clamp(84px,min(11.5vw,(var(--open)_-_15.5rem)*0.5),184px))]", locale === "ku" && "!leading-[1.18] lg:!pt-28")}
+      className={cn("lv-in relative mx-auto max-w-[96rem] text-balance px-4 pb-20 pt-20 font-bk-display text-[length:max(40px,var(--k)*clamp(64px,min(22.8vw,var(--open)*0.235_-_2.55rem),300px))] font-black leading-[max(1.04,var(--t2-lead,0))] text-bk-ink lg:px-10 lg:pb-28 lg:pt-24 lg:text-[length:max(56px,var(--k-lg)*clamp(84px,min(16.5vw,(var(--open)_-_13rem)*0.5),290px))]", product && "w-full pb-0 lg:mx-0 lg:w-[60%] lg:pt-32 lg:text-[length:max(52px,var(--k-lg)*clamp(84px,min(11.5vw,(var(--open)_-_15.5rem)*0.5),184px))]", locale === "ku" && "!leading-[1.18] lg:!pt-28")}
       style={longLine(headline, 14, 3.7, 4.2)}
     >
       {headline}

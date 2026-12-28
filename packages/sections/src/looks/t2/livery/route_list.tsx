@@ -56,7 +56,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
                 <li key={d.key} className="border-b-2 border-current/20 last:border-b-0 lg:[&:first-child:nth-last-child(odd)]:col-span-2 lg:[&:nth-last-child(2)]:border-b-0">
                   <StoreLink href={d.href} className="group flex min-h-[92px] items-center gap-4 py-2 lg:min-h-[128px]">
                     <span className={cn("min-w-0 flex-1", TITLE_BOX)}>
-                      <span className="block font-bk-display text-[28px] font-black leading-[1.15] lg:text-[60px]" style={wholeWords(d.label, "clamp(38px,11.5vw,76px)")}>
+                      <span className="block font-bk-display text-[28px] font-black pb-[.14em] leading-[max(1.15,var(--t2-lead,0))] lg:text-[60px]" style={wholeWords(d.label, "clamp(38px,11.5vw,76px)")}>
                         {d.label}
                       </span>
                       {counted && d.count !== null && (

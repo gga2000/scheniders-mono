@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, oneLine, t2String, TITLE_BOX, wholeWords } from "../kit";
+import { flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { LIVERY_CSS, LIVERY_PARTS } from "./css";
 
@@ -44,7 +44,7 @@ export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
           ) : (
             <Stripes className="h-7 lg:h-9" />
           )}
-          <span translate="no" className={cn("font-bk-display font-black leading-[1.3]", nameFit(bar.name, "text-[27px] lg:text-[36px]", "text-[17px] lg:text-[24px]"))}>
+          <span translate="no" className={cn(WHOLE_NAME, "font-black [--one:27px] [--room:calc(100vw_-_181px)] [--th:50px] lg:[--one:36px] lg:[--room:26vw] lg:[--th:62px]")} style={wholeName(bar.name, bar.logo ? 15 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
@@ -117,8 +117,8 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
         <div className={cn("mx-4", TITLE_BOX)}>
           <p
             translate="no"
-            className="text-center font-bk-display text-[10vw] font-black leading-[1.15]"
-            style={f.name.length > 14 ? wholeWords(f.name, "clamp(38px,13.5vw,153px)") : oneLine(f.name, "clamp(72px,24vw,250px)")}
+            className={cn(WHOLE_NAME, "text-center font-black [--lead:1.22] [--one:clamp(72px,24vw,250px)] [--room:100cqw] [--th:38cqw] lg:[--th:min(28cqw,320px)]")}
+            style={wholeName(f.name)}
           >
             {f.name}
           </p>

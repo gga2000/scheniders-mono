@@ -143,7 +143,7 @@ function SceneHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         <div className="nd-up">
           {line(
             cn(
-              "max-w-[8ch] text-[length:max(40px,var(--k)*clamp(64px,min(23vw,11.5svh),240px))] leading-[1.02]",
+              "max-w-[8ch] text-[length:max(40px,var(--k)*clamp(64px,min(23vw,11.5svh),240px))] leading-[max(1.02,var(--t2-lead,0))]",
               beside ? "lg:text-[length:max(52px,var(--k-lg)*clamp(92px,min(11vw,17.5svh),176px))]" : "lg:text-[length:max(56px,var(--k-lg)*clamp(110px,min(15vw,24svh),230px))]",
               markRoom(locale),
             ),

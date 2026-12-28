@@ -87,6 +87,7 @@ const PARTS = `
 .pr-plate:before,.pr-plate:after{content:"";position:absolute;top:18px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--bk-ink) 25%,white),color-mix(in srgb,var(--bk-ink) 70%,white));left:18px}
 .pr-plate:after{left:auto;right:18px}
 .pr-glow{filter:drop-shadow(0 0 9px color-mix(in srgb,currentColor 70%,transparent))}
+@supports (color:oklab(from currentColor l a b)){.pr-glow{filter:drop-shadow(0 0 9px oklab(from currentColor l a b/clamp(0,(l - .3)*3,.7)))}}
 `;
 
 function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {

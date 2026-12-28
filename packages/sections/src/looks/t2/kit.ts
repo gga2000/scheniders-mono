@@ -61,10 +61,10 @@ export function t2String(key: T2StringKey, locale: LocaleCode, vars: Record<stri
  *  (globals.css), so «iPhone 15» would stand on the left of an Arabic page. */
 export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direction:rtl] text-right" : "[direction:ltr] text-left");
 
-/** A button in the main colour on an ink ground: with a main colour as dark as
- *  the ink (black, navy) it keeps a light edge; with any other the edge is the
- *  button's own colour. */
-export const INK_EDGE = "shadow-[inset_0_0_0_1.5px_var(--bk-primary-on-ink)]";
+/** A button in the main colour on a panel filled with ink. In a shop whose main
+ *  colour is as good as its ink (black) it is the other way round, or nobody
+ *  would find it there. */
+export const BUTTON_ON_INK = "bg-[color:var(--bk-button-on-ink)] text-[color:var(--bk-words-on-ink-button)]";
 /** Quiet words on a panel filled with ink, in one solid colour: see-through
  *  Arabic shows a spot at every joint, where two letters overlap. */
 export const QUIET_ON_INK = "text-[color:color-mix(in_srgb,var(--bk-surface)_68%,var(--bk-ink))]";
@@ -195,41 +195,44 @@ export function starterPhoto(products: readonly Product[], templateId: string, n
 export const showable = (products: readonly Product[]): Product[] =>
   products.filter((p) => p.image_url && editorialUnitsLeft(p) > 0);
 
-/** A long shop name takes two smaller lines in the header instead of being
- *  cut: `short` is the look's own size, `long` the smaller one. */
-export const nameFit = (name: string, short: string, long: string): string =>
-  name.length > 15 ? `line-clamp-2 whitespace-normal !leading-[1.3] ${long}` : `truncate ${short}`;
-
-/** Heavier than the face `nameWidth` was measured on, by this much at most. */
-const HEAVY = 1.2;
+/** Heavier than the face `nameWidth` was measured on, by this much at most; more
+ *  in a wider title face of the shop's choosing. */
+const HEAVY = "max(1.2,var(--bk-display-wide,1.2))";
 
 /** A large title inside a TITLE_BOX. A browser too old for `cqw` keeps the
  *  size of the title's own class. */
 export const TITLE_BOX = "[container-type:inline-size]";
-const fits = (ems: number, size: string): { fontSize: string } => ({ fontSize: `min(${size},calc(100cqw/${(ems * HEAVY).toFixed(2)}))` });
 
 /** `size`, or less when the title's longest word needs the room («إكسسوارات»
  *  on a phone). */
-export const wholeWords = (title: string, size: string) => fits(Math.max(...title.trim().split(/\s+/).map(nameWidth)), size);
-/** `size`, or less when the whole title needs the room to stand on one line. */
-export const oneLine = (title: string, size: string) => fits(nameWidth(title), size);
+export const wholeWords = (title: string, size: string): { fontSize: string } => {
+  const longest = Math.max(...title.trim().split(/\s+/).map(nameWidth));
+  return { fontSize: `min(${size},calc(100cqw/(${longest}*${HEAVY})))` };
+};
 
 /** An opening line covers about the same part of the screen however long the
  *  merchant writes it: past `roomy` letters its sizes are multiplied by `--k`
  *  (`--k-lg` on a computer). And its longest word stays inside its box
  *  («إكسسوارات» would run off a phone): `phone` and `wide` are how wide a
- *  word, by `wordWidth`, the box holds at the look's full size. */
+ *  word, by `wordWidth`, the box holds at the look's full size. A title face
+ *  wider than the look's own (`--t2-own`) is set as much smaller. */
 export const longLine = (line: string, roomy: number, phone: number, wide: number): CSSProperties => {
   const text = line.trim();
   const byLength = Math.sqrt(roomy / Math.max(1, text.length));
   const word = Math.max(...text.split(/\s+/).map(wordWidth));
   // A word that is too wide gets a little more room than the estimate may miss by.
-  const k = (box: number) => Math.min(1, byLength, word > box ? box / (word * 1.06) : 1).toFixed(3);
+  const k = (box: number) => `calc(${Math.min(1, byLength, word > box ? box / (word * 1.06) : 1).toFixed(3)}*min(1,var(--t2-own,var(--bk-display-wide,1))/var(--bk-display-wide,1)))`;
   return { "--k": k(phone), "--k-lg": k(wide) } as CSSProperties;
 };
 
+/** How close the lines of a big title may stand in a face that is not the look's
+ *  own (page-skin.ts); 0 in its own. A section on the page of another look goes
+ *  by the face alone. */
+const OTHER_FACE_LEAD = "var(--t2-lead,var(--bk-display-leading,0))";
+
 const MOST_LINES = 5;
 const eachLine = Array.from({ length: MOST_LINES }, (_, i) => i + 1);
+const linesOf = (title: string) => Object.fromEntries(lineWidths(title, MOST_LINES).map((ems, i) => [`--l${i + 1}`, ems]));
 /** Dots under a word and dots over the one on the next line need room between
  *  them («الكمبيوتر» over «شي»). A line without them stands closer. */
 const DOTS_UNDER = /[بپيچجإ]/;
@@ -241,17 +244,31 @@ function lead(title: string, locale: LocaleCode, closest: number, dotted: number
   return under >= 0 && words.slice(under + 1).some((w) => DOTS_OVER.test(w)) ? dotted : closest;
 }
 /** A title as large as its box lets it be, on as many lines as that takes: the
- *  words' part of it, with FILLS_BOX in the look's CSS. A heavy title face stands
- *  up to 1.15 times as wide as the estimate (measured on the looks' own); one
- *  with narrow letters says by how much less with `stands`, and one with deep
- *  letters how close its lines may stand with `closest` (with `dotted` when dots
- *  meet between them). */
-export const fillsBox = (title: string, locale: LocaleCode, stands = 1.15, closest = 1.04, dotted = 1.2): CSSProperties =>
-  Object.fromEntries([["--lead", lead(title, locale, closest, dotted)], ...lineWidths(title, MOST_LINES).map((ems, i) => [`--l${i + 1}`, (ems * stands).toFixed(2)])]) as CSSProperties;
+ *  words' part of it, with FILLS_BOX in the look's CSS. A title face with deep
+ *  letters says how close its lines may stand with `closest` (with `dotted` when
+ *  dots meet between them); in another face of the shop's choosing they keep the
+ *  room that one needs. */
+export const fillsBox = (title: string, locale: LocaleCode, closest = 1.04, dotted = 1.2): CSSProperties =>
+  ({ "--lead": `max(${lead(title, locale, closest, dotted)},${OTHER_FACE_LEAD})`, ...linesOf(title) }) as CSSProperties;
 /** The font size: --tw and --th are the box, --lead the title's line height and
  *  --hang, where something stands right under it, how far a hamza or two dots
- *  come down out of the last line. */
-export const FILLS_BOX = `max(${eachLine.map((n) => `min(var(--tw)/var(--l${n}),var(--th)/(${n}*var(--lead) + var(--hang,0)))`).join(",")})`;
+ *  come down out of the last line. How wide the words stand in the shop's title
+ *  face, the store says itself. */
+export const FILLS_BOX = `max(${eachLine.map((n) => `min(var(--tw)/(var(--l${n})*var(--bk-display-wide,1.15)),var(--th)/(${n}*var(--lead) + var(--hang,0)))`).join(",")})`;
+
+/** The shop's own name, never cut with an ellipsis and never broken inside a
+ *  word: `--one` large where that fits, else as large as its room allows, on as
+ *  many lines as it takes. The look says the room: `--room` wide, less what a
+ *  logo or a full basket takes of it, and `--th` tall. */
+export const WHOLE_NAME = "[--lead:1.3] -my-[.3em] line-clamp-4 text-balance py-[.3em] font-bk-display leading-[var(--lead)]";
+export const wholeName = (name: string, less = 0): CSSProperties =>
+  ({
+    ...linesOf(name),
+    // The last twentieth stays free: the width of a word is an estimate.
+    "--tw": `calc((var(--room) - ${less}px)*.95)`,
+    maxWidth: `calc(var(--room) - ${less}px)`,
+    fontSize: `max(11px,min(var(--one),${FILLS_BOX}))`,
+  }) as CSSProperties;
 
 /** Kurdish hangs a mark under its strong r (ڕ): a tight title leaves it room,
  *  or it falls on what stands below. */

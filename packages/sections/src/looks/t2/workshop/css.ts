@@ -30,8 +30,8 @@ export const WORKSHOP_PARTS = `
 .ws-pin{position:absolute;width:max(7px,2.3%);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:${STEEL};box-shadow:0 0 0 .5px rgb(0 0 0/.35),2px 4px 3px rgb(0 0 0/.42)}
 /* A cut-out tool throws its own shadow on the board: close and hard where it touches, wide and soft below. */
 .ws-cut{filter:drop-shadow(0 2px 1.5px rgb(0 0 0/.34)) drop-shadow(3px 15px 11px rgb(0 0 0/.27))}
-.ws-hazard{background:repeating-linear-gradient(-45deg,var(--bk-primary) 0 22px,var(--bk-ink) 22px 44px)}
-.ws-tape{background-color:var(--bk-primary);background-image:linear-gradient(var(--bk-ink),var(--bk-ink)),repeating-linear-gradient(90deg,var(--bk-ink) 0 1.5px,transparent 1.5px 50px),repeating-linear-gradient(90deg,var(--bk-ink) 0 1px,transparent 1px 10px);background-size:100% 1.5px,100% 11px,100% 6px;background-position:0 100%,0 100%,0 100%;background-repeat:no-repeat}
+.ws-hazard{background:repeating-linear-gradient(-45deg,var(--bk-button-on-ink) 0 22px,var(--bk-ink) 22px 44px)}
+.ws-tape{color:var(--bk-words-on-ink-button);background-color:var(--bk-button-on-ink);background-image:linear-gradient(currentColor,currentColor),repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 50px),repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 10px);background-size:100% 1.5px,100% 11px,100% 6px;background-position:0 100%,0 100%,0 100%;background-repeat:no-repeat}
 .ws-tag{background:var(--bk-surface-alt);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
 .ws-tag:before{content:"";position:absolute;top:7px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
 /* A shop's own photo: printed on paper and hung, never laid bare on the board. */
@@ -117,7 +117,7 @@ const HELD = '[data-gallery-stage]>div>div:has(img[src*="t2_workshop"])';
 
 /** The rest of the page, only in a store that wears this look. */
 export const WORKSHOP_CSS = `
-[data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:none;--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-bar:100px;--t2-gap:28px}
+[data-store-root]{--t2-own:1.1;--bk-letter:var(--bk-primary);--bk-letter-weight:900;--t2-letter-ground:none;--t2-corner:4px;--t2-button:4px;--t2-pick:4px;--t2-card:4px;--t2-tile:var(--bk-surface-alt);--t2-edge:var(--bk-ink);--t2-picked:var(--bk-primary);--t2-picked-edge:var(--bk-ink);--t2-on-picked:var(--bk-on-primary);--t2-stage:3px;--t2-thumb:3px;--t2-bar:100px;--t2-gap:28px}
 ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 [data-pdp-info-plain] h1{font-size:clamp(32px,9.5vw,58px);line-height:1.4;font-weight:900}

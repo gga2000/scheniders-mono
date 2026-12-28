@@ -85,7 +85,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
       <div className={cn("ws-room", tools.length === 0 && "ws-bare")}>
         <div className="ws-say">
           {headline && (
-            <h1 data-i18n-field="headline_i18n" className="ws-line text-balance font-bk-display font-black text-bk-ink" style={fillsBox(headline, locale, 1.1, 1.06, 1.3)}>
+            <h1 data-i18n-field="headline_i18n" className="ws-line text-balance font-bk-display font-black text-bk-ink" style={fillsBox(headline, locale, 1.06, 1.3)}>
               {headline}
             </h1>
           )}

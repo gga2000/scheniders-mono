@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, INK_EDGE, nameFit, oneLine, QUIET_ON_INK, t2String, TITLE_BOX } from "../kit";
+import { BUTTON_ON_INK, flow, QUIET_ON_INK, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
@@ -45,7 +45,7 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
           {bar.logo && (
             <Image src={bar.logo} alt="" width={32} height={32} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-8 w-8 rounded-[10px] object-cover" />
           )}
-          <span translate="no" className={cn("font-bk-display font-bold leading-none", nameFit(bar.name, "text-[19px]", "text-[13.5px] lg:text-[17px]"))}>
+          <span translate="no" className={cn(WHOLE_NAME, "font-bold [--one:19px] [--room:calc(100vw_-_234px)] [--th:40px] lg:[--room:24vw] lg:[--th:44px]")} style={wholeName(bar.name, (bar.logo ? 42 : 0) + (bar.count > 0 ? 30 : 0))}>
             {bar.name}
           </span>
         </StoreLink>
@@ -127,7 +127,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
             )}
             <div className="mt-5 flex flex-wrap gap-2 lg:mt-6">
               {f.whatsapp && (
-                <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-12 items-center rounded-full bg-bk-primary px-6 font-bk-body text-[15px] font-bold text-bk-on-primary", INK_EDGE)}>
+                <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-12 items-center rounded-full px-6 font-bk-body text-[15px] font-bold", BUTTON_ON_INK)}>
                   {t2String("whatsapp", locale)}
                 </a>
               )}
@@ -148,7 +148,7 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
         </div>
         {/* The name fills the width whatever its length. */}
         <div className={cn("mx-5 mt-2", TITLE_BOX)}>
-          <p translate="no" aria-hidden="true" className="select-none whitespace-nowrap pb-[0.12em] text-center font-bk-display text-[8vw] font-bold leading-[1.4] text-bk-primary-on-ink" style={oneLine(f.name, "21cqw")}>
+          <p translate="no" aria-hidden="true" className={cn(WHOLE_NAME, "select-none text-center font-bold text-bk-primary-on-ink [--lead:1.4] [--one:21cqw] [--room:100cqw] [--th:36cqw] lg:[--th:30cqw]")} style={wholeName(f.name)}>
             {f.name}
           </p>
         </div>

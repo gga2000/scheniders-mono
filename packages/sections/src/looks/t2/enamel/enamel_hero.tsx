@@ -54,9 +54,6 @@ const defaultProps: Props = {
   items: [],
 };
 
-/** This look's title letters are narrower than the usual ones, by this much at least. */
-const NARROW = 0.9;
-
 const CTA = "inline-flex min-h-14 items-center whitespace-nowrap rounded-full bg-bk-primary px-9 font-bk-body text-[18px] font-bold text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none lg:min-h-16 lg:px-12 lg:text-[20px]";
 
 /** One pane of the window. Our cut-out examples stand in it; a shop's own
@@ -125,14 +122,14 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
                 <div className="en-sign">
                   <div className="en-turn">
                     <div className="en-plate en-face">
-                      <h1 data-i18n-field="headline_i18n" className={line} style={fillsBox(headline, locale, NARROW)}>
+                      <h1 data-i18n-field="headline_i18n" className={line} style={fillsBox(headline, locale)}>
                         {headline}
                       </h1>
                       {more}
                     </div>
                     {back && (
                       <div className="en-plate en-face">
-                        <p data-i18n-field="open_headline_i18n" className={line} style={fillsBox(back, locale, NARROW)}>
+                        <p data-i18n-field="open_headline_i18n" className={line} style={fillsBox(back, locale)}>
                           {back}
                         </p>
                       </div>
@@ -176,7 +173,7 @@ function EnamelHero({ props, ctx }: { props: Props; ctx: SectionRenderContext })
             data-i18n-field="headline_i18n"
             className="en-plate en-swing mx-auto w-fit max-w-full text-balance !rounded-[120px] px-9 py-7 font-bk-display max-lg:[@media(max-height:600px)]:py-4 text-[length:max(30px,var(--k)*clamp(44px,13.5vw,120px))] font-bold leading-[1.4] text-bk-primary-text lg:text-[length:max(44px,var(--k-lg)*clamp(72px,min(17svh,(100vw_-_16.5rem)/var(--ems)),120px))] lg:!rounded-[200px] lg:px-28 lg:py-8"
             // On a computer the plate holds the line whole, as long as it stays large.
-            style={{ ...longLine(headline, 22, 5.4, 5.4), ["--ems" as string]: (nameWidth(headline) * NARROW).toFixed(2) }}
+            style={{ ...longLine(headline, 22, 5.4, 5.4), ["--ems" as string]: `calc(${nameWidth(headline)}*var(--bk-display-wide,.9))` }}
           >
             {headline}
           </h1>

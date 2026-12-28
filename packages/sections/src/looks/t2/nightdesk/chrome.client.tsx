@@ -12,7 +12,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, t2String } from "../kit";
+import { flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { NIGHT_CSS, NIGHT_PARTS } from "./css";
 
@@ -43,7 +43,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
         </div>
         <StoreLink href="/" className="flex min-w-0 items-center gap-2.5">
           {bar.logo && <Image src={bar.logo} alt="" width={30} height={30} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-[30px] w-[30px] object-cover" />}
-          <span translate="no" className={cn("text-center font-bk-display font-bold leading-none text-bk-ink", nameFit(bar.name, "text-[22px] lg:text-[28px]", "text-[16px] lg:text-[22px]"))}>
+          <span translate="no" className={cn(WHOLE_NAME, "text-center font-bold text-bk-ink [--one:22px] [--room:calc(100vw_-_200px)] [--th:44px] lg:[--one:28px] lg:[--room:30vw] lg:[--th:57px]")} style={wholeName(bar.name, bar.logo ? 40 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
@@ -101,9 +101,11 @@ export function NightFooter({ props, ctx }: LookFooterProps) {
     <footer className={cn("relative mt-16 overflow-hidden bg-bk-primary text-bk-on-primary", flow(locale))}>
       <div className="relative mx-auto flex max-w-[96rem] gap-6 px-5 pb-7 pt-9 lg:gap-14 lg:px-10 lg:pb-16 lg:pt-14">
         <div className="min-w-0 flex-1">
-          <p translate="no" className="break-words font-bk-display text-[clamp(52px,17vw,180px)] font-bold leading-[1.1]">
-            {f.name}
-          </p>
+          <div className={TITLE_BOX}>
+            <p translate="no" className={cn(WHOLE_NAME, "font-bold [--lead:1.2] [--one:clamp(52px,17vw,180px)] [--room:100cqw] [--th:46cqw] lg:[--th:20cqw]")} style={wholeName(f.name)}>
+              {f.name}
+            </p>
+          </div>
           {f.tagline && (
             <p data-i18n-field="tagline_i18n" className="mt-1 max-w-md font-bk-body text-[16px] leading-relaxed lg:mt-2 lg:text-[17px]">
               {f.tagline}

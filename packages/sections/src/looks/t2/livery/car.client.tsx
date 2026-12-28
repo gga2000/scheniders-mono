@@ -291,7 +291,7 @@ export function CarHome({
       <div ref={foundRef} data-car-found={found.length > 0 || undefined} className="mx-auto max-w-[96rem] scroll-mt-12 px-4 lg:scroll-mt-16 lg:px-10">
         <div role="status">
           {found.length > 0 && (
-            <h2 className="mb-4 mt-8 font-bk-display text-[clamp(28px,8vw,52px)] font-black leading-[1.15] text-bk-ink">
+            <h2 className="mb-4 mt-8 font-bk-display text-[clamp(28px,8vw,52px)] font-black leading-[max(1.15,var(--t2-lead,0))] text-bk-ink">
               {say("fits", locale, { car: found[0].rank === 2 ? writeCarFits("all", locale) : mine })}
             </h2>
           )}
@@ -308,7 +308,7 @@ export function CarHome({
                   <Pic src={product.image_url} alt="" sizes="(max-width:1024px) 46vw, 240px" className="p-4" />
                 </span>
                 <span className="flex flex-1 flex-col p-3.5">
-                  <StoreLink href={product.href} className="line-clamp-2 font-bk-display text-[17px] font-bold leading-[1.35] text-bk-ink after:absolute after:inset-0 after:content-['']">
+                  <StoreLink href={product.href} className="line-clamp-2 font-bk-display text-[17px] font-bold leading-[max(1.35,var(--t2-lines,0))] text-bk-ink after:absolute after:inset-0 after:content-['']">
                     {product.name}
                   </StoreLink>
                   {note && (rank === 1 || found[0].rank < 2) && <span className="mt-1 line-clamp-2 font-bk-body text-[13px] tabular-nums text-bk-ink-soft">{note}</span>}

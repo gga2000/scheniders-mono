@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, INK_EDGE, nameFit, t2String } from "../kit";
+import { BUTTON_ON_INK, flow, t2String, TITLE_BOX, WHOLE_NAME, wholeName } from "../kit";
 import { Paint } from "../paint";
 import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 
@@ -24,7 +24,7 @@ function Tape({ english }: { english: boolean }) {
     <div aria-hidden="true" className="h-6 overflow-hidden bg-bk-ink">
       <div className="ws-tape ws-pull relative flex h-6 overflow-hidden" style={{ ["--rest" as string]: english ? "-72%" : "72%" }}>
         {Array.from({ length: 30 }, (_, i) => (
-          <bdi key={i} className="w-[100px] shrink-0 pe-1.5 text-end font-bk-body text-[11px] font-bold leading-[14px] tabular-nums text-bk-on-primary">
+          <bdi key={i} className="w-[100px] shrink-0 pe-1.5 text-end font-bk-body text-[11px] font-bold leading-[14px] tabular-nums">
             {(i + 1) * 10}
           </bdi>
         ))}
@@ -46,7 +46,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       <div className="mx-auto flex h-[60px] max-w-[96rem] items-center gap-1 px-2 lg:h-[76px] lg:gap-10 lg:px-10">
         <StoreLink href="/" className="flex min-w-0 items-center gap-3 ps-2 lg:ps-0">
           {bar.logo && <Image src={bar.logo} alt="" width={36} height={36} unoptimized={!isOptimizableImageHost(bar.logo)} className="h-9 w-9 object-cover" />}
-          <span translate="no" className={cn("font-bk-display font-black leading-[1.7] text-bk-primary-on-ink", nameFit(bar.name, "text-[22px] lg:text-[30px]", "!leading-[1.5] text-[14px] lg:text-[20px]"))}>
+          <span translate="no" className={cn(WHOLE_NAME, "font-black text-bk-primary-on-ink [--one:22px] [--room:calc(100vw_-_172px)] [--th:44px] lg:[--one:30px] lg:[--room:26vw] lg:[--th:52px]")} style={wholeName(bar.name, bar.logo ? 48 : 0)}>
             {bar.name}
           </span>
         </StoreLink>
@@ -67,7 +67,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
             <StoreLink href="/cart" aria-label={t2String("cart", locale)} className={ICON}>
               <T2Icon name="bag" className="h-6 w-6" />
               {bar.count > 0 && (
-                <bdi className="absolute end-0 top-0.5 grid h-[22px] min-w-[22px] place-items-center bg-bk-primary px-1 font-bk-body text-[13px] font-bold tabular-nums text-bk-on-primary">{bar.count}</bdi>
+                <bdi className={cn("absolute end-0 top-0.5 grid h-[22px] min-w-[22px] place-items-center px-1 font-bk-body text-[13px] font-bold tabular-nums", BUTTON_ON_INK)}>{bar.count}</bdi>
               )}
             </StoreLink>
           )}
@@ -87,7 +87,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
       <Tape english={locale === "en"} />
       <MenuPanel bar={bar} className="bg-bk-primary text-bk-on-primary">
         <div className="flex h-[60px] shrink-0 items-center justify-between bg-bk-ink px-4 text-bk-primary-on-ink">
-          <span translate="no" className="truncate font-bk-display text-[22px] font-black leading-[1.7]">
+          <span translate="no" className={cn(WHOLE_NAME, "font-black [--one:22px] [--room:calc(100vw_-_80px)] [--th:44px]")} style={wholeName(bar.name)}>
             {bar.name}
           </span>
           <button type="button" onClick={bar.close} aria-label={t2String("close", locale)} className={cn(ICON, "-me-2")}>
@@ -121,9 +121,11 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
           className="px-4 pb-7 pt-6 text-center lg:py-16"
           style={{ backgroundImage: "repeating-linear-gradient(180deg, color-mix(in srgb, var(--bk-surface) 11%, transparent) 0 2px, transparent 2px 34px)" }}
         >
-          <p translate="no" className="break-words font-bk-display text-[clamp(44px,14vw,170px)] font-black leading-[1.55] text-bk-primary-on-ink">
-            {f.name}
-          </p>
+          <div className={TITLE_BOX}>
+            <p translate="no" className={cn(WHOLE_NAME, "mx-auto font-black text-bk-primary-on-ink [--lead:1.55] [--one:clamp(44px,14vw,170px)] [--room:100cqw] [--th:52cqw] lg:[--th:23cqw]")} style={wholeName(f.name)}>
+              {f.name}
+            </p>
+          </div>
           {f.tagline && (
             <p data-i18n-field="tagline_i18n" className="mx-auto max-w-lg text-balance font-bk-body text-[16px] font-medium leading-relaxed lg:text-[22px]">
               {f.tagline}
@@ -133,7 +135,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
         <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-10">
           <p className="flex flex-wrap gap-2 [&>a]:flex-1">
             {f.whatsapp && (
-              <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-primary px-4 font-bk-display text-[17px] font-black text-bk-on-primary lg:min-h-16 lg:px-5 lg:text-[19px]", INK_EDGE)}>
+              <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-14 items-center justify-between gap-3 whitespace-nowrap px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]", BUTTON_ON_INK)}>
                 {t2String("whatsapp", locale)}
                 <T2Icon name={locale === "en" ? "forward" : "back"} />
               </a>

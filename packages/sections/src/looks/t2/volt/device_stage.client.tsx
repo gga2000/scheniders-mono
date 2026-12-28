@@ -7,7 +7,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
-import { flow, INK_EDGE, longLine, QUIET_ON_INK, t2String } from "../kit";
+import { BUTTON_ON_INK, flow, longLine, QUIET_ON_INK, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
 import { useTorch } from "./use-torch";
@@ -115,8 +115,9 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         <h2
           ref={line}
           data-i18n-field={s.written ? "headline_i18n" : undefined}
-          className={cn("vt-line text-balance font-bk-display text-[length:max(28px,var(--k)*clamp(44px,14.5vw,68px))] font-bold leading-[1.12] lg:max-w-[9ch] lg:text-[length:max(36px,var(--k-lg)*clamp(72px,min(9.6vw,15svh,(91svh_-_20rem)*0.38),164px))]", first && "volt-in")}
-          style={longLine(s.title, 12, 5.3, 3.4)}
+          className={cn("vt-line text-balance font-bk-display text-[length:max(28px,var(--k)*clamp(44px,14.5vw,68px))] font-bold leading-[max(1.12,var(--t2-lead,0))] lg:max-w-[9ch] lg:text-[length:max(36px,var(--k-lg)*clamp(72px,min(9.6vw,15svh,(91svh_-_20rem)*0.38),164px))]", locale === "ku" && "leading-[1.24]", first && "volt-in")}
+          // Kurdish letters carry marks over and under them: its lines stand further apart, and smaller, over the phone.
+          style={longLine(s.title, locale === "ku" ? 9 : 12, 5.3, 3.4)}
         >
           {s.title}
         </h2>
@@ -142,7 +143,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
             {s.title !== s.name && <span className={cn("mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] lg:hidden", QUIET_ON_INK)}>{s.name}</span>}
             <bdi>{s.amount}</bdi> <span className={cn("font-bk-body text-[13px] font-medium", QUIET_ON_INK)}>{s.currency}</span>
           </span>
-          <span className={cn("inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary", INK_EDGE)}>
+          <span className={cn("inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] px-6 font-bk-body text-base font-bold", BUTTON_ON_INK)}>
             <span data-i18n-field="cta_label_i18n">{cta}</span>
             <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
           </span>

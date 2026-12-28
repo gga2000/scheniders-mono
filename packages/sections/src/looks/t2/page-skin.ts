@@ -62,8 +62,9 @@ export const behindHeader = (opening: string): string => `
 export const FOOT_UNDER_PROMISES = 'main:has(>:last-child>[data-section-type="shop_promises"])+[data-section-type="site_footer"]>footer{margin-top:-1px}';
 
 /** An order form that stands on the page itself, in no box of its own: its
- *  fields are as wide as the note above it. */
-export const OPEN_ORDER_FORM = '[data-section-type="checkout_form"] div:has(>form){padding-inline:0}';
+ *  fields are as wide as the note above it. In a shop whose cards have an edge
+ *  or a shadow it is a card like the others, and keeps their room. */
+export const OPEN_ORDER_FORM = '[data-section-type="checkout_form"] div:has(>form){padding-inline:calc(var(--bk-card-drawn,0)*20px)}';
 
 /** The shop's own line over the header: one or two messages stand still in the
  *  middle of a phone, and on a computer all of them do. More of them run on a
@@ -108,10 +109,17 @@ html body :where([data-store-root]) :where([class*="line-clamp-"]:not(.font-bk-d
  *  joint, where two letters overlap. */
 const SOLID_INK = "[data-store-root]{--bk-ink-soft:var(--bk-ink-soft-solid)!important;--bk-ink-faint:var(--bk-ink-faint-solid)!important}";
 
+/** A look sets its big titles close and its names tight, as its own title face
+ *  lets it (`--t2-own` is how wide that one stands, `--bk-display-wide` the
+ *  shop's). Another face the shop picked gets the room its letters need:
+ *  --t2-lead between the lines of a title, --t2-lines for a cut name, whose last
+ *  line keeps its tails. With the look's own face both are 0. */
+const TITLE_FACE = `[data-store-root]{--t2-other:min(1,max(var(--bk-display-wide,1.15) - var(--t2-own),var(--t2-own) - var(--bk-display-wide,1.15))*9999);--t2-lead:calc(var(--t2-other)*var(--bk-display-leading,0));--t2-lines:calc(var(--t2-other)*1.55)}`;
+
 /** A field to write in: an order's, the tracking page's, the search. */
 const FIELD = ':is(:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea),[data-catalog-search])';
 
-export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}${SOLID_INK}
+export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}${SOLID_INK}${TITLE_FACE}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}

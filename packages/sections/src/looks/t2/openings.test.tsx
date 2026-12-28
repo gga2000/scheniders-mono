@@ -139,6 +139,14 @@ describe("Volt: the flash", () => {
 });
 
 describe("Night desk: the strip of light", () => {
+  /** The shop's main colour, as the browser hands it to the lamps. */
+  let shopColour: HTMLStyleElement;
+  beforeEach(() => {
+    shopColour = document.head.appendChild(document.createElement("style"));
+    shopColour.textContent = ".nd-lamp{color:rgb(255, 122, 26)!important}";
+  });
+  afterEach(() => shopColour.remove());
+
   const desk = (props: Record<string, unknown> = {}) => {
     const page = open(scene_hero, [], props);
     const photo = the<HTMLImageElement>(page, ".nd-lamp img");
@@ -175,6 +183,16 @@ describe("Night desk: the strip of light", () => {
     expect(colour()).toBe(home);
     // The button is the shop's own again too.
     expect(box.style.getPropertyValue("--pick")).toBe("");
+  });
+
+  it("leaves the light's colour on the button of a black shop, which could not be seen in the dark room", async () => {
+    shopColour.textContent = ".nd-lamp{color:rgb(30, 30, 30)!important}";
+    const { arrive, box, colour } = desk();
+    expect(box.style.getPropertyValue("--pick")).toBe(colour());
+    arrive();
+    await wait(6500);
+    expect(box.style.getPropertyValue("--pick")).toBe(colour());
+    expect(box.style.getPropertyValue("--on-pick")).toBe("#000");
   });
 
   it("takes the light one colour on with a tap on the desk", async () => {

@@ -10,7 +10,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import type { ResolvedProductAttribute } from "@scheniders/shared";
 import type { SectionRenderContext } from "./_types";
 import { drawInTestBrowser, examplesOf, show } from "./_every-section";
@@ -36,6 +36,8 @@ import spec_compare from "./looks/t2/volt/spec_compare";
 import { TOOL_WALL, WORKSHOP_CSS, WORKSHOP_PARTS } from "./looks/t2/workshop/css";
 import job_picker from "./looks/t2/workshop/job_picker";
 import product_grid from "./product_grid";
+import site_footer from "./site_footer";
+import site_header from "./site_header";
 import type { Category, Product } from "./types";
 
 drawInTestBrowser();
@@ -122,7 +124,8 @@ describe("a shop with one product", () => {
 describe("a long category name", () => {
   it("is set as large as its longest word allows", () => {
     const { fontSize } = wholeWords("قطع وإكسسوارات", "60px");
-    expect(fontSize).toMatch(/^min\(60px,calc\(100cqw\/\d+\.\d+\)\)$/);
+    // By the word's width in the shop's own title face.
+    expect(fontSize).toMatch(/^min\(60px,calc\(100cqw\/\(\d+\.\d+\*max\(1\.2,var\(--bk-display-wide,1\.2\)\)\)\)\)$/);
     // The longest word decides, whatever stands beside it.
     expect(wholeWords("وإكسسوارات", "60px").fontSize).toBe(fontSize);
   });
@@ -144,8 +147,39 @@ describe("a long category name", () => {
   });
 });
 
+describe("the shop's own name", () => {
+  const NAME = "شركة النهرين لبيع قطع غيار السيارات والإكسسوارات";
+  const named = { ...shop(), tenant: { ...fixtureTenant, business_name: NAME } } as SectionRenderContext;
+  const places = [
+    ...Object.entries(t2Looks.headers ?? {}).map(([id, Header]) => [`${id}, header`, () => draw(<Header props={site_header.defaultProps} ctx={named} categories={[]} />)] as const),
+    ...Object.entries(t2Looks.footers ?? {}).map(([id, Footer]) => [`${id}, footer`, () => draw(<Footer props={site_footer.defaultProps} ctx={named} />)] as const),
+  ];
+  it.each(places)("%s: is sized to its room, never cut or broken inside a word", async (_, drawn) => {
+    const page = drawn();
+    const names = await waitFor(() => {
+      const found = [...page.querySelectorAll<HTMLElement>("[translate=no]")].filter((e) => e.textContent === NAME);
+      expect(found.length).toBeGreaterThan(0);
+      return found;
+    });
+    for (const name of names) {
+      expect(name.className).not.toMatch(/truncate|break-words|break-all|whitespace-nowrap/);
+      // On three lines it is about a third as wide as on one.
+      expect(Number(name.style.getPropertyValue("--l3"))).toBeLessThan(Number(name.style.getPropertyValue("--l1")) / 2);
+    }
+  });
+});
+
+describe("an example photo taken in the dark", () => {
+  const tiles = (image_url: string) => [...grid("t2_nightdesk", shop({ products: [{ ...product("one"), image_url }, { ...product("two"), image_url }] })).querySelectorAll(".nd-wall>*")];
+  it("stands in the dark in a shop with a light page too; a shop's own photo stands on the page", () => {
+    expect(tiles("/example-products/looks/t2_nightdesk/chair.webp").every((tile) => tile.matches(".nd-night"))).toBe(true);
+    expect(tiles("https://x.example/chair.jpg").some((tile) => tile.matches(".nd-night"))).toBe(false);
+  });
+});
+
 describe("an opening line", () => {
-  const size = (line: string, name: "--k" | "--k-lg") => Number((longLine(line, 14, 3.7, 4.2) as Record<string, string>)[name]);
+  /** Its part of the full size in the look's own title face. */
+  const size = (line: string, name: "--k" | "--k-lg") => Number(/^calc\(([\d.]+)\*/.exec((longLine(line, 14, 3.7, 4.2) as Record<string, string>)[name])?.[1]);
 
   it.each(["إكسسوارات سيارتك", "المستلزمات", "ئێکسسواراتی ئۆتۆمبێل", "Accessories"])("keeps its longest word inside its box: %s", (line) => {
     const word = Math.max(...line.split(" ").map(wordWidth));
@@ -157,6 +191,10 @@ describe("an opening line", () => {
     expect([size("شنو سيارتك؟", "--k"), size("شنو سيارتك؟", "--k-lg")]).toEqual([1, 1]);
   });
 
+  it("is smaller in a title face that stands wider than the look's own", () => {
+    expect((longLine("شنو سيارتك؟", 14, 3.7, 4.2) as Record<string, string>)["--k"]).toContain("min(1,var(--t2-own,var(--bk-display-wide,1))/var(--bk-display-wide,1))");
+  });
+
   it.each(openings)("%s sets its own size by it, with the look's own scene and without it", (_, section) => {
     const line = "وللمستخدمين";
     for (const show_scene of [true, false]) {
@@ -165,9 +203,9 @@ describe("an opening line", () => {
       // It fills the wall it stands on (FILLS_BOX), or shrinks by its longest word, on a phone and on a computer.
       if (/--l1:/.test(title)) {
         expect(Number(/--l1:([\d.]+)/.exec(title)?.[1])).toBeGreaterThanOrEqual(wordWidth(line) * 0.89);
-        expect(html).toContain("var(--tw)/var(--l1)");
+        expect(html).toContain("var(--tw)/(var(--l1)*var(--bk-display-wide,1.15))");
       } else {
-        expect(title).toMatch(/--k:0\.\d+/);
+        expect(title).toMatch(/--k:calc\(0\.\d+\*/);
         expect(title).toMatch(/var\(--k\).* lg:text-\[length:[^ ]*var\(--k-lg\)/);
       }
     }

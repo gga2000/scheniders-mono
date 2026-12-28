@@ -67,6 +67,9 @@ export function placeOf(rgb: string): number {
  *  dark to light a room (navy, wine, black), the strip's light of that colour. */
 export const lightOf = (rgb: string): string => (Math.max(...channels(rgb)) >= 230 ? rgb : lightAt(placeOf(rgb)));
 
+/** Black, or as good as: a button in it can't be seen in the dark room. */
+export const isNight = (rgb: string): boolean => Math.max(...channels(rgb)) < 64;
+
 /** The next place on the round, `by` further on; it never stops at white. */
 export const roundFrom = (place: number, by: number): number => ROUND + ((((place - ROUND) / (1 - ROUND) + by) % 1) + 1) % 1 * (1 - ROUND);
 
