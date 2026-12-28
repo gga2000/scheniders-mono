@@ -56,6 +56,15 @@ const ONLY_WITH_SIZES: SectionFieldWords = {
 
 const PLACE = { en: "Photo of the place", ar: "صورة المكان", ku: "وێنەی شوێنەکە" };
 
+const FIRST_SPECS = {
+    label: { en: "Specs that come first", ar: "المواصفات اللي تطلع أول", ku: "ئەو تایبەتمەندییانەی یەکەم دەردەکەون" },
+    help: {
+        en: "Up to three, in your order, such as the camera before the battery. A product without one of them shows its next spec. Left empty, they follow your own list of specs.",
+        ar: "لحد ثلاثة وبترتيبك، مثل الكاميرا قبل البطارية. المنتج اللي ما عنده وحدة منها تطلع بمكانها اللي بعدها. إذا خلّيتها فاضية تمشي على ترتيب قائمة مواصفاتك.",
+        ku: "تا سێ دانە و بە ڕیزی خۆت، وەک کامێرا پێش پاتری. ئەو بەرهەمەی یەکێکیانی نییە، ئەوەی دواتر لە شوێنی دەردەکەوێت. ئەگەر بەتاڵ بێت، بەپێی لیستی تایبەتمەندییەکانت دەبن.",
+    },
+};
+
 export const T2_LABELS: LookLabels = {
     fields: {
         cars: { en: "Cars to suggest", ar: "سيارات نقترحها", ku: "ئۆتۆمبێلە پێشنیارکراوەکان" },
@@ -126,7 +135,9 @@ export const T2_LABELS: LookLabels = {
                     ku: "لەسەر یەکەم ئامێر: وێنەکە تاریک دەبێت و ڕووناکییەکە لەگەڵ پەنجە دەڕوات.",
                 },
             },
+            attribute_keys: FIRST_SPECS,
         },
+        spec_bar: { attribute_keys: FIRST_SPECS },
         bento_links: {
             ...DOORS,
             image_url: {

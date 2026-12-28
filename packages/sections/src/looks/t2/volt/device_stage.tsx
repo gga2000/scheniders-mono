@@ -22,7 +22,7 @@ import type { StageSlide } from "./device_stage.client";
 import { DeviceStageClient } from "./device_stage.lazy";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
-import { READOUT_HOLDS } from "./readout";
+import { firstDetails, inShopOrder, READOUT_HOLDS } from "./readout";
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
@@ -33,6 +33,7 @@ const schema = z.object({
   product_ids: z.array(z.string()).max(5),
   /** How many devices when none are picked. */
   slide_count: z.number().int().min(1).max(5),
+  attribute_keys: firstDetails,
   /** A flashlight the shopper can switch on over the opening photo. On unless turned off. */
   torch: z.boolean().optional().catch(undefined),
 });
@@ -44,6 +45,7 @@ const defaultProps: Props = {
   cta_label_i18n: { ar: "شوفه", en: "See it", ku: "ببینە" },
   product_ids: [],
   slide_count: 4,
+  attribute_keys: [],
   torch: true,
 };
 
@@ -72,7 +74,7 @@ function DeviceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       href: productHref(p),
       amount: price.amount,
       currency: price.currency,
-      specs: productSpecs(p, locale)
+      specs: inShopOrder(productSpecs(p, locale), props.attribute_keys)
         .slice(0, READOUT_HOLDS)
         .map(({ label, value }) => ({ label, value })),
     };

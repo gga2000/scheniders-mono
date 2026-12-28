@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { nameWidth } from "../../../helpers/name-width";
 import { cn } from "../../../helpers/utils";
 import { QUIET_ON_INK, type Spec } from "../kit";
@@ -9,6 +10,16 @@ export const READOUT_HOLDS = 3;
 /** Four short ones still keep to one line each on a phone: how wide their
  *  values may be together, as `nameWidth` counts. */
 const FOUR_FIT = 16.8;
+
+/** The details the shop wants read first, by key and in its order. */
+export const firstDetails = z.array(z.string()).max(READOUT_HOLDS).optional().catch(undefined);
+
+/** A product's details with the shop's first ones in front. One the product
+ *  does not have leaves its place to the next. */
+export function inShopOrder<T extends Pick<Spec, "key">>(specs: readonly T[], first: readonly string[] = []): T[] {
+  const place = (s: T) => (first.includes(s.key) ? first.indexOf(s.key) : first.length);
+  return [...specs].sort((a, b) => place(a) - place(b));
+}
 
 /** What the readout says of a product: all it has where those are four short
  *  numbers, otherwise its first three. */

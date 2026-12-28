@@ -11,16 +11,20 @@ import { z } from "zod";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { flow, productSpecs } from "../kit";
-import { forReadout, Readout } from "./readout";
+import { firstDetails, forReadout, inShopOrder, Readout } from "./readout";
 
-const schema = z.object({});
+const schema = z.object({
+  attribute_keys: firstDetails,
+});
 export type Props = z.infer<typeof schema>;
 
-const defaultProps: Props = {};
+const defaultProps: Props = {
+  attribute_keys: [],
+};
 
-function SpecBar({ ctx }: { props: Props; ctx: SectionRenderContext }) {
+function SpecBar({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const specs = ctx.product ? forReadout(productSpecs(ctx.product, locale)) : [];
+  const specs = ctx.product ? forReadout(inShopOrder(productSpecs(ctx.product, locale), props.attribute_keys)) : [];
   if (specs.length === 0) return null;
   return (
     <section className={flow(locale)}>

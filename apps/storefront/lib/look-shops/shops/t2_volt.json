@@ -103,6 +103,7 @@
        },
        "product_ids": [],
        "slide_count": 4,
+       "attribute_keys": [],
        "torch": true
       }
      },
@@ -291,7 +292,9 @@
       "id": "product-2",
       "type": "spec_bar",
       "enabled": true,
-      "base": {}
+      "base": {
+       "attribute_keys": []
+      }
      },
      {
       "id": "product-3",

@@ -60,6 +60,13 @@ describe("the numbers under a product's photo", () => {
     expect(draw(spec_bar, []).innerHTML).toBe("");
   });
 
+  it("start with those the shop put first, and the product's others fill the row", () => {
+    const first = (...attribute_keys: string[]) => labels(draw({ ...spec_bar, defaultProps: { attribute_keys } }, [SCREEN, MEMORY, BATTERY, WEIGHT, POWER]));
+    expect(first("البطارية", "الشاشة")).toEqual(["البطارية", "الشاشة", "الذاكرة"]);
+    cleanup();
+    expect(first("الكاميرا", "الوزن")).toEqual(["الوزن", "الشاشة", "الذاكرة"]);
+  });
+
   it("are not said again further down, unless there is more to say", () => {
     const all = [SCREEN, MEMORY, BATTERY, WEIGHT];
     expect(draw(product_facts, all, ["spec_bar", "product_facts"]).textContent).toBe("");
