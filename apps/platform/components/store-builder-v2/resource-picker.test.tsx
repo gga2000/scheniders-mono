@@ -22,10 +22,16 @@ vi.mock("@/hooks/use-builder-resources", () => ({
             { id: "c2", name: "بلا رابط", slug: null, image_url: null, in_store: true },
         ],
     }),
-    useBuilderAttributes: () => ({ data: [] }),
+    useBuilderAttributes: () => ({
+        data: [
+            { key: "screen_in", name_i18n: { en: "Screen", ar: "الشاشة" } },
+            { key: "battery", name_i18n: { en: "Battery", ar: "البطارية" } },
+            { key: "battery_old", name_i18n: { en: "Battery", ar: "البطارية القديمة" } },
+        ],
+    }),
 }));
 
-import { LinkPickerField, ProductPickerField } from "./resource-picker";
+import { AttributePickerField, LinkPickerField, ProductPickerField } from "./resource-picker";
 
 afterEach(cleanup);
 
@@ -231,5 +237,13 @@ describe("ProductPickerField — several products", () => {
         } finally {
             Element.prototype.scrollIntoView = scrollIntoView;
         }
+    });
+});
+
+describe("AttributePickerField", () => {
+    it("says a detail by its name, and adds its key only where two share one", () => {
+        render(<AttributePickerField label="Specs" value={[]} onChange={() => {}} multiple locale="en" testId="specs" />);
+        fireEvent.click(screen.getByTestId("specs"));
+        expect(screen.getAllByRole("listitem").map((row) => row.textContent).slice(1)).toEqual(["Screen", "Battery· battery", "Battery· battery_old"]);
     });
 });
