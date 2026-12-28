@@ -3802,6 +3802,8 @@ export const en: Record<string, string> = {
     "attributes.cars.anyYear": "Any",
     "attributes.cars.placeholder": "Write a car, like Kia Sportage 2016 to 2022",
     "attributes.cars.help": "Shoppers write their car in the store and see whether this product fits it. A car that isn't on the list comes to you as a question.",
+    "attributes.works.placeholder": "Another material, like leather",
+    "attributes.works.help": "Shoppers see them on the product page, each with a photo of the material. One we have no photo of shows its name.",
 
     // Sub-tabs
     // KPI header

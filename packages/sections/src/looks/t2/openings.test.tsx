@@ -567,6 +567,23 @@ describe("Workshop: the tool wall", () => {
     expect(page.querySelector(".is-up")).toBeNull();
   });
 
+  it("hangs the first tool half off its painted place, until a tool is taken", () => {
+    const page = open(pegboard_hero, tools);
+    const off = () => [...page.querySelectorAll(".is-off")].map((t) => t.getAttribute("data-tool"));
+    const after = (id: string) => onWall(page, id).style.getPropertyValue("--after");
+    expect(off()).toEqual(["drill"]);
+    // They land one after another.
+    expect([after("drill"), after("screwdrivers")]).toEqual(["420ms", "550ms"]);
+    tap(onWall(page, "saw"));
+    expect(off()).toEqual([]);
+    // The first goes home at once, from where it hung.
+    expect(after("drill")).toBe("0s");
+    expect(onWall(page, "drill").style.getPropertyValue("--start")).toBe("var(--off)");
+    fireEvent.click(the(page, ".ws-sheet"));
+    expect(off()).toEqual([]);
+    expect(after("saw")).toBe("0s");
+  });
+
   it("opens a tool at once from the keyboard or in a new tab", () => {
     const page = open(pegboard_hero, tools);
     expect(tap(onWall(page, "saw"), 0)).toBe(false);

@@ -2,7 +2,7 @@
 // the litres a fridge holds. A shop that starts on a look gets them with it;
 // one that changed to it later is offered them (../look-details.ts).
 
-import { CAR_FIT_KEY, type I18nString } from "@scheniders/shared";
+import { CAR_FIT_KEY, WORKS_ON_KEY, type I18nString } from "@scheniders/shared";
 import type { PackAttribute } from "../content-packs/types";
 
 export const t = (ar: string, en: string): I18nString => ({ ar, en });
@@ -55,9 +55,10 @@ export const LIVERY_DETAILS: PackAttribute[] = [
 ];
 
 export const WORKSHOP_DETAILS: PackAttribute[] = [
-    num("power_w", "القوة", "Power", "واط", "W", 5000, 1),
-    num("voltage_v", "الفولتية", "Voltage", "فولت", "V", 400, 2),
-    text("size", "القياس", "Size", 3),
-    text("material", "المادة", "Material", 4),
-    text("pieces", "القطع", "Pieces", 5),
+    text(WORKS_ON_KEY, "يشتغل على", "Works on", 1),
+    num("power_w", "القوة", "Power", "واط", "W", 5000, 2),
+    num("voltage_v", "الفولتية", "Voltage", "فولت", "V", 400, 3),
+    text("size", "القياس", "Size", 4),
+    text("material", "المادة", "Material", 5),
+    text("pieces", "القطع", "Pieces", 6),
 ];

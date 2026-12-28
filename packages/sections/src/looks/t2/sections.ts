@@ -16,6 +16,7 @@ import deviceStage from "./volt/device_stage";
 import specCompare from "./volt/spec_compare";
 import jobPicker from "./workshop/job_picker";
 import pegboardHero from "./workshop/pegboard_hero";
+import worksOn from "./workshop/works_on";
 
 export const t2Sections = lookSections(
   productFacts,
@@ -35,4 +36,5 @@ export const t2Sections = lookSections(
   routeList,
   pegboardHero,
   jobPicker,
+  worksOn,
 );

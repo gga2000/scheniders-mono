@@ -12,6 +12,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringSchema } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
+import { readsRtl } from "../../helpers/reading";
 import { cn } from "../../helpers/utils";
 import { Emblem, EMBLEMS } from "./emblems";
 import { flow } from "./kit";
@@ -19,8 +20,8 @@ import { Paint } from "./paint";
 
 const schema = z.object({
   /** "tiles" = one tile each; "lines" = tall ruled lines; "sign" = enamel
-   *  plates side by side; "band" = a full-width colour band; "cells" = a framed
-   *  grid. */
+   *  plates side by side; "band" = a full-width colour band; "cells" = a tape
+   *  measure pulled across the page, one line to every ten marks. */
   style: z.enum(["tiles", "lines", "sign", "band", "cells"]),
   promises: z.array(z.object({ label_i18n: i18nStringSchema, icon: z.enum(EMBLEMS).optional() })).max(6),
 });
@@ -73,9 +74,9 @@ const DRAW: Record<Props["style"], Drawing> = {
     weight: 3,
   },
   cells: {
-    section: "bg-bk-primary p-4 text-bk-on-primary lg:p-10",
-    list: "mx-auto grid max-w-[96rem] grid-cols-2 gap-[3px] border-[3px] border-current bg-current lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none",
-    item: "flex min-h-[176px] flex-col items-start justify-between gap-5 bg-bk-primary p-3.5 text-[21px] font-black leading-[1.45] text-bk-on-primary [&:last-child:nth-child(odd)]:col-span-2 lg:min-h-[320px] lg:p-6 lg:text-[32px] lg:[&:last-child:nth-child(odd)]:col-span-1",
+    section: "bg-bk-primary text-bk-on-primary",
+    list: "pr-tape lg:grid lg:auto-cols-fr lg:grid-flow-col",
+    item: "pr-ten relative flex min-h-[136px] flex-row-reverse items-center justify-between gap-4 py-7 pe-4 ps-[58px] text-[28px] font-black leading-[1.4] lg:min-h-[340px] lg:flex-col lg:items-start lg:pb-11 lg:pe-6 lg:ps-10 lg:pt-24 lg:text-[34px]",
     emblem: "h-14 w-14 lg:h-24 lg:w-24",
     weight: 3.2,
   },
@@ -88,6 +89,20 @@ const PARTS = `
 .pr-plate:after{left:auto;right:18px}
 .pr-glow{filter:drop-shadow(0 0 9px color-mix(in srgb,currentColor 70%,transparent))}
 @supports (color:oklab(from currentColor l a b)){.pr-glow{filter:drop-shadow(0 0 9px oklab(from currentColor l a b/clamp(0,(l - .3)*3,.7)))}}
+/* The tape runs down a phone and across a computer: ten marks a line, the long one at its end, with the number before it. The blade is bent a little, so its middle takes the light. */
+.pr-tape{position:relative;padding-top:18px;background:linear-gradient(90deg,rgb(0 0 0/.09),transparent 10%,rgb(255 255 255/.17) 36%,transparent 66%,rgb(0 0 0/.08))}
+.pr-tape::before{content:"";position:absolute;inset:0 0 auto;height:18px;background:linear-gradient(#6c747a,#f1f3f5 24%,#cdd2d6 50%,#8d959b 88%,#545b60);box-shadow:0 2px 4px rgb(0 0 0/.3)}
+.pr-ten::before,.pr-ten::after{content:"";position:absolute;pointer-events:none}
+.pr-ten::before{inset-block:0;inset-inline-start:0;width:30px;background:repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 10%) var(--from) 0/17px 100% no-repeat,linear-gradient(currentColor,currentColor) var(--from) 50%/28px 2px no-repeat}
+.pr-ten::after{inset-inline:0;bottom:0;height:3px;background:currentColor}
+.pr-ten>b{position:absolute;inset-inline-start:26px;bottom:7px;font-size:17px;line-height:1}
+@media (min-width:1024px){
+.pr-tape{padding:0;padding-inline-start:20px;background:linear-gradient(rgb(0 0 0/.08),transparent 10%,rgb(255 255 255/.17) 36%,transparent 66%,rgb(0 0 0/.08))}
+.pr-tape::before{inset:0;inset-inline-end:auto;width:20px;height:auto;background:linear-gradient(90deg,#6c747a,#f1f3f5 24%,#cdd2d6 50%,#8d959b 88%,#545b60);box-shadow:0 0 5px rgb(0 0 0/.34)}
+.pr-ten::before{inset:0 0 auto;width:auto;height:46px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 10%) 0 0/100% 27px no-repeat,linear-gradient(currentColor,currentColor) 50% 0/2px 46px no-repeat}
+.pr-ten::after{inset-block:0;inset-inline:auto 0;width:3px;height:auto}
+.pr-ten>b{inset-inline:auto 14px;top:36px;bottom:auto;font-size:28px}
+}
 `;
 
 function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
@@ -98,9 +113,10 @@ function ShopPromises({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   return (
     <section className={cn(d.section, flow(locale))}>
       <Paint look="promises" css={PARTS} />
-      <ul className={d.list}>
-        {lines.map((l) => (
+      <ul className={cn(d.list, readsRtl(locale) ? "[--from:100%]" : "[--from:0%]")}>
+        {lines.map((l, i) => (
           <li key={l.label} className={cn("font-bk-display", d.item)}>
+            {props.style === "cells" && <b aria-hidden="true">{(i + 1) * 10}</b>}
             {props.style === "lines" && <span className="min-w-0 text-balance">{l.label}</span>}
             {l.icon && <Emblem name={l.icon} weight={d.weight} className={cn("shrink-0", d.emblem)} />}
             {props.style !== "lines" && <span className={cn("min-w-0 text-balance lg:flex-none", props.style !== "sign" && "flex-1")}>{l.label}</span>}

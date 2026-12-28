@@ -74,6 +74,7 @@ const WORKING_PARTS: ReadonlySet<string> = new Set([
     "ask_pill", "booking_bar", "booking_info", "booking_service", "booking_slots", "car_check", "cart_bar", "delivery_when", "desk_row",
     "fit_preview", "kids_buy", "order_confirmation", "piece_facts", "piece_story", "product_facts", "product_size",
     "product_stage", "product_story", "search_bar_live", "service_picker", "staff_picker", "sticky_cta_bar", "usage_steps",
+    "works_on",
 ]);
 
 /** Parts that fill themselves from the shop, kept when it has what they show. */

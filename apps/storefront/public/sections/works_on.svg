@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="What it works on section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#ebe5d8"/>
+  <rect x="196" y="28" width="104" height="14" rx="4" fill="#17130d"/>
+  <clipPath id="tags">
+    <path d="M220 60h68l12 12v88h-92V72zM126 60h68l12 12v88h-92V72zM32 60h68l12 12v88H20V72z"/>
+  </clipPath>
+  <g clip-path="url(#tags)">
+    <rect x="20" y="60" width="280" height="100" fill="#fffdf7"/>
+    <rect x="208" y="60" width="92" height="66" fill="#b57b3f"/>
+    <path d="M208 78c30-8 60 6 92-2M208 92c24 6 34-8 50-6s22 12 42 8M208 108c36-10 58 4 92-4M208 118c30 4 62-6 92 2" fill="none" stroke="#85552a" stroke-width="2"/>
+    <rect x="114" y="60" width="92" height="66" fill="#8b9299"/>
+    <path d="M114 92l44-32M114 126l92-62M140 126l66-46M172 126l34-22" fill="none" stroke="#b9c0c6" stroke-width="3"/>
+    <rect x="20" y="60" width="92" height="66" fill="#cdb98f"/>
+    <path d="M20 78h40v-18h52v18H60v22h52v-22M20 100h26v26M46 100h46v26M92 100h20M20 122h92" fill="none" stroke="#8d7f63" stroke-width="3"/>
+    <rect x="232" y="138" width="44" height="10" rx="3" fill="#17130d"/>
+    <rect x="138" y="138" width="44" height="10" rx="3" fill="#17130d"/>
+    <rect x="44" y="138" width="44" height="10" rx="3" fill="#17130d"/>
+  </g>
+  <g fill="#17130d" stroke="#ffc21a" stroke-width="3">
+    <circle cx="254" cy="72" r="5"/>
+    <circle cx="160" cy="72" r="5"/>
+    <circle cx="66" cy="72" r="5"/>
+  </g>
+  <rect x="20" y="174" width="280" height="26" fill="#ffc21a"/>
+</svg>

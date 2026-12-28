@@ -177,13 +177,19 @@ describe("Enamel's fridges and other towers", () => {
 
 describe("a tile", () => {
   const product = { id: "p", slug: "p", name: "سماعة بلوتوث", price: 25_000, image_url: "https://x.example/p.jpg", stock_quantity: 5, reserved_quantity: 0 } as unknown as Product;
-
-  it.each([VOLT_ID, NIGHTDESK_ID, ENAMEL_ID, LIVERY_ID, WORKSHOP_ID])("%s draws a product the same wherever it was first, so sorting changes nothing in it", (id) => {
+  const LOOKS = [VOLT_ID, NIGHTDESK_ID, ENAMEL_ID, LIVERY_ID, WORKSHOP_ID];
+  const draw = (id: string, over: Partial<Product> = {}, index = 0): Element => {
     const Card = t2Looks.grids?.[id]?.Card;
     if (!Card) throw new Error(`no card for ${id}`);
+    const props = { product: { ...product, ...over }, locale: "ar" as const, index, priority: false, lowStockThreshold: 3 };
+    const card = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, props))).container.querySelector("article");
+    if (!card) throw new Error("no card");
+    return card;
+  };
+
+  it.each(LOOKS)("%s draws a product the same wherever it was first, so sorting changes nothing in it", (id) => {
     const drawn = (index: number) => {
-      const card = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product, locale: "ar", index, priority: false, lowStockThreshold: 3 }))).container.querySelector("article");
-      if (!card) throw new Error("no card");
+      const card = draw(id, {}, index);
       // The board's one light filter comes with its first tool.
       card.querySelectorAll("svg:has(filter)").forEach((svg) => svg.remove());
       return card.outerHTML.replace(/ sizes="[^"]*"/g, "");
@@ -191,30 +197,53 @@ describe("a tile", () => {
     expect(drawn(3)).toBe(drawn(0));
   });
 
-  it.each([VOLT_ID, NIGHTDESK_ID, ENAMEL_ID, LIVERY_ID, WORKSHOP_ID])("%s shows the first letter of a product that has no photo", (id) => {
-    const Card = t2Looks.grids?.[id]?.Card;
-    if (!Card) throw new Error(`no card for ${id}`);
-    const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product: { ...product, image_url: null }, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
-    expect(container.querySelector("[data-name-letter]")?.textContent).toBe("س");
+  it.each(LOOKS)("%s shows the first letter of a product that has no photo", (id) => {
+    expect(draw(id, { image_url: null }).querySelector("[data-name-letter]")?.textContent).toBe("س");
+  });
+
+  it.each(LOOKS)("%s opens the product from its price too, and leaves its button a tap of its own", (id) => {
+    const says = (e: Element | null, ...words: string[]) => (e?.getAttribute("class") ?? "").split(/\s+/).some((c) => words.includes(c));
+    /** Does a finger on it stop there? The nearest word on the way up decides. */
+    const takesTap = (e: Element | null): boolean => {
+      if (!e || says(e, "pointer-events-auto") || says(e.parentElement, "[&>*]:pointer-events-auto")) return true;
+      return !says(e, "pointer-events-none") && takesTap(e.parentElement);
+    };
+    for (const over of [{}, { compare_at_price: 30_000 }, { sold_by_variant: true }, { stock_quantity: 0 }]) {
+      const card = draw(id, over);
+      const link = card.querySelector("h3 a");
+      if (!link) throw new Error("the name is no link");
+      // The name's link is stretched over the whole tile; what is placed after it lies over it.
+      expect(says(link, "after:absolute") && says(link, "after:inset-0")).toBe(true);
+      const liesOver = (e: Element | null): boolean =>
+        !!e && !e.contains(link) && ((says(e, "relative", "absolute", "z-10") && !!(link.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)) || liesOver(e.parentElement));
+      const words = [...card.querySelectorAll("bdi,span")].filter((e) => e.childElementCount === 0 && /^(25,000|اختار)$/.test(e.textContent ?? ""));
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.filter((e) => liesOver(e) && takesTap(e) && !e.closest("a")).map((e) => e.textContent)).toEqual([]);
+      const button = card.querySelector("button");
+      if (button) expect(takesTap(button)).toBe(true);
+    }
   });
 
   it.each([VOLT_ID, NIGHTDESK_ID, LIVERY_ID])("%s points on with an arrow after the word, for a product with something to choose", (id) => {
-    const Card = t2Looks.grids?.[id]?.Card;
-    if (!Card) throw new Error(`no card for ${id}`);
-    const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product: { ...product, sold_by_variant: true }, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
-    const word = [...container.querySelectorAll("span")].find((span) => span.children.length === 0 && span.textContent === "اختار");
+    const word = [...draw(id, { sold_by_variant: true }).querySelectorAll("span")].find((span) => span.children.length === 0 && span.textContent === "اختار");
     expect(word?.nextElementSibling?.tagName).toBe("svg");
   });
 
   it("lays nothing over the photo on Volt's tiles: the way to buy stands beside the price", () => {
-    const Card = t2Looks.grids?.[VOLT_ID]?.Card;
-    if (!Card) throw new Error("no card for Volt");
     for (const over of [{}, { sold_by_variant: true }]) {
-      const { container } = render(createElement(StoreBaseProvider, { base: "" }, createElement(Card, { product: { ...product, ...over }, locale: "ar", index: 0, priority: false, lowStockThreshold: 3 })));
-      expect(container.querySelector(".vt-buy .vt-price")).toBeTruthy();
-      expect(container.querySelector(".vt-buy .vt-put")).toBeTruthy();
-      expect(container.querySelector(".vt-photo .vt-put, .vt-photo button")).toBeNull();
+      const card = draw(VOLT_ID, over);
+      expect(card.querySelector(".vt-buy .vt-price")).toBeTruthy();
+      expect(card.querySelector(".vt-buy .vt-put")).toBeTruthy();
+      expect(card.querySelector(".vt-photo .vt-put, .vt-photo button")).toBeNull();
     }
+  });
+
+  it("has one corner of Workshop's price tag for the button: a plus, an arrow where there is something to choose, nothing once sold out", () => {
+    const corner = (over: Partial<Product>) => draw(WORKSHOP_ID, over).querySelector(".ws-tag .ws-put");
+    expect(corner({})?.querySelector("button")?.getAttribute("aria-label")).toBe("ضيف سماعة بلوتوث للسلة");
+    expect(corner({ sold_by_variant: true })?.querySelector("button")).toBeNull();
+    expect(corner({ sold_by_variant: true })?.querySelector("svg")).toBeTruthy();
+    expect(corner({ stock_quantity: 0 })).toBeNull();
   });
 
   it("the wall these rules shape is the one each look draws, and its last tile, that opens the rest of the list, wears the look too", () => {

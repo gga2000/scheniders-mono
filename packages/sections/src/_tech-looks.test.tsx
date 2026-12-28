@@ -21,7 +21,9 @@ import { wordWidth } from "./helpers/name-width";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { OVER_HEADER_CSS } from "./looks/over-header";
 import { t2Looks } from "./looks/t2";
+import { WORKSHOP_ID } from "./looks/t2/ids";
 import { t2Sections } from "./looks/t2/sections";
+import shop_promises from "./looks/t2/shop_promises";
 import { ENAMEL_CSS, ENAMEL_PARTS, KITCHEN, ROOM } from "./looks/t2/enamel/css";
 import { longLine, oneSize, wholeWords } from "./looks/t2/kit";
 import car_picker from "./looks/t2/livery/car_picker";
@@ -176,6 +178,31 @@ describe("the shop's own name", () => {
       // On three lines it is about a third as wide as on one.
       expect(Number(name.style.getPropertyValue("--l3"))).toBeLessThan(Number(name.style.getPropertyValue("--l1")) / 2);
     }
+  });
+});
+
+describe("Workshop's tape measure", () => {
+  const Header = t2Looks.headers?.[WORKSHOP_ID];
+  if (!Header) throw new Error("no header");
+
+  it.each([["ar", "270deg"], ["en", "90deg"]] as const)("is measured from the side a page in %s is read from, each number at its own mark", (locale, to) => {
+    const tape = draw(<Header props={site_header.defaultProps} ctx={shop({}, locale)} categories={[]} />).querySelector(".ws-tape");
+    expect(tape?.className).toContain(`[--to:${to}]`);
+    const tens = [...(tape?.querySelectorAll("span:not(.ws-lip)") ?? [])];
+    expect(tens.map((ten) => ten.textContent)).toEqual(tens.map((_, i) => String((i + 1) * 10)));
+    // A number ends its ten, and the drawing has a long mark at that end.
+    expect(tens.every((ten) => ten.matches(".w-\\[100px\\].justify-end"))).toBe(true);
+    expect(tape?.className).toContain(`w-[${tens.length * 100}px]`);
+    expect(WORKSHOP_PARTS).toContain("repeating-linear-gradient(var(--to),transparent 0 98.4px,currentColor 98.4px 100px)");
+  });
+
+  it("carries the shop's promises too, ten marks to each", () => {
+    const label = (ar: string) => ({ label_i18n: { ar }, icon: "cash" as const });
+    const props = shop_promises.schema.parse({ style: "cells", promises: [label("الدفع عند الاستلام"), label(" "), label("توصيل لكل المحافظات")] });
+    const tens = [...draw(createElement(shop_promises.render, { props, ctx: shop() })).querySelectorAll(".pr-tape>.pr-ten")];
+    expect(tens.map((ten) => ten.textContent)).toEqual(["10الدفع عند الاستلام", "20توصيل لكل المحافظات"]);
+    // The number is part of the drawing, not of what is read out.
+    expect(tens.every((ten) => ten.querySelector("b")?.getAttribute("aria-hidden") === "true")).toBe(true);
   });
 });
 

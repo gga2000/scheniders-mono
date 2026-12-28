@@ -8,6 +8,7 @@
 import {
   CAR_FIT_KEY,
   EXAMPLE_PRODUCT_ID_PREFIX,
+  WORKS_ON_KEY,
   type LookExample,
   type I18nString,
   type LocaleCode,
@@ -63,20 +64,23 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
   };
 }
 
-/** The cars an example fits, as the detail a shop would have filled in. */
-function exampleCars(e: LookExample): Pick<Product, "attributes"> {
-  if (!e.fits_i18n) return {};
+/** The cars an example fits, or the materials it works on, as the detail a shop would have filled in. */
+function exampleAnswer(e: LookExample): Pick<Product, "attributes"> {
+  const [key, name_i18n, value] = e.fits_i18n
+    ? [CAR_FIT_KEY, { ar: "يركب على", en: "Fits" }, e.fits_i18n]
+    : [WORKS_ON_KEY, { ar: "يشتغل على", en: "Works on" }, e.works_on_i18n];
+  if (!value) return {};
   const def = {
-    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${CAR_FIT_KEY}`,
-    key: CAR_FIT_KEY,
+    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${key}`,
+    key,
     kind: "text" as const,
-    name_i18n: { ar: "يركب على", en: "Fits" },
+    name_i18n,
     is_filterable: false,
     is_comparable: false,
     display_order: 0,
     category_ids: null,
   };
-  return { attributes: [{ kind: "text", def, value: e.fits_i18n }] };
+  return { attributes: [{ kind: "text", def, value }] };
 }
 
 /** The notes field as the perfume pack gives it to a shop. */
@@ -139,7 +143,7 @@ export function exampleProduct(
     ...exampleNotes(e, locale),
     ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
     ...(e.size_cm ? { dimensions: e.size_cm } : {}),
-    ...exampleCars(e),
+    ...exampleAnswer(e),
     feature_cards: e.features.map((f) => ({
       title: pick(f.title_i18n, locale),
       body: pick(f.body_i18n, locale),

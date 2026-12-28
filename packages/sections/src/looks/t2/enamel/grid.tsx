@@ -84,7 +84,7 @@ function EnamelCard({ product, locale, priority, lowStockThreshold }: LookCardPr
         {(f.soldOut || f.low) && (
           <p className="font-bk-body text-[12.5px] font-bold text-bk-primary-text">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>
         )}
-        <span className="relative z-10 mt-auto pt-3">
+        <span className="pointer-events-none relative z-10 mt-auto pt-3 [&>*]:pointer-events-auto">
           {f.soldOut || f.needsChoice ? (
             <StoreLink href={f.href} tabIndex={-1} className="inline-flex h-11 items-center rounded-full px-7 font-bk-body text-[15px] font-bold text-bk-primary-text shadow-[inset_0_0_0_2px_var(--bk-primary)]">
               {t2String(f.soldOut ? "open" : "options", locale)}

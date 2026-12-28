@@ -20,6 +20,8 @@ interface Row {
   size?: [number, number, number];
   /** The cars it fits, as a shop writes them on a product. */
   fits?: [ar: string, en: string];
+  /** The materials it works on, written the same way. */
+  works?: [ar: string, en: string];
 }
 
 /** The starter category each product stands in, so a new shop opens with its
@@ -73,6 +75,7 @@ function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
       : {}),
     ...(r.size ? { size_cm: { width_cm: r.size[0], depth_cm: r.size[1], height_cm: r.size[2] } } : {}),
     ...(r.fits ? { fits_i18n: { ar: r.fits[0], en: r.fits[1] } } : {}),
+    ...(r.works ? { works_on_i18n: { ar: r.works[0], en: r.works[1] } } : {}),
   }));
 }
 
@@ -303,6 +306,7 @@ const WORKSHOP = set("t2_workshop", "shop", [
     descAr: "يثقب الخشب والحديد والطابوق، وبطاريته تنشال وتنشحن وحدها.",
     descEn: "Drills wood, metal and brick, with a battery that slides out to charge.",
     facts: [["البطارية", "20 فولت", "Battery", "20 V"], ["العزم", "50 نيوتن متر", "Torque", "50 Nm"], ["السرعات", "2", "Speeds", "2"]],
+    works: ["خشب، حديد، طابوق", "Wood, Metal, Brick"],
   },
   {
     photo: "screwdrivers", ar: "طقم درنفيسات 5 قطع", en: "Screwdriver set, 5 pieces", price: 22_000,
@@ -315,6 +319,7 @@ const WORKSHOP = set("t2_workshop", "shop", [
     descAr: "يقص الألواح مستقيم، وعمق القص ينضبط.",
     descEn: "Cuts boards straight, with an adjustable depth.",
     facts: [["الشفرة", "185 ملم", "Blade", "185 mm"], ["القوة", "1400 واط", "Power", "1,400 W"], ["العمق", "65 ملم", "Depth", "65 mm"]],
+    works: ["خشب، بلاستك", "Wood, Plastic"],
   },
   {
     photo: "pliers", ar: "بلايس 8 إنج", en: "Pliers, 8 in", price: 14_000,

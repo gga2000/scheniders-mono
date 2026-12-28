@@ -68,7 +68,8 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             ))}
           </dl>
         )}
-        <div className="vt-buy relative mt-auto flex items-center gap-1 pt-2.5">
+        {/* It lies over the name's link: only the button takes a tap of its own. */}
+        <div className="vt-buy pointer-events-none relative mt-auto flex items-center gap-1 pt-2.5">
           <div className="vt-cost min-w-0 flex-1 [container-type:inline-size]">
             {f.off !== null && (
               <p className="font-bk-body text-[12px] leading-[1.4] tabular-nums text-bk-ink-soft [unicode-bidi:isolate]">
@@ -85,9 +86,9 @@ function VoltCard({ product, locale, index, priority, lowStockThreshold }: LookC
             </p>
           </div>
           {!f.soldOut && (
-            <div className="vt-put relative z-10 flex h-11 min-w-11 shrink-0 justify-end">
+            <div className={cn("vt-put relative z-10 flex h-11 min-w-11 shrink-0 justify-end", !f.needsChoice && "pointer-events-auto")}>
               {f.needsChoice ? (
-                <span aria-hidden="true" className={cn(ADD, "pointer-events-none bg-bk-ink text-bk-surface")}>
+                <span aria-hidden="true" className={cn(ADD, "bg-bk-ink text-bk-surface")}>
                   <span>{t2String("options", locale)}</span>
                   <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
                 </span>

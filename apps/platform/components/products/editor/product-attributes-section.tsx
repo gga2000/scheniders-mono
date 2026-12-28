@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { CAR_FIT_KEY, showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
+import { CAR_FIT_KEY, WORKS_ON_KEY, showsForCategory, toLatinDigits, type ProductAttributeDef } from "@scheniders/shared";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
-import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useLanguage } from "@/hooks/use-language";
 import { useStoreLooks } from "@/hooks/use-store-looks";
 import { missingLookDetails } from "@/lib/store-templates/size-looks";
 import { EditorChapter } from "./editor-chapter";
@@ -14,8 +14,14 @@ import { NumberBox } from "./number-box";
 import type { SpecChanges } from "./use-spec-changes";
 import { cn } from "@/lib/utils";
 
-/** The car names and the code that reads them: only a shop that sells car parts downloads them. */
-const loadCarFitField = () => import("./car-fit-field").then((m) => m.CarFitField);
+/**
+ * Details the store reads word by word, each filled in its own field: the cars a part fits, the materials a tool
+ * works on. Only a shop that keeps one downloads its names.
+ */
+const OWN_FIELD = new Map([
+    [CAR_FIT_KEY, () => import("./car-fit-field").then((m) => m.CarFitField)],
+    [WORKS_ON_KEY, () => import("./materials-field").then((m) => m.MaterialsField)],
+]);
 /** Only a shop whose look has details of its own downloads the offer. */
 const loadLookDetailsOffer = () => import("./look-details-offer").then((m) => m.LookDetailsOffer);
 
@@ -57,7 +63,6 @@ function AttributeField({
     onClear: () => void;
 }) {
     const { t, language } = useLanguage();
-    const textDir = useTextDir();
     const name = attributeLabel(def.name_i18n, language, def.key);
 
     switch (def.kind) {
@@ -155,10 +160,11 @@ function AttributeField({
         }
 
         case "text": {
-            if (def.key === CAR_FIT_KEY)
+            const ownField = OWN_FIELD.get(def.key);
+            if (ownField)
                 return (
                     <LazyPart
-                        load={loadCarFitField}
+                        load={ownField}
                         when
                         props={{ name, value, onSave, onClear }}
                         fallback={

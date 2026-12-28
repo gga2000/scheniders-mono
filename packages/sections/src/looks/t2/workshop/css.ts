@@ -1,5 +1,5 @@
-// Workshop's page-wide skin: the pegboard, the hook, the tape measure and
-// the warning stripes.
+// Workshop's page-wide skin: the pegboard, its steel hooks, the tape measure
+// and the warning stripes.
 
 import { FILLS_BOX } from "../kit";
 import { CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
@@ -7,46 +7,82 @@ import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
 import { TOOLS } from "./tools";
 
 /** One hole in the steel, lit from the upper left: its depth, the wall the light
- *  reaches, its lit lower lip and the shade of its upper one. Dark on every ground. */
-const hole = (r: number): string => {
+ *  reaches, its lit lower lip and the shade of its upper one. `dark` is how much
+ *  black its depth is, in parts of 100: enough to read as a hole, and never as
+ *  strong as the thin tools that hang before it. */
+const hole = (r: number, dark: number): string => {
   const ring = (at: string, colour: string, size: number, soft: number) => `radial-gradient(circle at ${at},${colour} 0 ${(r * size).toFixed(1)}px,transparent ${(r * size + soft).toFixed(1)}px)`;
+  const depth = (part: number) => `color-mix(in srgb,var(--bk-surface) ${Math.round(100 - dark * part)}%,#000)`;
   return [
-    ring("48.6% 47.8%", "color-mix(in srgb,var(--bk-surface) 12%,#000)", 0.8, 0.7),
-    ring("50% 50%", "color-mix(in srgb,var(--bk-surface) 42%,#000)", 1, 0.6),
+    ring("48.6% 47.8%", depth(1), 0.8, 0.7),
+    ring("50% 50%", depth(0.62), 1, 0.6),
     ring("51.6% 52.6%", "rgb(255 255 255/.72)", 1.14, 0.9),
-    ring("48.2% 47.4%", "rgb(0 0 0/.2)", 1.1, 1.3),
+    ring("48.2% 47.4%", `rgb(0 0 0/${(dark / 420).toFixed(2)})`, 1.1, 1.3),
   ].join(",");
 };
 
-/** The black hook a print hangs from. */
-const HOOK = "background:linear-gradient(90deg,var(--bk-ink),color-mix(in srgb,var(--bk-ink) 55%,var(--bk-surface)) 45%,var(--bk-ink));box-shadow:0 3px 3px rgb(0 0 0/.3)";
-
-/** The round head of a steel pin. */
-const STEEL = "radial-gradient(circle at 37% 30%,#fbfcfc 0 9%,#c3c9ce 30%,#7c848b 66%,#3f454b)";
+/** The end of a steel hook, seen from the front: what hangs rests on its bend
+ *  and it stands up before it. 20 by 60. */
+const HOOK = `url("data:image/svg+xml,${[
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 60'>",
+  "<linearGradient id='a'><stop stop-color='%232c3135'/><stop offset='.13' stop-color='%238b9399'/><stop offset='.34' stop-color='%23fff'/><stop offset='.47' stop-color='%23dde1e4'/><stop offset='.73' stop-color='%23798187'/><stop offset='1' stop-color='%23272b2f'/></linearGradient>",
+  "<linearGradient id='b' x2='0' y2='1'><stop offset='.55' stop-opacity='0'/><stop offset='1' stop-opacity='.7'/></linearGradient>",
+  "<rect x='.5' y='.5' width='19' height='59' rx='9.5' fill='url(%23a)'/><rect x='.5' y='.5' width='19' height='59' rx='9.5' fill='url(%23b)'/>",
+  "<ellipse cx='8.4' cy='6.4' rx='4.6' ry='3.4' fill='%23fff' opacity='.85'/></svg>",
+].join("")}")`;
+/** How wide a hook is beside what hangs from it, and how far down its bend lies, both in parts of 100. */
+const HOOK_WIDE = 2.7;
+const HOOK_BEND = 74;
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const WORKSHOP_PARTS = `
-.ws-board{background-color:var(--bk-surface);background-image:${hole(3)};background-size:28px 28px;background-position:50% 0}
-/* Over the top edge of what hangs in a square box: a print starts 6% down, an example tool 6.9%. */
-.ws-hook{position:absolute;left:50%;top:calc(6.9% - 10px);width:9px;height:16px;margin-left:-4.5px;border-radius:2px 2px 5px 5px;${HOOK}}
-/* The steel pins an example tool rests on (see tools.ts). */
-.ws-pin{position:absolute;width:max(7px,2.3%);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:${STEEL};box-shadow:0 0 0 .5px rgb(0 0 0/.35),2px 4px 3px rgb(0 0 0/.42)}
+.ws-board{background-color:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px;background-position:50% 0}
+/* What hangs from a hook rests on its bend: a print by the middle of its upper edge, 6% down the square box it hangs in, an example tool where tools.ts says. */
+.ws-hook,.ws-pin{position:absolute;width:max(7px,${HOOK_WIDE}%);aspect-ratio:1/3;translate:-50% -${HOOK_BEND}%;border-radius:99px;background:${HOOK} 0 0/100% 100%;box-shadow:2px 5px 4px rgb(0 0 0/.38)}
+.ws-hook{left:50%;top:8.2%;width:max(8px,3%)}
 /* A cut-out tool throws its own shadow on the board: close and hard where it touches, wide and soft below. */
 .ws-cut{filter:drop-shadow(0 2px 1.5px rgb(0 0 0/.34)) drop-shadow(3px 15px 11px rgb(0 0 0/.27))}
 .ws-hazard{background:repeating-linear-gradient(-45deg,var(--bk-button-on-ink) 0 22px,var(--bk-ink) 22px 44px)}
-.ws-tape{color:var(--bk-words-on-ink-button);background-color:var(--bk-button-on-ink);background-image:linear-gradient(currentColor,currentColor),repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 50px),repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 10px);background-size:100% 1.5px,100% 11px,100% 6px;background-position:0 100%,0 100%,0 100%;background-repeat:no-repeat}
+/* The tape is measured from the side the page is read from (--to): a short mark at every unit, a longer one at the fives, and at the tens a line across it with their number. --run is how far the page's scroll pulls it out. */
+.ws-tape{--run:clamp(0px,3600px - 100vw,900px);color:var(--bk-words-on-ink-button);background-color:var(--bk-button-on-ink);background-image:${[
+  "repeating-linear-gradient(var(--to),transparent 0 98.4px,currentColor 98.4px 100px)",
+  "repeating-linear-gradient(var(--to),transparent 0 48.6px,currentColor 48.6px 50px)",
+  "repeating-linear-gradient(var(--to),transparent 0 9px,currentColor 9px 10px)",
+].join()};background-size:100% 100%,100% 12px,100% 7px;background-position:0 100%;background-repeat:no-repeat}
+.ws-tape b{color:var(--bk-button-on-ink);background:var(--bk-words-on-ink-button);border-radius:2px}
+/* The steel lip at its end. */
+.ws-lip{background:linear-gradient(90deg,#5d656b,#eef1f3 22%,#c9ced2 48%,#868e94 86%,#4a5055);box-shadow:0 0 5px rgb(0 0 0/.45)}
 .ws-tag{background:var(--bk-surface-alt);clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%,0 18px)}
-.ws-tag:before{content:"";position:absolute;top:7px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
+.ws-tag:before,.ws-sample:before{content:"";position:absolute;z-index:1;top:7px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
+/* A material on a tag of the same card, cut from the material itself. */
+.ws-sample{position:relative;display:flex;flex-direction:column;background:var(--bk-surface-alt);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%,0 12px)}
+.ws-sample:before{width:9px;height:9px;margin-left:-4.5px;box-shadow:0 0 0 2.5px var(--bk-primary),0 1px 4px 3px rgb(0 0 0/.35)}
+/* The price is as large as its line has room for, and the square to buy with is the tag's lower corner. − n + lies over that line while it is in use, then folds into the count (add.client.tsx). */
+.ws-buy{--put:48px;--most:22px}
+.ws-put,.ws-put>*{height:var(--put)}
+.ws-put>*{width:var(--put)}
+.ws-price{font-size:min(var(--most),calc((100cqi - 6px - 11px*var(--unit))/var(--ems)))}
+.ws-put>.ws-step{position:absolute;bottom:0;inset-inline-end:0;z-index:10;width:100%;overflow:hidden}
+.ws-step>button{width:var(--put);transition:opacity .18s}
+.ws-put>.ws-step[data-folded]{width:var(--put);justify-content:center}
+.ws-step[data-folded]>button{width:0;opacity:0;visibility:hidden}
+.ws-step[data-folded]>[data-unfold]{display:block;width:var(--put);opacity:1;visibility:visible}
+.ws-buy:has(.ws-step:not([data-folded]))>.ws-cost{opacity:0}
+@media (min-width:1024px){.ws-buy{--put:60px;--most:30px}}
 /* A shop's own photo: printed on paper and hung, never laid bare on the board. */
 .ws-print{background:color-mix(in srgb,var(--bk-surface-alt) 30%,white);box-shadow:0 1px 1px rgb(0 0 0/.22),0 14px 20px -12px rgb(0 0 0/.5)}
 @keyframes ws-swing{0%{transform:rotate(var(--sw,8deg))}30%{transform:rotate(calc(var(--sw,8deg)*-.55))}60%{transform:rotate(calc(var(--sw,8deg)*.25))}82%{transform:rotate(calc(var(--sw,8deg)*-.1))}}
-@keyframes ws-pull{from{transform:translateX(var(--rest,70%))}}
+@keyframes ws-run{to{transform:translateX(calc(var(--way)*var(--run)))}}
+@keyframes ws-unfold{from{width:var(--put)}}
 @media (prefers-reduced-motion:no-preference){
+.ws-cost{transition:opacity .16s}
+.ws-put>.ws-step{transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.ws-put>.ws-step:not([data-folded]){animation:ws-unfold .3s cubic-bezier(.2,.8,.2,1)}
 .group:hover .ws-print{transform-origin:50% 0;animation:ws-swing 1.1s ease-out}
 .group .ws-cut{transition:transform .32s cubic-bezier(.2,.9,.25,1)}
 .group:hover .ws-cut{transform:translateY(-1.5%) scale(1.035)}
 @supports (animation-timeline:scroll()){
-.ws-pull{animation:ws-pull linear both;animation-timeline:scroll(root)}
+.ws-tape{animation:ws-run linear both;animation-timeline:scroll(root)}
 }}
 ${evenWallCss(".ws-wall")}
 ${ON_PHONE}{
@@ -62,7 +98,9 @@ const WIDE_WALL = "(min-width:1024px),(min-width:600px) and (orientation:landsca
  *  on a computer one sheet that runs off the window's edge. --S is the square a
  *  tool hangs in, --W and --H the computer's wall, --tw and --th the line's box.
  *  From the wall to the eye: the steel, the painted places, the holes, the tools,
- *  the pins that hold them, and the one in the hand. */
+ *  the hooks that hold them, and the one in the hand. A tool at home covers its
+ *  painted place. The first one hangs half off it (.is-off, to the side --way
+ *  points to), until the shopper takes a tool. */
 export const TOOL_WALL = `
 .ws-open{--S:max(208px,min(88vw,calc(100svh - var(--t2-over,0px) - 238px - var(--th) - var(--more,0px))));--tw:calc(100vw - 36px);--th:clamp(92px,20svh,170px)}
 .ws-room{position:relative}
@@ -72,31 +110,41 @@ export const TOOL_WALL = `
 .ws-rack::-webkit-scrollbar{display:none}
 .ws-sheet{position:relative;isolation:isolate;display:flex;gap:calc(.11*var(--S));width:max-content;min-width:100%;padding:14px 18px 84px}
 .ws-sheet::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(172deg,rgb(255 255 255/.55),transparent 46%,rgb(0 0 0/.08)),color-mix(in srgb,var(--bk-surface) 72%,white);box-shadow:inset 0 2px 0 rgb(255 255 255/.9),0 -1px 0 rgb(0 0 0/.18),0 -12px 22px -14px rgb(0 0 0/.4)}
-.ws-sheet::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:${hole(4.4)};background-size:32px 32px}
-.ws-item{--side:var(--S);--rise:1%;position:relative;flex:none;width:calc(var(--wide)*var(--side));height:var(--S);scroll-snap-align:center;-webkit-tap-highlight-color:transparent}
-.ws-item.is-print{--side:calc(.94*var(--S))}
+.ws-sheet::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:${hole(4.2, 58)};background-size:32px 32px}
+.ws-item{--side:var(--S);--rise:1%;--hand:translate(0,var(--rise)) rotate(var(--turn)) scale(1.12);--off:translate(calc(var(--way)*8%),2.4%) rotate(-8deg) scale(1.02);position:relative;flex:none;width:calc(var(--wide)*var(--side));height:var(--S);scroll-snap-align:center;-webkit-tap-highlight-color:transparent}
+.ws-item.is-print{--side:calc(.94*var(--S));--off:translate(calc(var(--way)*3%),3.5%) rotate(-4deg)}
 .ws-square{position:absolute;top:0;left:calc(var(--from)*-1*var(--side));width:var(--side);height:var(--side)}
-.ws-place{position:absolute;inset:0;z-index:0;background:var(--bk-primary);-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
-.is-print .ws-place{inset:3.6% 1.6% -.4%;border-radius:3px;-webkit-mask:none;mask:none}
+.ws-place{position:absolute;inset:0;z-index:0;opacity:0;background:var(--bk-primary);-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
+.is-print .ws-place{inset:6% 4% 2%;-webkit-mask:none;mask:none}
+:is(.is-up,.is-off) .ws-place{opacity:1}
 .ws-tool{position:absolute;inset:0;z-index:2;transform-origin:50% 12%}
 .ws-shade{position:absolute;inset:0;z-index:-1;opacity:0;filter:blur(calc(.03*var(--side)));transform:translate(8%,15%)}
 .ws-shade>span{position:absolute;inset:0;background:#000;-webkit-mask:var(--shape) 0 0/100% 100% no-repeat;mask:var(--shape) 0 0/100% 100% no-repeat}
 .is-print .ws-shade>span{inset:6% 4% 2%;-webkit-mask:none;mask:none}
 .ws-item :is(.ws-hook,.ws-pin){z-index:3}
-.is-up .ws-tool{z-index:5;transform:translate(0,var(--rise)) rotate(var(--turn)) scale(1.12)}
+.is-up .ws-tool{z-index:5;transform:var(--hand)}
 .is-up .ws-shade{opacity:.4}
+.is-off .ws-tool{z-index:5;transform:var(--off)}
+.is-off .ws-shade{opacity:.34}
 .ws-act{position:absolute;inset:auto 16px 16px;z-index:6}
 .ws-bare .ws-act{position:static;margin:14px 16px 28px}
 .ws-button{box-shadow:0 16px 26px -12px rgb(0 0 0/.55)}
-@keyframes ws-home{0%{transform:translate(0,var(--rise)) rotate(var(--turn)) scale(1.12);animation-timing-function:cubic-bezier(.5,0,.8,.3)}30%{transform:rotate(calc(var(--turn)*-.26))}54%{transform:rotate(calc(var(--turn)*.13))}78%{transform:rotate(calc(var(--turn)*-.05))}}
+@keyframes ws-home{0%{transform:var(--start,var(--hand));animation-timing-function:cubic-bezier(.5,0,.8,.3)}30%{transform:rotate(calc(var(--turn)*-.26))}54%{transform:rotate(calc(var(--turn)*.13))}78%{transform:rotate(calc(var(--turn)*-.05))}}
 @keyframes ws-shade{from{opacity:.4}}
 @keyframes ws-over{from{z-index:5}}
+@keyframes ws-paint{from{opacity:1}}
+/* The first tool goes home before the others, and comes half off its hooks again. */
+@keyframes ws-offer{0%{transform:var(--hand);animation-timing-function:cubic-bezier(.5,0,.8,.3)}13%{z-index:2;transform:rotate(calc(var(--turn)*-.26))}23%{transform:rotate(calc(var(--turn)*.13))}33%{transform:rotate(calc(var(--turn)*-.05))}43%,64%{z-index:2;transform:none;animation-timing-function:cubic-bezier(.3,1.2,.4,1)}65%{z-index:5}}
+@keyframes ws-offer-shade{0%{opacity:.4}13%,64%{opacity:0}}
 @keyframes ws-turned{from{transform:perspective(700px) rotateX(-80deg)}}
 @media (prefers-reduced-motion:no-preference){
 .ws-tool{transition:transform .42s cubic-bezier(.2,.9,.25,1)}
 .ws-shade{transition:opacity .3s ease-out}
-.ws-home{animation:ws-home 1.1s ease-out backwards,ws-over .32s step-end backwards}
-.ws-home .ws-shade{animation:ws-shade .33s ease-in backwards;animation-delay:inherit}
+.is-home .ws-tool{animation:ws-home 1.1s ease-out var(--after) backwards,ws-over .33s step-end var(--after) backwards}
+.is-home .ws-shade{animation:ws-shade .33s ease-in var(--after) backwards}
+.is-home .ws-place{animation:ws-paint .33s step-end var(--after) backwards}
+.is-off .ws-tool{animation:ws-offer 2.6s ease-out var(--after) backwards}
+.is-off .ws-shade{animation:ws-offer-shade 2.6s ease-in-out var(--after) backwards}
 .ws-turned{transform-origin:50% 0;animation:ws-turned .34s cubic-bezier(.2,.9,.25,1)}
 }
 @media ${WIDE_WALL}{
@@ -118,6 +166,13 @@ export const TOOL_WALL = `
 /** On the product page a shop's own photo is a paper print, `edge` its white. */
 const print = (edge: string) => `border-radius:1px;background-color:var(--bk-surface-alt);box-shadow:0 0 0 ${edge} var(--bk-surface-alt),0 1px 1px ${edge} rgb(0 0 0/.22),0 14px 18px -2px rgb(0 0 0/.3)`;
 
+/** A hook on a square picture, its bend at x and y in parts of 100: one layer of a background. */
+const hookAt = (x: number, y: number): string => {
+  const tall = HOOK_WIDE * 3;
+  const place = (at: number, before: number, size: number) => `${(((at - before) / (100 - size)) * 100).toFixed(2)}%`;
+  return `${HOOK} ${place(x, HOOK_WIDE / 2, HOOK_WIDE)} ${place(y, (tall * HOOK_BEND) / 100, tall)}/${HOOK_WIDE}% auto no-repeat`;
+};
+
 /** The product page's frame round one of our example tools. */
 const HELD = '[data-gallery-stage]>div>div:has(img[src*="t2_workshop"])';
 
@@ -133,22 +188,22 @@ ${FOOT_UNDER_PROMISES}
 [data-pdp-info-plain]>div>bdi::before{content:"";position:absolute;inset-inline-start:17px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--bk-ink);box-shadow:0 0 0 3px var(--bk-primary)}
 /* This title font's equal-width digits stand far apart. */
 [data-store-root] .tabular-nums{font-variant-numeric:normal}
-[data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:${hole(3)};background-size:28px 28px}
+[data-section-type="pdp_gallery"]{background-color:var(--bk-surface);background-image:${hole(2.8, 34)};background-size:28px 28px}
 [data-section-type="pdp_gallery"] section{position:relative;padding:28px 14px 20px}
 /* Without a photo a sheet of paper hangs there, from one hook. */
 [data-gallery-stage]{padding:10px;background-color:var(--bk-surface-alt);box-shadow:0 1px 1px rgb(0 0 0/.22),0 18px 26px -16px rgb(0 0 0/.55)}
-[data-section-type="pdp_gallery"] section:not(:has(img))::before,${STAGE_PHOTO}:has(img:not(${CUT_OUT}))::before{content:"";position:absolute;z-index:1;top:2px;left:50%;width:11px;height:20px;margin-left:-5.5px;border-radius:2px 2px 6px 6px;pointer-events:none;${HOOK}}
-[data-section-type="pdp_gallery"] section:not(:has(img))::before{top:16px}
-/* An example tool hangs bare, on its painted place and its own pins, as on the opening's wall. */
+[data-section-type="pdp_gallery"] section:not(:has(img))::before,${STAGE_PHOTO}:has(img:not(${CUT_OUT}))::before{content:"";position:absolute;z-index:1;top:0;left:50%;width:8px;height:24px;margin-left:-4px;border-radius:99px;pointer-events:none;background:${HOOK} 0 0/100% 100%;box-shadow:2px 5px 4px rgb(0 0 0/.38)}
+[data-section-type="pdp_gallery"] section:not(:has(img))::before{top:12px}
+/* An example tool has just been taken off its hooks: they stand behind it, with its painted place. */
 [data-gallery-stage]:has(img){padding:0;background-color:transparent;box-shadow:none}
-${HELD}{container-type:size;--pin:#fbfcfc 0 .2cqmin,#c3c9ce .5cqmin,#7c848b .95cqmin,#3f454b 1.2cqmin,transparent 1.25cqmin}
+${HELD}{container-type:size;isolation:isolate}
 /* Its shadow ends inside the 7% of free room round it. */
-${HELD} img{filter:drop-shadow(0 .4cqmin .25cqmin rgb(0 0 0/.34)) drop-shadow(.7cqmin 2.2cqmin 1.7cqmin rgb(0 0 0/.3))}
-${HELD}::before,${HELD}::after{content:"";position:absolute;inset:0;pointer-events:none}
+${HELD} img{translate:-6cqmin 2cqmin;rotate:-8deg;scale:.97;filter:drop-shadow(0 .4cqmin .25cqmin rgb(0 0 0/.34)) drop-shadow(.7cqmin 2.2cqmin 1.7cqmin rgb(0 0 0/.3))}
+${HELD}::before,${HELD}::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none}
 ${HELD}::before{background:var(--bk-primary);-webkit-mask:var(--place) 50%/contain no-repeat;mask:var(--place) 50%/contain no-repeat}
-${HELD}::after{inset:calc(50cqh - 50cqmin) calc(50cqw - 50cqmin);background:var(--pins)}
+${HELD}::after{inset:calc(50cqh - 50cqmin) calc(50cqw - 50cqmin);background:var(--hooks);filter:drop-shadow(.3cqmin 1cqmin .6cqmin rgb(0 0 0/.38))}
 ${Object.entries(TOOLS)
-  .map(([name, { pins }]) => `${HELD}:has([src*="${name}.webp"]){--place:url(/example-products/looks/t2_workshop/${name}-place.webp);--pins:${pins.map(([x, y]) => `radial-gradient(circle at ${x}% ${y}%,var(--pin))`).join(",")}}`)
+  .map(([name, { pins }]) => `${HELD}:has([src*="${name}.webp"]){--place:url(/example-products/looks/t2_workshop/${name}-place.webp);--hooks:${pins.map(([x, y]) => hookAt(x, y)).join(",")}}`)
   .join("\n")}
 /* Safety yellow is a ground, never ink, on these light pages. */
 :is([data-section-type="cart_line_items"],[data-section-type="cart_summary"],[data-section-type="checkout_form"],[data-section-type="checkout_order_summary"],[data-section-type="order_tracker"],[data-section-type="pdp_variants"],[data-section-type="pdp_info_block"]) .text-bk-primary{color:var(--bk-ink)}

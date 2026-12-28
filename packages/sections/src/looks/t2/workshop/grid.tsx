@@ -1,12 +1,17 @@
 // Workshop's wall: the tools hang on the pegboard with no boxes round them,
-// each from its own hook, with a card tag tied under it.
+// each from its own hook, with a card tag tied under it. The tag's lower corner
+// is the button.
 
+import type { CSSProperties } from "react";
 import type { LookCardProps, LookGrid } from "../../types";
 import { CardClip } from "../../../helpers/clip-mark";
-import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/format";
+import { formatPriceParts, formatPercent } from "../../../helpers/format";
+import { nameWidth } from "../../../helpers/name-width";
+import { readingTextClass } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
+import { T2Icon } from "../icons";
 import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords, WORDS_EDGE } from "../kit";
 import { PhotoLink } from "../pic";
 import { Paint } from "../paint";
@@ -18,7 +23,7 @@ function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCard
   const f = cardFacts(product, lowStockThreshold);
   const price = formatPriceParts(product.price, locale);
   return (
-    <article className="group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8">
+    <article className={cn("group relative flex flex-col px-2 pt-4 lg:px-5 lg:pt-8", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
       <div className="relative mt-1.5 aspect-square">
         <div className="absolute inset-0">
@@ -29,39 +34,40 @@ function WorkshopCard({ product, locale, priority, lowStockThreshold }: LookCard
         <Holds src={product.image_url} />
         <PhotoLink href={f.href} />
       </div>
-      <div className={cn("ws-tag relative -mt-1 flex flex-1 flex-col px-3.5 pb-3.5 pt-7 text-center lg:px-5 lg:pb-5")}>
-        <h3 className="line-clamp-2 font-bk-body text-[15px] font-bold leading-[1.6] text-bk-ink lg:text-[17px]">
+      <div className="ws-tag relative -mt-1 flex flex-1 flex-col pt-[26px] text-bk-ink">
+        <h3 className={cn("line-clamp-2 px-3 font-bk-body text-[15px] font-bold leading-[1.6] lg:px-5 lg:text-[18px]", readingTextClass(locale))}>
           <StoreLink href={f.href} className="after:absolute after:inset-0 after:content-['']">
             {f.name}
           </StoreLink>
         </h3>
-        <p className="mt-0.5 whitespace-nowrap font-bk-display text-[21px] font-black leading-[1.7] text-bk-ink lg:text-[28px]">
-          <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
-        </p>
-        {f.off !== null && (
-          <p className="font-bk-body text-[12.5px] tabular-nums text-bk-ink-soft">
-            <s>
-              <bdi>{formatPrice(product.compare_at_price ?? 0, locale)}</bdi>
-            </s>{" "}
-            <bdi className="bg-bk-primary px-1 font-bold text-bk-on-primary">{formatPercent(f.off, locale)}</bdi>
-          </p>
-        )}
-        {(f.soldOut || f.low) && <p className="font-bk-body text-[13px] font-bold text-bk-ink">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>}
-        <span className="relative z-10 mt-auto pt-2.5">
-          {f.soldOut || f.needsChoice ? (
-            <StoreLink href={f.href} tabIndex={-1} className="flex h-12 items-center justify-center border-2 border-bk-ink font-bk-body text-[15px] font-bold text-bk-ink">
-              {t2String(f.soldOut ? "open" : "options", locale)}
-            </StoreLink>
-          ) : (
-            <AddButton
-              item={toAddItem(product)}
-              locale={locale}
-              label
-              className="flex h-12 w-full bg-bk-primary font-bk-body text-[15px] font-bold text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink"
-              stepperClassName="flex h-12 w-full bg-bk-ink text-bk-primary-on-ink"
-            />
+        {(f.soldOut || f.low) && <p className="px-3 font-bk-body text-[13px] font-bold lg:px-5">{f.soldOut ? t2String("sold_out", locale) : t2String("left", locale, { n: f.left })}</p>}
+        {/* It lies over the name's link: only the button takes a tap of its own. */}
+        <div className="ws-buy pointer-events-none relative mt-auto flex items-end pt-1.5">
+          <div className="ws-cost min-w-0 flex-1 pb-1.5 ps-3 [container-type:inline-size] lg:pb-2.5 lg:ps-5">
+            {f.off !== null && (
+              <p className="whitespace-nowrap font-bk-body text-[12px] leading-[1.5] text-bk-ink-soft [unicode-bidi:isolate] lg:text-[13px]">
+                <bdi className="bg-bk-primary px-1 font-bold text-bk-on-primary">{formatPercent(f.off, locale)}</bdi>{" "}
+                <s>
+                  <bdi>{formatPriceParts(product.compare_at_price ?? 0, locale).amount}</bdi>
+                </s>
+              </p>
+            )}
+            <p className="ws-price whitespace-nowrap font-bk-display text-[20px] font-black leading-[1.6]" style={{ "--ems": (nameWidth(price.amount) * 1.2).toFixed(2), "--unit": nameWidth(price.currency) } as CSSProperties}>
+              <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
+            </p>
+          </div>
+          {!f.soldOut && (
+            <div className={cn("ws-put z-10 shrink-0", !f.needsChoice && "pointer-events-auto")}>
+              {f.needsChoice ? (
+                <span aria-hidden="true" className="grid place-items-center bg-bk-ink text-bk-primary-on-ink">
+                  <T2Icon name={locale === "en" ? "forward" : "back"} className="h-5 w-5" />
+                </span>
+              ) : (
+                <AddButton item={toAddItem(product)} locale={locale} folds className="bg-bk-primary text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink [&>svg]:h-5 [&>svg]:w-5" stepperClassName="ws-step bg-bk-ink text-bk-primary-on-ink" />
+              )}
+            </div>
           )}
-        </span>
+        </div>
       </div>
     </article>
   );

@@ -1,10 +1,11 @@
 "use client";
 
-// The shop's tools on a steel wall, each on its painted place. They land there
-// one after another when the page opens. A tap takes a tool off into the hand:
-// its place stays empty behind it and the button under the wall says its name
-// and price; a second tap opens it. A tap on another tool, or on the wall,
-// hangs it back. On a phone the wall slides sideways under the finger.
+// The shop's tools on a steel wall. The page opens on their painted places, and
+// the tools land there one after another; the first comes half off again and
+// shows what is behind it. A tap takes a tool into the hand: its place stays
+// empty and the button under the wall says its name and price; a second tap
+// opens it. A tap on another tool, or on the wall, hangs it back. On a phone
+// the wall slides sideways under the finger.
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { LocaleCode } from "@scheniders/shared";
@@ -33,7 +34,8 @@ const vars = (v: Record<string, string | number>) => v as CSSProperties;
 
 export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spots: readonly Spot[]; cta: { label: string; href: string }; locale: LocaleCode }) {
   const [up, setUp] = useState<string | null>(null);
-  /** Tools that have been in the hand: they go home at once, not in the opening's order. */
+  /** Tools that have been in the hand: they go home at once, not in the opening's
+   *  order. From the first of them on, every tool hangs at home. */
   const [moved, setMoved] = useState<readonly string[]>([]);
   const wall = useRef<HTMLDivElement | null>(null);
   const inHand = tools.find((t) => t.id === up);
@@ -69,6 +71,10 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
           {tools.map((tool, i) => {
             const held = heldTool(tool.src);
             const [left, top, size] = spots[i];
+            const isUp = up === tool.id;
+            const isOff = i === 0 && moved.length === 0;
+            // The first tool, when another one was taken before it.
+            const wasOff = i === 0 && !isOff && !moved.includes(tool.id);
             return (
               <StoreLink
                 key={tool.id}
@@ -77,12 +83,12 @@ export function ToolWall({ tools, spots, cta, locale }: { tools: WallTool[]; spo
                 data-tool={tool.id}
                 draggable={false}
                 onClick={(e) => take(e, tool.id)}
-                className={cn("ws-item", held ? "is-tool" : "is-print", top > 40 && "is-low", up === tool.id && "is-up")}
-                style={vars({ "--x": `${left}%`, "--y": `${top}%`, "--size": size / 100, "--from": held?.from ?? 0, "--wide": held ? held.to - held.from : 1, "--turn": `${(i % 2 ? 1 : -1) * (held ? 13 : 8)}deg`, ...(held && { "--shape": `url(${held.place})` }) })}
+                className={cn("ws-item", held ? "is-tool" : "is-print", top > 40 && "is-low", isUp ? "is-up" : isOff ? "is-off" : "is-home")}
+                style={vars({ "--x": `${left}%`, "--y": `${top}%`, "--size": size / 100, "--from": held?.from ?? 0, "--wide": held ? held.to - held.from : 1, "--turn": `${(i % 2 ? 1 : -1) * (held ? 13 : 8)}deg`, "--after": wasOff || moved.includes(tool.id) ? "0s" : `${HOME.after + i * HOME.step}ms`, ...(wasOff && { "--start": "var(--off)" }), ...(held && { "--shape": `url(${held.place})` }) })}
               >
                 <span className="ws-square">
                   <span aria-hidden="true" className="ws-place" />
-                  <span className={cn("ws-tool", up !== tool.id && "ws-home")} style={{ animationDelay: moved.includes(tool.id) ? "0s" : `${HOME.after + i * HOME.step}ms` }}>
+                  <span className="ws-tool">
                     <span aria-hidden="true" className="ws-shade">
                       <span />
                     </span>

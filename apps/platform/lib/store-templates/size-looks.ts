@@ -11,7 +11,7 @@ export const LOOK_DETAIL_KEYS: Readonly<Record<string, readonly string[]>> = {
     t2_nightdesk: ["cpu", "ram_gb", "storage_gb", "screen_in", "refresh_hz", "weight_g", "connection"],
     t2_enamel: ["capacity_l", "load_kg", "power_w", "noise_db", "warranty"],
     t2_livery: ["fits_car", "voltage_v", "power_w", "material", "pieces"],
-    t2_workshop: ["power_w", "voltage_v", "size", "material", "pieces"],
+    t2_workshop: ["works_on", "power_w", "voltage_v", "size", "material", "pieces"],
     t5_lens: ["frame_size", "frame", "lens"],
     t5_paw: ["weight", "flavour", "material"],
     t5_iron: ["weight", "material", "dimensions"],

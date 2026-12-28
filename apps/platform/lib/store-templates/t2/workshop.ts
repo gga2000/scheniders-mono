@@ -96,6 +96,8 @@ export const workshopTemplate: StoreTemplate = {
             PROMISES(s, pack, "cells"),
         ],
         facts: "plate",
+        // Does it do the job? Asked before the button, answered with the materials themselves.
+        productAsk: [s("works_on")],
         related: { ar: "تحتاجهم وياها", en: "You may need these with it", ku: "لەگەڵیدا پێویستت دەبن" },
     }),
 };

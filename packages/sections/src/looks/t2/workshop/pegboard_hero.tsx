@@ -1,9 +1,10 @@
 // =====================================================================
 // Section — pegboard_hero
 // =====================================================================
-// The shop's own tools on a steel wall, each on its painted place: they go
-// home one after another when the page opens, and a tap takes one off into the
-// hand (tool_wall.client.tsx). One line stands over the wall, and one button.
+// The shop's own tools on a steel wall, each over its painted place: they go
+// home one after another when the page opens, the first one hangs half off its
+// place, and a tap takes one into the hand (tool_wall.client.tsx). One line
+// stands over the wall, and one button.
 // =====================================================================
 
 import { z } from "zod";
@@ -13,6 +14,7 @@ import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
+import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import type { Product } from "../../../types";
 import { fillsBox, flow, productHref, showable } from "../kit";
@@ -79,7 +81,7 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const sub = resolveI18n(props.sub_i18n, locale).trim();
   const cta = { label: resolveI18n(props.cta_label_i18n, locale).trim(), href: props.cta_href || "/products" };
   return (
-    <section className={cn("ws-open relative overflow-x-clip bg-bk-surface", sub && "[--more:52px]", flow(locale))}>
+    <section className={cn("ws-open relative overflow-x-clip bg-bk-surface", readsRtl(locale) ? "[--way:-1]" : "[--way:1]", sub && "[--more:52px]", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
       <Paint look="workshop-wall" css={TOOL_WALL} />
       <div className={cn("ws-room", tools.length === 0 && "ws-bare")}>

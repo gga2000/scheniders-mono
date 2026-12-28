@@ -97,7 +97,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                   </span>
                   <span className="relative z-10">
                     {r.needsChoice ? (
-                      <StoreLink href={r.href} tabIndex={-1} aria-label={r.name} className="grid h-12 w-12 place-items-center border-2 border-bk-ink">
+                      <StoreLink href={r.href} tabIndex={-1} aria-label={r.name} className="grid h-12 w-12 place-items-center bg-bk-ink text-bk-primary-on-ink">
                         <T2Icon name={locale === "en" ? "forward" : "back"} />
                       </StoreLink>
                     ) : (
@@ -114,7 +114,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
             })}
           </ul>
           {job.href && (
-            <StoreLink href={job.href} className="mt-2 flex min-h-14 items-center justify-between border-2 border-current px-4 font-bk-body text-[16px] font-bold hover:text-bk-primary-on-ink">
+            <StoreLink href={job.href} className="mt-2 flex min-h-14 items-center justify-between bg-bk-surface/10 px-4 font-bk-body text-[16px] font-bold transition-colors duration-bk-fast hover:bg-bk-surface/20 motion-reduce:transition-none lg:px-5">
               {job.label}: {t2String("all", locale)}
               <T2Icon name={locale === "en" ? "forward" : "back"} />
             </StoreLink>

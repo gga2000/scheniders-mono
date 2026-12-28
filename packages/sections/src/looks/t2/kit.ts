@@ -3,7 +3,7 @@
 // Server-safe: no hooks, no "use client".
 
 import type { CSSProperties } from "react";
-import { CAR_FIT_KEY, resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
+import { CAR_FIT_KEY, resolveI18n, WORKS_ON_KEY, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
 import type { Product } from "../../types";
 import { editorialUnitsLeft } from "../../helpers/editorial-card";
 import { discountPercent } from "../../helpers/format";
@@ -177,8 +177,8 @@ export function productSpecs(p: Product, locale: LocaleCode, { lists = false } =
     const amount = a.kind === "range" ? { amount: { number: a.value, unit: resolveI18n(a.def.unit_i18n, locale).trim() } } : {};
     return value && label ? [{ key: a.def.key, label, value: a.kind === "boolean" ? "✓" : value, ...amount }] : [];
   });
-  // The cars it fits are an answer of their own, not the facts filled in.
-  if (own.some((s) => s.key !== CAR_FIT_KEY)) return own;
+  // The cars it fits and what it works on are answers of their own, not the facts filled in.
+  if (own.some((s) => s.key !== CAR_FIT_KEY && s.key !== WORKS_ON_KEY)) return own;
   const cards = (p.feature_cards ?? [])
     .filter(readsAsSpec)
     .map((f) => ({ key: f.title.trim(), label: f.title.trim(), value: f.body.trim() }));

@@ -16,8 +16,9 @@
 
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { CAR_FIT_KEY, pieceSizeNamed, resolveI18n, type LocaleCode, type PlacedPart } from "@scheniders/shared";
+import { CAR_FIT_KEY, pieceSizeNamed, resolveI18n, WORKS_ON_KEY, type LocaleCode, type PlacedPart } from "@scheniders/shared";
 import { readCarFits, writeCarFits } from "@scheniders/shared/car-fit";
+import { readWorksOn, writeWorksOn } from "@scheniders/shared/works-on";
 import { i18nStringOptional } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
@@ -142,10 +143,12 @@ function Shortcuts({ size, compare, style, locale }: { size: ShownSize | null; c
 
 const DIMENSIONS = { ar: "الأبعاد", en: "Dimensions", ku: "قەبارە" };
 
-/** The facts: the cars it fits said in the shopper's language, then its real
- *  size. Each is left out on a page where a section of its own says it. */
+/** The facts: the cars it fits and what it works on said in the shopper's
+ *  language, then its real size. Each is left out on a page where a section of
+ *  its own says it. */
 function factsOf(p: Product, { locale, page_section_types: page = [] }: SectionRenderContext["runtime"]): Spec[] {
   const specs = productSpecs(p, locale, { lists: true }).flatMap((s) => {
+    if (s.key === WORKS_ON_KEY) return page.includes("works_on") ? [] : [{ ...s, value: writeWorksOn(readWorksOn(s.value), locale) }];
     if (s.key !== CAR_FIT_KEY) return [s];
     if (page.includes("car_check")) return [];
     const fits = readCarFits(s.value);

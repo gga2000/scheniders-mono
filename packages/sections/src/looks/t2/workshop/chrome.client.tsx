@@ -1,12 +1,13 @@
 "use client";
 
 // Workshop's header is a black steel bar with a tape measure along its
-// lower edge: the tape pulls out as the page is read. The footer is the
-// shop's roller shutter behind a line of warning stripes.
+// lower edge: the page's scroll pulls it on, and its numbers run past. The
+// footer is the same black under a line of warning stripes.
 
 import Image from "next/image";
 import type { LookFooterProps, LookHeaderProps } from "../../types";
 import { isOptimizableImageHost } from "../../../helpers/image";
+import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
@@ -18,17 +19,20 @@ import { WORKSHOP_CSS, WORKSHOP_PARTS } from "./css";
 const ICON = "relative grid h-12 w-12 place-items-center";
 const LINK = "inline-flex min-h-12 items-center whitespace-nowrap font-bk-body text-[16px] font-bold transition-colors hover:text-bk-primary-on-ink";
 
-/** The marks run on past any screen; the page's scroll pulls them in. */
-function Tape({ english }: { english: boolean }) {
+/** Tens on the tape, 100px each: enough for the widest screen and the way it is pulled (--run in css.ts). */
+const TENS = 36;
+
+/** Each number stands at its own line, on the side the tape was measured from; the hundreds are boxed. */
+function Tape({ rtl }: { rtl: boolean }) {
   return (
     <div aria-hidden="true" className="h-6 overflow-hidden bg-bk-ink">
-      <div className="ws-tape ws-pull relative flex h-6 overflow-hidden" style={{ ["--rest" as string]: english ? "-72%" : "72%" }}>
-        {Array.from({ length: 30 }, (_, i) => (
-          <bdi key={i} className="w-[100px] shrink-0 pe-1.5 text-end font-bk-body text-[11px] font-bold leading-[14px] tabular-nums">
-            {(i + 1) * 10}
-          </bdi>
+      <div className={cn("ws-tape relative flex h-6 w-[3600px]", rtl ? "[--to:270deg] [--way:1]" : "[--to:90deg] [--way:-1]")}>
+        {Array.from({ length: TENS }, (_, i) => (i + 1) * 10).map((n) => (
+          <span key={n} className="flex w-[100px] shrink-0 items-start justify-end pe-[5px] pt-px font-bk-body text-[12px] font-bold leading-[14px]">
+            {n % 100 === 0 ? <b className="px-1">{n}</b> : n}
+          </span>
         ))}
-        <span className="absolute inset-y-0 start-0 w-[5px] bg-bk-ink/70" />
+        <span className="ws-lip absolute inset-y-0 start-0 w-2.5" />
       </div>
     </div>
   );
@@ -84,7 +88,7 @@ export function WorkshopHeader({ props, ctx, categories }: LookHeaderProps) {
           </button>
         </div>
       </div>
-      <Tape english={locale === "en"} />
+      <Tape rtl={readsRtl(locale)} />
       <MenuPanel bar={bar} className="bg-bk-primary text-bk-on-primary">
         <div className="flex h-[60px] shrink-0 items-center justify-between bg-bk-ink px-4 text-bk-primary-on-ink">
           <span translate="no" className={cn(WHOLE_NAME, "font-black [--one:22px] [--room:calc(100vw_-_80px)] [--th:44px]")} style={wholeName(bar.name)}>
@@ -117,10 +121,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
       <div className="ws-hazard h-6 lg:h-12" aria-hidden="true" />
       {/* The ink starts under the stripes, not behind them: there it drew a hair-thin line above them on some screens. */}
       <div className="relative -mt-px bg-bk-ink">
-        <div
-          className="px-4 pb-7 pt-6 text-center lg:py-16"
-          style={{ backgroundImage: "repeating-linear-gradient(180deg, color-mix(in srgb, var(--bk-surface) 11%, transparent) 0 2px, transparent 2px 34px)" }}
-        >
+        <div className="px-4 pb-7 pt-6 text-center lg:py-16">
           <div className={TITLE_BOX}>
             <p translate="no" className={cn(WHOLE_NAME, "mx-auto font-black text-bk-primary-on-ink [--lead:1.55] [--one:clamp(44px,14vw,170px)] [--room:100cqw] [--th:52cqw] lg:[--th:23cqw]")} style={wholeName(f.name)}>
               {f.name}
@@ -141,7 +142,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
               </a>
             )}
             {f.phone && (
-              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap border-2 border-current px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]">
+              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-surface/10 px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]">
                 <bdi>{f.phone.text}</bdi>
                 <T2Icon name="phone" />
               </a>
