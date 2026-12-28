@@ -93,7 +93,11 @@ export function ChoiceList({
     const [query, setQuery] = useState("");
     // Opened at the foot of the settings column, the list would lie under its edge.
     const listRef = useRef<HTMLDivElement>(null);
-    useEffect(() => listRef.current?.scrollIntoView?.({ block: "nearest" }), []);
+    // In braces: newer Chrome answers scrollIntoView with a promise, and React
+    // would call whatever an effect returns as its clean-up.
+    useEffect(() => {
+        listRef.current?.scrollIntoView?.({ block: "nearest" });
+    }, []);
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
         return choices
