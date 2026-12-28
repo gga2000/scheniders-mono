@@ -58,7 +58,7 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         )}
       >
         {onPhoto ? (
-          <div className={cn("vt-scene", enter)}>
+          <div className={cn("vt-scene vt-day", enter)}>
             <Pic src={s.image} alt={s.name} mode="fill" priority={first} sizes={SCENE_SIZES} />
           </div>
         ) : s.scene ? (

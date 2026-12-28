@@ -1,7 +1,7 @@
 // Livery's page-wide skin: open sky, two racing stripes and the number plate.
 
 import { FILLS_BOX } from "../kit";
-import { behindHeader, FOOT_UNDER_PROMISES, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { behindHeader, evenGround, FOOT_UNDER_PROMISES, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large panel, four small ones, then a lying one between them. */
@@ -94,15 +94,30 @@ export const WIDE_ROAD = "(min-width:760px) and (orientation:landscape)";
 /** What the plate and the row under it take on a computer. */
 const ASK = 176;
 
+/** The sky over the road ends above the palms, where the photo has faded in over it. */
+const TALL_SKY = evenGround(".lv-shot", {
+  left: "#497bc2,#4d7fc4,#5384c7,#5a8ccb,#6696d1,#74a5d9,#82b1e0,#a0c2de,#c7cdcd",
+  right: "#729bd4,#779fd5,#7ea4d7,#88abd9,#96b6dd,#a5c2e4,#bad0e7,#d5dfe5,#f0e8d7",
+  across: [0, 0.24, 0.49, 0.74, 0.89, 1],
+  end: "60%",
+});
+const WIDE_SKY = evenGround(".lv-shot", {
+  left: "#397dbc,#4082bd,#4a88c0,#5690c4,#6498c8,#74a4cd,#87aed0,#9ebbcf,#b9c3c3",
+  right: "#96b3d2,#9db7d4,#a6bdd6,#b2c5d9,#c1cedd,#d1d9e1,#e3e3e4,#f3eae1,#ffedd3",
+  across: [0, 0.27, 0.49, 0.71, 0.88, 1],
+  end: "58.5%",
+});
+
 /** The car on the road, whole in every window: the photo (--pw wide, --ph high)
  *  stands on the window's floor, the line fills the sky (--tw, --th) between the
  *  header and the car, and the plate lies over the photo's lower edge. Numbers
  *  with a dot are parts of the photo. What lies on it has colours of its own. */
 export const ROAD = `
-.lv-scene{--head:64px;--h:clamp(400px,calc(100svh - var(--t2-over,0px) - 106px),205vw);--pw:max(112vw,calc(.5464*var(--h)));--ph:calc(var(--pw)/.5464);--tw:calc(100vw - 36px);--th:calc(var(--h) - .615*var(--pw) - var(--head) - 22px)}
+.lv-scene{--head:64px;--h:clamp(400px,calc(100svh - var(--t2-over,0px) - 106px),205vw);--pw:max(112vw,calc(.5464*var(--h)));--ph:calc(var(--pw)/.5464);--tw:calc(100vw - 36px);--th:calc(var(--h) - .665*var(--pw) - var(--head))}
 [data-section-type="site_header"]:has(+main>:first-child .lv-scene) [data-bare]{--bk-ink:#0a1b33;--bk-surface:#fff}
 .lv-window{position:relative;height:var(--h);overflow:hidden}
 .lv-shot{position:absolute;bottom:0;left:calc(50% - var(--pw)/2);width:var(--pw);height:var(--ph)}
+${TALL_SKY}
 .lv-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lv-lamps{opacity:0;transition:opacity .35s ease-out}
 .lv-lamps.is-lit{opacity:1}
@@ -113,6 +128,7 @@ export const ROAD = `
 @media (min-width:1024px){.lv-scene{--head:80px}}
 @media ${WIDE_ROAD}{
 .lv-scene{--low:clamp(28px,5.5vh,64px);--side:24px;--h:clamp(430px,calc(100svh - var(--t2-over,0px)),75vw);--pw:100vw;--ph:75vw;--tw:calc(44vw - var(--side));--th:calc(var(--h) - var(--head) - max(.325*var(--ph),${ASK + 24}px + var(--low)))}
+${WIDE_SKY}
 .lv-say{inset-inline:var(--side) auto;width:var(--tw)}
 .lv-say h1{font-size:clamp(28px,${FILLS_BOX},260px)}
 .lv-scene .lv-ask{position:absolute;top:calc(var(--h) - ${ASK}px - var(--low));inset-inline-start:var(--side);width:min(var(--tw),720px);margin:0;padding:0}

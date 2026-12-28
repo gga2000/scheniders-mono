@@ -2,7 +2,7 @@
 // shared product, cart and order sections keep their markup; only their
 // surfaces change, and only inside a store that wears this look.
 
-import { keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
+import { evenGround, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
 /** One large tile and four small ones. */
@@ -104,6 +104,13 @@ const FACE_TO_FACE = `
 @media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){.vt-bar{animation:vt-grow linear both;animation-timeline:view();animation-range:entry 0% cover 34%}}}
 @keyframes vt-grow{from{max-width:0}to{max-width:100%}}`;
 
+/** The wall behind the phone of our own opening photo. */
+const PHOTO_GROUND = evenGround(".vt-day", {
+  left: "#bfc6cd,#c1c8ce,#c3c9cf,#c3c9ce,#c2c7cd,#c0c5ca,#bcc2c7,#b9bfc4,#b4bbc1",
+  right: "#ccd2d8,#d0d5da,#d2d7dc,#d3d7dc,#d3d6da,#d1d4d8,#cfd1d5,#ccced1,#c9cace",
+  across: [0, 0.38, 0.7, 0.92, 0.99, 1],
+});
+
 /** The opening's flashlight. Our own photo is 3 by 4 and lies in its tile so
  *  that the phone's flash is always at the same part of it (--fx, --fy). In the
  *  dark photo over it a hole follows the finger: --x, --y, and its size --r
@@ -114,6 +121,7 @@ const TORCH = `
 .vt-scene{position:absolute;left:50%;--w:max(100cqw,75cqh);top:calc((100cqh - var(--w)/.75)*var(--at,0));width:var(--w);margin-left:calc(var(--w)/-2);aspect-ratio:3/4}
 @media (min-width:768px){.vt-scene{--at:.25}}
 @media (min-width:1024px){.vt-scene{--at:.4}}
+${PHOTO_GROUND}
 .vt-night{position:absolute;inset:0;overflow:hidden;background-color:var(--dark);opacity:0;pointer-events:none;--hole:radial-gradient(circle var(--r,0px) at var(--x,50%) var(--y,50%),rgb(0 0 0/.04) 0 48%,rgb(0 0 0/.42) 74%,#000 100%);-webkit-mask-image:var(--hole);mask-image:var(--hole);transition:opacity .3s ease-out}
 .vt-night:empty{background-color:color-mix(in srgb,var(--dark) 94%,transparent)}
 [data-lit] .vt-night{opacity:1;transition-duration:.12s}

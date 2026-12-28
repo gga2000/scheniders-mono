@@ -265,6 +265,27 @@ describe("the add button", () => {
   });
 });
 
+describe("the colours shown as photos", () => {
+  const colours = (count: number) => {
+    const values = Array.from({ length: count }, (_, i) => `لون ${i + 1}`);
+    const variants = values.map((value, i) => ({ id: value, name: value, price: 1000, stock_quantity: 5, reserved_quantity: 0, option_values: { اللون: value }, image_url: `https://shop.supabase.co/${i}.jpg` })) as Product["variants"];
+    const page = draw(pdp_variants, { options: [{ name: "اللون", option_type: "color", values }], variants }, { layout: "axes", colour_photos: true });
+    page.dataset.sectionType = "pdp_variants";
+    return page;
+  };
+
+  it("stand in even rows, none of them alone in the last one", () => {
+    const four = PRODUCT_PAGE_CSS.match(/\{([^{}]+)\{grid-template-columns:repeat\(4,/)?.[1] ?? "";
+    for (let count = 2; count <= 12; count += 1) {
+      const page = colours(count);
+      expect(page.querySelectorAll("[data-axis-photo]")).toHaveLength(count);
+      const inRow = page.querySelector(four) ? 4 : 3;
+      expect([count, count % inRow === 1]).toEqual([count, false]);
+      cleanup();
+    }
+  });
+});
+
 describe("beside the photo on a computer", () => {
   /** The sections a rule of the page's CSS holds for, when they follow each other like this. */
   const held = (rule: string, ...types: string[]) => {

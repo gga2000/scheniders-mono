@@ -162,8 +162,11 @@ const NIGHT = `
 const LIT = '[data-photo-frame]:has(>img:not([src*="t2_nightdesk"]))';
 const lit = (dark: number) => `oklab(from var(--bk-surface) 0 0 0/calc(1 - ${dark}*clamp(0,(.8 - l)*2,1)))`;
 const POOL_OF_LIGHT = `radial-gradient(ellipse 84% 84% at 50% 46%,#000 8%,${lit(0.06)} 28%,${lit(0.19)} 44%,${lit(0.42)} 60%,${lit(0.66)} 78%,${lit(0.84)})`;
-const POOL = `
-@supports (color:oklab(from red l a b)){${LIT}{-webkit-mask-image:${POOL_OF_LIGHT};mask-image:${POOL_OF_LIGHT}}}`;
+const pool = (box: string): string => `
+@supports (color:oklab(from red l a b)){${box}{-webkit-mask-image:${POOL_OF_LIGHT};mask-image:${POOL_OF_LIGHT}}}`;
+const POOL = pool(LIT);
+/** So does its small twin in the cart, the order, the search and the picker. */
+const SMALL_POOL = pool(`${SMALL_PHOTOS} img:not([src*="t2_nightdesk"])`);
 
 /** Our example photos were all taken in one red light. They take the shop's own,
  *  or the one the shopper picked: only their hue changes, a grey or black main
@@ -241,6 +244,6 @@ export const NIGHT_CSS = `
 [data-pdp-info-plain] h1{line-height:calc(1.1em + 4px);font-weight:700}
 [data-pdp-info-plain]>div>bdi{font-size:clamp(28px,7vw,40px);line-height:max(36px,1.15em);font-weight:600;color:var(--bk-primary-text)}
 [data-buy-button] button{box-shadow:0 0 44px color-mix(in srgb,var(--glow) 56%,transparent)}${ROOM}
-${PRODUCT_PAGE_CSS}${POOL}${BACKLIGHT}${takesTheLight(`:is([data-gallery-stage],${SMALL_PHOTOS}) :has(>img[src*="t2_nightdesk"])`)}
+${PRODUCT_PAGE_CSS}${POOL}${SMALL_POOL}${BACKLIGHT}${takesTheLight(`:is([data-gallery-stage],${SMALL_PHOTOS}) :has(>img[src*="t2_nightdesk"])`)}
 ${OPEN_ORDER_FORM}
 `;

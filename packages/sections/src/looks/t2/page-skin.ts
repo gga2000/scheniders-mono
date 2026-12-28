@@ -110,6 +110,26 @@ ${early}>img{position:relative!important;inset:calc(var(--h)*${((1 - zoom) / 2).
 ${frame("[data-ground]")},${early}{${drawn}}`;
 };
 
+interface EvenGround {
+  /** Its colours from top to bottom, evenly spaced: down the left edge and down the right edge. */
+  left: string;
+  right: string;
+  /** How much of the right edge's colour there is, evenly spaced from the left edge (0) to the right one (1). */
+  across: readonly number[];
+  /** Where the last colour stands. */
+  end?: string;
+}
+
+/** The even part of one of our opening photos (a sky, a wall) is drawn: a
+ *  compressed photo shows blotches in it. It has the photo's own colours, and
+ *  the photo, see-through where the ground is bare, lies over it. */
+export const evenGround = (photo: string, { left, right, across, end = "100%" }: EvenGround): string => {
+  const mix = `linear-gradient(90deg,${across.map((part) => `rgb(0 0 0/${part})`).join(",")})`;
+  return `
+${photo}{background:linear-gradient(${left} ${end})}
+${photo}::before{content:"";position:absolute;inset:0;background:linear-gradient(${right} ${end});-webkit-mask-image:${mix};mask-image:${mix}}`;
+};
+
 /** An opening that goes on behind the header. Only right under it: further down
  *  the page it would lie over the end of the section above. */
 export const behindHeader = (opening: string): string => `
@@ -164,8 +184,21 @@ const PICKED = ':is([data-section-type="pdp_variants"] [data-axis-value][aria-pr
  *  door, the bar at the bottom of the screen) stays away. */
 const SOLD_OUT = ":is([data-buy-button],[data-buy-bar]) button:disabled";
 
-/** A colour shown as its own photo: the photo stays on the light tile, and the name under it takes the picked tile's ground. */
+/** A colour shown as its own photo: the photo stays on the light tile, and the
+ *  name under it takes the picked tile's ground. The tiles are all of one size,
+ *  three in a row, or four where that leaves no lone one behind; a colour without
+ *  a photo of its own fills its box. */
 const COLOUR_PHOTO = '[data-section-type="pdp_variants"] [data-axis-value]:has([data-axis-photo])';
+const COLOUR_ROW = '[data-section-type="pdp_variants"] [role="group"]>div:has([data-axis-photo])';
+const COLOUR_TILES = `
+${COLOUR_ROW}{display:grid;grid-template-columns:repeat(3,minmax(0,124px))}
+@media (min-width:360px){${COLOUR_ROW}:has(>:first-child:is(:nth-last-child(4),:nth-last-child(7),:nth-last-child(8),:nth-last-child(n+10))){grid-template-columns:repeat(4,minmax(0,124px))}}
+${COLOUR_PHOTO}{min-width:0;padding:10px 4px;gap:8px;border-radius:min(var(--t2-pick),22px)!important}
+${COLOUR_PHOTO}[aria-pressed="true"]{background-color:var(--t2-tile)!important;box-shadow:inset 0 0 0 3px var(--t2-picked)!important;color:var(--bk-ink)!important}
+[data-axis-photo]{height:84px;border-radius:calc(min(var(--t2-pick),22px)*.6)}
+[data-axis-photo]>[aria-hidden]{width:100%;height:100%;border-radius:0}
+[data-axis-name]{border-radius:99px;padding:1px 10px;font-size:15px}
+[aria-pressed="true"]>[data-axis-name]{background-color:var(--t2-picked);color:var(--t2-on-picked)}`;
 /** The small photos of the shared pages fill their box; one of our own cut-outs has the product's shape and is shown whole. */
 export const SMALL_PHOTOS = ':is([data-axis-photo],[data-bar-product],[data-gallery-thumbs],[data-live-results],[data-section-type^="cart_"],[data-section-type^="checkout_"])';
 
@@ -223,12 +256,7 @@ ${PICKED}{background-color:var(--t2-picked)!important;border-color:var(--t2-pick
 [data-section-type="pdp_variants"] [role="group"]>p{margin-bottom:10px;font-size:16px}
 [data-section-type="pdp_variants"] [data-axis-value]{height:auto;min-height:52px;min-width:68px;padding-inline:18px;border-radius:var(--t2-pick)!important;font-size:16px;font-weight:700}
 [data-section-type="pdp_variants"] [data-axis-value]>span[aria-hidden]{width:24px;height:24px;margin-inline-start:-4px;box-shadow:0 0 0 2px #fff,0 0 0 3px rgb(0 0 0/.28)!important}
-[data-variant-axes] [data-ask]::after{content:attr(data-ask);border-radius:99px;padding:2px 10px;background-color:var(--bk-primary);color:var(--bk-on-primary);font-size:13px;font-weight:700}
-${COLOUR_PHOTO}{flex:1 1 78px;max-width:124px;min-width:0;padding:10px 4px;gap:8px}
-${COLOUR_PHOTO}[aria-pressed="true"]{background-color:var(--t2-tile)!important;border-color:var(--t2-picked)!important;color:var(--bk-ink)!important}
-[data-axis-photo]{height:84px}
-[data-axis-name]{border-radius:99px;padding:1px 10px;font-size:15px}
-[aria-pressed="true"]>[data-axis-name]{background-color:var(--t2-picked);color:var(--t2-on-picked)}
+[data-variant-axes] [data-ask]::after{content:attr(data-ask);border-radius:99px;padding:2px 10px;background-color:var(--bk-primary);color:var(--bk-on-primary);font-size:13px;font-weight:700}${COLOUR_TILES}
 [data-axes-stock]:empty{display:none}
 ${SMALL_PHOTOS} img${CUT_OUT}{object-fit:contain!important}
 [data-buy-cluster]{flex-flow:row wrap;gap:12px 10px}

@@ -23,7 +23,7 @@ export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
   const { locale } = bar;
   const bare = bar.isHome && !bar.scrolled;
   return (
-    <header data-bare={bare || undefined} className={cn("relative transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface/95", flow(locale))}>
+    <header data-bare={bare || undefined} className={cn("relative transition-colors duration-300 motion-reduce:transition-none", bare ? "bg-transparent" : "bg-bk-surface", flow(locale))}>
       <Paint look="nightdesk" css={NIGHT_PARTS} />
       <style href="bk-t2-nightdesk" precedence="bk-sections">
         {NIGHT_CSS}

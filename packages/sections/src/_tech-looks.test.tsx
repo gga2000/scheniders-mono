@@ -212,6 +212,23 @@ describe("an example photo taken in the dark", () => {
     expect(tiles("/example-products/looks/t2_nightdesk/chair.webp").every((tile) => tile.matches(".nd-night"))).toBe(true);
     expect(tiles("https://x.example/chair.jpg").some((tile) => tile.matches(".nd-night"))).toBe(false);
   });
+
+  it("needs no dimming in the cart; a shop's own white photo there does", () => {
+    const own = "https://x.example/chair.jpg";
+    const cart = document.createElement("div");
+    cart.innerHTML = `<div data-section-type="cart_line_items"><img src="${own}"><img src="/example-products/looks/t2_nightdesk/chair.webp"></div>`;
+    const dimmed = [...NIGHT_CSS.matchAll(/\{([^{}]+)\{-webkit-mask-image:radial/g)].flatMap(([, box]) => [...cart.querySelectorAll(String(box))]);
+    expect(dimmed.map((photo) => photo.getAttribute("src"))).toEqual([own]);
+  });
+});
+
+describe("a header over a page that scrolls", () => {
+  const inside = shop({ runtime: { ...shop().runtime, page_id: "products" } });
+  it.each(Object.entries(t2Looks.headers ?? {}))("%s: no word of the page shows through its ground", (_, Header) => {
+    const bar = draw(<Header props={site_header.defaultProps} ctx={inside} categories={[]} />).querySelector("header");
+    const grounds = [bar, ...(bar?.children ?? [])].flatMap((part) => part?.getAttribute("class")?.match(/(?<=^| )bg-\S+/g) ?? []);
+    expect(grounds.filter((ground) => ground.includes("/") || ground === "bg-transparent")).toEqual([]);
+  });
 });
 
 describe("an opening line", () => {
