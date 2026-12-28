@@ -125,9 +125,11 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
             {shown.map(({ part, item, on }, i) => {
               // Our own photos were taken in the dark and carry the words; a shop's own stands over them.
               const own = !isCutOut(item.image_url);
+              // A product with no kind above it is the part, and says its name once.
+              const itself = part.label === item.title;
               return (
-                <li key={part.key} className={cn("relative overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
-                  <div key={item.id} className={cn("relative aspect-[6/5] overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both]", own ? "lg:aspect-square" : "lg:aspect-[8/9]", !on && "opacity-25 grayscale")}>
+                <li key={part.key} className={cn("relative flex flex-col overflow-hidden bg-bk-surface-alt", i === parts.length - 1 && parts.length % 2 === 1 && "col-span-2 lg:col-span-1")}>
+                  <div key={item.id} className={cn("relative aspect-[6/5] shrink-0 overflow-hidden transition-[filter,opacity] duration-500 motion-reduce:transition-none motion-safe:animate-[nd-on_.7s_linear_both]", own ? "lg:aspect-square" : "lg:aspect-[8/9]", !on && "opacity-25 grayscale")}>
                     {own && item.image_url ? (
                       <WholePhoto src={item.image_url} alt={item.title} sizes={SIZES} crop={0.12} />
                     ) : (
@@ -151,10 +153,10 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
                     </button>
                   )}
                   {!own && <span aria-hidden="true" className="nd-shade absolute inset-0 hidden lg:block" />}
-                  <div className={cn("pointer-events-none relative px-3.5 pb-4 pt-3 lg:p-5", !own && "lg:absolute lg:inset-x-0 lg:bottom-0")}>
-                    <p className="pe-10 font-bk-display text-[23px] font-bold leading-[1.3] text-bk-ink lg:text-[30px]">{part.label}</p>
-                    <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:pe-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>
-                    <p className={cn("whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
+                  <div className={cn("pointer-events-none relative flex flex-1 flex-col px-3.5 pb-4 pt-3 lg:p-5", !own && "lg:absolute lg:inset-x-0 lg:bottom-0")}>
+                    <p className={cn("font-bk-display font-bold text-bk-ink", itself ? "mb-1.5 line-clamp-2 text-[17px] leading-[1.5] lg:mb-0 lg:me-10 lg:text-[21px]" : "pe-10 text-[23px] leading-[1.3] lg:text-[30px]")}>{part.label}</p>
+                    {!itself && <p className="truncate font-bk-body text-[12.5px] text-bk-ink-soft lg:me-10 lg:text-[14px] lg:text-bk-ink">{item.title}</p>}
+                    <p className={cn("mt-auto whitespace-nowrap pe-9 font-bk-display text-[16px] font-semibold tabular-nums text-bk-ink lg:hidden", !on && "line-through opacity-50")}>
                       <bdi>{formatPriceParts(item.price, locale).amount}</bdi>
                     </p>
                   </div>

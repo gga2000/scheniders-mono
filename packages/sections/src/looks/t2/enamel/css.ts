@@ -87,9 +87,9 @@ canvas.en-way{opacity:0}
 
 /** The drawings; every section that uses one carries them (see paint.tsx). */
 export const ENAMEL_PARTS = `
-.en-awning{height:20px;background:radial-gradient(circle 16px at 16px 3px,var(--bk-primary) 97%,transparent),radial-gradient(circle 16px at 48px 3px,var(--bk-surface) 97%,transparent);background-size:64px 20px;filter:drop-shadow(0 3px 3px rgb(0 0 0/.2))}
+.en-awning{height:20px;background:linear-gradient(90deg,var(--bk-primary) 32px,var(--bk-surface) 0) 0 0/64px 4px repeat-x,radial-gradient(circle 16px at 16px 3px,var(--bk-primary) 97%,transparent) 0 0/64px 40px repeat-x,radial-gradient(circle 16px at 48px 3px,var(--bk-surface) 97%,transparent) 0 0/64px 40px repeat-x;filter:drop-shadow(0 3px 3px rgb(0 0 0/.2))}
 .en-stripes{background:repeating-linear-gradient(90deg,var(--bk-primary) 0 32px,var(--bk-surface) 32px 64px)}
-.en-floor{background:repeating-conic-gradient(var(--bk-primary) 0 25%,var(--bk-surface) 0 50%) 0 0/44px 44px}
+.en-floor{background:repeating-conic-gradient(var(--bk-primary) 0 25%,var(--bk-surface) 0 50%) 0 -2px/44px 44px}
 .en-plate{${GLOSS};border-radius:999px;box-shadow:inset 0 0 0 2.5px var(--bk-primary),inset 0 0 0 5px var(--bk-surface),inset 0 0 0 6.5px var(--bk-primary),0 2px 5px rgb(0 0 0/.2)}
 .en-label{${GLOSS};border-radius:999px;box-shadow:inset 0 0 0 3px var(--bk-surface),inset 0 0 0 4.5px var(--bk-primary),0 0 0 .5px rgb(40 20 5/.25),0 2px 4px rgb(40 20 5/.32)}
 .en-shelf{position:relative;margin-block:-10px -${SHADE}px;${shelf(22)}}
@@ -150,7 +150,7 @@ export const ROOM = `
 
 /** The rest of the page, only in a store that wears this look. */
 export const ENAMEL_CSS = `
-[data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px}
+[data-store-root]{--bk-letter:var(--bk-primary);--bk-letter-weight:700;--t2-letter-ground:var(--bk-surface-alt);--t2-corner:999px;--t2-button:999px;--t2-pick:999px;--t2-card:24px;--t2-tile:transparent;--t2-field:color-mix(in srgb,var(--bk-surface) 40%,white);--t2-edge:var(--bk-primary);--t2-picked:var(--bk-primary);--t2-on-picked:var(--bk-on-primary);--t2-stage:12px;--t2-thumb:10px;--t2-bar:96px;--t2-gap:24px}
 ${FOOT_UNDER_PROMISES}
 [data-store-root]{background:var(--bk-surface)}
 /* This title font has a narrow space: «ضيف للسلة» read as one word. */
@@ -187,5 +187,4 @@ dl[data-facts="plate"]{margin-inline:6px;border:0;border-radius:20px;padding:15p
 [data-section-type="pdp_gallery"]:has([data-gallery-thumbs]){--small:7.25rem}
 [data-gallery-thumbs]{margin-top:36px}
 }
-:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea){background-color:color-mix(in srgb,var(--bk-surface) 40%,white)!important}
 `;

@@ -19,7 +19,7 @@ import { sayCar, useCar, type Car } from "./use-car";
 
 const TEXT = {
   car: { ar: "سيارتك", en: "Your car", ku: "ئۆتۆمبێلەکەت" },
-  car_hint: { ar: "مثل كيا سبورتج", en: "Like Kia Sportage", ku: "وەک کیا سپۆرتاج" },
+  car_hint: { ar: "مثل كيا سبورتج", en: "Kia Sportage", ku: "وەک کیا سپۆرتاج" },
   year: { ar: "الموديل", en: "Year", ku: "مۆدێل" },
   search: { ar: "دوّر بالمتجر", en: "Search the shop", ku: "لە فرۆشگا بگەڕێ" },
   ask_shop: { ar: "هلو، سيارتي {car}. شنو عندكم يركب عليها؟", en: "Hello, my car is a {car}. What do you have that fits it?", ku: "سڵاو، ئۆتۆمبێلەکەم {car}ە. چیتان هەیە بۆی بگونجێت؟" },
@@ -47,7 +47,10 @@ const OFFERED = 6;
 /** Like the two blinks of the car's lights. */
 const UNLOCKED = [18, 60, 18];
 
-const FIELD = "w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.35] text-bk-ink outline-none placeholder:text-bk-ink/35 lg:text-[34px]";
+// A field cuts at its line: this one has room for the tail of «سبورتج». Its hint
+// cuts at a shorter line that no class can change, so it is not cut downwards.
+const FIELD =
+  "-mt-1 w-full bg-transparent font-bk-display text-[26px] font-black leading-[1.7] text-bk-ink outline-none placeholder:text-bk-ink placeholder:opacity-55 placeholder:[overflow:clip_visible] lg:text-[34px]";
 const FIELD_NAME = "block font-bk-body text-[13px] font-medium leading-[1.4] text-bk-ink-soft lg:text-[14px]";
 
 function Plate({
@@ -116,7 +119,7 @@ function Plate({
             onBlur={leave}
             onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className={cn(FIELD, "placeholder:text-[20px] placeholder:font-bold lg:placeholder:text-[26px]")}
+            className={cn(FIELD, "placeholder:text-[clamp(16px,5.3vw,20px)] placeholder:font-bold lg:placeholder:text-[26px]")}
           />
         </label>
         <label className="flex w-[104px] shrink-0 cursor-text flex-col justify-center border-s-[2.5px] border-bk-ink px-3 lg:w-[136px] lg:px-4">

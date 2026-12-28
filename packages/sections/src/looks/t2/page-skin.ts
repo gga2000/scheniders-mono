@@ -13,6 +13,8 @@
 //                   shared pages draw round: their buttons, steps and tags
 //   --t2-pick       a tile; --t2-card: a wide tile (prices by quantity)
 //   --t2-tile, --t2-edge        a tile's ground and its line
+//   --t2-field      the ground of a field to write in, where it is not the
+//                   second colour of the page
 //   --t2-picked, --t2-on-picked a picked tile's ground and its words
 //   --t2-stage, --t2-thumb      the photo's frame and the small photos
 //   --t2-bar, --t2-gap          what the header covers of a computer's window,
@@ -57,7 +59,7 @@ export const behindHeader = (opening: string): string => `
 @media (min-width:1024px){[data-section-type="site_header"]+main>:first-child ${opening}{margin-top:-5rem}}`;
 
 /** The promises' own colour runs down to the footer when they end the page. */
-export const FOOT_UNDER_PROMISES = 'main:has(>:last-child>[data-section-type="shop_promises"])+[data-section-type="site_footer"]>footer{margin-top:0}';
+export const FOOT_UNDER_PROMISES = 'main:has(>:last-child>[data-section-type="shop_promises"])+[data-section-type="site_footer"]>footer{margin-top:-1px}';
 
 /** An order form that stands on the page itself, in no box of its own: its
  *  fields are as wide as the note above it. */
@@ -102,7 +104,14 @@ const WHOLE_LETTERS = `
 html body :where([data-store-root]) :where(.truncate,[class*="line-clamp-"]){padding-block:.06em .16em;margin-block:-.06em -.16em}
 html body :where([data-store-root]) :where([class*="line-clamp-"]:not(.font-bk-display)){padding-bottom:.08em;margin-bottom:-.08em}`;
 
-export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}
+/** Quiet words in one solid colour: see-through Arabic shows a spot at every
+ *  joint, where two letters overlap. */
+const SOLID_INK = "[data-store-root]{--bk-ink-soft:var(--bk-ink-soft-solid)!important;--bk-ink-faint:var(--bk-ink-faint-solid)!important}";
+
+/** A field to write in: an order's, the tracking page's, the search. */
+const FIELD = ':is(:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea),[data-catalog-search])';
+
+export const PRODUCT_PAGE_CSS = `${OVER_HEADER_CSS}${LINE_CSS}${WHOLE_LETTERS}${SOLID_INK}
 [data-store-root]{--bk-radius-pill:var(--t2-button)!important;--t2-over:calc(var(--line-over,0px) + var(--strip-over,0px))}
 [data-name-letter]{background:var(--t2-letter-ground)}
 [data-section-type="pdp_info_block"]>section{padding-bottom:0}
@@ -161,6 +170,9 @@ ${LAST_BOX}{grid-row:span ${LAST_ROWS}}
 :is(${BUY_BOXES},${LIST_UNDER})>*>section{padding-inline:0}
 :is(${LIST_UNDER})>*>section{max-width:none}
 }
-:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea){background-color:var(--bk-surface-alt)!important;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bk-ink) 22%,transparent)}
-:is([data-section-type="checkout_form"],[data-section-type="order_tracker"]) :is(input:not([type=radio],[type=checkbox]),select,textarea):focus{box-shadow:0 0 0 2.5px var(--bk-ink)}
+${FIELD}{background-color:var(--t2-field,var(--bk-surface-alt))!important;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bk-ink) 22%,transparent)}
+${FIELD}:focus{box-shadow:0 0 0 2.5px var(--bk-ink)}
+[data-catalog-search]{border:var(--bk-field-border)!important}
+span:has(+[data-catalog-search])>.material-symbols-outlined{display:block}
+html :is(input,textarea)::placeholder{color:var(--bk-ink-faint-solid);opacity:1}
 `;

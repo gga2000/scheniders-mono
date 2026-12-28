@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, FootLinks, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, INK_EDGE, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
+import { flow, INK_EDGE, nameFit, oneLine, QUIET_ON_INK, t2String, TITLE_BOX } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
@@ -137,12 +137,12 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
                 </a>
               )}
             </div>
-            <FactLines facts={f} className="mt-6 font-bk-body text-sm leading-relaxed text-bk-surface/70" linkClassName="rounded-full border border-bk-surface/25" />
+            <FactLines facts={f} className={cn("mt-6 font-bk-body text-sm leading-relaxed", QUIET_ON_INK)} linkClassName="rounded-full border border-bk-surface/25" />
             <Newsletter props={props} ctx={ctx} />
           </div>
-          <FootLinks facts={f} className="lg:grid-cols-3" headingClassName="mb-1 font-bk-body text-[13px] text-bk-surface/60" linkClassName="font-medium underline-offset-4 hover:underline" />
+          <FootLinks facts={f} className="lg:grid-cols-3" headingClassName={cn("mb-1 font-bk-body text-[13px]", QUIET_ON_INK)} linkClassName="font-medium underline-offset-4 hover:underline" />
         </div>
-        <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-5 font-bk-body text-[13px] text-bk-surface/60 lg:px-12">
+        <div className={cn("flex flex-wrap justify-between gap-x-6 gap-y-1 px-5 font-bk-body text-[13px] lg:px-12", QUIET_ON_INK)}>
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </div>

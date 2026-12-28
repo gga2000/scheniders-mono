@@ -3,8 +3,8 @@
 // A whole photo in a box of another shape. Nothing is cut off (or no more than
 // the caller allows), and there are no bars beside it: what stands at the
 // photo's two free edges (a white ground, a table, a wall) carries on to the
-// edges of the box, as if the photo had been taken for it. For photos a shop
-// took itself, which come in every shape and with a ground of their own.
+// edges of the box, out of focus, as if the photo had been taken for it. For
+// photos a shop took itself, in every shape and with a ground of their own.
 //
 // It goes in a `relative` box, like a `fill` image, and is cut at its edges:
 // a photo that may lose a little is drawn larger than the box.
@@ -17,11 +17,17 @@ import { cn } from "./utils";
 /** A photo this close to the box's shape covers it: what is cut is a sliver. */
 const NEAR = 0.06;
 /** The part of the photo that melts, at each of its two free edges. */
-const MELT = 0.05;
+const MELT = 0.1;
 /** The part of the photo, at its very edge, that carries on. */
-const EDGE = 0.02;
-/** How many shades are kept along an edge: enough for the line of a table, too few to repeat a pattern. */
-const SHADES = 48;
+const EDGE = 0.05;
+/** How finely an edge is read. */
+const READ = 48;
+/** The few shades it is then mixed into: a table and the wall behind it, out of focus. With more, each line that runs off the photo went on across the side as a stripe. */
+const SHADES = 8;
+/** A ground is plain when its edges, read this finely, are one colour: so close to it, but for a stray cable. */
+const GRAIN = 32;
+const CLOSE = 24;
+const STRAYS = 0.08;
 
 export interface FreeEdges {
   /** "x": the box is free at the photo's two sides; "y": above and below it. */
@@ -45,23 +51,59 @@ export function freeEdges(photo: number, box: number, crop = 0): FreeEdges | nul
 
 const pc = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
+/** How far a photo has come up out of its ground, over the width it melts in: slow, quick, slow, so neither end draws a line. */
+const RISE = [0, 0.16, 0.5, 0.84, 1];
+
 export function meltMask({ axis, bar, melt, zoom }: FreeEdges): string {
   // The mask grows with the photo, so its stops are where they were before.
   const at = (share: number) => pc(0.5 - (0.5 - share) / zoom);
-  return `linear-gradient(${axis === "y" ? "to bottom" : "to right"},transparent ${at(bar)},#000 ${at(bar + melt)},#000 ${at(1 - bar - melt)},transparent ${at(1 - bar)})`;
+  const start = RISE.map((ink, i) => [ink, bar + (melt * i) / (RISE.length - 1)] as const);
+  const end = start.map(([ink, share]) => [ink, 1 - share] as const).reverse();
+  return `linear-gradient(${axis === "y" ? "to bottom" : "to right"},${[...start, ...end].map(([ink, share]) => `rgb(0 0 0/${ink}) ${at(share)}`).join(",")})`;
 }
 
-/** Keeps the shades at one end of the photo: the photo is drawn so large that only its edge lands on the canvas. */
-function readEdge(canvas: HTMLCanvasElement, img: HTMLImageElement, { axis, zoom }: FreeEdges, end: "start" | "end"): void {
+/** Spreads one end of the photo over the side it leaves free: the photo is drawn so large that only its edge lands on the canvas. */
+function spreadEdge(canvas: HTMLCanvasElement, img: HTMLImageElement, { axis, zoom }: FreeEdges, end: "start" | "end"): void {
+  const mixed = document.createElement("canvas");
+  mixed.width = axis === "y" ? SHADES : 1;
+  mixed.height = axis === "y" ? 1 : SHADES;
   const pen = canvas.getContext("2d");
-  if (!pen) return;
+  const mix = mixed.getContext("2d");
+  if (!pen || !mix) return;
+  pen.imageSmoothingQuality = mix.imageSmoothingQuality = "high";
   const length = 1 / EDGE;
   const at = end === "start" ? 0 : 1 - length;
-  const across = SHADES * zoom;
-  const from = (SHADES - across) / 2;
-  pen.imageSmoothingQuality = "high";
+  const across = READ * zoom;
+  const from = (READ - across) / 2;
   if (axis === "y") pen.drawImage(img, from, at, across, length);
   else pen.drawImage(img, at, from, length, across);
+  mix.drawImage(canvas, 0, 0, mixed.width, mixed.height);
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(mixed, 0, 0, canvas.width, canvas.height);
+}
+
+/** Whether these pixels (red, green, blue, alpha, one after another) are all about one colour. */
+export function isPlain(pixels: ArrayLike<number>): boolean {
+  const channels = [0, 1, 2, 3].map((c) => Array.from({ length: pixels.length / 4 }, (_, i) => pixels[i * 4 + c] ?? 0));
+  const middle = channels.map((values) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0);
+  const count = pixels.length / 4;
+  let strays = 0;
+  for (let i = 0; i < count; i++) if (channels.some((values, c) => Math.abs((values[i] ?? 0) - (middle[c] ?? 0)) > CLOSE)) strays++;
+  return strays <= count * STRAYS;
+}
+
+/** Whether a photo was taken on a plain ground, read at its two free edges. */
+function hasPlainGround(img: HTMLImageElement, axis: FreeEdges["axis"]): boolean {
+  // The colours of a photo from another address cannot be read.
+  if (new URL(img.currentSrc, location.href).origin !== location.origin) return false;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = GRAIN;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen) return false;
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(img, 0, 0, GRAIN, GRAIN);
+  const edge = (at: number) => (axis === "x" ? pen.getImageData(at, 0, 1, GRAIN) : pen.getImageData(0, at, GRAIN, 1)).data;
+  return isPlain([...edge(0), ...edge(GRAIN - 1)]);
 }
 
 interface WholePhotoProps {
@@ -69,7 +111,7 @@ interface WholePhotoProps {
   alt: string;
   sizes: string;
   priority?: boolean;
-  /** How much of the photo may be cut off for it to stand larger in the box; left out, it shows whole. */
+  /** How much of the photo may be cut off for it to stand larger in the box; left out, it shows whole. One taken on a plain ground always does: its sides carry on unseen. */
   crop?: number;
   className?: string;
 }
@@ -83,11 +125,14 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
   // Undefined until the photo is measured: it shows whole from the start, and what surrounds it fades in.
   const [free, setFree] = useState<FreeEdges | null>();
   const photo = useRef<HTMLImageElement>(null);
+  const plain = useRef<Partial<Record<FreeEdges["axis"], boolean>>>({});
   const measure = useCallback(() => {
     const img = photo.current;
     // A photo knows its shape before all of it has come, but its edges cannot be read until then.
     if (!img?.complete || !(img.naturalHeight > 0 && img.clientHeight > 0)) return;
-    const next = freeEdges(img.naturalWidth / img.naturalHeight, img.clientWidth / img.clientHeight, crop);
+    const shapes = [img.naturalWidth / img.naturalHeight, img.clientWidth / img.clientHeight] as const;
+    const whole = freeEdges(...shapes);
+    const next = crop && whole && !(plain.current[whole.axis] ??= hasPlainGround(img, whole.axis)) ? freeEdges(...shapes, crop) : whole;
     setFree((was) => (was && next && was.axis === next.axis && was.bar === next.bar ? was : next));
   }, [crop]);
 
@@ -111,11 +156,11 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
           <canvas
             key={`${free.axis}-${end}`}
             ref={(canvas) => {
-              if (canvas && photo.current) readEdge(canvas, photo.current, free, end);
+              if (canvas && photo.current) spreadEdge(canvas, photo.current, free, end);
             }}
             aria-hidden="true"
-            width={free.axis === "y" ? SHADES : 1}
-            height={free.axis === "y" ? 1 : SHADES}
+            width={free.axis === "y" ? READ : 1}
+            height={free.axis === "y" ? 1 : READ}
             className="absolute transition-opacity duration-300 starting:opacity-0 motion-reduce:transition-none"
             style={
               free.axis === "y"
@@ -133,7 +178,7 @@ function Photo({ src, alt, sizes, priority = false, crop, className }: WholePhot
         sizes={sizes}
         priority={priority}
         unoptimized={!isOptimizableImageHost(src)}
-        className={cn(free === null ? "object-cover" : "object-contain", className)}
+        className={cn("transition-transform duration-500 motion-reduce:transition-none", free === null ? "object-cover" : "object-contain", className)}
         style={{
           ...(free ? { maskImage: meltMask(free), WebkitMaskImage: meltMask(free) } : {}),
           ...(zoom > 1 ? { transform: `scale(${zoom})` } : {}),

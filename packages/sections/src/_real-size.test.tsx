@@ -14,7 +14,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { useVariantStore } from "./helpers/variant-store";
-import { freeEdges, meltMask } from "./helpers/whole-photo";
+import { freeEdges, isPlain, meltMask } from "./helpers/whole-photo";
 import { fixtureTenant } from "./_pdp-fixtures";
 import counter_shelf from "./looks/t2/enamel/counter_shelf";
 import fit_finder from "./looks/t2/enamel/fit_finder";
@@ -152,11 +152,26 @@ describe("a shop's own photo", () => {
   });
 
   it("melts at its two free edges, where its own ground carries on", () => {
-    // A square photo in a box three times as tall: a third of it, in the middle.
-    expect(meltMask(freeEdges(1, 1 / 3)!)).toBe("linear-gradient(to bottom,transparent 33.3%,#000 35%,#000 65%,transparent 66.7%)");
+    // A square photo in a box three times as tall: a third of it, in the middle, comes up over a tenth of its own height.
+    expect(meltMask(freeEdges(1, 1 / 3)!)).toBe(
+      "linear-gradient(to bottom,rgb(0 0 0/0) 33.3%,rgb(0 0 0/0.16) 34.2%,rgb(0 0 0/0.5) 35%,rgb(0 0 0/0.84) 35.8%,rgb(0 0 0/1) 36.7%,rgb(0 0 0/1) 63.3%,rgb(0 0 0/0.84) 64.2%,rgb(0 0 0/0.5) 65%,rgb(0 0 0/0.16) 65.8%,rgb(0 0 0/0) 66.7%)",
+    );
     // A tall photo in a wide box melts at its sides.
-    expect(meltMask(freeEdges(0.5, 1)!)).toMatch(/^linear-gradient\(to right,transparent 25%/);
+    expect(meltMask(freeEdges(0.5, 1)!)).toMatch(/^linear-gradient\(to right,rgb\(0 0 0\/0\) 25%/);
     // The mask grows with a photo that stands larger, so it melts at the same place on the photo.
     expect(meltMask(freeEdges(0.5, 1, 0.2)!)).toBe(meltMask(freeEdges(0.5, 1)!));
+  });
+
+  it("is never cut when it was taken on a plain ground, whose colour carries on unseen", () => {
+    const ground = (...shades: number[]) => shades.flatMap((v) => [v, v, v, 255]);
+    const wall = Array.from({ length: 64 }, (_, i) => 238 - Math.round(i / 2));
+    // White, a studio's fall of light, a photo already cut out, a cable that runs off the photo.
+    expect(isPlain(ground(...Array<number>(64).fill(255)))).toBe(true);
+    expect(isPlain(ground(...wall))).toBe(true);
+    expect(isPlain(Array<number>(256).fill(0))).toBe(true);
+    expect(isPlain(ground(20, 20, 20, ...Array<number>(61).fill(250)))).toBe(true);
+    // A table in front of a wall, a full shop.
+    expect(isPlain(ground(...Array<number>(32).fill(230), ...Array<number>(32).fill(120)))).toBe(false);
+    expect(isPlain(ground(...Array.from({ length: 64 }, (_, i) => (i % 3) * 90)))).toBe(false);
   });
 });

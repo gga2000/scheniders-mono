@@ -65,6 +65,9 @@ export const flow = (locale: LocaleCode): string => (readsRtl(locale) ? "[direct
  *  the ink (black, navy) it keeps a light edge; with any other the edge is the
  *  button's own colour. */
 export const INK_EDGE = "shadow-[inset_0_0_0_1.5px_var(--bk-primary-on-ink)]";
+/** Quiet words on a panel filled with ink, in one solid colour: see-through
+ *  Arabic shows a spot at every joint, where two letters overlap. */
+export const QUIET_ON_INK = "text-[color:color-mix(in_srgb,var(--bk-surface)_68%,var(--bk-ink))]";
 
 export const productHref = (p: Pick<Product, "slug" | "id">): string =>
   `/products/${encodeURIComponent(p.slug ?? p.id)}`;

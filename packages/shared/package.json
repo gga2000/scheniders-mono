@@ -27,6 +27,7 @@
     "./group-basket": "./src/group-basket.ts",
     "./group-parts": "./src/group-parts.ts",
     "./greeting-name": "./src/greeting-name.ts",
+    "./category-kind": "./src/category-kind.ts",
     "./address-text": "./src/address-text.ts",
     "./piece-check": "./src/piece-check.ts",
     "./analytics-url": "./src/analytics-url.ts",

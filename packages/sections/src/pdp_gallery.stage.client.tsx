@@ -131,7 +131,7 @@ export function GalleryStage({
           {images.map((src, i) => {
             const photo = Math.abs(i - at) <= 1 && (
               <Wipe on={i === 0 && lead === src} auto={false}>
-                <WholePhoto src={src} alt={name} sizes="(max-width: 1023px) 100vw, 832px" priority={i === 0} />
+                <WholePhoto src={src} alt={name} sizes="(max-width: 1023px) 100vw, 832px" priority={i === 0} crop={0.12} />
               </Wipe>
             );
             return (

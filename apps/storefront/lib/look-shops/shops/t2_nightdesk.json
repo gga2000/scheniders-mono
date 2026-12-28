@@ -143,9 +143,9 @@
         "ku": "مێزەکەت ڕێکبخە"
        },
        "subheading_i18n": {
-        "ar": "شيل اللي عندك، وبدّل اللي ما يعجبك",
-        "en": "Leave out what you have, swap what you don't like",
-        "ku": "ئەوەی هەتە لایبە، ئەوەی بەدڵت نییە بیگۆڕە"
+        "ar": "شيل اللي عندك، وخلّي اللي ناقصك",
+        "en": "Leave out what you have, keep what's missing",
+        "ku": "ئەوەی هەتە لایبە، ئەوەی پێویستتە بیهێڵەوە"
        },
        "items": [
         {

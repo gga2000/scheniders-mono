@@ -114,7 +114,7 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
           </p>
         </div>
       </div>
-      <div className="bg-bk-primary text-bk-on-primary">
+      <div className="relative -mt-px bg-bk-primary text-bk-on-primary">
         <div className="mx-auto max-w-[92rem] px-5 pb-7 pt-8 lg:px-8 lg:pb-12 lg:pt-14">
           <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
             {f.tagline && (

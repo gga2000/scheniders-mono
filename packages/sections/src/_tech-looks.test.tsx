@@ -28,11 +28,13 @@ import car_picker from "./looks/t2/livery/car_picker";
 import { LIVERY_CSS, LIVERY_PARTS, ROAD } from "./looks/t2/livery/css";
 import route_list from "./looks/t2/livery/route_list";
 import { DESK, NIGHT_CSS, NIGHT_PARTS } from "./looks/t2/nightdesk/css";
+import setup_builder from "./looks/t2/nightdesk/setup_builder";
 import { CUT_OUT } from "./looks/t2/page-skin";
 import { VOLT_CSS, VOLT_PARTS } from "./looks/t2/volt/css";
 import device_stage from "./looks/t2/volt/device_stage";
 import spec_compare from "./looks/t2/volt/spec_compare";
 import { TOOL_WALL, WORKSHOP_CSS, WORKSHOP_PARTS } from "./looks/t2/workshop/css";
+import job_picker from "./looks/t2/workshop/job_picker";
 import product_grid from "./product_grid";
 import type { Category, Product } from "./types";
 
@@ -70,6 +72,41 @@ const opened = (section: Opening, props: Record<string, unknown> = {}): string =
   renderToStaticMarkup(
     createElement(StoreBaseProvider, { base: "" }, createElement(section.render, { props: section.schema.parse({ ...(section.defaultProps as object), ...props }), ctx: shop() })),
   );
+
+// A shop that signs up without a trade starts with these, and files what it
+// sells under them until it makes its own.
+describe("a shop whose categories say when, not what", () => {
+  const kind = (id: string, name: string): Category => ({ id, name, slug: id, image_url: null });
+  const shelves = [kind("new", "وصل جديد"), kind("offers", "عروض"), kind("gifts", "هدايا")];
+  const goods = ["screen", "mouse", "keyboard", "chair"].map((id) => ({ ...product(id), category_id: null }));
+  const filed = (categories: Category[], category_product_ids: Record<string, string[]>) => shop({ products: goods, categories, category_product_ids });
+  const drawn = (section: typeof setup_builder | typeof job_picker, ctx: SectionRenderContext) =>
+    draw(createElement(section.render as typeof setup_builder.render, { props: section.schema.parse({ ...section.defaultProps, items: [] }) as never, ctx }));
+  const parts = (el: HTMLElement) => [...el.querySelectorAll("section > div > div:last-child > ul > li")].map((li) => [...li.querySelectorAll("p")].map((p) => p.textContent));
+
+  it("builds a desk of its products, each named once", () => {
+    const el = drawn(setup_builder, filed(shelves, { new: ["screen", "mouse"], offers: ["keyboard"], gifts: ["chair"] }));
+    expect(parts(el)).toEqual(goods.map((g) => [g.name, "25,000"]));
+    expect(el.textContent).not.toMatch(/وصل جديد|عروض|هدايا/);
+  });
+
+  it("puts its own kinds first, and what is under none of them after", () => {
+    const el = drawn(setup_builder, filed([...shelves, kind("screens", "شاشات")], { offers: ["screen", "chair"], screens: ["screen"], new: ["mouse"] }));
+    expect(parts(el)).toEqual([["شاشات", "screen", "25,000"], ["mouse", "25,000"], ["keyboard", "25,000"], ["chair", "25,000"]]);
+  });
+
+  it("counts a product filed under two kinds once, under the smaller", () => {
+    const el = drawn(setup_builder, filed([kind("gaming", "كيمنك"), kind("screens", "شاشات")], { gaming: ["screen", "mouse", "keyboard", "chair"], screens: ["screen"] }));
+    expect(parts(el)).toEqual([["كيمنك", "mouse", "25,000"], ["شاشات", "screen", "25,000"]]);
+  });
+
+  it("asks for no job until two categories are one", () => {
+    const jobs = (el: HTMLElement) => [...el.querySelectorAll("button[aria-pressed],[role=tab]")].map((b) => b.textContent);
+    expect(drawn(job_picker, filed([...shelves, kind("cutting", "قص")], { new: ["screen"], offers: ["mouse"], cutting: ["keyboard"] })).innerHTML).toBe("");
+    const two = drawn(job_picker, filed([...shelves, kind("cutting", "قص"), kind("drills", "دريلات")], { new: ["screen"], cutting: ["keyboard"], drills: ["mouse"] }));
+    expect(jobs(two)).toEqual(["1قص", "1دريلات"]);
+  });
+});
 
 describe("a shop with one product", () => {
   it.each(ids)("%s shows it on a computer too", (id) => {

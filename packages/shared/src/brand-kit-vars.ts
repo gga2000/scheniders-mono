@@ -187,16 +187,19 @@ const DISPLAY_TEXT_MIN_CONTRAST = 3;
  * AA. Solving per kit keeps the tint where it already passes and darkens it
  * only as far as each brand needs. Returns 1 when even solid ink cannot reach
  * the target (the kit itself is low-contrast; nothing lighter can do better).
+ *
+ * `mixedOn`: the tint is mixed once, on this ground, and stands on them all.
  */
 function readableInkAlpha(
   ink: Rgb,
   grounds: readonly Rgb[],
   floor: number,
   minContrast: number,
+  mixedOn?: Rgb,
 ): number {
   for (let step = Math.round(floor * 100); step <= 100; step += 1) {
     const alpha = step / 100;
-    if (grounds.every((g) => contrastRatio(mix(g, ink, alpha), g) >= minContrast)) {
+    if (grounds.every((g) => contrastRatio(mix(mixedOn ?? g, ink, alpha), g) >= minContrast)) {
       return alpha;
     }
   }
@@ -518,7 +521,7 @@ export const BK_VAR_NAMES = [
   "--bk-paper",
   "--bk-ink-on-paper",
   "--bk-success-mark-on-paper",
-  // Colors — derived (11)
+  // Colors — derived (13)
   "--bk-on-primary",
   "--bk-on-secondary",
   "--bk-on-accent",
@@ -529,6 +532,8 @@ export const BK_VAR_NAMES = [
   "--bk-focus-ring",
   "--bk-ink-soft",
   "--bk-ink-faint",
+  "--bk-ink-soft-solid",
+  "--bk-ink-faint-solid",
   "--bk-divider",
   // Colors — a brand hue used AS TEXT, only where it reads (6)
   "--bk-primary-text",
@@ -661,6 +666,10 @@ export function buildBrandKitVars(
   const textGrounds = [surface, surfaceAltC.rgb];
   const inkSoft = rgba(ink, readableInkAlpha(ink, textGrounds, 0.7, SOFT_INK_MIN_CONTRAST));
   const inkFaint = rgba(ink, readableInkAlpha(ink, textGrounds, 0.38, FAINT_INK_MIN_CONTRAST));
+  // The same two tints without the alpha. Joined Arabic letters overlap, so
+  // see-through words show a darker spot at every joint.
+  const solidInk = (floor: number, minContrast: number): string =>
+    toHex(mix(surface, ink, readableInkAlpha(ink, textGrounds, floor, minContrast, surface)));
   const divider = rgba(ink, 0.1);
   // A brand hue as text: kept while it passes AA on the ground it sits on,
   // else the kit's own readable text colour. A yellow primary makes a fine
@@ -773,6 +782,8 @@ export function buildBrandKitVars(
     "--bk-focus-ring": focusRing,
     "--bk-ink-soft": inkSoft,
     "--bk-ink-faint": inkFaint,
+    "--bk-ink-soft-solid": solidInk(0.7, SOFT_INK_MIN_CONTRAST),
+    "--bk-ink-faint-solid": solidInk(0.38, FAINT_INK_MIN_CONTRAST),
     "--bk-divider": divider,
     "--bk-primary-text": primaryText,
     "--bk-primary-display": primaryDisplay,

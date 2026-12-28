@@ -7,7 +7,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { WholePhoto } from "../../../helpers/whole-photo";
 import { T2Icon } from "../icons";
-import { flow, INK_EDGE, longLine, t2String } from "../kit";
+import { flow, INK_EDGE, longLine, QUIET_ON_INK, t2String } from "../kit";
 import { isCutOut, Pic } from "../pic";
 import { useSnap } from "../use-snap";
 import { useTorch } from "./use-torch";
@@ -126,8 +126,9 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         {s.specs.length > 0 && (
           <dl className="flex border-b border-bk-surface/15 max-lg:[@media(max-height:600px)]:hidden [&>div+div]:border-s [&>div+div]:border-bk-surface/15">
             {s.specs.map((x) => (
-              <div key={x.label} className="min-w-0 flex-1 px-4 pb-2.5 pt-3.5 lg:px-6 lg:py-5">
-                <dt className="truncate font-bk-body text-[12px] leading-[1.6] text-bk-surface/60">{x.label}</dt>
+              // As wide as its words, so that three facts keep to one line each.
+              <div key={x.label} className="min-w-0 flex-auto px-4 pb-2.5 pt-3.5 lg:px-6 lg:py-5">
+                <dt className={cn("truncate font-bk-body text-[12px] leading-[1.6]", QUIET_ON_INK)}>{x.label}</dt>
                 {/* The clamp cuts at the line box: it leaves room for the tail of «ج». */}
                 <dd className="line-clamp-2 pb-[.115em] font-bk-display text-[15px] font-bold leading-[1.57] lg:text-xl lg:leading-[1.57]">
                   <bdi>{x.value}</bdi>
@@ -138,8 +139,8 @@ function Slide({ slide: s, first, torch, cta, locale }: { slide: StageSlide; fir
         )}
         <StoreLink href={s.href} className="flex items-center justify-between gap-3 p-2.5 ps-5 lg:p-4 lg:ps-7">
           <span className="min-w-0 font-bk-display text-[26px] font-bold leading-none tabular-nums lg:text-[40px]">
-            {s.title !== s.name && <span className="mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] text-bk-surface/75 lg:hidden">{s.name}</span>}
-            <bdi>{s.amount}</bdi> <span className="font-bk-body text-[13px] font-medium text-bk-surface/60">{s.currency}</span>
+            {s.title !== s.name && <span className={cn("mb-1.5 line-clamp-1 font-bk-body text-[13px] font-medium leading-[1.5] lg:hidden", QUIET_ON_INK)}>{s.name}</span>}
+            <bdi>{s.amount}</bdi> <span className={cn("font-bk-body text-[13px] font-medium", QUIET_ON_INK)}>{s.currency}</span>
           </span>
           <span className={cn("inline-flex min-h-[52px] shrink-0 items-center gap-3 rounded-[20px] bg-bk-primary px-6 font-bk-body text-base font-bold text-bk-on-primary", INK_EDGE)}>
             <span data-i18n-field="cta_label_i18n">{cta}</span>

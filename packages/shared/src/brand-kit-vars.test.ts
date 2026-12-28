@@ -49,12 +49,14 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-font-display-ar": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-ink": "#1a1a1a",
         "--bk-ink-faint": "rgb(26 26 26 / 0.61)",
+        "--bk-ink-faint-solid": "#73706c",
         "--bk-ink-on-accent": "#1a1a1a",
         "--bk-ink-on-decor": "#1a1a1a",
         "--bk-ink-on-paper": "#1a1a1a",
         "--bk-ink-on-primary": "#1a1a1a",
         "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
+        "--bk-ink-soft-solid": "#5f5c59",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
         "--bk-on-decor": "#463a0b",
@@ -169,6 +171,24 @@ describe("buildBrandKitVars — color derivations", () => {
     expect(alpha(v["--bk-ink-soft"] ?? "")).toBeGreaterThan(0.7);
     expect(alpha(v["--bk-ink-soft"] ?? "")).toBeLessThan(0.9);
     expect(alpha(v["--bk-ink-faint"] ?? "")).toBeGreaterThan(0.38);
+  });
+
+  it("gives soft and faint ink a solid twin that reads on both of the kit's grounds", () => {
+    const kits = [
+      { ink: "#483b36", surface: "#fdf8ef", surface_alt: "#f8efdf" },
+      { ink: "#eceef1", surface: "#0d0f13", surface_alt: "#1b1f27" },
+      { ink: "#17140e", surface: "#ebe5d8", surface_alt: "#fcfaf4" },
+      { ink: "#101114", surface: "#ffffff", surface_alt: "#d9dde3" },
+    ];
+    for (const colors of kits) {
+      const v = buildBrandKitVars({ colors } as never) as Record<string, string>;
+      for (const [name, min] of [["--bk-ink-soft-solid", 4.5], ["--bk-ink-faint-solid", 4.45]] as const) {
+        expect(v[name]).toMatch(/^#[0-9a-f]{6}$/);
+        for (const ground of [colors.surface, colors.surface_alt]) {
+          expect(hexContrast(v[name] ?? "", ground), `${name} ${v[name]} on ${ground}`).toBeGreaterThanOrEqual(min);
+        }
+      }
+    }
   });
 
   it("emits ink-soft / ink-faint / divider as alpha mixes of ink", () => {

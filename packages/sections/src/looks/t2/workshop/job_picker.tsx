@@ -4,11 +4,12 @@
 // «What's the job today?»: the shopper picks the work (drill, cut, fasten,
 // measure…) and gets a dense order list of the tools for it, each line with
 // its photo, first two facts, price and its own add button. A job is one of
-// the shop's categories under a plain name.
+// the shop's categories under a plain name; «عروض» or «وصل جديد» is none.
 // =====================================================================
 
 import { z } from "zod";
 import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
+import { namesAKind } from "@scheniders/shared/category-kind";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
@@ -66,7 +67,11 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
           },
         ]
       : [];
-  const own = () => ctx.categories.flatMap((c) => job(c.id, c.name, `/categories/${encodeURIComponent(c.slug ?? c.id)}`, null, inCategory(c.id))).slice(0, 4);
+  const own = () =>
+    ctx.categories
+      .filter((c) => namesAKind(c.name))
+      .flatMap((c) => job(c.id, c.name, `/categories/${encodeURIComponent(c.slug ?? c.id)}`, null, inCategory(c.id)))
+      .slice(0, 4);
   if (props.items.length === 0) return own();
   const examples = pool.length > 0 && pool.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX));
   const share = Math.max(1, Math.floor(pool.length / props.items.length));
@@ -95,7 +100,11 @@ const definition: SectionDefinition<Props> = {
     en: "Jobs as big tabs, and a quick order list of the tools for each one.",
     ar: "الشغل كأزرار كبيرة، وتحتها قائمة طلب سريعة بعدّة كل شغل.",
   },
-  showsWhen: { en: "Needs 2 jobs, each with products in its category.", ar: "يحتاج شغلين، وبتصنيف كل شغل منتجات.", at: "categories" },
+  showsWhen: {
+    en: "Needs 2 jobs, each with products in its category. Categories like “Offers” and “New arrivals” are not a job.",
+    ar: "يحتاج شغلين، وبتصنيف كل شغل منتجات. تصنيفات مثل «عروض» و«وصل جديد» ما تنحسب شغل.",
+    at: "categories",
+  },
   thumbnail: "/sections/job_picker.svg",
   valid_on: ["home"],
   schema,

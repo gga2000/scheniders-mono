@@ -113,44 +113,47 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
   const f = shopFacts(props, ctx);
   const { locale } = f;
   return (
-    <footer className={cn("mt-16 bg-bk-ink text-bk-surface", flow(locale))}>
+    <footer className={cn("mt-16 text-bk-surface", flow(locale))}>
       <div className="ws-hazard h-6 lg:h-12" aria-hidden="true" />
-      <div
-        className="px-4 pb-7 pt-6 text-center lg:py-16"
-        style={{ backgroundImage: "repeating-linear-gradient(180deg, color-mix(in srgb, var(--bk-surface) 11%, transparent) 0 2px, transparent 2px 34px)" }}
-      >
-        <p translate="no" className="break-words font-bk-display text-[clamp(44px,14vw,170px)] font-black leading-[1.55] text-bk-primary-on-ink">
-          {f.name}
-        </p>
-        {f.tagline && (
-          <p data-i18n-field="tagline_i18n" className="mx-auto max-w-lg text-balance font-bk-body text-[16px] font-medium leading-relaxed lg:text-[22px]">
-            {f.tagline}
+      {/* The ink starts under the stripes, not behind them: there it drew a hair-thin line above them on some screens. */}
+      <div className="relative -mt-px bg-bk-ink">
+        <div
+          className="px-4 pb-7 pt-6 text-center lg:py-16"
+          style={{ backgroundImage: "repeating-linear-gradient(180deg, color-mix(in srgb, var(--bk-surface) 11%, transparent) 0 2px, transparent 2px 34px)" }}
+        >
+          <p translate="no" className="break-words font-bk-display text-[clamp(44px,14vw,170px)] font-black leading-[1.55] text-bk-primary-on-ink">
+            {f.name}
           </p>
-        )}
-      </div>
-      <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-10">
-        <p className="flex flex-wrap gap-2 [&>a]:flex-1">
-          {f.whatsapp && (
-            <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-primary px-4 font-bk-display text-[17px] font-black text-bk-on-primary lg:min-h-16 lg:px-5 lg:text-[19px]", INK_EDGE)}>
-              {t2String("whatsapp", locale)}
-              <T2Icon name={locale === "en" ? "forward" : "back"} />
-            </a>
+          {f.tagline && (
+            <p data-i18n-field="tagline_i18n" className="mx-auto max-w-lg text-balance font-bk-body text-[16px] font-medium leading-relaxed lg:text-[22px]">
+              {f.tagline}
+            </p>
           )}
-          {f.phone && (
-            <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap border-2 border-current px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]">
-              <bdi>{f.phone.text}</bdi>
-              <T2Icon name="phone" />
-            </a>
-          )}
-        </p>
-        <FootLinks facts={f} className="mt-6 lg:mt-10" headingClassName="font-bk-display text-[16px] font-extrabold leading-[1.8] text-bk-primary-on-ink" linkClassName="hover:text-bk-primary-on-ink">
-          <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
-        </FootLinks>
-        <Newsletter props={props} ctx={ctx} />
-        <p className="mt-5 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] lg:mt-10">
-          <span>{f.rights}</span>
-          {f.cod && <span>{t2String("cod", locale)}</span>}
-        </p>
+        </div>
+        <div className="mx-auto max-w-[96rem] px-4 pb-7 lg:px-10 lg:pb-10">
+          <p className="flex flex-wrap gap-2 [&>a]:flex-1">
+            {f.whatsapp && (
+              <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className={cn("flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-primary px-4 font-bk-display text-[17px] font-black text-bk-on-primary lg:min-h-16 lg:px-5 lg:text-[19px]", INK_EDGE)}>
+                {t2String("whatsapp", locale)}
+                <T2Icon name={locale === "en" ? "forward" : "back"} />
+              </a>
+            )}
+            {f.phone && (
+              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap border-2 border-current px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]">
+                <bdi>{f.phone.text}</bdi>
+                <T2Icon name="phone" />
+              </a>
+            )}
+          </p>
+          <FootLinks facts={f} className="mt-6 lg:mt-10" headingClassName="font-bk-display text-[16px] font-extrabold leading-[1.8] text-bk-primary-on-ink" linkClassName="hover:text-bk-primary-on-ink">
+            <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="border border-current" />
+          </FootLinks>
+          <Newsletter props={props} ctx={ctx} />
+          <p className="mt-5 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] lg:mt-10">
+            <span>{f.rights}</span>
+            {f.cod && <span>{t2String("cod", locale)}</span>}
+          </p>
+        </div>
       </div>
     </footer>
   );

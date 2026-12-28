@@ -121,7 +121,7 @@ export const DESK = `
 .nd-colour~picture img{mix-blend-mode:screen}
 [data-on]>.nd-room>.nd-lamp{opacity:1}
 .nd-strip{--strip:${STRIP};display:flex;align-items:center;gap:14px;margin-top:auto;font-family:var(--bk-font-body);font-size:16px;font-weight:600;color:var(--bk-ink)}
-.nd-strip input{flex:1;min-width:0;height:52px;margin:0;-webkit-appearance:none;appearance:none;background:linear-gradient(to bottom,var(--night) 4%,color-mix(in srgb,var(--night) 64%,transparent) 50%,var(--night) 96%),var(--strip);border-radius:26px;outline:0;opacity:.3;direction:ltr;touch-action:pan-y;cursor:grab}
+.nd-strip input{flex:1;min-width:0;height:52px;margin:0;-webkit-appearance:none;appearance:none;background:linear-gradient(to bottom,var(--night) 4%,color-mix(in srgb,var(--night) 64%,transparent) 50%,var(--night) 96%),var(--strip) 0 2px/100% calc(100% - 4px) no-repeat;border-radius:26px;outline:0;opacity:.3;direction:ltr;touch-action:pan-y;cursor:grab}
 [data-on]>.nd-strip input{opacity:1}
 .nd-strip input::-webkit-slider-runnable-track{${TRACK}}
 .nd-strip input::-moz-range-track{${TRACK}}

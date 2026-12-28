@@ -163,9 +163,9 @@ export const T2_LABELS: LookLabels = {
             items: {
                 label: { en: "Parts", ar: "القطع", ku: "پارچەکان" },
                 help: {
-                    en: "Two or more, each one a category the shopper picks from. Left empty, your own categories show.",
-                    ar: "قطعتين أو أكثر، وكل وحدة تصنيف يختار منه الزبون. إذا خلّيتها فاضية تطلع تصنيفات متجرك.",
-                    ku: "دوو یان زیاتر، هەر یەکەیان پۆلێکە کڕیار لێی هەڵدەبژێرێت. ئەگەر بەتاڵ بێت، پۆلەکانی خۆت دەردەکەون.",
+                    en: "Two or more, each one a category the shopper picks from. Left empty, your own categories or products show.",
+                    ar: "قطعتين أو أكثر، وكل وحدة تصنيف يختار منه الزبون. إذا خلّيتها فاضية تطلع تصنيفات متجرك أو منتجاتك.",
+                    ku: "دوو یان زیاتر، هەر یەکەیان پۆلێکە کڕیار لێی هەڵدەبژێرێت. ئەگەر بەتاڵ بێت، پۆلەکان یان بەرهەمەکانی خۆت دەردەکەون.",
                 },
             },
             label: { label: { en: "Part name", ar: "اسم القطعة", ku: "ناوی پارچەکە" }, help: NAMED_BY_CATEGORY },
@@ -285,9 +285,9 @@ export const T2_LABELS: LookLabels = {
             items: {
                 label: { en: "Jobs", ar: "الأشغال", ku: "کارەکان" },
                 help: {
-                    en: "Two or more. Each one shows the first 5 products of a category. Left empty, your own categories show.",
-                    ar: "شغلين أو أكثر، وكل واحد يطلّع أول 5 منتجات من تصنيف. إذا خلّيتها فاضية تطلع تصنيفات متجرك.",
-                    ku: "دوو یان زیاتر، هەر یەکەیان یەکەم ٥ بەرهەمی پۆلێک پیشان دەدات. ئەگەر بەتاڵ بێت، پۆلەکانی خۆت دەردەکەون.",
+                    en: "Two or more. Each one shows the first 5 products of a category. Left empty, your own categories show, except ones like “Offers”.",
+                    ar: "شغلين أو أكثر، وكل واحد يطلّع أول 5 منتجات من تصنيف. إذا خلّيتها فاضية تطلع تصنيفات متجرك، ما عدا اللي مثل «عروض».",
+                    ku: "دوو یان زیاتر، هەر یەکەیان یەکەم ٥ بەرهەمی پۆلێک پیشان دەدات. ئەگەر بەتاڵ بێت، پۆلەکانی خۆت دەردەکەون، جگە لەوانەی وەک «ئۆفەر».",
                 },
             },
             label: { label: { en: "Job name", ar: "اسم الشغل", ku: "ناوی کارەکە" }, help: NAMED_BY_CATEGORY },
