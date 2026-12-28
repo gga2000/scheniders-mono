@@ -133,7 +133,7 @@ export const enamelGrid: LookGrid = {
         <Paint look="enamel" css={ENAMEL_PARTS} />
         <Paint look="enamel-room" css={ROOM} />
         <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -z-10 flex w-screen -translate-x-1/2 flex-col">
-          <div className="en-tiles flex-1 [--cm:3.6px] [--skirting:0] [--sun:78%] lg:[--cm:5px]" />
+          <div className="en-tiles flex-1 [--cm:3.6px] [--sill:-24] [--skirting:0] [--sun:84%] lg:[--cm:5px]" />
           <div className="en-shelf" />
         </div>
         <div className={cn(TITLE_BOX, "mx-9 flex justify-center lg:mx-24")}>

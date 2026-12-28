@@ -2,6 +2,7 @@
 // shared product, cart and order sections keep their markup; only their
 // surfaces change, and only inside a store that wears this look.
 
+import { foldsOver, UNFOLD } from "../fold";
 import { evenGround, keepsShape, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
 
@@ -84,19 +85,9 @@ const BUY = `
 @media (min-width:1024px){.vt-price{font-size:min(var(--most,28px),calc((100cqi - 14px - 14px*var(--unit))/var(--ems)))}.vt-unit{font-size:14px}.vt-step{min-width:132px}}
 @media (max-width:1023.98px){
 .vt-put{position:static}
-.vt-step{position:absolute;bottom:0;inset-inline-end:0;z-index:10;width:calc(100% + 8px);overflow:hidden}
-.vt-step>button{width:44px;transition:opacity .18s}
-.vt-step[data-folded]{width:44px;justify-content:center}
-.vt-step[data-folded]>button{width:0;opacity:0;visibility:hidden}
-.vt-step[data-folded]>[data-unfold]{display:block;width:44px;opacity:1;visibility:visible}
-.vt-buy:has(.vt-step:not([data-folded]))>.vt-cost{opacity:0}
-@media (prefers-reduced-motion:no-preference){
-.vt-cost{transition:opacity .16s}
-.vt-step{transition:width .3s cubic-bezier(.2,.8,.2,1)}
-.vt-step:not([data-folded]){animation:vt-unfold .3s cubic-bezier(.2,.8,.2,1)}
+${foldsOver({ steps: ".vt-step", row: ".vt-buy", price: ".vt-cost", count: "44px", width: "calc(100% + 8px)" })}
 }
-}
-@keyframes vt-unfold{from{width:44px}}
+${UNFOLD}
 @keyframes vt-shot{14%{opacity:1}}`;
 
 /** Two products face to face: their bars grow out of the middle while the page is scrolled to them. */

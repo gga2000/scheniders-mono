@@ -223,6 +223,17 @@ describe("the top of the shop", () => {
     expect(screen.getByRole("button", { name: `شنو يركب عليها؟${fitting}` })).toBeTruthy();
   });
 
+  it("shows another car's answer from its start, with the parts made for it in view", () => {
+    drive("هيونداي توسان", "2020");
+    const page = draw(car_picker, {});
+    const row = page.querySelector("[data-car-found] ul") as HTMLElement;
+    row.scrollLeft = -300;
+    fireEvent.change(plate(), { target: { value: "كيا سبورتج" } });
+    expect(page.querySelector("[data-car-found] ul")).toBe(row);
+    expect(row.scrollLeft).toBe(0);
+    expect(row.firstElementChild?.textContent).toContain("دعاسات");
+  });
+
   it("puts the merchant's own cars before the rest", () => {
     const page = draw(car_picker, {}, { cars: ["تاتا زينون"] });
     fireEvent.focus(plate());

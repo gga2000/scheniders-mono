@@ -9,7 +9,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ResolvedProductAttribute } from "@scheniders/shared";
 import type { SectionRenderContext } from "./_types";
@@ -448,15 +448,22 @@ describe("comparing two products", () => {
     expect(compare([watch, tablet])).toEqual([]);
   });
 
-  it("changes a side to what can stand against the other, and to anything the merchant chose", () => {
+  const now = () => [...document.querySelectorAll("#compare a[href^='/products/']")].map((a) => a.getAttribute("href")?.replace("/products/", ""));
+  const swaps = () => screen.queryAllByRole("button", { name: /^التالي/ });
+  const kinds = () => [...document.querySelectorAll("#compare button[aria-pressed]")].map((k) => k.textContent);
+
+  it("changes a side to another of the same kind, and to anything the merchant chose", () => {
+    const small = of("small", "phones", { screen: 5.8, battery: 3500 });
     const cable2 = of("cable", "long", { length: 2, screen: 1 });
-    const turn = () => fireEvent.click(screen.getAllByRole("button")[1] as HTMLElement);
-    const now = () => [...document.querySelectorAll("#compare a[href^='/products/']")].map((a) => a.getAttribute("href")?.replace("/products/", ""));
-    compare([phone, older, cable2, tablet]);
+    const turn = () => fireEvent.click(swaps()[1] as HTMLElement);
+    compare([phone, older, cable2, tablet, small]);
+    const seen = [now()];
     turn();
-    expect(now()).toEqual(["phone", "tablet"]);
+    seen.push(now());
     turn();
-    expect(now()).toEqual(["phone", "older"]);
+    seen.push(now());
+    // Never the tablet, however much it says about the same things.
+    expect(seen).toEqual([["phone", "older"], ["phone", "small"], ["phone", "older"]]);
     cleanup();
     compare([phone, older, cable2, tablet], {}, ["phone", "older", "cable"]);
     turn();
@@ -464,7 +471,36 @@ describe("comparing two products", () => {
     cleanup();
     // Nothing else to change to: no button.
     compare([phone, older, cable2]);
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(swaps()).toEqual([]);
+  });
+
+  it("keeps the page's own product where it is and changes only the other", () => {
+    const small = of("small", "phones", { screen: 5.8, battery: 3500 });
+    compare([older, small, tablet], { product: phone });
+    expect(now()).toEqual(["phone", "older"]);
+    expect(swaps()).toHaveLength(1);
+    fireEvent.click(swaps()[0] as HTMLElement);
+    expect(now()).toEqual(["phone", "small"]);
+  });
+
+  it("a shop with several kinds to compare has them in a row, each opening on its closest two", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    compare([phone, lamp, saw, older, drill]);
+    expect(kinds()).toEqual([LONG.name, "موبايلات"]);
+    expect(now()).toEqual(["saw", "drill"]);
+    fireEvent.click(screen.getByRole("button", { name: "موبايلات" }));
+    expect(now()).toEqual(["phone", "older"]);
+    expect(screen.getByRole("button", { pressed: true }).textContent).toBe("موبايلات");
+    cleanup();
+    // One kind, a product's own page, or the merchant's own choice: nothing to pick from.
+    compare([phone, older, lamp, cable]);
+    expect(kinds()).toEqual([]);
+    cleanup();
+    compare([older, saw, drill], { product: phone });
+    expect(kinds()).toEqual([]);
+    cleanup();
+    compare([phone, saw, older, drill], {}, ["phone", "older", "saw", "drill"]);
+    expect(kinds()).toEqual([]);
   });
 });
 

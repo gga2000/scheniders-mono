@@ -168,11 +168,13 @@ ${keepsShape(`${ALONE}:not(:first-child) .en-print`, { drawn: PRINT, block: "end
 ${moreTileCss(".en-cupboards", { ground: "none", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "99px" })}`;
 
 /** The photo kitchen of the drawings to scale (room.tsx), `--cm` pixels to the
- *  centimetre: a tile is 10 cm, the cupboards stand 90 cm high. */
+ *  centimetre: a tile is 10 cm, the cupboards stand 90 cm high. The sun falls in
+ *  through a window, `--sill` cm over the foot of the wall, and lights the tiles
+ *  up without covering them. */
 export const ROOM = `
 .en-kitchen{--cm:2.05px}
 @media (min-width:1024px){.en-kitchen{--cm:clamp(2.3px,calc(100vw/var(--fit,430)),3.3px)}}
-.en-tiles{position:relative;color:#2b130d;background:url(${PHOTOS}/sun.webp) var(--sun,58%) calc(var(--cm)*-98)/calc(var(--cm)*150) auto no-repeat,linear-gradient(200deg,rgb(255 246 220/.2),rgb(255 246 220/0) 45%,rgb(38 42 16/.16)),url(${PHOTOS}/wall.webp) 50% 100%/calc(var(--cm)*80) #a3b08f}
+.en-tiles{position:relative;color:#2b130d;background:url(${PHOTOS}/sun.webp) var(--sun,58%) calc(100% - var(--cm)*var(--sill,97))/calc(var(--cm)*95) auto no-repeat,linear-gradient(200deg,rgb(255 246 220/.2),rgb(255 246 220/0) 45%,rgb(38 42 16/.16)),url(${PHOTOS}/wall.webp) 50% 100%/calc(var(--cm)*80) #a3b08f;background-blend-mode:soft-light,normal,normal}
 .en-tiles::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--cm)*var(--skirting,9));background:linear-gradient(#fbf4e8,#eadfcd 12% 84%,#c4b49d)}
 [data-section-type=product_grid]:has(.en-room){overflow-x:clip}
 [data-section-type=product_grid]:has(.en-room)>section{padding-top:0}
@@ -194,7 +196,7 @@ export const ROOM = `
 .en-run{pointer-events:none;width:calc(var(--cm)*255.5);background:url(${PHOTOS}/units.webp) 0 0/100% 100%;filter:drop-shadow(-4px 0 6px rgb(34 36 14/.4))}
 .en-run[data-side=left]{right:50%;transform:translateX(calc(var(--gap)*var(--cm)/-2))}
 .en-run[data-side=right]{left:50%;transform:translateX(calc(var(--gap)*var(--cm)/2))}
-.en-shade{left:50%;width:calc(var(--gap)*var(--cm));transform:translateX(-50%);background:linear-gradient(90deg,rgb(24 26 10/.5),transparent 24% 78%,rgb(24 26 10/.38))}
+.en-shade{left:50%;width:calc(var(--gap)*var(--cm));transform:translateX(-50%);background:linear-gradient(90deg,rgb(24 26 10/.5),transparent 24% 78%,rgb(24 26 10/.38));-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)}
 .en-tape{position:absolute;left:50%;height:14px;transform:translateX(-50%);border-radius:3px;background:repeating-linear-gradient(90deg,#33150f 0 1.5px,transparent 0 calc(var(--cm)*5)) 0 0/100% 45% no-repeat,linear-gradient(#fff6e2,#f0d9ad);box-shadow:0 2px 3px rgb(30 10 5/.4);transition:width .45s cubic-bezier(.25,.8,.3,1)}
 @media (min-width:1024px){.en-fit{--floor:76px}.en-tape{height:20px}}
 @media (prefers-reduced-motion:reduce){.en-run,.en-shade,.en-tape{transition:none}}

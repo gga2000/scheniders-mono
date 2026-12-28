@@ -4,10 +4,10 @@
 // Two products face to face: change either one and every number lines up
 // against the other. Rows come from the products' own facts; a fact only
 // one of them has shows a dash for the other, and a number that is clearly
-// bigger gets a bar, never a "winner". On a product page the page's own
-// product takes the first place. It opens on the two of one kind that say most
-// about each other, and a shop with no such two (a phone and a tablet) shows
-// nothing.
+// bigger gets a bar, never a "winner". It opens on the two of one kind that say
+// most about each other; a shop with several kinds to compare (phones, headsets)
+// has them in a row over the two, and one with no such two (a phone and a watch)
+// shows nothing. On a product page the page's own product keeps the first place.
 // =====================================================================
 
 import { z } from "zod";
@@ -21,7 +21,7 @@ import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import type { Product } from "../../../types";
 import { productHref, productSpecs, showable, shownName } from "../kit";
 import { areRivals, inCommon } from "./rivals";
-import type { Contender } from "./spec_compare.client";
+import type { Contender, Kind } from "./spec_compare.client";
 import { SpecCompareClient } from "./spec_compare.lazy";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
@@ -46,11 +46,13 @@ type Pair = readonly [Contender, Contender];
 const closest = (pairs: Pair[]): Pair | null =>
   pairs.reduce<Pair | null>((best, pair) => (best && inCommon(best[0].specs, best[1].specs) >= inCommon(pair[0].specs, pair[1].specs) ? best : pair), null);
 
-/** The categories that say what a thing is: «عروض» holds a phone and a watch. */
-const kindsIn = (ctx: SectionRenderContext): ReadonlySet<string> => new Set((ctx.categories ?? []).filter((c) => namesAKind(c.name)).map((c) => c.id));
+const idsOf = ([a, b]: Pair): [string, string] => [a.id, b.id];
 
 function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
+  // The categories that say what a thing is: «عروض» holds a phone and a watch.
+  const named = (ctx.categories ?? []).filter((c) => namesAKind(c.name));
+  const kindOf = (p: Product): string => named.find((c) => c.id === p.category_id)?.id ?? p.id;
   const picked = pickedProducts(props.product_ids, ctx);
   const pool = picked.length > 1 ? picked : showable(ctx.products);
   const list = ctx.product ? [ctx.product, ...pool.filter((p) => p.id !== ctx.product?.id)] : pool;
@@ -59,6 +61,7 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       const price = formatPriceParts(p.price, locale);
       return {
         id: p.id,
+        kind: kindOf(p),
         name: shownName(p),
         image: p.image_url ?? "",
         href: productHref(p),
@@ -68,23 +71,27 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       };
     })
     .filter((c) => c.image && c.specs.length > 0)
-    .slice(0, 12);
+    .slice(0, 24);
   const own = ctx.product ? contenders.filter((c) => c.id === ctx.product?.id) : contenders;
   const pairs = own.flatMap((a) => contenders.filter((b) => b !== a).map((b): Pair => [a, b]));
-  const kinds = kindsIn(ctx);
-  const kindOf = new Map(list.map((p: Product) => [p.id, p.category_id && kinds.has(p.category_id) ? p.category_id : p.id]));
-  // A phone against a phone, never against a watch that happens to have a
-  // screen and a battery too. What the merchant chose is compared in any case.
+  const rivals = pairs.filter(([a, b]) => areRivals(a, b));
+  // What the merchant chose is compared in any case, each with any other.
   const chosen = picked.length > 1;
-  const start = closest(pairs.filter(([a, b]) => kindOf.get(a.id) === kindOf.get(b.id) && areRivals(a.specs, b.specs))) ?? (chosen ? closest(pairs) : null);
+  const start = closest(rivals) ?? (chosen ? closest(pairs) : null);
   if (!start) return null;
+  const kinds = named.flatMap((c): Kind[] => {
+    const two = closest(rivals.filter(([a]) => a.kind === c.id));
+    return two ? [{ id: c.id, name: c.name, two: idsOf(two) }] : [];
+  });
   return (
     <>
       <Paint look="volt" css={VOLT_PARTS} />
       <SpecCompareClient
-        contenders={contenders}
-        start={[start[0].id, start[1].id]}
+        contenders={chosen ? contenders : contenders.filter((c) => rivals.some((pair) => pair.includes(c)))}
+        start={idsOf(start)}
+        kinds={chosen || ctx.product ? [] : kinds}
         anyTwo={chosen}
+        firstStays={Boolean(ctx.product)}
         heading={resolveI18n(props.heading_i18n, locale)}
         sub={resolveI18n(props.subheading_i18n, locale)}
         locale={locale}

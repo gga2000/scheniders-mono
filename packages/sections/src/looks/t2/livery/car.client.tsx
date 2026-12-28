@@ -5,7 +5,7 @@
 // products that fit it, on a product page whether this one does. What the
 // lists do not say is a WhatsApp question to the shop, never a "no".
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { askCarFits, carLabel, carYears, readCarFits, suggestCars, writeCarFits, type CarFits } from "@scheniders/shared/car-fit";
 import { readsRtl } from "../../../helpers/reading";
@@ -267,6 +267,7 @@ export function CarHome({
   const still = useStill();
   const nameRef = useRef<HTMLInputElement | null>(null);
   const foundRef = useRef<HTMLDivElement | null>(null);
+  const rowRef = useRef<HTMLUListElement | null>(null);
   const read = useMemo(() => products.flatMap((p) => { const fits = readCarFits(p.cars); return fits ? [{ ...p, fits }] : []; }), [products]);
   const own = useMemo(() => [...cars, ...namedCars(read, locale)], [cars, read, locale]);
   const typed = car.name.trim();
@@ -274,6 +275,11 @@ export function CarHome({
   const found = useMemo(() => (typed ? findFits(read, car, locale).filter((f) => f.rank < 2 || typed.length > 2) : []), [read, typed, car, locale]);
   const mine = written(car, locale);
   const ask = say("ask_shop", locale, { car: mine });
+  // Another car is another answer, read from its start. The browser would keep the
+  // card that stood first in view, and hide the parts made for this car before it.
+  useLayoutEffect(() => {
+    if (rowRef.current) rowRef.current.scrollLeft = 0;
+  }, [mine]);
   const lookUp = typed ? `/search?q=${encodeURIComponent(carLabel(typed, locale))}` : "/search";
   const label = (
     <>
@@ -325,7 +331,7 @@ export function CarHome({
           )}
         </div>
         {found.length > 0 && (
-          <ul className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:gap-4 lg:px-0">
+          <ul ref={rowRef} className="-mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:gap-4 lg:px-0">
             {found.slice(0, 12).map(({ product, note, rank }, i) => (
               <li
                 key={product.id}

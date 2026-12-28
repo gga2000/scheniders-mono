@@ -2,6 +2,7 @@
 // is that line, the only glow on the page. The light is the main colour made
 // readable on the dark, so a black or navy brand still has one.
 
+import { foldsOver, UNFOLD } from "../fold";
 import { FILLS_BOX } from "../kit";
 import { behindHeader, OPEN_ORDER_FORM, PRODUCT_PAGE_CSS, SMALL_PHOTOS, STAGE_PHOTO } from "../page-skin";
 import { LAST, moreTileCss, wallCss, type Rhythm } from "../wall";
@@ -82,6 +83,24 @@ const WALL = wallCss(".nd-wall", NIGHT_WALL, {
 & .nd-add,& .nd-step{height:60px;font-size:19px}`,
   },
 });
+
+/** On a phone's small tile the name has the whole line, and the price stands
+ *  level with the button under it. There is no room for − n + beside that price:
+ *  it lies over it while it is in use, and leaves the count in the button's place. */
+const SMALL_TILE = `
+@container (max-width:300px){
+article>.nd-words{display:grid;grid-template:auto 1fr/minmax(0,1fr) auto;align-items:end;gap:4px 8px}
+article>.nd-words>div{display:contents}
+article>.nd-words>div>*{grid-column:1}
+article>.nd-words>div>.nd-name+p:last-child{min-height:44px;align-content:center}
+article>.nd-words>div>.nd-name{grid-column:1/-1}
+article>.nd-words>:not(div,.nd-edge){grid-column:2;grid-row:2}
+article>.nd-words:has(>div>p+p)>:not(div,.nd-edge){grid-row:2/span 2}
+.nd-words>.nd-put{position:static;min-width:44px;min-height:44px}
+.nd-words>.nd-put>.nd-add{position:relative;z-index:10}
+${foldsOver({ steps: ".nd-step", row: ".nd-words", price: ".nd-name~p", count: "44px", width: "calc(100% - 32px)", foot: "20px", side: "16px" })}
+}
+${UNFOLD}`;
 
 /** A window wider than it is tall takes the wide photo of the desk. */
 export const WIDE_DESK = "(min-width:560px) and (orientation:landscape)";
@@ -204,6 +223,7 @@ export const NIGHT_PARTS = `${behindHeader(".nd-open")}${NIGHT}${POOL}${takesThe
 .nd-wall>:nth-child(n+3) .nd-photo{animation:nd-lit linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
 @keyframes nd-lit{from{filter:brightness(.25) saturate(.6)}}
 }}
+${SMALL_TILE}
 ${WALL}${moreTileCss(".nd-wall", { ground: "color-mix(in srgb,var(--bk-ink) 8%,var(--bk-surface))", ink: "var(--bk-ink)", number: "var(--bk-primary-text)", pill: "var(--bk-primary)", pillInk: "var(--bk-on-primary)", corner: "0", pillCorner: "0" })}`;
 
 /** The light a shopper picked on the desk (room.ts) in the place of the shop's

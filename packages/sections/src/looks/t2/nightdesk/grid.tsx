@@ -79,11 +79,12 @@ function NightCard({ product, locale, index, priority, lowStockThreshold }: Look
             <T2Icon name={locale === "en" ? "forward" : "back"} className="h-4 w-4" />
           </span>
         ) : (
-          <span className="relative z-10">
+          <span className="nd-put relative z-10">
             <AddButton
               item={toAddItem(product)}
               locale={locale}
               label
+              folds
               className={cn(ADD, "border border-bk-ink/60 bg-bk-surface/30 text-bk-ink backdrop-blur-sm hover:border-bk-primary hover:bg-bk-primary hover:text-bk-on-primary [&>span]:hidden")}
               stepperClassName="nd-step h-11 bg-bk-primary text-bk-on-primary"
             />

@@ -63,8 +63,8 @@ export function ProductSizeWall({ piece, heading, locale }: { piece: SizedPiece;
         style={{ ["--view" as string]: Math.round(view), ["--across" as string]: across, ["--widest" as string]: widest }}
       >
         <div
-          className={cn("en-tiles relative flex items-end [--floor:0px] [direction:ltr]", tall ? "justify-end pr-[92px] lg:justify-center lg:pr-0" : "justify-center")}
-          style={tall ? { height: "calc(var(--view) * var(--cm))" } : { height: `calc((var(--view) + ${FRONT_CM}) * var(--cm))`, paddingBottom: cm(FRONT_CM - (CUPBOARD_CM - WORKTOP_CM)) }}
+          className={cn("en-tiles relative flex items-end [--floor:0px] [direction:ltr]", tall ? "justify-end pr-[92px] [--sun:10%] lg:justify-center lg:pr-0 lg:[--sun:80%]" : "justify-center")}
+          style={tall ? { height: "calc(var(--view) * var(--cm))" } : { height: `calc((var(--view) + ${FRONT_CM}) * var(--cm))`, paddingBottom: cm(FRONT_CM - (CUPBOARD_CM - WORKTOP_CM)), ["--sill" as string]: FRONT_CM + 7 }}
         >
           {!tall && <span aria-hidden="true" className="en-run left-1/2 -translate-x-1/2" style={{ bottom: cm(FRONT_CM - CUPBOARD_CM) }} />}
           <div data-piece-size={`${size.width_cm}x${size.height_cm}`} className={cn("en-stand relative z-[1] shrink-0", GROW)} style={{ width: cm(size.width_cm), height: cm(size.height_cm) }}>

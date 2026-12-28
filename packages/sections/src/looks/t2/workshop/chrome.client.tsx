@@ -142,7 +142,7 @@ export function WorkshopFooter({ props, ctx }: LookFooterProps) {
               </a>
             )}
             {f.phone && (
-              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-surface/10 px-4 font-bk-display text-[17px] font-black lg:min-h-16 lg:px-5 lg:text-[19px]">
+              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap bg-bk-surface/10 px-4 font-bk-display text-[17px] font-black [word-spacing:.18em] lg:min-h-16 lg:px-5 lg:text-[19px]">
                 <bdi>{f.phone.text}</bdi>
                 <T2Icon name="phone" />
               </a>

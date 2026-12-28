@@ -5,23 +5,33 @@ import type { LocaleCode } from "@scheniders/shared";
 import { nameWidth } from "../../../helpers/name-width";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
+import { motionSpeed } from "../../../helpers/motion-speed";
 import { cn } from "../../../helpers/utils";
 import { T2Icon } from "../icons";
 import { flow, t2String, type Spec } from "../kit";
 import { isCutOut, Pic } from "../pic";
-import { areRivals, bothAmounts } from "./rivals";
+import { areRivals, bothAmounts, type Rival } from "./rivals";
 
-export interface Contender {
+export interface Contender extends Rival {
   id: string;
   name: string;
   image: string;
   href: string;
   amount: string;
   currency: string;
-  specs: Spec[];
+}
+
+/** A category with products to compare, and the two it opens on. */
+export interface Kind {
+  id: string;
+  name: string;
+  two: [string, string];
 }
 
 type Side = 0 | 1;
+
+/** In ems: a name wider than this takes two lines under its photo on a phone. */
+const ONE_LINE = 10;
 
 /** How long each side's bar runs, in percent of the larger amount. */
 function barWidths(a: Spec | undefined, b: Spec | undefined): number[] | null {
@@ -32,15 +42,21 @@ function barWidths(a: Spec | undefined, b: Spec | undefined): number[] | null {
 export function SpecCompareClient({
   contenders,
   start,
+  kinds,
   anyTwo,
+  firstStays,
   heading,
   sub,
   locale,
 }: {
   contenders: Contender[];
   start: [string, string];
+  /** What the shop has several of: phones, headsets. */
+  kinds: Kind[];
   /** The merchant chose the products: every one of them can stand against any other. */
   anyTwo: boolean;
+  /** The first one is what the page is about: only the other changes. */
+  firstStays: boolean;
   heading: string;
   sub: string;
   locale: LocaleCode;
@@ -49,10 +65,14 @@ export function SpecCompareClient({
   const find = (id: string) => contenders.find((c) => c.id === id) ?? contenders[0];
   const pair: [Contender, Contender] = [find(ids[0]), find(ids[1])];
 
-  /** What can stand on one side: products that say something about the other side's. */
+  // The buttons stay where they are under the finger, whatever name comes next.
+  const roomForTwo = contenders.some((c) => nameWidth(c.name) > ONE_LINE);
+
+  /** What can stand on one side: the other side's own kind. */
   const choices = (side: Side) => {
+    if (firstStays && side === 0) return [];
     const other = pair[side === 0 ? 1 : 0];
-    return contenders.filter((c) => c.id !== other.id && (anyTwo || c.id === ids[side] || areRivals(c.specs, other.specs)));
+    return contenders.filter((c) => c.id !== other.id && (anyTwo || c.id === ids[side] || areRivals(c, other)));
   };
   const step = (side: Side) => {
     const list = choices(side);
@@ -78,11 +98,36 @@ export function SpecCompareClient({
           <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[34px] font-bold leading-[1.25] lg:text-[84px]">
             {heading}
           </h2>
-          {sub && (
-            <p data-i18n-field="subheading_i18n" className="mt-1 font-bk-body text-[15px] text-bk-ink-soft lg:text-[22px] lg:text-bk-surface">
-              {sub}
-            </p>
-          )}
+          <div>
+            {sub && (
+              <p data-i18n-field="subheading_i18n" className="mt-1 font-bk-body text-[15px] text-bk-ink-soft lg:text-[22px] lg:text-bk-surface">
+                {sub}
+              </p>
+            )}
+            {kinds.length > 1 && (
+              <div className="-mx-5 mt-4 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:mt-8 lg:flex-wrap lg:gap-2 lg:px-0">
+                {kinds.map((k) => (
+                  <button
+                    key={k.id}
+                    type="button"
+                    aria-pressed={pair[0].kind === k.id}
+                    onClick={(e) => {
+                      setIds(k.two);
+                      e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: motionSpeed() ? "smooth" : "auto" });
+                    }}
+                    className={cn(
+                      "min-h-11 shrink-0 whitespace-nowrap rounded-full px-5 font-bk-body text-[15px] font-semibold transition-colors duration-bk-fast motion-reduce:transition-none lg:min-h-[52px] lg:px-7 lg:text-[18px]",
+                      pair[0].kind === k.id
+                        ? "bg-bk-ink text-bk-surface lg:bg-[color:var(--bk-button-on-ink)] lg:text-[color:var(--bk-words-on-ink-button)]"
+                        : "bg-bk-surface text-bk-ink lg:bg-bk-surface/10 lg:text-bk-surface",
+                    )}
+                  >
+                    {k.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <div className="lg:p-8">
           <div className="grid grid-cols-2">
@@ -94,7 +139,7 @@ export function SpecCompareClient({
                     <span key={c.id} className="relative block aspect-square overflow-hidden rounded-[20px] motion-safe:animate-[volt-in_.45s_cubic-bezier(.2,.8,.2,1)_both] lg:aspect-[4/3]">
                       <Pic src={c.image} alt="" sizes="(max-width:1024px) 45vw, 28vw" className={cn(isCutOut(c.image) && "p-1")} />
                     </span>
-                    <span className="mt-3 line-clamp-2 text-balance font-bk-body text-[14px] font-medium leading-[1.5] lg:text-base">{c.name}</span>
+                    <span className={cn("mt-3 line-clamp-2 text-balance font-bk-body text-[14px] font-medium leading-[1.5] lg:text-base", roomForTwo && "min-h-[3em]")}>{c.name}</span>
                   </StoreLink>
                   <div className="mt-1 flex min-h-11 items-center gap-1">
                     <p className="min-w-0 flex-1 [container-type:inline-size]">

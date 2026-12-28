@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreLink } from "../../../helpers/store-context";
 import { readsRtl } from "../../../helpers/reading";
@@ -40,6 +40,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
   const [space, setSpace] = useState(Math.min(most, Math.ceil(items[0].width) + 4));
   const [picked, setPicked] = useState<string | null>(null);
   const [sharp, setSharp] = useState<string | undefined>(items[0].id);
+  const rowRef = useRef<HTMLUListElement | null>(null);
   const say = (k: keyof typeof TEXT) => TEXT[k][locale] ?? TEXT[k].ar;
   const fits = items.filter((i) => i.width <= space);
   const shown = fits.find((i) => i.id === picked) ?? fits[0];
@@ -82,6 +83,8 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
             onChange={(e) => {
               setSpace(Number(e.target.value));
               setPicked(null);
+              // The one that stands there now is the first of the row.
+              if (rowRef.current) rowRef.current.scrollLeft = 0;
             }}
             className="en-range h-12 w-full cursor-pointer"
             style={{ ["--at" as string]: `${((space - least) / (most - least)) * 100}%`, ["--to" as string]: readsRtl(locale) ? "left" : "right" }}
@@ -114,7 +117,7 @@ export function FitFinderClient({ items, locale, heading, sub }: { items: FitIte
       <div className="bg-bk-surface py-6 lg:row-start-3 lg:bg-transparent lg:px-6 lg:pt-3">
         {shown ? (
           <>
-            <ul className="flex gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:px-0">
+            <ul ref={rowRef} className="flex gap-2.5 overflow-x-auto px-4 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:px-0">
               {fits.map((i) => (
                 <li key={i.id} className="shrink-0">
                   <button

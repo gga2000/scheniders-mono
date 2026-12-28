@@ -1,6 +1,7 @@
 // Workshop's page-wide skin: the pegboard, its steel hooks, the tape measure
 // and the warning stripes.
 
+import { foldsOver, UNFOLD } from "../fold";
 import { FILLS_BOX } from "../kit";
 import { CUT_OUT, FOOT_UNDER_PROMISES, keepsShape, PRODUCT_PAGE_CSS, STAGE_CROP, STAGE_PHOTO } from "../page-skin";
 import { evenWallCss, moreTileCss, ON_PHONE } from "../wall";
@@ -65,23 +66,15 @@ export const WORKSHOP_PARTS = `
 .ws-buy{--put:48px;--most:22px}
 .ws-put,.ws-put>*{height:var(--put)}
 .ws-put>*{width:var(--put)}
-.ws-price{font-size:min(var(--most),calc((100cqi - 6px - 11px*var(--unit))/var(--ems)))}
-.ws-put>.ws-step{position:absolute;bottom:0;inset-inline-end:0;z-index:10;width:100%;overflow:hidden}
-.ws-step>button{width:var(--put);transition:opacity .18s}
-.ws-put>.ws-step[data-folded]{width:var(--put);justify-content:center}
-.ws-step[data-folded]>button{width:0;opacity:0;visibility:hidden}
-.ws-step[data-folded]>[data-unfold]{display:block;width:var(--put);opacity:1;visibility:visible}
-.ws-buy:has(.ws-step:not([data-folded]))>.ws-cost{opacity:0}
+.ws-price{font-size:min(var(--most),calc((100cqi - 12px - 11px*var(--unit))/var(--ems)))}
+${foldsOver({ steps: ".ws-put>.ws-step", row: ".ws-buy", price: ".ws-cost", count: "var(--put)" })}
 @media (min-width:1024px){.ws-buy{--put:60px;--most:30px}}
 /* A shop's own photo: printed on paper and hung, never laid bare on the board. */
 .ws-print{background:color-mix(in srgb,var(--bk-surface-alt) 30%,white);box-shadow:0 1px 1px rgb(0 0 0/.22),0 14px 20px -12px rgb(0 0 0/.5)}
 @keyframes ws-swing{0%{transform:rotate(var(--sw,8deg))}30%{transform:rotate(calc(var(--sw,8deg)*-.55))}60%{transform:rotate(calc(var(--sw,8deg)*.25))}82%{transform:rotate(calc(var(--sw,8deg)*-.1))}}
 @keyframes ws-run{to{transform:translateX(calc(var(--way)*var(--run)))}}
-@keyframes ws-unfold{from{width:var(--put)}}
+${UNFOLD}
 @media (prefers-reduced-motion:no-preference){
-.ws-cost{transition:opacity .16s}
-.ws-put>.ws-step{transition:width .3s cubic-bezier(.2,.8,.2,1)}
-.ws-put>.ws-step:not([data-folded]){animation:ws-unfold .3s cubic-bezier(.2,.8,.2,1)}
 .group:hover .ws-print{transform-origin:50% 0;animation:ws-swing 1.1s ease-out}
 .group .ws-cut{transition:transform .32s cubic-bezier(.2,.9,.25,1)}
 .group:hover .ws-cut{transform:translateY(-1.5%) scale(1.035)}

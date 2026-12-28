@@ -145,7 +145,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
               </a>
             )}
             {f.phone && (
-              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap rounded-2xl border-2 border-current px-3.5 font-bk-display text-[17px] font-extrabold tabular-nums lg:min-h-16 lg:gap-8 lg:px-6 lg:text-[20px]">
+              <a href={f.phone.href} className="flex min-h-14 items-center justify-between gap-3 whitespace-nowrap rounded-2xl border-2 border-current px-3.5 font-bk-display text-[17px] font-extrabold tabular-nums [word-spacing:.12em] lg:min-h-16 lg:gap-8 lg:px-6 lg:text-[20px]">
                 <bdi>{f.phone.text}</bdi>
                 <T2Icon name="phone" />
               </a>

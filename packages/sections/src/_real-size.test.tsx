@@ -133,11 +133,15 @@ describe("the kitchen", () => {
   });
 
   it("offers what fits the space the shopper sets", () => {
-    draw(fit_finder, { products: [kettle, fridge, oven] });
+    const page = draw(fit_finder, { products: [kettle, fridge, oven] });
     expect(screen.getByRole("button", { name: "fridge" })).toBeTruthy();
+    const row = page.querySelector("ul") as HTMLElement;
+    row.scrollLeft = -120;
     fireEvent.change(screen.getByRole("slider"), { target: { value: "65" } });
     expect(screen.queryByRole("button", { name: "fridge" })).toBeNull();
     expect(screen.getByRole("button", { name: "oven" }).getAttribute("aria-pressed")).toBe("true");
+    // The row stands at its start, where the one in the kitchen is.
+    expect(row.scrollLeft).toBe(0);
   });
 
   it("has every piece standing there already, and asks for a large photo only once the slider rests", () => {
