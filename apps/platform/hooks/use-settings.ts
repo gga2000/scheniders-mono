@@ -40,6 +40,8 @@ interface SettingValues {
     staff_alert_numbers: Loose<{ enabled?: boolean; numbers?: unknown[] }>;
     /** Who delivers the shop's orders (hooks/use-dispatch-courier.ts); set on the guide's courier stop and the ship dialog. */
     dispatch: Loose<{ courier?: "prime" | "other" }>;
+    /** Orders typed by hand (hooks/use-adds-delivery.ts); switched in the New order window and in Settings > Delivery fees. */
+    typed_orders: Loose<{ add_delivery?: boolean }>;
     /**
      * The shop's automatic WhatsApp (lib/whatsapp-dispatcher, cron/auto-follow-up),
      * read with its defaults; the order card's WhatsApp strip says from it when
@@ -67,6 +69,7 @@ const SETTING_SCHEMAS: { [K in keyof SettingValues]: z.ZodType<SettingValues[K]>
         .catch({}),
     staff_alert_numbers: z.looseObject({ enabled: flag, numbers: z.array(z.unknown()).optional().catch(undefined) }).catch({}),
     dispatch: z.looseObject({ courier: z.enum(["prime", "other"]).optional().catch(undefined) }).catch({}),
+    typed_orders: z.looseObject({ add_delivery: flag }).catch({}),
     whatsapp_auto_send: z.unknown().transform(parseAutoSendSettings),
 };
 export type SettingValue<K extends keyof SettingValues> = SettingValues[K];

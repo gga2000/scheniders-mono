@@ -56,5 +56,5 @@ export function useBuy(product: Product | undefined, quantity = 1) {
     return true;
   };
 
-  return { chosen, unitPrice, soldOut, needsVariant, add };
+  return { chosen, basePrice, unitPrice, soldOut, needsVariant, add };
 }

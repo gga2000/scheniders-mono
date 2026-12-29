@@ -11,6 +11,7 @@ export const en: Record<string, string> = {
     "stepup.why.adminRevoke": "Before we take admin access away from someone, we need to check it's you.",
     "stepup.why.memberGoogleLink": "Before we make a Google sign-in link for a team member, we need to check it's you.",
     "stepup.why.accessApprove": "Before we let someone into a shop, we need to check it's you.",
+    "stepup.why.email": "Before we change your email, we need to check it's you.",
     "stepup.password": "Current password",
     "stepup.confirm": "Confirm",
     "stepup.checking": "Checking…",

@@ -95,7 +95,7 @@ function SystemEventPill({ event, t, memberMap }: {
 
     return (
         <div className="flex items-center justify-center px-4 py-1">
-            <span className="inline-flex items-center rounded-full bg-(--pastel-mint)/60 px-3 py-0.5 text-[11px] text-muted-foreground ring-1 ring-(--card-border)">
+            <span className="inline-flex items-center rounded-full bg-(--pastel-mint)/60 dark:bg-(--pastel-mint)/12 px-3 py-0.5 text-[11px] text-muted-foreground ring-1 ring-(--card-border)">
                 {text}
             </span>
         </div>

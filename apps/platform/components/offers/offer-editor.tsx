@@ -293,7 +293,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                                 className={cn(
                                                     "flex min-h-16 items-start gap-3 rounded-2xl border p-3 text-left disabled:cursor-default",
                                                     type === kind
-                                                        ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                        ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                                                         : "border-[var(--card-border)] text-foreground disabled:opacity-50",
                                                 )}
                                             >
@@ -399,7 +399,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                                     className={cn(
                                                         "min-h-9 rounded-full border px-3 text-sm font-semibold",
                                                         priceMode === mode
-                                                            ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                            ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                                                             : "border-[var(--card-border)] text-foreground",
                                                     )}
                                                 >
@@ -448,7 +448,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                                             className={cn(
                                                                 "min-h-10 rounded-full border px-4 text-sm font-semibold",
                                                                 windowMinutes === n
-                                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                                                                     : "border-[var(--card-border)] text-foreground",
                                                             )}
                                                         >
@@ -537,7 +537,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                             <aside className="flex flex-col gap-3">
                                 <Step n={3} title={t("offers.ed.step3")}>
                                     {type === "after" && (
-                                        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--card-border)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#EFFF00] [--pick-radius:12px]" role="radiogroup" data-slide-pick="">
+                                        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--card-border)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:var(--primary)] [--pick-radius:12px]" role="radiogroup" data-slide-pick="">
                                             {(["card", "story"] as const).map((l) => (
                                                 <button
                                                     key={l}
@@ -548,7 +548,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                                                     data-testid={`offers-look-${l}`}
                                                     className={cn(
                                                         "min-h-9 rounded-xl text-xs font-semibold",
-                                                        look === l ? "bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "text-foreground",
+                                                        look === l ? "bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "text-foreground",
                                                     )}
                                                 >
                                                     {t(`offers.card.look.${l}`)}
@@ -571,7 +571,7 @@ export function OfferEditor({ target, products, categories, allBumps, canSeeCost
                         </div>
 
                         {(showProblem && problemText) || refusal ? (
-                            <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B]" dir="auto">
+                            <p role="alert" className="rounded-2xl bg-[#E5243B]/10 px-4 py-3 text-left text-sm font-semibold text-[#E5243B] dark:text-red-400" dir="auto">
                                 {refusal ?? problemText}
                             </p>
                         ) : null}
@@ -675,12 +675,12 @@ function ChosenProduct({ product, canSeeCost, onChange, testId }: { product: Off
                 </button>
             </div>
             {hidden && (
-                <p className="text-left text-xs font-semibold text-[#E5243B]" dir="auto">
+                <p className="text-left text-xs font-semibold text-[#E5243B] dark:text-red-400" dir="auto">
                     {t(`offers.hidden.${hidden}`)}
                 </p>
             )}
             {canSeeCost && !(product.cost != null && product.cost > 0) && (
-                <p className="flex flex-wrap items-center gap-2 text-left text-xs text-[#B45309]" dir="auto">
+                <p className="flex flex-wrap items-center gap-2 text-left text-xs text-[#B45309] dark:text-amber-400" dir="auto">
                     {t("offers.ed.noCost")}
                     <Link href={`/products/${product.id}/edit`} className="inline-flex items-center gap-0.5 font-semibold underline underline-offset-4">
                         {t("offers.ed.openProduct")}
@@ -698,7 +698,7 @@ function MoneyLine({ product, unitPrice, canSeeCost }: { product: OfferProduct |
     if (!canSeeCost || !product || unitPrice === null || !(product.cost != null && product.cost > 0)) return null;
     const lose = lossPerUnit(unitPrice, product.cost) ?? 0;
     return (
-        <p className={cn("text-left text-xs font-semibold", lose > 0 ? "text-[#E5243B]" : "text-[#0E9F6E]")} dir="auto" data-testid="offers-money-line">
+        <p className={cn("text-left text-xs font-semibold", lose > 0 ? "text-[#E5243B] dark:text-red-400" : "text-[#0E9F6E] dark:text-emerald-400")} dir="auto" data-testid="offers-money-line">
             {t("offers.ed.cost", { cost: formatIQD(product.cost) })}
             {" · "}
             {lose > 0
@@ -736,7 +736,7 @@ function Chips<T extends string>({
                     className={cn(
                         "min-h-9 rounded-full border px-3 text-sm font-semibold",
                         value === o
-                            ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                            ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                             : "border-[var(--card-border)] text-foreground",
                     )}
                 >

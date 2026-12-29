@@ -22,10 +22,10 @@ import { WinBackWaiting } from "./win-back-waiting";
 export function WinBackPage() {
     const { t } = useLanguage();
     return (
-        <div className={cn(balooArabic.variable, balooDigits.variable, "bidi-text flex flex-col gap-5 p-6 md:p-8")}>
+        <div className={cn(balooArabic.variable, balooDigits.variable, "bidi-text flex flex-col gap-5 p-6 max-md:px-4 max-md:pt-1 md:p-8")}>
             <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
                 <div className="min-w-0 flex-1 basis-80">
-                    <h1 className={cn("text-[34px] font-bold leading-tight text-foreground", DISPLAY)}>{t("winBack.title")}</h1>
+                    <h1 className={cn("text-[34px] font-bold leading-tight text-foreground max-md:hidden", DISPLAY)}>{t("winBack.title")}</h1>
                     <p className="mt-1 max-w-[70ch] text-sm text-muted">{t("winBack.sub")}</p>
                 </div>
                 <WinBackStops />

@@ -21,6 +21,7 @@ import type {
   PieceSize,
   GiftOccasionId,
   ProductReview,
+  RichBlock,
   ShownClip,
   StoreConfigV2,
   LiveOffers,
@@ -87,6 +88,9 @@ export interface Product extends BaseProduct {
   images?: string[];
   /** Short marketing line (per-product promo notice on the funnel PDP). */
   short_description?: string | null;
+  /** `description` as the merchant shaped it: headings, lists, bold words
+   *  (helpers/rich-text). PDP only; absent = plain words. */
+  description_rich?: RichBlock[];
   /** Merchant-entered public identity (products.brand / display_name /
    *  size_ml). Null = not shown; never derived from the marketing name. */
   brand?: string | null;

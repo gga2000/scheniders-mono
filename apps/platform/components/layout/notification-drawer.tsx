@@ -16,12 +16,12 @@ import { useOpenNotification } from "@/hooks/use-open-notification";
 import { useDebounce } from "@/hooks/use-debounce";
 import { buildFeedSections, firstUnreadBoundary } from "@/lib/notification-feed-sections";
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/notification-kinds";
-import { isSystemActor } from "@/lib/order-format-utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
 import { FinancialValue } from "@/components/ui/financial-value";
 import { NotificationFeedList } from "./notification-feed-list";
 import { NotificationNeedsStrip } from "./notification-needs-strip";
+import { useNotificationWords } from "./notification-words";
 import { cn } from "@/lib/utils";
 import { ReadFailed } from "@/components/ui/read-failed";
 
@@ -47,6 +47,7 @@ export interface NotificationDrawerProps {
 export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: NotificationDrawerProps) {
     const { t } = useLanguage();
     const { canReveal } = useFinancialVisibility();
+    const { person } = useNotificationWords();
     const [kind, setKind] = useState<DrawerKind>(initialKind);
     const [actor, setActor] = useState<string | null>(null);
     const [range, setRange] = useState<Range>("7");
@@ -83,12 +84,6 @@ export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: 
         (k) => k === kind || k === "attention" || ((kinds?.[k].total ?? 0) > 0 && (k !== "money" || canReveal)),
     );
     const newOrdersAmount = kinds?.new_orders.amount ?? null;
-
-    const actorLabel = (name: string) => {
-        if (name === "Prime") return t("prime.page.title");
-        if (name === "Automation" || isSystemActor(name)) return t("notifications.actorAutomation", "Automation");
-        return name;
-    };
 
     const narrowed = kind !== "all" || actor !== null || search.trim() !== "" || unreadOnly;
     const showStrip = (kind === "all" || kind === "attention") && actor === null && search.trim() === "";
@@ -228,7 +223,7 @@ export function NotificationDrawer({ open, onOpenChange, initialKind = "all" }: 
                                             data-rail-actor={a.name}
                                             className={railButton(actor === a.name)}
                                         >
-                                            <span className="truncate">{actorLabel(a.name)}</span>
+                                            <span className="truncate">{person(a.name)}</span>
                                             <span className="tabular-nums text-xs opacity-60">{a.total}</span>
                                         </button>
                                     ))}

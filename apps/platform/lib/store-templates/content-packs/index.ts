@@ -80,16 +80,17 @@ function zipItems<T extends Base>(existing: unknown, fresh: T[]): Base[] {
  * another, and a fixed icon per slot put a truck beside the payment line.
  */
 export function trustIcon(label: I18nString): string {
-    const en = (label.en ?? "").toLowerCase();
+    // Packs write English; a merchant's own promise may be Arabic alone.
+    const words = (label.en?.trim() || label.ar || "").toLowerCase();
     // Cash first: "cash on delivery" is about paying, not the courier.
-    if (/cash|pay after|pay on/.test(en)) return "payments";
-    if (/deliver|same.day/.test(en)) return "local_shipping";
-    if (/whatsapp|reply|answer|\bask\b/.test(en)) return "chat";
-    if (/track/.test(en)) return "location_on";
-    if (/check|try|open|inspect/.test(en)) return "fact_check";
+    if (/cash|pay after|pay on|دفع|كاش/.test(words)) return "payments";
+    if (/deliver|same.day|توصيل|يوصل/.test(words)) return "local_shipping";
+    if (/whatsapp|reply|answer|\bask\b|واتساب|اسأل/.test(words)) return "chat";
+    if (/track|تتبع/.test(words)) return "location_on";
+    if (/check|try|open|inspect|افتح|افحص|جرّب|جرب/.test(words)) return "fact_check";
     // A gift's card in the sender's words; the order confirmed with them.
-    if (/\bcard\b/.test(en)) return "edit_note";
-    if (/confirm/.test(en)) return "verified_user";
+    if (/\bcard\b/.test(words)) return "edit_note";
+    if (/confirm/.test(words)) return "verified_user";
     return "verified";
 }
 
@@ -220,6 +221,23 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 Object.assign(b, H.collections);
                 b.items = zipItems(b.items, pack.collections.map((c) => ({ title_i18n: c.title_i18n, sub_i18n: c.sub_i18n, cta_label_i18n: c.cta_label_i18n, href: `/categories/${c.slug}` })));
                 break;
+            case "bento_links":
+            case "enamel_hero":
+            case "job_picker":
+            case "pet_doors":
+            case "route_list":
+            case "setup_builder": {
+                // A look's doors open the categories of its own trade (a desk's
+                // parts, a toolbox's jobs), in the look's words. A shop that
+                // sells something else gets doors to its own categories: one to
+                // a category it does not have never opens.
+                const doors = Array.isArray(b.items) ? (b.items as Base[]) : [];
+                const own = new Set(pack.categories.map((c) => `/categories/${c.slug}`));
+                if (doors.every((d) => typeof d.href !== "string" || !d.href.startsWith("/categories/") || own.has(d.href))) break;
+                const icon = section.type === "job_picker" ? { job_icon: "none" } : {};
+                b.items = pack.categories.slice(0, doors.length).map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, ...icon }));
+                break;
+            }
             case "testimonials_carousel":
                 // Honesty: no invented reviews. Empty → the section renders nothing.
                 b.items = pack.testimonials.map((t) => ({ author_name: t.name_i18n.ar ?? t.name_i18n.en ?? "", author_city: "", avatar_url: undefined, rating: 5, quote_i18n: t.quote_i18n, verified: true }));

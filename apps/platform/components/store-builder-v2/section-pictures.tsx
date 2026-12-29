@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { LocaleCode, PageId, SectionInstance } from "@scheniders/shared";
 import { SECTIONS_MANIFEST } from "@/lib/sections-manifest";
 import { buildPreviewUrl, originOf } from "@/lib/editor-shell-utils";
+import { inStoreLook } from "@/lib/store-look";
 import type { StorePreviewSource } from "./setting-customer-view";
 
 /** The page's width: a phone, so sizes taken from the screen's width fit. */
@@ -45,7 +46,7 @@ const painted = (edge: number): number => {
 
 /** Where the pictures go: on the very pixels inside each card's own lines, or
  *  a line of the drawing underneath would show beside them. */
-function readSpots(root: HTMLElement, page_id: PageId): Spot[] {
+function readSpots(root: HTMLElement, page_id: PageId, look_id: string | undefined): Spot[] {
     const at = root.getBoundingClientRect();
     const origin = { left: painted(at.left), top: painted(at.top) };
     return Array.from(root.querySelectorAll<HTMLElement>("[data-section-picture-of]")).flatMap((el) => {
@@ -62,7 +63,10 @@ function readSpots(root: HTMLElement, page_id: PageId): Spot[] {
         return [
             {
                 id,
-                section: { id: `picture-${id}`, type, enabled: true, base: entry.defaultProps as Record<string, unknown> },
+                section: inStoreLook(
+                    { id: `picture-${id}`, type, enabled: true, base: entry.defaultProps as Record<string, unknown> },
+                    look_id,
+                ),
                 page: entry.valid_on.includes(page_id) ? page_id : entry.valid_on[0],
                 x,
                 y,
@@ -79,6 +83,7 @@ export function SectionPictures({
     source,
     locale,
     page_id,
+    look_id,
     watch,
     children,
 }: {
@@ -87,6 +92,8 @@ export function SectionPictures({
     locale: LocaleCode;
     /** The page being edited. */
     page_id: PageId;
+    /** The look the store wears: a section takes it once added. */
+    look_id?: string;
     /** Changes whenever the cards shown do. */
     watch: unknown;
     children: ReactNode;
@@ -135,7 +142,7 @@ export function SectionPictures({
     useEffect(() => {
         const el = root.current;
         if (!ready || !el || box.w === 0) return;
-        const items = readSpots(el, page_id).map((s) => ({
+        const items = readSpots(el, page_id, look_id).map((s) => ({
             ...s,
             x: s.x / scale,
             y: s.y / scale,
@@ -144,7 +151,7 @@ export function SectionPictures({
             r: s.r / scale,
         }));
         frame.current?.contentWindow?.postMessage({ source: "schn-editor", type: "section_pictures", items }, origin);
-    }, [ready, listening, box, scale, page_id, watch, origin]);
+    }, [ready, listening, box, scale, page_id, look_id, watch, origin]);
 
     return (
         <div ref={root} className="relative">

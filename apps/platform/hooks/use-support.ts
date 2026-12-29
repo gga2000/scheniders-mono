@@ -67,6 +67,21 @@ export function useSupportThread(live: boolean, enabled = true) {
     });
 }
 
+/**
+ * Our support WhatsApp, naming the shop, for a button on another page. Read
+ * once and never polled. Null until it is read, and when staff keep no number.
+ */
+export function useSupportWhatsApp(): string | null {
+    const { user, tenantId } = useAuth();
+    const { data } = useQuery({
+        ...threadQuery(tenantId),
+        enabled: Boolean(user && tenantId),
+        staleTime: Infinity,
+        select: (thread) => thread.whatsapp,
+    });
+    return data ?? null;
+}
+
 /** Send a message, answer "did this solve it?", or ask for a call. The reply is the fresh thread. */
 export function useSupportAction() {
     const { tenantId } = useAuth();

@@ -2,10 +2,11 @@
 // Section — car_picker
 // =====================================================================
 // Open sky, a car, one very large line, and a number plate the shopper
-// writes their own car on. The plate starts a WhatsApp message to the shop
-// that already names the car, or searches the shop for it, and the product
-// pages remember it (car_check). Nothing here says that a part fits. With no
-// photo of a road, the first product stands beside the line on a card.
+// writes their own car on. The products whose cars the merchant wrote answer
+// it with what fits; with none, it starts a WhatsApp message to the shop that
+// already names the car, or searches the shop for it. The cards and product
+// pages remember it (car-badge, car_check). With no photo of a road, the
+// first product stands beside the line on a card.
 // =====================================================================
 
 import { z } from "zod";
@@ -13,20 +14,23 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { cardName } from "../../../helpers/product-name";
 import { cn } from "../../../helpers/utils";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { LIVERY_ID } from "../ids";
-import { flow, showable, starterPhoto } from "../kit";
-import { Pic } from "../pic";
-import { CarPlate } from "./car.lazy";
+import { flow, productHref, showable, starterPhoto } from "../kit";
 import { Paint } from "../paint";
+import { Pic } from "../pic";
+import type { FitProduct } from "./car.client";
+import { CarHome } from "./car.lazy";
 import { LIVERY_PARTS } from "./css";
+import { carFitLine } from "./fits";
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
   image_url: z.string().describe("image"),
   cta_label_i18n: i18nStringOptional,
-  /** Cars offered while the shopper types. */
+  /** Cars offered under the plate before the ones on the products and the common ones. */
   cars: z.array(z.string()).max(60),
   show_search: z.boolean(),
 });
@@ -48,6 +52,10 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
   const product = road ? null : showable(ctx.products)[0]?.image_url;
   const headline = resolveI18n(props.headline_i18n, locale).trim();
   const wa = resolveTenantWhatsapp(ctx.tenant);
+  const fitting = showable(ctx.products).flatMap((p): FitProduct[] => {
+    const cars = carFitLine(p);
+    return cars && p.image_url ? [{ id: p.id, name: cardName(p), href: productHref(p), image_url: p.image_url, price: p.price, cars }] : [];
+  });
   return (
     <section className={cn("relative -mt-16 overflow-hidden bg-bk-surface lg:-mt-20", flow(locale))}>
       <Paint look="livery" css={LIVERY_PARTS} />
@@ -74,15 +82,14 @@ function CarPicker({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         )}
       </div>
       <div className="relative mx-auto -mt-16 max-w-[96rem] px-4 pb-2 lg:-mt-24 lg:px-10">
-        <div className="lg:ml-auto lg:max-w-3xl">
-        <CarPlate
-          cars={props.cars}
+        <CarHome
+          products={fitting}
+          cars={props.cars.filter((c) => c.trim())}
           locale={locale}
           whatsapp={wa ? `https://wa.me/${whatsappDigits(wa)}` : null}
           cta={resolveI18n(props.cta_label_i18n, locale).trim() || resolveI18n(defaultProps.cta_label_i18n, locale)}
           search={props.show_search}
         />
-        </div>
       </div>
     </section>
   );
@@ -93,14 +100,17 @@ const definition: SectionDefinition<Props> = {
   category: "hero",
   name: { en: "Which car do you have", ar: "شنو سيارتك" },
   description: {
-    en: "The shopper writes their car on a number plate, then asks you on WhatsApp or searches the shop.",
-    ar: "الزبون يكتب سيارته على رقم، وبعدها يسألك على واتساب أو يدوّر بالمتجر.",
+    en: "The shopper writes their car on a number plate and sees the products you wrote it on. With none, they ask you on WhatsApp.",
+    ar: "الزبون يكتب سيارته على رقم، وتطلعله المنتجات اللي كاتبها عليها. وإذا ماكو، يسألك على واتساب.",
   },
   thumbnail: "/sections/car_picker.svg",
   valid_on: ["home"],
   schema,
   defaultProps,
   render: CarPicker,
+  needsProductAttributes: true,
+  // What fits is looked for in the whole shop, not in its first few products.
+  needsFullCatalogue: true,
 };
 
 registerSection(definition);

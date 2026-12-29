@@ -6,4 +6,4 @@
 // .client module itself (vitest alias).
 import dynamic from "next/dynamic";
 
-export const SearchResultsGridRender = dynamic(() => import("./search_results_grid.client").then((m) => m.SearchResultsGridRender));
+export const SearchResultsGridClient = dynamic(() => import("./search_results_grid.client").then((m) => m.SearchResultsGridClient));

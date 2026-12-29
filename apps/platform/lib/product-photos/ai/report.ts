@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { clearFailure, reportFailureOnce } from "@/lib/prime/report-on-change";
 
 /** The steps that run after the phone got its answer, when nobody hears an error. */
-type Step = "make" | "write-down" | "delete";
+type Step = "make" | "write-down" | "tell" | "delete";
 const keyOf = (step: Step) => `product-photo-${step}`;
 
 /**

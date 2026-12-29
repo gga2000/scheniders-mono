@@ -18,6 +18,7 @@ import {
     useQueryClient,
     type InfiniteData,
 } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
@@ -28,6 +29,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useNotificationChime } from "@/hooks/use-notification-chime";
 import { countBellUnread, FEED_PAGE_SIZE } from "@/lib/notification-feed-sections";
 import { isNotificationKind, notificationKind, type NotificationKind } from "@/lib/notification-kinds";
+import { PHOTOS_READY, READY_PHOTOS_PATH } from "@/lib/product-photos/links";
 import { parseOrderEdit, type OrderEdit } from "@/lib/order-edit";
 
 export type NotificationCategory =
@@ -236,6 +238,7 @@ export function useNotificationFeed(
     const { user, profile, tenantId } = useAuth();
     const { t, language } = useLanguage();
     const queryClient = useQueryClient();
+    const router = useRouter();
     const userId = user?.id;
     const asked: FeedQuery = typeof query === "string" ? { filter: query } : query;
     const feedQuery: Required<FeedQuery> = {
@@ -415,6 +418,16 @@ export function useNotificationFeed(
                         });
                     }
 
+                    // He asked for them and went on with something else. The photo page shows them by itself.
+                    if (row.type === PHOTOS_READY && soundRef.current && !window.location.pathname.startsWith("/products/photos")) {
+                        toast.success(t("photos.told.title"), {
+                            description: typeof row.entity_label === "string" ? row.entity_label : undefined,
+                            duration: 12_000,
+                            action: { label: t("photos.told.open"), onClick: () => router.push(READY_PHOTOS_PATH) },
+                        });
+                        return;
+                    }
+
                     if (row.priority !== "urgent" || isOwnAction) return;
                     toast.warning(
                         t("notifications.urgentToast", "Something needs attention"),
@@ -432,7 +445,7 @@ export function useNotificationFeed(
         return () => {
             void supabase.removeChannel(channel);
         };
-    }, [userId, tenantId, instanceId, invalidateAll, invalidateUnread, chime, t]);
+    }, [userId, tenantId, instanceId, invalidateAll, invalidateUnread, chime, t, router]);
 
     /**
      * Acting on a row edits the loaded pages in place. Refetching instead would

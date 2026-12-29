@@ -22,7 +22,7 @@ export function GiftToggle({ value, onChange, collectsCash, className }: GiftTog
                 aria-pressed={value}
                 onClick={() => onChange(!value)}
                 className={cn(
-                    "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all",
+                    "flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all max-md:min-h-11 max-md:gap-1.5 max-md:rounded-[14px] max-md:px-4 max-md:text-[15px] max-md:[&_svg]:h-4 max-md:[&_svg]:w-4",
                     value
                         ? "bg-pink-50 border-pink-300 text-pink-800 dark:bg-pink-400/15 dark:text-pink-200"
                         : "bg-white border-[var(--card-border)] text-muted hover:bg-gray-50 dark:bg-transparent dark:hover:bg-white/5",
@@ -32,7 +32,7 @@ export function GiftToggle({ value, onChange, collectsCash, className }: GiftTog
                 {t("orders.gift.label")}
             </button>
             {value && collectsCash && (
-                <span className="text-[11px] text-amber-700 dark:text-amber-300">{t("orders.gift.codHint")}</span>
+                <span className="text-[11px] text-amber-700 dark:text-amber-300 max-md:text-[14px]">{t("orders.gift.codHint")}</span>
             )}
         </div>
     );

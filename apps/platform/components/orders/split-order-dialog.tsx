@@ -147,7 +147,7 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                                 </picture>
                                             )}
                                             <div>
-                                                <p className="font-medium text-sm text-gray-900">{orderItemLabel(item)}</p>
+                                                <p className="font-medium text-sm text-gray-900 dark:text-foreground">{orderItemLabel(item)}</p>
                                                 <p className="text-xs text-muted font-mono">
                                                     {formatIQD(item.price)} x {item.quantity}
                                                     {paidFor(item) !== null && (
@@ -208,7 +208,7 @@ export function SplitOrderDialog({ order, open, onClose, onConfirm }: SplitOrder
                                         <ArrowRightLeft className="w-4 h-4 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
                                         <div className="flex items-center gap-3 text-right">
                                             <div>
-                                                <p className="font-medium text-sm text-gray-900">{orderItemLabel(item)}</p>
+                                                <p className="font-medium text-sm text-gray-900 dark:text-foreground">{orderItemLabel(item)}</p>
                                                 <p className="text-xs text-muted font-mono">
                                                     {formatIQD(item.price)} x {item.quantity}
                                                     {paidFor(item) !== null && (

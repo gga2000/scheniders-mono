@@ -24,6 +24,7 @@ import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { formatIqdCompact } from "@scheniders/shared";
 import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
+import { MOTION } from "@scheniders/ui/motion";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 
 const WINDOWS: RevenueWindow[] = [7, 14, 30];
@@ -65,6 +66,8 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
     const days = history.allowed ? revenueWindowShown(range, pick) : 7;
     const setDays = (next: RevenueWindow) => onPick({ range, days: next });
     const [picked, setPicked] = useState<RevenueMeasure>("revenue");
+    // The day under the mouse on the hill: the big number says that day's.
+    const [pointed, setPointed] = useState<number | null>(null);
     const moneyOn = revealed && canReveal;
     const measure: RevenueMeasure = moneyOn ? picked : "orders";
     const locale = language === "ar" ? "ar" : "en";
@@ -73,6 +76,8 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
         () => (facts.data ? revenueCardFigures(facts.data, days, measure, locale) : null),
         [facts.data, days, measure, locale],
     );
+
+    const looked = pointed === null ? undefined : fig?.series[pointed];
 
     // A read that failed is said on a plain card, in the words and colours of the other cards.
     const failed = facts.isError && !facts.data;
@@ -125,13 +130,16 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                     <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 font-(family-name:--font-fermi-digits) text-[56px] font-bold leading-none tabular-nums">
                         {/* The unit in the page's language, laid out its way: the number first in Arabic too. */}
                         <span dir={dir} className="inline-flex items-baseline gap-x-2.5">
-                            <RollingNumber from={0} value={fig.total} format={whole} />
+                            <RollingNumber from={0} value={looked?.value ?? fig.total} format={whole} duration={looked ? MOTION.spread : MOTION.roll} />
                             {measure === "revenue" && <span className="font-sans text-[13px] font-normal tracking-normal text-[var(--foreground-muted)]">{t("common.iqd")}</span>}
                         </span>
-                        <Delta pct={fig.deltaPct} className="self-center text-sm" />
+                        <Delta pct={fig.deltaPct} className={cn("self-center text-sm", looked && "invisible")} />
                     </div>
                     <p className="mt-2 text-[13px] tracking-[-0.01em] text-[var(--foreground-muted)]">
                         {/* In orders mode the line opens with its number; isolated, it reads from the right. */}
+                        {looked ? (
+                            <bdi data-testid="looked-day" className="font-semibold" style={{ color: HILL_TONES.red.mark }}>{looked.day}</bdi>
+                        ) : (
                         <bdi>
                         {measure === "revenue" ? (
                             <>
@@ -154,6 +162,7 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                         )}
                         {fig.deltaPct !== null && <>{" · "}{t("dashboard.bento.vsPrevious", { count: days })}</>}
                         </bdi>
+                        )}
                     </p>
                     {/* The hill runs to the card's edges and closes its bottom. */}
                     <div className="-mx-6 -mb-6 mt-1 min-h-[260px] flex-1">
@@ -161,6 +170,7 @@ export function RevenueCard({ range, pick, onPick }: { range: DateRangeKey; pick
                             points={points}
                             label={`${measure === "revenue" ? t("dashboard.bento.revenue") : t("dashboard.bento.orders")}, ${t("dashboard.bento.lastDays", { count: days })}`}
                             highlight={best}
+                            onPoint={setPointed}
                         />
                     </div>
                 </>

@@ -13,9 +13,10 @@ import { MIST_SKIN } from "./skin";
 
 // Over a sunny scene the bar has no ground of its own: cream words on the
 // wall, and round buttons. The bottle's label already says the shop's name,
-// so there it is left out. The home page's and the product page's sun comes
-// from the left in every language, so links that start there are dark. A
-// browser that cannot ask what the page holds keeps the plain bar.
+// so there it is left out, until the menu covers the bottle. The home page's
+// and the product page's sun comes from the left in every language, so links
+// that start there are dark. A browser that cannot ask what the page holds
+// keeps the plain bar.
 const OVER = "[data-store-root]:has([data-perfume-bottle],[data-product-stage=sunlit],[data-sun-top]) [data-mist-bar]";
 const SKIN = `${MIST_SKIN}
 [data-mist-bar]{position:relative;background:var(--bk-surface);color:var(--bk-ink)}
@@ -46,7 +47,7 @@ export function MistHeader(p: LookHeaderProps) {
         <Wordmark
           h={{ ...h, wordmark: name }}
           style={barFit(name)}
-          className="mist-name max-w-[56vw] text-[length:var(--bar)] font-black leading-none [direction:ltr] lg:max-w-[34vw] lg:text-[length:var(--bar-lg)]"
+          className={cn("mist-name max-w-[56vw] text-[length:var(--bar)] font-black leading-none [direction:ltr] lg:max-w-[34vw] lg:text-[length:var(--bar-lg)]", h.open && "!visible")}
           nameClassName="text-balance text-center"
         />
         <div className="flex items-center justify-end gap-2">

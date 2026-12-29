@@ -23,7 +23,7 @@ vi.mock("@/lib/env", () => ({ env: { QSTASH_CURRENT_SIGNING_KEY: "a", QSTASH_NEX
 vi.mock("@/lib/qstash-verify", () => ({ verifyQstashCallback: async () => { if (!H.signed) throw new Error("bad signature"); } }));
 vi.mock("@/lib/interakt", () => ({
     sendTemplateMessage: H.send,
-    nothingToCollect: (o: { payment_status?: string }) => o.payment_status === "paid",
+    nothingToDiscount: (o: { payment_status?: string; price: number }) => o.payment_status === "paid" || o.price <= 0,
     TEMPLATE_NAMES: { confirmation: "c", reminder: "r", discount: "d" },
 }));
 vi.mock("@/lib/follow-up-schedule", () => ({ scheduleFollowUpInWindow: H.schedule }));
@@ -119,9 +119,16 @@ describe("auto follow-up", () => {
             expect(H.send).not.toHaveBeenCalled();
         });
 
-    it("offers no discount on a paid order", async () => {
-        order({ contact_count: 2, payment_status: "paid" });
-        expect((await run("discount")).body).toMatchObject({ reason: "nothing_to_collect" });
+    it("sends nothing more to a number that gets no WhatsApp", async () => {
+        order({ needs_attention: true, attention_reasons: ["whatsapp_undeliverable"] });
+        expect((await run("reminder")).body).toMatchObject({ skipped: true, reason: "number_gets_no_whatsapp" });
+        expect(H.send).not.toHaveBeenCalled();
+        expect(find().contact_count).toBe(1);
+    });
+
+    it.each([["paid", { payment_status: "paid" }], ["free", { price: 0 }]])("offers no discount on a %s order", async (_name, values) => {
+        order({ contact_count: 2, ...values });
+        expect((await run("discount")).body).toMatchObject({ reason: "nothing_to_discount" });
         expect(H.send).not.toHaveBeenCalled();
     });
 

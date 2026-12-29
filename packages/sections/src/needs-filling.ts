@@ -15,6 +15,7 @@ export const NEEDS_FILLING: ReadonlySet<string> = new Set([
   "hero_color_block",
   "instagram_grid",
   "logo_strip",
+  "muscle_map",
   "numbers_stat_strip",
   "outfit_scene",
   "photo_ask",

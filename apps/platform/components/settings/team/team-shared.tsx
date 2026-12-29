@@ -75,7 +75,7 @@ export function formatActivityDescription(log: ActivityLogEntry, t: Translate): 
             };
         case "settings.update":
             return {
-                icon: <Settings className="w-4 h-4 text-slate-500" />,
+                icon: <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />,
                 title: t("team.log.updatedSettings"),
                 description: details?.updated_user ? t("team.log.userLine", { user: String(details.updated_user) }) : t("team.log.configChanged")
             };

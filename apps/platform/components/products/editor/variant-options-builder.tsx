@@ -92,6 +92,9 @@ const METADATA_INPUT =
 /** A size value's own outer size, in cm (read by pieceSizeFromMeta). */
 const SIZE_CM_FIELDS = ["width_cm", "depth_cm", "height_cm"] as const;
 
+/** The cm a size has so far, «60 × 68 × 180»: which sizes have their own shows without opening each. */
+const cmLine = (meta?: OptionValueMetadata) => SIZE_CM_FIELDS.flatMap((f) => meta?.[f] ?? []).join(" × ");
+
 /** An empty box clears the number; anything else must be a positive cm. */
 function cmValue(raw: string): number | undefined {
     const n = Number(raw);
@@ -164,18 +167,19 @@ function SortableValueChip({
     };
 
     const hexColor = metadata?.hex || "#cccccc";
+    const ownSize = optionType === "size" ? [metadata?.measurement, cmLine(metadata)].filter(Boolean).join(" · ") : "";
 
     return (
         <div
             ref={setNodeRef}
             style={style}
-            className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--pastel-blue)] text-blue-800 rounded-lg text-sm font-medium ${isDragging ? "shadow-lg opacity-90 z-50" : ""}`}
+            className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 max-md:min-h-11 max-md:gap-2.5 max-md:text-[16px] bg-[var(--pastel-blue)] text-blue-800 rounded-lg text-sm font-medium ${isDragging ? "shadow-lg opacity-90 z-50" : ""}`}
         >
             {/* Drag handle — visible on hover */}
             {!disabled && (
                 <button
                     type="button"
-                    className="opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none text-blue-500 hover:text-blue-700 -ml-1 transition-opacity dark:hover:text-blue-300"
+                    className="opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none text-blue-500 hover:text-blue-700 -ml-1 transition-opacity max-md:hidden"
                     {...attributes}
                     {...listeners}
                 >
@@ -196,12 +200,8 @@ function SortableValueChip({
 
             <span>{value}</span>
 
-            {/* Size measurement badge */}
-            {optionType === "size" && metadata?.measurement && (
-                <span className="text-[10px] text-blue-600 opacity-75 dark:text-blue-300">
-                    {metadata.measurement}
-                </span>
-            )}
+            {/* What this size measures */}
+            {ownSize && <span className="text-[11px] tabular-nums text-blue-700">{ownSize}</span>}
 
             {/* Material description tooltip indicator */}
             {optionType === "material" && metadata?.description && (
@@ -218,7 +218,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={onRemove}
-                    className="text-blue-600 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-300"
+                    className="text-blue-600 hover:text-blue-900 max-md:-m-2 max-md:p-2 max-md:[&_svg]:h-4 max-md:[&_svg]:w-4"
                 >
                     <X className="w-3 h-3" />
                 </button>
@@ -314,13 +314,14 @@ function SortableValueChip({
                 </div>
             )}
 
-            {/* Context click to edit metadata for size/material */}
+            {/* Always in sight: some stores draw each size to scale, and this ruler is the only way to its numbers. */}
             {optionType === "size" && !editingMeasurement && !disabled && (
                 <button
                     type="button"
                     onClick={() => setEditingMeasurement(true)}
-                    className="opacity-0 group-hover:opacity-100 text-blue-500 hover:text-blue-700 transition-opacity dark:hover:text-blue-300"
+                    className="text-blue-600 transition-colors hover:text-blue-900 max-md:-m-2 max-md:p-2 max-md:[&_svg]:h-4 max-md:[&_svg]:w-4"
                     title={t("products.variants.editMeasurement")}
+                    aria-label={`${t("products.variants.editMeasurement")}: ${value}`}
                 >
                     <Ruler className="w-3 h-3" />
                 </button>
@@ -329,7 +330,7 @@ function SortableValueChip({
                 <button
                     type="button"
                     onClick={() => setEditingDescription(true)}
-                    className="opacity-0 group-hover:opacity-100 text-blue-500 hover:text-blue-700 transition-opacity dark:hover:text-blue-300"
+                    className="opacity-0 group-hover:opacity-100 text-blue-500 hover:text-blue-700 transition-opacity"
                     title={t("products.variants.editDescription")}
                 >
                     <Info className="w-3 h-3" />
@@ -351,7 +352,8 @@ interface SortableOptionGroupProps {
     valueInput: string;
     onValueInputChange: (value: string) => void;
     onUpdateName: (name: string) => void;
-    onUpdateType: (type: VariantOptionType) => void;
+    /** `name`: what an unnamed option is called from now on, in the same change. */
+    onUpdateType: (type: VariantOptionType, name?: string) => void;
     onAddValue: (raw: string) => void;
     onRemoveValue: (valueIndex: number) => void;
     onReorderValues: (oldIndex: number, newIndex: number) => void;
@@ -424,11 +426,8 @@ function SortableOptionGroup({
     };
 
     const handleTypeSelect = (type: VariantOptionType) => {
-        onUpdateType(type);
-        const config = OPTION_TYPE_CONFIG[type];
-        if (config.namesOption && !option.name) {
-            onUpdateName(t(config.labelKey));
-        }
+        const { namesOption, labelKey } = OPTION_TYPE_CONFIG[type];
+        onUpdateType(type, namesOption && !option.name ? t(labelKey) : undefined);
         setTypeDropdownOpen(false);
     };
 
@@ -444,7 +443,7 @@ function SortableOptionGroup({
                 {!disabled && (
                     <button
                         type="button"
-                        className="mt-2 cursor-grab active:cursor-grabbing touch-none text-muted hover:text-foreground transition-colors"
+                        className="mt-2 cursor-grab active:cursor-grabbing touch-none text-muted hover:text-foreground transition-colors max-md:hidden"
                         {...attributes}
                         {...listeners}
                     >
@@ -452,7 +451,7 @@ function SortableOptionGroup({
                     </button>
                 )}
 
-                <div className="flex-1 space-y-3">
+                <div className="flex-1 space-y-3 max-md:min-w-0">
                     {/* Type selector + name input row */}
                     <div className="flex items-center gap-2">
                         {/* Option type dropdown */}
@@ -507,7 +506,7 @@ function SortableOptionGroup({
                                 t("products.variants.optionNamePlaceholder")
                             }
                             readOnly={disabled}
-                            className="flex-1 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                            className="flex-1 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)] max-md:min-w-0 max-md:text-[16px]"
                         />
                     </div>
 
@@ -557,12 +556,12 @@ function SortableOptionGroup({
                                                 placeholder={
                                                     t("products.variants.typeAndPress")
                                                 }
-                                                className="min-w-[140px] px-3 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
+                                                className="min-w-[140px] max-md:min-h-11 max-md:text-[16px] px-3 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground placeholder:text-[var(--foreground-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--pastel-yellow)]"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => onAddValue(valueInput)}
-                                                className="p-1.5 bg-[var(--pastel-mint)] text-teal-700 rounded-lg hover:bg-[var(--pastel-green)] transition-colors"
+                                                className="p-1.5 max-md:grid max-md:h-11 max-md:w-11 max-md:place-items-center bg-[var(--pastel-mint)] text-teal-700 rounded-lg hover:bg-[var(--pastel-green)] transition-colors"
                                                 title={t("products.variants.addValue")}
                                             >
                                                 <Plus className="w-3.5 h-3.5" />
@@ -580,7 +579,7 @@ function SortableOptionGroup({
                     <button
                         type="button"
                         onClick={onRemoveGroup}
-                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors mt-1 dark:hover:bg-rose-500/15"
+                        className="p-1.5 max-md:-m-2 max-md:p-3.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors mt-1 dark:hover:bg-rose-500/15"
                         title={t("products.variants.removeOption")}
                     >
                         <Trash2 className="w-4 h-4" />
@@ -682,9 +681,9 @@ export function VariantOptionsBuilder({
     );
 
     const updateOptionType = useCallback(
-        (index: number, option_type: VariantOptionType) => {
+        (index: number, option_type: VariantOptionType, name?: string) => {
             const updated = options.map((opt, i) =>
-                i === index ? { ...opt, option_type } : opt
+                i === index ? { ...opt, option_type, name: name ?? opt.name } : opt
             );
             onChange(updated);
         },
@@ -905,7 +904,7 @@ export function VariantOptionsBuilder({
                                             }))
                                         }
                                         onUpdateName={(name) => updateOptionName(index, name)}
-                                        onUpdateType={(type) => updateOptionType(index, type)}
+                                        onUpdateType={(type, name) => updateOptionType(index, type, name)}
                                         onAddValue={(raw) => addValue(index, raw)}
                                         onRemoveValue={(vi) => removeValue(index, vi)}
                                         onReorderValues={(oldI, newI) =>

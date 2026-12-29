@@ -322,7 +322,7 @@ describe("shopStatusLine in Arabic", () => {
       tone: "paying",
       label: "يدفع",
       sentence: "يدفع. هذا الشهر من الاثنين 19 تشرين الأول لـ الخميس 19 تشرين الثاني.",
-      next: "السحب الجاي 9,000 IQD يوم الخميس 19 تشرين الثاني.",
+      next: "السحب الجاي 9,000\u200E IQD يوم الخميس 19 تشرين الثاني.",
     });
   });
 
@@ -346,7 +346,7 @@ describe("the shop window's line, with the stop day read", () => {
   it("warns a shop that has the price today and will not on the day", () => {
     const later = { ...stop, walletNow: 9_500, short: 700 };
     expect(shopStatusLine(shop({ wallet: 9_500 }), now, "en", later).next).toContain("short by 700 IQD. It locks that day");
-    expect(shopStatusLine(shop({ wallet: 9_500 }), now, "ar", later).next).toContain("ناقصها 700 IQD");
+    expect(shopStatusLine(shop({ wallet: 9_500 }), now, "ar", later).next).toContain("ناقصها 700\u200E IQD");
     // The shop's own page has no pace and keeps its line.
     expect(shopStatusLine(shop({ wallet: 9_500 }), now).next).toBe("Next charge 9,000 IQD on Thu 19 Nov.");
   });

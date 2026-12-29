@@ -2,6 +2,7 @@
 // into lib/i18n-en.ts and lib/i18n-ar.ts like the other split dictionaries.
 
 export const en: Record<string, string> = {
+    "goals.whole": "Your goal",
     "goals.today": "Today's goal",
     "goals.left": "{count} orders to go",
     "goals.left.one": "1 order to go",
@@ -22,8 +23,11 @@ export const en: Record<string, string> = {
     "goals.part.sunset": "PM",
     "goals.part.evening": "PM",
 
-    "goals.rest.title": "Your goal is asleep",
-    "goals.rest.body": "It wakes by itself with the next order.",
+    "goals.rest.goal": "Your goal: {count} orders a day",
+    "goals.rest.goal.one": "Your goal: 1 order a day",
+    "goals.rest.body": "Asleep for now. It wakes by itself with the next order.",
+    "goals.rest.short": "Asleep until the next order",
+    "goals.rest.chart": "Orders of the last two weeks, day by day",
     "goals.rest.last": "Last order {count} days ago",
 
     "goals.ask": "What is your goal for a day?",
@@ -88,6 +92,9 @@ export const en: Record<string, string> = {
     "records.earlier": "The month before",
     "records.later": "The month after",
     "goals.mini": "Today's goal: {orders} of {goal}",
+    "goals.pill.day": "Today's goal: {goal}",
+    "goals.pill.month": "This month's goal: {goal}",
+    "goals.pill.ask": "Pick it and keep it in sight",
 
     "month.title": "This month's goal",
     "month.ask": "What is your goal for a month?",

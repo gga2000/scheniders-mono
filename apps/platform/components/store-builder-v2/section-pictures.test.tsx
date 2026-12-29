@@ -87,6 +87,20 @@ describe("SectionPictures", () => {
         ]);
     });
 
+    it("draws a section in the look the store wears, as it is once added", () => {
+        render(
+            <SectionPictures source={SOURCE} locale="ar" page_id="home" look_id="t2_volt" watch="">
+                <button type="button">
+                    <div data-section-picture-of="product_grid" data-picture-id="grid" />
+                </button>
+            </SectionPictures>,
+        );
+        const post = vi.spyOn(frame().contentWindow as Window, "postMessage").mockImplementation(() => {});
+        say("pictures_ready");
+        const [message] = post.mock.calls[0] as unknown as [{ items: { section: { base: Record<string, unknown> } }[] }];
+        expect(message.items[0].section.base.look_id).toBe("t2_volt");
+    });
+
     it("stays on the address it opened with when the pass is renewed, and opens another language anew", () => {
         const pictures = (token: string, locale: "ar" | "ku"): React.ReactElement => (
             <SectionPictures source={{ ...SOURCE, token }} locale={locale} page_id="home" watch="">

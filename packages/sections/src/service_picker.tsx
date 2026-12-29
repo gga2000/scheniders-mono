@@ -68,6 +68,7 @@ function ServicePickerRender({ props, ctx }: { props: Props; ctx: SectionRenderC
 
 const definition: SectionDefinition<Props> = {
   type: "service_picker",
+  anchor: "book",
   category: "products",
   name: { en: "Service picker", ar: "اختيار الخدمات" },
   description: {

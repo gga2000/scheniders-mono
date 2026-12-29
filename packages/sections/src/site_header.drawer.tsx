@@ -113,16 +113,23 @@ export function MenuDrawer({
     setStage(open ? "open" : "closed");
     if (open) setDraft("");
   }
-  // The bar stays above the sheet, and stands lower while the store's top
-  // strip is on screen: the first row starts under wherever it is. The page
-  // cannot scroll while the menu is open, so one look is enough.
+  // The bar, the element before the sheet, stays above it. So while the menu
+  // is open the bar has the sheet's ink, not the light one that a look writes
+  // on its photo. It stands lower while the store's top strip is on screen:
+  // the first row starts under wherever it is. The page cannot scroll while
+  // the menu is open, so one look is enough.
   const [barBottom, setBarBottom] = useState(0);
   const rowsRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const header = sheetRef.current?.closest("header");
-    if (header) setBarBottom(Math.round(header.getBoundingClientRect().bottom));
     if (rowsRef.current) rowsRef.current.scrollTop = 0;
+    const bar = sheetRef.current?.previousElementSibling;
+    if (!(bar instanceof HTMLElement)) return;
+    setBarBottom(Math.round(bar.getBoundingClientRect().bottom));
+    bar.style.setProperty("color", "var(--bk-ink)", "important");
+    return () => {
+      bar.style.removeProperty("color");
+    };
   }, [open, sheetRef]);
   if (stage === "unopened") return null;
 
@@ -250,10 +257,13 @@ export function MenuDrawer({
                       className={cn("group flex min-h-[4.5rem] items-center gap-4 py-2", flow)}
                     >
                       <span className={cn("flex min-w-0 flex-1 flex-col", align)}>
-                        <span className="truncate font-bk-display text-2xl font-black leading-tight tracking-tight transition-transform duration-bk-base group-active:translate-x-0.5 motion-reduce:transition-none">
+                        {/* Room above and under the line: a heavy Arabic face
+                            hangs its dots lower than the line, and cut off
+                            «بناتي» reads «بناتى». */}
+                        <span className="-my-1.5 truncate py-1.5 font-bk-display text-2xl font-black leading-tight tracking-tight transition-transform duration-bk-base group-active:translate-x-0.5 motion-reduce:transition-none">
                           {c.label}
                         </span>
-                        <span className="font-bk-body text-sm tabular-nums text-bk-ink-soft">
+                        <span className={cn("font-bk-body text-sm tabular-nums text-bk-ink-soft", rtl && "[direction:rtl]")}>
                           {countLabel(c.count, locale)}
                         </span>
                       </span>

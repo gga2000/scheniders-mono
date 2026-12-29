@@ -135,7 +135,7 @@ export function ExpensesTab({ period, comparePeriod, dateRangeStrings }: Expense
             ) : (
                 <>
                     {!expensesPro.allowed ? (
-                        <PlanLockedTile feature="expenses.pro" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
+                        <PlanLockedTile feature="expenses.pro" sample="spending" title={t("finances.expense.whereTitle")} className="min-h-[180px]" />
                     ) : (
                     <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
                         <div className="xl:col-span-3">
@@ -303,7 +303,7 @@ function ExpensesSummaryStrip({
                         }}
                     >
                         <Tag
-                            className="w-4 h-4"
+                            className="w-4 h-4 dark:brightness-125"
                             style={{
                                 color: topCategory
                                     ? expenseCategoryColors[topCategory.category]
@@ -447,7 +447,7 @@ function RecurringRadar({ groups }: { groups: RecurringExpense[] }) {
                                 style={{ backgroundColor: `${expenseCategoryColors[row.category]}20` }}
                             >
                                 <Repeat
-                                    className="w-4 h-4"
+                                    className="w-4 h-4 dark:brightness-125"
                                     style={{ color: expenseCategoryColors[row.category] }}
                                 />
                             </div>

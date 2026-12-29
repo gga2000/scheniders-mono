@@ -1,5 +1,6 @@
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { shopOfTriedSlug } from "@scheniders/shared/look-shop";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { resolveRenamedSlug } from "@/lib/slug-redirect";
 import { storeKeyFromHost } from "@/lib/store-host";
@@ -81,10 +82,25 @@ export function renamedStoreTarget(req: RenamedStoreRequest): string | null {
   return `${req.proto === "http" ? "http" : "https"}://${req.renamed}${req.host.slice(dot)}${rest}`;
 }
 
+/** Where another slug's shop stands, at the path this request asked for. */
+async function targetAtSlug(tenantParam: string, slug: string): Promise<string | null> {
+  const h = await headers();
+  return renamedStoreTarget({
+    oldSlug: tenantParam,
+    renamed: slug,
+    storeBase: h.get("x-store-base"),
+    storePath: h.get("x-store-path"),
+    host: h.get("host"),
+    proto: h.get("x-forwarded-proto"),
+  });
+}
+
 /** A tenant that can be shown at all — unknown and cancelled stores 404.
  *  (A suspended store still resolves; the tenant layout renders its notice.)
  *  An unknown slug a store used to own 308s to that store's current slug
- *  (UX2-13 handle claim), so links already shared keep working.
+ *  (UX2-13 handle claim), so links already shared keep working. The address
+ *  of a shop in a look being tried on leads to the shop as it is, for anyone
+ *  without the key to it (or once the key is old).
  *  A store's address never shows another store: one origin per shop is what
  *  keeps one merchant's tracking script away from another's shoppers. */
 export async function requireStoreTenant(tenantParam: string): Promise<Tenant> {
@@ -92,19 +108,11 @@ export async function requireStoreTenant(tenantParam: string): Promise<Tenant> {
   if (hostKey && hostKey !== tenantParam) notFound();
   const tenant = await resolveStoreTenant(tenantParam);
   if (!tenant && !tenantParam.startsWith("__domain__")) {
-    const renamed = await resolveRenamedSlug(tenantParam);
-    if (renamed) {
-      const h = await headers();
-      const target = renamedStoreTarget({
-        oldSlug: tenantParam,
-        renamed,
-        storeBase: h.get("x-store-base"),
-        storePath: h.get("x-store-path"),
-        host: h.get("host"),
-        proto: h.get("x-forwarded-proto"),
-      });
-      if (target) permanentRedirect(target);
-    }
+    const own = shopOfTriedSlug(tenantParam);
+    const standsAt = own ?? (await resolveRenamedSlug(tenantParam));
+    const target = standsAt ? await targetAtSlug(tenantParam, standsAt) : null;
+    if (target && own) redirect(target);
+    if (target) permanentRedirect(target);
   }
   if (!tenant || tenant.status === "cancelled") notFound();
   return tenant;

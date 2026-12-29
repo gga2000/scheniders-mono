@@ -1,7 +1,7 @@
 // =====================================================================
 // Section — route_list
 // =====================================================================
-// The shop's sections written on a big road sign: a name, an arrow and how
+// The shop's categories written on a big road sign: a name, an arrow and how
 // many products are down that way. The count is the shop's own.
 // =====================================================================
 
@@ -13,9 +13,9 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPieces } from "../../../helpers/format";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { doorSchema, resolveDoors } from "../doors";
+import { doorPicks, doorSchema, resolveDoors } from "../doors";
 import { T2Icon } from "../icons";
-import { flow } from "../kit";
+import { flow, TITLE_BOX, wholeWords } from "../kit";
 import { Pic } from "../pic";
 import { Paint } from "../paint";
 import { LIVERY_PARTS } from "./css";
@@ -44,7 +44,7 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
         <div className="relative rounded-[30px] bg-bk-primary p-2 text-bk-on-primary lg:rounded-[44px] lg:p-3">
           <div className="rounded-[23px] border-[3px] border-current px-5 pb-3 pt-6 lg:rounded-[34px] lg:border-4 lg:px-12 lg:pb-8 lg:pt-10">
             {heading && (
-              <h2 data-i18n-field="heading_i18n" className="font-bk-body text-[17px] font-bold opacity-85 lg:text-[22px]">
+              <h2 data-i18n-field="heading_i18n" className="font-bk-body text-[17px] font-bold lg:text-[22px]">
                 {heading}
               </h2>
             )}
@@ -52,10 +52,12 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
               {doors.map((d) => (
                 <li key={d.key} className="border-b-2 border-current/20 last:border-b-0 lg:[&:first-child:nth-last-child(odd)]:col-span-2 lg:[&:nth-last-child(2)]:border-b-0">
                   <StoreLink href={d.href} className="group flex min-h-[92px] items-center gap-4 py-2 lg:min-h-[128px]">
-                    <span className="min-w-0 flex-1">
-                      <span className={cn("block font-bk-display font-black leading-[1.15] [overflow-wrap:anywhere]", d.label.length > 7 || locale === "en" ? "text-[clamp(28px,8.4vw,60px)]" : "text-[clamp(38px,11.5vw,76px)]")}>{d.label}</span>
+                    <span className={cn("min-w-0 flex-1", TITLE_BOX)}>
+                      <span className="block font-bk-display text-[28px] font-black leading-[1.15] lg:text-[60px]" style={wholeWords(d.label, "clamp(38px,11.5vw,76px)")}>
+                        {d.label}
+                      </span>
                       {d.count !== null && (
-                        <span className="block font-bk-body text-[14px] font-medium tabular-nums opacity-80">{formatPieces(d.count, locale)}</span>
+                        <span className="block font-bk-body text-[14px] font-medium tabular-nums">{formatPieces(d.count, locale)}</span>
                       )}
                     </span>
                     {d.image && (
@@ -82,15 +84,17 @@ function RouteList({ props, ctx }: { props: Props; ctx: SectionRenderContext }) 
 const definition: SectionDefinition<Props> = {
   type: "route_list",
   category: "products",
-  name: { en: "Road sign of sections", ar: "الأقسام على لوحة طريق" },
+  name: { en: "Categories on a road sign", ar: "التصنيفات على لوحة طريق" },
   description: {
-    en: "Your sections in very large type on a road sign, each with its number of products.",
-    ar: "أقسامك بخط كبير على لوحة طريق، ويم كل قسم عدد منتجاته.",
+    en: "Your categories in very large type on a road sign, each with its number of products.",
+    ar: "تصنيفاتك بخط كبير على لوحة طريق، ويم كل تصنيف عدد منتجاته.",
   },
+  showsWhen: { en: "Needs 2 categories with products in them.", ar: "يحتاج تصنيفين بيهم منتجات.", at: "categories" },
   thumbnail: "/sections/route_list.svg",
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: doorPicks,
   render: RouteList,
 };
 

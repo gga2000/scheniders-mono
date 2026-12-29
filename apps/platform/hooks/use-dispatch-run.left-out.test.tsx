@@ -74,7 +74,7 @@ function setup(reads: Record<string, string>[], answer?: Partial<Linked>) {
         });
         return done;
     };
-    return { ship, printing, send, bulkUpdateStatus, onMoved };
+    return { ship, printing, send, bulkUpdateStatus, onMoved, result };
 }
 
 const idsOf = (orders: Order[]) => orders.map((o) => o.id);
@@ -106,6 +106,23 @@ describe("orders that must not ship", () => {
         expect(idsOf(run.printing.downloadPrimeFile.mock.calls[0][0])).toEqual(["1"]);
         expect(run.bulkUpdateStatus).toHaveBeenCalledWith(["1"], "in_transit");
         expect(toast.warning).toHaveBeenCalledWith("printing.leftOutTitle", "printing.primeReason.not_confirmed: 102");
+    });
+
+    it("the drawn printer hears of the labels that are really in the file, and when it is here", async () => {
+        const { result } = setup([{ "1": "confirmed", "2": "cancelled" }]);
+        let fileIsHere = () => {};
+        downloadLabelPdf.mockImplementationOnce(() => new Promise<undefined>((resolve) => (fileIsHere = () => resolve(undefined))));
+        let shipped: Promise<boolean> | undefined;
+        await act(async () => {
+            shipped = result.current.ship([order("1"), order("2")], { moveToTransit: true });
+            await vi.waitFor(() => expect(downloadLabelPdf).toHaveBeenCalled());
+        });
+        expect(result.current.labelsFile).toEqual({ orders: [order("1")], here: false });
+        await act(async () => {
+            fileIsHere();
+            await shipped;
+        });
+        expect(result.current.labelsFile).toEqual({ orders: [order("1")], here: true });
     });
 
     it("one cancelled during the hand-off stays cancelled", async () => {

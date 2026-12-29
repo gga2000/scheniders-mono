@@ -71,6 +71,8 @@ export interface SectionPickerProps {
     /** The shop's preview, for pictures in its own look. Omitted: the
      *  library's drawings. */
     preview?: StorePreviewSource;
+    /** The look the store wears, for the same pictures. */
+    lookId?: string;
     /** Called with the freshly-built instance when a valid card is clicked. */
     onAdd: (instance: SectionInstance) => void;
     /** Override the manifest for tests / future codegen integration. */
@@ -159,6 +161,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
         pageLabel,
         storefrontUrl,
         preview,
+        lookId,
         onAdd,
         manifestOverride,
         presets,
@@ -406,7 +409,7 @@ export function SectionPicker(props: SectionPickerProps): React.ReactElement | n
 
                 {/* Grid body */}
                 <div className="flex-1 overflow-y-auto p-4">
-                    <SectionPictures source={preview} locale={locale} page_id={pageId} watch={filtered}>
+                    <SectionPictures source={preview} locale={locale} page_id={pageId} look_id={lookId} watch={filtered}>
                         {filtered.length === 0 ? (
                             <div
                                 data-testid="section-picker-empty"

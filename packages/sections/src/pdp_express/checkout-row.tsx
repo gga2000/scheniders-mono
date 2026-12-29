@@ -1,8 +1,8 @@
 // Express checkout: a quiet receipt (item, delivery, total) and the CTA
 // row — a soft WhatsApp tile on the left of the big submit. The receipt
 // above carries the money; the submit carries only the action (bold label,
-// an arrow that nudges and a light sweep every few seconds, a spinner while
-// placing), so the one price on the button can never disagree with the
+// an arrow that nudges and a light sweep every few seconds, and the order's
+// answer once it is tapped), so the one price on the button can never disagree with the
 // receipt or leave delivery out.
 // With `cta_layout: "dock"` (slice 1i) the same buttons sit in one espresso
 // capsule instead (dock.tsx), in the row's place.
@@ -18,7 +18,9 @@ import type { GovernorateShippingConfig, LocaleCode } from "@scheniders/shared";
 import { ContactLine } from "../helpers/contact-line";
 import { EXPRESS_SUBMIT_ID, useFormWatched } from "../helpers/express-order-store";
 import { formatPrice } from "../helpers/format";
+import { OrderPressBody } from "../helpers/order-press";
 import { MaterialIcon, WhatsAppIcon } from "../helpers/primitives";
+import { SOFT_PRESS } from "../helpers/soft-commerce";
 import { SorryCreditLine } from "../helpers/sorry-credit-line";
 import { TotalStatus } from "../helpers/total-status";
 import { useArrivalDay } from "./arrival-day";
@@ -31,18 +33,24 @@ import { PromiseBand } from "./promise-band";
 import { readsRtl, xs } from "./text";
 import { ExpressTrustStrip } from "./trust-strip";
 
-/** «الوصول المتوقع»: drawn only once the client knows today's date. */
+/** «الوصول المتوقع»: its day is written once the client knows today's date. The
+ *  row has its place before that, so the buttons under it never move as the
+ *  page comes alive: a press at that moment would miss them. */
 function ArrivalRow({ m, locale, rtl }: { m: ExpressModel; locale: LocaleCode; rtl: boolean }) {
   const line = useArrivalDay(m.arrivalHours, locale);
-  if (!line) return null;
+  if (m.arrivalHours === null || m.arrivalHours <= 0) return null;
   return (
     <Row
       rtl={rtl}
       label={xs("arrivalRow", locale)}
       value={
-        <span data-arrival-day="" className="font-bold text-bk-ink">
-          {line}
-        </span>
+        line ? (
+          <span data-arrival-day="" className="font-bold text-bk-ink">
+            {line}
+          </span>
+        ) : (
+          "\u00a0"
+        )
       }
     />
   );
@@ -125,21 +133,7 @@ function CtaProof({ quote, source, rtl }: { quote: string; source: string; rtl: 
   );
 }
 
-export function CheckoutRow({
-  m,
-  locale,
-  waHref,
-  waFallbackHref,
-}: {
-  m: ExpressModel;
-  locale: LocaleCode;
-  /** The WhatsApp order link — built by the express view, which owns the
-   *  landmark the message must carry. Null = no WhatsApp tile. */
-  waHref: string | null;
-  /** The same order on WhatsApp, offered when a submit ends `unconfirmed`
-   *  (landmark included). Null = the store has no WhatsApp number. */
-  waFallbackHref: string | null;
-}) {
+export function CheckoutRow({ m, locale }: { m: ExpressModel; locale: LocaleCode }) {
   const rtl = readsRtl(locale);
   // While a form-aware sticky bar watches this product, the receipt and the
   // submit carry the marks it scrolls to and focuses (spec §1.8). Never in
@@ -153,7 +147,7 @@ export function CheckoutRow({
   // contact line and the under-CTA chips, and renders after the status
   // messages so they stay directly under the submit.
   const band = m.props.promise_layout === "band";
-  const idle = !m.oos && !m.submitting;
+  const idle = !m.oos && !m.press;
   // add_to_cart (slice 1g): the «أضف للسلة» tile between the WhatsApp tile
   // and the submit, and its confirmation wrapped onto a line of its own
   // under them. Both live inside this row, so the receipt above and every
@@ -174,13 +168,7 @@ export function CheckoutRow({
   const proof = proofQuote
     ? { quote: proofQuote, source: resolveI18n(m.props.cta_proof?.source_i18n, locale) }
     : null;
-  const submitLabel = m.oos
-    ? m.s("outOfStock")
-    : m.status === "checking"
-      ? m.s("checkingOrder")
-      : m.submitting
-        ? m.s("placingOrder")
-        : resolveI18n(m.props.submit_label_i18n, locale);
+  const submitLabel = m.oos ? m.s("outOfStock") : resolveI18n(m.props.submit_label_i18n, locale);
 
   return (
     <div className="space-y-bk-sm">
@@ -301,7 +289,7 @@ export function CheckoutRow({
         <ExpressDock
           m={m}
           locale={locale}
-          waHref={waHref}
+          waHref={m.waHref}
           submitId={watched ? EXPRESS_SUBMIT_ID : undefined}
           submitLabel={submitLabel}
           cart={cart}
@@ -314,9 +302,9 @@ export function CheckoutRow({
           data-layer="submit"
           data-layer-label="Order buttons"
         >
-          {waHref && (
+          {m.waHref && (
             <a
-              href={waHref}
+              href={m.waHref}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={xs("whatsapp", locale)}
@@ -332,7 +320,7 @@ export function CheckoutRow({
           <button
             type="submit"
             id={watched ? EXPRESS_SUBMIT_ID : undefined}
-            disabled={m.oos || m.submitting}
+            disabled={m.oos || m.press !== null}
             aria-busy={m.submitting || undefined}
             aria-describedby={
               m.status === "error" || m.status === "unconfirmed" ? m.submitErrorId : undefined
@@ -341,9 +329,9 @@ export function CheckoutRow({
               "relative isolate flex min-h-[60px] flex-1 items-center justify-center gap-3 overflow-hidden rounded-bk-input bg-bk-primary px-5 text-bk-on-primary shadow-bk-button",
               "transition-[transform,background-color,box-shadow] duration-bk-fast motion-reduce:transition-none",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bk-surface",
-              "disabled:cursor-not-allowed disabled:bg-bk-primary-disabled disabled:shadow-none",
+              // On its way the order keeps the button's full colour: it answers, it is not off.
+              m.press ? "cursor-progress" : "disabled:cursor-not-allowed disabled:bg-bk-primary-disabled disabled:shadow-none",
               idle && "hover:bg-bk-primary-hover active:scale-[0.97] active:bg-bk-primary-active active:shadow-none",
-              m.submitting && "cursor-progress",
               rtl && "flex-row-reverse",
               // Three targets in one row: the submit gives up side padding,
               // never its label, down to 360px.
@@ -359,24 +347,23 @@ export function CheckoutRow({
                 )}
               />
             )}
-            <span className="font-bk-display text-[19px] font-black leading-tight">{submitLabel}</span>
-            {!m.oos && (
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
-              >
-                {m.submitting ? (
-                  <MaterialIcon
-                    name="progress_activity"
-                    className="animate-spin text-xl motion-reduce:animate-none"
-                  />
-                ) : (
-                  <MaterialIcon
-                    name={rtl ? "arrow_back" : "arrow_forward"}
-                    className={cn("text-xl", rtl ? "bk-xp-nudge-rtl" : "bk-xp-nudge")}
-                  />
+            {m.press ? (
+              <OrderPressBody press={m.press} from={submitLabel} rtl={rtl} {...SOFT_PRESS} />
+            ) : (
+              <>
+                <span className="font-bk-display text-[19px] font-black leading-tight">{submitLabel}</span>
+                {!m.oos && (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-bk-pill bg-bk-on-primary/15"
+                  >
+                    <MaterialIcon
+                      name={rtl ? "arrow_back" : "arrow_forward"}
+                      className={cn("text-xl", rtl ? "bk-xp-nudge-rtl" : "bk-xp-nudge")}
+                    />
+                  </span>
                 )}
-              </span>
+              </>
             )}
           </button>
           {cart && <CartAddedStatus note={cartNote} locale={locale} />}
@@ -422,7 +409,7 @@ export function CheckoutRow({
         </p>
       )}
       {m.status === "ok" && (
-        <p role="status" className="text-center font-bk-body text-sm font-bold text-bk-success">
+        <p role="status" className="sr-only">
           {m.s("orderReceived")}
         </p>
       )}
@@ -431,9 +418,9 @@ export function CheckoutRow({
           <p className="text-center font-bk-body text-sm font-bold text-bk-danger">
             {m.errorMsg ?? m.s("orderUnconfirmed")}
           </p>
-          {waFallbackHref && (
+          {m.waFallbackHref && (
             <a
-              href={waFallbackHref}
+              href={m.waFallbackHref}
               target="_blank"
               rel="noopener noreferrer"
               data-wa-fallback="true"

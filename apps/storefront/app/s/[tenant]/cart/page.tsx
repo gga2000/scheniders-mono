@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { emptyCartShowsPieces } from "@scheniders/sections/looks/order-pages";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
-import { fewProducts } from "@/lib/few-products";
+import { loadFewProducts } from "@/lib/page-data";
 import { StoreHeader } from "@/components/storefront/StoreHeader";
 import { StoreFooter } from "@/components/storefront/StoreFooter";
 import { CartView } from "@/components/storefront/CartView";
@@ -44,7 +44,7 @@ export default async function CartPage({
   const v2Page = pickV2Page(v2, "cart");
   if (v2 && v2Page) {
     const runtime = buildRuntimeContext({ pageId: "cart", locale: v2.default_locale ?? "ar", now: new Date() });
-    const products = emptyCartShowsPieces(v2Page.sections) ? await fewProducts(tenant.id) : [];
+    const products = emptyCartShowsPieces(v2Page.sections) ? await loadFewProducts(tenant.id) : [];
     return <V2Page v2={v2} page={v2Page} runtime={runtime} renderCtx={{ tenant, products, categories }} />;
   }
 

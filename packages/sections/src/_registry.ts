@@ -9,7 +9,7 @@
 // dev where modules are re-evaluated on edit.
 // =====================================================================
 
-import type { PageId, SectionInstance } from "@scheniders/shared";
+import type { PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import type { AnySectionDefinition, SectionDefinition } from "./_types";
 
 const REGISTRY = new Map<string, AnySectionDefinition>();
@@ -64,4 +64,22 @@ export function pageNeedsFullCatalogue(
 ): boolean {
   if (!Array.isArray(sections)) return false;
   return sections.some((s) => s.enabled && getSection(s.type)?.needsFullCatalogue === true);
+}
+
+/**
+ * The products the page's enabled sections show by the merchant's own pick
+ * (`SectionDefinition.picks`: ids or slugs), each once, in page order: in the
+ * section as it is, and as each of its variants changes it.
+ */
+export function pagePicks(
+  sections: readonly SectionInstance[] | null | undefined,
+  commerce?: StoreConfigV2["commerce"] | null,
+): string[] {
+  if (!Array.isArray(sections)) return [];
+  const keys = (sections as readonly SectionInstance[]).flatMap((s) => {
+    const picks = s.enabled ? getSection(s.type)?.picks : undefined;
+    if (!picks) return [];
+    return [s.base, ...(s.variants ?? []).map((v) => ({ ...s.base, ...v.override }))].flatMap((props) => picks(props, commerce));
+  });
+  return [...new Set(keys)];
 }

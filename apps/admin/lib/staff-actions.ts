@@ -44,7 +44,7 @@ export const TEAM_WORDS: Record<string, string> = {
   import_product_images: "Added imported product images",
   bulk_leads: "Changed several leads at once",
   export_data: "Downloaded a list",
-  approve_topup_request: "Approved a payment",
+  approve_topup_request: "Approved a receipt",
   reject_topup_request: "Refused a receipt",
   support_reply: "Answered a chat",
   update_settings: "Changed console settings",
@@ -60,7 +60,7 @@ export const TEAM_WORDS: Record<string, string> = {
   reveal_customer_phone: "Showed a customer's full number",
   customer_same_person: "Joined two customers as one person",
   customer_same_person_undone: "Split two customers joined by hand",
-  status_part_off: "Switched a part off on purpose on System status",
+  status_part_off: "Stopped watching a part on System status",
   plan_change_saved: "Changed plans and prices",
   plan_change_undone: "Undid a change to plans and prices",
   tool_try_on: "Let a shop try a tool",
@@ -76,6 +76,10 @@ export const TEAM_WORDS: Record<string, string> = {
   staff_repeat_ended: "Stopped a task that repeats",
   setup_call_started: "Started a set-up call",
   setup_call_finished: "Finished a set-up call",
+  money_day_closed: "Closed the day's money",
+  receipt_reader_set: "Changed how receipts are read",
+  receipt_added_by_itself: "A receipt was added automatically",
+  receipt_second_look: "Looked again at a receipt added automatically",
   setup_delivery_prices: "Set a new shop's delivery prices",
   status_part_on: "Watched a part again on System status",
   status_test_alert: "Sent a test status alert",
@@ -307,6 +311,8 @@ const SOURCE_WORDS: ReadonlyMap<string, string | null> = new Map([
   // The shop paid its locked month on its lock screen, which turned renewal
   // back on (pay_billing_lock); the row's reason already says so.
   ["shop_paid", null],
+  // The shop's own switch on its billing page (set_shop_renewal): the reason says it.
+  ["shop_settings", null],
 ]);
 
 /**
@@ -318,6 +324,11 @@ const KEY_WORDS: Readonly<Record<string, string>> = {
   amount: "",
   amount_iqd: "",
   credited_iqd: "Added",
+  apps_iqd: "Qi and Zain Cash",
+  ours_iqd: "Approved here",
+  matches: "Matches our receipts",
+  mode: "",
+  ok: "The money arrived",
   refunded_iqd: "Refunded",
   previous_balance: "Balance before",
   previous_balance_iqd: "Balance before",
@@ -335,7 +346,7 @@ const KEY_WORDS: Readonly<Record<string, string>> = {
   previous_period_end: "Month ended before",
 };
 /** Whole dinars. */
-const MONEY_KEYS = new Set(["amount", "amount_iqd", "credited_iqd", "refunded_iqd", "previous_balance", "previous_balance_iqd", "new_balance", "new_balance_iqd"]);
+const MONEY_KEYS = new Set(["amount", "amount_iqd", "credited_iqd", "apps_iqd", "ours_iqd", "refunded_iqd", "previous_balance", "previous_balance_iqd", "new_balance", "new_balance_iqd"]);
 /** Numbers that name a thing: no thousands separator. */
 const NUMBER_NAMES = new Set(["shop_number", "receipt_no", "transfer_no"]);
 const PLAN_KEYS_OF_LOG = new Set(["plan", "previous_plan"]);
@@ -345,6 +356,7 @@ const VALUE_WORDS: Readonly<Record<string, Readonly<Record<string, string>>>> = 
   setting: { payment_details: "payment details", seed_automation: "demo orders", industries: "industries" },
   outcome: { answered: "answered", no_answer: "no answer", later: "call later", approved: "approved", rejected: "refused" },
   method: { qi_card: "Qi Card", zain_cash: "Zain Cash" },
+  mode: { off: "off", read: "read only", credit: "read and add" },
 };
 
 /** A plain value in words: money with its unit, a plan, a role or a status by its name, a time on the console's clock. */

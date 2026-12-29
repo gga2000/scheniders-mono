@@ -3,8 +3,8 @@ import { CardClip } from "../../../helpers/clip-mark";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { CardAction } from "../shell/card-action";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { toTile } from "../shell/product-tile";
 
 /** A thing from the shop: its photo with the add button on it, its name and
@@ -14,7 +14,7 @@ export function DaftarCard({ product, locale, priority }: LookCardProps) {
   return (
     <article className={cn("t4n-card", t.left === 0 && "t4n-gone")}>
       <div className="t4n-shot">
-        {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 62vw, 24rem" />}
+        <ProductPhoto of={t} priority={priority} sizes="(max-width: 899px) 62vw, 24rem" />
         <CardClip product={product} locale={locale} side="start" />
       </div>
       <h3>

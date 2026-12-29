@@ -276,7 +276,7 @@ export function toolName(key: string, t: Translate): string {
 export function refusalWords(error: string, t: Translate): string {
   switch (error) {
     case "not_super_admin":
-      return t("Only a super admin can change plans.", "بس السوبر أدمن يكدر يغير الخطط.");
+      return t("Only a super admin can change plans.", "بس السوبر أدمن يكدر يغير الباقات.");
     case "stale":
       return t("Someone saved a change while you worked. The page has the new numbers: check them and save again.",
         "واحد حفظ تغيير وانت تشتغل. الصفحة بيها الأرقام الجديدة، شوفها واحفظ مرة ثانية.");

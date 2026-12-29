@@ -4,14 +4,16 @@ import { notFound } from "next/navigation";
 import { LOCALE_COOKIE, resolveVisitorLocale, type LocaleCode } from "@scheniders/shared";
 import { toSectionTenant } from "@scheniders/sections/helpers/section-tenant";
 import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
-import { PRICE_LIST_CSS, priceListDay, priceListString, type PriceListSheet } from "@scheniders/sections/price-list";
+import { priceListCss, priceListDay, priceListString, type PriceListSheet } from "@scheniders/sections/price-list";
 import { PRICE_LIST_FONTS } from "@scheniders/sections/price-list/fonts";
 import { RetailPriceList, WholesalePriceList } from "@scheniders/sections/price-list/store";
 import { PriceListOpened } from "@/components/price-list-opened";
 import { isQuietViewRequest } from "@/lib/draft-view";
-import { readPriceList } from "@/lib/price-list";
+import { readPriceList, storeColour } from "@/lib/price-list";
+import { priceListCover, priceListSharePicture } from "@/lib/price-list-cover";
 import { requireStoreTenant } from "@/lib/route-guards";
-import { storeDisplayName, storeOgImage } from "@/lib/seo";
+import { getStorefrontBase, storeDisplayName } from "@/lib/seo";
+import { shareCard } from "@/lib/share-card";
 import type { Tenant } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +33,19 @@ async function visitorLocale(tenant: Tenant): Promise<LocaleCode> {
 
 /** What the chat shows under the link. Only people who were sent it find it. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const tenant = await requireStoreTenant((await params).tenant);
-  const title = `${priceListString("title", await visitorLocale(tenant))} · ${storeDisplayName(tenant)}`;
-  const image = storeOgImage(tenant);
+  const { tenant: tenantParam, code } = await params;
+  const tenant = await requireStoreTenant(tenantParam);
+  const locale = await visitorLocale(tenant);
+  const list = await readPriceList(tenant.id, code, locale);
+  if (!list) return {};
+  const wholesale = list.kind === "wholesale";
+  const title = `${priceListString(wholesale ? "wholesale" : "title", locale)} · ${storeDisplayName(tenant)}`;
+  const description = priceListString(wholesale ? "wholesaleDated" : "dated", locale, { day: priceListDay(new Date(), locale) });
+  const { baseUrl } = await getStorefrontBase(tenantParam);
   return {
     title: { absolute: title },
-    openGraph: { title, ...(image ? { images: [image] } : {}) },
+    description,
+    ...shareCard({ tenant, title, description, picture: priceListSharePicture(baseUrl, code, priceListCover(tenant, list)) }),
     robots: { index: false, follow: false },
   };
 }
@@ -53,7 +62,11 @@ export default async function PriceListPage({ params }: Props) {
     look: list.look,
     kind: list.kind,
     locale,
-    shop: { name: storeDisplayName(tenant), logo: toSectionTenant(tenant, tenant.store_config_v2?.brand_kit?.identity).branding.logo_url ?? null },
+    shop: {
+      name: storeDisplayName(tenant),
+      logo: toSectionTenant(tenant, tenant.store_config_v2?.brand_kit?.identity).branding.logo_url ?? null,
+      colour: storeColour(tenant),
+    },
     day: priceListDay(new Date(), locale),
     entries: list.entries,
     fontClass: PRICE_LIST_FONTS[list.look],
@@ -62,7 +75,7 @@ export default async function PriceListPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-[520px]">
-      <style dangerouslySetInnerHTML={{ __html: PRICE_LIST_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: priceListCss(list.look) }} />
       {!merchantView && <PriceListOpened tenantId={tenant.id} code={code} />}
       {list.kind === "wholesale" ? (
         <WholesalePriceList sheet={sheet} products={list.products} phone={resolveTenantWhatsapp(tenant)} />

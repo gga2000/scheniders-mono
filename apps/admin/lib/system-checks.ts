@@ -2,9 +2,7 @@ import { storeAddress } from "@scheniders/shared/store-address";
 import type { ZodType } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
 import { checkHourlyJobs } from "@/lib/hourly-check";
-import { jobLabel } from "@/lib/hourly-jobs";
 import {
-  factLine,
   judgeJobs,
   judgeLists,
   judgeOrders,
@@ -14,7 +12,9 @@ import {
   judgeStore,
   judgeWhatsapp,
   rehearsalSchema,
+  routeFault,
   signalsSchema,
+  storedFact,
   STORE_HARD_MS,
   type CheckDetail,
   type CheckoutFault,
@@ -122,8 +122,7 @@ export async function checkoutFault(db: Db, slug: string | null, fetcher: typeof
     if (rehearsal.error) return rehearsal.error.message;
     const answer = rehearsalSchema.parse(rehearsal.data);
     if (answer && !answer.ok) return answer.error ?? "the order was refused";
-    if (route.status === null) return "the order route does not answer";
-    return route.status < 400 ? null : `the order route answers error ${route.status}`;
+    return route.status !== null && route.status < 400 ? null : routeFault(route.status);
   };
   return (await once()) === null ? null : once();
 }
@@ -158,7 +157,7 @@ async function whatsappSends(db: Db, nowMs: number): Promise<{ refusedAt: string
 }
 
 function row(part: Part, judged: Judged): CheckRow {
-  return { part, state: judged.state, fact: factLine(judged.detail, "en"), detail: judged.detail };
+  return { part, state: judged.state, fact: storedFact(judged.detail), detail: judged.detail };
 }
 
 /** A check that threw: the part is unknown for this round, and the page says the check itself failed. */
@@ -172,8 +171,8 @@ async function guarded(part: Part, run: () => Promise<Judged>): Promise<CheckRow
 }
 
 /**
- * One round of checks, every part at once. A part switched off on purpose
- * is still read (the page shows what it would say) but recorded as off by
+ * One round of checks, every part at once. A part staff stopped watching is
+ * still read (the page shows what it would say) but recorded as off by
  * system_record_checks, which also sends the pushes.
  */
 export async function runSystemChecks(db: Db, nowMs: number, fetcher: typeof fetch = fetch): Promise<CheckRow[]> {
@@ -193,7 +192,7 @@ export async function runSystemChecks(db: Db, nowMs: number, fetcher: typeof fet
     guarded("prime", async () => judgePrime(signals.prime, nowMs)),
     guarded("hourly_jobs", async () => {
       const { jobs } = await checkHourlyJobs(db, nowMs);
-      return judgeJobs(jobs.map((job) => ({ label: jobLabel(job.job) })));
+      return judgeJobs(jobs);
     }),
     guarded("admin_lists", () => checkAdminLists(db)),
     guarded("receipts", async () => judgeReceipts(signals.receipts, nowMs)),

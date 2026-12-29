@@ -126,9 +126,8 @@ describe("OverlayHeader menu drawer", () => {
 
   it("starts under the bar, also when a strip above pushes the bar down", () => {
     const { container, getByRole } = renderOverlay("ar");
-    const header = container.querySelector("header") as HTMLElement;
     const barSeen = (bottom: number): string => {
-      vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom } as DOMRect);
+      vi.spyOn(bar(container), "getBoundingClientRect").mockReturnValue({ bottom } as DOMRect);
       fireEvent.click(getByRole("button", { name: "menu" }));
       const sheet = container.querySelector("[data-menu-drawer]") as HTMLElement;
       const seen = sheet.style.getPropertyValue("--menu-bar");

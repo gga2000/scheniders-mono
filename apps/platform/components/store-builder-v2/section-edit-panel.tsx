@@ -43,20 +43,23 @@ import {
 } from "@/lib/sections-manifest";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
 import { useEditorMode } from "@/lib/editor-mode-context";
+import { useSectionNotShowing } from "@/lib/editor-preview-context";
 import { useResolvedEditorLocale } from "@/lib/editor-locale-context";
 import { summarizeVariantConditions } from "@/lib/variant-summary";
 import { AutoForm } from "./auto-form";
 import { BlockLayersPanel } from "./block-layers-panel";
+import { NotShowingNote } from "./not-showing-note";
 import { PolicyReviewCard } from "./policy-review-card";
 import { VariantList, rewritePriorities } from "./variant-list";
-import {
-    VariantAddWizard,
-    type VariantKind,
-} from "./variant-add-wizard";
-import { VariantEditor } from "./variant-editor";
+import type { VariantKind } from "./variant-add-wizard";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { useVariantKindGate } from "./setting-plan-gate";
 import { variantKindFeature } from "./setting-plan";
+
+/** The windows about a section's versions and who sees it: downloaded when one first opens. */
+const loadAddWizard = () => import("./variant-add-wizard").then((m) => m.VariantAddWizard);
+const loadVariantEditor = () => import("./variant-editor").then((m) => m.VariantEditor);
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* Public API                                                           */
@@ -214,6 +217,7 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
     const policyBuilt = policyKind !== null && policyReviewState(instance.base) !== "own";
 
     const manifest = useMemo(() => getManifestEntry(instance.type), [instance.type]);
+    const notShowing = useSectionNotShowing(instance.id);
     // The form edits the words shoppers see: a field still holding copy the
     // platform once shipped reads as today's words (the section's
     // withCurrentCopy), so the old seeded text never shows here, and an
@@ -370,6 +374,8 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                 {/* Simple mode has no metadata or layers above, so no divider. */}
                 {!isSimple && <div className="my-4 h-px bg-(--card-border)" />}
 
+                {notShowing ? <NotShowingNote state={notShowing} sectionType={instance.type} locale={locale} /> : null}
+
                 {/* Base properties — auto-form */}
                 <section ref={baseRef} data-testid="section-edit-panel-base">
                     <h3 className="text-left! mb-2 text-[11px] font-semibold uppercase tracking-wide text-foreground/80">
@@ -522,7 +528,11 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
                     <VariantList
                         instance={instance}
                         onChange={handleVariantsChange}
-                        onAdd={() => setWizardOpen(true)}
+                        onAdd={() => {
+                            setWizardOpen(true);
+                            // A new version opens in its editor next.
+                            warmPart(loadVariantEditor);
+                        }}
                         onEdit={(id) => setEditingVariantId(id)}
                         experiments={experiments}
                         segments={segments}
@@ -533,34 +543,44 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
             </div>
 
             {/* Add-variant wizard */}
-            <VariantAddWizard
-                open={wizardOpen}
-                onClose={() => setWizardOpen(false)}
-                onAdd={handleVariantAdded}
-                existingVariantCount={instance.variants?.length ?? 0}
-                experiments={experiments}
-                segments={segments}
+            <LazyPart
+                load={loadAddWizard}
+                when={wizardOpen}
+                onFail={() => setWizardOpen(false)}
+                props={{
+                    open: wizardOpen,
+                    onClose: () => setWizardOpen(false),
+                    onAdd: handleVariantAdded,
+                    existingVariantCount: instance.variants?.length ?? 0,
+                    experiments,
+                    segments,
+                }}
             />
 
             {/* Add-visibility-rule wizard (reuses the variant wizard in
                 addConditionMode so the UX matches). */}
             {visibilityWizardKind && (
-                <VariantAddWizard
-                    open
-                    onClose={() => setVisibilityWizardKind(null)}
-                    onAdd={() => {
-                        /* unused in addConditionMode */
-                    }}
-                    existingVariantCount={0}
-                    experiments={experiments}
-                    segments={segments}
-                    addConditionMode={{
-                        kind: visibilityWizardKind,
-                        onAddCondition: (c: VariantCondition) => {
-                            // Only the 6 visibility-eligible kinds reach here
-                            // (the buttons filter the kind set).
-                            handleVisibilityAdd(c as VisibilityRule);
-                            setVisibilityWizardKind(null);
+                <LazyPart
+                    load={loadAddWizard}
+                    when
+                    onFail={() => setVisibilityWizardKind(null)}
+                    props={{
+                        open: true,
+                        onClose: () => setVisibilityWizardKind(null),
+                        onAdd: () => {
+                            /* unused in addConditionMode */
+                        },
+                        existingVariantCount: 0,
+                        experiments,
+                        segments,
+                        addConditionMode: {
+                            kind: visibilityWizardKind,
+                            onAddCondition: (c: VariantCondition) => {
+                                // Only the 6 visibility-eligible kinds reach here
+                                // (the buttons filter the kind set).
+                                handleVisibilityAdd(c as VisibilityRule);
+                                setVisibilityWizardKind(null);
+                            },
                         },
                     }}
                 />
@@ -568,17 +588,22 @@ export function SectionEditPanel(props: SectionEditPanelProps): ReactElement {
 
             {/* Per-variant editor */}
             {editingVariant && manifest && (
-                <VariantEditor
-                    open
-                    variant={editingVariant}
-                    schema={manifest.schema}
-                    base={instance.base}
-                    onChange={handleSingleVariantChange}
-                    onClose={() => setEditingVariantId(null)}
-                    experiments={experiments}
-                    segments={segments}
-                    tenantId={tenantId}
-                    activeLocale={activeLocale}
+                <LazyPart
+                    load={loadVariantEditor}
+                    when
+                    onFail={() => setEditingVariantId(null)}
+                    props={{
+                        open: true,
+                        variant: editingVariant,
+                        schema: manifest.schema,
+                        base: instance.base,
+                        onChange: handleSingleVariantChange,
+                        onClose: () => setEditingVariantId(null),
+                        experiments,
+                        segments,
+                        tenantId,
+                        activeLocale,
+                    }}
                 />
             )}
         </Wrapper>

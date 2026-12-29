@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { PlanBadge } from "./plan-badge";
-import { UpgradeActions, WORDED } from "./upgrade-panel";
+import { UpgradeActions, WORDED } from "./upgrade-actions";
 import { PLAN_INK, PLAN_INK_MUTED } from "./plan-look";
 
 /**

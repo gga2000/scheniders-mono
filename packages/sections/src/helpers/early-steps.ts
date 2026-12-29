@@ -106,23 +106,12 @@ export function runEarlySteps(marks: StepMarks): void {
     if (phone instanceof Element) setMark(phone.closest("[data-floated]"), marks.complete, complete);
 
     const name = valueOf(form, "name");
-    const address = valueOf(form, "address");
-    const governorate = form.elements.namedItem("governorate");
-    const picked = governorate instanceof HTMLSelectElement ? governorate.options[governorate.selectedIndex] : null;
-
     const extras =
-      (!!picked && picked.value !== "" && address !== "") ||
-      valueOf(form, "landmark") !== "" ||
+      valueOf(form, "address") !== "" ||
       valueOf(form, "alt_phone") !== "" ||
       valueOf(form, "notes") !== "" ||
       isIn(extrasStage);
-    const rest =
-      extras ||
-      (name.length >= 2 && settledNames.has(form)) ||
-      address !== "" ||
-      // One the server filled in is not something chosen on this visit.
-      (!!picked && !picked.defaultSelected) ||
-      isIn(addressStage);
+    const rest = extras || (name.length >= 2 && settledNames.has(form)) || isIn(addressStage);
 
     setRoom(nameStage, rest || complete || name !== "" || isIn(nameStage));
     setRoom(addressStage, rest);

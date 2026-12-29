@@ -1,14 +1,10 @@
 // =====================================================================
-// A piece's size, as a shopper reads it (Showroom template, T5)
+// A piece's size, as a shopper reads it
 // =====================================================================
-// Furniture and other big pieces carry their outer size in
-// products.dimensions_json ({ length, width, height } in cm, the same
-// fields the product editor's "Shipping and dimensions" block writes), and
-// a size option can carry its own (product_options.values_metadata:
-// { width_cm, depth_cm, height_cm }). Shoppers read a piece from its front:
-// how wide it is, how deep, how tall. A piece is photographed along its
-// long side, so the longer of length and width is the width across the
-// front and the shorter one its depth.
+// Shoppers read a piece from its front: how wide it is, how deep, how tall.
+// The product editor writes it that way in products.dimensions_json
+// ({ width_cm, depth_cm, height_cm }), and a size option can carry its own
+// under the same names (product_options.values_metadata).
 //
 // Also the made-to-order line («تنصنع خلال 10 إلى 14 يوم»), shown only
 // from the merchant's own days.
@@ -16,13 +12,19 @@
 
 import type { LocaleCode } from "./types/store-config-v2";
 
-export interface PieceSize {
+/** The three sides as written on a product: any of them may be missing. */
+export interface WrittenSize {
   /** Across the front, cm. */
-  width_cm: number;
-  /** Front to back, cm; null when not given. */
+  width_cm: number | null;
+  /** Front to back, cm. */
   depth_cm: number | null;
-  /** Floor to top, cm; null when not given. */
+  /** Floor to top, cm. */
   height_cm: number | null;
+}
+
+/** A size the store can show: it has at least its width. */
+export interface PieceSize extends WrittenSize {
+  width_cm: number;
 }
 
 /** A size in cm, or null: a positive, finite number up to 20 m. */
@@ -31,25 +33,42 @@ function cm(raw: unknown): number | null {
   return typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 2000 ? Math.round(n * 10) / 10 : null;
 }
 
-/** products.dimensions_json → the piece seen from the front. Null without a width. */
-export function pieceSizeFromDimensions(raw: unknown): PieceSize | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const o = raw as Record<string, unknown>;
+const isObject = (raw: unknown): raw is Record<string, unknown> => typeof raw === "object" && raw !== null && !Array.isArray(raw);
+
+const sides = (o: Record<string, unknown>): WrittenSize => ({ width_cm: cm(o.width_cm), depth_cm: cm(o.depth_cm), height_cm: cm(o.height_cm) });
+
+/**
+ * products.dimensions_json, side by side. Products saved before the editor
+ * asked for the front hold { length, width, height } without saying which one
+ * it is: there the longer of length and width is the front, the way a sofa is
+ * photographed.
+ */
+export function readDimensions(raw: unknown): WrittenSize {
+  const o = isObject(raw) ? raw : {};
+  if ("width_cm" in o || "depth_cm" in o || "height_cm" in o) return sides(o);
   const a = cm(o.width);
   const b = cm(o.length);
-  const across = a !== null && b !== null ? Math.max(a, b) : (a ?? b);
-  if (across === null) return null;
-  const depth = a !== null && b !== null ? Math.min(a, b) : null;
-  return { width_cm: across, depth_cm: depth, height_cm: cm(o.height) };
+  const height_cm = cm(o.height);
+  if (a === null || b === null) return { width_cm: a ?? b, depth_cm: null, height_cm };
+  return { width_cm: Math.max(a, b), depth_cm: Math.min(a, b), height_cm };
+}
+
+/** What products.dimensions_json keeps of a size; null when nothing is written. */
+export function writeDimensions(size: WrittenSize): WrittenSize | null {
+  const kept = sides({ ...size });
+  return kept.width_cm === null && kept.depth_cm === null && kept.height_cm === null ? null : kept;
+}
+
+const withWidth = ({ width_cm, ...rest }: WrittenSize): PieceSize | null => (width_cm === null ? null : { width_cm, ...rest });
+
+/** products.dimensions_json → the piece seen from the front. Null without a width. */
+export function pieceSizeFromDimensions(raw: unknown): PieceSize | null {
+  return withWidth(readDimensions(raw));
 }
 
 /** A size option value's own size (values_metadata), or null without a width. */
 export function pieceSizeFromMeta(raw: unknown): PieceSize | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const o = raw as Record<string, unknown>;
-  const width = cm(o.width_cm);
-  if (width === null) return null;
-  return { width_cm: width, depth_cm: cm(o.depth_cm), height_cm: cm(o.height_cm) };
+  return isObject(raw) ? withWidth(sides(raw)) : null;
 }
 
 /** Western digits in every locale, like prices. */
@@ -63,6 +82,19 @@ export function pieceSizeLine(size: PieceSize, locale: LocaleCode): string {
   const nums = second === null ? num(size.width_cm) : `${num(size.width_cm)} × ${num(second)}`;
   const unit = locale === "en" ? "cm" : "سم";
   return `${nums} ${unit}`;
+}
+
+const SIDE_NAMES: Record<LocaleCode, readonly [width: string, depth: string, height: string]> = {
+  ar: ["عرض", "عمق", "ارتفاع"],
+  en: ["W", "D", "H"],
+  ku: ["پانی", "قووڵی", "بەرزی"],
+};
+
+/** «عرض 60 × عمق 68 × ارتفاع 180 سم»: each side by its name; null when nothing is written. */
+export function pieceSizeNamed(size: WrittenSize, locale: LocaleCode): string | null {
+  const names = SIDE_NAMES[locale] ?? SIDE_NAMES.ar;
+  const said = [size.width_cm, size.depth_cm, size.height_cm].flatMap((n, i) => (n === null ? [] : [`${names[i]} ${num(n)}`]));
+  return said.length > 0 ? `${said.join(" × ")} ${locale === "en" ? "cm" : "سم"}` : null;
 }
 
 /** Arabic counted noun for days: يوم واحد، يومين، 3–10 أيام، 11+ يوم. */

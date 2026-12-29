@@ -213,7 +213,7 @@ export function MessageTemplatesList({ editor }: { editor: TemplateEditor }) {
                     )}
 
                     {editor.dirty && (
-                        <div className="flex items-center justify-between gap-3 rounded-2xl bg-(--ink) px-4 py-2.5 text-white">
+                        <div className="flex items-center justify-between gap-3 rounded-2xl bg-(--ink) px-4 py-2.5 text-white dark:ring-1 dark:ring-white/10">
                             <span className="text-sm"><bdi>{t("settings.unsaved")}</bdi></span>
                             <div className="flex items-center gap-2">
                                 <button

@@ -1,11 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { Order } from "@/lib/supabase";
 import { copyOrderToClipboard, cn } from "@/lib/utils";
 import { validatePhoneDetailed } from "@/lib/order-utils";
-import { MessageCircle, Edit, XCircle, Ban, ShieldCheck, PhoneCall, CheckCircle, Truck, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
+import { MessageCircle, Edit, Ban, ShieldCheck, Pin, Copy, CopyPlus, MoreVertical, Camera, Scissors } from "lucide-react";
 import type { OrderCardModel } from "./use-order-card-model";
 import { PrimeTrackToggle } from "./prime-track-toggle";
 import { UndoStatusButton } from "./undo-status-button";
@@ -13,33 +12,21 @@ import { guideConfirmTarget } from "@/lib/merchant-guide/first-order";
 import { usePlanFeature } from "@/hooks/use-plan-feature";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
+import { nextStepOf } from "@/lib/orders/next-step";
+import { toast } from "@/hooks/use-toast";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@scheniders/ui/dropdown-menu";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 
 /** The next-step button grows into the dock's spare room; its word shows once its inside is 4rem wide (button about 84 px). */
 const NEXT = "@container min-w-10 flex-1 gap-1.5 px-2.5";
 
-/** The status the card's main button moves the order to, or null when the card has none. */
-export function nextStepOf(order: Pick<Order, "status" | "is_test">, isReturn: boolean): Order["status"] | null {
-    switch (order.status) {
-        case "new":
-            return "contacted";
-        case "contacted":
-            return "confirmed";
-        case "confirmed":
-            return order.is_test ? null : "in_transit";
-        case "in_transit":
-            return "delivered";
-        case "delivered":
-            return "completed";
-        case "return_pending":
-            return isReturn ? "refund_delivered" : null;
-        default:
-            return null;
-    }
-}
-
 function NextWord({ step, t }: { step: string; t: OrderCardModel["t"] }) {
     return <span className="hidden min-w-0 truncate text-[13px] font-bold @min-[4rem]:inline">{t(`orders.card.next.${step}`)}</span>;
 }
+
+/** One row of the three-dots menu, and the coloured tile its picture sits on. */
+const MENU_ROW = "cursor-pointer gap-2.5 rounded-none px-3 py-2 font-medium";
+const MENU_TILE = "w-7 h-7 shrink-0 rounded-lg flex items-center justify-center";
 
 /** The grey tray the docked buttons sit in. */
 const TRAY = "bg-black/5 dark:bg-[#1A1A1A] rounded-2xl border border-black/5 dark:border-white/5 shadow-inner";
@@ -50,7 +37,7 @@ const TRAY = "bg-black/5 dark:bg-[#1A1A1A] rounded-2xl border border-black/5 dar
  * buttons are docked (Ali 12-07, «صينية وحدة»), and under the buttons otherwise.
  */
 export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: ReactNode }) {
-    const { actionDock, actionsOpen, actionsRef, compact, isBlacklisted, isLoading, isPinned, isReturn, language, menuPosition, menuRef, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, opensMessageWindow, order, setActionsOpen, setBlacklistDialogMode, setBlacklistDialogOpen, setMenuPosition, t } = m;
+    const { actionDock, compact, isBlacklisted, isLoading, isPinned, isReturn, language, onAddToBlacklist, onCancelWithReason, onCloneOrder, onOpenTemplatePanel, onRejectWithReason, onRemoveFromBlacklist, onScreenshot, onSplit, onStatusUpdate, onTogglePin, onViewDetails, openWhatsApp, opensMessageWindow, order, setBlacklistDialogMode, setBlacklistDialogOpen, t } = m;
     const pinAllowed = usePlanFeature("orders.pro").allowed;
     const showUpgrade = useUpgradeStore((s) => s.show);
     const nextStep = nextStepOf(order, isReturn);
@@ -60,9 +47,9 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
     const fill = nextStep ? "w-10" : "min-w-10 flex-1";
     const buttons = (
             /* ACTION BUTTONS - Desktop only */
-            <div className={cn(
+            <div data-own-press="" className={cn(
                 // Fixed width (six buttons) so the price column lines up on every card.
-                "hidden md:flex flex-shrink-0 items-center justify-end md:min-w-[280px]",
+                "hidden md:flex flex-shrink-0 items-center justify-end cursor-default md:min-w-[280px]",
                 actionDock
                     ? cn("p-1 gap-1 flex-row", !footer && TRAY)
                     : "gap-2"
@@ -77,7 +64,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
 
                     // Dynamic styling based on contact count
                     const getButtonStyle = () => {
-                        if (!isValidPhone) return "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none";
+                        if (!isValidPhone) return "bg-gray-200 text-gray-400 dark:bg-white/10 dark:text-muted-foreground cursor-not-allowed shadow-none";
                         switch (contactCount) {
                             case 0: return "bg-[var(--primary)] text-[var(--primary-fg)] hover:shadow-[0_0_10px_rgba(229,36,59,0.4)] shadow-[0_0_10px_rgba(229,36,59,0.2)] font-bold dark:bg-(--primary)/10 dark:text-(--primary) dark:shadow-none dark:hover:bg-(--primary)/15 dark:hover:shadow-none"; // Not contacted yet
                             case 1: return "bg-yellow-500 text-white hover:bg-yellow-600 shadow-yellow-500/20 dark:bg-yellow-500/10 dark:text-yellow-400 dark:shadow-none"; // Yellow - Contacted once
@@ -174,165 +161,117 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                 </button>
 
                 {/* More Actions Dropdown - hidden in semi-compact */}
-                {compact === 0 && <div ref={actionsRef} className={cn("relative", actionsOpen && "z-50", !nextStep && "flex min-w-10 flex-1")}>
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (actionsOpen) {
-                                setActionsOpen(false);
-                                return;
-                            }
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setMenuPosition({
-                                top: rect.bottom + 8,
-                                right: window.innerWidth - rect.right
-                            });
-                            setActionsOpen(true);
-                        }}
-                        className={cn(
-                            nextStep ? "w-10" : "w-full", "h-10 transition-all flex items-center justify-center",
-                            actionDock ? "rounded-xl border-transparent" : "rounded-xl border",
-                            actionsOpen
-                                ? (actionDock ? "bg-black/5 text-gray-700 dark:bg-white/10 dark:text-white" : "bg-gray-100 border-gray-300 text-gray-700 dark:bg-white/10 dark:border-white/20 dark:text-white")
-                                : (actionDock ? "bg-transparent text-muted hover:bg-black/5 dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/5" : "bg-[var(--background)] border-[var(--card-border)] text-muted hover:bg-[var(--card-border)] dark:bg-black/20 dark:border-white/5 dark:text-[#A1A1A1] dark:hover:text-white dark:hover:border-white/20 dark:hover:bg-white/5")
-                        )}
-                        title={t("orders.tip.moreActions")}
-                    >
-                        <MoreVertical className="w-4 h-4" />
-                    </button>
-
-                    {/* Dropdown Menu - Portal to body to avoid clipping */}
-                    {actionsOpen && menuPosition && typeof document !== 'undefined' && createPortal(
-                        <div
-                            ref={menuRef}
-                            style={{
-                                position: 'fixed',
-                                top: menuPosition.top,
-                                right: menuPosition.right,
-                                zIndex: 9999
-                            }}
-                            className="animate-menu-in origin-top-right bg-[var(--card-bg)] rounded-2xl shadow-lg border border-[var(--card-border)] py-2 min-w-[140px] dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)] dark:border-[#333]"
-                        >
-                            {/* Copy */}
-                            <button
-                                onClick={async (e) => {
-                                    e.stopPropagation();
-                                    await copyOrderToClipboard(order);
-                                    setActionsOpen(false);
-                                }}
-                                className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-foreground hover:bg-[var(--pastel-green-dark)]/30 transition-colors"
-                            >
-                                <div className="w-7 h-7 rounded-lg bg-[var(--pastel-green)] flex items-center justify-center">
-                                    <Copy className="w-3.5 h-3.5 text-green-700" />
-                                </div>
-                                <span className="font-medium">{t("orders.ui.copy")}</span>
-                            </button>
-
-                            <div className="my-1 mx-3 border-t border-[var(--card-border)]" />
-
-                            {/* Pin */}
-                            {onTogglePin && (
+                {compact === 0 && (
+                    // The menu's presses bubble here through React, not to the card.
+                    <div className={cn(!nextStep && "flex min-w-10 flex-1")} onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
                                 <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        // Pinning is Team's (orders.pro); unpinning stays open.
-                                        if (!isPinned && !pinAllowed) showUpgrade("orders.pro");
-                                        else onTogglePin(order.id);
-                                        setActionsOpen(false);
-                                    }}
-                                    className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-foreground hover:bg-[var(--pastel-blue)]/30 transition-colors"
-                                >
-                                    <div className={cn(
-                                        "w-7 h-7 rounded-lg flex items-center justify-center",
-                                        isPinned ? "bg-blue-100" : "bg-[var(--pastel-blue)]"
-                                    )}>
-                                        <Pin className={cn("w-3.5 h-3.5", isPinned ? "text-blue-600 -rotate-45" : "text-blue-700")} />
-                                    </div>
-                                    <span className="font-medium">{isPinned ? t("orders.card.unpin") : t("orders.card.pin")}</span>
-                                    {!isPinned && <PlanTabLock feature="orders.pro" />}
-                                </button>
-                            )}
-
-                            <div className="my-1 mx-3 border-t border-[var(--card-border)]" />
-
-                            {/* Clone */}
-                            {onCloneOrder && (
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onCloneOrder(order.id);
-                                        setActionsOpen(false);
-                                    }}
-                                    className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-foreground hover:bg-purple-100/50 transition-colors"
-                                >
-                                    <div className="w-7 h-7 rounded-lg bg-purple-100 flex items-center justify-center">
-                                        <CopyPlus className="w-3.5 h-3.5 text-purple-600" />
-                                    </div>
-                                    <span className="font-medium">{t("orders.ui.clone")}</span>
-                                </button>
-                            )}
-
-                            <div className="my-1 mx-3 border-t border-[var(--card-border)]" />
-
-                            {/* Screenshot */}
-                            {onScreenshot && (
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onScreenshot(order);
-                                        setActionsOpen(false);
-                                    }}
-                                    className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-foreground hover:bg-violet-100/50 transition-colors"
-                                >
-                                    <div className="w-7 h-7 rounded-lg bg-violet-100 flex items-center justify-center">
-                                        <Camera className="w-3.5 h-3.5 text-violet-600" />
-                                    </div>
-                                    <span className="font-medium">{t("orders.ui.share")}</span>
-                                </button>
-                            )}
-
-                            {/* Blacklist toggle */}
-                            {(isBlacklisted ? onRemoveFromBlacklist : onAddToBlacklist) && (
-                                <>
-                                    <div className="my-1 mx-3 border-t border-[var(--card-border)]" />
-                                    {isBlacklisted ? (
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setBlacklistDialogMode("remove");
-                                                setBlacklistDialogOpen(true);
-                                                setActionsOpen(false);
-                                            }}
-                                            className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-emerald-700 hover:bg-emerald-50/70 transition-colors"
-                                        >
-                                            <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center">
-                                                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                            </div>
-                                            <span className="font-medium">{t("orderDetail.unblacklist")}</span>
-                                        </button>
-                                    ) : (
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setBlacklistDialogMode("add");
-                                                setBlacklistDialogOpen(true);
-                                                setActionsOpen(false);
-                                            }}
-                                            className="w-full px-3 py-2 flex items-center gap-2.5 text-sm text-red-700 hover:bg-red-50/70 transition-colors"
-                                        >
-                                            <div className="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center">
-                                                <Ban className="w-3.5 h-3.5 text-red-600" />
-                                            </div>
-                                            <span className="font-medium">{t("orderDetail.addBlacklist")}</span>
-                                        </button>
+                                    type="button"
+                                    className={cn(
+                                        nextStep ? "w-10" : "w-full", "h-10 transition-all flex items-center justify-center rounded-xl",
+                                        actionDock
+                                            ? "border-transparent bg-transparent text-muted hover:bg-black/5 data-[state=open]:bg-black/5 data-[state=open]:text-gray-700"
+                                            : "border bg-[var(--background)] border-[var(--card-border)] text-muted hover:bg-[var(--card-border)] data-[state=open]:bg-gray-100 data-[state=open]:border-gray-300 data-[state=open]:text-gray-700 dark:bg-black/20 dark:border-white/5 dark:hover:border-white/20 dark:data-[state=open]:border-white/20",
+                                        "dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-white/5 dark:data-[state=open]:bg-white/10 dark:data-[state=open]:text-white"
                                     )}
-                                </>
-                            )}
-                        </div>,
+                                    title={t("orders.tip.moreActions")}
+                                >
+                                    <MoreVertical className="w-4 h-4" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            {/* Opens upwards, and keeps off the edges, when the card stands low on the screen. */}
+                            <DropdownMenuContent
+                                align="end"
+                                sideOffset={8}
+                                collisionPadding={8}
+                                // The app's yellow focus outline then lit the dots after a mouse click.
+                                onCloseAutoFocus={(e) => e.preventDefault()}
+                                data-modal-focus=""
+                                className="min-w-[140px] rounded-2xl px-0 py-2 shadow-lg dark:border-[#333] dark:shadow-[0_10px_40px_rgba(0,0,0,0.8)]"
+                            >
+                                <DropdownMenuItem
+                                    onSelect={async () => {
+                                        if (await copyOrderToClipboard(order)) toast.success(t("orders.toast.copied", { label: t("orders.ctx.order") }));
+                                        else toast.error(t("orders.toast.copyFailed"));
+                                    }}
+                                    className={cn(MENU_ROW, "focus:bg-[var(--pastel-green-dark)]/30")}
+                                >
+                                    <div className={cn(MENU_TILE, "bg-[var(--pastel-green)]")}>
+                                        <Copy className="w-3.5 h-3.5 text-green-700" />
+                                    </div>
+                                    {t("orders.ui.copy")}
+                                </DropdownMenuItem>
 
-                        document.body
-                    )}
-                </div>}
+                                {onTogglePin && (
+                                    <>
+                                        <DropdownMenuSeparator className="mx-3" />
+                                        <DropdownMenuItem
+                                            onSelect={() => {
+                                                // Pinning is Team's (orders.pro); unpinning stays open.
+                                                if (!isPinned && !pinAllowed) showUpgrade("orders.pro");
+                                                else onTogglePin(order.id);
+                                            }}
+                                            className={cn(MENU_ROW, "focus:bg-[var(--pastel-blue)]/30")}
+                                        >
+                                            <div className={cn(MENU_TILE, isPinned ? "bg-blue-100" : "bg-[var(--pastel-blue)]")}>
+                                                <Pin className={cn("w-3.5 h-3.5", isPinned ? "text-blue-600 -rotate-45" : "text-blue-700")} />
+                                            </div>
+                                            {isPinned ? t("orders.card.unpin") : t("orders.card.pin")}
+                                            {!isPinned && <PlanTabLock feature="orders.pro" />}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+
+                                {onCloneOrder && (
+                                    <>
+                                        <DropdownMenuSeparator className="mx-3" />
+                                        <DropdownMenuItem onSelect={() => onCloneOrder(order.id)} className={cn(MENU_ROW, "focus:bg-purple-100/50")}>
+                                            <div className={cn(MENU_TILE, "bg-purple-100")}>
+                                                <CopyPlus className="w-3.5 h-3.5 text-purple-600" />
+                                            </div>
+                                            {t("orders.ui.clone")}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+
+                                {onScreenshot && (
+                                    <>
+                                        <DropdownMenuSeparator className="mx-3" />
+                                        <DropdownMenuItem onSelect={() => onScreenshot(order)} className={cn(MENU_ROW, "focus:bg-violet-100/50")}>
+                                            <div className={cn(MENU_TILE, "bg-violet-100")}>
+                                                <Camera className="w-3.5 h-3.5 text-violet-600" />
+                                            </div>
+                                            {t("orders.ui.share")}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+
+                                {(isBlacklisted ? onRemoveFromBlacklist : onAddToBlacklist) && (
+                                    <>
+                                        <DropdownMenuSeparator className="mx-3" />
+                                        <DropdownMenuItem
+                                            onSelect={() => {
+                                                setBlacklistDialogMode(isBlacklisted ? "remove" : "add");
+                                                setBlacklistDialogOpen(true);
+                                            }}
+                                            className={cn(MENU_ROW, isBlacklisted
+                                                ? "text-emerald-700 focus:bg-emerald-50/70 focus:text-emerald-700 dark:text-emerald-400 dark:focus:text-emerald-400"
+                                                : "text-red-700 focus:bg-red-50/70 focus:text-red-700 dark:text-red-400 dark:focus:text-red-400")}
+                                        >
+                                            <div className={cn(MENU_TILE, isBlacklisted ? "bg-emerald-100" : "bg-red-100")}>
+                                                {isBlacklisted
+                                                    ? <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                                    : <Ban className="w-3.5 h-3.5 text-red-600" />}
+                                            </div>
+                                            {t(isBlacklisted ? "orderDetail.unblacklist" : "orderDetail.addBlacklist")}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                )}
 
                 {/* Split Order Button - Only for confirmed/in_transit with multiple items */}
                 {onSplit && (order.status === 'confirmed' || order.status === 'in_transit') && (order.items && order.items.length > 1) && (
@@ -351,10 +290,10 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                 {/* Undo Status Button - Only for terminal/advanced statuses */}
                 <UndoStatusButton order={order} disabled={isLoading} onStatusUpdate={onStatusUpdate} className={fill} />
 
-                {/* Quick Status Actions. The one that moves the order to its next
-                    stage carries data-next-step="<target status>", so dark mode can colour it
-                    and quiet the rest (orders-dark.css). */}
-                {order.status !== "completed" && order.status !== "rejected" && order.status !== "cancelled" && order.status !== "no_response" && (
+                {/* Quick Status Actions, each with the picture of the status it gives. The one that
+                    moves the order to its next stage carries data-next-step="<target status>", so
+                    dark mode can colour it and quiet the rest (orders-dark.css). */}
+                {order.status !== "completed" && order.status !== "rejected" && order.status !== "cancelled" && (
                     <>
                         {/* Contacted - Pastel Yellow */}
                         {order.status === "new" && (
@@ -368,26 +307,26 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-[var(--pastel-yellow)] text-amber-800 hover:bg-[var(--pastel-yellow-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markContacted")}
                             >
-                                <PhoneCall className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="contacted" className="w-4 h-4" />
                                 <NextWord step="contacted" t={t} />
                             </button>
                         )}
 
                         {/* Confirmed - Pastel Green */}
-                        {(order.status === "new" || order.status === "contacted") && (
+                        {(order.status === "new" || nextStep === "confirmed") && (
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onStatusUpdate(order.id, "confirmed");
                                 }}
-                                data-next-step={order.status === "contacted" ? "confirmed" : undefined}
+                                data-next-step={nextStep === "confirmed" ? "confirmed" : undefined}
                                 data-guide={guideConfirmTarget(order) ? "practice-confirm" : undefined}
                                 disabled={isLoading}
-                                className={cn(order.status === "contacted" ? NEXT : fill, "h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
+                                className={cn(nextStep === "confirmed" ? NEXT : fill, "h-10 rounded-xl bg-[var(--pastel-green)] text-green-800 hover:bg-[var(--pastel-green-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markConfirmed")}
                             >
-                                <CheckCircle className="w-4 h-4 shrink-0" />
-                                {order.status === "contacted" && <NextWord step="confirmed" t={t} />}
+                                <OrderStatusIcon status="confirmed" className="w-4 h-4" />
+                                {nextStep === "confirmed" && <NextWord step="confirmed" t={t} />}
                             </button>
                         )}
 
@@ -403,7 +342,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-blue-100 text-blue-800 hover:bg-blue-200 transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markInTransit")}
                             >
-                                <Truck className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="in_transit" className="w-4 h-4" />
                                 <NextWord step="in_transit" t={t} />
                             </button>
                         )}
@@ -420,7 +359,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-[var(--pastel-mint)] text-teal-800 hover:bg-[var(--pastel-mint-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markDelivered")}
                             >
-                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="delivered" className="w-4 h-4" />
                                 <NextWord step="delivered" t={t} />
                             </button>
                         )}
@@ -440,7 +379,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(fill, "h-10 rounded-xl bg-[var(--pastel-pink)] text-rose-800 hover:bg-[var(--pastel-pink-dark)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.markRejected")}
                             >
-                                <XCircle className="w-4 h-4" />
+                                <OrderStatusIcon status="rejected" className="w-4 h-4" />
                             </button>
                         )}
 
@@ -456,7 +395,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(NEXT, "h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50 shadow-[0_0_8px_rgba(16,185,129,0.3)]")}
                                 title={t("orders.card.markComplete")}
                             >
-                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                <OrderStatusIcon status="completed" className="w-4 h-4" />
                                 <NextWord step="completed" t={t} />
                             </button>
                         )}
@@ -472,11 +411,11 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(fill, "h-10 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.status.no_response")}
                             >
-                                <PhoneCall className="w-4 h-4" />
+                                <OrderStatusIcon status="no_response" className="w-4 h-4" />
                             </button>
                         )}
-                        {/* Cancel Button - For new, contacted, and confirmed orders */}
-                        {(order.status === "new" || order.status === "contacted" || order.status === "confirmed") && (
+                        {/* Cancel Button - For new, contacted, unanswered and confirmed orders */}
+                        {(order.status === "new" || order.status === "contacted" || order.status === "no_response" || order.status === "confirmed") && (
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -490,7 +429,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                 className={cn(fill, "h-10 rounded-xl bg-[var(--pastel-pink-light)] border border-[var(--pastel-pink)] text-rose-700 hover:bg-[var(--pastel-pink)] transition-all flex items-center justify-center disabled:opacity-50")}
                                 title={t("orders.tip.cancelOrder")}
                             >
-                                <Ban className="w-4 h-4" />
+                                <OrderStatusIcon status="cancelled" className="w-4 h-4" />
                             </button>
                         )}
 
@@ -507,8 +446,8 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                     className={cn(NEXT, "h-10 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 ring-2 ring-emerald-300/50 transition-all flex items-center justify-center disabled:opacity-50")}
                                     title={t("orders.card.refundDelivered")}
                                 >
-                                    <CheckCircle className="w-4 h-4 shrink-0" />
-                                <NextWord step="refund_delivered" t={t} />
+                                    <OrderStatusIcon status="refund_delivered" className="w-4 h-4" />
+                                    <NextWord step="refund_delivered" t={t} />
                                 </button>
                                 <button
                                     onClick={(e) => {
@@ -519,7 +458,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
                                     className={cn(fill, "h-10 rounded-xl bg-red-100 text-red-700 hover:bg-red-200 ring-2 ring-red-300/50 transition-all flex items-center justify-center disabled:opacity-50")}
                                     title={t("orders.card.refundFailed")}
                                 >
-                                    <XCircle className="w-4 h-4" />
+                                    <OrderStatusIcon status="refund_failed" className="w-4 h-4" />
                                 </button>
                             </>
                         )}
@@ -530,7 +469,7 @@ export function FullCardActions({ m, footer }: { m: OrderCardModel; footer?: Rea
     if (!footer) return buttons;
     if (actionDock) {
         return (
-            <div className={cn("hidden md:flex flex-shrink-0 flex-col", TRAY)}>
+            <div data-own-press="" className={cn("hidden md:flex flex-shrink-0 flex-col cursor-default", TRAY)}>
                 {buttons}
                 {footer}
             </div>

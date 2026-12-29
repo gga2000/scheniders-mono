@@ -35,7 +35,7 @@ export function ShopTriesChip({ tenantId }: { tenantId: string }) {
   return (
     <span
       className="inline-flex max-w-[260px] items-center gap-1.5 rounded-full bg-violet-100 px-2.5 py-0.5 text-[13px] font-semibold text-violet-800 dark:bg-violet-400/15 dark:text-violet-300"
-      title={t(`Trying until it ends, whatever the plan says. ${until}`, `يجربها لحد ما تخلص، شنو ما جانت خطته. ${until}`)}
+      title={t(`Trying until it ends, whatever the plan says. ${until}`, `يجربها لحد ما تخلص، شنو ما جانت باقته. ${until}`)}
     >
       <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="name-dir truncate" title={names}>

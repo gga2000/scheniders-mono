@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import {
   isPriceListCode,
@@ -15,7 +16,7 @@ import { unitsLeft } from "@scheniders/sections/helpers/stock";
 import type { PriceListOrderable } from "@scheniders/sections/price-list/store";
 import { listCategories, listPriceListProducts } from "./queries";
 import { createSupabaseServiceClient } from "./supabase/server";
-import type { Product } from "./types";
+import type { Product, Tenant } from "./types";
 
 export interface PriceListPageData {
   kind: PriceListKind;
@@ -24,13 +25,18 @@ export interface PriceListPageData {
   products: Record<string, PriceListOrderable>;
 }
 
+/** The store's main colour as its pages wear it, or null for a store that never picked one. */
+export const storeColour = (tenant: Tenant): string | null =>
+  tenant.store_config_v2?.brand_kit?.colors?.primary ?? tenant.store_config?.design_tokens?.colors?.primary ?? tenant.branding?.primary_color ?? null;
+
 /**
  * The list behind a shop's link (/l/<code>), or null when the link is not one
  * of this shop's. Prices are read now, never kept with the link: retail ones
  * are what the store charges this visitor, wholesale ones what the shop last
  * wrote. A product hidden from the store drops out of the list by itself.
+ * Read once a request: the page and its share card ask for the same list.
  */
-export async function readPriceList(tenantId: string, code: string, locale: LocaleCode): Promise<PriceListPageData | null> {
+export const readPriceList = cache(async (tenantId: string, code: string, locale: LocaleCode): Promise<PriceListPageData | null> => {
   if (!isPriceListCode(code)) return null;
   const { data, error } = await createSupabaseServiceClient().rpc("price_list_by_link", { _tenant_id: tenantId, _code: code });
   if (error) throw new Error(`Price list read failed: ${error.message}`);
@@ -57,7 +63,7 @@ export async function readPriceList(tenantId: string, code: string, locale: Loca
     products[product.id] = orderable;
   }
   return { kind: list.kind, look: list.look, entries, products };
-}
+});
 
 function toOrderable(product: Product): PriceListOrderable {
   return {

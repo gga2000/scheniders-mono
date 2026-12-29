@@ -28,12 +28,14 @@ import { CatalogCard } from "./helpers/catalog-card";
 import { EditorialCard } from "./helpers/editorial-card";
 import { ShowroomCard, ProductList } from "./helpers/showroom-card";
 import { lookGrid } from "./looks";
+import { LOOKS_WITH_DETAILS_ON_CARDS } from "./looks/detail-cards";
 import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
 import { formatCount } from "./helpers/format";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { pickedProducts, picksFrom } from "./helpers/picked-products";
 import { readsRtl } from "./helpers/reading";
 import type { Product } from "./types";
 import { i18nStringOptional } from "./_schema";
@@ -266,17 +268,12 @@ export function selectProducts(
   props: Props,
   ctx: SectionRenderContext,
 ): Product[] {
-  const byId = new Map(ctx.products.map((p) => [p.id, p]));
   if (props.mode === "manual") {
-    const manual = (props.manual_product_ids ?? [])
-      .map((id) => byId.get(id))
-      .filter((p): p is Product => !!p);
+    const manual = pickedProducts(props.manual_product_ids ?? [], ctx);
     return props.query?.sold_out_last ? soldOutLast(manual) : manual;
   }
   if (props.mode === "mixed") {
-    const pinned = (props.pinned_product_ids ?? [])
-      .map((id) => byId.get(id))
-      .filter((p): p is Product => !!p);
+    const pinned = pickedProducts(props.pinned_product_ids ?? [], ctx);
     const pinnedIds = new Set(pinned.map((p) => p.id));
     const fill = selectAuto(
       ctx.products.filter((p) => !pinnedIds.has(p.id)),
@@ -623,7 +620,7 @@ function ProductGridRender({
           (eyebrow || heading) && (
             <div className="mb-bk-sm">
               {eyebrow && (
-                <p data-i18n-field="eyebrow_i18n" className="font-bk-body text-[12.5px] font-semibold text-bk-primary">
+                <p data-i18n-field="eyebrow_i18n" className="font-bk-body text-[12.5px] font-semibold text-bk-primary-text">
                   {eyebrow}
                 </p>
               )}
@@ -690,10 +687,11 @@ function ProductGridRender({
             ))}
           </div>
         )}
-        {props.catalog_controls ? (
+        {props.catalog_controls || (look && props.enable_filters) ? (
           // Full-catalogue mode: chips, sort, price split and load-more over
           // everything already loaded. Cards are still rendered here, so the
-          // catalogue can never fork the card design.
+          // catalogue can never fork the card design. A look's grid filters
+          // here too: the plain filter bar below draws cards of its own.
           <div data-layer="cards" data-layer-label="Product cards">
             <CatalogGrid
               // The same `cards` the other branches render, so the catalogue
@@ -702,7 +700,8 @@ function ProductGridRender({
                 product,
                 card: cards[i],
               }))}
-              categories={ctx.categories}
+              // On its own page a category's chip holds the same products as «الكل».
+              categories={look && category ? ctx.categories.filter((c) => c.id !== category.id) : ctx.categories}
               categoryProductIds={ctx.category_product_ids}
               locale={locale}
               pageSize={props.catalog_page_size ?? 12}
@@ -913,13 +912,20 @@ const def: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: ProductGridRender,
-  // Only a catalog card with a key spec line reads attributes; every other
-  // grid keeps the home page free of the extra query.
+  // The filters are built from the products' details, and some cards print
+  // one; every other grid keeps the home page free of the extra query.
   needsProductAttributes: (raw) => {
-    const p = raw as { card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown } | null;
+    const p = raw as { look_id?: unknown; card_style?: unknown; key_spec_attribute?: unknown; card_tint?: unknown; enable_filters?: unknown } | null;
+    if (p?.enable_filters === true) return true;
+    if (typeof p?.look_id === "string" && p.look_id !== "") return LOOKS_WITH_DETAILS_ON_CARDS.has(p.look_id);
     if (p?.card_style !== "catalog") return false;
     // A merchant-picked tint, like a key spec, lives on an attribute.
     return p.card_tint === true || (typeof p.key_spec_attribute === "string" && p.key_spec_attribute !== "");
+  },
+  picks: (raw) => {
+    const mode = (raw as { mode?: unknown } | null)?.mode;
+    if (mode === "manual") return picksFrom("manual_product_ids")(raw);
+    return mode === "mixed" ? picksFrom("pinned_product_ids")(raw) : [];
   },
 };
 

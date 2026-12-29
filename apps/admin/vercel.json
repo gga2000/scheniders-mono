@@ -17,6 +17,10 @@
     {
       "path": "/api/cron/system-status",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/receipt-reads",
+      "schedule": "*/2 * * * *"
     }
   ],
   "git": {

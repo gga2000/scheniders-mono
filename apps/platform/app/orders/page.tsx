@@ -9,6 +9,7 @@ import { OrderDialogs } from "@/components/orders/order-dialogs";
 import { OrderBulkDialogsOnDemand } from "@/components/orders/order-bulk-dialogs-on-demand";
 import { EASE_PANEL, EASE_CROSSFADE } from "@/components/layout/page-transition";
 import { motion, AnimatePresence } from "framer-motion";
+import { BimoOnOrders } from "@/components/helper/page/bimo-on-orders";
 import { markOrdersScreen } from "@/lib/screen-mark";
 import { ScrollToTopButton, BackupPrompt, IraqMap } from "@/components/orders/page/lazy";
 import { useOrdersPageModel } from "@/components/orders/page/use-orders-page-model";
@@ -20,7 +21,7 @@ import { OrdersPageSkeleton } from "@/components/orders/page/orders-page-skeleto
 
 export default function OrdersPage() {
     const m = useOrdersPageModel();
-    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, handleStatusUpdate, guardedBulk, showMapPanel, displayedOrders, showArchived, listCountShown, isInitialLoading, setSelectedOrderWithFetch } = m;
+    const { isMounted, isReturnsOpen, setIsReturnsOpen, isStockTodayOpen, setIsStockTodayOpen, isScannerOpen, setIsScannerOpen, error, refetch, getConfirmBlockingTwin, t, showDuplicates, handleSplitOrder, workflowTemplates, filteredOrders, duplicateGuard, stockGuard, writeStatusQuietly, guardedBulk, showMapPanel, displayedOrders, showArchived, listCountShown, isInitialLoading, setSelectedOrderWithFetch } = m;
 
     useDropFirstText(!isInitialLoading);
 
@@ -85,6 +86,8 @@ export default function OrdersPage() {
                                 </motion.div>
                             )}
                         </AnimatePresence>
+
+                        <BimoOnOrders />
                     </div>
 
                     {/*
@@ -103,7 +106,7 @@ export default function OrdersPage() {
                         workflowTemplates={workflowTemplates}
                         displayedOrders={displayedOrders}
                         onSplitConfirm={handleSplitOrder}
-                        onStatusUpdate={handleStatusUpdate}
+                        onStatusUpdate={writeStatusQuietly}
                         onOpenOrder={setSelectedOrderWithFetch}
                     />
 

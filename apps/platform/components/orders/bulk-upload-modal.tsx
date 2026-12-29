@@ -255,7 +255,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                     <Upload className="h-10 w-10 text-purple-600" />
                                 </div>
                                 <div className="text-center">
-                                    <p className="text-lg font-bold text-gray-800 mb-2">
+                                    <p className="text-lg font-bold text-gray-800 dark:text-foreground mb-2">
                                         {t("orders.bulk.dropHere")}
                                     </p>
                                     <p className="text-sm text-gray-500">
@@ -284,11 +284,11 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                                 item.status === 'success' && "border-green-200 bg-green-50/50",
                                                 item.status === 'error' && "border-red-200 bg-red-50/50",
                                                 item.status === 'processing' && "border-blue-200 bg-blue-50/50 animate-pulse",
-                                                item.status === 'pending' && "border-gray-200 bg-gray-50/50"
+                                                item.status === 'pending' && "border-gray-200 bg-gray-50/50 dark:border-white/10 dark:bg-white/5"
                                             )}
                                         >
                                             {/* Image Preview */}
-                                            <div className="relative w-24 h-24 rounded-lg overflow-hidden border-2 border-gray-200 shrink-0">
+                                            <div className="relative w-24 h-24 rounded-lg overflow-hidden border-2 border-gray-200 dark:border-white/10 shrink-0">
                                                 <img src={item.image} alt="Preview" className="w-full h-full object-cover" />
                                                 {item.status === 'processing' && (
                                                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -370,7 +370,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                                         {item.lines.map((line) => (
                                                             <span
                                                                 key={`${line.product_id}:${line.variant_id ?? ""}`}
-                                                                className="px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md"
+                                                                className="px-2 py-0.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md dark:border-white/10"
                                                             >
                                                                 {orderItemLabel(line)} ×{line.quantity}
                                                             </span>
@@ -427,7 +427,7 @@ export function BulkUploadModal({ open, onClose, onCreate }: BulkUploadModalProp
                                 <div className="flex items-center gap-3">
                                     <button
                                         onClick={onClose}
-                                        className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors"
+                                        className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800 dark:text-muted-foreground dark:hover:text-foreground transition-colors"
                                         disabled={isProcessing || isCreating}
                                     >
                                         {t("common.cancel")}

@@ -7,7 +7,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@scheniders/ui/dropdown-menu';
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { cn } from '@/lib/utils';
 import { TABLE_STATUS_OPTIONS } from './status-options';
 import type { OrderStatus } from '@/lib/supabase';
@@ -46,7 +46,7 @@ export const StatusDropdown = memo(function StatusDropdown({
                 )}
             >
                 <OrderStatusIcon status={status} />
-                {getOrderStatusLabel(status, language)}
+                <span>{getOrderStatusLabel(status, language)}</span>
                 <ChevronDown className="w-3 h-3 transition-transform shrink-0 group-data-[state=open]/status:rotate-180" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40" onClick={(e) => e.stopPropagation()}>

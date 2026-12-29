@@ -44,6 +44,7 @@ function panel(
     call: over.phone === undefined ? CHANNELS.call : over.phone,
     whatsapp: over.whatsapp === undefined ? CHANNELS.whatsapp : over.whatsapp,
     confirmationSent: false,
+    doorCash: "collect",
   });
   return renderToStaticMarkup(
     React.createElement(
@@ -137,6 +138,11 @@ describe("OrderStatusPanel", () => {
 
   it("draws no road for an order that is over, and no colour of one on its way", () => {
     for (const stage of ["cancelled", "refunded"] as const) expect(panel(stage), stage).not.toContain("data-order-road");
+    // Nor for a return, wherever it stands: its road runs the other way.
+    for (const stage of ["pickup", "no_response"] as const) {
+      expect(panel(stage, { order: { ...ORDER, is_return: true } }), stage).not.toContain("data-order-road");
+    }
+    expect(panel("no_response")).toContain("data-order-road");
     const background = (stage: CustomerOrderStage) => /background-color:([^"]*)"/.exec(panel(stage))?.[1];
     expect(background("cancelled")).toContain("--bk-ink");
     expect(background("shipped")).toContain("--bk-accent");
@@ -155,7 +161,7 @@ describe("OrderStatusPanel", () => {
     const row = { ...ROWS[0], stage: "shipped" };
     const html = panel("shipped", {
       locale: "ku",
-      narrative: resolveNarrative("shipped", "ku", undefined, { ...CHANNELS, confirmationSent: false }),
+      narrative: resolveNarrative("shipped", "ku", undefined, { ...CHANNELS, confirmationSent: false, doorCash: "collect" }),
       order: phoneOrderAsResult(row),
       row,
     });
@@ -197,6 +203,17 @@ describe("the words for an order of this store", () => {
     const sent = orderNarrative({ ...contacted, confirmation_sent: true }, "ar", null, CHANNELS);
     expect(sent.body).toContain("دزينالك رسالة على واتساب");
     expect(sent.cta?.label).toBe("أكّد على واتساب");
+  });
+
+  it("asks for cash only on an order that has some to pay, and promises a return its own", () => {
+    const next = (over: Partial<OrderResult>) => orderNarrative({ ...ORDER, stage: "shipped", ...over }, "ar", null, CHANNELS).next;
+    expect(next({ door_cash: "collect" })).toBe("تدفع نقداً عند الاستلام.");
+    expect(next({ door_cash: "none" })).toBeNull();
+    // An answer without it: nearly every order here is paid at the door.
+    expect(next({})).toBe("تدفع نقداً عند الاستلام.");
+    expect(next({ stage: "pickup", door_cash: "pay" })).toBe("من ياخذه يسلّمك فلوس الإرجاع نقداً.");
+    const row: PhoneOrder = { order_number: "•••", stage: "pickup", placed_at: "2026-12-20T09:00:00+00:00", item_count: 1, door_cash: "pay", is_return: true };
+    expect(phoneOrderAsResult(row)).toMatchObject({ door_cash: "pay", is_return: true });
   });
 
   it("keeps the send log's answer for each order of a phone's list", () => {

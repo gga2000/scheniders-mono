@@ -20,7 +20,7 @@ import { BookingHeroChip } from "./booking_hero.lazy";
 import { bookingServices, storeBookingSettings } from "./helpers/booking-services";
 import { BOOKING_CSS } from "./helpers/booking-ui";
 import { isOptimizableImageHost } from "./helpers/image";
-import { readsRtl } from "./helpers/reading";
+import { readsRtl, wordsRunRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 
 const schema = z.object({
@@ -61,7 +61,8 @@ function titleWords(title: string, highlight: string): Array<{ word: string; on:
 function BookingHeroRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
-  const words = titleWords(resolveI18n(props.title_i18n, locale), resolveI18n(props.highlight_i18n, locale));
+  const title = resolveI18n(props.title_i18n, locale);
+  const words = titleWords(title, resolveI18n(props.highlight_i18n, locale));
   const sub = resolveI18n(props.sub_i18n, locale);
   const own = props.image_url?.trim();
   const services = bookingServices(ctx.products);
@@ -79,14 +80,14 @@ function BookingHeroRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
       <h1
         className={cn(
           "flex flex-wrap gap-x-[0.27em] font-bk-display text-[40px] font-bold leading-[1.35] tracking-[-0.01em] text-bk-ink",
-          rtl && "[direction:rtl]",
+          wordsRunRtl(title, locale) && "[direction:rtl]",
         )}
       >
         {words.map((w, i) => (
           <span
             key={i}
             data-booking-rise
-            className={cn("inline-block [unicode-bidi:plaintext]", w.on && "text-bk-primary")}
+            className={cn("inline-block [unicode-bidi:plaintext]", w.on && "text-bk-primary-display")}
             style={{ "--bk-bk-d": `${i * 90 + 150}ms` } as CSSProperties}
           >
             {w.word}

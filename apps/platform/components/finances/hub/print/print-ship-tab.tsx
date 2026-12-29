@@ -219,7 +219,7 @@ export function PrintShipTab() {
             >
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="flex items-start gap-3">
-                        <div className="w-11 h-11 rounded-2xl bg-[var(--ink)] text-white flex items-center justify-center shrink-0">
+                        <div className="w-11 h-11 rounded-2xl bg-[var(--ink)] dark:bg-white/10 text-white flex items-center justify-center shrink-0">
                             <Printer className="w-5 h-5" />
                         </div>
                         <div>

@@ -4,3 +4,5 @@
 20261224172700_staff_task_repeats.sql
 20261224172800_shop_setup_calls.sql
 20261224173500_setup_facts_store_logo.sql
+20261224190200_receipt_reads_itself.sql
+20261225094500_staff_calls_tasks_and_second_looks.sql

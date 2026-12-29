@@ -13,6 +13,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { slugInLink } from "../../../helpers/slug-in-link";
 import { cardFacts, productSpecs, showable, toAddItem } from "../kit";
 import type { Job } from "./job_picker.client";
 import { JobPickerClient } from "./job_picker.lazy";
@@ -24,7 +25,7 @@ const schema = z.object({
     .array(
       z.object({
         label_i18n: i18nStringOptional,
-        href: z.string().optional(),
+        href: z.string().describe("category").optional(),
         job_icon: z.enum(["drill", "cut", "fasten", "measure", "none"]),
       }),
     )
@@ -71,8 +72,8 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
   const share = Math.max(1, Math.floor(pool.length / props.items.length));
   const jobs = props.items.flatMap((it, i) => {
     const href = it.href?.trim() ?? "";
-    const slug = href.match(/^\/categories\/([^/?#]+)/)?.[1];
-    const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === decodeURIComponent(slug)) : undefined;
+    const slug = slugInLink(href, "categories");
+    const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
     const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
     const icon = it.job_icon === "none" ? null : it.job_icon;
     return job(`${i}`, label, href, icon, examples ? pool.slice(i * share, (i + 1) * share) : cat ? inCategory(cat.id) : []);
@@ -94,12 +95,14 @@ const definition: SectionDefinition<Props> = {
     en: "Jobs as big tabs, and a quick order list of the tools for each one.",
     ar: "الشغل كأزرار كبيرة، وتحتها قائمة طلب سريعة بعدّة كل شغل.",
   },
+  showsWhen: { en: "Needs 2 jobs, each with products in its category.", ar: "يحتاج شغلين، وبتصنيف كل شغل منتجات.", at: "categories" },
   thumbnail: "/sections/job_picker.svg",
   valid_on: ["home"],
   schema,
   defaultProps,
   render: JobPicker,
   needsProductAttributes: true,
+  needsFullCatalogue: true,
 };
 
 registerSection(definition);

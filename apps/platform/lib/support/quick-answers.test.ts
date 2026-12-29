@@ -43,6 +43,9 @@ describe("matchQuickAnswers", () => {
         expect(ids("شلون انزل الطلبات اكسل")[0]).toBe("export_orders");
         expect(ids("شلون ادز الطلبات لبرايم")[0]).toBe("prime");
         expect(ids("اريد اغير حالة الطلب")[0]).toBe("order_status");
+        expect(ids("اريد الغي الاشتراك")[0]).toBe("stop_renewal");
+        expect(ids("شلون اوكف التجديد")[0]).toBe("stop_renewal");
+        expect(ids("شكد الاشتراك بالشهر")[0]).toBe("wallet_charges");
     });
 
     it("shows nothing for a letter or for words it has no answer to", () => {

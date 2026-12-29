@@ -10,14 +10,15 @@ afterEach(cleanup);
 
 type NavLink = { label_i18n: { en?: string; ar?: string }; href: string };
 
-function makeBuilder(navLinks?: NavLink[]) {
+function makeBuilder(navLinks?: NavLink[], globals: Record<string, unknown> = {}) {
     const setConfig = vi.fn();
     const header = navLinks
         ? ({ id: "h", type: "site_header", enabled: true, base: { nav_links: navLinks } } as unknown as SectionInstance)
         : undefined;
     const config = {
         schema_version: 2,
-        globals: header ? { header } : {},
+        pages: [],
+        globals: header ? { ...globals, header } : globals,
     } as unknown as StoreConfigV2;
     return { builder: { config, setConfig } as unknown as UseStoreBuilderV2Return, setConfig, config };
 }
@@ -38,6 +39,17 @@ describe("NavBuilderScreen", () => {
         expect(header?.type).toBe("site_header");
         const base = header?.base as { nav_links: NavLink[] };
         expect(base.nav_links).toHaveLength(1);
+        expect(base).not.toHaveProperty("look_id");
+    });
+
+    it("seeds the header in the store's own look", () => {
+        const { builder, setConfig, config } = makeBuilder(undefined, {
+            footer: { id: "f", type: "site_footer", enabled: true, base: { look_id: "t2_volt" } },
+        });
+        render(<NavBuilderScreen builder={builder} onClose={() => {}} />);
+        fireEvent.click(screen.getByTestId("nav-builder-empty-add"));
+        const updater = setConfig.mock.calls.at(-1)?.[0] as (c: StoreConfigV2) => StoreConfigV2;
+        expect(updater(config).globals?.header?.base.look_id).toBe("t2_volt");
     });
 
     it("edits label + href", () => {

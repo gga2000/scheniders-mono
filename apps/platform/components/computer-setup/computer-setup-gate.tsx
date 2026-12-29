@@ -14,6 +14,7 @@ import { computerSetupGate, mayNeedComputerSetup } from "@/lib/computer-setup-ga
 import { computerOpenedHint, phoneOpenHint, rememberPhoneOpen } from "@/lib/computer-setup-hints";
 import { FOUNDATION_STEPS, withProductKept } from "@/lib/merchant-guide/foundation";
 import { useGuideProgress, useGuideShop, useSaveGuideProgress } from "@/components/merchant-guide/use-merchant-guide-data";
+import { ConfirmEmailStrip } from "@/components/auth/confirm-email-strip";
 import { LazyPart } from "@/components/layout/lazy-part";
 
 // Only a new shop's owner, on a phone, ever sees these two.
@@ -83,7 +84,7 @@ export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
 
     if (gate === "ready") {
         return (
-            <LazyPart load={loadReady} when props={{ status, saving, onOpen: () => openApp("phone_open_at") }} fallback={BLANK} />
+            <LazyPart load={loadReady} when props={{ top: <ConfirmEmailStrip />, status, saving, onOpen: () => openApp("phone_open_at") }} fallback={BLANK} />
         );
     }
 
@@ -93,6 +94,7 @@ export function ComputerSetupGate({ children }: { children: React.ReactNode }) {
             load={loadSetup}
             when
             props={{
+                top: <ConfirmEmailStrip />,
                 status,
                 loadFailed: shopQ.isError && !shopQ.data,
                 onRetry: () => void shopQ.refetch(),

@@ -108,8 +108,8 @@ export function BarcodeGenerator({
         <div className="space-y-4">
 
             {/* Barcode input row */}
-            <div className="flex items-center gap-2">
-                <div className="relative flex-1">
+            <div className="flex items-center gap-2 max-md:flex-wrap">
+                <div className="relative flex-1 max-md:basis-3/5">
                     <input
                         type="text"
                         value={barcode}
@@ -140,7 +140,7 @@ export function BarcodeGenerator({
                     type="button"
                     onClick={handleAutoGenerate}
                     disabled={disabled}
-                    className="flex items-center gap-2 px-4 py-3 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="flex items-center gap-2 max-md:min-h-12 max-md:w-full max-md:justify-center px-4 py-3 bg-[var(--pastel-mint)] text-teal-700 rounded-lg text-sm font-medium hover:bg-[var(--pastel-green)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                 >
                     <Sparkles className="w-4 h-4" />
                     {t("products.barcode.generate")}

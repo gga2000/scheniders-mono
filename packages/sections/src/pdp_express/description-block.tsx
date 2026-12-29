@@ -7,18 +7,22 @@
 
 import { useId, useState } from "react";
 import { cn } from "@scheniders/shared";
-import type { LocaleCode } from "@scheniders/shared";
+import type { LocaleCode, RichBlock } from "@scheniders/shared";
 import { ChapterHeading } from "../helpers/chapter-heading";
 import { MaterialIcon } from "../helpers/primitives";
+import { RichText } from "../helpers/rich-text";
 import { readsRtl, xs } from "./text";
 
 export function DescriptionBlock({
   text,
+  rich,
   title,
   locale,
   chapter = false,
 }: {
   text: string;
+  /** The same words with the merchant's headings, lists and bold. */
+  rich?: readonly RichBlock[];
   /** The shop's own name for its description part; absent = «عن العطر». */
   title?: string;
   locale: LocaleCode;
@@ -29,6 +33,17 @@ export function DescriptionBlock({
   const bodyId = useId();
   const rtl = readsRtl(locale);
   const heading = title || xs("aboutScent", locale);
+  const words = {
+    id: bodyId,
+    dir: "auto",
+    className: cn(
+      "whitespace-pre-line font-bk-body text-sm leading-relaxed text-bk-ink-soft",
+      // Fade the clamped tail with a mask, not an overlay colour, so
+      // it works on whatever surface the section sits on.
+      !open &&
+        "line-clamp-5 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]",
+    ),
+  };
 
   return (
     <section className="border-t border-bk-divider pt-bk-md">
@@ -44,19 +59,13 @@ export function DescriptionBlock({
           {heading}
         </h2>
       )}
-      <p
-        id={bodyId}
-        dir="auto"
-        className={cn(
-          "whitespace-pre-line font-bk-body text-sm leading-relaxed text-bk-ink-soft",
-          // Fade the clamped tail with a mask, not an overlay colour, so
-          // it works on whatever surface the section sits on.
-          !open &&
-            "line-clamp-5 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]",
-        )}
-      >
-        {text}
-      </p>
+      {rich ? (
+        <div {...words}>
+          <RichText blocks={rich} locale={locale} headingClassName="font-bk-display" />
+        </div>
+      ) : (
+        <p {...words}>{text}</p>
+      )}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

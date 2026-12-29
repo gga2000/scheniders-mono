@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS, receiptQuestionSchema, receiptQuestionText } from "./receipt-questions";
+import { RECEIPT_QUESTION_LABELS, RECEIPT_QUESTION_TOPICS } from "./receipt-question-topics";
+import { receiptQuestionSchema, receiptQuestionText } from "./receipt-questions";
 
 describe("Ask the shop", () => {
   it("has a ready message for each of the three topics, with the shop's own figure", () => {

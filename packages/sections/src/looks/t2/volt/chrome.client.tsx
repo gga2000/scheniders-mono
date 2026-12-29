@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, t2String } from "../kit";
+import { flow, nameFit, oneLine, t2String, TITLE_BOX } from "../kit";
 import { Paint } from "../paint";
 import { isCutOut } from "../pic";
 import { VOLT_CSS, VOLT_PARTS } from "./css";
@@ -115,11 +115,9 @@ export function VoltHeader({ props, ctx, categories }: LookHeaderProps) {
 export function VoltFooter({ props, ctx }: LookFooterProps) {
   const f = shopFacts(props, ctx);
   const { locale } = f;
-  // The name fills the width whatever its length.
-  const size = `min(${Math.round(172 / Math.max(5, f.name.length))}cqw, 21cqw)`;
   return (
     <footer className={cn("px-2 pb-2 pt-1.5 lg:px-4 lg:pb-4", flow(locale))}>
-      <div className="mx-auto max-w-[92rem] overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface [container-type:inline-size]">
+      <div className="mx-auto max-w-[92rem] overflow-hidden rounded-[28px] bg-bk-ink text-bk-surface">
         <div className="grid gap-10 p-6 lg:grid-cols-[1.2fr_2fr] lg:p-12">
           <div>
             {f.tagline && (
@@ -163,9 +161,12 @@ export function VoltFooter({ props, ctx }: LookFooterProps) {
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </div>
-        <p translate="no" aria-hidden="true" className="mt-2 select-none whitespace-nowrap px-5 pb-[0.12em] text-center font-bk-display font-bold leading-[1.4] text-bk-primary" style={{ fontSize: size }}>
-          {f.name}
-        </p>
+        {/* The name fills the width whatever its length. */}
+        <div className={cn("mx-5 mt-2", TITLE_BOX)}>
+          <p translate="no" aria-hidden="true" className="select-none whitespace-nowrap pb-[0.12em] text-center font-bk-display text-[8vw] font-bold leading-[1.4] text-bk-primary-on-ink" style={oneLine(f.name, "21cqw")}>
+            {f.name}
+          </p>
+        </div>
       </div>
     </footer>
   );

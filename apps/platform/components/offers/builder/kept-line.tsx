@@ -40,7 +40,7 @@ export function KeptLine({ rows, canSeeCost, deliveryGiven }: Props) {
             <div className="flex items-baseline justify-between gap-3">
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t("ob.kept.title")}</span>
                 {worst && worst.kept !== null && (
-                    <span className={cn("text-2xl font-black tabular-nums", worst.kept < 0 ? "text-[#E5243B]" : "text-[#17803D] dark:text-[#5BD38A]")} data-testid="ob-kept-worst">
+                    <span className={cn("text-2xl font-black tabular-nums", worst.kept < 0 ? "text-[#E5243B] dark:text-red-400" : "text-[#17803D] dark:text-[#5BD38A]")} data-testid="ob-kept-worst">
                         {worst.kept < 0 ? t("ob.kept.loss", { v: formatIQD(-worst.kept) }) : t("ob.kept.value", { v: formatIQD(worst.kept) })}
                     </span>
                 )}
@@ -49,7 +49,7 @@ export function KeptLine({ rows, canSeeCost, deliveryGiven }: Props) {
                 <>
                     <div className="flex items-center gap-2">
                         {worst.kept < 0 ? (
-                            <ShieldAlert className="h-4 w-4 shrink-0 text-[#E5243B]" aria-hidden="true" />
+                            <ShieldAlert className="h-4 w-4 shrink-0 text-[#E5243B] dark:text-red-400" aria-hidden="true" />
                         ) : (
                             <ShieldCheck className="h-4 w-4 shrink-0 text-[#17803D] dark:text-[#5BD38A]" aria-hidden="true" />
                         )}
@@ -75,7 +75,7 @@ export function KeptLine({ rows, canSeeCost, deliveryGiven }: Props) {
                                 {r.after < r.before && <s className="me-1.5">{formatIQD(r.before)}</s>}
                                 {formatIQD(r.after)}
                             </span>
-                            <span className={cn("w-28 text-right font-bold tabular-nums", (r.kept ?? 0) < 0 && "text-[#E5243B]")}>{formatIQD(r.kept ?? 0)}</span>
+                            <span className={cn("w-28 text-right font-bold tabular-nums", (r.kept ?? 0) < 0 && "text-[#E5243B] dark:text-red-400")}>{formatIQD(r.kept ?? 0)}</span>
                         </li>
                     ))}
                     {counted.length > 1 + ROWS && (

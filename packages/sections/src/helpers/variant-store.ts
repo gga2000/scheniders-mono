@@ -34,8 +34,9 @@ interface VariantState {
    *  choice is made (colour picked, size not yet). The gallery shows it. */
   preview: Record<string, string | null>;
   /** The shopper's picks per option name while they pick (the axes picker
-   *  writes them), before every option is chosen. The fit preview follows
-   *  the size picked. */
+   *  writes them, null for an option still without one), before every option
+   *  is chosen. The fit preview follows the size picked; add-to-cart names
+   *  the option still owed. */
   picks: Record<string, Record<string, string | null>>;
   select: (productId: string, variantId: string | null) => void;
   setPreview: (productId: string, imageUrl: string | null) => void;
@@ -156,11 +157,15 @@ export function variantPickerElement(productId: string): HTMLElement | null {
 }
 
 /** Scroll to the product's picker section and focus its first available
- *  option. Called by a buying section when the shopper tries to buy before
+ *  option, in the first row still without a pick when each option has its own
+ *  row. Called by a buying section when the shopper tries to buy before
  *  choosing and the choice lives in another section. */
 export function focusVariantPicker(productId: string): void {
   const anchor = variantPickerElement(productId);
   if (!anchor) return;
+  const owed = Array.from(anchor.querySelectorAll("[role=group]")).find(
+    (row) => !row.querySelector("[aria-pressed=true]"),
+  );
   anchor.scrollIntoView?.({ block: "center" });
-  anchor.querySelector<HTMLElement>("button:not(:disabled), select:not(:disabled)")?.focus();
+  (owed ?? anchor).querySelector<HTMLElement>("button:not(:disabled), select:not(:disabled)")?.focus();
 }

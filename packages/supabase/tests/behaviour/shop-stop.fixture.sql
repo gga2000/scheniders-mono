@@ -12,6 +12,7 @@ ALTER TABLE public.tenants
     ALTER COLUMN plan TYPE public.plan_tier USING plan::public.plan_tier,
     ADD COLUMN restrictions jsonb NOT NULL DEFAULT '{}'::jsonb;
 
+DROP TABLE public.subscriptions;
 CREATE TABLE public.subscriptions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL,

@@ -27,33 +27,47 @@ function firstImage(p: Product | undefined): string | null {
   return p.images?.find((src) => src.trim() !== "") ?? null;
 }
 
+/** What a menu row says about a category besides its name. */
+export interface CategoryCover {
+  /** How many products it holds. */
+  count: number;
+  /** A photo from one of them. */
+  image: string | null;
+}
+
+/** The menu's rows: the categories marked for it that hold something, in the
+ *  merchant's order, each under its own image or else its cover's. */
+export function drawerRows(
+  categories: readonly Category[],
+  coverOf: (categoryId: string) => CategoryCover | undefined,
+): DrawerCategory[] {
+  return categories
+    .filter((c) => c.show_in_mobile_drawer !== false)
+    .flatMap((c, order) => {
+      const cover = coverOf(c.id);
+      if (!cover || cover.count === 0) return [];
+      return [
+        {
+          order,
+          displayOrder: c.display_order ?? 0,
+          row: { id: c.id, href: `/categories/${c.slug}`, label: c.name, count: cover.count, image: c.image_url ?? cover.image },
+        },
+      ];
+    })
+    .sort((a, b) => a.displayOrder - b.displayOrder || a.order - b.order)
+    .slice(0, DRAWER_CATEGORY_LIMIT)
+    .map((c) => c.row);
+}
+
 export function buildDrawerCategories(
   categories: readonly Category[],
   products: readonly Product[],
   categoryProductIds: Record<string, string[]> | undefined,
 ): DrawerCategory[] {
   const byId = new Map(products.map((p) => [p.id, p]));
-  return categories
-    .filter((c) => c.show_in_mobile_drawer !== false)
-    .map((c, order) => {
-      const members = (categoryProductIds?.[c.id] ?? [])
-        .map((id) => byId.get(id))
-        .filter((p): p is Product => p !== undefined);
-      const pick = members.find((p) => inStock(p) && firstImage(p)) ?? members.find((p) => firstImage(p));
-      return {
-        order,
-        displayOrder: c.display_order ?? 0,
-        row: {
-          id: c.id,
-          href: `/categories/${c.slug}`,
-          label: c.name,
-          count: members.length,
-          image: c.image_url ?? firstImage(pick),
-        },
-      };
-    })
-    .filter((c) => c.row.count > 0)
-    .sort((a, b) => a.displayOrder - b.displayOrder || a.order - b.order)
-    .slice(0, DRAWER_CATEGORY_LIMIT)
-    .map((c) => c.row);
+  return drawerRows(categories, (id) => {
+    const members = (categoryProductIds?.[id] ?? []).map((m) => byId.get(m)).filter((p): p is Product => p !== undefined);
+    const pick = members.find((p) => inStock(p) && firstImage(p)) ?? members.find((p) => firstImage(p));
+    return { count: members.length, image: firstImage(pick) };
+  });
 }

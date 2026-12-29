@@ -79,7 +79,7 @@ export function TileDates({ startsOn, endsOn }: { startsOn: string | null; endsO
             <span className="shrink-0 rounded-xl bg-[var(--ink)] px-2 py-2 text-xs font-bold tabular-nums text-white @[190px]:px-2.5 @[190px]:text-sm dark:bg-[#EFFF00] dark:text-[#1E1E1E]">
                 {startsOn ? shown(startsOn) : t("ob.when.today")}
             </span>
-            <span className="relative h-0.5 min-w-3 flex-1 bg-[repeating-linear-gradient(90deg,var(--ink)_0_6px,transparent_6px_11px)] opacity-40" aria-hidden="true" />
+            <span className="relative h-0.5 min-w-3 flex-1 bg-[repeating-linear-gradient(90deg,var(--ink)_0_6px,transparent_6px_11px)] opacity-40 dark:bg-[repeating-linear-gradient(90deg,var(--foreground)_0_6px,transparent_6px_11px)]" aria-hidden="true" />
             <span className="shrink-0 rounded-xl border-2 border-[var(--ink)] px-2 py-1.5 text-xs font-bold tabular-nums @[190px]:px-2.5 @[190px]:text-sm dark:border-[#EFFF00]">
                 {endsOn ? shown(endsOn) : "∞"}
             </span>

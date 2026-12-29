@@ -26,7 +26,7 @@ interface SalariesCommandBarProps {
     onPayAll: () => void;
 }
 
-const segment = "flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5 [--pick-bg:var(--ink)] [--pick-radius:8px]";
+const segment = "flex rounded-xl border border-[var(--card-border)] bg-[var(--background)] p-0.5 [--pick-bg:var(--ink)] dark:[--pick-bg:var(--primary)] [--pick-radius:8px]";
 const segmentButton = (active: boolean) =>
     cn(
         "h-8 px-3 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap",

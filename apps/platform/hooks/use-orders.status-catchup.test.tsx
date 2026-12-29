@@ -73,6 +73,7 @@ vi.mock("@/components/auth/auth-provider", () => ({
     useAuth: () => ({
         session: { access_token: "t" },
         clientReady: true,
+        role: "admin",
         tenantId: H.tenantId,
         user: { id: "u1", email: "staff@example.com" },
         profile: { display_name: "Staff" },

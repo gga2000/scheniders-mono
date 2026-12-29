@@ -64,7 +64,7 @@ export function NotificationCenter() {
                                 {inbox.length}
                             </span>
                         </h3>
-                        <p className="text-xs text-zinc-500 mt-0.5"><bdi>{t("activity.inbox.hint")}</bdi></p>
+                        <p className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400"><bdi>{t("activity.inbox.hint")}</bdi></p>
                     </div>
                 </div>
 
@@ -72,10 +72,10 @@ export function NotificationCenter() {
                     {inbox.length === 0 ? (
                         <div className="py-12 px-4 flex flex-col items-center justify-center text-center">
                             <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
-                                <Bell className="w-5 h-5 text-zinc-600" />
+                                <Bell className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
                             </div>
                             <p className="text-sm font-medium text-zinc-400"><bdi>{t("activity.inbox.empty")}</bdi></p>
-                            <p className="text-xs text-zinc-600 mt-1"><bdi>{t("activity.inbox.emptyHint")}</bdi></p>
+                            <p className="text-xs text-zinc-600 mt-1 dark:text-zinc-400"><bdi>{t("activity.inbox.emptyHint")}</bdi></p>
                         </div>
                     ) : (
                         inbox.map((toast, i) => (

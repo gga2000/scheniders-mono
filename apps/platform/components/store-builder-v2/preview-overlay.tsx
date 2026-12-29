@@ -189,7 +189,11 @@ export function PreviewOverlay(props: PreviewOverlayProps): ReactElement | null 
         const last = drawn.at(-1);
         if (!last) return [];
         return [
-            ...drawn.map(({ rect, at }) => ({ top: rect.top, left: rect.left, width: rect.width, insertAt: at })),
+            // A section that draws nothing has its top where the next one starts:
+            // one `+` there is enough.
+            ...drawn
+                .filter(({ rect }) => rect.height >= 1)
+                .map(({ rect, at }) => ({ top: rect.top, left: rect.left, width: rect.width, insertAt: at })),
             {
                 top: last.rect.top + last.rect.height,
                 left: last.rect.left,

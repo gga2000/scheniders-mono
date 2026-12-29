@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ComponentType } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { useLanguage } from "@/hooks/use-language";
@@ -20,7 +20,7 @@ import { isAdminRole } from "@/lib/permissions";
 import { reportError } from "@/lib/report-error";
 import { GoalAsk } from "./goal-ask";
 import { GoalBand } from "./goal-band";
-import { GoalRest } from "./goal-rest";
+import { GoalRest, type GoalRestProps } from "./goal-rest";
 import { useGoalUi } from "./goal-ui-store";
 import { MonthWaiting } from "./month-waiting";
 
@@ -34,9 +34,9 @@ const loadRecordsDialog = () => import("./records-dialog").then((m) => m.Records
  * cannot load, there is nothing here: Home below is whole without it.
  *
  * `ask` false leaves out the question: a shop with no order yet has one step to
- * do first. A goal it has set still shows.
+ * do first. A goal it has set still shows. `Rest` is how the goal looks asleep.
  */
-export function GoalSlot({ ask = true }: { ask?: boolean }) {
+export function GoalSlot({ ask = true, Rest = GoalRest }: { ask?: boolean; Rest?: ComponentType<GoalRestProps> }) {
     const { role, tenantId } = useAuth();
     const { t } = useLanguage();
     const { data: day } = useShopDay();
@@ -93,7 +93,7 @@ export function GoalSlot({ ask = true }: { ask?: boolean }) {
     return (
         <>
             {look === "ask" && <GoalAsk day={day} saving={saving} onPick={saveDay} onOther={() => choose("day")} onClose={() => closeAsk(tenantId)} onSpan={head.onSpan} />}
-            {look === "rest" && <GoalRest day={day} onChange={head.onChange} onRecords={head.onRecords} />}
+            {look === "rest" && <Rest day={day} onChange={head.onChange} onRecords={head.onRecords} />}
             {look === "band" && day.goal !== null && <GoalBand day={day} goal={day.goal} hour={hourNow()} {...head} />}
             {look === "month" && (
                 <LazyPart

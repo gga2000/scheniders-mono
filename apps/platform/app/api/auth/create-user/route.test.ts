@@ -16,8 +16,13 @@ beforeEach(() => {
     consumeRateLimit.mockReset().mockResolvedValue(allowed);
 });
 
+/** What the server keeps on the caller's account; an owner who has not confirmed their email carries a mark. */
+let callerMark: Record<string, unknown> = {};
+beforeEach(() => {
+    callerMark = {};
+});
 vi.mock("@/lib/supabase-server", () => ({
-    verifyAccessToken: async () => ({ user: { id: CALLER }, error: null }),
+    verifyAccessToken: async () => ({ user: { id: CALLER, app_metadata: callerMark }, error: null }),
     createSupabaseServiceClient: () => fake.client,
 }));
 
@@ -80,6 +85,15 @@ beforeEach(() => {
     proofHolds = true;
     respond = defaultRespond;
     fake = fakeServiceClient((call) => respond(call));
+});
+
+it("makes no login for an owner who has not confirmed their email yet, and spends no proof (Ali, 25 Dec)", async () => {
+    callerMark = { email_unproven: true };
+    const res = await POST(request({ role: "admin" }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "email_unproven" });
+    expect(fake.created).toEqual([]);
+    expect(proofCalls(false)).toEqual([]);
 });
 
 describe("POST /api/auth/create-user — a new admin needs a fresh proof (round 3, R3-01)", () => {

@@ -3,8 +3,9 @@
 import { Megaphone } from "lucide-react";
 import { cn, formatIQD } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { CHANNEL_GLYPH_COLOR } from "@/lib/ad-attribution";
 import type { ChannelSummary } from "@/lib/ad-channel-filter";
-import { CHANNEL_GLYPH_COLOR, ChannelGlyph } from "./ad-channel-badge";
+import { ChannelGlyph } from "./ad-channel-badge";
 
 /**
  * Orders and realized revenue per ad channel, doubling as the channel filter.

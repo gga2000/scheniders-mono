@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Turn the wrist section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#6d2a2b"/>
+  <path d="M80 104C72 74 80 52 94 48C102 40 110 42 114 46C126 42 136 54 136 74C136 90 130 100 126 112V200H86Z" fill="#cf9a78"/>
+  <rect x="78" y="164" width="56" height="36" rx="4" fill="#4b1416"/>
+  <rect x="80" y="128" width="52" height="20" rx="4" fill="#8a1f2d"/>
+  <circle cx="106" cy="138" r="20" fill="#8a1f2d" stroke="#e2bd6d" stroke-width="5"/>
+  <path d="M106 127V138L114 142" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44 96C30 110 30 130 44 144M44 144V130M44 144H30" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="214" y="40" width="82" height="24" rx="6" fill="#ffffff"/>
+  <rect x="214" y="144" width="82" height="28" rx="14" fill="#ffffff"/>
+</svg>

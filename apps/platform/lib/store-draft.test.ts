@@ -81,6 +81,29 @@ describe("mergeDraftConfigs", () => {
         expect(mergeDraftConfigs(base, base, mine)).toEqual(mine);
     });
 
+    it("takes a look put on the store meanwhile whole, and keeps the editor's other edits", () => {
+        const dressed = (look: string, colour: string, part: string) => ({
+            template: { direction_id: look, version: 1 },
+            brand_kit: { identity: { name: "lm" }, colors: { primary: colour } },
+            pages: [{ page_id: "home", sections: [part] }],
+            globals: { header: `${look} header`, footer: `${look} footer`, newsletter_popup: "off" },
+        });
+        const before = cfg(dressed("kids", "#111", "kids hero"));
+        const theirs = cfg(dressed("t2_volt", "#222", "volt hero"));
+        const mine = cfg({
+            ...before,
+            brand_kit: { identity: { name: "Bag House" }, colors: { primary: "#f00" } },
+            pages: [{ page_id: "home", sections: ["kids hero, edited"], meta: { title: { ar: "عنوان" } } }],
+            globals: { ...before.globals, footer: "kids footer, edited", newsletter_popup: "on" },
+        });
+        expect(mergeDraftConfigs(before, mine, theirs)).toEqual({
+            template: { direction_id: "t2_volt", version: 1 },
+            brand_kit: { identity: { name: "Bag House" }, colors: { primary: "#222" } },
+            pages: [{ page_id: "home", sections: ["volt hero"], meta: { title: { ar: "عنوان" } } }],
+            globals: { header: "t2_volt header", footer: "t2_volt footer", newsletter_popup: "on" },
+        });
+    });
+
     it("merges into a part the editor's base did not have", () => {
         const bare = cfg({ default_locale: "ar" });
         const theirs = cfg({ default_locale: "ar", brand_kit: { identity: { name: "A" } } });

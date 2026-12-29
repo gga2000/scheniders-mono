@@ -5,6 +5,7 @@
 
 import { buildT4 } from "./build";
 import { foodPack } from "../content-packs/food";
+import { packShelves } from "../content-packs/shelves";
 
 export const siniyaTemplate = buildT4({
     id: "t4_siniya",
@@ -30,7 +31,16 @@ export const siniyaTemplate = buildT4({
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
-    pack: foodPack,
+    pack: {
+        ...foodPack,
+        ...packShelves([
+            ["baklava", "بقلاوة", "Baklava"],
+            ["kunafa", "كنافة ولقيمات", "Kunafa and luqaimat"],
+            ["kleicha", "كليجة ومعمول", "Kleicha and maamoul"],
+            ["dates", "تمر", "Dates"],
+            ["turkish-delight", "حلقوم ومنّ السما", "Turkish delight and mann al-sama"],
+        ]),
+    },
     tagline: {
         ar: "حلويات توصلك للبيت، والدفع عند الاستلام.",
         en: "Sweets to your door, paid for when they arrive.",

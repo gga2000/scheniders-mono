@@ -16,16 +16,17 @@ vi.mock("@/hooks/use-toast", () => ({ toast: Object.assign(vi.fn(), { warning: H
 vi.mock("@/lib/activity-logger", () => ({ activityLogger: { log: vi.fn() } }));
 vi.mock("@/lib/repositories/order-repository", () => ({ orderRepository: { bulkUpdateStatus: H.bulk, bulkUpdateScheduledDate: H.reschedule } }));
 
-vi.mock("@/hooks/use-orders-query", () => ({ orderKeys: { lists: () => ["orders", "list"] }, catchUpAfterOwnWrite: H.catchUp }));
+vi.mock("@/hooks/use-orders-query", () => ({ orderKeys: { lists: () => ["orders", "list"] }, waitingBeforeKeys: { all: ["orders", "list", "waiting"] }, catchUpAfterOwnWrite: H.catchUp }));
 
 import { createBulkActions } from "./bulk-actions";
 
 const order = (id: string, over: Partial<Order>) => ({ id, order_id: id, version: 1, status: "in_transit", ...over }) as unknown as Order;
 
-const actions = (orders: Order[], queryClient = new QueryClient()) => createBulkActions({
+const actions = (orders: Order[], queryClient = new QueryClient(), realReason = (error: unknown) => error) => createBulkActions({
     orders, tenantId: "t1", session: null,
     authRef: { current: { user: null, profile: null, session: null } },
     tRef: { current: (k: string) => k },
+    realReason,
     queryClient,
     catchUpRef: { current: new Map() },
     optimisticUpdate: (update) => queryClient.setQueryData<Order[]>(["orders", "list"], (old) => old && update(old)),
@@ -41,6 +42,12 @@ beforeEach(() => {
 const calls = () => H.bulk.mock.calls.map(([ids, status, , , , , hooks]) => ({ ids, status, keepReason: hooks.keepReason }));
 
 describe("bulkUpdateStatus", () => {
+    it("gives each failure its real reason", async () => {
+        H.bulk.mockResolvedValue({ successfulOperations: [], failedOperations: [{ id: "a", error: "raw" }] });
+        const result = await actions([order("a", {})], new QueryClient(), (error) => `real: ${String(error)}`).bulkUpdateStatus(["a"], "confirmed");
+        expect(result.failures).toEqual([{ id: "a", error: "real: raw" }]);
+    });
+
     it("closes a refund as refund_delivered next to delivered sales", async () => {
         const result = await actions([order("sale", {}), order("rtn", { is_return: true })]).bulkUpdateStatus(["sale", "rtn"], "delivered");
         expect(calls()).toEqual([
@@ -129,5 +136,16 @@ describe("bulkArchive", () => {
         expect(H.not).toHaveBeenCalledWith("status", "in", "(confirmed,in_transit,return_pending)");
         expect(result).toEqual({ success: true, archivedIds: ["done"] });
         expect(H.warning).toHaveBeenCalledWith("orders.toast.notArchived", "orders.toast.notArchivedOpen");
+    });
+
+    it("takes them out of the list and out of the orders still waiting", async () => {
+        H.archived = ["old"];
+        const queryClient = new QueryClient();
+        const rows = [order("old", { status: "new" }), order("other", { status: "new" })];
+        queryClient.setQueryData(["orders", "list"], rows);
+        queryClient.setQueryData(["orders", "list", "waiting", "t1"], rows);
+        await actions(rows, queryClient).bulkArchive(["old"]);
+        expect(queryClient.getQueryData(["orders", "list"])).toEqual([rows[1]]);
+        expect(queryClient.getQueryData(["orders", "list", "waiting", "t1"])).toEqual([rows[1]]);
     });
 });

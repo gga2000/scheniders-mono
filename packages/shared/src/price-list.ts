@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { perStepLabel } from "./sell-unit";
 import { codeFromTenantCookie, tenantCodeCookieValue } from "./tenant-code-cookie";
 
@@ -10,13 +9,15 @@ import { codeFromTenantCookie, tenantCodeCookieValue } from "./tenant-code-cooki
 // drawn from the same entries, made here, so what the shop sees is what the
 // customer opens. Retail prices are the store's own, read when the page is
 // opened; wholesale ones belong to the list and show only behind its link.
+// Whoever opens the link downloads this, so it stays plain: what checks a
+// stored list brings zod and lives in price-list-schemas.ts.
 // =====================================================================
 
 export const PRICE_LIST_KINDS = ["retail", "wholesale"] as const;
 export type PriceListKind = (typeof PRICE_LIST_KINDS)[number];
 
-/** «الشناشيل», «المنيو» and «الملصق». */
-export const PRICE_LIST_LOOKS = ["shanasheel", "menu", "poster"] as const;
+/** The looks a shop picks from; the first is what a new list opens in. */
+export const PRICE_LIST_LOOKS = ["shanasheel", "menu", "poster", "hills", "kashi", "stamps", "magazine", "bow", "led", "sadu", "daftar", "velvet", "sufra", "nights", "brand", "gallery"] as const;
 export type PriceListLook = (typeof PRICE_LIST_LOOKS)[number];
 
 /** The most products one list holds (save_price_list). */
@@ -40,19 +41,11 @@ export const priceListCodeFromCookie = (tenantId: string, value: string | null |
   codeFromTenantCookie(tenantId, value, isPriceListCode);
 
 /** One product of a list as the database keeps it; the prices are the wholesale list's. */
-export const priceListItemSchema = z.object({
-  product_id: z.string(),
-  price_iqd: z.number().nullable(),
-  min_pieces: z.number().nullable(),
-});
-export type PriceListItem = z.infer<typeof priceListItemSchema>;
-
-/** public.price_list_by_link */
-export const priceListSchema = z.object({
-  kind: z.enum(PRICE_LIST_KINDS),
-  look: z.enum(PRICE_LIST_LOOKS),
-  items: z.array(priceListItemSchema),
-});
+export interface PriceListItem {
+  product_id: string;
+  price_iqd: number | null;
+  min_pieces: number | null;
+}
 
 /** What an entry is made from: the store's product, or the merchant app's. */
 export interface PriceListProduct {

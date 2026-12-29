@@ -11,6 +11,7 @@ import {
   BRAND_KIT_FONT_WEIGHTS,
   buildBrandKitFontsUrl,
   buildBrandKitVars,
+  brandKitContrast,
   hexContrast,
   fontStack,
 } from "./brand-kit-vars";
@@ -32,14 +33,18 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-border-thickness-bold": "4px",
         "--bk-danger": "#ef4444",
         "--bk-danger-text": "#be3a3a",
+        "--bk-dark": "#1a1a1a",
         "--bk-decor-a": "#f2e4b0",
         "--bk-decor-b": "#d2f2b0",
         "--bk-decor-c": "#b8b0f2",
+        "--bk-display-leading": "0",
         "--bk-divider": "rgb(26 26 26 / 0.1)",
         "--bk-duration-base": "250ms",
         "--bk-duration-drift": "22000ms",
         "--bk-duration-fast": "150ms",
         "--bk-duration-reveal": "700ms",
+        "--bk-field": "#fffefc",
+        "--bk-field-bare": "#f4ece2",
         "--bk-field-border": "var(--bk-border-thickness) solid var(--bk-ink)",
         "--bk-focus-ring": "rgb(255 90 138 / 0.5)",
         "--bk-font-body": "var(--font-dm-sans, 'DM Sans'), var(--font-dm-sans, 'DM Sans'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
@@ -50,18 +55,24 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-ink-faint": "rgb(26 26 26 / 0.61)",
         "--bk-ink-on-accent": "#1a1a1a",
         "--bk-ink-on-decor": "#1a1a1a",
+        "--bk-ink-on-paper": "#1a1a1a",
         "--bk-ink-on-primary": "#1a1a1a",
         "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
+        "--bk-light": "#fff7ed",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
         "--bk-on-decor": "#463a0b",
         "--bk-on-primary": "#1a1a1a",
         "--bk-on-secondary": "#1a1a1a",
+        "--bk-paper": "#f7e08c",
         "--bk-primary": "#ff5a8a",
         "--bk-primary-active": "#d64e76",
         "--bk-primary-disabled": "rgb(255 90 138 / 0.4)",
+        "--bk-primary-display": "#e6537e",
         "--bk-primary-hover": "#e8547f",
+        "--bk-primary-on-ink": "#ff5a8a",
+        "--bk-primary-on-secondary": "#1a1a1a",
         "--bk-primary-soft": "rgb(255 90 138 / 0.12)",
         "--bk-primary-text": "#1a1a1a",
         "--bk-radius-card": "16px",
@@ -70,13 +81,19 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-scale-base": "1rem",
         "--bk-scale-leading": "1.55",
         "--bk-secondary": "#7cf0bd",
+        "--bk-secondary-on-ink": "#7cf0bd",
+        "--bk-secondary-on-primary": "#1a1a1a",
         "--bk-shadow-button": "2px 2px 0px 0px var(--bk-ink)",
         "--bk-shadow-card": "4px 4px 0px 0px var(--bk-ink)",
         "--bk-success": "#7cf0bd",
+        "--bk-success-mark-on-paper": "#4d896f",
         "--bk-success-text": "#467a63",
         "--bk-surface": "#fff7ed",
         "--bk-surface-alt": "#ffffff",
+        "--bk-surface-alt-on-primary": "#1a1a1a",
         "--bk-wedge-multiplier": "1",
+        "--bk-words-on-accent": "#1a1a1a",
+        "--bk-words-on-secondary": "#1a1a1a",
       }
     `);
   });
@@ -112,6 +129,17 @@ describe("buildBrandKitVars — color derivations", () => {
     expect(v["--bk-on-primary"]).toBe("#141619");
     expect(v["--bk-on-accent"]).toBe("#141619");
     expect(v["--bk-on-secondary"]).toBe("#141619");
+  });
+
+  it("a main colour neither of the kit's own reads on gets plain white or black (a red shop on pale blue: 3.98:1)", () => {
+    const k = cloneKit();
+    k.colors = { ...k.colors, surface: "#b9dcf2", surface_alt: "#e9f4fb", ink: "#0f2547" };
+    for (const [primary, words] of [["#c81e1e", "#ffffff"], ["#7b7b7b", "#000000"], ["#12284c", "#b9dcf2"]]) {
+      k.colors.primary = primary;
+      const v = buildBrandKitVars(k) as Record<string, string>;
+      expect(v["--bk-on-primary"], primary).toBe(words);
+      expect(hexContrast(primary, words)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("trims a padded hex before emitting it", () => {
@@ -303,6 +331,21 @@ describe("fontStack — self-hosted faces resolve through their next/font variab
     expect(v["--bk-font-body"]).toMatch(/^'Tajawal', /);
   });
 
+  it("keeps the lines of a title in a tall Arabic face apart, on Arabic pages only", () => {
+    const leading = (face: string | undefined, locale: "ar" | "en" | "ku") => {
+      const k = cloneKit();
+      k.typography.display_ar = face;
+      return (buildBrandKitVars(k, { locale }) as Record<string, string>)["--bk-display-leading"];
+    };
+    expect(leading("Noto Kufi Arabic", "ar")).toBe("1.2");
+    expect(leading("Noto Kufi Arabic", "ku")).toBe("1.2");
+    expect(leading("Noto Kufi Arabic", "en")).toBe("0");
+    expect(leading("Beiruti", "ar")).toBe("0");
+    // No Arabic title face: the letters come from Noto Sans Arabic.
+    expect(leading(undefined, "ar")).toBe("1.1");
+    expect(leading("", "ar")).toBe("1.1");
+  });
+
   it("tries the Arabic body face before Noto for letters the Arabic display face lacks", () => {
     // Readex Pro has no چ گ پ: those letters must come from the body face the
     // page already loads, not from a 166 KB Noto download.
@@ -474,11 +517,44 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(mint["--bk-ink-on-success"]).toBe("#004cc7");
   });
 
+  it("a slip of paper is the accent's own light tint, and what is written on it reads in every kit", () => {
+    const kits: Partial<BrandKit["colors"]>[] = [
+      { accent: "#fbb82e", surface: "#fdf8ef", ink: "#483b36", success: "#3ecf8e" },
+      { accent: "#d92b14", surface: "#f0c4c6", ink: "#6d0f2c" },
+      { accent: "#142c69", surface: "#050d2c", ink: "#eaeef9" },
+      { accent: "#0fbad0", surface: "#004cc7", ink: "#ffffff", success: "#8ff0b4" },
+      { accent: "#000000", surface: "#ffffff", ink: "#333333" },
+      { accent: "#ffffff", surface: "#000000", ink: "#ffffff" },
+    ];
+    for (const colors of kits) {
+      const vars = withColors(colors);
+      expect(hexContrast(vars["--bk-ink-on-paper"], vars["--bk-paper"]), `words on ${colors.accent}`).toBeGreaterThanOrEqual(4.5);
+      // 3:1, give or take the rounding to a hex colour.
+      expect(hexContrast(vars["--bk-success-mark-on-paper"], vars["--bk-paper"]), `a tick on ${colors.accent}`).toBeGreaterThan(2.95);
+    }
+    expect(withColors(kits[0])["--bk-paper"]).toBe("#f5d083");
+  });
+
   it("reads a yellow main colour as ink in a total, and leaves a readable one alone", () => {
     const yellow = withColors({ primary: "#f7db17", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
     expect(yellow["--bk-primary-text"]).toBe(yellow["--bk-ink"]);
     const green = withColors({ primary: "#1f4d3a", surface: "#fbfaf7", surface_alt: "#e9e7e1", ink: "#15171a" });
     expect(green["--bk-primary-text"]).toBe("#1f4d3a");
+  });
+
+  it("keeps the main colour's hue in a headline, only as deep as large letters need", () => {
+    const yellow = withColors({ primary: "#f7db17", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
+    const words = String(yellow["--bk-primary-display"]);
+    expect(words).not.toBe(yellow["--bk-ink"]);
+    expect(hexContrast(words, "#fdf8ef")).toBeGreaterThanOrEqual(3);
+    const green = withColors({ primary: "#1f4d3a", surface: "#fbfaf7", surface_alt: "#e9e7e1", ink: "#15171a" });
+    expect(green["--bk-primary-display"]).toBe("#1f4d3a");
+  });
+
+  it("on a bar filled with ink, words take the main colour only when it reads there", () => {
+    const kit = { surface: "#ebe5d8", surface_alt: "#fcfaf4", ink: "#17140e" };
+    expect(withColors({ ...kit, primary: "#ffc21a" })["--bk-primary-on-ink"]).toBe("#ffc21a");
+    expect(withColors({ ...kit, primary: "#1b2a5b" })["--bk-primary-on-ink"]).toBe("#ebe5d8");
   });
 
   it("keeps a status colour that reads, and darkens one that does not without losing its hue", () => {
@@ -493,5 +569,81 @@ describe("text on coloured blocks, and the main colour as text", () => {
     const deep = withColors({ success: "#1f5d3a", danger: "#8f1d14", surface: "#ffffff", surface_alt: "#fafafa", ink: "#111111" });
     expect(deep["--bk-success-text"]).toBe("#1f5d3a");
     expect(deep["--bk-danger-text"]).toBe("#8f1d14");
+  });
+});
+
+describe("one of the kit's colours on another, words over a photo, and an empty field", () => {
+  type Colors = Partial<BrandKit["colors"]>;
+  const varsOf = (colors: Colors): Record<string, string> =>
+    buildBrandKitVars({ ...EMPTY_BRAND_KIT, colors: { ...EMPTY_BRAND_KIT.colors, ...colors } });
+  const plum: Colors = { primary: "#3b0d1a", secondary: "#f5a11a", accent: "#7a1f2b", surface: "#c6d68f", surface_alt: "#e6efc4", ink: "#2b0a12" };
+  const KITS: Record<string, Colors> = {
+    plum,
+    "a yellow main colour": { ...plum, primary: "#ffd400" },
+    "a white main colour": { ...plum, primary: "#ffffff" },
+    "middle greys": { primary: "#7b7b7b", secondary: "#808080", accent: "#777777" },
+    "white cards on a pale page": { primary: "#1d4ed8", secondary: "#bfdbfe", accent: "#f59e0b", surface: "#f8fafc", surface_alt: "#ffffff", ink: "#0f172a" },
+    "a dark kit": { primary: "#d6dce4", secondary: "#878e98", accent: "#eceef1", surface: "#141619", surface_alt: "#1d2126", ink: "#eceef1" },
+    "white ink on blue": { primary: "#ffc72c", secondary: "#003a9e", accent: "#ffc72c", surface: "#004cc7", surface_alt: "#003a9e", ink: "#ffffff" },
+  };
+  const each = Object.keys(KITS);
+
+  it("keeps the kit's own colour where it reads, else gives the block's own words", () => {
+    expect(varsOf(plum)["--bk-secondary-on-primary"]).toBe("#f5a11a");
+    expect(varsOf(plum)["--bk-surface-alt-on-primary"]).toBe("#e6efc4");
+    const yellow = varsOf({ ...plum, primary: "#ffd400" });
+    expect(yellow["--bk-secondary-on-primary"]).toBe(yellow["--bk-on-primary"]);
+    expect(yellow["--bk-primary-on-secondary"]).toBe(yellow["--bk-words-on-secondary"]);
+  });
+
+  it.each(each)("every pair reads: %s", (kit) => {
+    const v = varsOf(KITS[kit]);
+    const pairs: [string, string][] = [
+      ["--bk-words-on-secondary", "--bk-secondary"],
+      ["--bk-words-on-accent", "--bk-accent"],
+      ["--bk-secondary-on-primary", "--bk-primary"],
+      ["--bk-surface-alt-on-primary", "--bk-primary"],
+      ["--bk-primary-on-secondary", "--bk-secondary"],
+      ["--bk-secondary-on-ink", "--bk-ink"],
+    ];
+    for (const [words, block] of pairs) {
+      expect(hexContrast(v[words], v[block]), `${words} on ${block}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(each)("words over a photo stay light on its dark wall and dark on its light one: %s", (kit) => {
+    const v = varsOf(KITS[kit]);
+    expect(hexContrast(v["--bk-light"], "#000000")).toBeGreaterThanOrEqual(12);
+    expect(hexContrast(v["--bk-dark"], "#ffffff")).toBeGreaterThanOrEqual(12);
+  });
+
+  it.each(each)("what is typed in a field reads, and a field without an edge shows on its card: %s", (kit) => {
+    const v = varsOf(KITS[kit]);
+    for (const field of ["--bk-field", "--bk-field-bare"]) {
+      expect(hexContrast(v["--bk-ink"], v[field]), field).toBeGreaterThanOrEqual(7);
+    }
+    expect(hexContrast(v["--bk-field-bare"], v["--bk-surface-alt"])).toBeGreaterThanOrEqual(1.08);
+  });
+
+  it("deepens a field without an edge only where its card is as pale as the field", () => {
+    expect(varsOf(plum)["--bk-field-bare"]).toBe(varsOf(plum)["--bk-field"]);
+    const white = varsOf(KITS["white cards on a pale page"]);
+    expect(white["--bk-field-bare"]).not.toBe(white["--bk-field"]);
+  });
+});
+
+describe("brandKitContrast — a button stands out from the page by its look, not by its brightness alone", () => {
+  const from = (primary: string, surface: string) =>
+    brandKitContrast({ colors: { ...EMPTY_BRAND_KIT.colors, primary, surface } }).primaryFromSurface;
+
+  it("a yellow on cream is far from its page though both are bright; a cream on cream is not", () => {
+    expect(hexContrast("#f7db17", "#fdf8ef")).toBeLessThan(1.5);
+    expect(from("#f7db17", "#fdf8ef")).toBeGreaterThan(0.15);
+    expect(from("#f5efe0", "#fdf8ef")).toBeLessThan(0.05);
+  });
+
+  it("runs from 0 for the page's own colour to 1 for black on white", () => {
+    expect(from("#fdf8ef", "#fdf8ef")).toBe(0);
+    expect(from("#000000", "#ffffff")).toBeCloseTo(1, 2);
   });
 });

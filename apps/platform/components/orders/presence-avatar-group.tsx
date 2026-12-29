@@ -44,7 +44,7 @@ function PresenceAvatars({ orderId, showLimit = 3, className }: PresenceAvatarGr
                     className="relative group cursor-help transition-transform hover:z-10 hover:scale-105"
                     title={`${user.display_name} (${user.role}) is viewing this page`}
                 >
-                    <div className="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-100 flex items-center justify-center overflow-hidden shadow-sm">
+                    <div className="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-100 dark:bg-white/10 flex items-center justify-center overflow-hidden shadow-sm">
                         {user.avatar_url ? (
                             <picture>
                                 <ThumbImg

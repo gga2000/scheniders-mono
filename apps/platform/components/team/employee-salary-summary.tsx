@@ -63,7 +63,7 @@ export function EmployeeSalarySummary({ rate, pending, onEdit }: {
             </button>
 
             <section>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6F6F6F] dark:text-gray-500 mb-2">{t("team.salary.pending")}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6F6F6F] dark:text-gray-400 mb-2">{t("team.salary.pending")}</h3>
                 {pending.length === 0 ? (
                     <p className="text-sm text-[#6B6B6B] dark:text-gray-400 py-3"><bdi>{t("team.salary.noPending")}</bdi></p>
                 ) : (
@@ -72,7 +72,7 @@ export function EmployeeSalarySummary({ rate, pending, onEdit }: {
                             <li key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-3 py-2.5">
                                 <div className="min-w-0">
                                     <p className="text-sm text-[#1E1E1E] dark:text-gray-100 truncate">{item.reason || t(KIND_KEYS[item.kind])}</p>
-                                    {item.reason && <p className="text-xs text-[#6F6F6F] dark:text-gray-500">{t(KIND_KEYS[item.kind])}</p>}
+                                    {item.reason && <p className="text-xs text-[#6F6F6F] dark:text-gray-400">{t(KIND_KEYS[item.kind])}</p>}
                                 </div>
                                 <p className={cn("text-sm font-semibold tabular-nums shrink-0", item.kind === "bonus" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
                                     {iqd(item.amount, item.kind === "bonus" ? "+" : "−")}

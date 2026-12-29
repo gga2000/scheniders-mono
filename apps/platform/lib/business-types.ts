@@ -13,7 +13,7 @@
 // examples and generic presets it saw before.
 // =====================================================================
 
-import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { CAR_FIT_KEY, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
 import type { PackAttribute } from "@/lib/store-templates/content-packs";
 import { fashionPack } from "@/lib/store-templates/content-packs/fashion";
 import { electronicsPack } from "@/lib/store-templates/content-packs/electronics";
@@ -221,18 +221,8 @@ const CAR_TEMPLATE: AttributeTemplate = {
     id: "car",
     name_i18n: { ar: "إكسسوارات سيارات", en: "Car accessories" },
     attributes: [
-        {
-            key: "fits_car",
-            name_i18n: { ar: "يناسب السيارة", en: "Fits" },
-            kind: "group_list",
-            group_keys: [
-                groupKey("make", "الشركة", "Make"),
-                groupKey("model", "الموديل", "Model"),
-                groupKey("year", "السنة", "Year"),
-            ],
-            is_filterable: false,
-            display_order: 1,
-        },
+        // The product page asks for this one car by car, and the store answers the shopper's own car from it.
+        { key: CAR_FIT_KEY, name_i18n: { ar: "يركب على", en: "Fits" }, kind: "text", is_filterable: false, display_order: 1 },
     ],
 };
 
@@ -508,13 +498,22 @@ export function mergeAttributeSets(...sets: PackAttribute[][]): PackAttribute[] 
     return out;
 }
 
+interface IndustryName {
+    name: string;
+    name_ar: string | null;
+}
+
+const isIndustryOf = (type: BusinessType, row: IndustryName) => type.industry.test(row.name) || (row.name_ar !== null && type.industry.test(row.name_ar));
+
 /** The wizard industry row that fits the first ticked type. */
-export function industryIdFor<T extends { id: string; name: string; name_ar: string | null }>(
+export function industryIdFor<T extends IndustryName & { id: string }>(
     ids: readonly string[] | null | undefined,
     industries: readonly T[],
 ): string | null {
     const first = businessTypesOf(ids)[0];
-    if (!first) return null;
-    const row = industries.find((i) => first.industry.test(i.name) || (i.name_ar ? first.industry.test(i.name_ar) : false));
-    return row?.id ?? null;
+    return (first && industries.find((row) => isIndustryOf(first, row))?.id) ?? null;
 }
+
+/** What a shop of this wizard industry may sell. */
+export const businessTypesOfIndustry = (row: IndustryName): BusinessTypeId[] =>
+    BUSINESS_TYPES.filter((type) => isIndustryOf(type, row)).map((type) => type.id);

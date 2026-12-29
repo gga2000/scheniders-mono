@@ -51,6 +51,8 @@ export const trialTrackSchema = z.object({
   created_at: z.string(),
   trial_ends_at: z.string().nullable(),
   owner_phone: z.string().nullable(),
+  /** Who of the team is on a set-up call with this shop right now, by name. */
+  setup_call_by: z.string().nullable(),
   /** What a month costs once the trial ends (the shop's plan). */
   plan_price_iqd: z.number().nullable(),
   steps: z.array(stepSchema),
@@ -60,6 +62,10 @@ export const trialTrackSchema = z.object({
     products_without_photo: z.number().int(),
     delivery_prices: z.boolean(),
     store_visitors: z.number().int(),
+    /** An order made on the store itself, the set-up desk's test order or a real one. */
+    store_order: z.boolean(),
+    /** Staff sent the owner their store link from the set-up desk. */
+    link_sent: z.boolean(),
   }),
   orders: z.number().int(),
   delivered: z.number().int(),

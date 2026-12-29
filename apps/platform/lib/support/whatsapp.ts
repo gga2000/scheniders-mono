@@ -17,3 +17,15 @@ export function supportWhatsAppLink(
     const greeting = name === "" ? `هلا، أحتاج مساعدة.` : `هلا، أنا من متجر «${name}»${id}.`;
     return `https://wa.me/964${mobile.slice(1)}?text=${encodeURIComponent(greeting)}`;
 }
+
+/**
+ * The same link for the button beside the store looks: after the greeting it
+ * says which look the shop wants changed, or that it wants one arranged. The
+ * merchant writes the rest.
+ */
+export function lookWhatsAppLink(link: string, lookName: string | null): string {
+    const url = new URL(link);
+    const wish = lookName === null ? "أريد ترتبولي شكل متجري: " : `عاجبني شكل «${lookName}» وأريد أغيّر بيه: `;
+    // Written the way the link itself is: searchParams would turn its spaces into plus signs.
+    return `${url.origin}${url.pathname}?text=${encodeURIComponent(`${url.searchParams.get("text") ?? ""} ${wish}`)}`;
+}

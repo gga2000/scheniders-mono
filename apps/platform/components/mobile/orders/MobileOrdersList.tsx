@@ -1,186 +1,88 @@
 "use client";
 
-import React, { useRef, useState, useCallback, memo } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { motion, useAnimation } from "framer-motion";
-import { Loader2 } from "lucide-react";
-import { Order } from "@/lib/supabase";
+import { memo, useMemo } from "react";
+import { useLanguage } from "@/hooks/use-language";
+import type { PhoneMarkFacts } from "@/lib/orders/phone-marks";
+import { dayHeading, phoneRows, type PhoneRow } from "@/lib/orders/phone-rows";
+import type { Order } from "@/types/order";
 import { MobileOrderCard } from "./MobileOrderCard";
-import type { DuplicateWindowAlert } from "@/lib/duplicate-window";
+import { DAY_HEADING, DayHeadingFrame } from "./order-card-frame";
 
 interface MobileOrdersListProps {
     orders: Order[];
-    onRefresh: () => Promise<void>;
+    /** A heading over each day; not for a queue or a search, which come in their own order. */
+    byDay: boolean;
+    /** The rows are the first of a longer list: their numbers would be wrong. */
+    partial: boolean;
     onViewDetails: (order: Order) => void;
-    onStatusUpdate: (id: string, status: Order["status"]) => void;
-    getCustomerArchivedCount: (phone: string) => number;
-    getCustomerOrderCount: (phone: string, currentOrderId?: string) => number;
-    hasDuplicates: (orderId: string) => boolean;
-    /** 48h money-at-risk duplicate for an order, if it has one. */
-    getDuplicateWindowAlert?: (orderId: string) => DuplicateWindowAlert | undefined;
-    onOpenTemplatePanel?: (order: Order) => void;
-    /** The shop normally charges delivery: an order without a fee says «توصيل مجاني». */
-    shopChargesDelivery?: boolean;
+    /** A card's status was tapped. */
+    onOpenStatus: (order: Order) => void;
+    onOpenTemplatePanel: (order: Order) => void;
+    /** What the shop knows about an order (usePhoneMarkFacts). */
+    factsOf: (order: Order) => PhoneMarkFacts;
 }
+
+/** A card with nothing special on it, and a day's heading; each row is measured once it is drawn. */
+const CARD_HEIGHT_PX = 150;
+const HEADING_HEIGHT_PX = 36;
 
 export const MobileOrdersList = memo(function MobileOrdersList({
     orders,
-    onRefresh,
+    byDay,
+    partial,
     onViewDetails,
-    onStatusUpdate,
-    getCustomerArchivedCount,
-    getCustomerOrderCount,
-    hasDuplicates,
-    getDuplicateWindowAlert,
+    onOpenStatus,
     onOpenTemplatePanel,
-    shopChargesDelivery = false,
+    factsOf,
 }: MobileOrdersListProps) {
-    const listRef = useRef<HTMLDivElement>(null);
-
-    // Pull-to-refresh state
-    const [isRefreshing, setIsRefreshing] = useState(false);
-    const [pullY, setPullY] = useState(0);
-    const controls = useAnimation();
-
-    const startY = useRef(0);
-    const isPulling = useRef(false);
-
-    const handleTouchStart = (e: React.TouchEvent) => {
-        // Only allow pull to refresh if we are at the top of the page
-        if (window.scrollY <= 0) {
-            startY.current = e.touches[0].clientY;
-            isPulling.current = true;
-        }
-    };
-
-    const handleTouchMove = (e: React.TouchEvent) => {
-        if (!isPulling.current || isRefreshing) return;
-
-        const y = e.touches[0].clientY;
-        const diff = y - startY.current;
-
-        if (diff > 0) {
-            // Add resistance
-            const pull = Math.min(diff * 0.4, 80);
-            setPullY(pull);
-            if (pull > 0) {
-                // Prevent default scrolling when pulling
-                document.body.style.overflow = 'hidden';
-            }
-        }
-    };
-
-    const handleTouchEnd = async () => {
-        if (!isPulling.current) return;
-
-        isPulling.current = false;
-        document.body.style.overflow = '';
-
-        if (pullY > 60 && !isRefreshing) {
-            setIsRefreshing(true);
-            controls.start({ top: 16 }); // Keep spinner visible
-
-            try {
-                await onRefresh();
-            } finally {
-                setIsRefreshing(false);
-                setPullY(0);
-                controls.start({ top: -50 });
-            }
-        } else {
-            setPullY(0);
-            controls.start({ top: -50 });
-        }
-    };
-
-    // Virtualization
-    const estimateSize = useCallback(() => 160, []); // Estimated height of MobileOrderCard including gap
-
+    const rows = useMemo(() => phoneRows(orders, byDay), [orders, byDay]);
     const virtualizer = useWindowVirtualizer({
-        count: orders.length,
-        estimateSize,
+        count: rows.length,
+        estimateSize: (index) => (rows[index].kind === "heading" ? HEADING_HEIGHT_PX : CARD_HEIGHT_PX),
+        getItemKey: (index) => rows[index].id,
         overscan: 5,
         gap: 12,
     });
 
-    const items = virtualizer.getVirtualItems();
-
-    if (orders.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center py-20 text-center px-4">
-                <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-                    <Loader2 className="w-8 h-8 text-muted-foreground opacity-20" />
-                </div>
-                <h3 className="text-lg font-semibold mb-1">ماكو طلبات</h3>
-                <p className="text-sm text-muted-foreground">ما لكينا طلبات تطابق البحث.</p>
-            </div>
-        );
-    }
-
     return (
-        <div
-            className="relative w-full"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-        >
-            {/* Pull to refresh indicator */}
-            <motion.div
-                animate={controls}
-                initial={{ top: -50 }}
-                style={{ y: pullY, x: "-50%" }}
-                className="fixed left-1/2 z-50 flex items-center justify-center w-10 h-10 bg-white dark:bg-zinc-800 rounded-full shadow-lg border border-gray-100 dark:border-zinc-700 pointer-events-none"
-            >
-                <Loader2
-                    className="w-5 h-5 text-primary"
-                    style={{
-                        transform: `rotate(${pullY * 3}deg)`,
-                        animation: isRefreshing ? "spin 1s linear infinite" : "none"
-                    }}
-                />
-            </motion.div>
-
-            <div ref={listRef} className="w-full px-4" style={{ paddingBottom: '20px' }}>
-                <div
-                    style={{
-                        height: `${virtualizer.getTotalSize()}px`,
-                        width: "100%",
-                        position: "relative",
-                    }}
-                >
-                    {items.map((virtualRow) => {
-                        const order = orders[virtualRow.index];
-                        return (
-                            <div
-                                key={order.id}
-                                data-index={virtualRow.index}
-                                ref={virtualizer.measureElement}
-                                style={{
-                                    position: "absolute",
-                                    top: 0,
-                                    left: 0,
-                                    width: "100%",
-                                    transform: `translateY(${virtualRow.start}px)`,
-                                }}
-                            >
+        <div className="w-full px-4 pb-5">
+            <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+                {virtualizer.getVirtualItems().map(({ key, index, start }) => {
+                    const row = rows[index];
+                    return (
+                        <div
+                            key={key}
+                            data-index={index}
+                            ref={virtualizer.measureElement}
+                            className="absolute left-0 top-0 w-full"
+                            style={{ transform: `translateY(${start}px)` }}
+                        >
+                            {row.kind === "heading" ? (
+                                <DayHeading {...row} partial={partial} />
+                            ) : (
                                 <MobileOrderCard
-                                    order={order}
+                                    order={row.order}
                                     onViewDetails={onViewDetails}
-                                    onStatusUpdate={onStatusUpdate}
-                                    customerOrderCount={getCustomerOrderCount(order.phone, order.order_id)}
-                                    archivedOrderCount={getCustomerArchivedCount(order.phone)}
-                                    hasDuplicates={hasDuplicates(order.id)}
-                                    duplicateAlert={getDuplicateWindowAlert?.(order.id)}
+                                    onOpenStatus={onOpenStatus}
                                     onOpenTemplatePanel={onOpenTemplatePanel}
-                                    shopChargesDelivery={shopChargesDelivery}
+                                    {...factsOf(row.order)}
                                 />
-                            </div>
-                        );
-                    })}
-                </div>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );
 });
 
-MobileOrdersList.displayName = "MobileOrdersList";
+function DayHeading({ day, count, partial }: Extract<PhoneRow, { kind: "heading" }> & { partial: boolean }) {
+    const { t, language } = useLanguage();
+    return (
+        <DayHeadingFrame
+            name={<h2 className={DAY_HEADING.name}>{dayHeading(day, { t, language })}</h2>}
+            count={!partial && <span className={DAY_HEADING.count}>{t("phone.orders.found", { count })}</span>}
+        />
+    );
+}

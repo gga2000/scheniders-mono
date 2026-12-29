@@ -505,7 +505,7 @@ export function BulkActionDialog({
                   />
                 </div>
                 <div className="name-dir px-3 py-2 rounded-xl bg-green-50 dark:bg-green-400/10 border border-green-200 dark:border-green-400/20 text-xs text-green-700 dark:text-green-400">
-                  {t("Total:", "المجموع:")} <strong>{new Intl.NumberFormat("en-IQ").format((Number.isFinite(topUpValue) ? topUpValue : 0) * selectedCount)} IQD</strong>{" "}
+                  {t("Total:", "المجموع:")} <strong><bdi>{formatIQD((Number.isFinite(topUpValue) ? topUpValue : 0) * selectedCount)}</bdi></strong>{" "}
                   {t(`across ${selectedCount} merchant${selectedCount !== 1 ? "s" : ""}`, `على ${shopsAr(selectedCount)}`)}
                 </div>
               </div>

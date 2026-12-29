@@ -548,7 +548,7 @@ export function DateTimePicker({
                                                     "px-4 py-2 rounded-lg text-sm font-medium transition-all",
                                                     selectedHour < 12
                                                         ? "bg-blue-600 text-white"
-                                                        : "bg-gray-100 text-muted hover:bg-gray-200"
+                                                        : "bg-gray-100 text-muted hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/15"
                                                 )}
                                             >
                                                 {copy.am}
@@ -560,7 +560,7 @@ export function DateTimePicker({
                                                     "px-4 py-2 rounded-lg text-sm font-medium transition-all",
                                                     selectedHour >= 12
                                                         ? "bg-blue-600 text-white"
-                                                        : "bg-gray-100 text-muted hover:bg-gray-200"
+                                                        : "bg-gray-100 text-muted hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/15"
                                                 )}
                                             >
                                                 {copy.pm}

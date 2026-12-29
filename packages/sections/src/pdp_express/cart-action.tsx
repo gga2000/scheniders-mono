@@ -94,7 +94,7 @@ export function CartTile({
     <button
       type="button"
       onClick={add}
-      disabled={m.submitting}
+      disabled={m.press !== null}
       data-cart-add=""
       {...earlyTap}
       className="flex w-[84px] shrink-0 flex-col items-center justify-center gap-1 rounded-bk-input border-bk border-bk-ink bg-bk-surface px-1.5 text-bk-ink transition-[transform,background-color] duration-bk-fast hover:bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"

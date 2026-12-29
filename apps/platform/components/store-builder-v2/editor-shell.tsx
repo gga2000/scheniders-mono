@@ -52,9 +52,8 @@ import {
     type PreviewAsState,
 } from "./preview-as-controls";
 import { BREAKPOINT_WIDTH_PX, PreviewFrame } from "./preview-frame";
-import { SectionPicker } from "./section-picker";
+import { CanvasSubjectPicker } from "./canvas-subject";
 import { sectionTypesInUse } from "./setting-plan";
-import { PageTemplatePicker } from "./page-template-picker";
 import { useSectionPresets } from "@/hooks/use-section-presets";
 import { templatesForPage } from "@/lib/page-templates";
 import { checkCopyMessage } from "@/lib/health-check-copy";
@@ -67,9 +66,11 @@ import { useGuideSetup, useGuideSetupActive } from "@/components/merchant-guide/
 import { EditorLinkTargetsProvider } from "@/lib/editor-link-targets-context";
 import { EditorStoreLocalesProvider } from "@/lib/editor-store-locales-context";
 import { EditorPolicyProvider, type EditorPolicyContextValue } from "@/lib/editor-policy-context";
+import { EditorPreviewProvider } from "@/lib/editor-preview-context";
+import { EditorShippedSettingsProvider, type ShippedSettings } from "@/lib/editor-shipped-settings-context";
+import { inStoreLook, storeLookId } from "@/lib/store-look";
 import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preferences";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
-import { PublishConfirmSheet } from "./publish-confirm-sheet";
 import { runHealthChecks, blockingChecks } from "@scheniders/shared/health-rules";
 import { formFieldOf, inlineEditTarget, putBackPatch, typedLinePatch } from "@/lib/inline-edit-target";
 import {
@@ -96,7 +97,7 @@ import {
     slotForSectionId,
     type SitewideSlot,
 } from "./sitewide-parts";
-import { LazyPart } from "@/components/layout/lazy-part";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { EditorToolbar } from "./editor-toolbar";
 import {
     DraftRecoveryBanner,
@@ -110,6 +111,8 @@ import {
 import {
     DEV_PREVIEW_TOKEN,
     buildPreviewUrl,
+    canvasPageKey,
+    type CanvasSubject,
     deepCloneJson,
     generateSectionId,
     originOf,
@@ -123,6 +126,11 @@ import {
  *  lines a store with no number shows. */
 /** Every settings screen (~145 kB): downloaded when the first one opens. */
 const loadSystemScreens = () => import("./system-screen-router").then((m) => m.SystemScreenRouter);
+/** The two windows to choose from, a section and a whole page: downloaded when one first opens. */
+const loadSectionPicker = () => import("./section-picker").then((m) => m.SectionPicker);
+const loadPageTemplatePicker = () => import("./page-template-picker").then((m) => m.PageTemplatePicker);
+/** What goes live with the next publish: downloaded once there is something to publish. */
+const loadPublishSheet = () => import("./publish-confirm-sheet").then((m) => m.PublishConfirmSheet);
 
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
 
@@ -196,6 +204,8 @@ export interface EditorShellProps {
     initialSectionId?: string | null;
     /** With `initialSectionId`: the field to bring into view (health fixes). */
     initialFieldKey?: string | null;
+    /** The product the canvas shows on the product page (from its editor). */
+    initialProductId?: string | null;
     /**
      * Deep-link the Inspector rail to a specific tab on mount (e.g. the
      * Command Center "SEO" tile opens the per-page SEO tab). Defaults to
@@ -236,6 +246,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         initialPageId,
         initialSectionId,
         initialFieldKey,
+        initialProductId,
         initialInspectorTab,
         initialWelcome,
         initialOpenPicker,
@@ -485,6 +496,12 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         set_client_mounted(true);
     }, []);
 
+    /** The product or the category the canvas shows, on the pages that have one. */
+    const [canvas_subject, set_canvas_subject] = useState<CanvasSubject>(
+        initialProductId ? { product: initialProductId } : {},
+    );
+    const canvas_page = canvasPageKey(builder.active_page, canvas_subject);
+
     /** The page at hand: the canvas opens on it, and "Open" shows it in a tab. */
     const previewUrl = useMemo(
         () =>
@@ -496,6 +513,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                       builder.active_breakpoint,
                       builder.active_locale,
                       activePreviewToken,
+                      canvas_subject,
                   )
                 : "",
         [
@@ -506,6 +524,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             builder.active_breakpoint,
             builder.active_locale,
             activePreviewToken,
+            canvas_subject,
         ],
     );
 
@@ -517,13 +536,13 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         client_mounted && storefrontResolved && system_screen === null
             ? `${isMobile ? "phone" : "desktop"} ${storefrontUrl}`
             : null;
-    const [frame, set_frame] = useState<{ key: string | null; page: PageId; url: string }>({
+    const [frame, set_frame] = useState<{ key: string | null; page: string; url: string }>({
         key: null,
-        page: builder.active_page,
+        page: canvas_page,
         url: "about:blank",
     });
     if (frame.key !== frame_key) {
-        set_frame({ key: frame_key, page: builder.active_page, url: frame_key === null ? "about:blank" : previewUrl });
+        set_frame({ key: frame_key, page: canvas_page, url: frame_key === null ? "about:blank" : previewUrl });
     }
 
     /* ── Iframe bridge + overlay plumbing ─────────────────────────── */
@@ -847,18 +866,18 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
 
     /* ── Page navigation: full reload of the iframe ───────────────── */
     //
-    // Another `active_page` needs that page's own server data (products on
-    // Home, a specific product on PDP, etc.), so the frame opens its address.
-    // Live updates resume once the new page says it is ready.
-    const page_in_frame_ref = useRef<PageId>(frame.page);
+    // Another `active_page`, or another product or category on it, needs that
+    // page's own server data, so the frame opens its address. Live updates
+    // resume once the new page says it is ready.
+    const page_in_frame_ref = useRef<string>(frame.page);
     useEffect(() => {
         page_in_frame_ref.current = frame.page;
     }, [frame]);
     useEffect(() => {
-        if (frame.key === null || page_in_frame_ref.current === builder.active_page) return;
-        page_in_frame_ref.current = builder.active_page;
+        if (frame.key === null || page_in_frame_ref.current === canvas_page) return;
+        page_in_frame_ref.current = canvas_page;
         openPage(previewUrl);
-    }, [frame, builder.active_page, previewUrl, openPage]);
+    }, [frame, canvas_page, previewUrl, openPage]);
 
     const handleSelectSetting = useCallback(
         (id: SettingsSectionId): void => {
@@ -953,6 +972,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [builder.config, editTarget],
     );
     const active_section_ids = useMemo(() => activeSections.map((s) => s.id), [activeSections]);
+    const onProductPage = editTarget.kind === "system" && editTarget.page_id === "product";
 
     // A system page the store fills by itself while it has no sections (a
     // policy page, the thank-you page): the preview shows those sections as
@@ -1018,8 +1038,11 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [builder, editTarget],
     );
 
+    /** The look the store wears, which a section joining it takes too. */
+    const look_id = useMemo(() => storeLookId(builder.config), [builder.config]);
     const handleAddSection = useCallback(
-        (instance: SectionInstance, insertAt?: number): void => {
+        (added: SectionInstance, insertAt?: number): void => {
+            const instance = inStoreLook(added, look_id);
             const next =
                 typeof insertAt === "number" && insertAt >= 0
                     ? (() => {
@@ -1037,7 +1060,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             scrollToSection(instance.id);
             onEditSection?.(instance.id);
         },
-        [activeSections, handleSectionsChange, onEditSection, scrollToSection],
+        [activeSections, look_id, handleSectionsChange, onEditSection, scrollToSection],
     );
 
     /* ── Spacing handle commit ─────────────────────────────────── */
@@ -1196,7 +1219,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             // Replace the current page's sections wholesale. The picker
             // warned the merchant; the toast lets them put the old ones back.
             const previous = activePageSections(builder.config, editTarget);
-            handleSectionsChange(sections);
+            handleSectionsChange(sections.map((s) => inStoreLook(s, look_id)));
             set_editing_section_id(null);
             set_selected_section_id(null);
             if (previous.length === 0) return;
@@ -1207,7 +1230,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 onRestore: () => handleSectionsChange(previous),
             });
         },
-        [handleSectionsChange, builder.config, builder.active_locale, editTarget],
+        [handleSectionsChange, builder.config, builder.active_locale, editTarget, look_id],
     );
 
     const handleSaveSectionAsPreset = useCallback(
@@ -1491,6 +1514,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 bp,
                 builder.active_locale,
                 activePreviewToken,
+                canvas_subject,
             ),
         [
             storefrontUrl,
@@ -1498,6 +1522,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             builder.active_page,
             builder.active_locale,
             activePreviewToken,
+            canvas_subject,
         ],
     );
     const [preview_modal_open, set_preview_modal_open] = useState(false);
@@ -1525,6 +1550,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         }),
         [editTarget, tenant, builder.config],
     );
+    // The templates are heavy and only a reset needs them, so they load then.
+    const shippedSettings = useCallback<ShippedSettings>(
+        async (section_id) => {
+            const { shippedBase } = await import("@/lib/store-templates/upgrade");
+            return shippedBase(builder.config, section_id);
+        },
+        [builder.config],
+    );
     const healthBlocking = useMemo(
         () => blockingChecks(healthReport),
         [healthReport],
@@ -1537,6 +1570,9 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     );
     // Health no longer blocks publish — surfaced via PublishConfirmSheet.
     const publishDisabled = !builder.has_unpublished_changes && !unsent_words;
+    useEffect(() => {
+        if (!publishDisabled) warmPart(loadPublishSheet);
+    }, [publishDisabled]);
     // The setup guide's delivery prices walk ends once the new prices are live.
     const setGuideUnpublished = useGuideSetup((s) => s.setEditorUnpublished);
     useEffect(() => {
@@ -1740,6 +1776,25 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         [client_mounted, storefrontResolved, storefrontUrl, tenant.slug, activePreviewToken],
     );
 
+    const publishSheet = (
+        <LazyPart
+            load={loadPublishSheet}
+            when={publish_sheet_open}
+            props={{
+                open: publish_sheet_open,
+                openChecks: healthOpen,
+                onClose: () => set_publish_sheet_open(false),
+                onPublishAnyway: handlePublishAnyway,
+                onJumpToFix: handlePublishJumpToFix,
+                busy: publishBusy,
+                error: builder.publish_error,
+                config: builder.config,
+                publishedConfig: publishedConfig ?? null,
+            }}
+            onFail={() => set_publish_sheet_open(false)}
+        />
+    );
+
     const systemScreenView =
         system_screen === null ? null : (
             <LazyPart
@@ -1803,12 +1858,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
         return (
             <EditorLocaleProvider value={builder.active_locale}>
             <EditorModeProvider value={editorModeCtx}>
-            <EditorLinkTargetsProvider customPages={builder.config.custom_pages}>
+            <EditorLinkTargetsProvider customPages={builder.config.custom_pages} sections={selected_slot ? undefined : activeSections} locale={builder.active_locale}>
             <EditorStoreLocalesProvider
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
             >
             <EditorPolicyProvider value={policyContext}>
+            <EditorShippedSettingsProvider value={shippedSettings}>
+            <EditorPreviewProvider sections={activeSections} onProductPage={onProductPage} rects={bridge.state.all_rects}>
             <DndContext
                 sensors={dnd_sensors}
                 onDragStart={handleDndDragStart}
@@ -1922,46 +1979,50 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 )}
 
                 {/* Section picker overlay (full-screen on mobile via its own breakpoints) */}
-                <SectionPicker
-                    open={picker_open}
-                    onClose={() => {
+                <LazyPart
+                    load={loadSectionPicker}
+                    when={picker_open}
+                    props={{
+                        open: picker_open,
+                        onClose: () => {
+                            set_picker_open(false);
+                            set_picker_insert_at(null);
+                        },
+                        pageId: library_page_id,
+                        pageLabel: page_label,
+                        storefrontUrl,
+                        preview: store_preview,
+                        lookId: look_id,
+                        onAdd: (instance) => {
+                            handleAddSection(instance, picker_insert_at ?? undefined);
+                            set_picker_insert_at(null);
+                        },
+                        presets: sectionPresets.presets,
+                        typesInUse: sectionTypesOnStore,
+                        onDeletePreset: (id) => {
+                            void handleDeletePreset(id);
+                        },
+                    }}
+                    onFail={() => {
                         set_picker_open(false);
                         set_picker_insert_at(null);
                     }}
-                    pageId={library_page_id}
-                    pageLabel={page_label}
-                    storefrontUrl={storefrontUrl}
-                    preview={store_preview}
-                    onAdd={(instance) => {
-                        handleAddSection(instance, picker_insert_at ?? undefined);
-                        set_picker_insert_at(null);
-                    }}
-                    presets={sectionPresets.presets}
-                    typesInUse={sectionTypesOnStore}
-                    onDeletePreset={(id) => {
-                        void handleDeletePreset(id);
-                    }}
                 />
 
-                <PageTemplatePicker
-                    open={template_picker_open}
-                    activePageId={library_page_id}
-                    onClose={() => set_template_picker_open(false)}
-                    currentSectionCount={activeSections.length}
-                    onApply={handleApplyTemplate}
+                <LazyPart
+                    load={loadPageTemplatePicker}
+                    when={template_picker_open}
+                    props={{
+                        open: template_picker_open,
+                        activePageId: library_page_id,
+                        onClose: () => set_template_picker_open(false),
+                        currentSectionCount: activeSections.length,
+                        onApply: handleApplyTemplate,
+                    }}
+                    onFail={() => set_template_picker_open(false)}
                 />
 
-                <PublishConfirmSheet
-                    open={publish_sheet_open}
-                    openChecks={healthOpen}
-                    onClose={() => set_publish_sheet_open(false)}
-                    onPublishAnyway={handlePublishAnyway}
-                    onJumpToFix={handlePublishJumpToFix}
-                    busy={publishBusy}
-                    error={builder.publish_error}
-                    config={builder.config}
-                    publishedConfig={publishedConfig ?? null}
-                />
+                {publishSheet}
 
                 <PublishSuccessDialog
                     open={publish_success_open}
@@ -1973,6 +2034,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     {tenant.business_name}
                 </span>
             </DndContext>
+            </EditorPreviewProvider>
+            </EditorShippedSettingsProvider>
             </EditorPolicyProvider>
             </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>
@@ -1984,12 +2047,14 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     return (
         <EditorLocaleProvider value={builder.active_locale}>
         <EditorModeProvider value={editorModeCtx}>
-        <EditorLinkTargetsProvider customPages={builder.config.custom_pages}>
+        <EditorLinkTargetsProvider customPages={builder.config.custom_pages} sections={selected_slot ? undefined : activeSections} locale={builder.active_locale}>
             <EditorStoreLocalesProvider
                 defaultLocale={builder.config.default_locale}
                 enabledLocales={builder.config.enabled_locales}
             >
         <EditorPolicyProvider value={policyContext}>
+        <EditorShippedSettingsProvider value={shippedSettings}>
+        <EditorPreviewProvider sections={activeSections} onProductPage={onProductPage} rects={bridge.state.all_rects}>
         <DndContext
             sensors={dnd_sensors}
             onDragStart={handleDndDragStart}
@@ -2188,6 +2253,13 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                                         </button>
                                     ))}
                                 </div>
+                                {editTarget.kind === "system" && (
+                                    <CanvasSubjectPicker
+                                        page={editTarget.page_id}
+                                        value={canvas_subject}
+                                        onChange={set_canvas_subject}
+                                    />
+                                )}
                                 {bridge_ready && activeSections.length > 0 && !setupMode ? (
                                     <CanvasTextHint locale={builder.active_locale} typing={bridge_inline_editing} />
                                 ) : null}
@@ -2410,51 +2482,55 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             </div>
 
             {/* Section picker overlay */}
-            <SectionPicker
-                open={picker_open}
-                onClose={() => {
+            <LazyPart
+                load={loadSectionPicker}
+                when={picker_open}
+                props={{
+                    open: picker_open,
+                    onClose: () => {
+                        set_picker_open(false);
+                        set_picker_insert_at(null);
+                    },
+                    pageId: library_page_id,
+                    pageLabel: page_label,
+                    storefrontUrl,
+                    preview: store_preview,
+                    lookId: look_id,
+                    onAdd: (instance) => {
+                        handleAddSection(
+                            instance,
+                            picker_insert_at ?? undefined,
+                        );
+                        set_picker_insert_at(null);
+                    },
+                    presets: sectionPresets.presets,
+                    typesInUse: sectionTypesOnStore,
+                    onDeletePreset: (id) => {
+                        void handleDeletePreset(id);
+                    },
+                }}
+                onFail={() => {
                     set_picker_open(false);
                     set_picker_insert_at(null);
-                }}
-                pageId={library_page_id}
-                pageLabel={page_label}
-                storefrontUrl={storefrontUrl}
-                preview={store_preview}
-                onAdd={(instance) => {
-                    handleAddSection(
-                        instance,
-                        picker_insert_at ?? undefined,
-                    );
-                    set_picker_insert_at(null);
-                }}
-                presets={sectionPresets.presets}
-                typesInUse={sectionTypesOnStore}
-                onDeletePreset={(id) => {
-                    void handleDeletePreset(id);
                 }}
             />
 
             {/* Page-template picker overlay */}
-            <PageTemplatePicker
-                open={template_picker_open}
-                activePageId={library_page_id}
-                onClose={() => set_template_picker_open(false)}
-                currentSectionCount={activeSections.length}
-                onApply={handleApplyTemplate}
+            <LazyPart
+                load={loadPageTemplatePicker}
+                when={template_picker_open}
+                props={{
+                    open: template_picker_open,
+                    activePageId: library_page_id,
+                    onClose: () => set_template_picker_open(false),
+                    currentSectionCount: activeSections.length,
+                    onApply: handleApplyTemplate,
+                }}
+                onFail={() => set_template_picker_open(false)}
             />
 
             {/* Publish confirm sheet — opens when Publish has health warnings */}
-            <PublishConfirmSheet
-                open={publish_sheet_open}
-                openChecks={healthOpen}
-                onClose={() => set_publish_sheet_open(false)}
-                onPublishAnyway={handlePublishAnyway}
-                onJumpToFix={handlePublishJumpToFix}
-                busy={publishBusy}
-                error={builder.publish_error}
-                config={builder.config}
-                publishedConfig={publishedConfig ?? null}
-            />
+            {publishSheet}
 
             {/* Post-publish celebration — the live-URL handoff moment */}
             <PublishSuccessDialog
@@ -2469,6 +2545,8 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             </span>
         </div>
         </DndContext>
+        </EditorPreviewProvider>
+        </EditorShippedSettingsProvider>
         </EditorPolicyProvider>
         </EditorStoreLocalesProvider>
 </EditorLinkTargetsProvider>

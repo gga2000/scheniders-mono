@@ -17,6 +17,7 @@ vi.mock("@scheniders/sections", () => ({
   withFindingSections: <P,>(page: P): P => page,
   isAutoSection: () => false,
   pageRuntime: (runtime: RuntimeContext) => runtime,
+  pagePicks: () => [],
   RenderSection: ({ instance, runtime }: { instance: SectionInstance; runtime: RuntimeContext }) => {
     const title = instance.base.title_i18n as Text | undefined;
     return (
@@ -88,6 +89,7 @@ beforeEach(() => {
         <SchneidersPreviewLiveRenderer
           initialPageConfig={page({ ar: "قديم" })}
           initialRuntime={runtime}
+          productsUrl="/api/preview-products?tenant=shop&token=t"
           renderCtx={{ tenant: {} as never, products: [], categories: [] }}
         />
       </>,

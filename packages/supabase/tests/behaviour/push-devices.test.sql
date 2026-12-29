@@ -106,6 +106,10 @@ SELECT pg_temp.notify('chat.mention', 'chat', 'Ali', '{}', 'user', 2);
 SELECT pg_temp.check(pg_temp.phones('devices') = '{2}', 'mention: only the person mentioned');
 SELECT pg_temp.check((SELECT body ->> 'kind' FROM public.test_alerts) = 'team_note', 'kind team_note');
 
+-- New photos are ready: the one who asked hears it as a quiet note, under what waits for them.
+SELECT pg_temp.notify('product.photos_ready', 'system', NULL, '{"products":1}', 'user', 3);
+SELECT pg_temp.check(pg_temp.phones('devices') = '{3}' AND (SELECT body ->> 'kind' FROM public.test_alerts) = 'team_note', 'photos ready: only the one who asked');
+
 -- A Prime payment still goes only to its recipient, under money.
 SELECT pg_temp.notify('prime.payment', 'delivery', NULL, '{"amount":100000}', 'user', 2);
 SELECT pg_temp.check(pg_temp.phones('devices') = '{2}' AND (SELECT body ->> 'kind' FROM public.test_alerts) = 'courier_paid', 'payment: recipient only');

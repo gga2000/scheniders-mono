@@ -17,6 +17,8 @@ interface Row {
   colours?: [ar: string, en: string, hex: string][];
   /** Width, depth, height in cm. */
   size?: [number, number, number];
+  /** The cars it fits, as a shop writes them on a product. */
+  fits?: [ar: string, en: string];
 }
 
 function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
@@ -32,8 +34,11 @@ function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
     image_url: lookExampleImage(templateId, r.photo),
     ...(r.colours ? { colours: r.colours.map(([ar, en, hex]) => ({ label_i18n: { ar, en }, hex })) } : {}),
     ...(r.size ? { size_cm: { width_cm: r.size[0], depth_cm: r.size[1], height_cm: r.size[2] } } : {}),
+    ...(r.fits ? { fits_i18n: { ar: r.fits[0], en: r.fits[1] } } : {}),
   }));
 }
+
+const EVERY_CAR: Row["fits"] = ["كل السيارات", "All cars"];
 
 const VOLT = set("t2_volt", "volt", [
   {
@@ -195,48 +200,56 @@ const LIVERY = set("t2_livery", "road", [
     descAr: "تحط بيه جنط السفرة وتبقى السيارة مرتاحة من جوّه.",
     descEn: "Takes the travel bags and leaves room inside the car.",
     facts: [["السعة", "420 لتر", "Capacity", "420 L"], ["يتحمّل", "75 كيلو", "Holds", "75 kg"], ["القفل", "بمفتاح", "Lock", "With a key"]],
+    fits: ["كيا سبورتج من 2016، هيونداي توسان من 2016، تويوتا لاندكروزر، نيسان باترول", "Kia Sportage from 2016, Hyundai Tucson from 2016, Toyota Land Cruiser, Nissan Patrol"],
   },
   {
     photo: "dashcam", ar: "كاميرا طريق", en: "Dash camera", price: 79_000,
     descAr: "تسجّل الطريق وحدها من تشغّل السيارة.",
     descEn: "Records the road by itself once the car starts.",
     facts: [["التصوير", "1440p", "Video", "1440p"], ["الزاوية", "150 درجة", "Angle", "150°"], ["الذاكرة", "لحد 256 كيكا", "Card", "Up to 256 GB"]],
+    fits: EVERY_CAR,
   },
   {
     photo: "mats", ar: "فرشات مطاط", en: "Rubber mats", price: 55_000,
     descAr: "تلم التراب والماي، وتنغسل بدقيقة.",
     descEn: "They catch the dust and water, and rinse clean in a minute.",
     facts: [["القطع", "4", "Pieces", "4"], ["المادة", "مطاط ثقيل", "Material", "Heavy rubber"]],
+    fits: ["كيا سبورتج 2016 لحد 2022، هيونداي توسان 2016 لحد 2020، تويوتا كورولا 2014 لحد 2019", "Kia Sportage 2016 to 2022, Hyundai Tucson 2016 to 2020, Toyota Corolla 2014 to 2019"],
   },
   {
     photo: "bulbs", ar: "لايتات LED", en: "LED headlight bulbs", price: 48_000,
     descAr: "ضوء أبيض واضح، وتركيبها بمكان اللايت القديم.",
     descEn: "Clear white light, fitted where the old bulb was.",
     facts: [["القاعدة", "H4", "Fitting", "H4"], ["اللون", "6000 كلفن", "Colour", "6,000 K"], ["العدد", "2", "In the box", "2"]],
+    fits: ["تويوتا كورولا 2010 لحد 2013، نيسان صني من 2012، كيا بيكانتو", "Toyota Corolla 2010 to 2013, Nissan Sunny from 2012, Kia Picanto"],
   },
   {
     photo: "holder", ar: "حامل موبايل مغناطيس", en: "Magnetic phone holder", price: 18_000,
     descAr: "يثبت على فتحة التبريد ويمسك الموبايل بإيد وحدة.",
     descEn: "Clips on the air vent and holds the phone one-handed.",
     facts: [["التثبيت", "فتحة التبريد", "Mount", "Air vent"], ["الشحن", "15 واط", "Charging", "15 W"]],
+    fits: EVERY_CAR,
   },
   {
     photo: "inflator", ar: "منفاخ تاير ديجيتال", en: "Digital tyre inflator", price: 65_000,
     descAr: "تحدد الضغط ويوكف وحده من يوصل.",
     descEn: "Set the pressure and it stops by itself.",
     facts: [["الضغط", "لحد 150 PSI", "Pressure", "Up to 150 PSI"], ["الكهرباء", "12 فولت", "Power", "12 V"], ["الواير", "3 متر", "Cable", "3 m"]],
+    fits: EVERY_CAR,
   },
   {
     photo: "wash", ar: "طقم غسل وتلميع", en: "Wash and shine set", price: 25_000,
     descAr: "رشاش وثلاث خاوليات ناعمة ما تخدش الصبغ.",
     descEn: "A spray bottle and three soft cloths that don't scratch the paint.",
     facts: [["القطع", "4", "Pieces", "4"], ["الخاولي", "مايكروفايبر", "Cloth", "Microfibre"]],
+    fits: EVERY_CAR,
   },
   {
     photo: "vacuum", ar: "مكنسة سيارة", en: "Car vacuum", price: 59_000,
     descAr: "لاسلكية وتوصل بين الكشنات.",
     descEn: "Cordless, and it reaches between the seats.",
     facts: [["السحب", "9000 باسكال", "Suction", "9,000 Pa"], ["البطارية", "30 دقيقة", "Battery", "30 minutes"]],
+    fits: EVERY_CAR,
   },
 ]);
 

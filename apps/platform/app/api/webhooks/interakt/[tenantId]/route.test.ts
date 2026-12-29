@@ -8,6 +8,8 @@ const SHOP_B = "33333333-3333-4333-8333-333333333333";
 const SHOP_C = "44444444-4444-4444-8444-444444444444";
 const ORDER = "aaaaaaaa-0000-4000-8000-000000000001";
 const ORDER_B = "bbbbbbbb-0000-4000-8000-000000000001";
+// One moment for every order: read newest first, two orders a millisecond apart would swap places.
+const PLACED_AT = new Date().toISOString();
 const SECRET = "interakt-secret";
 
 const state = vi.hoisted(() => ({
@@ -38,7 +40,7 @@ function order(values: MemoryRow = {}): MemoryRow {
         id: ORDER, order_id: "1001", tenant_id: HOME, status: "contacted", phone: "07700000000",
         customer_name: "علي", city: "بغداد", items: ITEMS, price: 29750, discount_amount: 0, delivery_fee: 0,
         payment_status: "pending", is_gift: false, payer: null, version: 3, attention_reasons: null, needs_attention: false,
-        deleted_at: null, is_archived: false, created_at: new Date().toISOString(), ...values,
+        deleted_at: null, is_archived: false, created_at: PLACED_AT, ...values,
     };
 }
 
@@ -323,6 +325,48 @@ describe("«تأكيد بالخصم» (D2)", () => {
         sentDiscount({ offer: offer() });
         await post(press("تأكيد الطلب"));
         expect(find()).toMatchObject({ status: "confirmed", price: 29750, discount_amount: 0, needs_attention: false });
+    });
+});
+
+describe("a yes to a message sent before the price went up", () => {
+    const STAFF = "f0000000-0000-4000-8000-000000000001";
+    const sent = (created_at: string, id: string | null = null) =>
+        db.rows("whatsapp_logs").push({ direction: "outbound", status: "sent", tenant_id: HOME, order_uuid: ORDER, interakt_message_id: id, created_at });
+    const edited = (fields: MemoryRow[], values: MemoryRow = {}) =>
+        db.rows("order_events").push({ tenant_id: HOME, order_id: ORDER, kind: "edit", actor_id: STAFF, created_at: "2026-12-20T11:00:00Z", data: { fields }, ...values });
+    const price = (old: number, now: number) => [{ f: "items", old: "عطر", new: "عطر ×2" }, { f: "price", old, new: now }];
+
+    beforeEach(() => {
+        shopAddress(HOME, "internal");
+        db.rows("orders").push(order());
+    });
+
+    it("confirms, and asks staff to tell the customer the new price", async () => {
+        sent("2026-12-20T10:00:00Z");
+        edited(price(20000, 29750));
+        await post(press("تأكيد الطلب"));
+        expect(find()).toMatchObject({ status: "confirmed", price: 29750, needs_attention: true, attention_reasons: ["reply_old_price"] });
+        expect(bell()).toMatchObject([{ tenant_id: HOME, entity_id: ORDER, payload: { reason: "reply_old_price" } }]);
+    });
+
+    it.each([
+        ["the price went down", () => { sent("2026-12-20T10:00:00Z"); edited(price(35000, 29750)); }],
+        ["a new message went out after the raise", () => { sent("2026-12-20T10:00:00Z"); edited(price(20000, 29750)); sent("2026-12-20T12:00:00Z"); }],
+        ["the customer added the piece themselves", () => { sent("2026-12-20T10:00:00Z"); edited(price(20000, 29750), { actor_id: null }); }],
+        ["only the address changed", () => { sent("2026-12-20T10:00:00Z"); edited([{ f: "address", old: "أ", new: "ب" }]); }],
+    ])("says nothing when %s", async (_name, before) => {
+        before();
+        await post(press("تأكيد الطلب"));
+        expect(find()).toMatchObject({ status: "confirmed", needs_attention: false });
+        expect(bell()).toHaveLength(0);
+    });
+
+    it("judges by the message that was pressed, not the newest one", async () => {
+        sent("2026-12-20T10:00:00Z", "old");
+        edited(price(20000, 29750));
+        sent("2026-12-20T12:00:00Z", "new");
+        await post(press("تأكيد الطلب", ORDER, "old"));
+        expect(find().attention_reasons).toEqual(["reply_old_price"]);
     });
 });
 

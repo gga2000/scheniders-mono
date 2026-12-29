@@ -37,8 +37,8 @@ function SetTotal({ count, total, done, onAdd, cta, locale, className }: { count
         </span>
       </p>
       {done ? (
-        <StoreLink href="/cart" className={cn(button, "border-2 border-bk-primary text-bk-ink")}>
-          <T2Icon name="check" className="h-4 w-4 text-bk-primary" />
+        <StoreLink href="/cart" className={cn(button, "border-2 border-bk-primary-text text-bk-ink")}>
+          <T2Icon name="check" className="h-4 w-4 text-bk-primary-text" />
           {say("done", locale)}
         </StoreLink>
       ) : (
@@ -165,7 +165,7 @@ export function SetupBuilderClient({ parts, heading, sub, cta, locale }: { parts
           ))}
         </ul>
         {/* On a phone the total stays in reach while the parts scroll by. */}
-        <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ps-5 lg:hidden" />
+        <SetTotal {...bill} className="sticky bottom-0 z-10 flex items-center justify-between gap-4 border-t-2 border-bk-primary-text bg-bk-surface-alt p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ps-5 lg:hidden" />
       </div>
     </section>
   );

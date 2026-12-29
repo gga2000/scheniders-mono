@@ -367,7 +367,7 @@ function OrderCard({ order, onBack, onOpenShop }: { order: FoundOrder; onBack: (
           </div>
           <span className="shrink-0 text-right">
             <span className="block text-[20px] font-bold tabular-nums text-foreground">{formatIQD(order.price)}</span>
-            {order.delivery_fee ? <span className="text-[13px] tabular-nums text-foreground/70">{t("incl. delivery", "وياها التوصيل")} {formatIQD(order.delivery_fee)}</span> : null}
+            {order.delivery_fee ? <span className="text-[13px] tabular-nums text-foreground/70">{t(`incl. delivery ${formatIQD(order.delivery_fee)}`, `وياها التوصيل ${formatIQD(order.delivery_fee)}`)}</span> : null}
           </span>
         </div>
 

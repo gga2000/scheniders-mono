@@ -250,6 +250,32 @@ describe.each(LAYOUTS)("pdp_direct_order %s — never lose the buyer", (_layout,
     expect(stash.number).toBe("SH-0001");
   });
 
+  it("stays shut with the order number on it until the thank-you page is there", async () => {
+    writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
+    const fetchFn = stubFetch(async () => json(200, { success: true, orderNumber: "4261224012", total: 23000 }));
+    const v = mount(props);
+    await act(async () => {
+      fireEvent.submit(v.form());
+    });
+    await waitFor(() => expect(v.submit().textContent).toContain("طلبك وصلنا!"));
+    expect(v.submit().textContent).toContain("4261224012");
+    expect(v.submit().disabled).toBe(true);
+
+    // The thank-you page can take seconds on a phone; a tap in the meantime is no second order.
+    await act(async () => {
+      fireEvent.submit(v.form());
+      await settle();
+    });
+    expect(orderKeys(fetchFn)).toHaveLength(1);
+
+    // The browser's back button brings this very page back: it can order again.
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    });
+    expect(v.submit().disabled).toBe(false);
+    expect(v.submit().textContent).not.toContain("4261224012");
+  });
+
   it("says the order is already in on a duplicate — no Purchase, no thank-you page", async () => {
     writeOrderDraft(TENANT, PRODUCT, { form: FILLED, orderKey: null });
     stubFetch(async () => json(200, { success: true, replayed: true, duplicate: true }));

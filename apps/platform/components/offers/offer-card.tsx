@@ -116,7 +116,7 @@ export function OfferCard({ testId, image, title, name, facts, pills, stats, pro
                     role="note"
                     className={cn(
                         "flex items-start gap-2 rounded-xl px-3 py-2 text-left text-xs",
-                        note.tone === "warn" ? "bg-[#E5243B]/10 text-[#E5243B]" : "bg-[var(--card-border)]/40 text-foreground",
+                        note.tone === "warn" ? "bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400" : "bg-[var(--card-border)]/40 text-foreground",
                     )}
                     dir="auto"
                 >
@@ -131,7 +131,7 @@ export function OfferCard({ testId, image, title, name, facts, pills, stats, pro
                         <p
                             className={cn(
                                 "inline-flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-xs font-bold tabular-nums",
-                                profit < 0 ? "bg-[#E5243B]/10 text-[#E5243B]" : "bg-[#0E9F6E]/10 text-[#0E9F6E]",
+                                profit < 0 ? "bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400" : "bg-[#0E9F6E]/10 text-[#0E9F6E] dark:text-emerald-400",
                             )}
                             dir="auto"
                             data-testid={`${testId}-profit`}

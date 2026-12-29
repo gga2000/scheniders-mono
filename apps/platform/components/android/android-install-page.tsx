@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { BellRing, Download, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
+import { useTextDir } from "@/hooks/use-language";
 import { ANDROID_APK_PATH } from "@/lib/android-app";
 
 /**
@@ -12,9 +13,10 @@ import { ANDROID_APK_PATH } from "@/lib/android-app";
  */
 export function AndroidInstallPage() {
     const { t } = useLanguage();
+    const dir = useTextDir();
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-8 text-foreground">
+        <main dir={dir} className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-10 pt-8 text-foreground">
             <div className="flex items-center gap-3">
                 <Image src="/icons/icon-192.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl" />
                 <span className="text-lg font-semibold">Fermi</span>

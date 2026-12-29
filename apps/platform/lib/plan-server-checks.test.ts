@@ -33,7 +33,7 @@ const CHECKS: Record<PlanFeature, Check> = {
     "store.languages": { screenOnly: STORE_LOOK },
     "store.design": { screenOnly: STORE_LOOK },
     "store.sections": { screenOnly: STORE_LOOK },
-    "store.looks": { screenOnly: STORE_LOOK },
+    "store.looks": { checkedIn: "app/api/store-looks/change/route.ts" },
     "store.pages": { screenOnly: STORE_LOOK },
     "store.discounts": { screenOnly: "every plan has discount codes; the switch only counts how many run at once" },
     "orders.screenshots": { screenOnly: "the monthly count is a number: take_screenshot_read, called by the server (lib/plan-allowance.ts)" },

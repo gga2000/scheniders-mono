@@ -58,7 +58,7 @@ export function OrderHistory({ order }: { order: Order }) {
     if (isPending) {
         return (
             <div className="py-10 text-center" role="status">
-                <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-[var(--ink)] border-t-transparent" />
+                <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-[var(--ink)] border-t-transparent dark:border-foreground dark:border-t-transparent" />
                 <p className="text-sm text-[var(--foreground-muted)]">{t("orders.history.loading")}</p>
             </div>
         );

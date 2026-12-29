@@ -18,6 +18,9 @@ describe("errorText", () => {
         ["This store address is taken.", "errorText.addressTaken"],
         ["User already registered", "errorText.emailTaken"],
         ["canceling statement due to statement timeout", "errorText.timeout"],
+        ["This message was just sent to the customer. Check the order", "errorText.justSent"],
+        ["The confirmation is already being sent. Wait a minute and check the order", "errorText.justSent"],
+        ["This order has no price left to discount", "errorText.noPriceToDiscount"],
         ["Order not found", "errorText.notFound"],
         ["Invalid body", "errorText.invalid"],
     ])("says %s in the app's words", (raw, key) => {

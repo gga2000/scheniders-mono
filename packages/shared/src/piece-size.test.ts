@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { leadTimeLine, pieceSizeFromDimensions, pieceSizeFromMeta, pieceSizeLine } from "./piece-size";
+import { leadTimeLine, pieceSizeFromDimensions, pieceSizeFromMeta, pieceSizeLine, pieceSizeNamed, readDimensions, writeDimensions } from "./piece-size";
 
 describe("piece size", () => {
-  it("reads the editor's dimensions from the front: the long side across", () => {
+  it("keeps the front the merchant wrote: a fridge deeper than it is wide", () => {
+    const fridge = { width_cm: 60, depth_cm: 68, height_cm: 180 };
+    expect(writeDimensions(fridge)).toEqual(fridge);
+    expect(pieceSizeFromDimensions(writeDimensions(fridge))).toEqual(fridge);
+    expect(readDimensions({ width_cm: null, depth_cm: null, height_cm: 180 })).toEqual({ width_cm: null, depth_cm: null, height_cm: 180 });
+    expect(writeDimensions({ width_cm: null, depth_cm: 0, height_cm: null })).toBeNull();
+  });
+
+  it("reads a product saved before the front was asked for: the long side across", () => {
     expect(pieceSizeFromDimensions({ length: 96, width: 230, height: 82 })).toEqual({ width_cm: 230, depth_cm: 96, height_cm: 82 });
     expect(pieceSizeFromDimensions({ length: 230, width: 96, height: 82 })).toEqual({ width_cm: 230, depth_cm: 96, height_cm: 82 });
     expect(pieceSizeFromDimensions({ width: 90, height: "45" })).toEqual({ width_cm: 90, depth_cm: null, height_cm: 45 });
@@ -14,6 +22,7 @@ describe("piece size", () => {
     expect(pieceSizeFromDimensions({ width: -3 })).toBeNull();
     expect(pieceSizeFromDimensions({ width: "wide" })).toBeNull();
     expect(pieceSizeFromDimensions([1, 2])).toBeNull();
+    expect(pieceSizeFromDimensions({ width_cm: null, depth_cm: 40, height_cm: 90 })).toBeNull();
   });
 
   it("reads a size option's own size", () => {
@@ -25,6 +34,12 @@ describe("piece size", () => {
     expect(pieceSizeLine({ width_cm: 230, depth_cm: 96, height_cm: 82 }, "ar")).toBe("230 × 96 سم");
     expect(pieceSizeLine({ width_cm: 90, depth_cm: null, height_cm: 45 }, "en")).toBe("90 × 45 cm");
     expect(pieceSizeLine({ width_cm: 90, depth_cm: null, height_cm: null }, "ar")).toBe("90 سم");
+  });
+
+  it("names every side it was given", () => {
+    expect(pieceSizeNamed({ width_cm: 60, depth_cm: 68, height_cm: 180 }, "ar")).toBe("عرض 60 × عمق 68 × ارتفاع 180 سم");
+    expect(pieceSizeNamed({ width_cm: 60, depth_cm: null, height_cm: 85.5 }, "en")).toBe("W 60 × H 85.5 cm");
+    expect(pieceSizeNamed({ width_cm: null, depth_cm: null, height_cm: null }, "ar")).toBeNull();
   });
 });
 

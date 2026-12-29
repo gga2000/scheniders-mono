@@ -11,7 +11,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { FactLines, MenuPanel, Newsletter, shopFacts, useShopBar } from "../chrome.client";
 import { T2Icon } from "../icons";
-import { flow, nameFit, t2String } from "../kit";
+import { flow, nameFit, oneLine, t2String, TITLE_BOX, wholeWords } from "../kit";
 import { Paint } from "../paint";
 import { LIVERY_CSS, LIVERY_PARTS } from "./css";
 
@@ -114,9 +114,15 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
   return (
     <footer className={cn("mt-20 overflow-hidden bg-bk-ink text-bk-surface", flow(locale))}>
       <div className="relative py-12 lg:py-16">
-        <p translate="no" className="whitespace-nowrap text-center font-bk-display text-[clamp(84px,30vw,340px)] font-black leading-[1.15]">
-          {f.name.length > 14 ? <span className="block whitespace-normal text-[0.45em]">{f.name}</span> : f.name}
-        </p>
+        <div className={cn("mx-4", TITLE_BOX)}>
+          <p
+            translate="no"
+            className="text-center font-bk-display text-[10vw] font-black leading-[1.15]"
+            style={f.name.length > 14 ? wholeWords(f.name, "clamp(38px,13.5vw,153px)") : oneLine(f.name, "clamp(84px,30vw,340px)")}
+          >
+            {f.name}
+          </p>
+        </div>
         <div aria-hidden="true" className="relative mt-6 h-3 lg:h-5">
           <span className="lv-dash lv-drive absolute inset-y-0 -left-24 right-0" />
         </div>
@@ -146,7 +152,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
             <nav key={c.heading} aria-label={c.heading}>
               <p className="font-bk-display text-[18px] font-extrabold">{c.heading}</p>
               {c.links.map((l) => (
-                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] opacity-80 hover:opacity-100">
+                <StoreLink key={l.href} href={l.href} className="flex min-h-11 items-center font-bk-body text-[15px] hover:underline">
                   {l.label}
                 </StoreLink>
               ))}
@@ -155,7 +161,7 @@ export function LiveryFooter({ props, ctx }: LookFooterProps) {
           <FactLines facts={f} className="font-bk-body text-sm leading-relaxed" linkClassName="rounded-xl border border-current" />
         </div>
         <Newsletter props={props} ctx={ctx} />
-        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px] opacity-80">
+        <p className="mt-10 flex flex-wrap justify-between gap-2 font-bk-body text-[13px]">
           <span>{f.rights}</span>
           {f.cod && <span>{t2String("cod", locale)}</span>}
         </p>

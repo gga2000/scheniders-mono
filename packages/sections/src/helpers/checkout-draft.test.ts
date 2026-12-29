@@ -14,11 +14,10 @@ const form = {
   phone: "07701234567",
   email: "",
   governorate_code: IRAQ_GOVERNORATES[0].code,
-  city: "الكرادة",
-  address_details: "قرب الجسر",
+  address_details: "الكرادة، قرب الجسر",
   notes: "",
 };
-const blank = { customer_name: "", phone: "", email: "", governorate_code: "", city: "", address_details: "", notes: "" };
+const blank = { customer_name: "", phone: "", email: "", governorate_code: "", address_details: "", notes: "" };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -38,6 +37,12 @@ describe("checkout draft", () => {
   it("drops a key that does not say which order it was minted for", () => {
     window.sessionStorage.setItem(checkoutDraftKey("t1"), JSON.stringify({ form, orderKey: { key: "k1", eventId: "e1" } }));
     expect(readCheckoutDraft("t1")).toEqual({ form, orderKey: null });
+  });
+
+  it("puts the area an older page kept apart in front of the address", () => {
+    const older = { ...form, city: "الكرادة", address_details: "قرب الجسر" };
+    window.sessionStorage.setItem(checkoutDraftKey("t1"), JSON.stringify({ form: older, orderKey: null }));
+    expect(readCheckoutDraft("t1")?.form).toEqual(form);
   });
 
   it("restores only filled fields and drops a governorate the store does not know", () => {

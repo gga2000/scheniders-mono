@@ -3,8 +3,8 @@ import { CardClip } from "../../../helpers/clip-mark";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { CardAction } from "../shell/card-action";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { toTile } from "../shell/product-tile";
 
 /** A thing on the counter: its photo, one tap to add it, and its price. */
@@ -13,7 +13,7 @@ export function SellaCard({ product, locale, priority }: LookCardProps) {
   return (
     <article className={cn("t4m-card", t.left === 0 && "t4m-gone")}>
       <div className="t4m-shot">
-        {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 46vw, 18rem" />}
+        <ProductPhoto of={t} priority={priority} sizes="(max-width: 899px) 46vw, 18rem" />
         <CardClip product={product} locale={locale} />
         <CardAction product={product} tile={t} locale={locale} className="t4m-act" />
       </div>

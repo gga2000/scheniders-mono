@@ -40,6 +40,31 @@ export function runTitle(batch: Pick<PrintBatch, "name">, t: (key: string) => st
     return rest ? `${t(HANDOFF_TITLE_KEY[kind])} ${rest}` : t(HANDOFF_TITLE_KEY[kind]);
 }
 
+/** The name a label run is stored under: its day and minute, «25/12/2026 14:05» (`runTitle` reads it back). */
+export function labelRunName(now: Date = new Date()): string {
+    return `${now.toLocaleDateString("en-GB")} ${now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+export type RecordedRun = { success: true; batchId: string } | { success: false; error: string };
+
+/**
+ * Record a run in one transaction: history rows, print counters and the batch
+ * row. A Prime hand-off is recorded the same way under a "Prime Export" name,
+ * so its labels count as printed and the run can be printed or exported again.
+ * The store comes from the session on the server, never from here.
+ */
+export async function recordPrintRun(orderIds: string[], batchName: string, template: "dispatch" | "prime" = "dispatch"): Promise<RecordedRun> {
+    const { data, error } = await supabase.rpc("record_print_run", {
+        p_order_ids: orderIds,
+        p_print_type: "label",
+        p_label_size: "80x120",
+        p_batch_name: batchName,
+        p_invoice_template: template,
+    });
+    if (error || !data) return { success: false, error: error?.message ?? "Print run was not recorded" };
+    return { success: true, batchId: data };
+}
+
 // Ids go in the request URL; chunks keep each one well under the gateway's URL limit.
 const ID_CHUNK = 150;
 

@@ -84,7 +84,7 @@ export function EnamelHeader({ props, ctx, categories }: LookHeaderProps) {
         <ul className="flex flex-col items-center gap-3 px-6 py-8">
           {categories.slice(0, 8).map((c) => (
             <li key={c.href} className="w-full max-w-sm">
-              <StoreLink href={c.href} onClick={bar.close} className="en-plate flex min-h-16 items-center justify-center gap-2 px-8 font-bk-display text-[26px] font-semibold text-bk-primary">
+              <StoreLink href={c.href} onClick={bar.close} className="en-plate flex min-h-16 items-center justify-center gap-2 px-8 font-bk-display text-[26px] font-semibold text-bk-primary-text">
                 {c.label}
               </StoreLink>
             </li>
@@ -109,7 +109,7 @@ export function EnamelFooter({ props, ctx }: LookFooterProps) {
     <footer className={cn("mt-20", flow(locale))}>
       <div className="en-floor relative h-44 lg:h-[220px]">
         <div className="absolute inset-0 grid place-items-center px-6">
-          <p translate="no" className={cn("en-plate max-w-full px-12 py-3 text-center font-bk-display font-bold text-bk-primary lg:px-20", nameFit(f.name, "text-[clamp(36px,11vw,84px)] leading-[1.5]", "text-[clamp(24px,6.6vw,54px)]"))}>
+          <p translate="no" className={cn("en-plate max-w-full px-12 py-3 text-center font-bk-display font-bold text-bk-primary-text lg:px-20", nameFit(f.name, "text-[clamp(36px,11vw,84px)] leading-[1.5]", "text-[clamp(24px,6.6vw,54px)]"))}>
             {f.name}
           </p>
         </div>

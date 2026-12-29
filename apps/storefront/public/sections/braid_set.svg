@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Braid of three section preview">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#f0dcc3"/>
+  <path d="M46 -4Q60 24 82 44" fill="none" stroke="#6d3517" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M82 -4Q82 24 82 44" fill="none" stroke="#8a4a22" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M118 -4Q104 24 82 44" fill="none" stroke="#5a2a12" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M52 34Q48 55 90 64Q101 53 85 42Q70 35 52 34Z" fill="#8a4a22"/>
+  <path d="M112 51Q116 72 74 81Q63 70 79 60Q94 52 112 51Z" fill="#5a2a12"/>
+  <path d="M52 68Q48 89 90 98Q101 87 85 76Q70 69 52 68Z" fill="#6d3517"/>
+  <path d="M112 85Q116 106 74 115Q63 104 79 94Q94 86 112 85Z" fill="#8a4a22"/>
+  <path d="M52 102Q48 123 90 132Q101 121 85 110Q70 103 52 102Z" fill="#5a2a12"/>
+  <path d="M112 119Q116 140 74 149Q63 138 79 128Q94 120 112 119Z" fill="#6d3517"/>
+  <path d="M52 136Q48 157 90 166Q101 155 85 144Q70 137 52 136Z" fill="#8a4a22"/>
+  <path d="M112 153Q116 174 74 183Q63 172 79 162Q94 154 112 153Z" fill="#5a2a12"/>
+  <rect x="70" y="182" width="24" height="8" rx="3" fill="#c9862f"/>
+  <rect x="168" y="22" width="132" height="46" rx="12" fill="#fff8ee"/>
+  <rect x="176" y="29" width="32" height="32" rx="8" fill="#d9a05c"/>
+  <rect x="218" y="33" width="62" height="9" rx="4" fill="#2c140a"/>
+  <rect x="218" y="49" width="40" height="8" rx="4" fill="#a98a70"/>
+  <rect x="168" y="78" width="132" height="46" rx="12" fill="#fff8ee"/>
+  <rect x="176" y="85" width="32" height="32" rx="8" fill="#c07a3c"/>
+  <rect x="218" y="89" width="62" height="9" rx="4" fill="#2c140a"/>
+  <rect x="218" y="105" width="40" height="8" rx="4" fill="#a98a70"/>
+  <rect x="168" y="134" width="132" height="46" rx="12" fill="#fff8ee"/>
+  <rect x="176" y="141" width="32" height="32" rx="8" fill="#a45f2a"/>
+  <rect x="218" y="145" width="62" height="9" rx="4" fill="#2c140a"/>
+  <rect x="218" y="161" width="40" height="8" rx="4" fill="#a98a70"/>
+</svg>

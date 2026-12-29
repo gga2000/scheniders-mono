@@ -27,7 +27,7 @@ export function DraftNote({ icon, text, action, onAction, tone = "info", classNa
             <button
                 type="button"
                 onClick={onAction}
-                className={cn("shrink-0 px-2.5 py-1 text-[11px] font-medium bg-white border rounded-md transition-colors", look.button)}
+                className={cn("shrink-0 px-2.5 py-1 text-[11px] font-medium bg-white dark:bg-transparent border rounded-md transition-colors", look.button)}
             >
                 {action}
             </button>

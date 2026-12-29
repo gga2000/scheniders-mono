@@ -32,7 +32,7 @@ export function OfferIdeas({
     if (ideas.length === 0) return null;
     return (
         <section className={cn(CARD, "relative flex overflow-hidden shadow-[0_18px_40px_-34px_rgba(30,30,30,0.55)]")} data-testid="offers-ideas">
-            <div className="flex w-[220px] shrink-0 flex-col justify-center gap-2 bg-[#EFFF00] px-5 py-4 text-[#121212]">
+            <div className="flex w-[220px] shrink-0 flex-col justify-center gap-2 bg-[#EFFF00] max-md:bg-[#ffd29a] px-5 py-4 text-[#121212]">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#121212]/[0.08]">
                     <Lightbulb className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -81,7 +81,7 @@ export function OfferIdeas({
                             </div>
                             {canSeeCost && cost !== null && (
                                 <p
-                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0E9F6E]/10 px-3 py-1.5 text-left text-xs font-bold text-[#0E9F6E]"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0E9F6E]/10 px-3 py-1.5 text-left text-xs font-bold text-[#0E9F6E] dark:text-emerald-400"
                                     dir="auto"
                                     data-testid="offers-idea-earns"
                                 >

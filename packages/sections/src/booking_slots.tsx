@@ -57,6 +57,7 @@ function BookingSlotsRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
 
 const definition: SectionDefinition<Props> = {
   type: "booking_slots",
+  anchor: "book-when",
   category: "products",
   name: { en: "Day and time", ar: "اليوم والوكت" },
   description: {

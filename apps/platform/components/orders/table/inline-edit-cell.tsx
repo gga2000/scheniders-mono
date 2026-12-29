@@ -76,7 +76,7 @@ export const InlineEditCell = memo(function InlineEditCell({
             onBlur={handleSave}
             onClick={(e) => e.stopPropagation()}
             className={cn(
-                "w-full px-1.5 py-0.5 text-xs border border-blue-300 rounded-md bg-white outline-none ring-2 ring-blue-100 transition-all",
+                "w-full px-1.5 py-0.5 text-xs border border-blue-300 rounded-md bg-white dark:bg-[#1A1A1A] outline-none ring-2 ring-blue-100 transition-all",
                 className
             )}
         />

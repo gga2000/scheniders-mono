@@ -39,7 +39,7 @@ export function AvgTimePerStage({ metrics, periodLabel }: AvgTimePerStageProps) 
     return (
         <div className="pastel-card p-5 md:p-6 h-full flex flex-col">
             <div className="flex items-center gap-2 mb-5">
-                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-[var(--pastel-blue)]/40 dark:bg-[var(--pastel-blue)]/15 flex items-center justify-center">
                     <Timer className="w-4 h-4 text-blue-700" />
                 </div>
                 <div>
@@ -56,7 +56,7 @@ export function AvgTimePerStage({ metrics, periodLabel }: AvgTimePerStageProps) 
                     return (
                         <div key={m.label} className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-muted font-medium truncate pr-2">{translatedLabel}</span>
+                                <span className="min-w-0 pr-2 text-xs font-medium text-muted">{translatedLabel}</span>
                                 <div className="flex items-center gap-2 shrink-0">
                                     <bdi className="text-sm font-bold text-foreground whitespace-nowrap">{formatHours(m.avgHours, t)}</bdi>
                                     <span className="text-[10px] text-muted whitespace-nowrap">{t("dashboard.avgTime.sample", { count: m.sampleSize })}</span>

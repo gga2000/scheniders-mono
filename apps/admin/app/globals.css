@@ -13,7 +13,8 @@
  */
 @theme {
   --text-xs: 0.8125rem;
-  --text-xs--line-height: calc(1.125 / 0.8125);
+  /* A length, not a ratio: 1.125 / 0.8125 came out a hair under 18 px, and the browser then drew the words 1 px above the middle of every chip. */
+  --text-xs--line-height: 1.125rem;
 }
 
 /*
@@ -47,6 +48,28 @@
   input[type="search"]::-webkit-search-cancel-button {
     appearance: none;
   }
+}
+
+/*
+ * A see-through grey is painted letter by letter, and Arabic letters overlap
+ * where they join, so every join came out in a second shade, plain to see in a
+ * heading. On an Arabic page the same greys are mixed with what they stand on
+ * instead: the card, or the near-black band for white.
+ */
+@layer utilities {
+  :where([lang="ar"]) .text-foreground\/60 { color: color-mix(in srgb, var(--foreground) 60%, var(--card-bg)); }
+  :where([lang="ar"]) .text-foreground\/65 { color: color-mix(in srgb, var(--foreground) 65%, var(--card-bg)); }
+  :where([lang="ar"]) .text-foreground\/70 { color: color-mix(in srgb, var(--foreground) 70%, var(--card-bg)); }
+  :where([lang="ar"]) .text-foreground\/75 { color: color-mix(in srgb, var(--foreground) 75%, var(--card-bg)); }
+  :where([lang="ar"]) .text-foreground\/80 { color: color-mix(in srgb, var(--foreground) 80%, var(--card-bg)); }
+  :where([lang="ar"]) .text-foreground\/85 { color: color-mix(in srgb, var(--foreground) 85%, var(--card-bg)); }
+  :where([lang="ar"]) .text-white\/60 { color: color-mix(in srgb, #fff 60%, #1E1E1E); }
+  :where([lang="ar"]) .text-white\/65 { color: color-mix(in srgb, #fff 65%, #1E1E1E); }
+  :where([lang="ar"]) .text-white\/70 { color: color-mix(in srgb, #fff 70%, #1E1E1E); }
+  :where([lang="ar"]) .text-white\/75 { color: color-mix(in srgb, #fff 75%, #1E1E1E); }
+  :where([lang="ar"]) .text-white\/80 { color: color-mix(in srgb, #fff 80%, #1E1E1E); }
+  :where([lang="ar"]) .text-white\/85 { color: color-mix(in srgb, #fff 85%, #1E1E1E); }
+  :where([lang="ar"]) .text-white\/90 { color: color-mix(in srgb, #fff 90%, #1E1E1E); }
 }
 
 /*
@@ -170,6 +193,14 @@ body {
 .dark textarea {
   background-color: var(--card-bg);
   color: var(--foreground);
+}
+/* The box being typed in keeps its own edge. */
+.dark select:not(:focus),
+.dark input[type="text"]:not(:focus),
+.dark input[type="email"]:not(:focus),
+.dark input[type="password"]:not(:focus),
+.dark input[type="number"]:not(:focus),
+.dark textarea:not(:focus) {
   border-color: var(--card-border);
 }
 

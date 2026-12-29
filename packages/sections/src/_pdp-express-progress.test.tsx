@@ -69,16 +69,26 @@ describe("express form progress", () => {
     expect(progress().firstMissingLabel).toBe("اسمك");
 
     fireEvent.change(q('input[name="name"]'), { target: { value: "علي" } });
-    fireEvent.change(q('select[name="governorate"]'), { target: { value: "BG" } });
     expect(progress().missing).toEqual(["address_details"]);
-    expect(progress().firstMissingLabel).toBe("المنطقة والشارع");
+    expect(progress().firstMissingLabel).toBe("عنوانك");
 
-    fireEvent.change(q('input[name="address"]'), { target: { value: "المنصور" } });
+    fireEvent.change(q('textarea[name="address"]'), { target: { value: "بغداد، المنصور" } });
     expect(expressFormStage(progress())).toBe("complete");
     expect(progress().submitId).toBe(EXPRESS_SUBMIT_ID);
 
     view.unmount();
     expect(progress()).toBe(UNREGISTERED);
+  });
+
+  it("sends the shopper to the governorate once the address box asks for it", async () => {
+    const { q } = mount();
+    fireEvent.change(q('input[name="phone"]'), { target: { value: "0770 123 4567" } });
+    fireEvent.change(q('input[name="name"]'), { target: { value: "علي" } });
+    fireEvent.change(q('textarea[name="address"]'), { target: { value: "حي الجامعة قرب الجامع" } });
+    fireEvent.blur(q('textarea[name="address"]'));
+    await vi.waitFor(() => expect(progress().missing).toEqual(["governorate_code"]));
+    expect(progress().firstMissingId).toBe(q('select[name="governorate"]').id);
+    expect(progress().firstMissingLabel).toBe("المحافظة");
   });
 
   it("marks the receipt and the submit only while a bar watches", () => {

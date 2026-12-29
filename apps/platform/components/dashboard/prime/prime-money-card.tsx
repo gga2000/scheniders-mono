@@ -24,7 +24,7 @@ export function PrimeMoneyCard({ summary }: { summary: PrimeHomeSummary }) {
     const share = (n: number) => (total > 0 ? `${(Math.max(0, n) / total) * 100}%` : "0%");
 
     return (
-        <section data-prime-money className="flex h-full flex-col gap-4 rounded-[22px] bg-[var(--ink)] p-6 text-white">
+        <section data-prime-money className="flex h-full flex-col gap-4 rounded-[22px] bg-[var(--ink)] p-6 text-white dark:ring-1 dark:ring-white/10">
             <header className="flex items-center justify-between gap-3">
                 <span dir={dir} className="text-left text-sm text-white/70">
                     {t("prime.home.owedTitle")}

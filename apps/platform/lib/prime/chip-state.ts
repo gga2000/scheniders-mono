@@ -45,7 +45,7 @@ export type PrimeChipTone = "progress" | "warn" | "problem" | "muted";
 
 export interface PrimeChipState {
     tone: PrimeChipTone;
-    /** Prime's step name; null when the label is ours (`deleted`). */
+    /** Prime's step name; null when the label is ours (`deleted`, or no step told yet). */
     stepName: string | null;
     deleted: boolean;
     pending: boolean;
@@ -89,7 +89,7 @@ export function primeChipState(view: PrimeShipmentView, orderStatus: string): Pr
 
     return {
         tone,
-        stepName: deleted ? null : (view.stepName ?? view.status),
+        stepName: deleted ? null : view.stepName,
         deleted,
         pending: view.pending && !deleted,
         canResend,

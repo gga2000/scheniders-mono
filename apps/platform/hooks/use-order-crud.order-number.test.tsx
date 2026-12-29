@@ -23,6 +23,7 @@ vi.mock("@/components/auth/auth-provider", () => ({
         profile: { display_name: "Staff" },
         session: { access_token: "t" },
         clientReady: true,
+        role: "admin",
         tenantId: "22222222-2222-4222-8222-222222222222",
     }),
 }));

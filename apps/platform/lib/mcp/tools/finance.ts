@@ -71,8 +71,10 @@ const COST_LABELS: Record<CostLineId, string> = {
     salaries: "Salaries paid",
 };
 
-/** The parts of the delivery line; the other lines' parts are expense categories, shown by their own name. */
+/** The parts of the product cost and delivery lines; the other lines' parts are expense categories, shown by their own name. */
 const PART_LABELS: Record<string, string> = {
+    sold: "delivered pieces",
+    restocked: "returned pieces back on the shelf",
     file_fee: "courier fees in payment files",
     prime_fee: "Prime fees",
     customer_fee: "delivery customers paid",

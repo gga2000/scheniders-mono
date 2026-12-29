@@ -18,7 +18,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import type { Product } from "../../../types";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { asPiece, type Piece } from "../piece";
 import { BoxStackClient } from "./box_stack.lazy";
 import { BoxesStyle } from "./skin";
@@ -49,17 +49,16 @@ const defaultProps: Props = {
 };
 
 /** The pieces that can be bought, those with a photo first. */
-function pickBoxes(props: Props, products: readonly Product[]): Piece[] {
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const chosen = props.manual_product_ids.flatMap((id) => byId.get(id) ?? []);
-  const pieces = (chosen.length > 0 ? chosen : products).filter((p) => !p.is_archived && !p.box_slots).map(asPiece);
+function pickBoxes(props: Props, ctx: SectionRenderContext): Piece[] {
+  const chosen = pickedProducts(props.manual_product_ids, ctx);
+  const pieces = (chosen.length > 0 ? chosen : ctx.products).filter((p) => !p.is_archived && !p.box_slots).map(asPiece);
   const here = pieces.filter((p) => !p.soldOut);
   const pool = here.length > 0 ? here : pieces;
   return [...pool.filter((p) => p.image), ...pool.filter((p) => !p.image)].slice(0, props.limit);
 }
 
 function BoxStackRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
-  const boxes = pickBoxes(props, ctx.products);
+  const boxes = pickBoxes(props, ctx);
   if (boxes.length === 0) return null;
   const locale = ctx.runtime.locale;
   return (
@@ -88,6 +87,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("manual_product_ids"),
   render: BoxStackRender,
 };
 

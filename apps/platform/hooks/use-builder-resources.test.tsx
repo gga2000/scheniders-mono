@@ -11,6 +11,8 @@ interface Call {
 }
 
 const calls: Call[] = [];
+/** The rows each table answers with. */
+const rows: Record<string, unknown[]> = {};
 
 /** A chainable stand-in for the PostgREST builder that records every filter. */
 function builder(table: string) {
@@ -25,7 +27,7 @@ function builder(table: string) {
         not: () => chain,
         order: () => chain,
         then: (resolve: (r: { data: unknown[]; error: null }) => unknown) =>
-            resolve({ data: [], error: null }),
+            resolve({ data: rows[table] ?? [], error: null }),
     };
     return chain;
 }
@@ -67,6 +69,7 @@ describe("builder resource hooks", () => {
     afterEach(() => {
         cleanup();
         auth.value = undefined;
+        delete rows.categories;
     });
 
     it("scope products, categories and attributes to the tenant being edited", async () => {
@@ -82,6 +85,21 @@ describe("builder resource hooks", () => {
             const call = calls.find((c) => c.table === table);
             expect(call?.filters, table).toContainEqual(["tenant_id", "tenant-a"]);
         }
+    });
+
+    it("say which categories shoppers can open", async () => {
+        const row = (id: string, over: object) => ({ id, name: id, slug: id, image_url: null, is_visible: true, status: "published", scope: "both", ...over });
+        rows.categories = [
+            row("open", {}),
+            row("website", { scope: "website" }),
+            row("hidden", { is_visible: false }),
+            row("draft", { status: "draft" }),
+            row("staff", { scope: "internal" }),
+        ];
+        auth.value = { session: {}, clientReady: true, tenantId: "tenant-a" };
+        const { result } = renderHook(() => useBuilderCategories(), { wrapper });
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data?.filter((c) => c.in_store).map((c) => c.id)).toEqual(["open", "website"]);
     });
 
     it("the attributes screen reads the same tenant-scoped definitions", async () => {

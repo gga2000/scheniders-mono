@@ -18,6 +18,7 @@
 import { useCallback, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
+    CASH_LINE,
     CUSTOMER_ORDER_STAGES,
     DEFAULT_NARRATIVES,
     TIMELINE_STAGES,
@@ -134,16 +135,10 @@ export function OrderStatusScreen({ builder, channels, onClose }: OrderStatusScr
                 {CUSTOMER_ORDER_STAGES.map((stage) => {
                     const own = withEmpty(overrides[stage]);
                     const edited = overrides[stage] !== undefined;
-                    const preview = resolveNarrative(stage, locale, overrides, {
-                        call: contact,
-                        whatsapp,
-                        confirmationSent: false,
-                    });
-                    const sent = resolveNarrative(stage, locale, overrides, {
-                        call: contact,
-                        whatsapp,
-                        confirmationSent: true,
-                    });
+                    // The usual order of its kind: paid, or refunded, in cash.
+                    const usual = { call: contact, whatsapp, doorCash: CASH_LINE[stage] ?? "none" };
+                    const preview = resolveNarrative(stage, locale, overrides, { ...usual, confirmationSent: false });
+                    const sent = resolveNarrative(stage, locale, overrides, { ...usual, confirmationSent: true });
                     const previews = sameLine(preview, sent) ? [preview] : [preview, sent];
                     const isOpen = open === stage;
                     const onPath = (TIMELINE_STAGES as readonly CustomerOrderStage[]).includes(stage);

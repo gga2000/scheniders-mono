@@ -65,6 +65,7 @@ export function lookPages(
             s("pdp_add_to_cart", {
                 primary_label_i18n: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
                 show_quantity_picker: true,
+                show_price_breaks: true,
                 sticky_on_mobile: true,
             }),
             s("product_facts", { style: opts.facts, heading_i18n: opts.specsHeading }),

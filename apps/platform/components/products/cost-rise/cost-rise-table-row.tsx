@@ -31,7 +31,7 @@ export function CostRiseTableRow({ row, on, price, onToggle, onPrice }: CostRise
                     aria-checked={on}
                     aria-label={row.product.name}
                     onClick={onToggle}
-                    className={cn("grid h-6 w-6 place-items-center rounded-lg border-2", on ? "border-transparent bg-[var(--ink)] text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "border-[var(--card-border)]")}
+                    className={cn("grid h-6 w-6 place-items-center rounded-lg border-2", on ? "border-transparent bg-[var(--ink)] text-white dark:bg-primary dark:text-primary-foreground" : "border-[var(--card-border)]")}
                 >
                     {on && <Check className="h-4 w-4" aria-hidden="true" />}
                 </button>
@@ -60,7 +60,7 @@ export function CostRiseTableRow({ row, on, price, onToggle, onPrice }: CostRise
                         value={price}
                         onChange={onPrice}
                         aria-label={t("costRise.newPriceOf", { name: row.product.name })}
-                        className="h-10 w-24 rounded-xl border border-[var(--card-border)] bg-transparent px-3 text-[15px] font-bold tabular-nums text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-[#EFFF00]"
+                        className="h-10 w-24 rounded-xl border border-[var(--card-border)] bg-transparent px-3 text-[15px] font-bold tabular-nums text-foreground outline-none focus:border-[var(--ink)] dark:focus:border-primary"
                     />
                 </span>
                 {website !== null && row.websitePrice !== null && (

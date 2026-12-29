@@ -3,6 +3,7 @@
 import type React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckSquare, Maximize2, Package, PackageX, Plus } from "lucide-react";
+import { OrdersGoalHost } from "@/components/goals/orders-goal-host";
 import { GlobalSearchField } from "@/components/orders/global-search-field";
 import { EASE_CHROME } from "@/components/layout/page-transition";
 import { useLanguage } from "@/hooks/use-language";
@@ -88,9 +89,11 @@ export function CollapsedToolbar({
                         </div>
 
                         {/* Center: Quick search */}
-                        <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">
+                        <div className="hidden md:flex items-center gap-2 flex-1 max-w-md xl:min-w-72">
                             <GlobalSearchField setFilters={setFilters} onScannerOpen={onScannerOpen} />
                         </div>
+
+                        <OrdersGoalHost folded />
 
                         {/* Right: Quick actions + Expand */}
                         <div className="flex items-center gap-2">

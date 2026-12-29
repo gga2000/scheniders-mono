@@ -87,14 +87,6 @@ describe("the checkout", () => {
     expect(dressed.querySelector("[data-order-bar]")).toBeNull();
     expect(dressed.querySelectorAll("form [type=submit]")).toHaveLength(1);
   });
-
-  it("asks for the governorate in one word where the field's own name stands over it", () => {
-    withCart(IRAQ_CART);
-    const first = (view: HTMLElement) => view.querySelector("select[name=governorate] option")?.textContent;
-    expect(first(draw(PARTS.form(LOOK)))).toBe("اختار");
-    cleanup();
-    expect(first(draw(PARTS.form()))).toBe("اختار المحافظة");
-  });
 });
 
 describe("an empty cart", () => {

@@ -7,15 +7,23 @@ import { z } from "zod";
 import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../_types";
 import { i18nStringOptional } from "../../_schema";
+import { pickedProducts, picksFrom } from "../../helpers/picked-products";
+import { cardName } from "../../helpers/product-name";
+import { slugInLink } from "../../helpers/slug-in-link";
 
 export const doorSchema = z.object({
   label_i18n: i18nStringOptional,
   /** A category («/categories/…»), a product or any page. */
   href: z.string().optional(),
-  /** Empty: the category's own photo, else a product from it. */
+  /** Empty: the category's own photo, else a product from it; the product's
+   *  own when it leads to one. */
   image_url: z.string().describe("image").optional(),
 });
 export type DoorItem = z.infer<typeof doorSchema>;
+
+/** The products the doors in `items` open (`SectionDefinition.picks`). */
+export const doorPicks = (raw: unknown): string[] =>
+  picksFrom("items", "href")(raw).flatMap((href) => slugInLink(href, "products") ?? []);
 
 export interface Door {
   key: string;
@@ -51,12 +59,15 @@ export function resolveDoors(items: readonly DoorItem[], ctx: SectionRenderConte
   const doors = items
     .flatMap((it, i): Door[] => {
       const href = it.href?.trim() || "/products";
-      const slug = href.match(/^\/categories\/([^/?#]+)/)?.[1];
-      const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === decodeURIComponent(slug)) : undefined;
+      const slug = slugInLink(href, "categories");
+      const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
       const count = cat ? (members[cat.id]?.length ?? 0) : null;
-      // A door to a category the shop does not have, or has nothing in, stays shut.
-      if (slug && !count && !examplesOnly) return [];
-      const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
+      const productKey = slugInLink(href, "products");
+      const product = productKey ? pickedProducts([productKey], ctx)[0] : undefined;
+      // A door to a category the shop does not have, or has nothing in, stays
+      // shut, and so does one to a product it no longer shows.
+      if (((slug && !count) || (productKey && !product)) && !examplesOnly) return [];
+      const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || (product ? cardName(product) : "");
       if (!label) return [];
       return [
         {
@@ -65,6 +76,7 @@ export function resolveDoors(items: readonly DoorItem[], ctx: SectionRenderConte
           href,
           image:
             it.image_url?.trim() ||
+            product?.image_url ||
             cat?.image_url ||
             (cat ? photoFrom(cat.id) : null) ||
             (examplesOnly ? (ctx.products[i % ctx.products.length].image_url ?? null) : null),

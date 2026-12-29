@@ -9,6 +9,8 @@
 // whose schema has its switch field.
 // =====================================================================
 
+import { lookIgnores, settingsSomeLookIgnores, type LookSection } from "@scheniders/sections/looks/unread-settings";
+
 type Rule = (siblings: Record<string, unknown>) => boolean;
 
 interface RuleSet {
@@ -33,6 +35,19 @@ const hasProductFaq = (s: Record<string, unknown>): boolean =>
 
 const hasText = (v: unknown): boolean => typeof v === "string" && v.trim().length > 0;
 
+/** The full-catalogue bar of a product grid: without it, its parts do nothing. */
+const hasCatalogueBar = (s: Record<string, unknown>): boolean => s.catalog_controls === true;
+
+/** False for a setting the store's look doesn't use: it draws the header, the
+ *  footer or the cards another way, so the setting would change nothing. */
+const usedByLook =
+    (section: LookSection, key: string): Rule =>
+    (s) =>
+        !(typeof s.look_id === "string" && s.look_id !== "" && lookIgnores(section, key, s.look_id));
+
+const lookRules = (section: LookSection): RuleSet["rules"] =>
+    Object.fromEntries(settingsSomeLookIgnores(section).map((key) => [key, usedByLook(section, key)]));
+
 const RULE_SETS: readonly RuleSet[] = [
     {
         // The header, footer and product grid: which template draws them is
@@ -40,6 +55,17 @@ const RULE_SETS: readonly RuleSet[] = [
         switchKey: "look_id",
         rules: {
             look_id: () => false,
+        },
+    },
+    // Each keyed by a setting only that section has.
+    { switchKey: "wordmark_style", rules: lookRules("site_header") },
+    { switchKey: "links_heading_i18n", rules: lookRules("site_footer") },
+    {
+        switchKey: "card_style",
+        rules: {
+            ...lookRules("product_grid"),
+            // The small row at the foot of a product page draws its own cards.
+            show_stars: (s) => s.layout === "row" || usedByLook("product_grid", "show_stars")(s),
         },
     },
     {
@@ -59,12 +85,23 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
-        // product_grid: search and page size belong to the full-catalogue
-        // bar; without it the grid has neither.
+        // product_grid: search, page size and the rest of the full-catalogue
+        // bar; without it the grid has none of them.
         switchKey: "catalog_controls",
         rules: {
-            catalog_search: (s) => s.catalog_controls === true,
-            catalog_page_size: (s) => s.catalog_controls === true,
+            catalog_search: hasCatalogueBar,
+            catalog_page_search: hasCatalogueBar,
+            catalog_page_size: hasCatalogueBar,
+            catalog_stock_chip: hasCatalogueBar,
+            catalog_sticky_rail: hasCatalogueBar,
+            catalog_toolbar: hasCatalogueBar,
+        },
+    },
+    {
+        // device_stage: how many devices, when none are picked by hand.
+        switchKey: "slide_count",
+        rules: {
+            slide_count: (s) => !Array.isArray(s.product_ids) || s.product_ids.length === 0,
         },
     },
     {

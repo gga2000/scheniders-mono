@@ -15,6 +15,7 @@
 import { cache } from "react";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { cachedRead } from "@/lib/cached-read";
+import { isLookShopId } from "@/lib/look-shops/look-shop";
 import { DbReadError } from "@/lib/transient-db-error";
 
 type Svc = ReturnType<typeof createSupabaseServiceClient>;
@@ -46,9 +47,10 @@ export async function readStoreOffersOn(svc: Svc, tenantId: string): Promise<boo
 }
 
 /** The same answer for pages: cached for a minute like the catalogue, and
- *  once per request. */
+ *  once per request. A preview shop (lib/look-shops) runs no offers. */
 export const storeOffersOn = cache(
-  (tenantId: string): Promise<boolean> =>
+  async (tenantId: string): Promise<boolean> =>
+    !isLookShopId(tenantId) &&
     cachedRead(["store-offers-on", tenantId], { revalidate: 60, tags: ["storefront-catalog"] }, (health) =>
       readStoreOffersOn(createSupabaseServiceClient(health), tenantId),
     ),

@@ -138,7 +138,7 @@ export const PreviewFrame = forwardRef<HTMLIFrameElement, PreviewFrameProps>(
                         }
                     />
                     {!loaded && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-sm text-muted-foreground">
+                        <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-sm text-muted-foreground dark:bg-background/90">
                             {t(STRINGS.toolbar.loading_preview, locale)}
                         </div>
                     )}

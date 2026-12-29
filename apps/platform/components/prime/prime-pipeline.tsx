@@ -10,10 +10,11 @@ const SIDE_TONE = {
     red: "border-[#F0C9C4] bg-[#FFF6F5] text-[#8F1D13] dark:border-rose-400/25 dark:bg-rose-500/[0.06] dark:text-rose-200",
 } as const;
 
-const AGE_TONE: Record<PrimeAgeTone, string> = {
-    ok: "bg-black/[0.06] dark:bg-white/10",
-    amber: "bg-[#FEF3E2] text-[#8A4B00] dark:bg-amber-400/20 dark:text-amber-200",
-    red: "bg-[#FBEAE8] text-[#8F1D13] dark:bg-rose-500/20 dark:text-rose-200",
+/** How long the oldest parcel waited. The chosen part is white in dark mode, so its chip keeps the light look. */
+const AGE_TONE: Record<PrimeAgeTone, { light: string; dark: string }> = {
+    ok: { light: "bg-black/[0.06]", dark: "dark:bg-white/10" },
+    amber: { light: "bg-[#FEF3E2] text-[#8A4B00]", dark: "dark:bg-amber-400/20 dark:text-amber-200" },
+    red: { light: "bg-[#FBEAE8] text-[#8F1D13]", dark: "dark:bg-rose-500/20 dark:text-rose-200" },
 };
 
 /**
@@ -61,9 +62,9 @@ export function PrimePipeline({
             >
                 <span dir={dir}>{label}</span>
                 <b className="tabular-nums">{count}</b>
-                {busy && money !== null && money > 0 && <span className="text-xs font-medium tabular-nums opacity-70">· {formatIQD(money)}</span>}
+                {busy && money !== null && money > 0 && <span className="text-xs font-medium tabular-nums opacity-70 dark:opacity-100">· {formatIQD(money)}</span>}
                 {busy && age !== null && age > 0 && (
-                    <span data-prime-age={primeAgeTone(age)} className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold", AGE_TONE[primeAgeTone(age)])}>
+                    <span data-prime-age={primeAgeTone(age)} className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold", AGE_TONE[primeAgeTone(age)].light, selected !== list && AGE_TONE[primeAgeTone(age)].dark)}>
                         {t("prime.page.oldestAge", { count: age })}
                     </span>
                 )}

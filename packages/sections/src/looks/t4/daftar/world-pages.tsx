@@ -66,7 +66,7 @@ function WorldPagesRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
       world: (
         <div className="t4wp-page t4wp-world" {...page}>
           {scene?.image_url && <Photo src={scene.image_url} alt="" sizes="(orientation: portrait) 100vw, 60vw" />}
-          {name && <WorldName as="h2" name={name} />}
+          <WorldName as="h2" name={name} />
         </div>
       ),
       goods: (
@@ -103,8 +103,9 @@ const definition: SectionDefinition<Props> = {
   name: { en: "A book of worlds", ar: "كتاب الدنيات" },
   description: {
     en: "Each category is two pages of a pop-up book in its own colour; scrolling turns the page.",
-    ar: "كل قسم صفحتين من كتاب مجسّم بلونه، وكلما ينزل الزبون تنقلب الصفحة.",
+    ar: "كل تصنيف صفحتين من كتاب مجسّم بلونه، وكلما ينزل الزبون تنقلب الصفحة.",
   },
+  showsWhen: { en: "Needs a category with products in it.", ar: "يحتاج تصنيف بيه منتجات.", at: "categories" },
   thumbnail: "/sections/world_pages.svg",
   valid_on: ["home"],
   schema,

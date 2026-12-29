@@ -28,11 +28,14 @@ import {
     Plus,
     Trash2,
     Upload,
+    X,
 } from "lucide-react";
 import { z } from "zod";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { parseVideoUrl } from "@scheniders/shared";
 import { promiseFieldKey, type PromiseField } from "@scheniders/sections/helpers/promise-fields";
+import { publicEnv as env } from "@/lib/env-public";
+import { storefrontAssetUrl } from "@/lib/storefront-url";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/upload-file";
@@ -270,13 +273,17 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
     const widget = resolveFieldWidget(fieldKey);
     if (widget) {
         const pickerTestId = `${testIdBase}-picker`;
+        const max = field.kind === "array" ? field.max : undefined;
+        // A reference the section requires can be emptied, not left out.
+        const pick = (next: unknown): void => onChange(next === undefined && !optional ? defaultValueForField(field) : next);
         const picker =
             widget.kind === "product" ? (
                 <ProductPickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
                     multiple={widget.multiple}
+                    max={max}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -284,8 +291,9 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                 <AttributePickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
                     multiple={widget.multiple}
+                    max={max}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -293,8 +301,9 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                 <CategoryPickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
                     multiple={widget.multiple}
+                    max={max}
                     stores={widget.stores}
                     locale={fieldLocale}
                     testId={pickerTestId}
@@ -303,7 +312,9 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                 <LinkPickerField
                     label={label}
                     value={value}
-                    onChange={onChange}
+                    onChange={pick}
+                    // A link the section follows only to a category offers nothing else.
+                    only={field.kind === "string" && field.hint === "category" ? "category" : undefined}
                     locale={fieldLocale}
                     testId={pickerTestId}
                 />
@@ -408,6 +419,8 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
                     label={label}
                     value={(value as unknown[] | undefined) ?? []}
                     element={field.element}
+                    min={field.min}
+                    max={field.max}
                     onChange={onChange}
                     labelPath={path}
                     tenantId={tenantId}
@@ -448,20 +461,33 @@ export function FieldRenderer(props: FieldRendererProps): ReactElement {
     return wrap(control);
 }
 
+/**
+ * A fresh value for a field, one its section takes: an item added to a list
+ * shows at once with its fields empty. A value the schema refuses would
+ * hide the whole section until every required field was filled.
+ */
 export function defaultValueForField(field: FieldShape): unknown {
     switch (field.kind) {
         case "string":
             return "";
         case "number":
-            return 0;
+            // A share of the whole (a spot on a photo, a shade) starts halfway.
+            if (field.min === 0 && (field.max === 1 || field.max === 100)) return field.max / 2;
+            return field.min ?? 0;
         case "boolean":
             return false;
         case "enum":
             return offeredEnumOptions(field.options, undefined)[0] ?? "";
+        case "literal":
+            return field.value;
         case "array":
-            return [];
+            return Array.from({ length: field.min ?? 0 }, () => defaultValueForField(inferField(field.element).field));
         case "object":
-            return {};
+            return Object.fromEntries(
+                Object.entries(field.shape)
+                    .filter(([, schema]) => !schema.safeParse(undefined).success)
+                    .map(([key, schema]) => [key, defaultValueForField(inferField(schema).field)]),
+            );
         case "i18n_string":
             return {};
         default:
@@ -691,6 +717,9 @@ export function ColorControl(p: ColorControlProps): ReactElement {
     );
 }
 
+/** A photo in the storefront's own folder ("/example-products/looks/…"). */
+const LOOK_PHOTO = /^\/[^/].*\.(avif|jpe?g|png|svg|webp)$/i;
+
 interface ImageControlProps {
     label: string;
     value: string;
@@ -752,9 +781,10 @@ export function ImageControl(p: ImageControlProps): ReactElement {
         [p, imageLocale],
     );
     // An image in our own storage (any bucket: section uploads, product
-    // photos…) has an address that means nothing to the owner, so the link
-    // box is only for pasting an outside image (or when there is none yet).
-    const isOwnUpload = !!p.value && p.value.includes("/storage/v1/object/public/");
+    // photos…) or one that came with the store's look has an address that
+    // means nothing to the owner, so the link box is only for pasting an
+    // outside image (or when there is none yet).
+    const isOwnImage = p.value.includes("/storage/v1/object/public/") || LOOK_PHOTO.test(p.value);
 
     return (
         <div className="space-y-1.5">
@@ -765,8 +795,24 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                     data-testid={`${p.testIdBase}-preview`}
                 >
                     {p.value ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts
-                        <img src={p.value} alt={p.label} className="h-full w-full object-cover" />
+                        <>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- image URL may be on any host a merchant pasted; next/image only serves allowlisted hosts */}
+                            <img
+                                src={storefrontAssetUrl(p.value, env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)}
+                                alt={p.label}
+                                className="h-full w-full object-cover"
+                            />
+                            <button
+                                type="button"
+                                data-testid={`${p.testIdBase}-remove`}
+                                aria-label={tx(STRINGS.auto_form.remove_image, imageLocale)}
+                                title={tx(STRINGS.auto_form.remove_image, imageLocale)}
+                                onClick={() => (p.onClear ? p.onClear() : p.onChange(""))}
+                                className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-background/90 text-foreground shadow-sm transition-colors hover:bg-background"
+                            >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                        </>
                     ) : (
                         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                             <ImageIcon className="h-4 w-4" aria-hidden="true" />
@@ -801,7 +847,7 @@ export function ImageControl(p: ImageControlProps): ReactElement {
                     />
                 </label>
             </div>
-            {!isOwnUpload && (
+            {!isOwnImage && (
             <input
                 type="url"
                 dir="ltr"
@@ -831,30 +877,43 @@ interface NumberControlProps {
     testIdBase: string;
 }
 
+/** With more values than this, a slider can't be stopped at the one wanted. */
+const SLIDER_VALUES = 1000;
+
 export function NumberControl(p: NumberControlProps): ReactElement {
     const locale = useResolvedEditorLocale();
     // A bounded range (both min + max) gets a slider for fast, in-range
     // adjustment (C7). Step is 1 for integers, else a fine fraction so 0–1
     // ratios (e.g. opacity) feel continuous.
-    const bounded = p.min !== undefined && p.max !== undefined;
-    const span = bounded ? (p.max as number) - (p.min as number) : 0;
-    const step = p.integer ? 1 : span > 0 && span <= 2 ? 0.01 : 1;
-    const commit = (raw: string): void => {
-        if (raw === "") {
-            // C12: clearing a required number snaps to the min (not a silent 0,
-            // which can mean "hide everything"); optional clears to undefined.
-            p.onChange(p.optional ? undefined : (p.min ?? 0));
-            return;
-        }
-        const n = Number(raw);
-        if (Number.isFinite(n)) p.onChange(n);
+    const span = p.min !== undefined && p.max !== undefined ? p.max - p.min : null;
+    const step = p.integer ? 1 : span !== null && span > 0 && span <= 2 ? 0.01 : 1;
+    const slides = span !== null && span / step <= SLIDER_VALUES;
+    // What is being typed, kept apart until it is a number the section
+    // takes: one outside its range would hide the whole section.
+    const [typed, setTyped] = useState<string | null>(null);
+    const fit = (n: number): number =>
+        Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, p.integer ? Math.round(n) : n));
+    const type = (raw: string): void => {
+        setTyped(raw);
+        // C12: clearing a required number snaps to the min (not a silent 0,
+        // which can mean "hide everything"); optional clears to undefined.
+        if (raw === "") p.onChange(p.optional ? undefined : (p.min ?? 0));
+        else if (fit(Number(raw)) === Number(raw)) p.onChange(Number(raw));
     };
+    const settle = (): void => {
+        if (typed) p.onChange(fit(Number(typed)));
+        setTyped(null);
+    };
+    const limits: string[] = [];
+    // "Minimum: 0" on a count says nothing, so it is left out.
+    if (p.min) limits.push(tFormat(STRINGS.auto_form.min_hint, locale, { min: p.min.toLocaleString("en-US") }));
+    if (p.max !== undefined) limits.push(tFormat(STRINGS.auto_form.max_hint, locale, { max: p.max.toLocaleString("en-US") }));
 
     return (
         <div className="space-y-1.5">
             <FieldHeader label={p.label} onClear={p.onClear} testIdBase={p.testIdBase} />
             <div className={cn("flex items-center gap-3")}>
-                {bounded && (
+                {slides && (
                     <input
                         type="range"
                         data-testid={`${p.testIdBase}-slider`}
@@ -870,27 +929,22 @@ export function NumberControl(p: NumberControlProps): ReactElement {
                 <input
                     type="number"
                     data-testid={`${p.testIdBase}-input`}
-                    value={p.value ?? ""}
+                    value={typed ?? p.value ?? ""}
                     min={p.min}
                     max={p.max}
                     step={step}
-                    onChange={(e) => commit(e.target.value)}
+                    onChange={(e) => type(e.target.value)}
+                    onBlur={settle}
                     className={cn(
                         "rounded-xl border border-(--card-border) bg-background px-3.5 py-2.5 text-sm",
                         "focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary",
-                        bounded ? "w-20 shrink-0 text-center" : "w-full",
+                        slides ? "w-20 shrink-0 text-center" : "w-full",
                     )}
                 />
             </div>
-            {/* A bounded value already has a slider that shows its range;
-                only a one-sided limit needs spelling out. */}
-            {/* "Minimum: 0" on a count says nothing, so it is left out. */}
-            {!bounded && ((p.min !== undefined && p.min !== 0) || p.max !== undefined) && (
-                <p className="text-[11px] text-muted-foreground">
-                    {p.min !== undefined && p.min !== 0
-                        ? tFormat(STRINGS.auto_form.min_hint, locale, { min: p.min })
-                        : tFormat(STRINGS.auto_form.max_hint, locale, { max: p.max ?? "" })}
-                </p>
+            {/* A slider shows its range; without one the limits are spelled out. */}
+            {!slides && limits.length > 0 && (
+                <p className="text-[11px] text-muted-foreground">{limits.join(" · ")}</p>
             )}
         </div>
     );
@@ -1024,6 +1078,9 @@ interface ArrayControlProps {
     label: string;
     value: unknown[];
     element: z.ZodType<unknown>;
+    /** The fewest and most items the section takes. */
+    min?: number;
+    max?: number;
     onChange: (next: unknown[]) => void;
     labelPath: string[];
     tenantId?: string;
@@ -1035,6 +1092,8 @@ interface ArrayControlProps {
 
 export function ArrayControl(p: ArrayControlProps): ReactElement {
     const arrayLocale = useResolvedEditorLocale(p.activeLocale);
+    const full = p.max !== undefined && p.value.length >= p.max;
+    const fewest = p.min !== undefined && p.value.length <= p.min;
     const handleAdd = useCallback((): void => {
         const { field } = inferField(p.element);
         const fresh = defaultValueForField(field);
@@ -1103,14 +1162,15 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                 <label className="text-sm font-medium">
                     {p.label}{" "}
                     <span className="text-[11px] font-normal text-muted-foreground">
-                        ({p.value.length})
+                        ({p.max === undefined ? p.value.length : tFormat(STRINGS.auto_form.count_of, arrayLocale, { count: p.value.length, max: p.max })})
                     </span>
                 </label>
                 <button
                     type="button"
                     data-testid={`${p.testIdBase}-add`}
                     onClick={handleAddOpen}
-                    className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                    disabled={full}
+                    className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     <Plus className="h-3 w-3" aria-hidden="true" />{" "}
                     {tx(STRINGS.auto_form.add, arrayLocale)}
@@ -1196,8 +1256,9 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                                         aria-label={tx(STRINGS.auto_form.duplicate_item, arrayLocale)}
                                         title={tx(STRINGS.auto_form.duplicate_item, arrayLocale)}
                                         data-testid={`${p.testIdBase}-item-${i}-duplicate`}
+                                        disabled={full}
                                         onClick={() => handleDuplicate(i)}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         <CopyIcon className="h-3 w-3" aria-hidden="true" />
                                     </button>
@@ -1205,8 +1266,9 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                                         type="button"
                                         aria-label={tx(STRINGS.auto_form.remove_item, arrayLocale)}
                                         data-testid={`${p.testIdBase}-item-${i}-remove`}
+                                        disabled={fewest}
                                         onClick={() => handleRemove(i)}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-red-800 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded text-red-800 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                     </button>
@@ -1232,6 +1294,11 @@ export function ArrayControl(p: ArrayControlProps): ReactElement {
                     })}
                 </ul>
             )}
+            {full && (
+                <p data-testid={`${p.testIdBase}-full`} className="text-left! text-[11px] leading-relaxed text-muted-foreground">
+                    {tx(STRINGS.auto_form.list_full, arrayLocale)}
+                </p>
+            )}
         </div>
     );
 }
@@ -1248,6 +1315,7 @@ const SUMMARY_KEYS = [
     "q_i18n",
     "quote_i18n",
     "name_i18n",
+    "word_i18n",
     "text_i18n",
     "body_i18n",
     "author_name",
@@ -1301,14 +1369,15 @@ function pickI18n(map: Record<string, unknown>, locale: LocaleCode): string | nu
 }
 
 /**
- * A row title must be something the merchant wrote. Links, paths and
- * slugs ("summer-sale", "/collections/x", "https://…") are machine values;
- * the row falls back to "Item N" instead of showing them.
+ * A row title must be something the merchant wrote. Links, paths, colour
+ * codes and slugs ("summer-sale", "/collections/x", "#f23a12") are machine
+ * values; the row falls back to "Item N" instead of showing them.
  */
 function isReadable(s: string): boolean {
     const v = s.trim();
     if (!v) return false;
     if (/^(https?:\/\/|\/|www\.|data:)/i.test(v)) return false;
+    if (/^#[0-9a-f]{3,8}$/i.test(v)) return false;
     // Slugs and keys: lowercase latin with no spaces ("work", "summer-sale").
     // A merchant's own words have spaces, capitals or Arabic script.
     if (/^[a-z0-9]+([-_/.][a-z0-9]+)*$/.test(v)) return false;

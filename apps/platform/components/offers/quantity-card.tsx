@@ -78,7 +78,7 @@ export function QuantityCard({
                 </p>
             )}
             {product && base && "block" in base && (
-                <p role="note" className="rounded-xl bg-[#E5243B]/10 px-3 py-2 text-left text-xs text-[#E5243B]" dir="auto" data-testid={`offer-qty-${product.id}-blocked`}>
+                <p role="note" className="rounded-xl bg-[#E5243B]/10 px-3 py-2 text-left text-xs text-[#E5243B] dark:text-red-400" dir="auto" data-testid={`offer-qty-${product.id}-blocked`}>
                     {t("offers.qty.ed.optionPrices")}
                 </p>
             )}

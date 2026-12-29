@@ -75,9 +75,7 @@ async function open({ style, fee = 5_000 }: { style?: "soft"; fee?: number } = {
   render(<Page style={style} fee={fee} />);
   set('input[name="name"]', "زينب");
   set('input[name="phone"]', "07802301677");
-  set('select[name="governorate"]', "BG");
-  set('input[name="city"]', "الكرادة");
-  set('textarea[name="address"]', "قرب الجسر");
+  set('textarea[name="address"]', "بغداد، الكرادة، قرب الجسر");
   await wait(700);
 }
 
@@ -191,7 +189,8 @@ describe("an order just placed", () => {
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
     });
     expect(document.querySelector("[data-order-bar]")).toBeNull();
-    expect($<HTMLButtonElement>("form button[type=submit]").disabled).toBe(true);
+    // As a fresh visit with an empty cart: the way to the products, not a button that can never work.
+    expect(document.querySelector("[data-cart-empty]")).not.toBeNull();
   });
 });
 

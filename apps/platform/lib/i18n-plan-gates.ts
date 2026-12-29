@@ -198,6 +198,7 @@ export const ar: Record<string, string> = {
     "gate.tile.finance.profit": "شلون تجمّع ربحك يوم بيوم، لكل شهر.",
     "gate.tile.expenses.pro": "مصاريفك حسب النوع، واللي تتكرر منها.",
     "gate.tile.customers.insights": "القيمة والخطر، الثقة ويا الوقت، عادات الشراء، منين إجا، وكل تغيير ببياناته.",
+    "gate.tile.sample": "مثال",
     "gate.tile.cta.growth": "افتحها بباقة الفريق",
     "gate.tile.cta.professional": "افتحها بباقة الأعمال",
     // المرحلة 2، الجولة 3: محرر المتجر.

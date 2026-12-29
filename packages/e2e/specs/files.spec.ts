@@ -29,6 +29,8 @@ test("the server prints a label file, one page per label", async ({ people }) =>
 async function excelBackup(page: Page): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
     await page.goto("/settings?section=vault");
     await page.getByRole("button", { name: /Excel/ }).first().click();
+    // The key's fields fold away and the button slides up into their place: pressed on its way, it does not hear the press.
+    await expect(page.locator("#vault-key-confirm")).toHaveCount(0);
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تصدير EXCEL" }).click()]);
     return { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: await readFile(await download.path()) };
 }

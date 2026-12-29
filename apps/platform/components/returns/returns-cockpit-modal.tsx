@@ -150,7 +150,7 @@ export function ReturnsCockpitModal({
         return (
             <div key={i.key} onClick={() => session.setSelectedKey(i.key)}
                 className={cn("group w-full flex items-center gap-2 px-3 py-2 rounded-xl mb-1.5 border cursor-pointer",
-                    isSel ? "bg-[var(--ink)] text-white border-[var(--ink)]" : "bg-white border-[var(--card-border)]",
+                    isSel ? "bg-[var(--ink)] text-white border-[var(--ink)] dark:border-white/30 dark:bg-white/10" : "bg-white border-[var(--card-border)] dark:bg-[#1A1A1A]",
                     i.result === "done" ? "opacity-60" : "")}>
                 <span style={{ width: 8, height: 8, borderRadius: 9999, background: DOT[i.result], flexShrink: 0 }} />
                 <div className="min-w-0 flex-1">
@@ -404,7 +404,7 @@ export function ReturnsCockpitModal({
                         value={manualId}
                         onChange={(e) => setManualId(e.target.value)}
                         placeholder={t("intake.cockpit.manualPlaceholder")}
-                        className="flex-1 text-sm border border-[var(--card-border)] rounded-lg px-3 py-2 bg-white"
+                        className="flex-1 text-sm border border-[var(--card-border)] rounded-lg px-3 py-2 bg-white dark:bg-[#1A1A1A]"
                     />
                     <button type="submit" className="px-3 py-2 rounded-lg text-sm font-semibold bg-[var(--ink)] text-white">{t("intake.cockpit.add")}</button>
                 </form>

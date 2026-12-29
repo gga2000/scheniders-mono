@@ -11,11 +11,11 @@ describe("readSignupHandover", () => {
                 slug: "alaab-alsdra",
                 phone: "07802301677",
             }),
-        ).toEqual({ name: "العاب السدرة", phone: "07802301677", slug: "alaab-alsdra", sells: ["toys"] });
+        ).toEqual({ name: "العاب السدرة", phone: "07802301677", slug: "alaab-alsdra", sells: ["toys"], city: "" });
     });
 
     it("opens empty without a hand-over", () => {
-        expect(readSignupHandover({})).toEqual({ name: "", phone: "", slug: null, sells: [] });
+        expect(readSignupHandover({})).toEqual({ name: "", phone: "", slug: null, sells: [], city: "" });
     });
 
     it("writes the phone the way the form does and drops one that is not an Iraqi mobile", () => {

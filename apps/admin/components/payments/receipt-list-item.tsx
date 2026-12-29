@@ -10,6 +10,15 @@ import { useT } from "@/lib/console-lang";
 
 const MARK = "px-2 py-0.5";
 
+/** One line of the receipts list, a waiting one or one to look at again. The open one's mark stands clear of the card's round corners. */
+export const receiptLineClass = (open: boolean) =>
+  cn(
+    "relative flex w-full flex-col gap-1.5 px-4 py-3 text-left transition-colors",
+    open
+      ? "bg-foreground/[0.06] before:absolute before:inset-y-3 before:left-1.5 before:w-[3px] before:rounded-full before:bg-foreground"
+      : "hover:bg-foreground/[0.03]",
+  );
+
 interface ReceiptListItemProps {
   row: TopupQueueItem;
   open: boolean;
@@ -24,15 +33,7 @@ export function ReceiptListItem({ row, open, myId, now, onOpen }: ReceiptListIte
   const name = row.business_name ?? t("Shop", "متجر");
   const repeat = receiptRepeat(row);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-current={open}
-      className={cn(
-        "flex w-full flex-col gap-1.5 border-l-[3px] py-3 pl-3 pr-4 text-left transition-colors",
-        open ? "border-foreground bg-foreground/[0.06]" : "border-transparent hover:bg-foreground/[0.03]",
-      )}
-    >
+    <button type="button" onClick={onOpen} aria-current={open} className={receiptLineClass(open)}>
       <span className="name-dir block w-full truncate text-sm font-semibold text-foreground" title={name}>
         {name}
       </span>
@@ -43,7 +44,7 @@ export function ReceiptListItem({ row, open, myId, now, onOpen }: ReceiptListIte
       <span className="flex flex-wrap gap-1.5 empty:hidden">
         {repeat && (
           <ToneChip tone={repeat === "credited" ? "red" : "amber"} icon={AlertTriangle} className={MARK}>
-            {repeat === "credited" ? t("Already credited", "انضاف من قبل") : t("Repeat", "مكرر")}
+            {repeat === "credited" ? t("Used before", "مستعمل من قبل") : t("Repeat", "مكرر")}
           </ToneChip>
         )}
         {row.asked && (
@@ -53,7 +54,7 @@ export function ReceiptListItem({ row, open, myId, now, onOpen }: ReceiptListIte
         )}
         {row.billing?.locked && (
           <ToneChip tone="amber" icon={Lock} className={MARK}>
-            {t("Locked", "مقفول")}
+            {t("Shop locked", "المتجر مقفول")}
           </ToneChip>
         )}
         {row.claimed_by && (

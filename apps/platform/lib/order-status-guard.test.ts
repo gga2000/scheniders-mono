@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ExchangedOrderStatusError, isExchangedOriginalStatusViolation, orderWriteErrorMessage } from "./order-status-guard";
+import { ExchangedOrderStatusError, isExchangedOriginalStatusViolation, orderWriteErrorMessage, readRefusal } from "./order-status-guard";
+import { classifyBulkFailure } from "./order-bulk-result";
 
 describe("what staff read when the database refuses", () => {
     it.each([
@@ -13,6 +14,28 @@ describe("what staff read when the database refuses", () => {
         ["this refund or replacement was called off, so its piece is not expected", "orders.status.calledOff"],
     ])("%s", (message, key) => {
         expect(orderWriteErrorMessage({ code: "23514", message }, (k) => k)).toBe(key);
+    });
+});
+
+describe("a write the database answered with no row", () => {
+    const conflict = new Error("CONFLICT_DETECTED");
+    const said = (error: unknown) => orderWriteErrorMessage(error, (k) => k);
+
+    it("is a missing right for someone who may only look", () => {
+        const refused = readRefusal(conflict, () => false);
+        expect(said(refused)).toBe("errorText.notAllowed");
+        expect(classifyBulkFailure(refused)).toBe("permission");
+    });
+
+    it("is a colleague's change for everyone else", () => {
+        const refused = readRefusal(conflict, () => true);
+        expect(said(refused)).toBe("orders.error.conflict");
+        expect(classifyBulkFailure(refused)).toBe("conflict");
+    });
+
+    it("leaves every other failure as it is", () => {
+        const offline = new TypeError("Failed to fetch");
+        expect(readRefusal(offline, () => false)).toBe(offline);
     });
 });
 

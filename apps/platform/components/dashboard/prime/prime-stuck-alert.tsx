@@ -32,7 +32,7 @@ export function PrimeStuckAlert({ stuck }: { stuck: PrimeStuck }) {
             <QuietLink
                 href="/prime?list=needs"
                 dir={dir}
-                className="shrink-0 rounded-full border border-[#E7C9A0] bg-white px-4 py-2 text-sm font-semibold text-[#5C3200] transition-colors hover:bg-[#FFF6E8] dark:border-amber-400/30 dark:bg-transparent dark:text-amber-100"
+                className="shrink-0 rounded-full border border-[#E7C9A0] bg-white px-4 py-2 text-sm font-semibold text-[#5C3200] transition-colors hover:bg-[#FFF6E8] dark:border-amber-400/30 dark:bg-transparent dark:text-amber-100 dark:hover:bg-amber-400/10"
             >
                 {t("prime.home.stuckOpen")}
             </QuietLink>

@@ -115,6 +115,11 @@ export function labelReceiptNumber(orderId: string): string {
     return afterSale ? afterSale[1] : getBaseOrderId(clean);
 }
 
+/** Who the label is addressed to: the receiver of a gift, or the customer. */
+export function labelName(order: Order): string {
+    return deliveryContact(order).name;
+}
+
 /** Warnings a shop can put on its tape (Settings > Label), at most three, in the order picked. */
 export const LABEL_WARNINGS = {
     glass: { words: "قابل للكسر", icon: GLASS_SIGN },

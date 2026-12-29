@@ -78,9 +78,7 @@ function renderForm({ typed = true }: { typed?: boolean } = {}) {
   if (typed) {
     fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "زبون تجريبي" } });
     fireEvent.change(q<HTMLInputElement>('input[name="phone"]'), { target: { value: "07802301677" } });
-    fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
-    fireEvent.change(q<HTMLInputElement>('input[name="city"]'), { target: { value: "الكرادة" } });
-    fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "قرب الجسر" } });
+    fireEvent.change(q<HTMLTextAreaElement>('textarea[name="address"]'), { target: { value: "بغداد، الكرادة، قرب الجسر" } });
   }
   const submit = () =>
     act(async () => {
@@ -140,7 +138,7 @@ describe("checkout_form on a bad connection", () => {
     await waitFor(() =>
       expect(second.view.container.querySelector<HTMLInputElement>('input[name="phone"]')?.value).toBe("07802301677"),
     );
-    expect(second.view.container.querySelector<HTMLTextAreaElement>('textarea[name="address"]')?.value).toBe("قرب الجسر");
+    expect(second.view.container.querySelector<HTMLTextAreaElement>('textarea[name="address"]')?.value).toBe("بغداد، الكرادة، قرب الجسر");
     await second.submit();
     await waitFor(() => expect(window.sessionStorage.getItem("schn:last-order")).toContain("SH-1"));
     expect(keys).toHaveLength(3);

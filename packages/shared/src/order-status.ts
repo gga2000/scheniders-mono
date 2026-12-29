@@ -10,7 +10,8 @@
 // Two layers, on purpose:
 //   - `stageForStatus` maps internal status → customer-facing stage. The
 //     public lookup RPC performs the same mapping in SQL; a test pins the
-//     two tables together so they cannot drift.
+//     two tables together so they cannot drift. `stageForReturn` is the map
+//     for a return order, where the courier comes to take and not to bring.
 //   - `resolveNarrative` merges the merchant's edits over the shipped
 //     defaults, per stage, fills `{contact}` with the tenant's number and
 //     offers the button through a channel the store has.
@@ -23,6 +24,7 @@
 // the fact the thank-you call card reads too).
 // =====================================================================
 
+import type { DoorCash } from "./order-money";
 import type {
   CustomerOrderStage,
   I18nString,
@@ -41,6 +43,7 @@ export const CUSTOMER_ORDER_STAGES: readonly CustomerOrderStage[] = [
   "on_hold",
   "cancelled",
   "returning",
+  "pickup",
   "refunded",
 ];
 
@@ -67,6 +70,31 @@ export const STATUS_TO_STAGE: Readonly<Record<string, CustomerOrderStage>> = {
 
 export function stageForStatus(status: string | null | undefined): CustomerOrderStage {
   return STATUS_TO_STAGE[(status ?? "").trim()] ?? "placed";
+}
+
+/**
+ * The same for a return order (`is_return`), whose statuses mean something
+ * else (./refund-words): waiting, confirmed or on its way, the courier comes
+ * to take the piece, and done means the money went back. One the courier
+ * could not complete needs the customer, as an unanswered call does.
+ */
+export function stageForReturn(status: string | null | undefined): CustomerOrderStage {
+  switch ((status ?? "").trim()) {
+    case "refund_delivered":
+    case "delivered":
+    case "completed":
+      return "refunded";
+    case "rejected":
+    case "refund_failed":
+    case "no_response":
+      return "no_response";
+    case "suspended":
+      return "on_hold";
+    case "cancelled":
+      return "cancelled";
+    default:
+      return "pickup";
+  }
 }
 
 const STAGE_SET: ReadonlySet<string> = new Set(CUSTOMER_ORDER_STAGES);
@@ -198,6 +226,20 @@ export const DEFAULT_NARRATIVES: Readonly<Record<CustomerOrderStage, Required<Pi
     ),
     cta: { kind: "whatsapp", label_i18n: say("أريد توصيل ثاني", "Redeliver, please", "گەیاندنێکی ترم دەوێت") },
   },
+  pickup: {
+    title_i18n: say("المندوب جاي ياخذ الإرجاع", "We're coming to collect your return", "گەیەنەر دێت بۆ وەرگرتنەوەی بەرهەمەکە"),
+    body_i18n: say(
+      "راح يتصل بيك قبل ما يوصل. جهّز اللي تريد ترجّعه، وخلي الموبايل قريب منك.",
+      "The courier will call before arriving. Have what you're returning ready, and keep your phone close.",
+      "گەیەنەر پێش گەیشتن پەیوەندیت پێوە دەکات. ئەوەی دەیگەڕێنیتەوە ئامادەی بکە و با مۆبایلەکەت لە نزیکت بێت.",
+    ),
+    next_i18n: say(
+      "من ياخذه يسلّمك فلوس الإرجاع نقداً.",
+      "The courier hands you your refund in cash when collecting it.",
+      "کاتێک وەریدەگرێتەوە، پارەی گەڕاندنەوەکە بە نەقد پێت دەدات.",
+    ),
+    cta: { kind: "whatsapp", label_i18n: say("راسلنا واتساب", "Message us on WhatsApp", "لە واتسئاپ نامەمان بۆ بنێرە") },
+  },
   refunded: {
     title_i18n: say("تم إرجاع المبلغ", "Refund completed", "پارەکە گەڕێنرایەوە"),
     body_i18n: say("شكراً لصبرك.", "Thank you for your patience.", "سوپاس بۆ ئارامگرتنت."),
@@ -221,6 +263,19 @@ const CONFIRMATION_SENT: Pick<OrderStatusNarrative, "body_i18n" | "next_i18n" | 
   cta: { kind: "whatsapp", label_i18n: say("أكّد على واتساب", "Confirm on WhatsApp", "لە واتسئاپ پشتڕاستی بکەرەوە") },
 };
 
+/** The stages whose default last line is about cash at the door, and which
+ *  way that cash goes. An order already paid, or a gift its sender pays for,
+ *  has none and reads no such line. */
+export const CASH_LINE: Partial<Record<CustomerOrderStage, DoorCash>> = { shipped: "collect", pickup: "pay" };
+
+/** The default lines that are true of this order. */
+function defaultLines(stage: CustomerOrderStage, { confirmationSent, doorCash }: TrackerChannels): OrderStatusNarrative {
+  const lines = DEFAULT_NARRATIVES[stage];
+  if (stage === "awaiting_confirmation" && confirmationSent) return { ...lines, ...CONFIRMATION_SENT };
+  const cash = CASH_LINE[stage];
+  return cash && cash !== doorCash ? { ...lines, next_i18n: undefined } : lines;
+}
+
 type NarrativeCta = NonNullable<OrderStatusNarrative["cta"]>;
 
 /** A shipped WhatsApp button in a store without WhatsApp: the same ask, as
@@ -241,8 +296,8 @@ export interface ResolvedNarrative {
   timeline_index: number;
 }
 
-/** How a shopper can reach this store about this order, and what the shop
- *  already did. */
+/** How a shopper can reach this store about this order, what the shop
+ *  already did, and what the courier does with cash. */
 export interface TrackerChannels {
   /** The number the shop confirms orders from (resolveTrackerContact): it
    *  fills `{contact}` and a phone button dials it. */
@@ -253,6 +308,8 @@ export interface TrackerChannels {
   /** True once the platform logged this order's WhatsApp confirmation as
    *  sent. False when it was not, or when that is not known. */
   confirmationSent: boolean;
+  /** Which way the cash goes at the door (order-money's rule). */
+  doorCash: DoorCash;
 }
 
 /** Substitute `{contact}`; drop the sentence entirely when no number exists. */
@@ -287,9 +344,7 @@ export function resolveNarrative(
   overrides: Partial<Record<CustomerOrderStage, OrderStatusNarrative>> | null | undefined,
   channels: TrackerChannels,
 ): ResolvedNarrative {
-  const shipped = DEFAULT_NARRATIVES[stage];
-  const base =
-    stage === "awaiting_confirmation" && channels.confirmationSent ? { ...shipped, ...CONFIRMATION_SENT } : shipped;
+  const base = defaultLines(stage, channels);
   const own = overrides?.[stage] ?? {};
   const contact = channels.call;
   // Precedence: the merchant's line IN THIS LOCALE, then the shipped default

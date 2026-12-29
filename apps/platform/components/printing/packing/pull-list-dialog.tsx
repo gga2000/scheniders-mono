@@ -57,7 +57,7 @@ export function PullListDialog({ open, onOpenChange, orders, onStartPacking }: P
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent flush hideCloseButton className="bidi-text gap-0 md:max-w-[640px]">
                 <div className="flex items-start gap-4 px-6 pb-4 pt-6">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ink)] text-white dark:bg-white/10">
                         <ClipboardList className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">

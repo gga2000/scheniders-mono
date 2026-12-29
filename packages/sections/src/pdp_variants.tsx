@@ -62,6 +62,7 @@ const definition: SectionDefinition<Props> = {
     en: "Variant selector (size, colour, etc.) with four layouts.",
     ar: "اختيار خيار المنتج (مقاس، لون، إلخ) بأربع طرق عرض.",
   },
+  showsWhen: { en: "Shows on products sold in choices, such as colour or size.", ar: "يظهر بالمنتجات اللي إلها خيارات مثل اللون والقياس.", at: "products", waitsFor: "product" },
   thumbnail: "/sections/pdp_variants.svg",
   valid_on: ["product"],
   schema,

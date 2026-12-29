@@ -37,6 +37,26 @@ export function isSecondRefundViolation(error: unknown): boolean {
     return code === "23514" && typeof message === "string" && message.includes("already taken back by another refund");
 }
 
+/** This person may look at orders but not change them. */
+export class LookOnlyError extends Error {
+    /** Postgres's own code for a missing right, so a bulk result names it the same way. */
+    readonly code = "42501";
+
+    constructor() {
+        super("This person may not edit orders.");
+        this.name = "LookOnlyError";
+    }
+}
+
+/**
+ * Row security answers a write it refuses with no row at all, exactly like a
+ * row somebody else changed first. Only the person's own rights tell the two
+ * apart: without them a viewer was told that a colleague had been quicker.
+ */
+export function readRefusal(error: unknown, mayEdit: () => boolean): unknown {
+    return error instanceof Error && error.message === "CONFLICT_DETECTED" && !mayEdit() ? new LookOnlyError() : error;
+}
+
 /** What the database says when it refuses a write that would undo another step, and the sentence staff read for it. */
 const REFUSALS: readonly (readonly [part: string, key: string])[] = [
     ["is already taken in: undo that first", "orders.status.pieceTakenIn"],
@@ -56,8 +76,8 @@ const messageOf = (error: unknown): string => {
 
 /**
  * The message staff see for a failed order write, in their language: the
- * exchange guard, a second refund, an ended trial with no orders left and a
- * version conflict get their own wording, anything else
+ * exchange guard, a second refund, an ended trial with no orders left, a
+ * missing right and a version conflict get their own wording, anything else
  * its own message. One place, so every caller says the same thing.
  */
 export function orderWriteErrorMessage(error: unknown, t: (key: string) => string): string {
@@ -67,6 +87,7 @@ export function orderWriteErrorMessage(error: unknown, t: (key: string) => strin
     if (isSecondRefundViolation(error)) return t("orders.status.secondRefund");
     if (isTrialOrdersUsed(error)) return t("orders.limit.trial_orders_used");
     if (isCreditChanged(error)) return t("credit.error.changed");
+    if (error instanceof LookOnlyError) return t("errorText.notAllowed");
     if (error instanceof Error && error.message === "CONFLICT_DETECTED") return t("orders.error.conflict");
     // No answer: the browser's own words for it are English and say nothing useful.
     if (isConnectionFailure(error)) return t("connection.noAnswer");

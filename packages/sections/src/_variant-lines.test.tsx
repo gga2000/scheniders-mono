@@ -75,15 +75,10 @@ describe("products sold by variant", () => {
     expect(renderSection(pdp_direct_order as never, base)).not.toContain('data-layer="variants"');
   });
 
-  it("add-to-cart cannot add until a variant is chosen", () => {
+  it("add-to-cart offers the variants, with nothing pre-selected", () => {
     const html = renderSection(pdp_add_to_cart as never, withVariants);
-    expect(html).toContain("اختار الخيار");
-    // The add button is disabled while no variant is chosen…
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*shopping_bag/);
-    // …and a plain product needs no choice and stays addable.
-    const plain = renderSection(pdp_add_to_cart as never, base);
-    expect(plain).not.toContain("اختار الخيار");
-    expect(plain).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*shopping_bag/);
+    expect(html).toContain('<option value="" selected="">اختار الخيار</option>');
+    expect(renderSection(pdp_add_to_cart as never, base)).not.toContain("اختار الخيار");
   });
 
   it("the product card offers no quick-add for it", () => {

@@ -41,7 +41,7 @@ const find = <T extends Element>(selector: string): T => {
   if (!el) throw new Error(`missing ${selector}`);
   return el;
 };
-const field = (name: string) => find<HTMLInputElement | HTMLSelectElement>(`form [name="${name}"]`);
+const field = (name: string) => find<HTMLInputElement | HTMLTextAreaElement>(`form [name="${name}"]`);
 
 /** The server's page; the scripts of the head run on it as in a browser. */
 function open(governorate?: GovernorateCode): void {
@@ -58,11 +58,9 @@ function write(name: string, text: string): void {
   const el = field(name);
   act(() => {
     el.focus();
-    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, text);
-    if (el instanceof HTMLInputElement) el.setSelectionRange(text.length, text.length);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")?.set?.call(el, text);
+    el.setSelectionRange(text.length, text.length);
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    if (el instanceof HTMLSelectElement) el.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
 const leave = () => act(() => (document.activeElement as HTMLElement).blur());
@@ -117,9 +115,8 @@ const SHOPPERS: Record<string, { governorate?: GovernorateCode; moves: Move[] }>
       () => write("name", "علي"),
       () => wait(NAME_SETTLE_MS - 100),
       () => wait(200),
-      () => write("governorate", "BG"),
       () => write("address", "المنصور"),
-      () => write("landmark", "قرب الجسر"),
+      () => write("notes", "اتصلوا قبل التوصيل"),
       () => leave(),
     ],
   },
@@ -141,7 +138,7 @@ const SHOPPERS: Record<string, { governorate?: GovernorateCode; moves: Move[] }>
   },
   "types a number no operator has": { moves: [() => write("phone", "0760 123 4567"), () => leave()] },
   "types one digit too many": { moves: [() => write("phone", "07701234567"), () => write("phone", "0770 123 45678")] },
-  "came back, so the governorate is filled in": {
+  "came back, so the governorate is known": {
     governorate: "BG",
     moves: [
       () => write("phone", "07701234567"),
@@ -149,7 +146,8 @@ const SHOPPERS: Record<string, { governorate?: GovernorateCode; moves: Move[] }>
       () => leave(),
       () => write("address", "الكرادة"),
       () => write("address", ""),
-      () => write("governorate", "BA"),
+      () => write("notes", "x"),
+      () => write("notes", ""),
       () => leave(),
     ],
   },

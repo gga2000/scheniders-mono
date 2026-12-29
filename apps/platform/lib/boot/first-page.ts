@@ -8,7 +8,7 @@ import { firstDeliveryPending } from "@/lib/customer-reliability";
 import { CUSTOMERS_PAGE_LIMIT, OPENING_CUSTOMER_FILTERS, customersListKey, type CustomersListPage, type PaginatedCustomer } from "@/lib/customers/list-read";
 import { billingLockKey, type BillingLock } from "@/lib/frame-reads";
 import { FIRST_DAYS_ORDERS, realOrders } from "@/lib/first-days";
-import { goalTop, type GoalSpan, type GoalTop } from "@/lib/goals/goal-top";
+import { goalTop, restTitle, type GoalSpan, type GoalTop } from "@/lib/goals/goal-top";
 import { monthGoalKey, type MonthGoal } from "@/lib/goals/month-goal";
 import { GOAL_PICK_ORDER, daysSince, goalPicks, shopDayKey, type ShopDay } from "@/lib/goals/shop-day";
 import { addressParts } from "@/lib/orders/address-area";
@@ -86,7 +86,7 @@ function goalText(day: ShopDay | undefined, month: MonthGoal | null | undefined,
     const on = (picked: GoalSpan | null): [GoalLook, GoalLook] => [look(picked, true), look(picked, false)];
     const looks = { "": on(null), day: on("day"), month: on("month") };
     if (!day) return { looks, title: "", note: "" };
-    if (looks[""][0] === "rest") return { looks, title: text("goals.rest.title"), note: `${text("goals.rest.body")} ${text("goals.rest.last", { count: daysSince(day) })}` };
+    if (looks[""][0] === "rest") return { looks, title: restTitle(text, day), note: `${text("goals.rest.body")} ${text("goals.rest.last", { count: daysSince(day) })}` };
     if (day.goal !== null) {
         const reached = day.orders >= day.goal;
         return {

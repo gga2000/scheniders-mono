@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { createAdminClient } from "@/lib/admin-supabase";
-import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-questions";
+import { RECEIPT_QUESTION_TOPICS } from "@/lib/receipt-question-topics";
 import type { ReceiptAsked, TopupQueueRow } from "@/lib/topup-queue";
 
 const askedRowSchema = z.object({

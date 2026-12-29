@@ -8,7 +8,7 @@ export function ListNumbers({ opens, orders }: { opens: number; orders: number |
     const { t } = useLanguage();
     const dir = useTextDir();
     return (
-        <dl className="flex gap-7 pe-1">
+        <dl className="flex gap-7 ps-8">
             {([["opens", opens], ["orders", orders]] as const).map(
                 ([key, count]) =>
                     count !== null && (

@@ -11,7 +11,7 @@
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { env } from "@/lib/env";
 import { sendNamedTemplate, type SendTemplateResult } from "@/lib/interakt";
-import { shopHasFeature } from "@/lib/plan-gate";
+import { botSwitchedOff } from "@/lib/bot-switched-off";
 import { AUTO_SEND_SETTINGS_KEY, parseAutoSendSettings } from "@/lib/auto-send-settings";
 import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { PRIME_RESENDABLE_STEPS } from "@/lib/prime/chip-state";
@@ -94,10 +94,7 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
     if (!primeFailedNoticeOpen(now)) return outcome;
     const image = `https://${env.VERCEL_PROJECT_PRODUCTION_URL}${HEADER_IMAGE_PATH}`;
 
-    // Its own switch, and the shop's main WhatsApp switch (the orders-page
-    // panel, Ali 12-07): with the bot off nothing goes out by itself. A shop
-    // whose plan has no bot cannot turn that main switch on, so for it the
-    // message's own switch is the only one.
+    // Its own switch, and the shop's main WhatsApp switch.
     const { data: settings, error: settingError } = await db
         .from("app_settings")
         .select("key, value")
@@ -106,11 +103,7 @@ export async function sendPrimeFailedNotices(db: ServiceDb, tenantId: string, no
     if (settingError) throw new Error(settingError.message);
     const valueOf = (key: string) => settings?.find((row) => row.key === key)?.value;
     if (!primeFailedNoticeSetting(valueOf(PRIME_FAILED_NOTICE_KEY)).enabled) return outcome;
-    if (!parseAutoSendSettings(valueOf(AUTO_SEND_SETTINGS_KEY)).enabled) {
-        const bot = await shopHasFeature(db, tenantId, "whatsapp.auto");
-        if (!bot.ok) throw new Error(bot.error);
-        if (bot.allowed) return outcome;
-    }
+    if (await botSwitchedOff(db, tenantId, parseAutoSendSettings(valueOf(AUTO_SEND_SETTINGS_KEY)))) return outcome;
 
     const { data, error } = await db
         .from("prime_shipments")

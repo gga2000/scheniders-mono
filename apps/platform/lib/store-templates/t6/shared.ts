@@ -11,7 +11,7 @@ export function sceneProduct(
     pack: ContentPack,
     opts: {
         lookId: string;
-        scene: "tea" | "thread" | "garden" | "ride" | "camp";
+        scene: "tea" | "thread" | "garden" | "ride" | "camp" | "dress" | "jacket" | "bear" | "silk" | "bale" | "rouge" | "strand" | "enamel" | "satin" | "zip";
         more_i18n: I18nString;
         /** Sections between the product's story and the rest of the shop. */
         between?: SectionInstance[];

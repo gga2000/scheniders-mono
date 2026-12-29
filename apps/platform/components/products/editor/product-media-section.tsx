@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Image as ImageIcon, Pencil } from "lucide-react";
+import { Image as ImageIcon, Pencil, WandSparkles } from "lucide-react";
 import { ProductImageUpload } from "../product-image-upload";
 import { ProductGallerySection } from "../product-gallery-section";
 import { ImageEditorModal } from "./image-editor-modal";
@@ -21,9 +21,11 @@ interface ProductMediaSectionProps {
     withGallery?: boolean;
     /** Gallery changes held until «احفظ» (see usePhotoChanges). */
     photoChanges?: PhotoChanges;
+    /** Leads to where professional photos are made of the saved product's photo. Left out where they are not offered. */
+    onProfessional?: () => void;
 }
 
-export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoChanges }: ProductMediaSectionProps) {
+export function ProductMediaSection({ formData, updateField, productId, bare = false, withGallery = true, photoChanges, onProfessional }: ProductMediaSectionProps) {
     const [editorOpen, setEditorOpen] = useState(false);
     const { t } = useLanguage();
     // A swap waiting for «احفظ» shows its photo as the main one; any new main photo ends it.
@@ -47,6 +49,16 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                 onMoreFiles={bare && withGallery && photoChanges && !formData.is_supply ? photoChanges.add : undefined}
             />
         </div>
+    );
+    const professional = onProfessional && productId && !formData.is_supply && formData.image_url && (
+        <button
+            type="button"
+            onClick={onProfessional}
+            className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ffd29a] text-[15px] font-bold text-[#1d1715] hover:bg-[#f8c684]"
+        >
+            <WandSparkles className="h-4 w-4" aria-hidden />
+            {t("photos.pro.make")}
+        </button>
     );
     // A clip plays over the photo, so the photo comes first; a supply never shows in the store.
     const clip = withGallery && !formData.is_supply && !!formData.image_url && (
@@ -91,12 +103,14 @@ export function ProductMediaSection({ formData, updateField, productId, bare = f
                     )}
                     <div className="w-[260px] shrink-0">
                         {upload}
+                        {professional}
                         {clip}
                     </div>
                 </>
             ) : (
                 <>
                     {upload}
+                    {professional}
                     {clip}
                     {gallery && productId && <ProductGallerySection productId={productId} />}
                 </>

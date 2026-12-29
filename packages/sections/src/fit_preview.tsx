@@ -59,6 +59,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["product"],
   schema,
   defaultProps,
+  drawsSize: true,
   render: FitPreviewRender,
 };
 

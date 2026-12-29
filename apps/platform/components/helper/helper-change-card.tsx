@@ -4,13 +4,11 @@ import { AlertTriangle, ArrowRight, Check, Loader2, Package, Tag, Undo2, Wallet,
 import { NUMBER_FACE } from "@/components/goals/number-face";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useHelperRun } from "@/hooks/use-helper";
-import type { HelperCard, HelperChange } from "@/lib/helper/protocol";
+import { isBigPriceMove, type HelperCard, type HelperChange } from "@/lib/helper/protocol";
 import { cn } from "@/lib/utils";
 import { useHelperStore, type HelperCardState } from "@/store/use-helper-store";
 
 const ICON: Record<HelperChange["kind"], LucideIcon> = { stock: Package, price: Tag, expense: Wallet };
-/** A price under half or over double the old one gets a warning, like the Claude connector's (lib/mcp/tools/catalog-write.ts). */
-const BIG_MOVE = 2;
 
 const NEW_VALUE = cn(NUMBER_FACE, "text-[32px] font-extrabold leading-none text-foreground");
 const number = (n: number) => n.toLocaleString("en-US");
@@ -26,8 +24,6 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
     const setCardState = useHelperStore((s) => s.setCardState);
     const setState = (next: HelperCardState) => setCardState(card.token, next);
     const Icon = ICON[change.kind];
-    const big =
-        change.kind === "price" && change.from !== null && change.from > 0 && (change.to * BIG_MOVE < change.from || change.to > change.from * BIG_MOVE);
 
     const notes: string[] = [];
     if (change.kind === "stock" && change.held > 0) notes.push(t("helper.change.held", { held: number(change.held), left: number(change.to - change.held) }));
@@ -73,7 +69,7 @@ export function HelperChangeCard({ card }: { card: Extract<HelperCard, { kind: "
                     <span className={NEW_VALUE}>{number(change.to)}</span>
                 </div>
             )}
-            {big && (
+            {isBigPriceMove(change) && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span dir="auto">{t("helper.change.big")}</span>

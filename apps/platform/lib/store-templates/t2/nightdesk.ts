@@ -53,7 +53,7 @@ const adaptPack = tradePack({
 });
 const pack = adaptPack(electronicsPack);
 
-const part = (ar: string, en: string, slug: string) => ({ label_i18n: t(ar, en), href: `/categories/${slug}`, image_url: "" });
+const part = (ar: string, en: string, slug: string) => ({ label_i18n: t(ar, en), href: `/categories/${slug}` });
 
 export const nightdeskTemplate: StoreTemplate = {
     id: NIGHTDESK_ID,

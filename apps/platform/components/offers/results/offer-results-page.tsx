@@ -81,7 +81,7 @@ export function OfferResultsPage() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:#EFFF00] [--pick-radius:12px]" role="group" data-slide-pick="" aria-label={t("offers.res.period")}>
+                        <div className="inline-flex h-12 items-center gap-1 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1 [--pick-bg:var(--ink)] dark:[--pick-bg:var(--primary)] [--pick-radius:12px]" role="group" data-slide-pick="" aria-label={t("offers.res.period")}>
                             {RESULT_PERIODS.map((p) => (
                                 <button
                                     key={p}
@@ -91,7 +91,7 @@ export function OfferResultsPage() {
                                     className={cn(
                                         "h-full rounded-xl px-4 text-sm font-bold",
                                         // Not bg-[var(--ink)]: globals.css paints those red in dark mode.
-                                        period === p ? "bg-(--ink) text-white dark:bg-[#EFFF00] dark:text-[#121212]" : "text-muted hover:text-foreground",
+                                        period === p ? "bg-(--ink) text-white dark:bg-primary dark:text-primary-foreground" : "text-muted hover:text-foreground",
                                     )}
                                     data-testid={`offer-results-days-${p}`}
                                 >

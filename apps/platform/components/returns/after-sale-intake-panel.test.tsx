@@ -60,7 +60,7 @@ describe("AfterSaleIntakePanel", () => {
         const onAllReceived = vi.fn();
         const { unmount } = render(<AfterSaleIntakePanel orderId="c2" onAllReceived={onAllReceived} />);
         fireEvent.click(screen.getByRole("button", { name: /damaged|تالف/i }));
-        mutate.mock.calls[0]?.[1].onSuccess();
+        mutate.mock.calls[0]?.[1].onSuccess({ success: true, counted: true });
         expect(onAllReceived).toHaveBeenCalled();
         unmount();
         const message = success.mock.calls[0]?.[1];
@@ -68,6 +68,13 @@ describe("AfterSaleIntakePanel", () => {
         message.action.onClick();
         expect(undo).toHaveBeenCalledWith({ itemId: "fresh" });
         await waitFor(() => expect(success).toHaveBeenCalledTimes(2));
+    });
+
+    it("says when a piece was not added to the stock, its size being gone", () => {
+        render(<AfterSaleIntakePanel orderId="c2" />);
+        fireEvent.click(screen.getByRole("button", { name: /sealed|مغلق/i }));
+        mutate.mock.calls[0]?.[1].onSuccess({ success: true, counted: false });
+        expect(success).toHaveBeenCalledWith(expect.stringMatching(/not added to stock|ما انحسب بالمخزون/), expect.anything());
     });
 
     it("keeps the pieces taken in lately, each with where it went and its undo", async () => {
@@ -81,7 +88,8 @@ describe("AfterSaleIntakePanel", () => {
         expect(within(row).getByText(/^(sealed|مغلق)$/i)).toBeTruthy();
         fireEvent.click(within(row).getByRole("button", { name: /undo|تراجع/i }));
         expect(undo).toHaveBeenCalledWith({ itemId: "t6" });
-        await waitFor(() => expect(success).toHaveBeenCalled());
+        // The shelf may have been counted since: the undo says to look again.
+        await waitFor(() => expect(success).toHaveBeenCalledWith(expect.any(String), { description: expect.stringMatching(/counted the shelf|عدّيت الرف/) }));
     });
 
     it("says when an undo did not go through", async () => {

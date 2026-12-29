@@ -31,7 +31,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { submitCheckout } from "@/app/actions/checkout";
 import { POST } from "@/app/api/checkout/orders/route";
 import { DRAFT_VIEW_COOKIE, isDraftViewRequest } from "./draft-view";
-import { withDraftView } from "./tenant";
+import { TenantLookupError, triedShop, withDraftView } from "./tenant";
 import { DEV_PREVIEW_TOKEN } from "./preview-access";
 import type { Tenant } from "./types";
 
@@ -131,6 +131,84 @@ describe("draft-view flag", () => {
     expect(await isDraftViewRequest(TENANT_ID)).toBe(true);
     vi.stubEnv("NODE_ENV", "production");
     expect(await isDraftViewRequest(TENANT_ID)).toBe(false);
+  });
+});
+
+describe("a merchant's own shop in the look they are trying on", () => {
+  const TRIED_V2 = {
+    brand_kit: { identity: { name: "tried" } },
+    globals: { analytics_pixels: { base: { meta_pixel_id: "123", meta_capi_token: "secret" } } },
+  } as unknown as StoreConfigV2;
+  const asked = vi.fn();
+
+  /** What store_looks holds for the shop, or the error reading it gave. */
+  function kept(answer: { data: unknown; error: unknown }): void {
+    const row = {
+      select: () => row,
+      eq: (column: string, value: string) => {
+        asked(column, value);
+        return row;
+      },
+      maybeSingle: async () => answer,
+    };
+    vi.mocked(createSupabaseServiceClient).mockReturnValue({ from: () => row } as never);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("PREVIEW_TOKEN_SECRET", SECRET);
+    kept({ data: { tried_look: "t3_dawn", tried_config: TRIED_V2 }, error: null });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("opens for the merchant holding the key, as a view that counts for nothing", async () => {
+    withCookie(signPreviewToken({ tenant_id: TENANT_ID }, SECRET, 600));
+    const out = await triedShop(tenant());
+    expect(out).toMatchObject({ id: TENANT_ID, slug: "store", is_draft_view: true, tried_look: "t3_dawn" });
+    expect(out?.store_config_v2?.brand_kit.identity.name).toBe("tried");
+    expect(asked).toHaveBeenCalledWith("tenant_id", TENANT_ID);
+  });
+
+  it("never sends a server key to the page", async () => {
+    withCookie(signPreviewToken({ tenant_id: TENANT_ID }, SECRET, 600));
+    expect(JSON.stringify(await triedShop(tenant()))).not.toContain("secret");
+  });
+
+  it.each([
+    ["no key", () => undefined],
+    ["another shop's key", () => signPreviewToken({ tenant_id: OTHER_TENANT_ID }, SECRET, 600)],
+    [
+      "an old key",
+      () => {
+        const yesterday = vi.spyOn(Date, "now").mockReturnValue(Date.now() - 24 * 60 * 60 * 1000);
+        const token = signPreviewToken({ tenant_id: TENANT_ID }, SECRET, 600);
+        yesterday.mockRestore();
+        return token;
+      },
+    ],
+  ])("is nowhere to be found with %s, and nothing is read", async (_, token) => {
+    withCookie(token());
+    expect(await triedShop(tenant())).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("is nowhere once the merchant chose (nothing is being tried on)", async () => {
+    withCookie(signPreviewToken({ tenant_id: TENANT_ID }, SECRET, 600));
+    kept({ data: { tried_look: null, tried_config: null }, error: null });
+    expect(await triedShop(tenant())).toBeNull();
+    kept({ data: null, error: null });
+    expect(await triedShop(tenant())).toBeNull();
+  });
+
+  it("says so when it could not be read, instead of showing another shop", async () => {
+    withCookie(signPreviewToken({ tenant_id: TENANT_ID }, SECRET, 600));
+    kept({ data: null, error: { code: "08006", message: "connection failure" } });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(triedShop(tenant())).rejects.toBeInstanceOf(TenantLookupError);
+    log.mockRestore();
   });
 });
 

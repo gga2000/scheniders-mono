@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, FileSpreadsheet, Globe, Megaphone, MessageCircle
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useTenantMembers } from "@/hooks/chat/use-tenant-members";
 import { channelLabel, placementLabel, type AdAttribution } from "@/lib/ad-attribution";
+import { orderSourceName } from "@/lib/orders/source-name";
 import { cn } from "@/lib/utils";
 import type { Order, OrderSource } from "@/types/order";
 import { ChannelGlyph } from "../ad-channel-badge";
@@ -86,7 +87,7 @@ export function OrderWindowSource({ order }: { order: Order }) {
                 : null;
 
     const path = [
-        { key: "from", node: isAd ? adName : t(`reports.source.name.${source}`, source) },
+        { key: "from", node: isAd ? adName : orderSourceName(source, t) },
         ...(isAd && placement ? [{ key: "placement", node: placement }] : []),
         ...(arrival ? [{ key: "arrival", node: arrival }] : []),
     ];

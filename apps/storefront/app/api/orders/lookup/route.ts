@@ -5,7 +5,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { grantOrderPage } from "@/lib/order-page";
 import { clientIp, consumeRateLimit, phoneBucket, type RateLimitResult } from "@/lib/rate-limit";
 import { proofGuessRefusal, recordProofMiss } from "@/lib/loyalty-proof";
-import { SendLogReadError, confirmationsSentByNumber } from "@/lib/order-confirmation-sent";
+import { trackedOrderFacts, type TrackedOrderFacts } from "@/lib/tracked-order-facts";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,7 @@ const lookupRowSchema = z.object({
   status: z.string(),
   customer_name: z.string().nullable(),
   governorate: z.string().nullable(),
-  /** Customer-facing stage (ten values). Optional so the row still validates
+  /** Customer-facing stage, a sale's. Optional so the row still validates
    *  against the RPC as deployed before migration 20260909220811. */
   stage: z.string().nullish(),
   /** First ordered product's slug, for a "rate your order" link. */
@@ -73,30 +73,19 @@ const MASKED_ORDER_NUMBER = "•••";
 // PostgREST, around the limiter below, and walk a known phone's sequential
 // order numbers (or a known order's phones) without bound. This route and
 // /api/loyalty/balance are therefore its only callers, each rate-limited.
-// Beside the functions, the service role reads one thing here: whether the
-// orders they just returned had their WhatsApp confirmation sent
-// (lib/order-confirmation-sent), for those orders of that tenant only.
+// Beside the functions, the service role reads what decides the page's words
+// (lib/tracked-order-facts), for the orders they just returned, of that
+// tenant only.
 
-type Svc = ReturnType<typeof createSupabaseServiceClient>;
-
-/**
- * The returned orders, by number, whose WhatsApp confirmation the platform
- * logged as sent: the tracker names WhatsApp for those alone. Unknown is
- * "not sent": the tracker then names no channel, which is true either way,
- * so a send log that cannot be read never takes tracking down.
- */
-async function confirmationsShown(
-  svc: Svc,
-  tenantId: string,
-  orderNumbers: readonly string[],
-): Promise<ReadonlySet<string>> {
-  try {
-    return await confirmationsSentByNumber(svc, tenantId, orderNumbers);
-  } catch (e) {
-    if (!(e instanceof SendLogReadError)) throw e;
-    console.error("[api/orders/lookup] confirmation sent", e.message);
-    return new Set();
-  }
+/** What the answer says of an order beyond the lookup's row. `door_cash`
+ *  (which way, never how much) is left out when the order was not read. */
+function shownFacts(facts: TrackedOrderFacts | undefined, stage: string | null | undefined) {
+  return {
+    stage: facts?.returnStage ?? stage ?? undefined,
+    confirmation_sent: facts?.confirmationSent ?? false,
+    door_cash: facts?.doorCash,
+    is_return: facts?.returnStage ? true : undefined,
+  };
 }
 
 /** Lookup windows. A shopper checks an order a handful of times; these
@@ -192,7 +181,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       if (rows.data.length === 0) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
-      const sent = await confirmationsShown(
+      const facts = await trackedOrderFacts(
         supabase,
         tenant_id,
         rows.data.map((row) => row.order_number),
@@ -201,7 +190,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         orders: rows.data.map((row) => ({
           ...row,
           order_number: MASKED_ORDER_NUMBER,
-          confirmation_sent: sent.has(row.order_number),
+          ...shownFacts(facts.get(row.order_number), row.stage),
         })),
       });
     }
@@ -244,15 +233,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const row = rows.data[0];
-    const sent = await confirmationsShown(supabase, tenant_id, [row.order_number]);
+    const facts = (await trackedOrderFacts(supabase, tenant_id, [row.order_number])).get(row.order_number);
     const res = NextResponse.json({
       order_number: row.order_number,
       status: row.status,
       customer_name: row.customer_name ?? undefined,
       governorate: row.governorate ?? undefined,
-      stage: row.stage ?? undefined,
       review_product_slug: row.review_product_slug ?? undefined,
-      confirmation_sent: sent.has(row.order_number),
+      ...shownFacts(facts, row.stage),
     });
     if (parsed.data.open_page) {
       const { data: order, error: idError } = await supabase

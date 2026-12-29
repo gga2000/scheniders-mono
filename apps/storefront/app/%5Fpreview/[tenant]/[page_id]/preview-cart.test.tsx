@@ -36,6 +36,7 @@ let hasProducts = true;
 
 vi.mock("@/lib/queries", () => ({
   listProducts: async () => (hasProducts ? products : []),
+  listProductsByKeys: async () => [],
   storeProductCount: async () => (hasProducts ? 99 : 0),
   listCategories: async () => [],
   listCategoryProductIds: async () => ({}),

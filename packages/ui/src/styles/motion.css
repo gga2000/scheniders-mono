@@ -8,6 +8,7 @@
    slow  something large moves: window, sheet, a list closing a gap
    exit  anything leaving; quicker than it came
    roll  a number whose digits turn to a new value (rolling-number.tsx)
+   spread  the dark look opening over the page (spread-theme.ts)
    ============================================ */
 
 :root {
@@ -16,6 +17,7 @@
   --motion-slow: 320ms;
   --motion-exit: 140ms;
   --motion-roll: 900ms;
+  --motion-spread: 560ms;
   /* Arrives quickly, lands softly. */
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* Moves from one place to another, both in view. */
@@ -135,6 +137,28 @@ svg.transition-transform,
     height: 2px;
   }
 }
+
+/* The light and the dark look, one over the other: spread-theme.ts opens or
+   closes a circle in the dark one, so the browser's own fade stays out. */
+[data-theme-spread]::view-transition { pointer-events: none; }
+[data-theme-spread]::view-transition-old(root),
+[data-theme-spread]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+[data-theme-spread="light"]::view-transition-old(root) { z-index: 1; }
+
+/* Its button (sun-moon.tsx): one disc. With a bite out of it, it is the moon;
+   small, whole and with rays, it is the sun. */
+.sun-moon > *, .sun-moon-disc, .sun-moon-bite { transform-origin: 12px 12px; }
+.sun-moon-rays { opacity: 0; }
+.dark .sun-moon-disc { transform: scale(0.5); }
+.dark .sun-moon-bite { transform: translate(12px, -9px); }
+.dark .sun-moon-rays { opacity: 1; }
+@keyframes sun-moon-whole { from { transform: none; } }
+@keyframes sun-moon-shine { from { opacity: 0; transform: rotate(-60deg) scale(0.5); } }
+[data-theme-spread="dark"] :is(.sun-moon-disc, .sun-moon-bite) { animation: sun-moon-whole var(--motion-slow) var(--motion-ease-out) backwards; }
+[data-theme-spread="dark"] .sun-moon-rays { animation: sun-moon-shine var(--motion-slow) var(--motion-ease-pop) 120ms backwards; }
 
 /* A virtual list whose rows changed (use-row-shift.ts): the rows below slide
    to their new place, and a row that just came in fades up. */

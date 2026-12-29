@@ -1,13 +1,8 @@
 import { z } from "zod";
-import { IRAQ_GOVERNORATES, type GovernorateCode } from "@scheniders/shared";
+import { governorateCodeSchema } from "./governorate-code";
 
 // Lives outside app/actions/checkout.ts because a "use server" module may only
 // export async functions.
-
-const GOVERNORATE_CODES = IRAQ_GOVERNORATES.map((g) => g.code) as [
-  GovernorateCode,
-  ...GovernorateCode[],
-];
 
 /**
  * The `submitCheckout` server action is a public endpoint: Next.js exposes
@@ -66,7 +61,7 @@ export const submitCheckoutPayloadSchema = z.object({
     customer_name: z.string().trim().min(1).max(200),
     phone: z.string().trim().min(1).max(32),
     alt_phone: z.string().trim().max(32).nullish(),
-    governorate_code: z.enum(GOVERNORATE_CODES),
+    governorate_code: governorateCodeSchema,
     city: z.string().trim().min(1).max(200),
     address_details: z.string().trim().min(1).max(1000),
     notes: z.string().max(2000).optional(),

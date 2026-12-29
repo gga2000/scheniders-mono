@@ -255,7 +255,7 @@ export function OccasionPickerClient({
         <div
           ref={railRef}
           data-gift-rail
-          className="-mx-[18px] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[18px] pb-2.5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-4"
+          className="-mx-[18px] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-[18px] px-[18px] pb-2.5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-4"
         >
           {shown.map((item, i) => (
             <GiftCard key={`${round}-${item.id}`} item={item} index={i} entering={round > 0} occasion={picked} locale={locale} />

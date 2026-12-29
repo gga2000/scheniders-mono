@@ -79,7 +79,7 @@ export function DeliveryHistory() {
                 );
             default:
                 return (
-                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 text-gray-600">
+                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-muted-foreground">
                         {status}
                     </span>
                 );

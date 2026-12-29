@@ -44,6 +44,19 @@ describe("inferField — number ranges", () => {
     });
 });
 
+describe("inferField — list limits", () => {
+    it("carries how few and how many items a section takes", () => {
+        expect(inferField(z.array(z.string()).min(1).max(5)).field).toMatchObject({ kind: "array", min: 1, max: 5 });
+        expect(inferField(z.array(z.string()).max(8).optional()).field).toMatchObject({ kind: "array", max: 8 });
+    });
+
+    it("a list without a limit has none", () => {
+        const { field } = inferField(z.array(z.string()));
+        expect(field).not.toHaveProperty("min");
+        expect(field).not.toHaveProperty("max");
+    });
+});
+
 describe("orderTextStack", () => {
     it("moves the eyebrow right before the title", () => {
         expect(orderTextStack(["title", "show_filters", "subheading", "eyebrow"])).toEqual([

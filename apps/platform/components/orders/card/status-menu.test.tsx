@@ -9,7 +9,7 @@ import { CardStatusMenu } from "./status-menu";
 afterEach(cleanup);
 
 // Items render in the menu's fixed order; the label language follows the provider.
-const ORDER = ["new", "pending_checkout", "contacted", "confirmed", "in_transit", "delivered", "completed", "cancelled"];
+const ORDER = ["new", "contacted", "confirmed", "in_transit", "delivered", "completed", "cancelled"];
 const item = (status: string) => screen.getAllByRole("menuitem")[ORDER.indexOf(status)];
 
 const order = { id: "o1", order_id: "7001", status: "new", is_return: false } as unknown as Order;
@@ -28,6 +28,14 @@ function open(handlers: Partial<React.ComponentProps<typeof CardStatusMenu>> = {
 }
 
 describe("CardStatusMenu", () => {
+    it("offers «متروكة» only on an order that is one", () => {
+        open();
+        const real = screen.getAllByRole("menuitem").length;
+        cleanup();
+        open({ order: { ...order, status: "pending_checkout" } });
+        expect(screen.getAllByRole("menuitem")).toHaveLength(real + 1);
+    });
+
     it("sets a plain status directly", () => {
         const onStatusUpdate = open();
         fireEvent.click(item("confirmed"));

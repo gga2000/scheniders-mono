@@ -81,4 +81,6 @@ export interface LookPack {
    *  page (./order-pages): the shared sections stay, money rules and all.
    *  With `cards` the page also shows the look's product cards. */
   orders?: Record<string, ComponentType<{ cards?: boolean }>>;
+  /** The looks whose header lies over the first block of the home page: the two are one picture, so nothing goes between them. */
+  headerOverHero?: readonly string[];
 }

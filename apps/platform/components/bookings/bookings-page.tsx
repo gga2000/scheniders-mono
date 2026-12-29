@@ -27,10 +27,10 @@ import { CARD, PRIMARY_BTN, QUIET_BTN, TimeText, dayMonth, dayName } from "./boo
 const DAYS = 7;
 
 const STATUS_TONE: Record<BookingStatus, string> = {
-    booked: "bg-[#EFFF00] text-[#121212]",
+    booked: "bg-[#EFFF00] max-md:bg-[#ffd29a] text-[#121212]",
     done: "bg-[var(--card-border)] text-foreground",
     cancelled: "bg-[var(--card-border)] text-muted line-through",
-    no_show: "bg-[#E5243B]/10 text-[#E5243B]",
+    no_show: "bg-[#E5243B]/10 text-[#E5243B] dark:text-red-400",
 };
 
 /**
@@ -81,11 +81,11 @@ export function BookingsPage() {
     const noServices = services.isSuccess && services.data.length === 0;
 
     return (
-        <div className="min-h-screen p-6 md:p-8" data-testid="bookings-page">
+        <div className="min-h-screen p-6 max-md:px-4 max-md:pt-1 md:p-8" data-testid="bookings-page">
             <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("bookings.title")}</h1>
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground max-md:hidden">{t("bookings.title")}</h1>
                         <p className="mt-0.5 text-left text-sm text-muted" dir="auto">
                             {t("bookings.subtitle")}
                         </p>
@@ -131,7 +131,7 @@ export function BookingsPage() {
                     <section className={`${CARD} flex min-w-0 flex-col gap-4 p-5`}>
                         <div className="flex items-center gap-2">
                             <button type="button" onClick={() => shiftWeek(-DAYS)} aria-label={t("bookings.prevWeek")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[var(--card-border)] text-foreground">
-                                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                                <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                             </button>
                             <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto" role="tablist">
                                 {days.map((d) => {
@@ -148,7 +148,7 @@ export function BookingsPage() {
                                             className={cn(
                                                 "flex min-w-[88px] flex-1 flex-col items-center gap-0.5 rounded-2xl border px-2 py-2 text-sm",
                                                 on
-                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]"
+                                                    ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
                                                     : "border-[var(--card-border)] text-foreground",
                                             )}
                                         >
@@ -156,7 +156,7 @@ export function BookingsPage() {
                                                 {dayName(d, today, language, t)}
                                             </span>
                                             <span className="text-xs tabular-nums opacity-70">{dayMonth(d)}</span>
-                                            <span className={cn("text-[11px] font-semibold", n === 0 && "opacity-40")} dir="auto">
+                                            <span className={cn("text-[11px] font-semibold", n === 0 && "opacity-40 dark:opacity-60")} dir="auto">
                                                 {t("bookings.dayCount", { count: n })}
                                             </span>
                                         </button>
@@ -164,7 +164,7 @@ export function BookingsPage() {
                                 })}
                             </div>
                             <button type="button" onClick={() => shiftWeek(DAYS)} aria-label={t("bookings.nextWeek")} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-[var(--card-border)] text-foreground">
-                                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                             </button>
                         </div>
                         {from !== today && (
@@ -192,7 +192,7 @@ export function BookingsPage() {
                                                 <TimeText start={start} t={t} className="text-base font-bold text-foreground" />
                                                 <p className="text-xs text-muted">{t("bookings.minutes", { n: bookingLength(row) })}</p>
                                             </div>
-                                            <div className={cn("min-w-0 flex-1", !open && "opacity-70")}>
+                                            <div className={cn("min-w-0 flex-1", !open && "opacity-70 dark:opacity-90")}>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-left text-sm font-semibold text-foreground" dir="auto">
                                                         {row.customer_name}

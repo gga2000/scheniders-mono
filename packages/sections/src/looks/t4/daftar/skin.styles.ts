@@ -1,7 +1,8 @@
 import { ORDER_SHEET, RTL } from "../shell/base.styles";
 import { QUESTION_FORM } from "../shell/finding.styles";
 import { PDP, photoToEdge } from "../shell/product-page.styles";
-import { INK, SHEET } from "./tones";
+import { titleLines } from "../shell/title-size";
+import { INK, SHEET, SKY } from "./tones";
 
 // The page is the blue; whatever is filled in or added up lies on it as a
 // white sheet. A product's photo runs edge to edge on its own colour.
@@ -17,6 +18,7 @@ ${S} [data-section-type=product_grid]:has(.t4n-world)>section{padding-top:0}
 .t4n-heading.t4n-world h1{font-size:min(15.5vw,7rem,91vw/(var(--ems)*1.07))}
 .t4n-world-say{margin:0 0 1.75rem;max-width:34rem;font-size:1.0625rem;line-height:1.75}
 .t4n-world img{z-index:-1;object-fit:cover;object-position:50% 100%}
+${S} div:has(>[data-catalog-search]){${SHEET};--t4-find:var(--bk-surface)}
 ${S} [data-catalog-rail] button{font-size:1rem}
 ${S} :is([data-catalog-rail] button[aria-pressed=false],[data-catalog-sort],[data-catalog-filter-open]){border-color:transparent!important;background-color:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
 ${S} [data-catalog-sort]{border-inline-end-width:.8rem!important}
@@ -52,8 +54,7 @@ ${SUMS}>div:last-child{flex-wrap:wrap;justify-content:space-between}
 ${FORM} section>div>div:first-child{background:none;padding:.25rem .5rem}
 @media (max-width:899px){${FORM} section>div>div:first-child{padding-right:3.75rem}${S}${RTL} [data-section-type=checkout_form] section>div>div:first-child{padding-inline:3.75rem .5rem}}
 ${FORM} [data-checkout-style]{${SHEET};background:var(--bk-surface);border-radius:1.75rem;padding:1.75rem 1.25rem}
-${FORM} form :is(input,select,textarea,.border-bk){border-color:transparent}
-${FORM} form :is(input,select,textarea,div:has(>input)){background-color:var(--bk-surface-alt)}
+${FORM} form :is(input,select,textarea,.border-bk){border-color:color-mix(in srgb,var(--bk-dark) 24%,transparent)}
 ${FORM} form div>input{background:none}
 ${FORM} form :is(input,select){min-height:3.6rem}
 ${FORM} form textarea{border-radius:1.6rem}
@@ -65,20 +66,23 @@ ${S} [data-self-confirm]{${SHEET};border:0;background:var(--bk-surface)}
 ${PANELS}{${SHEET};--t4-form:var(--bk-surface);--t4-field:var(--bk-surface-alt);--t4-field-line:transparent;background:var(--bk-surface)}
 ${PANELS} :is(input,select,textarea){border-color:transparent}
 ${PANELS} textarea{border-radius:1.6rem!important}
-${S} [data-section-type=trust_strip] li{background:none;padding-inline:.25rem}
-${S} [data-section-type=trust_strip] li span{font-size:.9375rem}
-${S} [data-section-type=trust_strip] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary)}
+${S} [data-trust-style=soft] li{background:none;padding-inline:.25rem}
+${S} [data-trust-style=soft] li span{font-size:.9375rem}
+${S} [data-trust-style=soft] li [aria-hidden]{font-size:1.5rem;color:var(--bk-primary-display)}
 `;
 
 export const DAFTAR_SKIN_CSS = `
-${S}{--t4-head:900;--t4-corner:.9rem;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary)}
+${S}{--t4-head:900;--t4-corner:.9rem;--t4n-blue:var(--bk-surface);--t4n-gold:var(--bk-primary);--t4n-on-gold:var(--bk-on-primary)}
 ${S} .bento-card,${S} main button{box-shadow:none!important}
+${S}:has(>main>div:first-of-type .t4bw) .t4n-head,${S}>main>section:has(+div .t4bw){background:${SKY}}
 ${LIST_CSS}${CART_CSS}${S} [data-brand-story=plain]>div:has(>img){border-radius:1.5rem!important}
 ${S} [data-section-type=pdp_gallery] section{padding:0}
 ${S} [data-section-type=pdp_gallery] .bento-card{border:0!important;border-radius:0!important;background:none!important;aspect-ratio:4/5!important}
 ${S} [data-section-type=pdp_gallery] .bento-card img{object-fit:cover!important}
-${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.6rem,12.5vw,3.9rem);line-height:1.25}
+${S} [data-section-type=pdp_gallery]{--bk-letter:var(--bk-primary)}
+${S} [data-section-type=pdp_info_block] h1{font-weight:900;--t4-name:clamp(2.6rem,12.5vw,3.9rem);line-height:${titleLines(1.25)}}
 ${S} [data-section-type=pdp_info_block] bdi{font-family:var(--bk-font-display);font-weight:900}
+${S} [data-variant-picker] button>span[aria-hidden]{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bk-ink) 70%,transparent)!important}
 ${S} .tabular-nums{font-variant-numeric:normal}
 ${S} [data-section-type=pdp_add_to_cart] button{border-color:transparent!important}
 ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!important;box-shadow:none!important;background:var(--bk-surface-alt)}
@@ -86,6 +90,6 @@ ${S} [data-section-type=pdp_add_to_cart] section>div>div>div>div{border:0!import
 ${photoToEdge(S)}
 ${S} [data-section-type=pdp_gallery] .bento-card{max-width:none!important;aspect-ratio:auto!important;height:min(calc(100svh - 5rem),58rem)}
 ${S}${PDP}>main>div:has(>[data-section-type=pdp_info_block]){padding-top:clamp(2.5rem,11svh,7rem)}
-${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:1.2}
+${S} [data-section-type=pdp_info_block] h1{--t4-name:4.5rem;line-height:${titleLines(1.2)}}
 }
 `;

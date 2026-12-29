@@ -6,6 +6,7 @@ import { assertNotBlocked, TenantBlockedError } from "@/lib/restrictions";
 import { canCreateOrder } from "@/lib/tenant";
 import { trackOrderUsage } from "@/lib/order-service";
 import { reportOrderError } from "@/lib/order-telemetry";
+import { STOCKED_CONDITIONS } from "@/lib/after-sale/intake";
 
 // =============================================
 // AFTER-SALE ORDERS (refunds and replacements)
@@ -200,6 +201,27 @@ export async function createAfterSaleOrder(actor: AfterSaleActor, input: AfterSa
 // RECEIVE AN ITEM THAT CAME BACK
 // =============================================
 
+const stockPlaceSchema = z.object({ product_id: z.string().nullish(), variant_id: z.string().nullish() });
+
+/** Whether the product or size a line points at is still there to be counted. */
+async function stockPlaceExists(supabase: ReturnType<typeof createSupabaseServiceClient>, tenantId: string, line: unknown): Promise<boolean> {
+    const { product_id, variant_id } = stockPlaceSchema.parse(line);
+    const id = variant_id ?? product_id;
+    if (!id) return false;
+    const { data, error } = await supabase
+        .from(variant_id ? "product_variants" : "products")
+        .select("id")
+        .eq("id", id)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+    if (error) {
+        // The piece is taken in; a failed look must not say that it was not.
+        console.error(`[After sale] Stock place ${id} not read:`, error.message);
+        return true;
+    }
+    return data !== null;
+}
+
 const receiveInputSchema = z.object({
     itemId: z.uuid(),
     condition: z.enum(["sealed", "opened_usable", "damaged", "missing"]),
@@ -211,12 +233,13 @@ export type ReceiveAfterSaleInput = z.input<typeof receiveInputSchema>;
 /**
  * Records what came back on one after-sale line. receive_after_sale_item moves
  * the stock (sealed → stock, opened → open box, damaged → written off,
- * missing → not returned); this only decides who may call it.
+ * missing → not returned); this only decides who may call it. `counted` is
+ * false when the piece should be in the stock and its product or size is gone.
  */
 export async function receiveAfterSaleItem(
     actor: AfterSaleActor,
     input: ReceiveAfterSaleInput,
-): Promise<{ success: true } | { success: false; error: string }> {
+): Promise<{ success: true; counted: boolean } | { success: false; error: string }> {
     const { tenantId } = actor;
     if (!(await memberHasPermission(actor, PERMISSIONS.EDIT_ORDERS))) {
         return { success: false, error: "You do not have permission to receive returns" };
@@ -227,7 +250,7 @@ export async function receiveAfterSaleItem(
 
     const supabase = createSupabaseServiceClient();
 
-    const { error } = await supabase.rpc("receive_after_sale_item", {
+    const { data, error } = await supabase.rpc("receive_after_sale_item", {
         _tenant_id: tenantId,
         _item_id: parsed.data.itemId,
         _condition: parsed.data.condition,
@@ -235,7 +258,8 @@ export async function receiveAfterSaleItem(
         _received_by: await actorName(supabase, actor),
     });
     if (error) return { success: false, error: error.message };
-    return { success: true };
+    const counted = !STOCKED_CONDITIONS.includes(parsed.data.condition) || (await stockPlaceExists(supabase, tenantId, data));
+    return { success: true, counted };
 }
 
 const undoReceiveInputSchema = z.object({ itemId: z.uuid() });

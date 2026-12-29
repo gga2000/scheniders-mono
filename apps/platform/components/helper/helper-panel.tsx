@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SPRING_MOVE } from "@scheniders/ui/motion";
-import { ArrowUp, RotateCcw, Square, X } from "lucide-react";
+import { ArrowUp, Footprints, RotateCcw, Square, Volume2, VolumeX, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { balooArabic, balooDigits, FERMI_DISPLAY } from "@/app/fonts/baloo";
 import { BimoFace } from "@/components/helper/bimo-face";
 import { HelperCardView } from "@/components/helper/helper-card";
 import { useLanguage } from "@/components/providers/language-provider";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { useAuth } from "@/hooks/use-auth";
+import { useBimoSpeaks } from "@/hooks/use-bimo-speaks";
+import { useBimoWalks } from "@/hooks/use-bimo-walks";
 import { useHelperAsk } from "@/hooks/use-helper";
 import { moodOf } from "@/lib/helper/mood";
 import { QUESTION_MAX, type HelperStatus } from "@/lib/helper/protocol";
@@ -33,7 +36,8 @@ const BLACK = {
     colorScheme: "dark",
 } as CSSProperties;
 
-function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }) {
+/** `greets`: he only waves or thanks back, so nothing says that he looks at the shop. */
+function Line({ line, greets, onOpenPage }: { line: HelperLine; greets: boolean; onOpenPage: () => void }) {
     const { t } = useLanguage();
     if (line.from === "me") {
         return (
@@ -54,8 +58,10 @@ function Line({ line, onOpenPage }: { line: HelperLine; onOpenPage: () => void }
                     {text}
                 </p>
             )}
-            {line.writing && !text && (
-                <p dir="auto" className={cn(FERMI_DISPLAY, "w-full animate-window-in text-xl font-bold text-muted")}>{t("helper.thinking")}</p>
+            {line.writing && !text && !greets && (
+                <p key={line.doing} dir="auto" className={cn(FERMI_DISPLAY, "w-full animate-window-in text-xl font-bold text-muted")}>
+                    {t(line.doing ? `helper.doing.${line.doing}` : "helper.thinking")}
+                </p>
             )}
             {line.cards.map((card, i) => (
                 <HelperCardView key={i} card={card} onOpenPage={onOpenPage} />
@@ -110,11 +116,15 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
     const owner = user && tenantId ? `${user.id}:${tenantId}` : null;
     const { t } = useLanguage();
     const { ask, stop, busy } = useHelperAsk();
+    const { canWalk, stays, toggle } = useBimoWalks();
+    const { speaks, toggle: toggleVoice } = useBimoSpeaks();
+    const isOnOrders = usePathname() === "/orders";
     const [draft, setDraft] = useState("");
     const [listening, setListening] = useState(false);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const endRef = useRef<HTMLDivElement>(null);
     const last = lines.at(-1);
+    const mood = moodOf(lines, listening, cardStates);
 
     // One person's answers never show to another, nor one shop's in another.
     useEffect(() => {
@@ -142,6 +152,12 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
         void ask(text);
     };
 
+    const changeVoice = () => {
+        toggleVoice();
+        // His first word, so that the button is heard to work.
+        if (!speaks) void import("@/components/helper/page/bimo-voice").then(({ sing }) => sing("hello"));
+    };
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -164,12 +180,22 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                         exit={{ x: "100%" }}
                         transition={SPRING_MOVE}
                     >
-                        {/* Over his room, not above it: once there is much to read he fits between the name and the buttons. */}
-                        <div className="absolute inset-x-0 top-0 z-10 flex h-16 items-center px-5">
+                        {/* Over his room, not above it: once there is much to read he fits between the name and the buttons. A poke goes through to him. */}
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center px-5 *:[button]:pointer-events-auto">
                             <div className="min-w-0 flex-1">
                                 <p dir="auto" className={cn(FERMI_DISPLAY, "text-left text-[22px] font-extrabold leading-7 text-foreground")}>{t("helper.title")}</p>
                                 <p dir="auto" className="text-left text-xs tabular-nums text-muted">{t("helper.left", { used: status.used, limit: status.limit })}</p>
                             </div>
+                            {isOnOrders && canWalk && (
+                                <button type="button" onClick={toggle} aria-pressed={!stays} title={t(stays ? "helper.walk" : "helper.stay")} aria-label={t("helper.walk")} className={cn(ICON_BUTTON, !stays && "bg-[var(--card-bg)]! text-[#EFFF00]! shadow-none!")}>
+                                    <Footprints className="h-4 w-4" />
+                                </button>
+                            )}
+                            {isOnOrders && canWalk && !stays && (
+                                <button type="button" onClick={changeVoice} aria-pressed={speaks} title={t(speaks ? "helper.quiet" : "helper.speak")} aria-label={t("helper.speak")} className={cn(ICON_BUTTON, speaks && "bg-[var(--card-bg)]! text-[#EFFF00]! shadow-none!")}>
+                                    {speaks ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                                </button>
+                            )}
                             {lines.length > 0 && !busy && (
                                 <button type="button" onClick={() => startFor(owner)} title={t("helper.restart")} aria-label={t("helper.restart")} className={ICON_BUTTON}>
                                     <RotateCcw className="h-4 w-4" />
@@ -179,13 +205,13 @@ export function HelperPanel({ status }: { status: HelperStatus }) {
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
-                        <BimoFace mood={moodOf(last, listening, cardStates)} words={draft} />
+                        <BimoFace mood={mood} words={draft} decided={Object.keys(cardStates).length} />
 
                         <div aria-live="polite" className="relative flex min-h-0 flex-auto flex-col gap-5 overflow-y-auto px-5 py-3 [mask-image:linear-gradient(transparent,#000_12px,#000_calc(100%-12px),transparent)]">
                             {lines.length === 0 ? (
                                 <Hello listening={listening} onAsk={send} />
                             ) : (
-                                lines.map((line) => <Line key={line.id} line={line} onOpenPage={close} />)
+                                lines.map((line) => <Line key={line.id} line={line} greets={mood === "wave" || mood === "love"} onOpenPage={close} />)
                             )}
                             <div ref={endRef} />
                         </div>

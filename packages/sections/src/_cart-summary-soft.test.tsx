@@ -86,7 +86,7 @@ describe("cart_summary soft", () => {
     const input = view.querySelector<HTMLInputElement>("#cart-promo-input");
     if (!input) throw new Error("missing the promo input");
     fireEvent.change(input, { target: { value: "NOPE" } });
-    const apply = [...view.querySelectorAll("button")].find((b) => b.textContent === "تطبيق");
+    const apply = [...view.querySelectorAll("button")].find((b) => b.textContent === "طبّق");
     if (!apply) throw new Error("missing apply");
     fireEvent.click(apply);
     await waitFor(() => expect(view.querySelector('[role="alert"]')?.textContent).toBe("الكود مو صحيح"));
@@ -103,7 +103,7 @@ describe("cart_summary soft", () => {
     const input = view.querySelector<HTMLInputElement>("#cart-promo-input");
     if (!input) throw new Error("missing the promo input");
     fireEvent.change(input, { target: { value: "vip10" } });
-    const apply = [...view.querySelectorAll("button")].find((b) => b.textContent === "تطبيق");
+    const apply = [...view.querySelectorAll("button")].find((b) => b.textContent === "طبّق");
     if (!apply) throw new Error("missing apply");
     fireEvent.click(apply);
     await waitFor(() => expect(useCart.getState().couponCode).toBe("VIP10"));

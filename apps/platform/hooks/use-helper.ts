@@ -116,7 +116,7 @@ export function useHelperAsk() {
                 const res = await authedFetch("/api/helper/ask", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ question, history, playApp } satisfies HelperAsk),
+                    body: JSON.stringify({ question, history, playApp, doing: true } satisfies HelperAsk),
                     signal: abort.signal,
                 });
                 if (!res.ok) {
@@ -127,7 +127,8 @@ export function useHelperAsk() {
                 await readEvents(res, (event) => {
                     clearTimeout(timer);
                     timer = setTimeout(giveUp, SILENCE_MS);
-                    if (event.type === "text") patchAnswer(id, (line) => ({ text: line.text + event.text }));
+                    if (event.type === "text") patchAnswer(id, (line) => ({ text: line.text + event.text, doing: null }));
+                    else if (event.type === "doing") patchAnswer(id, () => ({ doing: event.what }));
                     else if (event.type === "card") patchAnswer(id, (line) => ({ cards: [...line.cards, event.card] }));
                     else if (event.type === "error") fail(event.error);
                     else {

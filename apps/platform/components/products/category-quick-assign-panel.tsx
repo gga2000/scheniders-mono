@@ -144,7 +144,7 @@ export function CategoryQuickAssignPanel({
                 className={cn(
                     "w-full flex items-center gap-3 px-3 py-2 rounded-xl border transition-colors text-start",
                     isChecked
-                        ? "bg-[var(--pastel-yellow)]/40 border-[var(--card-border)]"
+                        ? "bg-[var(--pastel-yellow)]/40 dark:bg-[var(--pastel-yellow)]/15 border-[var(--card-border)]"
                         : "bg-transparent border-transparent hover:bg-[var(--background)]"
                 )}
                 style={{ height: ROW_HEIGHT - 8 }}

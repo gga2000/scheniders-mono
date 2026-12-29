@@ -4,8 +4,8 @@ import { StoreLink } from "../../../helpers/store-context";
 import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { CardAction } from "../shell/card-action";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { toTile } from "../shell/product-tile";
 
 /** A plate seen from above with the price on a paper flag stuck in it. */
@@ -15,7 +15,7 @@ export function SiniyaCard({ product, locale, priority }: LookCardProps) {
     <article className={cn("t4s t4s-card relative", !readsRtl(locale) && "t4s-ltr", t.left === 0 && "t4s-gone")}>
       <div className="t4s-plate">
         <div className="t4s-disc">
-          {t.image && <Photo src={t.image} alt="" priority={priority} sizes="(max-width: 899px) 50vw, 25vw" />}
+          <ProductPhoto of={t} priority={priority} sizes="(max-width: 899px) 50vw, 25vw" />
           <CardClip product={product} locale={locale} side="start" />
         </div>
         <div className="t4s-mast">

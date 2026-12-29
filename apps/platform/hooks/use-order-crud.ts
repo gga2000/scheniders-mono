@@ -30,6 +30,7 @@ import {
     useUpdateOrderMutation,
     useCreateOrderMutation,
     orderKeys,
+    orderRunKeys,
     catchUpAfterOwnWrite,
 } from "@/hooks/use-orders-query";
 import { orderRepository } from "@/lib/repositories/order-repository";
@@ -37,7 +38,9 @@ import { classifyTransition, resolveStatusForOrder } from "@/lib/order-status-ma
 import { reportOrderError } from "@/lib/order-telemetry";
 import { scheduleDayFromToday } from "@/lib/order-format-utils";
 import { routeCreateOrderDate, FutureOrderDateError, FUTURE_ORDER_DATE_CODE } from "@/lib/order-date-guard";
-import { ORDER_CONFLICT_CODE, orderWriteErrorMessage } from "@/lib/order-status-guard";
+import { ORDER_CONFLICT_CODE, orderWriteErrorMessage, readRefusal } from "@/lib/order-status-guard";
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermission } from "@/hooks/use-permission";
 import { useLanguage } from "@/hooks/use-language";
 import { toBaghdadDayKey } from "@/lib/order-window";
 import { duplicateCandidateKeys } from "@/hooks/use-duplicate-window-alerts";
@@ -53,7 +56,6 @@ import { freshAccessToken } from "@/lib/authed-fetch";
 interface UndoEntry {
     orderId: string;
     previousState: Partial<Order>;
-    action: string;
     timestamp: Date;
     /**
      * The status this action set. Undo only applies while the order is still
@@ -72,6 +74,7 @@ export type { BulkStatusResult } from "@/hooks/order-crud/bulk-actions";
 export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     const queryClient = useQueryClient();
     const { user, profile, session, tenantId } = useAuth();
+    const { can } = usePermission();
 
     // Stable Auth Ref to prevent stale closures in stableAPI proxy
     const authRef = useRef({ user, profile, session });
@@ -80,9 +83,13 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     });
     const { t, language } = useLanguage();
     const tRef = useRef(t);
+    const canRef = useRef(can);
     useLayoutEffect(() => {
         tRef.current = t;
+        canRef.current = can;
     });
+    /** Why a write failed: for someone who may not edit orders, a refusal looks like a colleague's change. */
+    const realReason = (error: unknown) => readRefusal(error, () => canRef.current(PERMISSIONS.EDIT_ORDERS));
 
     // Helper: optimistically update the React Query orders cache
     const optimisticUpdate = (updater: (prev: Order[]) => Order[]) => {
@@ -90,6 +97,21 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             if (!old) return old;
             return updater(old);
         });
+    };
+
+    /**
+     * An order as this device holds it: the list's row, or the row of a phone's
+     * run of orders, whose days the list may not have loaded.
+     */
+    const cachedOrder = (orderId: string): Order | undefined => {
+        const has = (o: Order) => o.id === orderId;
+        const listed = queryClient.getQueryData<Order[]>(orderKeys.lists())?.find(has);
+        if (listed) return listed;
+        for (const [, rows] of queryClient.getQueriesData<Order[]>({ queryKey: orderRunKeys.all })) {
+            const row = rows?.find(has);
+            if (row) return row;
+        }
+        return undefined;
     };
 
     // Mutations
@@ -103,12 +125,25 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     // next change to the same order waits for it before reading its version.
     const catchUpRef = useRef(new Map<string, Promise<void>>());
 
+    /**
+     * A write of ours to this order has landed (a status change, a printed
+     * label): read its final row back. Never rejects.
+     */
+    function catchUpOrder(orderId: string, source: string, since?: string): Promise<void> {
+        const catchUp = catchUpAfterOwnWrite(queryClient, tenantId, { source, since });
+        catchUpRef.current.set(orderId, catchUp);
+        return catchUp.then(() => {
+            if (catchUpRef.current.get(orderId) === catchUp) catchUpRef.current.delete(orderId);
+        });
+    }
+
     const { bulkUpdateStatus, bulkReschedule, bulkArchive, bulkUnarchive, bulkDelete } = createBulkActions({
         orders,
         tenantId,
         session,
         authRef,
         tRef,
+        realReason,
         queryClient,
         catchUpRef,
         optimisticUpdate,
@@ -179,8 +214,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
 
         // ── INSTANT OPTIMISTIC UPDATE ──
         // Apply optimistic UI immediately (no debounce) so the user sees feedback.
-        const currentCache = queryClient.getQueryData<Order[]>(orderKeys.lists());
-        const previousOrder = currentCache?.find(o => o.id === orderId) || orders.find(o => o.id === orderId);
+        const previousOrder = cachedOrder(orderId) || orders.find(o => o.id === orderId);
 
         // Auto-redirect: return orders marked as "delivered" should use "refund_delivered"
         if (previousOrder) status = resolveStatusForOrder(previousOrder, status);
@@ -210,7 +244,6 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     rejection_reason: previousOrder.rejection_reason,
                     reason_id: previousOrder.reason_id,
                 },
-                action: `Changed status to ${status}`,
                 timestamp: new Date(),
                 expectedStatus: status,
             }, ...prev.slice(0, MAX_UNDO_STACK - 1)]);
@@ -259,9 +292,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     // a preceding write by this same user may already have advanced
                     // the version. Using the stale snapshot produced a false
                     // "modified elsewhere" conflict against ourselves.
-                    const freshOrder = queryClient
-                        .getQueryData<Order[]>(orderKeys.lists())
-                        ?.find(o => o.id === orderId);
+                    const freshOrder = cachedOrder(orderId);
 
                     const { data: written } = await updateStatusMutation.mutateAsync({
                         orderId,
@@ -288,14 +319,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     // one delta from the sync watermark (floored at our PATCH, so
                     // it always includes the trigger's second write of this row),
                     // then the active search / duplicate-margin queries.
-                    const catchUp = catchUpAfterOwnWrite(queryClient, tenantId, {
-                        source: "statusSettled",
-                        since: written.updated_at,
-                    });
-                    catchUpRef.current.set(orderId, catchUp);
-                    void catchUp.then(() => {
-                        if (catchUpRef.current.get(orderId) === catchUp) catchUpRef.current.delete(orderId);
-                    });
+                    void catchUpOrder(orderId, "statusSettled", written.updated_at);
 
                     // Log activity
                     if (previousOrder && previousOrder.status !== status) {
@@ -320,7 +344,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                     }
                     diag.log(`[Diag:StatusUpdate] MUTATION_ERR orderId=${orderId} seq=${mySeq} err=${err instanceof Error ? err.message : err} totalTime=${(performance.now() - _t0).toFixed(1)}ms`);
                     console.error("Error updating order status:", err);
-                    const msg = orderWriteErrorMessage(err, tRef.current);
+                    const msg = orderWriteErrorMessage(realReason(err), tRef.current);
                     toast.error(msg);
                     resolve({ success: false, error: msg });
                 }
@@ -384,7 +408,8 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
             // trigger log_order_events in the same transaction as the update.
             diag.log(`[Diag:UpdateOrder] MUTATION_OK orderId=${orderId} took=${(performance.now() - _tUpdate).toFixed(1)}ms`);
             return { success: true };
-        } catch (err) {
+        } catch (cause) {
+            const err = realReason(cause);
             const conflict = err instanceof Error && err.message === "CONFLICT_DETECTED";
             if (conflict && heldVersion !== undefined) {
                 return { success: false, error: orderWriteErrorMessage(err, tRef.current), code: ORDER_CONFLICT_CODE };
@@ -1089,10 +1114,9 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
     // UNDO FUNCTIONALITY
     // =============================================
 
-    async function undoLastAction(): Promise<{ success: boolean; error?: string; undoneAction?: string }> {
-        if (undoStack.length === 0) {
-            return { success: false, error: "Nothing to undo" };
-        }
+    /** `error` is ready to show; without one there was simply nothing to undo. */
+    async function undoLastAction(): Promise<{ success: boolean; error?: string }> {
+        if (undoStack.length === 0) return { success: false };
 
         const lastAction = undoStack[0];
 
@@ -1118,10 +1142,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
                 // this user. Drop the entry so the stack does not keep offering
                 // an undo that can never apply.
                 setUndoStack(prev => prev.slice(1));
-                return {
-                    success: false,
-                    error: "This order has changed since then, so it was not reverted.",
-                };
+                return { success: false, error: tRef.current("orders.toast.undoOutdated") };
             }
 
             // Update React Query cache
@@ -1135,16 +1156,10 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
 
             setUndoStack(prev => prev.slice(1));
 
-            return {
-                success: true,
-                undoneAction: lastAction.action
-            };
+            return { success: true };
         } catch (err) {
             console.error("Error undoing action:", err);
-            return {
-                success: false,
-                error: err instanceof Error ? err.message : "Failed to undo",
-            };
+            return { success: false, error: tRef.current("orders.toast.undoFailed") };
         }
     }
 
@@ -1180,6 +1195,7 @@ export function useOrderCrud({ orders = [] }: UseOrderCrudOptions = {}) {
         toggleReviewed,
         markAsVerifiedCustomer,
         deleteOrder,
+        catchUpOrder,
 
         // Bulk operations
         bulkUpdateStatus,

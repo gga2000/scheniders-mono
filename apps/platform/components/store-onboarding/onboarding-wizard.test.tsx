@@ -1,12 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const authedFetch = vi.fn();
 vi.mock("@/lib/authed-fetch", () => ({ authedFetch: (...args: unknown[]) => authedFetch(...args) }));
 vi.mock("@/lib/supabase", () => ({
     supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", async () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    useSearchParams: (await import("@/lib/testing/address")).useAddressParams,
+}));
 vi.mock("@/hooks/use-language", () => ({
     useLanguage: () => ({ t: (k: string) => k, language: "en" }),
     useTextDir: () => "ltr",
@@ -16,12 +19,14 @@ vi.mock("@/hooks/use-plan-feature", () => ({
     usePlanFeature: () => ({ allowed: plan.allowed, needs: "growth", plan: plan.allowed ? "growth" : "starter" }),
 }));
 vi.mock("@/hooks/use-play-app", () => ({ usePlayApp: () => false }));
-// The setup-help offer has its own tests; here it would need the support thread.
+// Both have their own tests; here they would need the support thread.
 vi.mock("./setup-help-offer", () => ({ SetupHelpOffer: () => null }));
+vi.mock("@/components/store-looks/ask-for-change", () => ({ AskForChange: () => null }));
 
 import { OnboardingWizard } from "./onboarding-wizard";
 import { FALLBACK_INDUSTRIES } from "@/lib/wizard-industry-types";
-import { STARTER_TEMPLATES } from "@/lib/starter-store";
+import { WALL_LOOKS } from "@/lib/look-shops/wall-looks";
+import { stubElementSize } from "@/lib/testing/element-size";
 import { useUpgradeStore } from "@/store/use-upgrade-store";
 
 afterEach(() => {
@@ -97,7 +102,18 @@ describe("the setup wizard's description (Fermi B11)", () => {
     });
 });
 
-describe("the setup wizard's looks by plan (plans phase 2, round 4)", () => {
+describe("the setup wizard's looks: a wall of shops to open (Ali, 25 Dec), by plan (plans phase 2, round 4)", () => {
+    /** Beauty: its look is «beauty». */
+    const TRADE = FALLBACK_INDUSTRIES[1];
+
+    // The window's code is fetched when a look first opens. Reading it here keeps a slow machine from timing that out.
+    beforeAll(() => import("@/components/store-looks/look-picker"));
+    beforeEach(() => {
+        stubElementSize(1084, 900);
+        window.history.replaceState(null, "", "/store/onboarding");
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
     function openLooks() {
         render(
             <OnboardingWizard
@@ -107,26 +123,55 @@ describe("the setup wizard's looks by plan (plans phase 2, round 4)", () => {
                 businessTypes={[]}
             />,
         );
-        fireEvent.click(screen.getByText(FALLBACK_INDUSTRIES[1].name));
+        fireEvent.click(screen.getByText(TRADE.name));
     }
+    /** Every look on the wall, as a button that opens its shop. */
+    const looks = () => screen.getAllByRole("button", { name: /^looks\.card\.open/ });
+    const locked = () => looks().filter((b) => b.getAttribute("data-locked") === "true");
+
+    it("shows a real picture of every look, the trade's own first and picked already", () => {
+        openLooks();
+        expect(looks()).toHaveLength(WALL_LOOKS.length);
+        const first = looks()[0];
+        expect(first.querySelector("img")?.getAttribute("src")).toBe(`/looks/${TRADE.recommended_template_id}-top.webp`);
+        expect(within(first).getByText("looks.tag.picked")).toBeTruthy();
+        expect(screen.getAllByText("looks.tag.picked")).toHaveLength(1);
+        // Those drawn for its trade come next, and say so.
+        expect(within(looks()[1]).getByText("looks.tag.suits")).toBeTruthy();
+        // Its picture on the wall may be far up the page from the button that goes on with it.
+        expect(screen.getByTestId("picked-look").querySelector("img")?.getAttribute("src")).toBe(`/looks/${TRADE.recommended_template_id}-top.webp`);
+    });
+
+    it("opens a look as a preview shop, and choosing it there goes on with it", async () => {
+        openLooks();
+        fireEvent.click(looks()[1]);
+        const pick = await screen.findByText("looks.pick");
+        expect(window.location.search).toMatch(/^\?look=/);
+        fireEvent.click(pick);
+        expect(screen.getByTestId("wizard-sells")).toBeTruthy();
+        await waitFor(() => expect(window.location.search).toBe(""));
+        // Back at the wall, the picked one is the one that was chosen.
+        fireEvent.click(screen.getByText("wizard.nav.back"));
+        expect(within(looks()[1]).getByText("looks.tag.picked")).toBeTruthy();
+    });
 
     it("Team picks any look", () => {
         openLooks();
         expect(screen.queryByTestId("plan-locked-row-store.looks")).toBeNull();
-        const looks = screen.getAllByRole("button", { pressed: false });
-        expect(looks.some((b) => b.getAttribute("data-locked") === "true")).toBe(false);
+        expect(locked()).toHaveLength(0);
     });
 
-    it("Start keeps the trade's look; another opens the upgrade panel and stays unpicked", () => {
+    it("Start keeps the trade's look; another opens to look at, and its button leads to the plans", async () => {
         plan.allowed = false;
         openLooks();
         expect(screen.getByTestId("plan-locked-row-store.looks")).toBeTruthy();
-        const picked = screen.getByRole("button", { pressed: true });
-        expect(picked.getAttribute("data-locked")).toBeNull();
-        const locked = document.querySelectorAll('[data-locked="true"]');
-        expect(locked.length).toBe(STARTER_TEMPLATES.length - 1);
-        fireEvent.click(locked[0]);
+        expect(locked()).toHaveLength(WALL_LOOKS.length - 1);
+        expect(looks()[0].getAttribute("data-locked")).toBeNull();
+
+        fireEvent.click(locked()[0]);
+        const shop = await screen.findByRole("dialog");
+        expect(within(shop).queryByText("looks.pick")).toBeNull();
+        fireEvent.click(within(shop).getByTestId("plan-locked-row-store.looks"));
         expect(useUpgradeStore.getState().feature).toBe("store.looks");
-        expect(locked[0].getAttribute("aria-pressed")).toBe("false");
     });
 });

@@ -11,9 +11,11 @@ import { giftsTemplate } from "@/lib/store-templates/gifts";
 import { kidsTemplate } from "@/lib/store-templates/kids";
 import { bookingTemplate } from "@/lib/store-templates/booking";
 import { LOOK_TEMPLATES } from "@/lib/store-templates";
+import { LOOK_SECTION_FIELDS } from "@/lib/look-field-labels";
 import {
     humanizeFieldKey,
     resolveEnumValueLabel,
+    resolveFieldHelp,
     resolveFieldLabel,
 } from "@/lib/section-field-meta";
 
@@ -103,5 +105,26 @@ describe("section field labels — signature, one-product, souq, beauty, boutiqu
             (v) => resolveEnumValueLabel(v, "ar") === humanizeFieldKey(v),
         );
         expect(missing).toEqual([]);
+    });
+});
+
+describe("the looks' own words for a section's fields", () => {
+    const fieldsOf = (type: string): string[] => {
+        const fields = new Set<string>();
+        collect(getSection(type)?.schema, fields, new Set());
+        return [...fields].map((key) => key.replace(/_i18n$/, ""));
+    };
+
+    it.each(Object.entries(LOOK_SECTION_FIELDS))("%s: only for fields it has, in every language", (type, words) => {
+        expect(Object.keys(words).filter((key) => !fieldsOf(type).includes(key))).toEqual([]);
+        for (const { label, help } of Object.values(words)) {
+            for (const said of [label, help]) if (said) expect(Object.values(said).filter((s) => s.trim())).toHaveLength(3);
+        }
+    });
+
+    it("tells a merchant where an empty list or photo gets its content from", () => {
+        expect(resolveFieldLabel("setup_builder", "items", "ar")).toBe("القطع");
+        expect(resolveFieldHelp("setup_builder", "items", "ar")).toContain("تصنيفات متجرك");
+        expect(resolveFieldHelp("bento_links", "label_i18n", "en")).toContain("name of the category");
     });
 });

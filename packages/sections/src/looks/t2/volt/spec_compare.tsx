@@ -5,7 +5,8 @@
 // against the other. Rows come from the products' own facts; a fact only
 // one of them has shows a dash for the other, and a number that is clearly
 // bigger gets a bar, never a "winner". On a product page the page's own
-// product takes the first place.
+// product takes the first place. It opens on the two that say most about each
+// other, and a shop with no such two (a phone and a case) shows nothing.
 // =====================================================================
 
 import { z } from "zod";
@@ -14,6 +15,7 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { productHref, productSpecs, showable } from "../kit";
 import type { Contender } from "./spec_compare.client";
@@ -35,9 +37,22 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
+/** Facts two products must have in common to be worth comparing, unless the
+ *  merchant chose the products. */
+const IN_COMMON = 2;
+
+const inCommon = (a: Contender, b: Contender): number => a.specs.filter((s) => b.specs.some((x) => x.key === s.key)).length;
+
+/** The first two with the most facts in common. */
+function closest(first: Contender[], all: Contender[]): { pair: [Contender, Contender]; facts: number } | null {
+  return first
+    .flatMap((a) => all.filter((b) => b !== a).map((b) => ({ pair: [a, b] as [Contender, Contender], facts: inCommon(a, b) })))
+    .reduce<{ pair: [Contender, Contender]; facts: number } | null>((best, x) => (best && best.facts >= x.facts ? best : x), null);
+}
+
 function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const picked = props.product_ids.flatMap((id) => ctx.products.find((p) => p.id === id) ?? []);
+  const picked = pickedProducts(props.product_ids, ctx);
   const pool = picked.length > 1 ? picked : showable(ctx.products);
   const list = ctx.product ? [ctx.product, ...pool.filter((p) => p.id !== ctx.product?.id)] : pool;
   const contenders = list
@@ -55,17 +70,15 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
     })
     .filter((c) => c.image && c.specs.length > 0)
     .slice(0, 12);
-  if (contenders.length < 2) return null;
-  // Open on the two that have the most to say about each other.
-  const first = contenders[0];
-  const shared = (c: Contender) => c.specs.filter((s) => first.specs.some((x) => x.key === s.key)).length;
-  const rival = contenders.slice(1).reduce((best, c) => (shared(c) > shared(best) ? c : best));
+  const own = ctx.product ? contenders.filter((c) => c.id === ctx.product?.id) : contenders;
+  const start = closest(own, contenders);
+  if (!start || (picked.length < 2 && start.facts < IN_COMMON)) return null;
   return (
     <>
       <Paint look="volt" css={VOLT_PARTS} />
       <SpecCompareClient
         contenders={contenders}
-        start={[first.id, rival.id]}
+        start={[start.pair[0].id, start.pair[1].id]}
         heading={resolveI18n(props.heading_i18n, locale)}
         sub={resolveI18n(props.subheading_i18n, locale)}
         locale={locale}
@@ -82,12 +95,14 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper puts two products side by side and every fact lines up.",
     ar: "الزبون يحط منتجين جنب بعض وكل معلومة تجي قبال الثانية.",
   },
+  showsWhen: { en: "Needs 2 products with a photo and two details in common.", ar: "يحتاج منتجين عليهم صورة، وعندهم مواصفتين من نفس النوع.", at: "products" },
   thumbnail: "/sections/spec_compare.svg",
   valid_on: ["home", "category", "product"],
   schema,
   defaultProps,
   render: SpecCompare,
   needsProductAttributes: true,
+  picks: picksFrom("product_ids"),
 };
 
 registerSection(definition);

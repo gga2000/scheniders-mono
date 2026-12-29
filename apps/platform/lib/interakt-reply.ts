@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ORDER_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { normalizeIraqiMobile } from "@scheniders/shared";
 import {
@@ -35,6 +36,8 @@ import type { Order } from "@/types/order";
  *   on each order it can be about and staff are told.
  * - «تأكيد بالخصم» confirms at the price the discount message promised, in the
  *   same write, or confirms and asks a person to check the price.
+ * - A plain yes to a message sent before the price went up confirms, and asks a
+ *   person to tell the customer the new price.
  * - A typed answer counts as a yes or no only when it is the whole message.
  * - Anything the order cannot follow (it moved on, another button, typed words, a voice note)
  *   is kept on the order, and staff are told to read it.
@@ -300,6 +303,41 @@ async function missedDiscount(db: ServiceDb, order: ReplyOrder, replies: readonl
     return (await judgeOffer(db, order, payload)).kind === "honoured" ? null : "reply_discount_check";
 }
 
+const editSchema = z.object({ fields: z.array(z.object({ f: z.string(), old: z.coerce.number().catch(0), new: z.coerce.number().catch(0) })) });
+
+/** Whether staff raised what the courier asks for after the message the customer said yes to went out. What the customer added themselves is no surprise to them. */
+async function raisedSinceMessage(db: ServiceDb, order: ReplyOrder, payload: InteraktInbound): Promise<boolean> {
+    const { data: sent, error } = await db
+        .from("whatsapp_logs")
+        .select("interakt_message_id, created_at")
+        .eq("tenant_id", order.tenant_id)
+        .eq("order_uuid", order.id)
+        .eq("direction", "outbound")
+        .eq("status", "sent")
+        .order("created_at", { ascending: false })
+        .limit(20)
+        .returns<{ interakt_message_id: string | null; created_at: string }[]>();
+    if (error) throw new Error(`Message read failed: ${error.message}`);
+    const ids = tappedMessageIds(payload.data);
+    const message = sent?.find((m) => m.interakt_message_id !== null && ids.includes(m.interakt_message_id)) ?? sent?.[0];
+    if (!message) return false;
+    const { data: edits, error: editsError } = await db
+        .from("order_events")
+        .select("data")
+        .eq("tenant_id", order.tenant_id)
+        .eq("order_id", order.id)
+        .eq("kind", "edit")
+        .not("actor_id", "is", null)
+        .gt("created_at", message.created_at)
+        .limit(100);
+    if (editsError) throw new Error(`Edit read failed: ${editsError.message}`);
+    const raised = (edits ?? [])
+        .flatMap((e) => editSchema.safeParse(e.data).data?.fields ?? [])
+        .filter((c) => c.f === "price" || c.f === "delivery_fee")
+        .reduce((sum, c) => sum + c.new - c.old, 0);
+    return raised > 0;
+}
+
 const amount = (value: number) => value.toLocaleString("en-US");
 
 type Answer =
@@ -313,6 +351,7 @@ async function answerOrder(db: ServiceDb, order: ReplyOrder, action: Action, pay
     const withOffer = action === "confirmed" && acceptsDiscount(text);
     for (let attempt = 0; attempt < MAX_TRIES && current && isWaiting(current); attempt += 1) {
         const settled = withOffer ? await judgeOffer(db, current, payload) : null;
+        const oldPrice = action === "confirmed" && !withOffer && (await raisedSinceMessage(db, current, payload));
         const now = new Date().toISOString();
         // Only while the order still waits: a second press, or staff moving it on
         // since it was read, must not be overwritten. A price goes only onto the
@@ -325,13 +364,14 @@ async function answerOrder(db: ServiceDb, order: ReplyOrder, action: Action, pay
                 ...(action === "cancelled" ? { cancelled_at: now } : {}),
                 ...(settled?.kind === "apply" ? settled.patch : {}),
                 ...(settled?.kind === "flag" ? (withAttention(current.attention_reasons, "reply_discount_check") ?? { needs_attention: true }) : {}),
+                ...(oldPrice ? (withAttention(current.attention_reasons, "reply_old_price") ?? { needs_attention: true }) : {}),
             })
             .eq("id", current.id)
             .eq("tenant_id", current.tenant_id)
             .eq("status", current.status)
             .is("deleted_at", null)
             .not("is_archived", "is", true);
-        if (settled) update = update.eq("version", current.version);
+        if (settled || oldPrice) update = update.eq("version", current.version);
         const { data: moved, error } = await update.select("id");
         if (error) throw new Error(`Order update failed: ${error.message}`);
         if (moved && moved.length > 0) {
@@ -346,10 +386,13 @@ async function answerOrder(db: ServiceDb, order: ReplyOrder, action: Action, pay
                         ? `الزبون أكّد بالخصم: ${amount(settled.patch.price)} د.ع بدل ${amount(Number(current.price))} د.ع`
                         : settled?.kind === "flag"
                             ? "الزبون أكّد بالخصم، بس السعر ما تغيّر: راجعه"
-                            : null,
+                            : oldPrice
+                              ? "الزبون أكّد على رسالة قبل ما يزيد السعر: كله السعر الجديد"
+                              : null,
             });
             if (historyError) console.error(`[Interakt Webhook] Status history failed for order ${current.order_id}:`, historyError.message);
             if (settled?.kind === "flag") await ringStaff(db, current, "reply_discount_check");
+            if (oldPrice) await ringStaff(db, current, "reply_old_price");
             return { moved: true };
         }
         current = await loadOrder(db, current.id);

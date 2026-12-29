@@ -66,6 +66,14 @@ describe("PreviewBrandSurface", () => {
     expect(container.textContent).toContain("child");
   });
 
+  it("is the store's own page box, so the looks and the calm lettering show as on the store", () => {
+    const box = container.querySelector("[data-preview='true']");
+    expect(box?.hasAttribute("data-store-root")).toBe(true);
+    expect(box?.getAttribute("data-bk-expressive")).toBe("true");
+    send({ ...kitWith("#222222"), shape: { ...EMPTY_BRAND_KIT.shape, rotation_intensity: "none" } });
+    expect(box?.getAttribute("data-bk-expressive")).toBe("false");
+  });
+
   it("re-themes in place when the editor sends a new kit", () => {
     send(kitWith("#222222"));
     expect(surfaceVar()).toBe("#222222");

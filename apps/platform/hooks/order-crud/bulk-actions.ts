@@ -8,9 +8,10 @@ import { supabase, type Order } from "@/lib/supabase";
 import { activityLogger } from "@/lib/activity-logger";
 import { MAX_ORDER_IDS_PER_REQUEST } from "@/lib/order-api-schemas";
 import { toast } from "@/hooks/use-toast";
-import { catchUpAfterOwnWrite, orderKeys } from "@/hooks/use-orders-query";
+import { catchUpAfterOwnWrite, orderKeys, waitingBeforeKeys } from "@/hooks/use-orders-query";
 import { resolveStatusForOrder } from "@/lib/order-status-machine";
 import { keepsReason } from "@/lib/orders/status-update";
+import type { WaitingOrder } from "@/lib/orders/waiting-before";
 import { orderRepository } from "@/lib/repositories/order-repository";
 import { useOrderStore } from "@/store/use-order-store";
 import type { BatchOutcome, BulkProgress } from "@/lib/order-bulk-batches";
@@ -50,13 +51,18 @@ export interface OrderCrudContext {
     session: AuthContextType["session"];
     authRef: MutableRefObject<Pick<AuthContextType, "user" | "profile" | "session">>;
     tRef: MutableRefObject<ReturnType<typeof useLanguage>["t"]>;
+    /** Why a write failed: for someone who may not edit orders, a refusal looks like a colleague's change (readRefusal). */
+    realReason: (error: unknown) => unknown;
     queryClient: QueryClient;
     /** Per order: the catch-up of our last write. The next change waits for it before reading the version. */
     catchUpRef: MutableRefObject<Map<string, Promise<void>>>;
     optimisticUpdate: (updater: (prev: Order[]) => Order[]) => void;
 }
 
-export function createBulkActions({ orders, tenantId, session, authRef, tRef, queryClient, catchUpRef, optimisticUpdate }: OrderCrudContext) {
+export function createBulkActions({ orders, tenantId, session, authRef, tRef, realReason, queryClient, catchUpRef, optimisticUpdate }: OrderCrudContext) {
+    const withRealReason = (failures: readonly BulkFailure[]): BulkFailure[] =>
+        failures.map(({ id, error }) => ({ id, error: realReason(error) }));
+
     /** Wait for our own earlier writes of these orders to be read back (never rejects). */
     async function ownWritesCaughtUp(orderIds: Iterable<string>): Promise<void> {
         const pending = new Set<Promise<void>>();
@@ -201,7 +207,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
                 },
             );
             successfulOperations.push(...outcome.successfulOperations);
-            failedOperations.push(...outcome.failedOperations);
+            failedOperations.push(...withRealReason(outcome.failedOperations));
         }
         catchUpAfterBulk("bulkStatus", successfulOperations);
 
@@ -287,7 +293,7 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
             count: successfulOperations.length,
             attempted: successfulOperations.length + failedOperations.length,
             succeededIds: successfulOperations.map(op => op.id),
-            failures: failedOperations,
+            failures: withRealReason(failedOperations),
             unchangedIds: [],
         };
     }
@@ -324,8 +330,10 @@ export function createBulkActions({ orders, tenantId, session, authRef, tRef, qu
                 }, tenantId);
             }
 
-            // Remove archived orders from active list in cache
-            optimisticUpdate((prev) => prev.filter((order) => !archivedIds.includes(order.id)));
+            // Archived orders leave the active list, and no longer wait for the shop
+            const stays = (order: { id: string }) => !archivedIds.includes(order.id);
+            optimisticUpdate((prev) => prev.filter(stays));
+            queryClient.setQueriesData<WaitingOrder[]>({ queryKey: waitingBeforeKeys.all }, (waiting) => waiting?.filter(stays));
             return { success: true as const, archivedIds };
         } catch (err) {
             console.error("Error archiving orders:", err);

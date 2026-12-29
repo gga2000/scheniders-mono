@@ -17,13 +17,16 @@ const SHELF_COLUMNS =
  * Every product the shop sells, with how many photos it has. Supplies and
  * catalogue fillers are left out: nobody shoots those. A read of its own, far
  * smaller than the Products page's list, since the walk happens on mobile data.
+ * On a computer it is read again every minute the page is in view: the photos
+ * may be coming in from the phone meanwhile.
  */
-export function usePhotoShelf(enabled: boolean) {
+export function usePhotoShelf(enabled: boolean, alsoOnPhone = false) {
     const { tenantId, clientReady } = useAuth();
     const query = useQuery({
         queryKey: photoShelfKey(tenantId),
         enabled: enabled && clientReady && tenantId !== null,
         staleTime: 60_000,
+        refetchInterval: alsoOnPhone ? 60_000 : false,
         queryFn: async () => {
             const rows = await fetchAllPages((from, to) =>
                 supabase

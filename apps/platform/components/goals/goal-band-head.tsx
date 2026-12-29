@@ -6,7 +6,7 @@ import type { GoalSpan } from "@/lib/goals/goal-top";
 import { PillSwitch } from "./pill-switch";
 
 const BAND_BUTTON =
-    "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[14px] font-semibold hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+    "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 text-[14px] font-semibold hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export interface GoalBandHeadProps {
     /** Left out for people who may not change the goal. */
@@ -23,7 +23,8 @@ export function GoalBandHead({ span, onChange, onRecords, onSpan }: GoalBandHead
     const dir = useTextDir();
     const titles = { day: t("goals.today"), month: t("month.title") };
     return (
-        <div className="flex h-9 items-center gap-3">
+        // Where its column is narrow it runs on over the free sky beside it, and can be pressed there.
+        <div className="relative z-10 flex h-9 items-center gap-3">
             {onSpan
                 ? <PillSwitch options={[{ id: "day", label: titles.day }, { id: "month", label: titles.month }]} value={span} onChange={onSpan} label={t("month.which")} testId="goal-span" />
                 : <p dir={dir} className="text-[15px] font-semibold">{titles[span]}</p>}

@@ -96,13 +96,16 @@ describe("express receipt adds up", () => {
 });
 
 describe("expected arrival row", () => {
-  it("is never in server markup, so a cached page cannot show a stale day", () => {
-    const html = receipt({
-      props: { ...pdp_direct_order.defaultProps, layout: "express", show_arrival_day: true },
-      arrivalHours: 24,
-    });
-    expect(html).not.toContain("data-arrival-day");
-    expect(html).not.toContain("الوصول المتوقع");
+  const row = (arrivalHours: number | null) =>
+    receipt({ props: { ...pdp_direct_order.defaultProps, layout: "express", show_arrival_day: true }, arrivalHours });
+
+  it("keeps its place in server markup without a day: a cached page cannot show a stale one, and the buttons do not move", () => {
+    expect(row(24)).not.toContain("data-arrival-day");
+    expect(row(24)).toContain("الوصول المتوقع");
+  });
+
+  it("is not there without a delivery time", () => {
+    expect(row(null)).not.toContain("الوصول المتوقع");
   });
 });
 

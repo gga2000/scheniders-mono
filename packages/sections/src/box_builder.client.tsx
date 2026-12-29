@@ -291,7 +291,7 @@ export function BoxBuilderClient({
                   type="button"
                   data-box-finish
                   onClick={finish}
-                  className="min-h-11 px-1 text-[13px] font-semibold text-bk-primary underline underline-offset-[3px]"
+                  className="min-h-11 px-1 text-[13px] font-semibold text-bk-primary-text underline underline-offset-[3px]"
                 >
                   {menuString("finish", locale)}
                 </button>

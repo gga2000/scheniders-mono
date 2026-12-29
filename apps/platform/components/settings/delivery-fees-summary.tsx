@@ -13,6 +13,7 @@ import {
 } from "@scheniders/shared";
 import { WidgetLoadError } from "@/components/dashboard/widget-query-state";
 import { SettingsPreviewPane, SettingsWithPreview } from "@/components/settings/settings-preview";
+import { TypedDeliverySwitch } from "@/components/settings/typed-delivery-switch";
 import { useLanguage } from "@/hooks/use-language";
 import { useStoreShipping } from "@/hooks/use-store-shipping";
 import { cn, formatIQD } from "@/lib/utils";
@@ -117,6 +118,9 @@ export function DeliveryFeesSummary() {
                 </p>
             )}
 
+            {/* Only a price the shop set is ever added to an order typed by hand (use-typed-delivery). */}
+            {shipping && fees.some((g) => g.fee > 0) && <TypedDeliverySwitch />}
+
             <SettingsWithPreview
                 preview={
                     <SettingsPreviewPane
@@ -159,7 +163,7 @@ export function DeliveryFeesSummary() {
                                     <td className="p-3 tabular-nums text-foreground">
                                         {g.fee === 0 ? t("settings.fees.free") : formatIQD(g.fee)}
                                     </td>
-                                    <td className="p-3 tabular-nums text-muted-foreground">
+                                    <td className={cn("p-3 tabular-nums text-muted-foreground", g.code === picked && "dark:text-foreground/80")}>
                                         {g.fee === 0 ? "—" : g.freeFrom > 0 ? formatIQD(g.freeFrom) : t("settings.fees.never")}
                                     </td>
                                 </tr>

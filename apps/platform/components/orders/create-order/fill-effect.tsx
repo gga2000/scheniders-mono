@@ -19,7 +19,7 @@ export const FILL_ORDER = [
 export type FillField = (typeof FILL_ORDER)[number];
 
 /** Where a fill came from: the light leaves from that chip, marked [data-fill-origin]. */
-export type FillSource = "voice" | "image";
+export type FillSource = "voice" | "image" | "paste";
 
 /** Each voice or screenshot fill gets a new run number; the light plays once per run. */
 export interface AutoFill {

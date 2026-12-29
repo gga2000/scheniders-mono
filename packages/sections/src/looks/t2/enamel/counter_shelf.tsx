@@ -4,8 +4,7 @@
 // A kitchen seen from the front, drawn to scale: the tall appliances stand
 // on the floor and the small ones on cupboards 90 cm high, every one at its
 // real height beside the others, from the size the merchant entered. A
-// product with no size stands on a cupboard at one common height and shows
-// no measure.
+// product with no size stands on a cupboard as a tile and shows no measure.
 // =====================================================================
 
 import { z } from "zod";
@@ -14,14 +13,18 @@ import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import { shownSize } from "../../../helpers/fit-scale";
 import { formatPriceParts } from "../../../helpers/format";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { WholePhoto } from "../../../helpers/whole-photo";
 import { flow, productHref, showable } from "../kit";
-import { isCutOut, Pic } from "../pic";
+import { isCutOut } from "../pic";
 import { Paint } from "../paint";
 import { ENAMEL_PARTS } from "./css";
+import { cm, Piece, TALL_FROM_CM } from "./piece";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -38,16 +41,17 @@ const defaultProps: Props = {
 };
 
 const CUPBOARD_CM = 88;
-const TALL_FROM_CM = 60;
 /** The height given to a product whose size nobody entered. */
 const PLAIN_CM = 32;
-const cm = (n: number) => `calc(var(--cm) * ${n})`;
+
+/** The size a product is drawn at: its own, or its first size option's. */
+const sizeOf = (p: Product) => shownSize(p, undefined)?.size ?? null;
 
 type Unit = { tall: Product } | { small: Product[] };
 
 /** Tall, cupboard, tall, cupboard… so no two big ones block the view. */
 export function layoutKitchen(products: Product[]): Unit[] {
-  const isTall = (p: Product) => (p.dimensions?.height_cm ?? 0) >= TALL_FROM_CM;
+  const isTall = (p: Product) => (sizeOf(p)?.height_cm ?? 0) >= TALL_FROM_CM;
   const tall = products.filter(isTall);
   const small = products.filter((p) => !isTall(p));
   const per = Math.max(1, Math.min(3, Math.ceil(small.length / Math.max(1, tall.length))));
@@ -66,40 +70,81 @@ function Tag({ product, locale, className }: { product: Product; locale: LocaleC
   return (
     <span className={cn("block text-center", className)}>
       <span className="line-clamp-2 font-bk-body text-[13px] font-semibold leading-[1.5] text-bk-ink lg:text-[16px]">{cardName(product)}</span>
-      <span className="block whitespace-nowrap font-bk-display text-[17px] font-bold leading-[1.6] tabular-nums text-bk-primary lg:text-[23px]">
+      <span className="block whitespace-nowrap font-bk-display text-[17px] font-bold leading-[1.6] tabular-nums text-bk-primary-text lg:text-[23px]">
         <bdi>{price.amount}</bdi> <span className="font-bk-body text-[10.5px] font-medium">{price.currency}</span>
       </span>
     </span>
   );
 }
 
-function Height({ product, locale }: { product: Product; locale: LocaleCode }) {
-  const h = product.dimensions?.height_cm;
-  if (!h) return null;
+function Height({ cm: height, locale }: { cm: number | undefined; locale: LocaleCode }) {
+  if (!height) return null;
   return (
     <span className="mb-2 block text-center font-bk-body text-[12px] font-medium tabular-nums text-bk-ink-soft">
-      <bdi>{h}</bdi> {locale === "en" ? "cm" : "سم"}
+      <bdi>{height}</bdi> {locale === "en" ? "cm" : "سم"}
     </span>
+  );
+}
+
+const LIFT = "mx-auto transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none";
+
+/** On the floor, its price under it once the floor is drawn. */
+function Tall({ product, locale, column }: { product: Product; locale: LocaleCode; column: number }) {
+  const size = sizeOf(product);
+  if (!size) return null;
+  return (
+    <>
+      <StoreLink href={productHref(product)} className="group row-start-1 block" style={{ gridColumn: column }}>
+        <Height cm={size.height_cm} locale={locale} />
+        <Piece src={product.image_url!} width={size.width_cm} height={size.height_cm} sizes="320px" className={LIFT} />
+      </StoreLink>
+      <StoreLink href={productHref(product)} tabIndex={-1} aria-hidden="true" className="row-start-3 grid place-items-start justify-center self-start pt-4" style={{ gridColumn: column }}>
+        {/* As wide as a cupboard whatever the piece is, without pushing the next one away. */}
+        <Tag product={product} locale={locale} className="-mx-8 w-[132px] lg:w-[200px]" />
+      </StoreLink>
+    </>
+  );
+}
+
+function OnCupboard({ product, locale }: { product: Product; locale: LocaleCode }) {
+  const size = sizeOf(product);
+  return (
+    <StoreLink href={productHref(product)} className="group flex min-w-[132px] flex-col justify-end lg:min-w-[200px]">
+      <Height cm={size?.height_cm} locale={locale} />
+      {size || isCutOut(product.image_url) ? (
+        <Piece src={product.image_url!} width={size?.width_cm ?? PLAIN_CM} height={size?.height_cm ?? PLAIN_CM} sizes="220px" className={LIFT} />
+      ) : (
+        // A shop's own photo of a product without a size: a tile as wide as the cupboard.
+        <span className={cn("en-panel block aspect-square w-[132px] lg:w-[200px]", LIFT)}>
+          <WholePhoto src={product.image_url!} alt="" sizes="220px" />
+        </span>
+      )}
+      <span className="block h-2.5 bg-bk-primary lg:h-3.5" aria-hidden="true" />
+      <span className="en-door flex flex-col justify-center px-3" style={{ height: cm(CUPBOARD_CM) }}>
+        <span aria-hidden="true" className="mx-auto mb-3 h-3 w-3 rounded-full bg-bk-primary shadow-[0_2px_3px_rgb(0_0_0/0.3)]" />
+        <Tag product={product} locale={locale} className="mx-auto max-w-[180px]" />
+      </span>
+    </StoreLink>
   );
 }
 
 function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const pool = showable(ctx.products);
-  const chosen = props.product_ids.flatMap((id) => pool.find((p) => p.id === id) ?? []);
-  const products = (chosen.length > 0 ? chosen : pool).slice(0, 12);
+  const chosen = showable(pickedProducts(props.product_ids, ctx));
+  const products = (chosen.length > 0 ? chosen : showable(ctx.products)).slice(0, 12);
   if (products.length < 3) return null;
   const heading = resolveI18n(props.heading_i18n, locale).trim();
   const sub = resolveI18n(props.subheading_i18n, locale).trim();
   // «At their real size» is only said when the sizes are there to show it.
-  const sized = products.filter((p) => p.dimensions?.height_cm).length >= Math.ceil(products.length / 2);
+  const sized = products.filter(sizeOf).length >= Math.ceil(products.length / 2);
+  const units = layoutKitchen(products);
   return (
-    <section className={cn("en-kitchen bg-bk-surface pt-14 lg:pt-24", flow(locale))}>
+    <section className={cn("en-kitchen bg-bk-surface", sized ? "pt-14 lg:pt-24" : "pt-4 lg:pt-6", flow(locale))}>
       <Paint look="enamel" css={ENAMEL_PARTS} />
       {sized && (
         <div className="px-5 text-center">
           {heading && (
-            <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary lg:text-[68px]">
+            <h2 data-i18n-field="heading_i18n" className="text-balance font-bk-display text-[40px] font-bold leading-[1.4] text-bk-primary-text lg:text-[68px]">
               {heading}
             </h2>
           )}
@@ -110,60 +155,21 @@ function CounterShelf({ props, ctx }: { props: Props; ctx: SectionRenderContext 
           )}
         </div>
       )}
-      <div className="mt-8 bg-bk-surface overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:mt-12">
-        <div className="mx-auto w-max min-w-full">
-          <div className="flex items-end justify-center gap-6 px-6 lg:gap-10 lg:px-12">
-            {layoutKitchen(products).map((u) =>
-              "tall" in u ? (
-                <StoreLink key={u.tall.id} href={productHref(u.tall)} className="group block shrink-0">
-                  <Height product={u.tall} locale={locale} />
-                  <span
-                    className="relative mx-auto block transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none"
-                    style={{ height: cm(u.tall.dimensions!.height_cm!), width: cm(u.tall.dimensions!.width_cm) }}
-                  >
-                    <Pic src={u.tall.image_url} alt="" sizes="320px" className="object-bottom" />
-                  </span>
-                </StoreLink>
-              ) : (
-                <div key={u.small[0].id} className="flex shrink-0">
-                  {u.small.map((p) => {
-                    const h = p.dimensions?.height_cm ?? PLAIN_CM;
-                    const w = p.dimensions?.width_cm ?? PLAIN_CM;
-                    // A shop's own photo of a product without a size: a tile as wide as the cupboard.
-                    const tile = !p.dimensions && !isCutOut(p.image_url);
-                    return (
-                      <StoreLink key={p.id} href={productHref(p)} className="group flex w-[132px] flex-col justify-end lg:w-[200px]">
-                        <Height product={p} locale={locale} />
-                        <span
-                          className={cn("relative mx-auto block max-w-full transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none", tile && "aspect-square w-full overflow-hidden")}
-                          style={tile ? undefined : { height: cm(h), width: cm(w) }}
-                        >
-                          <Pic src={p.image_url} alt="" sizes="220px" className="object-bottom" />
-                        </span>
-                        <span className="block h-2.5 bg-bk-primary lg:h-3.5" aria-hidden="true" />
-                        <span className="en-door flex flex-col justify-center px-3" style={{ height: cm(CUPBOARD_CM) }}>
-                          <span aria-hidden="true" className="mx-auto mb-3 h-3 w-3 rounded-full bg-bk-primary shadow-[0_2px_3px_rgb(0_0_0/0.3)]" />
-                          <Tag product={p} locale={locale} />
-                        </span>
-                      </StoreLink>
-                    );
-                  })}
-                </div>
-              ),
-            )}
-          </div>
-          <div className="en-floor h-[66px] w-full border-t-[3px] border-bk-primary lg:h-[88px]" aria-hidden="true" />
-          <div className="flex justify-center gap-6 px-6 pt-4 lg:gap-10 lg:px-12">
-            {layoutKitchen(products).map((u) =>
-              "tall" in u ? (
-                <StoreLink key={u.tall.id} href={productHref(u.tall)} tabIndex={-1} aria-hidden="true" className="grid shrink-0 place-items-start justify-center" style={{ width: cm(u.tall.dimensions!.width_cm) }}>
-                  <Tag product={u.tall} locale={locale} className="w-[132px] lg:w-[200px]" />
-                </StoreLink>
-              ) : (
-                <span key={u.small[0].id} aria-hidden="true" className={cn("shrink-0", ["", "w-[132px] lg:w-[200px]", "w-[264px] lg:w-[400px]", "w-[396px] lg:w-[600px]"][u.small.length])} />
-              ),
-            )}
-          </div>
+      <div className="mt-8 overflow-x-auto overscroll-x-contain bg-bk-surface [scrollbar-width:none] lg:mt-12">
+        {/* A column to a unit, between two that take what is left: the pieces, the floor under all of them, the prices. */}
+        <div className="grid w-max min-w-full items-end gap-x-6 lg:gap-x-10" style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${units.length},auto) minmax(0,1fr)` }}>
+          {units.map((u, i) =>
+            "tall" in u ? (
+              <Tall key={u.tall.id} product={u.tall} locale={locale} column={i + 2} />
+            ) : (
+              <div key={u.small[0].id} className="row-start-1 flex items-end" style={{ gridColumn: i + 2 }}>
+                {u.small.map((p) => (
+                  <OnCupboard key={p.id} product={p} locale={locale} />
+                ))}
+              </div>
+            ),
+          )}
+          <div className="en-floor row-start-2 h-[66px] border-t-[3px] border-bk-primary lg:h-[88px]" style={{ gridColumn: "1 / -1" }} aria-hidden="true" />
         </div>
       </div>
     </section>
@@ -178,10 +184,13 @@ const definition: SectionDefinition<Props> = {
     en: "Your appliances side by side at their real height, from the size on each product.",
     ar: "أجهزتك وحدة يم الثانية بطولها الحقيقي، من قياسات كل منتج.",
   },
+  showsWhen: { en: "Needs 3 products with a photo.", ar: "يحتاج 3 منتجات عليها صور.", at: "products" },
   thumbnail: "/sections/counter_shelf.svg",
   valid_on: ["home"],
   schema,
   defaultProps,
+  drawsSize: true,
+  picks: picksFrom("product_ids"),
   render: CounterShelf,
 };
 

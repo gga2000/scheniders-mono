@@ -36,7 +36,8 @@ export function GuideMoment({
                 animate={{ y: 0, scale: 1 }}
                 transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                    "h-[min(660px,calc(100dvh-32px))] w-full max-w-[1040px] overflow-y-auto rounded-[36px]! text-[#1d1715] shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)] md:overflow-hidden",
+                    // The same colours in dark mode, so what stands on it takes the light ones.
+                    "light h-[min(660px,calc(100dvh-32px))] w-full max-w-[1040px] overflow-y-auto rounded-[36px]! text-[#1d1715] shadow-[0_60px_140px_-40px_rgba(0,0,0,0.95)] md:overflow-hidden",
                     dark ? "bg-[#0b0907]" : "bg-[#fffdf8]",
                 )}
             >

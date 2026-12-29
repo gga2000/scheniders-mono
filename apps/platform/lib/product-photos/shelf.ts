@@ -81,9 +81,15 @@ export function canTakeCode(product: ShelfProduct): boolean {
     return product.barcode === null && !product.hasSizes;
 }
 
+/** Whether a product is one of those searched for. */
+export function shelfMatcher(query: string): (product: ShelfProduct) => boolean {
+    const tokens = searchTokens(query);
+    return ({ searchText }) => tokens.every((token) => searchText.includes(token));
+}
+
 /** The products a search keeps, those without a photo first. The order inside each part stays as given. */
 export function searchShelf(products: readonly ShelfProduct[], query: string): ShelfProduct[] {
-    const tokens = searchTokens(query);
-    const kept = products.filter((p) => tokens.every((token) => p.searchText.includes(token)));
+    const matches = shelfMatcher(query);
+    const kept = products.filter(matches);
     return [...kept.filter((p) => p.photos === 0), ...kept.filter((p) => p.photos > 0)];
 }

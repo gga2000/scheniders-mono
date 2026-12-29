@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Lipstick that writes section preview">
+  <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4203a"/><stop offset="1" stop-color="#b50f26"/></linearGradient></defs>
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="url(#w)"/>
+  <path d="M40 74q12 -34 26 -6t24 2t20 -22t14 24t30 -4t22 -10" fill="none" stroke="#7d0a1c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="rotate(-32 214 120)">
+    <path d="M196 34Q214 20 232 56V92H196Z" fill="#8c1226"/>
+    <rect x="192" y="88" width="44" height="40" rx="3" fill="#f0c46c"/>
+    <rect x="192" y="104" width="44" height="5" rx="0" fill="#c4913c"/>
+    <rect x="186" y="126" width="56" height="110" rx="6" fill="#5c0a18"/>
+  </g>
+  <rect x="40" y="128" width="92" height="14" rx="6" fill="#fff3ee"/>
+  <rect x="40" y="152" width="66" height="24" rx="12" fill="#fff3ee"/>
+</svg>

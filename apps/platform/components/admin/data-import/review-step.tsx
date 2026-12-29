@@ -17,7 +17,7 @@ export function ReviewStep({ data, onBack, onNext, onUpdateRecord }: ReviewStepP
             <div className="flex grid-cols-3 gap-4 mb-6">
                 <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
                     <div>
-                        <p className="text-sm font-medium text-slate-500">Total Records</p>
+                        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Total Records</p>
                         <p className="text-2xl font-black">{data.length}</p>
                     </div>
                 </div>
@@ -100,7 +100,7 @@ export function ReviewStep({ data, onBack, onNext, onUpdateRecord }: ReviewStepP
                         </tbody>
                     </table>
                     {data.length > 100 && (
-                        <div className="p-4 text-center text-sm font-medium text-slate-500 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+                        <div className="p-4 text-center text-sm font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
                             Showing first 100 records in preview. All {data.length} will be exported.
                         </div>
                     )}
@@ -110,7 +110,7 @@ export function ReviewStep({ data, onBack, onNext, onUpdateRecord }: ReviewStepP
             <div className="flex justify-between pt-4">
                 <button
                     onClick={onBack}
-                    className="px-6 py-2 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition"
+                    className="px-6 py-2 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition"
                 >
                     ← Back
                 </button>

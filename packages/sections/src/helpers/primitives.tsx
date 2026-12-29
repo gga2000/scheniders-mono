@@ -505,12 +505,12 @@ export function MaterialIcon({
 /* WhatsApp glyph — used in CTAs across the site */
 export function WhatsAppIcon({
   className,
-  shadow = true,
+  shadow = false,
   style,
 }: {
   className?: string;
-  /** The Candy Bento hard drop shadow. Off inside the token-driven
-   *  `WhatsAppButton`. */
+  /** The hard shadow of the first design, Candy Bento. Under a dark icon it
+   *  fills in the handset, so only the pages of that design ask for it. */
   shadow?: boolean;
   style?: CSSProperties;
 }) {
@@ -1041,7 +1041,7 @@ export function WhatsAppButton({
         backgroundColor: solid
           ? "var(--bk-success, #7cf0bd)"
           : "var(--bk-surface, #ffffff)",
-        color: "var(--bk-ink, #1a1a1a)",
+        color: solid ? "var(--bk-ink-on-success, #1a1a1a)" : "var(--bk-ink, #1a1a1a)",
         border: `var(--bk-border-thickness, 3px) solid ${
           solid ? "var(--bk-success, #7cf0bd)" : "var(--bk-ink, #1a1a1a)"
         }`,
@@ -1052,7 +1052,6 @@ export function WhatsAppButton({
       {...props}
     >
       <WhatsAppIcon
-        shadow={false}
         className="h-5 w-5"
         // Glyph carries the WhatsApp affordance colour on the outline tone.
         {...(solid ? {} : { style: { color: "var(--bk-success, #25d366)" } })}

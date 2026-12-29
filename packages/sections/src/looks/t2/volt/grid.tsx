@@ -10,7 +10,7 @@ import { readingTextClass } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
 import { T2Icon } from "../icons";
-import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { isCutOut, PhotoLink, Pic } from "../pic";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
@@ -109,7 +109,7 @@ const HEAD = "px-2 font-bk-display text-[34px] font-bold leading-[1.25] text-bk-
 export const voltGrid: LookGrid = {
   Card: VoltCard,
   gridClassName: "grid grid-flow-dense grid-cols-2 gap-1.5 lg:grid-cols-4 lg:gap-2",
-  boxClassName: `-mx-2 lg:mx-0 ${WIDE_BOX}`,
+  boxClassName: `volt-box -mx-2 lg:mx-0 ${WIDE_BOX}`,
   moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] rounded-[24px] bg-bk-ink px-6 text-[20px] font-bold text-bk-surface lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-4 mt-6 lg:mb-8 lg:mt-14", flow(locale))}>
@@ -133,11 +133,13 @@ export const voltGrid: LookGrid = {
       <div className={cn("mb-1.5 flex gap-1.5 lg:mb-2 lg:gap-2", flow(locale))}>
         <Paint look="volt" css={VOLT_PARTS} />
         <div className="flex min-h-44 min-w-0 flex-[1.7] flex-col justify-between rounded-[24px] bg-bk-primary p-5 text-bk-on-primary lg:min-h-72 lg:flex-[3] lg:p-9">
-          <bdi className="font-bk-body text-[17px] font-bold tabular-nums lg:text-[26px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
+          <bdi className="self-end font-bk-body text-[17px] font-bold tabular-nums lg:text-[26px]" aria-label={formatCount(count, locale, { other: "{count}" })}>
             {count}
           </bdi>
-          <div>
-            <h1 className="text-balance font-bk-display text-[40px] font-bold leading-[1.2] lg:text-[96px]">{ctx.category?.name}</h1>
+          <div className={TITLE_BOX}>
+            <h1 className="text-balance font-bk-display text-[34px] font-bold leading-[1.2] lg:text-[80px]" style={wholeWords(ctx.category?.name ?? "", "clamp(40px,6.7vw,96px)")}>
+              {ctx.category?.name}
+            </h1>
             {ctx.category?.description && <p className="max-w-prose font-bk-body text-[15px] leading-relaxed">{ctx.category.description}</p>}
           </div>
         </div>

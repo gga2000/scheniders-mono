@@ -765,11 +765,11 @@ export function ImportReviewTable({
                                                             match.order.status === "in_transit" &&
                                                                 "bg-violet-100 text-violet-700",
                                                             match.order.status === "cancelled" &&
-                                                                "bg-gray-100 text-gray-700",
+                                                                "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300",
                                                             match.order.status === "rejected" &&
                                                                 "bg-rose-100 text-rose-700",
                                                             !["delivered", "confirmed", "in_transit", "cancelled", "rejected"].includes(match.order.status) &&
-                                                                "bg-gray-100 text-gray-600"
+                                                                "bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300"
                                                         )}
                                                     >
                                                         {getOrderStatusLabel(match.order.status, language)}

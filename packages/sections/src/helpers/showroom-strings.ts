@@ -8,7 +8,6 @@
 // =====================================================================
 
 import type { LocaleCode } from "@scheniders/shared";
-import { whatsappDigits } from "./whatsapp";
 
 const STRINGS = {
   made_to_order: { ar: "حسب الطلب", en: "Made to order", ku: "بەپێی داواکاری" },
@@ -44,10 +43,4 @@ export function showroomString(
   let out: string = entry[locale] ?? entry.ar;
   for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(String(v));
   return out;
-}
-
-/** A wa.me link to the store with a short question already typed, or null. */
-export function askLink(phone: string | null, message: string): string | null {
-  if (!phone) return null;
-  return `https://wa.me/${whatsappDigits(phone)}?text=${encodeURIComponent(message)}`;
 }

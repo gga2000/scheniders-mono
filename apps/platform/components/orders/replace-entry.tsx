@@ -13,7 +13,7 @@ import { orderKeys } from "@/hooks/use-orders-query";
 import { refundSheetKeys, useRefundSheetData } from "@/hooks/use-refund-sheet-data";
 import { toast } from "@/hooks/use-toast";
 import { getBaseOrderId } from "@/lib/utils";
-import type { ExchangeDetails } from "@scheniders/shared/order-page";
+import type { ExchangeDetails } from "@scheniders/shared/order-page-schemas";
 import { AFTER_SALE_BLOCK_TEXT } from "./swap-money";
 import { ReplaceSheet, type ReplacementRequest, type ReplacementStart } from "./replace-sheet";
 import { freshAccessToken } from "@/lib/authed-fetch";

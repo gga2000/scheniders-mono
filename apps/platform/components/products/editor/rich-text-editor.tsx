@@ -262,7 +262,7 @@ function ToolbarButton({
             aria-label={title}
             aria-pressed={active ?? undefined}
             className={cn(
-                "p-1.5 rounded-lg transition-colors",
+                "p-1.5 rounded-lg transition-colors max-md:grid max-md:h-11 max-md:w-11 max-md:place-items-center max-md:[&_svg]:h-5 max-md:[&_svg]:w-5",
                 active
                     ? "bg-[var(--pastel-yellow)] text-amber-900"
                     : "text-muted hover:text-foreground hover:bg-[var(--background)]"
@@ -274,5 +274,5 @@ function ToolbarButton({
 }
 
 function ToolbarDivider() {
-    return <div className="w-px h-5 bg-[var(--card-border)] mx-1" />;
+    return <div className="w-px h-5 bg-[var(--card-border)] mx-1 max-md:hidden" />;
 }

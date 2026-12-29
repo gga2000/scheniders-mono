@@ -132,8 +132,8 @@ export function useAddonQuote(kind: AddonKind | null, quantity: number | null) {
     });
 }
 
-/** Everything a plan or add-on change touches on screen. */
-function useRefreshBilling() {
+/** Everything a plan, add-on or renewal change touches on screen. */
+export function useRefreshBilling() {
     const qc = useQueryClient();
     const { tenantId } = useAuth();
     return () => {

@@ -24,7 +24,7 @@ export default function DataImportPage() {
     } = importer;
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-[#0a0f1c] pb-24">
+        <div className="min-h-screen bg-slate-50 dark:bg-[var(--background)] pb-24">
             {/* Header */}
             <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 shadow-sm">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -34,7 +34,7 @@ export default function DataImportPage() {
                         </div>
                         <div>
                             <h1 className="font-bold text-lg leading-tight">Data Cleanup & Export Tool</h1>
-                            <p className="text-xs text-slate-500 font-medium">Safe Offline Processing</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Safe Offline Processing</p>
                         </div>
                     </div>
                 </div>

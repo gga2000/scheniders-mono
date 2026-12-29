@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatTook, guideStage, guideStageLabel, stepTimes, type GuideStageInput } from "./debug";
 
-const welcomed = { welcomed: true, logoLater: false, foundationDoneAt: null, doneSeenAt: null };
+const welcomed = { welcomed: true, logoLater: false, lookPicked: true, foundationDoneAt: null, doneSeenAt: null };
 const base: GuideStageInput = {
     signedIn: true,
     isAdmin: true,
@@ -21,6 +21,20 @@ describe("guide checking panel: where the shop stands", () => {
         expect(guideStage({ ...base, status: { shop: true, product: true, open: true } }).kind).toBe("saving");
         expect(guideStage({ ...base, progress: { ...welcomed, foundationDoneAt: "2026-12-16T05:00:00Z" } }).kind).toBe("done_card");
         expect(guideStage({ ...base, progress: { ...welcomed, foundationDoneAt: "x", doneSeenAt: "y" } }).kind).toBe("after_basics");
+    });
+
+    it("shows the look card right after the logo, until a look is picked or kept, and never once the shop is open", () => {
+        const fresh = { ...base, progress: { ...welcomed, lookPicked: false } };
+        expect(guideStage({ ...fresh, status: { shop: false, product: false, open: false } })).toEqual({ kind: "step", step: "shop", index: 1 });
+        expect(guideStage({ ...fresh, status: { shop: true, product: false, open: false } }).kind).toBe("look_card");
+        expect(guideStage({ ...fresh, progress: { ...welcomed, lookPicked: false, logoLater: true }, status: { shop: false, product: true, open: false } })).toEqual({
+            kind: "step",
+            step: "shop",
+            index: 1,
+        });
+        expect(guideStage({ ...fresh, status: { shop: true, product: true, open: false } }).kind).toBe("look_card");
+        expect(guideStage({ ...fresh, status: { shop: true, product: true, open: true } }).kind).toBe("saving");
+        expect(guideStageLabel({ kind: "look_card" })).toBe("The look card right after the logo: three looks for the trade");
     });
 
     it("says when the guide is not shown here, and why", () => {

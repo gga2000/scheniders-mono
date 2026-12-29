@@ -1,8 +1,12 @@
 "use client";
 
-import { TrendingDown, Plus, Trash2 } from "lucide-react";
+import { useId } from "react";
+import { Plus, Trash2, TrendingDown } from "lucide-react";
+import { OFFER_PRICE_STEP_IQD } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
-import { formatCount } from "@/lib/utils";
+import { cn, formatCount } from "@/lib/utils";
+import { fieldBox, invalidBox } from "./editor-card";
+import { IqdInput } from "./iqd-input";
 
 export interface TieredPriceFormData {
     min_quantity: number;
@@ -28,232 +32,118 @@ function detectOverlaps(tiers: TieredPriceFormData[]): boolean {
     return false;
 }
 
-function computeDiscount(tierPrice: number, basePrice: number): string {
-    if (basePrice <= 0 || tierPrice >= basePrice) return "\u2014";
-    const pct = Math.round(((basePrice - tierPrice) / basePrice) * 100);
-    return `-${pct}%`;
+/** A first idea for the next price: a share of `price`, down to an amount that can be paid in notes. */
+function cheaper(price: number, share: number): number {
+    return Math.floor((price * share) / OFFER_PRICE_STEP_IQD) * OFFER_PRICE_STEP_IQD || Math.round(price * share);
 }
 
-export function TieredPricingSection({
-    tiers,
-    onChange,
-    basePrice,
-}: TieredPricingSectionProps) {
+const percentOff = (price: number, basePrice: number) => (basePrice > 0 && price > 0 && price < basePrice ? Math.round(((basePrice - price) / basePrice) * 100) : 0);
+
+const INPUT = "w-full min-w-0 bg-transparent text-left text-[15px] tabular-nums text-foreground placeholder:text-[13px] placeholder:text-muted-foreground focus:outline-none";
+
+interface AmountProps {
+    label: string;
+    value: number;
+    onChange: (value: number) => void;
+    invalid?: boolean;
+    placeholder?: string;
+}
+
+function Amount({ label, value, onChange, invalid = false, placeholder }: AmountProps) {
+    const id = useId();
+    return (
+        <div className="min-w-0 flex-1">
+            <label htmlFor={id} className="mb-1.5 block text-[13px] text-muted">
+                {label}
+            </label>
+            <div className={cn(fieldBox, invalid && invalidBox, "h-11 px-3")}>
+                <IqdInput id={id} value={value} onChange={onChange} placeholder={placeholder} aria-invalid={invalid} className={INPUT} />
+            </div>
+        </div>
+    );
+}
+
+/**
+ * «سعر حسب الكمية»: a lower price a piece for whoever takes more. It stands in
+ * the page's narrow column, so each price is a small sheet of its own: the
+ * quantities on one line, the price under them. An empty «أكبر كمية» is no limit.
+ */
+export function TieredPricingSection({ tiers, onChange, basePrice }: TieredPricingSectionProps) {
     const { t } = useLanguage();
     const hasOverlap = detectOverlaps(tiers);
 
-    const handleAddTier = () => {
-        if (tiers.length === 0) {
-            // A break starts at 2: a 1-or-more tier would replace the price.
-            onChange([{ min_quantity: 2, max_quantity: null, price: Math.round(basePrice * 0.95) }]);
-            return;
-        }
-        const last = tiers[tiers.length - 1];
-        const newMin =
-            last.max_quantity !== null
-                ? last.max_quantity + 1
-                : last.min_quantity + 10;
-        const newPrice = Math.round(last.price * 0.9);
-        onChange([
-            ...tiers,
-            { min_quantity: newMin, max_quantity: null, price: newPrice },
-        ]);
+    const add = () => {
+        const last = tiers.at(-1);
+        // A break starts at 2: a 1-or-more tier would replace the price.
+        if (!last) onChange([{ min_quantity: 2, max_quantity: null, price: cheaper(basePrice, 0.95) }]);
+        else onChange([...tiers, { min_quantity: last.max_quantity !== null ? last.max_quantity + 1 : last.min_quantity + 10, max_quantity: null, price: cheaper(last.price, 0.9) }]);
     };
+    const update = (index: number, change: Partial<TieredPriceFormData>) => onChange(tiers.map((tier, i) => (i === index ? { ...tier, ...change } : tier)));
 
-    const handleUpdate = (
-        index: number,
-        field: keyof TieredPriceFormData,
-        value: number | null
-    ) => {
-        const updated = tiers.map((tier, i) => {
-            if (i !== index) return tier;
-            return { ...tier, [field]: value };
-        });
-        onChange(updated);
-    };
-
-    const handleDelete = (index: number) => {
-        onChange(tiers.filter((_, i) => i !== index));
-    };
-
-    const handleNoLimitToggle = (index: number, checked: boolean) => {
-        const tier = tiers[index];
-        if (checked) {
-            handleUpdate(index, "max_quantity", null);
-        } else {
-            handleUpdate(index, "max_quantity", tier.min_quantity + 9);
-        }
-    };
-
-    const bestPrice =
-        tiers.length > 0
-            ? Math.min(...tiers.map((t) => t.price))
-            : null;
-    const bestDiscount =
-        bestPrice !== null && basePrice > 0 && bestPrice < basePrice
-            ? Math.round(((basePrice - bestPrice) / basePrice) * 100)
-            : null;
+    const bestPrice = tiers.length > 0 ? Math.min(...tiers.map((tier) => tier.price)) : null;
+    const bestOff = bestPrice === null ? 0 : percentOff(bestPrice, basePrice);
 
     return (
-        <div className="space-y-5">
-            {/* Header */}
-            <div className="flex items-center justify-end">
-                <button
-                    type="button"
-                    onClick={handleAddTier}
-                    className="h-9 px-4 flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-50"
-                >
-                    <Plus className="w-4 h-4" />
-                    {t("products.ed.tier.add")}
-                </button>
-            </div>
-
-            {/* Empty state */}
-            {tiers.length === 0 && (
-                <div className="border-2 border-dashed border-[var(--card-border)] rounded-xl p-8 flex flex-col items-center justify-center text-center gap-3">
+        <div className="space-y-4">
+            {tiers.length === 0 ? (
+                <div className="border-2 border-dashed border-[var(--card-border)] rounded-xl p-6 flex flex-col items-center justify-center text-center gap-3">
                     <TrendingDown className="w-8 h-8 text-muted" />
-                    <p className="text-sm text-muted">
-                        {t("products.ed.tier.empty")}
-                    </p>
+                    <p className="text-sm text-muted">{t("products.ed.tier.empty")}</p>
                 </div>
-            )}
-
-            {/* Tier table */}
-            {tiers.length > 0 && (
-                <div className="space-y-3">
-                    {/* Table header */}
-                    <div className="grid grid-cols-[6rem_10rem_8rem_5rem_2.5rem] gap-3 items-center">
-                        <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                            {t("products.ed.tier.minQty")}
-                        </span>
-                        <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                            {t("products.ed.tier.maxQty")}
-                        </span>
-                        <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                            {t("products.ed.tier.price")}
-                        </span>
-                        <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                            {t("products.ed.tier.discount")}
-                        </span>
-                        <span />
-                    </div>
-
-                    {/* Tier rows */}
-                    {tiers.map((tier, index) => (
-                        <div
-                            key={index}
-                            className="grid grid-cols-[6rem_10rem_8rem_5rem_2.5rem] gap-3 items-center"
-                        >
-                            {/* Min Qty */}
-                            <input
-                                type="number"
-                                value={tier.min_quantity}
-                                onChange={(e) =>
-                                    handleUpdate(
-                                        index,
-                                        "min_quantity",
-                                        parseInt(e.target.value, 10) || 0
-                                    )
-                                }
-                                min={0}
-                                className="w-24 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground"
-                            />
-
-                            {/* Max Qty + No Limit toggle */}
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    value={
-                                        tier.max_quantity !== null
-                                            ? tier.max_quantity
-                                            : ""
-                                    }
-                                    onChange={(e) =>
-                                        handleUpdate(
-                                            index,
-                                            "max_quantity",
-                                            parseInt(e.target.value, 10) || 0
-                                        )
-                                    }
-                                    placeholder="\u221e"
-                                    min={0}
-                                    disabled={tier.max_quantity === null}
-                                    className="w-20 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                                />
-                                <label className="flex items-center gap-1 cursor-pointer select-none">
-                                    <input
-                                        type="checkbox"
-                                        checked={tier.max_quantity === null}
-                                        onChange={(e) =>
-                                            handleNoLimitToggle(
-                                                index,
-                                                e.target.checked
-                                            )
-                                        }
-                                        className="w-3.5 h-3.5 accent-teal-600"
+            ) : (
+                <ul className="space-y-3">
+                    {tiers.map((tier, index) => {
+                        const off = percentOff(tier.price, basePrice);
+                        return (
+                            <li key={index} className="space-y-3 rounded-xl bg-[var(--background)] p-3">
+                                <div className="flex gap-3">
+                                    <Amount label={t("products.ed.tier.minQty")} value={tier.min_quantity} onChange={(n) => update(index, { min_quantity: n })} />
+                                    <Amount
+                                        label={t("products.ed.tier.maxQty")}
+                                        value={tier.max_quantity ?? 0}
+                                        onChange={(n) => update(index, { max_quantity: n || null })}
+                                        invalid={tier.max_quantity !== null && tier.max_quantity < tier.min_quantity}
+                                        placeholder={t("products.ed.tier.noLimit")}
                                     />
-                                    <span className="text-xs text-muted whitespace-nowrap">
-                                        {t("products.ed.tier.noLimit")}
+                                </div>
+                                <div className="flex items-end gap-2">
+                                    <Amount label={t("products.ed.tier.price")} value={tier.price} onChange={(price) => update(index, { price })} />
+                                    <span className="flex h-11 items-center gap-1">
+                                        {off > 0 && <span className="rounded-full bg-[var(--pastel-green)] px-2 py-0.5 text-xs font-medium tabular-nums text-green-800">{`-${off}%`}</span>}
+                                        <button
+                                            type="button"
+                                            onClick={() => onChange(tiers.filter((_, i) => i !== index))}
+                                            aria-label={t("products.ed.tier.remove")}
+                                            title={t("products.ed.tier.remove")}
+                                            className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-500 transition-colors hover:bg-rose-50 dark:hover:bg-rose-500/15"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
                                     </span>
-                                </label>
-                            </div>
-
-                            {/* Price */}
-                            <input
-                                type="number"
-                                value={tier.price}
-                                onChange={(e) =>
-                                    handleUpdate(
-                                        index,
-                                        "price",
-                                        parseFloat(e.target.value) || 0
-                                    )
-                                }
-                                min={0}
-                                className="w-32 px-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-lg text-sm text-foreground"
-                            />
-
-                            {/* Discount badge */}
-                            <span
-                                className={`px-2 py-0.5 rounded-full text-xs font-medium text-center ${
-                                    tier.price < basePrice
-                                        ? "bg-[var(--pastel-green)] text-green-800"
-                                        : "text-muted"
-                                }`}
-                            >
-                                {computeDiscount(tier.price, basePrice)}
-                            </span>
-
-                            {/* Delete button */}
-                            <button
-                                type="button"
-                                onClick={() => handleDelete(index)}
-                                className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors dark:hover:bg-rose-500/15"
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </button>
-                        </div>
-                    ))}
-                </div>
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
             )}
 
-            {/* Overlap warning */}
-            {hasOverlap && (
-                <p className="text-sm text-rose-600 font-medium dark:text-rose-300">
-                    {t("products.ed.tier.overlap")}
-                </p>
-            )}
+            <button
+                type="button"
+                onClick={add}
+                className="h-9 px-4 flex items-center gap-2 rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] text-sm font-medium text-foreground hover:border-[var(--foreground-muted)] transition-colors disabled:opacity-50"
+            >
+                <Plus className="w-4 h-4" />
+                {t("products.ed.tier.add")}
+            </button>
 
-            {/* Pricing summary */}
-            {tiers.length > 0 && (
-                <p className="text-sm text-muted">
+            {hasOverlap && <p className="text-sm text-rose-600 font-medium dark:text-rose-300">{t("products.ed.tier.overlap")}</p>}
+
+            {bestPrice !== null && (
+                <p dir="auto" className="text-left text-sm text-muted">
                     {t("products.ed.tier.base", { price: formatCount(basePrice) })}
-                    {bestPrice !== null && (
-                        <>
-                            {" \u00b7 "}{t("products.ed.tier.best", { price: formatCount(bestPrice) })}
-                            {bestDiscount !== null && ` (${t("products.ed.tier.off", { pct: String(bestDiscount) })})`}
-                        </>
-                    )}
+                    {" · "}
+                    {t("products.ed.tier.best", { price: formatCount(bestPrice) })}
+                    {bestOff > 0 && ` (${t("products.ed.tier.off", { pct: String(bestOff) })})`}
                 </p>
             )}
         </div>

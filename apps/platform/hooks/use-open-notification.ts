@@ -15,10 +15,12 @@ import { orderRepository } from "@/lib/repositories/order-repository";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/components/providers/language-provider";
 import { billingNotificationPath } from "@/lib/billing/lock-routes";
+import { PHOTOS_READY, READY_PHOTOS_PATH } from "@/lib/product-photos/links";
 import { CUSTOM_WHATSAPP_SETTINGS_PATH } from "@/hooks/use-custom-whatsapp-templates";
 
 /** The page a line that is not about one order opens, or null when it is about an order (or nothing). */
 export function notificationPath(n: Pick<FeedNotification, "type" | "entity_type" | "entity_id" | "payload">): string | null {
+    if (n.type === PHOTOS_READY) return READY_PHOTOS_PATH;
     // Prime answered a ticket: open that ticket's chat on the Prime page.
     if (n.type === "prime.ticket_reply") {
         const ticket = typeof n.payload.ticket === "number" ? n.payload.ticket : null;
@@ -53,40 +55,43 @@ export function useOpenNotification(markAsRead: (id: string) => void) {
     const pathname = usePathname();
     const [openingId, setOpeningId] = useState<string | null>(null);
 
+    /** Says whether the line led somewhere, so what it was tapped in can step aside. */
     const open = useCallback(
-        async (n: Pick<FeedNotification, "id" | "type" | "category" | "entity_type" | "entity_id" | "payload" | "is_read">) => {
+        async (n: Pick<FeedNotification, "id" | "type" | "category" | "entity_type" | "entity_id" | "payload" | "is_read">): Promise<boolean> => {
             if (!n.is_read) markAsRead(n.id);
-            if (openingId) return;
+            if (openingId) return false;
 
             if (n.category === "chat") {
                 if (n.entity_id) openChat(n.entity_id);
-                return;
+                return n.entity_id !== null;
             }
 
             // Our support team answered or closed the merchant's chat: open it.
             if (n.category === "support") {
                 openSupport();
-                return;
+                return true;
             }
 
             const path = notificationPath(n);
             if (path) {
                 router.push(path);
-                return;
+                return true;
             }
 
-            if (n.entity_type !== "order" || !n.entity_id) return;
+            if (n.entity_type !== "order" || !n.entity_id) return false;
             setOpeningId(n.id);
             try {
                 const order = await orderRepository.findById(n.entity_id);
                 if (!order) {
                     toast.error(t("notifications.orderGone", "That order no longer exists"));
-                    return;
+                    return false;
                 }
                 openOrderDetails(order);
                 if (pathname !== "/orders") router.push("/orders");
+                return true;
             } catch {
                 toast.error(t("notifications.orderOpenFailed", "Couldn't open that order"));
+                return false;
             } finally {
                 setOpeningId(null);
             }

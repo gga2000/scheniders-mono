@@ -33,6 +33,7 @@ export interface OrderFacts {
     customer_name?: string | null;
     city?: string | null;
     price?: number | null;
+    delivery_fee?: number | null;
     items?: unknown[] | null;
 }
 
@@ -127,6 +128,8 @@ const COPY = {
         mentionedBody: "افتح المحادثة",
         supportReply: "رد عليك دعم Fermi",
         supportReplyBody: "افتح المحادثة حتى تقرأ الرد",
+        photosReady: "صورك جاهزة",
+        photosReadyBody: (r: string, n: number) => r ? `صور ${r} جاهزة، شوفها واختار` : `صور ${n === 2 ? "منتجين" : n <= 10 ? `${n} منتجات` : `${n} منتج`} جاهزة، شوفها واختار`,
         joined: "واحد جديد دخل للمتجر",
         joinedBody: (r: string) => r ? `${r} صار وياكم بالفريق` : "عضو جديد صار وياكم بالفريق",
         roleChanged: "تغيّرت صلاحية بالفريق",
@@ -213,6 +216,8 @@ const COPY = {
         mentionedBody: "Open the chat",
         supportReply: "Fermi support replied",
         supportReplyBody: "Open the chat to read the reply",
+        photosReady: "Your photos are ready",
+        photosReadyBody: (r: string, n: number) => r ? `Photos of ${r} are ready to choose from` : `Photos of ${n} products are ready to choose from`,
         joined: "Someone joined your shop",
         joinedBody: (r: string) => r ? `${r} joined the team` : "A new teammate joined the team",
         roleChanged: "A teammate's access changed",
@@ -230,6 +235,17 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 /** Whole dinars with commas, as the app shows them. */
 export const iqd = (n: number, locale: Locale) =>
     `${Math.round(n).toLocaleString("en-US")} ${COPY[locale].iqd}`;
+
+/**
+ * What the customer pays, as the order's card says: `price` is the items after
+ * the discount, delivery comes on top. Blank for money going back (a refund)
+ * and for an order that costs nothing.
+ */
+export function orderAmount(order: Pick<OrderFacts, "price" | "delivery_fee"> | null, locale: Locale): string {
+    const items = num(order?.price);
+    const total = items + num(order?.delivery_fee);
+    return items >= 0 && total > 0 ? iqd(total, locale) : "";
+}
 
 /** "Envoy ×2 و1 غيره": the first product and how many more. */
 function productLine(items: unknown[] | null | undefined, locale: Locale): string {
@@ -260,7 +276,7 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
     const orderUrl = n.entity_id ? `/orders?order=${encodeURIComponent(n.entity_id)}` : "/orders";
 
     const who = str(order?.customer_name) || str(p.customer) || t.customer;
-    const amount = order && typeof order.price === "number" && order.price > 0 ? iqd(order.price, locale) : "";
+    const amount = orderAmount(order, locale);
     const place = str(order?.city);
     const product = productLine(order?.items, locale);
 
@@ -367,6 +383,9 @@ export function compose(n: DispatchPayload, locale: Locale = "ar", order: OrderF
                 url: "/?support=open",
                 actions: [{ action: "open", title: t.reply }],
             };
+        // Professional photos a merchant asked for (public.tell_photos_ready).
+        case "product.photos_ready":
+            return { title: t.photosReady, body: t.photosReadyBody(ref, num(p.products)), url: "/products/photos?step=ready", actions: open };
         // A member with no name has none in the row (20261129205304).
         case "team.member_joined":
             return { title: t.joined, body: t.joinedBody(ref), url: "/team", actions: open };

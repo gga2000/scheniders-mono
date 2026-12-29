@@ -10,7 +10,7 @@ import { ReceiptZoom } from "@/components/payments/receipt-zoom";
 import { useT } from "@/lib/console-lang";
 
 const BOX = "min-h-0 w-full flex-1 rounded-xl border border-[var(--card-border)] bg-foreground/[0.04]";
-const BUTTON = "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold";
+const BUTTON = "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold";
 
 type ReceiptFileRow = Pick<TopupQueueItem, "receipt_url" | "receipt_kind" | "business_name">;
 

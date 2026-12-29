@@ -75,8 +75,13 @@ ${BARE(line)}`;
 
 const HIDE = "position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)";
 
-/** The box for a promo code, drawn as one field of the form is. */
-const CODE = `${on("sum")}>div:has(>label)`;
+/** The shopper's code: typed in one field, drawn as the form's are. A code
+ *  that works lies on the same spot as a paper ticket. */
+const CODE = `${on("sum")} [data-code-box]`;
+/** The card that makes a cart a basket the family fills together. */
+const TOGETHER = `${on("sum")}>[data-together]`;
+/** The cart of somebody who is in one. */
+const PART = `${on("group")} [data-group-part]`;
 
 /** The page's money: the rows, the total, the promo code. */
 const MONEY = `
@@ -90,15 +95,28 @@ ${on("sum", "order")} [data-delivery-note]{margin:0;padding:0 0 .25rem;font-size
 ${on("sum")}>[data-receipt-soft]{padding:1rem 1rem .75rem}
 ${on("sum")}>[data-receipt-soft]>:last-child{${HIDE}}
 ${on("sum", "order")}[data-waiting] bdi{visibility:hidden}
-${CODE}{margin:0 var(--pad) 1rem;border-radius:var(--t1-r,0);background:var(--o-field)}
-${CODE}>label{margin:0;padding:.5rem .75rem 0;color:inherit;font-size:.875rem;font-weight:500;line-height:1.5}
-${CODE}>div{margin:0;gap:0}
-${CODE} input{min-height:2.75rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;box-shadow:none}
+${CODE}{padding:0 0 .75rem}
+${CODE}>div:first-child :is(label,p){color:inherit;font-size:.9375rem;font-weight:600;line-height:1.5}
+${CODE}>div:first-child [role=alert]{color:var(--bk-danger)}
+${CODE}>div:first-child button{color:inherit;font-size:.9375rem;font-weight:500;text-decoration:underline;text-underline-offset:.35em}
+${CODE} div:has(>input){padding:0;border:0;border-radius:var(--t1-r,0);background:var(--o-field);box-shadow:none}
+${CODE} div:has(>input:focus-visible){outline:3px solid var(--bk-ink);outline-offset:-3px}
+${CODE} div:has(>input[aria-invalid=true]){box-shadow:inset 0 -3px 0 var(--bk-danger)}
+${CODE} input{padding:0 .75rem;color:inherit;font-size:1.125rem;font-weight:700}
 ${CODE} input::placeholder{color:color-mix(in srgb,currentColor 70%,transparent);font-weight:500}
-${CODE} input:focus-visible{outline:none;box-shadow:none}
-${CODE}:has(input:focus-visible){outline:3px solid var(--bk-ink);outline-offset:-3px}
-${CODE} button{min-height:2.75rem;padding:0 .75rem .5rem;border:0;background:none;color:inherit;font-size:1rem;font-weight:700;text-decoration:underline;text-underline-offset:.35em}
-${CODE}>p{margin:0;padding:0 .75rem .625rem;font-size:.9375rem;line-height:1.5}
+${CODE} input+button{min-width:0;padding:0 1rem;border-radius:0;background:none;color:inherit;font-size:1rem;text-decoration:underline;text-underline-offset:.35em}
+${TOGETHER}{margin:0;padding:.5rem var(--pad) 1.5rem}
+:is(${TOGETHER},${PART})>div{padding:0;border-radius:0;background:none;color:inherit}
+:is(${TOGETHER},${PART}) h2{font-size:1.25rem;font-weight:800;line-height:1.45}
+:is(${TOGETHER},${PART}) p{color:inherit;font-size:.9375rem;line-height:1.6}
+:is(${TOGETHER},${PART}) p[role=alert]{color:var(--bk-danger)}
+${TOGETHER} [type=submit]{border:0;border-radius:var(--t1-r,0);background:var(--o-field)}
+${TOGETHER} label{border:0;border-radius:var(--t1-r,0);background:var(--o-field);box-shadow:none}
+${TOGETHER} label:focus-within{outline:3px solid var(--bk-ink);outline-offset:-3px}
+${TOGETHER} label>span{color:inherit;font-size:.875rem;font-weight:500}
+${TOGETHER} label>input{color:inherit;font-size:1.125rem;font-weight:700}
+${PART}{padding:1.25rem var(--pad) 1.5rem}
+${PART} a{min-height:var(--bar);border-radius:var(--t1-r,0);background:var(--t1-go);color:var(--t1-on-go);font-size:1.1875rem;font-weight:800}
 `;
 
 /** The square beside it: the shop's WhatsApp, or its phone. */
@@ -176,8 +194,10 @@ ${on("sum")}>div:last-child{view-transition-name:o-bar}
 const FORMS = on("form", "track");
 /** One field of the form: its words over it, its complaint under it, all on
  *  one ground. The phone number's complaint stands outside its label. */
-const TELL = `${on("form")} form>div:not(.grid):has(>label.block)`;
+const TELL = `${on("form")} form>div:has(>label.block)`;
 const FIELD = `${FORMS} form :is(label.block,[data-testid=referral-field])`;
+/** What the address was understood as, in the field's own box. */
+const PLACE = `${on("form")} [data-address]`;
 /** The points a shopper can spend. */
 const POINTS = `${on("form")} form>div:has(>div>input[type=number])`;
 /** What the shop still owes the shopper, taken off this order. */
@@ -195,12 +215,12 @@ ${on("form")} form>*{grid-column:1/-1;margin:.5rem 0 0!important}
 ${FIELD},${TELL},${POINTS}{position:relative;display:block;padding:0;border:0;border-radius:var(--t1-r,0);background:var(--o-field);box-shadow:none}
 ${FIELD}>:is(span,label):first-child{margin:0;padding:.5rem .75rem 0;color:inherit;font-size:.875rem;font-weight:500;line-height:1.5}
 ${FIELD}>span:first-child>span{color:inherit}
-${FORMS} form :is(input,select,textarea){min-height:2.5rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
+${FORMS} form :is(input,textarea){min-height:2.5rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
 ${FORMS} form :is(input,textarea)::placeholder{color:color-mix(in srgb,currentColor 70%,transparent);font-weight:500}
 ${on("form")} [name=referral_code]:placeholder-shown{direction:inherit}
 ${FORMS} form textarea{display:block;min-height:4.25rem;resize:none;field-sizing:content}
 ${FIELD}:focus-within{outline:3px solid var(--bk-ink);outline-offset:-3px}
-${FORMS} form :is(input,select,textarea):focus-visible{outline:none;box-shadow:none}
+${FORMS} form :is(input,textarea):focus-visible{outline:none;box-shadow:none}
 ${FIELD}:has([aria-invalid=true]),${TELL}:has([aria-invalid=true]){box-shadow:inset 0 -3px 0 var(--bk-danger)}
 ${TELL}>label.block{background:none;box-shadow:none}
 ${FORMS} form :is(label,div)>[role=alert]{margin:0;padding:0 .75rem .625rem;font-size:.875rem;font-weight:700;line-height:1.5}
@@ -209,11 +229,16 @@ ${FIELD}>[role=status]:not([data-referral-state=invalid]){color:inherit}
 ${on("form")} form label>div.flex{border:0;border-radius:0;background:none;direction:ltr;box-shadow:none}
 ${on("form")} form label>div.flex>span{padding:0 0 .5rem .75rem;background:none;font-size:1.125rem;font-weight:700;line-height:1.6;align-items:center}
 ${on("form")} form label>div.flex>input{padding-inline:.625rem .75rem}
-${on("form")} form>div.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
-${on("form")} form>div.grid>:not(label){grid-column:1/-1;order:1}
-${on("form")} form>div.grid>label:first-child::after{content:"";position:absolute;inset-inline-end:.875rem;top:2.5rem;width:.5rem;height:.5rem;border:solid;border-width:0 2px 2px 0;rotate:45deg;pointer-events:none}
-${on("form")} form select{appearance:none;padding-inline-end:1.75rem;text-overflow:ellipsis}
-${on("form")} form select:has(option:disabled:checked){font-weight:500;color:color-mix(in srgb,currentColor 82%,transparent)}
+${PLACE}{margin:0}
+${PLACE}>div{padding:0 .75rem .875rem;border-radius:0;background:none;color:inherit}
+${PLACE} p:not([role=alert]){color:inherit;line-height:1.5}
+${PLACE} .text-xl{font-size:1.375rem;font-weight:800}
+${PLACE} .underline{text-underline-offset:.35em}
+${PLACE} .border-t{margin-top:.625rem;padding:0;border:0}
+${PLACE} .border-t>p{font-size:1rem}
+${PLACE} :is(.rounded-bk-pill,.rounded-bk-input){border:0;border-radius:var(--t1-r,0);background:var(--o-chip,var(--bk-surface-alt));color:inherit;font-size:1rem}
+${PLACE} button.rounded-bk-pill:active{background:var(--bk-ink);color:var(--bk-surface)}
+${on("form")} [data-address-box] [data-road-notice]{margin:0 .75rem .875rem;padding:0;border:0;border-radius:0;background:none;color:inherit}
 ${on("form")} [data-checkout-delivery-when]>span{display:block;margin:.5rem 0 .375rem;color:inherit;font-size:1rem;font-weight:700;line-height:1.5}
 ${on("form")} [data-delivery-chips]{gap:.5rem;margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad);scroll-padding-inline:var(--pad)}
 ${on("form")} [data-delivery-chip]{padding:.625rem .875rem;border-radius:var(--t1-r,0);background:var(--o-field);scale:none}
@@ -246,7 +271,7 @@ ${on("form")} form>:is([role=alert],p[role=status]:not([data-sorry-credit]),p:no
 ${ORDER}{order:4;grid-area:-2/1;position:sticky;bottom:0;z-index:20;margin:0!important;margin-inline:calc(var(--pad) * -1) min(0px,calc(var(--side) - var(--pad)))!important}
 ${ORDER}:last-child{margin-inline-end:calc(var(--pad) * -1)!important}
 ${on("form")} form>[data-soft-whatsapp]{order:4;grid-area:-2/2;justify-self:end;position:sticky;bottom:0;z-index:20;margin:0!important;margin-inline-end:calc(var(--pad) * -1)!important}
-${on("form")} form :is(input,select,textarea){scroll-margin-block:7rem}
+${on("form")} form :is(input,textarea){scroll-margin-block:7rem}
 `;
 
 /** A few of the shop's pieces beside an empty cart, in the look's cards. */
@@ -570,7 +595,7 @@ const COMPUTER = `
 :is(${page("cart")},${page("form")}){display:block}
 :is(${page("cart")},${page("form")})>main{--h:calc(100svh - var(--t1-promo,0px) - var(--o-top));display:grid;grid-template-columns:var(--o-panel-w) minmax(0,1fr);align-items:start}
 :is(${page("cart")},${page("form")})>main>div{grid-column:1/-1;min-width:0}
-${sameRow("cart", "sum")}${sameRow("form", "order")}
+${sameRow("cart", "sum")}${sameRow("cart", "group")}${sameRow("form", "order")}
 ${IN_ROOM}{--free:calc(100svh - var(--o-top) - var(--t1-promo,0px))}
 ${IN_ROOM}>div{grid-template-columns:calc(var(--o-panel-w) - var(--side)) var(--side) minmax(0,1fr);min-height:calc(var(--free) + var(--over))}
 ${IN_ROOM}>div>*,${LINKS}>:last-child,${LINKS}>.bg-bk-primary{grid-column:1/3}
@@ -600,10 +625,17 @@ ${ORDERS}>:last-child:nth-child(odd){grid-column:1/-1}
 ${ROOT}:has(>main>div>.schn-section>:is([data-dressed=cart],[data-dressed=form])${READS_RTL})>main{direction:rtl}
 ${on("cart")}{display:grid;grid-template-columns:var(--o-panel-w) minmax(0,1fr);min-height:var(--h);background:var(--o-panel)}
 ${on("cart")}>div:first-child{position:sticky;top:var(--o-top);align-self:start;align-items:stretch;gap:.25rem;margin:0;padding:1.25rem var(--pad) 0}
-${on("cart")} h1 .fit{--fit-max:calc(clamp(7rem,32svh,20rem) / var(--stack) / var(--line,1))}
+${on("cart")} h1 .fit{--fit-max:calc(min(clamp(7rem,32svh,20rem),100svh - var(--o-under,22rem) - var(--code,0rem)) / var(--stack) / var(--line,1))}
+${ROOT}:has([data-code-box]){--code:6rem}
 ${on("cart")}>div:first-child>p{padding-inline:.25rem;font-size:1.25rem;font-weight:600;color:inherit}
-${place("cart", "sum")}{grid-column:1;align-self:end;position:sticky;top:auto;bottom:0;z-index:1}
+:is(${place("cart", "sum")},${place("cart", "group")}){grid-column:1;align-self:end;position:sticky;top:auto;bottom:0;z-index:1}
 ${on("sum")}>[data-receipt-soft]{padding:0 var(--pad) 1.25rem}
+${TOGETHER}{padding-block:0 .75rem}
+${TOGETHER}>div:not(:has(label)){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 1rem}
+${TOGETHER}>div:not(:has(label)) p:not([role=alert]){display:none}
+${TOGETHER}>div:not(:has(label)) .flex{align-items:center}
+${TOGETHER}>div:not(:has(label)) form{margin:0}
+${TOGETHER}>div:not(:has(label)) [type=submit]{min-height:2.75rem;padding:0;background:none;font-size:1rem;text-decoration:underline;text-underline-offset:.35em}
 ${GO}>span>span:first-child>:first-child{font-size:clamp(1.125rem,1.4vw,1.5rem)}
 ${GO}>span>span:first-child>:nth-child(2){font-size:clamp(1.5rem,2vw,2.25rem)}
 ${PAIRS}
@@ -642,6 +674,9 @@ ${on("order")} .divide-dashed .justify-between{gap:.75rem}
 }
 @media (min-width:1024px) and (max-width:1199px){
 ${on("cart", "order")} ul:has(>:nth-child(2)){grid-auto-rows:minmax(42vw,1fr)}
+}
+@media (min-width:1024px) and (max-height:46rem){
+${ROOT}:has([data-code-box]) [data-dressed=cart]>div:first-child>p{${HIDE}}
 }
 @media (min-width:1280px){
 ${on("cart", "order")} ul:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}

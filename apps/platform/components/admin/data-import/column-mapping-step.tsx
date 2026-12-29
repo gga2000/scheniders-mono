@@ -32,7 +32,7 @@ export function ColumnMappingStep({
         <div className="max-w-4xl mx-auto space-y-8">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
                 <h3 className="text-xl font-bold mb-4">Map Primary Fields</h3>
-                <p className="text-slate-500 mb-6 font-medium">Select which columns from your Excel file match our required data fields.</p>
+                <p className="text-slate-500 dark:text-slate-400 mb-6 font-medium">Select which columns from your Excel file match our required data fields.</p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FieldSelect label="Customer Name *" value={mapping.customerName || ''} onChange={(v) => updateMap('customerName', v)} options={headers} />
@@ -45,7 +45,7 @@ export function ColumnMappingStep({
             {backupHeaders.length > 0 && (
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
                     <h3 className="text-xl font-bold mb-4">Backup Merge Settings</h3>
-                    <p className="text-slate-500 mb-6 font-medium">How should we match the backup data to the primary data?</p>
+                    <p className="text-slate-500 dark:text-slate-400 mb-6 font-medium">How should we match the backup data to the primary data?</p>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FieldSelect
@@ -67,7 +67,7 @@ export function ColumnMappingStep({
             <div className="flex justify-between pt-4">
                 <button
                     onClick={onBack}
-                    className="px-6 py-2 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition"
+                    className="px-6 py-2 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition"
                 >
                     ← Back
                 </button>

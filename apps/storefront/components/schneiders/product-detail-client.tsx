@@ -389,7 +389,7 @@ export function SchneidersProductDetailClient({ product, images, variants, whats
                 aria-label="Order on WhatsApp"
                 className="w-12 h-12 bento-card-sm bg-bk-primary text-white flex items-center justify-center rounded-xl hover:translate-y-[1px] hover:translate-x-[1px] hover:shadow-none active:translate-y-[2px] active:translate-x-[2px] transition-all"
               >
-                <WhatsAppIcon className="w-6 h-6" />
+                <WhatsAppIcon shadow className="w-6 h-6" />
               </a>
             )}
             <ChunkyButton

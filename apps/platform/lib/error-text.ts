@@ -22,6 +22,8 @@ const KNOWN: ReadonlyArray<readonly [RegExp, string]> = [
     [/iraqi mobile|invalid phone/i, "errorText.badPhone"],
     [/receipt .* already imported/i, "errorText.statementTwice"],
     [/row count mismatch|total mismatch/i, "errorText.statementTotals"],
+    [/message was just sent|confirmation is already being sent/i, "errorText.justSent"],
+    [/no price left to discount/i, "errorText.noPriceToDiscount"],
     [/already handled/i, "errorText.alreadyHandled"],
     [/prime did not answer/i, "errorText.primeSilent"],
     [/\bAI (request|generation) failed/i, "errorText.aiFailed"],

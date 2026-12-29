@@ -68,7 +68,7 @@ export const en: Record<string, string> = {
     "shipExport.from": "Exporting from",
     "shipExport.count": "Orders to export",
     "shipExport.allInFilter": "Nothing selected: exporting all {count} orders in this filter",
-    "shipExport.partFilter": "Only {count} of this filter are loaded. Select the orders you want to ship.",
+    "shipExport.noneTicked": "Nothing selected. Select the orders you want to ship.",
     "shipExport.statusBreakdown": "By status",
 
     "shipExport.sent.title": "{count} orders went to a courier before. Export them again?",
@@ -106,7 +106,7 @@ export const en: Record<string, string> = {
     "shipExport.confirm.one": "Export 1 order",
 
     "shipExport.toast.selectFirst": "Select the orders to ship",
-    "shipExport.toast.selectFirstBody": "Only part of this filter is loaded, so «all visible» would not be all of them.",
+    "shipExport.toast.selectFirstBody": "Nothing in the list is selected.",
     "shipExport.toast.nothing": "No orders to export",
     "shipExport.toast.nothingLater": "Every order here is scheduled for a later day.",
     "shipExport.toast.nothingSelected": "Select orders before exporting.",

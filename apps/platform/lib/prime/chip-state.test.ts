@@ -34,8 +34,8 @@ describe("primeChipState", () => {
         });
     });
 
-    it("falls back to Prime's status code when the step name is unknown", () => {
-        expect(primeChipState(view({ stepName: null }), "in_transit").stepName).toBe("ONWAY");
+    it("never shows Prime's bare code when the step name is unknown", () => {
+        expect(primeChipState(view({ stepName: null }), "in_transit").stepName).toBeNull();
     });
 
     it("shows a queued edit as pending", () => {

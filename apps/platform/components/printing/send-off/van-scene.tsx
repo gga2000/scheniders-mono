@@ -1,4 +1,5 @@
 import { useId, type Ref } from "react";
+import { VAN_SHELL, VAN_WHEELS, VAN_WINDOW } from "@scheniders/sections/helpers/van-shape";
 import { FERMI_MARK_PATH, FERMI_NAME_PATH } from "@/components/layout/fermi-logo";
 
 /** The cargo door shows two rows of three. */
@@ -9,7 +10,6 @@ export const IN_VAN = [[130, -86], [77, -86], [24, -86], [130, -120], [77, -120]
 
 const RED = "#E5243B";
 const DEEP_RED = "#C4182D";
-const WHEELS = [62, 238] as const;
 
 /**
  * The van, the road and Baghdad behind it. As drawn here it is the end of the
@@ -33,7 +33,7 @@ export function VanScene({ boxes, ref }: { boxes: number; ref?: Ref<SVGSVGElemen
                     <rect width="760" height="226" fill={`url(#${edges}-fade)`} />
                 </mask>
                 <clipPath id={door}><rect x="18" y="-130" width="168" height="80" rx="6" /></clipPath>
-                <clipPath id={shell}><path d={SHELL} /></clipPath>
+                <clipPath id={shell}><path d={VAN_SHELL} /></clipPath>
             </defs>
 
             <g mask={`url(#${edges})`}>
@@ -59,13 +59,13 @@ export function VanScene({ boxes, ref }: { boxes: number; ref?: Ref<SVGSVGElemen
                         </g>
                         <g data-part="tilt">
                             <g data-part="shell">
-                                <path d={SHELL} fill={RED} />
+                                <path d={VAN_SHELL} fill={RED} />
                                 <g clipPath={`url(#${shell})`}>
                                     <rect x="-4" y="-42" width="310" height="26" fill={DEEP_RED} />
-                                    {WHEELS.map((x) => <circle key={x} cx={x} cy="-20" r="27" fill="#2A0A10" />)}
+                                    {VAN_WHEELS.map((x) => <circle key={x} cx={x} cy="-20" r="27" fill="#2A0A10" />)}
                                 </g>
                                 <path d="M14-137H196" stroke="#fff" strokeOpacity=".28" strokeWidth="3" strokeLinecap="round" />
-                                <path d={WINDOW} fill="#22262B" />
+                                <path d={VAN_WINDOW} fill="#22262B" />
                                 <path d="M212-88 224-108M222-88 231-103" stroke="#fff" strokeOpacity=".2" strokeWidth="3" strokeLinecap="round" />
                                 <path d="M194-134V-44" stroke={DEEP_RED} strokeWidth="2" />
                                 <rect x="203" y="-72" width="17" height="4" rx="2" fill="#8A0F20" />
@@ -92,7 +92,7 @@ export function VanScene({ boxes, ref }: { boxes: number; ref?: Ref<SVGSVGElemen
                                 </g>
                             </g>
                         </g>
-                        {WHEELS.map((x) => (
+                        {VAN_WHEELS.map((x) => (
                             <g key={x} transform={`translate(${x} -20)`}>
                                 <circle r="20" fill="#1F1F1F" />
                                 <g data-part="wheel">
@@ -108,9 +108,6 @@ export function VanScene({ boxes, ref }: { boxes: number; ref?: Ref<SVGSVGElemen
         </svg>
     );
 }
-
-const SHELL = "M12-142H196C212-142 221-137 229-125L254-86 284-76C296-72 302-64 302-50V-26C302-21 299-18 294-18H8C3-18 0-21 0-26V-130C0-137 5-142 12-142Z";
-const WINDOW = "M205-130C212-130 216-127 221-119L242-86C243-84 242-82 240-82H206C203-82 201-84 201-87V-126C201-128.5 202-130 205-130Z";
 
 function Box() {
     return (

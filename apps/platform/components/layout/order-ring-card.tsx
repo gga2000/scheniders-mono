@@ -85,7 +85,7 @@ function RingCard({ tenantId, state }: { tenantId: string; state: Exclude<RingSt
                 role="status"
                 data-testid="order-ring-card"
                 data-state={state}
-                className={cn("flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl p-5 text-white", unheard ? "bg-[#d91f36]" : "bg-[#1d1715]")}
+                className={cn("flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl p-5 text-white", unheard ? "bg-[#d91f36]" : "bg-[#1d1715] dark:ring-1 dark:ring-inset dark:ring-white/10")}
             >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#ffd29a] text-[#1d1715]">
                     <BellRing className="h-6 w-6" aria-hidden="true" />

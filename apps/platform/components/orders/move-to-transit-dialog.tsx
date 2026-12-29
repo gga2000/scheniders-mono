@@ -26,7 +26,7 @@ export function MoveToTransitDialog({ open, onOpenChange, count, courierName, on
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="md:max-w-md" aria-describedby="move-transit-desc">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center justify-end gap-2 pr-10 text-slate-800">
+                    <DialogTitle className="flex items-center justify-end gap-2 pr-10 text-slate-800 dark:text-foreground">
                         {t("shipExport.transit.title")}
                         <div className="p-2 rounded-xl bg-blue-100">
                             <Truck className="h-5 w-5 text-blue-600" />
@@ -39,7 +39,7 @@ export function MoveToTransitDialog({ open, onOpenChange, count, courierName, on
 
                 <div className="py-2">
                     <div dir={dir} className="p-4 rounded-xl border border-blue-200 bg-blue-50/80 space-y-3">
-                        <p className="text-sm text-slate-700 leading-relaxed">
+                        <p className="text-sm text-slate-700 dark:text-foreground leading-relaxed">
                             {t("shipExport.transit.body", { count })}
                         </p>
                         <div className="flex items-center gap-2 text-sm">
@@ -48,11 +48,11 @@ export function MoveToTransitDialog({ open, onOpenChange, count, courierName, on
                             <span className="font-semibold px-2 py-0.5 rounded-md bg-blue-100 text-blue-700">{t("shipExport.transit.inTransit")}</span>
                         </div>
                         {courier && (
-                            <p className="text-sm font-medium text-slate-700" data-testid="move-transit-courier">
+                            <p className="text-sm font-medium text-slate-700 dark:text-foreground" data-testid="move-transit-courier">
                                 {t("shipExport.transit.withCourier", { courier })}
                             </p>
                         )}
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-muted-foreground">
                             {t("shipExport.transit.undo")}
                         </p>
                     </div>

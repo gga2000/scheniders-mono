@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRight } from "lucide-react";
-import type { ShopperRequest } from "@scheniders/shared/order-page";
+import type { ShopperRequest } from "@scheniders/shared/order-page-schemas";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { pieceName, shopperRequestText } from "@/lib/orders/shopper-request-text";
 import { cn, formatIQDChange } from "@/lib/utils";

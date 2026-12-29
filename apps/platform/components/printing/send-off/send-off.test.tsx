@@ -22,7 +22,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-const show = (count: number) => render(<LanguageProvider><SendOff count={count} /></LanguageProvider>);
+const show = (count: number, waiting = false) => render(<LanguageProvider><SendOff count={count} waiting={waiting} /></LanguageProvider>);
 const text = () => document.querySelector("[data-send-off]")?.textContent ?? "";
 const boxes = () => document.querySelectorAll('[data-part="box"]').length;
 
@@ -43,6 +43,16 @@ describe("the van leaving the dispatch desk", () => {
         expect(Element.prototype.animate).not.toHaveBeenCalled();
         expect(text()).toContain("8");
         expect(document.querySelector("[data-send-off] p.invisible")).toBeNull();
+    });
+
+    it("starts once the ship window is gone from over it", () => {
+        const { rerender } = show(3, true);
+        act(() => vi.advanceTimersByTime(3000));
+        expect(Element.prototype.animate).not.toHaveBeenCalled();
+        expect(document.querySelector("[data-send-off].invisible")).toBeTruthy();
+        rerender(<LanguageProvider><SendOff count={3} /></LanguageProvider>);
+        expect(Element.prototype.animate).toHaveBeenCalled();
+        expect(document.querySelector("[data-send-off].invisible")).toBeNull();
     });
 
     it("stops when the desk moves on", () => {

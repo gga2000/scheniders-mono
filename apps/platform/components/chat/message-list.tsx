@@ -225,7 +225,7 @@ export function MessageList({
             <button
                 type="button"
                 onClick={() => scrollToBottom("smooth")}
-                className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-(--ink) px-3 py-1.5 text-xs font-semibold text-background shadow-lg transition-transform hover:scale-105 active:scale-95"
+                className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-(--ink) px-3 py-1.5 text-xs font-semibold text-background dark:bg-primary dark:text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
             >
                 <ArrowDown className="h-3.5 w-3.5" />
                 {t("chat.jumpToLatest", "New messages")}
@@ -279,7 +279,7 @@ export function MessageList({
                         {firstUnreadId === m.id && (
                             <div ref={unreadDividerRef} className="flex items-center gap-2 px-4 py-1.5">
                                 <span className="h-px flex-1 bg-(--pastel-pink)" />
-                                <span className="inline-flex items-center gap-1 rounded-full bg-(--pastel-pink) px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-(--ink)">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-(--pastel-pink) px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-(--ink) dark:bg-(--pastel-pink)/15 dark:text-(--pastel-pink)">
                                     <Sparkles className="h-3 w-3" />
                                     {t("chat.newMessages", "New messages")}
                                 </span>

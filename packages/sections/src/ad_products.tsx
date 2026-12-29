@@ -48,6 +48,7 @@ const definition: SectionDefinition<Props> = {
     en: "The products running in your ads now, found by themselves. Shows only while there is one.",
     ar: "المنتجات اللي إعلاناتها شغالة هسه، تنزل وحدها. يطلع بس إذا أكو إعلان شغال.",
   },
+  showsWhen: { en: "Shows while one of your ads is running.", ar: "يظهر من يكون عندك إعلان شغال.", waitsFor: "moment" },
   thumbnail: "/sections/ad_products.svg",
   valid_on: ["home"],
   schema,

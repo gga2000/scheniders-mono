@@ -267,9 +267,9 @@ export const CHECK_COPY: Record<string, CheckCopy> = {
     },
     brand_colors_readable: {
         message: {
-            en: "Some of your colors are hard to read on the page background. Check the contrast in Brand kit.",
-            ar: "بعض ألوانك صعبة القراءة على خلفية الصفحة. راجع التباين بهوية العلامة.",
-            ku: "هەندێک لە ڕەنگەکانت لەسەر پاشبنەمای پەڕە بە ئاستەم دەخوێنرێنەوە. جیاوازی ڕەنگ لە ناسنامەی براند بپشکنە.",
+            en: "Some of your colors are too close to the page color, so text or buttons are hard to see. Check the contrast in Brand kit.",
+            ar: "بعض ألوانك قريبة من لون الصفحة، والكتابة أو الأزرار ما تبيّن زين. راجع التباين بهوية العلامة.",
+            ku: "هەندێک لە ڕەنگەکانت لە ڕەنگی پەڕە نزیکن، بۆیە نووسین یان دوگمەکان باش دیار نین. جیاوازی ڕەنگ لە ناسنامەی براند بپشکنە.",
         },
         fix: { en: "Adjust colors", ar: "عدّل الألوان", ku: "ڕەنگەکان ڕێک بخە" },
     },

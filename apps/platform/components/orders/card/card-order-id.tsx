@@ -2,10 +2,10 @@
 
 import { ThumbImg } from "@scheniders/ui/thumb-img";
 import { HighlightedText } from "@scheniders/ui/highlighted-text";
-import { toast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/use-language";
 import { getDisplayOrderId, isSystemActor } from "@/lib/order-format-utils";
 import { Bot, Cog } from "lucide-react";
+import { copyToClipboard } from "../table/copy-to-clipboard";
 import type { OrderCardModel } from "./use-order-card-model";
 
 /** The bordered order-id chip of the full card; a click copies the full id. */
@@ -20,14 +20,9 @@ export function CardOrderIdCopy({ orderId, displayId, query }: { orderId: string
             )}
             <span
                 className="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-sm font-bold text-foreground cursor-pointer hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 dark:bg-black/20 dark:border-[#333] dark:text-[#00E5FF] dark:hover:bg-[#00E5FF]/10 dark:hover:text-[#00FFFF] dark:hover:border-[#00FFFF]/30 transition-colors"
-                onClick={async (e) => {
+                onClick={(e) => {
                     e.stopPropagation();
-                    // Copy order ID to clipboard
-                    try {
-                        await navigator.clipboard.writeText(orderId);
-                    } catch {
-                        toast.error(t("orders.toast.copyFailed"));
-                    }
+                    copyToClipboard(orderId, t("orders.ctx.orderId"), t);
                 }}
                 title={t("orders.card.clickToCopy")}
             >

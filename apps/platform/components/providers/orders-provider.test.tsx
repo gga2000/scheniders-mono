@@ -71,7 +71,6 @@ vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(),
     useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-vi.mock("@/hooks/use-viewport", () => ({ useViewport: () => ({ isMobile: false }) }));
 vi.mock("@/components/mobile/orders/MobileOrdersPage", () => ({ MobileOrdersPage: () => null }));
 
 import OrdersLayout from "@/app/orders/layout";

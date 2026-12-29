@@ -46,6 +46,9 @@ const schema = z.object({
    *  thumbnails kept to the photo's column, and the thumbnails and the
    *  carousel start on the reader's side. Absent: unchanged. */
   look: z.enum(["plain"]).optional().catch(undefined),
+  /** A product with no photo shows the first letter of its name in the
+   *  photo's place. Absent: nothing is drawn there, as always. */
+  letter_without_photo: z.boolean().optional(),
 });
 
 export type Props = z.infer<typeof schema>;

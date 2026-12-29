@@ -36,7 +36,7 @@ export function HistoryJourney({ steps, isReturn, now }: { steps: JourneyStep[];
                                 className={cn(
                                     "absolute right-1/2 top-[13px] h-[3px] w-full -translate-y-1/2 rounded-full",
                                     lineDone
-                                        ? step.state === "stopped" ? "bg-rose-300 dark:bg-rose-500/50" : "bg-[var(--ink)]"
+                                        ? step.state === "stopped" ? "bg-rose-300 dark:bg-rose-500/50" : "bg-[var(--ink)] dark:bg-foreground"
                                         : "bg-[var(--card-border)]",
                                 )}
                             />

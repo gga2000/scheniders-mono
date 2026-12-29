@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { env } from "@/lib/env";
-import { buildStorefrontUrl, pickPrimaryDomain } from "@/lib/storefront-url";
+import { loadStorefrontAddress } from "@/lib/storefront-address";
 import type { createSupabaseServiceClient } from "@/lib/supabase-server";
 import { PRIME_ADDRESS_LINK_DAYS, type PrimeAddressAnswer } from "@/lib/prime/address-answer";
 
@@ -25,13 +24,12 @@ const answerSchema = z
  * Two people asking at once get the same link. Null when the order is not this store's.
  */
 export async function createPrimeAddressLink(db: ServiceDb, tenantId: string, orderId: string, userId: string, host: string, now: number): Promise<string | null> {
-    const [order, asked, tenant, domains] = await Promise.all([
+    const [order, asked, store] = await Promise.all([
         db.from("orders").select("id").eq("id", orderId).eq("tenant_id", tenantId).is("deleted_at", null).maybeSingle(),
         db.from("order_address_requests").select("token, requested_at, expires_at, answered_at").eq("order_id", orderId).eq("tenant_id", tenantId).maybeSingle(),
-        db.from("tenants").select("slug").eq("id", tenantId).single(),
-        db.from("tenant_domains").select("domain, created_at").eq("tenant_id", tenantId).eq("verified", true),
+        loadStorefrontAddress(db, tenantId, host),
     ]);
-    for (const read of [order, asked, tenant, domains]) if (read.error) throw new Error(read.error.message);
+    for (const read of [order, asked]) if (read.error) throw new Error(read.error.message);
     if (!order.data) return null;
 
     const before = asked.data ? askedSchema.parse(asked.data) : null;
@@ -57,9 +55,7 @@ export async function createPrimeAddressLink(db: ServiceDb, tenantId: string, or
             token = z.object({ token: z.string() }).parse(winner.data).token;
         }
     }
-    const { slug } = z.object({ slug: z.string() }).parse(tenant.data);
-    const store = buildStorefrontUrl({ slug, customDomain: pickPrimaryDomain(domains.data ?? []), rootDomain: env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN, hostname: host });
-    return `${store.replace(/\/$/, "")}/address/${token}`;
+    return `${store}/address/${token}`;
 }
 
 /** The addresses this store's customers sent back lately. */

@@ -9,6 +9,7 @@ import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
 import { Title } from "../shell/title";
@@ -95,7 +96,7 @@ export function DishBasketClient({
                 <li key={word}>
                   <button type="button" aria-pressed={sold && !home} disabled={!sold} onClick={() => toggle(word)}>
                     <i>{sold && !home && <MaterialIcon name="check" className="text-xl" />}</i>
-                    <span className="t4di-thumb">{item?.image && <Photo src={item.image} alt="" sizes="56px" />}</span>
+                    <span className="t4di-thumb">{item && <ProductPhoto of={item} sizes="56px" />}</span>
                     <span className="t4di-name">{sold ? item.name : word}</span>
                     {sold ? (
                       home ? (

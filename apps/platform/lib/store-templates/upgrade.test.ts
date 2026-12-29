@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
 import type { PageId, StoreConfigV2, StoreTemplateStamp } from "@scheniders/shared";
 import { buildStarterStoreConfigV2 } from "../starter-store";
-import { applyTemplateUpgrade, hasTemplateUpdate, planTemplateUpgrade, type TemplateUpgradePlan } from "./upgrade";
+import { applyTemplateUpgrade, hasTemplateUpdate, planTemplateUpgrade, shippedBase, type TemplateUpgradePlan } from "./upgrade";
 import { getStoreTemplate } from "./index";
+import { getManifestEntry } from "@/lib/sections-manifest";
 import {
     SEEDED_CART_LINES_COPY,
     SEEDED_CART_SUMMARY_COPY,
@@ -229,5 +230,58 @@ describe("starter photos that were refreshed since the store was seeded", () => 
         const top = required(page(cfg, "home").sections.find((s) => s.type === "hero_card_float"), "home top card");
         top.base = { ...top.base, bg_image_url: "https://example.com/mine.webp" };
         expect(plan(cfg).customised.filter(isTop)).toEqual([{ page_id: "home", type: "hero_card_float" }]);
+    });
+});
+
+describe("shippedBase (what a section's reset puts back)", () => {
+    const edited = (id: PageId, type: string, turn = 0) => {
+        const cfg = seeded("t2_volt", "إلكترونيات");
+        const before = structuredClone(cfg);
+        const at = (c: StoreConfigV2) => required(page(c, id).sections.filter((s) => s.type === type)[turn], `${type} on ${id}`);
+        at(cfg).base = { heading_i18n: { ar: "عنواني" } };
+        return { cfg, section: at(cfg), shipped: at(before).base };
+    };
+
+    it("is the template's own settings, not the definition's defaults", () => {
+        // The products page: on its own defaults this grid is one row of cards.
+        const grid = edited("search", "product_grid");
+        expect(shippedBase(grid.cfg, grid.section.id)).toEqual(grid.shipped);
+        expect(grid.shipped.look_id).toBe("t2_volt");
+    });
+
+    it("finds a section again after the page was reordered, by its turn among its type", () => {
+        const { cfg, section, shipped } = edited("home", "product_grid");
+        page(cfg, "home").sections.reverse();
+        const grids = page(cfg, "home").sections.filter((s) => s.type === "product_grid");
+        // One grid on the page: its turn is the same wherever it stands.
+        expect(grids).toHaveLength(1);
+        expect(shippedBase(cfg, section.id)).toEqual(shipped);
+    });
+
+    it("tells the template's own list from one the merchant added above it", () => {
+        const cfg = seeded("t2_livery", "سيارات");
+        const own = required(page(cfg, "home").sections.find((s) => s.type === "product_grid"), "home list");
+        const shipped = structuredClone(own.base);
+        own.base = { ...own.base, heading_i18n: { ar: "عنواني" } };
+        const added = { id: "added", type: "product_grid", enabled: true, base: { ...required(getManifestEntry("product_grid"), "grid").defaultProps as Record<string, unknown>, look_id: "t2_livery" } };
+        page(cfg, "home").sections.unshift(added);
+        expect(shippedBase(cfg, own.id)).toEqual(shipped);
+        expect(shippedBase(cfg, "added")).toBeNull();
+    });
+
+    it("covers the header and footer", () => {
+        const cfg = seeded("t2_volt", "إلكترونيات");
+        const header = required(cfg.globals.header, "header");
+        const shipped = structuredClone(header.base);
+        header.base = { ...header.base, nav_links: [], show_search: false };
+        expect(shippedBase(cfg, header.id)).toEqual(shipped);
+    });
+
+    it("says nothing about a section the merchant added, or a store of unknown origin", () => {
+        const { cfg, section } = edited("home", "product_grid");
+        page(cfg, "home").sections.push({ ...structuredClone(section), id: "added" });
+        expect(shippedBase(cfg, "added")).toBeNull();
+        expect(shippedBase(cfg, "nowhere")).toBeNull();
+        expect(shippedBase({ ...cfg, template: undefined }, section.id)).toBeNull();
     });
 });

@@ -1,15 +1,16 @@
 "use client";
 
-// Editor preview ground: applies the brand kit (colours, fonts, shape,
-// motion) to the page surface and keeps it in step with the editor. The
+// Editor preview ground: the store's own page box (lib/store-root) with the
+// kit's colours, fonts, shape and motion, kept in step with the editor. The
 // server renders the saved draft's kit; a `brand_kit_update` message from
 // the editor swaps in the merchant's current kit, so a colour or font change
 // shows at once instead of only after the draft saves and the frame reloads.
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { buildBrandKitFontsUrl, buildBrandKitVars } from "@scheniders/shared";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { buildBrandKitFontsUrl } from "@scheniders/shared";
 import type { BrandKit, LocaleCode } from "@scheniders/shared";
 import { isAllowedParentOrigin } from "@/lib/preview-origin";
+import { storeRootProps } from "@/lib/store-root";
 
 export interface PreviewBrandSurfaceProps {
   initialBrandKit: BrandKit;
@@ -48,28 +49,13 @@ export function PreviewBrandSurface({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const style = useMemo<CSSProperties>(
-    () => ({
-      ...buildBrandKitVars(kit, { locale }),
-      // The vars only declare custom properties; the page ground must read
-      // them or a dark kit renders onto white gaps between sections.
-      backgroundColor: "var(--bk-surface, #fff7ed)",
-      color: "var(--bk-ink, #1a1a1a)",
-      minHeight: "100vh",
-    }),
-    [kit, locale],
-  );
+  const root = useMemo(() => storeRootProps(kit, locale), [kit, locale]);
   const fontsUrl = buildBrandKitFontsUrl(kit);
 
   return (
     <>
       {fontsUrl && <link rel="stylesheet" href={fontsUrl} />}
-      <div
-        data-preview="true"
-        data-bk-motion={kit.motion?.enabled === false ? "reduce" : "auto"}
-        {...dataAttrs}
-        style={style}
-      >
+      <div data-preview="true" {...root} {...dataAttrs}>
         {children}
       </div>
     </>

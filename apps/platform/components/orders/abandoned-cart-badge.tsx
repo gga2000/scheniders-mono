@@ -51,8 +51,8 @@ export function AbandonedCartBadge({
                 className,
             )}
         >
-            <Icon className="w-2.5 h-2.5" aria-hidden />
-            {t(chip.kind === "returned" ? "orders.abandoned.chipReturned" : "orders.abandoned.chipContacted")}
+            <Icon className="w-2.5 h-2.5 shrink-0" aria-hidden />
+            <bdi className="truncate">{t(chip.kind === "returned" ? "orders.abandoned.chipReturned" : "orders.abandoned.chipContacted")}</bdi>
             {withDetail && <span className="font-medium opacity-80">· {detail}</span>}
         </span>
     );

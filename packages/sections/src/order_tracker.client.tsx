@@ -5,7 +5,8 @@
 // order_number? }` to `/api/orders/lookup`; the response's customer stage
 // picks the merchant's narrative and lights the 5-step timeline. Its
 // `confirmation_sent` (the platform's send log, as on the thank-you call
-// card) is the one fact that lets the narrative name WhatsApp.
+// card) is the one fact that lets the narrative name WhatsApp, and
+// `door_cash` the one that lets it speak of cash.
 //
 // Contract (P1-24, revised 2026-11-01): the phone is required, the order
 // number is optional.
@@ -43,6 +44,7 @@ import {
   coerceStage,
   resolveNarrative,
   type CustomerOrderStage,
+  type DoorCash,
   type OrderStatusNarrative,
   type ResolvedNarrative,
   type TrackerChannels,
@@ -58,7 +60,7 @@ import { glide } from "./helpers/glide";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_CARD, SOFT_LABEL, SOFT_PRIMARY, SOFT_QUIET, SoftPrimaryBody, SoftWhatsappLink } from "./helpers/soft-commerce";
 import { STAGE_ICON, STAGE_STRINGS, TRACKER_STRINGS as STRINGS } from "./order_tracker.strings";
-import { DressedTracker } from "./order_tracker_dressed";
+import { DressedTracker } from "./order_tracker_dressed.client";
 import { OpenOrderPage } from "./order_tracker_open_page.client";
 import { RoadNotice } from "./helpers/road-notice";
 import { clockText, dateText } from "./helpers/store-date";
@@ -80,6 +82,7 @@ const TONE: Record<CustomerOrderStage, Tone> = {
   no_response: "attention",
   on_hold: "attention",
   returning: "attention",
+  pickup: "progress",
   refunded: "positive",
   cancelled: "stopped",
 };
@@ -120,6 +123,12 @@ export interface OrderResult {
   /** The platform logged this order's WhatsApp confirmation as sent.
    *  Absent from an older lookup, which reads as not sent. */
   confirmation_sent?: boolean;
+  /** Which way cash goes at the door. Absent when the order was not read,
+   *  which reads as cash to collect, as nearly every order here is. */
+  door_cash?: DoorCash;
+  /** A return order: it has no road from the shop to the customer, and no
+   *  page of its own to open (/my-order). */
+  is_return?: boolean;
 }
 
 /** One row of a phone-only lookup: masked, nothing that names the buyer. */
@@ -131,8 +140,10 @@ export interface PhoneOrder {
   /** ISO timestamp the order was placed. */
   placed_at: string;
   item_count: number;
-  /** As on OrderResult. */
+  /** These as on OrderResult. */
   confirmation_sent?: boolean;
+  door_cash?: DoorCash;
+  is_return?: boolean;
 }
 
 /** A successful lookup: one order (phone + number) or a phone's list. */
@@ -152,15 +163,10 @@ const LIVE_REFRESH_MS = 120_000;
  *  (lookup_orders_by_phone). */
 const PHONE_LIST_MAX = 5;
 
-/** A list row as the panel's order: its stage, and whether its WhatsApp
- *  confirmation went out, are all it carries. */
-export function phoneOrderAsResult(row: PhoneOrder): OrderResult {
-  return {
-    order_number: row.order_number,
-    status: row.stage,
-    stage: row.stage,
-    ...(row.confirmation_sent !== undefined ? { confirmation_sent: row.confirmation_sent } : {}),
-  };
+/** A list row as the panel's order: its stage, and what decides the words
+ *  for it, are all it carries. */
+export function phoneOrderAsResult({ order_number, stage, confirmation_sent, door_cash, is_return }: PhoneOrder): OrderResult {
+  return { order_number, status: stage, stage, confirmation_sent, door_cash, is_return };
 }
 
 /** The number a shopper may read: null for the dots a phone alone gets. */
@@ -237,7 +243,8 @@ export function stageOf(order: OrderResult): CustomerOrderStage {
 
 /** The store's words for where this order is: the merchant's copy over the
  *  shipped lines, through the channels the store has, naming WhatsApp only
- *  for an order whose confirmation the platform sent. */
+ *  for an order whose confirmation the platform sent, and cash only for one
+ *  that has some to pay or to get back. */
 export function orderNarrative(
   order: OrderResult,
   locale: LocaleCode,
@@ -247,6 +254,7 @@ export function orderNarrative(
   return resolveNarrative(stageOf(order), locale, narratives, {
     ...channels,
     confirmationSent: order.confirmation_sent === true,
+    doorCash: order.door_cash ?? "collect",
   });
 }
 
@@ -360,7 +368,7 @@ export function OrderTrackerRender({
   /** The shopper asked for the form again while an answer is on screen. */
   const [editing, setEditing] = useState(false);
   const resultTopRef = useRef<HTMLDivElement>(null);
-  /** A look draws the page itself (order_tracker_dressed.tsx). */
+  /** A look draws the page itself (order_tracker_dressed.client.tsx). */
   const dressed = props.look_id !== undefined;
   const titleRef = useRef<HTMLHeadingElement>(null);
   /** The order number the page was opened with. */
@@ -575,9 +583,10 @@ export function OrderTrackerRender({
     setNumberOpen(false);
     void search({ phone, orderNumber: null });
   };
-  /** Lets this browser read the order's own page: for phone and number both. */
+  /** Lets this browser read the order's own page: for phone and number both. A
+   *  return has no page of its own. */
   const letIn =
-    result?.kind === "single" && query?.orderNumber
+    result?.kind === "single" && query?.orderNumber && !shown?.is_return
       ? async () => {
           const outcome = await requestLookup(tenantId, query, true);
           return outcome.ok ? null : lookupErrorText(outcome.error, locale);
@@ -625,7 +634,7 @@ export function OrderTrackerRender({
                 href: words.cta ? ctaHref(words.cta, shown, whatsapp, phone_number, locale) : null,
                 asks: asksShopper(shown, words),
                 letIn,
-                steps: props.show_timeline && words.stage !== "cancelled" && words.stage !== "refunded" ? stepsReached(words) : null,
+                steps: hasRoad(props.show_timeline, shown, words.stage) ? stepsReached(words) : null,
                 road: tenant.store_config_v2?.commerce,
                 choices: listed.map((row) => ({
                   key: phoneRowKey(row),
@@ -1087,8 +1096,7 @@ export function OrderStatusPanel({
         <p className="mt-3 font-bk-body text-base leading-relaxed text-pretty">
           <bdi>{narrative.body}</bdi>
         </p>
-        {/* An order that is over has no road ahead of it. */}
-        {showTimeline && stage !== "cancelled" && stage !== "refunded" && (
+        {hasRoad(showTimeline, order, stage) && (
           <OrderRoad reached={reached} current={onPath} locale={locale} />
         )}
       </div>
@@ -1183,6 +1191,10 @@ function OrderRoad({ reached, current, locale }: { reached: number; current: boo
     </div>
   );
 }
+
+/** An order that is over has no road ahead of it, and a return's runs the other way. */
+const hasRoad = (shows: boolean, order: OrderResult, stage: CustomerOrderStage): boolean =>
+  shows && !order.is_return && stage !== "cancelled" && stage !== "refunded";
 
 /** How far along the happy path an order is, and whether it is still on it.
  *  Of one that has left, a COD refusal (returning) had been sent out; of the

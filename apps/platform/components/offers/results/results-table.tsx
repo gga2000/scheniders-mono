@@ -58,7 +58,7 @@ export function ResultsTable({ rows, bestKey, faceOf, seesCost, onOpen }: { rows
                                 onClick={() => setPicked(x)}
                                 className={cn(
                                     "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold",
-                                    tab === x ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-[#EFFF00] dark:bg-[#EFFF00] dark:text-[#121212]" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:border-[var(--ink)]/50",
+                                    tab === x ? "border-[var(--ink)] bg-[var(--ink)] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground" : "border-[var(--card-border)] bg-[var(--card-bg)] text-foreground hover:border-[var(--ink)]/50",
                                 )}
                                 data-testid={`offer-results-tab-${x ?? "all"}`}
                             >

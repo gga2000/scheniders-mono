@@ -24,7 +24,7 @@ export async function createAfterSaleOrderAction(input: AfterSaleInput, accessTo
 export async function receiveAfterSaleItemAction(
     input: ReceiveAfterSaleInput,
     accessToken: string,
-): Promise<{ success: true } | { success: false; error: string }> {
+): Promise<{ success: true; counted: boolean } | { success: false; error: string }> {
     const resolved = await resolveCaller(accessToken);
     if ("error" in resolved) return { success: false, error: resolved.error };
     return receiveAfterSaleItem(resolved.caller, input);

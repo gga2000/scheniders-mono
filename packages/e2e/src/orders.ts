@@ -19,12 +19,14 @@ export interface OrderRow {
 }
 const COLUMNS = "id, order_id, status, price, delivery_fee, discount_amount, customer_name, phone, billing_phase, print_count, printed_at";
 
+/** Where the shopper of these tests lives, in one box. */
+export const HOME = "بغداد، المنصور، شارع 14 رمضان";
+
 /** Fills the store's order form as a shopper in Baghdad does. */
 export async function fillOrder(page: Page, phone: string): Promise<void> {
     await type(page.getByLabel("رقم الموبايل (يفضّل عليه واتساب)"), phone);
     await type(page.getByLabel("اسمك"), "علي حسن");
-    await page.getByLabel("المحافظة").selectOption("بغداد");
-    await type(page.getByLabel("المنطقة والشارع"), "المنصور، شارع 14 رمضان");
+    await type(page.getByLabel("عنوانك"), HOME);
 }
 
 export const ordersOf = (shop: Shop): Promise<OrderRow[]> =>

@@ -80,7 +80,7 @@ export function TrialStops({ facts }: { facts: TrialReportFacts }) {
                 </div>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={choosePlanHref("growth")} data-plan-button className={cn("inline-flex items-center rounded-2xl px-5 py-2.5 text-sm font-bold", PLAN_BUTTON)}>
+                <Link href={choosePlanHref("growth")} className={cn("inline-flex items-center rounded-2xl px-5 py-2.5 text-sm font-bold", PLAN_BUTTON)}>
                     <span dir={dir}>{t("gate.trial.stay")}</span>
                 </Link>
                 <Link href={BILLING_SETTINGS_PATH} className={cn("inline-flex items-center rounded-2xl px-4 py-2.5 text-sm font-semibold", PLAN_BUTTON_SOFT)}>

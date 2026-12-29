@@ -619,9 +619,17 @@ export function useIframeBridge(
                             return rect ? { section_id: r.section_id, rect } : null;
                         })
                         .filter((r): r is BridgeSectionRect => r !== null);
-                    setState((s) =>
-                        sameRectList(s.all_rects, rects) ? s : { ...s, all_rects: rects },
-                    );
+                    setState((s) => {
+                        // The rings follow the sections too: one that grew
+                        // while its text was typed keeps its ring around it.
+                        const moved = rects.filter(
+                            (r) => r.section_id in s.rect_updates && !sameRect(s.rect_updates[r.section_id], r.rect),
+                        );
+                        if (moved.length === 0 && sameRectList(s.all_rects, rects)) return s;
+                        const rect_updates = { ...s.rect_updates };
+                        for (const r of moved) rect_updates[r.section_id] = r.rect;
+                        return { ...s, all_rects: rects, rect_updates };
+                    });
                     break;
                 }
                 case "section_context_menu": {

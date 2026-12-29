@@ -1,0 +1,1842 @@
+{
+ "look_id": "scheniders_signature",
+ "look_name_i18n": {
+  "en": "Scheniders Signature",
+  "ar": "توقيع شنايدر"
+ },
+ "shop_name": "عطور بابل",
+ "categories": [
+  {
+   "slug": "picked",
+   "name_ar": "عطور مختارة",
+   "name_en": "Curated perfumes",
+   "goods": [
+    "perfume/perfume-1",
+    "perfume/perfume-2",
+    "perfume/perfume-3",
+    "perfume/perfume-4"
+   ]
+  },
+  {
+   "slug": "topsellers",
+   "name_ar": "الأكثر مبيعاً",
+   "name_en": "Best sellers",
+   "goods": [
+    "perfume/perfume-3",
+    "perfume/perfume-1"
+   ]
+  },
+  {
+   "slug": "work",
+   "name_ar": "عطور للدوام",
+   "name_en": "Perfumes for work",
+   "goods": [
+    "perfume/perfume-1",
+    "perfume/perfume-4"
+   ]
+  },
+  {
+   "slug": "outings",
+   "name_ar": "عطور للطلعات",
+   "name_en": "Perfumes for outings",
+   "goods": [
+    "perfume/perfume-3",
+    "perfume/perfume-4"
+   ]
+  },
+  {
+   "slug": "occasions",
+   "name_ar": "عطور للمناسبات",
+   "name_en": "Perfumes for occasions",
+   "goods": [
+    "perfume/perfume-2",
+    "perfume/perfume-1"
+   ]
+  }
+ ],
+ "config": {
+  "schema_version": 2,
+  "brand_kit": {
+   "colors": {
+    "primary": "#f7db17",
+    "secondary": "#3e3129",
+    "accent": "#fbb82e",
+    "surface": "#fdf8ef",
+    "surface_alt": "#f8efdf",
+    "ink": "#483b36",
+    "success": "#3ecf8e",
+    "danger": "#e2574c"
+   },
+   "typography": {
+    "display": "Cairo",
+    "body": "Cairo",
+    "display_ar": "Cairo",
+    "body_ar": "Cairo",
+    "scale": "comfortable"
+   },
+   "shape": {
+    "radius": "round",
+    "border_thickness": "thin",
+    "shadow_style": "soft",
+    "rotation_intensity": "none"
+   },
+   "motion": {
+    "enabled": true,
+    "speed": "normal"
+   },
+   "voice": {
+    "formality": "casual"
+   },
+   "identity": {
+    "name": "عطور بابل"
+   }
+  },
+  "pages": [
+   {
+    "page_id": "home",
+    "sections": [
+     {
+      "id": "home-1",
+      "type": "hero_card_float",
+      "enabled": true,
+      "base": {
+       "headline_i18n": {
+        "ar": "يا هلا ومرحبا!",
+        "en": "Welcome!"
+       },
+       "sub_i18n": {
+        "ar": "اختار العطر اللي يشبهك، يوصل لبابك وتدفع لما تستلم.",
+        "en": "Pick the perfume that suits you, delivered to your door and paid on arrival."
+       },
+       "cta_label_i18n": {
+        "ar": "مجموعتنا",
+        "en": "Our collection"
+       },
+       "cta_href": "/products",
+       "card_align": "end",
+       "secondary_cta_kind": "whatsapp",
+       "secondary_cta_value": "",
+       "secondary_cta_label_i18n": {
+        "ar": "اطلب عبر واتساب",
+        "en": "Order on WhatsApp"
+       },
+       "bg_image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc0006f8-a7d5-4c0e-b10d-e5f73253ca22.webp"
+      }
+     },
+     {
+      "id": "home-2",
+      "type": "trust_badge_row",
+      "enabled": true,
+      "base": {
+       "band_style": "plain",
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "home-3",
+      "type": "category_spotlight_pair",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "الأقسام",
+        "en": "Categories"
+       },
+       "title_i18n": {
+        "ar": "تسوّق حسب القسم",
+        "en": "Shop by category"
+       },
+       "items": [
+        {
+         "image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/eb55eb3a-1955-4f85-8720-1fca98b8a394.webp",
+         "label_i18n": {
+          "ar": "عطور مختارة",
+          "en": "Curated perfumes"
+         },
+         "href": "/categories/picked"
+        },
+        {
+         "image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/8647a500-6a35-4302-afcb-d1271904b1fb.jpg",
+         "label_i18n": {
+          "ar": "الأكثر مبيعاً",
+          "en": "Best sellers"
+         },
+         "href": "/categories/topsellers"
+        }
+       ],
+       "side_image_left_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/d8f80617-73ac-4b2f-bc58-014da751de42.svg",
+       "side_image_right_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/08f20a22-335e-450a-86dd-4ee24a86204e.svg"
+      }
+     },
+     {
+      "id": "home-4",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "عطورنا",
+        "en": "Our perfumes"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "price_pill",
+       "eyebrow_i18n": {
+        "ar": "من متجرنا",
+        "en": "From our store"
+       },
+       "subheading_i18n": {
+        "ar": "اختار عطرك وادفع لما يوصلك",
+        "en": "Pick your perfume and pay when it arrives"
+       },
+       "see_all_label_i18n": {
+        "ar": "شوفهم كلهم",
+        "en": "See them all"
+       },
+       "see_all_href": "/products",
+       "show_stars": true
+      }
+     },
+     {
+      "id": "home-5",
+      "type": "collection_trio",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "مختاراتنا",
+        "en": "Our picks"
+       },
+       "title_i18n": {
+        "ar": "اخترناها إلك",
+        "en": "Picked for you"
+       },
+       "items": [
+        {
+         "image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a92ea4e4-b91a-4228-91ac-b3c2f327a35d.webp",
+         "title_i18n": {
+          "ar": "عطور للدوام",
+          "en": "Perfumes for work"
+         },
+         "sub_i18n": {
+          "ar": "توازن يجنن بين الرسمية والشياكة",
+          "en": "A stunning balance of formality and style"
+         },
+         "cta_label_i18n": {
+          "ar": "شوفهم",
+          "en": "See them"
+         },
+         "href": "/categories/work"
+        },
+        {
+         "image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/5968b404-8796-4449-94a6-91f598130d84.webp",
+         "title_i18n": {
+          "ar": "عطور للطلعات",
+          "en": "Perfumes for outings"
+         },
+         "sub_i18n": {
+          "ar": "الجمع بين الفخامة والراحة",
+          "en": "Luxury and comfort combined"
+         },
+         "cta_label_i18n": {
+          "ar": "تعال نوريك",
+          "en": "Come see"
+         },
+         "href": "/categories/outings"
+        },
+        {
+         "image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/09c277cd-17e1-4d23-a95d-bf02c83fafc2.webp",
+         "title_i18n": {
+          "ar": "عطور للمناسبات",
+          "en": "Perfumes for occasions"
+         },
+         "sub_i18n": {
+          "ar": "للمناسبات الخاصة",
+          "en": "For special occasions"
+         },
+         "cta_label_i18n": {
+          "ar": "تألق هسه",
+          "en": "Shine now"
+         },
+         "href": "/categories/occasions"
+        }
+       ]
+      }
+     },
+     {
+      "id": "home-6",
+      "type": "testimonial_cards",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "آراء زبائننا",
+        "en": "What our customers say"
+       },
+       "title_i18n": {
+        "ar": "بكلام زبائننا",
+        "en": "In our customers' words"
+       },
+       "items": [],
+       "side_image_left_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/d8f80617-73ac-4b2f-bc58-014da751de42.svg",
+       "side_image_right_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/08f20a22-335e-450a-86dd-4ee24a86204e.svg"
+      }
+     },
+     {
+      "id": "home-7",
+      "type": "pillars_grid",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "ضماناتنا",
+        "en": "Our guarantees"
+       },
+       "title_i18n": {
+        "ar": "ليش تشتري منّا؟",
+        "en": "Why shop with us?"
+       },
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1059c16f-4311-4ceb-9365-ed7d3563d8dd.svg",
+         "title_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "body_i18n": {
+          "ar": "محتار بين عطرين؟ راسلنا ونساعدك تختار.",
+          "en": "Torn between two perfumes? Message us and we help you choose."
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/0eed8928-51d1-422b-89d0-edf7cb5c56e5.svg",
+         "title_i18n": {
+          "ar": "سعر عادل",
+          "en": "Fair price"
+         },
+         "body_i18n": {
+          "ar": "أسعار واضحة بدون رسوم مخفية، وأجرة التوصيل تنعرض قبل ما تأكد.",
+          "en": "Clear prices with no hidden fees; the delivery fee shows before you confirm."
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a018156e-4fe5-4010-ba33-90322ea745e1.svg",
+         "title_i18n": {
+          "ar": "ثبات وفوحان",
+          "en": "Longevity and sillage"
+         },
+         "body_i18n": {
+          "ar": "نكتب الثبات والفوحان لكل عطر حتى تعرف شنو تشتري قبل ما تطلب.",
+          "en": "We list each perfume's longevity and sillage so you know what you are buying before you order."
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "home-8",
+      "type": "about_spotlight",
+      "enabled": true,
+      "base": {
+       "title_i18n": {
+        "ar": "منو احنا",
+        "en": "Who we are"
+       },
+       "body_i18n": {
+        "ar": "متجر عطور عراقي. اختار عطرك على راحتك، ونوصله لبابك بأي محافظة.",
+        "en": "An Iraqi perfume store. Take your time choosing, and we deliver to your door in any governorate."
+       },
+       "cta_label_i18n": {
+        "ar": "تعرف أكثر",
+        "en": "Learn more"
+       },
+       "cta_href": "/about",
+       "overlay_opacity": 0.1,
+       "bg_image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/b6f25c2e-03d2-4c7a-9c81-76ba1abd6bcd.jpg"
+      }
+     },
+     {
+      "id": "home-9",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
+        "en": "Answers to the questions we hear most"
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شكد يطول التوصيل؟",
+          "en": "How long does delivery take?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أختار عطري؟",
+          "en": "How do I choose my perfume?"
+         },
+         "a_i18n": {
+          "ar": "كلنا شنو تحب على واتساب، ونرشّحلك عطر يناسبك.",
+          "en": "Tell us what you like on WhatsApp and we suggest one that suits you."
+         }
+        }
+       ],
+       "contact": {
+        "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "row_icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/73c12b05-fbb5-4cc7-9a75-f61094855221.svg"
+      }
+     },
+     {
+      "id": "home-10",
+      "type": "trust_badge_row",
+      "enabled": true,
+      "base": {
+       "band_style": "plain",
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "category",
+    "sections": [
+     {
+      "id": "category-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 24
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "منتجاتنا",
+        "en": "Our products"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "price_pill",
+       "show_stars": true
+      }
+     },
+     {
+      "id": "category-2",
+      "type": "trust_badge_row",
+      "enabled": true,
+      "base": {
+       "band_style": "plain",
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "product",
+    "sections": [
+     {
+      "id": "product-1",
+      "type": "pdp_direct_order",
+      "enabled": true,
+      "base": {
+       "show_notice": true,
+       "show_scroll_hint": true,
+       "show_price_row": true,
+       "form_title_i18n": {
+        "en": "Fill in your details below to reserve your order:",
+        "ar": "حتى نثبّت طلبك، اكتب معلوماتك هنا:"
+       },
+       "qty_title_i18n": {
+        "en": "Choose the quantity",
+        "ar": "اختار الكمية"
+       },
+       "payment_title_i18n": {
+        "en": "Payment method",
+        "ar": "طريقة الدفع"
+       },
+       "submit_label_i18n": {
+        "en": "Click here to confirm your order",
+        "ar": "ثبّت طلبي"
+       },
+       "whatsapp_label_i18n": {
+        "en": "Click here to order via WhatsApp",
+        "ar": "اطلب عبر واتساب"
+       },
+       "show_whatsapp": true,
+       "stock_urgency_i18n": {
+        "ar": "باقي {count} بس",
+        "en": "Only {count} left"
+       },
+       "show_description": true,
+       "max_qty": 10,
+       "urgency_max_stock": 10,
+       "feature_cards_title_i18n": {
+        "ar": "شنو يميز هذا العطر؟",
+        "en": "What makes this scent special?"
+       },
+       "trust_chips": [
+        {
+         "icon": "payments",
+         "label_i18n": {
+          "en": "Cash on delivery",
+          "ar": "الدفع عند الاستلام"
+         }
+        }
+       ],
+       "rating_chip_i18n": {
+        "ar": "{count} تقييم من زبائننا",
+        "en": "{count} customer reviews"
+       },
+       "show_gallery": true,
+       "reassurance_i18n": {
+        "ar": "تفتح وتتأكد قبل ما تدفع — الدفع عند الاستلام",
+        "en": "Open and check before you pay — cash on delivery"
+       }
+      }
+     },
+     {
+      "id": "product-2",
+      "type": "product_attributes",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Details",
+        "ar": "التفاصيل"
+       },
+       "layout": "stacked",
+       "attribute_keys": [],
+       "start_collapsed": false
+      }
+     },
+     {
+      "id": "product-3",
+      "type": "accordion_richtext",
+      "enabled": true,
+      "base": {
+       "allow_multiple": false,
+       "items": [
+        {
+         "title_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "body_i18n": {
+          "ar": "تدفع كاش للمندوب لما يوصلك الطلب. ما تدفع ولا دينار مقدماً.",
+          "en": "Pay the courier in cash when your order arrives. Nothing is paid up front."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "التوصيل",
+          "en": "Delivery"
+         },
+         "body_i18n": {}
+        },
+        {
+         "title_i18n": {
+          "ar": "الاستبدال والإرجاع",
+          "en": "Exchange and returns"
+         },
+         "body_i18n": {}
+        },
+        {
+         "title_i18n": {
+          "ar": "خدمة الزبائن",
+          "en": "Customer care"
+         },
+         "body_i18n": {
+          "ar": "راسلنا على واتساب ونتابع وياك طلبك لحد ما يوصل.",
+          "en": "Message us on WhatsApp and we follow your order with you until it arrives."
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "product-4",
+      "type": "trust_badge_row",
+      "enabled": true,
+      "base": {
+       "band_style": "tinted",
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "product-5",
+      "type": "product_reviews",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Customer reviews",
+        "ar": "آراء الزبائن"
+       },
+       "show_form": true
+      }
+     },
+     {
+      "id": "product-6",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاج شي ثاني راسلنا.",
+        "en": "Answers to the questions we hear most — message us for anything else."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شكد يطول التوصيل؟",
+          "en": "How long does delivery take?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أختار عطري؟",
+          "en": "How do I choose my perfume?"
+         },
+         "a_i18n": {
+          "ar": "كلنا شنو تحب على واتساب، ونرشّحلك عطر يناسبك.",
+          "en": "Tell us what you like on WhatsApp and we suggest one that suits you."
+         }
+        }
+       ],
+       "contact": {
+        "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
+        "title_i18n": {
+         "ar": "عندك أسئلة ثانية؟",
+         "en": "More questions?"
+        },
+        "sub_i18n": {
+         "ar": "إذا تحتاج معلومات أكثر، راسلنا.",
+         "en": "If you need anything else, message us."
+        },
+        "cta_label_i18n": {
+         "ar": "تواصل ويانا",
+         "en": "Contact us"
+        },
+        "whatsapp_number": ""
+       },
+       "row_icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/73c12b05-fbb5-4cc7-9a75-f61094855221.svg"
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "bestsellers",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "عطورنا",
+        "en": "Our perfumes"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "price_pill",
+       "eyebrow_i18n": {
+        "ar": "من متجرنا",
+        "en": "From our store"
+       },
+       "subheading_i18n": {
+        "ar": "اختار عطرك وادفع لما يوصلك",
+        "en": "Pick your perfume and pay when it arrives"
+       },
+       "see_all_label_i18n": {
+        "ar": "عرض المزيد",
+        "en": "Show more"
+       },
+       "see_all_href": "/products",
+       "show_stars": true
+      }
+     },
+     {
+      "id": "product-8",
+      "type": "sticky_cta_bar",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "اطلب الآن",
+        "en": "Order now"
+       },
+       "primary_href": "/checkout",
+       "secondary_label_i18n": {
+        "ar": "واتساب",
+        "en": "WhatsApp"
+       },
+       "secondary_kind": "whatsapp",
+       "show_total": false,
+       "show_product_price": true,
+       "primary_kind": "scroll_to_form"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "search",
+    "sections": [
+     {
+      "id": "search-1",
+      "type": "search_results_grid",
+      "enabled": true,
+      "base": {
+       "empty_state_message_i18n": {
+        "ar": "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
+        "en": "Nothing matches that name. Try a shorter word."
+       },
+       "cols_mobile": 2,
+       "cols_desktop": 4,
+       "card_style": "price_pill"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "cart",
+    "sections": [
+     {
+      "id": "cart-1",
+      "type": "cart_line_items",
+      "enabled": true,
+      "base": {
+       "show_thumbnails": true,
+       "empty_state_message_i18n": {
+        "en": "Your cart is empty.",
+        "ar": "ماكو شي بسلتك.",
+        "ku": "سەبەتەکە بەتاڵە."
+       }
+      }
+     },
+     {
+      "id": "cart-2",
+      "type": "cart_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "checkout_label_i18n": {
+        "en": "Finish your order",
+        "ar": "كمّل طلبك",
+        "ku": "داواکارییەکەت تەواو بکە"
+       },
+       "show_promo_input": false
+      }
+     },
+     {
+      "id": "cart-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "icon": "chat",
+         "bg": "mint"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         },
+         "icon": "local_shipping",
+         "bg": "butter"
+        },
+        {
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         },
+         "icon": "fact_check"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        }
+       ]
+      }
+     },
+     {
+      "id": "cart-4",
+      "type": "sticky_cta_bar",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "كمّل طلبك",
+        "en": "Finish your order"
+       },
+       "primary_href": "/checkout",
+       "secondary_label_i18n": {
+        "en": "Chat",
+        "ar": "تواصل"
+       },
+       "secondary_kind": "whatsapp",
+       "show_total": false,
+       "show_product_price": false
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout",
+    "sections": [
+     {
+      "id": "checkout-1",
+      "type": "checkout_form",
+      "enabled": true,
+      "base": {
+       "require_email": false,
+       "require_notes": false,
+       "payment_methods": [
+        "cod"
+       ],
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك حتى نأكد طلبك",
+        "en": "We'll contact you to confirm your order"
+       },
+       "call_promise_note_i18n": {
+        "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
+        "en": "Nothing to pay now. You pay the courier when your order arrives."
+       },
+       "trust_pills": []
+      }
+     },
+     {
+      "id": "checkout-2",
+      "type": "checkout_order_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "cod_note_i18n": {
+        "ar": "تدفع نقداً لما يوصلك الطلب.",
+        "en": "You pay cash when your order arrives."
+       },
+       "sticky": true,
+       "show_thumbnails": true
+      }
+     },
+     {
+      "id": "checkout-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "icon": "chat",
+         "bg": "mint"
+        },
+        {
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         },
+         "icon": "local_shipping",
+         "bg": "butter"
+        },
+        {
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         },
+         "icon": "fact_check"
+        },
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         },
+         "icon": "payments"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout_success",
+    "sections": [
+     {
+      "id": "checkout_success-1",
+      "type": "order_confirmation",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "طلبك وصلنا",
+        "en": "We have your order"
+       },
+       "heading_i18n": {
+        "ar": "شكراً على طلبك",
+        "en": "Thank you for your order"
+       },
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+        "en": "We'll contact you on your number to confirm your order and address before it ships."
+       },
+       "copy_label_i18n": {
+        "ar": "انسخ",
+        "en": "Copy"
+       },
+       "copied_label_i18n": {
+        "ar": "انتسخ",
+        "en": "Copied"
+       },
+       "steps_heading_i18n": {
+        "ar": "شنو يصير هسه؟",
+        "en": "What happens next"
+       },
+       "eta_label_i18n": {
+        "ar": "وقت التوصيل",
+        "en": "Estimated delivery"
+       },
+       "whatsapp_label_i18n": {
+        "ar": "راسلنا واتساب",
+        "en": "Message us on WhatsApp"
+       },
+       "whatsapp_message_i18n": {
+        "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
+        "en": "Hi! I have a question about my order {order}"
+       },
+       "continue_label_i18n": {
+        "ar": "كمّل التسوّق",
+        "en": "Continue shopping"
+       },
+       "referral_share_message_i18n": {
+        "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}"
+       },
+       "heading_named_i18n": {
+        "ar": "شكراً {name}",
+        "en": "Thanks, {name}"
+       },
+       "order_label_i18n": {
+        "ar": "رقم الطلب",
+        "en": "Order number"
+       },
+       "steps": [
+        {
+         "title_i18n": {
+          "ar": "نتواصل وياك حتى نأكد",
+          "en": "We contact you to confirm"
+         },
+         "body_i18n": {
+          "ar": "نراجع وياك الطلب والعنوان.",
+          "en": "We double-check your order and address with you."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "نجهّز طلبك",
+          "en": "We prepare your order"
+         },
+         "body_i18n": {
+          "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
+          "en": "We pack it with care and hand it to the courier."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "تستلم وتدفع عند الباب",
+          "en": "You receive and pay at the door"
+         },
+         "body_i18n": {
+          "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+          "en": "You pay the courier in cash, nothing upfront."
+         }
+        }
+       ],
+       "track_label_i18n": {
+        "ar": "تتبّع طلبك",
+        "en": "Track your order"
+       },
+       "referral_heading_i18n": {
+        "ar": "عندك رمز تشاركه",
+        "en": "You have a code to share"
+       },
+       "referral_body_i18n": {
+        "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
+        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered."
+       },
+       "referral_share_label_i18n": {
+        "ar": "شارك على واتساب",
+        "en": "Share on WhatsApp"
+       },
+       "recap_heading_i18n": {
+        "ar": "ملخّص طلبك",
+        "en": "Your order"
+       },
+       "total_label_i18n": {
+        "ar": "المجموع",
+        "en": "Total"
+       },
+       "show_order_recap": true
+      }
+     },
+     {
+      "id": "checkout_success-2",
+      "type": "post_purchase_offer",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "عرض لمرة وحدة — خصم {discount}٪",
+        "en": "One-time offer — {discount}% off"
+       },
+       "heading_i18n": {
+        "ar": "تضيفها على نفس الطلب؟",
+        "en": "Add it to this order?"
+       },
+       "accept_label_i18n": {
+        "ar": "إي، ضيفها",
+        "en": "Yes, add it"
+       },
+       "decline_label_i18n": {
+        "ar": "لا، شكراً",
+        "en": "No thanks"
+       },
+       "accepted_i18n": {
+        "ar": "انضافت لطلبك. مجموع طلبك هسه {total}",
+        "en": "Added. Your order total is now {total}"
+       },
+       "max_offers": 2
+      }
+     },
+     {
+      "id": "checkout_success-3",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "en": "Just dropped",
+        "ar": "وصل جديد"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "price_pill"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "track",
+    "sections": [
+     {
+      "id": "track-1",
+      "type": "order_tracker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Track your order",
+        "ar": "تتبّع طلبك",
+        "ku": "شوێن داواکارییەکەت بکەوە"
+       },
+       "lookup_method": "both",
+       "show_timeline": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "about",
+    "sections": [
+     {
+      "id": "about-1",
+      "type": "hero_card_float",
+      "enabled": true,
+      "base": {
+       "headline_i18n": {
+        "ar": "قصتنا",
+        "en": "Our story"
+       },
+       "sub_i18n": {
+        "ar": "متجر عطور عراقي. اسألنا عن أي عطر قبل ما تطلب، والدفع عند الاستلام، والتوصيل لكل المحافظات.",
+        "en": "An Iraqi perfume store. Ask us about any perfume before you order. Cash on delivery, to every governorate."
+       },
+       "cta_label_i18n": {
+        "ar": "منتجاتنا",
+        "en": "Our products"
+       },
+       "cta_href": "/products",
+       "card_align": "center",
+       "secondary_cta_kind": "whatsapp",
+       "secondary_cta_value": "",
+       "secondary_cta_label_i18n": {
+        "ar": "اطلب عبر واتساب",
+        "en": "Order on WhatsApp"
+       },
+       "bg_image_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/packs/perfume/about-page-1b34c95c92.webp"
+      }
+     },
+     {
+      "id": "about-2",
+      "type": "pillars_grid",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "مميزاتنا",
+        "en": "Highlights"
+       },
+       "title_i18n": {
+        "ar": "شنو يميّزنا؟",
+        "en": "What sets us apart"
+       },
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1059c16f-4311-4ceb-9365-ed7d3563d8dd.svg",
+         "title_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         },
+         "body_i18n": {
+          "ar": "محتار بين عطرين؟ راسلنا ونساعدك تختار.",
+          "en": "Torn between two perfumes? Message us and we help you choose."
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/0eed8928-51d1-422b-89d0-edf7cb5c56e5.svg",
+         "title_i18n": {
+          "ar": "سعر عادل",
+          "en": "Fair price"
+         },
+         "body_i18n": {
+          "ar": "أسعار واضحة بدون رسوم مخفية، وأجرة التوصيل تنعرض قبل ما تأكد.",
+          "en": "Clear prices with no hidden fees; the delivery fee shows before you confirm."
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a018156e-4fe5-4010-ba33-90322ea745e1.svg",
+         "title_i18n": {
+          "ar": "ثبات وفوحان",
+          "en": "Longevity and sillage"
+         },
+         "body_i18n": {
+          "ar": "نكتب الثبات والفوحان لكل عطر حتى تعرف شنو تشتري قبل ما تطلب.",
+          "en": "We list each perfume's longevity and sillage so you know what you are buying before you order."
+         }
+        }
+       ]
+      }
+     },
+     {
+      "id": "about-3",
+      "type": "testimonial_cards",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "آراء زبائننا",
+        "en": "What our customers say"
+       },
+       "title_i18n": {
+        "ar": "بكلام زبائننا",
+        "en": "In our customers' words"
+       },
+       "items": [],
+       "side_image_left_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/d8f80617-73ac-4b2f-bc58-014da751de42.svg",
+       "side_image_right_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/08f20a22-335e-450a-86dd-4ee24a86204e.svg"
+      }
+     },
+     {
+      "id": "about-4",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "هنا أجوبة أكثر الأسئلة اللي توصلنا، وإذا تحتاج شي ثاني راسلنا.",
+        "en": "Answers to the questions we hear most — message us for anything else."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "شلون ألغي طلبي؟",
+          "en": "How do I cancel an order?"
+         },
+         "a_i18n": {
+          "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "متى يوصل طلبي؟",
+          "en": "When will my order arrive?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أتابع طلبي؟",
+          "en": "How do I track my order?"
+         },
+         "a_i18n": {
+          "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+         }
+        }
+       ],
+       "contact": {
+        "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
+        "title_i18n": {
+         "ar": "عندك أسئلة ثانية؟",
+         "en": "More questions?"
+        },
+        "sub_i18n": {
+         "ar": "إذا تحتاج معلومات أكثر، راسلنا.",
+         "en": "If you need anything else, message us."
+        },
+        "cta_label_i18n": {
+         "ar": "تواصل ويانا",
+         "en": "Contact us"
+        },
+        "whatsapp_number": ""
+       },
+       "row_icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/73c12b05-fbb5-4cc7-9a75-f61094855221.svg"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "faq",
+    "sections": [
+     {
+      "id": "faq-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
+        "en": "Answers to the questions we hear most"
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شكد يطول التوصيل؟",
+          "en": "How long does delivery take?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أختار عطري؟",
+          "en": "How do I choose my perfume?"
+         },
+         "a_i18n": {
+          "ar": "كلنا شنو تحب على واتساب، ونرشّحلك عطر يناسبك.",
+          "en": "Tell us what you like on WhatsApp and we suggest one that suits you."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون ألغي طلبي؟",
+          "en": "How do I cancel an order?"
+         },
+         "a_i18n": {
+          "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "متى يوصل طلبي؟",
+          "en": "When will my order arrive?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أتابع طلبي؟",
+          "en": "How do I track my order?"
+         },
+         "a_i18n": {
+          "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+         }
+        }
+       ],
+       "contact": {
+        "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "row_icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/73c12b05-fbb5-4cc7-9a75-f61094855221.svg"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "contact",
+    "sections": [
+     {
+      "id": "contact-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "تواصل ويانا",
+        "en": "Contact us"
+       },
+       "title_i18n": {
+        "ar": "عندك سؤال؟ خلّي نساعدك",
+        "en": "Questions? Let us help"
+       },
+       "sub_i18n": {
+        "ar": "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
+        "en": "Send us any question — the FAQ may help too."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?"
+         },
+         "a_i18n": {
+          "ar": "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+          "en": "Yes — payment is cash on delivery, with nothing paid up front."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شكد يطول التوصيل؟",
+          "en": "How long does delivery take?"
+         },
+         "a_i18n": {}
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أختار عطري؟",
+          "en": "How do I choose my perfume?"
+         },
+         "a_i18n": {
+          "ar": "كلنا شنو تحب على واتساب، ونرشّحلك عطر يناسبك.",
+          "en": "Tell us what you like on WhatsApp and we suggest one that suits you."
+         }
+        }
+       ],
+       "contact": {
+        "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/66a2314b-371e-4474-ad0d-53a4cad055f9.svg",
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "row_icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/73c12b05-fbb5-4cc7-9a75-f61094855221.svg"
+      }
+     },
+     {
+      "id": "contact-2",
+      "type": "trust_badge_row",
+      "enabled": true,
+      "base": {
+       "band_style": "plain",
+       "items": [
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg",
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/a04ab73b-1d8b-41f4-83fb-5b249bd68616.svg",
+         "label_i18n": {
+          "ar": "توصيل لكل المحافظات",
+          "en": "Delivery to every governorate"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/cc287ee8-2cc5-46bf-9354-d0a55d33ba1a.svg",
+         "label_i18n": {
+          "ar": "افتح وتأكد قبل ما تدفع",
+          "en": "Check before you pay"
+         }
+        },
+        {
+         "icon_url": "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/ac7e449d-f570-4cfb-9e8d-d407fe573a89.svg",
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_shipping",
+    "sections": [
+     {
+      "id": "policy_shipping-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_returns",
+    "sections": [
+     {
+      "id": "policy_returns-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_privacy",
+    "sections": [
+     {
+      "id": "policy_privacy-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_terms",
+    "sections": [
+     {
+      "id": "policy_terms-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "not_found",
+    "sections": []
+   }
+  ],
+  "globals": {
+   "header": {
+    "id": "global-header",
+    "type": "site_header",
+    "enabled": true,
+    "base": {
+     "wordmark_style": "pill",
+     "nav_links": [
+      {
+       "label_i18n": {
+        "ar": "الصفحة الرئيسية",
+        "en": "Home"
+       },
+       "href": "/"
+      },
+      {
+       "label_i18n": {
+        "ar": "منتجاتنا",
+        "en": "Our products"
+       },
+       "href": "/products"
+      },
+      {
+       "label_i18n": {
+        "ar": "معلومات عنا",
+        "en": "About us"
+       },
+       "href": "/about"
+      },
+      {
+       "label_i18n": {
+        "ar": "تواصل معنا",
+        "en": "Contact us"
+       },
+       "href": "/contact"
+      }
+     ],
+     "show_search": false,
+     "show_cart": false,
+     "sticky": true,
+     "layout": "floating_pill"
+    }
+   },
+   "footer": {
+    "id": "global-footer",
+    "type": "site_footer",
+    "enabled": true,
+    "base": {
+     "tagline_i18n": {
+      "ar": "عطور تشبهك، تدفع لما تستلم",
+      "en": "Perfumes that suit you, paid on delivery"
+     },
+     "columns": [
+      {
+       "heading_i18n": {
+        "ar": "معلومات عنا",
+        "en": "About us"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "تواصل معنا",
+          "en": "Contact us"
+         },
+         "href": "/contact"
+        },
+        {
+         "label_i18n": {
+          "ar": "من نحن",
+          "en": "Who we are"
+         },
+         "href": "/about"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتبع الطلب",
+          "en": "Track your order"
+         },
+         "href": "/track"
+        },
+        {
+         "label_i18n": {
+          "ar": "سياسة الخصوصية",
+          "en": "Privacy policy"
+         },
+         "href": "/policies/privacy"
+        },
+        {
+         "label_i18n": {
+          "ar": "الشروط والاحكام",
+          "en": "Terms and conditions"
+         },
+         "href": "/policies/terms"
+        },
+        {
+         "label_i18n": {
+          "ar": "سياسة الاسترجاع",
+          "en": "Return and refund policy"
+         },
+         "href": "/policies/returns"
+        },
+        {
+         "label_i18n": {
+          "ar": "سياسة الشحن",
+          "en": "Shipping policy"
+         },
+         "href": "/policies/shipping"
+        }
+       ]
+      }
+     ],
+     "show_cod_badge": false,
+     "layout": "info_panel",
+     "links_heading_i18n": {
+      "ar": "معلومات عنا",
+      "en": "About us"
+     }
+    }
+   }
+  },
+  "experiments": [],
+  "segments": [],
+  "schedules": [],
+  "default_locale": "ar",
+  "enabled_locales": [
+   "ar"
+  ],
+  "commerce": {
+   "whatsapp_number": "07700000000",
+   "enable_whatsapp_order": true,
+   "shipping": {
+    "default_rate": {
+     "fee_iqd": 5000
+    }
+   }
+  },
+  "template": {
+   "direction_id": "scheniders_signature",
+   "pack_id": "perfume",
+   "version": 3,
+   "applied_at": "2026-12-25T00:00:00.000Z"
+  }
+ }
+}

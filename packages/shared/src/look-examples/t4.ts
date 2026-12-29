@@ -17,9 +17,45 @@ const HOME_SIZES: Record<string, [width: number, height: number]> = {
   chair: [48, 78],
 };
 
+/** Which products stand in which of a look's starter categories, so a new
+ *  shop opens with its rooms, aisles and pages filled. The categories are the
+ *  template's own (apps/platform/lib/store-templates/t4). */
+const SHELVES: Record<string, Record<string, string[]>> = {
+  t4_dar: {
+    "living-room": ["armchair", "coffee-table", "floor-lamp"],
+    bedroom: ["bed", "table-lamp"],
+    dining: ["dining-table", "chair", "pendant"],
+  },
+  t4_siniya: {
+    baklava: ["baklava"],
+    kunafa: ["kunafa", "luqaimat"],
+    kleicha: ["kleicha", "maamoul"],
+    dates: ["stuffed-dates"],
+    "turkish-delight": ["turkish-delight", "mann"],
+  },
+  t4_sella: {
+    produce: ["oranges", "tomatoes", "cucumbers", "lemons", "herbs"],
+    dairy: ["milk", "eggs", "yoghurt", "cheese"],
+    bread: ["samoon", "flatbread", "kaak"],
+    pantry: ["rice", "oil", "tea", "lentils"],
+  },
+  t4_warda: {
+    bouquets: ["roses", "tulips", "delphinium", "orchid", "sunflowers"],
+    "gift-boxes": ["hat-box", "basket"],
+    extras: ["candle"],
+  },
+  t4_daftar: {
+    notebooks: ["moon-book", "palm-book", "pocket-books"],
+    pens: ["pencils", "pen", "pencil-roll"],
+    handmade: ["embroidery", "bookmarks"],
+  },
+};
+
 function set(templateId: string, rows: Row[], sizes: Record<string, [number, number]> = {}): LookExample[] {
+  const shelves = Object.entries(SHELVES[templateId] ?? {});
   return rows.map(([photo, ar, en, price, descAr, descEn, features = []]) => ({
     slug: `${templateId.slice(3)}-${photo}`,
+    category: shelves.find(([, photos]) => photos.includes(photo))?.[0],
     name_i18n: { ar, en },
     price,
     description_i18n: { ar: descAr, en: descEn },

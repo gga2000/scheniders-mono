@@ -78,7 +78,7 @@ export function LiveExample({
             </section>
 
             <div className="relative">
-                <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-neutral-900/[0.06] px-3.5 py-1.5 text-[13px] font-bold text-neutral-600">
+                <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-neutral-900/[0.06] px-3.5 py-1.5 text-[13px] font-bold text-neutral-600 dark:bg-white/10 dark:text-muted-foreground">
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#c9924f]" />
                     <span dir={dir}>{t(`${prefix}.stamp`)}</span>
                 </span>

@@ -31,8 +31,6 @@ export const HELPER_TOPICS: readonly HelperTopic[] = [
         canEditProducts: false,
         canOpenSettings: true,
         canSeeMoney: true,
-        // A page is a page before Prime is linked too.
-        canLinkPrime: false,
         settingIcons: SETTINGS_SECTION_ICONS,
     })
         // A list narrowed to a status and a switch have no address of their own.

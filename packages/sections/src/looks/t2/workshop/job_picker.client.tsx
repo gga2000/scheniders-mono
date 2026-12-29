@@ -91,8 +91,8 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                       <AddButton
                         item={r.item}
                         locale={locale}
-                        className="h-12 w-12 bg-bk-primary text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary"
-                        stepperClassName="h-12 bg-bk-ink text-bk-primary"
+                        className="h-12 w-12 bg-bk-primary text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink"
+                        stepperClassName="h-12 bg-bk-ink text-bk-primary-on-ink"
                       />
                     )}
                   </span>
@@ -101,7 +101,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
             })}
           </ul>
           {job.href && (
-            <StoreLink href={job.href} className="mt-2 flex min-h-14 items-center justify-between border-2 border-current px-4 font-bk-body text-[16px] font-bold hover:text-bk-primary">
+            <StoreLink href={job.href} className="mt-2 flex min-h-14 items-center justify-between border-2 border-current px-4 font-bk-body text-[16px] font-bold hover:text-bk-primary-on-ink">
               {job.label}: {t2String("all", locale)}
               <T2Icon name={locale === "en" ? "forward" : "back"} />
             </StoreLink>

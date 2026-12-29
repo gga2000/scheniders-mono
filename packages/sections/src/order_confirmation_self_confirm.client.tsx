@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { governorateLabel, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
 import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "./helpers/format";
 import { MaterialIcon } from "./helpers/primitives";
@@ -133,9 +133,7 @@ export function SelfConfirmStep({
     );
   }
 
-  const address = order.address
-    ? shopperAddressLine(order.address.governorate ? governorateLabel(order.address.governorate, locale) : "", order.address.city, order.address.details)
-    : "";
+  const address = order.address ? shopperAddressLine(order.address, locale) : "";
   // A gift is paid by its sender's transfer or by the one receiving it.
   const pays = order.money !== null && order.money.collect > 0 && !order.is_gift;
   const amount = order.money ? (pays ? order.money.collect : order.money.total) : 0;

@@ -5,8 +5,8 @@
  */
 import { lockedBecause, type ListBillingLock } from "@/lib/billing-lock-label";
 import type { ConsoleLang } from "@/lib/console-lang";
-import { formatIQD } from "@/lib/format";
-import { ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
+import { formatIQD, iqdAr } from "@/lib/format";
+import { ownerDialLink, ownerWhatsAppNumber, whatsAppChatLink } from "@/lib/owner-whatsapp";
 import { fillStaffText, helloLine, staffTextBody, type StaffTextKey, type StaffTextOverrides } from "@/lib/staff-texts";
 import type { CallOutcome } from "@/lib/support";
 
@@ -77,7 +77,7 @@ export function riskReasonWords(reason: RiskReason, thresholdIqd: number, lang: 
   const ar = lang === "ar";
   switch (reason) {
     case "wallet_low":
-      return ar ? `المحفظة أقل من ${formatIQD(thresholdIqd)}` : `Wallet under ${formatIQD(thresholdIqd)}`;
+      return ar ? `المحفظة أقل من ${iqdAr(thresholdIqd)}` : `Wallet under ${formatIQD(thresholdIqd)}`;
     case "no_orders":
       return ar ? "ماكو طلبات من 30 يوم" : "No orders in 30 days";
     case "on_hold":
@@ -121,8 +121,7 @@ export function riskMessage(
 export function riskContact(shop: ShopAtRisk, overrides: StaffTextOverrides = {}) {
   const mobile = ownerWhatsAppNumber(shop.owner_phone);
   return {
-    // A landline still rings; only WhatsApp needs an Iraqi mobile.
-    tel: mobile ? `tel:+${mobile}` : shop.owner_phone ? `tel:${shop.owner_phone.replace(/\s+/g, "")}` : null,
+    tel: ownerDialLink(shop.owner_phone),
     whatsapp: mobile ? whatsAppChatLink(mobile, riskMessage(shop, overrides)) : null,
   };
 }

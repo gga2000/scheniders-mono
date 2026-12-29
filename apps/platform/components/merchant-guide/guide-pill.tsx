@@ -43,7 +43,7 @@ export function GuidePill({
         </>
     );
     const cls =
-        "fixed z-[46] inline-flex h-11 items-center gap-2.5 rounded-full bg-neutral-900 px-4 text-sm text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]";
+        "fixed z-[46] inline-flex h-11 items-center gap-2.5 rounded-full bg-neutral-900 px-4 text-sm text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] dark:ring-1 dark:ring-white/10";
     const pill = onOpen ? (
         <button
             type="button"

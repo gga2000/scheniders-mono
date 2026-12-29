@@ -1,14 +1,22 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, use, type ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { cs } from "../cart_checkout.strings";
+import { useCartHydrated } from "./cart-store";
 import { Poster } from "./fit";
 import { ChunkyLink, MaterialIcon } from "./primitives";
 import { readsRtl } from "./reading";
 import { SOFT_CARD, SOFT_PRIMARY, SoftPrimaryBody, dressAs } from "./soft-commerce";
 import { useStoreBase } from "./store-context";
 import { cn } from "./utils";
+
+const UnderEmptyCart = createContext<ReactNode>(null);
+
+/** Puts `offer` under the words of an empty cart, wherever the page around it says them. */
+export function EmptyCartOffer({ offer, children }: { offer: ReactNode; children: ReactNode }) {
+  return <UnderEmptyCart value={offer}>{children}</UnderEmptyCart>;
+}
 
 /**
  * An empty cart (or a checkout reached with nothing in it): the message and
@@ -33,6 +41,9 @@ export function EmptyCartState({
   pieces?: ReactNode;
 }) {
   const base = useStoreBase();
+  const offer = use(UnderEmptyCart);
+  // Until the saved cart is read, "empty" is only what the page starts with.
+  const cartLoaded = useCartHydrated();
   return (
     <section className="px-4 py-bk-section" data-cart-empty="" data-cart-style={soft ? "soft" : undefined} {...(dressed && dressAs("empty", locale))}>
       <div
@@ -76,6 +87,7 @@ export function EmptyCartState({
           </ChunkyLink>
         )}
       </div>
+      {cartLoaded ? offer : null}
     </section>
   );
 }

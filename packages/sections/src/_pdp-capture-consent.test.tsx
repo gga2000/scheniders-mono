@@ -144,19 +144,20 @@ describe("with the opt-in (classic)", () => {
     });
   });
 
-  it("beacons nothing once the order is being placed", () => {
+  it("beacons nothing once the order is being placed", async () => {
     render(element({ show_capture_consent: true }));
     typePhone();
     fireEvent.change(q<HTMLInputElement>('input[name="name"]'), { target: { value: "علي" } });
-    fireEvent.change(q<HTMLSelectElement>('select[name="governorate"]'), { target: { value: "BG" } });
-    fireEvent.change(q<HTMLTextAreaElement>('[name="address"]'), { target: { value: "الكرادة" } });
+    fireEvent.change(q<HTMLTextAreaElement>('[name="address"]'), { target: { value: "بغداد، الكرادة" } });
     act(() => {
       fireEvent.submit(q<HTMLFormElement>("form"));
     });
+    await vi.waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST")).toHaveLength(1),
+    );
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    expect(fetchMock.mock.calls.filter(([url, init]) => url === "/api/checkout/orders" && init?.method === "POST")).toHaveLength(1);
     expect(beacons()).toHaveLength(0);
   });
 });

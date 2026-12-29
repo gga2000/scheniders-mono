@@ -171,7 +171,7 @@ export function OrderBulkDialogs({
                         <div className="max-h-48 overflow-y-auto p-3 bg-rose-50 rounded-xl border border-rose-100">
                             <ul className="space-y-2" data-testid="delete-confirm-list">
                                 {toDelete.orders.map(order => (
-                                    <li key={order.id} className="text-sm text-rose-900 flex justify-between items-center bg-white/50 p-2 rounded-lg border border-rose-100/50">
+                                    <li key={order.id} className="text-sm text-rose-900 flex justify-between items-center bg-white/50 dark:bg-white/5 p-2 rounded-lg border border-rose-100/50">
                                         <span className="font-medium truncate max-w-[200px]">{order.customer_name}</span>
                                         <span className="text-rose-600 font-mono text-xs font-bold px-2 py-0.5 bg-rose-100 rounded-md">#{getBaseOrderId(order.order_id)}</span>
                                     </li>

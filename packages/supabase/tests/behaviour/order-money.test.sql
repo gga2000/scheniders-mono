@@ -318,3 +318,46 @@ BEGIN
     PERFORM rollback_delivery_import(t, ref);
     PERFORM pg_temp.eq('undo gives the lines back', (SELECT items->0->>'price' FROM orders WHERE id = sale), '8000');
 END $$;
+
+-- A split and a refund wait for the shop's order-number lock with empty hands:
+-- a new order holds it and then needs the same order's pieces (round 7).
+CREATE EXTENSION IF NOT EXISTS dblink;
+CREATE FUNCTION pg_temp.wait_for(p_pid integer, p_label text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  FOR i IN 1..200 LOOP
+    IF cardinality(pg_blocking_pids(p_pid)) > 0 THEN RETURN; END IF;
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+  RAISE EXCEPTION '%: the second move never had to wait', p_label;
+END $$;
+INSERT INTO orders (id, tenant_id, order_id, status, items, price) VALUES
+    ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-00000000000a', 'L1', 'delivered',
+     '[{"product_id":"00000000-0000-0000-0000-0000000000a1","name":"Shirt","price":30000,"quantity":1},{"product_id":"00000000-0000-0000-0000-0000000000a2","name":"Cap","price":8000,"quantity":1}]', 38000);
+DO $$
+DECLARE
+    conn text := format('host=%s port=%s dbname=%s user=%s', split_part(current_setting('unix_socket_directories'), ',', 1), current_setting('port'), current_database(), current_user);
+    b_pid integer; free integer; moved text; what text;
+BEGIN
+    PERFORM dblink_connect('a', conn), dblink_connect('b', conn);
+    SELECT pid INTO b_pid FROM dblink('b', 'SELECT pg_backend_pid()') AS x(pid integer);
+    FOREACH what IN ARRAY ARRAY[
+        $q$SELECT create_after_sale_order('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000e1', 'refund', '[{"original_line":1,"qty":1}]')::text$q$,
+        $q$SELECT split_order_atomic(id, jsonb_build_array(items->0), jsonb_build_array(items->1), tenant_id)::text FROM orders WHERE id = '00000000-0000-0000-0000-0000000000e1'$q$
+    ] LOOP
+        PERFORM dblink_exec('a', 'BEGIN');
+        PERFORM * FROM dblink('a', $q$SELECT pg_advisory_xact_lock(hashtextextended('create_order_atomic:00000000-0000-0000-0000-00000000000a', 0))::text$q$) AS x(r text);
+        PERFORM dblink_exec('b', 'BEGIN');
+        PERFORM dblink_send_query('b', what);
+        PERFORM pg_temp.wait_for(b_pid, what);
+        SELECT n INTO free FROM dblink('a', $q$WITH o AS (SELECT 1 FROM orders WHERE id = '00000000-0000-0000-0000-0000000000e1' FOR UPDATE SKIP LOCKED),
+            p AS (SELECT 1 FROM products WHERE id IN ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2') FOR UPDATE SKIP LOCKED)
+            SELECT (SELECT count(*) FROM o) + (SELECT count(*) FROM p)$q$) AS x(n integer);
+        PERFORM pg_temp.eq('waits holding nothing: ' || what, free, 3);
+        PERFORM dblink_exec('a', 'COMMIT');
+        SELECT r INTO moved FROM dblink_get_result('b') AS x(r text);
+        PERFORM * FROM dblink_get_result('b') AS x(r text);
+        PERFORM pg_temp.eq('then goes through: ' || what, moved IS NOT NULL, true);
+        PERFORM dblink_exec('b', 'ROLLBACK');
+    END LOOP;
+    PERFORM dblink_disconnect('a'), dblink_disconnect('b');
+END $$;

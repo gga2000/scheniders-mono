@@ -34,9 +34,10 @@ export function OfferPreview({ type, look, productName, image, price, storePrice
 
     return (
         <div className="flex flex-col items-center gap-2" data-testid="offers-preview">
+            {/* What a shopper sees: light in dark mode too. */}
             <div
                 className={cn(
-                    "relative flex h-[440px] w-[232px] flex-col overflow-hidden rounded-[32px] border-[6px] border-[#121212] text-left",
+                    "light relative flex h-[440px] w-[232px] flex-col overflow-hidden rounded-[32px] border-[6px] border-[#121212] text-left",
                     story ? "bg-[#0B1430] text-white" : "bg-[#F4F4F2] text-[#121212]",
                 )}
                 dir="auto"

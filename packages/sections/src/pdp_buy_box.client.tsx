@@ -303,7 +303,7 @@ export function PdpBuyBoxRender({
             )}
           </div>
           {savings && (
-            <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary">
+            <p className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary-text">
               {t ? `وفّر ${savings}` : `Save ${savings}`}
             </p>
           )}
@@ -488,6 +488,7 @@ export function PdpBuyBoxRender({
       {/* ── Full-bleed mint sticky slab — TOTAL + WhatsApp + ADD TO CART ── */}
       {pinned && (
         <div
+          data-bottom-bar=""
           aria-hidden={!showSticky}
           className={cn(
             "fixed inset-x-0 bottom-0 transition-transform duration-bk-base ease-out motion-reduce:transition-none",

@@ -112,7 +112,7 @@ export function SchneidersDesktopHome({ tenant, products, categories }: Props) {
           rel="noreferrer"
           className="fixed bottom-8 right-8 z-[110] bg-bk-success chunky-border-bold py-4 pl-4 pr-6 rounded-full shadow-bento-lg flex items-center gap-3 hover:scale-110 active:scale-95 transition-transform"
         >
-          <WhatsAppIcon className="w-7 h-7 text-bk-ink" />
+          <WhatsAppIcon shadow className="w-7 h-7 text-bk-ink" />
           <span className="font-display font-black uppercase text-sm">Chat with us</span>
         </a>
       )}
@@ -583,7 +583,7 @@ function DesktopFooter({ tenant, wordmarkStyle }: { tenant: Tenant; wordmarkStyl
                 aria-label="WhatsApp"
                 className="h-10 w-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-bk-accent transition-colors"
               >
-                <WhatsAppIcon className="w-5 h-5" />
+                <WhatsAppIcon shadow className="w-5 h-5" />
               </a>
             )}
           </div>

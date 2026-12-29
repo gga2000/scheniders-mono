@@ -7,8 +7,8 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
-import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { t4String } from "../shell/strings";
 import { Title } from "../shell/title";
 import { spaceLeft, standAt, startWall, wallHeight, WALL_MAX, WALL_MIN, type FitPiece } from "./fit";
@@ -73,7 +73,9 @@ export function RoomFitClient({
               className={cn("t4rf-piece", left < 0 && "t4rf-over")}
               style={{ "--x": at[i], "--w": p.w, "--h": p.h } as CSSProperties}
             >
-              <div className="t4rf-photo">{p.image && <Photo src={p.image} alt="" sizes="(max-width: 899px) 60vw, 30vw" />}</div>
+              <div className="t4rf-photo">
+                <ProductPhoto of={p} sizes="(max-width: 899px) 60vw, 30vw" />
+              </div>
               <span>{p.w}</span>
             </div>
           ))}
@@ -119,7 +121,7 @@ export function RoomFitClient({
               <li key={p.id} data-on={on || undefined}>
                 <button type="button" aria-pressed={on} onClick={() => toggle(p.id)}>
                   <span className="t4rf-thumb">
-                    {p.image && <Photo src={p.image} alt="" sizes="96px" />}
+                    <ProductPhoto of={p} sizes="96px" />
                     <MaterialIcon name={on ? "check" : "add"} className="text-lg" />
                   </span>
                   <span>{p.name}</span>

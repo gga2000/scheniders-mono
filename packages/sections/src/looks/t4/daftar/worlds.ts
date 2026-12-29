@@ -2,14 +2,15 @@ import type { SectionRenderContext } from "../../../_types";
 import { dealScenes, type Scene } from "../shell/scene";
 import { stockedCategories, type StockedCategory } from "../shell/stocked-categories";
 
-const photo = (name: string) => `/example-products/looks/t4_daftar/world-${name}.webp`;
+const photo = (name: string) => `/example-products/looks/t4_daftar/${name}.webp`;
 
 /** The paper worlds: each all of one colour, standing up from a page. */
 export const WORLDS: Scene[] = [
-  { match: "دفاتر، دفتر، كتب، روايات، notebooks, books, دەفتەر، کتێب", image_url: photo("dunes"), tone: "#fecf2f", text: "dark" },
-  { match: "أقلام، قلم، ألوان، رسم، pens, pencils, art, قەڵەم، ڕەنگ", image_url: photo("forest"), tone: "#fa5a63", text: "dark" },
-  { match: "شغل يدوي، شغل إيد، يدويات، تطريز، handmade, crafts, دەستکرد، کاری دەست", image_url: photo("marsh"), tone: "#0fbad0", text: "dark" },
-  { match: "هدايا، هدية، مناسبات، gifts, دیاری", image_url: photo("garden"), tone: "#fa8606", text: "dark" },
+  { match: "دفاتر، دفتر، notebooks, دەفتەر", image_url: photo("world-dunes"), tone: "#fecf2f", text: "dark" },
+  { match: "أقلام، قلم، ألوان، رسم، pens, pencils, art, قەڵەم، ڕەنگ", image_url: photo("world-forest"), tone: "#fa5a63", text: "dark" },
+  { match: "شغل يدوي، شغل إيد، يدويات، تطريز، handmade, crafts, دەستکرد، کاری دەست", image_url: photo("world-marsh"), tone: "#0fbad0", text: "dark" },
+  { match: "هدايا، هدية، مناسبات، gifts, دیاری", image_url: photo("world-garden"), tone: "#fa8606", text: "dark" },
+  { match: "كتب، كتاب، روايات، رواية، قصص، books, novels, کتێب، ڕۆمان", image_url: photo("city"), tone: "#004cc7", text: "light" },
 ];
 
 export interface World extends StockedCategory {

@@ -13,6 +13,7 @@ import { WhatsAppUnsentFlag } from "./whatsapp-unsent-flag";
 import { boxSummary } from "@scheniders/shared";
 import { foldOrderLines, foldedSizesText, totalPieces } from "@/lib/orders/fold-lines";
 import { BIG_ORDER_PIECES } from "@/lib/orders/big-order";
+import { deliveryAttentionKey } from "@/lib/orders/delivery-attention";
 import { CardProductsPeek } from "./card-products-peek";
 import { useShortLines } from "@/hooks/use-short-lines";
 import { useProductPhotos } from "@/hooks/use-product-photos";
@@ -55,6 +56,9 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
     const openStatus = ['new', 'contacted', 'confirmed'].includes(order.status);
     // A partial delivery on an order of two pieces or more opens the split as «شنو استلم الزبون؟».
     const partialAtDoor = attention.includes('delivery_partial_delivery') && totalPieces(lines) > 1 && !order.is_return && !order.is_replacement;
+    const deliveryAttention = attention.some((r) => r.startsWith('delivery_') && !(partialAtDoor && m.onSplit && r === 'delivery_partial_delivery'))
+        ? deliveryAttentionKey(attention)
+        : null;
     // Many-item board, idea 4: an open order of BIG_ORDER_PIECES+ pieces says so,
     // so it gets a call and a careful pack before it ships.
     const big = openStatus && !order.is_return && !order.is_replacement && pieces >= BIG_ORDER_PIECES;
@@ -273,22 +277,10 @@ export function CardProducts({ m, showReason = true, showUnsent = true, showPiec
                                     {t("orders.card.attn.delivery_partial_delivery")}
                                 </button>
                             )}
-                            {attention.some(r => r.startsWith('delivery_') && !(partialAtDoor && m.onSplit && r === 'delivery_partial_delivery')) && (
+                            {deliveryAttention && (
                                 <span className={flag("bg-amber-100 text-amber-700 animate-pulse border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20")}>
                                     <AlertTriangle className={oneLine ? "w-3 h-3" : "w-3.5 h-3.5"} />
-                                    {attention.includes('delivery_prime_cancel_by_hand') ? t("orders.card.attn.delivery_prime_cancel_by_hand") :
-                                        attention.includes('delivery_prime_edit_refused') ? t("orders.card.attn.delivery_prime_edit_refused") :
-                                    attention.includes('delivery_price_changed') ? t("orders.card.attn.delivery_price_changed") :
-                                        attention.includes('delivery_force_delivered') ? t("orders.card.attn.delivery_force_delivered") :
-                                            attention.includes('delivery_amount_mismatch') ? t("orders.card.attn.delivery_amount_mismatch") :
-                                                attention.includes('delivery_phone_mismatch') ? t("orders.card.attn.delivery_phone_mismatch") :
-                                                    attention.includes('delivery_already_delivered') ? t("orders.card.attn.delivery_already_delivered") :
-                                                        attention.includes('delivery_wrong_status') ? t("orders.card.attn.delivery_wrong_status") :
-                                                            attention.includes('delivery_partial_delivery') ? t("orders.card.attn.delivery_partial_delivery") :
-                                                                attention.includes('delivery_courier_cancelled') ? t("orders.card.attn.delivery_courier_cancelled") :
-                                                                    attention.includes('delivery_returning') ? t("orders.card.attn.delivery_returning") :
-                                                                        attention.includes('delivery_attempt_failed') ? t("orders.card.attn.delivery_attempt_failed") :
-                                                                        t("orders.card.attn.deliveryReview")}
+                                    {t(deliveryAttention)}
                                 </span>
                             )}
                             {/* COD risk signals stamped by the storefront at checkout (cod_risk_signals) */}

@@ -2,7 +2,7 @@
 
 import { SEEN_SHOWN, findingSettings, isBookableService, parseSeen, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import type { Product, SectionRenderContext } from "@scheniders/sections";
-import { listAdProductIds, listProductQuestions, listProductsByIds } from "@/lib/queries";
+import { listAdProductIds, listProductQuestions, listProductsByKeys } from "@/lib/queries";
 
 /** Most products on the ads shelf. */
 const ADS_SHOWN = 8;
@@ -15,7 +15,7 @@ const canBuy = (p: Product): boolean =>
 async function resolveProducts(tenantId: string, ids: readonly string[], loaded: readonly Product[] = []): Promise<Product[]> {
   const byId = new Map(loaded.map((p) => [p.id, p]));
   const missing = ids.filter((id) => !byId.has(id));
-  for (const p of missing.length > 0 ? await listProductsByIds(tenantId, missing) : []) byId.set(p.id, p);
+  for (const p of missing.length > 0 ? await listProductsByKeys(tenantId, missing) : []) byId.set(p.id, p);
   return ids.flatMap((id) => byId.get(id) ?? []).filter(canBuy);
 }
 

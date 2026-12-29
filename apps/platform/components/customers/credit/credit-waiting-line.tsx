@@ -25,7 +25,7 @@ export function CreditWaitingLine({ order, credit }: CreditWaitingLineProps) {
     const amount = Math.min(card?.left_iqd ?? 0, Number(order.price) || 0);
     if (!unfinished || amount <= 0) return null;
     return (
-        <p className="mt-2 flex items-start gap-1.5 text-[12.5px] font-semibold leading-snug text-[#6a2a35] dark:text-[#ffd29a]" data-credit-waiting="">
+        <p className="mt-2 flex items-start gap-1.5 text-[12.5px] font-semibold leading-snug text-[#6a2a35] max-md:text-[15px] dark:text-[#ffd29a]" data-credit-waiting="">
             <HandCoins className="mt-px size-4 shrink-0" aria-hidden="true" />
             <bdi dir={dir}>{t("credit.order.waiting", { amount: formatIQD(amount) })}</bdi>
         </p>

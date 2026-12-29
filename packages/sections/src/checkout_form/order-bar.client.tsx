@@ -20,12 +20,14 @@ import { resolveI18n } from "@scheniders/shared";
 import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { formatCount, formatPrice } from "../helpers/format";
 import { isOptimizableImageHost } from "../helpers/image";
+import { CHUNKY_PRESS, ORDER_PRESS, OrderPressBody, type OrderPress } from "../helpers/order-press";
 import { MaterialIcon } from "../helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "../helpers/reading";
 import { useReserveBottom } from "../helpers/reserve-bottom";
 import { SCREEN_BAR_LAYER, cn } from "../helpers/utils";
 
 const PHOTOS = 2;
+const LABEL = "text-center text-balance font-bk-display text-base font-black";
 /** A visible area this much shorter than the page's tallest is a keyboard. */
 const KEYBOARD_SHARE = 0.8;
 
@@ -59,8 +61,7 @@ export function OrderBar({
   delivery,
   deliveryTime,
   label,
-  busyLabel,
-  busy,
+  press,
   soft,
   locale,
 }: {
@@ -75,8 +76,8 @@ export function OrderBar({
    *  no form field: the form says how that stands. */
   deliveryTime: "none" | "missing" | "picked";
   label: string;
-  busyLabel: string;
-  busy: boolean;
+  /** The order on its way: this button answers as the form's own does. */
+  press: OrderPress | null;
   /** Without it the store's own buttons wear an ink outline, so this one does. */
   soft: boolean;
   locale: LocaleCode;
@@ -138,6 +139,13 @@ export function OrderBar({
   const pictured = items.filter((i) => i.image_url).slice(0, PHOTOS);
   const photos = pictured.length > 0 ? pictured : items.slice(0, 1);
   const pieces = items.reduce((n, i) => n + i.quantity, 0);
+
+  const words = (
+    <span className="flex min-w-0 flex-col items-center leading-tight">
+      <bdi className={LABEL}>{label}</bdi>
+      {fields.left > 0 && <bdi className="font-bk-body text-xs font-bold tabular-nums">{fieldsLeft(fields.left, locale)}</bdi>}
+    </span>
+  );
 
   return (
     <div
@@ -213,21 +221,27 @@ export function OrderBar({
         <button
           type="submit"
           form={formId}
-          aria-busy={busy || undefined}
-          aria-disabled={busy || undefined}
+          aria-busy={press?.stage === "sending" || undefined}
+          aria-disabled={press ? true : undefined}
           className={cn(
             !soft && "border-bk border-bk-ink",
             "flex min-h-[54px] min-w-0 flex-1 items-center justify-center gap-2 rounded-bk-input bg-bk-primary px-3 py-1 text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bk-surface motion-reduce:transition-none",
+            press && ORDER_PRESS,
             readingRowClass(locale),
           )}
         >
-          <span className="flex min-w-0 flex-col items-center leading-tight">
-            <bdi className="text-center text-balance font-bk-display text-base font-black">{busy ? busyLabel : label}</bdi>
-            {!busy && fields.left > 0 && (
-              <bdi className="font-bk-body text-xs font-bold tabular-nums">{fieldsLeft(fields.left, locale)}</bdi>
-            )}
-          </span>
-          {busy && <MaterialIcon name="progress_activity" className="animate-spin text-xl motion-reduce:animate-none" />}
+          {press ? (
+            <OrderPressBody
+              press={press}
+              from={words}
+              rtl={rtl}
+              textClass={LABEL}
+              labelClass={rtl ? "-ml-8" : "-mr-8"}
+              {...CHUNKY_PRESS}
+            />
+          ) : (
+            words
+          )}
         </button>
       </div>
     </div>

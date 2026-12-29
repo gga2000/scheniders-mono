@@ -12,6 +12,8 @@ export const FINISHED_SIDE = 1600;
 /** The product's longest side, as a share of the photo's side. */
 export const PRODUCT_SHARE = 0.78;
 export const FINISHED_MAX_BYTES = 350_000;
+/** A place is full of detail, which a plain background is not. */
+export const SCENE_MAX_BYTES = 600_000;
 
 /** The picture is studied at this size and the result applied to the full one. */
 const STUDY_SIDE = 512;
@@ -71,6 +73,18 @@ export async function finishPhoto(picture: Buffer, color: string): Promise<Finis
         asked,
     });
     return { jpeg: await toJpeg(photo), width, height, levelled: true };
+}
+
+/** A photo in a place, or from close by, stays as the AI drew it: only made smaller. */
+export async function finishScene(picture: Buffer): Promise<Buffer> {
+    const { data, info } = await sharp(picture, { limitInputPixels: 40_000_000 })
+        .rotate()
+        .flatten({ background: "#ffffff" })
+        .toColourspace("srgb")
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+    const full: Pixels = { data, width: info.width, height: info.height };
+    return toJpeg(await shrunk(full, wholeOf(full), FINISHED_SIDE, "lanczos3"), SCENE_MAX_BYTES);
 }
 
 /**
@@ -196,13 +210,13 @@ async function shrunk(picture: Pixels, part: Box, side: number, kernel: "linear"
 }
 
 /** As good as fits. A photo on a plain background rarely needs the second try; only a very busy pattern needs the last. */
-async function toJpeg(photo: Pixels): Promise<Buffer> {
+async function toJpeg(photo: Pixels, most = FINISHED_MAX_BYTES): Promise<Buffer> {
     const encode = (quality: number) => sharp(photo.data, { raw: { width: photo.width, height: photo.height, channels: 3 } })
         .jpeg({ quality, progressive: true, chromaSubsampling: quality > 80 ? "4:4:4" : "4:2:0" })
         .toBuffer();
     let jpeg = await encode(88);
     for (const quality of [82, 74, 64, 52]) {
-        if (jpeg.length <= FINISHED_MAX_BYTES) break;
+        if (jpeg.length <= most) break;
         jpeg = await encode(quality);
     }
     return jpeg;

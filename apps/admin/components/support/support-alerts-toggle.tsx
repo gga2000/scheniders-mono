@@ -34,16 +34,13 @@ export function SupportAlertsToggle() {
   }
 
   const on = state === "on";
+  const failed = (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغيّر التنبيهات."));
   const run = () =>
-    (on ? turnOff() : turnOn()).then(
-      () =>
-        toast.success(
-          on
-            ? t("Alerts off on this device.", "التنبيهات انطفت على هذا الجهاز.")
-            : t("Alerts on. A new message will ping this device.", "التنبيهات شغّالة. أي رسالة جديدة تنبّه هذا الجهاز."),
-        ),
-      (error: unknown) => toast.error(error instanceof Error ? error.message : t("Could not change alerts.", "ما كدرنا نغيّر التنبيهات.")),
-    );
+    on
+      ? turnOff().then(() => toast.success(t("Alerts off on this device.", "التنبيهات انطفت على هذا الجهاز.")), failed)
+      : turnOn().then((now) => {
+          if (now) toast.success(t("Alerts on. A new message will ping this device.", "التنبيهات شغّالة. أي رسالة جديدة تنبّه هذا الجهاز."));
+        }, failed);
 
   return (
     <button

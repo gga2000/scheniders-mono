@@ -23,10 +23,10 @@ export const namesOf = (category: Category): string[] =>
 
 /** Each category's own scene, never the same one twice: the first category
  *  whose name asks for it has it. `spare` are the scenes nobody asked for. */
-export function dealScenes<S extends Scene>(categories: (Category | null)[], scenes: S[]): { own: (S | null)[]; spare: S[] } {
+export function dealScenes<S extends Scene>(categories: Category[], scenes: S[]): { own: (S | null)[]; spare: S[] } {
   const taken = new Set<S>();
   const own = categories.map((category) => {
-    const scene = category ? sceneFor(namesOf(category), scenes) : null;
+    const scene = sceneFor(namesOf(category), scenes);
     if (!scene || taken.has(scene)) return null;
     taken.add(scene);
     return scene;

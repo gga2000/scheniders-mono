@@ -79,7 +79,7 @@ function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
           )}
           <div className="t4ai-goods">
             <StoreLink href={href} className="t4ai-name">
-              {name && <Title text={name} />}
+              <Title text={name} />
               <span>
                 {chromeString("see_all", locale)}
                 <MaterialIcon name={rtl ? "arrow_back" : "arrow_forward"} className="text-xl" />
@@ -100,11 +100,12 @@ function MarketAislesRender({ props, ctx }: { props: Props; ctx: SectionRenderCo
 const definition: SectionDefinition<Props> = {
   type: "market_aisles",
   category: "products",
-  name: { en: "Aisles in colour", ar: "أقسام بالألوان" },
+  name: { en: "Aisles in colour", ar: "تصنيفات بالألوان" },
   description: {
     en: "Each category fills the screen in one colour, with its photo, its name and a row of its products.",
-    ar: "كل قسم يملي الشاشة بلون واحد، بيه صورته واسمه وصف من منتجاته.",
+    ar: "كل تصنيف يملي الشاشة بلون واحد، بيه صورته واسمه وصف من منتجاته.",
   },
+  showsWhen: { en: "Needs a category with products in it.", ar: "يحتاج تصنيف بيه منتجات.", at: "categories" },
   thumbnail: "/sections/market_aisles.svg",
   valid_on: ["home"],
   schema,

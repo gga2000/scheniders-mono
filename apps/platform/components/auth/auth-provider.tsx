@@ -519,7 +519,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error };
     }, []);
 
-    const signInWithGoogle = useCallback(async (returnTo: string = '/orders') => {
+    const signInWithGoogle = useCallback(async (returnTo: string = '/orders', { pickAccount = false }: { pickAccount?: boolean } = {}) => {
         // PKCE OAuth → Google → back to /api/auth/callback, which exchanges the
         // code for a COOKIE session (createServerClient) and forwards to `next`.
         // Reuses the exact cookie callback the email/password flow already uses.
@@ -527,6 +527,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             provider: 'google',
             options: {
                 redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(returnTo)}`,
+                ...(pickAccount && { queryParams: { prompt: 'select_account' } }),
             },
         });
         return { error };

@@ -11,6 +11,7 @@ import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
@@ -61,9 +62,8 @@ const APART = [
 
 function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const pool = showable(ctx.products);
-  const chosen = props.product_ids.flatMap((id) => pool.find((p) => p.id === id) ?? []);
-  const tools = (chosen.length > 0 ? chosen : pool).slice(0, SPOTS.length);
+  const chosen = showable(pickedProducts(props.product_ids, ctx));
+  const tools = (chosen.length > 0 ? chosen : showable(ctx.products)).slice(0, SPOTS.length);
   const spots = tools.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX)) ? SPOTS : APART;
   const headline = resolveI18n(props.headline_i18n, locale).trim();
   if (tools.length === 0 && !headline) return null;
@@ -141,10 +141,12 @@ const definition: SectionDefinition<Props> = {
     en: "Five of your products hanging large on a workshop board, with one line and one button.",
     ar: "خمس منتجات من متجرك معلّقة على لوح الورشة، ويمها جملة وزر.",
   },
+  showsWhen: { en: "Needs a product with a photo, or a headline.", ar: "يحتاج منتج عليه صورة، أو جملة.", at: "products" },
   thumbnail: "/sections/pegboard_hero.svg",
   valid_on: ["home"],
   schema,
   defaultProps,
+  picks: picksFrom("product_ids"),
   render: PegboardHero,
 };
 

@@ -24,7 +24,7 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 vi.mock("@/lib/interakt", () => ({
     sendTemplateMessage: vi.fn(async () => ({ success: true, messageId: "m1" })),
-    nothingToCollect: (o: { payment_status?: string }) => o.payment_status === "paid",
+    nothingToDiscount: (o: { payment_status?: string; price: number }) => o.payment_status === "paid" || o.price <= 0,
     TEMPLATE_NAMES: { confirmation: "c", reminder: "r", discount: "d" },
 }));
 vi.mock("@/lib/whatsapp-error-handler", () => ({
@@ -128,8 +128,8 @@ describe("POST /api/webhooks/interakt/send", () => {
         expect(sendTemplateMessage).not.toHaveBeenCalled();
     });
 
-    it("422s a discount on a paid order", async () => {
-        order().payment_status = "paid";
+    it.each([["paid", { payment_status: "paid" }], ["free", { price: 0 }]])("422s a discount on a %s order", async (_name, values) => {
+        Object.assign(order(), values);
         expect((await send({ templateType: "discount" })).status).toBe(422);
         expect(sendTemplateMessage).not.toHaveBeenCalled();
     });
@@ -139,6 +139,37 @@ describe("POST /api/webhooks/interakt/send", () => {
         vi.mocked(sendTemplateMessage).mockResolvedValueOnce({ success: true, messageId: "m1", offer });
         await send({ templateType: "discount", discountPercent: 10 });
         expect(db.rows("whatsapp_logs")).toMatchObject([{ payload: { templateType: "discount", offer } }]);
+    });
+
+    it("sends one reminder when two people, or a person and the job, press at once", async () => {
+        order().status = "contacted";
+        const answers = await Promise.all([send({ templateType: "reminder" }), send({ templateType: "reminder" })]);
+        expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
+        expect(sendTemplateMessage).toHaveBeenCalledTimes(1);
+        expect(order().contact_count).toBe(3);
+        // The same message again right after is a repeat; a minute later, or to the second number, it is not.
+        expect((await send({ templateType: "reminder" })).status).toBe(409);
+        order().secondary_phone = "07800000000";
+        expect((await send({ templateType: "reminder", overridePhone: "07800000000" })).status).toBe(200);
+        order().last_followup_at = new Date(Date.now() - 120_000).toISOString();
+        expect((await send({ templateType: "reminder" })).status).toBe(200);
+    });
+
+    it("409s a reminder the job counted between the read and the send", async () => {
+        order().status = "contacted";
+        db.beforeUpdate.orders = () => { order().contact_count = 3; };
+        expect((await send({ templateType: "reminder" })).status).toBe(409);
+        expect(sendTemplateMessage).not.toHaveBeenCalled();
+    });
+
+    it("gives the count back when the reminder was refused, and keeps it when it may have gone out", async () => {
+        Object.assign(order(), { status: "contacted", contact_count: null });
+        vi.mocked(sendTemplateMessage).mockResolvedValueOnce({ success: false, error: "no" });
+        expect((await send({ templateType: "reminder" })).status).toBe(500);
+        expect(order()).toMatchObject({ contact_count: null, last_contacted_at: null });
+        vi.mocked(sendTemplateMessage).mockResolvedValueOnce({ success: false, error: "no", maybeSent: true });
+        expect((await send({ templateType: "reminder" })).status).toBe(500);
+        expect(order().contact_count).toBe(1);
     });
 
     it("409s while the automatic confirmation is running, and sends once it is stale", async () => {

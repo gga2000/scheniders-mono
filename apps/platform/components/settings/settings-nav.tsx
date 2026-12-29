@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 
 /** Which section each attention item points at, for the dot on its row. */
-const ATTENTION_SECTION: Record<SettingsAttentionItem["kind"], SettingsSectionId> = {
+export const ATTENTION_SECTION: Record<SettingsAttentionItem["kind"], SettingsSectionId> = {
     wallet: "billing",
     "staff-alerts": "staff-alerts",
     whatsapp: "business",
@@ -159,7 +159,7 @@ function NavItem({
             aria-current={on ? "page" : undefined}
             className={cn(
                 "flex h-8 items-center gap-2.5 rounded-lg px-2 text-left text-sm transition-colors",
-                on ? "bg-(--ink) text-white" : "text-foreground/85 hover:bg-(--background)",
+                on ? "bg-(--ink) text-white dark:bg-(--background)" : "text-foreground/85 hover:bg-(--background)",
             )}
         >
             <Icon className={cn("h-4 w-4 shrink-0", on ? "text-white" : "text-muted-foreground")} />

@@ -14,6 +14,7 @@ import { useStatusLabel } from "@/hooks/use-status-label";
 import { usePlayApp } from "@/hooks/use-play-app";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
+import { PHOTOS_READY } from "@/lib/product-photos/links";
 import { FINANCIAL_MASK, formatIQD } from "@/lib/utils";
 
 export type DescribableNotification = Pick<FeedNotification, "type" | "entity_label" | "payload">;
@@ -146,6 +147,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                 case "wallet.topup_rejected": {
                     // Our team's reason, when they gave one (every refusal since Fermi B3 has one).
                     const reason = payloadText(n, "reason");
+                    // Money already in the wallet that staff took back out (admin_receipt_second_look).
+                    if (reason && n.payload.taken_back === true) {
+                        return t("notifications.wallet.topupTakenBack", { amount: money(payloadNumber(n, "amount")), reason });
+                    }
                     return reason
                         ? t("notifications.wallet.topupRejectedReason", { amount: money(payloadNumber(n, "amount")), reason })
                         : t("notifications.wallet.topupRejected", { amount: money(payloadNumber(n, "amount")) });
@@ -239,6 +244,10 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                 }
                 case "prime.link_done":
                     return t("notifications.prime.linkDone");
+                case PHOTOS_READY: {
+                    const count = payloadNumber(n, "products");
+                    return count > 1 ? t("notifications.photosReadyMany", { count }) : t("notifications.photosReady", { name: ref });
+                }
                 case "support.reply":
                     return t("notifications.support.reply", { preview: payloadText(n, "preview") ?? "" });
                 case "support.solved":

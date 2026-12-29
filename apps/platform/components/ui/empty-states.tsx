@@ -72,20 +72,20 @@ const stateConfigs = {
     "all": {
         icon: Package,
         key: "all",
-        color: "text-gray-500",
-        bg: "bg-gray-50",
+        color: "text-gray-500 dark:text-muted-foreground",
+        bg: "bg-gray-50 dark:bg-white/10",
     },
     "period": {
         icon: CalendarDays,
         key: "period",
-        color: "text-gray-500",
-        bg: "bg-gray-50",
+        color: "text-gray-500 dark:text-muted-foreground",
+        bg: "bg-gray-50 dark:bg-white/10",
     },
     "period-tab": {
         icon: CalendarDays,
         key: "periodTab",
-        color: "text-gray-500",
-        bg: "bg-gray-50",
+        color: "text-gray-500 dark:text-muted-foreground",
+        bg: "bg-gray-50 dark:bg-white/10",
     },
 };
 

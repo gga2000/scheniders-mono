@@ -14,10 +14,12 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveI18n, qtyLabel, productSoldBy } from "@scheniders/shared";
-import { pickerOnPage } from "./helpers/variant-store";
+import { focusVariantPicker, pickerOnPage, stockLeftFor, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
+import { boutiqueString } from "./helpers/boutique-strings";
 import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
+import { MAX_LINE_QUANTITY } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
 import { useStoreBase } from "./helpers/store-context";
 import { useBuy } from "./helpers/use-buy";
@@ -28,6 +30,7 @@ import { readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
 import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
+import { OfferCards } from "./pdp_express/offer-cards.lazy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
 
@@ -45,7 +48,10 @@ export function PdpAddToCartRender({
   // The variant comes from the shared store: a pdp_variants section or the
   // buy box on this page may have chosen it, and the inline select below
   // (shown only when no picker is on the page) writes to the same place.
-  const { chosen, unitPrice, soldOut: oos, needsVariant, add } = useBuy(product, qty);
+  const { chosen, basePrice, unitPrice, soldOut: oos, needsVariant, add } = useBuy(product, qty);
+  // The option the picker still waits for, where it asks for them one by one.
+  const owedOption = useVariantStore((s) => Object.entries(s.picks[product?.id ?? ""] ?? {}).find(([, pick]) => !pick)?.[0]);
+  const [asked, setAsked] = useState(false);
   const base = useStoreBase();
 
   // The pinned bar is the same button as the inline one, so it stays down
@@ -104,19 +110,52 @@ export function PdpAddToCartRender({
     );
   }
 
+  const showAsk = asked && needsVariant && !oos;
+
+  /** Until the shopper has chosen, the button asks for the choice and leads to it. */
+  function handleAdd() {
+    if (oos) return;
+    if (needsVariant) {
+      setAsked(true);
+      if (chosen.pickerMounted && product) focusVariantPicker(product.id);
+      else document.getElementById(variantSelectId)?.focus();
+      return;
+    }
+    setAsked(false);
+    add();
+  }
+
   const ctaCluster = (
     <div className="flex flex-col gap-bk-sm">
       {/* Its own option list only when the page has no picker: the server
           knows the page's sections, so the list is not drawn first and
           then dropped once the picker loads. */}
       {chosen.soldByVariant && !chosen.pickerMounted && !pickerOnPage(ctx.runtime) && (
-        <VariantSelect
-          id={variantSelectId}
-          variants={chosen.variants}
-          value={chosen.variant?.id ?? null}
-          onChange={chosen.select}
+        <div {...variantPickerAnchor(product.id)}>
+          <VariantSelect
+            id={variantSelectId}
+            variants={chosen.variants}
+            value={chosen.variant?.id ?? null}
+            onChange={chosen.select}
+            locale={locale}
+            basePrice={product.price}
+            invalid={showAsk}
+          />
+        </div>
+      )}
+      {showAsk && (
+        <p role="alert" data-choose-first className={cn("font-bk-body text-sm font-semibold text-bk-danger", rtl && "text-right [direction:rtl]")}>
+          {boutiqueString("choose_first", locale, { label: owedOption ?? boutiqueString("an_option", locale) })}
+        </p>
+      )}
+      {props.show_price_breaks && product.price_tiers && product.price_tiers.length > 0 && (
+        <OfferCards
+          product={product}
+          basePrice={basePrice}
+          maxQty={needsVariant ? MAX_LINE_QUANTITY : Math.min(MAX_LINE_QUANTITY, stockLeftFor(product, chosen.variant))}
+          qty={qty}
+          setQty={setQty}
           locale={locale}
-          basePrice={product.price}
         />
       )}
       {props.show_quantity_picker && (
@@ -164,8 +203,8 @@ export function PdpAddToCartRender({
         bg="pink"
         size="lg"
         fullWidth
-        onAdd={add}
-        disabled={oos || needsVariant}
+        onAdd={handleAdd}
+        disabled={oos}
       >
         <MaterialIcon name="shopping_bag" />
         {oos
@@ -188,6 +227,7 @@ export function PdpAddToCartRender({
       {pinned && (
         <div
           ref={barRef}
+          data-bottom-bar=""
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(
@@ -209,8 +249,8 @@ export function PdpAddToCartRender({
               bg="pink"
               size="md"
               fullWidth
-              onAdd={add}
-              disabled={oos || needsVariant}
+              onAdd={handleAdd}
+              disabled={oos}
             >
               <MaterialIcon name="shopping_bag" />
               {oos ? (
@@ -220,9 +260,11 @@ export function PdpAddToCartRender({
                   "Out of stock"
                 )
               ) : (
-                <>
+                // One line in its own reading direction: loose in the button, the
+                // price came before the words in Arabic.
+                <span className="[unicode-bidi:plaintext]">
                   {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
-                </>
+                </span>
               )}
             </AddToCartButton>
           </div>

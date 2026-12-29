@@ -125,6 +125,7 @@ const definition: SectionDefinition<Props> = {
     en: "One full-screen photo whose lights come on, with a very large line on it.",
     ar: "صورة وحدة بكامل الشاشة تشتغل أضويتها، وعليها جملة كبيرة.",
   },
+  showsWhen: { en: "Needs a photo or a headline.", ar: "يحتاج صورة أو جملة." },
   thumbnail: "/sections/scene_hero.svg",
   valid_on: ["home"],
   schema,

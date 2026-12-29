@@ -585,7 +585,7 @@ export function VariantMatrixTable({
                                 ? t("products.vm.variants")
                                 : t("products.vm.variant")}
                             {filterQuery && visibleIndices.length !== variants.length && (
-                                <span className="ml-1 text-blue-600 dark:text-blue-300">
+                                <span className="ml-1 text-blue-600">
                                     ({visibleIndices.length} shown)
                                 </span>
                             )}
@@ -750,7 +750,7 @@ export function VariantMatrixTable({
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                     >
-                        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[var(--pastel-blue)]/40 border border-blue-200 rounded-xl text-sm dark:border-blue-500/30">
+                        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-[var(--pastel-blue)]/40 border border-blue-200 rounded-xl text-sm dark:bg-[var(--pastel-blue)]/15 dark:border-blue-500/30">
                             <span className="font-medium text-blue-800 mr-1 dark:text-blue-300">
                                 {selectedIndices.size} {t("products.vm.selected")}
                             </span>
@@ -762,7 +762,7 @@ export function VariantMatrixTable({
                                     onClick={() =>
                                         setBulkPopover(bulkPopover === "price" ? null : "price")
                                     }
-                                    className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white transition-colors"
+                                    className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
                                 >
                                     {t("products.vm.setPrice")}
                                 </button>
@@ -809,7 +809,7 @@ export function VariantMatrixTable({
                                     onClick={() =>
                                         setBulkPopover(bulkPopover === "cost" ? null : "cost")
                                     }
-                                    className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white transition-colors"
+                                    className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
                                 >
                                     {t("products.vm.setCost")}
                                 </button>
@@ -856,7 +856,7 @@ export function VariantMatrixTable({
                                     onClick={() =>
                                         setBulkPopover(bulkPopover === "stock" ? null : "stock")
                                     }
-                                    className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white transition-colors"
+                                    className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 transition-colors"
                                 >
                                     {t("products.vm.addStock")}
                                 </button>
@@ -926,7 +926,7 @@ export function VariantMatrixTable({
                             <button
                                 type="button"
                                 onClick={bulkGenerateSkus}
-                                className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white transition-colors inline-flex items-center gap-1"
+                                className="px-2.5 py-1 bg-white/70 rounded-lg text-xs font-medium text-foreground hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 transition-colors inline-flex items-center gap-1"
                             >
                                 <Tag className="w-3 h-3" />
                                 {t("products.vm.generateSkus")}

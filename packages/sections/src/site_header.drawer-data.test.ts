@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT } from "./site_header.drawer-data";
+import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT, drawerRows } from "./site_header.drawer-data";
 import type { Category, Product } from "./types";
 
 const cat = (id: string, extra: Partial<Category> = {}): Category =>
@@ -40,5 +40,16 @@ describe("buildDrawerCategories", () => {
     const rows = buildDrawerCategories(many, products, ids);
     expect(rows).toHaveLength(DRAWER_CATEGORY_LIMIT);
     expect(rows[0]?.id).toBe("c8");
+  });
+});
+
+describe("drawerRows", () => {
+  it("draws a row from the category's cover, under its own image when it has one", () => {
+    const covers = { men: { count: 40, image: "/a.jpg" }, women: { count: 2, image: "/b.jpg" }, empty: { count: 0, image: null } };
+    const rows = drawerRows([cat("men"), cat("women", { image_url: "/own.jpg" }), cat("empty"), cat("new")], (id) => covers[id as keyof typeof covers]);
+    expect(rows.map((r) => [r.id, r.count, r.image])).toEqual([
+      ["men", 40, "/a.jpg"],
+      ["women", 2, "/own.jpg"],
+    ]);
   });
 });

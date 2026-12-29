@@ -1,41 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { BellRing, Loader2 } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/components/providers/language-provider";
 import type { NotificationPushState } from "@/hooks/use-notification-push";
+import { usePushOffer } from "@/hooks/use-push-offer";
 import { cn } from "@/lib/utils";
 
-/** «مو هسه» hides the line this long. */
-const LATER_MS = 14 * 24 * 60 * 60 * 1000;
-const laterKey = (userId: string) => `pushTurnOnLater:${userId}`;
-
-function hiddenUntil(userId: string): number {
-    if (typeof window === "undefined") return 0;
-    return Number(window.localStorage.getItem(laterKey(userId)) ?? 0);
-}
-
-/**
- * The top line of the bell for someone whose computer gets no pop-ups yet
- * (push round 2, 7 Dec 2026: 1 of 18 teammates had them). One click asks the
- * browser. Someone still signed up on the old address is told so instead, with
- * no «مو هسه»: until they turn on here, every pop-up shows the old address.
- */
+/** The top line of the computer's bell for someone who gets no pop-ups yet. One click asks the browser. */
 export function PushTurnOnLine({ push }: { push: NotificationPushState }) {
-    const { user } = useAuth();
     const { t } = useLanguage();
-    const [later, setLater] = useState(() => (user?.id ? hiddenUntil(user.id) : 0));
-
-    if (!user?.id || !push.ready || push.availability !== "ready" || push.enabled) return null;
-    const moved = push.onOldAddress;
-    if (!moved && later > Date.now()) return null;
-
-    const hide = () => {
-        const until = Date.now() + LATER_MS;
-        window.localStorage.setItem(laterKey(user.id), String(until));
-        setLater(until);
-    };
+    const offer = usePushOffer(push);
+    if (!offer) return null;
+    const { moved, later } = offer;
 
     return (
         <div
@@ -59,7 +35,7 @@ export function PushTurnOnLine({ push }: { push: NotificationPushState }) {
             {!moved && (
                 <button
                     type="button"
-                    onClick={hide}
+                    onClick={later}
                     className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted"
                 >
                     {t("notifications.turnOn.later")}

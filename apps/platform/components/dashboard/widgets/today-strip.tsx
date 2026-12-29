@@ -20,7 +20,7 @@ function DeltaBadge({ delta, pct, isFinancial }: DeltaBadgeProps) {
     if (delta === null) return null;
     if (delta === 0) {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-muted-foreground">
                 <Minus className="w-3 h-3" />
                 {t("dashboard.today.sameAsYesterday")}
             </span>
@@ -56,7 +56,7 @@ export function TodayStrip({ metrics }: TodayStripProps) {
 
                 {/* Orders Today */}
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-[var(--pastel-blue)]/40 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--pastel-blue)]/40 dark:bg-[var(--pastel-blue)]/15 flex items-center justify-center">
                         <ShoppingBag className="w-4 h-4 text-blue-700" />
                     </div>
                     <div>
@@ -70,7 +70,7 @@ export function TodayStrip({ metrics }: TodayStripProps) {
 
                 {/* Revenue Today */}
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-[var(--pastel-green)]/40 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--pastel-green)]/40 dark:bg-[var(--pastel-green)]/15 flex items-center justify-center">
                         <DollarSign className="w-4 h-4 text-green-700" />
                     </div>
                     <div>
@@ -80,7 +80,7 @@ export function TodayStrip({ metrics }: TodayStripProps) {
                             definition SHOULD be canonical is an open business decision. */}
                         <p className="text-xs text-muted font-medium" title={t("dashboard.revenue.definition")}>
                             {t("dashboard.today.revenue")}{" "}
-                            <span className="text-[10px] text-muted-foreground/70 font-normal">
+                            <span className="text-[10px] text-muted-foreground/70 dark:text-muted-foreground font-normal">
                                 {t("dashboard.revenue.short")}
                             </span>
                         </p>

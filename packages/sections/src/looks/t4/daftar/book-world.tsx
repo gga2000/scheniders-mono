@@ -61,13 +61,13 @@ function BookWorldRender({ props, ctx }: { props: Props; ctx: SectionRenderConte
       <div className="t4bw-sky">
         {props.moon_url && (
           <div className="t4bw-moon">
-            <Photo src={props.moon_url} alt="" sizes="(orientation: portrait) 46vw, 19vw" priority className="object-contain" />
+            <Photo src={props.moon_url} alt="" sizes="(orientation: portrait) and (max-width: 899px) 46vw, 19vw" priority className="object-contain" />
           </div>
         )}
         {props.image_url && (
           <div className="t4bw-city">
-            <Photo src={props.image_url} alt="" sizes="(orientation: portrait) 100vw, 1px" priority className="t4bw-tall" />
-            <Photo src={props.wide_image_url || props.image_url} alt="" sizes="(orientation: portrait) 1px, 100vw" priority className="t4bw-wide" />
+            <Photo src={props.image_url} alt="" sizes="(orientation: portrait) and (max-width: 899px) 100vw, 1px" priority className="t4bw-tall" />
+            <Photo src={props.wide_image_url || props.image_url} alt="" sizes="(orientation: portrait) and (max-width: 899px) 1px, 100vw" priority className="t4bw-wide" />
           </div>
         )}
       </div>

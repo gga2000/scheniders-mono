@@ -111,12 +111,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const render = () =>
+const render = (initialConfig = config()) =>
   renderHook(() =>
     useStoreBuilderV2({
       tenantId: "t1",
       slug: "s",
-      initialConfig: config(),
+      initialConfig,
       hasPublished: true,
       initiallyDirty: false,
       initialSyncRev: 0,
@@ -238,6 +238,30 @@ describe("an editor open while the draft changes elsewhere", () => {
     unmount();
   }, 12_000);
 
+  it("a look chosen elsewhere comes in whole, and is not taken off by an edit of the old one", async () => {
+    const dressed = (look: string, colour: string): StoreConfigV2 =>
+      ({
+        ...config(),
+        template: { direction_id: look, version: 1 },
+        pages: [{ page_id: "home", sections: [{ id: `${look}-hero` }] }],
+        brand_kit: { identity: { name: "lm", tagline: "kept" }, colors: { primary: colour } },
+        globals: { header: { id: `${look}-header` } },
+      }) as unknown as StoreConfigV2;
+    server.live = dressed("kids", "#111111");
+    const { result, unmount } = render(server.live);
+    server.draft = dressed("t2_volt", "#222222");
+    server.rev += 1;
+    act(() => {
+      result.current.setConfig(
+        (prev) => ({ ...prev, default_locale: "en", pages: [{ page_id: "home", sections: [] }] }) as StoreConfigV2,
+        "structural",
+      );
+    });
+    await waitFor(() => expect(accepted()).toHaveLength(1), { timeout: 5000 });
+    expect(server.draft).toEqual({ ...dressed("t2_volt", "#222222"), default_locale: "en" });
+    unmount();
+  }, 12_000);
+
   it("ignores another store's announcement", async () => {
     const { result, unmount } = render();
     act(() => announceDraftFieldsSaved("t2", [{ path: ["brand_kit", "identity", "name"], value: "x" }]));
@@ -257,5 +281,33 @@ describe("an editor open while the draft changes elsewhere", () => {
     expect(result.current.publish_error).toBe("locked");
     expect(useUpgradeStore.getState().feature).toBe("loyalty.referrals");
     unmount();
+  });
+});
+
+describe("the copy this browser kept of an unsaved draft", () => {
+  const inLook = (look: string, name = "lm"): StoreConfigV2 =>
+    ({ ...config(), template: { direction_id: look, version: 1 }, brand_kit: { identity: { name } } }) as unknown as StoreConfigV2;
+  const offeredBack = (kept: { config: StoreConfigV2; sync_rev?: number }, now: StoreConfigV2, syncRev: number) => {
+    localStorage.setItem("schn-builder-v2-t1", JSON.stringify({ saved_at: 1, rev: 0, ...kept }));
+    const { result, unmount } = renderHook(() =>
+      useStoreBuilderV2({ tenantId: "t1", slug: "s", initialConfig: now, hasPublished: true, initiallyDirty: false, initialSyncRev: syncRev }),
+    );
+    const offered = result.current.recoverable_backup !== null;
+    unmount();
+    localStorage.clear();
+    return offered;
+  };
+
+  it("is offered back while the shop still wears its look", () => {
+    expect(offeredBack({ config: inLook("kids", "Bag House"), sync_rev: 4 }, inLook("kids"), 6)).toBe(true);
+  });
+
+  it("goes once another look was put on the shop after it", () => {
+    expect(offeredBack({ config: inLook("kids", "Bag House"), sync_rev: 4 }, inLook("t2_volt"), 6)).toBe(false);
+    expect(offeredBack({ config: inLook("kids", "Bag House") }, inLook("t2_volt"), 6)).toBe(false);
+  });
+
+  it("stays when the look was changed in this editor and never reached the shop", () => {
+    expect(offeredBack({ config: inLook("t2_volt"), sync_rev: 6 }, inLook("kids"), 6)).toBe(true);
   });
 });

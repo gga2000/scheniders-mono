@@ -18,6 +18,11 @@ export interface GoalTop {
     both: boolean;
 }
 
+/** A goal asleep keeps its number on screen; a shop with only a month's goal has none for the day. */
+export function restTitle(t: (key: string, vars?: Record<string, string | number>) => string, { goal }: ShopDay): string {
+    return goal === null ? t("month.title") : t("goals.rest.goal", { count: goal });
+}
+
 /** What the top of Home shows. The page and its loading screen (lib/boot/first-page.ts) both ask here. */
 export function goalTop(day: ShopDay, month: MonthGoal | null | undefined, { mayChange, asks, picked }: {
     /** Only managers are asked for a goal. */

@@ -194,3 +194,21 @@ describe("pdp_gallery — grid overflow", () => {
     expect(en).toContain('aria-label="Show 1 more image"');
   });
 });
+
+describe("pdp_gallery — a product with no photo", () => {
+  const bare: Product = { ...product, name: "الحلاوة بالجوز", image_url: null, images: [] };
+
+  it("draws nothing unless the store asks for the letter", () => {
+    expect(render({}, { product: bare })).toBe("");
+    expect(render({ letter_without_photo: true })).not.toContain("data-name-letter");
+  });
+
+  it("shows the first letter of its name in the photo's frame", () => {
+    for (const layout of ["stacked", "carousel", "grid"] as const) {
+      const html = render({ letter_without_photo: true, layout }, { product: bare });
+      expect(html).toContain("aspect-square");
+      expect(html).toMatch(/data-name-letter="true"[^>]*><b[^>]*>ح<\/b>/);
+      expect(html).not.toContain("<img");
+    }
+  });
+});

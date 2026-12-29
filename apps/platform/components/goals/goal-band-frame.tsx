@@ -32,7 +32,7 @@ export function GoalBandFrame({ ref, span, label, sky, title, line, side, testId
             ref={ref}
             data-testid={testId}
             aria-label={label}
-            className={cn("relative h-[355px] overflow-hidden rounded-3xl text-white", balooArabic.variable, balooDigits.variable)}
+            className={cn("@container relative h-[355px] overflow-hidden rounded-3xl text-white", balooArabic.variable, balooDigits.variable)}
             style={{ background: sky }}
         >
             <div className="relative z-10 flex items-start justify-between gap-8 px-8 pt-6">

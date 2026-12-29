@@ -162,7 +162,7 @@ export function StaffAlertsSettings() {
             <div className="pastel-card p-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-(--pastel-yellow) flex items-center justify-center">
+                        <div className="w-8 h-8 shrink-0 rounded-lg bg-(--pastel-yellow) flex items-center justify-center">
                             <BellRing className="h-4 w-4 text-amber-700" />
                         </div>
                         <div>
@@ -175,8 +175,10 @@ export function StaffAlertsSettings() {
                     <button
                         onClick={handleToggleEnabled}
                         disabled={togglingEnabled}
+                        // The knob slides left to right in every language.
+                        dir="ltr"
                         className={
-                            "relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50 " +
+                            "relative inline-flex shrink-0 h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50 " +
                             (config.enabled ? "bg-amber-500" : "bg-(--foreground-muted)/50")
                         }
                         type="button"
@@ -290,7 +292,7 @@ export function StaffAlertsSettings() {
                                 key={entry.phone}
                                 className="flex items-center gap-3 px-4 py-3 rounded-xl bg-(--pastel-yellow-light, var(--pastel-yellow)) border border-(--card-border) group"
                             >
-                                <div className="w-8 h-8 rounded-lg bg-(--pastel-yellow) flex items-center justify-center shrink-0">
+                                <div className="w-8 h-8 rounded-lg bg-(--pastel-yellow) dark:bg-(--pastel-yellow)/15 flex items-center justify-center shrink-0">
                                     <User className="h-3.5 w-3.5 text-amber-700" />
                                 </div>
                                 <div className="flex-1 min-w-0">

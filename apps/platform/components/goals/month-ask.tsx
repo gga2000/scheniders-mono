@@ -37,18 +37,18 @@ export function MonthAsk({ run, today, hour, saving, onPick, onOther, ...head }:
             testId="month-ask"
             label={t("month.title")}
             sky={HILL_TONES.dusk.sky}
-            title={t("month.ask")}
+            title={<span className="block @max-[52rem]:text-[36px]">{t("month.ask")}</span>}
             line={t("month.ask.band")}
             side={
-                <div className="flex shrink-0 items-center gap-4">
+                <div className="flex shrink-0 items-center gap-4 @max-[52rem]:flex-col-reverse @max-[52rem]:items-end @max-[52rem]:gap-2">
                     <GoalPicks
                         picks={picks} say={(id) => t(own ? `month.pick.${id}` : `month.pick.first.${id}`)} write={formatCount}
-                        onPick={onPick} onPoint={setPointed} disabled={saving} className="w-[min(46vw,470px)]"
+                        onPick={onPick} onPoint={setPointed} disabled={saving} className="w-[min(46vw,470px)] @max-[52rem]:w-[372px]"
                     />
                     <button
                         type="button"
                         onClick={onOther}
-                        className="h-11 shrink-0 rounded-full border-[1.5px] border-white px-5 text-[14px] font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        className="h-11 shrink-0 rounded-full border-[1.5px] border-white px-5 @max-[52rem]:h-9 text-[14px] font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                         {t("goals.other")}
                     </button>

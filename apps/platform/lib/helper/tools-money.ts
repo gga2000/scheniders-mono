@@ -13,5 +13,5 @@ registerFinanceTools(finance);
 
 export const moneyTools: HelperTool[] = ["profit_report", "list_expenses"].map((name) => {
     const { description, input, run } = finance.get(name);
-    return { name, description, input, run: async (ctx, given) => hidePhones(await run(ctx.caller, given)) };
+    return { name, doing: "money", description, input, run: async (ctx, given) => hidePhones(await run(ctx.caller, given)) };
 });

@@ -71,6 +71,7 @@ CREATE TABLE public.tenants (
     trial_ends_at timestamptz,
     branding jsonb DEFAULT '{}'::jsonb,
     store_config_v2 jsonb,
+    store_config_v2_draft jsonb,
     store_config_rev bigint NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -181,7 +182,8 @@ CREATE TABLE public.admin_users (
     user_id uuid PRIMARY KEY REFERENCES auth.users (id),
     admin_role text NOT NULL DEFAULT 'support_staff',
     is_active boolean NOT NULL DEFAULT true,
-    email text
+    email text,
+    display_name text
 );
 
 CREATE TABLE public.admin_activity_logs (

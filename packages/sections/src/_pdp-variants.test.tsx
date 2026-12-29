@@ -29,6 +29,21 @@ const sized: Product = {
   ],
 };
 
+/** Two options: a colour, then a size. */
+const shirt: Product = {
+  ...plain,
+  variants: ["أسود", "أبيض"].flatMap((colour) =>
+    ["M", "L"].map((size) => ({
+      id: `${colour}-${size}`,
+      product_id: plain.id,
+      name: `${colour} / ${size}`,
+      price: 25000,
+      stock_quantity: 3,
+      option_values: { اللون: colour, المقاس: size },
+    })),
+  ),
+};
+
 const ctx = (product: Product) => ({ tenant: tenant as never, runtime, products: [], categories: [], product });
 const form = (product: Product) =>
   React.createElement(pdp_direct_order.render, { props: pdp_direct_order.defaultProps, ctx: ctx(product) });
@@ -36,6 +51,8 @@ const picker = (product: Product) =>
   React.createElement(pdp_variants.render, { props: pdp_variants.defaultProps, ctx: ctx(product) });
 const addToCart = (product: Product) =>
   React.createElement(pdp_add_to_cart.render, { props: pdp_add_to_cart.defaultProps, ctx: ctx(product) });
+const axes = (product: Product) =>
+  React.createElement(pdp_variants.render, { props: { ...pdp_variants.defaultProps, layout: "axes" }, ctx: ctx(product) });
 const buyBox = (product: Product) =>
   React.createElement(pdp_buy_box.render, { props: pdp_buy_box.defaultProps, ctx: ctx(product) });
 const attributes = (product: Product) =>
@@ -48,10 +65,16 @@ const submitButton = (): HTMLButtonElement => {
   if (!(el instanceof HTMLButtonElement)) throw new Error("no submit button");
   return el;
 };
+/** The add-to-cart button on the page (not the pinned copy, which is hidden). */
+const cartButton = (): HTMLButtonElement => {
+  const el = screen.getAllByRole("button").find((b) => b.textContent?.includes("shopping_bag"));
+  if (!(el instanceof HTMLButtonElement)) throw new Error("no add-to-cart button");
+  return el;
+};
 const alerts = () => screen.queryAllByRole("alert").map((a) => a.textContent ?? "");
 
 beforeEach(() => {
-  useVariantStore.setState({ selected: {}, pickers: {} });
+  useVariantStore.setState({ selected: {}, pickers: {}, picks: {} });
   useCart.setState({ items: [] });
   window.localStorage.clear();
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
@@ -146,19 +169,52 @@ describe("pdp_direct_order variants (W6.5)", () => {
 });
 
 describe("one shared variant choice across the PDP", () => {
-  it("add-to-cart stays disabled until chosen, then adds the variant at the variant's price", () => {
+  it("add-to-cart asks for the choice, then adds the variant at the variant's price", () => {
     render(page(picker(sized), addToCart(sized)));
     // The picker is on the page, so add-to-cart shows no select of its own.
     expect(screen.queryByLabelText("الخيار")).toBeNull();
-    const add = () => screen.getAllByRole("button").find((b) => b.textContent?.includes("shopping_bag"));
-    expect((add() as HTMLButtonElement).disabled).toBe(true);
+    // A tap before the choice adds nothing: it says why and goes to the options.
+    fireEvent.click(cartButton());
+    expect(useCart.getState().items).toHaveLength(0);
+    expect(alerts()).toEqual(["اختار الخيار أول."]);
+    expect(document.activeElement?.textContent).toBe("50ml");
     fireEvent.click(screen.getByRole("button", { name: "200ml" }));
-    expect((add() as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(add() as HTMLButtonElement);
+    expect(alerts()).toEqual([]);
+    fireEvent.click(cartButton());
     const [line] = useCart.getState().items;
     expect(line.variant_id).toBe(sized.variants![2].id);
     expect(line.variant_name).toBe("200ml");
     expect(line.price).toBe(70000);
+  });
+
+  it("add-to-cart names the option still owed and goes to its row", () => {
+    render(page(axes(shirt), addToCart(shirt)));
+    fireEvent.click(cartButton());
+    expect(alerts()).toEqual(["اختار اللون أول."]);
+    expect(document.activeElement?.textContent).toBe("أسود");
+    fireEvent.click(screen.getByRole("button", { name: "أسود" }));
+    fireEvent.click(cartButton());
+    expect(alerts()).toEqual(["اختار المقاس أول."]);
+    expect(document.activeElement?.textContent).toBe("M");
+    expect(useCart.getState().items).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "L" }));
+    fireEvent.click(cartButton());
+    expect(useCart.getState().items.map((line) => line.variant_name)).toEqual(["أسود / L"]);
+  });
+
+  it("add-to-cart stays shut for a product with nothing left to choose", () => {
+    const gone: Product = { ...sized, variants: sized.variants!.map((v) => ({ ...v, stock_quantity: 0 })) };
+    render(page(picker(gone), addToCart(gone)));
+    expect(cartButton().disabled).toBe(true);
+    expect(cartButton().textContent).toContain("نفد المخزون");
+  });
+
+  it("add-to-cart without a picker asks with its own list", () => {
+    render(page(addToCart(sized)));
+    fireEvent.click(cartButton());
+    expect(useCart.getState().items).toHaveLength(0);
+    expect(alerts()).toEqual(["اختار الخيار أول."]);
+    expect(document.activeElement).toBe(screen.getByLabelText("الخيار"));
   });
 
   it("add-to-cart without a picker writes its own select into the shared store", () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { StoreConfigV2 } from "@scheniders/shared";
+import { dressedAs, lookOf } from "@/lib/store-dress";
 
 /**
  * Canonical JSON for comparing two store configs by meaning, not by shape.
@@ -98,9 +99,13 @@ function mergeValues(base: unknown, mine: unknown, theirs: unknown): unknown {
  * now. Whatever the editor did not touch comes from `theirs`; whatever only
  * the editor touched stays; a value both sides changed is the editor's. Lists
  * (sections, pages, locales) are taken whole from the side that changed them.
+ *
+ * A look put on the store meanwhile (/store/looks) comes whole: an edit made
+ * here to the pages or colours was an edit of the look the store left.
  */
 export function mergeDraftConfigs(base: StoreConfigV2, mine: StoreConfigV2, theirs: StoreConfigV2): StoreConfigV2 {
-    return mergeValues(base, mine, theirs) as StoreConfigV2;
+    const merged = mergeValues(base, mine, theirs) as StoreConfigV2;
+    return lookOf(theirs) === lookOf(base) ? merged : dressedAs(merged, theirs);
 }
 
 /**

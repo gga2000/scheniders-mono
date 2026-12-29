@@ -393,10 +393,10 @@ export function VaultSettings() {
                         <AnimatePresence mode="wait">
                             {exportFormat === "vault" && (
                                 <motion.div
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: "auto" }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    className="pt-4"
+                                    // The space above goes with it: left behind, it went in one jump and the button below moved under the finger.
+                                    initial={{ opacity: 0, height: 0, paddingTop: 0, marginTop: -24 }}
+                                    animate={{ opacity: 1, height: "auto", paddingTop: 16, marginTop: 0 }}
+                                    exit={{ opacity: 0, height: 0, paddingTop: 0, marginTop: -24 }}
                                 >
                                     <label className="text-sm font-medium text-[var(--vault-accent)] flex items-center gap-2 mb-2">
                                         <KeyRound className="w-4 h-4" />

@@ -11,6 +11,7 @@ import { cn } from "../../../helpers/utils";
 import { LookStyle } from "../shell/look-style";
 import { Photo } from "../shell/photo";
 import { Price } from "../shell/price";
+import { ProductPhoto } from "../shell/product-photo";
 import { splitList } from "../shell/split-list";
 import { t4String } from "../shell/strings";
 import { useAddAll } from "../shell/use-add-all";
@@ -94,9 +95,9 @@ export function BasketListClient({
                   >
                     <MaterialIcon name="close" className="text-lg" />
                   </button>
-                  {item?.image && (
+                  {item && (
                     <span className="t4bl-thumb">
-                      <Photo src={item.image} alt="" sizes="50px" />
+                      <ProductPhoto of={item} sizes="50px" />
                     </span>
                   )}
                   <span className="t4bl-what">

@@ -6,6 +6,7 @@
 
 import { buildT4 } from "./build";
 import { generalPack } from "../content-packs/general";
+import { packShelves } from "../content-packs/shelves";
 
 export const daftarTemplate = buildT4({
     id: "t4_daftar",
@@ -31,7 +32,17 @@ export const daftarTemplate = buildT4({
         motion: { enabled: true, speed: "snappy" },
         voice: { formality: "casual" },
     },
-    pack: generalPack,
+    // Each has its own world among the pages.
+    pack: {
+        ...generalPack,
+        ...packShelves([
+            ["notebooks", "دفاتر", "Notebooks"],
+            ["pens", "أقلام", "Pens and pencils"],
+            ["handmade", "شغل إيد", "Handmade"],
+            ["gifts", "هدايا", "Gifts"],
+            ["books", "كتب", "Books"],
+        ]),
+    },
     tagline: { ar: "دفاتر وأقلام وشغل إيد.", en: "Notebooks, pens and handmade things.", ku: "دەفتەر و قەڵەم و کاری دەست." },
     story: {
         title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },

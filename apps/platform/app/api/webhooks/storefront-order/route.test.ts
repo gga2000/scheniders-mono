@@ -377,11 +377,43 @@ describe("POST /api/webhooks/storefront-order — a confirmation that could not 
         expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
     });
 
+    it("a shop that confirms by hand gets the order free to send, and its alert", async () => {
+        mocks.triggerImmediateConfirmation.mockResolvedValue({ success: true, skipped: true });
+        expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
+        expect(mocks.db.rows[0].confirmation_dispatched_at).toBeNull();
+        expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
+    });
+
     it("keeps the claim when the message may have gone out: a redelivery sends nothing", async () => {
         mocks.triggerImmediateConfirmation.mockResolvedValue({ success: false, error: "timed out" });
         expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
         expect((await POST(delivery({ order_id: ORDER }))).status).toBe(200);
         expect(mocks.triggerImmediateConfirmation).toHaveBeenCalledTimes(1);
         expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("POST /api/webhooks/storefront-order — a basket the team sent", () => {
+    const basketOrder = (overrides: Row = {}): Row =>
+        storefrontOrder({ source: "instagram", status: "confirmed", idempotency_key: "basket:80f1a214-d5ba-40a6-b0ed-e4926247e1df", ...overrides });
+
+    it("tells the team and writes nothing to the customer, who agreed in the chat, also in a store without instant confirmations", async () => {
+        mocks.env.STOREFRONT_WA_CONFIRM_TENANT_IDS = "";
+        mocks.db.rows = [basketOrder()];
+        const res = await POST(delivery({ order_id: ORDER }));
+        expect(await res.json()).toEqual({ alerted: true });
+        expect(mocks.sendNewOrderAlertToStaff).toHaveBeenCalledWith(expect.objectContaining({ id: ORDER }), TENANT);
+        expect(mocks.triggerImmediateConfirmation).not.toHaveBeenCalled();
+        expect(mocks.db.claims).toHaveLength(0);
+    });
+
+    it.each<[string, Row]>([
+        ["a test", { is_test: true }],
+        ["one deleted since", { deleted_at: "2026-12-25T10:00:00.000Z" }],
+    ])("says nothing about %s", async (_what, overrides) => {
+        mocks.db.rows = [basketOrder(overrides)];
+        const res = await POST(delivery({ order_id: ORDER }));
+        expect(await res.json()).toEqual({ skipped: "basket_order" });
+        expect(mocks.sendNewOrderAlertToStaff).not.toHaveBeenCalled();
     });
 });

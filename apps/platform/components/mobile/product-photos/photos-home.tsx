@@ -1,17 +1,23 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Images, ScanBarcode } from "lucide-react";
-import { useRef } from "react";
+import { Images, ScanBarcode } from "lucide-react";
+import { useMemo, useRef } from "react";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
-import type { PhotoEdits } from "@/hooks/use-photo-edits";
+import { usePhotosInUse, type PhotoEdits } from "@/hooks/use-photo-edits";
+import { useProductSalesQuery } from "@/hooks/use-product-sales-query";
+import { nextSteps, toChoose, type ToChoose } from "@/lib/product-photos/next-steps";
 import type { PhotoQueue, WaitingPhoto } from "@/lib/product-photos/queue";
+import type { SeasonNow } from "@/lib/product-photos/seasons";
 import type { ShelfProduct } from "@/lib/product-photos/shelf";
-import { cn } from "@/lib/utils";
-import { DISPLAY } from "./display-font";
-import { ProCard } from "./pro-card";
+import { BalanceChip } from "./balance-chip";
+import { DropTile } from "./drop-tile";
+import { PhoneInvite } from "./phone-invite";
+import { PhotoTools } from "./photo-tools";
+import { PhotoWall, type WallProduct } from "./photo-wall";
+import { PhotosHeader } from "./photos-header";
 import { ProStayed } from "./pro-stayed";
-import { ShelfList } from "./shelf-list";
+import { ReadyCard } from "./ready-card";
 import { WaitingLine } from "./waiting-line";
 
 interface PhotosHomeProps {
@@ -22,31 +28,84 @@ interface PhotosHomeProps {
     edits: PhotoEdits | null;
     onWalk: () => void;
     onShoot: (product: ShelfProduct) => void;
-    onFiles: (files: File[]) => void;
-    onPro: () => void;
-    onCompare: () => void;
+    /** Photos already on the device, for this product when it was chosen first. */
+    onFiles: (files: File[], productId?: string) => void;
+    /** On a computer the photos on it come first, and the phone is offered for taking new ones. */
+    computer: boolean;
+    /** Photos are being dragged over the page. */
+    over: boolean;
+    /** Whether they are offered is not known yet. */
+    editsLoading: boolean;
+    /** Make many at one go. */
+    onMany: () => void;
+    /** The season to offer photos for. */
+    season: SeasonNow | null;
+    onSeason: () => void;
+    /** Choose the look of the shop. */
+    onLook: () => void;
+    onMake: (product: ShelfProduct) => void;
+    /** A product's new photos, finished or not. */
+    onOpen: (product: ShelfProduct) => void;
+    /** Choose from everything that is finished, this one first. */
+    onChoose: (first: ToChoose) => void;
 }
 
-/** What is left to shoot, and the two ways to do it: walk the shelf, or use photos already on the phone. */
-export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, onPro, onCompare }: PhotosHomeProps) {
-    const { t, language } = useLanguage();
+/** The shop by its photos: what is ready to choose, the tools for many at once, and every product to open (Ali's pick "your photos first", 26 Dec 2026). */
+export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, onFiles, computer, over, editsLoading, onMany, season, onSeason, onLook, onMake, onOpen, onChoose }: PhotosHomeProps) {
+    const { t } = useLanguage();
     const dir = useTextDir();
     const picker = useRef<HTMLInputElement>(null);
-    const Back = language === "ar" ? ArrowRight : ArrowLeft;
+    const pickFor = useRef<string | undefined>(undefined);
     const left = products.filter((p) => p.photos === 0).length;
-    const done = products.length - left;
     const onTheirWay = waiting.filter((photo) => !photo.pro?.landed);
     const asking = waiting.filter((photo) => photo.pro?.landed && !photo.pro.refused).length;
 
-    return (
-        <div dir={dir} data-testid="photos-home" className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3">
-            <header className="flex items-center gap-2">
-                <QuietLink href="/products" aria-label={t("photos.back")} className="-ms-2 grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground active:bg-foreground/5">
-                    <Back className="h-6 w-6" aria-hidden />
-                </QuietLink>
-                <h1 className="text-2xl font-bold text-foreground">{t("photos.title")}</h1>
-            </header>
+    const { photos: inUse, loading: inUseLoading } = usePhotosInUse(edits !== null);
+    const { sales, loaded: salesLoaded, unavailable: noSales } = useProductSalesQuery(edits !== null);
+    /** Nothing jumps under his finger: the list waits for all that it is ordered by. */
+    const ordering = editsLoading || (edits !== null && (inUseLoading || !(salesLoaded || noSales)));
+    const wall = useMemo<WallProduct[]>(() => {
+        if (!edits) return products.map((product) => ({ product, step: null, pro: false }));
+        const pro = new Set(inUse.map((row) => row.product_id));
+        return nextSteps(products, edits, inUse, (id) => sales.get(id)?.timesSold ?? 0).map(({ product, step }) => ({ product, step, pro: pro.has(product.id) }));
+    }, [products, edits, inUse, sales]);
+    const line = useMemo(() => (edits ? toChoose(edits) : []), [edits]);
+    const making = asking + (edits ? edits.groups.filter((group) => group.working).length + edits.sets.reduce((sum, set) => sum + set.working, 0) : 0);
 
+    const canMake = products.some((product) => product.imageUrl);
+
+    /** A product on a computer: its photos are picked first, then it is already chosen. */
+    const choose = (productId?: string) => {
+        pickFor.current = productId;
+        picker.current?.click();
+    };
+
+    const addTo = computer ? ({ id }: ShelfProduct) => choose(id) : onShoot;
+    const tap = ({ product, step }: WallProduct) => {
+        if (step === null || step === "shoot") addTo(product);
+        else if (step === "make" || step === "done") onMake(product);
+        else onOpen(product);
+    };
+    const input = (
+        <input
+            ref={picker}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+                onFiles(Array.from(e.currentTarget.files ?? []), pickFor.current);
+                e.currentTarget.value = "";
+            }}
+        />
+    );
+
+    return (
+        <div dir={dir} data-testid="photos-home" className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 pb-32 pt-3 md:min-h-0 md:max-w-[1480px] md:pb-10 md:pt-4">
+            <PhotosHeader title={t("photos.title")} under={left > 0 && t("photos.progress", { done: products.length - left, total: products.length })}>
+                {edits && canMake && <BalanceChip edits={edits} />}
+                {computer && products.length > 0 && <PhoneInvite onCamera={onWalk} />}
+            </PhotosHeader>
             {products.length === 0 ? (
                 <div className="space-y-4 rounded-3xl bg-[var(--card-bg)] p-6 text-center">
                     <p className="text-base leading-relaxed text-foreground">{t("photos.noProducts")}</p>
@@ -54,50 +113,44 @@ export function PhotosHome({ products, queue, waiting, edits, onWalk, onShoot, o
                 </div>
             ) : (
                 <>
-                    <section className="rounded-[28px] bg-[#d91f36] p-5 text-white">
-                        {left > 0 ? (
-                            <p className="flex items-end gap-3">
-                                <span className={cn(DISPLAY, "text-[72px] leading-[0.85] tabular-nums")}>{left}</span>
-                                <span className={cn(DISPLAY, "pb-0.5 text-2xl font-bold leading-tight")}>{t("photos.left", { count: left })}</span>
-                            </p>
-                        ) : (
-                            <p className={cn(DISPLAY, "text-[32px] leading-tight")}>{t("photos.allDone")}</p>
-                        )}
-                        <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-[#1d1715]/35" aria-hidden>
-                            <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${(done / products.length) * 100}%` }} />
-                        </div>
-                        <p className="mt-2.5 text-base font-medium tabular-nums">{t("photos.progress", { done, total: products.length })}</p>
-                    </section>
+                    <ReadyCard line={line} working={making} onChoose={() => onChoose(line[0])} />
                     <WaitingLine queue={queue} waiting={onTheirWay} />
                     <ProStayed queue={queue} waiting={waiting} />
-                    {edits && products.some((product) => product.imageUrl) && <ProCard edits={edits} asking={asking} onPick={onPro} onCompare={onCompare} />}
-                    <ShelfList products={products} onPick={onShoot} />
-
-                    <div className="fixed inset-x-0 bottom-0 z-10 mb-0 border-t border-[var(--card-border)] bg-[var(--background)] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">
-                        <div className="mx-auto flex max-w-xl gap-2">
-                            <button type="button" onClick={onWalk} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-foreground px-3 text-base font-bold text-background active:scale-[0.99]">
-                                <ScanBarcode className="h-6 w-6" aria-hidden />
-                                {t("photos.startWalk")}
-                            </button>
-                            <button type="button" onClick={() => picker.current?.click()} className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl border border-foreground/20 px-4 text-base font-bold text-foreground active:bg-foreground/5">
-                                <Images className="h-5 w-5" aria-hidden />
-                                {t("photos.fromGallery")}
-                            </button>
+                    {ordering ? (
+                        <WallSkeleton />
+                    ) : (
+                        <>
+                            {edits && canMake && <PhotoTools products={products} look={edits.offer.shopLook} season={season} inSeason={inUse.filter((row) => row.season_ends === season?.ends).length} onSeason={onSeason} onMany={onMany} onLook={onLook} />}
+                            <PhotoWall wall={wall} offered={edits !== null} computer={computer} onTap={tap}>
+                                {computer && <DropTile over={over} onChoose={() => choose()} />}
+                            </PhotoWall>
+                        </>
+                    )}
+                    {!computer && (
+                        <div className="fixed inset-x-0 bottom-0 z-10 mb-0 px-4 pb-[max(20px,env(safe-area-inset-bottom))]">
+                            <div className="mx-auto flex max-w-xl gap-2.5">
+                                <button type="button" onClick={onWalk} className="flex h-15 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[20px] bg-primary px-3 text-[17px] font-bold text-primary-foreground shadow-[0_8px_24px_rgba(29,23,21,0.28)] active:scale-[0.99]">
+                                    <ScanBarcode className="h-6 w-6" aria-hidden />
+                                    {t("photos.startWalk")}
+                                </button>
+                                <button type="button" onClick={() => choose()} aria-label={t("photos.fromGallery")} className="grid h-15 w-15 shrink-0 place-items-center rounded-[20px] bg-[var(--card-bg)] text-foreground shadow-[0_8px_24px_rgba(29,23,21,0.2)] active:scale-[0.98]">
+                                    <Images className="h-6 w-6" aria-hidden />
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                    <input
-                        ref={picker}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        hidden
-                        onChange={(e) => {
-                            onFiles(Array.from(e.currentTarget.files ?? []));
-                            e.currentTarget.value = "";
-                        }}
-                    />
+                    )}
+                    {input}
                 </>
             )}
+        </div>
+    );
+}
+
+/** Where the photos are going to be. */
+export function WallSkeleton() {
+    return (
+        <div aria-hidden className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:gap-4">
+            {Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-[22px] bg-foreground/8" />)}
         </div>
     );
 }

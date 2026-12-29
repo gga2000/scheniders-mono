@@ -24,6 +24,7 @@ export const STAGE_ICON: Record<CustomerOrderStage, string> = {
   no_response: "phone_missed",
   on_hold: "pause_circle",
   returning: "undo",
+  pickup: "undo",
   refunded: "payments",
   cancelled: "cancel",
 };

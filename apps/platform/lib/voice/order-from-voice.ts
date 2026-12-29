@@ -55,7 +55,7 @@ const VoiceOrderReply = z.object({
 });
 
 // The quantity may be null, so the reply tells "said no number" apart from "said one".
-const VOICE_ORDER_SCHEMA = geminiOrderReply(Object.keys(VoiceOrderReply.shape).filter((name) => name !== "items"), { nullableQuantity: true });
+export const VOICE_ORDER_SCHEMA = geminiOrderReply(Object.keys(VoiceOrderReply.shape).filter((name) => name !== "items"), { nullableQuantity: true });
 
 const VoiceItem = z.object({ ref: z.number().int(), quantity: z.number().int().nullable().catch(null) });
 
@@ -146,9 +146,10 @@ const HEARD_PRODUCTS = "منتجات انسمعت:";
  * lines the browser's second. A product heard that the browser's list does
  * not have (its products are out of date) goes to the notes by name, on a
  * line of its own after HEARD_PRODUCTS, so the merchant still sees it and
- * tells it apart from what was said for the notes.
+ * tells it apart from what was said for the notes. A pasted message heads
+ * that line with its own words (lib/orders/order-from-message.ts).
  */
-export function numberedForBrowser(order: VoiceOrder, catalogue: readonly CatalogueLine[], browserList: readonly string[]): VoiceOrder {
+export function numberedForBrowser(order: VoiceOrder, catalogue: readonly CatalogueLine[], browserList: readonly string[], heading = HEARD_PRODUCTS): VoiceOrder {
     const unused = new Map<string, number[]>();
     browserList.forEach((label, index) => {
         const refs = unused.get(label);
@@ -167,7 +168,7 @@ export function numberedForBrowser(order: VoiceOrder, catalogue: readonly Catalo
         else unlisted.push(quantity === null ? line.label : `${line.label} × ${quantity}`);
     }
     if (unlisted.length === 0) return { ...order, items };
-    const heard = `${HEARD_PRODUCTS} ${unlisted.join("، ")}`;
+    const heard = `${heading} ${unlisted.join("، ")}`;
     const said = order.notes.trim();
     return { ...order, items, notes: said.length === 0 ? heard : `${said}\n${heard}` };
 }

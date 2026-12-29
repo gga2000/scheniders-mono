@@ -73,7 +73,7 @@ export const ar: Record<string, string> = {
     "shipExport.from": "التصدير من",
     "shipExport.count": "عدد الطلبات بالملف",
     "shipExport.allInFilter": "ما محدد شي: راح نصدّر كل طلبات هذا الفلتر ({count})",
-    "shipExport.partFilter": "محمّل بس {count} من هذا الفلتر. حدد الطلبات اللي تريد تشحنها.",
+    "shipExport.noneTicked": "ما محدد شي. حدد الطلبات اللي تريد تشحنها.",
     "shipExport.statusBreakdown": "حسب الحالة",
 
     "shipExport.sent.title": "{count} طلب انرسل قبل. نصدّرها مرة ثانية؟",
@@ -127,7 +127,7 @@ export const ar: Record<string, string> = {
     "shipExport.confirm.many": "صدّر {count} طلب",
 
     "shipExport.toast.selectFirst": "حدد الطلبات اللي تريد تشحنها",
-    "shipExport.toast.selectFirstBody": "محمّل بس جزء من هذا الفلتر، فـ«كل الظاهر» مو كلها.",
+    "shipExport.toast.selectFirstBody": "ما محدد شي من القائمة.",
     "shipExport.toast.nothing": "ماكو طلبات للتصدير",
     "shipExport.toast.nothingLater": "كل الطلبات هنا موعدها يوم ثاني.",
     "shipExport.toast.nothingSelected": "حدد الطلبات قبل التصدير.",

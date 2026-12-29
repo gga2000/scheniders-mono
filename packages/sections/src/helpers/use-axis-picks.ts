@@ -32,8 +32,8 @@ export function useAxisPicks(product: Product, start?: AxisPicks) {
 
   const rows = useMemo(() => optionRows(product, picks), [product, picks]);
   useEffect(() => {
-    sharePicks(productId, picks);
-  }, [productId, picks, sharePicks]);
+    sharePicks(productId, Object.fromEntries(rows.map((row) => [row.name, picks[row.name] ?? null])));
+  }, [productId, rows, picks, sharePicks]);
   const showsOptions = rows.length > 0;
 
   useEffect(() => {

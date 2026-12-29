@@ -151,6 +151,19 @@ function findSection(el: EventTarget | null): HTMLElement | null {
   return null;
 }
 
+/** Goes to a section: into the middle of the screen, or to the start of one
+ *  taller than what the pinned header leaves of it. The middle of a long
+ *  section shows neither its title nor where it begins. */
+function bringIntoView(node: Element): void {
+  const { top, height } = node.getBoundingClientRect();
+  const header = document.querySelector("[data-section-chrome]")?.getBoundingClientRect().height ?? 0;
+  if (height > window.innerHeight - header) window.scrollBy({ top: top - header, behavior: "smooth" });
+  else node.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+/** The shortest time between two rounds of rects sent without being asked. */
+const RECTS_INTERVAL_MS = 200;
+
 export function SchneidersPreviewBridge(): null {
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -301,6 +314,29 @@ export function SchneidersPreviewBridge(): null {
       });
     }
 
+    function postAllRects(): void {
+      const rects = Array.from(document.querySelectorAll<HTMLElement>("[data-section-id]")).flatMap((n) => {
+        const id = n.dataset.sectionId;
+        return id ? [{ section_id: id, rect: rectToJSON(n.getBoundingClientRect()) }] : [];
+      });
+      post({ source: "schn-preview", type: "all_rects", rects });
+    }
+
+    // The page grows and shrinks after the editor asked for the rects: photos
+    // arrive, a section opens, the frame is loaded again. The editor hears the
+    // new places by itself, a few times a second at most.
+    let rectsTimer: ReturnType<typeof setTimeout> | null = null;
+    const pageSize =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            rectsTimer ??= setTimeout(() => {
+              rectsTimer = null;
+              postAllRects();
+            }, RECTS_INTERVAL_MS);
+          });
+    pageSize?.observe(document.body);
+
     /* ───── Inbound: editor → preview ───── */
 
     // A section just added is drawn a moment after the editor asks to go to
@@ -308,7 +344,7 @@ export function SchneidersPreviewBridge(): null {
     let looking = 0;
     function scrollTo(id: string, looks: number): void {
       const node = document.querySelector(`[data-section-id="${cssEscape(id)}"]`);
-      if (node) node.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (node) bringIntoView(node);
       else if (looks > 0) looking = window.setTimeout(() => scrollTo(id, looks - 1), 100);
     }
 
@@ -358,27 +394,9 @@ export function SchneidersPreviewBridge(): null {
         case "inline_edit_open":
           inline.open(data);
           break;
-        case "request_all_rects": {
-          const nodes = Array.from(
-            document.querySelectorAll("[data-section-id]"),
-          ) as HTMLElement[];
-          const rects = nodes
-            .map((n) => {
-              const id = n.dataset.sectionId;
-              return id
-                ? {
-                    section_id: id,
-                    rect: rectToJSON(n.getBoundingClientRect()),
-                  }
-                : null;
-            })
-            .filter(
-              (r): r is { section_id: string; rect: DOMRectInit } =>
-                r !== null,
-            );
-          post({ source: "schn-preview", type: "all_rects", rects });
+        case "request_all_rects":
+          postAllRects();
           break;
-        }
         case "ping":
           post({ source: "schn-preview", type: "pong" });
           break;
@@ -398,6 +416,8 @@ export function SchneidersPreviewBridge(): null {
 
     return () => {
       window.clearTimeout(looking);
+      if (rectsTimer) clearTimeout(rectsTimer);
+      pageSize?.disconnect();
       inline.dispose();
       document.removeEventListener("click", onClickCapture, true);
       document.removeEventListener("auxclick", onAuxClick, true);

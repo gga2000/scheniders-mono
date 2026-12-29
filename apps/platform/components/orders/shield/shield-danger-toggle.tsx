@@ -56,7 +56,7 @@ export function ShieldDangerToggle({ counts, ready, failed, onRetry }: { counts:
                     {high > 0 && (
                         <span
                             aria-hidden="true"
-                            className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 font-mono text-[9px] font-bold tabular-nums text-white"
+                            className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 dark:bg-rose-700 px-1 font-mono text-[9px] font-bold tabular-nums text-white"
                         >
                             {high > 99 ? "99+" : high}
                         </span>

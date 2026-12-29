@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { McpCaller } from "@/lib/mcp/caller";
-import type { HelperCard } from "@/lib/helper/protocol";
+import type { HelperCard, HelperWork } from "@/lib/helper/protocol";
 import type { PhoneMarks } from "@/lib/helper/phones";
 
 export type HelperContext = {
@@ -16,6 +16,8 @@ export type HelperContext = {
 /** One thing the model may ask our server to do. What `run` returns goes to the model. */
 export type HelperTool<S extends z.ZodObject = z.ZodObject> = {
     name: string;
+    /** What Bimo turns into while it runs. */
+    doing: HelperWork;
     description: string;
     input: S;
     run: (ctx: HelperContext, input: z.output<S>) => Promise<string>;

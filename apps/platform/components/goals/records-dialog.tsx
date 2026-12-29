@@ -34,7 +34,7 @@ export function RecordsDialog({ records, today, onClose }: { records: ShopRecord
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent data-testid="records-dialog" className={cn("md:max-w-[1120px]", balooArabic.variable, balooDigits.variable)}>
+            <DialogContent data-testid="records-dialog" className={cn("own-colours md:max-w-[1120px]", balooArabic.variable, balooDigits.variable)}>
                 <div className="flex items-center justify-between gap-4 pr-12">
                     <div className="text-left" dir={dir}>
                         <DialogTitle className={cn("text-[34px] font-bold leading-tight text-foreground", NUMBER_FACE)}>{t("records.title")}</DialogTitle>
@@ -49,7 +49,7 @@ export function RecordsDialog({ records, today, onClose }: { records: ShopRecord
                             tellStory("day");
                         }}
                         data-testid="records-story"
-                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#1d1715] px-5 text-[14px] font-bold text-white hover:bg-[#3a302c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]"
+                        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#1d1715] px-5 text-[14px] font-bold text-white hover:bg-[#3a302c] dark:bg-primary dark:text-primary-foreground dark:hover:bg-[var(--button-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d91f36]"
                     >
                         <ImageDown className="size-4" aria-hidden="true" />
                         <span dir={dir}>{t("story.make")}</span>

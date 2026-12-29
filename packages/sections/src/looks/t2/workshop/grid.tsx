@@ -7,7 +7,7 @@ import { formatPrice, formatPriceParts, formatPercent } from "../../../helpers/f
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.lazy";
-import { cardFacts, flow, t2String, toAddItem, WIDE_BOX } from "../kit";
+import { cardFacts, flow, t2String, TITLE_BOX, toAddItem, WIDE_BOX, wholeWords } from "../kit";
 import { LiftFilter, PhotoLink } from "../pic";
 import { Paint } from "../paint";
 import { WORKSHOP_PARTS } from "./css";
@@ -57,8 +57,8 @@ function WorkshopCard({ product, locale, index, priority, lowStockThreshold }: L
               item={toAddItem(product)}
               locale={locale}
               label
-              className="flex h-12 w-full bg-bk-primary font-bk-body text-[15px] font-bold text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary"
-              stepperClassName="flex h-12 w-full bg-bk-ink text-bk-primary"
+              className="flex h-12 w-full bg-bk-primary font-bk-body text-[15px] font-bold text-bk-on-primary hover:bg-bk-ink hover:text-bk-primary-on-ink"
+              stepperClassName="flex h-12 w-full bg-bk-ink text-bk-primary-on-ink"
             />
           )}
         </span>
@@ -71,7 +71,7 @@ export const workshopGrid: LookGrid = {
   Card: WorkshopCard,
   gridClassName: "ws-board -mx-4 grid grid-cols-2 gap-y-4 px-1.5 pb-10 pt-2 lg:mx-0 lg:grid-cols-4 lg:gap-y-8 lg:px-4 lg:pb-14 lg:pt-6",
   boxClassName: WIDE_BOX,
-  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary lg:min-h-20",
+  moreClassName: "w-full justify-between font-bk-display lg:w-auto lg:min-w-[420px] min-h-[68px] bg-bk-ink px-6 text-[21px] font-black text-bk-primary-on-ink lg:min-h-20",
   Heading: ({ heading, subheading, locale }) => (
     <div className={cn("mb-5 mt-12 lg:mb-8 lg:mt-20", flow(locale))}>
       {heading && (
@@ -92,8 +92,10 @@ export const workshopGrid: LookGrid = {
       <div className={cn("-mx-4 mb-6 bg-bk-primary text-bk-on-primary lg:mx-0", flow(locale))}>
         <Paint look="workshop" css={WORKSHOP_PARTS} />
         <div className="flex items-end justify-between gap-4 px-4 py-6 lg:px-10 lg:py-10">
-        <div>
-          <h1 className="font-bk-display text-[clamp(44px,14vw,130px)] font-black leading-[1.45]">{ctx.category?.name}</h1>
+        <div className={cn("min-w-0 flex-1", TITLE_BOX)}>
+          <h1 className="font-bk-display text-[clamp(38px,11vw,110px)] font-black leading-[1.45]" style={wholeWords(ctx.category?.name ?? "", "clamp(44px,14vw,130px)")}>
+            {ctx.category?.name}
+          </h1>
           {ctx.category?.description && <p className="max-w-prose font-bk-body text-[16px] leading-relaxed">{ctx.category.description}</p>}
         </div>
         <bdi className="pb-3 font-bk-display text-[28px] font-black lg:text-[56px]">{count}</bdi>

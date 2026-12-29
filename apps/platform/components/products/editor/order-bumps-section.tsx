@@ -343,24 +343,24 @@ export function OrderBumpsSection({ bumps, onChange, currentProductId }: OrderBu
                                             {/* Unchecked checkbox - visual only */}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-bold text-yellow-900 dark:text-yellow-300">
+                                            <p className="text-sm font-bold text-yellow-900">
                                                 {bump.headline || t("products.bump.sampleTitle")}
                                             </p>
-                                            <p className="text-xs text-yellow-800 mt-0.5 dark:text-yellow-300">
+                                            <p className="text-xs text-yellow-800 mt-0.5">
                                                 {bump.description || t("products.bump.sampleBody")}
                                             </p>
                                             <div className="flex items-center gap-2 mt-1">
                                                 {fixed !== null || bump.discount_percentage > 0 ? (
                                                     <>
-                                                        <span className="text-xs text-yellow-700 line-through dark:text-yellow-300">
+                                                        <span className="text-xs text-yellow-700 line-through">
                                                             {formatIQD(originalPrice)}
                                                         </span>
-                                                        <span className="text-sm font-bold text-yellow-900 dark:text-yellow-300">
+                                                        <span className="text-sm font-bold text-yellow-900">
                                                             {formatIQD(Math.round(discountedPrice))}
                                                         </span>
                                                     </>
                                                 ) : (
-                                                    <span className="text-sm font-bold text-yellow-900 dark:text-yellow-300">
+                                                    <span className="text-sm font-bold text-yellow-900">
                                                         {formatIQD(originalPrice)}
                                                     </span>
                                                 )}

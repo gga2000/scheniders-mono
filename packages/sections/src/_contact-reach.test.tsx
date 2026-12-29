@@ -22,6 +22,7 @@ import { RenderPage } from "./RenderSection";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { withDefaultSections } from "./default-pages";
 import { resolveTenantPhone, resolveTenantWhatsapp } from "./helpers/whatsapp";
+import { PACKS } from "./looks";
 import faq_contact_split from "./faq_contact_split";
 import site_footer from "./site_footer";
 import trust_badge_row from "./trust_badge_row";
@@ -152,6 +153,11 @@ const STORES: Array<[string, Store]> = [
     { footer: footer({ layout: "info_panel", contact: { phone: REAL } }), contact: [trustRow] },
   ],
   ["no number at all", {}],
+  // A look draws its own footer over whatever layout is stored.
+  ...PACKS.flatMap((pack) => Object.keys(pack.footers ?? {})).map((look_id): [string, Store] => [
+    `a call number, the footer of the ${look_id} look, a trust row only`,
+    { contactPhone: REAL, footer: footer({ look_id, layout: "bento" }), contact: [trustRow] },
+  ]),
 ];
 
 describe("store health on reaching the shop says what /contact shows", () => {

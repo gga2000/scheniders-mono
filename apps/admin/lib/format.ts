@@ -9,26 +9,46 @@
  * in the last day reads "12 min ago" or "5 h ago"; anything older is its day.
  */
 
-import { trialClock } from "./baghdad-day";
+import { addDays, dayOf, trialClock } from "./baghdad-day";
 import type { ConsoleLang } from "./console-lang";
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
 /*
- * A minus sign has no direction of its own, so inside an Arabic line it jumped
- * to the far end of its number ("1,500-"). This unseen left-to-right mark in
- * front keeps it where it belongs. A number at or above zero has none.
+ * A plus or minus sign has no direction of its own, so inside an Arabic line it
+ * jumped to the far end of its number ("1,500-"). This unseen left-to-right mark
+ * in front keeps it where it belongs. A number with no sign has none.
  */
-const KEEP_MINUS = "\u200E";
+const KEEP_SIGN = "\u200E";
 
 function whole(n: number): string {
   const rounded = Math.round(n) || 0;
-  return rounded < 0 ? `${KEEP_MINUS}${WHOLE.format(rounded)}` : WHOLE.format(rounded);
+  return rounded < 0 ? `${KEEP_SIGN}${WHOLE.format(rounded)}` : WHOLE.format(rounded);
 }
 
 /** 43800 -> "43,800 IQD". IQD has no smaller unit, so a fraction is rounded away. */
 export function formatIQD(amount: number): string {
   return `${whole(amount)} IQD`;
+}
+
+/** A change of money: 25000 -> "+25,000 IQD", -4000 -> "-4,000 IQD", 0 -> "0 IQD". */
+export function formatSignedIQD(amount: number): string {
+  return Math.round(amount) > 0 ? `${KEEP_SIGN}+${formatIQD(amount)}` : formatIQD(amount);
+}
+
+/*
+ * Inside an Arabic line "25,000 IQD" read "IQD 25,000": the number goes with
+ * the Arabic around it, the three letters do not, so the two changed places.
+ * The same unseen mark after the number holds them together. t() does this to
+ * every Arabic line; the lines lib/ writes without t() use iqdAr().
+ */
+export function keepAmounts(arabic: string): string {
+  return arabic.replace(/(\d) (?=IQD\b)/g, `$1${KEEP_SIGN} `);
+}
+
+/** formatIQD for the middle of an Arabic line. */
+export function iqdAr(amount: number): string {
+  return keepAmounts(formatIQD(amount));
 }
 
 /** 5445 -> "5,445". */
@@ -103,6 +123,19 @@ export function formatDay(value: string | number | Date, now: Date = new Date(),
   return year === dayParts(now).year ? text : `${text} ${year}`;
 }
 
+/** The weekday of a Baghdad day key, short: "2025-11-23" is "Sun". */
+export function formatWeekday(key: string, lang: ConsoleLang = "en"): string {
+  const { weekday } = dayParts(asDate(`${key}T12:00:00+03:00`));
+  return lang === "ar" ? (WEEKDAYS_AR[weekday] ?? weekday) : weekday;
+}
+
+const WEEKDAY_NAME = new Intl.DateTimeFormat("en-US", { timeZone: BAGHDAD, weekday: "long" });
+
+/** A Baghdad day key's weekday inside a sentence: "Thursday", or "يوم الخميس", which takes the same verb on every day. */
+export function dayName(key: string, lang: ConsoleLang = "en"): string {
+  return lang === "ar" ? `يوم ${formatWeekday(key, "ar")}` : WEEKDAY_NAME.format(asDate(`${key}T12:00:00+03:00`));
+}
+
 /** "14:05" in Baghdad time. */
 export function formatTime(value: string | number | Date): string {
   return TIME.format(asDate(value));
@@ -112,6 +145,32 @@ export function formatTime(value: string | number | Date): string {
 export function formatDayTime(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
   const date = asDate(value);
   return `${formatDay(date, now, lang)}${lang === "ar" ? "،" : ","} ${TIME.format(date)}`;
+}
+
+/** "today" and "tomorrow" on the Baghdad calendar; any other day has no such name. */
+function nearDay(date: Date, now: Date, lang: ConsoleLang): string | null {
+  const day = dayOf(date);
+  const today = dayOf(now);
+  if (day === today) return lang === "ar" ? "اليوم" : "today";
+  if (day === addDays(today, 1)) return lang === "ar" ? "باجر" : "tomorrow";
+  return null;
+}
+
+/**
+ * A time staff act on, as they say it: "today 18:00", "tomorrow 10:00"; any
+ * other day as formatDayTime writes it.
+ */
+export function formatDueTime(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  const date = asDate(value);
+  const near = nearDay(date, now, lang);
+  return near ? `${near} ${TIME.format(date)}` : formatDayTime(date, now, lang);
+}
+
+/** The last moment for something: "today before 18:00", "Fri 18 Dec before 10:00". */
+export function formatDueBefore(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  const date = asDate(value);
+  const day = nearDay(date, now, lang) ?? formatDay(date, now, lang);
+  return `${day} ${lang === "ar" ? "قبل" : "before"} ${TIME.format(date)}`;
 }
 
 const MINUTE = 60_000;
@@ -133,6 +192,14 @@ export function formatWhen(value: string | number | Date, now: Date = new Date()
 }
 
 const DAY_MS = 24 * HOUR;
+
+/** "12 min ago", "5 h ago", then "2 days ago": how old something is, short at any age, for a tile or a list row. */
+export function formatAgo(value: string | number | Date, now: Date = new Date(), lang: ConsoleLang = "en"): string {
+  const days = Math.floor((now.getTime() - asDate(value).getTime()) / DAY_MS);
+  if (days < 1) return formatWhen(value, now, lang);
+  if (lang === "ar") return `قبل ${daysAr(days)}`;
+  return days === 1 ? "1 day ago" : `${formatCount(days)} days ago`;
+}
 
 /**
  * How long until something: "in 40 min", "in 15 h", "in 3 days"; "ended" once
@@ -162,7 +229,7 @@ export function formatUntilDay(value: string | number | Date, now: Date = new Da
   const end = asDate(value);
   if (end.getTime() - now.getTime() < DAY_MS) return formatUntil(end, now, lang);
   const { days } = trialClock(end.toISOString(), now);
-  if (lang === "ar") return days === 1 ? "باچر" : inDaysAr(days);
+  if (lang === "ar") return days === 1 ? "باجر" : inDaysAr(days);
   return days === 1 ? "tomorrow" : `in ${days} days`;
 }
 
@@ -204,4 +271,21 @@ export function minutesAr(minutes: number): string {
 /** "ساعة"، "ساعتين"، "5 ساعات"، "12 ساعة": a count of hours in Iraqi Arabic. */
 export function hoursAr(hours: number): string {
   return countAr(hours, HOURS_AR);
+}
+
+/** "25 min", "3 h 10 min", "1 day 3 h": a stretch of time in its two biggest units. */
+export function spanWords(minutes: number, lang: ConsoleLang = "en"): string {
+  const ar = lang === "ar";
+  if (minutes < 60) return ar ? minutesAr(minutes) : `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    const rest = minutes % 60;
+    if (rest === 0) return ar ? hoursAr(hours) : `${hours} h`;
+    return ar ? `${hoursAr(hours)} و${minutesAr(rest)}` : `${hours} h ${rest} min`;
+  }
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  const dayWords = ar ? daysAr(days) : `${days} ${days === 1 ? "day" : "days"}`;
+  if (rest === 0) return dayWords;
+  return ar ? `${dayWords} و${hoursAr(rest)}` : `${dayWords} ${rest} h`;
 }

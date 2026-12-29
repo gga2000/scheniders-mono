@@ -111,3 +111,14 @@ export function doorCashAmounts(order: DoorCashFields): DoorCashAmounts {
   }
   return { collect: computeCodAmount(order), pay: 0 };
 }
+
+/** Which way the cash goes at the door, without the amount. */
+export type DoorCash = "collect" | "pay" | "none";
+
+/** For a reader who may know what to expect at the door but not the sum: the
+ *  tracking page, which a phone number alone opens. */
+export function doorCash(order: DoorCashFields): DoorCash {
+  const { collect, pay } = doorCashAmounts(order);
+  if (collect > 0) return "collect";
+  return pay > 0 ? "pay" : "none";
+}

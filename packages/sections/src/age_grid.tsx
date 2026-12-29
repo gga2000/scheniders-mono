@@ -85,6 +85,7 @@ function AgeGridRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
 
 const definition: SectionDefinition<Props> = {
   type: "age_grid",
+  anchor: "shop",
   category: "products",
   name: { en: "Products by age", ar: "المنتجات حسب العمر" },
   description: {

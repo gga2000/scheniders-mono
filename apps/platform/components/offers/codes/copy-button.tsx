@@ -25,7 +25,7 @@ export function CopyButton({ text, label, link = false, wide = false, className,
     const Icon: LucideIcon = done ? Check : link ? Link2 : Copy;
     return (
         <button type="button" onClick={copy} title={label} aria-label={wide ? undefined : label} className={cn(wide ? QUIET_BTN : ICON_BTN, className)} data-testid={testId}>
-            <Icon className={cn("h-4 w-4", done && "text-[#0E9F6E]")} aria-hidden="true" />
+            <Icon className={cn("h-4 w-4", done && "text-[#0E9F6E] dark:text-emerald-400")} aria-hidden="true" />
             {wide && (done ? t("offers.cd.copied") : label)}
         </button>
     );

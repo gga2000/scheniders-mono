@@ -471,6 +471,10 @@ export interface StoreFindingConfig {
   wishes?: boolean;
   /** Questions and the shop's answers on the product page. */
   questions?: boolean;
+  /** «اطلبوا سوا»: a shopper's cart can become one basket several people fill. */
+  group_basket?: boolean;
+  /** «نفس الطلب مرة ثانية»: a shopper who ordered from this phone can order the same again. */
+  reorder?: boolean;
 }
 
 /** One delivery window: the weekdays it runs and its hours, 24-hour. */
@@ -616,6 +620,8 @@ export interface OrderStatusNarrative {
  * Customer-facing stages. Deliberately NOT the internal order status: the
  * public lookup maps the 13 internal statuses down to these so anon never
  * learns operational state, and the merchant edits copy per stage.
+ * `returning` is a parcel the customer did not take; `pickup` is a return
+ * order, the courier coming to take a piece back.
  */
 export type CustomerOrderStage =
   | "placed"
@@ -627,6 +633,7 @@ export type CustomerOrderStage =
   | "on_hold"
   | "cancelled"
   | "returning"
+  | "pickup"
   | "refunded";
 
 export interface LoyaltyConfig {
@@ -713,6 +720,11 @@ export interface StoreTemplateStamp {
    * merchant's own publish drops it (publish_store_config_v2).
    */
   source?: "signup";
+  /**
+   * The shop wrote every word itself before it took a look of ours, so words
+   * of ours that it uses are its own too (a later change of look keeps them).
+   */
+  own_words?: true;
 }
 
 /**

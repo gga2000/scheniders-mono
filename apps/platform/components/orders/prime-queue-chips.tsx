@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
-import { AlertOctagon, Undo2 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
-import { usePrimeQueues } from "@/hooks/use-prime-queues";
+import { usePrimeQueueTabs } from "@/hooks/use-prime-queue-tabs";
+import { PRIME_QUEUE_ICONS } from "@/lib/order-status-icons";
 import type { PrimeQueueId } from "@/lib/prime/queues";
 import { cn } from "@/lib/utils";
-import { useOrderStore } from "@/store/use-order-store";
 
 const STYLE: Record<PrimeQueueId, { off: string; on: string; badgeOff: string; badgeOn: string }> = {
     // Bright red: work that is lost if nobody acts.
@@ -24,41 +22,27 @@ const STYLE: Record<PrimeQueueId, { off: string; on: string; badgeOff: string; b
     },
 };
 
-const ICON: Record<PrimeQueueId, typeof AlertOctagon> = { fix: AlertOctagon, back: Undo2 };
-
 /**
- * «معالجة» and «راجع» in the status row, beside «متروكة»: the Prime parcels
- * that need someone, and the ones coming back. Each counts what nobody has
- * handled, whatever day the list shows, and opens that queue across every
- * date. Hidden for a tenant without a switched-on Prime link. The counts come
- * from the Prime board, not the list, so the list's count rules never hide them.
+ * «معالجة» and «راجع» in the status row, beside «متروكة» (usePrimeQueueTabs).
  */
 export function PrimeQueueChips() {
     const { t } = useLanguage();
-    const { connected, checked, queues } = usePrimeQueues();
-    const active = useOrderStore((s) => s.primeQueue);
-    const setActive = useOrderStore((s) => s.setPrimeQueue);
-    // A queue kept from the last visit, on a store whose Prime link is off now: back to the normal list.
-    useEffect(() => {
-        if (checked && !connected && active !== null) setActive(null);
-    }, [checked, connected, active, setActive]);
-    if (!connected) return null;
+    const tabs = usePrimeQueueTabs();
+    if (tabs.length === 0) return null;
 
     return (
         <>
-            {(["fix", "back"] as const).map((id) => {
-                const on = active === id;
-                const Icon = ICON[id];
-                const count = queues?.[id].waiting;
+            {tabs.map(({ id, on, waiting, toggle }) => {
+                const Icon = PRIME_QUEUE_ICONS[id];
                 return (
                     <button
                         key={id}
                         type="button"
                         data-chip={`prime_${id}`}
-                        data-chip-count={queues ? count : undefined}
+                        data-chip-count={waiting ?? undefined}
                         aria-pressed={on}
                         title={t(`orders.primeQueue.${id}.tip`)}
-                        onClick={() => setActive(on ? null : id)}
+                        onClick={toggle}
                         className={cn(
                             "flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-all active:scale-95",
                             on ? STYLE[id].on : STYLE[id].off,
@@ -66,9 +50,9 @@ export function PrimeQueueChips() {
                     >
                         <Icon className="h-4 w-4" aria-hidden="true" />
                         <span>{t(`orders.primeQueue.${id}.label`)}</span>
-                        {queues && (
+                        {waiting !== null && (
                             <span className={cn("min-w-[24px] rounded-full px-2 py-0.5 text-center text-[12px] font-black tabular-nums", on ? STYLE[id].badgeOn : STYLE[id].badgeOff)}>
-                                {count}
+                                {waiting}
                             </span>
                         )}
                     </button>

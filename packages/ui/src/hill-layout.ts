@@ -28,10 +28,6 @@ export interface PlacedPoint {
 
 export interface HillLayout {
     points: PlacedPoint[];
-    /** The ridge, running flat to both edges. */
-    line: string;
-    /** The hill under it, closed along the bottom. */
-    hill: string;
     /** A narrow box: smaller words and less margin. */
     compact: boolean;
     /** Points stand far enough apart for a dot each. */
@@ -55,6 +51,12 @@ export interface HillFit {
     goal?: number;
     /** What the top of the box stands for, when it is more than the goal: one hill held against several goals keeps its size. */
     most?: number;
+    /**
+     * A strip too low for words, such as a pill: the hill fills the box, and only
+     * the point asked for has its dot. The first point stands `from` px in, so
+     * whatever lies over the strip before it has flat ground under it.
+     */
+    strip?: { from: number };
 }
 
 const COMPACT_BELOW = 560;
@@ -66,24 +68,27 @@ const DEEP_ENOUGH = 110;
 const HIGH_ENOUGH = 62;
 /** Half of the biggest dot: a point at the very edge is still a whole dot. */
 const DOT = 12;
+/** A strip: air over the highest dot, ground under the lowest, and how far in from the end the last point stands. */
+const STRIP = { top: 13, ground: 9, side: 26 };
 /** The box was measured in whole pixels, rounded down: the hill runs this far past it, or a line of sky shows under it and beside it. */
 const PAST = 2;
 
 export const hillText = (p: HillPoint): string => p.text ?? p.value.toLocaleString("en-US");
 
-export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = [], { places, goal, most = 0 }: HillFit = {}): HillLayout {
+export function layoutHill(points: readonly HillPoint[], width: number, height: number, first: readonly number[] = [], { places, goal, most = 0, strip }: HillFit = {}): HillLayout {
     const n = points.length;
-    const compact = width < COMPACT_BELOW;
-    const side = compact ? 28 : 64;
-    const top = goal ? 44 : compact ? 58 : 78;
-    const base = height - (goal ? 20 : compact ? 50 : 64);
+    const compact = !!strip || width < COMPACT_BELOW;
+    const side = strip ? STRIP.side : compact ? 28 : 64;
+    const start = strip ? strip.from : side;
+    const top = strip ? STRIP.top : goal ? 44 : compact ? 58 : 78;
+    const base = height - (strip ? STRIP.ground : goal ? 20 : compact ? 50 : 64);
     // From zero: the hill is filled, so its height is the amount.
     const max = Math.max(goal ?? 0, most, 0, ...points.map((p) => p.value));
-    const step = places ? width / places : (width - 2 * side) / Math.max(1, n - 1);
+    const step = places ? width / places : Math.max(0, width - start - side) / Math.max(1, n - 1);
     const x = (i: number) => {
         const at = points[i].at;
         if (at !== undefined) return Math.min(Math.max(at * width, DOT), width - DOT);
-        return places ? (i + 0.5) * step : n > 1 ? side + i * step : width / 2;
+        return places ? (i + 0.5) * step : n > 1 ? start + i * step : width / 2;
     };
     const y = (v: number) => (max > 0 ? base - (Math.max(0, v) / max) * (base - top) : base);
 
@@ -114,7 +119,7 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
     const best = points.findIndex((p) => p.value === max);
     const byTurn = points.map((_, i) => i).sort((a, b) => turn(b) - turn(a));
     const taken: { from: number; to: number; above: boolean }[] = [];
-    for (const i of new Set(goal ? first : [...first, best, n - 1, ...byTurn])) {
+    for (const i of new Set(strip ? [] : goal ? first : [...first, best, n - 1, ...byTurn])) {
         const p = placed[i];
         if (!p) continue;
         const half = halfWidth(p.text, points[i].label, compact);
@@ -130,14 +135,10 @@ export function layoutHill(points: readonly HillPoint[], width: number, height: 
         p.named = true;
     }
 
-    const line = ridge(placed, goal ? end : width);
-    const foot = goal ? end : width + PAST;
     return {
         points: placed,
-        line,
-        hill: n > 0 ? `${line}L${foot},${placed[n - 1].y}L${foot},${height + PAST}L0,${height + PAST}Z` : "",
         compact,
-        dotted: !goal && (n < 2 || step >= 20),
+        dotted: !goal && !strip && (n < 2 || step >= 20),
         pace: goal ? `M0,${base}L${width},${y(goal)}` : null,
     };
 }
@@ -172,7 +173,7 @@ function ridgeCrosses(placed: readonly PlacedPoint[], i: number, above: boolean,
         const a = placed[j - 1], b = placed[j];
         if (b.x < p.textX - reach || a.x > p.textX + reach) continue;
         for (let k = 0; k <= RIDGE_STEPS; k++) {
-            // The same curve as ridge(): its two handles stand halfway, level with each end.
+            // The same curve as hillPaths(): its two handles stand halfway, level with each end.
             const t = k / RIDGE_STEPS;
             const x = a.x + (b.x - a.x) * (1.5 * t * (1 - t) + t ** 3);
             const y = a.y + (b.y - a.y) * (3 * t ** 2 - 2 * t ** 3);
@@ -182,13 +183,21 @@ function ridgeCrosses(placed: readonly PlacedPoint[], i: number, above: boolean,
     return false;
 }
 
-/** Flat at every point, so a top is a round top and never overshoots its value. Runs on to `until`. */
-function ridge(points: readonly PlacedPoint[], until: number): string {
-    if (points.length === 0) return "";
+/**
+ * The ridge through the points and the hill under it, closed along the bottom.
+ * It runs flat to both edges, or `stops` at its last point, on the way to a
+ * goal. Flat at every point, so a top is a round top and never overshoots its
+ * value.
+ */
+export function hillPaths(points: readonly { x: number; y: number }[], width: number, height: number, stops = false): { line: string; hill: string } {
+    if (points.length === 0) return { line: "", hill: "" };
     let d = `M0,${points[0].y}L${points[0].x},${points[0].y}`;
     for (let i = 1; i < points.length; i++) {
         const a = points[i - 1], b = points[i], mid = (a.x + b.x) / 2;
         d += `C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`;
     }
-    return `${d}L${until},${points[points.length - 1].y}`;
+    const end = points[points.length - 1];
+    const line = `${d}L${stops ? end.x : width},${end.y}`;
+    const foot = stops ? end.x : width + PAST;
+    return { line, hill: `${line}L${foot},${end.y}L${foot},${height + PAST}L0,${height + PAST}Z` };
 }

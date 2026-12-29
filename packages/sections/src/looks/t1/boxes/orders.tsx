@@ -100,7 +100,7 @@ ${CART}:only-child>div:first-child>:last-child{flex-direction:row-reverse;align-
  *  side one reads from, and what was picked standing on boxes on the other. */
 const ROOM = `
 @media (min-width:1024px){
-${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}
+${ROOT}{--o-top:4.5rem;--o-bar:5.25rem;--o-under:27.5rem}
 ${ROOT} [data-dressed]{--lid:clamp(2.25rem,5svh,4rem);--in:.75rem;--gap:1.25rem;--floor:1.5rem}
 :is(${page("cart")},${page("form")}){--o-panel:transparent}
 :is(${page("cart")},${page("form")})>main{${ROOM_WIDE}}
@@ -112,9 +112,9 @@ const TALL = `
 @media (min-width:1024px){
 ${on("cart")}>div:first-child,${on("form")}{--face:var(--bk-primary);--proud:.375rem;isolation:isolate}
 :is(${on("cart")}>div:first-child,${on("form")})::before{${BEHIND};inset:0 calc(var(--proud) * -1);${box()}}
-${on("cart")}>div:first-child{top:calc(var(--o-top) + var(--t1-promo,0px));height:calc(var(--h) - var(--floor));margin:0 var(--gap) var(--floor);padding:calc(var(--lid) + var(--in) + 1.25rem) calc(var(--in) + 1.25rem) 0}
+${on("cart")}>div:first-child{top:calc(var(--o-top) + var(--t1-promo,0px));height:calc(var(--h) - var(--floor));margin:0 var(--gap) var(--floor);padding:calc(var(--lid) + var(--in) + clamp(.25rem,(100svh - 35rem) * .2,1.25rem)) calc(var(--in) + 1.25rem) 0}
 ${on("cart")}>div:first-child::after{${BEHIND};inset:calc(var(--lid) + var(--in)) var(--in) var(--in);${PAPER}}
-${on("sum")}{margin:0 calc(var(--gap) + var(--in)) calc(var(--floor) + var(--in));--pad:1.25rem}
+${on("sum", "group")}{margin:0 calc(var(--gap) + var(--in)) calc(var(--floor) + var(--in));--pad:1.25rem}
 ${on("sum")}>div:last-child{padding:0 1.25rem 1.25rem}
 ${on("form")}{position:relative;--pad:1.25rem;margin:0 var(--gap) var(--floor);padding:calc(var(--lid) + var(--in)) var(--in) var(--in)}
 ${on("form")}>div{min-height:calc(var(--h) + var(--t1-promo,0px) - var(--floor) - var(--lid) - var(--in) * 2);${PAPER}}

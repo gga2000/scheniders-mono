@@ -1,0 +1,28 @@
+/* A returned parcel comes in, opens, and its pieces hop to where they were sent. */
+.unpack { --unpack-open: var(--motion-slow); --unpack-hop: 460ms; }
+.unpack-flap { transform-origin: 0 100%; transform: rotate(-52deg); }
+.unpack-flap-right { transform-origin: 100% 100%; transform: rotate(52deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .unpack { animation: unpack-card var(--motion-slow) var(--motion-ease-out); }
+    .unpack-leaving { animation: unpack-card var(--motion-base) var(--motion-ease-move) reverse forwards; }
+    .unpack-box { animation: unpack-box var(--motion-spread) var(--motion-ease-out) backwards; }
+    .unpack-flap { animation: unpack-flap var(--motion-slow) var(--motion-ease-pop) 420ms backwards; }
+    /* Out of the box a little, then over in an arc: across at one pace, up and down on its own curve. */
+    .unpack-rise { animation: unpack-rise var(--motion-slow) var(--motion-ease-pop) calc(620ms + var(--nth) * 50ms) backwards; }
+    .unpack-across { animation: unpack-across var(--unpack-hop) linear var(--hop) backwards; }
+    .unpack-arc { animation: unpack-arc var(--unpack-hop) var(--hop) backwards; }
+    .unpack-land { animation: unpack-land var(--motion-base) var(--motion-ease-out) calc(var(--hop) + var(--unpack-hop)); }
+}
+
+@keyframes unpack-card { from { opacity: 0; transform: translateY(12px); } }
+@keyframes unpack-box { from { transform: translateX(-170px); } }
+@keyframes unpack-flap { from { transform: rotate(0deg); } }
+@keyframes unpack-rise { from { transform: translateY(40px); visibility: hidden; } 1% { visibility: visible; } }
+@keyframes unpack-across { from { transform: translateX(var(--from-x)); } }
+@keyframes unpack-arc {
+    0% { transform: translateY(var(--from-y)) rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    45% { transform: translateY(var(--top-y)) rotate(9deg); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+    100% { transform: translateY(0) rotate(0deg); }
+}
+@keyframes unpack-land { 30% { scale: 1.08 0.9; } }

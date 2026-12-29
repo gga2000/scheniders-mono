@@ -83,10 +83,10 @@ const order = (id: string, over: Record<string, unknown> = {}) => ({
 let world: ReturnType<typeof fakeDb>;
 let searched: unknown[];
 
-async function ask(question: string, role = "admin", history: { from: "me" | "helper"; text: string; note?: string }[] = [], signal = new AbortController().signal) {
+async function ask(question: string, role = "admin", history: { from: "me" | "helper"; text: string; note?: string }[] = [], signal = new AbortController().signal, doing = false) {
     const events: HelperEvent[] = [];
     const caller = { userId: "u1", email: null, displayName: "A", tenantId: "shop-a", role, clientId: "fermi-helper", db: world.db, token: "t", appUrl: "", billingLocked: false } as unknown as McpCaller;
-    const result = await answerQuestion({ apiKey: "k", caller, ask: { question, history, playApp: false }, signal, emit: (e) => events.push(e) });
+    const result = await answerQuestion({ apiKey: "k", caller, ask: { question, history, playApp: false, doing }, signal, emit: (e) => events.push(e) });
     return { events, result, cards: events.flatMap((e) => (e.type === "card" ? [e.card] : [])) };
 }
 const toolNames = () => sent[0].tools.map((t) => t.name);
@@ -119,6 +119,18 @@ describe("one question", () => {
         expect(cards[0]).toMatchObject({ kind: "numbers", now: { orders: 2, delivered: 1, rejected: 1, rate: 50, revenue: 30000 } });
         expect(result).toEqual({ outcome: "answered", tools: ["shop_numbers"], tokens: { input: 200, output: 100, cacheWrite: 0, cacheRead: 4000 }, costMicroUsd: 400 + 1000 + 400, nothing: false });
         expect(sent[0].model).toBe("claude-sonnet-5-6");
+    });
+
+    it("says what he is doing before he does it, but only to a panel that can read that", async () => {
+        const looks: Turn[] = [
+            { stop: "tool_use", blocks: [{ tool: "shop_numbers", input: { from: "2026-12-01", to: "2026-12-05" } }, { tool: "no_such_tool", input: {} }, { tool: "how_to", input: { topic: "print_labels" } }] },
+            { stop: "end_turn", blocks: [{ text: "تمام" }] },
+        ];
+        turns = [...looks];
+        const { events } = await ask("شلون الشغل؟ وشلون أطبع؟", "admin", [], undefined, true);
+        expect(events.map((e) => (e.type === "doing" ? e.what : e.type))).toEqual(["count", "card", "steps", "card", "text"]);
+        turns = [...looks];
+        expect((await ask("شلون الشغل؟ وشلون أطبع؟")).events.map((e) => e.type)).toEqual(["card", "card", "text"]);
     });
 
     it("says when he looked and it was not there, unless a card came after all", async () => {
@@ -242,7 +254,7 @@ describe("one question", () => {
         const stop = new AbortController();
         turns = [{ stop: "end_turn", blocks: [{ text: "هلا" }] }];
         const caller = { userId: "u1", tenantId: "shop-a", role: "admin", db: world.db } as unknown as McpCaller;
-        const result = await answerQuestion({ apiKey: "k", caller, ask: { question: "؟", history: [], playApp: false }, signal: stop.signal, emit: () => stop.abort() });
+        const result = await answerQuestion({ apiKey: "k", caller, ask: { question: "؟", history: [], playApp: false, doing: false }, signal: stop.signal, emit: () => stop.abort() });
         expect(result.outcome).toBe("answered");
         expect(result.costMicroUsd).toBeGreaterThan(0);
     });

@@ -42,15 +42,15 @@ function DeskSkylineRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   const rtl = readsRtl(locale);
   const link = resolveI18n(props.link_label_i18n, locale);
   return (
-    <section className={cn("t4ds", rtl && "[direction:rtl]")}>
+    <section className={cn("t4sl", rtl && "[direction:rtl]")}>
       <LookStyle id="desk-skyline" css={DESK_SKYLINE_CSS} />
       {props.image_url && (
-        <div className="t4ds-photo">
-          <Photo src={props.image_url} alt="" sizes="(max-width: 699px) 100vw, 1px" className="t4ds-tall" />
-          <Photo src={props.wide_image_url || props.image_url} alt="" sizes="(max-width: 699px) 1px, 100vw" className="t4ds-wide" />
+        <div className="t4sl-photo">
+          <Photo src={props.image_url} alt="" sizes="(max-width: 699px) 100vw, 1px" className="t4sl-tall" />
+          <Photo src={props.wide_image_url || props.image_url} alt="" sizes="(max-width: 699px) 1px, 100vw" className="t4sl-wide" />
         </div>
       )}
-      <div className="t4ds-words">
+      <div className="t4sl-words">
         <Title text={resolveI18n(props.heading_i18n, locale)} field="heading_i18n" />
         {link && (
           <StoreLink href="/products">

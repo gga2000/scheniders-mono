@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  isTenantOwnNumber,
   resolveTenantPhone,
   resolveTenantWhatsapp,
   resolveTrackerContact,
@@ -240,5 +241,33 @@ describe("whatsappCartLink (EC26)", () => {
     expect(text("ar")).not.toContain("المجموع: ");
     expect(text("en")).toContain("\nTotal before delivery: 128,500");
     expect(text("en")).not.toContain("Total: ");
+  });
+});
+
+describe("isTenantOwnNumber", () => {
+  const tenant = {
+    contact_phone: "07701112233",
+    store_config_v2: { commerce: { whatsapp_number: "+964 780 230 1677", contact: { call_number: "07905556677" } } },
+    store_config: { contact: { whatsapp_number: "07714445566", phone_number: "07507778899" } },
+  };
+
+  it.each([
+    ["the number the owner signed up with", "0770 111 2233"],
+    ["the store's WhatsApp, typed the local way", "07802301677"],
+    ["the store's call number, typed with the country", "+9647905556677"],
+    ["the older store settings' WhatsApp", "9647714445566"],
+    ["the older store settings' phone", "٠٧٥٠٧٧٧٨٨٩٩"],
+  ])("knows %s", (_which, phone) => {
+    expect(isTenantOwnNumber(tenant, phone)).toBe(true);
+  });
+
+  it("is no for a shopper, for no number, and in a shop that has none", () => {
+    expect(isTenantOwnNumber(tenant, "07701112234")).toBe(false);
+    expect(isTenantOwnNumber(tenant, "")).toBe(false);
+    expect(isTenantOwnNumber(tenant, null)).toBe(false);
+    expect(isTenantOwnNumber({ contact_phone: null }, "07701112233")).toBe(false);
+    expect(isTenantOwnNumber(null, "07701112233")).toBe(false);
+    // Two unreadable numbers are not one number.
+    expect(isTenantOwnNumber({ contact_phone: "123" }, "123")).toBe(false);
   });
 });

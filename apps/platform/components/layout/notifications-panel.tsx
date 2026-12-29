@@ -4,42 +4,33 @@ import { useMemo } from "react";
 import {
     Bell, BellOff, BellRing, CheckCheck, Trash2, Loader2, Settings, ArrowUp, Maximize2,
 } from "lucide-react";
-import type { useNotificationFeed } from "@/hooks/use-notification-feed";
-import type { useNotificationAttention, useNotificationFacets } from "@/hooks/use-notification-center";
+import type { Bell as BellState } from "@/hooks/use-bell";
 import { useNotificationPush } from "@/hooks/use-notification-push";
 import { useNotificationMute } from "@/hooks/use-notification-settings";
 import { useOpenNotification } from "@/hooks/use-open-notification";
 import { buildFeedSections, firstUnreadBoundary } from "@/lib/notification-feed-sections";
-import type { NotificationKind } from "@/lib/notification-kinds";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useFinancialVisibility } from "@/components/providers/financial-visibility-provider";
-import { BELL_CHIPS, type BellChip } from "./bell-chips";
+import { bellTabs } from "./bell-chips";
 import { PushTurnOnLine } from "./push-turn-on-line";
 import { NotificationFeedList } from "./notification-feed-list";
 import { NotificationNeedsStrip } from "./notification-needs-strip";
 import { ReadFailed } from "@/components/ui/read-failed";
 
-/** Buttons that show their unread count: the kinds the bell's number counts. */
-const COUNTED: ReadonlySet<BellChip> = new Set(["new_orders", "team"]);
 /** «يحتاجك» lines shown above everything before the "+N" button. */
 const STRIP_LIMIT = 3;
 
 interface NotificationsPanelProps {
-    feed: ReturnType<typeof useNotificationFeed>;
-    attention: ReturnType<typeof useNotificationAttention>;
-    facets: ReturnType<typeof useNotificationFacets>["data"];
-    chip: BellChip;
-    setChip: (next: BellChip) => void;
-    unreadOnly: boolean;
-    setUnreadOnly: (next: boolean) => void;
+    bell: BellState;
     onSettings: () => void;
     onHistory: () => void;
     onClose: () => void;
 }
 
 /** What the bell opens: the kinds, what needs someone, and the feed. */
-export function NotificationsPanel({ feed, attention, facets, chip, setChip, unreadOnly, setUnreadOnly, onSettings, onHistory, onClose }: NotificationsPanelProps) {
+export function NotificationsPanel({ bell, onSettings, onHistory, onClose }: NotificationsPanelProps) {
+    const { feed, attention, facets, chip, setChip, unreadOnly, setUnreadOnly } = bell;
     const {
         notifications, unreadCount, pendingCount, refresh, hasMore, isLoadingMore, isLoading,
         loadMore, markAsRead, dismiss, markAllAsRead, clearAll,
@@ -57,14 +48,7 @@ export function NotificationsPanel({ feed, attention, facets, chip, setChip, unr
     // something unread, with something already-read above it.
     const unreadBoundary = firstUnreadBoundary(sections);
 
-    const chips = BELL_CHIPS.filter((c) =>
-        c !== "money" || chip === "money" || (canReveal && (facets?.kinds.money.total ?? 0) > 0),
-    );
-    const chipCount = (c: BellChip): number => {
-        if (c === "attention") return attention.lines.length;
-        if (!COUNTED.has(c)) return 0;
-        return facets?.kinds[c as NotificationKind].unread ?? 0;
-    };
+    const chips = bellTabs({ picked: chip, facets, needs: attention.lines.length, seesMoney: canReveal });
 
     // «يحتاجك» sits on top of «الكل» (the first few) and is the whole top of its own button.
     const showStrip = chip === "all" || chip === "attention";
@@ -162,38 +146,35 @@ export function NotificationsPanel({ feed, attention, facets, chip, setChip, unr
 
             {/* Kind buttons */}
             <div className="flex items-center gap-1 px-3 py-2 border-b border-[var(--card-border)] bg-[var(--background)] overflow-x-auto [scrollbar-width:none]">
-                {chips.map((key) => {
-                    const count = chipCount(key);
-                    return (
-                        <button
-                            key={key}
-                            type="button"
-                            onClick={() => setChip(key)}
-                            aria-pressed={chip === key}
-                            data-chip={key}
-                            className={cn(
-                                "inline-flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap",
-                                chip === key
-                                    ? "bg-foreground text-[var(--card-bg)]"
-                                    : "text-muted-foreground hover:bg-muted",
-                            )}
-                        >
-                            {t(`notifications.kind.${key}`)}
-                            {count > 0 && (
-                                <span
-                                    className={cn(
-                                        "tabular-nums",
-                                        key === "attention"
-                                            ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white dark:text-(--primary-fg)!"
-                                            : "opacity-60",
-                                    )}
-                                >
-                                    {count > 99 ? "99+" : count}
-                                </span>
-                            )}
-                        </button>
-                    );
-                })}
+                {chips.map(({ id, count }) => (
+                    <button
+                        key={id}
+                        type="button"
+                        onClick={() => setChip(id)}
+                        aria-pressed={chip === id}
+                        data-chip={id}
+                        className={cn(
+                            "inline-flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap",
+                            chip === id
+                                ? "bg-foreground text-[var(--card-bg)]"
+                                : "text-muted-foreground hover:bg-muted",
+                        )}
+                    >
+                        {t(`notifications.kind.${id}`)}
+                        {count > 0 && (
+                            <span
+                                className={cn(
+                                    "tabular-nums",
+                                    id === "attention"
+                                        ? "min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 text-white dark:text-(--primary-fg)!"
+                                        : "opacity-60",
+                                )}
+                            >
+                                {count > 99 ? "99+" : count}
+                            </span>
+                        )}
+                    </button>
+                ))}
             </div>
 
             {/*
@@ -212,7 +193,7 @@ export function NotificationsPanel({ feed, attention, facets, chip, setChip, unr
             )}
 
             {/* Feed */}
-            <div className="max-h-[520px] max-sm:max-h-[calc(100vh-14rem)] overflow-y-auto">
+            <div className="max-h-[520px] overflow-y-auto">
                 {showStrip && (
                     <NotificationNeedsStrip
                         lines={attention.lines}

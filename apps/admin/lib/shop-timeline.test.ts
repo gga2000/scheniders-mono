@@ -3,6 +3,7 @@ import {
   AUTOMATIC,
   changeTitle,
   entryWords,
+  whoWords,
   groupOrderFees,
   timelineCutoff,
   toTimelineEntries,
@@ -122,8 +123,8 @@ describe("toTimelineEntries", () => {
     expect(entries.map((e) => e.detail)).toEqual([said]);
   });
 
-  it("names the charge keep_photo_edit writes", () => {
-    const description = /charge_wallet_core\([^;]*?'([^']*)',\s*'photo_edit:'/.exec(newestDefinition("keep_photo_edit"))?.[1];
+  it("names the charge keep_photo_edits writes", () => {
+    const description = /charge_wallet_core\([^;]*?'([^']*)',\s*'photo_edit:'/.exec(newestDefinition("keep_photo_edits"))?.[1];
     const entries = toTimelineEntries({
       wallet: [wallet({ id: "w1", amount_iqd: 100, description, created_at: "2026-11-16T10:00:00Z" })],
       logs: [],
@@ -131,6 +132,17 @@ describe("toTimelineEntries", () => {
       names,
     });
     expect(entries.map((e) => [e.title, e.detail, e.ar?.detail])).toEqual([["Charge", "Professional product photo", "صورة منتج احترافية"]]);
+  });
+
+  it("names the charge buy_photo_pack writes", () => {
+    const description = /charge_wallet_core\([^;]*?'([^']*)',\s*'photo_pack:'/.exec(newestDefinition("buy_photo_pack"))?.[1];
+    const entries = toTimelineEntries({
+      wallet: [wallet({ id: "w1", amount_iqd: 2000, description, created_at: "2026-11-16T10:00:00Z" })],
+      logs: [],
+      notes: [],
+      names,
+    });
+    expect(entries.map((e) => [e.title, e.detail, e.ar?.detail])).toEqual([["Charge", "Pack of professional photos", "رصيد صور احترافية"]]);
   });
 
   it("names the system's own steps Automatic and falls back to the email the database kept", () => {
@@ -378,5 +390,12 @@ describe("Arabic words (shop window)", () => {
     expect(changeTitle("add_lock_orders", { orders: 25 }, "ar")).toBe("انطى 25 طلب زيادة للمتجر");
     expect(changeTitle("plan_change", { plan: "growth" }, "ar")).toBe("انتقل إلى باقة Team");
     expect(changeTitle("support_view_end", {}, "ar")).toBeNull();
+  });
+});
+
+describe("who did a step", () => {
+  it("names the steps nobody took in the page's language, and a person as they are", () => {
+    expect(["Automatic", "Staff", "The shop", "Receipt reader", "Noor"].map((who) => whoWords(who, "ar"))).toEqual(["تلقائي", "موظف", "المتجر", "قارئ الوصولات", "Noor"]);
+    expect(whoWords("The shop", "en")).toBe("The shop");
   });
 });

@@ -258,7 +258,7 @@ export function CategorySuggester({
                                             >
                                                 <div className="flex items-center gap-3 px-3 py-2.5">
                                                     <div className="flex items-center gap-2 flex-1 min-w-0">
-                                                        <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-full bg-[var(--pastel-yellow)]/40 text-xs font-semibold text-[var(--foreground)]">
+                                                        <span className="inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-full bg-[var(--pastel-yellow)]/40 dark:bg-[var(--pastel-yellow)]/15 text-xs font-semibold text-[var(--foreground)]">
                                                             {bucket.products.length}
                                                         </span>
                                                         <span className="text-sm font-medium text-[var(--foreground)] truncate">

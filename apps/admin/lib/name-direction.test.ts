@@ -61,3 +61,31 @@ describe("a name cut with …", () => {
     expect(rule).toMatch(/text-align:\s*left/);
   });
 });
+
+/*
+ * 25 Dec 2026: a window is drawn at the end of the document, outside the page
+ * that says lang="ar", so its Arabic sentences had their full stop and numbers
+ * on the wrong end. The window says the language itself.
+ */
+/** The opening tag of each window's content; braces and quotes may hold a ">". */
+function windowTags(source: string): string[] {
+  return [...source.matchAll(/<(?:[A-Z]\w*\.Content|\w+Content)\b/g)].map((match) => {
+    let depth = 0;
+    for (let i = match.index; i < source.length; i++) {
+      if (source[i] === "{") depth++;
+      else if (source[i] === "}") depth--;
+      else if (source[i] === ">" && depth === 0) return source.slice(match.index, i + 1);
+    }
+    return match[0];
+  });
+}
+
+describe("a window of a page in two languages", () => {
+  it("says which one it is in, as the page it left does", () => {
+    const files = ["app", "components"].flatMap((dir) => sourceFiles(join(ROOT, dir)));
+    const both = files.map((file) => ({ file, source: readFileSync(file, "utf8") })).filter(({ source }) => /\b(useT|useConsoleLang)\(/.test(source));
+    const tags = both.flatMap(({ file, source }) => windowTags(source).map((tag) => ({ file, tag })));
+    expect(tags.length).toBeGreaterThan(10);
+    expect(tags.filter(({ tag }) => !/\slang=/.test(tag)).map(({ file, tag }) => `${relative(ROOT, file)}: ${tag.replace(/\s+/g, " ").slice(0, 90)}`)).toEqual([]);
+  });
+});

@@ -10,10 +10,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const H = vi.hoisted(() => ({
     allowed: [] as string[],
+    flag: vi.fn(),
     db: null as import("@/lib/__fixtures__/memory-supabase").MemorySupabase | null,
 }));
 
 vi.mock("@/lib/interakt", () => ({ sharedSenderAllows: (id: string | null) => !!id && H.allowed.includes(id) }));
+vi.mock("@/lib/whatsapp-error-handler", () => ({ flagOrderForWhatsAppFailure: H.flag }));
 vi.mock("@/lib/supabase-server", async () => {
     const { MemorySupabase } = await import("@/lib/__fixtures__/memory-supabase");
     const db = new MemorySupabase();
@@ -21,6 +23,7 @@ vi.mock("@/lib/supabase-server", async () => {
     return { createSupabaseServiceClient: () => db.client() };
 });
 
+import { WHATSAPP_TEMPLATES } from "@scheniders/shared/whatsapp-templates";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
 import {
     extractReceiptMessageId,
@@ -58,6 +61,7 @@ const sent = (tenantId: string) =>
 beforeEach(() => {
     db.tables = {};
     db.errors = {};
+    H.flag.mockClear();
     H.allowed = ["tenant-from-url", "tenant-1"];
 });
 
@@ -122,6 +126,39 @@ describe("interakt delivery receipts", () => {
         db.rows("orders").push({ id: ORDER, order_id: "7209", tenant_id: "tenant-1" });
         await recordWhatsAppDeliveryReceipt(DELIVERED_RECEIPT, "delivered", { kind: "shop", tenantId: "tenant-2" });
         expect(receipts()).toMatchObject([{ tenant_id: "tenant-2", order_uuid: null, template_name: "unknown" }]);
+    });
+
+    describe("a message WhatsApp could not deliver", () => {
+        const failed = { data: { message: { id: MESSAGE, channel_failure_reason: "Message undeliverable" }, customer: { phone_number: "7801234567" } } };
+        const asked = (values: Record<string, unknown> = {}) =>
+            db.rows("whatsapp_logs").push({
+                tenant_id: "tenant-1", order_id: "7209", order_uuid: ORDER, template_name: WHATSAPP_TEMPLATES.confirmation.name,
+                direction: "outbound", status: "sent", interakt_message_id: MESSAGE, created_at: "2026-12-01T10:00:00Z", ...values,
+            });
+        beforeEach(() => { db.rows("orders").push({ id: ORDER, order_id: "7209", tenant_id: "tenant-1", status: "contacted" }); });
+
+        it("marks the order that still waits for an answer, with WhatsApp's own reason", async () => {
+            asked();
+            await recordWhatsAppDeliveryReceipt(failed, "failed", SHARED);
+            expect(H.flag).toHaveBeenCalledWith(ORDER, { success: false, error: "Message undeliverable" }, "7209", "7801234567");
+        });
+
+        it.each([
+            ["the order moved on", () => { db.rows("orders")[0].status = "confirmed"; asked(); }],
+            ["it was a staff alert", () => { asked({ template_name: WHATSAPP_TEMPLATES.staffAlert.name }); }],
+            ["a newer message went out since", () => { asked(); asked({ interakt_message_id: "newer", created_at: "2026-12-01T11:00:00Z" }); }],
+        ])("marks nothing when %s", async (_name, arrange) => {
+            arrange();
+            await recordWhatsAppDeliveryReceipt(failed, "failed", SHARED);
+            expect(receipts()).toHaveLength(1);
+            expect(H.flag).not.toHaveBeenCalled();
+        });
+
+        it("marks nothing for a delivered one", async () => {
+            asked();
+            await recordWhatsAppDeliveryReceipt(failed, "delivered", SHARED);
+            expect(H.flag).not.toHaveBeenCalled();
+        });
     });
 
     it("never throws, so a webhook is not retried over a logging failure", async () => {

@@ -42,7 +42,7 @@ function StatusPill({ status, locale }: { status: StoreStatus; locale: LocaleCod
         );
     }
     return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600 border border-zinc-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600 border border-zinc-200 dark:border-white/10 dark:bg-white/10 dark:text-zinc-300">
             <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
             {t(STRINGS.command_center.status_draft, locale)}
         </span>

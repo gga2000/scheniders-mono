@@ -45,6 +45,7 @@ function door(progress: number): { w: number; h: number } {
 export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: LocaleCode }) {
   const root = useRef<HTMLElement | null>(null);
   const [current, setCurrent] = useState(0);
+  const [ahead, setAhead] = useState(0);
   const setWall = useWall((s) => s.set);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: L
       const box = el.getBoundingClientRect();
       const screen = window.innerHeight;
       const walked = Math.max(0, -box.top / screen);
+      let facing = 0;
       panels.forEach((panel, i) => {
         const raw = door(walked - (i - 1));
         // Without motion the door is either shut or open.
@@ -66,11 +68,12 @@ export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: L
         panel.style.setProperty("--w", w.toFixed(4));
         panel.style.setProperty("--h", h.toFixed(4));
         panel.style.setProperty("--z", door(walked - i).w.toFixed(4));
+        // A door that has risen past the header puts its own wall behind it.
+        if (h > 0.975) facing = i;
       });
       const at = Math.min(rooms.length - 1, Math.max(0, Math.floor(walked + 0.32)));
       setCurrent(at);
-      const top = Math.min(rooms.length - 1, Math.max(0, Math.floor(walked + 0.06)));
-      setWall(box.bottom > 80 && box.top < screen ? (rooms[top]?.wall ?? null) : null);
+      setWall(box.bottom > 80 && box.top < screen ? (rooms[facing]?.wall ?? null) : null);
     };
     const onScroll = () => {
       frame ||= requestAnimationFrame(draw);
@@ -84,6 +87,19 @@ export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: L
       window.removeEventListener("resize", onScroll);
     };
   }, [rooms, setWall]);
+
+  // To the browser a room behind a shut door is out of sight, so its photo
+  // would only be asked for once the door is open. Once the page is there,
+  // the next room's comes while the shopper is still in this one.
+  useEffect(() => {
+    const ask = () => setAhead((had) => Math.max(had, current + 1));
+    if (document.readyState === "complete") {
+      const soon = requestAnimationFrame(ask);
+      return () => cancelAnimationFrame(soon);
+    }
+    window.addEventListener("load", ask, { once: true });
+    return () => window.removeEventListener("load", ask);
+  }, [current]);
 
   const goTo = (i: number) => {
     const el = root.current;
@@ -112,7 +128,7 @@ export function RoomWalkClient({ rooms, locale }: { rooms: WalkRoom[]; locale: L
               inert={i !== current}
               style={{ "--w": i === 0 ? 1 : 0, "--h": i === 0 ? 1 : 0 } as React.CSSProperties}
             >
-              <RoomPhoto tall={room.tall} wide={room.wide} alt={room.name} eager={i === 0} />
+              <RoomPhoto tall={room.tall} wide={room.wide} alt={room.name} turn={i === 0 ? "first" : i <= ahead ? "next" : "later"} />
               <div className="t4rw-words">
                 <Title as={i === 0 ? "h1" : "h2"} text={room.title} />
                 {room.linkLabel && <StoreLink href={room.href}>{room.linkLabel}</StoreLink>}

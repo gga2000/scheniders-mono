@@ -122,10 +122,10 @@ export function PageSeoPanel({
                 <p className="truncate text-xs text-emerald-700 dark:text-emerald-400">
                     {[host, ...serpCrumbs(pageId, customPageSlug)].join(" › ")}
                 </p>
-                <p className="truncate text-[15px] leading-snug text-[#1a0dab]">
+                <p className="truncate text-[15px] leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">
                     {resolvedTitle}
                 </p>
-                <p className="line-clamp-2 text-xs text-[#4d5156]">
+                <p className="line-clamp-2 text-xs text-[#4d5156] dark:text-[#bdc1c6]">
                     {resolvedDesc || t(STRINGS.seo.description_fallback, locale)}
                 </p>
             </div>

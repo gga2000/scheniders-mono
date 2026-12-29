@@ -1,0 +1,1410 @@
+{
+ "look_id": "t4_sella",
+ "look_name_i18n": {
+  "en": "Sella",
+  "ar": "سلة"
+ },
+ "shop_name": "سلة",
+ "categories": [
+  {
+   "slug": "produce",
+   "name_ar": "خضرة وفواكه",
+   "name_en": "Fruit and vegetables",
+   "goods": [
+    "t4_sella/sella-oranges",
+    "t4_sella/sella-tomatoes",
+    "t4_sella/sella-cucumbers",
+    "t4_sella/sella-lemons",
+    "t4_sella/sella-herbs"
+   ]
+  },
+  {
+   "slug": "dairy",
+   "name_ar": "ألبان وبيض",
+   "name_en": "Dairy and eggs",
+   "goods": [
+    "t4_sella/sella-milk",
+    "t4_sella/sella-eggs",
+    "t4_sella/sella-yoghurt",
+    "t4_sella/sella-cheese"
+   ]
+  },
+  {
+   "slug": "bread",
+   "name_ar": "خبز وصمون",
+   "name_en": "Bread",
+   "goods": [
+    "t4_sella/sella-samoon",
+    "t4_sella/sella-flatbread",
+    "t4_sella/sella-kaak"
+   ]
+  },
+  {
+   "slug": "pantry",
+   "name_ar": "مواد غذائية",
+   "name_en": "Pantry",
+   "goods": [
+    "t4_sella/sella-rice",
+    "t4_sella/sella-oil",
+    "t4_sella/sella-tea",
+    "t4_sella/sella-lentils"
+   ]
+  }
+ ],
+ "config": {
+  "schema_version": 2,
+  "brand_kit": {
+   "colors": {
+    "primary": "#c23a08",
+    "secondary": "#ffb514",
+    "accent": "#ff7d0f",
+    "surface": "#fff8f0",
+    "surface_alt": "#ffe6cc",
+    "ink": "#3b0d10",
+    "success": "#2f6b2c",
+    "danger": "#b3231a"
+   },
+   "typography": {
+    "display": "Rubik",
+    "body": "Rubik",
+    "display_ar": "Rubik",
+    "body_ar": "Rubik",
+    "scale": "comfortable"
+   },
+   "shape": {
+    "radius": "round",
+    "border_thickness": "thin",
+    "shadow_style": "flat",
+    "rotation_intensity": "none"
+   },
+   "motion": {
+    "enabled": true,
+    "speed": "snappy"
+   },
+   "voice": {
+    "formality": "casual"
+   },
+   "identity": {
+    "name": "سلة"
+   }
+  },
+  "pages": [
+   {
+    "page_id": "home",
+    "sections": [
+     {
+      "id": "home-1",
+      "type": "basket_list",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "طازج لباب بيتك",
+        "en": "Fresh, to your door",
+        "ku": "تازە، بۆ بەر دەرگات"
+       },
+       "placeholder_i18n": {
+        "ar": "اكتب مسواكك: طماطة، بيض…",
+        "en": "Write your list: tomatoes, eggs…",
+        "ku": "لیستەکەت بنووسە: تەماتە، هێلکە…"
+       },
+       "image_url": "/example-products/looks/t4_sella/hero.webp",
+       "wide_image_url": "/example-products/looks/t4_sella/hero-wide.webp",
+       "suggestions": 3
+      }
+     },
+     {
+      "id": "home-2",
+      "type": "market_aisles",
+      "enabled": true,
+      "base": {
+       "aisles": 6,
+       "per_shelf": 8,
+       "scenes": [
+        {
+         "match": "خضرة، خضروات، خضار، فواكه، فاكهة، vegetables, fruit, سەوزە، میوە",
+         "image_url": "/example-products/looks/t4_sella/aisle-fresh.webp",
+         "wide_image_url": "/example-products/looks/t4_sella/aisle-fresh-wide.webp",
+         "tone": "#f23a12",
+         "text": "light"
+        },
+        {
+         "match": "ألبان، حليب، أجبان، بيض، dairy, milk, eggs, شیر، هێلکە",
+         "image_url": "/example-products/looks/t4_sella/aisle-dairy.webp",
+         "wide_image_url": "/example-products/looks/t4_sella/aisle-dairy-wide.webp",
+         "tone": "#a3c8e2",
+         "text": "dark"
+        },
+        {
+         "match": "خبز، صمون، معجنات، مخبز، bread, bakery, نان",
+         "image_url": "/example-products/looks/t4_sella/aisle-bread.webp",
+         "wide_image_url": "/example-products/looks/t4_sella/aisle-bread-wide.webp",
+         "tone": "#b45c17",
+         "text": "light"
+        },
+        {
+         "match": "مؤونة، مواد غذائية، بقوليات، حبوب، بهارات، pantry, grains, بەقاڵی",
+         "image_url": "/example-products/looks/t4_sella/aisle-pantry.webp",
+         "wide_image_url": "/example-products/looks/t4_sella/aisle-pantry-wide.webp",
+         "tone": "#ffb30a",
+         "text": "dark"
+        },
+        {
+         "match": "مشروبات، عصائر، عصير، drinks, juice, خواردنەوە",
+         "image_url": "/example-products/looks/t4_sella/aisle-drinks.webp",
+         "wide_image_url": "/example-products/looks/t4_sella/aisle-drinks-wide.webp",
+         "tone": "#d32a59",
+         "text": "light"
+        },
+        {
+         "match": "منظفات، تنظيف، cleaning, پاککەرەوە",
+         "image_url": "/example-products/looks/t4_sella/aisle-cleaning.webp",
+         "wide_image_url": "/example-products/looks/t4_sella/aisle-cleaning-wide.webp",
+         "tone": "#ac86da",
+         "text": "dark"
+        }
+       ]
+      }
+     },
+     {
+      "id": "home-3",
+      "type": "dish_basket",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "شنو نطبخ اليوم؟",
+        "en": "What are we cooking?",
+        "ku": "ئەمڕۆ چی لێ بنێین؟"
+       },
+       "image_url": "/example-products/looks/t4_sella/cloth.webp",
+       "wide_image_url": "/example-products/looks/t4_sella/cloth-wide.webp",
+       "dishes": [
+        {
+         "name_i18n": {
+          "ar": "مخلمة",
+          "en": "Makhlama",
+          "ku": "مەخلەمە"
+         },
+         "ingredients_i18n": {
+          "ar": "بيض، طماطة، خضرة، زيت، صمون",
+          "en": "Eggs, Tomatoes, Herbs, Oil, Bread",
+          "ku": "هێلکە، تەماتە، سەوزە، زەیت، سەموون"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-makhlama.webp"
+        },
+        {
+         "name_i18n": {
+          "ar": "شوربة عدس",
+          "en": "Lentil soup",
+          "ku": "شۆربای نیسک"
+         },
+         "ingredients_i18n": {
+          "ar": "عدس، ليمون، زيت، صمون",
+          "en": "Lentils, Lemons, Oil, Bread",
+          "ku": "نیسک، لیمۆ، زەیت، سەموون"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-lentil-soup.webp"
+        },
+        {
+         "name_i18n": {
+          "ar": "زلاطة",
+          "en": "Chopped salad",
+          "ku": "زەڵاتە"
+         },
+         "ingredients_i18n": {
+          "ar": "طماطة، خيار، خضرة، ليمون",
+          "en": "Tomatoes, Cucumbers, Herbs, Lemons",
+          "ku": "تەماتە، خەیار، سەوزە، لیمۆ"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-salad.webp"
+        },
+        {
+         "name_i18n": {
+          "ar": "ريوك",
+          "en": "Breakfast",
+          "ku": "نانی بەیانی"
+         },
+         "ingredients_i18n": {
+          "ar": "بيض، لبن، صمون، شاي، خيار",
+          "en": "Eggs, Yoghurt, Bread, Tea, Cucumbers",
+          "ku": "هێلکە، ماست، سەموون، چا، خەیار"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-breakfast.webp"
+        }
+       ]
+      }
+     },
+     {
+      "id": "home-4",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "وصل للسوق",
+        "en": "New in the market",
+        "ku": "نوێ لە بازاڕ"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t4_sella"
+      }
+     },
+     {
+      "id": "home-5",
+      "type": "cart_bar",
+      "enabled": true,
+      "base": {
+       "show_total": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "category",
+    "sections": [
+     {
+      "id": "category-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 48,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t4_sella",
+       "catalog_controls": true,
+       "catalog_page_size": 15
+      }
+     },
+     {
+      "id": "category-2",
+      "type": "cart_bar",
+      "enabled": true,
+      "base": {
+       "show_total": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "product",
+    "sections": [
+     {
+      "id": "product-1",
+      "type": "pdp_gallery",
+      "enabled": true,
+      "base": {
+       "layout": "stacked",
+       "show_zoom": true,
+       "show_thumbnails": true,
+       "aspect": "square",
+       "low_stock_threshold": 5,
+       "stage_tint": false,
+       "look": "plain",
+       "letter_without_photo": true
+      }
+     },
+     {
+      "id": "product-2",
+      "type": "pdp_info_block",
+      "enabled": true,
+      "base": {
+       "show_stock_urgency": false,
+       "show_5_star_rating": false,
+       "show_sku": false,
+       "sale_sticker_label_i18n": {
+        "en": "On sale",
+        "ar": "تخفيض"
+       },
+       "layout": "calm"
+      }
+     },
+     {
+      "id": "product-3",
+      "type": "pdp_variants",
+      "enabled": true,
+      "base": {
+       "layout": "axes",
+       "show_oos": true
+      }
+     },
+     {
+      "id": "product-4",
+      "type": "pdp_add_to_cart",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "ضيف للسلة",
+        "en": "Add to cart",
+        "ku": "بخە ناو سەبەتە"
+       },
+       "whatsapp_label_i18n": {
+        "ar": "اطلب عبر واتساب",
+        "en": "Order on WhatsApp",
+        "ku": "بە واتسئاپ داوا بکە"
+       },
+       "show_quantity_picker": true,
+       "sticky_on_mobile": true
+      }
+     },
+     {
+      "id": "product-5",
+      "type": "accordion_richtext",
+      "enabled": true,
+      "base": {
+       "allow_multiple": false,
+       "items": [
+        {
+         "title_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
+         },
+         "body_i18n": {
+          "ar": "تدفع كاش للمندوب لما يوصلك طلبك. ما تدفع شي مقدماً.",
+          "en": "You pay the courier in cash when your order arrives. Nothing up front.",
+          "ku": "کاتێک داواکارییەکەت دەگات بە کاش پارە بە نێردەرەکە دەدەیت. هیچ پێشەکییەک نادەیت."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "التوصيل",
+          "en": "Delivery",
+          "ku": "گەیاندن"
+         },
+         "body_i18n": {
+          "ar": "أجرة التوصيل لمحافظتك تنعرض قبل ما تأكد طلبك.",
+          "en": "The delivery fee for your governorate shows before you confirm your order.",
+          "ku": "کرێی گەیاندن بۆ پارێزگاکەت پێش دڵنیاکردنەوەی داواکارییەکەت پیشان دەدرێت."
+         }
+        }
+       ],
+       "layout": "quiet",
+       "column": true
+      }
+     },
+     {
+      "id": "product-6",
+      "type": "piece_story",
+      "enabled": true,
+      "base": {
+       "story_style": "panel"
+      }
+     },
+     {
+      "id": "product-7",
+      "type": "dish_basket",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "ar": "شنو نطبخ اليوم؟",
+        "en": "What are we cooking?",
+        "ku": "ئەمڕۆ چی لێ بنێین؟"
+       },
+       "image_url": "/example-products/looks/t4_sella/cloth.webp",
+       "wide_image_url": "/example-products/looks/t4_sella/cloth-wide.webp",
+       "dishes": [
+        {
+         "name_i18n": {
+          "ar": "مخلمة",
+          "en": "Makhlama",
+          "ku": "مەخلەمە"
+         },
+         "ingredients_i18n": {
+          "ar": "بيض، طماطة، خضرة، زيت، صمون",
+          "en": "Eggs, Tomatoes, Herbs, Oil, Bread",
+          "ku": "هێلکە، تەماتە، سەوزە، زەیت، سەموون"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-makhlama.webp"
+        },
+        {
+         "name_i18n": {
+          "ar": "شوربة عدس",
+          "en": "Lentil soup",
+          "ku": "شۆربای نیسک"
+         },
+         "ingredients_i18n": {
+          "ar": "عدس، ليمون، زيت، صمون",
+          "en": "Lentils, Lemons, Oil, Bread",
+          "ku": "نیسک، لیمۆ، زەیت، سەموون"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-lentil-soup.webp"
+        },
+        {
+         "name_i18n": {
+          "ar": "زلاطة",
+          "en": "Chopped salad",
+          "ku": "زەڵاتە"
+         },
+         "ingredients_i18n": {
+          "ar": "طماطة، خيار، خضرة، ليمون",
+          "en": "Tomatoes, Cucumbers, Herbs, Lemons",
+          "ku": "تەماتە، خەیار، سەوزە، لیمۆ"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-salad.webp"
+        },
+        {
+         "name_i18n": {
+          "ar": "ريوك",
+          "en": "Breakfast",
+          "ku": "نانی بەیانی"
+         },
+         "ingredients_i18n": {
+          "ar": "بيض، لبن، صمون، شاي، خيار",
+          "en": "Eggs, Yoghurt, Bread, Tea, Cucumbers",
+          "ku": "هێلکە، ماست، سەموون، چا، خەیار"
+         },
+         "image_url": "/example-products/looks/t4_sella/dish-breakfast.webp"
+        }
+       ]
+      }
+     },
+     {
+      "id": "product-8",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 4,
+        "sold_out_last": true,
+        "same_category": true,
+        "fill_from_all": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "ar": "ممكن يعجبك",
+        "en": "You may also like",
+        "ku": "لەوانەیە بەدڵت بێت"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t4_sella"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "search",
+    "sections": [
+     {
+      "id": "search-1",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 48,
+        "sold_out_last": true
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "catalog",
+       "look_id": "t4_sella",
+       "catalog_controls": true,
+       "catalog_page_size": 15,
+       "catalog_search": true
+      }
+     },
+     {
+      "id": "search-2",
+      "type": "cart_bar",
+      "enabled": true,
+      "base": {
+       "show_total": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "cart",
+    "sections": [
+     {
+      "id": "cart-1",
+      "type": "cart_line_items",
+      "enabled": true,
+      "base": {
+       "show_thumbnails": true,
+       "empty_state_message_i18n": {
+        "en": "Your cart is empty.",
+        "ar": "ماكو شي بسلتك.",
+        "ku": "سەبەتەکە بەتاڵە."
+       },
+       "style": "soft"
+      }
+     },
+     {
+      "id": "cart-2",
+      "type": "cart_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "checkout_label_i18n": {
+        "en": "Finish your order",
+        "ar": "كمّل طلبك",
+        "ku": "داواکارییەکەت تەواو بکە"
+       },
+       "show_promo_input": false,
+       "style": "soft"
+      }
+     },
+     {
+      "id": "cart-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "يوصلك لباب البيت",
+          "en": "Door delivery",
+          "ku": "دەگاتە بەر دەرگاکەت"
+         },
+         "icon": "local_shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        },
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order",
+          "ku": "پێش داواکردن پرسیار بکە"
+         },
+         "icon": "chat"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     },
+     {
+      "id": "cart-4",
+      "type": "sticky_cta_bar",
+      "enabled": true,
+      "base": {
+       "primary_label_i18n": {
+        "ar": "كمّل طلبك",
+        "en": "Finish your order"
+       },
+       "primary_href": "/checkout",
+       "secondary_label_i18n": {
+        "en": "Chat",
+        "ar": "تواصل"
+       },
+       "secondary_kind": "whatsapp",
+       "show_total": false,
+       "show_product_price": false,
+       "style": "soft"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout",
+    "sections": [
+     {
+      "id": "checkout-1",
+      "type": "checkout_form",
+      "enabled": true,
+      "base": {
+       "require_email": false,
+       "require_notes": false,
+       "payment_methods": [
+        "cod"
+       ],
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك حتى نأكد طلبك",
+        "en": "We'll contact you to confirm your order"
+       },
+       "call_promise_note_i18n": {
+        "ar": "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
+        "en": "Nothing to pay now. You pay the courier when your order arrives."
+       },
+       "trust_pills": [],
+       "style": "soft"
+      }
+     },
+     {
+      "id": "checkout-2",
+      "type": "checkout_order_summary",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Order summary",
+        "ar": "ملخّص الطلب"
+       },
+       "cod_note_i18n": {
+        "ar": "تدفع نقداً لما يوصلك الطلب.",
+        "en": "You pay cash when your order arrives."
+       },
+       "sticky": true,
+       "show_thumbnails": true,
+       "style": "soft"
+      }
+     },
+     {
+      "id": "checkout-3",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "يوصلك لباب البيت",
+          "en": "Door delivery",
+          "ku": "دەگاتە بەر دەرگاکەت"
+         },
+         "icon": "local_shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        },
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order",
+          "ku": "پێش داواکردن پرسیار بکە"
+         },
+         "icon": "chat"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "checkout_success",
+    "sections": [
+     {
+      "id": "checkout_success-1",
+      "type": "order_confirmation",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "طلبك وصلنا",
+        "en": "We have your order"
+       },
+       "heading_i18n": {
+        "ar": "شكراً على طلبك",
+        "en": "Thank you for your order"
+       },
+       "call_promise_i18n": {
+        "ar": "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
+        "en": "We'll contact you on your number to confirm your order and address before it ships."
+       },
+       "copy_label_i18n": {
+        "ar": "انسخ",
+        "en": "Copy"
+       },
+       "copied_label_i18n": {
+        "ar": "انتسخ",
+        "en": "Copied"
+       },
+       "steps_heading_i18n": {
+        "ar": "شنو يصير هسه؟",
+        "en": "What happens next"
+       },
+       "eta_label_i18n": {
+        "ar": "وقت التوصيل",
+        "en": "Estimated delivery"
+       },
+       "whatsapp_label_i18n": {
+        "ar": "راسلنا واتساب",
+        "en": "Message us on WhatsApp"
+       },
+       "whatsapp_message_i18n": {
+        "ar": "هلا، عندي سؤال عن طلبي رقم {order}",
+        "en": "Hi! I have a question about my order {order}"
+       },
+       "continue_label_i18n": {
+        "ar": "كمّل التسوّق",
+        "en": "Continue shopping"
+       },
+       "referral_share_message_i18n": {
+        "ar": "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
+        "en": "Order from {store} with my code {code} for {discount} off your first order: {link}"
+       },
+       "heading_named_i18n": {
+        "ar": "شكراً {name}",
+        "en": "Thanks, {name}"
+       },
+       "order_label_i18n": {
+        "ar": "رقم الطلب",
+        "en": "Order number"
+       },
+       "steps": [
+        {
+         "title_i18n": {
+          "ar": "نتواصل وياك حتى نأكد",
+          "en": "We contact you to confirm"
+         },
+         "body_i18n": {
+          "ar": "نراجع وياك الطلب والعنوان.",
+          "en": "We double-check your order and address with you."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "نجهّز طلبك",
+          "en": "We prepare your order"
+         },
+         "body_i18n": {
+          "ar": "نغلّف طلبك زين ونسلّمه للمندوب.",
+          "en": "We pack it with care and hand it to the courier."
+         }
+        },
+        {
+         "title_i18n": {
+          "ar": "تستلم وتدفع عند الباب",
+          "en": "You receive and pay at the door"
+         },
+         "body_i18n": {
+          "ar": "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
+          "en": "You pay the courier in cash, nothing upfront."
+         }
+        }
+       ],
+       "track_label_i18n": {
+        "ar": "تتبّع طلبك",
+        "en": "Track your order"
+       },
+       "referral_heading_i18n": {
+        "ar": "عندك رمز تشاركه",
+        "en": "You have a code to share"
+       },
+       "referral_body_i18n": {
+        "ar": "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
+        "en": "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered."
+       },
+       "referral_share_label_i18n": {
+        "ar": "شارك على واتساب",
+        "en": "Share on WhatsApp"
+       },
+       "recap_heading_i18n": {
+        "ar": "ملخّص طلبك",
+        "en": "Your order"
+       },
+       "total_label_i18n": {
+        "ar": "المجموع",
+        "en": "Total"
+       },
+       "show_order_recap": true,
+       "style": "soft"
+      }
+     },
+     {
+      "id": "checkout_success-2",
+      "type": "product_grid",
+      "enabled": true,
+      "base": {
+       "mode": "auto",
+       "query": {
+        "sort": "newest",
+        "limit": 8
+       },
+       "manual_product_ids": [],
+       "pinned_product_ids": [],
+       "heading_i18n": {
+        "en": "Just dropped",
+        "ar": "وصل جديد"
+       },
+       "enable_filters": false,
+       "scribble_color": "butter",
+       "card_style": "standard",
+       "look_id": "t4_sella"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "track",
+    "sections": [
+     {
+      "id": "track-1",
+      "type": "order_tracker",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {
+        "en": "Track your order",
+        "ar": "تتبّع طلبك",
+        "ku": "شوێن داواکارییەکەت بکەوە"
+       },
+       "lookup_method": "both",
+       "show_timeline": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "about",
+    "sections": [
+     {
+      "id": "about-1",
+      "type": "brand_story",
+      "enabled": true,
+      "base": {
+       "title_i18n": {
+        "ar": "منو احنا؟",
+        "en": "Who we are",
+        "ku": "ئێمە کێین؟"
+       },
+       "paragraphs_i18n": {
+        "ar": "أسواق الحي، بس بموبايلك. اكتب قائمتك وإحنا نجهزها، وتدفع كاش لما توصلك.",
+        "en": "The neighbourhood market, on your phone. Write your list, we pack it, and you pay in cash when it arrives.",
+        "ku": "بازاڕی گەڕەک، بەڵام لە مۆبایلەکەت. لیستەکەت بنووسە، ئێمە ئامادەی دەکەین، و کاتێک دەگات بە کاش پارە بدە."
+       },
+       "link_label_i18n": {
+        "ar": "شوف كل المنتجات",
+        "en": "See all products",
+        "ku": "هەموو بەرهەمەکان ببینە"
+       },
+       "link_href": "/products",
+       "look": "plain",
+       "accent_image_url": "/example-products/looks/t4_sella/aisle-fresh.webp"
+      }
+     },
+     {
+      "id": "about-2",
+      "type": "trust_strip",
+      "enabled": true,
+      "base": {
+       "pills": [
+        {
+         "label_i18n": {
+          "ar": "الدفع عند الاستلام",
+          "en": "Cash on delivery",
+          "ku": "پارەدان لە کاتی وەرگرتن"
+         },
+         "icon": "payments"
+        },
+        {
+         "label_i18n": {
+          "ar": "يوصلك لباب البيت",
+          "en": "Door delivery",
+          "ku": "دەگاتە بەر دەرگاکەت"
+         },
+         "icon": "local_shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "تتابع طلبك برقمه",
+          "en": "Track your order",
+          "ku": "بەدواداچوونی داواکاری"
+         },
+         "icon": "location_on"
+        },
+        {
+         "label_i18n": {
+          "ar": "اسألنا قبل ما تطلب",
+          "en": "Ask us before you order",
+          "ku": "پێش داواکردن پرسیار بکە"
+         },
+         "icon": "chat"
+        }
+       ],
+       "style": "soft",
+       "wide": "row"
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "faq",
+    "sections": [
+     {
+      "id": "faq-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "أسئلة وأجوبة",
+        "en": "Questions & answers"
+       },
+       "title_i18n": {
+        "ar": "الأسئلة الأكثر شيوعاً",
+        "en": "Frequently asked questions"
+       },
+       "sub_i18n": {
+        "ar": "أجوبة أكثر الأسئلة اللي توصلنا",
+        "en": "Answers to the questions we hear most"
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?",
+          "ku": "دەتوانم لە کاتی وەرگرتن پارە بدەم؟"
+         },
+         "a_i18n": {
+          "ar": "نعم، تدفع كاش للمندوب لما يوصلك طلبك.",
+          "en": "Yes, you pay the courier in cash when your order arrives.",
+          "ku": "بەڵێ، کاتێک داواکارییەکەت دەگات بە کاش پارە بە نێردەرەکە دەدەیت."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شكد أجرة التوصيل؟",
+          "en": "How much is delivery?",
+          "ku": "کرێی گەیاندن چەندە؟"
+         },
+         "a_i18n": {
+          "ar": "حسب محافظتك، وتشوفها بصفحة الطلب قبل ما تأكد.",
+          "en": "It depends on your governorate, and you see it on the order page before you confirm.",
+          "ku": "بەپێی پارێزگاکەت، و لە پەڕەی داواکاری پێش دڵنیاکردنەوە دەیبینیت."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شلون أتابع طلبي؟",
+          "en": "How do I track my order?",
+          "ku": "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟"
+         },
+         "a_i18n": {
+          "ar": "من صفحة تتبع الطلب برقم هاتفك ورقم الطلب.",
+          "en": "From the order tracking page, with your phone number and order number.",
+          "ku": "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "أكدر أغيّر طلبي؟",
+          "en": "Can I change my order?",
+          "ku": "دەتوانم داواکارییەکەم بگۆڕم؟"
+         },
+         "a_i18n": {
+          "ar": "راسلنا بأقرب وقت، قبل ما يطلع للتوصيل.",
+          "en": "Message us as soon as you can, before it leaves for delivery.",
+          "ku": "هەرچی زووە نامەمان بۆ بنێرە، پێش ئەوەی بۆ گەیاندن بڕوات."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "contact",
+    "sections": [
+     {
+      "id": "contact-1",
+      "type": "faq_contact_split",
+      "enabled": true,
+      "base": {
+       "eyebrow_i18n": {
+        "ar": "تواصل ويانا",
+        "en": "Contact us"
+       },
+       "title_i18n": {
+        "ar": "عندك سؤال؟ خلّي نساعدك",
+        "en": "Questions? Let us help"
+       },
+       "sub_i18n": {
+        "ar": "راسلنا بأي سؤال، وتكدر تشوف الأسئلة الشائعة هم.",
+        "en": "Send us any question — the FAQ may help too."
+       },
+       "items": [
+        {
+         "q_i18n": {
+          "ar": "أكدر أدفع عند الاستلام؟",
+          "en": "Can I pay on delivery?",
+          "ku": "دەتوانم لە کاتی وەرگرتن پارە بدەم؟"
+         },
+         "a_i18n": {
+          "ar": "نعم، تدفع كاش للمندوب لما يوصلك طلبك.",
+          "en": "Yes, you pay the courier in cash when your order arrives.",
+          "ku": "بەڵێ، کاتێک داواکارییەکەت دەگات بە کاش پارە بە نێردەرەکە دەدەیت."
+         }
+        },
+        {
+         "q_i18n": {
+          "ar": "شكد أجرة التوصيل؟",
+          "en": "How much is delivery?",
+          "ku": "کرێی گەیاندن چەندە؟"
+         },
+         "a_i18n": {
+          "ar": "حسب محافظتك، وتشوفها بصفحة الطلب قبل ما تأكد.",
+          "en": "It depends on your governorate, and you see it on the order page before you confirm.",
+          "ku": "بەپێی پارێزگاکەت، و لە پەڕەی داواکاری پێش دڵنیاکردنەوە دەیبینیت."
+         }
+        }
+       ],
+       "contact": {
+        "title_i18n": {
+         "ar": "عندك سؤال؟",
+         "en": "Have a question?"
+        },
+        "sub_i18n": {
+         "ar": "اكتبلنا سؤالك على واتساب",
+         "en": "Send us your question on WhatsApp"
+        },
+        "cta_label_i18n": {
+         "ar": "راسلنا على واتساب",
+         "en": "Chat on WhatsApp"
+        },
+        "whatsapp_number": ""
+       },
+       "compact": true,
+       "column": true
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_shipping",
+    "sections": [
+     {
+      "id": "policy_shipping-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_returns",
+    "sections": [
+     {
+      "id": "policy_returns-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_privacy",
+    "sections": [
+     {
+      "id": "policy_privacy-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "policy_terms",
+    "sections": [
+     {
+      "id": "policy_terms-1",
+      "type": "policy_content",
+      "enabled": true,
+      "base": {
+       "heading_i18n": {},
+       "eyebrow_i18n": {
+        "en": "Policies",
+        "ar": "السياسات"
+       },
+       "body_md_i18n": {},
+       "last_updated_label_i18n": {
+        "en": "Last updated",
+        "ar": "آخر تحديث"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "page_id": "not_found",
+    "sections": []
+   }
+  ],
+  "globals": {
+   "header": {
+    "id": "global-header",
+    "type": "site_header",
+    "enabled": true,
+    "base": {
+     "wordmark_style": "pill",
+     "nav_links": [
+      {
+       "label_i18n": {
+        "ar": "الرئيسية",
+        "en": "Home"
+       },
+       "href": "/"
+      },
+      {
+       "label_i18n": {
+        "ar": "المنتجات",
+        "en": "Shop"
+       },
+       "href": "/products"
+      },
+      {
+       "label_i18n": {
+        "ar": "تتبّع الطلب",
+        "en": "Track order"
+       },
+       "href": "/track"
+      }
+     ],
+     "show_search": true,
+     "show_cart": true,
+     "sticky": true,
+     "look_id": "t4_sella"
+    }
+   },
+   "footer": {
+    "id": "global-footer",
+    "type": "site_footer",
+    "enabled": true,
+    "base": {
+     "tagline_i18n": {
+      "ar": "مسواكك يوصلك للباب.",
+      "en": "Your shopping, brought to your door.",
+      "ku": "بازاڕییەکەت دەگاتە بەر دەرگا."
+     },
+     "columns": [
+      {
+       "heading_i18n": {
+        "ar": "تسوّق",
+        "en": "Shop"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "كل المنتجات",
+          "en": "All products"
+         },
+         "href": "/products"
+        },
+        {
+         "label_i18n": {
+          "ar": "بحث",
+          "en": "Search"
+         },
+         "href": "/search"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "المساعدة",
+        "en": "Help"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "تتبّع الطلب",
+          "en": "Track order"
+         },
+         "href": "/track"
+        },
+        {
+         "label_i18n": {
+          "ar": "الأسئلة الشائعة",
+          "en": "FAQ"
+         },
+         "href": "/faq"
+        },
+        {
+         "label_i18n": {
+          "ar": "تواصل ويانا",
+          "en": "Contact"
+         },
+         "href": "/contact"
+        }
+       ]
+      },
+      {
+       "heading_i18n": {
+        "ar": "السياسات",
+        "en": "Policies"
+       },
+       "links": [
+        {
+         "label_i18n": {
+          "ar": "الشحن والتوصيل",
+          "en": "Shipping"
+         },
+         "href": "/policies/shipping"
+        },
+        {
+         "label_i18n": {
+          "ar": "الإرجاع والتبديل",
+          "en": "Returns"
+         },
+         "href": "/policies/returns"
+        },
+        {
+         "label_i18n": {
+          "ar": "الخصوصية",
+          "en": "Privacy"
+         },
+         "href": "/policies/privacy"
+        },
+        {
+         "label_i18n": {
+          "ar": "شروط الخدمة",
+          "en": "Terms"
+         },
+         "href": "/policies/terms"
+        }
+       ]
+      }
+     ],
+     "show_cod_badge": true,
+     "look_id": "t4_sella",
+     "layout": "info_panel"
+    }
+   },
+   "promo_bar": {
+    "id": "global-promo_bar",
+    "type": "announcement_bar",
+    "enabled": false,
+    "base": {
+     "messages_i18n": [
+      {
+       "ar": "الدفع عند الاستلام",
+       "en": "Cash on delivery",
+       "ku": "پارەدان لە کاتی وەرگرتن"
+      },
+      {
+       "ar": "يوصلك لباب البيت",
+       "en": "Door delivery",
+       "ku": "دەگاتە بەر دەرگاکەت"
+      },
+      {
+       "ar": "تتابع طلبك برقمه",
+       "en": "Track your order",
+       "ku": "بەدواداچوونی داواکاری"
+      },
+      {
+       "ar": "اسألنا قبل ما تطلب",
+       "en": "Ask us before you order",
+       "ku": "پێش داواکردن پرسیار بکە"
+      }
+     ],
+     "bg": "butter",
+     "speed": "normal"
+    }
+   }
+  },
+  "experiments": [],
+  "segments": [],
+  "schedules": [],
+  "default_locale": "ar",
+  "enabled_locales": [
+   "ar"
+  ],
+  "commerce": {
+   "whatsapp_number": "07700000000",
+   "enable_whatsapp_order": true,
+   "shipping": {
+    "default_rate": {
+     "fee_iqd": 5000
+    }
+   }
+  },
+  "template": {
+   "direction_id": "t4_sella",
+   "pack_id": "food",
+   "version": 1,
+   "applied_at": "2026-12-25T00:00:00.000Z"
+  }
+ }
+}

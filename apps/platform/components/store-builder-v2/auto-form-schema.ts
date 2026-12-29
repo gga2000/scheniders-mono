@@ -18,7 +18,7 @@ export type FieldShape =
     | { kind: "boolean" }
     | { kind: "enum"; options: string[] }
     | { kind: "literal"; value: unknown }
-    | { kind: "array"; element: z.ZodType<unknown> }
+    | { kind: "array"; element: z.ZodType<unknown>; min?: number; max?: number }
     | { kind: "object"; shape: Record<string, z.ZodType<unknown>> }
     | { kind: "i18n_string" }
     | { kind: "unknown" };
@@ -80,6 +80,35 @@ export function isI18nStringShape(shape: Record<string, z.ZodType<unknown>>): bo
     return true;
 }
 
+/** What a schema's checks (`.min()`, `.max()`, `.int()`…) say. */
+function checksOf(schema: z.ZodType<unknown>): readonly Record<string, unknown>[] {
+    const own = schema._zod.def.checks?.map((c) => c._zod.def as unknown as Record<string, unknown>) ?? [];
+    // `z.int()` is its own check.
+    return schema._zod.def.type === "number" ? [schema._zod.def as unknown as Record<string, unknown>, ...own] : own;
+}
+
+/** How few and how many items a list takes. */
+function listLimits(list: z.ZodType<unknown>): { min?: number; max?: number } {
+    const limits: { min?: number; max?: number } = {};
+    for (const c of checksOf(list)) {
+        if (c.check === "min_length") limits.min = Number(c.minimum);
+        if (c.check === "max_length") limits.max = Number(c.maximum);
+    }
+    return limits;
+}
+
+/** The numbers a field takes. An exclusive bound (`.positive()`) reads as
+ *  the nearest whole number inside it. */
+function numberLimits(number: z.ZodType<unknown>): { min?: number; max?: number; integer: boolean } {
+    const limits: { min?: number; max?: number; integer: boolean } = { min: undefined, max: undefined, integer: false };
+    for (const c of checksOf(number)) {
+        if (c.check === "greater_than") limits.min = Math.max(limits.min ?? -Infinity, Number(c.value) + (c.inclusive ? 0 : 1));
+        if (c.check === "less_than") limits.max = Math.min(limits.max ?? Infinity, Number(c.value) - (c.inclusive ? 0 : 1));
+        if (c.check === "number_format" && (c.format === "safeint" || c.format === "int32" || c.format === "uint32")) limits.integer = true;
+    }
+    return limits;
+}
+
 export function inferField(schema: z.ZodType<unknown>): {
     field: FieldShape;
     optional: boolean;
@@ -106,46 +135,8 @@ export function inferField(schema: z.ZodType<unknown>): {
                 description,
             };
         }
-        case "number": {
-            const checks = (def.checks ?? []) as Array<{
-                _def?: { check?: string; value?: number; inclusive?: boolean };
-                def?: { check?: string; value?: number; inclusive?: boolean };
-            }>;
-            let min: number | undefined;
-            let max: number | undefined;
-            let integer = false;
-            for (const c of checks) {
-                const d = c._def ?? c.def ?? {};
-                if (d.check === "greater_than" && typeof d.value === "number") {
-                    min = d.inclusive ? d.value : d.value + 1;
-                } else if (d.check === "less_than" && typeof d.value === "number") {
-                    max = d.inclusive ? d.value : d.value - 1;
-                } else if (
-                    d.check === "int" ||
-                    (d as { format?: string }).format === "safeint"
-                ) {
-                    integer = true;
-                }
-            }
-            // `minValue` / `maxValue` fallback for v4 helpers if present.
-            const innerAny = inner as unknown as {
-                minValue?: number;
-                maxValue?: number;
-                _def?: { format?: string };
-            };
-            if (min === undefined && typeof innerAny.minValue === "number") min = innerAny.minValue;
-            if (max === undefined && typeof innerAny.maxValue === "number") max = innerAny.maxValue;
-            if (innerAny._def?.format === "safeint") integer = true;
-            // `z.int()` reports the safe-integer limits as its range; those are
-            // "no limit", not a range to draw a slider over.
-            if (min !== undefined && min <= Number.MIN_SAFE_INTEGER) min = undefined;
-            if (max !== undefined && max >= Number.MAX_SAFE_INTEGER) max = undefined;
-            return {
-                field: { kind: "number", min, max, integer },
-                optional,
-                description,
-            };
-        }
+        case "number":
+            return { field: { kind: "number", ...numberLimits(inner) }, optional, description };
         case "boolean":
             return { field: { kind: "boolean" }, optional, description };
         case "enum": {
@@ -170,7 +161,7 @@ export function inferField(schema: z.ZodType<unknown>): {
         case "array": {
             const element = def.element as z.ZodType<unknown>;
             return {
-                field: { kind: "array", element },
+                field: { kind: "array", element, ...listLimits(inner) },
                 optional,
                 description,
             };

@@ -16,6 +16,7 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional, i18nStringSchema } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import { resolveTenantWhatsapp, whatsappDigits } from "../../../helpers/whatsapp";
 import { slim } from "../../t3/shared";
 import { findFor } from "../find";
@@ -89,6 +90,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "category"],
   schema,
   defaultProps,
+  picks: (raw) => ["sun", "window", "shade"].flatMap((id) => picksFrom(`${id}_product_ids`)(raw)),
   render: LightSpotsRender,
 };
 

@@ -270,7 +270,7 @@ export function KanbanStockBoard({
                     <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[calc(100vh-280px)] min-h-[200px]">
                         {col.products.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-8 text-muted">
-                                <Package className="w-8 h-8 mb-2 opacity-30" />
+                                <Package className="w-8 h-8 mb-2 opacity-30 dark:opacity-60" />
                                 <p className="text-xs">{t("products.views.kanban.empty")}</p>
                             </div>
                         ) : (

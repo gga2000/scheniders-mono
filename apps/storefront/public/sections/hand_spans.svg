@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="How many hand spans section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#ffd862"/>
+  <path d="M320 0V200H196Z" fill="#ffc21a"/>
+  <rect x="210" y="18" width="10" height="164" rx="5" fill="#4a1c00"/>
+  <path d="M210 182H262M210 141H250M210 100H262M210 59H250M210 18H262" stroke="#4a1c00" stroke-width="5" stroke-linecap="round"/>
+  <path d="M250 178C232 160 232 124 250 104" fill="none" stroke="#e23d2e" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 11"/>
+  <path d="M268 180Q262 150 272 140L276 116Q282 110 286 118L286 138L292 112Q299 108 301 116L298 142L306 128Q313 127 312 135L302 164Q294 182 268 180Z" fill="#d99a63"/>
+  <rect x="26" y="34" width="120" height="30" rx="12" fill="#4a1c00"/>
+  <rect x="26" y="88" width="64" height="48" rx="24" fill="#4a1c00"/>
+  <rect x="44" y="104" width="28" height="16" rx="8" fill="#ffd862"/>
+  <rect x="104" y="104" width="54" height="12" rx="6" fill="#9a5a26"/>
+  <rect x="26" y="154" width="38" height="22" rx="11" fill="#ffffff"/>
+  <rect x="72" y="154" width="38" height="22" rx="11" fill="#ffffff"/>
+</svg>

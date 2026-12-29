@@ -4,11 +4,10 @@
 // something else keeps its own pack as it is.
 
 import type { I18nString } from "@scheniders/shared";
+import { packShelves, type Shelves } from "../content-packs/shelves";
 import type { ContentPack, PackAttribute, PackPillar } from "../content-packs/types";
 
 export const t = (ar: string, en: string): I18nString => ({ ar, en });
-
-type TradeCategory = [slug: string, ar: string, en: string];
 
 export interface TradeWords {
     /** The packs these words may replace. */
@@ -22,8 +21,7 @@ export interface TradeWords {
     /** The trade's own first promise label; the platform's two follow it. */
     promise: I18nString;
     question: { q_i18n: I18nString; a_i18n: I18nString };
-    /** At least five: two lead the shop, three follow. */
-    categories: [TradeCategory, TradeCategory, TradeCategory, TradeCategory, TradeCategory, ...TradeCategory[]];
+    categories: Shelves;
     attributes: PackAttribute[];
 }
 
@@ -51,14 +49,6 @@ export const text = (key: string, ar: string, en: string, order: number): PackAt
 export function tradePack(w: TradeWords): (pack: ContentPack) => ContentPack {
     return (pack) => {
         if (!w.over.includes(pack.id)) return pack;
-        const category = ([slug, ar, en]: TradeCategory) => ({ slug, name_i18n: t(ar, en) });
-        const collection = ([slug, ar, en]: TradeCategory) => ({
-            slug,
-            title_i18n: t(ar, en),
-            sub_i18n: t("شوف الموجود", "See what we have"),
-            cta_label_i18n: t("شوفهم", "See them"),
-        });
-        const [first, second, third, fourth, fifth] = w.categories;
         return {
             ...pack,
             hero: { headline_i18n: w.headline, sub_i18n: w.sub, cta_label_i18n: w.cta },
@@ -68,9 +58,7 @@ export function tradePack(w: TradeWords): (pack: ContentPack) => ContentPack {
             trust: [w.promise, t("الدفع عند الاستلام", "Cash on delivery"), t("توصيل لكل المحافظات", "Delivery to every governorate"), t("راسلنا على واتساب", "Message us on WhatsApp")],
             faq: [w.question, ...pack.faq.slice(-1)],
             tagline_i18n: w.tagline,
-            categories: w.categories.map(category),
-            spotlights: [category(first), category(second)],
-            collections: [collection(third), collection(fourth), collection(fifth)],
+            ...packShelves(w.categories),
             attributes: w.attributes,
         };
     };

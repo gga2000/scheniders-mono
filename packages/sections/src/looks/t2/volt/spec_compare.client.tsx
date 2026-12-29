@@ -24,9 +24,9 @@ type Side = 0 | 1;
  *  the two are not amounts of the same unit. */
 function barWidths(a: Spec | undefined, b: Spec | undefined): [number, number] | null {
   if (!a || !b) return null;
-  const x = writtenAmount(a.value);
-  const y = writtenAmount(b.value);
-  if (!x || !y || x.unit !== y.unit) return null;
+  const x = a.amount ?? writtenAmount(a.value);
+  const y = b.amount ?? writtenAmount(b.value);
+  if (!x || !y || x.unit !== y.unit || Math.max(x.number, y.number) <= 0) return null;
   const top = Math.max(x.number, y.number);
   return [Math.max(4, (x.number / top) * 100), Math.max(4, (y.number / top) * 100)];
 }

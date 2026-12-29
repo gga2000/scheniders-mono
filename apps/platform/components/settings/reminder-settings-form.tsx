@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/hooks/use-language";
 import { useState } from "react";
-import { Save } from "lucide-react";
+import { SaveMark } from "@scheniders/ui/save-mark";
 import { Switch } from "@scheniders/ui/switch";
 import { Label } from "@scheniders/ui/label";
 import { Button } from "@scheniders/ui/button";
@@ -22,6 +22,7 @@ export function ReminderSettingsForm() {
     const { t } = useLanguage();
     // Edits live in `edited` until saved; until then the saved values show.
     const [edited, setDraft] = useState<ReminderSettings | null>(null);
+    const [saves, setSaves] = useState(0);
     const draft: ReminderSettings = edited ?? settings ?? { enabled: true, window: DEFAULT_FOLLOW_UP_WINDOW };
 
     if (isLoading) return <div className="text-sm text-muted"><bdi>{t("common.loading")}</bdi></div>;
@@ -32,6 +33,7 @@ export function ReminderSettingsForm() {
         try {
             await save(draft);
             setDraft(null);
+            setSaves((n) => n + 1);
             toast.success(t("settings.reminder.saved"));
         } catch (error) {
             toast.error(t("settings.reminder.saveFailed"), error instanceof Error ? error.message : undefined);
@@ -83,7 +85,7 @@ export function ReminderSettingsForm() {
             )}
 
             <Button onClick={handleSave} disabled={isSaving || invalid} size="sm" className="bg-(--ink) bg-none text-white shadow-none before:hidden hover:opacity-90 hover:shadow-none">
-                {isSaving ? t("common.saving") : <><Save className="h-4 w-4 mr-2" /> {t("settings.reminder.save")}</>}
+                <SaveMark saving={isSaving} saves={saves} className="mr-2" /> {t(isSaving ? "common.saving" : "settings.reminder.save")}
             </Button>
         </div>
     );

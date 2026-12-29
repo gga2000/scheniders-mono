@@ -27,13 +27,13 @@ describe("CopiedPiecesStrip", () => {
         expect(useCopiedPieces).toHaveBeenLastCalledWith(false);
     });
 
-    it("names the product of one copied code, and opens its order", () => {
+    it("names the product of one copied code, and opens its order", async () => {
         useCopiedPieces.mockReturnValue([piece("K7M2QX94TB")]);
         render(<CopiedPiecesStrip products={[product("a", "sticker")]} />);
         expect(useCopiedPieces).toHaveBeenLastCalledWith(true);
         expect(screen.getByText("pieceCheck.copied.stripOne product a | pieceCheck.times 40 | pieceCheck.phones 31")).toBeTruthy();
         fireEvent.click(screen.getByTestId("copied-pieces-open"));
-        expect(screen.getByText("K7M2QX94TB")).toBeTruthy();
+        expect(await screen.findByText("K7M2QX94TB")).toBeTruthy();
         expect(screen.getByRole("link", { name: "4261224001" }).getAttribute("href")).toBe("/orders?order=o1");
     });
 });

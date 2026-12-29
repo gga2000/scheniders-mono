@@ -13,7 +13,7 @@ import { MOTION } from "@scheniders/ui/motion";
 import { useGuideSetup } from "@/components/merchant-guide/guide-setup-store";
 import { PlanTabLock } from "@/components/plans/plan-gate";
 import { useLanguage } from "@/hooks/use-language";
-import { OrderStatusIcon } from "@/lib/order-status-icons";
+import { OrderStatusIcon } from "@/components/orders/order-status-icon";
 import { getOrderStatusLabel, type OrderStatusKey } from "@/lib/order-status-labels";
 import { cn } from "@/lib/utils";
 

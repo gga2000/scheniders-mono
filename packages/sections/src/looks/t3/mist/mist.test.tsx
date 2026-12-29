@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { resolveProductAttributes, type PageId } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../../_types";
 import type { Product } from "../../../types";
+import type { Scene } from "../product_stage";
+import { StageGallery } from "../product_stage.client";
 import { SCENT_DEFS, SCENT_VALUES } from "../../../_pdp-scent-fixtures";
 import { dropsOf } from "./drops";
 import { blockWidth, emWidth, shorten, sizeFor } from "./letters";
@@ -98,6 +100,18 @@ describe("the words about it", () => {
 
   it("draws nothing for a product with nothing written", () => {
     expect(renderToStaticMarkup(perfumeStory.render({ props: perfumeStory.defaultProps, ctx: ctx([], { product: perfume("ليلة") }, "product") } as never))).toBe("");
+  });
+});
+
+describe("the product page's print", () => {
+  const gallery = (scene: Scene, photos: string[]) =>
+    renderToStaticMarkup(<StageGallery productId="p" name="ليلة" photos={photos} clip={undefined} variantPhotos={{}} scene={scene} locale="ar" />);
+
+  it("stays without a photo, so the words under it never lie on the dark wall", () => {
+    expect(gallery("sunlit", ["/p.webp"])).toContain("p.webp");
+    expect(gallery("sunlit", [])).toMatch(/aspect-\[4\/5\][\s\S]*>ل</);
+    // The other scenes have no wall behind the words.
+    expect(gallery("sky", [])).toBe("");
   });
 });
 

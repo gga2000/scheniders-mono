@@ -60,8 +60,8 @@ const OTHER_MAIN = makeProduct({ id: "m2", name: "ويفر انتنس" });
 const FILLER_A = makeProduct({ id: "f1", name: "تمر كراميل", is_filler: true });
 const FILLER_B = makeProduct({ id: "f2", name: "عود ساتان", is_filler: true });
 
-function renderPicker(onSelect = vi.fn()) {
-    return { onSelect, ...render(<ProductPicker open onClose={vi.fn()} onSelect={onSelect} />) };
+function renderPicker(onPick = vi.fn()) {
+    return { onPick, ...render(<ProductPicker open onClose={vi.fn()} onPick={onPick} />) };
 }
 
 /** A product's name as shown. A search marks the matched word inside the name, so the name is read whole. */
@@ -163,14 +163,14 @@ describe("ProductPicker filler grouping", () => {
 
     it("a filler product can still be ordered — it is stock depth, not a block", () => {
         setProducts([MAIN, FILLER_A]);
-        const { onSelect } = renderPicker();
+        const { onPick } = renderPicker();
 
         fireEvent.click(fillerToggle());
         fireEvent.click(screen.getByText("تمر كراميل"));
         fireEvent.click(screen.getByText(/orders\.productPicker\.add/));
 
-        expect(onSelect).toHaveBeenCalledTimes(1);
-        expect(onSelect.mock.calls[0][0]).toMatchObject({ product_id: "f1", quantity: 1 });
+        expect(onPick).toHaveBeenCalledTimes(1);
+        expect(onPick.mock.calls[0][0]).toMatchObject([{ product_id: "f1", quantity: 1 }]);
     });
 
     it("keeps supplies and archived products out of both lists", () => {
@@ -237,7 +237,7 @@ describe("ProductPicker over another dialog", () => {
                         <DialogTitle>order</DialogTitle>
                     </DialogContent>
                 </Dialog>
-                <ProductPicker open={pickerOpen} onClose={vi.fn()} onSelect={vi.fn()} />
+                <ProductPicker open={pickerOpen} onClose={vi.fn()} onPick={vi.fn()} />
             </>
         );
         // As in the app: the dialog underneath is already open when "add product" opens the picker.
@@ -300,7 +300,7 @@ describe("ProductPicker sizes and colours", () => {
 
     it("hands back each size picked as its own line, at the size's price and picture", () => {
         setProducts([SHIRT]);
-        const { onSelect } = renderPicker();
+        const { onPick } = renderPicker();
         fireEvent.click(screen.getByText("قميص قطن"));
         const size = (i: number) => screen.getAllByTestId("picker-size-cell")[i];
         fireEvent.click(within(size(0)).getAllByRole("button")[0]);
@@ -311,12 +311,15 @@ describe("ProductPicker sizes and colours", () => {
         expect(within(mCell).getByTestId("picker-size-qty").textContent).toBe("2");
         fireEvent.click(screen.getByRole("button", { name: /orders\.productPicker\.add/ }));
 
-        expect(onSelect).toHaveBeenCalledTimes(2);
-        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({
+        // Both sizes at once, so whatever follows the order's lines is worked out once.
+        expect(onPick).toHaveBeenCalledTimes(1);
+        const picked = onPick.mock.calls[0][0];
+        expect(picked).toHaveLength(2);
+        expect(picked).toContainEqual(expect.objectContaining({
             product_id: "shirt", variant_id: "v-s", variant_name: "S / أسود", name: "قميص", price: 25000, quantity: 1,
             image_url: "https://img/shirt.jpg",
         }));
-        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({
+        expect(picked).toContainEqual(expect.objectContaining({
             product_id: "shirt", variant_id: "v-m", variant_name: "M / أسود", price: 27000, quantity: 2,
             image_url: "https://img/m.jpg",
         }));

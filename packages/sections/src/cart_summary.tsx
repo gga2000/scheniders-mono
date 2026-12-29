@@ -9,9 +9,10 @@
 // =====================================================================
 
 import { z } from "zod";
+import { findingSettings } from "@scheniders/shared";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
-import type { SectionDefinition } from "./_types";
+import type { ClientSectionContext, SectionDefinition } from "./_types";
 import { CartSummaryRender } from "./cart_summary.lazy";
 import { withOrderLook } from "./looks/order-pages";
 import { CART_SUMMARY_COPY, withCurrentCartSummaryCopy } from "./cart_summary.copy";
@@ -40,6 +41,10 @@ const defaultProps: Props = {
   show_promo_input: false,
 };
 
+function CartSummarySection({ props, ctx }: { props: Props; ctx: ClientSectionContext }) {
+  return <CartSummaryRender props={props} ctx={ctx} groupBasket={findingSettings(ctx.tenant.store_config_v2?.commerce).groupBasket} />;
+}
+
 const definition: SectionDefinition<Props> = {
   type: "cart_summary",
   category: "page",
@@ -52,7 +57,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: withOrderLook(CartSummaryRender),
+  render: withOrderLook(CartSummarySection),
   withCurrentCopy: withCurrentCartSummaryCopy,
 };
 

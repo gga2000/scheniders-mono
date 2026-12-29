@@ -79,9 +79,10 @@ export const LINK_PAGES = [
 
 /**
  * Where a link can go. `custom_page` is a merchant-authored page from
- * `config.custom_pages`, served at `/p/<slug>`.
+ * `config.custom_pages`, served at `/p/<slug>`; `section` is a section of the
+ * page the link is on, by the `anchor` its definition names.
  */
-export type LinkTargetKind = "page" | "custom_page" | "category" | "product" | "external";
+export type LinkTargetKind = "page" | "custom_page" | "category" | "product" | "section" | "external";
 
 /** True when `path` is one of the store pages the page list names. */
 export function isLinkPagePath(path: string): boolean {
@@ -91,7 +92,7 @@ export function isLinkPagePath(path: string): boolean {
 /** What an existing href value already points at, so the picker opens on it. */
 export function classifyHref(href: string | undefined): {
     kind: LinkTargetKind;
-    /** Slug for category/product/custom page, the raw value otherwise. */
+    /** Slug for category/product/custom page, the anchor for a section, the raw value otherwise. */
     value: string;
 } {
     const raw = (href ?? "").trim();
@@ -107,6 +108,7 @@ export function classifyHref(href: string | undefined): {
     // (apps/storefront/app/s/[tenant]/p/[slug]), not a product.
     const customPageMatch = /^\/p\/([^/?#]+)/.exec(raw);
     if (customPageMatch) return { kind: "custom_page", value: decodeURIComponent(customPageMatch[1]) };
+    if (/^#[\w-]+$/.test(raw)) return { kind: "section", value: raw.slice(1) };
     if (raw.startsWith("/")) return { kind: "page", value: raw };
     // A bare word is neither a path nor a URL — treat it as external so the
     // merchant sees exactly what is stored rather than a silent rewrite.
@@ -124,6 +126,8 @@ export function buildHref(kind: LinkTargetKind, value: string): string {
             return `/products/${v}`;
         case "custom_page":
             return `/p/${v}`;
+        case "section":
+            return `#${v}`;
         case "page":
         case "external":
             return v;

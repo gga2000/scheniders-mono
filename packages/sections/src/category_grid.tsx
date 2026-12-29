@@ -123,7 +123,7 @@ function CategoryGridRender({
       <section data-category-rooms className="py-bk-md">
         <div className="px-5 md:px-4">
           <div className="mx-auto max-w-6xl">
-            {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary">{kicker}</p>}
+            {kicker && <p className="font-bk-body text-[12.5px] font-semibold text-bk-primary-text">{kicker}</p>}
             {heading && <h2 className="font-bk-display text-[31px] font-semibold leading-[1.4] text-bk-ink">{heading}</h2>}
           </div>
         </div>

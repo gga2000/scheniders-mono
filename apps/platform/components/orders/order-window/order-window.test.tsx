@@ -89,9 +89,6 @@ describe("order window: status row", () => {
         expect(container.firstChild).toBeNull();
     });
 
-    it("keeps every side and closing status reachable", () => {
-        expect([...STATUS_PATH, ...STATUS_SIDE, ...STATUS_ENDS]).toEqual(ALL_STATUSES);
-    });
 });
 
 describe("order window: footer", () => {

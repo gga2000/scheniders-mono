@@ -281,8 +281,7 @@ function mount(product: Product = plainProduct, props: Props = DOCK, withSticky 
 function fillAll(q: ReturnType<typeof mount>["q"]) {
   fireEvent.change(q('input[name="phone"]'), { target: { value: "0770 123 4567" } });
   fireEvent.change(q('input[name="name"]'), { target: { value: "علي" } });
-  fireEvent.change(q('select[name="governorate"]'), { target: { value: "BG" } });
-  fireEvent.change(q('input[name="address"]'), { target: { value: "المنصور" } });
+  fireEvent.change(q('textarea[name="address"]'), { target: { value: "بغداد، المنصور" } });
 }
 
 /** Order POSTs; the GET that warms the order route on first focus is not an order. */
@@ -378,7 +377,7 @@ describe("the dock in a browser DOM", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("while the order is being placed: the pill is busy with a spinner, the cart segment waits", async () => {
+  it("while the order is being placed: the pill turns its ring, the cart segment waits", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { q, form, pill, cartSeg } = mount();
     fillAll(q);
@@ -388,9 +387,10 @@ describe("the dock in a browser DOM", () => {
     await waitFor(() => expect(pill().getAttribute("aria-busy")).toBe("true"));
     expect(pill().disabled).toBe(true);
     expect(pill().textContent).toContain("دا نأكد طلبك…");
-    expect(pill().textContent).toContain("progress_activity");
+    expect(pill().querySelector('[data-order-press="sending"] svg')).not.toBeNull();
     expect(cartSeg().disabled).toBe(true);
-    expect(ordersCalls()).toHaveLength(1);
+    // The order goes out once the address reader has loaded, a moment after the button turns busy.
+    await waitFor(() => expect(ordersCalls()).toHaveLength(1));
     vi.restoreAllMocks();
   });
 
