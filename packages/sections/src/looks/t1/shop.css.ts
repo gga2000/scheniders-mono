@@ -77,7 +77,7 @@ ${open} .t1-head::before{animation:t1-solid linear both;animation-timeline:scrol
 `;
 
 const FOOT = `
-.t1-foot{overflow:hidden;background:var(--foot);color:var(--on-foot)}
+.t1-foot{overflow:clip;background:var(--foot);color:var(--on-foot)}
 .t1-foot a{display:flex;width:fit-content;min-width:2.75rem;align-items:center;min-height:2.75rem;gap:.625rem}
 .t1-foot a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}
 .t1-foot a:focus-visible{outline:3px solid currentColor;outline-offset:2px}

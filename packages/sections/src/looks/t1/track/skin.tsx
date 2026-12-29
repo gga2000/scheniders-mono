@@ -17,6 +17,7 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { DIVE } from "./dive.css";
+import { ENDING } from "./ending.css";
 import { GOAL } from "./goal.css";
 import { ladder } from "./ladder.css";
 import { SHADE, shade, TILE } from "./pitch";
@@ -76,7 +77,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, GOAL, SHIRT, PATCH, SHELVES, DIVE, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED);
+const SHOP_CSS = sheet(CHROME, SHARED, ENDING);
 
 export function TrackStyle() {
   return (

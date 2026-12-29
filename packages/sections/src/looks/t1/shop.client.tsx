@@ -9,7 +9,7 @@
 // painted by each look, which brings its stylesheets as `Style`.
 
 import Image from "next/image";
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { useCartBump } from "../../helpers/cart-bump";
 import { useCart } from "../../helpers/cart-store";
@@ -18,7 +18,7 @@ import { Fit, hangs, posterLines } from "../../helpers/fit";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { LOCALE_LABELS, readEnabledLocales, switchLocale } from "../../helpers/locale-switch";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
-import { readsRtl } from "../../helpers/reading";
+import { readsRtl, wordsRunRtl } from "../../helpers/reading";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
@@ -164,7 +164,12 @@ function endLines(name: string): string[] {
   return Math.min(...long) < Math.max(...long) * 0.45 ? [name.trim()] : lines;
 }
 
-export function ShopFooter({ props, ctx, Style, her }: LookFooterProps & Dress) {
+interface Ending extends Dress {
+  /** What the shop's name ends on, in the look's own material. */
+  stop?: ReactNode;
+}
+
+export function ShopFooter({ props, ctx, Style, her, stop }: LookFooterProps & Ending) {
   const locale = ctx.runtime.locale;
   const name = resolveI18n(props.wordmark_i18n, locale) || ctx.tenant.business_name;
   const lines = endLines(name);
@@ -182,9 +187,11 @@ export function ShopFooter({ props, ctx, Style, her }: LookFooterProps & Dress) 
       <Style />
       <div className="t1-foot-main">
         <div className="t1-foot-id">
-          <p translate="no" data-hangs={hangs(lines.at(-1) ?? "") || undefined} className="t1-foot-word font-bk-display">
-            {lines.map((line) => (
-              <Fit key={line} text={line} />
+          <p translate="no" lang={!readsRtl(locale) && wordsRunRtl(name, locale) ? "ar" : undefined} data-hangs={hangs(lines.at(-1) ?? "") || undefined} className="t1-foot-word font-bk-display">
+            {lines.map((line, i) => (
+              <Fit key={line} text={line}>
+                {i === lines.length - 1 && stop}
+              </Fit>
             ))}
           </p>
           <div className="t1-foot-reach">

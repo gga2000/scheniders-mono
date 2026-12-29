@@ -10,7 +10,7 @@
 // from its number of letters instead.
 // =====================================================================
 
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { cn } from "./utils";
 
 export const FIT_CSS = `
@@ -34,19 +34,31 @@ interface FitProps {
   /** The setting these words come from, for editing them in place. */
   field?: string;
   className?: string;
+  /** What stands in the line after the words. The look that draws it widens
+   *  the measuring copy (`.fit::after`) by as much. */
+  children?: ReactNode;
 }
 
-export function Fit({ text, max, ghost, field, className }: FitProps) {
+export function Fit({ text, max, ghost, field, className, children }: FitProps) {
   const style = { "--fit-n": Math.max(text.length, 3), ...(max && { "--fit-max": max }) } as CSSProperties;
   return (
     <span aria-hidden={ghost} data-fit={text} className={cn("fit", className)} style={style}>
-      <span>{ghost ? <span data-fit={text} /> : <span data-i18n-field={field}>{text}</span>}</span>
+      <span>
+        {ghost ? (
+          <span data-fit={text} />
+        ) : (
+          <span data-i18n-field={field}>
+            {text}
+            {children}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
 
 /** Lines of one size: the widest of them fills the box. */
-export function FitLines({ lines, max, ghost, field, className }: Omit<FitProps, "text"> & { lines: string[] }) {
+export function FitLines({ lines, max, ghost, field, className }: Omit<FitProps, "text" | "children"> & { lines: string[] }) {
   const text = lines.join("\n");
   const style = { "--fit-n": Math.max(3, ...lines.map((l) => l.length)), ...(max && { "--fit-max": max }) } as CSSProperties;
   return (
