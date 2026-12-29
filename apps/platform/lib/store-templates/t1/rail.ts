@@ -23,7 +23,7 @@ import { fashionPack } from "../content-packs/fashion";
 import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_rail";
-const SCENE = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}/scene.webp`;
+const WALK_URL = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}/walk.webp`;
 
 const s = makeSectionFactory(ID);
 
@@ -114,11 +114,11 @@ const rail: StoreTemplate = {
             rack({ see_all_href: "/products", see_all_label_i18n: ALL_PIECES }),
             s("length_guide"),
             s("photo_passage", {
-                image_url: SCENE,
+                image_url: WALK_URL,
                 image_alt_i18n: {
-                    ar: "امرأة بحجاب أبيض وعباية زيتونية مفتوحة تمشي يم قوس",
-                    en: "A woman in a white hijab and an open olive abaya walking past an arch",
-                    ku: "ژنێک بە حیجابی سپی و عەبای زەیتوونی لە تەنیشت کەوانەیەک دەڕوات",
+                    ar: "ثلاث نسوان بعبايات سودة وكحلية ووردية يمشن بالشمس",
+                    en: "Three women in black, navy and rose abayas walking in the sun",
+                    ku: "سێ ژن بە عەبای ڕەش و شینی تۆخ و پەمەیی لە بەر هەتاو دەڕۆن",
                 },
             }),
         ],

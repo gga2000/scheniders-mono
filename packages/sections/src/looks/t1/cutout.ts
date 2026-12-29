@@ -17,3 +17,9 @@ export const isWideCutOut = (src: string | null | undefined): boolean => WIDE.te
 const LAPIS_WALL = /\/looks\/t1_lapis\/(?:w\d+|campaign)\.webp$/;
 
 export const isOnLapisWall = (src: string | null | undefined): boolean => LAPIS_WALL.test(src ?? "");
+
+/** Our photo of three women walking past the abaya shop's wall is cut out of
+ *  it, with their shadow (`rail/passage.css.ts`). */
+const WALK = /\/looks\/t1_rail\/walk\.webp$/;
+
+export const isWalk = (src: string | null | undefined): boolean => WALK.test(src ?? "");

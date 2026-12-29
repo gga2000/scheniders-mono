@@ -15,7 +15,8 @@
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { BEAM, brass, CAST, CORNER, cast, ROD, SHADE, shade, TILE, WALL } from "./brass";
+import { BEAM, brass, CAST, CORNER, CUT_OUT, cast, ROD, rod, SHADE, shade, TILE, WALL } from "./brass";
+import { PASSAGE } from "./passage.css";
 import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
 import { BOX, NARROW, WIDE } from "./spots";
@@ -24,7 +25,7 @@ import { STAGE } from "./stage.css";
 const ROOT = "[data-store-root]";
 
 /** What the size sheet and its button are painted with, in every part. */
-const KIT = `:is(.t1r-open,.t1r-wall,.t1r-stand,[data-piece-stage=rail]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-title-weight:900}`;
+const KIT = `:is(.t1r-open,.t1r-wall,.t1r-stand,.t1r-pass,[data-piece-stage=rail]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-title-weight:900}`;
 
 /** What hangs: a garment on its own hanger, or a print or a card on the clips
  *  of one. Its box is a hanger wide and hangs from the top of `--w`. */
@@ -115,7 +116,12 @@ const OPEN = pagesOpeningWith("[data-clothes-rail],.t1r-dept", "rail");
 const CHROME = `
 .t1-head{--count:var(--bk-accent);--on-count:var(--bk-words-on-accent);--menu:var(--bk-ink);--on-menu:var(--bk-surface);--head-ground:${brass()} 0 100%/100% .25rem no-repeat,${TILE} 0 0/56rem var(--bk-surface)}
 .t1-head::before{background-blend-mode:normal,hard-light;box-shadow:0 .25rem .375rem -.125rem color-mix(in srgb,var(--bk-ink) 30%,transparent)}
-.t1-head .t1-menu-photo img:is([src*="t1_rail%2Fp"],[src*="t1_rail/p"]){padding:.375rem;object-fit:contain}
+.t1-head .t1-menu-photo:has(${CUT_OUT}){${SHADE};--rod:.25rem;--fall:.375rem;--hang:.5rem;--lit:var(--bk-surface);background:${rod("var(--hang)")},${TILE} 0 0/56rem var(--lit);background-blend-mode:normal,normal,hard-light}
+[data-bk-scheme=dark] .t1-head .t1-menu-photo{--lit:color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink))}
+.t1-head .t1-menu-photo ${CUT_OUT}{padding:calc(var(--hang) - .0625rem) .375rem .875rem;object-fit:contain;object-position:50% 0;transform-origin:50% var(--hang);filter:drop-shadow(var(--fall) var(--fall) 1px ${shade(40)});transition:rotate .7s cubic-bezier(.3,1.6,.5,1)}
+.t1-head .t1-menu-photo ${CUT_OUT}{left:-15%!important;right:-15%!important;width:130%!important;max-width:none}
+@media (hover:hover){.t1-head .t1-menu-rooms a:hover ${CUT_OUT}{scale:1;rotate:3.5deg}}
+@media (min-width:1024px){.t1-head .t1-menu-photo:has(${CUT_OUT}){--rod:.5rem;--fall:.75rem;--hang:1.25rem}.t1-head .t1-menu-photo ${CUT_OUT}{padding-bottom:1.75rem}}
 .t1-foot{--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary)}
 ${shopCss(OPEN)}
 ${OPEN} .t1r-open{--top:0px;--lay:3.5rem}
@@ -134,7 +140,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW, STAGE);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW, PASSAGE, STAGE);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function RailStyle() {
