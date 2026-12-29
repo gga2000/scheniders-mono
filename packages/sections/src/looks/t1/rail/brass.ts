@@ -6,8 +6,9 @@
 /** The wall. The look's own shop lays one under the whole page and tells its
  *  parts to be see-through (`--t1r-tile`, `--t1r-ground`); a part placed in
  *  another shop brings its own. */
+export const TILE = "url(/looks/t1/rail-wall.webp)";
 export const WALL =
-  "background:var(--t1r-tile,url(/looks/t1/rail-wall.webp)) 0 0/56rem var(--t1r-ground,var(--bk-surface));background-blend-mode:hard-light";
+  `background:var(--t1r-tile,${TILE}) 0 0/56rem var(--t1r-ground,var(--bk-surface));background-blend-mode:hard-light`;
 
 /** A shadow on that wall is its own colour, much deeper. */
 export const SHADE = "--shade:color-mix(in srgb,var(--bk-surface) 20%,#000)";
@@ -22,13 +23,27 @@ export const CORNER = (reach: string) => `linear-gradient(118deg,${shade(30)} ${
  *  layer under what hangs. */
 export const BEAM = (from: string, rise = "0rem") => {
   const mask = `linear-gradient(118deg,transparent ${from},#000 calc(${from} + .6rem)),linear-gradient(transparent,#000 ${rise},#000 calc(100% - 12rem),transparent)`;
-  return `background:url(/looks/t1/rail-wall.webp) 0 0/56rem color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink));background-blend-mode:hard-light;-webkit-mask-image:${mask};-webkit-mask-composite:source-in;mask-image:${mask};mask-composite:intersect`;
+  return `background:${TILE} 0 0/56rem color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink));background-blend-mode:hard-light;-webkit-mask-image:${mask};-webkit-mask-composite:source-in;mask-image:${mask};mask-composite:intersect`;
 };
 
 /** Round, polished brass: the sky along its upper edge, the sun in one hard
  *  line, the dark of the room, and the floor's light from below. */
 export const brass = (to = "to bottom") =>
   `linear-gradient(${to},#d9c08f 0,#dcbc7c 8%,#75684a 16%,#b3ab7e 22%,#fffdf0 28%,#b5a877 34%,#7d6a42 40%,#54451f 47%,#3a2f12 54%,#46350f 59%,#9f7838 65%,#a67b3d 72%,#9b7234 79%,#b58d4d 87%,#d0ae70 93%,#6b5733)`;
+
+/** The rail behind a whole row, and its shadow on the wall (`--fall` below
+ *  it), as layers of a background. `--rod` is how thick it is. */
+export const rod = (at: string) =>
+  `${brass()} 0 ${at}/100% var(--rod,.5rem) no-repeat,linear-gradient(${shade(36)},${shade(36)}) 0 calc(${at} + var(--fall))/100% var(--rod,.5rem) no-repeat`;
+
+/** The look's own garments, cut out of their photos with their hangers. */
+export const CUT_OUT = ':is([src*="t1_rail%2Fp"],[src*="t1_rail/p"])';
+
+/** The other thing that hangs here is paper: prints, tags on strings and the
+ *  sheets a shop writes on. Paper is paper in every palette, so what stands
+ *  on it has an ink of its own. */
+export const PAPER = "#fdfdf8";
+export const ON_PAPER = `--bk-ink:#22270f;--bk-ink-soft:#3f4529;--bk-ink-faint:#5a6041;--bk-surface:${PAPER};--bk-surface-alt:#eef0e2;--bk-divider:rgb(34 39 15/.24);--bk-primary-text:#22270f;--bk-primary-display:#22270f;--bk-success:#2c5a1d;--bk-success-text:#2c5a1d;--bk-ink-on-success:#fff;--bk-danger:#a02a14;--bk-danger-text:#a02a14;--bk-focus-ring:#22270f;--bk-scheme:light;color-scheme:light;color:#22270f`;
 
 /** Everything is measured in widths of the hanger photo (`--w`): how far a
  *  shadow falls, and how thick the rail is. */

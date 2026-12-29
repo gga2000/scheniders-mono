@@ -35,7 +35,7 @@ const LONG_NAME = 28;
 /** A card's width on phones and on computers, in vw. */
 const ROOM = [50, 25] as const;
 
-function RailCard({ product, locale, priority, lowStockThreshold }: LookCardProps) {
+function RailCard({ product, locale, priority, lowStockThreshold, sizes }: LookCardProps) {
   const name = cardName(product);
   const { size, colour } = productAxes(product);
   const left = editorialUnitsLeft(product);
@@ -46,7 +46,7 @@ function RailCard({ product, locale, priority, lowStockThreshold }: LookCardProp
   const piece = toPiece(product);
   return (
     <article data-rail-card={product.id} data-worn={worn ? "" : undefined} data-out={soldOut || undefined} className="t1r-card">
-      <Bay name={name} image={product.image_url ?? ""} room={ROOM} worn={worn} alt={name} first={priority}>
+      <Bay name={name} image={product.image_url ?? ""} room={ROOM} sizes={sizes} worn={worn} alt={name} first={priority}>
         <CardClip product={product} locale={locale} />
       </Bay>
       <div className="t1r-card-words font-bk-body">

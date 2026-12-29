@@ -13,6 +13,8 @@ interface BayProps {
   /** Widths of the stretch at each screen, as an image's `sizes` lists them:
    *  [phones, computers], in vw. */
   room: readonly [number, number];
+  /** The photo's own `sizes`, on a page that knows them better. */
+  sizes?: string;
   /** The same piece on a woman: what the other side of the hanger shows, or
    *  what hangs beside it in a wide stretch. */
   worn?: string | null;
@@ -26,9 +28,9 @@ interface BayProps {
 /** A garment's photo is wider than its stretch, a print as wide. */
 const CUT = 1.2;
 
-export function Bay({ name, image, room, worn, alt, first, className, children }: BayProps) {
+export function Bay({ name, image, room, sizes: own, worn, alt, first, className, children }: BayProps) {
   const cut = isCutOut(image);
-  const sizes = (scale: number) => `(min-width:768px) ${Math.ceil(room[1] * scale)}vw, ${Math.ceil(room[0] * scale)}vw`;
+  const sizes = (scale: number) => own ?? `(min-width:768px) ${Math.ceil(room[1] * scale)}vw, ${Math.ceil(room[0] * scale)}vw`;
   return (
     <span data-cut={cut || undefined} className={cn("t1r-bay", className)}>
       <span aria-hidden="true" className="t1r-rod" />

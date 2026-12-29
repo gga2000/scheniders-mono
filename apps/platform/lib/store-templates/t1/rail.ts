@@ -20,7 +20,7 @@
 import type { StoreTemplate } from "../types";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
-import { PLAIN_TRUST, plainPack } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_rail";
 const SCENE = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}/scene.webp`;
@@ -51,8 +51,11 @@ const catalogue = (overrides: Record<string, unknown> = {}) =>
         heading_i18n: ALL_PIECES,
         catalog_controls: true,
         catalog_page_size: 12,
+        subheading_i18n: NO_WORDS,
         ...overrides,
     });
+
+const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), { look_id: ID });
 
 const rail: StoreTemplate = {
     id: ID,
@@ -134,7 +137,9 @@ const rail: StoreTemplate = {
                 heading_i18n: { ar: "قطع ثانية", en: "Other pieces", ku: "پارچەی تر" },
             }),
         ],
-        ...commercePages(s, { lookId: ID, trust: PLAIN_TRUST }),
+        ...commerce,
+        cart: withoutStrips(commerce.cart),
+        checkout: withoutStrips(commerce.checkout),
         search: [catalogue({ heading_i18n: { ar: "دوري على قطعة", en: "Find a piece", ku: "بەدوای پارچەیەکدا بگەڕێ" }, catalog_search: true })],
         ...storyPages(s, pack),
     },

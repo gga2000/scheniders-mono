@@ -10,15 +10,12 @@
 // its hanger, `--pw` for a print or a sheet.
 // =====================================================================
 
-import { BEAM, brass, cast, CORNER, SHADE, shade, WALL } from "./brass";
+import { BEAM, brass, cast, CORNER, ON_PAPER, PAPER, rod, SHADE, shade, WALL } from "./brass";
 
 const P = ".t1s[data-piece-stage=rail]";
 const CELL = `${P} .t1s-cell:nth-child(n)`;
 const WORDS = `${P} .t1s-words`;
 const TAGS = `${P} .t1s-ask .t1-opts:not([data-wide])`;
-
-/** The rail behind a row, and its shadow on the wall. */
-const rod = (at: string) => `${brass()} 0 ${at}/100% .5rem no-repeat,linear-gradient(${shade(36)},${shade(36)}) 0 calc(${at} + var(--fall))/100% .5rem no-repeat`;
 
 export const STAGE = `
 ${P}{${SHADE};--peek:6.5rem;--t1-r:0;--t1-opt:var(--bk-surface-alt);--t1-on:var(--bk-primary);--t1-on-text:var(--bk-on-primary);--t1-sheet:var(--bk-surface);--rh:.5rem;--fall:1.75rem;${WALL}}
@@ -30,8 +27,8 @@ ${P} .t1s-price{font-family:var(--bk-font-display);font-weight:900}
 ${P} .t1s-price s{font-family:var(--bk-font-body)}
 ${P} :is(.t1s-saved,.t1s-left){color:var(--bk-danger)}
 ${P} .t1s-made{font-size:1rem;font-weight:500;line-height:1.6}
-${WORDS}{--from:0px;--out:calc(50% - var(--pw)*.47);--in:clamp(1.25rem,calc(var(--pw)*.08),3rem);--bk-ink:#22270f;--bk-ink-muted:#4b5137;--bk-surface:#fdfdf8;--bk-surface-alt:#eef0e2;--bk-divider:rgb(34 39 15/.24);--bk-primary-text:#22270f;--sx:calc(var(--pw)*.075);--sy:calc(var(--pw)*.085);position:relative;isolation:isolate;padding:calc(var(--from) + .75rem + var(--pw)*.156 + var(--in)*1.1) calc(var(--out) + var(--in)) calc(3rem + var(--in));color:#22270f;background:${rod("calc(var(--from) + .75rem)")}}
-${WORDS}::before{content:"";position:absolute;inset:calc(var(--from) + .75rem + var(--pw)*.137) var(--out) 3rem;z-index:-1;background:#fdfdf8;box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
+${WORDS}{--from:0px;--out:calc(50% - var(--pw)*.47);--in:clamp(1.25rem,calc(var(--pw)*.08),3rem);${ON_PAPER};--sx:calc(var(--pw)*.075);--sy:calc(var(--pw)*.085);position:relative;isolation:isolate;padding:calc(var(--from) + .75rem + var(--pw)*.156 + var(--in)*1.1) calc(var(--out) + var(--in)) calc(3rem + var(--in));background:${rod("calc(var(--from) + .75rem)")}}
+${WORDS}::before{content:"";position:absolute;inset:calc(var(--from) + .75rem + var(--pw)*.137) var(--out) 3rem;z-index:-1;background:${PAPER};box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
 ${WORDS}::after{content:"";position:absolute;top:calc(var(--from) + .75rem - var(--pw)*.019);left:calc(50% - var(--pw)*.5);width:var(--pw);aspect-ratio:1000/176;margin:0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${cast("1.5px")}}
 ${WORDS} h2:not(.sr-only){font-size:clamp(1.75rem,8vw,2.5rem);font-weight:900;line-height:1.2}
 ${TAGS}{position:relative;align-items:start;grid-template-columns:repeat(auto-fill,minmax(var(--tag,3.5rem),1fr))!important;gap:1.5rem .5rem;padding-top:1.25rem}

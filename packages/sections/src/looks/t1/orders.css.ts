@@ -137,7 +137,7 @@ const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[
 
 const BAR = `
 ${GO}{min-height:var(--bar);padding:.5rem 1.125rem calc(.5rem + env(safe-area-inset-bottom,0px));padding-inline-start:var(--pad);text-align:start;border-radius:0;background:var(--t1-go);color:var(--t1-on-go);box-shadow:none;transition:background-color .15s}
-${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
+@media (hover:hover){${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}}
 ${GO}:active{transform:none}
 ${GO}:focus-visible{outline:3px solid currentColor;outline-offset:-7px;box-shadow:none}
 ${GO}>span{gap:.75rem}

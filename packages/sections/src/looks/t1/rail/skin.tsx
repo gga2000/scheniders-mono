@@ -15,14 +15,13 @@
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { BEAM, brass, CAST, CORNER, cast, ROD, SHADE, shade, WALL } from "./brass";
+import { BEAM, brass, CAST, CORNER, cast, ROD, SHADE, shade, TILE, WALL } from "./brass";
 import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
 import { BOX, NARROW, WIDE } from "./spots";
 import { STAGE } from "./stage.css";
 
 const ROOT = "[data-store-root]";
-const TILE = "url(/looks/t1/rail-wall.webp)";
 
 /** What the size sheet and its button are painted with, in every part. */
 const KIT = `:is(.t1r-open,.t1r-wall,.t1r-stand,[data-piece-stage=rail]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-title-weight:900}`;

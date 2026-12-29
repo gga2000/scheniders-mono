@@ -17,7 +17,7 @@
 // =====================================================================
 
 import { catalogCss } from "../catalog.css";
-import { BEAM, brass, CORNER, SHADE, shade, WALL } from "./brass";
+import { BEAM, brass, CORNER, CUT_OUT, SHADE, shade, WALL } from "./brass";
 
 /** One stretch of the rail with one piece on it (`Bay`). */
 export const BAY = `
@@ -50,10 +50,24 @@ ${CATALOGUE}>:last-child${at} .t1r-rod::after{content:"";position:absolute;top:c
  *  words as a column beside its foot. */
 const COLUMN = `display:grid;grid-template:none/minmax(0,1fr);align-content:end;align-self:end;z-index:1`;
 
+/** A wide card on a phone: the piece, and a woman wearing it, on one stretch
+ *  of the rail across the screen. */
+export const wideOnPhone = (card: string) => `
+${card}{--price:1.875rem;--room:(100vw - 5.75rem);grid-column:1/-1}
+${card} .t1r-bay{--w:65cqw;--pw:64cqw;--at:20.5%;aspect-ratio:1/1.03}
+${card} .t1r-worn{display:block;--at:66.5%}
+${card} .t1r-card-name{font-size:1.75rem;font-weight:900}
+${card}:not([data-worn]){--room:(40vw - 2.25rem);display:grid;grid-template:minmax(0,1fr)/40% minmax(0,1fr)}
+${card}:not([data-worn]) .t1r-bay{--pw:60cqw;--at:70%;grid-area:1/1/2/3;aspect-ratio:1/1.02}
+${card}:not([data-worn]) .t1r-card-words{grid-area:1/1;${COLUMN};padding-bottom:1.25rem}
+${card}:not([data-worn]) .t1r-card-name{-webkit-line-clamp:4;line-height:1.22}
+${card}:not([data-worn]) .t1r-card-name[data-long]{-webkit-line-clamp:6;font-size:1.1875rem;line-height:1.35}
+${card}:not([data-worn]) .t1r-card-plus{grid-row:4;margin-top:.25rem}
+`;
+
 /** The closest pieces to a search that finds nothing hang from a rail too. */
 const NEAR_ROW = ".t1r-wall [data-search-wish]>div:not(:last-child) ul";
 const NEAR = `${NEAR_ROW}>li`;
-const CUT_OUT = ':is([src*="t1_rail%2Fp"],[src*="t1_rail/p"])';
 const NEAR_PIECES = `
 ${NEAR_ROW}{position:relative;isolation:isolate;margin-top:.25rem}
 ${NEAR_ROW}::before{content:"";position:absolute;inset:.75rem 0 auto;height:.5rem;background:${brass()};box-shadow:0 1.25rem 1px ${shade(34)}}
@@ -114,16 +128,7 @@ ${NEAR_PIECES}
 .t1r-more .material-symbols-outlined{font-size:1.75rem}
 .t1r-more:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
 @media (max-width:767px){
-${PHONE_BIG}{--price:1.875rem;--room:(100vw - 5.75rem);grid-column:1/-1}
-${PHONE_BIG} .t1r-bay{--w:65cqw;--pw:64cqw;--at:20.5%;aspect-ratio:1/1.03}
-${PHONE_BIG} .t1r-worn{display:block;--at:66.5%}
-${PHONE_BIG} .t1r-card-name{font-size:1.75rem;font-weight:900}
-${PHONE_BIG}:not([data-worn]){--room:(40vw - 2.25rem);display:grid;grid-template:minmax(0,1fr)/40% minmax(0,1fr)}
-${PHONE_BIG}:not([data-worn]) .t1r-bay{--pw:60cqw;--at:70%;grid-area:1/1/2/3;aspect-ratio:1/1.02}
-${PHONE_BIG}:not([data-worn]) .t1r-card-words{grid-area:1/1;${COLUMN};padding-bottom:1.25rem}
-${PHONE_BIG}:not([data-worn]) .t1r-card-name{-webkit-line-clamp:4;line-height:1.22}
-${PHONE_BIG}:not([data-worn]) .t1r-card-name[data-long]{-webkit-line-clamp:6;font-size:1.1875rem;line-height:1.35}
-${PHONE_BIG}:not([data-worn]) .t1r-card-plus{grid-row:4;margin-top:.25rem}
+${wideOnPhone(PHONE_BIG)}
 ${ENDS(":nth-child(odd)")}
 }
 @media (min-width:768px){

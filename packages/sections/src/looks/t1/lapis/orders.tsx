@@ -5,6 +5,7 @@
 // shop that is dark everywhere else.
 
 import { BAND, ORDERS_CSS, UPRIGHT } from "../orders.css";
+import { cardParcel } from "../parcel.css";
 import { ON_PAPER, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
 import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, velvet, WALL, WELL } from "./velvet";
@@ -124,28 +125,8 @@ ${ORDERS}{gap:.25rem;margin-inline:var(--edge);background:none}
 ${ORDERS}>[aria-pressed=false]{background:var(--o-field)}
 `;
 
-/** The parcel is a jeweller's box: the receipt's own paper, taped in gold,
- *  standing in the same sun. */
-const card = (share: number) => `color-mix(in srgb,var(--paper) ${share}%,var(--print))`;
-const u = (n: number) => `calc(${n}*var(--u))`;
-const roll = (paper: string, tape: string) =>
-  `radial-gradient(circle,transparent 0 ${u(8.5)},${paper} ${u(9)} ${u(11.5)},color-mix(in srgb,var(--bk-primary) 62%,#2a1600) ${u(12)} ${u(13)},${tape} ${u(13.5)})`;
-const BOX = `
-${PARCEL} .p-front{background:linear-gradient(${card(96)},${card(90)})}
-${PARCEL} .p-right{background:linear-gradient(${card(70)},${card(62)})}
-${PARCEL} .p-in-back{background:linear-gradient(${card(60)},${card(48)})}
-${PARCEL} .p-in-left{background:linear-gradient(${card(70)},${card(55)})}
-${PARCEL} .p-in-bottom{background:${card(42)}}
-${PARCEL} .p-flap{background:var(--paper);box-shadow:inset 0 0 0 .5px ${card(70)}}
-${PARCEL} .p-flap::after{background:var(--print)}
-${PARCEL} .p-marks{color:var(--print);opacity:.4}
-${PARCEL} .p-label{color:var(--print);box-shadow:0 0 0 .5px ${card(76)},0 1px 1.5px ${card(50)}}
-${PARCEL} .p-tape{background:${GOLD}}
-${PARCEL} .p-tape-end path{fill:color-mix(in srgb,var(--bk-primary) 78%,#2a1600)}
-${PARCEL} .p-roll i{background:${roll(card(80), "var(--bk-primary)")}}
-${PARCEL} .p-roll i:last-child{background:${roll("var(--paper)", "color-mix(in srgb,var(--bk-primary) 80%,#fff)")}}
-${PARCEL} .bk-parcel-shadow{left:${u(62)};top:${u(96)};width:${u(196)};height:${u(108)};margin:0;border-radius:0;background:color-mix(in srgb,var(--shade) 60%,transparent);clip-path:polygon(0 72%,58% 0,100% 34%,46% 100%)}
-`;
+/** The parcel is a jeweller's box: the receipt's own paper, taped in gold. */
+const BOX = cardParcel(PARCEL, { light: "var(--paper)", dark: "var(--print)", tape: GOLD, flat: "var(--bk-primary)", deep: "#2a1600" });
 
 const PHONE = `
 @media (max-width:1023px){
