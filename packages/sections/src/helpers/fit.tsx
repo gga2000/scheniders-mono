@@ -21,6 +21,7 @@ export const FIT_CSS = `
 .fit>span>span{--fit-s:inherit;--fit-w:100cqi;--fit-r:tan(atan2(var(--fit-a),var(--fit-a) - var(--fit-w)));display:block;inline-size:var(--fit-a);font-size:clamp(1em,1em*var(--fit-r),var(--fit-max,infinity*1px) - var(--fit-s))}
 .fit [data-fit]::before{content:attr(data-fit)}
 .fit-marked>span>span{padding-top:.24em}
+.fit-lines::after,.fit-lines [data-fit]::before{white-space:pre}
 @supports not (font-size:calc(1px*tan(atan2(1px,1px)))){.fit::after{content:none}.fit>span>span{inline-size:auto;font-size:min(calc(168cqi/var(--fit-n)),var(--fit-max,99rem))}}
 `.replace(/\n/g, "");
 
@@ -40,6 +41,30 @@ export function Fit({ text, max, ghost, field, className }: FitProps) {
   return (
     <span aria-hidden={ghost} data-fit={text} className={cn("fit", className)} style={style}>
       <span>{ghost ? <span data-fit={text} /> : <span data-i18n-field={field}>{text}</span>}</span>
+    </span>
+  );
+}
+
+/** Lines of one size: the widest of them fills the box. */
+export function FitLines({ lines, max, ghost, field, className }: Omit<FitProps, "text"> & { lines: string[] }) {
+  const text = lines.join("\n");
+  const style = { "--fit-n": Math.max(3, ...lines.map((l) => l.length)), ...(max && { "--fit-max": max }) } as CSSProperties;
+  return (
+    <span aria-hidden={ghost} data-fit={text} className={cn("fit fit-lines", className)} style={style}>
+      <span>
+        {ghost ? (
+          <span data-fit={text} />
+        ) : (
+          <span data-i18n-field={field}>
+            {lines.map((line, i) => (
+              <Fragment key={i}>
+                {i > 0 && " "}
+                <span className="block">{line}</span>
+              </Fragment>
+            ))}
+          </span>
+        )}
+      </span>
     </span>
   );
 }

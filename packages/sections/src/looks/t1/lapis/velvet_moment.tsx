@@ -1,13 +1,17 @@
 // =====================================================================
-// Section — velvet_moment
+// Section — velvet_moment (the Lapis departments)
 // =====================================================================
-// One photo of a piece being worn and one line of type, edge to edge. On a
-// phone the line sits in the dark space at the top of the photo; on a
-// computer the photo runs to the far edge of the screen and sinks into the
-// page's own blue on the side where the line stands. Without a photo the line stands alone.
+// A photo of someone wearing the shop's pieces, and beside it a question and
+// the departments that answer it, in large words. Once the merchant says
+// where the person stands in the photo, a computer sets the words on the
+// other side of it; without that, and on a phone, they stand on the wall next
+// to the photo and the photo melts into it, so they read over any picture. A
+// department shows only while it has something in it. No photo: the words
+// stand alone.
 // =====================================================================
 
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
@@ -16,10 +20,16 @@ import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
-import { cn, PRESSABLE } from "../../../helpers/utils";
+import { cn } from "../../../helpers/utils";
+import { buildDrawerCategories } from "../../../site_header.drawer-data";
+import { LapisStyle } from "./skin";
+import { GoldTitle } from "./title";
 
 const schema = z.object({
   image_url: z.string().describe("image"),
+  /** Where the person stands in the photo, left to right, in percent: what a
+   *  phone keeps of a wide picture, and the side the words leave free. */
+  focus_x: z.number().int().min(0).max(100).optional(),
   title_i18n: i18nStringOptional,
   body_i18n: i18nStringOptional,
   link_label_i18n: i18nStringOptional,
@@ -28,70 +38,61 @@ const schema = z.object({
 
 type Props = z.infer<typeof schema>;
 
+const LIMIT = 6;
+
 const defaultProps: Props = {
   image_url: "",
-  title_i18n: { ar: "قطعة تبقى وياك", en: "A piece that stays with you", ku: "پارچەیەک کە لەگەڵت دەمێنێتەوە" },
-  body_i18n: {
-    ar: "اختار على راحتك، واسألنا عن أي قطعة قبل ما تطلب.",
-    en: "Take your time choosing, and ask us about any piece before you order.",
-    ku: "بە ئارامی هەڵبژێرە، و پێش داواکردن لەبارەی هەر پارچەیەک پرسیارمان لێ بکە.",
-  },
+  title_i18n: { ar: "شنو بخاطرك؟", en: "What’s on your mind?", ku: "چیت لە دڵدایە؟" },
   link_label_i18n: { ar: "كل القطع", en: "All the pieces", ku: "هەموو پارچەکان" },
   link_href: "/products",
 };
 
 function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
-  const rtl = readsRtl(locale);
   const title = resolveI18n(props.title_i18n, locale).trim();
   const body = resolveI18n(props.body_i18n, locale).trim();
   const label = resolveI18n(props.link_label_i18n, locale).trim();
   const image = props.image_url.trim();
   if (!title && !body && !image) return null;
-
-  const words = (
-    <div className={cn("relative z-[1] px-6 md:px-0", image ? "pt-12 md:ps-[max(2rem,calc((100vw-var(--look-room,72rem))/2))] md:pt-0" : "mx-auto max-w-[var(--look-room,72rem)] py-bk-xl md:px-8 xl:px-0")}>
-      {title && (
-        <h2 data-i18n-field="title_i18n" className="max-w-[9em] text-balance font-bk-display text-[2.5rem] font-medium leading-[1.25] text-bk-ink md:text-[4.75rem] md:leading-[1.2]">
-          {title}
-        </h2>
-      )}
-      {body && (
-        <p data-i18n-field="body_i18n" className="mt-3 max-w-[30ch] font-bk-body text-base leading-[1.8] text-bk-ink/85 md:mt-5 md:text-lg">
-          {body}
-        </p>
-      )}
-      {label && props.link_href && (
-        <StoreLink
-          href={props.link_href}
-          data-i18n-field="link_label_i18n"
-          className={cn("mt-3 inline-flex min-h-11 items-center font-bk-body text-base font-semibold text-bk-primary underline decoration-1 underline-offset-[7px] md:mt-6", PRESSABLE)}
-        >
-          {label}
-        </StoreLink>
-      )}
-    </div>
-  );
+  const departments = buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids).slice(0, LIMIT);
+  const beside = image !== "" && props.focus_x !== undefined;
 
   return (
-    <section data-velvet-moment className={cn("relative overflow-hidden", rtl && "[direction:rtl]")}>
-      <div className={cn(image && "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center")}>
-        {words}
-        {image && (
-          <div className="absolute inset-0 md:relative md:inset-auto md:h-[clamp(34rem,86svh,54rem)]">
-            <Image
-              src={image}
-              alt=""
-              fill
-              sizes="(max-width: 767px) 100vw, 60vw"
-              unoptimized={!isOptimizableImageHost(image)}
-              className={cn("lz-moment-photo object-cover object-bottom", rtl && "lz-moment-rtl")}
-            />
-          </div>
+    <section
+      data-velvet-moment={departments.length}
+      data-side={beside ? (Number(props.focus_x) < 50 ? "right" : "left") : undefined}
+      aria-label={title || undefined}
+      className={cn("t1l-moment font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}
+      style={beside ? ({ "--focus": `${props.focus_x}%` } as CSSProperties) : undefined}
+    >
+      <LapisStyle />
+      <div className="t1l-moment-words">
+        {title && <GoldTitle title={title} />}
+        {body && (
+          <p data-i18n-field="body_i18n" className="t1l-moment-body">
+            {body}
+          </p>
         )}
-        {/* The photo sets the section's height on a phone. */}
-        {image && <div aria-hidden="true" className="aspect-[1/1.02] md:hidden" />}
+        <ul className="font-bk-display">
+          {departments.map((d) => (
+            <li key={d.id}>
+              <StoreLink href={d.href}>{d.label}</StoreLink>
+            </li>
+          ))}
+          {label && props.link_href && (
+            <li>
+              <StoreLink href={props.link_href} data-i18n-field="link_label_i18n">
+                {label}
+              </StoreLink>
+            </li>
+          )}
+        </ul>
       </div>
+      {image && (
+        <div className="t1l-moment-photo">
+          <Image src={image} alt="" fill sizes="(max-width: 1023px) 190vw, 100vw" unoptimized={!isOptimizableImageHost(image)} />
+        </div>
+      )}
     </section>
   );
 }
@@ -99,10 +100,10 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
 const definition: SectionDefinition<Props> = {
   type: "velvet_moment",
   category: "story",
-  name: { en: "Photo and one line", ar: "صورة وسطر واحد" },
+  name: { en: "Photo with the departments", ar: "صورة وياها الأقسام" },
   description: {
-    en: "A dark photo of a piece being worn that melts into the page, with one line of words.",
-    ar: "صورة غامقة لقطعة ملبوسة تذوب بلون الصفحة، وياها سطر كلام واحد.",
+    en: "A photo of your pieces being worn, with a question beside it and your departments in large words.",
+    ar: "صورة لقطعك وهي ملبوسة، يمها سؤال وأقسامك بكلمات كبيرة.",
   },
   thumbnail: "/sections/velvet_moment.svg",
   valid_on: ["home", "about", "category"],

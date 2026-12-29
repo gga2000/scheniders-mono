@@ -334,15 +334,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["accessories"],
         pack: "general",
         shop_name: "لازورد",
-        shelves: {
-            new: goods(
-                "t1_lapis",
-                "turquoise-ring", "small-hoops", "olive-pendant", "plain-bangle", "leather-watch", "steel-watch", "pearl-drops", "lapis-signet",
-            ),
-            bestsellers: goods("t1_lapis", "turquoise-ring", "pearl-drops", "lapis-signet", "small-hoops"),
-            gifts: goods("t1_lapis", "olive-pendant", "leather-watch", "pearl-drops"),
-            essentials: goods("t1_lapis", "small-hoops", "plain-bangle", "steel-watch"),
-        },
+        shelves: exampleShelves("t1_lapis"),
     },
     t1_rail: {
         made_for_i18n: { ar: "عبايات وفساتين", en: "Abayas and dresses" },

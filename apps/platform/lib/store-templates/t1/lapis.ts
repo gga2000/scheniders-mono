@@ -1,215 +1,184 @@
 // =====================================================================
-// Store template — Lapis («لازورد»)
+// Store template: Lapis («لازورد»)
 // =====================================================================
-// For jewellery and watches. The home opens on a jeweller's velvet tray: the
-// shop's pieces each in a sunk place, and a loupe the shopper drags to see
-// any of them up close. The rest of the shop is the same cloth: photos sit
-// in sunk wells, form fields are sunk the same way, and gold is kept for
-// what is metal or can be pressed.
+// For jewellery and watches. The whole shop is one cloth, lapis blue velvet
+// under hard sun, and what lies on it is the shop's own. The home opens on a
+// gold magnifying glass the shopper moves over the pieces; a jeweller's tray
+// holds the rest, each piece in its sunk place; a gold mirror swings over
+// and shows how a piece looks worn; and the page closes on the departments.
+// On a piece's own page the same glass lies beside the photo, and its karat
+// and weight stand with the price, the way a jeweller writes them.
 //
-// Deep lapis page, pearl text, one pale gold; El Messiri headings over Noto
-// Sans Arabic (Jost for Latin); small square corners, round only for the
-// loupe and the icon buttons.
+// Gold is kept for what is metal, what is a name and what can be pressed.
+// Alyamama for titles, Noto Sans Arabic for reading.
 //
-// Honesty: the tray shows the shop's own pieces; metal, karat, weight and
-// stone show only when the merchant wrote them on the product; no reviews,
-// no certificates, no return window, no delivery time.
+// Honesty: karat, metal, weight and stone show only when the merchant wrote
+// them on the product, and the look promises no certificate, no returns and
+// no delivery time.
 // =====================================================================
 
-import type { StoreTemplate } from "../types";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
-import { trustIcon } from "../content-packs";
-import { calmOrders } from "./shared";
 import { generalPack } from "../content-packs/general";
+import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
+import type { StoreTemplate } from "../types";
+import { LAPIS_DETAILS } from "./details";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 export const LAPIS_ID = "t1_lapis";
 
-const s = makeSectionFactory(LAPIS_ID);
-
-/** The merchant's to replace: hands on blue velvet. */
+/** A ring worn before a blue wall; the merchant swaps in a photo of their own. */
 const SCENE_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_lapis/scene.webp";
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_lapis/campaign.webp";
 
-const TRUST = [
-    { ar: "الدفع عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی وەرگرتن" },
-    { ar: "توصيل لكل المحافظات", en: "Delivery to every governorate", ku: "گەیاندن بۆ هەموو پارێزگاکان" },
-    { ar: "راسلنا على واتساب", en: "Message us on WhatsApp", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
-];
+const s = makeSectionFactory(LAPIS_ID);
+const look = { look_id: LAPIS_ID };
 
-const TAGLINE = {
-    ar: "مجوهرات وساعات، تشوفها عن قرب قبل ما تطلب.",
-    en: "Jewellery and watches you can see up close before you order.",
-    ku: "خشڵ و کاتژمێر، پێش داواکردن لە نزیکەوە بیانبینە.",
-};
+/** Every link to all the products says the same. */
+const ALL = { ar: "كل القطع", en: "All the pieces", ku: "هەموو پارچەکان" };
 
-const PACK_TRUST: ContentPack["trust"] = [
-    TRUST[0],
-    TRUST[1],
-    TRUST[2],
-    { ar: "نتواصل وياك حتى نأكد الطلب", en: "We contact you to confirm the order", ku: "پەیوەندیت پێوە دەکەین بۆ دڵنیاکردنەوەی داواکاری" },
-];
-
-/** The shop's pack without what only the merchant can promise (opening the
- *  parcel first), and in a jeweller's words when it is the neutral pack. */
+/** The plain pack, in a jeweller's words when it is the neutral one: its
+ *  departments, the details of a piece, and the question every ring brings. */
 const adaptPack = (pack: ContentPack): ContentPack => ({
-    ...pack,
-    trust: PACK_TRUST,
-    trust_bottom: PACK_TRUST,
+    ...plainPack(pack),
     ...(pack.id === generalPack.id
         ? {
-              tagline_i18n: TAGLINE,
-              hero: {
-                  ...pack.hero,
-                  cta_label_i18n: { ar: "شوف القطع", en: "See the pieces", ku: "پارچەکان ببینە" },
+              ...packShelves([
+                  ["rings", "محابس", "Rings", "ئەنگوستیلە"],
+                  ["necklaces", "قلايد", "Necklaces", "ملوانکە"],
+                  ["earrings", "تراچي", "Earrings", "گوارە"],
+                  ["bangles", "أساور", "Bangles", "بازنە"],
+                  ["watches", "ساعات", "Watches", "کاتژمێر"],
+              ]),
+              attributes: LAPIS_DETAILS,
+              tagline_i18n: {
+                  ar: "مجوهرات وساعات، تشوفها عن قرب قبل ما تطلب.",
+                  en: "Jewellery and watches you can see up close before you order.",
+                  ku: "خشڵ و کاتژمێر، پێش داواکردن لە نزیکەوە بیانبینە.",
               },
+              hero: { ...pack.hero, cta_label_i18n: ALL },
               story: {
                   title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },
                   body_i18n: {
-                      ar: "محل مجوهرات وساعات عراقي. نختار القطع وحدة وحدة ونصوّرها عن قرب، حتى تعرف شنو راح يوصلك. وإذا عندك سؤال عن قياس أو حجر، راسلنا قبل ما تطلب.",
-                      en: "An Iraqi jewellery and watch shop. We choose the pieces one by one and photograph them up close, so you know what will arrive. If you have a question about a size or a stone, message us before you order.",
-                      ku: "دوکانێکی عێراقیی خشڵ و کاتژمێرین. پارچەکان یەک بە یەک هەڵدەبژێرین و لە نزیکەوە وێنەیان دەگرین، تا بزانیت چیت پێ دەگات. ئەگەر پرسیارت لەبارەی قەبارە یان بەردێک هەیە، پێش داواکردن نامەمان بۆ بنێرە.",
+                      ar: "محل مجوهرات وساعات عراقي. نختار القطع وحدة وحدة ونصوّرها عن قرب، حتى تعرف شنو راح يوصلك.\n\nإذا عندك سؤال عن قياس أو حجر، راسلنا قبل ما تطلب.",
+                      en: "An Iraqi jewellery and watch shop. We choose the pieces one by one and photograph them up close, so you know what will arrive.\n\nIf you have a question about a size or a stone, message us before you order.",
+                      ku: "دوکانێکی عێراقیی خشڵ و کاتژمێرین. پارچەکان یەک بە یەک هەڵدەبژێرین و لە نزیکەوە وێنەیان دەگرین، تا بزانیت چیت پێ دەگات.\n\nئەگەر پرسیارت لەبارەی قەبارە یان بەردێک هەیە، پێش داواکردن نامەمان بۆ بنێرە.",
                   },
               },
+              faq: [
+                  {
+                      q_i18n: { ar: "شلون أعرف قياس المحبس؟", en: "How do I know my ring size?", ku: "چۆن قەبارەی ئەنگوستیلەکەم بزانم؟" },
+                      a_i18n: {
+                          ar: "لف خيط على إصبعك، علّم وين يلتقي طرفه، وقيسه بالمسطرة بالمليمتر. اكتب الرقم بملاحظة الطلب، وإذا محتار راسلنا على واتساب.",
+                          en: "Wrap a thread around your finger, mark where it meets and measure it with a ruler in millimetres. Write the number in the order note. Not sure? Message us on WhatsApp.",
+                          ku: "داوێک لە دەوری پەنجەت بپێچە، ئەو شوێنە نیشان بکە کە سەرەکەی پێی دەگات و بە ڕاستە بە میلیمەتر بیپێوە. ژمارەکە لە تێبینی داواکارییەکەدا بنووسە. دڵنیا نیت؟ لە واتسئاپ بنووسە.",
+                      },
+                  },
+                  ...pack.faq,
+              ],
           }
         : {}),
 });
 
 const pack = adaptPack(generalPack);
 
-/** The shop's pieces in their wells. The look draws the cards; the card style
- *  only tells the content packs that the heading is this template's own, so
- *  the newest pieces are never titled "best sellers" (`applyContentPack`). */
-function pieces(overrides: Record<string, unknown> = {}) {
-    return s("product_grid", {
-        mode: "auto",
-        look_id: LAPIS_ID,
-        card_style: "editorial",
-        query: { sort: "newest", limit: 8, sold_out_last: true },
-        heading_i18n: { ar: "قطع المحل", en: "From the shop", ku: "پارچەکانی دوکان" },
-        low_stock_threshold: 2,
+/** `card_style` keeps the pack's best-seller words off these shelves; the
+ *  look draws the card. */
+const shelf = (overrides: Record<string, unknown>) =>
+    s("product_grid", { ...look, card_style: "editorial", low_stock_threshold: 3, ...overrides });
+
+/** Fifteen at a time fills five rows of three on a computer. */
+const catalogue = (overrides: Record<string, unknown> = {}) =>
+    shelf({
+        heading_i18n: undefined,
+        query: { sort: "newest", limit: 48, sold_out_last: true },
+        catalog_controls: true,
+        catalog_page_size: 15,
+        subheading_i18n: NO_WORDS,
         ...overrides,
     });
+
+/** Payment, delivery and returns, answered beside the piece. The bar has the
+ *  WhatsApp button, so the pack's fourth, asking for help, is left out. */
+const beside = pack.pdp_policies.slice(0, 3);
+
+function buildLapis(): StoreTemplate {
+    const commerce = calmOrders(commercePages(s, { lookId: LAPIS_ID, trust: PLAIN_TRUST }), look);
+    const story = storyPages(s, pack);
+    return {
+        id: LAPIS_ID,
+        version: 1,
+        name_i18n: { ar: "لازورد", en: "Lapis" },
+        description_i18n: {
+            ar: "للمجوهرات والساعات: قطعك على مخمل أزرق، وعدسة ذهبية يحرّكها الزبون حتى يشوفها عن قرب، ومراية يشوف بيها شلون تطلع من تنلبس.",
+            en: "For jewellery and watches: your pieces on blue velvet, a gold magnifying glass the shopper moves to see them up close, and a mirror that shows how they look worn.",
+        },
+        adaptPack,
+        brand_kit: {
+            colors: {
+                primary: "#ecc873",
+                secondary: "#081c63",
+                accent: "#1f53d6",
+                surface: "#0a2f9f",
+                surface_alt: "#0536b2",
+                ink: "#f3f5fd",
+                success: "#8fd6b4",
+                danger: "#ffb0a1",
+            },
+            typography: {
+                display: "Outfit",
+                body: "Outfit",
+                display_ar: "Alyamama",
+                body_ar: "Noto Sans Arabic",
+                scale: "comfortable",
+            },
+            shape: { radius: "soft", border_thickness: "none", shadow_style: "flat", rotation_intensity: "none" },
+            motion: { enabled: true, speed: "normal" },
+            voice: { formality: "casual" },
+        },
+        globals: {
+            header: s("site_header", { ...look, wordmark_style: "plain", show_search: true, show_cart: true, sticky: true }),
+            footer: s("site_footer", { ...look, tagline_i18n: pack.tagline_i18n }),
+        },
+        pages: {
+            home: [
+                s("jewel_tray"),
+                shelf({
+                    query: { sort: "newest", limit: 8, sold_out_last: true },
+                    heading_i18n: { ar: "قطع المحل", en: "From the shop", ku: "پارچەکانی دوکان" },
+                    see_all_href: "/products",
+                    see_all_label_i18n: ALL,
+                }),
+                s("jewel_mirror"),
+                s("velvet_moment", { image_url: SCENE_URL, focus_x: 20 }),
+            ],
+            category: [catalogue()],
+            product: [
+                s("piece_stage", { scene: "lapis", items: beside }),
+                // Best sellers, not pieces matched to this one, so the title
+                // promises no pairing.
+                shelf({
+                    query: { sort: "bestsellers", limit: 4, exclude_out_of_stock: true },
+                    heading_i18n: { ar: "قطع ثانية", en: "Other pieces", ku: "پارچەی تر" },
+                }),
+            ],
+            ...commerce,
+            cart: withoutStrips(commerce.cart),
+            checkout: withoutStrips(commerce.checkout),
+            search: [catalogue({ catalog_search: true })],
+            ...story,
+            about: [
+                s("brand_story", {
+                    look: "plain",
+                    title_i18n: pack.story.title_i18n,
+                    paragraphs_i18n: pack.story.body_i18n,
+                    accent_image_url: SCENE_URL,
+                    link_label_i18n: pack.hero.cta_label_i18n,
+                    link_href: "/products",
+                }),
+            ],
+        },
+    };
 }
 
-const promises = () =>
-    s("trust_strip", {
-        style: "soft",
-        wide: "row",
-        pills: TRUST.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
-    });
-
-const commerce = calmOrders(commercePages(s, { lookId: LAPIS_ID, trust: TRUST }));
-
-const lapisTemplate: StoreTemplate = {
-    id: LAPIS_ID,
-    version: 1,
-    name_i18n: { en: "Lapis", ar: "لازورد" },
-    description_i18n: {
-        en: "For jewellery and watches: your pieces on a blue velvet tray with a loupe the shopper moves to see each one up close, and calm dark pages with gold only on the buttons.",
-        ar: "للمجوهرات والساعات: قطعك على صينية مخمل زرقة وعدسة يحرّكها الزبون حتى يشوف كل قطعة عن قرب، وصفحات غامقة هادية والذهبي بس للأزرار.",
-    },
-    adaptPack,
-    brand_kit: {
-        colors: {
-            primary: "#ecc873",
-            secondary: "#0b1b4a",
-            accent: "#142c69",
-            surface: "#050d2c",
-            surface_alt: "#0f2259",
-            ink: "#eaeef9",
-            success: "#8fd6b4",
-            danger: "#ffb0a1",
-        },
-        typography: {
-            display: "Jost",
-            body: "Jost",
-            display_ar: "El Messiri",
-            body_ar: "Noto Sans Arabic",
-            scale: "comfortable",
-        },
-        shape: { radius: "soft", border_thickness: "none", shadow_style: "flat", rotation_intensity: "none" },
-        motion: { enabled: true, speed: "normal" },
-        voice: { formality: "luxe" },
-    },
-    globals: {
-        header: s("site_header", {
-            look_id: LAPIS_ID,
-            wordmark_style: "plain",
-            show_search: true,
-            show_cart: true,
-            sticky: true,
-        }),
-        footer: s("site_footer", {
-            look_id: LAPIS_ID,
-            tagline_i18n: TAGLINE,
-        }),
-    },
-    pages: {
-        home: [
-            // The bar above and the promises below already say how you pay.
-            s("jewel_tray", { note_i18n: undefined }),
-            pieces({
-                show_category_links: true,
-                see_all_href: "/products",
-                see_all_label_i18n: { ar: "كل القطع", en: "All the pieces", ku: "هەموو پارچەکان" },
-            }),
-            s("velvet_moment", { image_url: SCENE_URL }),
-            promises(),
-        ],
-        category: [
-            pieces({
-                heading_i18n: { ar: "كل القطع", en: "All the pieces", ku: "هەموو پارچەکان" },
-                query: { sort: "newest", limit: 48, sold_out_last: true },
-                catalog_controls: true,
-                catalog_page_size: 13,
-            }),
-        ],
-        product: [
-            s("pdp_gallery", {
-                layout: "carousel",
-                show_zoom: true,
-                show_thumbnails: true,
-                aspect: "square",
-                stage_tint: false,
-                look: "plain",
-            }),
-            s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-            s("pdp_variants", { layout: "axes", low_stock_threshold: 2 }),
-            s("pdp_add_to_cart", {
-                primary_label_i18n: { ar: "أضف للسلة", en: "Add to bag", ku: "بخە ناو سەبەتە" },
-                show_quantity_picker: false,
-                sticky_on_mobile: true,
-            }),
-            promises(),
-            // The product's own words, then its metal, karat, weight and
-            // stone; each only once the merchant writes it.
-            s("piece_facts"),
-            s("accordion_richtext", {
-                layout: "quiet",
-                heading_i18n: undefined,
-                column: true,
-                items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
-            }),
-            // Best sellers, not pieces matched to this one, so the title
-            // promises no pairing.
-            pieces({
-                query: { sort: "bestsellers", limit: 3, exclude_out_of_stock: true },
-                heading_i18n: { ar: "قطع ثانية", en: "Other pieces", ku: "پارچەی تر" },
-            }),
-        ],
-        ...commerce,
-        search: [
-            pieces({
-                heading_i18n: undefined,
-                query: { sort: "newest", limit: 48, sold_out_last: true },
-                catalog_controls: true,
-                catalog_search: true,
-                catalog_page_size: 13,
-            }),
-        ],
-        ...storyPages(s, pack),
-    },
-};
-
-export const lapisTemplates: StoreTemplate[] = [lapisTemplate];
+export const lapisTemplates: StoreTemplate[] = [buildLapis()];

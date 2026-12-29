@@ -32,15 +32,17 @@ import type { Product } from "../../types";
 import { productStory, type ProductStory } from "../t4/shell/product-story";
 import { BoxesStyle } from "./boxes/skin";
 import { isCutOut } from "./cutout";
+import { LapisStyle } from "./lapis/skin";
 import { OutfitStyle } from "./outfit/skin";
 import { productPhotos } from "./photos";
 import { toPiece } from "./piece";
 import { StagePanel, StagePhotos } from "./piece_stage.lazy";
 import type { PosterLines, SizeLine } from "./piece_stage.client";
 import { STAGE_CSS } from "./stage.css";
+import { stated } from "./stated";
 import { kitWord } from "./words";
 
-const SCENES = ["outfit", "boxes"] as const;
+const SCENES = ["outfit", "boxes", "lapis"] as const;
 
 interface Room {
   Style: ComponentType;
@@ -48,12 +50,20 @@ interface Room {
   poster: PosterLines;
   /** An ordinary first photo stands in the room too, as a print. */
   posed: boolean;
+  /** Details that stand beside the price, in the shop's own words. */
+  beside?: readonly string[];
+  /** The gold magnifying glass lies on the photos. */
+  glass?: boolean;
+  /** The title beside the photos is as large as its box allows: the letters
+   *  in one line of it. */
+  sign?: number;
 }
 
 /** The look whose room the piece stands in. */
 const ROOMS: Record<(typeof SCENES)[number], Room> = {
   outfit: { Style: OutfitStyle, poster: [5, 3], posed: false },
   boxes: { Style: BoxesStyle, poster: [14, 2], posed: true },
+  lapis: { Style: LapisStyle, poster: [8, 3, 16], posed: true, beside: ["karat", "metal", "weight", "stone"], glass: true, sign: 9 },
 };
 
 const schema = z.object({
@@ -107,8 +117,9 @@ function sizeLines(a: ResolvedProductAttribute | undefined, sizes: string[], loc
 }
 
 /** What the shop wrote about the piece that is not already beside the price. */
-function wordsFor(product: Product, locale: LocaleCode): ProductStory | null {
-  const attributes = product.attributes?.filter((a) => a.def.key !== SIZE_GUIDE && a.def.key !== MODEL_WEARS);
+function wordsFor(product: Product, beside: readonly string[], locale: LocaleCode): ProductStory | null {
+  const shown = [SIZE_GUIDE, MODEL_WEARS, ...beside];
+  const attributes = product.attributes?.filter((a) => !shown.includes(a.def.key));
   const story = productStory({ ...product, attributes }, locale);
   if (!story) return null;
   const said = product.short_description?.trim();
@@ -159,8 +170,8 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
   const field = (key: string) => product.attributes?.find((a) => a.def.key === key);
   const wears = field(MODEL_WEARS);
   const wearsLine = wears ? attributeValueText(wears, locale) : "";
-  const { Style, poster, posed } = ROOMS[props.scene];
-  const words = wordsFor(product, locale);
+  const { Style, poster, posed, beside = [], glass, sign } = ROOMS[props.scene];
+  const words = wordsFor(product, beside, locale);
   return (
     <section
       data-piece-stage={props.scene}
@@ -175,12 +186,14 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
       </style>
       <Style />
       <div className="t1s-side">
-        <StagePhotos product={product} photos={photos} hasWords={words !== null} poster={poster} posed={posed} locale={locale} />
+        <StagePhotos product={product} photos={photos} hasWords={words !== null} poster={poster} posed={posed} glass={glass} locale={locale} />
         {words && <StageWords title={product.description_title} words={words} locale={locale} />}
       </div>
       <StagePanel
         product={product}
         piece={toPiece(product)}
+        sign={sign}
+        made={beside.map((key) => ({ key, text: stated(product, key, locale) })).filter((d) => d.text)}
         line={product.short_description?.trim() ?? ""}
         addLabel={resolveI18n(props.add_label_i18n, locale) || kitWord("add_one", locale)}
         lowStockThreshold={props.low_stock_threshold}

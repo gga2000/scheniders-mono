@@ -1,14 +1,15 @@
 // =====================================================================
-// Section — jewel_tray
+// Section — jewel_tray (the Lapis opening)
 // =====================================================================
-// The jeweller's velvet tray: up to eight pieces, each in its own sunk
-// place, with a loupe lying on top. Dragging the loupe (or moving the mouse
-// over the tray) enlarges the photo beneath it; let go and it rests on the
-// nearest piece, whose name and price show on the line under the tray.
+// The shop's pieces lie on velvet in hard sun and a real gold magnifying
+// glass lies on the first of them. The shopper moves the glass (or taps a
+// piece): whatever is under it is seen up close, and the name, the price and
+// the button follow the piece.
 //
-// Every place is a plain link drawn on the server, so without JavaScript the
-// tray is still a set of links. The pieces are the ones the merchant picked,
-// else the shop's first pieces in stock that have a photo.
+// The pieces are the ones the merchant picked, else the shop's first ones in
+// stock. Each is a plain link drawn on the server, so the scene also works
+// before the page's code has loaded. A photo with a background lies there as
+// a round gold locket, a piece without a photo as a gold plate with its name.
 // =====================================================================
 
 import { z } from "zod";
@@ -16,107 +17,65 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
-import type { Product } from "../../../types";
-import { editorialUnitsLeft } from "../../../helpers/editorial-card";
-import { formatPriceParts } from "../../../helpers/format";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
-import { cardName } from "../../../helpers/product-name";
-import { readsRtl } from "../../../helpers/reading";
-import { cn } from "../../../helpers/utils";
-import type { TrayPiece } from "./jewel_tray.client";
+import { asPiece, type Piece } from "../piece";
 import { JewelTrayClient } from "./jewel_tray.lazy";
-import { TRAY_CSS } from "./jewel_tray.css";
-import { lapisString } from "./strings";
-import { TRAY_MAX } from "./tray-layout";
+import { mixed } from "./mixed";
+import { LapisStyle } from "./skin";
+
+/** A phone has room for four of them. */
+const MOST = 5;
 
 const schema = z.object({
   title_i18n: i18nStringOptional,
-  /** Small line by the title: what the loupe does. */
-  hint_i18n: i18nStringOptional,
-  /** The pieces on the tray, in order; empty = picked from the shop. */
-  manual_product_ids: z.array(z.string()),
-  max_pieces: z.number().int().min(1).max(TRAY_MAX),
-  show_loupe: z.boolean(),
   cta_label_i18n: i18nStringOptional,
-  /** The quiet line under the tray: how the shopper pays and receives. */
-  note_i18n: i18nStringOptional,
+  /** The pieces on the velvet, the one under the glass first; empty = the shop's first ones. */
+  manual_product_ids: z.array(z.string()),
+  max_pieces: z.number().int().min(1).max(MOST).catch(MOST),
 });
 
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  title_i18n: { ar: "شوف القطعة عن قرب", en: "Look closer", ku: "لە نزیکەوە بیبینە" },
-  hint_i18n: { ar: "حرّك العدسة فوق القطع", en: "Move the loupe over the pieces", ku: "زەڕەبینەکە بەسەر پارچەکاندا بجوڵێنە" },
-  manual_product_ids: [],
-  max_pieces: TRAY_MAX,
-  show_loupe: true,
+  title_i18n: { ar: "شوفها عن قرب", en: "Look closer", ku: "لە نزیکەوە بیبینە" },
   cta_label_i18n: { ar: "شوف القطعة", en: "See the piece", ku: "پارچەکە ببینە" },
-  note_i18n: {
-    ar: "الدفع عند الاستلام، وتوصيل لكل المحافظات",
-    en: "Cash on delivery, to every governorate",
-    ku: "پارەدان لە کاتی وەرگرتن، گەیاندن بۆ هەموو پارێزگاکان",
-  },
+  manual_product_ids: [],
+  max_pieces: MOST,
 };
 
-function trayProducts(props: Props, ctx: SectionRenderContext): Product[] {
+/** The pieces that can be bought, those with a photo first. */
+function onVelvet(props: Props, ctx: SectionRenderContext): Piece[] {
   const picked = pickedProducts(props.manual_product_ids, ctx);
-  const withPhoto = (picked.length > 0 ? picked : ctx.products).filter((p) => p.image_url);
-  const inStock = picked.length > 0 ? withPhoto : withPhoto.filter((p) => editorialUnitsLeft(p) > 0);
-  return (inStock.length > 0 ? inStock : withPhoto).slice(0, props.max_pieces);
+  const pieces = (picked.length > 0 ? picked : mixed(ctx.products, ctx)).filter((p) => !p.is_archived && !p.box_slots).map(asPiece);
+  const here = pieces.filter((p) => !p.soldOut);
+  const pool = here.length > 0 ? here : pieces;
+  return [...pool.filter((p) => p.image), ...pool.filter((p) => !p.image)].slice(0, props.max_pieces);
 }
 
 function JewelTray({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
-  const locale = ctx.runtime.locale;
-  const pieces: TrayPiece[] = trayProducts(props, ctx).map((p) => ({
-    id: p.id,
-    href: `/products/${encodeURIComponent(p.slug ?? p.id)}`,
-    name: cardName(p),
-    image: p.image_url ?? "",
-    price: formatPriceParts(p.price, locale),
-  }));
+  const pieces = onVelvet(props, ctx);
   if (pieces.length === 0) return null;
-  const title = resolveI18n(props.title_i18n, locale).trim();
-  const hint = resolveI18n(props.hint_i18n, locale).trim();
-  const note = resolveI18n(props.note_i18n, locale).trim();
-
+  const locale = ctx.runtime.locale;
   return (
-    <section data-jewel-tray={pieces.length} className="overflow-hidden px-3 pb-bk-lg pt-4 md:px-8 md:pb-bk-xl md:pt-6">
-      <style href="bk-jewel-tray" precedence="bk-sections">
-        {TRAY_CSS}
-      </style>
-      <div className={cn("lz-in mx-auto", pieces.length === 1 ? "max-w-3xl" : "lz-wide", readsRtl(locale) && "[direction:rtl]")}>
-        {(title || hint) && (
-          <div className="lz-head mb-4 flex flex-col gap-x-8 gap-y-1 px-2 md:mb-6 md:flex-row md:items-baseline md:justify-between md:px-0">
-            {title && (
-              <h1 data-i18n-field="title_i18n" className="text-balance font-bk-display text-[2.125rem] font-medium leading-[1.25] text-bk-ink md:text-[3.25rem] md:leading-[1.15]">
-                {title}
-              </h1>
-            )}
-            {hint && props.show_loupe && (
-              <p data-i18n-field="hint_i18n" className="font-bk-body text-[0.9375rem] leading-relaxed text-bk-ink-soft md:text-base">
-                {hint}
-              </p>
-            )}
-          </div>
-        )}
-        <JewelTrayClient
-          pieces={pieces}
-          loupe={props.show_loupe}
-          cta={resolveI18n(props.cta_label_i18n, locale).trim() || lapisString("see_piece", locale)}
-          note={note}
-        />
-      </div>
-    </section>
+    <>
+      <LapisStyle />
+      <JewelTrayClient
+        pieces={pieces}
+        title={resolveI18n(props.title_i18n, locale)}
+        cta={resolveI18n(props.cta_label_i18n, locale) || resolveI18n(defaultProps.cta_label_i18n, locale)}
+        locale={locale}
+      />
+    </>
   );
 }
 
 const definition: SectionDefinition<Props> = {
   type: "jewel_tray",
   category: "hero",
-  name: { en: "Tray with a loupe", ar: "صينية المجوهرات والعدسة" },
+  name: { en: "Magnifying glass", ar: "العدسة المكبّرة" },
   description: {
-    en: "Your pieces on a velvet tray, with a loupe the shopper moves to see each one up close.",
-    ar: "قطعك على صينية مخمل، وعدسة يحرّكها الزبون حتى يشوف كل قطعة عن قرب.",
+    en: "Your pieces on velvet under a gold magnifying glass the shopper moves to see each one up close.",
+    ar: "قطعك على مخمل وفوقها عدسة ذهبية يحرّكها الزبون حتى يشوف كل قطعة عن قرب.",
   },
   thumbnail: "/sections/jewel_tray.svg",
   valid_on: ["home"],

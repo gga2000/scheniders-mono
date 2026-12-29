@@ -6,6 +6,7 @@ import boxStack from "./boxes/box_stack";
 import boxLids from "./boxes/box_lids";
 import boxInside from "./boxes/box_inside";
 import jewel_tray from "./lapis/jewel_tray";
+import jewel_mirror from "./lapis/jewel_mirror";
 import velvet_moment from "./lapis/velvet_moment";
 import piece_facts from "./lapis/piece_facts";
 import clothes_rail from "./rail/clothes_rail";
@@ -25,6 +26,7 @@ export const t1Sections = lookSections(
   boxLids,
   boxInside,
   jewel_tray,
+  jewel_mirror,
   velvet_moment,
   piece_facts,
   clothes_rail,

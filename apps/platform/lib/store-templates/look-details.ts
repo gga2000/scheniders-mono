@@ -6,10 +6,12 @@
 
 import { electronicsPack } from "./content-packs/electronics";
 import type { PackAttribute } from "./content-packs/types";
+import { LAPIS_DETAILS } from "./t1/details";
 import { ENAMEL_DETAILS, LIVERY_DETAILS, NIGHTDESK_DETAILS, WORKSHOP_DETAILS } from "./t2/details";
 import { eyewear, grooming, gym, pets, watches } from "./t5/trades";
 
 export const LOOK_DETAILS: Record<string, PackAttribute[]> = {
+    t1_lapis: LAPIS_DETAILS,
     // Lines its devices up by the electronics trade's own details.
     t2_volt: electronicsPack.attributes,
     t2_nightdesk: NIGHTDESK_DETAILS,

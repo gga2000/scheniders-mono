@@ -1,7 +1,6 @@
 import type { LookPack } from "../../types";
 import { lapisGrid } from "./card";
-import { LapisFooter } from "./footer.lazy";
-import { LapisHeader } from "./header.lazy";
+import { LapisFooter, LapisHeader } from "./shop.lazy";
 
 export const lapisLook: LookPack = {
   grids: { t1_lapis: lapisGrid },

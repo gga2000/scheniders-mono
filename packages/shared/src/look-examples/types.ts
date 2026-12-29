@@ -28,6 +28,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   fits_i18n?: I18nString;
   /** The materials it works on, as a shop writes them on a product (works-on.ts). */
   works_on_i18n?: I18nString;
+  /** Other details as a shop fills them in, in the order they are read (a jeweller's karat and weight). */
+  details?: { key: string; name_i18n: I18nString; value_i18n: I18nString }[];
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

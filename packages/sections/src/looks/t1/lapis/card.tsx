@@ -1,109 +1,153 @@
 // =====================================================================
-// Lapis — product card, grid, heading and category head
+// The Lapis product card and the headings over its trays
 // =====================================================================
-// A piece in its sunk well, its name and price centred under it like the
-// label under a place in the tray, and a lot of air. Most wells are upright;
-// every few pieces one runs wide. The rhythm lives in the grid's CSS
-// (skin.ts), which also widens the last pieces so no row ends half empty.
+// The catalogue is a jeweller's tray: every piece lies in a sunk place of its
+// own, under the same sun as the opening. A cut-out lies on the cloth, any
+// other photo fills its place, and a piece saved without a photo is a gold
+// plate with its name on it. The first place of a tray is a large one: there
+// a cut-out makes room for its next photo, the piece being worn. Which place
+// is how large is the grid's own business (skin.tsx).
 // =====================================================================
 
 import Image from "next/image";
+import type { LocaleCode } from "@scheniders/shared";
+import type { SectionRenderContext } from "../../../_types";
 import { CardClip } from "../../../helpers/clip-mark";
-import { formatPieces, formatPriceParts } from "../../../helpers/format";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
+import { FitLines, posterLines } from "../../../helpers/fit";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { productAxes } from "../../../helpers/variant-axes";
 import type { LookCardProps, LookGrid } from "../../types";
-import { lapisString } from "./strings";
+import { isCutOut } from "../cutout";
+import { secondPhoto } from "../photos";
+import { toPiece } from "../piece";
+import { Money } from "../pick.client";
+import { QuickAdd } from "../pick.lazy";
+import { stated } from "../stated";
+import { kitWord } from "../words";
+import { Lying } from "./lying";
+import { LapisStyle } from "./skin";
 
-/** Places in a run of ten that the grid may draw wide on a phone. */
-const MAY_BE_WIDE = new Set([0, 1, 3, 5, 6, 8]);
+const MAX_COLOURS = 5;
+const SMALL = "(max-width: 767px) 50vw, 33vw";
+const LARGE = "(max-width: 767px) 100vw, 50vw";
 
-function LapisCard({ product, locale, index, priority, lowStockThreshold }: LookCardProps) {
+function LapisCard({ product, locale, index, priority, lowStockThreshold, sizes = index === 0 ? LARGE : SMALL }: LookCardProps) {
   const name = cardName(product);
+  const image = product.image_url;
+  const cut = isCutOut(image);
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
   const low = !soldOut && lowStockThreshold != null && left <= lowStockThreshold;
-  const price = formatPriceParts(product.price, locale);
+  const colours = productAxes(product).colour?.values.slice(0, MAX_COLOURS) ?? [];
+  const worn = secondPhoto(product);
+  // What a jeweller is asked first: the karat (or the metal, when it has none) and the weight.
+  const made = [stated(product, "karat", locale) || stated(product, "metal", locale), stated(product, "weight", locale)].filter(Boolean);
+  const piece = toPiece(product);
   return (
-    <article data-lapis-card={product.id} className="lz-card min-w-0">
-      <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} className="group block">
-        <span className="lz-well lz-card-well">
-          {product.image_url && (
-            <Image
-              src={product.image_url}
-              alt={name}
-              fill
-              priority={priority}
-              sizes={MAY_BE_WIDE.has(index % 10) ? "(max-width: 767px) 100vw, 50vw" : "(max-width: 767px) 50vw, 25vw"}
-              unoptimized={!isOptimizableImageHost(product.image_url)}
-              className={cn(
-                "object-cover transition-transform duration-1000 ease-out motion-reduce:transition-none group-hover:scale-[1.05]",
-                soldOut && "opacity-80",
-              )}
-            />
+    <article data-lapis-card={product.id} data-out={soldOut || undefined} className="t1l-well">
+      <div className="t1l-well-photo" data-cut={cut || undefined}>
+        {image ? (
+          <span className="t1l-well-piece">
+            <Image src={image} alt={name} fill priority={priority} sizes={sizes} unoptimized={!isOptimizableImageHost(image)} />
+            <CardClip product={product} locale={locale} />
+          </span>
+        ) : (
+          <Lying name={name} image="" sizes={sizes} />
+        )}
+        {image && worn && (
+          <span className="t1l-well-worn">
+            <Image src={worn} alt="" fill sizes={index === 0 ? LARGE : "(max-width: 767px) 100vw, 33vw"} unoptimized={!isOptimizableImageHost(worn)} />
+          </span>
+        )}
+      </div>
+      <div className="t1l-well-words font-bk-body">
+        <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} data-i18n-field className="t1l-well-name">
+          {name}
+        </StoreLink>
+        {made.length > 0 && (
+          <p className="t1l-well-made">
+            {made.map((m) => (
+              <bdi key={m}>{m}</bdi>
+            ))}
+          </p>
+        )}
+        {colours.length > 1 && (
+          <p data-card-colours aria-hidden="true" className="t1l-well-made">
+            {colours.map((c) => (
+              <i key={c.label} style={{ backgroundColor: c.hex }} />
+            ))}
+          </p>
+        )}
+        <p className="t1l-well-cost">
+          <Money amount={product.price} locale={locale} className="t1l-well-price" />
+          {soldOut ? (
+            <b data-stock-tag="sold_out">{kitWord("sold_out", locale)}</b>
+          ) : (
+            low && <b data-stock-tag="low">{kitWord("left", locale, { count: String(left) })}</b>
           )}
-          <CardClip product={product} locale={locale} />
-        </span>
-        <span className="mt-4 block px-1 text-center md:mt-5">
-          <span data-i18n-field className="line-clamp-2 text-balance font-bk-body text-[1.0625rem] font-medium leading-[1.65] text-bk-ink md:text-lg md:leading-[1.65]">
-            {name}
-          </span>
-          <span className="mt-0.5 block font-bk-body text-base tabular-nums text-bk-ink/85">
-            {soldOut ? (
-              lapisString("sold_out", locale)
-            ) : (
-              <>
-                <bdi>{price.amount}</bdi> <span className="text-[0.85em]">{price.currency}</span>
-              </>
-            )}
-          </span>
-          {low && <span className="mt-0.5 block font-bk-body text-[0.8125rem] text-bk-primary">{lapisString("last_left", locale, left)}</span>}
-        </span>
-      </StoreLink>
+        </p>
+        {piece && <QuickAdd piece={piece} locale={locale} className="t1l-well-plus" />}
+      </div>
     </article>
   );
 }
 
-const TITLE = "text-balance font-bk-display font-medium text-bk-ink text-[1.875rem] leading-[1.35] md:text-[2.75rem] md:leading-[1.2]";
-
-const LapisHeading: LookGrid["Heading"] = ({ heading, subheading, locale }) => (
-  <div className={cn("mb-7 flex flex-col gap-1.5 md:mb-10", readsRtl(locale) && "[direction:rtl]")}>
-    {heading && (
-      <h2 data-i18n-field="heading_i18n" className={TITLE}>
-        {heading}
-      </h2>
-    )}
-    {subheading && (
-      <p data-i18n-field="subheading_i18n" className="max-w-[46ch] font-bk-body text-[0.9375rem] leading-relaxed text-bk-ink-soft md:text-base">
-        {subheading}
-      </p>
-    )}
-  </div>
-);
-
-const LapisCategoryHead: LookGrid["CategoryHead"] = ({ ctx, count }) => {
-  const { category } = ctx;
-  if (!category) return null;
-  const locale = ctx.runtime.locale;
+function LapisHeading({ heading, subheading, locale }: { heading: string; subheading: string; locale: LocaleCode }) {
   return (
-    <div className={cn("mb-7 mt-2 md:mb-10 md:mt-6", readsRtl(locale) && "[direction:rtl]")}>
-      <h1 className={cn(TITLE, "text-[2.25rem] md:text-[3.5rem]")}>{category.name}</h1>
-      {category.description && (
-        <p className="mt-1.5 max-w-[46ch] font-bk-body text-[0.9375rem] leading-relaxed text-bk-ink-soft md:text-base">{category.description}</p>
+    <div className={cn("t1l-head", readsRtl(locale) && "[direction:rtl]")}>
+      <LapisStyle />
+      {heading && (
+        <h2 data-i18n-field="heading_i18n" className="t1l-big font-bk-display">
+          {heading}
+        </h2>
       )}
-      <p className="mt-1.5 font-bk-body text-sm tabular-nums text-bk-ink-soft">{formatPieces(count, locale)}</p>
+      {subheading && (
+        <p data-i18n-field="subheading_i18n" className="t1l-sub font-bk-body">
+          {subheading}
+        </p>
+      )}
     </div>
   );
-};
+}
+
+/** Letters in one line of a department's name. */
+const TITLE_LINE = 11;
+
+/** A department opens on the velvet, with one of its own pieces on it: the
+ *  last one with a photo, as the first is the large one right below. */
+function LapisCategoryHead({ ctx }: { ctx: SectionRenderContext }) {
+  const { category } = ctx;
+  if (!category) return null;
+  const { locale } = ctx.runtime;
+  const here = new Set(ctx.category_product_ids?.[category.id]);
+  const lying = ctx.products.filter((p) => p.image_url && here.has(p.id)).slice(1).at(-1);
+  return (
+    <div data-piece={lying ? "" : undefined} className={cn("t1l-dept", readsRtl(locale) && "[direction:rtl]")}>
+      <LapisStyle />
+      {lying?.image_url && (
+        <span className="t1l-dept-piece">
+          <Lying name="" image={lying.image_url} sizes="(max-width: 1023px) 45vw, 30vw" />
+        </span>
+      )}
+      <h1 className="font-bk-display">
+        <FitLines lines={posterLines(category.name, TITLE_LINE, 2)} />
+      </h1>
+      {category.description && <p className="t1l-sub font-bk-body">{category.description}</p>}
+    </div>
+  );
+}
 
 export const lapisGrid: LookGrid = {
   Card: LapisCard,
-  gridClassName: "lz-grid",
-  boxClassName: "mx-auto max-w-[var(--look-room,72rem)]",
+  gridClassName: "t1l-wells",
+  boxClassName: "t1l-case",
+  moreClassName: "t1l-more font-bk-display",
+  nearSizes: "(min-width: 1024px) 24vw, 33vw",
   Heading: LapisHeading,
   CategoryHead: LapisCategoryHead,
 };

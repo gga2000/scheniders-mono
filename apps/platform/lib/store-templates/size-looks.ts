@@ -7,6 +7,7 @@ export const LOOKS_THAT_DRAW_SIZES: ReadonlySet<string> = new Set(["showroom", "
 
 /** The details each look has a place for (look-details.ts), by key. */
 export const LOOK_DETAIL_KEYS: Readonly<Record<string, readonly string[]>> = {
+    t1_lapis: ["karat", "metal", "weight", "stone"],
     t2_volt: ["brand", "storage", "condition", "warranty_months", "battery_mah", "screen_in"],
     t2_nightdesk: ["cpu", "ram_gb", "storage_gb", "screen_in", "refresh_hz", "weight_g", "connection"],
     t2_enamel: ["capacity_l", "load_kg", "power_w", "noise_db", "warranty"],

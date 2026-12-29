@@ -66,23 +66,30 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
   };
 }
 
-/** The cars an example fits, or the materials it works on, as the detail a shop would have filled in. */
-function exampleAnswer(e: LookExample): Pick<Product, "attributes"> {
-  const [key, name_i18n, value] = e.fits_i18n
-    ? [CAR_FIT_KEY, { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" }, e.fits_i18n]
-    : [WORKS_ON_KEY, { ar: "يشتغل على", en: "Works on", ku: "کار دەکات لەسەر" }, e.works_on_i18n];
-  if (!value) return {};
-  const def = {
-    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${key}`,
-    key,
-    kind: "text" as const,
-    name_i18n,
-    is_filterable: false,
-    is_comparable: false,
-    display_order: 0,
-    category_ids: null,
+/** The cars an example fits, the materials it works on, or what it is made of, as the details a shop would have filled in. */
+function exampleDetails(e: LookExample): Pick<Product, "attributes"> {
+  const details = [
+    ...(e.fits_i18n ? [{ key: CAR_FIT_KEY, name_i18n: { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" }, value_i18n: e.fits_i18n }] : []),
+    ...(e.works_on_i18n ? [{ key: WORKS_ON_KEY, name_i18n: { ar: "يشتغل على", en: "Works on", ku: "کار دەکات لەسەر" }, value_i18n: e.works_on_i18n }] : []),
+    ...(e.details ?? []),
+  ];
+  if (details.length === 0) return {};
+  return {
+    attributes: details.map(({ key, name_i18n, value_i18n }, i) => ({
+      kind: "text",
+      def: {
+        id: `${EXAMPLE_PRODUCT_ID_PREFIX}${key}`,
+        key,
+        kind: "text",
+        name_i18n,
+        is_filterable: false,
+        is_comparable: false,
+        display_order: i,
+        category_ids: null,
+      },
+      value: value_i18n,
+    })),
   };
-  return { attributes: [{ kind: "text", def, value }] };
 }
 
 /** The notes field as the perfume pack gives it to a shop. */
@@ -145,7 +152,7 @@ export function exampleProduct(
     ...exampleNotes(e, locale),
     ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
     ...(e.size_cm ? { dimensions: e.size_cm } : {}),
-    ...exampleAnswer(e),
+    ...exampleDetails(e),
     feature_cards: e.features.map((f) => ({
       title: resolveI18n(f.title_i18n, locale),
       body: resolveI18n(f.body_i18n, locale),

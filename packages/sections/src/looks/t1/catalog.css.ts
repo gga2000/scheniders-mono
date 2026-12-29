@@ -14,7 +14,7 @@ const catalogue = (box: string): string => `
 ${box} [data-catalog-grid]>div:first-child{gap:.25rem;margin-bottom:.75rem}
 ${box} [data-catalog-grid]>div:first-child>.relative{order:-2;margin-bottom:.5rem}
 ${box} [data-catalog-rail]{order:-1;gap:0 1.375rem;padding-block:0;scrollbar-width:none}
-${box}:has(h1) [data-catalog-rail]:has(>:nth-child(2):last-child){display:none}
+${box}:has(h1) [data-catalog-rail]:not(:has(>:nth-child(3))){display:none}
 ${box} [data-catalog-rail]::-webkit-scrollbar{display:none}
 ${box} [data-catalog-rail] button{position:relative;align-items:baseline;min-height:3.25rem;padding:.5rem 0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--t1-tab)!important;font-family:var(--bk-font-display);font-size:1.375rem;font-weight:var(--t1-title-weight,800);line-height:1.5;transition:color .2s}
 ${box} [data-catalog-rail] button::after{content:"";position:absolute;inset:auto 0 .25rem;height:3px;background:currentColor;scale:0 1;transition:scale .35s cubic-bezier(.2,.7,.2,1)}

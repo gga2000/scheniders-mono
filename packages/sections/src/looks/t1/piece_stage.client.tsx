@@ -6,7 +6,7 @@
 // page sees the same choice.
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { boutiqueString } from "../../helpers/boutique-strings";
 import { SheetDialog } from "../../helpers/bottom-sheet";
@@ -31,7 +31,8 @@ import { whatsappOrderLink } from "../../helpers/whatsapp";
 import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
 import { isCutOut, isWideCutOut } from "./cutout";
-import { Fit, posterLines } from "../../helpers/fit";
+import { Fit, FitLines, posterLines } from "../../helpers/fit";
+import { Glass } from "./lapis/glass.lazy";
 import { Money, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
 import type { Piece } from "./piece";
 import { kitWord } from "./words";
@@ -44,16 +45,17 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const PHONE_LINE = 9;
 const PHONE_LINE_FREE = 5;
 
-/** How a look sets the name on a computer: letters in one line, and lines. */
-export type PosterLines = readonly [letters: number, most: number];
+/** How a look sets the name on a computer: letters in one line, and lines.
+ *  Then the letters in one of the phone's lines, where they are not the usual. */
+export type PosterLines = readonly [letters: number, most: number, onPhone?: number];
 
 /** Arabic letters that end a word far below its line. */
 const HANGS = /[جحخچعغىيیېێ]$/;
 
 /** The product's name as the picture's own type. The page's title is in the
  *  panel, so this one is only drawn. */
-function NamePoster({ name, wide: [letters, most], free }: { name: string; wide: PosterLines; free?: boolean }) {
-  const lines = posterLines(name, free ? PHONE_LINE_FREE : PHONE_LINE, 2);
+function NamePoster({ name, wide: [letters, most, onPhone = PHONE_LINE], free }: { name: string; wide: PosterLines; free?: boolean }) {
+  const lines = posterLines(name, free ? PHONE_LINE_FREE : onPhone, 2);
   const stack = posterLines(name, letters, most);
   const hangs = stack[stack.length - 1]?.split(" ").some((word) => HANGS.test(word));
   return (
@@ -72,12 +74,72 @@ function NamePoster({ name, wide: [letters, most], free }: { name: string; wide:
   );
 }
 
+/** One photo in the look's room. The page's own opens large on a tap; without
+ *  `onOpen` it is only drawn, as the magnifying glass shows it. */
+function StageCell({
+  src,
+  at,
+  name,
+  poster,
+  posed,
+  alt = "",
+  sizes,
+  onOpen,
+  children,
+}: {
+  src: string;
+  /** Its place in the row. */
+  at: number;
+  name: string;
+  poster: PosterLines;
+  posed: boolean;
+  alt?: string;
+  sizes: string;
+  onOpen?: (e: MouseEvent<HTMLButtonElement>) => void;
+  children?: ReactNode;
+}) {
+  const cut = isCutOut(src);
+  const print = posed && at === 0 && !cut;
+  const wideCut = isWideCutOut(src);
+  const photo = (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      loading={at === 0 ? "eager" : "lazy"}
+      fetchPriority={at === 0 ? "high" : undefined}
+      draggable={false}
+      sizes={sizes}
+      unoptimized={!isOptimizableImageHost(src)}
+      className={cut ? "object-contain" : "object-cover"}
+    />
+  );
+  return (
+    <div data-at={at} data-cut={cut || undefined} data-wide={wideCut || undefined} data-print={print || undefined} className="t1s-cell">
+      {(cut || print) && <NamePoster name={name} wide={poster} free={wideCut} />}
+      {onOpen ? (
+        <button type="button" onClick={onOpen} className="t1s-photo">
+          {photo}
+        </button>
+      ) : (
+        <span className="t1s-photo">{photo}</span>
+      )}
+      {children}
+    </div>
+  );
+}
+
+const sizesOf = (src: string) => (isCutOut(src) ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 36vw, 100vw");
+/** The same photo as large as the glass draws it. */
+const CLOSE_SIZES = "(min-width: 1024px) 110vw, 220vw";
+
 export function StagePhotos({
   product,
   photos,
   hasWords,
   poster,
   posed,
+  glass,
   locale,
 }: {
   product: Product;
@@ -88,6 +150,8 @@ export function StagePhotos({
   /** The look poses an ordinary first photo too: it stands in the room as a
    *  print, with the name in large type, like a cut-out piece. */
   posed: boolean;
+  /** The magnifying glass lies on the photos. */
+  glass?: boolean;
   locale: LocaleCode;
 }) {
   const { id, name } = product;
@@ -159,30 +223,21 @@ export function StagePhotos({
   return (
     <div data-odd={tiles % 2 === 1 || undefined} data-led={lead !== null || undefined} className="t1s-photos">
       <div ref={track} className="t1s-track">
-        {list.map((src, i) => {
-          const cut = isCutOut(src);
-          const print = posed && i === 0 && !cut;
-          const wideCut = isWideCutOut(src);
-          return (
-            <div key={src} data-at={i} data-cut={cut || undefined} data-wide={wideCut || undefined} data-print={print || undefined} className="t1s-cell">
-              {(cut || print) && <NamePoster name={name} wide={poster} free={wideCut} />}
-              <button type="button" onClick={enlarge(src)} className="t1s-photo">
-                <Image
-                  src={src}
-                  alt={i === 0 ? name : `${name}, ${kitWord("photo", locale, { n: String(i + 1) })}`}
-                  fill
-                  loading={i === 0 ? "eager" : "lazy"}
-                  fetchPriority={i === 0 ? "high" : undefined}
-                  draggable={false}
-                  sizes={cut ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 36vw, 100vw"}
-                  unoptimized={!isOptimizableImageHost(src)}
-                  className={cut ? "object-contain" : "object-cover"}
-                />
-              </button>
-              {src === photos[0] && isBuyable(product) && <ClipStage product={product} locale={locale} />}
-            </div>
-          );
-        })}
+        {list.map((src, i) => (
+          <StageCell
+            key={src}
+            src={src}
+            at={i}
+            name={name}
+            poster={poster}
+            posed={posed}
+            alt={i === 0 ? name : `${name}, ${kitWord("photo", locale, { n: String(i + 1) })}`}
+            sizes={sizesOf(src)}
+            onOpen={enlarge(src)}
+          >
+            {src === photos[0] && isBuyable(product) && <ClipStage product={product} locale={locale} />}
+          </StageCell>
+        ))}
         {named && (
           <div className="t1s-title">
             <NamePoster name={name} wide={poster} />
@@ -197,6 +252,17 @@ export function StagePhotos({
             </button>
           ))}
         </div>
+      )}
+      {glass && (
+        <Glass label={kitWord("glass", locale)} ltr={!rtl} track={track}>
+          {(close) => (
+            <div className="t1s-track">
+              {list.map((src, i) => (
+                <StageCell key={src} src={src} at={i} name={name} poster={poster} posed={posed} sizes={close ? CLOSE_SIZES : sizesOf(src)} />
+              ))}
+            </div>
+          )}
+        </Glass>
       )}
       <ZoomDialog
         src={zoom?.src ?? list[0]}
@@ -252,6 +318,8 @@ function AskSheet({ piece, made, locale, onClose }: { piece: Piece; made: Choice
 export function StagePanel({
   product,
   piece,
+  sign,
+  made,
   line,
   addLabel,
   lowStockThreshold,
@@ -265,6 +333,11 @@ export function StagePanel({
   product: Product;
   /** The same product as the sheet adds it; null when it cannot be added. */
   piece: Piece | null;
+  /** Letters in one line of a title as large as its box; without it the title
+   *  is set in one size. */
+  sign?: number;
+  /** What it is made of, beside the price. */
+  made: { key: string; text: string }[];
   line: string;
   addLabel: string;
   lowStockThreshold: number;
@@ -346,8 +419,9 @@ export function StagePanel({
       <div className="t1s-panel-in">
         <div className="t1s-say">
           <div className="t1s-top">
-            <h1 data-i18n-field className="t1s-name font-bk-display">
-              {product.name}
+            <h1 className="t1s-name font-bk-display">
+              <span data-i18n-field>{product.name}</span>
+              {sign && <FitLines lines={posterLines(product.name, sign, 3)} ghost className="t1s-sign" />}
             </h1>
             <p className="t1s-price">
               <Money amount={unitPrice} locale={locale} />
@@ -360,6 +434,15 @@ export function StagePanel({
                 </>
               )}
             </p>
+            {made.length > 0 && (
+              <p className="t1s-made">
+                {made.map((d) => (
+                  <bdi key={d.key} data-detail={d.key}>
+                    {d.text}
+                  </bdi>
+                ))}
+              </p>
+            )}
           </div>
           {line && (
             <p data-i18n-field className="t1s-line">

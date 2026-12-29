@@ -19,6 +19,7 @@ const WORDS = {
   save: { ar: "توفّر {amount}", en: "Save {amount}", ku: "{amount} پاشەکەوت دەکەیت" },
   size_guide: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
   photo: { ar: "الصورة {n}", en: "Photo {n}", ku: "وێنەی {n}" },
+  glass: { ar: "العدسة المكبّرة", en: "Magnifying glass", ku: "زووم شووشە" },
   about: { ar: "عن القطعة", en: "About the piece", ku: "دەربارەی پارچەکە" },
   whatsapp: { ar: "اطلبها بالواتساب", en: "Order it on WhatsApp", ku: "لە واتسئاپ داوای بکە" },
   message_us: { ar: "راسلنا واتساب", en: "Message us on WhatsApp", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
