@@ -16,6 +16,7 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { BEAM, brass, CAST, CORNER, CUT_OUT, cast, ROD, rod, SHADE, shade, TILE, WALL } from "./brass";
+import { ENDING } from "./ending.css";
 import { PASSAGE } from "./passage.css";
 import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
@@ -122,8 +123,8 @@ const CHROME = `
 .t1-head .t1-menu-photo ${CUT_OUT}{left:-15%!important;right:-15%!important;width:130%!important;max-width:none}
 @media (hover:hover){.t1-head .t1-menu-rooms a:hover ${CUT_OUT}{scale:1;rotate:3.5deg}}
 @media (min-width:1024px){.t1-head .t1-menu-photo:has(${CUT_OUT}){--rod:.5rem;--fall:.75rem;--hang:1.25rem}.t1-head .t1-menu-photo ${CUT_OUT}{padding-bottom:1.75rem}}
-.t1-foot{--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary)}
 ${shopCss(OPEN)}
+${ENDING}
 ${OPEN} .t1r-open{--top:0px;--lay:3.5rem}
 ${OPEN} .t1r-wall:has(.t1r-dept){padding-top:4.75rem}
 @media (min-width:1024px){${OPEN} .t1r-open{--lay:4.5rem}${OPEN} .t1r-wall:has(.t1r-dept){padding-top:6rem}}

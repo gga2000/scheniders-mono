@@ -89,6 +89,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-scale-leading": "1.55",
         "--bk-scheme": "light",
         "--bk-secondary": "#7cf0bd",
+        "--bk-secondary-display": "#1a1a1a",
         "--bk-secondary-on-ink": "#7cf0bd",
         "--bk-secondary-on-primary": "#1a1a1a",
         "--bk-shadow-button": "2px 2px 0px 0px var(--bk-ink)",
@@ -610,12 +611,14 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(green["--bk-primary-display"]).toBe("#1f4d3a");
   });
 
-  it("writes a headline in the accent, else the main colour, else the ink: whichever reads on both grounds", () => {
+  it("writes a headline in the accent or the second colour, else the main colour, else the ink: whichever reads on both grounds", () => {
     const pinks = { surface: "#f0c4c6", surface_alt: "#f7dcdc", ink: "#6d0f2c", primary: "#6d0f2c" };
     expect(withColors({ ...pinks, accent: "#d92b14" })["--bk-accent-display"]).toBe("#d92b14");
     const white = { surface: "#fafaf9", surface_alt: "#ffffff", ink: "#1a1a1a" };
     expect(withColors({ ...white, primary: "#047857", accent: "#fbbf24" })["--bk-accent-display"]).toBe("#047857");
     expect(withColors({ ...white, primary: "#ffd60a", accent: "#ff9f0a" })["--bk-accent-display"]).toBe("#1a1a1a");
+    expect(withColors({ ...white, primary: "#1a210a", secondary: "#2c5a1d" })["--bk-secondary-display"]).toBe("#2c5a1d");
+    expect(withColors({ ...white, primary: "#047857", secondary: "#a7f3d0" })["--bk-secondary-display"]).toBe("#047857");
   });
 
   it("on a bar filled with ink, words take the main colour only when it reads there", () => {
