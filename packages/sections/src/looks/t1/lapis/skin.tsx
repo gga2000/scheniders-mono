@@ -127,6 +127,7 @@ a.t1l-piece:hover .t1l-lies{transform:translate(-1%,-2.5%) scale(1.03)}
 .t1l-lens{animation:t1l-in 1.5s cubic-bezier(.25,.8,.25,1) .1s backwards}
 .t1l-copy{animation:t1l-in-copy 1.5s cubic-bezier(.25,.8,.25,1) .1s backwards}
 .t1l-who{animation:t1l-who .3s cubic-bezier(.2,.8,.3,1)}
+.t1l-copy .t1l-lies:not([data-cut]) img{transition:transform .8s cubic-bezier(.3,.7,.2,1)}
 }
 @keyframes t1l-in{from{transform:translate(calc(var(--lx) + var(--in) * 80cqw),calc(var(--ay) + 40cqh))}}
 @keyframes t1l-in-copy{from{transform:scale(var(--z)) translate(calc(var(--lx) * -1 - var(--in) * 80cqw),calc(var(--ay) * -1 - 40cqh))}}
@@ -271,6 +272,21 @@ ${NEAR}>a:hover img${CUT_OUT}{transform:translate(-1%,-2.5%) scale(1.03)}
 }
 `;
 
+/** Gold is priced in the millions, and beside a button in a narrow well such
+ *  a price is too small to read. Where the well tells what its piece is made
+ *  of, the button stands next to that, and the price has a line of its own,
+ *  `room` wide. */
+const priceLine = (well: string, room: string) => {
+  const words = `${well}>.t1l-well-words:has(>.t1l-well-made)`;
+  return `
+${words}{grid-template-rows:auto}
+${words} .t1l-well-made{grid-column:1}
+${words} .t1l-well-plus{grid-row:2;align-self:center}
+${words} .t1l-well-cost{grid-area:auto/1/auto/-1}
+${words} .t1l-well-price{font-size:min(1.25rem,(${room}) / (var(--chars) * .58 + 1.5))}
+`;
+};
+const NARROW = ".t1l-well:not(:first-child):not(:nth-child(even):not(:has(~.t1l-well)))";
 const CASE = `
 section:has(>.t1l-case){padding-inline:0;padding-bottom:0}
 section:has(>.t1l-case .t1l-dept){padding-top:0}
@@ -305,7 +321,7 @@ ${DARK} [data-cut]>.t1l-well-worn img{${melt("linear-gradient(to top,transparent
 .t1l-well-cost{grid-row:3;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .625rem;min-width:0;min-height:2.5rem;align-content:center}
 .t1l-well-cost b{color:var(--bk-danger);font-size:.8125rem;font-weight:700;line-height:1.5}
 [data-out] .t1l-well-cost b{color:inherit}
-.t1l-well-price{color:var(--bk-primary-display,var(--bk-primary));font-size:min(1.25rem,(50vw - 6.25rem) / (var(--chars) * .58 + 1.25));font-weight:700;line-height:1.6}
+.t1l-well-price{color:var(--bk-primary-display,var(--bk-primary));font-size:min(1.25rem,(50vw - 6.25rem) / (var(--chars) * .58 + 1.5));font-weight:700;line-height:1.6}
 .t1l-well-plus{position:relative;grid-row:3;grid-column:2;align-self:end;width:2.5rem;height:2.5rem}
 .t1l-well-plus::before{content:"";position:absolute;inset:-.25rem}
 .t1l-more{width:calc(100% - var(--rib) * 2);min-height:4.75rem!important;margin-inline:var(--rib);justify-content:space-between;padding-inline:1.25rem;border-radius:min(var(--bk-radius-input,0px),.625rem);background:var(--bk-primary);color:var(--bk-on-primary);font-size:1.5rem;font-weight:800;transition:background-color .15s}
@@ -328,6 +344,7 @@ ${DARK} [data-cut]>.t1l-well-worn img{${melt("linear-gradient(to top,transparent
 .t1l-well:is(:first-child,:nth-child(even):not(:has(~.t1l-well))) .t1l-well-price{font-size:1.5rem}
 .t1l-well:first-child:is(:first-child) .t1l-well-photo{aspect-ratio:1/.98}
 }
+@media (max-width:479px){${priceLine(NARROW, "50vw - 3rem")}}
 @media (min-width:768px){
 .t1l-case{--rib:clamp(.75rem,1.05vw,1.5rem);--deep:clamp(.5rem,.95vw,1.375rem)}
 .t1l-case [data-catalog-grid]>:not(.t1l-wells){padding-inline:2rem}
@@ -336,7 +353,7 @@ ${DARK} [data-cut]>.t1l-well-worn img{${melt("linear-gradient(to top,transparent
 .t1l-wells{grid-template-columns:repeat(12,minmax(0,1fr))}
 .t1l-well{grid-column:span 4}
 .t1l-well-photo{aspect-ratio:1/.84;font-size:.75rem}
-.t1l-well-price{font-size:min(1.125rem,(25vw - 6rem) / (var(--chars) * .58 + 1.25))}
+.t1l-well-price{font-size:min(1.125rem,(25vw - 6rem) / (var(--chars) * .58 + 1.5))}
 ${GRID}>:first-child{grid-area:span 2/span 6}
 ${GRID}>:first-child .t1l-well-photo{flex:1 1 0;min-height:0;aspect-ratio:auto}
 ${GRID}>:first-child [data-cut]:has(>.t1l-well-worn)>.t1l-well-piece{display:none}
@@ -352,6 +369,9 @@ ${THREES}>:nth-child(n+4):nth-child(-n+5){grid-column:span 4}
 ${ONE}{grid-area:auto/1/auto/-1}
 ${ONE} .t1l-well-photo{aspect-ratio:1/.8}
 ${GRID}:has(>:nth-child(2):last-child)>:nth-child(n){grid-area:auto/span 6}
+@media (max-width:1023px){
+:is(${LONG}) .t1l-well-price{font-size:min(1.125rem,(21.5vw - 5rem) / (var(--chars) * .58 + 1.5))}
+${priceLine(`:is(${LONG})`, "21.5vw - 2rem")}}
 .t1l-more{min-height:7rem!important;padding-inline:2.25rem;font-size:2.5rem}
 .t1l-more .material-symbols-outlined{font-size:2.75rem}
 .t1l-dept{min-height:calc(var(--lay,0px) + clamp(16rem,24vw,30rem));margin-bottom:1.5rem;padding:calc(var(--lay,0px) + 1rem) 2rem 2rem}

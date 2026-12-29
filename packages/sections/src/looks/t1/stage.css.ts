@@ -91,7 +91,7 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-facts dt{font-size:.875rem;font-weight:500;line-height:1.6}
 .t1s-facts dd{unicode-bidi:isolate;font-size:1.1875rem;font-weight:700;line-height:1.5}
 .t1s-facts [data-note] dt{font-size:1.1875rem;font-weight:700;line-height:1.5}
-.t1s-facts [data-note] dd{font-size:.9375rem;font-weight:400;line-height:1.7}
+.t1s-facts [data-note] dd{unicode-bidi:plaintext;font-size:.9375rem;font-weight:400;line-height:1.7}
 .t1s-answer{padding:.25rem 1.125rem 2.25rem;font-size:1.125rem;line-height:1.85;white-space:pre-line}
 .t1s-sizes{padding:0 1.125rem 1.5rem}
 .t1s-sizes li{display:flex;align-items:baseline;gap:1rem;padding-block:.625rem}

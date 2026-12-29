@@ -1,17 +1,20 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
+import { isCutOut } from "../cutout";
 import { Money } from "../pick.client";
 import type { Piece } from "../piece";
+import { openOnPiece } from "./finest";
 import { Lying } from "./lying";
 import { GoldTitle } from "./title";
 import { useLens, ZOOM } from "./use-lens";
 
-const SIZES = "(min-width: 1024px) 40vw, 75vw";
+/** The glass brings a shop's own photo closer than our cut-outs. */
+const sizesOf = (image: string) => (isCutOut(image) ? "(min-width: 1024px) 40vw, 75vw" : "(min-width: 1024px) 50vw, 100vw");
 
 export function JewelTrayClient({ pieces, title, cta, locale }: { pieces: Piece[]; title: string; cta: string; locale: LocaleCode }) {
   const scene = useRef<HTMLDivElement>(null);
@@ -21,6 +24,15 @@ export function JewelTrayClient({ pieces, title, cta, locale }: { pieces: Piece[
   const [on, setOn] = useState(0);
   const moveTo = useLens({ scene, room, lens, copy }, setOn);
   const piece = pieces[on] ?? pieces[0];
+
+  useEffect(() => {
+    const stop = new AbortController();
+    for (const photo of copy.current?.querySelectorAll<HTMLImageElement>(".t1l-lies:not([data-cut]) img") ?? []) {
+      if (photo.complete) openOnPiece(photo);
+      else photo.addEventListener("load", () => openOnPiece(photo), { once: true, signal: stop.signal });
+    }
+    return () => stop.abort();
+  }, [pieces]);
 
   // A piece beside the glass is first looked at; under the glass it opens.
   const look = (i: number) => (e: MouseEvent) => {
@@ -51,7 +63,7 @@ export function JewelTrayClient({ pieces, title, cta, locale }: { pieces: Piece[
             onFocus={(e) => e.currentTarget.matches(":focus-visible") && moveTo(i)}
             className="t1l-piece"
           >
-            <Lying name={p.name} image={p.image} sizes={SIZES} first={i === 0} />
+            <Lying name={p.name} image={p.image} sizes={sizesOf(p.image)} first={i === 0} />
           </StoreLink>
         ))}
         <i ref={room} aria-hidden="true" className="t1l-room" />
@@ -63,7 +75,7 @@ export function JewelTrayClient({ pieces, title, cta, locale }: { pieces: Piece[
                 {title && <GoldTitle as="span" title={title} ghost className="t1l-title" />}
                 {pieces.map((p, i) => (
                   <span key={p.id} data-place={i} className="t1l-piece">
-                    <Lying name={p.name} image={p.image} sizes={SIZES} first={i === 0} />
+                    <Lying name={p.name} image={p.image} sizes={sizesOf(p.image)} first={i === 0} />
                   </span>
                 ))}
               </div>
