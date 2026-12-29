@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PLATFORM_URL, anonymous, db, rows, storeUrl } from "../src/backend";
 import { googleAccount, googleSaysItIs } from "../src/google";
-import { PASSWORD, balanceOf, openShop, personFor, signUp, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
+import { PASSWORD, addProduct, balanceOf, changeStore, openShop, personFor, signUp, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
 import { expect, test, type } from "../src/test";
 
 const DAY = 86_400_000;
@@ -184,4 +184,26 @@ test("until the e-mail is confirmed the shop is open, and staff and the password
     expect(pressed.url()).toContain("/login?link=confirmed");
     expect((await invite()).status).toBe(200);
     expect((await setPassword()).status).toBe(200);
+});
+
+test("the phone waits while the shop is set up on a computer, then opens the app", async ({ people }) => {
+    const shop = await openShop();
+    // As right after sign-up: nothing of the guide is done yet.
+    await rows(db.from("merchant_guide_progress").delete().eq("tenant_id", shop.id).select("tenant_id"));
+    const page = await people.merchantOnPhone(shop.owner);
+    await page.goto("/products/photos");
+    await expect(page.getByTestId("phone-setup-screen")).toBeVisible();
+
+    // The computer finishes the basics: a product with a photo, a name and a logo, the store published.
+    const image = `${PLATFORM_URL}/icon.png`;
+    const product = await addProduct(shop);
+    await rows(db.from("products").update({ image_url: image }).eq("id", product.id).select("id"));
+    await changeStore(shop, (saved) => ({
+        ...saved,
+        template: { ...(saved.template as object), source: "editor" },
+        brand_kit: { ...(saved.brand_kit as object), identity: { name: shop.name, logo_url: image } },
+    }));
+
+    await page.getByRole("button", { name: "افتح التطبيق" }).click();
+    await expect(page.getByRole("button", { name: "المتجر كله سوا" })).toBeVisible();
 });
