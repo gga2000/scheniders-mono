@@ -12,9 +12,15 @@ const partOf = <T,>(load: Load<T>) => (downloaded.get(load) as T | undefined) ??
  * Code a page needs only once it is used, or null until it is here.
  * It downloads the first time `when` is true and stays after. A failed
  * download tries again by itself when the connection or the tab comes back.
+ * Asked for another part (a different `load`), it lets go of the one it had.
+ * So `load` must be the same function on every render.
  */
 export function useLazyPart<T>(load: Load<T>, when: boolean, onFail: (error: unknown) => void): { part: T | null; failed: boolean; retry: () => void } {
-    const [part, setPart] = useState<T | null>(() => (when ? partOf(load) : null));
+    const [held, setHeld] = useState<{ load: Load<T>; part: T } | null>(() => {
+        const ready = when ? partOf(load) : null;
+        return ready && { load, part: ready };
+    });
+    const part = held?.load === load ? held.part : null;
     const [attempt, setAttempt] = useState(0);
     const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
     const tellFailure = useEffectEvent(onFail);
@@ -26,7 +32,7 @@ export function useLazyPart<T>(load: Load<T>, when: boolean, onFail: (error: unk
         load().then(
             (loaded) => {
                 downloaded.set(load, loaded);
-                if (live) setPart(() => loaded);
+                if (live) setHeld({ load, part: loaded });
             },
             (error: unknown) => {
                 if (!live) return;
