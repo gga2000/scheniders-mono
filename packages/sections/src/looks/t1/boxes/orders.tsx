@@ -4,7 +4,7 @@
 // tall box beside them, as on the product page.
 
 import { ORDERS_CSS } from "../orders.css";
-import { box, card, FRAME, PAPER, wall } from "./cardboard";
+import { box, card, FRAME, PAPER, ROOM_NARROW, ROOM_WIDE, wall } from "./cardboard";
 import { BoxesStyle } from "./skin";
 
 const ROOT = "[data-store-root]";
@@ -48,13 +48,6 @@ ${ROOT} [data-dressed] h1{font-weight:800}
 ${ROOT} [data-dressed]:not([data-dressed=empty]) ${CUT}{object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 3%)}
 `;
 
-/** The room behind a whole page: its light comes in under the header, and it
- *  ends in the page's own colour. */
-const ROOM_NARROW =
-  "linear-gradient(var(--bk-surface),transparent 7rem,transparent 72vw,var(--bk-surface) 120vw),url(/looks/t1/boxes-room-m.webp) 50% 0/100% auto no-repeat,var(--bk-surface);background-blend-mode:normal,hard-light";
-const ROOM_WIDE =
-  "background:linear-gradient(var(--bk-surface),transparent 8rem,transparent calc(var(--h) * .8),var(--bk-surface) var(--h)),url(/looks/t1/boxes-room-d.webp) 50% 0/100% var(--h) no-repeat,var(--bk-surface);background-blend-mode:normal,hard-light";
-
 /** The pieces that stand on a box of their own: the photo over the lid, the
  *  words and the quantity on the label. */
 const standsOn = (li: string) => `
@@ -75,7 +68,7 @@ ${li}>div:nth-child(2){grid-area:3/1;margin:calc(var(--in) * -1) calc(var(--prou
 const PILE = `
 @media (max-width:1023px){
 :is(${page("cart")},${page("form")}){--o-panel:transparent}
-:is(${page("cart")},${page("form")},${page("empty")})>main{background:${ROOM_NARROW}}
+:is(${page("cart")},${page("form")},${page("empty")})>main{${ROOM_NARROW}}
 :is(${page("cart")},${page("empty")})>main{display:block}
 ${on("empty")}{background:none}
 }
@@ -173,17 +166,14 @@ ${LISTS}:has(>:nth-child(5))>:is(:first-child:nth-last-child(3n+2),:first-child:
 const FORM_BOX = `
 @media (max-width:1023px){
 ${on("form", "order")}{--pad:calc(var(--edge) + .75rem);--out:.75rem}
-${on("order")}>div{align-items:flex-end;gap:.75rem;min-height:0;padding:.5rem var(--gap) 0}
-${on("order")}>div>div.divide-dashed{align-items:flex-end;gap:.75rem;min-width:0}
-${on("order")} ul{flex:1;min-width:0;overflow:visible;z-index:1;margin-bottom:${OVER_LID}}
-${on("order")} li{flex:1 1 0;min-width:0;max-width:11rem}
+${on("order")}>div{padding:.5rem var(--gap) 0}
+${on("order")}>div>div.divide-dashed{align-items:flex-end}
+${on("order")} ul{overflow:visible;z-index:1;margin-bottom:${OVER_LID}}
+${on("order")} li{max-width:11rem}
 ${on("order")} li+li{margin-inline-start:-1rem}
-${on("order")} li>div:first-child>div:nth-last-child(3){width:100%;height:6rem;background:none;overflow:visible}
+${on("order")} li>div:first-child>div:nth-last-child(3){height:6rem;min-height:0;background:none;overflow:visible}
 ${on("order")} li>div:first-child>div:nth-last-child(3) ${PRINT}{inset:auto 0 calc(var(--lid) * .28)!important;width:min(100%,5.75rem)!important;height:auto!important;aspect-ratio:1;${FRAMED}}
-${on("order")}>div>div.divide-dashed>div{flex:none;min-width:0;padding-bottom:.625rem}
-${on("order")} .divide-dashed .justify-between{flex-direction:column;align-items:flex-start;gap:0;padding:0}
-${on("order")} .divide-dashed .justify-between>span{font-size:.875rem;line-height:1.5}
-${on("order")} .divide-dashed .justify-between>span:last-child{font-size:1.0625rem}
+${on("order")}>div>div.divide-dashed>div{align-self:auto;padding-block:0 .625rem}
 ${on("form")}{position:relative;isolation:isolate;--face:var(--bk-primary);padding-top:calc(var(--lid) + var(--in))}
 ${on("form")}::before{${BEHIND};inset:0 var(--gap);${box()}}
 ${on("form")}::after{${BEHIND};inset:calc(var(--lid) + var(--in)) var(--edge) calc(var(--bar) + var(--in));${PAPER}}

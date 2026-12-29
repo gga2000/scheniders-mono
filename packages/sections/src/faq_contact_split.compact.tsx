@@ -48,6 +48,7 @@ export function FaqContactCompact({
   locale,
   chapter = false,
   column,
+  contactFirst = false,
 }: {
   title: string;
   /** Drawn only under a page-leading title. */
@@ -63,12 +64,15 @@ export function FaqContactCompact({
   /** The centred column's class on a wide screen (helpers/buy-column);
    *  absent = the page's full width. */
   column?: string;
+  /** The page a shopper opens to reach the shop. The order of the parts stays;
+   *  a look may draw the contact row above the questions there. */
+  contactFirst?: boolean;
 }) {
   const rtl = readsRtl(locale);
   const textSide = rtl ? "text-right" : "text-left";
   const leadsPage = Heading === "h1";
   return (
-    <Section density="dense" className={column}>
+    <Section density="dense" className={column} data-contact-first={contactFirst || undefined}>
       {title && leadsPage && (
         <ChapterHeading
           as="h1"
@@ -148,6 +152,9 @@ export function FaqContactCompact({
           {contact.title && (
             <p
               data-i18n-field="contact.title_i18n"
+              // The page's own title opens with these words: a look that draws
+              // the row right under it may leave them out.
+              data-said={(contactFirst && title.startsWith(contact.title)) || undefined}
               className="font-bk-body text-sm font-bold leading-snug text-bk-ink text-balance"
             >
               {contact.title}

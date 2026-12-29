@@ -354,6 +354,7 @@ export const fashionPack: ContentPack = {
             name_i18n: {
                 ar: "الخامة",
                 en: "Material",
+                ku: "کەرەستە",
             },
             kind: "enum",
             display_order: 1,
@@ -363,6 +364,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "قطن",
                         en: "Cotton",
+                        ku: "لۆکە",
                     },
                 },
                 {
@@ -370,6 +372,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "كتان",
                         en: "Linen",
+                        ku: "کەتان",
                     },
                 },
                 {
@@ -377,6 +380,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "صوف",
                         en: "Wool",
+                        ku: "خوری",
                     },
                 },
                 {
@@ -384,6 +388,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "بوليستر",
                         en: "Polyester",
+                        ku: "پۆلیستەر",
                     },
                 },
                 {
@@ -391,6 +396,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "جينز",
                         en: "Denim",
+                        ku: "جینز",
                     },
                 },
             ],
@@ -400,6 +406,7 @@ export const fashionPack: ContentPack = {
             name_i18n: {
                 ar: "القصّة",
                 en: "Fit",
+                ku: "بڕین",
             },
             kind: "enum",
             display_order: 2,
@@ -409,6 +416,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "ضيقة",
                         en: "Slim",
+                        ku: "تەسک",
                     },
                 },
                 {
@@ -416,6 +424,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "عادية",
                         en: "Regular",
+                        ku: "ئاسایی",
                     },
                 },
                 {
@@ -423,6 +432,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "واسعة",
                         en: "Oversized",
+                        ku: "فراوان",
                     },
                 },
             ],
@@ -432,6 +442,7 @@ export const fashionPack: ContentPack = {
             name_i18n: {
                 ar: "الموسم",
                 en: "Season",
+                ku: "وەرز",
             },
             kind: "enum",
             display_order: 3,
@@ -441,6 +452,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "صيفي",
                         en: "Summer",
+                        ku: "هاوینە",
                     },
                 },
                 {
@@ -448,6 +460,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "شتوي",
                         en: "Winter",
+                        ku: "زستانە",
                     },
                 },
                 {
@@ -455,6 +468,7 @@ export const fashionPack: ContentPack = {
                     label_i18n: {
                         ar: "كل المواسم",
                         en: "All seasons",
+                        ku: "هەموو وەرزەکان",
                     },
                 },
             ],
@@ -467,6 +481,7 @@ export const fashionPack: ContentPack = {
             name_i18n: {
                 ar: "دليل المقاسات",
                 en: "Size guide",
+                ku: "ڕێبەری قەبارە",
             },
             kind: "text",
             is_filterable: false,
@@ -477,6 +492,7 @@ export const fashionPack: ContentPack = {
             name_i18n: {
                 ar: "العارض لابس",
                 en: "Model wears",
+                ku: "مۆدێلەکە لەبەریکردووە",
             },
             kind: "text",
             is_filterable: false,

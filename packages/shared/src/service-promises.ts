@@ -655,6 +655,7 @@ const TOPIC_HEADINGS: Readonly<Record<PromiseTopic, readonly string[]>> = {
     "دەتوانم داواکارییەکەم بگۆڕمەوە یان بیگەڕێنمەوە؟",
     "أكدر أبدّل المقاس؟",
     "Can I exchange the size?",
+    "دەتوانم قەبارەکە بگۆڕمەوە؟",
   ],
 };
 

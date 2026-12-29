@@ -289,6 +289,7 @@ function FaqContactSplit({
         title={title}
         sub={sub}
         column={props.column === true ? narrowColumnClass(ctx.runtime) : undefined}
+        contactFirst={ctx.runtime.page_id === "contact"}
         headingAs={headingAs}
         groupName={groupName}
         rows={rows}

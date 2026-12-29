@@ -17,6 +17,7 @@ import { PROMO_CSS } from "../page-parts";
 import { catalogCss } from "../catalog.css";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { cloth, CUT_OUT, drape, GOLD, LIT, PLATE, SHADE, sunk, swept, velvet, WALL, WELL } from "./velvet";
+import { LAPIS_PAGES } from "./pages.css";
 
 const ROOT = "[data-store-root]";
 
@@ -562,7 +563,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(LIT, FIT_CSS, PROMO_CSS, TITLE, LYING, TRAY, MIRROR, CASE, MOMENT, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED);
+const SHOP_CSS = sheet(CHROME, SHARED, LAPIS_PAGES);
 
 export function LapisStyle() {
   return (

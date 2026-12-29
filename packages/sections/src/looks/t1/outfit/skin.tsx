@@ -17,13 +17,9 @@ import { catalogCss } from "../catalog.css";
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
+import { ON_TOMATO, TOMATO, TOMATO_WORDS } from "./colours";
+import { OUTFIT_PAGES } from "./pages.css";
 
-export const TOMATO = "var(--bk-accent,#d92b14)";
-/** The words on it. */
-export const ON_TOMATO = "var(--bk-words-on-accent,#fff)";
-/** Large words in tomato. A shop whose accent is too pale for words has them
- *  in its main colour. */
-export const TOMATO_WORDS = "var(--bk-accent-display,#d92b14)";
 /** Small words in tomato: darker, so they read on the pinks. */
 const TOMATO_INK = `color-mix(in srgb,${TOMATO_WORDS} 78%,var(--bk-ink))`;
 const ROOT = "[data-store-root]";
@@ -393,7 +389,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, PIECES, BUILDER, GRID, BANDS, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED);
+const SHOP_CSS = sheet(CHROME, SHARED, OUTFIT_PAGES);
 
 export function OutfitStyle() {
   return (

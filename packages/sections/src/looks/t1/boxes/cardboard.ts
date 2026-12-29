@@ -12,6 +12,12 @@ export const room = (file: "m" | "d", at: string) =>
 export const wall = (file: "m" | "d", at: string) =>
   `background:linear-gradient(transparent 82%,var(--bk-surface)),url(${LIGHT}/boxes-room-${file}.webp) ${at}/cover,var(--bk-surface);background-blend-mode:normal,hard-light`;
 
+/** The room behind a whole page: its light comes in under the header, and it
+ *  ends in the page's own colour. */
+export const ROOM_NARROW = `background:linear-gradient(var(--bk-surface),transparent 7rem,transparent 72vw,var(--bk-surface) 120vw),url(${LIGHT}/boxes-room-m.webp) 50% 0/100% auto no-repeat,var(--bk-surface);background-blend-mode:normal,hard-light`;
+/** The same on a computer, where a page is `--h` tall. */
+export const ROOM_WIDE = `background:linear-gradient(var(--bk-surface),transparent 8rem,transparent calc(var(--h) * .8),var(--bk-surface) var(--h)),url(${LIGHT}/boxes-room-d.webp) 50% 0/100% var(--h) no-repeat,var(--bk-surface);background-blend-mode:normal,hard-light`;
+
 /** Printed card: the light on a lid or a front, over the box's own colour. */
 export const card = (part: "lid" | "front", face = "var(--face)") => `background:${face} url(${LIGHT}/box-${part}.webp) 0 0/100% 100%;background-blend-mode:hard-light`;
 

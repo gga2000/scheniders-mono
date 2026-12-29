@@ -5,6 +5,7 @@
 // shop that is dark everywhere else.
 
 import { BAND, ORDERS_CSS, UPRIGHT } from "../orders.css";
+import { ON_PAPER, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
 import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, velvet, WALL, WELL } from "./velvet";
 
@@ -34,13 +35,6 @@ const PART = `${on("group")} [data-group-part]`;
 const FEW = `${on("empty")} [data-empty-pieces]`;
 const BESIDE_FEW = `${on("empty")}>div:has(>[data-empty-pieces])`;
 
-/** The receipt is made of the velvet's own colour, one nearly white and one
- *  deep, so it reads whatever the shop's colours are. */
-const ink = (share: number) => `color-mix(in srgb,var(--print) ${share}%,var(--paper))`;
-const ON_PAPER = `--bk-surface:var(--paper);--bk-surface-alt:${ink(7)};--bk-ink:var(--print);--bk-ink-soft:${ink(84)};--bk-ink-faint:${ink(68)};--bk-divider:${ink(16)};--bk-focus-ring:var(--print);--bk-primary-text:var(--print);--bk-primary-display:var(--print);--bk-success:#1a6a43;--bk-success-text:#1a6a43;--bk-ink-on-success:#fff;--bk-danger:#b3261e;--bk-danger-text:#b3261e;--bk-field:#fff;--bk-field-bare:#fff;--bk-scheme:light;--o-field:${ink(9)};--o-chip:#fff;--o-title:var(--print);color-scheme:light;color:var(--print)`;
-/** The sheet, with the row of holes where it was torn from its book. */
-const SHEET = `border-radius:0 0 .25rem .25rem;background:radial-gradient(circle at 50% 0,var(--hole) .1875rem,transparent .21875rem) 50% 0/.75rem .25rem repeat-x,var(--paper);box-shadow:${swept(".0625rem", 14, 60)}`;
-
 /** A shop's own photo in a round gold locket. */
 const LOCKET = (rim: string, step: string) =>
   `aspect-ratio:1;border-radius:50%;padding:${rim};background:${GOLD};object-fit:cover;box-shadow:${swept(step, 4, 58)}`;
@@ -48,7 +42,7 @@ const LOCKET = (rim: string, step: string) =>
 /** `--pill` is the gold button's height, `--foot` the room under it. */
 const BASE = `
 ${LIT}
-${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);--paper:color-mix(in srgb,var(--bk-surface) 4%,#fff);--print:var(--lit-print,color-mix(in srgb,var(--bk-surface) 38%,#000));--hole:color-mix(in srgb,var(--bk-surface) 76%,#000);--now:color-mix(in srgb,var(--bk-surface) 72%,var(--print))}
+${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);${PAPER};--now:color-mix(in srgb,var(--bk-surface) 72%,var(--print))}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:var(--bk-radius-input);--line:1.22;--rib:.5rem;--deep:.4375rem;--pill:3.25rem;--foot:calc(.5rem + env(safe-area-inset-bottom,0px))}
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
 ${ROOT} [data-dressed]:lang(en){--line:1}
@@ -158,19 +152,16 @@ const PHONE = `
 :is(${page("cart")},${page("form")},${page("empty")})>main{${cloth("m", "72svh", { start: "3.5rem" })}}
 :is(${page("cart")},${page("empty")})>main{display:block}
 ${on("form")}>div{grid-template-rows:repeat(24,auto) minmax(2.25rem,1fr) auto}
-${on("order")}>div{align-items:flex-end;gap:.75rem;min-height:0;padding:.75rem .75rem 0}
-${on("order")}>div>div.divide-dashed{align-items:flex-end;gap:.75rem;min-width:0}
-${on("order")} ul{flex:1;min-width:0;padding:0;gap:0;overflow:visible;z-index:1;margin-bottom:-1.125rem}
-${on("order")} li:nth-child(n){flex:1 1 0;min-width:0;max-width:7.5rem;overflow:visible;border-radius:0;background:none}
+${on("order")}>div{padding:.75rem .75rem 0}
+${on("order")}>div>div.divide-dashed{align-items:flex-end}
+${on("order")} ul{padding:0;gap:0;overflow:visible;z-index:1;margin-bottom:-1.125rem}
+${on("order")} li:nth-child(n){max-width:7.5rem;overflow:visible;border-radius:0;background:none}
 ${on("order")} li::after{content:none}
 ${on("order")} li+li{margin-inline-start:-1rem}
-${on("order")} li>div:first-child>div:nth-last-child(3){width:100%;height:6.5rem;background:none;overflow:visible}
+${on("order")} li>div:first-child>div:nth-last-child(3){height:6.5rem;min-height:0;background:none;overflow:visible}
 ${on("order")} li ${CUT}{padding:0}
 ${on("order")} li ${OWN}{inset:auto 0 0!important;width:min(100%,5.75rem)!important;height:auto!important;margin-inline:auto;${LOCKET(".1875rem", ".0625rem")}}
-${on("order")}>div>div.divide-dashed>div{flex:none;min-width:0;padding-bottom:.75rem}
-${on("order")} .divide-dashed .justify-between{flex-direction:column;align-items:flex-start;gap:0;padding:0}
-${on("order")} .divide-dashed .justify-between>span{font-size:.875rem;line-height:1.5}
-${on("order")} .divide-dashed .justify-between>span:last-child{font-size:1.0625rem}
+${on("order")}>div>div.divide-dashed>div{align-self:auto;padding-block:0 .75rem}
 ${STAGE}{${cloth("m", "calc(var(--free) + var(--over))")}}
 ${on("track")}:has(form){--free:clamp(14rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 16rem - var(--more,0px),38rem)}
 ${on("track")} form>label+:is(label,button){margin-bottom:1.75rem}

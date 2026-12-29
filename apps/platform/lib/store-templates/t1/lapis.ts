@@ -30,6 +30,9 @@ export const LAPIS_ID = "t1_lapis";
 /** A ring worn before a blue wall; the merchant swaps in a photo of their own. */
 const SCENE_URL =
     "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_lapis/campaign.webp";
+/** Two hands polishing a ring, on the page that says who the shop is. */
+const ABOUT_URL =
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_lapis/about.webp";
 
 const s = makeSectionFactory(LAPIS_ID);
 const look = { look_id: LAPIS_ID };
@@ -74,7 +77,7 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                           ku: "داوێک لە دەوری پەنجەت بپێچە، ئەو شوێنە نیشان بکە کە سەرەکەی پێی دەگات و بە ڕاستە بە میلیمەتر بیپێوە. ژمارەکە لە تێبینی داواکارییەکەدا بنووسە. دڵنیا نیت؟ لە واتسئاپ بنووسە.",
                       },
                   },
-                  ...pack.faq,
+                  ...plainPack(pack).faq,
               ],
           }
         : {}),
@@ -104,7 +107,7 @@ const beside = pack.pdp_policies.slice(0, 3);
 
 function buildLapis(): StoreTemplate {
     const commerce = calmOrders(commercePages(s, { lookId: LAPIS_ID, trust: PLAIN_TRUST }), look);
-    const story = storyPages(s, pack);
+    const story = storyPages(s, pack, { photo: ABOUT_URL });
     return {
         id: LAPIS_ID,
         version: 1,
@@ -167,16 +170,7 @@ function buildLapis(): StoreTemplate {
             checkout: withoutStrips(commerce.checkout),
             search: [catalogue({ catalog_search: true })],
             ...story,
-            about: [
-                s("brand_story", {
-                    look: "plain",
-                    title_i18n: pack.story.title_i18n,
-                    paragraphs_i18n: pack.story.body_i18n,
-                    accent_image_url: SCENE_URL,
-                    link_label_i18n: pack.hero.cta_label_i18n,
-                    link_href: "/products",
-                }),
-            ],
+            about: withoutStrips(story.about),
         },
     };
 }

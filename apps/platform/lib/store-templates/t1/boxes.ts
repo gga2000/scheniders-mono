@@ -29,6 +29,9 @@ export const BOXES_ID = "t1_boxes";
 /** The tower of boxes; the merchant swaps in a photo of their own. */
 const SCENE_URL =
     "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/campaign.webp";
+/** Two hands labelling a box, on the page that says who the shop is. */
+const ABOUT_URL =
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/about.webp";
 
 const s = makeSectionFactory(BOXES_ID);
 const look = { look_id: BOXES_ID };
@@ -68,7 +71,7 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                           ku: "ئەو قەبارەیە ئێستا نەماوە. ئەوانی تر بەردەستن و دەتوانیت داوایان بکەیت.",
                       },
                   },
-                  ...pack.faq.slice(1),
+                  ...plainPack(pack).faq.slice(1),
               ],
           }
         : {}),
@@ -97,7 +100,7 @@ const beside = pack.pdp_policies.slice(0, 3);
 
 function buildBoxes(): StoreTemplate {
     const commerce = calmOrders(commercePages(s, { lookId: BOXES_ID, trust: PLAIN_TRUST }), look);
-    const story = storyPages(s, pack);
+    const story = storyPages(s, pack, { photo: ABOUT_URL });
     return {
         id: BOXES_ID,
         version: 1,
@@ -162,16 +165,7 @@ function buildBoxes(): StoreTemplate {
             checkout: withoutStrips(commerce.checkout),
             search: [catalogue({ catalog_search: true })],
             ...story,
-            about: [
-                s("brand_story", {
-                    look: "plain",
-                    title_i18n: pack.story.title_i18n,
-                    paragraphs_i18n: pack.story.body_i18n,
-                    accent_image_url: SCENE_URL,
-                    link_label_i18n: pack.hero.cta_label_i18n,
-                    link_href: "/products",
-                }),
-            ],
+            about: withoutStrips(story.about),
         },
     };
 }

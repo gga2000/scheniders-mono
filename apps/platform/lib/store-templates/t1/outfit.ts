@@ -25,12 +25,15 @@ import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./s
 const ID = "t1_outfit";
 const SCENE =
     "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_outfit/campaign.webp";
+/** Two hands folding a shirt, on the page that says who the shop is. */
+const ABOUT =
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_outfit/about.webp";
 
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
 const pack = plainPack(fashionPack);
 const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look);
-const story = storyPages(s, pack);
+const story = storyPages(s, pack, { photo: ABOUT });
 
 function grid(overrides: Record<string, unknown>) {
     return s("product_grid", {

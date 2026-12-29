@@ -4,7 +4,8 @@
 import type { SectionInstance } from "@scheniders/shared";
 import { fashionPack } from "../content-packs/fashion";
 import { generalPack } from "../content-packs/general";
-import type { ContentPack } from "../content-packs/types";
+import { NEUTRAL_HEADINGS } from "../content-packs/headings";
+import type { ContentPack, PackFaqItem, PackHeadings } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
 
 /** A line these looks leave out where the store would fill in its own. */
@@ -18,6 +19,31 @@ export const PLAIN_TRUST: ContentPack["trust"] = [
     { ar: "نتواصل وياك حتى نأكد طلبك", en: "We contact you to confirm your order", ku: "پەیوەندیت پێوە دەکەین بۆ دڵنیاکردنەوەی داواکارییەکەت" },
 ];
 
+/** What most trades are asked in the same words: here in all three languages. */
+const COMMON_QUESTIONS: PackFaqItem[] = [
+    ...generalPack.faq_orders,
+    {
+        q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?", ku: "دەتوانم لە کاتی وەرگرتن پارە بدەم؟" },
+        a_i18n: {
+            ar: "إي، الدفع كاش عند الاستلام، وما تدفع شي مقدماً.",
+            en: "Yes. You pay cash on delivery, nothing up front.",
+            ku: "بەڵێ، لە کاتی وەرگرتن بە کاش پارە دەدەیت، و پێشوەختە هیچ نادەیت.",
+        },
+    },
+    // The store answers from its settings (returnsLine).
+    { q_i18n: { ar: "أكدر أبدّل المقاس؟", en: "Can I exchange the size?", ku: "دەتوانم قەبارەکە بگۆڕمەوە؟" }, a_i18n: {} },
+];
+const inThreeLanguages = (items: PackFaqItem[]): PackFaqItem[] =>
+    items.map((item) => COMMON_QUESTIONS.find((x) => x.q_i18n.ar === item.q_i18n.ar && x.a_i18n.ar === item.a_i18n.ar) ?? item);
+
+const HEADINGS: PackHeadings = {
+    ...NEUTRAL_HEADINGS,
+    contact_page: {
+        ...NEUTRAL_HEADINGS.contact_page,
+        sub_i18n: { ...NEUTRAL_HEADINGS.contact_page.sub_i18n, en: "Send us any question. The FAQ may help too." },
+    },
+};
+
 /** A trade pack without the promises only the merchant can make: trying a
  *  piece on at the door, a hand-measured size chart, photos of the shop's own.
  *  The clothing pack also tells its story and answers the size question in
@@ -27,8 +53,17 @@ export const plainPack = (pack: ContentPack): ContentPack => ({
     trust: PLAIN_TRUST,
     trust_bottom: PLAIN_TRUST,
     pdp_policies: generalPack.pdp_policies,
+    headings: pack.headings ?? HEADINGS,
+    faq: inThreeLanguages(pack.faq),
+    faq_orders: inThreeLanguages(pack.faq_orders),
     ...(pack.id === fashionPack.id
         ? {
+              hero: { ...pack.hero, cta_label_i18n: { ar: "شوف الجديد", en: "See what's new", ku: "نوێیەکان ببینە" } },
+              tagline_i18n: {
+                  ar: "لبس يشبهك، بمقاسات واضحة",
+                  en: "Clothes that look like you, in clear sizes",
+                  ku: "جلێک کە لە تۆ دەچێت، بە قەبارەی ڕوون",
+              },
               story: {
                   title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },
                   body_i18n: {
@@ -46,7 +81,7 @@ export const plainPack = (pack: ContentPack): ContentPack => ({
                           ku: "سەیری قەبارەی پارچەیەک بکە کە لێت دێت و هەمان هەڵبژێرە. دڵنیا نیت؟ پێش داواکردن لە واتسئاپ بنووسە.",
                       },
                   },
-                  ...pack.faq.slice(1),
+                  ...inThreeLanguages(pack.faq.slice(1)),
               ],
           }
         : {}),

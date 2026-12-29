@@ -2,7 +2,8 @@
 // side by side on the pinks, the words in tomato, and the one tomato bar.
 
 import { ORDERS_CSS } from "../orders.css";
-import { ON_TOMATO, OutfitStyle, room, TOMATO, TOMATO_WORDS } from "./skin";
+import { ON_TOMATO, TOMATO, TOMATO_WORDS } from "./colours";
+import { OutfitStyle, room } from "./skin";
 
 const ROOT = "[data-store-root]";
 const CUT = 'img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"])';

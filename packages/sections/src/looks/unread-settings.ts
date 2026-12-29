@@ -16,10 +16,10 @@ const NO_LOOK: Record<LookSection, readonly string[]> = {
 /** Only these looks use the setting. */
 const ONLY: Partial<Record<LookSection, Record<string, readonly string[]>>> = {
   site_footer: {
-    logo_image_url: ["t1_lapis", "t1_track", "t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"],
+    logo_image_url: ["t1_track", "t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"],
   },
   product_grid: {
-    eyebrow_i18n: ["t1_boxes", "t1_track"],
+    eyebrow_i18n: ["t1_track"],
   },
 };
 

@@ -560,23 +560,24 @@ ${on("cart")}>div:first-child>p{font-size:1.0625rem;font-weight:600;white-space:
 ${page("form")}>main{display:flex;flex-direction:column;min-height:calc(100svh - var(--t1-promo,0px) - var(--o-top))}
 ${place("form", "order")}{order:-1}
 :is(${place("form", "form")},${place("form", "form")}>.schn-section,${on("form")}){flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
-${on("order")}>div{display:flex;align-items:center;justify-content:space-between;min-height:5rem;padding:.625rem var(--pad)}
+${on("order")}>div{display:flex;padding-inline-end:var(--pad)}
 ${on("order")}>div>div:first-child{${HIDE}}
-${on("order")}>div>div.divide-dashed{flex:1;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+${on("order")}>div>div.divide-dashed{flex:1;display:flex;justify-content:space-between;gap:.75rem;min-width:0}
 ${on("order")}>div>div.divide-dashed>div:last-child,${on("order")}>div>p{${HIDE}}
-${on("order")}>div>div.divide-dashed>div{flex:0 1 auto;min-width:12.5rem}
+${on("order")}>div>div.divide-dashed>div{flex:none;align-self:center;padding-block:.5rem}
 ${on("order")} .divide-dashed .justify-between>span:last-child{white-space:nowrap}
 ${on("order")} :is(ul,li):not(:has(img)){display:none}
-${on("order")} ul:not(:has(img))+div{flex:1}
-${on("order")} .divide-dashed .justify-between{padding:0}
-${on("order")} ul{display:flex;flex:none;overflow:hidden}
-${on("order")} li{position:relative;flex:none}
+${on("order")} ul:not(:has(img))+div{flex:1;padding-inline-start:var(--pad)}
+${on("order")} .divide-dashed .justify-between{flex-direction:column;align-items:flex-start;gap:0;padding:0}
+${on("order")} .divide-dashed .justify-between>span{font-size:.875rem;line-height:1.5}
+${on("order")} .divide-dashed .justify-between>span:last-child{font-size:1.0625rem}
+${on("order")} ul{display:flex;flex:1;min-width:0;overflow:hidden}
+${on("order")} li{position:relative;flex:1 1 0;min-width:0;max-width:7rem}
 ${on("order")} li:first-child{z-index:2}
 ${on("order")} li:nth-child(2){z-index:1}
 ${on("order")} li:nth-child(n+4){display:none}
-${on("order")} li+li{margin-inline-start:-1.75rem}
-${on("order")} li>div:first-child{display:block}
-${on("order")} li>div:first-child>div:nth-last-child(3){width:3.25rem;height:3.75rem;aspect-ratio:auto;background:var(--tile)}
+${on("order")} li>div:first-child{display:block;height:100%}
+${on("order")} li>div:first-child>div:nth-last-child(3){width:100%;height:100%;min-height:7rem;aspect-ratio:auto;background:var(--tile)}
 ${on("order")} li>div:first-child>:is(div:nth-last-child(2),span){${HIDE}}
 }
 @media (max-width:639px){

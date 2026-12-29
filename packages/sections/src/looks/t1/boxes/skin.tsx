@@ -19,6 +19,7 @@ import { catalogCss } from "../catalog.css";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { board, box, card, FRAME, PAPER, room, wall } from "./cardboard";
+import { BOXES_PAGES } from "./pages.css";
 
 const ROOT = "[data-store-root]";
 
@@ -482,7 +483,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, BOXES, STACK, WALL, DEPARTMENTS, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED);
+const SHOP_CSS = sheet(CHROME, SHARED, BOXES_PAGES);
 
 export function BoxesStyle() {
   return (
