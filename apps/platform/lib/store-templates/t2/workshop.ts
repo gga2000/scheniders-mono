@@ -72,8 +72,8 @@ export const workshopTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "ورشة", en: "Workshop" },
     description_i18n: {
-        ar: "للعدّة ومواد البناء: لوح ورشة معلّقة عليه منتجاتك، فيتة قياس تنفتح ويا الصفحة، والزبون يختار شغله وتطلع عدّته.",
-        en: "For tools and hardware: your products hung on a pegboard, a tape measure that pulls out with the page, and a job list to order from.",
+        ar: "للعدّة ومواد البناء: عدّتك معلّقة على حايط، ضغطة تشيل وحدة وتطلع سعرها، والزبون يختار شغله وتطلع عدّته.",
+        en: "For tools and hardware: your tools hang on a wall, a tap takes one down with its price, and the shopper picks a job to see the tools for it.",
     },
     brand_kit: {
         colors: {
