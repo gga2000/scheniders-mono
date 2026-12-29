@@ -18,6 +18,7 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { DIVE } from "./dive.css";
 import { ENDING } from "./ending.css";
+import { MENU } from "./menu.css";
 import { GOAL } from "./goal.css";
 import { ladder } from "./ladder.css";
 import { SHADE, shade, TILE } from "./pitch";
@@ -57,7 +58,7 @@ ${PARTS} .t1-sheet .t1-opts{margin-inline:-2rem}
 const OPEN = pagesOpeningWith("[data-goal-shot],.t1k-dept", "track");
 
 const CHROME = `
-.t1-head{--count:var(--bk-primary);--on-count:var(--bk-on-primary);--menu:var(--bk-ink);--on-menu:var(--bk-surface);--head-ground:${TILE} 0 0/150rem var(--bk-surface)}
+.t1-head{--count:var(--bk-primary);--on-count:var(--bk-on-primary);--menu:${TILE} 0 0/150rem var(--bk-surface);--on-menu:var(--bk-ink);--head-ground:var(--menu)}
 .t1-head::before{background-blend-mode:hard-light}
 ${shopCss(OPEN)}
 ${OPEN} .t1k-open{--top:0px;--lay:3.5rem}
@@ -77,7 +78,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, GOAL, SHIRT, PATCH, SHELVES, DIVE, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED, ENDING);
+const SHOP_CSS = sheet(CHROME, SHARED, MENU, ENDING);
 
 export function TrackStyle() {
   return (

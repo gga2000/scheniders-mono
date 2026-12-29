@@ -24,6 +24,11 @@ const HONEYCOMB = `url("data:image/svg+xml,${encodeURIComponent(
 )}") 0 0/1em 1.732em round`;
 export const NET = `-webkit-mask:${HONEYCOMB};mask:${HONEYCOMB}`;
 
+/** The pitch from above is mown in stripes of two tones: `--lane`, the page's
+ *  own, and `--stripe`, a little lighter. On a dark page both are lit. */
+export const MOWN = "--lane:var(--bk-surface);--stripe:color-mix(in oklab,var(--bk-surface) 87%,var(--bk-chalk))";
+export const MOWN_IN_THE_DARK = "--lane:color-mix(in oklab,var(--bk-surface) 90%,var(--bk-ink));--stripe:color-mix(in oklab,var(--bk-surface) 78%,var(--bk-ink))";
+
 /** The ground before the wall: its own hue in the shade of the wall, lighter
  *  toward the shopper, with the goal line painted on it (`--painted` in another
  *  strength of chalk). */

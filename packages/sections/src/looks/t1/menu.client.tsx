@@ -75,6 +75,9 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
   }, [sheetRef]);
 
   const others = locales.length > 1 ? locales.filter((l) => l !== locale) : [];
+  const names = departments.map((c) => posterLines(c.label, WORD_LINE, 2));
+  /** For a look that sets every department in one size. */
+  const longest = Math.max(1, ...names.flat().map((line) => line.length));
   return (
     <>
       <style href="bk-t1-menu" precedence="bk-sections">
@@ -83,26 +86,23 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
       <div aria-hidden="true" onClick={onClose} className="t1-menu-scrim" />
       <div id={id} ref={sheetRef} role="dialog" aria-modal="true" aria-label={chromeString("menu", locale)} className="t1-menu">
         {departments.length > 0 && (
-          <ul className="t1-menu-rooms" data-few={departments.length < 3 || undefined} style={{ "--n": departments.length } as CSSProperties}>
-            {departments.map((c, i) => {
-              const lines = posterLines(c.label, WORD_LINE, 2);
-              return (
-                <li key={c.id} style={{ "--i": i, "--stack": lines.length } as CSSProperties}>
-                  <StoreLink href={c.href} onClick={onClose} aria-label={c.label}>
-                    <span className="t1-menu-word font-bk-display">
-                      {lines.map((line) => (
-                        <Fit key={line} text={line} />
-                      ))}
+          <ul className="t1-menu-rooms" data-few={departments.length < 3 || undefined} style={{ "--n": departments.length, "--longest": longest } as CSSProperties}>
+            {departments.map((c, i) => (
+              <li key={c.id} style={{ "--i": i, "--stack": names[i].length } as CSSProperties}>
+                <StoreLink href={c.href} onClick={onClose} aria-label={c.label}>
+                  <span className="t1-menu-word font-bk-display">
+                    {names[i].map((line) => (
+                      <Fit key={line} text={line} />
+                    ))}
+                  </span>
+                  {c.image && (
+                    <span className="t1-menu-photo">
+                      <Image src={c.image} alt="" fill sizes="(min-width: 1024px) 28vw, 150px" unoptimized={!isOptimizableImageHost(c.image)} className="object-cover" />
                     </span>
-                    {c.image && (
-                      <span className="t1-menu-photo">
-                        <Image src={c.image} alt="" fill sizes="(min-width: 1024px) 28vw, 150px" unoptimized={!isOptimizableImageHost(c.image)} className="object-cover" />
-                      </span>
-                    )}
-                  </StoreLink>
-                </li>
-              );
-            })}
+                  )}
+                </StoreLink>
+              </li>
+            ))}
           </ul>
         )}
         <ul className="t1-menu-links">

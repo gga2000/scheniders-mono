@@ -17,7 +17,7 @@
 
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
-import { flat, SHADE, shade, TILE } from "./pitch";
+import { flat, MOWN, MOWN_IN_THE_DARK, SHADE, shade, TILE } from "./pitch";
 
 /** What lies on the ground has its shadow to the lower right. */
 const LIES = `.7rem .85rem .05rem ${shade(36)}`;
@@ -86,8 +86,8 @@ ${NEAR}>a>span>span+span{font-size:1.75rem}
 
 export const SHELVES = `
 section:has(>.t1k-field){padding:0}
-.t1k-field{${SHADE};--line:.55rem;--lane:var(--bk-surface);--stripe:color-mix(in oklab,var(--bk-surface) 87%,var(--bk-chalk));--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light}
-[data-bk-scheme=dark] .t1k-field{--lane:color-mix(in oklab,var(--bk-surface) 90%,var(--bk-ink));--stripe:color-mix(in oklab,var(--bk-surface) 78%,var(--bk-ink))}
+.t1k-field{${SHADE};${MOWN};--line:.55rem;--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light}
+[data-bk-scheme=dark] .t1k-field{${MOWN_IN_THE_DARK}}
 .t1k-field [data-catalog-grid]>:not(${GRID}){padding-inline:1rem}
 ${catalogCss(".t1k-field")}
 ${NEAR_PIECES}
