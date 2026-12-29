@@ -33,6 +33,8 @@ import type { Product } from "../../types";
 import { isCutOut, isWideCutOut } from "./cutout";
 import { Fit, FitLines, posterLines } from "../../helpers/fit";
 import { Glass } from "./lapis/glass.lazy";
+import { Hung } from "./rail/hung";
+import { Sway } from "./rail/sway.lazy";
 import { Money, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
 import type { Piece } from "./piece";
 import { kitWord } from "./words";
@@ -129,6 +131,19 @@ function StageCell({
   );
 }
 
+/** One photo as it hangs from the rail of the abaya shop. */
+function HungCell({ src, at, name, alt, onOpen, children }: { src: string; at: number; name: string; alt: string; onOpen: (e: MouseEvent<HTMLButtonElement>) => void; children?: ReactNode }) {
+  const cut = isCutOut(src);
+  return (
+    <div data-at={at} data-cut={cut || undefined} data-print={!cut || undefined} className="t1s-cell">
+      <button type="button" onClick={onOpen} className="t1s-photo">
+        <Hung name={name} image={src} sizes={cut ? "(min-width: 1024px) 38vw, 105vw" : "(min-width: 1024px) 32vw, 86vw"} alt={alt} first={at === 0} waits={at > 0} />
+      </button>
+      {children}
+    </div>
+  );
+}
+
 const sizesOf = (src: string) => (isCutOut(src) ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 36vw, 100vw");
 /** The same photo as large as the glass draws it. */
 const CLOSE_SIZES = "(min-width: 1024px) 110vw, 220vw";
@@ -140,6 +155,7 @@ export function StagePhotos({
   poster,
   posed,
   glass,
+  hangs,
   locale,
 }: {
   product: Product;
@@ -152,6 +168,8 @@ export function StagePhotos({
   posed: boolean;
   /** The magnifying glass lies on the photos. */
   glass?: boolean;
+  /** The photos hang side by side from one rail. */
+  hangs?: boolean;
   locale: LocaleCode;
 }) {
   const { id, name } = product;
@@ -175,7 +193,7 @@ export function StagePhotos({
 
   useEffect(() => {
     const root = track.current;
-    if (!root || list.length < 2) return;
+    if (!root || hangs || list.length < 2) return;
     const io = new IntersectionObserver(
       (entries) => {
         const on = entries.find((e) => e.isIntersecting)?.target;
@@ -185,7 +203,7 @@ export function StagePhotos({
     );
     root.querySelectorAll("[data-at]").forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [list.length, lead]);
+  }, [list.length, lead, hangs]);
 
   const go = (i: number) => {
     const root = track.current;
@@ -208,7 +226,13 @@ export function StagePhotos({
       <div className="t1s-photos">
         <div className="t1s-track">
           <div data-bare className="t1s-cell">
-            <NamePoster name={name} wide={poster} />
+            {hangs ? (
+              <span aria-hidden="true" className="t1s-photo">
+                <Hung name={name} image="" sizes="" />
+              </span>
+            ) : (
+              <NamePoster name={name} wide={poster} />
+            )}
           </div>
         </div>
       </div>
@@ -216,35 +240,51 @@ export function StagePhotos({
   }
   // On a computer the photos stand two to a row. A posed piece has the first
   // row to itself; beside an ordinary photo stands its name, unless that would
-  // leave a place empty with no words to fill it.
-  const whole = posed || isCutOut(list[0]);
-  const named = !whole && (hasWords || list.length % 2 === 1);
+  // leave a place empty with no words to fill it. On a rail the first two hang
+  // together, and the shop's words hang beside a photo that has no other.
+  const whole = hangs ? list.length === 1 && !hasWords : posed || isCutOut(list[0]);
+  const named = !hangs && !whole && (hasWords || list.length % 2 === 1);
   const tiles = list.length + (whole ? -1 : named ? 1 : 0);
+  const altOf = (i: number) => (i === 0 ? name : `${name}, ${kitWord("photo", locale, { n: String(i + 1) })}`);
+  const clip = (src: string) => src === photos[0] && isBuyable(product) && <ClipStage product={product} locale={locale} />;
+  const over = hangs ? posterLines(name, poster[2] ?? PHONE_LINE, 2) : [];
   return (
     <div data-odd={tiles % 2 === 1 || undefined} data-led={lead !== null || undefined} className="t1s-photos">
+      {hangs && (
+        <span className="t1s-over font-bk-display" style={{ "--rows": over.length } as CSSProperties}>
+          <FitLines lines={over} ghost />
+        </span>
+      )}
       <div ref={track} className="t1s-track">
-        {list.map((src, i) => (
-          <StageCell
-            key={src}
-            src={src}
-            at={i}
-            name={name}
-            poster={poster}
-            posed={posed}
-            alt={i === 0 ? name : `${name}, ${kitWord("photo", locale, { n: String(i + 1) })}`}
-            sizes={sizesOf(src)}
-            onOpen={enlarge(src)}
-          >
-            {src === photos[0] && isBuyable(product) && <ClipStage product={product} locale={locale} />}
-          </StageCell>
-        ))}
+        {list.map((src, i) =>
+          hangs ? (
+            <HungCell key={src} src={src} at={i} name={name} alt={altOf(i)} onOpen={enlarge(src)}>
+              {clip(src)}
+            </HungCell>
+          ) : (
+            <StageCell
+              key={src}
+              src={src}
+              at={i}
+              name={name}
+              poster={poster}
+              posed={posed}
+              alt={altOf(i)}
+              sizes={sizesOf(src)}
+              onOpen={enlarge(src)}
+            >
+              {clip(src)}
+            </StageCell>
+          ),
+        )}
         {named && (
           <div className="t1s-title">
             <NamePoster name={name} wide={poster} />
           </div>
         )}
       </div>
-      {list.length > 1 && (
+      {hangs && <Sway track={track} />}
+      {list.length > 1 && !hangs && (
         <div className="t1s-marks">
           {list.map((src, i) => (
             <button key={src} type="button" aria-label={kitWord("photo", locale, { n: String(i + 1) })} aria-current={i === at || undefined} onClick={() => go(i)}>
@@ -304,7 +344,7 @@ const usePageUrl = () =>
 
 /** What the bar must not cover: a section with a buy button of its own, and
  *  the end of the page. */
-const CLEAR_OF = "[data-outfit-builder],[data-section-type=site_footer]";
+const CLEAR_OF = "[data-outfit-builder],[data-section-type=length_guide],[data-section-type=site_footer]";
 
 /** An option with one value needs no asking. */
 const settled = (product: Product): Choice =>

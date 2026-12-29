@@ -38,11 +38,12 @@ import { productPhotos } from "./photos";
 import { toPiece } from "./piece";
 import { StagePanel, StagePhotos } from "./piece_stage.lazy";
 import type { PosterLines, SizeLine } from "./piece_stage.client";
+import { RailStyle } from "./rail/skin";
 import { STAGE_CSS } from "./stage.css";
 import { stated } from "./stated";
 import { kitWord } from "./words";
 
-const SCENES = ["outfit", "boxes", "lapis"] as const;
+const SCENES = ["outfit", "boxes", "lapis", "rail"] as const;
 
 interface Room {
   Style: ComponentType;
@@ -54,9 +55,13 @@ interface Room {
   beside?: readonly string[];
   /** The gold magnifying glass lies on the photos. */
   glass?: boolean;
+  /** Every photo hangs from the look's rail. */
+  hangs?: boolean;
   /** The title beside the photos is as large as its box allows: the letters
    *  in one line of it. */
   sign?: number;
+  /** The shop speaks to women. */
+  her?: boolean;
 }
 
 /** The look whose room the piece stands in. */
@@ -64,6 +69,7 @@ const ROOMS: Record<(typeof SCENES)[number], Room> = {
   outfit: { Style: OutfitStyle, poster: [5, 3], posed: false },
   boxes: { Style: BoxesStyle, poster: [14, 2], posed: true },
   lapis: { Style: LapisStyle, poster: [8, 3, 16], posed: true, beside: ["karat", "metal", "weight", "stone"], glass: true, sign: 9 },
+  rail: { Style: RailStyle, poster: [10, 3, 22], posed: true, beside: ["material"], hangs: true, sign: 10, her: true },
 };
 
 const schema = z.object({
@@ -170,7 +176,7 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
   const field = (key: string) => product.attributes?.find((a) => a.def.key === key);
   const wears = field(MODEL_WEARS);
   const wearsLine = wears ? attributeValueText(wears, locale) : "";
-  const { Style, poster, posed, beside = [], glass, sign } = ROOMS[props.scene];
+  const { Style, poster, posed, beside = [], glass, hangs, sign, her } = ROOMS[props.scene];
   const words = wordsFor(product, beside, locale);
   return (
     <section
@@ -186,7 +192,7 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
       </style>
       <Style />
       <div className="t1s-side">
-        <StagePhotos product={product} photos={photos} hasWords={words !== null} poster={poster} posed={posed} glass={glass} locale={locale} />
+        <StagePhotos product={product} photos={photos} hasWords={words !== null} poster={poster} posed={posed} glass={glass} hangs={hangs} locale={locale} />
         {words && <StageWords title={product.description_title} words={words} locale={locale} />}
       </div>
       <StagePanel
@@ -195,13 +201,14 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         sign={sign}
         made={beside.map((key) => ({ key, text: stated(product, key, locale) })).filter((d) => d.text)}
         line={product.short_description?.trim() ?? ""}
-        addLabel={resolveI18n(props.add_label_i18n, locale) || kitWord("add_one", locale)}
+        addLabel={resolveI18n(props.add_label_i18n, locale) || kitWord("add_one", locale, undefined, her)}
         lowStockThreshold={props.low_stock_threshold}
         sizeGuide={sizeLines(field(SIZE_GUIDE), size?.values.map((v) => v.label) ?? [], locale)}
         notes={shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale)}
         wears={wears && wearsLine ? `${resolveI18n(wears.def.name_i18n, locale)}: ${wearsLine}` : ""}
         whatsapp={(props.show_whatsapp && resolveTenantWhatsapp(ctx.tenant)) || ""}
         pinned={pinsOwnBuyBar(ctx.runtime)}
+        her={her}
         locale={locale}
       />
     </section>

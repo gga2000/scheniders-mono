@@ -19,6 +19,7 @@ import { BEAM, brass, CAST, CORNER, cast, ROD, SHADE, shade, WALL } from "./bras
 import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
 import { BOX, NARROW, WIDE } from "./spots";
+import { STAGE } from "./stage.css";
 
 const ROOT = "[data-store-root]";
 const TILE = "url(/looks/t1/rail-wall.webp)";
@@ -72,7 +73,7 @@ const OPENING = `
 .t1r-open{display:flex;flex-direction:column;padding-top:var(--lay)}
 .t1r-title{--fit-max:calc(min(4.75rem,17svh)/var(--long));flex:none;padding-inline:1rem;text-align:center}
 .t1r-title[data-hangs]{padding-bottom:calc(var(--fit-max)*.06)}
-.t1r-words-short{display:none}
+.t1r-words>.t1r-words-short{display:none}
 .t1r-room{position:relative;flex:1;min-height:0;margin-top:.5rem;container-type:size}
 .t1r-scene{--rod:.375rem;--pw:min(86cqw,calc((100cqh - .5rem)/1.5));--w:min(calc((100cqh - .5rem)/1.49),118cqw)}
 [data-prints] .t1r-scene{--w:var(--pw)}
@@ -95,7 +96,7 @@ const OPENING = `
 .t1r-rod{top:var(--rod);inset-inline:calc(100% - var(--front) - var(--w)*1.02) 0}
 .t1r-line{inset-inline-end:var(--front)}
 .t1r-title{--fit-max:calc((var(--w)*var(--drop) - 13rem)/var(--short)/1.02);position:absolute;top:calc(var(--rod) - .75rem);inset-inline-start:2rem;width:var(--column);line-height:1.02;pointer-events:none}
-.t1r-words-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t1r-words>.t1r-words-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t1r-buy{position:absolute;bottom:calc(var(--tall) - var(--rod) - var(--w)*var(--drop));inset-inline-start:2rem;width:min(var(--column),26rem)}
 .t1r-who{margin-bottom:1.25rem}
 .t1r-name{font-size:clamp(1.625rem,2.3vw,2.75rem)}
@@ -134,7 +135,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW, STAGE);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function RailStyle() {

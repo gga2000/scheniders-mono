@@ -9,7 +9,9 @@ export const RAIL_LABELS: LookLabels = {
         height_to: { en: "Her height to (cm)", ar: "طولها لحد (سم)", ku: "باڵای تا (سم)" },
         length_cm: { en: "Abaya length (cm)", ar: "طول العباية (سم)", ku: "درێژی عەبا (سم)" },
     },
-    options: {},
+    options: {
+        rail: { en: "A brass rail, with paper size tags", ar: "تعليقة نحاسية، ووياها تاكات القياس", ku: "شیشی برنجی، لەگەڵ پلێتی قەبارە" },
+    },
     sections: {
         clothes_rail: {
             product_ids: {

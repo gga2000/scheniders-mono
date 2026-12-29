@@ -10,7 +10,7 @@ import { NARROW, WIDE } from "./spots";
 
 export const ROW = `
 .t1r-stand{${SHADE};position:relative;isolation:isolate;overflow:clip;color:var(--bk-ink);${WALL}}
-[data-bk-scheme=dark] .t1r-stand::before{content:"";position:absolute;inset:0;z-index:-1;${BEAM("12vw")}}
+[data-bk-scheme=dark] .t1r-stand::before{content:"";position:absolute;inset:0;z-index:-1;${BEAM("-9rem", "10rem")}}
 .t1r-how{margin-top:.25rem;font-size:1rem;line-height:1.6}
 .t1r-yard{position:relative;container-type:size;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;-webkit-tap-highlight-color:transparent}
 .t1r-yard[data-held]{cursor:grabbing}

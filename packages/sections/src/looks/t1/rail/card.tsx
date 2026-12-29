@@ -56,7 +56,7 @@ function RailCard({ product, locale, priority, lowStockThreshold }: LookCardProp
         <p className="t1r-card-made">
           {size && size.values.length > 1 && (
             <span data-card-sizes>
-              {size.values.map((s) => (s.available ? <bdi key={s.label}>{s.label}</bdi> : <s key={s.label}><bdi>{s.label}</bdi></s>))}
+              {size.values.map((s) => (s.available ? <bdi key={s.label} data-value={s.label}>{s.label}</bdi> : <s key={s.label} data-value={s.label}><bdi>{s.label}</bdi></s>))}
             </span>
           )}
           {colours.length > 1 && (
