@@ -13,11 +13,15 @@ export const WALL =
 export const SHADE = "--shade:color-mix(in srgb,var(--bk-surface) 20%,#000)";
 export const shade = (alpha: number) => `color-mix(in srgb,var(--shade) ${alpha}%,transparent)`;
 
+/** The shade of something outside the picture, in the wall's upper left. */
+export const CORNER = (reach: string) => `linear-gradient(118deg,${shade(30)} ${reach},transparent calc(${reach} + .6rem))`;
+
 /** The same wall where the sun falls on it in a dark shop. Black cloth would
- *  vanish there, so the light comes in over a corner (`from`) and fades
- *  before the part ends. Laid as a layer under what hangs. */
-export const BEAM = (from: string) => {
-  const mask = `linear-gradient(118deg,transparent ${from},#000 calc(${from} + .6rem)),linear-gradient(#000 76%,transparent)`;
+ *  vanish there, so the light comes in over a corner (`from`) or rises from
+ *  the part's own edge (`rise`), and fades before the part ends. Laid as a
+ *  layer under what hangs. */
+export const BEAM = (from: string, rise = "0rem") => {
+  const mask = `linear-gradient(118deg,transparent ${from},#000 calc(${from} + .6rem)),linear-gradient(transparent,#000 ${rise},#000 calc(100% - 12rem),transparent)`;
   return `background:url(/looks/t1/rail-wall.webp) 0 0/56rem color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink));background-blend-mode:hard-light;-webkit-mask-image:${mask};-webkit-mask-composite:source-in;mask-image:${mask};mask-composite:intersect`;
 };
 

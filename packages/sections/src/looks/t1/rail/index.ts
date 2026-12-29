@@ -1,7 +1,7 @@
 // The abaya look («تعليقة»): a brass rail on a plaster wall in the sun.
 
 import type { LookPack } from "../../types";
-import { railGrid } from "./grid";
+import { railGrid } from "./card";
 import { RailFooter, RailHeader } from "./shop.lazy";
 
 export const railLook: LookPack = {

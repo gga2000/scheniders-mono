@@ -80,11 +80,3 @@ export const ROW = `
 }
 @media (min-width:1200px){.t1r-ask>.t1r-words{--fit-max:min(11rem,calc((var(--tall) - var(--foot) - var(--num) - 11rem)/var(--short)/1.02))}}
 `;
-
-/** One stretch of the rail with one piece on it (`Bay`). */
-export const BAY = `
-.t1r-bay{--sx:calc(var(--w)*.075);--sy:calc(var(--w)*.085);--rh:.5rem;--w:120cqw;--pw:85cqw;position:relative;display:block;aspect-ratio:1/1.83;container-type:inline-size;overflow:clip}
-.t1r-bay>.t1r-rod{top:.75rem;inset-inline:0}
-.t1r-bay>.t1r-rod::before{inset-inline:-3rem}
-.t1r-peg{position:absolute;top:calc(.75rem - var(--w)*.019);left:calc(50% - var(--w)*.31);width:calc(var(--w)*.62);height:calc(var(--w)*1.4)}
-`;

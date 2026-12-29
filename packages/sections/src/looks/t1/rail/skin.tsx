@@ -15,15 +15,16 @@
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { BEAM, brass, CAST, cast, ROD, SHADE, shade, WALL } from "./brass";
-import { BAY, ROW } from "./row.css";
+import { BEAM, brass, CAST, CORNER, cast, ROD, SHADE, shade, WALL } from "./brass";
+import { ROW } from "./row.css";
+import { BAY, SHELVES } from "./shelf.css";
 import { BOX, NARROW, WIDE } from "./spots";
 
 const ROOT = "[data-store-root]";
 const TILE = "url(/looks/t1/rail-wall.webp)";
 
-/** The shade of something outside the picture, in the wall's upper left. */
-const CORNER = (reach: string) => `linear-gradient(118deg,${shade(30)} ${reach},transparent calc(${reach} + .6rem))`;
+/** What the size sheet and its button are painted with, in every part. */
+const KIT = `:is(.t1r-open,.t1r-wall,.t1r-stand,[data-piece-stage=rail]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-title-weight:900}`;
 
 /** What hangs: a garment on its own hanger, or a print or a card on the clips
  *  of one. Its box is a hanger wide and hangs from the top of `--w`. */
@@ -33,9 +34,9 @@ const HUNG = `
 [data-hung=cut]>img:first-child{filter:${cast("1.5px")}}
 .t1r-hung .t1r-dim{opacity:var(--dark,0)}
 img.t1r-dim{filter:brightness(0)}
-.t1r-print{position:absolute;top:calc(var(--pw)*.345);left:50%;width:calc(var(--pw)*.94);aspect-ratio:3/4;translate:-50% 0;background:#fdfdf8;box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
+.t1r-print{position:absolute;top:calc(var(--pw)*.156);left:50%;width:calc(var(--pw)*.94);aspect-ratio:3/4;translate:-50% 0;background:#fdfdf8;box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
 i.t1r-dim{position:absolute;inset:0;background:#0b0d04}
-.t1r-clip{position:absolute;top:0;left:50%;width:var(--pw);aspect-ratio:1000/384;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${cast("1.5px")}}
+.t1r-clip{position:absolute;top:0;left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${cast("1.5px")}}
 .t1r-named{position:absolute;inset:0;display:grid;align-content:center;padding:12%;color:#22270f;font-weight:900;line-height:1.2;text-align:center}
 `;
 
@@ -43,7 +44,7 @@ i.t1r-dim{position:absolute;inset:0;background:#0b0d04}
  *  to a brass ball beside the title. */
 const OPENING = `
 .t1r-open{--top:3.5rem;--lay:1rem;--tall:max(calc(100svh - var(--t1-promo,0px) - var(--top)),30rem);--drop:1.4;${SHADE};position:relative;isolation:isolate;height:var(--tall);overflow:clip;color:var(--bk-ink);${WALL}}
-.t1r-open[data-prints]{--drop:1.605}
+.t1r-open[data-prints]{--drop:1.41}
 .t1r-open::before{content:"";position:absolute;inset:0;z-index:-1;background:${CORNER("38vw")}}
 [data-bk-scheme=dark] .t1r-open::before{${BEAM("38vw")}}
 .t1r-words{font-weight:900;line-height:1.14}
@@ -73,7 +74,7 @@ const OPENING = `
 .t1r-title[data-hangs]{padding-bottom:calc(var(--fit-max)*.06)}
 .t1r-words-short{display:none}
 .t1r-room{position:relative;flex:1;min-height:0;margin-top:.5rem;container-type:size}
-.t1r-scene{--rod:.375rem;--pw:min(68cqw,calc((100cqh - .5rem)/1.7));--w:min(calc((100cqh - .5rem)/1.49),118cqw)}
+.t1r-scene{--rod:.375rem;--pw:min(86cqw,calc((100cqh - .5rem)/1.5));--w:min(calc((100cqh - .5rem)/1.49),118cqw)}
 [data-prints] .t1r-scene{--w:var(--pw)}
 .t1r-rod{top:var(--rod);inset-inline:-2rem}
 .t1r-rod>i{display:none}
@@ -85,7 +86,7 @@ const OPENING = `
 .t1r-price{font-size:1.5rem}
 }
 @media ${WIDE}{
-.t1r-open{--lay:1.25rem;--front:31%;--free:calc(var(--tall) - var(--lay) - 3.5rem);--pw:min(calc(var(--free)/1.605),26vw);--w:min(calc(var(--free)/1.4),31vw);--rod:calc(var(--lay) + 1.5rem + (var(--free) - var(--w)*var(--drop))/2);--column:calc(100% - var(--front) - var(--w)*1.1 - 4.5rem)}
+.t1r-open{--lay:1.25rem;--front:31%;--free:calc(var(--tall) - var(--lay) - 3.5rem);--pw:min(calc(var(--free)/1.41),29vw);--w:min(calc(var(--free)/1.4),31vw);--rod:calc(var(--lay) + 1.5rem + (var(--free) - var(--w)*var(--drop))/2);--column:calc(100% - var(--front) - var(--w)*1.1 - 4.5rem)}
 .t1r-open[data-prints]{--w:var(--pw)}
 .t1r-open::before{background:${CORNER("17vw")}}
 [data-bk-scheme=dark] .t1r-open::before{${BEAM("17vw")}}
@@ -107,7 +108,7 @@ const OPENING = `
 `;
 
 /** A page that opens on the wall: the header lies over it. */
-const OPEN = pagesOpeningWith("[data-clothes-rail]", "rail");
+const OPEN = pagesOpeningWith("[data-clothes-rail],.t1r-dept", "rail");
 
 /** The bar stands on the wall too, and once the page moves it ends in a rail
  *  of its own. */
@@ -118,7 +119,8 @@ const CHROME = `
 .t1-foot{--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary)}
 ${shopCss(OPEN)}
 ${OPEN} .t1r-open{--top:0px;--lay:3.5rem}
-@media (min-width:1024px){${OPEN} .t1r-open{--lay:4.5rem}}
+${OPEN} .t1r-wall:has(.t1r-dept){padding-top:4.75rem}
+@media (min-width:1024px){${OPEN} .t1r-open{--lay:4.5rem}${OPEN} .t1r-wall:has(.t1r-dept){padding-top:6rem}}
 `;
 
 /** The shared sections on the same wall: one ground under the whole page. */
@@ -132,7 +134,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, ROD, HUNG, BAY, OPENING, ROW);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function RailStyle() {
