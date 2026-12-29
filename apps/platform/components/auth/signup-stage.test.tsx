@@ -81,6 +81,7 @@ beforeEach(() => {
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() }));
     window.innerWidth = 1440;
     Element.prototype.scrollIntoView = vi.fn();
+    HTMLImageElement.prototype.decode = vi.fn().mockResolvedValue(undefined);
 });
 afterEach(() => {
     cleanup();
@@ -91,7 +92,6 @@ describe("SignupStage", () => {
     it("asks one question at a time and does not move on without its answer", async () => {
         open();
         expect(step()).toBe("sells");
-        expect(screen.getByTestId("promise")).toBeTruthy();
         next();
         expect(step()).toBe("sells");
         expect(screen.getByTestId("signup-sells-error").textContent).toContain("signup.err.sells");
@@ -110,19 +110,26 @@ describe("SignupStage", () => {
         expect(signupCalls()).toHaveLength(0);
     });
 
-    it("draws the shop beside the form: the trade's photo, then the name and the address", async () => {
+    it("fills the side with ready shops from the first question, and puts the name on them", () => {
         open();
+        const cinema = screen.getByTestId("signup-cinema");
+        expect(cinema.dataset.scene).toBe("camp");
+        expect(cinema.textContent).toContain("signup.film.ready");
+        expect(screen.queryByTestId("promise")).toBeNull();
         fireEvent.click(screen.getByTestId("signup-sells-clothing"));
-        const phone = await screen.findByTestId("new-shop-phone");
-        expect(phone.querySelector("img")?.getAttribute("src")).toBe(LOOKS.fashion?.photo);
         next();
         type("signup-business-name", "Noon");
-        expect(phone.textContent).toContain("Noon");
-        expect(screen.getByTestId("signup-shop-in-the-making").textContent).toContain("noon.");
-        // The first kind ticked decides the look, as it does for the shop itself.
-        fireEvent.click(screen.getByTestId("signup-step-back"));
-        fireEvent.click(screen.getByTestId("signup-sells-perfume"));
-        expect(screen.getByTestId("new-shop-phone").querySelector("img")?.getAttribute("src")).toBe(LOOKS.fashion?.photo);
+        expect(screen.getByTestId("signup-shop-name").textContent).toBe("Noon");
+        expect(cinema.textContent).toContain("noon.usefermi.com");
+        next();
+        expect(screen.getByTestId("signup-shop-name").textContent).toBe("Noon");
+    });
+
+    it("on a phone keeps the shop itself over the question", async () => {
+        window.innerWidth = 390;
+        open(NOON);
+        expect((await screen.findByTestId("new-shop-phone")).textContent).toContain("Noon");
+        expect(screen.queryByTestId("signup-cinema")).toBeNull();
     });
 
     it("keeps every answer on the way back", () => {

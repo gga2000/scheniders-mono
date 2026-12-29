@@ -1,0 +1,60 @@
+/* Everything is placed from the bike's foot: the wall meets the ground a little above it. */
+.sc-ride {
+  --bike: calc(var(--u) * 472);
+  --foot: calc(var(--u) * 138);
+  --ground: calc(var(--foot) + var(--bike) * 0.1416);
+  --at: 0;
+  background: #c2d300;
+}
+.sc-ride-wall {
+  bottom: calc(var(--ground) - 1px);
+}
+.sc-ride-palms {
+  opacity: 0.6;
+  transform: translate3d(calc(var(--at) * -100cqw), 0, 0);
+}
+.sc-ride-floor {
+  height: var(--ground);
+}
+.sc-ride-words {
+  transform: translate3d(calc(var(--at) * -100cqw), 0, 0);
+}
+.sc-ride-again {
+  translate: 175cqw 0;
+}
+.sc-ride-lean {
+  transform: skewX(-9deg);
+  transform-origin: 100% 0;
+}
+.sc-ride-bike {
+  left: calc((100cqw - var(--bike)) / 2);
+  bottom: var(--foot);
+  width: var(--bike);
+  aspect-ratio: 1935 / 1127;
+}
+.sc-ride-shadow {
+  left: -11.63%;
+  top: 76.66%;
+  width: 113.7%;
+  height: 25.4%;
+}
+.sc-ride-body {
+  transform-origin: 19.5% 99%;
+  transform: translate3d(0, var(--bump, 0px), 0) rotate(var(--lift, 0deg));
+}
+.sc-ride-wheel {
+  width: 39.28%;
+  top: calc(66.86% - var(--bike) * 0.1964);
+}
+.sc-ride-rear {
+  left: -0.13%;
+}
+.sc-ride-front {
+  left: 60.85%;
+}
+.sc-ride-turning {
+  transform: rotate(var(--turn, 0rad));
+}
+.sc-ride-blur {
+  opacity: var(--blur, 0);
+}

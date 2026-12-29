@@ -1,0 +1,26 @@
+.sc-plant {
+  background: #c22c6c;
+}
+.sc-plant-wall {
+  /* The pot stands over the foot, and the word under Fermi's name. */
+  --cut: calc((var(--h) - 100cqh) * 0.62);
+}
+.sc-plant-word {
+  --top: max(var(--h) * 0.27, var(--cut) + var(--u) * 92);
+  --tall: calc(var(--h) * 0.47 - var(--top));
+  left: 6%;
+  top: var(--top);
+  width: 88%;
+  height: var(--tall);
+  font-size: calc(var(--tall) * 0.62);
+  line-height: var(--tall);
+  color: #fff4ea;
+}
+.sc-plant-carrier {
+  left: 70.5%;
+  top: 74.3%;
+  width: 40%;
+}
+.sc-plant-can {
+  transform: rotate(37.3deg);
+}

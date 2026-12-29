@@ -1,0 +1,67 @@
+.sc-scene:has(> .sc-camp) {
+  --sunset: 1;
+  --night: 0;
+  --stars: 0;
+  --morning: 0;
+  --sunset-word: 1;
+  --night-word: 0;
+  --stars-word: 0;
+  --morning-word: 0;
+  --sand: rgb(126 62 42);
+  background: var(--sand);
+  /* Cream over the night, the dusk's own purple over the morning. */
+  --words: color-mix(in srgb, #2a1533 calc(var(--morning) * 100%), #fff1df);
+}
+.sc-camp ~ .sc-foot {
+  color: var(--words);
+}
+.sc-camp-view {
+  position: absolute;
+  inset: 0 0 calc(var(--u) * 140);
+  overflow: hidden;
+}
+/* The camp stands a little lower in a wide window, so the clock never lies on the tent. */
+.sc-camp-photo {
+  position: absolute;
+  bottom: min(0px, (100cqh - var(--u) * 140) - var(--w) * 0.47 - var(--u) * 385);
+  --w: max(100cqw, (100cqh - var(--u) * 140) * 0.5613);
+  left: calc((100cqw - var(--w)) * 0.55);
+  width: var(--w);
+  aspect-ratio: 1080 / 1924;
+}
+.sc-camp-view::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--u) * 60);
+  background: linear-gradient(to top, var(--sand), transparent);
+}
+.sc-camp-dusk {
+  opacity: var(--sunset-word);
+  background: linear-gradient(rgb(67 32 77 / 0.6), transparent);
+}
+.sc-camp-fire {
+  left: 45.97%;
+  top: 75.47%;
+  width: 51.94%;
+  height: 22.97%;
+  mask-image: radial-gradient(50% 50%, #000 58%, transparent);
+}
+.sc-camp-sky {
+  overflow: hidden;
+  mask-image: linear-gradient(#000 48%, transparent 66%);
+}
+.sc-camp-sky img {
+  transform-origin: 50% 62%;
+  transform: scale(1.32) rotate(var(--turn, 0deg));
+}
+.sc-camp-clock {
+  top: calc(var(--u) * 172);
+  right: calc(var(--u) * 44);
+  font-size: calc(var(--u) * 262);
+  line-height: 0.95;
+  color: var(--words);
+}
+[data-scene="camp"] .sc-mark {
+  animation: sc-mark-white 4.4s;
+}

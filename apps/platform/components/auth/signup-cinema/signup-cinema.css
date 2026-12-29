@@ -1,0 +1,165 @@
+/* The frame the shops beside the sign-up form play in; what moves inside a
+   shop is in its own scene-*.css. All of it unlayered: the app's rule for every
+   element (app/globals.css) outweighs Tailwind's transition classes.
+   Every scene was drawn on a side of 754 by 900: --u is one of its pixels, the
+   largest that keeps the whole scene in this window. Photos fill the window
+   instead (cqw, cqh). What a scene looks like without its animations is how it
+   ends, so less motion shows that. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+@property --shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+.sc-scene,
+.sc-mark {
+  --u: min(100cqw / 754, 100cqh / 900);
+}
+.sc-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sc-scene[data-waits],
+.sc-scene[data-waits] *,
+.sc-mark[data-waits] {
+  animation-play-state: paused !important;
+}
+.sc-next {
+  visibility: hidden;
+}
+/* A photo that stands up like a phone's screen: as large as it must be to fill the window. */
+.sc-tall {
+  --h: max(100cqh, 177.78cqw);
+  position: absolute;
+  left: calc((100cqw - var(--h) * 0.5625) / 2);
+  top: calc(var(--cut) * -1);
+  height: var(--h);
+  aspect-ratio: 9 / 16;
+}
+
+/* The change of scene: the old one goes up like a shutter, the new one is
+   already playing in the dark under it. */
+.sc-off {
+  z-index: 2;
+  overflow: visible;
+  clip-path: inset(0 0 -10cqh);
+  animation: sc-lift 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.sc-off::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--u) * 60);
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+}
+.sc-on:not([data-first]) {
+  animation: sc-under 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.sc-on:not([data-first])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  animation: sc-dawn 0.95s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes sc-lift {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes sc-under {
+  from {
+    transform: translateY(16%);
+  }
+}
+@keyframes sc-dawn {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* Fermi's name, black over the light scenes and white over the dark ones. */
+.sc-mark {
+  top: calc(var(--u) * 40);
+  left: calc(var(--u) * 48);
+  width: max(76px, var(--u) * 92);
+  filter: brightness(0) invert(1);
+  transition: filter 0.4s 0.5s;
+}
+.sc-mark[data-ink="black"] {
+  filter: brightness(0) invert(0);
+}
+/* It starts the scene in the other one, and turns with the light. */
+@keyframes sc-mark-white {
+  from,
+  88% {
+    filter: brightness(0) invert(1);
+  }
+}
+@keyframes sc-mark-black {
+  from,
+  88% {
+    filter: brightness(0) invert(0);
+  }
+}
+
+/* The foot of every shop: whose it is. No stacking of its own, so a scene's
+   razor passes between the shade and the name. */
+.sc-foot {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--u) * 70) calc(var(--u) * 48) calc(var(--u) * 30);
+  text-align: center;
+  font-family: var(--font-fermi-display), var(--font-geist-sans);
+  color: var(--ink);
+}
+.sc-foot::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--shade) 62%, transparent) 45%, color-mix(in srgb, var(--shade) 92%, transparent));
+}
+.sc-foot > p {
+  position: relative;
+  z-index: 5;
+}
+.sc-foot-ready {
+  font-size: max(16px, calc(var(--u) * 25));
+  font-weight: 600;
+  line-height: 1.5;
+}
+.sc-foot-name {
+  /* As large as it can be on one line, and from about 25 letters on two. */
+  font-size: clamp(max(18px, calc(var(--u) * 30)), calc(var(--u) * 1050 / var(--letters)), calc(var(--u) * 58));
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.sc-foot-address {
+  margin-top: calc(var(--u) * 2);
+  font-size: max(14px, calc(var(--u) * 21));
+  font-weight: 500;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+@keyframes sc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sc-side {
+  from {
+    opacity: 0;
+    transform: translateX(60%);
+  }
+}

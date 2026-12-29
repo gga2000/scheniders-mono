@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * shutter rolls up at dawn over the whole screen, its name and «محلك جاهز»
  * rising over the street (Ali, 25 Dec). When the clip has played, or on
  * «تخطي», or when it cannot start, it calls `onDone` once and holds its last
- * frame until the next page takes its place. With less motion there is no
+ * frame until what comes next takes its place. With less motion there is no
  * film and `onDone` comes at once.
  */
 export function ShopOpensFilm({ shopName, onDone }: { shopName: string; onDone: () => void }) {

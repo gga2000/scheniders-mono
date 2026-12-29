@@ -1,0 +1,70 @@
+/* A pegboard: its holes are the size of the template's, whatever the window, and it clears for the words. */
+.sc-tools {
+  background:
+    linear-gradient(transparent calc(100% - var(--u) * 190), #ebe5d8 calc(100% - var(--u) * 140)),
+    radial-gradient(ellipse calc(var(--u) * 560) calc(var(--u) * 420) at 100% calc(var(--u) * 170), #ebe5d8 62%, transparent),
+    radial-gradient(circle at 50% 45%, #625d53 0 2.4px, #f5f2eb 2.8px 3.6px, transparent 4px) 50% 0 / 28px 28px,
+    #ebe5d8;
+}
+.sc-tools-hung {
+  transform-origin: 50% 0;
+  animation: sc-tools-swing 1.7s var(--wait) ease-out backwards;
+}
+.sc-tools-hook {
+  z-index: 1;
+  left: 50%;
+  top: -9px;
+  width: 10px;
+  height: 18px;
+  margin-left: -5px;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(90deg, #17140e, #77726a 45%, #17140e);
+  box-shadow: 0 3px 3px rgb(0 0 0 / 0.3);
+}
+@keyframes sc-tools-swing {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -46)) rotate(var(--swing));
+  }
+  12% {
+    opacity: 1;
+    transform: rotate(var(--swing));
+  }
+  38% {
+    transform: rotate(calc(var(--swing) * -0.55));
+  }
+  64% {
+    transform: rotate(calc(var(--swing) * 0.25));
+  }
+  84% {
+    transform: rotate(calc(var(--swing) * -0.1));
+  }
+}
+.sc-tools-hammer {
+  --swing: 10deg;
+  --wait: 0.5s;
+  left: calc(var(--u) * 44);
+  top: calc(var(--u) * 118);
+  width: calc(var(--u) * 140);
+}
+.sc-tools-pliers {
+  --swing: -9deg;
+  --wait: 0.8s;
+  left: calc(var(--u) * 206);
+  top: calc(var(--u) * 160);
+  width: calc(var(--u) * 92);
+}
+.sc-tools-screwdrivers {
+  --swing: 8deg;
+  --wait: 1.1s;
+  left: calc(var(--u) * 48);
+  top: calc(var(--u) * 446);
+  width: calc(var(--u) * 268);
+}
+.sc-tools-drill {
+  --swing: -7deg;
+  --wait: 1.45s;
+  right: calc(var(--u) * 40);
+  top: calc(var(--u) * 394);
+  width: calc(var(--u) * 348);
+}

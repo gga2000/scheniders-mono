@@ -1,0 +1,37 @@
+.sc-cat {
+  background: #4e2aa8;
+}
+.sc-cat-pet {
+  --joy: 0;
+  --lean: 0;
+  --cut: calc((var(--h) - 100cqh) * 0.42);
+}
+.sc-cat-purr {
+  inset-inline: -20%;
+  top: 35.5%;
+  text-align: center;
+  font-size: calc(var(--h) * 0.18);
+  line-height: 1;
+  color: #9a72f2;
+  opacity: calc(var(--joy) * 2.4);
+  transform: translateY(calc((1 - var(--joy)) * 22%)) scale(calc(0.72 + var(--joy) * 0.28));
+}
+.sc-cat-body {
+  transform-origin: 52% 90%;
+  transform: rotate(calc(var(--lean) * 1.5deg)) scale(1, calc(1 - var(--joy) * 0.012));
+}
+.sc-cat-cut {
+  left: 16.99%;
+  top: 45.47%;
+  width: 72.98%;
+}
+.sc-cat-eyes {
+  left: 36.39%;
+  top: 49.49%;
+  width: 29.69%;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.sc-cat-pet[data-happy] .sc-cat-eyes {
+  opacity: 1;
+}

@@ -1,0 +1,42 @@
+.sc-shave-face {
+  --cut: calc((var(--h) - 100cqh) * 0.62);
+}
+.sc-shave-foam {
+  left: 24.48%;
+  top: 50.48%;
+  width: 47.98%;
+  height: 25%;
+}
+.sc-shave[data-drawn] .sc-shave-foam img {
+  opacity: 0;
+}
+.sc-shave-foam canvas {
+  filter: drop-shadow(1px 2px 1.5px rgb(30 14 6 / 0.5));
+  transition: opacity 0.5s;
+}
+.sc-shave[data-clean] canvas {
+  opacity: 0;
+}
+.sc-shave-razor {
+  z-index: 4;
+  left: calc(24.48% + var(--x) * 47.98%);
+  top: calc(50.48% + var(--y) * 25%);
+  width: 22%;
+  transform-origin: 50% 12%;
+  transform: translate(-50%, -12%) rotate(var(--lean));
+  filter: drop-shadow(10px 14px 7px rgb(0 12 24 / 0.55));
+}
+.sc-shave-word {
+  transition:
+    opacity 0.35s,
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sc-shave-word:last-child,
+.sc-shave[data-clean] .sc-shave-word:nth-last-child(2) {
+  opacity: 0;
+  transform: translateY(calc(var(--u) * 22));
+}
+.sc-shave[data-clean] .sc-shave-word:last-child {
+  opacity: 1;
+  transform: none;
+}

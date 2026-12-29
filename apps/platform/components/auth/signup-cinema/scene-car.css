@@ -1,0 +1,18 @@
+.sc-car {
+  background: #9cc3dd;
+}
+.sc-car-photo {
+  /* In a wide window the car is large: it stands lower, so its roof stays under the words. */
+  bottom: min(0px, 100cqh - 61.5cqw - var(--u) * 345);
+  object-position: 42% 100%;
+  transform-origin: 50% 75%;
+  animation: sc-zoom 1.6s 0.35s cubic-bezier(0.16, 0.9, 0.25, 1) backwards;
+}
+@keyframes sc-zoom {
+  from {
+    transform: scale(1.14);
+  }
+}
+.sc-car-words {
+  animation: sc-side 0.8s 0.35s cubic-bezier(0.16, 0.9, 0.25, 1) backwards;
+}
