@@ -109,6 +109,7 @@ const rail: StoreTemplate = {
         home: [
             s("clothes_rail"),
             rack({ see_all_href: "/products", see_all_label_i18n: ALL_PIECES }),
+            s("length_guide"),
             s("photo_passage", {
                 image_url: SCENE,
                 image_alt_i18n: {
@@ -117,7 +118,6 @@ const rail: StoreTemplate = {
                     ku: "ژنێک بە حیجابی سپی و عەبای زەیتوونی لە تەنیشت کەوانەیەک دەڕوات",
                 },
             }),
-            s("length_guide"),
         ],
         category: [catalogue()],
         product: [

@@ -13,6 +13,14 @@ export const WALL =
 export const SHADE = "--shade:color-mix(in srgb,var(--bk-surface) 20%,#000)";
 export const shade = (alpha: number) => `color-mix(in srgb,var(--shade) ${alpha}%,transparent)`;
 
+/** The same wall where the sun falls on it in a dark shop. Black cloth would
+ *  vanish there, so the light comes in over a corner (`from`) and fades
+ *  before the part ends. Laid as a layer under what hangs. */
+export const BEAM = (from: string) => {
+  const mask = `linear-gradient(118deg,transparent ${from},#000 calc(${from} + .6rem)),linear-gradient(#000 76%,transparent)`;
+  return `background:url(/looks/t1/rail-wall.webp) 0 0/56rem color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink));background-blend-mode:hard-light;-webkit-mask-image:${mask};-webkit-mask-composite:source-in;mask-image:${mask};mask-composite:intersect`;
+};
+
 /** Round, polished brass: the sky along its upper edge, the sun in one hard
  *  line, the dark of the room, and the floor's light from below. */
 export const brass = (to = "to bottom") =>
@@ -23,10 +31,11 @@ export const brass = (to = "to bottom") =>
 export const CAST = "--sx:calc(var(--w)*.075);--sy:calc(var(--w)*.085);--rh:calc(var(--w)*.045)";
 export const cast = (soft: string, alpha = 42) => `drop-shadow(var(--sx) var(--sy) ${soft} ${shade(alpha)})`;
 
-/** The rail itself, with its shadow on the wall. `data-end` on it: the side
- *  where it ends in a brass ball. */
+/** The rail itself, with its shadow on the wall. The `i` in it is the brass
+ *  ball it ends in; `data-end` says at which side. */
 export const ROD = `
 .t1r-rod{position:absolute;height:var(--rh);background:${brass()}}
 .t1r-rod::before{content:"";position:absolute;z-index:-1;inset:0;transform:translate(var(--sx),var(--sy));background:${shade(40)};filter:blur(1px)}
-.t1r-rod>i{position:absolute;top:calc(var(--rh)*-.35);inset-inline-start:calc(var(--rh)*-1.5);width:calc(var(--rh)*1.71);height:calc(var(--rh)*1.7);background:url(/looks/t1/rail-end.webp) 0 0/100% 100%;filter:${cast("1px")}}
+.t1r-rod>i{position:absolute;top:calc(var(--rh)*-.35);right:calc(var(--rh)*-1.5);width:calc(var(--rh)*1.71);height:calc(var(--rh)*1.7);background:url(/looks/t1/rail-end.webp) 0 0/100% 100%;filter:${cast("1px")}}
+.t1r-rod>i[data-end=left]{right:auto;left:calc(var(--rh)*-1.5);scale:-1 1;filter:drop-shadow(calc(var(--sx)*-1) var(--sy) 1px ${shade(42)})}
 `;

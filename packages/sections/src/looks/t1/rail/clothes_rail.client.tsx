@@ -116,7 +116,7 @@ export function ClothesRailClient({ pieces, start, title, cta, locale }: { piece
       <div ref={room} className="t1r-room">
         <div className="t1r-scene">
           <span aria-hidden="true" className="t1r-rod">
-            <i />
+            <i data-end={rtl ? "right" : "left"} />
           </span>
           <ul ref={line} className="t1r-line">
             {Array.from({ length: count }, (_, i) => {

@@ -15,7 +15,8 @@
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { brass, CAST, cast, ROD, SHADE, shade, WALL } from "./brass";
+import { BEAM, brass, CAST, cast, ROD, SHADE, shade, WALL } from "./brass";
+import { BAY, ROW } from "./row.css";
 import { BOX, NARROW, WIDE } from "./spots";
 
 const ROOT = "[data-store-root]";
@@ -44,6 +45,7 @@ const OPENING = `
 .t1r-open{--top:3.5rem;--lay:1rem;--tall:max(calc(100svh - var(--t1-promo,0px) - var(--top)),30rem);--drop:1.4;${SHADE};position:relative;isolation:isolate;height:var(--tall);overflow:clip;color:var(--bk-ink);${WALL}}
 .t1r-open[data-prints]{--drop:1.605}
 .t1r-open::before{content:"";position:absolute;inset:0;z-index:-1;background:${CORNER("38vw")}}
+[data-bk-scheme=dark] .t1r-open::before{${BEAM("38vw")}}
 .t1r-words{font-weight:900;line-height:1.14}
 .t1r-room{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .t1r-room[data-held]{cursor:grabbing}
@@ -69,7 +71,7 @@ const OPENING = `
 .t1r-open{display:flex;flex-direction:column;padding-top:var(--lay)}
 .t1r-title{--fit-max:calc(min(4.75rem,17svh)/var(--long));flex:none;padding-inline:1rem;text-align:center}
 .t1r-title[data-hangs]{padding-bottom:calc(var(--fit-max)*.06)}
-.t1r-title .t1r-words-short{display:none}
+.t1r-words-short{display:none}
 .t1r-room{position:relative;flex:1;min-height:0;margin-top:.5rem;container-type:size}
 .t1r-scene{--rod:.375rem;--pw:min(68cqw,calc((100cqh - .5rem)/1.7));--w:min(calc((100cqh - .5rem)/1.49),118cqw)}
 [data-prints] .t1r-scene{--w:var(--pw)}
@@ -86,12 +88,13 @@ const OPENING = `
 .t1r-open{--lay:1.25rem;--front:31%;--free:calc(var(--tall) - var(--lay) - 3.5rem);--pw:min(calc(var(--free)/1.605),26vw);--w:min(calc(var(--free)/1.4),31vw);--rod:calc(var(--lay) + 1.5rem + (var(--free) - var(--w)*var(--drop))/2);--column:calc(100% - var(--front) - var(--w)*1.1 - 4.5rem)}
 .t1r-open[data-prints]{--w:var(--pw)}
 .t1r-open::before{background:${CORNER("17vw")}}
+[data-bk-scheme=dark] .t1r-open::before{${BEAM("17vw")}}
 .t1r-room{position:absolute;inset:0}
 .t1r-place{transform:translate3d(calc(var(--w)*var(--x-wide)),0,0) rotateY(var(--turn))}
 .t1r-rod{top:var(--rod);inset-inline:calc(100% - var(--front) - var(--w)*1.02) 0}
 .t1r-line{inset-inline-end:var(--front)}
 .t1r-title{--fit-max:calc((var(--w)*var(--drop) - 13rem)/var(--short)/1.02);position:absolute;top:calc(var(--rod) - .75rem);inset-inline-start:2rem;width:var(--column);line-height:1.02;pointer-events:none}
-.t1r-title .t1r-words-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t1r-words-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t1r-buy{position:absolute;bottom:calc(var(--tall) - var(--rod) - var(--w)*var(--drop));inset-inline-start:2rem;width:min(var(--column),26rem)}
 .t1r-who{margin-bottom:1.25rem}
 .t1r-name{font-size:clamp(1.625rem,2.3vw,2.75rem)}
@@ -129,7 +132,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, ROD, HUNG, OPENING);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, ROD, HUNG, BAY, OPENING, ROW);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function RailStyle() {

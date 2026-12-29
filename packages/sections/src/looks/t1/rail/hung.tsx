@@ -20,22 +20,24 @@ interface HungProps {
   first?: boolean;
   /** It can stand in the shade of the ones before it. */
   dims?: boolean;
+  /** Down the page: its photo waits until it comes near. */
+  waits?: boolean;
 }
 
-export function Hung({ name, image, sizes, alt = "", first, dims }: HungProps) {
-  const photo = { src: image, fill: true, sizes, draggable: false, unoptimized: !isOptimizableImageHost(image) };
+export function Hung({ name, image, sizes, alt = "", first, dims, waits }: HungProps) {
+  const photo = { src: image, fill: true, sizes, draggable: false, loading: waits ? "lazy" : "eager", unoptimized: !isOptimizableImageHost(image) } as const;
   if (isCutOut(image))
     return (
       <span data-hung="cut" className="t1r-hung">
-        <Image {...photo} alt={alt} loading="eager" fetchPriority={first ? "high" : undefined} />
-        {dims && <Image {...photo} alt="" data-dim="" loading="eager" className="t1r-dim" />}
+        <Image {...photo} alt={alt} fetchPriority={first ? "high" : undefined} />
+        {dims && <Image {...photo} alt="" data-dim="" className="t1r-dim" />}
       </span>
     );
   return (
     <span data-hung={image ? "print" : "card"} className="t1r-hung">
       <span className="t1r-print">
         {image ? (
-          <Image {...photo} alt={alt} loading="eager" fetchPriority={first ? "high" : undefined} />
+          <Image {...photo} alt={alt} fetchPriority={first ? "high" : undefined} />
         ) : (
           <span className="t1r-named font-bk-display">
             <FitLines lines={posterLines(name, CARD_LINE, 4)} ghost />
