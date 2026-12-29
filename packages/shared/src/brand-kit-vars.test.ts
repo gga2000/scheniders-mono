@@ -31,6 +31,9 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-accent-on-ink": "#ffd84a",
         "--bk-border-thickness": "3px",
         "--bk-border-thickness-bold": "4px",
+        "--bk-button-edge": "transparent",
+        "--bk-button-on-ink": "#ff5a8a",
+        "--bk-card-drawn": "1",
         "--bk-danger": "#ef4444",
         "--bk-danger-text": "#be3a3a",
         "--bk-dark": "#1a1a1a",
@@ -38,6 +41,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-decor-b": "#d2f2b0",
         "--bk-decor-c": "#b8b0f2",
         "--bk-display-leading": "0",
+        "--bk-display-wide": "1.15",
         "--bk-divider": "rgb(26 26 26 / 0.1)",
         "--bk-duration-base": "250ms",
         "--bk-duration-drift": "22000ms",
@@ -53,12 +57,14 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-font-display-ar": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-ink": "#1a1a1a",
         "--bk-ink-faint": "rgb(26 26 26 / 0.61)",
+        "--bk-ink-faint-solid": "#73706c",
         "--bk-ink-on-accent": "#1a1a1a",
         "--bk-ink-on-decor": "#1a1a1a",
         "--bk-ink-on-paper": "#1a1a1a",
         "--bk-ink-on-primary": "#1a1a1a",
         "--bk-ink-on-success": "#1a1a1a",
         "--bk-ink-soft": "rgb(26 26 26 / 0.7)",
+        "--bk-ink-soft-solid": "#5f5c59",
         "--bk-light": "#fff7ed",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
@@ -80,6 +86,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-radius-pill": "9999px",
         "--bk-scale-base": "1rem",
         "--bk-scale-leading": "1.55",
+        "--bk-scheme": "light",
         "--bk-secondary": "#7cf0bd",
         "--bk-secondary-on-ink": "#7cf0bd",
         "--bk-secondary-on-primary": "#1a1a1a",
@@ -93,6 +100,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-surface-alt-on-primary": "#1a1a1a",
         "--bk-wedge-multiplier": "1",
         "--bk-words-on-accent": "#1a1a1a",
+        "--bk-words-on-ink-button": "#1a1a1a",
         "--bk-words-on-secondary": "#1a1a1a",
       }
     `);
@@ -182,6 +190,24 @@ describe("buildBrandKitVars — color derivations", () => {
     expect(alpha(v["--bk-ink-faint"] ?? "")).toBeGreaterThan(0.38);
   });
 
+  it("gives soft and faint ink a solid twin that reads on both of the kit's grounds", () => {
+    const kits = [
+      { ink: "#483b36", surface: "#fdf8ef", surface_alt: "#f8efdf" },
+      { ink: "#eceef1", surface: "#0d0f13", surface_alt: "#1b1f27" },
+      { ink: "#17140e", surface: "#ebe5d8", surface_alt: "#fcfaf4" },
+      { ink: "#101114", surface: "#ffffff", surface_alt: "#d9dde3" },
+    ];
+    for (const colors of kits) {
+      const v = buildBrandKitVars({ colors } as never) as Record<string, string>;
+      for (const [name, min] of [["--bk-ink-soft-solid", 4.5], ["--bk-ink-faint-solid", 4.45]] as const) {
+        expect(v[name]).toMatch(/^#[0-9a-f]{6}$/);
+        for (const ground of [colors.surface, colors.surface_alt]) {
+          expect(hexContrast(v[name] ?? "", ground), `${name} ${v[name]} on ${ground}`).toBeGreaterThanOrEqual(min);
+        }
+      }
+    }
+  });
+
   it("emits ink-soft / ink-faint / divider as alpha mixes of ink", () => {
     const k = cloneKit();
     k.colors.ink = "#000000";
@@ -229,6 +255,22 @@ describe("buildBrandKitVars — shape mapping", () => {
     const v = buildBrandKitVars(k) as Record<string, string>;
     expect(v["--bk-shadow-card"]).toBe("none");
     expect(v["--bk-shadow-button"]).toBe("none");
+  });
+
+  it.each([
+    ["none", "flat", "0"],
+    ["none", "soft", "1"],
+    ["thin", "flat", "1"],
+  ] as const)("a card with a %s border and a %s shadow is drawn on the page: %s", (border_thickness, shadow_style, drawn) => {
+    const k = cloneKit();
+    k.shape = { ...k.shape, border_thickness, shadow_style };
+    expect((buildBrandKitVars(k) as Record<string, string>)["--bk-card-drawn"]).toBe(drawn);
+  });
+
+  it("tells the browser whether the page is light or dark", () => {
+    const k = cloneKit();
+    k.colors = { ...k.colors, surface: "#140a0c", ink: "#f8e9e6" };
+    expect((buildBrandKitVars(k) as Record<string, string>)["--bk-scheme"]).toBe("dark");
   });
 
   it.each([
@@ -344,6 +386,22 @@ describe("fontStack — self-hosted faces resolve through their next/font variab
     // No Arabic title face: the letters come from Noto Sans Arabic.
     expect(leading(undefined, "ar")).toBe("1.1");
     expect(leading("", "ar")).toBe("1.1");
+  });
+
+  it("says how wide the title face of the page stands: the Arabic one on Arabic pages, the Latin one on English pages", () => {
+    const wide = (faces: { display?: string; display_ar?: string }, locale: "ar" | "en" | "ku") => {
+      const k = cloneKit();
+      Object.assign(k.typography, { display_ar: undefined }, faces);
+      return (buildBrandKitVars(k, { locale }) as Record<string, string>)["--bk-display-wide"];
+    };
+    expect(wide({ display: "Anton", display_ar: "Noto Kufi Arabic" }, "ar")).toBe("1.33");
+    expect(wide({ display: "Anton", display_ar: "Noto Kufi Arabic" }, "ku")).toBe("1.33");
+    expect(wide({ display: "Anton", display_ar: "Noto Kufi Arabic" }, "en")).toBe("0.9");
+    // No Arabic title face: the letters come from Noto Sans Arabic.
+    expect(wide({ display: "Anton" }, "ar")).toBe("1.2");
+    // A face we have not measured, and none at all.
+    expect(wide({ display: "Some New Face" }, "en")).toBe("1.15");
+    expect(wide({ display: " " }, "en")).toBe("1.15");
   });
 
   it("tries the Arabic body face before Noto for letters the Arabic display face lacks", () => {
@@ -557,6 +615,25 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(withColors({ ...kit, primary: "#1b2a5b" })["--bk-primary-on-ink"]).toBe("#ebe5d8");
   });
 
+  it("turns the button on a bar filled with ink round when the main colour is lost there", () => {
+    const light = { surface: "#fafaf9", surface_alt: "#ffffff", ink: "#1a1a1a" };
+    const onInk = (colors: Parameters<typeof withColors>[0]) => {
+      const v = withColors(colors);
+      return [v["--bk-button-on-ink"], v["--bk-words-on-ink-button"]];
+    };
+    expect(onInk({ ...light, primary: "#1d4ed8" })).toEqual(["#1d4ed8", "#fafaf9"]);
+    expect(onInk({ ...light, primary: "#1e3a8a" })).toEqual(["#1e3a8a", "#fafaf9"]);
+    expect(onInk({ ...light, primary: "#1e1e1e" })).toEqual(["#fafaf9", "#1a1a1a"]);
+    // A dark shop: its bar is light, and it is the pale button that is lost.
+    const dark = { surface: "#140a0c", surface_alt: "#211317", ink: "#f8e9e6" };
+    expect(onInk({ ...dark, primary: "#1e1e1e" })[0]).toBe("#1e1e1e");
+    expect(onInk({ ...dark, primary: "#fdf3e7" })).toEqual(["#140a0c", "#f8e9e6"]);
+    // On the page itself such a button keeps its colour and gets an edge.
+    expect(withColors({ ...light, primary: "#1e1e1e" })["--bk-button-edge"]).toBe("transparent");
+    expect(withColors({ ...dark, primary: "#be123c" })["--bk-button-edge"]).toBe("transparent");
+    expect(hexContrast(String(withColors({ ...dark, primary: "#1e1e1e" })["--bk-button-edge"]), dark.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keeps a status colour that reads, and darkens one that does not without losing its hue", () => {
     const mint = withColors({ success: "#3ecf8e", danger: "#e2574c", surface: "#fdf8ef", surface_alt: "#f8efdf", ink: "#483b36" });
     for (const name of ["--bk-success-text", "--bk-danger-text"] as const) {
@@ -605,6 +682,7 @@ describe("one of the kit's colours on another, words over a photo, and an empty 
       ["--bk-surface-alt-on-primary", "--bk-primary"],
       ["--bk-primary-on-secondary", "--bk-secondary"],
       ["--bk-secondary-on-ink", "--bk-ink"],
+      ["--bk-words-on-ink-button", "--bk-button-on-ink"],
     ];
     for (const [words, block] of pairs) {
       expect(hexContrast(v[words], v[block]), `${words} on ${block}`).toBeGreaterThanOrEqual(4.5);

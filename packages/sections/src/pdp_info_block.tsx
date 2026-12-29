@@ -7,7 +7,7 @@
 
 import type { CSSProperties } from "react";
 import { z } from "zod";
-import { leadTimeLine, resolveI18n } from "@scheniders/shared";
+import { leadTimeLine, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import {
   ScribbleHeading,
   Section,
@@ -16,12 +16,12 @@ import {
 } from "./helpers/primitives";
 import { formatPrice, formatPriceParts, formatSavings } from "./helpers/format";
 import { nameWidth } from "./helpers/name-width";
+import { keepPlus, keepUnits } from "./helpers/product-name";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
-import { shownName } from "./helpers/product-name";
 
 const schema = z.object({
   show_stock_urgency: z.boolean(),
@@ -51,8 +51,19 @@ const defaultProps: Props = {
   // still opt in, but no store ships a fake rating unknowingly.
   show_5_star_rating: false,
   show_sku: false,
-  sale_sticker_label_i18n: { en: "On sale", ar: "تخفيض" },
+  sale_sticker_label_i18n: { en: "On sale", ar: "تخفيض", ku: "داشکاندن" },
 };
+
+const LINES = {
+  only_left: { ar: "باقي {n} بس", en: "Only {n} left", ku: "تەنها {n} ماوە" },
+  saves: { ar: "وفّر {n}", en: "Save {n}", ku: "{n} پاشەکەوت بکە" },
+  sku: { ar: "الرمز", en: "SKU", ku: "کۆد" },
+  five_of_five: { ar: "5.0 من 5", en: "5.0 / 5", ku: "5.0 لە 5" },
+} satisfies Record<string, Record<LocaleCode, string>>;
+
+function line(key: keyof typeof LINES, locale: LocaleCode, n: string | number = ""): string {
+  return LINES[key][locale].replace("{n}", () => String(n));
+}
 
 function PdpInfoBlockRender({
   props,
@@ -72,12 +83,14 @@ function PdpInfoBlockRender({
     ? formatSavings(product.compare_at_price ?? 0, product.price)
     : null;
 
-  // Stock urgency uses BaseProduct's stock_quantity / reserved_quantity.
+  // Stock urgency uses BaseProduct's stock_quantity / reserved_quantity. A
+  // product sold in sizes or colours keeps its count on those, not on itself:
+  // the picker says how few are left of the one that is chosen.
   const available = Math.max(
     0,
     (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0),
   );
-  const lowStock = available > 0 && available <= 5 ? available : null;
+  const lowStock = !product.variants?.length && available > 0 && available <= 5 ? available : null;
 
   if (props.layout === "calm") {
     const kicker = ctx.categories.find((c) => c.id === product.category_id)?.name ?? "";
@@ -96,7 +109,7 @@ function PdpInfoBlockRender({
             className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance"
             style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
           >
-            {shownName(product.name)}
+            {keepPlus(product.name)}
           </h1>
           {product.short_description && (
             <p className="mt-1 font-bk-body text-[14.5px] leading-[1.85] text-bk-ink-soft">{product.short_description}</p>
@@ -117,7 +130,7 @@ function PdpInfoBlockRender({
           </div>
           {props.show_stock_urgency && lowStock != null && !lead && (
             <p className="mt-1 font-bk-body text-sm font-semibold text-bk-primary-text">
-              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+              {line("only_left", locale, lowStock)}
             </p>
           )}
         </div>
@@ -153,8 +166,9 @@ function PdpInfoBlockRender({
               "font-bk-display text-2xl font-black leading-tight text-bk-ink text-balance sm:text-3xl",
               rtl ? "text-right" : "text-left",
             )}
+            style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
           >
-            {shownName(product.name)}
+            {keepPlus(keepUnits(product.name))}
           </h1>
           {product.short_description && (
             <p data-pdp-short className={cn("whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink-soft", rtl ? "text-right" : "text-left")}>
@@ -172,7 +186,7 @@ function PdpInfoBlockRender({
             )}
             {saving && (
               <span className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-success-text, #14804a)" }}>
-                {locale !== "en" ? `وفّر ${saving}` : `Save ${saving}`}
+                {line("saves", locale, saving)}
               </span>
             )}
           </div>
@@ -182,13 +196,13 @@ function PdpInfoBlockRender({
             </p>
           )}
           {props.show_stock_urgency && lowStock != null && !lead && (
-            <p className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger-text, #b54708)" }}>
-              {locale !== "en" ? `باقي ${lowStock} بس` : `Only ${lowStock} left`}
+            <p data-pdp-stock className="font-bk-body text-sm font-bold" style={{ color: "var(--bk-danger-text, #b54708)" }}>
+              {line("only_left", locale, lowStock)}
             </p>
           )}
           {props.show_sku && product.sku && (
             <p className="font-bk-body text-xs text-bk-ink-soft">
-              {locale !== "en" ? "الرمز" : "SKU"}: <bdi>{product.sku}</bdi>
+              {line("sku", locale)}: <bdi>{product.sku}</bdi>
             </p>
           )}
         </div>
@@ -201,7 +215,7 @@ function PdpInfoBlockRender({
       <div className="space-y-bk-sm">
         <div className="flex items-start gap-bk-sm flex-wrap">
           <ScribbleHeading color="pink" as="h1" className="flex-1 min-w-0">
-            {shownName(product.name)}
+            {keepPlus(product.name)}
           </ScribbleHeading>
           {onSale && (
             <Sticker bg="pink" rotate={-4} size="md">
@@ -218,7 +232,7 @@ function PdpInfoBlockRender({
               <MaterialIcon key={i} name="star" className="text-xl" />
             ))}
             <span className="ml-1 font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
-              {locale !== "en" ? "5.0 من 5" : "5.0 / 5"}
+              {line("five_of_five", locale)}
             </span>
           </div>
         )}
@@ -233,23 +247,19 @@ function PdpInfoBlockRender({
           )}
           {savings && (
             <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-primary-text">
-              {locale !== "en"
-                ? `وفّر ${savings}`
-                : `Save ${savings}`}
+              {line("saves", locale, savings)}
             </span>
           )}
         </div>
         {props.show_stock_urgency && lowStock != null && (
           <p className="font-label font-bold text-sm uppercase tracking-[0.15em] text-bk-primary-text inline-flex items-center gap-bk-xs">
             <MaterialIcon name="local_fire_department" className="text-xl" />
-            {locale !== "en"
-              ? `باقي ${lowStock} بس`
-              : `Only ${lowStock} left`}
+            {line("only_left", locale, lowStock)}
           </p>
         )}
         {props.show_sku && product.sku && (
           <p className="font-label text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
-            {locale !== "en" ? "الرمز" : "SKU"}: {product.sku}
+            {line("sku", locale)}: {product.sku}
           </p>
         )}
       </div>

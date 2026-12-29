@@ -37,6 +37,8 @@ const ON_DEMAND_PER_PAGE: [string, RegExp][] = [
     ["app/finances/page.tsx", /first-run\/previews"/],
     ["components/products/editor/product-store-parts.tsx", /from "\.\/rich-text-editor"/],
     ["components/store-builder-v2/editor-shell.tsx", /from "\.\/system-screen-router"/],
+    // The store editor's pickers list the shop's details through it; business-types brings the starting words of whole trades.
+    ["hooks/use-product-attributes-query.ts", /from "@\/lib\/business-types"/],
     ["lib/vault-utils.ts", /^import \* as \w+ from "xlsx"/m],
     ["hooks/use-data-importer.ts", /^import \* as \w+ from ['"]xlsx/m],
     ["components/admin/data-import/export-step.tsx", /^import \* as \w+ from ['"]xlsx/m],

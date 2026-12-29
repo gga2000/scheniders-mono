@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RenderPage, toSectionTenant, withDefaultSections, withOfferSection } from "@scheniders/sections";
-import { isBuilderConfig } from "@scheniders/shared";
+import { isBuilderConfig, resolveI18n } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
 import { loadThankYouProducts } from "@/lib/page-data";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await resolveTenant(tenantParam);
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
-  const pageName = locale === "en" ? "Order received" : "طلبك وصلنا";
+  const pageName = resolveI18n({ ar: "طلبك وصلنا", en: "Order received", ku: "داواکارییەکەت گەیشت" }, locale);
   return {
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
     // A per-order thank-you URL is never a search result.

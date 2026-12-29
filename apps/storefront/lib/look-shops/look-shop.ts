@@ -176,7 +176,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
               price: v.price,
               option_values: v.option_values ?? null,
               available: v.stock_quantity,
-              image_url: null,
+              image_url: v.image_url ?? null,
             })),
           }
         : {}),

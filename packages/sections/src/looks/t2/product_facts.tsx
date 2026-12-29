@@ -8,21 +8,30 @@
 // list, a table) stand where he put them, and a built-in part he renamed
 // wears his name. The table is drawn by the look the store wears (`style`);
 // nothing is invented, and a product with nothing to say shows nothing.
+//
+// Before all of it, one line for what a shopper still asks at the button: does
+// it fit (its real size), or is another one better. It leads to the part of the
+// page that draws the answer, and stands only while that part does.
 // =====================================================================
 
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { CAR_FIT_KEY, pieceSizeNamed, resolveI18n, type LocaleCode, type PlacedPart } from "@scheniders/shared";
+import { CAR_FIT_KEY, pieceSizeNamed, resolveI18n, WORKS_ON_KEY, type LocaleCode, type PlacedPart } from "@scheniders/shared";
 import { readCarFits, writeCarFits } from "@scheniders/shared/car-fit";
+import { readWorksOn, writeWorksOn } from "@scheniders/shared/works-on";
 import { i18nStringOptional } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
 import type { Product } from "../../types";
 import { partsAt } from "../../helpers/page-parts-block";
+import { shownSize, type ShownSize } from "../../helpers/fit-scale";
 import { RichText } from "../../helpers/rich-text";
 import { cn } from "../../helpers/utils";
+import { T2Icon, type T2IconName } from "./icons";
 import { flow, productSpecs, type Spec } from "./kit";
+import { Paint } from "./paint";
 import { Pic } from "./pic";
+import { forReadout } from "./volt/readout";
 
 const schema = z.object({
   heading_i18n: i18nStringOptional,
@@ -30,6 +39,9 @@ const schema = z.object({
    *  maker's plate. */
   style: z.enum(["tiles", "rows", "plate"]),
   show_description: z.boolean(),
+  /** The line that leads to the real size or to the comparison further down.
+   *  On unless turned off. */
+  show_shortcuts: z.boolean().optional().catch(undefined),
 });
 export type Props = z.infer<typeof schema>;
 
@@ -37,13 +49,14 @@ const defaultProps: Props = {
   heading_i18n: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
   style: "rows",
   show_description: true,
+  show_shortcuts: true,
 };
 
 type Style = Props["style"];
 
 const BOX: Record<Style, string> = {
   tiles: "grid grid-cols-2 gap-1.5",
-  rows: "border-t border-bk-ink/20",
+  rows: "border-t border-bk-ink/20 [&>div:last-child]:border-0",
   plate: "rounded-bk-card border-2 border-current p-1.5 [&>div:last-child]:border-0",
 };
 const ROW: Record<Style, string> = {
@@ -54,7 +67,7 @@ const ROW: Record<Style, string> = {
 /** The owner's own table, in the same three hands. */
 const TABLE: Record<Style, string> = {
   tiles: "overflow-hidden rounded-[20px] bg-bk-surface-alt px-1.5 py-1 [&_tr:last-child]:border-0",
-  rows: "border-t border-bk-ink/20",
+  rows: "border-t border-bk-ink/20 [&>div:last-child]:border-0",
   plate: "rounded-bk-card border-2 border-current p-1.5 [&_tr:last-child]:border-0",
 };
 
@@ -74,12 +87,69 @@ function Chapter({ title, field, part, children }: { title: string; field?: stri
   );
 }
 
+/* ── What a shopper still asks at the button ───────────────────────── */
+
+const FITS = { ar: "يدخل بمكانك؟", en: "Does it fit your space?", ku: "لە شوێنەکەت جێی دەبێتەوە؟" };
+const SEE_SIZE = { ar: "شوفه بحجمه الحقيقي", en: "See it at its real size", ku: "بە قەبارەی ڕاستەقینەی خۆی بیبینە" };
+const TORN = { ar: "محتار؟", en: "Not sure yet?", ku: "دوودڵیت؟" };
+const COMPARE = { ar: "قارنه ويا غيره", en: "Put it beside another one", ku: "لەگەڵ یەکێکی تر بەراوردی بکە" };
+
+const SHORTCUT: Record<Style, string> = {
+  tiles: "rounded-[20px] bg-bk-surface-alt px-4",
+  rows: "border-y border-bk-ink/20",
+  plate: "rounded-bk-card border-2 border-current px-4",
+};
+
+/** Whether the comparison has two products to show is its own business, so its
+ *  line leaves with it. */
+const SHORTCUT_CSS = `[data-store-root]:not(:has(#compare)) a[href="#compare"]{display:none}`;
+
+function Shortcut({ to, icon, ask, answer, style }: { to: string; icon: T2IconName; ask: string; answer: string; style: Style }) {
+  return (
+    <a href={to} className={cn("mb-3 flex min-h-[68px] items-center gap-3.5 py-3", SHORTCUT[style])}>
+      <T2Icon name={icon} className="h-7 w-7 shrink-0 text-bk-primary-text" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-bk-display text-[18px] font-bold leading-[1.4]">{ask}</span>
+        <bdi className="block font-bk-body text-[14px] tabular-nums leading-normal text-bk-ink-soft">{answer}</bdi>
+      </span>
+      <T2Icon name="down" className="h-5 w-5 shrink-0" />
+    </a>
+  );
+}
+
+/** Both lines, each while its part of the page is there for this product. */
+function Shortcuts({ size, compare, style, locale }: { size: ShownSize | null; compare: boolean; style: Style; locale: LocaleCode }) {
+  return (
+    <>
+      {size && (
+        <Shortcut
+          to="#real-size"
+          icon="ruler"
+          ask={resolveI18n(FITS, locale)}
+          answer={(!size.label && pieceSizeNamed(size.size, locale)) || resolveI18n(SEE_SIZE, locale)}
+          style={style}
+        />
+      )}
+      {compare && (
+        <>
+          <Paint look="shortcut" css={SHORTCUT_CSS} />
+          <Shortcut to="#compare" icon="swap" ask={resolveI18n(TORN, locale)} answer={resolveI18n(COMPARE, locale)} style={style} />
+        </>
+      )}
+    </>
+  );
+}
+
+/* ── The facts ─────────────────────────────────────────────────────── */
+
 const DIMENSIONS = { ar: "الأبعاد", en: "Dimensions", ku: "قەبارە" };
 
-/** The facts: the cars it fits said in the shopper's language, then its real
- *  size. Each is left out on a page where a section of its own says it. */
+/** The facts: the cars it fits and what it works on said in the shopper's
+ *  language, then its real size. Each is left out on a page where a section of
+ *  its own says it. */
 function factsOf(p: Product, { locale, page_section_types: page = [] }: SectionRenderContext["runtime"]): Spec[] {
   const specs = productSpecs(p, locale, { lists: true }).flatMap((s) => {
+    if (s.key === WORKS_ON_KEY) return page.includes("works_on") ? [] : [{ ...s, value: writeWorksOn(readWorksOn(s.value), locale) }];
     if (s.key !== CAR_FIT_KEY) return [s];
     if (page.includes("car_check")) return [];
     const fits = readCarFits(s.value);
@@ -88,6 +158,14 @@ function factsOf(p: Product, { locale, page_section_types: page = [] }: SectionR
   const drawn = !!p.image_url && !!p.dimensions?.height_cm && page.some((type) => type === "product_size" || type === "fit_preview");
   const size = p.dimensions && !drawn ? pieceSizeNamed(p.dimensions, locale) : null;
   return [...specs.slice(0, 16), ...(size ? [{ key: "dimensions", label: resolveI18n(DIMENSIONS, locale), value: size }] : [])];
+}
+
+/** Those the page still has to list: none where the dark readout over the price
+ *  (volt/spec_bar) holds them all. */
+function toList(specs: Spec[], p: Product, { locale, page_section_types: page = [] }: SectionRenderContext["runtime"]): Spec[] {
+  if (!page.includes("spec_bar")) return specs;
+  const read = forReadout(productSpecs(p, locale));
+  return specs.every((s) => read.some((r) => r.key === s.key)) ? [] : specs;
 }
 
 /** Tiles stand in pairs: a long value takes the row, and so does a tile
@@ -156,12 +234,15 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const p = ctx.product;
   if (!p) return null;
   const { locale } = ctx.runtime;
-  const specs = factsOf(p, ctx.runtime);
+  const facts = factsOf(p, ctx.runtime);
+  const specs = toList(facts, p, ctx.runtime);
   const wide = props.style === "tiles" ? wideTiles(specs) : [];
-  const said = new Set(specs.map((s) => s.key));
+  const said = new Set(facts.map((s) => s.key));
   const notes = (p.feature_cards ?? []).filter((f) => f.title.trim() && !said.has(f.title.trim()));
   const text = props.show_description ? (p.description?.trim() ?? "") : "";
-  if (specs.length === 0 && notes.length === 0 && !text && !p.page_parts?.length) return null;
+  const page = props.show_shortcuts === false ? [] : (ctx.runtime.page_section_types ?? []);
+  const size = page.includes("product_size") && p.image_url ? shownSize(p, undefined) : null;
+  if (!size && specs.length === 0 && notes.length === 0 && !text && !p.page_parts?.length) return null;
 
   const own = (at: PlacedPart["at"]) =>
     partsAt(p.page_parts, at).map((part) => (
@@ -173,6 +254,7 @@ function ProductFacts({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   return (
     <section className="px-4 py-4">
       <div className={cn("mx-auto max-w-xl text-bk-ink", flow(locale))}>
+        <Shortcuts size={size} compare={page.includes("spec_compare")} style={props.style} locale={locale} />
         {own("top")}
         {text && (
           <Chapter title={p.description_title ?? ""}>

@@ -36,7 +36,7 @@ import { EAGER_SECTION_COUNT, LazySection } from "./_lazy-section";
 import { parseSectionProps } from "./_parse-props";
 import { reportSectionDrop } from "./_report";
 import { SectionErrorBoundary } from "./_section-error-boundary";
-import type { SectionRenderContext } from "./_types";
+import type { AnySectionDefinition, SectionRenderContext } from "./_types";
 
 interface RenderSectionProps {
   instance: SectionInstance;
@@ -59,6 +59,16 @@ interface RenderSectionProps {
   place?: "eager" | "lazy";
 }
 
+/** An instance's props as its section takes them. A store keeps the copy it was
+ *  seeded with: text still exactly as the platform once shipped it reads as
+ *  today's words, the merchant's own as stored (the section's withCurrentCopy).
+ *  The editor's form and the template upgrade planner read a stored base the
+ *  same way. */
+function readProps(def: AnySectionDefinition, instance: SectionInstance, runtime: RuntimeContext) {
+  const resolved = resolveSection<Record<string, unknown>>(instance, runtime);
+  return parseSectionProps(def.schema, def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
+}
+
 /** The site header or a search bar that travels with the page. */
 const STICKY_CHROME: React.CSSProperties = { position: "sticky", top: 0, zIndex: 40 };
 
@@ -76,12 +86,7 @@ function RenderSectionImpl({
     return null;
   }
 
-  const resolved = resolveSection<Record<string, unknown>>(instance, runtime);
-  // A store keeps the copy it was seeded with: text still exactly as the
-  // platform once shipped it reads as today's words, the merchant's own as
-  // stored (the section's withCurrentCopy). The editor's form and the
-  // template upgrade planner read a stored base the same way.
-  const parsed = parseSectionProps(def.schema, def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
+  const parsed = readProps(def, instance, runtime);
   if (!parsed.success) {
     reportSectionDrop("schema_invalid", instance.type, parsed.error.format());
     return null;
@@ -207,6 +212,31 @@ export function pageRuntime(runtime: RuntimeContext, sections: readonly SectionI
   return { ...runtime, page_section_types: [...new Set(sections.map((s) => s.type))] };
 }
 
+/** The context each of a page's sections renders with. Below a section that
+ *  says which products it shows, the rest of the page knows them
+ *  (`SectionRenderContext.shown_above`). Whatever draws a page's sections one
+ *  by one, or reads what they draw, takes their contexts from here. */
+export function pageContexts(
+  sections: readonly SectionInstance[],
+  runtime: RuntimeContext,
+  renderCtx: Omit<SectionRenderContext, "runtime">,
+): Omit<SectionRenderContext, "runtime">[] {
+  let ctx = renderCtx;
+  return sections.map((instance) => {
+    const own = ctx;
+    const shown = shownBy(instance, runtime, own);
+    if (shown.length > 0) ctx = { ...renderCtx, shown_above: new Set([...(own.shown_above ?? []), ...shown]) };
+    return own;
+  });
+}
+
+function shownBy(instance: SectionInstance, runtime: RuntimeContext, renderCtx: Omit<SectionRenderContext, "runtime">): readonly string[] {
+  const def = getSection(instance.type);
+  if (!def?.shows) return [];
+  const parsed = readProps(def, instance, runtime);
+  return parsed.success ? def.shows(parsed.data, { ...renderCtx, runtime }) : [];
+}
+
 export function RenderPage({ page, runtime, renderCtx, guest, guestAfter = 0 }: RenderPageProps) {
   // Honour both `enabled` flag and `visibility` rules — sections
   // hidden by either are skipped before render. EC7: tolerate a malformed
@@ -215,12 +245,13 @@ export function RenderPage({ page, runtime, renderCtx, guest, guestAfter = 0 }: 
   const visible = sections.filter((s) => isSectionEnabled(s, runtime));
   // Each section learns what else is on the page (see RuntimeContext).
   const sectionRuntime = pageRuntime(runtime, visible);
+  const contexts = pageContexts(visible, sectionRuntime, renderCtx);
   return (
     <>
       {visible.map((s, idx) => (
         <React.Fragment key={s.id}>
           {idx === guestAfter ? guest : null}
-          <RenderSection instance={s} runtime={sectionRuntime} renderCtx={renderCtx} place={idx < EAGER_SECTION_COUNT ? "eager" : "lazy"} />
+          <RenderSection instance={s} runtime={sectionRuntime} renderCtx={contexts[idx]} place={idx < EAGER_SECTION_COUNT ? "eager" : "lazy"} />
         </React.Fragment>
       ))}
       {visible.length <= guestAfter ? guest : null}

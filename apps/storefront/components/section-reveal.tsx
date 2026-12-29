@@ -66,6 +66,15 @@ export function SectionReveal() {
       { rootMargin: "0px 0px -8% 0px", threshold: 0.04 },
     );
 
+    // A link that jumps to a section goes to where that stands at the tap, so
+    // one that is still waiting must stand in its place: it only fades in.
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]')) {
+      document
+        .getElementById(link.hash.slice(1))
+        ?.closest(".schn-section")
+        ?.setAttribute("data-section-jump-target", "");
+    }
+
     const pending: HTMLElement[] = [];
     const foldLine = window.innerHeight * 0.92;
     for (const el of sections) {

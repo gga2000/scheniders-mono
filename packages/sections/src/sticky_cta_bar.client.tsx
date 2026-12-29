@@ -33,8 +33,9 @@ import { resolveI18n } from "@scheniders/shared";
 import { ChunkyButton, ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { useStoreBase } from "./helpers/store-context";
 import { formatPieces, formatPrice } from "./helpers/format";
-import { useCart } from "./helpers/cart-store";
+import { useCart, useCartHydrated } from "./helpers/cart-store";
 import { useExpressFormProgress, useExpressOrderStore } from "./helpers/express-order-store";
+import { usePageButton } from "./helpers/page-button";
 import { readsRtl } from "./helpers/reading";
 import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTenantPhone, whatsappDigits } from "./helpers/whatsapp";
@@ -115,6 +116,35 @@ function useTwinButtonVisible(enabled: boolean): boolean {
   return visible;
 }
 
+/** `true` while the page's own order button (helpers/page-button) is in reach.
+ *  It starts `true` when enabled and stays so until the cart has been read in:
+ *  only then is it known whether the page has something to order, and a
+ *  button for it. */
+function usePageButtonVisible(enabled: boolean): boolean {
+  const drawn = usePageButton((s) => s.button);
+  const cartLoaded = useCartHydrated();
+  const [visible, setVisible] = React.useState(true);
+  React.useEffect(() => {
+    if (!enabled || !cartLoaded) return;
+    // The button is handed over as the page is put on screen: after `drawn`
+    // was read for this bar, and before this runs.
+    const { button } = usePageButton.getState();
+    if (!button) {
+      setVisible(false);
+      return;
+    }
+    // Under a header that stays on top the button is not in reach either.
+    const header = document.querySelector<HTMLElement>("[data-section-type=site_header]")?.offsetHeight ?? 0;
+    const observer = new IntersectionObserver(
+      (entries) => setVisible(entries.at(-1)?.isIntersecting ?? false),
+      { rootMargin: `-${header}px 0px 0px 0px`, threshold: 0.5 },
+    );
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [enabled, cartLoaded, drawn]);
+  return enabled && visible;
+}
+
 /** Live product price for the bar: bold current price, compare-at struck
  *  through when the product is on sale. */
 function ProductPrice({
@@ -166,7 +196,8 @@ export function StickyCtaBarRender({
     props.hide_while ?? "submit",
   );
   const twinVisible = useTwinButtonVisible(showProductPrice && props.hide_with === "hero_button");
-  const hidden = showProductPrice && (formSubmitVisible || twinVisible);
+  const pageButtonVisible = usePageButtonVisible(props.hide_with === "page_button");
+  const hidden = pageButtonVisible || (showProductPrice && (formSubmitVisible || twinVisible));
   const soft = props.style === "soft";
   const rtl = readsRtl(locale);
 

@@ -10,6 +10,7 @@ vi.mock("@/components/providers/language-provider", () => ({ useLanguage: () => 
 import { LazyPart, warmPart } from "./lazy-part";
 
 const Sheet = ({ open }: { open: boolean }) => <div data-testid="sheet">{open ? "open" : "closed"}</div>;
+const Ready = () => <p>ready</p>;
 const settle = () => act(async () => { await Promise.resolve(); });
 
 describe("LazyPart", () => {
@@ -30,6 +31,23 @@ describe("LazyPart", () => {
         rerender(view(false));
         expect(screen.getByTestId("sheet").textContent).toBe("closed");
         expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the other part when it is asked for another one, whether the first had arrived or not", async () => {
+        const loadSheet = vi.fn(async () => Sheet);
+        const loadReady = vi.fn(async () => Ready);
+        const view = (load: typeof loadSheet | typeof loadReady) => <LazyPart load={load} when props={{ open: true }} fallback={<p>waiting</p>} />;
+        const { rerender } = render(view(loadSheet));
+        await settle();
+        expect(screen.getByTestId("sheet")).toBeTruthy();
+
+        rerender(view(loadReady));
+        expect(screen.queryByTestId("sheet")).toBeNull();
+        await settle();
+        expect(screen.getByText("ready")).toBeTruthy();
+
+        rerender(view(loadSheet));
+        expect(screen.getByTestId("sheet")).toBeTruthy();
     });
 
     it("says a failed download, puts the opener back, and the next tap tries again", async () => {

@@ -329,7 +329,7 @@ function WholeCarousel({
   /** The row runs from the right (`align: "reading"` in Arabic). */
   rtl: boolean;
 }) {
-  const strings = locale === "en" ? VIEWER_STRINGS.en : VIEWER_STRINGS.ar;
+  const strings = VIEWER_STRINGS[locale];
   const unlinked = images.filter((img) => !img.link_href);
   const total = unlinked.length;
   const viewerImages: GalleryViewerImage[] = unlinked.map((img, i) => ({

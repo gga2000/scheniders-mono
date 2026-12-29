@@ -41,7 +41,7 @@ import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_buy_box";
-import { shownName } from "./helpers/product-name";
+import { keepPlus } from "./helpers/product-name";
 
 interface ProductVariantLite {
   id: string;
@@ -262,7 +262,7 @@ export function PdpBuyBoxRender({
             className="font-display font-black text-2xl sm:text-3xl uppercase leading-tight"
             style={{ color: "var(--bk-ink, #1a1a1a)" }}
           >
-            {shownName(product.name)}
+            {keepPlus(product.name)}
           </h1>
 
           {showRating && (

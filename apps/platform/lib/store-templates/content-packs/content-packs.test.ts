@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emptyStoreConfigV2, productAttributeDefSchema, type SectionInstance } from "@scheniders/shared";
+import { emptyStoreConfigV2, productAttributeDefSchema, type I18nString, type SectionInstance } from "@scheniders/shared";
+import { namesAKind } from "@scheniders/shared/category-kind";
 import { applyStoreTemplate, STORE_TEMPLATES, getStoreTemplate } from "../index";
 import { CONTENT_PACKS, applyContentPack, packCategoryRows, resolveContentPack, resolvePackHeadings, trustIcon } from "./index";
 import { perfumePack } from "./perfume";
@@ -146,6 +147,25 @@ describe("content packs", () => {
         const pdp = baseOf(required(product.sections.find((s) => s.type === "pdp_direct_order"), "pdp_direct_order"));
         expect(pdp.delivery_sla_i18n).toEqual(resolveContentPack("fashion").delivery.sla_i18n);
         expect(JSON.stringify(cfg)).not.toContain(perfumePack.hero.headline_i18n.ar);
+    });
+
+    it("asks for a job or a part only among kinds of things", () => {
+        const labels = (templateId: string, packId: string) =>
+            buildStarterStoreConfigV2({ templateId, packId, businessName: "متجر الواحة" })
+                .pages.flatMap((p) => p.sections)
+                .filter((s) => s.type === "job_picker" || s.type === "setup_builder")
+                .flatMap((s) => (baseOf(s).items as { label_i18n: I18nString }[]).map((i) => i.label_i18n.ar ?? ""));
+        for (const templateId of ["t2_nightdesk", "t2_workshop"]) {
+            for (const pack of CONTENT_PACKS) {
+                const asked = labels(templateId, pack.id);
+                expect(asked.filter((name) => !namesAKind(name)), `${templateId} × ${pack.id}`).toEqual([]);
+                expect(asked, `${templateId} × ${pack.id}`).not.toHaveLength(1);
+            }
+        }
+        expect(labels("t2_nightdesk", "electronics")).toContain("الشاشة");
+        // «وصل جديد», «عروض»… are no part of a desk: left empty, the section
+        // reads the shop's own categories and products.
+        expect(labels("t2_nightdesk", "general")).toEqual([]);
     });
 
     describe("no store but Scheniders' own speaks as Scheniders", () => {

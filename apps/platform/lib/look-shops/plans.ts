@@ -386,7 +386,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         pack: "electronics",
         shop_name: "فولت",
         shelves: {
-            phones: goods("t2_volt", "volt-phone", "volt-tablet"),
+            phones: goods("t2_volt", "volt-phone", "volt-phone-night", "volt-tablet"),
             audio: goods("t2_volt", "volt-headphones", "volt-earbuds", "volt-speaker"),
             accessories: goods("t2_volt", "volt-powerbank", "volt-charger"),
             wearables: goods("t2_volt", "volt-watch"),
@@ -447,8 +447,8 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         shop_name: "ورشة",
         shelves: {
             "power-tools": goods("t2_workshop", "shop-drill", "shop-saw"),
-            cutting: goods("t2_workshop", "shop-saw", "shop-pliers"),
             "hand-tools": goods("t2_workshop", "shop-screwdrivers", "shop-pliers", "shop-hammer", "shop-spanners"),
+            cutting: goods("t2_workshop", "shop-saw", "shop-pliers"),
             measuring: goods("t2_workshop", "shop-tape", "shop-toolbox"),
         },
     },

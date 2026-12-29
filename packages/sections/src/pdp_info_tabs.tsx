@@ -32,27 +32,28 @@ const defaultProps: Props = {
   tabs: [
     {
       key: "description",
-      label_i18n: { en: "Description", ar: "الوصف" },
+      label_i18n: { en: "Description", ar: "الوصف", ku: "وەسف" },
       body_i18n: undefined,
     },
     {
       key: "specs",
-      label_i18n: { en: "Specs", ar: "المواصفات" },
+      label_i18n: { en: "Specs", ar: "المواصفات", ku: "تایبەتمەندییەکان" },
       body_i18n: {
         en: "Material, dimensions, and care details.",
         ar: "تفاصيل المواد والأبعاد والعناية.",
+        ku: "وردەکاری کەرەستە و پێوانە و چاودێری.",
       },
     },
     {
       key: "shipping",
-      label_i18n: { en: "Shipping", ar: "الشحن" },
+      label_i18n: { en: "Shipping", ar: "الشحن", ku: "ناردن" },
       // The store writes it from its settings: the delivery time the shop
       // set, and where the fee shows.
       body_i18n: undefined,
     },
     {
       key: "returns",
-      label_i18n: { en: "Returns", ar: "الإرجاع" },
+      label_i18n: { en: "Returns", ar: "الإرجاع", ku: "گەڕاندنەوە" },
       // The store writes it from its settings (returnsLine): the return
       // window the shop set, else what the shopper can do without one.
       body_i18n: undefined,

@@ -134,15 +134,17 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  eyebrow_i18n: { en: "Questions & answers", ar: "أسئلة وأجوبة" },
+  eyebrow_i18n: { en: "Questions & answers", ar: "أسئلة وأجوبة", ku: "پرسیار و وەڵام" },
   eyebrow_icon_url: undefined,
   title_i18n: {
     en: "Frequently asked questions",
     ar: "الأسئلة الأكثر شيوعاً",
+    ku: "پرسیارە باوەکان",
   },
   sub_i18n: {
     en: "Answers to the questions our team hears the most.",
     ar: "أجوبة أكثر الأسئلة اللي توصلنا",
+    ku: "وەڵامی ئەو پرسیارانەی زۆر پێمان دەگەن",
   },
   row_icon_url: undefined,
   // The questions in the shopper's own words, as the templates ask them.
@@ -151,16 +153,19 @@ const defaultProps: Props = {
       q_i18n: {
         en: "Can I pay on delivery?",
         ar: "أكدر أدفع عند الاستلام؟",
+        ku: "دەتوانم لە کاتی وەرگرتن پارە بدەم؟",
       },
       a_i18n: {
         en: "Yes — cash on delivery is available across all of Iraq.",
         ar: "إي، تدفع نقداً للمندوب لما يوصلك الطلب، بكل محافظات العراق.",
+        ku: "بەڵێ، لە هەموو پارێزگاکانی عێراق، کاتێک داواکارییەکەت گەیشت بە کاش پارە بە گەیەنەر دەدەیت.",
       },
     },
     {
       q_i18n: {
         en: "How long does shipping take?",
         ar: "شكد يطول التوصيل؟",
+        ku: "گەیاندن چەند دەخایەنێت؟",
       },
       // The store answers from the delivery times the shop set, and
       // leaves the question out until it sets one.
@@ -170,6 +175,7 @@ const defaultProps: Props = {
       q_i18n: {
         en: "Can I exchange or return my order?",
         ar: "أكدر أبدّل أو أرجّع الطلب؟",
+        ku: "دەتوانم داواکارییەکەم بگۆڕمەوە یان بیگەڕێنمەوە؟",
       },
       // The store answers from its settings (returnsLine): the return
       // window the shop set, else what the shopper can do without one.
@@ -178,10 +184,11 @@ const defaultProps: Props = {
   ],
   contact: {
     icon_url: undefined,
-    title_i18n: { en: "Have a question?", ar: "عندك سؤال؟" },
+    title_i18n: { en: "Have a question?", ar: "عندك سؤال؟", ku: "پرسیارت هەیە؟" },
     sub_i18n: {
       en: "Send us your question on WhatsApp",
       ar: "اكتبلنا سؤالك على واتساب",
+      ku: "پرسیارەکەت لە واتسئاپ بۆمان بنووسە",
     },
     // One name for messaging the shop (COPY_ACTIONS.whatsapp): the product
     // FAQ's contact row says the same.

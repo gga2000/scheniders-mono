@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { resolveSchneidersConfig } from "@scheniders/shared";
+import { resolveI18n, resolveSchneidersConfig } from "@scheniders/shared";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories } from "@/lib/queries";
 import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
@@ -23,7 +23,7 @@ export async function generateMetadata({
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
   // Fallback title: localised page name + the tenant's own name.
-  const pageName = locale === "en" ? "Contact" : "تواصل ويانا";
+  const pageName = resolveI18n({ ar: "تواصل ويانا", en: "Contact", ku: "پەیوەندیمان پێوە بکە" }, locale);
   return builtInPageMetadata({
     tenant,
     tenantParam,

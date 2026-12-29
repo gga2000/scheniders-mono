@@ -56,9 +56,9 @@ const defaultProps: Props = {
   // Empty on purpose: a policy page with no text of the merchant's own
   // shows the policy written from the shop's settings (see the header).
   heading_i18n: {},
-  eyebrow_i18n: { en: "Policies", ar: "السياسات" },
+  eyebrow_i18n: { en: "Policies", ar: "السياسات", ku: "ڕێساکان" },
   body_md_i18n: {},
-  last_updated_label_i18n: { en: "Last updated", ar: "آخر تحديث" },
+  last_updated_label_i18n: { en: "Last updated", ar: "آخر تحديث", ku: "دواین نوێکردنەوە" },
 };
 
 const POLICY_TEXT_FIELDS = ["heading_i18n", "body_md_i18n"] as const;

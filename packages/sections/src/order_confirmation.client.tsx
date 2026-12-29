@@ -48,7 +48,7 @@ import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
 import { withCurrentThankYouCopy } from "./order_confirmation.copy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./order_confirmation";
-import { shownName } from "./helpers/product-name";
+import { keepPlus } from "./helpers/product-name";
 
 /* ─── Session stash (written by checkout_form / pdp_direct_order) ───── */
 
@@ -264,11 +264,11 @@ function OrderNumber({
 
 /** The receipt's own words for the lines between the items and the total. */
 const RECEIPT_STRINGS = {
-  delivery: { ar: "التوصيل", en: "Delivery" },
-  free: { ar: "مجاني", en: "Free" },
-  discount: { ar: "الخصم", en: "Discount" },
+  delivery: { ar: "التوصيل", en: "Delivery", ku: "گەیاندن" },
+  free: { ar: "مجاني", en: "Free", ku: "بەخۆڕایی" },
+  discount: { ar: "الخصم", en: "Discount", ku: "داشکاندن" },
   credit: { ar: "رصيدك من المتجر", en: "Your credit", ku: "باڵانسەکەت" },
-  added: { ar: "جديد", en: "New" },
+  added: { ar: "جديد", en: "New", ku: "نوێ" },
 } satisfies Record<string, I18nString>;
 
 /** What sits between the items and the total, from the order as saved: the
@@ -315,7 +315,7 @@ function Recap({
             className={line}
           >
             <span className={cn("min-w-0 font-body", readingTextClass(locale))}>
-              <span className="font-bold">{shownName(it.name)}</span>
+              <span className="font-bold">{keepPlus(it.name)}</span>
               {it.variant ? (
                 <span className="text-bk-ink-soft"> · {it.variant}</span>
               ) : null}
@@ -395,7 +395,7 @@ function SoftRecap({
             <li key={`${i}-${it.name}`}>
               <ReceiptRow
                 rtl={rtl}
-                label={shownName(it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name))}
+                label={keepPlus(it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name))}
                 note={`× ${it.qty}`}
                 tag={it.is_new ? resolveI18n(RECEIPT_STRINGS.added, locale) : undefined}
                 value={<bdi>{formatPrice(it.price * it.qty, locale)}</bdi>}

@@ -115,17 +115,17 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Details", ar: "التفاصيل" },
+  heading_i18n: { en: "Details", ar: "التفاصيل", ku: "وردەکاری" },
   allow_multiple: false,
   items: [
     {
-      title_i18n: { en: "Shipping", ar: "الشحن" },
+      title_i18n: { en: "Shipping", ar: "الشحن", ku: "ناردن" },
       // The store writes it from its settings: the delivery time the shop
       // set, and where the fee shows.
       body_i18n: {},
     },
     {
-      title_i18n: { en: "Returns", ar: "الإرجاع" },
+      title_i18n: { en: "Returns", ar: "الإرجاع", ku: "گەڕاندنەوە" },
       // The store writes it from its settings (returnsLine): the return
       // window the shop set, else what the shopper can do without one.
       body_i18n: {},

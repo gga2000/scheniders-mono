@@ -52,10 +52,10 @@ const FILES = [
 /** The sections a shopper fills in to order, sign up and track, by their
  *  source under packages/sections/src. */
 const FORMS = [
+  // Also every word of the bill in the cart and at the checkout.
   "cart_checkout.strings.ts",
   "cart_line_items.client.tsx",
   "cart_summary.tsx",
-  "cart_summary.client.tsx",
   "sticky_cta_bar.strings.ts",
   // The piece counts the cart, the sticky bar and the tracker print.
   "helpers/format.ts",
@@ -68,7 +68,6 @@ const FORMS = [
   "group-basket/strings.ts",
   "checkout_form.client.tsx",
   "checkout_form/order-bar.client.tsx",
-  "checkout_order_summary.client.tsx",
   "pdp_direct_order.client.tsx",
   "pdp_express/strings.ts",
   "order_tracker.client.tsx",

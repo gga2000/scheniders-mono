@@ -4,21 +4,24 @@
 // Two products face to face: change either one and every number lines up
 // against the other. Rows come from the products' own facts; a fact only
 // one of them has shows a dash for the other, and a number that is clearly
-// bigger gets a bar, never a "winner". On a product page the page's own
-// product takes the first place. It opens on the two that say most about each
-// other, and a shop with no such two (a phone and a case) shows nothing.
+// bigger gets a bar, never a "winner". It opens on the two of one kind that say
+// most about each other; a shop with several kinds to compare (phones, headsets)
+// has them in a row over the two, and one with no such two (a phone and a watch)
+// shows nothing. On a product page the page's own product keeps the first place.
 // =====================================================================
 
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
+import { namesAKind } from "@scheniders/shared/category-kind";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { formatPriceParts } from "../../../helpers/format";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
-import { cardName } from "../../../helpers/product-name";
-import { productHref, productSpecs, showable } from "../kit";
-import type { Contender } from "./spec_compare.client";
+import type { Product } from "../../../types";
+import { productHref, productSpecs, showable, shownName } from "../kit";
+import { areRivals, inCommon } from "./rivals";
+import type { Contender, Kind } from "./spec_compare.client";
 import { SpecCompareClient } from "./spec_compare.lazy";
 import { Paint } from "../paint";
 import { VOLT_PARTS } from "./css";
@@ -37,21 +40,19 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
-/** Facts two products must have in common to be worth comparing, unless the
- *  merchant chose the products. */
-const IN_COMMON = 2;
-
-const inCommon = (a: Contender, b: Contender): number => a.specs.filter((s) => b.specs.some((x) => x.key === s.key)).length;
+type Pair = readonly [Contender, Contender];
 
 /** The first two with the most facts in common. */
-function closest(first: Contender[], all: Contender[]): { pair: [Contender, Contender]; facts: number } | null {
-  return first
-    .flatMap((a) => all.filter((b) => b !== a).map((b) => ({ pair: [a, b] as [Contender, Contender], facts: inCommon(a, b) })))
-    .reduce<{ pair: [Contender, Contender]; facts: number } | null>((best, x) => (best && best.facts >= x.facts ? best : x), null);
-}
+const closest = (pairs: Pair[]): Pair | null =>
+  pairs.reduce<Pair | null>((best, pair) => (best && inCommon(best[0].specs, best[1].specs) >= inCommon(pair[0].specs, pair[1].specs) ? best : pair), null);
+
+const idsOf = ([a, b]: Pair): [string, string] => [a.id, b.id];
 
 function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
+  // The categories that say what a thing is: «عروض» holds a phone and a watch.
+  const named = (ctx.categories ?? []).filter((c) => namesAKind(c.name));
+  const kindOf = (p: Product): string => named.find((c) => c.id === p.category_id)?.id ?? p.id;
   const picked = pickedProducts(props.product_ids, ctx);
   const pool = picked.length > 1 ? picked : showable(ctx.products);
   const list = ctx.product ? [ctx.product, ...pool.filter((p) => p.id !== ctx.product?.id)] : pool;
@@ -60,7 +61,8 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       const price = formatPriceParts(p.price, locale);
       return {
         id: p.id,
-        name: cardName(p),
+        kind: kindOf(p),
+        name: shownName(p),
         image: p.image_url ?? "",
         href: productHref(p),
         amount: price.amount,
@@ -69,16 +71,27 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
       };
     })
     .filter((c) => c.image && c.specs.length > 0)
-    .slice(0, 12);
+    .slice(0, 24);
   const own = ctx.product ? contenders.filter((c) => c.id === ctx.product?.id) : contenders;
-  const start = closest(own, contenders);
-  if (!start || (picked.length < 2 && start.facts < IN_COMMON)) return null;
+  const pairs = own.flatMap((a) => contenders.filter((b) => b !== a).map((b): Pair => [a, b]));
+  const rivals = pairs.filter(([a, b]) => areRivals(a, b));
+  // What the merchant chose is compared in any case, each with any other.
+  const chosen = picked.length > 1;
+  const start = closest(rivals) ?? (chosen ? closest(pairs) : null);
+  if (!start) return null;
+  const kinds = named.flatMap((c): Kind[] => {
+    const two = closest(rivals.filter(([a]) => a.kind === c.id));
+    return two ? [{ id: c.id, name: c.name, two: idsOf(two) }] : [];
+  });
   return (
     <>
       <Paint look="volt" css={VOLT_PARTS} />
       <SpecCompareClient
-        contenders={contenders}
-        start={[start.pair[0].id, start.pair[1].id]}
+        contenders={chosen ? contenders : contenders.filter((c) => rivals.some((pair) => pair.includes(c)))}
+        start={idsOf(start)}
+        kinds={chosen || ctx.product ? [] : kinds}
+        anyTwo={chosen}
+        firstStays={Boolean(ctx.product)}
         heading={resolveI18n(props.heading_i18n, locale)}
         sub={resolveI18n(props.subheading_i18n, locale)}
         locale={locale}
@@ -89,13 +102,14 @@ function SpecCompare({ props, ctx }: { props: Props; ctx: SectionRenderContext }
 
 const definition: SectionDefinition<Props> = {
   type: "spec_compare",
+  anchor: "compare",
   category: "products",
   name: { en: "Compare two products", ar: "قارن بين منتجين" },
   description: {
     en: "The shopper puts two products side by side and every fact lines up.",
     ar: "الزبون يحط منتجين جنب بعض وكل معلومة تجي قبال الثانية.",
   },
-  showsWhen: { en: "Needs 2 products with a photo and two details in common.", ar: "يحتاج منتجين عليهم صورة، وعندهم مواصفتين من نفس النوع.", at: "products" },
+  showsWhen: { en: "Needs 2 products of one category, with a photo and two details in common, or two you pick yourself.", ar: "يحتاج منتجين من نفس التصنيف، عليهم صورة وعندهم مواصفتين من نفس النوع، أو اثنين تختارهم انت.", at: "products" },
   thumbnail: "/sections/spec_compare.svg",
   valid_on: ["home", "category", "product"],
   schema,

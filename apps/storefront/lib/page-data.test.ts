@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyStoreConfigV2, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
-import type { Product, ProductVariant } from "@/lib/types";
+import type { Category, Product, ProductVariant } from "@/lib/types";
 
 const product = (id: string, extra: Partial<Product> = {}) => ({ id, name: id, slug: id, price: 40_000, image_url: `/${id}.jpg`, ...extra }) as Product;
 const variant = (id: string, price: number | null) => ({ id, product_id: "p1", name: id, price, stock_quantity: 3, reserved_quantity: 0 }) as unknown as ProductVariant;
@@ -87,6 +87,17 @@ describe("loadPickedProducts", () => {
     expect((await loadPickedProducts("t1", picks, [product("p1"), product("p2")])).map((p) => p.id)).toEqual(["p9", "p8"]);
     // Nothing on this page prints a product's details, so none are read.
     expect(listProductsByKeys).toHaveBeenCalledWith("t1", ["p9", "p8"], { withReviews: true, withAttributes: false });
+  });
+
+  it("reads the first products of each category a section opens on the page itself", async () => {
+    const shelf = (id: string, ...ids: string[]) => [id, ids] as const;
+    const shelves = {
+      categories: [{ id: "c1", slug: "phones", name: "موبايلات" }, { id: "c2", slug: "cases", name: "كفرات" }, { id: "c3", slug: "empty", name: "فارغ" }] as Category[],
+      category_product_ids: Object.fromEntries([shelf("c1", "p1", "p2", "p3"), shelf("c2", ...Array.from({ length: 9 }, (_, i) => `k${i}`))]),
+    };
+    const reads = async (items: { href: string }[]) => (await loadPickedProducts("t1", [section("bento_links", { items })], [product("p1")], null, shelves)).map((p) => p.id);
+    expect(await reads([])).toEqual(["p2", "p3", "k0", "k1", "k2", "k3", "k4", "k5"]);
+    expect(await reads([{ href: "/categories/phones" }, { href: "/categories/empty" }, { href: "/products/p9" }, { href: "/categories/phones" }])).toEqual(["p9", "p2", "p3"]);
   });
 
   it("brings the details along for a section that prints them", async () => {

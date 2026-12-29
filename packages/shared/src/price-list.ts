@@ -1,5 +1,6 @@
 import { perStepLabel } from "./sell-unit";
 import { codeFromTenantCookie, tenantCodeCookieValue } from "./tenant-code-cookie";
+import type { LocaleCode } from "./types/store-config-v2";
 
 // =====================================================================
 // The shop's price list («قائمة الأسعار»)
@@ -88,7 +89,7 @@ export interface PriceListEntry {
 /** «S، M، L» while it stays short; more sizes than that are for the product's page. */
 const DETAIL_VARIANTS = 4;
 
-function detailOf(product: PriceListProduct, locale: string): string {
+function detailOf(product: PriceListProduct, locale: LocaleCode): string {
   const step = perStepLabel(product, locale);
   if (step) return step;
   if (product.size_ml) return locale === "en" ? `${product.size_ml} ml` : `${product.size_ml} مل`;
@@ -101,7 +102,7 @@ function detailOf(product: PriceListProduct, locale: string): string {
   return product.brand ?? "";
 }
 
-export function priceListEntry(product: PriceListProduct, item: PriceListItem, locale: string): PriceListEntry {
+export function priceListEntry(product: PriceListProduct, item: PriceListItem, locale: LocaleCode): PriceListEntry {
   const prices = product.variants.length > 0 ? product.variants.map((v) => v.price) : [product.price];
   const lowest = Math.min(...prices);
   const wholesale = item.price_iqd !== null;

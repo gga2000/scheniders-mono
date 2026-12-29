@@ -24,6 +24,8 @@ const schema = z.object({
   show_oos: z.boolean(),
   /** "axes": the low-stock line shows at or under this many. */
   low_stock_threshold: z.number().int().min(1).max(99).optional(),
+  /** "axes": a colour that has its own photo shows it instead of a dot. */
+  colour_photos: z.boolean().optional().catch(undefined),
 });
 
 export type Props = z.infer<typeof schema>;
@@ -48,6 +50,7 @@ function PdpVariantsSection({ props, ctx }: { props: Props; ctx: SectionRenderCo
         product={product}
         locale={ctx.runtime.locale}
         lowStockThreshold={props.low_stock_threshold ?? 3}
+        colourPhotos={props.colour_photos === true}
       />
     );
   }

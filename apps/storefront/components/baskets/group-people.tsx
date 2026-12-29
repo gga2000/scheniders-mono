@@ -85,7 +85,7 @@ function Piece({ piece, end, locale }: { piece: GroupPiece; end: ReactNode; loca
       <div className={cn("min-w-0 flex-1 font-bk-body text-[13px]", readingTextClass(locale))}>
         <p className={cn("text-pretty text-[15px] font-bold leading-snug", gone && "text-bk-ink-faint line-through")}>
           {title}
-          {!gone && (quantity > 1 || unit) ? <>{" "}<bdi className="whitespace-nowrap tabular-nums">{lineQuantityText({ unit, unit_step, quantity }, locale === "en" ? "en" : "ar")}</bdi></> : null}
+          {!gone && (quantity > 1 || unit) ? <>{" "}<bdi className="whitespace-nowrap tabular-nums">{lineQuantityText({ unit, unit_step, quantity }, locale)}</bdi></> : null}
         </p>
         {variant ? <p className="text-bk-ink-soft">{variant}</p> : null}
         {quantity === asked ? null : (

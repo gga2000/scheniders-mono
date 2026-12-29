@@ -96,8 +96,7 @@ export type CountForms = Partial<Record<Intl.LDMLPluralRule, string>> & {
  * Locale-aware count string via `Intl.PluralRules`, replacing the ad-hoc
  * `${n} item${n === 1 ? "" : "s"}` / `${n} عنصر` pairs (Arabic has six plural
  * categories, so a single form is wrong for 2 and for 3–10). Kurdish (Sorani)
- * copy is not authored yet — it resolves through `ar` rules like the rest of
- * the storefront's ku fallback chain.
+ * counts without a plural: its forms are one `other`, whatever the number.
  */
 export function formatCount(
   count: number,
@@ -108,6 +107,18 @@ export function formatCount(
   const category = rules.select(count);
   const form = forms[category] ?? forms.other;
   return form.replace("{count}", String(count));
+}
+
+const PRODUCTS: Record<CountLocale, CountForms> = {
+  ar: { one: "منتج واحد", two: "منتجين", few: "{count} منتجات", many: "{count} منتج", other: "{count} منتج" },
+  en: { one: "1 product", other: "{count} products" },
+  ku: { other: "{count} بەرهەم" },
+};
+
+/** A count of products: «منتج واحد», «منتجين», «3 منتجات», «11 منتج». The
+ *  catalogue, a category's head and the menu count this way. */
+export function formatProducts(count: number, locale: CountLocale): string {
+  return formatCount(count, locale, PRODUCTS[locale]);
 }
 
 /**

@@ -1,6 +1,6 @@
 // Example products of the t2 looks: phones, gaming, appliances, car, tools.
 // Feature cards are written as a label and a short value («البطارية»: «5000
-// ملي أمبير») so the looks can line two products up against each other.
+// mAh») so the looks can line two products up against each other.
 
 import { lookExampleImage, type LookExample } from "./types";
 
@@ -14,16 +14,48 @@ interface Row {
   descAr: string;
   descEn: string;
   facts: Fact[];
-  colours?: [ar: string, en: string, hex: string][];
+  /** `photo`: the same product in that colour. */
+  colours?: [ar: string, en: string, hex: string, photo?: string][];
   /** Width, depth, height in cm. */
   size?: [number, number, number];
   /** The cars it fits, as a shop writes them on a product. */
   fits?: [ar: string, en: string];
+  /** The materials it works on, written the same way. */
+  works?: [ar: string, en: string];
 }
 
+/** The starter category each product stands in, so a new shop opens with its
+ *  shelves filled. The categories are the look's own
+ *  (apps/platform/lib/store-templates/t2). */
+const SHELVES: Record<string, Record<string, string[]>> = {
+  t2_volt: { phones: ["phone", "phone-night", "tablet"], audio: ["headphones", "earbuds", "speaker"], wearables: ["watch"], accessories: ["powerbank", "charger"] },
+  t2_nightdesk: {
+    "gaming-pcs": ["tower"],
+    monitors: ["monitor"],
+    keyboards: ["keyboard"],
+    mice: ["mouse"],
+    headsets: ["headset", "mic"],
+    chairs: ["chair"],
+    controllers: ["controller"],
+  },
+  t2_enamel: { fridges: ["fridge"], washers: ["washer"], cookers: ["cooker"], kitchen: ["mixer", "kettle", "microwave", "toaster", "blender"] },
+  t2_livery: {
+    travel: ["roofbox"],
+    cameras: ["dashcam"],
+    mats: ["mats"],
+    lights: ["bulbs"],
+    "phone-holders": ["holder"],
+    tyres: ["inflator"],
+    cleaning: ["wash", "vacuum"],
+  },
+  t2_workshop: { "power-tools": ["drill", "saw"], "hand-tools": ["screwdrivers", "pliers", "hammer", "spanners"], measuring: ["tape", "toolbox"] },
+};
+
 function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
+  const shelves = Object.entries(SHELVES[templateId] ?? {});
   return rows.map((r) => ({
     slug: `${prefix}-${r.photo}`,
+    category: shelves.find(([, photos]) => photos.includes(r.photo))?.[0],
     name_i18n: { ar: r.ar, en: r.en },
     price: r.price,
     description_i18n: { ar: r.descAr, en: r.descEn },
@@ -32,9 +64,18 @@ function set(templateId: string, prefix: string, rows: Row[]): LookExample[] {
       body_i18n: { ar: arValue, en: enValue },
     })),
     image_url: lookExampleImage(templateId, r.photo),
-    ...(r.colours ? { colours: r.colours.map(([ar, en, hex]) => ({ label_i18n: { ar, en }, hex })) } : {}),
+    ...(r.colours
+      ? {
+          colours: r.colours.map(([ar, en, hex, photo]) => ({
+            label_i18n: { ar, en },
+            hex,
+            ...(photo ? { image_url: lookExampleImage(templateId, photo) } : {}),
+          })),
+        }
+      : {}),
     ...(r.size ? { size_cm: { width_cm: r.size[0], depth_cm: r.size[1], height_cm: r.size[2] } } : {}),
     ...(r.fits ? { fits_i18n: { ar: r.fits[0], en: r.fits[1] } } : {}),
+    ...(r.works ? { works_on_i18n: { ar: r.works[0], en: r.works[1] } } : {}),
   }));
 }
 
@@ -42,11 +83,11 @@ const EVERY_CAR: Row["fits"] = ["كل السيارات", "All cars"];
 
 const VOLT = set("t2_volt", "volt", [
   {
-    photo: "phone", ar: "موبايل برتقالي 256 كيكا", en: "Orange phone, 256 GB", price: 865_000,
-    descAr: "شاشة كبيرة وناعمة، ثلاث كاميرات، وبطارية تكمّل وياك اليوم كله.",
-    descEn: "A large smooth screen, three cameras and a battery that lasts the day.",
-    facts: [["الشاشة", "6.7 إنج", "Screen", "6.7 in"], ["الذاكرة", "256 كيكا", "Storage", "256 GB"], ["البطارية", "5000 ملي أمبير", "Battery", "5000 mAh"], ["الوزن", "195 غرام", "Weight", "195 g"]],
-    colours: [["برتقالي", "Orange", "#ef5a22"], ["أسود", "Black", "#1d1f22"], ["فضي", "Silver", "#cfd2d6"]],
+    photo: "phone", ar: "موبايل كبير 256 كيكا", en: "Large phone, 256 GB", price: 865_000,
+    descAr: "شاشة كبيرة وناعمة، كاميرتين وفلاش قوي، وبطارية تكمّل وياك اليوم كله.",
+    descEn: "A large smooth screen, two cameras with a strong flash and a battery that lasts the day.",
+    facts: [["الشاشة", "6.7 إنج", "Screen", "6.7 in"], ["الذاكرة", "256 GB", "Storage", "256 GB"], ["البطارية", "5000 mAh", "Battery", "5000 mAh"], ["الوزن", "195 غرام", "Weight", "195 g"]],
+    colours: [["برتقالي", "Orange", "#ef5a22", "phone"], ["أسود", "Black", "#1d1f22", "phone-black"], ["فضي", "Silver", "#cfd2d6", "phone-silver"]],
   },
   {
     photo: "headphones", ar: "سماعة راس عازلة", en: "Noise-cancelling headphones", price: 145_000,
@@ -73,16 +114,22 @@ const VOLT = set("t2_volt", "volt", [
     facts: [["البطارية", "12 ساعة", "Battery", "12 hours"], ["ضد الماي", "رذاذ", "Water", "Splash"], ["الوزن", "540 غرام", "Weight", "540 g"]],
   },
   {
+    photo: "phone-night", ar: "موبايل صغير 128 كيكا", en: "Small phone, 128 GB", price: 540_000,
+    descAr: "خفيف وصغير، يقعد بالإيد وبالجيب، وبطاريته تكفيك لليل.",
+    descEn: "Light and small, easy in one hand, with a battery that lasts until night.",
+    facts: [["الشاشة", "6.1 إنج", "Screen", "6.1 in"], ["الذاكرة", "128 GB", "Storage", "128 GB"], ["البطارية", "4200 mAh", "Battery", "4200 mAh"], ["الوزن", "168 غرام", "Weight", "168 g"]],
+  },
+  {
     photo: "tablet", ar: "تابلت 11 إنج", en: "11-inch tablet", price: 520_000,
     descAr: "للدراسة والأفلام والرسم، بشاشة واضحة وخفيف بالإيد.",
     descEn: "For study, films and drawing, with a clear screen and a light body.",
-    facts: [["الشاشة", "11 إنج", "Screen", "11 in"], ["الذاكرة", "128 كيكا", "Storage", "128 GB"], ["البطارية", "8600 ملي أمبير", "Battery", "8600 mAh"], ["الوزن", "470 غرام", "Weight", "470 g"]],
+    facts: [["الشاشة", "11 إنج", "Screen", "11 in"], ["الذاكرة", "128 GB", "Storage", "128 GB"], ["البطارية", "8600 mAh", "Battery", "8600 mAh"], ["الوزن", "470 غرام", "Weight", "470 g"]],
   },
   {
     photo: "powerbank", ar: "باور بانك 10000", en: "Power bank, 10,000 mAh", price: 29_000,
     descAr: "يشحن موبايلك مرتين، والواير وياه.",
     descEn: "Charges a phone twice, cable included.",
-    facts: [["السعة", "10000 ملي أمبير", "Capacity", "10,000 mAh"], ["القوة", "22 واط", "Power", "22 W"], ["الوزن", "210 غرام", "Weight", "210 g"]],
+    facts: [["السعة", "10000 mAh", "Capacity", "10,000 mAh"], ["القوة", "22 واط", "Power", "22 W"], ["الوزن", "210 غرام", "Weight", "210 g"]],
   },
   {
     photo: "charger", ar: "شاحن سريع بمنفذين", en: "Fast charger, two ports", price: 24_000,
@@ -145,28 +192,28 @@ const NIGHTDESK = set("t2_nightdesk", "desk", [
 
 const ENAMEL = set("t2_enamel", "home", [
   {
-    photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [70, 68, 140],
-    descAr: "ثلاجة بشكل قديم وشغل جديد، وفريزرها من جوّه.",
-    descEn: "An old shape that works like new, with the freezer inside.",
-    facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],
-  },
-  {
     photo: "washer", ar: "غسالة 8 كيلو", en: "Washing machine, 8 kg", price: 520_000, size: [60, 55, 85],
     descAr: "تغسل 8 كيلو، وصوتها ما يوصل للغرفة الثانية.",
     descEn: "Washes 8 kg, and you won't hear it from the next room.",
     facts: [["تشيل", "8 كيلو", "Load", "8 kg"], ["العصر", "1200 دورة", "Spin", "1,200 rpm"], ["البرامج", "12", "Programmes", "12"]],
   },
   {
-    photo: "mixer", ar: "عجانة", en: "Stand mixer", price: 195_000, size: [35, 24, 39],
-    descAr: "تعجن وتخفق وحدها وأنت تكمّل شغلك.",
-    descEn: "Kneads and whisks by itself while you get on with things.",
-    facts: [["القدر", "4.8 لتر", "Bowl", "4.8 L"], ["السرعات", "10", "Speeds", "10"], ["القوة", "300 واط", "Power", "300 W"]],
-  },
-  {
     photo: "cooker", ar: "طباخ 4 عيون", en: "Cooker, 4 burners", price: 410_000, size: [60, 60, 84],
     descAr: "أربع عيون وفرن يخبز بالتساوي، وتنظيفه سهل.",
     descEn: "Four burners and an oven that bakes evenly, easy to clean.",
     facts: [["العيون", "4", "Burners", "4"], ["الفرن", "65 لتر", "Oven", "65 L"], ["الاشتعال", "ذاتي", "Ignition", "Automatic"]],
+  },
+  {
+    photo: "fridge", ar: "ثلاجة باب واحد", en: "One-door fridge", price: 685_000, size: [60, 65, 176],
+    descAr: "ثلاجة بشكل قديم وشغل جديد، وفريزرها من جوّه.",
+    descEn: "An old shape that works like new, with the freezer inside.",
+    facts: [["السعة", "280 لتر", "Capacity", "280 L"], ["الصوت", "39 ديسيبل", "Noise", "39 dB"], ["القوة", "120 واط", "Power", "120 W"]],
+  },
+  {
+    photo: "mixer", ar: "عجانة", en: "Stand mixer", price: 195_000, size: [35, 24, 39],
+    descAr: "تعجن وتخفق وحدها وأنت تكمّل شغلك.",
+    descEn: "Kneads and whisks by itself while you get on with things.",
+    facts: [["القدر", "4.8 لتر", "Bowl", "4.8 L"], ["السرعات", "10", "Speeds", "10"], ["القوة", "300 واط", "Power", "300 W"]],
   },
   {
     photo: "kettle", ar: "كتلي كهربائي", en: "Electric kettle", price: 45_000, size: [24, 18, 22],
@@ -258,7 +305,8 @@ const WORKSHOP = set("t2_workshop", "shop", [
     photo: "drill", ar: "دريل شحن 20 فولت", en: "Cordless drill, 20 V", price: 125_000,
     descAr: "يثقب الخشب والحديد والطابوق، وبطاريته تنشال وتنشحن وحدها.",
     descEn: "Drills wood, metal and brick, with a battery that slides out to charge.",
-    facts: [["البطارية", "20 فولت", "Battery", "20 V"], ["العزم", "50 نيوتن متر", "Torque", "50 Nm"], ["السرعات", "2", "Speeds", "2"]],
+    facts: [["البطارية", "20 فولت", "Battery", "20 V"], ["العزم", "50 نيوتن متر", "Torque", "50 Nm"], ["البريمة", "لحد 13 ملم", "Bit", "Up to 13 mm"]],
+    works: ["خشب، حديد، طابوق", "Wood, Metal, Brick"],
   },
   {
     photo: "screwdrivers", ar: "طقم درنفيسات 5 قطع", en: "Screwdriver set, 5 pieces", price: 22_000,
@@ -271,6 +319,7 @@ const WORKSHOP = set("t2_workshop", "shop", [
     descAr: "يقص الألواح مستقيم، وعمق القص ينضبط.",
     descEn: "Cuts boards straight, with an adjustable depth.",
     facts: [["الشفرة", "185 ملم", "Blade", "185 mm"], ["القوة", "1400 واط", "Power", "1,400 W"], ["العمق", "65 ملم", "Depth", "65 mm"]],
+    works: ["خشب، بلاستك", "Wood, Plastic"],
   },
   {
     photo: "pliers", ar: "بلايس 8 إنج", en: "Pliers, 8 in", price: 14_000,

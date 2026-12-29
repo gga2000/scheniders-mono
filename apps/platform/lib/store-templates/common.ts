@@ -34,6 +34,7 @@ export const WHATSAPP_CTA = {
     secondary_cta_label_i18n: {
         en: "Order on WhatsApp",
         ar: "اطلب عبر واتساب",
+        ku: "بە واتسئاپ داوا بکە",
     },
 };
 
@@ -56,6 +57,9 @@ export function commercePages(
         /** The promises under the cart and the order form, as one calm
          *  row; the section's own two pills by default. */
         trust?: I18nString[];
+        /** On the cart page the bar at the bottom of a phone steps aside
+         *  while the page's own order button is on screen. */
+        oneOrderButton?: boolean;
     } = {},
 ): Partial<Record<PageId, SectionInstance[]>> {
     const cardStyle = opts.lookId
@@ -85,7 +89,7 @@ export function commercePages(
             s("cart_line_items"),
             s("cart_summary"),
             trust(),
-            s("sticky_cta_bar"),
+            s("sticky_cta_bar", opts.oneOrderButton ? { hide_with: "page_button" } : undefined),
         ],
         checkout: [
             s("checkout_form"),

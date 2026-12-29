@@ -26,11 +26,13 @@ function find(selector: string): HTMLElement {
 }
 const flying = () => document.querySelectorAll("[data-photo-flight]").length;
 const copy = () => find("[data-photo-flight] img") as HTMLImageElement;
+/** What the copy lies in and moves with. */
+const sheet = () => find("[data-photo-flight] div:has(> img)");
 
 let moves: { element: Element; frames: Record<string, unknown[]>; fill: string }[] = [];
 /** Where the flight in the air started and where it goes. */
 const way = () => {
-  const [move, cut] = moves.filter(({ element }) => element === copy()).slice(-3);
+  const [move, cut] = moves.filter(({ element }) => element === sheet());
   return [0, 1].map((end) => `${move.frames.transform[end]} ${cut.frames.clipPath[end]}`);
 };
 
@@ -126,7 +128,9 @@ describe("a tapped product's photo", () => {
     expect(layer.style.pointerEvents).toBe("none");
     expect(find("section img").style.visibility).toBe("hidden");
     // A browser that starts it a frame late shows its start until then, not the copy at full size.
-    expect(moves.filter(({ element }) => element === copy()).map(({ fill }) => fill)).toEqual(["both", "both", "forwards"]);
+    expect(moves.filter(({ element }) => element === sheet()).map(({ fill }) => fill)).toEqual(["both", "both", "forwards"]);
+    // No look has laid a light of its own over this photo.
+    expect(sheet().children).toHaveLength(1);
     // The real photo is there before the copy has gone.
     await pass(400);
     expect(flying()).toBe(1);
@@ -146,6 +150,14 @@ describe("a tapped product's photo", () => {
     expect(copy().src).toContain("w=1080");
   });
 
+  it("wears the light a look lays over the page's photo", async () => {
+    tap();
+    show(OUD, `<div style="--photo-light:rgb(10, 40, 255)">${product()}</div>`);
+    await pass(16);
+    const light = copy().nextElementSibling as HTMLElement;
+    expect([light.style.background, light.style.position, light.style.cssText.includes("mix-blend-mode: hue")]).toEqual(["rgb(10, 40, 255)", "absolute", true]);
+  });
+
   it("keeps its own shape where the page's photo, still loading, does not have that yet", async () => {
     document.images[0].dataset.tall = "2";
     tap();
@@ -156,6 +168,27 @@ describe("a tapped product's photo", () => {
       "translate(0px,0px) scale(1,1) inset(0px 0px 400px 0px round 0px 0px 0px 0px)",
     ]);
     expect(find("section img").style.backgroundSize).toBe("100%");
+  });
+
+  it("lands where the picture lies, also when only its box changes once the photo is there", async () => {
+    tap();
+    show(OUD, product("0,40,400,440").replace("object-fit:cover", "object-fit:contain"));
+    await pass(16);
+    expect(way()[1]).toBe(ON_PAGE);
+    find("section img").dataset.box = "0,60,400,400";
+    await pass(300);
+    expect(find("[data-photo-flight] > div").style.transform).toBe("translate(0px,0px)");
+  });
+
+  it("turns with a photo that a look has hung at an angle", async () => {
+    tap();
+    // The page's photo, 400 by 400, turned by 30 degrees: the upright box around it is that much larger.
+    show(OUD, product("-73.2,-13.2,546.4,546.4").replace("object-fit:cover", "object-fit:cover;rotate:30deg"));
+    Object.defineProperties(find("section img"), { offsetWidth: { value: 400 }, offsetHeight: { value: 400 } });
+    await pass(16);
+    const [start, end] = way().map((pose) => pose.replace(/-?\d+\.\d+/g, (length) => String(Math.round(Number(length)) || 0)));
+    expect(start).toBe(ON_CARD.replace("scale(0.5,0.5)", "scale(1,1)"));
+    expect(end).toBe(ON_PAGE.replace(" scale", " translate(200px,200px) rotate(30deg) translate(-200px,-200px) scale"));
   });
 
   it("leaves a round plate as the circle it was", async () => {
@@ -283,7 +316,7 @@ describe("on the way back", () => {
     show(OUD, product());
     await pass(100);
     const caught = copy();
-    caught.style.transform = "matrix(0.8, 0, 0, 0.8, 8, 36)";
+    sheet().style.transform = "matrix(0.8, 0, 0, 0.8, 8, 36)";
     back(card());
     expect(flying()).toBe(0);
     await pass(16);

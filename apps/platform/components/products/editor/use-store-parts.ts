@@ -5,6 +5,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { usePageParts } from "@/hooks/use-page-parts";
 import { useAttributeDefsQuery } from "@/hooks/use-product-attributes-query";
 import { formSize, type useProductEditor } from "@/hooks/use-product-editor";
+import { useStoreLooks } from "@/hooks/use-store-looks";
+import { LOOK_DETAIL_KEYS, missingLookDetails } from "@/lib/store-templates/size-looks";
 import { formatCount } from "@/lib/utils";
 import { partName } from "../page-parts/part-meta";
 import { usePartActions } from "../page-parts/use-part-actions";
@@ -67,6 +69,7 @@ export function useStoreParts({ editor, specs, changed, asksSize = false }: Stor
     const physical = f.product_type === "physical" && !supply;
 
     const { data: defs } = useAttributeDefsQuery();
+    const looks = useStoreLooks();
     const { parts: shopParts } = usePageParts();
     const { categories, counts } = useScopeCategories();
     const actions = usePartActions(shopParts, categories);
@@ -114,12 +117,16 @@ export function useStoreParts({ editor, specs, changed, asksSize = false }: Stor
                     return option ? [`${attributeLabel(def.name_i18n, language, def.key)}: ${attributeLabel(option.label_i18n, language, option.value)}`] : [];
                 });
                 const count = fields.filter((def) => specs.values[def.id] !== undefined).length;
+                // The store's look may draw these details, and offers the ones the shop's list lacks.
+                const lookDraws = looks.some((look) => look in LOOK_DETAIL_KEYS);
+                const noFields = defs && fields.length === 0 && missingLookDetails(looks, defs).length === 0;
+                const none = noFields ? t("attributes.value.noTaxonomy") : lookDraws ? t("attributes.look.tile") : empty;
                 return {
                     ...base(p),
                     meta: count > 0 ? formatCount(count) : null,
                     says: null,
                     chips: chips.slice(0, 4),
-                    quiet: defs && fields.length === 0 ? t("attributes.value.noTaxonomy") : count > 0 ? t("productEditor.parts.specsCount", { n: formatCount(count) }) : empty,
+                    quiet: count > 0 ? t("productEditor.parts.specsCount", { n: formatCount(count) }) : none,
                     filled: count > 0,
                     edited: dirty("specs"),
                 };

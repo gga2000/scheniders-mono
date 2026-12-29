@@ -19,7 +19,7 @@ import {
   type ShopContact,
 } from "@scheniders/shared/service-promises";
 import type { SectionTenant } from "../types";
-import { formatCount } from "./format";
+import { formatCount, type CountForms } from "./format";
 import { resolveTenantPhone, resolveTenantWhatsapp } from "./whatsapp";
 
 /** How a shopper can reach the shop: the WhatsApp and call numbers every
@@ -42,6 +42,18 @@ export function promiseSettingsOf(tenant: SectionTenant | null | undefined): Pro
   return { ...tenant.store_config_v2?.commerce, reachable: canReachShop(shopContactOf(tenant)) };
 }
 
+const RETURN_WINDOW: Record<LocaleCode, CountForms> = {
+  ar: {
+    one: "إرجاع خلال يوم واحد",
+    two: "إرجاع خلال يومين",
+    few: "إرجاع خلال {count} أيام",
+    many: "إرجاع خلال {count} يوم",
+    other: "إرجاع خلال {count} يوم",
+  },
+  en: { one: "{count}-day returns", other: "{count}-day returns" },
+  ku: { other: "گەڕاندنەوە لە ماوەی {count} ڕۆژدا" },
+};
+
 /** The short return-window line the checkout's pills and the product
  *  page's order box show («إرجاع خلال 7 أيام», "7-day returns"), for the
  *  window the policy pages and the FAQ name (returnWindowDays): null while
@@ -49,13 +61,5 @@ export function promiseSettingsOf(tenant: SectionTenant | null | undefined): Pro
 export function returnWindowLabel(settings: PromiseSettings, locale: LocaleCode): string | null {
   const days = returnWindowDays(settings);
   if (days === null) return null;
-  return locale === "en"
-    ? formatCount(days, locale, { one: "{count}-day returns", other: "{count}-day returns" })
-    : formatCount(days, locale, {
-        one: "إرجاع خلال يوم واحد",
-        two: "إرجاع خلال يومين",
-        few: "إرجاع خلال {count} أيام",
-        many: "إرجاع خلال {count} يوم",
-        other: "إرجاع خلال {count} يوم",
-      });
+  return formatCount(days, locale, RETURN_WINDOW[locale]);
 }

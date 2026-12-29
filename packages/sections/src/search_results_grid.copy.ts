@@ -17,6 +17,7 @@ export const SEARCH_RESULTS_COPY = {
   empty_state_message_i18n: {
     ar: "ما لكينا منتج بهذا الاسم. جرّب كلمة أقصر.",
     en: "Nothing matches that name. Try a shorter word.",
+    ku: "هیچ بەرهەمێکمان بەم ناوە نەدۆزییەوە. وشەیەکی کورتتر تاقی بکەرەوە.",
   },
 } satisfies Record<"empty_state_message_i18n", I18nString>;
 

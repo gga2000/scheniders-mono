@@ -12,42 +12,58 @@
 // to the merchant, who answers it.
 // =====================================================================
 
-import { CAR_FIT_KEY } from "@scheniders/shared";
 import type { StoreTemplate } from "../types";
 import { makeSectionFactory } from "../common";
 import { generalPack } from "../content-packs/general";
+import { LIVERY_DETAILS, t } from "./details";
 import { PROMISES, lookPages, lookProducts, quietPromoBar } from "./pages";
-import { num, t, text, tradePack } from "./trade";
+import { tradePack } from "./trade";
 
 export const LIVERY_ID = "t2_livery";
 const s = makeSectionFactory(LIVERY_ID);
 
 const adaptPack = tradePack({
     over: ["general"],
-    headline: t("شنو سيارتك؟", "What do you drive?"),
-    sub: t("إكسسوارات وعدّة للسيارة، توصل لبابك وتدفع لما تستلم.", "Accessories and gear for the car, delivered to your door and paid on arrival."),
-    cta: t("شوف الموجود", "See what we have"),
-    story: t("محل إكسسوارات سيارات عراقي. دزلنا سيارتك وموديلها، ونكلك شنو يركب عليها قبل ما تطلب.", "An Iraqi car accessories shop. Send us your car and its year, and we tell you what fits before you order."),
-    tagline: t("اكتب سيارتك، ونكلك شنو يركب عليها", "Write your car and we tell you what fits"),
-    pillar: { title_i18n: t("نتأكد يركب", "We check it fits"), body_i18n: t("دزلنا السيارة والموديل على واتساب قبل ما تطلب.", "Send us the car and year on WhatsApp before you order.") },
-    promise: t("نتأكد وياك قبل الطلب", "We check with you before you order"),
-    question: { q_i18n: t("شلون أعرف القطعة تركب على سيارتي؟", "How do I know a part fits my car?"), a_i18n: t("اكتب سيارتك وموديلها واسألنا على واتساب من صفحة المنتج قبل ما تطلب.", "Write your car and its year, and ask us on WhatsApp from the product's page before you order.") },
+    headline: t("شنو سيارتك؟", "What do you drive?", "ئۆتۆمبێلت چییە؟"),
+    sub: t(
+        "إكسسوارات وعدّة للسيارة، توصل لبابك وتدفع لما تستلم.",
+        "Accessories and gear for the car, delivered to your door and paid on arrival.",
+        "ئێکسسوارات و کەلوپەلی ئۆتۆمبێل، دەگاتە بەر دەرگاکەت و لە کاتی وەرگرتن پارە دەدەیت.",
+    ),
+    cta: t("شوف الموجود", "See what we have", "ئەوەی هەمانە ببینە"),
+    story: t(
+        "محل إكسسوارات سيارات عراقي. دزلنا سيارتك وموديلها، ونكلك شنو يركب عليها قبل ما تطلب.",
+        "An Iraqi car accessories shop. Send us your car and its year, and we tell you what fits before you order.",
+        "فرۆشگایەکی عێراقین بۆ ئێکسسواراتی ئۆتۆمبێل. ئۆتۆمبێلەکەت و مۆدێلەکەیمان بۆ بنێرە، و پێش داواکردن پێت دەڵێین چی لەگەڵی دەگونجێت.",
+    ),
+    tagline: t("اكتب سيارتك، ونكلك شنو يركب عليها", "Write your car and we tell you what fits", "ئۆتۆمبێلەکەت بنووسە، و پێت دەڵێین چی لەگەڵی دەگونجێت"),
+    pillar: {
+        title_i18n: t("نتأكد يركب", "We check it fits", "دڵنیا دەبینەوە کە دەگونجێت"),
+        body_i18n: t(
+            "دزلنا السيارة والموديل على واتساب قبل ما تطلب.",
+            "Send us the car and year on WhatsApp before you order.",
+            "پێش داواکردن ئۆتۆمبێلەکە و مۆدێلەکەی لە واتسئاپ بۆمان بنێرە.",
+        ),
+    },
+    promise: t("تأكد إنها تركب على سيارتك", "Make sure it fits your car", "دڵنیا ببەوە لەگەڵ ئۆتۆمبێلەکەت دەگونجێت"),
+    question: {
+        q_i18n: t("شلون أعرف القطعة تركب على سيارتي؟", "How do I know a part fits my car?", "چۆن بزانم پارچەکە لەگەڵ ئۆتۆمبێلەکەم دەگونجێت؟"),
+        a_i18n: t(
+            "اكتب سيارتك وموديلها واسألنا على واتساب من صفحة المنتج قبل ما تطلب.",
+            "Write your car and its year, and ask us on WhatsApp from the product's page before you order.",
+            "ئۆتۆمبێلەکەت و مۆدێلەکەی بنووسە، و پێش داواکردن لە پەڕەی بەرهەمەکەوە لە واتسئاپ لێمان بپرسە.",
+        ),
+    },
     categories: [
-        ["travel", "سفر", "Travel"],
-        ["cameras", "كاميرات", "Cameras"],
-        ["mats", "فرشات", "Mats"],
-        ["lights", "لايتات", "Lights"],
-        ["phone-holders", "حوامل", "Holders"],
-        ["tyres", "تايرات", "Tyres"],
-        ["cleaning", "تنظيف", "Cleaning"],
+        ["travel", "سفر", "Travel", "گەشت"],
+        ["cameras", "كاميرات", "Cameras", "کامێرا"],
+        ["mats", "فرشات", "Mats", "فەرش"],
+        ["lights", "لايتات", "Lights", "لایت"],
+        ["phone-holders", "حوامل", "Holders", "هەڵگری مۆبایل"],
+        ["tyres", "تايرات", "Tyres", "تایە"],
+        ["cleaning", "تنظيف", "Cleaning", "پاککردنەوە"],
     ],
-    attributes: [
-        text(CAR_FIT_KEY, "يركب على", "Fits", 1),
-        num("voltage_v", "الكهرباء", "Voltage", "فولت", "V", 240, 2),
-        num("power_w", "القوة", "Power", "واط", "W", 2000, 3),
-        text("material", "المادة", "Material", 4),
-        text("pieces", "القطع", "Pieces", 5),
-    ],
+    attributes: LIVERY_DETAILS,
 });
 const pack = adaptPack(generalPack);
 
@@ -77,7 +93,7 @@ export const liveryTemplate: StoreTemplate = {
     },
     adaptPack,
     globals: {
-        promo_bar: quietPromoBar(s),
+        promo_bar: quietPromoBar(s, "ink"),
         header: s("site_header", { look_id: LIVERY_ID, show_search: true, show_cart: true, sticky: true }),
         footer: s("site_footer", { look_id: LIVERY_ID, tagline_i18n: pack.tagline_i18n }),
     },
@@ -96,8 +112,7 @@ export const liveryTemplate: StoreTemplate = {
             PROMISES(s, pack, "band"),
         ],
         facts: "tiles",
-        specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
-        productExtra: [s("car_check")],
+        productAsk: [s("car_check")],
         related: { ar: "للطريق هم", en: "Also for the road", ku: "ئەمانەش بۆ ڕێگا" },
         relatedCount: 5,
     }),

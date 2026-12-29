@@ -45,6 +45,7 @@ import { useShippedSettings } from "@/lib/editor-shipped-settings-context";
 import { getManifestEntry } from "@/lib/sections-manifest";
 import { isFieldRelevant } from "@/lib/section-field-visibility";
 import { lookOf, withLook } from "@/lib/store-look";
+import { withShippedLanguages } from "@/lib/store-templates/shipped-languages";
 import { toast } from "@/hooks/use-toast";
 import {
     FieldRenderer,
@@ -204,7 +205,7 @@ export function AutoForm<T>(props: AutoFormProps<T>): ReactElement {
     const dirtyVsDefault = useMemo<boolean>(() => {
         if (!sectionDefaults) return false;
         try {
-            return JSON.stringify(value) !== JSON.stringify(sectionDefaults);
+            return JSON.stringify(withShippedLanguages(value, sectionDefaults)) !== JSON.stringify(sectionDefaults);
         } catch {
             return false;
         }

@@ -125,13 +125,13 @@ describe("pdp_gallery — zoom", () => {
 });
 
 describe("pdp_gallery — localised labels", () => {
-  it("labels thumbnails per locale and falls Kurdish back to Arabic", () => {
+  it("labels thumbnails per locale", () => {
     expect(render()).toContain('aria-label="عرض الصورة 2"');
     expect(render({}, { runtime: { ...runtime, locale: "en" } })).toContain(
       'aria-label="View image 2"',
     );
     expect(render({}, { runtime: { ...runtime, locale: "ku" } })).toContain(
-      'aria-label="عرض الصورة 2"',
+      'aria-label="وێنەی 2 ببینە"',
     );
   });
 });

@@ -29,6 +29,7 @@ import {
   formatHours,
   governorateLabel,
   resolveI18n,
+  type LocaleCode,
 } from "@scheniders/shared";
 import {
   baghdadAndProvincesHours,
@@ -69,6 +70,12 @@ type Props = z.infer<typeof schema>;
  * the merchant changed them.
  */
 type StoredProps = Props & { baghdad_hours?: unknown; provinces_hours?: unknown };
+
+const WORDS = {
+  you_are_here: { ar: "انت هنا", en: "You're here", ku: "تۆ لێرەیت" },
+  other_places: { ar: "بقية المحافظات", en: "Other governorates", ku: "پارێزگاکانی تر" },
+  we_deliver_to: { ar: "نوصّل لهاي المحافظات", en: "We ship to", ku: "بۆ ئەم پارێزگایانە دەگەیەنین" },
+} satisfies Record<string, Record<LocaleCode, string>>;
 
 const defaultProps: Props = {
   heading_i18n: { en: "Delivery promise", ar: "وعد التوصيل" },
@@ -195,14 +202,14 @@ function DeliveryPromise({
             {visitorIsBaghdad && (
               <div className="absolute -top-3 -right-3 animate-sticker-pop motion-reduce:animate-none">
                 <Sticker bg="pink" rotate={6} size="xs">
-                  {locale !== "en" ? "انت هنا" : "You're here"}
+                  {WORDS.you_are_here[locale]}
                 </Sticker>
               </div>
             )}
             <div className="flex items-center gap-2 mb-1">
               <MaterialIcon name="local_shipping" className="text-xl" />
               <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
-                {locale !== "en" ? "بغداد" : "Baghdad"}
+                {governorateLabel("BG", locale)}
               </span>
             </div>
             <div className="font-display font-black text-3xl uppercase">
@@ -221,14 +228,14 @@ function DeliveryPromise({
             {visitorGov && !visitorIsBaghdad && (
               <div className="absolute -top-3 -right-3 animate-sticker-pop motion-reduce:animate-none">
                 <Sticker bg="pink" rotate={6} size="xs">
-                  {locale !== "en" ? "انت هنا" : "You're here"}
+                  {WORDS.you_are_here[locale]}
                 </Sticker>
               </div>
             )}
             <div className="flex items-center gap-2 mb-1">
               <MaterialIcon name="map" className="text-xl" />
               <span className="font-label font-bold text-xs uppercase tracking-[0.2em] text-bk-ink-soft">
-                {locale !== "en" ? "بقية المحافظات" : "Other governorates"}
+                {WORDS.other_places[locale]}
               </span>
             </div>
             <div className="font-display font-black text-3xl uppercase">
@@ -242,7 +249,7 @@ function DeliveryPromise({
         {covered.length > 0 && (
           <div className="mt-5">
             <p className="font-label font-bold text-xs uppercase tracking-[0.2em] mb-2">
-              {locale !== "en" ? "نوصّل لهاي المحافظات" : "We ship to"}
+              {WORDS.we_deliver_to[locale]}
             </p>
             <div className="flex flex-wrap gap-2">
               {covered.map((g) => (

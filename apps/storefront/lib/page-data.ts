@@ -9,7 +9,7 @@
 // =====================================================================
 
 import { withOfferPrice, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
-import { pageNeedsProductAttributes, pagePicks } from "@scheniders/sections";
+import { pageNeedsProductAttributes, pagePicks, type ShopShelves } from "@scheniders/sections";
 import {
   getProductImages,
   getProductVariants,
@@ -98,16 +98,18 @@ export async function loadCategoryProducts(tenantId: string, categoryId: string)
 /**
  * The products the merchant picked by hand for a page's sections that the
  * page's own list (`loaded`) does not hold: the home loads its first 24, a
- * policy page none, and a pick shows on both.
+ * policy page none, and a pick shows on both. So do the first products of a
+ * category that a section opens on the page itself (`shelves`).
  */
 export function loadPickedProducts(
   tenantId: string,
   sections: readonly SectionInstance[] | null | undefined,
   loaded: readonly { id: string; slug?: string | null }[],
   commerce?: StoreConfigV2["commerce"] | null,
+  shelves?: ShopShelves,
 ): Promise<Product[]> {
   const have = new Set(loaded.flatMap((p) => [p.id, p.slug]));
-  const missing = pagePicks(sections, commerce).filter((key) => !have.has(key));
+  const missing = pagePicks(sections, commerce, shelves).filter((key) => !have.has(key));
   return listProductsByKeys(tenantId, missing, { withReviews: true, withAttributes: pageNeedsProductAttributes(sections) });
 }
 
