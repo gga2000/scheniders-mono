@@ -37,9 +37,9 @@ const FEW = `${on("empty")} [data-empty-pieces]`;
 /** `--rail` is how far under a part's edge its rail hangs, `--g` how long a
  *  clip is that fits it, `--leaf` where the paper under it begins. */
 const BASE = `
-${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tint:46%;--now:var(--bk-surface);--on-now:var(--bk-ink)}
-${DARK}{--tint:12%}
-${ROOT}{--o-leaf:color-mix(in srgb,var(--bk-surface) var(--tint),${PAPER})}
+${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tint:50%;--now:var(--bk-primary);--on-now:var(--bk-on-primary);--tape:var(--bk-primary)}
+${DARK}{--tint:12%;--now:var(--bk-surface);--on-now:var(--bk-ink);--tape:var(--bk-surface)}
+${ROOT}{--o-leaf:color-mix(in srgb,var(--bk-ink) 6%,color-mix(in srgb,var(--bk-surface) var(--tint),${PAPER}))}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:1.14;--rail:.75rem;--fall:1.25rem;--rod:.5rem;--g:calc(var(--rod)*6.9);--leaf:calc(var(--rail) + var(--rod)*1.125);--under:calc(var(--rail) + var(--rod) + var(--fall))}
 `;
 
@@ -62,10 +62,13 @@ ${PHOTO}>img,${PHOTO}::before{--w:min(calc((100cqh - var(--rail) - .5rem)/1.42),
 ${hang(PHOTO)}
 `;
 
+/** Words on paper keep one ink in every shop, big titles too. */
+const TO_PAPER = `${ON_PAPER};--o-field:var(--o-leaf);--o-title:var(--bk-ink)`;
+
 /** The sums: a swing tag on a string. */
 const TAG = `
 ${on("sum")}{position:relative;padding-top:calc(var(--rail) + var(--rod) + 1.625rem)}
-${SUMS}{position:relative;isolation:isolate;margin:0 var(--pad) 1.75rem;padding:2.125rem 1.25rem 1rem;filter:drop-shadow(.625rem .75rem 1px ${shade(38)});--o-field:var(--o-leaf);${ON_PAPER}}
+${SUMS}{position:relative;isolation:isolate;margin:0 var(--pad) 1.75rem;padding:2.125rem 1.25rem 1rem;filter:drop-shadow(.625rem .75rem 1px ${shade(38)});${TO_PAPER}}
 ${SUMS}::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 1.125rem,transparent .25rem,#b9bca4 .28125rem .375rem,${PAPER} .40625rem);clip-path:polygon(1.75rem 0,calc(100% - 1.75rem) 0,100% 1.75rem,100% 100%,0 100%,0 1.75rem)}
 ${SUMS}::after{content:"";position:absolute;bottom:calc(100% - 1.25rem);left:50%;width:.4375rem;height:calc(1.625rem + var(--rod) + 1.375rem);margin-left:-.21875rem;border:1.5px solid #3b4022;border-radius:.25rem}
 `;
@@ -79,11 +82,11 @@ const GRIP = "url(/looks/t1/rail-grip.webp)";
 const CLIPS = `top:calc(var(--rail) + var(--rod)*.5 - var(--g)*.44);inset-inline:calc(var(--edge) + 1.25rem);height:var(--g);background:${GRIP} 0 0/auto 100% no-repeat,${GRIP} 100% 0/auto 100% no-repeat;filter:drop-shadow(1.5px 2px 1px rgb(20 24 8/.45));pointer-events:none`;
 const WRITTEN = `
 ${on("form", "thanks", "track")}{--edge:.75rem;--pad:calc(var(--edge) + 1rem);--out:1rem}
-${on("form")}{position:relative;isolation:isolate;padding-top:calc(var(--rail) + 2.75rem);--o-field:var(--o-leaf);${ON_PAPER}}
+${on("form")}{position:relative;isolation:isolate;padding-top:calc(var(--rail) + 2.75rem);${TO_PAPER}}
 ${on("form")}::before{content:"";position:absolute;z-index:-1;inset:0 0 var(--bar);${SHEET}}
 ${on("form")}::after{content:"";position:absolute;z-index:1;${CLIPS}}
 ${IN_ROOM}>div{position:relative;isolation:isolate}
-${IN_ROOM}>div>:not([data-order-stage]){--o-field:var(--o-leaf);${ON_PAPER}}
+${IN_ROOM}>div>:not([data-order-stage]){${TO_PAPER}}
 ${IN_ROOM}>div::before{content:"";position:absolute;grid-area:2/1/-1/-1;z-index:-2;inset:0 0 var(--bar);${SHEET}}
 ${IN_ROOM}>div::after{content:"";position:absolute;grid-area:2/1/-1/-1;z-index:-1;${CLIPS}}
 ${STAGE}{z-index:-3}
@@ -107,12 +110,13 @@ ${[1, 2, 3, 4].map((n) => `${HANGING}>:nth-child(${n}){animation-delay:${150 + n
 @keyframes t1r-hang{0%{opacity:0;transform:translateY(-1.25rem) rotate(0)}16%{opacity:1;transform:rotate(5deg)}36%{transform:rotate(-3.5deg)}56%{transform:rotate(2deg)}76%{transform:rotate(-1deg)}to{transform:rotate(0)}}
 `;
 
-/** The parcel is the sheet's own paper, taped in the shop's colour. */
+/** The parcel is the sheet's own paper, taped in the shop's colour. A dark
+ *  shop's main colour is a pale one: there the tape is as dark as the wall. */
 const BOX = cardParcel(PARCEL, {
   light: PAPER,
   dark: "#3b4022",
-  tape: "linear-gradient(100deg,color-mix(in srgb,var(--bk-primary) 78%,#fff),var(--bk-primary) 46%)",
-  flat: "var(--bk-primary)",
+  tape: "linear-gradient(100deg,color-mix(in srgb,var(--tape) 78%,#fff),var(--tape) 46%)",
+  flat: "var(--tape)",
   deep: "#000",
 });
 
@@ -176,6 +180,7 @@ ${LINES} li::after{position:absolute;top:calc(var(--rail) - var(--rod)*.35);inse
 ${ends(`${on("cart")} li:first-child`)}
 @container t1-tile (min-aspect-ratio:1.15) and (min-width:26rem){${BESIDE}}
 @container t1-tile (min-width:41rem){${BESIDE}}
+${LINES} li>div:first-child:not(:has(img))>div:nth-last-child(2):nth-child(n){padding-top:calc(var(--under) + .5rem)}
 ${on("sum")}{padding-top:2.75rem}
 ${on("sum")}::before{content:"";position:absolute;top:.625rem;left:50%;width:.875rem;height:.875rem;margin-left:-.4375rem;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fffdf0 8%,#d9c08f 26%,#a67b3d 56%,#54451f 92%);box-shadow:.375rem .4375rem 1px ${shade(42)}}
 ${SUMS}{margin:0 var(--pad) 1.25rem;padding:2.125rem 1.5rem 1.125rem}
@@ -183,16 +188,20 @@ ${on("order")}>div>div.divide-dashed>div:nth-child(2){isolation:isolate}
 ${on("order")}>div>div.divide-dashed>div:nth-child(2)::before{content:"";position:absolute;inset:-2rem 0 0;z-index:-1;background:${TILE} 0 0/56rem var(--bk-surface);background-blend-mode:hard-light;-webkit-mask-image:linear-gradient(transparent,#000 2rem);mask-image:linear-gradient(transparent,#000 2rem)}
 ${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--out:clamp(1rem,1.3vw,1.625rem);--pad:calc(var(--edge) + var(--out))}
 ${on("form")}{padding-top:0}
-${on("form")}>div{padding-top:calc(var(--rail) + 3rem)}
+${on("form")}::before{content:none}
+${on("form")}>div{position:relative;padding-top:calc(var(--rail) + 3rem)}
+${on("form")}>div::before{content:"";position:absolute;grid-area:1/1/-3/-1;z-index:-1;inset:calc((var(--rail) + 3rem)*-1) calc(var(--pad)*-1) -2.25rem;${SHEET}}
 ${on("cart")} ul{grid-auto-rows:minmax(19rem,1fr)}
 ${on("order")} ul{grid-auto-rows:minmax(14rem,1fr)}
 ${STAGE}>h1{padding:calc(var(--free)*.035) clamp(.75rem,1.4vw,1.5rem)}
 ${STAGE}:has(>[data-thanks-pieces])>h1{order:2}
 ${STAGE}:has(>[data-order-parcel])>h1{padding-inline-start:clamp(1.5rem,2.4vw,2.75rem)}
-${STAGE}:has(>[data-order-parcel]){overflow:visible;background:url(/looks/t1/rail-end.webp) var(--from,left) calc(var(--rod)*-.2) top calc(var(--over) + var(--rail) - var(--rod)*.35)/calc(var(--rod)*1.71) calc(var(--rod)*1.7) no-repeat}
+${IN_ROOM}{overflow-x:clip}
+${STAGE}{overflow:visible}
+${STAGE}:has(>[data-order-parcel]){background:url(/looks/t1/rail-end.webp) var(--from,left) calc(var(--rod)*-.2) top calc(var(--over) + var(--rail) - var(--rod)*.35)/calc(var(--rod)*1.71) calc(var(--rod)*1.7) no-repeat}
 ${STAGE}>h1 .fit.fit{--fit-max:calc(var(--free)*.3/var(--stack))}
 ${HANGING}{--least:52%}
-${IN_ROOM}>div::before{grid-area:1/1/-1/3;top:var(--over)}
+${IN_ROOM}>div::before{grid-area:1/1/-3/3;inset-block:var(--over) -2.25rem}
 ${IN_ROOM}>div::after{grid-area:1/1/-1/3;margin-top:var(--over)}
 ${STAGE}+*,${on("track")} form>p{padding-top:calc(var(--over) + var(--rail) + 3rem)}
 ${STAGE}+:is([data-track-orders],a[data-self-confirm=done]){margin-top:calc(var(--over) + var(--rail) + 3.5rem);padding-top:0}
@@ -221,9 +230,10 @@ const EMPTY = `
 ${FEW}{--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);row-gap:2rem;padding-bottom:1.5rem}
 @media (max-width:1023px){${wideOnPhone(`${FEW}>:last-child:nth-child(odd)`)}}
 @media (min-width:1024px){
-${FEW}:nth-child(n){--col:calc((100vw - var(--o-panel-w))/var(--n));--room:(var(--col) - 5.75rem);--foot:11.5rem;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:auto;align-content:start;padding:calc(var(--rail) - .75rem) 0 0}
+${FEW}:nth-child(n){--col:calc((100vw - var(--o-panel-w))/var(--n));--foot:11.5rem;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:auto;align-content:start;padding:calc(var(--rail) - .75rem) 0 0}
 ${[1, 2, 3, 4].map((n) => `${FEW}[data-empty-pieces="${n}"]{--n:${n}}`).join("")}
 @media (max-width:1279px){${FEW}[data-empty-pieces="4"]{--n:3}${FEW}>:nth-child(4){display:none}}
+${FEW}>:nth-child(n){--room:(var(--col) - 6.75rem)}
 ${FEW} .t1r-bay:nth-child(n){--w:min(calc(var(--col)*1.05),calc((var(--h) - var(--foot))/1.42));--pw:min(calc(var(--col)*.97),calc((var(--h) - var(--foot))/1.52));aspect-ratio:auto;height:calc(var(--pw)*1.52)}
 ${FEW} .t1r-bay{--rh:var(--rod)}
 ${FEW}>:first-child .t1r-bay{overflow:visible}
@@ -243,10 +253,17 @@ const LIGHT = `
 ${SHELF}{content:"";position:absolute;inset:auto 0 0;z-index:-1;height:calc(var(--free)*.3);background:${flat("color-mix(in srgb,var(--bk-surface) 76%,#fff)")}}
 ${STAGE}::before{content:"";position:absolute;inset:0;z-index:-1;background:${CORNER("38vw")}}
 ${DARK} ${parts(["thanks", "track"])}>div>[data-order-stage]::before{${BEAM("38vw")}}
-${DARK} [data-dressed=cart]::before{content:"";position:absolute;inset:0;z-index:-1;${BEAM("-9rem", "10rem")}}
+${DARK} [data-dressed=order],${DARK} [data-empty-pieces]{position:relative;isolation:isolate}
+${DARK} [data-dressed=empty] h1{position:relative;z-index:1}
+${DARK} :is([data-dressed=cart],[data-dressed=order],[data-empty-pieces])::before{content:"";position:absolute;inset:0;z-index:-1;${BEAM("-9rem", "10rem")}}
+${DARK} [data-empty-pieces]:nth-child(n)::before{top:-9rem}
+${DARK} [data-dressed=order]:nth-child(n)::before{${BEAM("-9rem", "2rem")}}
 @media (min-width:1024px){
 ${STAGE}::before,${SHELF}{inset-inline-start:calc(var(--o-panel-w)*-1)}
 ${STAGE}::before{background:${CORNER("17vw")}}
+${DARK} [data-empty-pieces]:nth-child(n)::before,${DARK} [data-dressed=order]:nth-child(n)::before{inset-inline-start:calc(var(--o-panel-w)*-1);${BEAM("-9rem", "10rem")}}
+${DARK} [data-empty-pieces]:nth-child(n)::before{top:0}
+${DARK} [data-dressed=form]{z-index:1}
 ${DARK} ${parts(["thanks", "track"])}>div>[data-order-stage]::before{${BEAM("17vw")}}
 }
 `;

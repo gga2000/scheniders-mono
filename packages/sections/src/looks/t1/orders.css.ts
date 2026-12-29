@@ -143,6 +143,7 @@ ${GO}:focus-visible{outline:3px solid currentColor;outline-offset:-7px;box-shado
 ${GO}>span{gap:.75rem}
 ${GO}>span>span:first-child{flex:1;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:0 1rem;line-height:1.3}
 ${GO}>span>span:first-child>:first-child{font-size:1.1875rem;font-weight:800}
+@media (max-width:339px){${GO}>span>span:first-child>:first-child{font-size:1.0625rem}}
 ${GO}>span>span:first-child>:nth-child(2){color:inherit;font-family:var(--bk-font-display);font-size:1.625rem;font-weight:900}
 ${GO}>span>span:first-child>:nth-child(2)>*{display:inline-block;white-space:nowrap}
 ${GO}>span>span:first-child>:nth-child(2)>:not(:last-child){margin-inline-end:.35em}
@@ -431,6 +432,7 @@ ${CHECK}>:is(h2,dl,a),${THANKS_IN}>a[data-self-confirm=done]{animation:o-show .3
 ${THANKS_IN}>[data-self-confirm=waiting]>i{animation:o-show .9s .15s infinite alternate}
 ${[2, 3, 4].map((n) => `${PIECES}>:nth-child(${n}){animation-delay:${(n - 1) * 90}ms}`).join("")}
 }
+[data-bk-motion=reduce] [data-thanks-pieces]>span{animation-delay:0s!important}
 @keyframes o-rise{from{transform:translateY(101cqh)}}
 @keyframes o-up{from{transform:translateY(100%)}}
 @keyframes o-show{from{opacity:0}}

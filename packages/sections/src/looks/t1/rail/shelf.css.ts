@@ -113,9 +113,9 @@ ${NEAR_PIECES}
 .t1r-card-name::after{content:"";position:absolute;inset:0;z-index:1}
 .t1r-card-name:focus-visible{outline:none}
 .t1r-card:has(.t1r-card-name:focus-visible){outline:3px solid var(--bk-ink);outline-offset:-3px}
-.t1r-card-made{grid-area:2/1/auto/-1;display:flex;align-items:center;gap:.875rem;height:1.625rem;overflow:hidden}
+.t1r-card-made{grid-area:2/1/auto/-1;display:flex;flex-wrap:wrap;gap:0 .875rem;height:1.625rem;overflow:hidden}
 .t1r-card-made:empty{display:none}
-.t1r-card-made>span{display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;height:1.625rem;overflow:hidden;font-size:.9375rem;font-weight:600;line-height:1.625rem}
+.t1r-card-made>span{flex:none;max-width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;height:1.625rem;overflow:hidden;font-size:.9375rem;font-weight:600;line-height:1.625rem}
 .t1r-card-made s{color:color-mix(in srgb,var(--bk-ink) 66%,var(--bk-surface));font-weight:400;text-decoration-color:var(--bk-danger)}
 .t1r-card-made i{width:.875rem;height:.875rem;box-shadow:inset 0 0 0 1px rgb(0 0 0/.22)}
 .t1r-card-cost{grid-row:3;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;min-width:0}
