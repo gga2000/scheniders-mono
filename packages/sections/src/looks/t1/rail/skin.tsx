@@ -17,6 +17,7 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { BEAM, brass, CAST, CORNER, CUT_OUT, cast, ROD, rod, SHADE, shade, TILE, WALL } from "./brass";
 import { ENDING } from "./ending.css";
+import { RAIL_PAGES } from "./pages.css";
 import { PASSAGE } from "./passage.css";
 import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
@@ -142,7 +143,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW, PASSAGE, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED);
+const SHOP_CSS = sheet(CHROME, SHARED, RAIL_PAGES);
 
 export function RailStyle() {
   return (

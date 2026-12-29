@@ -45,6 +45,20 @@ export const CUT_OUT = ':is([src*="t1_rail%2Fp"],[src*="t1_rail/p"])';
 export const PAPER = "#fdfdf8";
 export const ON_PAPER = `--bk-ink:#22270f;--bk-ink-soft:#3f4529;--bk-ink-faint:#5a6041;--bk-surface:${PAPER};--bk-surface-alt:#eef0e2;--bk-divider:rgb(34 39 15/.24);--bk-primary-text:#22270f;--bk-primary-display:#22270f;--bk-success:#2c5a1d;--bk-success-text:#2c5a1d;--bk-ink-on-success:#fff;--bk-danger:#a02a14;--bk-danger-text:#a02a14;--bk-focus-ring:#22270f;--bk-scheme:light;color-scheme:light;color:#22270f`;
 
+/** One flat colour, as a layer of a background. */
+export const flat = (colour: string) => `linear-gradient(${colour},${colour})`;
+
+/** A sheet of paper held to the rail by two brass clips, with its shadow on the
+ *  wall. `--edge` is how far it keeps from the sides, `--leaf` how far down it
+ *  begins, `--g` how long a clip is that fits the rail. */
+const SIZE = "calc(100% - var(--edge)*2) calc(100% - var(--leaf) - 1rem) no-repeat";
+export const ON_RAIL =
+  "--rail:.75rem;--fall:1.25rem;--rod:.5rem;--g:calc(var(--rod)*6.9);--leaf:calc(var(--rail) + var(--rod)*1.125)";
+export const LEAF = `${flat(PAPER)} var(--edge) var(--leaf)/${SIZE},${flat(shade(40))} calc(var(--edge) + .75rem) calc(var(--leaf) + .875rem)/${SIZE}`;
+export const SHEET = `background:${LEAF},${rod("var(--rail)")}`;
+const GRIP = "url(/looks/t1/rail-grip.webp)";
+export const CLIPS = `top:calc(var(--rail) + var(--rod)*.5 - var(--g)*.44);inset-inline:calc(var(--edge) + 1.25rem);height:var(--g);background:${GRIP} 0 0/auto 100% no-repeat,${GRIP} 100% 0/auto 100% no-repeat;filter:drop-shadow(1.5px 2px 1px rgb(20 24 8/.45));pointer-events:none`;
+
 /** Everything is measured in widths of the hanger photo (`--w`): how far a
  *  shadow falls, and how thick the rail is. */
 export const CAST = "--sx:calc(var(--w)*.075);--sy:calc(var(--w)*.085);--rh:calc(var(--w)*.045)";

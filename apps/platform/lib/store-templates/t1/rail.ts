@@ -23,7 +23,12 @@ import { fashionPack } from "../content-packs/fashion";
 import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_rail";
-const WALK_URL = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}/walk.webp`;
+const PHOTOS = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}`;
+/** Three women walking past the shop's words; the merchant swaps in a photo of
+ *  their own. */
+const WALK_URL = `${PHOTOS}/walk.webp`;
+/** Two hands hanging an abaya, on the page that says who the shop is. */
+const ABOUT_URL = `${PHOTOS}/about.webp`;
 
 const s = makeSectionFactory(ID);
 
@@ -56,6 +61,7 @@ const catalogue = (overrides: Record<string, unknown> = {}) =>
     });
 
 const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), { look_id: ID });
+const story = storyPages(s, pack, { photo: ABOUT_URL });
 
 const rail: StoreTemplate = {
     id: ID,
@@ -141,7 +147,8 @@ const rail: StoreTemplate = {
         cart: withoutStrips(commerce.cart),
         checkout: withoutStrips(commerce.checkout),
         search: [catalogue({ heading_i18n: { ar: "دوري على قطعة", en: "Find a piece", ku: "بەدوای پارچەیەکدا بگەڕێ" }, catalog_search: true })],
-        ...storyPages(s, pack),
+        ...story,
+        about: withoutStrips(story.about),
     },
 };
 

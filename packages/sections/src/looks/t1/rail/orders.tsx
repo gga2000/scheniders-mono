@@ -5,7 +5,22 @@
 
 import { BAND, ORDERS_CSS } from "../orders.css";
 import { cardParcel } from "../parcel.css";
-import { BEAM, brass, cast, CORNER, CUT_OUT, ON_PAPER, PAPER, rod, SHADE, shade, TILE } from "./brass";
+import {
+  BEAM,
+  cast,
+  CLIPS,
+  CORNER,
+  CUT_OUT,
+  flat,
+  ON_PAPER,
+  ON_RAIL,
+  PAPER,
+  rod,
+  SHADE,
+  shade,
+  SHEET,
+  TILE,
+} from "./brass";
 import { wideOnPhone } from "./shelf.css";
 import { RailStyle } from "./skin";
 
@@ -34,13 +49,12 @@ const ASKING = `${TRACK_IN}:has(>form)`;
 const ORDERS = `${TRACK_IN}>[data-track-orders]`;
 const FEW = `${on("empty")} [data-empty-pieces]`;
 
-/** `--rail` is how far under a part's edge its rail hangs, `--g` how long a
- *  clip is that fits it, `--leaf` where the paper under it begins. */
+/** `--rail` is how far under a part's edge its rail hangs. */
 const BASE = `
 ${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tint:50%;--now:var(--bk-primary);--on-now:var(--bk-on-primary);--tape:var(--bk-primary)}
 ${DARK}{--tint:12%;--now:var(--bk-surface);--on-now:var(--bk-ink);--tape:var(--bk-surface)}
 ${ROOT}{--o-leaf:color-mix(in srgb,var(--bk-ink) 6%,color-mix(in srgb,var(--bk-surface) var(--tint),${PAPER}))}
-${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:1.14;--rail:.75rem;--fall:1.25rem;--rod:.5rem;--g:calc(var(--rod)*6.9);--leaf:calc(var(--rail) + var(--rod)*1.125);--under:calc(var(--rail) + var(--rod) + var(--fall))}
+${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:1.14;${ON_RAIL};--under:calc(var(--rail) + var(--rod) + var(--fall))}
 `;
 
 /** What was picked, hung on the rail of its row. A garment's photo is
@@ -73,13 +87,7 @@ ${SUMS}::before{content:"";position:absolute;inset:0;z-index:-1;background:radia
 ${SUMS}::after{content:"";position:absolute;bottom:calc(100% - 1.25rem);left:50%;width:.4375rem;height:calc(1.625rem + var(--rod) + 1.375rem);margin-left:-.21875rem;border:1.5px solid #3b4022;border-radius:.25rem}
 `;
 
-/** The sheet the shopper writes on and the shop answers on, the rail it hangs
- *  from, and the shadows of both on the wall. */
-const flat = (colour: string) => `linear-gradient(${colour},${colour})`;
-const LEAF = "calc(100% - var(--edge)*2) calc(100% - var(--leaf) - 1rem) no-repeat";
-const SHEET = `background:${flat(PAPER)} var(--edge) var(--leaf)/${LEAF},${brass()} 0 var(--rail)/100% var(--rod) no-repeat,${flat(shade(40))} calc(var(--edge) + .75rem) calc(var(--leaf) + .875rem)/${LEAF},${flat(shade(36))} 0 calc(var(--rail) + var(--fall))/100% var(--rod) no-repeat`;
-const GRIP = "url(/looks/t1/rail-grip.webp)";
-const CLIPS = `top:calc(var(--rail) + var(--rod)*.5 - var(--g)*.44);inset-inline:calc(var(--edge) + 1.25rem);height:var(--g);background:${GRIP} 0 0/auto 100% no-repeat,${GRIP} 100% 0/auto 100% no-repeat;filter:drop-shadow(1.5px 2px 1px rgb(20 24 8/.45));pointer-events:none`;
+/** The sheet the shopper writes on and the shop answers on. */
 const WRITTEN = `
 ${on("form", "thanks", "track")}{--edge:.75rem;--pad:calc(var(--edge) + 1rem);--out:1rem}
 ${on("form")}{position:relative;isolation:isolate;padding-top:calc(var(--rail) + 2.75rem);${TO_PAPER}}
