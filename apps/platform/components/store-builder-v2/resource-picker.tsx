@@ -94,7 +94,8 @@ export function ChoiceList({
     const [query, setQuery] = useState("");
     // Opened at the foot of the settings column, the list would lie under its edge.
     const listRef = useRef<HTMLDivElement>(null);
-    // Nothing is given back: newer browsers answer a scroll with a promise, which React would call as the clean-up.
+    // In braces: newer Chrome answers scrollIntoView with a promise, and React
+    // would call whatever an effect returns as its clean-up.
     useEffect(() => {
         listRef.current?.scrollIntoView?.({ block: "nearest" });
     }, []);

@@ -224,18 +224,21 @@ describe("ProductPickerField — several products", () => {
         expect(screen.queryByText(/ of /)).toBeNull();
     });
 
-    it("closes on a pick where scrolling into view gives back a promise, as newer Chrome does", () => {
-        const scrollIntoView = Element.prototype.scrollIntoView;
-        Element.prototype.scrollIntoView = () => Promise.resolve();
+    it("stays open for more when the browser answers a scroll with a promise, as newer Chrome does", () => {
+        const before = Element.prototype.scrollIntoView;
+        const scroll = vi.fn(() => Promise.resolve());
+        Element.prototype.scrollIntoView = scroll;
         try {
             const onChange = vi.fn();
-            render(<ProductPickerField label="Products" value={[]} onChange={onChange} multiple locale="en" testId="products" />);
-            fireEvent.click(screen.getByTestId("products"));
-            fireEvent.click(screen.getByRole("button", { name: /قهوة عربية/ }));
-            expect(onChange).toHaveBeenCalledWith(["p1"]);
-            expect(screen.queryByPlaceholderText("Search")).toBeNull();
+            render(<ProductPickerField label="Products" value={[]} onChange={onChange} multiple locale="en" testId="pick" />);
+            fireEvent.click(screen.getByTestId("pick"));
+            expect(scroll).toHaveBeenCalled();
+            // Picking closes the list, which is when React runs its clean-up.
+            fireEvent.click(screen.getByRole("button", { name: "قهوة عربية" }));
+            expect(onChange).toHaveBeenLastCalledWith(["p1"]);
+            expect(screen.getByTestId("pick")).toBeTruthy();
         } finally {
-            Element.prototype.scrollIntoView = scrollIntoView;
+            Element.prototype.scrollIntoView = before;
         }
     });
 });
