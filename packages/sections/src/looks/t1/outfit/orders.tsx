@@ -2,7 +2,7 @@
 // side by side on the pinks, the words in tomato, and the one tomato bar.
 
 import { ORDERS_CSS } from "../orders.css";
-import { OutfitStyle, room, TOMATO } from "./skin";
+import { ON_TOMATO, OutfitStyle, room, TOMATO, TOMATO_WORDS } from "./skin";
 
 const ROOT = "[data-store-root]";
 const CUT = 'img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"])';
@@ -12,9 +12,9 @@ const CUT = 'img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"])';
 const KURDISH = `${ROOT} :is([data-dressed=thanks],[data-dressed=track]):is(:lang(ckb),:lang(ku))`;
 
 const CSS = `${ORDERS_CSS}
-${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(21.25rem,29vw,32.5rem);--o-panel:var(--bk-surface-alt);--o-title:${TOMATO};--o-tile-a:color-mix(in srgb,var(--bk-surface-alt) 48%,#fff);--o-tile-b:var(--bk-surface);--o-field:var(--bk-surface)}
+${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(21.25rem,29vw,32.5rem);--o-panel:var(--bk-surface-alt);--o-title:${TOMATO_WORDS};--o-tile-a:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--o-tile-b:var(--bk-surface);--o-field:var(--bk-surface)}
 @media (min-width:1024px){${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}}
-${ROOT} [data-dressed]{--t1-go:${TOMATO};--t1-on-go:#fff;--line:1.2}
+${ROOT} [data-dressed]{--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--line:1.2}
 ${ROOT} :is([data-dressed=cart],[data-dressed=order]) ${CUT}{object-fit:contain;padding:3%}
 ${ROOT} [data-empty-pieces]>*{--tile:var(--o-tile-a)}
 ${ROOT} [data-empty-pieces]>:nth-child(2),${ROOT} [data-empty-pieces="4"]>:nth-child(3){--tile:var(--o-tile-b)}

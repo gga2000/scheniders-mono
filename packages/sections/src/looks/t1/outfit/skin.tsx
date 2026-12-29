@@ -19,15 +19,25 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 
 export const TOMATO = "var(--bk-accent,#d92b14)";
-/** Tomato as small words: darker, so it reads on the pinks. */
-const TOMATO_INK = `color-mix(in srgb,${TOMATO} 78%,var(--bk-ink))`;
+/** The words on it. */
+export const ON_TOMATO = "var(--bk-words-on-accent,#fff)";
+/** Large words in tomato. A shop whose accent is too pale for words has them
+ *  in its main colour. */
+export const TOMATO_WORDS = "var(--bk-accent-display,#d92b14)";
+/** Small words in tomato: darker, so they read on the pinks. */
+const TOMATO_INK = `color-mix(in srgb,${TOMATO_WORDS} 78%,var(--bk-ink))`;
 const ROOT = "[data-store-root]";
 
 /** The room the look stands in. The files are maps of light, not colour
  *  (hard-light over the shop's own surface), so a merchant's palette paints
- *  the room too. */
+ *  the room too. A dark shop gets the same window at dusk (`--t1o-dusk`), so
+ *  its pale words keep their ground, and dark tiles (`--t1o-white`). */
 export const room = (file: "m" | "d", at: string) =>
-  `background:var(--bk-surface) url(/looks/t1/outfit-room-${file}.webp) ${at}/cover;background-blend-mode:hard-light`;
+  `background:linear-gradient(var(--t1o-dusk,transparent) 0 0),url(/looks/t1/outfit-room-${file}.webp) ${at}/cover var(--bk-surface);background-blend-mode:normal,hard-light`;
+/** What a dark shop lays over the closing photo: its own ground, behind the
+ *  title. The words are pale there, and so are most photos. */
+const night = (side = "") => `:where([data-bk-scheme=dark]) ${side}.t1o-scene-photo::after`;
+const DUSK = `${ROOT}[data-bk-scheme=dark]{--t1o-dusk:color-mix(in srgb,var(--bk-surface) 68%,transparent);--t1o-white:var(--bk-surface)}`;
 
 /** The home page's grid has no last row with a hole in it: the one, two or
  *  three products over a full row become big photos (the first, the eighth,
@@ -77,7 +87,8 @@ ${WIDE_BIG} [data-cut] .t1o-card-worn{display:block;opacity:1!important}
 `;
 
 /** What the pieces are painted with, wherever they stand. */
-const PIECES = `:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,#fff);--t1-go:${TOMATO};--t1-on-go:#fff;--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
+const PIECES = `${DUSK}
+:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
 `;
 
 /** A page that opens in the pink room: the header lies over it. */
@@ -86,7 +97,7 @@ const OPEN = pagesOpeningWith("[data-outfit-builder][data-lead]", "outfit");
 const BUILDER = `
 .t1o-builder{--top:3.5rem;--bar:4.5rem;--line:.86;position:relative;isolation:isolate;display:flex;flex-direction:column;height:calc(100svh - var(--t1-promo,0px) - var(--top));min-height:30rem;overflow:clip;color:var(--bk-ink);${room("m", "50% 100%")}}
 .t1o-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.t1o-poster{flex:none;font-weight:900;color:${TOMATO};text-align:center;padding-top:.25rem}
+.t1o-poster{flex:none;font-weight:900;color:${TOMATO_WORDS};text-align:center;padding-top:.25rem}
 .t1o-poster .fit{line-height:var(--line)}
 .t1o-poster-lines{display:block;padding-inline:.5rem}
 .t1o-poster-stack{display:none}
@@ -121,7 +132,7 @@ const BUILDER = `
 .t1o-bar{display:flex;height:var(--bar)}
 .t1o-shuffle{flex:none;display:grid;place-items:center;width:4.25rem;background:var(--bk-ink);color:var(--bk-surface)}
 .t1o-shuffle span{display:block;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
-.t1o-add{flex:1;min-width:0;min-height:4.5rem;width:100%;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-inline:1.25rem 1rem;background:${TOMATO};color:#fff;font-size:clamp(.9375rem,4.2vw,1.1875rem);font-weight:800;line-height:1.3;text-align:start;text-wrap:balance;transition:background-color .15s}
+.t1o-add{flex:1;min-width:0;min-height:4.5rem;width:100%;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-inline:1.25rem 1rem;background:${TOMATO};color:${ON_TOMATO};font-size:clamp(.9375rem,4.2vw,1.1875rem);font-weight:800;line-height:1.3;text-align:start;text-wrap:balance;transition:background-color .15s}
 .t1o-add:hover{background:color-mix(in srgb,${TOMATO} 88%,black)}
 .t1o-add:focus-visible,.t1o-shuffle:focus-visible{outline:3px solid var(--bk-surface);outline-offset:-7px}
 .t1o-total{flex:none;font-size:clamp(1.5rem,6.6vw,2rem);line-height:1;font-weight:900}
@@ -172,8 +183,8 @@ const BUILDER = `
 .t1o-row:has(.t1o-sizes) .t1o-name{font-size:clamp(1.25rem,1.9vw,2rem)}
 .t1o-thumbs{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:var(--t);justify-content:start;gap:.5rem;overflow-x:auto;scrollbar-width:none}
 .t1o-thumbs button{position:relative;aspect-ratio:1;overflow:hidden;background:var(--bk-surface);transition:background-color .2s}
-.t1o-thumbs button::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:${TOMATO};transform:scaleX(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-.t1o-thumbs button:hover,.t1o-thumbs [aria-pressed=true]{background:color-mix(in srgb,var(--bk-surface-alt) 25%,#fff)}
+.t1o-thumbs button::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:${TOMATO_WORDS};transform:scaleX(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.t1o-thumbs button:hover,.t1o-thumbs [aria-pressed=true]{background:color-mix(in srgb,var(--bk-surface-alt) 25%,var(--t1o-white,#fff))}
 .t1o-thumbs [aria-pressed=true]::after{transform:none}
 .t1o-thumbs button:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-3px}
 .t1o-add{min-height:5.25rem;padding-inline:clamp(1.25rem,1.7vw,2rem) clamp(.875rem,1.2vw,1.25rem);font-size:clamp(1rem,1.25vw,1.375rem)}
@@ -214,13 +225,13 @@ const SHORT_ROW = `
 
 const GRID = `
 section:has(>.t1o-box){padding-inline:0;padding-bottom:0}
-.t1o-box{--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-tab-on:${TOMATO}}
+.t1o-box{--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-tab-on:${TOMATO_WORDS}}
 .t1o-box [data-catalog-grid]>:not(.t1o-grid){padding-inline:1rem}
 ${catalogCss(".t1o-box")}
 .t1o-head{padding:0 1rem 1.25rem}
 .t1o-big{font-size:clamp(2.75rem,14vw,4.25rem);font-weight:900;line-height:1.2;text-wrap:balance}
 .t1o-sub{max-width:34rem;margin-top:.25rem;font-size:1rem;font-weight:500;line-height:1.6}
-.t1o-title{padding:.25rem .75rem 1.25rem;color:${TOMATO}}
+.t1o-title{padding:.25rem .75rem 1.25rem;color:${TOMATO_WORDS}}
 .t1o-title h1{--fit-max:6.5rem;font-weight:900;line-height:1.2}
 .t1o-title .t1o-sub{padding-inline:.25rem;color:var(--bk-ink)}
 .t1o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}
@@ -229,7 +240,7 @@ ${catalogCss(".t1o-box")}
 .t1o-card-photo img{transition:scale .7s cubic-bezier(.2,.7,.2,1),opacity .3s}
 .t1o-card-photo[data-cut]>img:first-child{object-fit:contain;padding:9% 7% 0}
 .t1o-card-worn{display:none}
-.t1o-card-blank{position:absolute;inset:0;display:grid;align-content:center;padding:1rem .75rem 0;color:${TOMATO};font-weight:900;line-height:1.15}
+.t1o-card-blank{position:absolute;inset:0;display:grid;align-content:center;padding:1rem .75rem 0;color:${TOMATO_WORDS};font-weight:900;line-height:1.15}
 .t1o-card-text{flex:none;display:flex;flex-direction:column;justify-content:flex-end;height:var(--text);padding:0 .875rem .625rem}
 .t1o-card-line{padding-inline-end:2rem}
 .t1o-card-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:500;line-height:1.45}
@@ -275,8 +286,8 @@ ${SHORT_ROW}
 const BANDS = `
 .t1o-rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .t1o-room{--band:clamp(4.75rem,24vw,7rem);--pad:.625rem;display:flex;flex-direction:column;min-width:0;background:var(--tile);color:var(--word)}
-.t1o-room:nth-child(3n+1){--tile:var(--bk-surface-alt);--word:${TOMATO}}
-.t1o-room:nth-child(3n+2){--tile:${TOMATO};--word:var(--bk-surface-alt)}
+.t1o-room:nth-child(3n+1){--tile:var(--bk-surface-alt);--word:${TOMATO_WORDS}}
+.t1o-room:nth-child(3n+2){--tile:${TOMATO};--word:${ON_TOMATO}}
 .t1o-room:nth-child(3n){--tile:var(--bk-ink);--word:var(--bk-surface)}
 .t1o-room-photo{position:relative;flex:1;aspect-ratio:4/5;overflow:hidden;background:var(--bk-surface)}
 .t1o-room-photo img{transition:scale .9s cubic-bezier(.2,.7,.2,1)}
@@ -298,8 +309,9 @@ const BANDS = `
 }
 .t1o-scene{position:relative;overflow:clip;background:var(--bk-surface);color:var(--bk-ink)}
 .t1o-scene-photo{position:relative;aspect-ratio:11/10;overflow:hidden}
+${night()}{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,var(--bk-surface) 92%)}
 .t1o-scene-photo img{object-position:var(--focus,50%) 30%}
-.t1o-scene-title{--fit-max:min(9rem,30vw);position:relative;margin-top:calc(min(9rem,30vw) * -.52);padding-inline:.75rem;color:${TOMATO};font-weight:900;line-height:1.24}
+.t1o-scene-title{--fit-max:min(9rem,30vw);position:relative;margin-top:calc(min(9rem,30vw) * -.52);padding-inline:.75rem;color:${TOMATO_WORDS};font-weight:900;line-height:1.24}
 .t1o-scene-stack{display:none}
 .t1o-scene-worn{padding:0 1rem 1rem}
 .t1o-scene-row{display:flex;align-items:center;gap:.875rem;min-height:5rem;font-size:1rem;font-weight:600}
@@ -314,7 +326,9 @@ const BANDS = `
 .t1o-scene-title{--fit-max:min(17rem,19vw);margin-top:calc(min(17rem,19vw) * -.62);padding-inline:1.5rem}
 [data-side] .t1o-scene-photo img{object-position:var(--focus) 60%}
 [data-side] .t1o-scene-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-[data-side] .t1o-scene-stack{--fit-max:calc(min(52vw,56rem) / var(--stack) * .86);position:absolute;inset-block:0;right:0;width:36%;display:grid;align-content:center;padding-inline:clamp(1.25rem,2vw,2.5rem);color:${TOMATO};font-weight:900;line-height:.98}
+${night("[data-side] ")}{inset:0 0 0 57%;background:linear-gradient(to right,transparent,var(--bk-surface) 26%)}
+${night("[data-side=left] ")}{inset:0 57% 0 0;background:linear-gradient(to left,transparent,var(--bk-surface) 26%)}
+[data-side] .t1o-scene-stack{--fit-max:calc(min(52vw,56rem) / var(--stack) * .86);position:absolute;z-index:1;inset-block:0;right:0;width:36%;display:grid;align-content:center;padding-inline:clamp(1.25rem,2vw,2.5rem);color:${TOMATO_WORDS};font-weight:900;line-height:.98}
 [data-side=left] .t1o-scene-stack{right:auto;left:0}
 .t1o-scene-worn{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:0 2rem;padding:1.25rem 2rem}
 .t1o-scene-go{min-height:7rem;padding-inline:2rem;font-size:2.25rem}
@@ -325,19 +339,20 @@ const BANDS = `
  *  buying side on the pale pink, and the shop's words on burgundy. */
 const STAGE = `
 [data-piece-stage=outfit]{--line:.92;--t1s-ring:var(--bk-surface-alt);background:var(--bk-surface-alt)}
-[data-piece-stage=outfit] .t1s-poster{color:${TOMATO};font-weight:900}
+[data-piece-stage=outfit] .t1s-poster{color:${TOMATO_WORDS};font-weight:900}
 [data-piece-stage=outfit] .t1s-poster .fit{line-height:var(--line)}
 [data-piece-stage=outfit] .t1s-poster-lines{padding:.875rem .5rem 0}
 [data-piece-stage=outfit] .t1s-cell{background:var(--bk-surface)}
 [data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-bare]){${room("m", "50% 100%")}}
 [data-piece-stage=outfit] [data-cut]>.t1s-photo{margin-top:-9vw}
 [data-piece-stage=outfit] [data-cut] img{padding:0 4% 2%}
-[data-piece-stage=outfit] .t1s-name{color:${TOMATO}}
+[data-piece-stage=outfit] .t1s-name{color:${TOMATO_WORDS}}
 [data-piece-stage=outfit][data-poster] .t1s-name{color:inherit}
 [data-piece-stage=outfit] .t1s-saved,[data-piece-stage=outfit] .t1s-left{color:${TOMATO_INK};font-weight:700}
 [data-piece-stage=outfit] :is(.t1-opt,.t1s-colour){background-color:var(--bk-surface)}
 [data-piece-stage=outfit] .t1-opt[aria-pressed=true]{background:var(--bk-ink);color:var(--bk-surface)}
-[data-piece-stage=outfit] .t1s-words{--bk-ink:var(--bk-surface-alt);--bk-ink-soft:var(--bk-surface);--bk-surface-alt:color-mix(in srgb,var(--bk-secondary) 82%,#fff);--bk-divider:color-mix(in srgb,var(--bk-surface) 35%,transparent);background:var(--bk-secondary);color:var(--bk-on-secondary,var(--bk-surface))}
+[data-piece-stage=outfit] .t1s-words{--on:var(--bk-words-on-secondary,var(--bk-surface));background:var(--bk-secondary);color:var(--on)}
+[data-piece-stage=outfit] .t1s-words>*{--bk-ink:var(--on);--bk-ink-soft:var(--on);--bk-surface-alt:color-mix(in srgb,var(--bk-secondary) 82%,#fff);--bk-divider:color-mix(in srgb,var(--on) 35%,transparent)}
 @media (prefers-reduced-motion:no-preference){
 [data-piece-stage=outfit] .t1s-photos:not([data-led]) .t1s-cell[data-cut]:first-child .t1s-photo{--from:0,-5%;animation:t1o-in 1s linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1) backwards}
 }
@@ -353,7 +368,7 @@ const STAGE = `
 `;
 
 const CHROME = `
-.t1-head{--count:${TOMATO};--menu:var(--bk-ink);--on-menu:var(--bk-surface)}
+.t1-head{--count:${TOMATO};--on-count:${ON_TOMATO};--menu:var(--bk-ink);--on-menu:var(--bk-surface)}
 .t1-foot{--foot:var(--bk-secondary);--on-foot:var(--bk-on-secondary)}
 .t1-foot-word{margin-inline:-.25rem}
 ${shopCss(OPEN)}

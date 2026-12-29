@@ -557,9 +557,10 @@ export const BK_VAR_NAMES = [
   "--bk-ink-soft-solid",
   "--bk-ink-faint-solid",
   "--bk-divider",
-  // Colors — a brand hue used AS TEXT, only where it reads (7)
+  // Colors — a brand hue used AS TEXT, only where it reads (8)
   "--bk-primary-text",
   "--bk-primary-display",
+  "--bk-accent-display",
   "--bk-primary-on-ink",
   "--bk-success-text",
   "--bk-danger-text",
@@ -733,6 +734,11 @@ export function buildBrandKitVars(
   // The same hue in a headline: large letters read at 3:1, so the colour
   // stays and only deepens as far as it must.
   const primaryDisplay = readableHue(primary, ink, [surface], DISPLAY_TEXT_MIN_CONTRAST);
+  // The accent in a headline, on either ground, while it reads there; then the
+  // main colour, then the ink. Never a darkened accent: amber turns to mud
+  // before it reads on white.
+  const inHeadline = (c: Rgb) => textGrounds.every((g) => contrastRatio(c, g) >= DISPLAY_TEXT_MIN_CONTRAST);
+  const accentDisplay = toHex(inHeadline(accent) ? accent : inHeadline(primary) ? primary : ink);
   // A hue as words on a bar filled with ink; the page colour reads there
   // whenever ink reads on the page.
   const onInk = (words: SafeColor) => hueOn(words, ink, surfaceHex);
@@ -859,6 +865,7 @@ export function buildBrandKitVars(
     "--bk-divider": divider,
     "--bk-primary-text": primaryText,
     "--bk-primary-display": primaryDisplay,
+    "--bk-accent-display": accentDisplay,
     "--bk-primary-on-ink": onInk(primaryC),
     "--bk-success-text": readableHue(successC.rgb, ink, textGrounds),
     "--bk-danger-text": readableHue(dangerC.rgb, ink, textGrounds),

@@ -42,7 +42,7 @@ const OVER_LID = "calc(var(--lid) * -.28)";
 /** `--gap` is the room left beside a box, `--in` the card around its label;
  *  `--edge` is where the label starts, `--pad` where its words do. */
 const BASE = `
-${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,31vw,38rem);--o-panel:var(--bk-surface);--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:color-mix(in srgb,var(--bk-surface) 52%,var(--bk-surface-alt));--o-side:var(--bk-accent);--o-on-side:var(--bk-ink)}
+${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,31vw,38rem);--o-panel:var(--bk-surface);--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:color-mix(in srgb,var(--bk-surface) 52%,var(--bk-surface-alt));--o-side:var(--bk-accent);--o-on-side:var(--bk-ink-on-accent)}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--line:1.1;--lid:1.75rem;--in:.5rem;--proud:.3125rem;--gap:.625rem;--edge:calc(var(--gap) + var(--proud) + var(--in));${FRAME}}
 ${ROOT} [data-dressed] h1{font-weight:800}
 ${ROOT} [data-dressed]:not([data-dressed=empty]) ${CUT}{object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 3%)}

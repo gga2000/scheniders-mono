@@ -28,6 +28,7 @@ describe("buildBrandKitVars — default snapshot", () => {
     expect(vars).toMatchInlineSnapshot(`
       {
         "--bk-accent": "#ffd84a",
+        "--bk-accent-display": "#1a1a1a",
         "--bk-accent-on-ink": "#ffd84a",
         "--bk-border-thickness": "3px",
         "--bk-border-thickness-bold": "4px",
@@ -607,6 +608,14 @@ describe("text on coloured blocks, and the main colour as text", () => {
     expect(hexContrast(words, "#fdf8ef")).toBeGreaterThanOrEqual(3);
     const green = withColors({ primary: "#1f4d3a", surface: "#fbfaf7", surface_alt: "#e9e7e1", ink: "#15171a" });
     expect(green["--bk-primary-display"]).toBe("#1f4d3a");
+  });
+
+  it("writes a headline in the accent, else the main colour, else the ink: whichever reads on both grounds", () => {
+    const pinks = { surface: "#f0c4c6", surface_alt: "#f7dcdc", ink: "#6d0f2c", primary: "#6d0f2c" };
+    expect(withColors({ ...pinks, accent: "#d92b14" })["--bk-accent-display"]).toBe("#d92b14");
+    const white = { surface: "#fafaf9", surface_alt: "#ffffff", ink: "#1a1a1a" };
+    expect(withColors({ ...white, primary: "#047857", accent: "#fbbf24" })["--bk-accent-display"]).toBe("#047857");
+    expect(withColors({ ...white, primary: "#ffd60a", accent: "#ff9f0a" })["--bk-accent-display"]).toBe("#1a1a1a");
   });
 
   it("on a bar filled with ink, words take the main colour only when it reads there", () => {

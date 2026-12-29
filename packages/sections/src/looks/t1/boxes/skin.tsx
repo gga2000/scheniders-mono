@@ -366,7 +366,7 @@ ${P} .t1s-say{padding:.5rem .875rem 1rem}
 ${P} .t1s-price{font-family:var(--bk-font-display)}
 ${P} .t1s-saved,${P} .t1s-left{color:var(--bk-danger);font-weight:700}
 ${P} .t1s-colour{border:2px solid var(--bk-ink)}
-${P} .t1s-bar .t1s-wa{background:var(--bk-accent);color:var(--bk-ink)}
+${P} .t1s-bar .t1s-wa{background:var(--bk-accent);color:var(--bk-ink-on-accent)}
 ${P} .t1s-words{--face:var(--bk-primary);--lid:1.75rem;--in:.5rem;position:relative;isolation:isolate;margin-inline:var(--side);padding:calc(var(--lid) + 2rem) calc(var(--in) + .875rem) 2.25rem;border-radius:0 0 3px 3px;${board()}}
 ${P} .t1s-words::before{${LID("-1.1%")}}
 ${P} .t1s-words::after{content:"";position:absolute;inset:calc(var(--lid) + .875rem) var(--in) .625rem;z-index:-1;${PAPER}}
