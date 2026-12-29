@@ -72,8 +72,8 @@ export const liveryTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "طريق", en: "Livery" },
     description_i18n: {
-        ar: "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويسألك شنو يركب عليها، والأقسام على لوحة طريق.",
-        en: "For car accessories: open sky, a number plate the shopper writes their car on, and sections on a road sign.",
+        ar: "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويشوف شنو يركب عليها، والأقسام على لوحة طريق.",
+        en: "For car accessories: open sky, a number plate the shopper writes their car on to see what fits it, and sections on a road sign.",
     },
     brand_kit: {
         colors: {

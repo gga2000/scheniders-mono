@@ -70,8 +70,8 @@ export const enamelTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "مينا", en: "Enamel" },
     description_i18n: {
-        ar: "للأجهزة المنزلية: مظلة محل قديم، مطبخ مرسوم بالحجم الحقيقي، والزبون يحدد عرض مكانه ويشوف شنو يدخل بيه.",
-        en: "For home appliances: an old shop awning, a kitchen drawn to scale, and a gap the shopper sets to see what fits.",
+        ar: "للأجهزة المنزلية: ثلاجة تنفتح بالإصبع، ومظلة محل قديم، ومطبخ مرسوم بالحجم الحقيقي يبيّن للزبون شنو يدخل بمكانه.",
+        en: "For home appliances: a fridge that opens under a finger, an old shop awning, and a kitchen drawn to scale that shows what fits the shopper's space.",
     },
     brand_kit: {
         colors: {
