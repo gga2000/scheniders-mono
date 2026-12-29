@@ -13,4 +13,24 @@ export const OUTFIT_LABELS: LookLabels = {
     options: {
         outfit: { en: "Studio, the name behind the piece", ar: "استوديو، واسم القطعة وراها", ku: "ستۆدیۆ، ناوی پارچەکە لە پشتییەوە" },
     },
+    sections: {
+        outfit_builder: {
+            strips: {
+                help: {
+                    en: "Each row is a category the shopper swipes through. A row without one takes a share of your products.",
+                    ar: "كل صف تصنيف يقلّب بيه الزبون. والصف اللي ما بيه تصنيف ياخذ حصة من منتجاتك.",
+                    ku: "هەر ڕیزێک پۆلێکە کڕیار تێیدا دەگەڕێت. ڕیزی بێ پۆل بەشێک لە بەرهەمەکانت وەردەگرێت.",
+                },
+            },
+        },
+        outfit_scene: {
+            worn_product_ids: {
+                help: {
+                    en: "Only what can be seen in the photo: the names and prices stand beside it.",
+                    ar: "بس القطع اللي باينة بالصورة: أساميها وأسعارها تطلع يمها.",
+                    ku: "تەنها ئەوانەی لە وێنەکەدا دیارن: ناو و نرخیان لە تەنیشتی دەردەکەون.",
+                },
+            },
+        },
+    },
 };

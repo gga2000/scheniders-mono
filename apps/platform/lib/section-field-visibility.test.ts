@@ -170,8 +170,9 @@ describe("isFieldRelevant — a store wearing a look", () => {
         expect(shown(footer, { look_id: "t2_volt" })).toEqual(["logo_image_url", "show_cod_badge", "columns"]);
     });
 
-    it("goes by the look: one prints the small line above a heading, another no payment badge", () => {
-        expect(shown(grid, { look_id: "t1_boxes" })).toContain("eyebrow_i18n");
+    it("goes by the look: one never says how few are left, another prints no payment badge", () => {
+        expect(shown(grid, { look_id: "t1_boxes" })).toContain("low_stock_threshold");
+        expect(shown(grid, { look_id: "t4_siniya" })).not.toContain("low_stock_threshold");
         expect(shown(footer, { look_id: "t4_dar" })).toEqual(["columns"]);
     });
 

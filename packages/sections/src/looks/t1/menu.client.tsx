@@ -81,7 +81,7 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
       <div aria-hidden="true" onClick={onClose} className="t1-menu-scrim" />
       <div id={id} ref={sheetRef} role="dialog" aria-modal="true" aria-label={chromeString("menu", locale)} className="t1-menu">
         {departments.length > 0 && (
-          <ul className="t1-menu-rooms" style={{ "--n": departments.length } as CSSProperties}>
+          <ul className="t1-menu-rooms" data-few={departments.length < 3 || undefined} style={{ "--n": departments.length } as CSSProperties}>
             {departments.map((c, i) => {
               const lines = posterLines(c.label, WORD_LINE, 2);
               return (
@@ -120,11 +120,15 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
                 {kitWord("message_us", locale)}
               </a>
             )}
-            {others.map((l) => (
-              <button key={l} type="button" lang={l} onClick={() => switchLocale(l)}>
-                {LOCALE_LABELS[l]}
-              </button>
-            ))}
+            {others.length > 0 && (
+              <span className="t1-menu-langs">
+                {others.map((l) => (
+                  <button key={l} type="button" lang={l} onClick={() => switchLocale(l)}>
+                    {LOCALE_LABELS[l]}
+                  </button>
+                ))}
+              </span>
+            )}
           </div>
         )}
         <MenuCloseForReader locale={locale} onClose={onClose} />

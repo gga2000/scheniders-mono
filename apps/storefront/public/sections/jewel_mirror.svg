@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A round gold mirror showing a piece being worn">
+  <rect width="320" height="200" fill="#0536b2"/>
+  <path d="M0 160h320v40H0z" fill="#0a2f9f"/>
+  <path d="M42 86a68 68 0 0 0 136 0" fill="none" stroke="#ecc873" stroke-width="6"/>
+  <path d="M107 152h6v18h22a6 6 0 0 1 6 6H79a6 6 0 0 1 6-6h22z" fill="#ecc873"/>
+  <clipPath id="g"><circle cx="110" cy="82" r="56"/></clipPath>
+  <g clip-path="url(#g)">
+    <circle cx="110" cy="82" r="56" fill="#1f53d6"/>
+    <path d="M90 14h40v46c0 12 34 14 46 26v60H44V86c12-12 46-14 46-26z" fill="#e3ab86"/>
+    <path d="M44 100c30 0 50 22 66 40 16-18 36-40 66-40v50H44z" fill="#081c63"/>
+    <path d="M84 72c4 26 14 40 26 48 12-8 22-22 26-48" fill="none" stroke="#ecc873" stroke-width="3"/>
+    <circle cx="110" cy="124" r="9" fill="#ecc873"/>
+  </g>
+  <circle cx="110" cy="82" r="56" fill="none" stroke="#ecc873" stroke-width="7"/>
+  <circle cx="42" cy="84" r="6" fill="#ecc873"/>
+  <circle cx="178" cy="84" r="6" fill="#ecc873"/>
+  <rect x="216" y="42" width="88" height="16" rx="3" fill="#ecc873"/>
+  <rect x="244" y="68" width="60" height="8" rx="3" fill="#f3f5fd"/>
+  <rect x="214" y="92" width="90" height="24" rx="6" fill="#ecc873"/>
+  <g fill="none" stroke="#ecc873" stroke-width="4">
+    <circle cx="214" cy="178" r="9"/>
+    <circle cx="252" cy="176" r="11"/>
+    <ellipse cx="292" cy="178" rx="13" ry="9"/>
+  </g>
+  <circle cx="214" cy="166" r="5" fill="#45b9bd"/>
+</svg>

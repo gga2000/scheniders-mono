@@ -9,12 +9,12 @@
 // painted by each look, which brings its stylesheets as `Style`.
 
 import Image from "next/image";
-import { useCallback, useEffect, useId, useRef, useState, type ComponentType } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { useCartBump } from "../../helpers/cart-bump";
 import { useCart } from "../../helpers/cart-store";
 import { chromeString } from "../../helpers/chrome-strings";
-import { Fit, posterLines } from "../../helpers/fit";
+import { Fit, hangs, posterLines } from "../../helpers/fit";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { LOCALE_LABELS, readEnabledLocales, switchLocale } from "../../helpers/locale-switch";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
@@ -32,6 +32,12 @@ interface Dress {
   /** The look's stylesheets, its own pieces and the shop around them. */
   Style: ComponentType;
 }
+
+/** The shop's name in the bar: a long one stands in two lines. */
+const barRows = (name: string): string[] => posterLines(name, name.length > 14 ? Math.ceil(name.length / 2) : name.length, 2);
+
+/** How wide a line runs, in letters: capitals take more room. */
+const reach = (line: string): number => line.length + (line.match(/[A-Z]/g)?.length ?? 0) * 0.3;
 
 /** Each language by the word its readers look for, short enough to sit
  *  between two icons. */
@@ -54,6 +60,7 @@ export function ShopHeader({ props, ctx, categories, Style }: LookHeaderProps & 
   const bump = useCartBump();
 
   const name = resolveI18n(props.wordmark_i18n, locale) || ctx.tenant.business_name;
+  const rows = barRows(name);
   const logo = props.logo_image_url || ctx.tenant.branding?.logo_url;
   const nav: NavLink[] = props.nav_links.map((l) => ({ href: l.href, label: resolveI18n(l.label_i18n, locale) }));
   const locales = readEnabledLocales(ctx.tenant);
@@ -68,7 +75,14 @@ export function ShopHeader({ props, ctx, categories, Style }: LookHeaderProps & 
             {logo && (
               <Image src={logo} alt="" width={40} height={40} sizes="40px" unoptimized={!isOptimizableImageHost(logo)} className="size-10 shrink-0 object-contain" />
             )}
-            <span translate="no">{name}</span>
+            <span translate="no" data-rows={rows.length} style={{ "--reach": Math.max(3, ...rows.map(reach)) } as CSSProperties}>
+              {rows.map((row, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span>{row}</span>
+                </Fragment>
+              ))}
+            </span>
           </StoreLink>
           <nav className="t1-head-nav font-bk-body">
             {nav
@@ -139,12 +153,18 @@ export function ShopHeader({ props, ctx, categories, Style }: LookHeaderProps & 
   );
 }
 
-/** Letters in one line of the shop's name. */
-const NAME_LINE = 9;
+/** The shop's name at the end of the page: poster lines of about nine
+ *  letters, in one line when the second would be a short leftover. */
+function endLines(name: string): string[] {
+  const lines = posterLines(name, 9, 2);
+  const long = lines.map((l) => l.length);
+  return Math.min(...long) < Math.max(...long) * 0.45 ? [name.trim()] : lines;
+}
 
 export function ShopFooter({ props, ctx, Style }: LookFooterProps & Dress) {
   const locale = ctx.runtime.locale;
   const name = resolveI18n(props.wordmark_i18n, locale) || ctx.tenant.business_name;
+  const lines = endLines(name);
   const tagline = resolveI18n(props.tagline_i18n, locale);
   const phone = resolveTenantPhone(ctx.tenant, props.contact?.phone);
   const whatsapp = resolveTenantWhatsapp(ctx.tenant);
@@ -159,8 +179,8 @@ export function ShopFooter({ props, ctx, Style }: LookFooterProps & Dress) {
       <Style />
       <div className="t1-foot-main">
         <div className="t1-foot-id">
-          <p translate="no" className="t1-foot-word font-bk-display">
-            {posterLines(name, NAME_LINE, 2).map((line) => (
+          <p translate="no" data-hangs={hangs(lines.at(-1) ?? "") || undefined} className="t1-foot-word font-bk-display">
+            {lines.map((line) => (
               <Fit key={line} text={line} />
             ))}
           </p>

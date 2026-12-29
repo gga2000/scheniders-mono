@@ -342,6 +342,7 @@ const LIT_SHOP: Record<string, string> = {
   "--bk-focus-ring": part(50, "transparent"),
   "--bk-primary-text": "var(--desk-text)",
   "--bk-primary-display": "var(--desk-text)",
+  "--bk-accent-display": "var(--desk-text)",
   "--bk-primary-on-ink": "var(--bk-surface)",
   "--bk-button-on-ink": "var(--bk-surface)",
   "--bk-words-on-ink-button": "var(--bk-ink)",

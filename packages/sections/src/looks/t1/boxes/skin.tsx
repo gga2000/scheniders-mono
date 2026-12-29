@@ -42,7 +42,7 @@ const OPEN = pagesOpeningWith("[data-box-stack]", "boxes");
 /** The opening: one box open, the others in a tower. `--w` is how wide the
  *  open box is; the piece and the tissue in it are sized by it. */
 const STACK = `
-.t1b-stack{--top:3.5rem;--lay:0px;--peek:5.25rem;--line:1;--w:calc(100vw - 1.25rem);position:relative;isolation:isolate;overflow:clip;scroll-margin-top:var(--top);color:var(--bk-ink);${room("m", "50% 100%")}}
+.t1b-stack{--top:3.5rem;--lay:1rem;--peek:5.25rem;--line:1;--w:calc(100vw - 1.25rem);position:relative;isolation:isolate;overflow:clip;scroll-margin-top:var(--top);color:var(--bk-ink);${room("m", "50% 100%")}}
 .t1b-stack::after{content:"";position:absolute;inset:auto 0 0;z-index:-1;height:3.5rem;background:linear-gradient(transparent,var(--bk-surface))}
 .t1b-stage{--h:max(calc(100svh - var(--t1-promo,0px) - var(--top) - var(--peek)),32rem);display:flex;flex-direction:column;height:var(--h);padding:var(--lay) .625rem 0}
 .t1b-title{--fit-max:calc((var(--h) - var(--lay) - 12.5rem - var(--w) * .49) / var(--long) / var(--line));flex:none;font-weight:800;line-height:var(--line);text-align:center}
@@ -102,7 +102,7 @@ const STACK = `
 .t1b-title-short{display:block}
 }
 @media (min-width:1024px){
-.t1b-stack{--top:4.5rem;--w:52vw;--H:clamp(33rem,calc(100svh - var(--t1-promo,0px) - var(--top)),75rem);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 62vw;height:var(--H);${room("d", "50% 100%")}}
+.t1b-stack{--top:4.5rem;--lay:1.75rem;--w:52vw;--H:clamp(33rem,calc(100svh - var(--t1-promo,0px) - var(--top)),75rem);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 62vw;height:var(--H);${room("d", "50% 100%")}}
 .t1b-stage{--h:var(--H);position:relative;grid-area:1/2;min-height:0;padding:calc(var(--lay) - .75rem) 2.5vw 1.75rem}
 .t1b-stage::after{inset:auto 0 .75rem;width:calc(var(--w) * 1.06);margin-inline:auto}
 .t1b-title{--fit-max:calc(var(--h) * .25 / var(--long))}
@@ -432,7 +432,7 @@ ${P} .t1s-ask:only-of-type .t1-opts:not([data-wide],:has(>:nth-child(13))) .t1-o
 const CHROME = `
 .t1-head,.t1-foot{--head-weight:800;${FRAME}}
 .t1-head{--count:var(--bk-danger);--menu:var(--bk-surface);--on-menu:var(--bk-ink)}
-.t1-foot{--on-foot:var(--bk-on-primary);--lid:1.75rem}
+.t1-foot{--on-foot:var(--bk-on-primary);--foot-go:var(--bk-accent);--on-foot-go:var(--bk-words-on-accent,var(--bk-on-accent));--lid:1.75rem}
 ${shopCss(OPEN)}
 ${OPEN} .t1b-stack{--top:0px;--lay:3.5rem}
 .t1-head .t1-menu-rooms{gap:.375rem;padding:.625rem 1rem 0}

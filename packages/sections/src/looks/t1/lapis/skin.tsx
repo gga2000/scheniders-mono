@@ -58,7 +58,7 @@ const OPEN = pagesOpeningWith("[data-jewel-tray],.t1l-dept", "lapis");
  *  page read from the right and mirrored for one read from the left. The glass
  *  photo: its rim is .28707 of the photo's width around (.7036, .294). */
 const TRAY = `
-.t1l-tray{--top:3.5rem;--lay:0px;--H:max(calc(100svh - var(--t1-promo,0px) - var(--top)),32rem);--R:min(35cqw,20.6cqh);--ax:52cqw;--ay:min(50cqh,100cqh - 11.2rem - var(--R));--lx:var(--ax);--in:-1;position:relative;isolation:isolate;overflow:clip;color:var(--bk-ink)}
+.t1l-tray{--top:3.5rem;--lay:1rem;--H:max(calc(100svh - var(--t1-promo,0px) - var(--top)),32rem);--R:min(35cqw,20.6cqh);--ax:52cqw;--ay:min(50cqh,100cqh - 11.2rem - var(--R));--lx:var(--ax);--in:-1;position:relative;isolation:isolate;overflow:clip;color:var(--bk-ink)}
 .t1l-tray[data-ltr]{--lx:calc(100cqw - var(--ax));--in:1}
 .t1l-scene{position:relative;height:var(--H);container-type:size;overflow:clip}
 :is(.t1l-scene,.t1l-copy)::before{content:"";position:absolute;inset:calc(var(--R) * -.56);z-index:-1;${velvet("m")}}
@@ -102,7 +102,7 @@ a.t1l-piece:focus-visible{outline:none}
 [data-jewel-tray="1"]{--R:min(41cqw,23cqh)}
 [data-jewel-tray="2"] [data-place="1"]{--x:86cqw;--y:30cqh}
 @media (min-width:1024px){
-.t1l-tray{--top:4.5rem;--R:min(34cqh,19cqw);--ax:32.5cqw;--ay:52cqh}
+.t1l-tray{--top:4.5rem;--lay:1.25rem;--R:min(34cqh,19cqw);--ax:32.5cqw;--ay:52cqh}
 :is(.t1l-scene,.t1l-copy)::before{${velvet("d")}}
 .t1l-title{--fit-max:min(22cqh,(100cqh - var(--lay) - 15rem) / var(--short) / var(--line));top:calc(var(--lay) + 1cqh);inset-inline:2.8cqw auto;width:42.5cqw;text-align:start}
 [data-place="1"]{--x:7.6cqw;--y:29cqh;--k:1.02}
@@ -512,7 +512,7 @@ const CHROME = `
 .t1-head,.t1-foot{--head-weight:800;${SHADE}}
 .t1-head{--count:var(--bk-primary);--on-count:var(--bk-on-primary);--menu:var(--bk-surface);--on-menu:var(--bk-ink)}
 .t1-head-word{color:var(--bk-primary-text,var(--bk-primary))}
-.t1-foot{--on-foot:var(--bk-ink)}
+.t1-foot{--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary);--foot-r:var(--bk-radius-input)}
 ${shopCss(OPEN)}
 ${OPEN} :is(.t1l-tray,.t1l-dept){--top:0px;--lay:3.5rem}
 .t1-head .t1-menu{--rib:.5rem;--deep:.4375rem}
@@ -536,8 +536,8 @@ ${PAIRS}>li:first-child:nth-last-child(odd){grid-column:1/-1}
 ${HALF}>a{flex-direction:column-reverse;align-items:stretch}
 ${HALF} .t1-menu-photo{flex:1;width:auto;height:auto;min-height:0}
 ${HALF} .t1-menu-word{--fit-max:min(1.875rem,3.25rem/var(--stack)/1.16);flex:none;padding:.25rem 1rem .375rem}
-.t1-head .t1-menu-rooms+.t1-menu-links{display:flex;flex-wrap:wrap;gap:0 1.625rem;padding:.5rem 1rem 0}
-.t1-head .t1-menu-rooms+.t1-menu-links a{min-height:2.75rem;padding:0;font-size:1.125rem}
+.t1-head .t1-menu-rooms:not([data-few])+.t1-menu-links{display:flex;flex-wrap:wrap;gap:0 1.625rem;padding:.5rem 1rem 0}
+.t1-head .t1-menu-rooms:not([data-few])+.t1-menu-links a{min-height:2.75rem;padding:0;font-size:1.125rem}
 }
 @media (min-width:1024px){
 ${OPEN} :is(.t1l-tray,.t1l-dept){--lay:4.5rem}

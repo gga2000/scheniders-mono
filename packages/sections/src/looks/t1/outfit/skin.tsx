@@ -365,11 +365,14 @@ const STAGE = `
 
 const CHROME = `
 .t1-head{--count:${TOMATO};--on-count:${ON_TOMATO};--menu:var(--bk-ink);--on-menu:var(--bk-surface)}
-.t1-foot{--foot:var(--bk-secondary);--on-foot:var(--bk-on-secondary)}
+.t1-head .t1-menu-photo img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"]){padding:.375rem;object-fit:contain}
+.t1-foot{--foot:var(--bk-secondary);--on-foot:var(--bk-on-secondary);--foot-go:${TOMATO};--on-foot-go:${ON_TOMATO}}
 .t1-foot-word{margin-inline:-.25rem}
 ${shopCss(OPEN)}
+.t1o-builder[data-lead]{padding-top:1rem}
 ${OPEN} .t1o-builder[data-lead]{--top:0px;padding-top:3.5rem}
 @media (min-width:1024px){
+.t1o-builder[data-lead]{--lay:1.25rem;padding-top:0}
 ${OPEN} .t1o-builder[data-lead]{--top:0px;--lay:4.5rem;padding-top:0}
 ${OPEN} .t1-head-lead{width:calc(clamp(21.25rem,29vw,32.5rem) - 3.5rem)}
 }

@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Photo with a line of type"><rect width="320" height="200" fill="#07133a"/><path d="M0 60C70 40 120 96 200 84s90-30 120-20v136H0z" fill="#142c69"/><path d="M0 120c60-26 130 20 190 6s100-14 130-4v78H0z" fill="#0b1b4a"/><circle cx="96" cy="126" r="30" fill="none" stroke="#ecc873" stroke-width="6"/><ellipse cx="96" cy="92" rx="15" ry="18" fill="#45b9bd" stroke="#ecc873" stroke-width="3"/><rect x="178" y="28" width="116" height="13" rx="2" fill="#eaeef9"/><rect x="204" y="52" width="90" height="6" rx="2" fill="#8d9ac4"/><rect x="226" y="64" width="68" height="6" rx="2" fill="#8d9ac4"/><rect x="246" y="82" width="48" height="6" rx="2" fill="#ecc873"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A photo of worn pieces beside the departments in large words">
+  <rect width="320" height="200" fill="#0536b2"/>
+  <path d="M140 200c0-34-20-44-44-50 10-8 16-20 18-32 10-2 12-12 8-22 6-4 4-14-2-18 4-34-16-56-48-56C40 22 20 44 22 78c0 26 10 38 14 52-20 8-36 20-36 40v30z" fill="#0a2f9f"/>
+  <path d="M112 60c4-20-14-34-38-34-26 0-40 18-38 46 2 20 8 28 10 40v36l50 16v-22c10-4 14-12 16-24 8 0 10-8 6-16 6-2 4-12-2-14 2-10-2-18-4-28z" fill="#e3ab86"/>
+  <path d="M112 60C84 58 74 66 72 88c-10 2-12 14-4 20l-4 40c-22-8-34-40-32-76 0-30 18-48 44-48s40 14 36 36z" fill="#2a1a16"/>
+  <path d="M0 170c22-22 44-18 64-22 16 10 34 6 44 0 18 6 30 24 32 52H0z" fill="#081c63"/>
+  <circle cx="73" cy="118" r="8" fill="none" stroke="#ecc873" stroke-width="4"/>
+  <rect x="176" y="26" width="128" height="18" rx="3" fill="#ecc873"/>
+  <g fill="#f3f5fd">
+    <rect x="224" y="64" width="80" height="13" rx="3"/>
+    <rect x="240" y="90" width="64" height="13" rx="3"/>
+    <rect x="216" y="116" width="88" height="13" rx="3"/>
+    <rect x="246" y="142" width="58" height="13" rx="3"/>
+  </g>
+  <rect x="228" y="168" width="76" height="13" rx="3" fill="#ecc873"/>
+</svg>
