@@ -55,9 +55,9 @@ const photo = (name: string) => `/example-products/looks/t4_dar/room-${name}.web
 const defaultProps: Props = {
   heading_i18n: { ar: "تمشّى ببيتنا", en: "Walk through our house", ku: "بە ماڵەکەماندا بگەڕێ" },
   rooms: [
-    { name_i18n: { ar: "غرفة المعيشة", en: "Living room", ku: "ژووری دانیشتن" }, image_url: photo("living"), wide_image_url: photo("living-wide"), wall: "light", text_side: "end", category_slug: "living-room" },
+    { name_i18n: { ar: "غرفة الكعدة", en: "Living room", ku: "ژووری دانیشتن" }, image_url: photo("living"), wide_image_url: photo("living-wide"), wall: "light", text_side: "end", category_slug: "living-room" },
     { name_i18n: { ar: "غرفة النوم", en: "Bedroom", ku: "ژووری نوستن" }, image_url: photo("bedroom"), wide_image_url: photo("bedroom-wide"), wall: "dark", text_side: "start", category_slug: "bedroom" },
-    { name_i18n: { ar: "غرفة الطعام", en: "Dining room", ku: "ژووری نانخواردن" }, image_url: photo("dining"), wide_image_url: photo("dining-wide"), wall: "light", text_side: "end", category_slug: "dining" },
+    { name_i18n: { ar: "السفرة", en: "Dining room", ku: "ژووری نانخواردن" }, image_url: photo("dining"), wide_image_url: photo("dining-wide"), wall: "light", text_side: "end", category_slug: "dining" },
   ],
   link_label_i18n: { ar: "شوف القطع", en: "See the pieces", ku: "پارچەکان ببینە" },
   show_pieces: true,
@@ -110,6 +110,7 @@ const definition: SectionDefinition<Props> = {
     en: "One room fills the screen; scrolling opens a door into the next, with a small floor plan and two pieces with prices in each.",
     ar: "غرفة تملي الشاشة، وكلما ينزل الزبون تنفتح باب للغرفة الجاية، ويا خريطة صغيرة للبيت وقطعتين بسعرهن بكل غرفة.",
   },
+  showsWhen: { en: "Needs a room with a name.", ar: "يحتاج غرفة وحدة عالأقل بيها اسم." },
   thumbnail: "/sections/room_walk.svg",
   valid_on: ["home"],
   schema,

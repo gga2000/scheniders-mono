@@ -207,7 +207,7 @@ describe("SectionEditPanel", () => {
         ]);
     });
 
-    it("clicking an 'Add visibility kind' button opens the wizard", () => {
+    it("clicking an 'Add visibility kind' button opens the wizard", async () => {
         render(
             <SectionEditPanel
                 instance={heroInstance({ visibility: undefined })}
@@ -220,7 +220,7 @@ describe("SectionEditPanel", () => {
         );
         // The reused VariantAddWizard is the same modal used for variant
         // conditions — we just check it's in the DOM (step 2 view).
-        expect(screen.getByTestId("variant-add-wizard")).toBeTruthy();
+        expect(await screen.findByTestId("variant-add-wizard")).toBeTruthy();
     });
 
     it("lists variants when present", () => {
@@ -243,6 +243,31 @@ describe("SectionEditPanel", () => {
         );
         expect(screen.getByTestId("variant-row-v1")).toBeTruthy();
         expect(screen.getByText("Arabic")).toBeTruthy();
+    });
+
+    it("opens a variant in its editor, and closes it again", async () => {
+        render(
+            <SectionEditPanel
+                instance={heroInstance({
+                    variants: [
+                        {
+                            id: "v1",
+                            label: "Arabic",
+                            conditions: [{ kind: "locale", values: ["ar"] }],
+                            override: {},
+                            priority: 1,
+                        },
+                    ],
+                })}
+                onChange={() => {}}
+                onClose={() => {}}
+            />,
+        );
+        fireEvent.click(screen.getByTestId("variant-row-v1-edit"));
+        const label = await screen.findByTestId("variant-editor-label");
+        expect((label as HTMLInputElement).value).toBe("Arabic");
+        fireEvent.click(screen.getByTestId("variant-editor-close"));
+        expect(screen.queryByTestId("variant-editor")).toBeNull();
     });
 });
 

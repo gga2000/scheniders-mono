@@ -63,7 +63,7 @@ function RibbonStepsRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
         <Bow className="t4rs-bow" />
         <ol>
           {steps.map((step) => (
-            <li key={step.title}>
+            <li key={step.field}>
               <h3 data-i18n-field={`${step.field}.title_i18n`}>{step.title}</h3>
               {step.body && <p data-i18n-field={`${step.field}.body_i18n`}>{step.body}</p>}
             </li>
@@ -82,6 +82,7 @@ const definition: SectionDefinition<Props> = {
     en: "What happens after an order, joined by one satin ribbon that starts with a bow.",
     ar: "شنو يصير بعد الطلب، يربطهم شريط ساتان واحد يبدي بفيونكة.",
   },
+  showsWhen: { en: "Needs a step with a title.", ar: "يحتاج خطوة وحدة عالأقل مكتوب عنوانها." },
   thumbnail: "/sections/ribbon_steps.svg",
   valid_on: ["home", "about", "faq"],
   schema,

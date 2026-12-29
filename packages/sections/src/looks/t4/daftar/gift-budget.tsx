@@ -76,6 +76,7 @@ const definition: SectionDefinition<Props> = {
     en: "The shopper slides to a budget and gets a gift of one to three products that fits it, added in one tap.",
     ar: "الزبون يحدد المبلغ، ويطلعله اقتراح هدية من منتج لثلاث منتجات يناسب فلوسه، ويضيفها بضغطة وحدة.",
   },
+  showsWhen: { en: "Needs 3 products in stock, sold without a choice of colour or size.", ar: "يحتاج 3 منتجات متوفرة، تنباع بدون اختيار لون أو قياس.", at: "products" },
   thumbnail: "/sections/gift_budget.svg",
   valid_on: ["home", "product"],
   schema,

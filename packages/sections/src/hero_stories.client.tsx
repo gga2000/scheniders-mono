@@ -6,7 +6,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { boutiqueString } from "./helpers/boutique-strings";
 import { isOptimizableImageHost } from "./helpers/image";
 import { MaterialIcon } from "./helpers/primitives";
-import { readsRtl } from "./helpers/reading";
+import { readsRtl, wordsRunRtl } from "./helpers/reading";
 import { StoreLink } from "./helpers/store-context";
 import { cn, PRESSABLE } from "./helpers/utils";
 
@@ -56,7 +56,7 @@ function StoryText({ story, animate, locale }: { story: Story; animate: boolean;
         <h2
           className={cn(
             "flex flex-wrap gap-x-[0.25em] font-bk-display text-4xl font-bold leading-[1.1]",
-            rtl && "flex-row-reverse",
+            wordsRunRtl(story.headline, locale) && "flex-row-reverse",
           )}
         >
           {story.headline.split(/\s+/).map((w, i) => (

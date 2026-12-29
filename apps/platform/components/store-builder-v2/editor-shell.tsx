@@ -71,7 +71,6 @@ import { EditorShippedSettingsProvider, type ShippedSettings } from "@/lib/edito
 import { inStoreLook, storeLookId } from "@/lib/store-look";
 import { useUserPreferences, PREFERENCE_KEYS } from "@/hooks/use-user-preferences";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
-import { PublishConfirmSheet } from "./publish-confirm-sheet";
 import { runHealthChecks, blockingChecks } from "@scheniders/shared/health-rules";
 import { formFieldOf, inlineEditTarget, putBackPatch, typedLinePatch } from "@/lib/inline-edit-target";
 import {
@@ -98,7 +97,7 @@ import {
     slotForSectionId,
     type SitewideSlot,
 } from "./sitewide-parts";
-import { LazyPart } from "@/components/layout/lazy-part";
+import { LazyPart, warmPart } from "@/components/layout/lazy-part";
 import { EditorToolbar } from "./editor-toolbar";
 import {
     DraftRecoveryBanner,
@@ -130,6 +129,8 @@ const loadSystemScreens = () => import("./system-screen-router").then((m) => m.S
 /** The two windows to choose from, a section and a whole page: downloaded when one first opens. */
 const loadSectionPicker = () => import("./section-picker").then((m) => m.SectionPicker);
 const loadPageTemplatePicker = () => import("./page-template-picker").then((m) => m.PageTemplatePicker);
+/** What goes live with the next publish: downloaded once there is something to publish. */
+const loadPublishSheet = () => import("./publish-confirm-sheet").then((m) => m.PublishConfirmSheet);
 
 const NO_TRACKING_CHANNELS: Pick<TrackerChannels, "call" | "whatsapp"> = { call: null, whatsapp: null };
 
@@ -1569,6 +1570,9 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
     );
     // Health no longer blocks publish — surfaced via PublishConfirmSheet.
     const publishDisabled = !builder.has_unpublished_changes && !unsent_words;
+    useEffect(() => {
+        if (!publishDisabled) warmPart(loadPublishSheet);
+    }, [publishDisabled]);
     // The setup guide's delivery prices walk ends once the new prices are live.
     const setGuideUnpublished = useGuideSetup((s) => s.setEditorUnpublished);
     useEffect(() => {
@@ -1770,6 +1774,25 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                 ? { storefrontUrl, slug: tenant.slug, token: activePreviewToken }
                 : undefined,
         [client_mounted, storefrontResolved, storefrontUrl, tenant.slug, activePreviewToken],
+    );
+
+    const publishSheet = (
+        <LazyPart
+            load={loadPublishSheet}
+            when={publish_sheet_open}
+            props={{
+                open: publish_sheet_open,
+                openChecks: healthOpen,
+                onClose: () => set_publish_sheet_open(false),
+                onPublishAnyway: handlePublishAnyway,
+                onJumpToFix: handlePublishJumpToFix,
+                busy: publishBusy,
+                error: builder.publish_error,
+                config: builder.config,
+                publishedConfig: publishedConfig ?? null,
+            }}
+            onFail={() => set_publish_sheet_open(false)}
+        />
     );
 
     const systemScreenView =
@@ -1999,17 +2022,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
                     onFail={() => set_template_picker_open(false)}
                 />
 
-                <PublishConfirmSheet
-                    open={publish_sheet_open}
-                    openChecks={healthOpen}
-                    onClose={() => set_publish_sheet_open(false)}
-                    onPublishAnyway={handlePublishAnyway}
-                    onJumpToFix={handlePublishJumpToFix}
-                    busy={publishBusy}
-                    error={builder.publish_error}
-                    config={builder.config}
-                    publishedConfig={publishedConfig ?? null}
-                />
+                {publishSheet}
 
                 <PublishSuccessDialog
                     open={publish_success_open}
@@ -2517,17 +2530,7 @@ export function EditorShell(props: EditorShellProps): React.ReactElement {
             />
 
             {/* Publish confirm sheet — opens when Publish has health warnings */}
-            <PublishConfirmSheet
-                open={publish_sheet_open}
-                openChecks={healthOpen}
-                onClose={() => set_publish_sheet_open(false)}
-                onPublishAnyway={handlePublishAnyway}
-                onJumpToFix={handlePublishJumpToFix}
-                busy={publishBusy}
-                error={builder.publish_error}
-                config={builder.config}
-                publishedConfig={publishedConfig ?? null}
-            />
+            {publishSheet}
 
             {/* Post-publish celebration — the live-URL handoff moment */}
             <PublishSuccessDialog

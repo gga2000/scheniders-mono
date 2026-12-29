@@ -71,6 +71,30 @@ const PERFUME_SHELVES: LookPlan["shelves"] = {
 };
 
 export const LOOK_PLANS: Record<string, LookPlan> = {
+    t5_misam: {
+        made_for_i18n: { ar: "ساعات أنيقة", en: "Dress watches" },
+        group: "fashion",
+        suits: ["accessories"],
+        pack: "general",
+        shop_name: "معصم",
+        shelves: exampleShelves("t5_misam"),
+    },
+    t5_ghatsa: {
+        made_for_i18n: { ar: "ساعات غوص ورياضة", en: "Dive and sport watches" },
+        group: "fashion",
+        suits: ["accessories"],
+        pack: "general",
+        shop_name: "غطسة",
+        shelves: exampleShelves("t5_ghatsa"),
+    },
+    t5_deech: {
+        made_for_i18n: { ar: "ساعات للكل", en: "Watches for everyone" },
+        group: "fashion",
+        suits: ["accessories"],
+        pack: "general",
+        shop_name: "الديچ",
+        shelves: exampleShelves("t5_deech"),
+    },
     t7_nafnuf: {
         made_for_i18n: { ar: "لبس نسائي", en: "Women's wear" },
         group: "fashion",

@@ -1,5 +1,86 @@
 [
  {
+  "id": "t5_misam",
+  "name_i18n": {
+   "en": "Wrist",
+   "ar": "معصم"
+  },
+  "made_for_i18n": {
+   "ar": "ساعات أنيقة",
+   "en": "Dress watches"
+  },
+  "description_i18n": {
+   "en": "For watches: a wrist the shopper turns with a finger and it comes back with another watch in another colour, four hands that go up when you ask who wants one, and a shelf of joined colours with each watch's width drawn on it.",
+   "ar": "للساعات: إيد يديرها الزبون بإصبعه وترجع بساعة ولون ثاني، وأربع إيدين ترتفع من تسأل منو يريد ساعة، ورف ألوان لازگة ببعضها مرسوم عليه عرض كل ساعة.",
+   "ku": "بۆ کاتژمێر: مەچەکێک کە کڕیار بە پەنجە دەیسوڕێنێت و بە کاتژمێر و ڕەنگێکی تر دەگەڕێتەوە، چوار دەست کە بەرز دەبنەوە کاتێک دەپرسیت کێ کاتژمێری دەوێت، و ڕەفەیەکی ڕەنگاوڕەنگ کە پانی هەر کاتژمێرێکی لەسەر کێشراوە."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#8a1f2d",
+   "#6d3535",
+   "#b8863b"
+  ],
+  "product_path": "/products/misam-emerald"
+ },
+ {
+  "id": "t5_ghatsa",
+  "name_i18n": {
+   "en": "Plunge",
+   "ar": "غطسة"
+  },
+  "made_for_i18n": {
+   "ar": "ساعات غوص ورياضة",
+   "en": "Dive and sport watches"
+  },
+  "description_i18n": {
+   "en": "For watches: a pool of live water the shopper drops a watch into, a line that sinks to 200 metres and finds what each watch bears, and the shop's name on the floor of the pool.",
+   "ar": "للساعات: مسبح بمي حقيقي الزبون يذب بيه الساعة، وخيط ينزل لحد 200 متر ويعرف كل ساعة شكد تتحمل، واسم المتجر على گاع المسبح.",
+   "ku": "بۆ کاتژمێر: مەلەوانگەیەکی ئاوی ڕاستەقینە کە کڕیار کاتژمێری تێ دەخات، هێڵێک تا ٢٠٠ مەتر دادەبەزێت و دەزانێت هەر کاتژمێرێک چەند بەرگە دەگرێت، و ناوی فرۆشگا لەسەر زەوی مەلەوانگەکە."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ff8a3d",
+   "#075c67",
+   "#8fe3e0"
+  ],
+  "product_path": "/products/ghatsa-ghawwas"
+ },
+ {
+  "id": "t5_deech",
+  "name_i18n": {
+   "en": "Rooster",
+   "ar": "ديچ"
+  },
+  "made_for_i18n": {
+   "ar": "ساعات للكل",
+   "en": "Watches for everyone"
+  },
+  "description_i18n": {
+   "en": "For watches: a sleeping rooster the shopper wakes with a tap, a yolk that slides from dawn to noon and finds a watch for every hour, and watches that stand on eggs.",
+   "ar": "للساعات: ديچ نايم الزبون يصحّيه بدوسة ويصيح، وصفار بيضة يمشي من الفجر للظهر ويلكه ساعة لكل وقت، والساعات واگفة على بيض.",
+   "ku": "بۆ کاتژمێر: کەڵەشێرێکی نوستوو کە کڕیار بە دەست لێدان هەڵیدەستێنێت، زەردێنەیەک لە بەرەبەیانەوە تا نیوەڕۆ دەخلیسکێت و بۆ هەر کاتێک کاتژمێرێک دەدۆزێتەوە، و کاتژمێرەکان لەسەر هێلکە وەستاون."
+  },
+  "group": "fashion",
+  "suits": [
+   "accessories"
+  ],
+  "orders": "cart",
+  "colors": [
+   "#ffc22e",
+   "#a9330f",
+   "#ffd873"
+  ],
+  "product_path": "/products/deech-fajr"
+ },
+ {
   "id": "t7_nafnuf",
   "name_i18n": {
    "en": "Nafnuf",

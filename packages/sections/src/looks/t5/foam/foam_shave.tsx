@@ -36,11 +36,6 @@ canvas.bk-fs-foam{pointer-events:none;filter:drop-shadow(1px 2px 1.5px rgb(30 14
 .bk-fs-razor::before{content:"";position:absolute;inset:-8px -14px}
 .bk-fs-razor img{position:relative;width:100%;display:block;filter:drop-shadow(10px 14px 7px rgb(0 12 24/.55))}
 .bk-fs-scene[data-done] .bk-fs-razor{opacity:0;pointer-events:none}
-.bk-fs-say{display:grid}
-.bk-fs-say>span{grid-area:1/1;transition:opacity .35s,transform .5s cubic-bezier(.2,.7,.2,1)}
-.bk-fs-say>span:last-child,.bk-fs-say[data-done]>span:first-child{opacity:0;transform:translateY(.16em)}
-.bk-fs-say[data-done]>span:last-child{opacity:1;transform:none}
-.bk-fs-say>[aria-hidden=true]{pointer-events:none}
 .bk-fs-again{pointer-events:auto;flex:none;width:56px;height:56px;border:0;border-radius:50%;padding:0;background:#fff;color:#04324f;display:grid;place-items:center;cursor:pointer}
 .bk-fs-again svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:759px){.bk-fs .bk-h5-hint{justify-self:left}}

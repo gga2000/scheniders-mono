@@ -67,6 +67,7 @@ const definition: SectionDefinition<Props> = {
     en: "A wall drawn to scale: the shopper sets its width and stands your pieces against it. Uses the sizes on your products.",
     ar: "حايط مرسوم بالقياس الحقيقي: الزبون يحدد عرضه ويحط القطع يمّه. ياخذ القياسات من منتجاتك.",
   },
+  showsWhen: { en: "Needs a product with a width and a height.", ar: "يحتاج منتج عليه عرض وارتفاع.", at: "products", perProduct: true },
   thumbnail: "/sections/room_fit.svg",
   valid_on: ["home", "product"],
   schema,

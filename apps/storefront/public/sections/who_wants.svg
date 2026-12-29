@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Who wants a watch section preview">
+  <rect x="0" y="0" width="44" height="200" rx="0" fill="#d2842a"/>
+  <path d="M15 200V66a7 7 0 0 1 14 0V200Z" fill="#f0c9ad"/>
+  <rect x="44" y="0" width="44" height="200" rx="0" fill="#025f36"/>
+  <path d="M59 200V60a7 7 0 0 1 14 0V200Z" fill="#c08a63"/>
+  <rect x="88" y="0" width="44" height="200" rx="0" fill="#c23048"/>
+  <path d="M103 200V54a7 7 0 0 1 14 0V200Z" fill="#dba888"/>
+  <rect x="132" y="0" width="188" height="200" rx="0" fill="#014f92"/>
+  <path d="M196 120C188 96 194 82 204 82V34a9 9 0 0 1 18 0V74C232 66 250 72 250 92C250 108 244 116 240 126V200H200V126Z" fill="#cf9a78"/>
+  <rect x="196" y="126" width="48" height="16" rx="4" fill="#0b2f5c"/>
+  <circle cx="220" cy="134" r="17" fill="#0b4a94" stroke="#e2bd6d" stroke-width="4"/>
+  <path d="M220 125V134L226 137" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="148" y="164" width="72" height="26" rx="6" fill="#ffffff"/>
+  <rect x="230" y="164" width="72" height="26" rx="6" fill="#ffffff"/>
+</svg>

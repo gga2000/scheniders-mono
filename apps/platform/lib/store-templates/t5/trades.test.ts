@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { lookExamplesFor } from "@scheniders/shared";
 import { CONTENT_PACKS, resolveContentPack } from "../content-packs";
+import { deechTemplate } from "./deech";
 import { foamTemplate } from "./foam";
+import { ghatsaTemplate } from "./ghatsa";
 import { ironTemplate } from "./iron";
 import { lensTemplate } from "./lens";
+import { misamTemplate } from "./misam";
 import { pawTemplate } from "./paw";
 
 const LOOKS = [
@@ -11,6 +14,9 @@ const LOOKS = [
     ["pets", pawTemplate, ["general"]],
     ["gym", ironTemplate, ["general"]],
     ["grooming", foamTemplate, ["beauty", "general"]],
+    ["watches: rooster", deechTemplate, ["fashion", "general"]],
+    ["watches: pool", ghatsaTemplate, ["fashion", "general"]],
+    ["watches: wrist", misamTemplate, ["fashion", "general"]],
 ] as const;
 
 describe("the trade a t5 look opens a shop with", () => {

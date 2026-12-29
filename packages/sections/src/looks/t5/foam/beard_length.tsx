@@ -29,7 +29,6 @@ const CSS = `
 .bk-bl-chin img{width:100%;height:100%;display:block}
 .bk-bl-king{position:absolute;inset:0;transition:opacity .45s}
 .bk-bl-scene[data-held] div{transition:none}
-.bk-bl-all{display:inline-flex;align-items:center;min-height:52px;padding:6px 26px;border-radius:26px;background:#fff;color:#04324f;font-size:16px;font-weight:700}
 .bk-bl .bk-s5-range{height:56px;border-radius:28px;background:radial-gradient(circle,#04324f 3.5px,transparent 4px) 28px 50%/calc((100% - 56px)/4) 100% #fff;background-position:calc(-16.6667% + 37.333px) 50%}
 .bk-bl .bk-s5-range::-webkit-slider-runnable-track{height:56px}
 .bk-bl .bk-s5-range::-webkit-slider-thumb{-webkit-appearance:none;width:56px;height:56px;border-radius:50%;background:#04324f;border:5px solid #fff;box-shadow:0 4px 14px rgb(0 20 36/.45)}
