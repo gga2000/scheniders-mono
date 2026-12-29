@@ -35,7 +35,7 @@ import { Fit, FitLines, posterLines } from "../../helpers/fit";
 import { Glass } from "./lapis/glass.lazy";
 import { Hung } from "./rail/hung";
 import { Sway } from "./rail/sway.lazy";
-import { Money, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
+import { Money, needsRoom, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
 import type { Piece } from "./piece";
 import { kitWord } from "./words";
 
@@ -523,7 +523,14 @@ export function StagePanel({
                       </button>
                     )}
                   </p>
-                  <div role="group" aria-label={row.name} className={row.kind === "colour" ? "t1s-colours" : "t1-opts"} data-pictured={pictured || undefined}>
+                  <div
+                    role="group"
+                    aria-label={row.name}
+                    className={row.kind === "colour" ? "t1s-colours" : "t1-opts"}
+                    data-pictured={pictured || undefined}
+                    data-wide={(row.kind !== "colour" && needsRoom(row.values.map((v) => v.label))) || undefined}
+                    style={{ "--chars": Math.max(...row.values.map((v) => v.label.length)) } as CSSProperties}
+                  >
                     {row.values.map((v) => {
                       const flat = row.kind === "colour" && !pictured && v.hex?.startsWith("#") ? v.hex : null;
                       return (

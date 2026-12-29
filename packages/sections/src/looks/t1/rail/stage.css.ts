@@ -10,12 +10,15 @@
 // its hanger, `--pw` for a print or a sheet.
 // =====================================================================
 
-import { BEAM, brass, cast, CORNER, ON_PAPER, PAPER, rod, SHADE, shade, WALL } from "./brass";
+import { BEAM, cast, CORNER, ON_PAPER, PAPER, rod, SHADE, shade, WALL } from "./brass";
 
 const P = ".t1s[data-piece-stage=rail]";
 const CELL = `${P} .t1s-cell:nth-child(n)`;
 const WORDS = `${P} .t1s-words`;
-const TAGS = `${P} .t1s-ask .t1-opts:not([data-wide])`;
+const TAGS = `${P} .t1s-ask .t1-opts`;
+/** Every row of tags hangs from a rod of its own; a row that is not there lies
+ *  outside the box. */
+const RODS = [0, 1, 2, 3].map((row) => rod(`calc((var(--tall) + 1.5rem)*${row})`)).join();
 
 export const STAGE = `
 ${P}{${SHADE};--peek:6.5rem;--t1-r:0;--t1-opt:var(--bk-surface-alt);--t1-on:var(--bk-primary);--t1-on-text:var(--bk-on-primary);--t1-sheet:var(--bk-surface);--rh:.5rem;--fall:1.75rem;${WALL}}
@@ -31,10 +34,12 @@ ${WORDS}{--from:0px;--out:calc(50% - var(--pw)*.47);--in:clamp(1.25rem,calc(var(
 ${WORDS}::before{content:"";position:absolute;inset:calc(var(--from) + .75rem + var(--pw)*.137) var(--out) 3rem;z-index:-1;background:${PAPER};box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
 ${WORDS}::after{content:"";position:absolute;top:calc(var(--from) + .75rem - var(--pw)*.019);left:calc(50% - var(--pw)*.5);width:var(--pw);aspect-ratio:1000/176;margin:0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${cast("1.5px")}}
 ${WORDS} h2:not(.sr-only){font-size:clamp(1.75rem,8vw,2.5rem);font-weight:900;line-height:1.2}
-${TAGS}{position:relative;align-items:start;grid-template-columns:repeat(auto-fill,minmax(var(--tag,3.5rem),1fr))!important;gap:1.5rem .5rem;padding-top:1.25rem}
+${TAGS}{--tag:3.5rem;--tall:3.75rem;position:relative;align-items:start;grid-template-columns:repeat(auto-fill,minmax(var(--tag),1fr))!important;grid-auto-rows:minmax(var(--tall),auto);gap:1.5rem .5rem;padding-top:1.25rem}
 ${TAGS}:has(>:nth-child(6)){--tag:2.625rem}
-${TAGS}::before{content:"";position:absolute;inset:0 -1rem auto;height:.3125rem;background:${brass()};box-shadow:0 .375rem 1px ${shade(26)}}
-${TAGS} .t1-opt{position:relative;isolation:isolate;min-height:3.75rem;padding:.875rem .125rem .25rem;background:none;font-family:var(--bk-font-display);font-size:1.375rem;font-weight:900;transform-origin:50% -1.125rem}
+${TAGS}[data-wide]{--tag:6.5rem;--tall:4.25rem}
+${TAGS}::before{--rod:.3125rem;--fall:.375rem;content:"";position:absolute;inset:0 -1rem;background:${RODS};pointer-events:none}
+${TAGS} .t1-opt{position:relative;isolation:isolate;min-height:var(--tall);padding:.875rem .125rem .25rem;background:none;font-family:var(--bk-font-display);font-size:min(1.375rem,calc((var(--tag) - .25rem)/(var(--chars,2)*.6)));font-weight:900;transform-origin:50% -1.125rem}
+${TAGS}[data-wide] .t1-opt{padding-inline:.5rem;font-size:1.125rem;line-height:1.25}
 ${TAGS} .t1-opt::before{content:"";position:absolute;bottom:calc(100% - .75rem);left:50%;width:.4375rem;height:1.75rem;margin-left:-.21875rem;border:1.5px solid color-mix(in srgb,var(--bk-ink) 72%,var(--bk-surface));border-radius:.25rem}
 ${TAGS} .t1-opt::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% .625rem,transparent .1875rem,var(--t1-opt) .21875rem);clip-path:polygon(.75rem 0,calc(100% - .75rem) 0,100% .75rem,100% 100%,0 100%,0 .75rem);transition:background-color .15s}
 ${TAGS} .t1-opt[aria-pressed=true]{color:var(--t1-on-text)}

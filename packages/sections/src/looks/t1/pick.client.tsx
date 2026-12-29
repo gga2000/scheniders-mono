@@ -184,6 +184,9 @@ export function usePicks(pieces: Piece[], made: Choice[] = [], answerAdds = true
 export type Picks = ReturnType<typeof usePicks>;
 
 /** One question about a piece: its real values, what is gone struck through. */
+/** Names too long for a small square ("XXXL" still fits one) get wide tiles. */
+export const needsRoom = (labels: string[]) => labels.some((label) => label.length > 5);
+
 export function Options({ piece, at = 0, option, picks }: { piece: Piece; at?: number; option: KidsOption; picks: Picks }) {
   const choice = picks.choices[at] ?? {};
   return (
@@ -191,7 +194,7 @@ export function Options({ piece, at = 0, option, picks }: { piece: Piece; at?: n
       role="group"
       aria-label={`${option.name}: ${piece.name}`}
       className="t1-opts"
-      data-wide={!option.isSize || undefined}
+      data-wide={!option.isSize || needsRoom(option.values) || undefined}
       data-want={(picks.wanted?.i === at && picks.wanted.o.name === option.name) || undefined}
     >
       {option.values.map((v) => (

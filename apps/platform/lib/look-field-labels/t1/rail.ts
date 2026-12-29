@@ -22,6 +22,15 @@ export const RAIL_LABELS: LookLabels = {
                 },
             },
         },
+        photo_passage: {
+            image_url: {
+                help: {
+                    en: "Your own photo hangs as one big print beside the words. An upright photo of a woman wearing one of your pieces looks best.",
+                    ar: "صورتك تتعلّق كصورة وحدة چبيرة يم الكلام. أحلى شي صورة بالطول لوحدة لابسة قطعة من قطعك.",
+                    ku: "وێنەی خۆت وەک یەک وێنەی گەورە لە تەنیشت نووسینەکە هەڵدەواسرێت. باشترین شت وێنەیەکی ستوونییە لە ژنێک کە یەکێک لە پارچەکانتی لەبەردایە.",
+                },
+            },
+        },
         length_guide: {
             lengths: {
                 help: {

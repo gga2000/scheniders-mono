@@ -1,16 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Clothes rail section preview">
-  <rect width="320" height="200" fill="#dcddc6"/>
-  <rect y="26" width="320" height="4" fill="#8f8b74"/>
-  <path d="M14 32h20v104l-20-6z" fill="#4a2540"/>
-  <path d="M40 32h20v104l-20-6z" fill="#6b7040"/>
-  <path d="M66 32h20v104l-20-6z" fill="#1f2f57"/>
-  <path d="M92 32h20v104l-20-6z" fill="#b69d7f"/>
-  <path d="M206 32h20v104l-20-6z" fill="#3a3b40"/>
-  <path d="M232 32h20v104l-20-6z" fill="#c07c7c"/>
-  <path d="M258 32h20v104l-20-6z" fill="#1b1c1e"/>
-  <path d="M284 32h20v104l-20-6z" fill="#6b7040"/>
-  <rect x="126" y="32" width="68" height="112" fill="#c9c9af"/>
-  <path d="M154 46h12l14 8 6 34h-8l-3-14 5 62h-40l5-62-3 14h-8l6-34z" fill="#3b421c"/>
-  <rect x="124" y="154" width="72" height="8" fill="#2c3115"/>
-  <rect x="132" y="170" width="56" height="18" fill="#3b421c"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A brass rail of abayas, the one in front facing the shopper">
+  <rect width="320" height="200" fill="#c2d27c"/>
+  <path d="M0 0h70L0 112z" fill="#a9b968"/>
+  <path d="M0 48h206v3H0z" fill="#93a255"/>
+  <path d="M6 60h19v116l-14-4L4 74zM32 60h19v112l-16 5zM58 60h20v118l-15-3z" fill="#93a255"/>
+  <path d="M112 62h10l14 7 15 50-12 5-7-21 7 78H91l7-78-7 21-12-5 15-50z" fill="#93a255"/>
+  <path d="M0 50l12 5 2 113-14 4z" fill="#4a1c38"/>
+  <path d="M16 52l12 3 2 112-17 5z" fill="#1d2a48"/>
+  <path d="M34 52l12 3 3 113-18 4z" fill="#a8977a"/>
+  <path d="M54 52l12 4 4 112-19 5z" fill="#5a6130"/>
+  <path d="M146 52l12-1 4 118-17-3z" fill="#5a6130"/>
+  <path d="M160 52l12-1 5 117-15-3z" fill="#a0686a"/>
+  <path d="M176 52l11-1 7 116-16-4z" fill="#1d2a48"/>
+  <path d="M100 52h14l15 7 15 50-12 5-7-21 7 78H82l7-78-7 21-12-5 15-50z" fill="#1a1c1d"/>
+  <path d="M107 62v106" stroke="#33363a" stroke-width="1.5"/>
+  <path d="M0 38h204v5H0z" fill="#8a6a1f"/>
+  <path d="M0 39h204v1.5H0z" fill="#e3cd7e"/>
+  <circle cx="205" cy="40.500" r="5" fill="#a98430"/>
+  <g fill="none" stroke="#8a6a1f" stroke-width="2">
+    <path d="M103 37a4 4 0 1 1 4 5v6l-17 9M107 48l17 9"/>
+    <path d="M8 37v15M23 37v15M41 37v15M60 37v15M152 37v15M166 37v15M181 37v15"/>
+  </g>
+  <path d="M226 36h78v18h-78zM216 62h88v18h-88zM250 126h54v8h-54zM264 142h40v9h-40zM216 162h88v22h-88z" fill="#1a210a"/>
 </svg>

@@ -1,12 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Length guide section preview">
-  <rect width="320" height="200" fill="#dcddc6"/>
-  <rect y="36" width="320" height="4" fill="#8f8b74"/>
-  <path d="M48 44h12l12 6 8 42h-9l-5-20 6 68h-36l6-68-5 20h-9l8-42z" fill="#3b421c"/>
-  <rect x="42" y="176" width="24" height="8" fill="#2c3115"/>
-  <path d="M118 44h12l12 6 8 42h-9l-5-20 6 74h-36l6-74-5 20h-9l8-42z" fill="#3b421c"/>
-  <rect x="112" y="176" width="24" height="8" fill="#2c3115"/>
-  <path d="M188 44h12l12 6 8 42h-9l-5-20 6 80h-36l6-80-5 20h-9l8-42z" fill="#3b421c"/>
-  <rect x="182" y="176" width="24" height="8" fill="#2c3115"/>
-  <path d="M258 44h12l12 6 8 42h-9l-5-20 6 86h-36l6-86-5 20h-9l8-42z" fill="#3b421c"/>
-  <rect x="252" y="176" width="24" height="8" fill="#2c3115"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Women standing by height under a brass measuring bar">
+  <rect width="320" height="200" fill="#c2d27c"/>
+  <path d="M0 172h320v28H0z" fill="#cbd99a"/>
+  <path d="M108 40h212v3H108z" fill="#93a255"/>
+  <path d="M124 74a9 9 0 0 1 18 0l14 98h-38zM166 82a9 9 0 0 1 18 0l16 90h-44zM206 80a9 9 0 0 1 18 0l16 92h-44zM250 96a9 9 0 0 1 18 0l13 76h-36zM290 106a9 9 0 0 1 18 0l12 66h-34z" fill="#93a255"/>
+  <g fill="#1a1c1d">
+    <path d="M120 78h12l8 8 5 34-6 2 3 52h-32l3-52-6-2 5-34z"/>
+    <path d="M160 88h12l10 8 6 32-7 2 4 44h-38l4-44-7-2 6-32z"/>
+    <path d="M203 86h12l10 8 6 33-7 2 4 45h-38l4-45-7-2 6-33z"/>
+    <path d="M247 102h10l8 7 5 28-6 2 3 35h-30l3-35-6-2 5-28z"/>
+    <path d="M286 112h10l8 6 5 25-6 2 3 29h-30l3-29-6-2 5-25z"/>
+  </g>
+  <path d="M116 74a10 10 0 0 1 20 0l3 12-13 8-13-8z" fill="#f4f4ea"/>
+  <path d="M156 84a10 10 0 0 1 20 0l3 12-13 8-13-8z" fill="#cda67e"/>
+  <path d="M199 82a10 10 0 0 1 20 0l3 12-13 8-13-8z" fill="#1c3f7c"/>
+  <path d="M242 98a10 10 0 0 1 20 0l3 11-13 8-13-8z" fill="#6c7432"/>
+  <path d="M281 108a10 10 0 0 1 20 0l3 11-13 8-13-8z" fill="#7cc79b"/>
+  <g fill="#e3b28f">
+    <circle cx="126" cy="75" r="5.500"/>
+    <circle cx="166" cy="85" r="5.500"/>
+    <circle cx="209" cy="83" r="5.500"/>
+    <circle cx="252" cy="99" r="5.500"/>
+    <circle cx="291" cy="109" r="5.500"/>
+  </g>
+  <path d="M100 28h220v5H100zM206 24h6v44h-6zM196 67h26v4h-26z" fill="#8a6a1f"/>
+  <path d="M100 29h220v1.500H100zM207.500 24h1.500v44h-1.500z" fill="#e3cd7e"/>
+  <circle cx="100" cy="30.500" r="5" fill="#a98430"/>
+  <path d="M192 44h34v14h-34z" fill="#fdfdf8"/>
+  <path d="M199 49h20v4h-20z" fill="#1a210a"/>
+  <path d="M34 30h52v16H34zM16 54h70v16H16z" fill="#1a210a"/>
+  <path d="M42 104h18v7H49v8h5a11 11 0 1 1-13 11h7a4 4 0 1 0 5-4H42zM86 104l-9 13a11 11 0 1 1-10 4l10-17zM75 124a4 4 0 1 0 .1 8 4 4 0 0 0-.1-8z" fill="#1a210a" fill-rule="evenodd"/>
+  <path d="M16 156h70v22H16z" fill="#1a210a"/>
 </svg>
