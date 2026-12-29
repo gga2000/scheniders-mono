@@ -8,6 +8,7 @@
 import type { ReactNode } from "react";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
+import { OVER_HEADER_CSS } from "../over-header";
 import { titleProps } from "../t4/shell/title";
 import { titleSize } from "../t4/shell/title-size";
 import { Scene } from "./scene";
@@ -16,16 +17,7 @@ import { Scene } from "./scene";
  *  ours, so it never runs into the scene below it. */
 const LINES = 2.8;
 
-/** What stands over the header takes its height from the opening, so the button
- *  stays on the first screen: the shop's own line, a line with a clock, or the
- *  strip over a shop that is only being looked at. */
-const OVER_CSS = `
-[data-store-root]:has(>[data-section-type=announcement_bar]>*){--line-over:37px}
-[data-store-root]:has(>[data-section-type=countdown_announcement]>*){--line-over:56px}
-body:has([data-look-strip]){--strip-over:52px}
-`;
-
-const HERO_CSS = `${OVER_CSS}
+const HERO_CSS = `${OVER_HEADER_CSS}
 .bk-h5{--over:calc(var(--line-over,0px) + var(--strip-over,0px));--foot:22px;position:relative;overflow:hidden;height:clamp(500px,calc(100svh - 60px - var(--over)),860px);container-type:size;background:var(--ground);color:var(--ink);font-family:var(--bk-font-body);-webkit-tap-highlight-color:transparent}
 .bk-h5 img{user-select:none;-webkit-user-drag:none;max-width:none}
 .bk-h5 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}

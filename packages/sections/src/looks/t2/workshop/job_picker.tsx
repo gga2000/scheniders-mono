@@ -4,11 +4,12 @@
 // «What's the job today?»: the shopper picks the work (drill, cut, fasten,
 // measure…) and gets a dense order list of the tools for it, each line with
 // its photo, first two facts, price and its own add button. A job is one of
-// the shop's categories under a plain name.
+// the shop's categories under a plain name; «عروض» or «وصل جديد» is none.
 // =====================================================================
 
 import { z } from "zod";
 import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
+import { namesAKind } from "@scheniders/shared/category-kind";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
@@ -38,17 +39,18 @@ const defaultProps: Props = {
   items: [],
 };
 
-export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
+function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
   const { locale } = ctx.runtime;
   const pool = showable(ctx.products);
   const members = ctx.category_product_ids ?? {};
   const inCategory = (id: string) => pool.filter((p) => p.category_id === id || members[id]?.includes(p.id));
-  const job = (key: string, label: string, href: string, icon: Job["icon"], products: Product[]): Job[] =>
+  const job = (key: string, label: string, href: string, icon: Job["icon"], products: Product[], field?: string): Job[] =>
     label && products.length > 0
       ? [
           {
             key,
             label,
+            field,
             href,
             icon,
             rows: products.slice(0, 5).map((p) => {
@@ -58,15 +60,17 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
                 name: f.name,
                 href: f.href,
                 needsChoice: f.needsChoice,
-                facts: productSpecs(p, locale)
-                  .slice(0, 2)
-                  .map((s) => `${s.label}: ${s.value}`),
+                facts: productSpecs(p, locale).slice(0, 2),
               };
             }),
           },
         ]
       : [];
-  const own = () => ctx.categories.flatMap((c) => job(c.id, c.name, `/categories/${encodeURIComponent(c.slug ?? c.id)}`, null, inCategory(c.id))).slice(0, 4);
+  const own = () =>
+    ctx.categories
+      .filter((c) => namesAKind(c.name))
+      .flatMap((c) => job(c.id, c.name, `/categories/${encodeURIComponent(c.slug ?? c.id)}`, null, inCategory(c.id)))
+      .slice(0, 4);
   if (props.items.length === 0) return own();
   const examples = pool.length > 0 && pool.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX));
   const share = Math.max(1, Math.floor(pool.length / props.items.length));
@@ -76,7 +80,7 @@ export function resolveJobs(props: Props, ctx: SectionRenderContext): Job[] {
     const cat = slug ? ctx.categories.find((c) => (c.slug ?? c.id) === slug) : undefined;
     const label = resolveI18n(it.label_i18n, locale).trim() || cat?.name || "";
     const icon = it.job_icon === "none" ? null : it.job_icon;
-    return job(`${i}`, label, href, icon, examples ? pool.slice(i * share, (i + 1) * share) : cat ? inCategory(cat.id) : []);
+    return job(`${i}`, label, href, icon, examples ? pool.slice(i * share, (i + 1) * share) : cat ? inCategory(cat.id) : [], `items[${i}].label_i18n`);
   });
   return jobs.length > 1 ? jobs : own();
 }
@@ -95,7 +99,11 @@ const definition: SectionDefinition<Props> = {
     en: "Jobs as big tabs, and a quick order list of the tools for each one.",
     ar: "الشغل كأزرار كبيرة، وتحتها قائمة طلب سريعة بعدّة كل شغل.",
   },
-  showsWhen: { en: "Needs 2 jobs, each with products in its category.", ar: "يحتاج شغلين، وبتصنيف كل شغل منتجات.", at: "categories" },
+  showsWhen: {
+    en: "Needs 2 jobs, each with products in its category. Categories like “Offers” and “New arrivals” are not a job.",
+    ar: "يحتاج شغلين، وبتصنيف كل شغل منتجات. تصنيفات مثل «عروض» و«وصل جديد» ما تنحسب شغل.",
+    at: "categories",
+  },
   thumbnail: "/sections/job_picker.svg",
   valid_on: ["home"],
   schema,

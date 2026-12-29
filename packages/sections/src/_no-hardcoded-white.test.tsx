@@ -75,6 +75,8 @@ const SCRIM_FOREGROUNDS: Record<
   "hero_stories.client.tsx": { rule: "white-literal", count: 2, scrim: "rgb(0 0 0 / 0.55)" },
   // The first letter of each name in a shared basket, on that person's own dark colour.
   "group-basket/faces.tsx": { rule: "text-white", count: 1, scrim: "#b0552b" },
+  // The words on a button in the light the shopper picked: black, and white on its deep blues.
+  "looks/t2/nightdesk/light.ts": { rule: "white-literal", count: 1, scrim: "hsl(${hue.toFixed(1)}" },
 };
 
 function sourceFiles(dir: string): string[] {

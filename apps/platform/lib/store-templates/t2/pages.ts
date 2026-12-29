@@ -37,9 +37,14 @@ export function lookPages(
         home: SectionInstance[];
         /** How the product page draws its facts. */
         facts: "tiles" | "rows" | "plate";
-        specsHeading: I18nString;
-        /** Between the button and the related products. */
-        productExtra?: SectionInstance[];
+        /** Right under the photo, over the name. */
+        productNumbers?: SectionInstance[];
+        /** Asked beside the photo, right over the button. */
+        productAsk?: SectionInstance[];
+        /** Right under the button: what goes with the product. */
+        productWith?: SectionInstance[];
+        /** Across the page, right after the facts; on a computer the questions still go on beside the photo. */
+        productScene?: SectionInstance[];
         related: I18nString;
         /** How many related products fill whole rows of the look's grid. */
         relatedCount?: number;
@@ -57,31 +62,46 @@ export function lookPages(
                 show_thumbnails: true,
                 aspect: "square",
                 stage_tint: false,
-                look: "plain",
+                look: "stage",
+                letter_without_photo: true,
                 ...opts.gallery,
             }),
-            s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-            s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
+            ...(opts.productNumbers ?? []),
+            s("pdp_info_block", { show_stock_urgency: true, show_5_star_rating: false, show_sku: false, look: "plain" }),
+            s("pdp_variants", { layout: "axes", low_stock_threshold: 3, colour_photos: true }),
+            ...(opts.productAsk ?? []),
             s("pdp_add_to_cart", {
                 primary_label_i18n: { ar: "ضيف للسلة", en: "Add to cart", ku: "بخە ناو سەبەتە" },
                 show_quantity_picker: true,
                 show_price_breaks: true,
                 sticky_on_mobile: true,
+                bar_shows_product: true,
+                // What an Iraqi shopper asks with a thumb on the button.
+                note_i18n: { ar: "تدفع لما تستلم", en: "Pay when it reaches you", ku: "پارە لە کاتی وەرگرتن دەدەیت" },
             }),
-            s("product_facts", { style: opts.facts, heading_i18n: opts.specsHeading }),
-            ...(opts.productExtra ?? []),
-            lookProducts(s, lookId, {
-                query: { sort: "bestsellers", limit: opts.relatedCount ?? 4, exclude_out_of_stock: true },
-                heading_i18n: opts.related,
-            }),
+            ...(opts.productWith ?? []),
+            s("product_facts", { style: opts.facts }),
+            ...(opts.productScene ?? []),
+            // Beside the photo too, not at the end of the page: paying on
+            // delivery and sending it back are part of the decision.
             s("accordion_richtext", {
                 layout: "quiet",
                 heading_i18n: undefined,
                 column: true,
                 items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
             }),
+            lookProducts(s, lookId, {
+                query: {
+                    sort: "bestsellers",
+                    limit: opts.relatedCount ?? 4,
+                    exclude_out_of_stock: true,
+                    // What goes with the product stands under its button already.
+                    ...(opts.productWith ? { skip_shown: true } : {}),
+                },
+                heading_i18n: opts.related,
+            }),
         ],
-        ...commercePages(s, { lookId, trust: [...pack.trust] }),
+        ...commercePages(s, { lookId, trust: [...pack.trust], oneOrderButton: true }),
         search: [catalogue(s, lookId, true)],
         ...storyPages(s, pack),
     };
@@ -90,7 +110,7 @@ export function lookPages(
 /** Paying on delivery is what an Iraqi shopper looks for first. */
 const cashFirst = (trust: ContentPack["trust"]) => [...trust].sort((a, b) => Number(b.en === "Cash on delivery") - Number(a.en === "Cash on delivery"));
 
-type Drawing = "cash" | "map" | "chat" | "measure" | "agree" | "open";
+type Drawing = "cash" | "map" | "chat" | "measure" | "agree" | "open" | "desk";
 
 /** The drawing that says the same thing as a pack's promise line, read from
  *  its English words. A line none of these fits stands on its words alone. */
@@ -98,7 +118,8 @@ const DRAWINGS: [RegExp, Drawing][] = [
     [/cash|pay when|pay on/i, "cash"],
     [/deliver|governorate/i, "map"],
     [/whatsapp|ask us|message us/i, "chat"],
-    [/check with you|confirm/i, "agree"],
+    [/check with you|confirm|make sure/i, "agree"],
+    [/desk/i, "desk"],
     [/size|specification|measure/i, "measure"],
     [/check|inspect|open/i, "open"],
 ];
@@ -115,5 +136,6 @@ export const PROMISES = (s: SectionFactory, pack: ContentPack, style: "tiles" | 
     });
 
 /** No strip above the header: these looks open on their own first screen,
- *  and the same promises sit in the page. The merchant can switch it on. */
-export const quietPromoBar = (s: SectionFactory): SectionInstance => ({ ...s("announcement_bar"), enabled: false });
+ *  and the same promises sit in the page. The merchant can switch it on, and
+ *  then it wears the look's own colour. */
+export const quietPromoBar = (s: SectionFactory, bg: "butter" | "pink" | "ink"): SectionInstance => ({ ...s("announcement_bar", { bg }), enabled: false });

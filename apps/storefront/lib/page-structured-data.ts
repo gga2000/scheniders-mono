@@ -11,24 +11,13 @@
 // caller drops nulls.
 // =====================================================================
 
-import { selectProducts } from "@scheniders/sections";
+import { pageContexts, selectProducts } from "@scheniders/sections";
 import type { SectionRenderContext, SectionTenant } from "@scheniders/sections";
 import type { PageConfig, RuntimeContext } from "@scheniders/shared";
-import { resolveI18n } from "@scheniders/shared";
+import { isSectionEnabled, resolveI18n } from "@scheniders/shared";
 import { itemListJsonLd, faqJsonLd, faqItemsFromPage } from "./seo";
 
 type JsonLdObject = Record<string, unknown>;
-
-/** First enabled section of a type, with its resolved props. */
-function findSection(
-  page: PageConfig,
-  type: string,
-): Record<string, unknown> | null {
-  const hit = page.sections?.find(
-    (s) => s.type === type && s.enabled !== false,
-  );
-  return (hit?.base as Record<string, unknown> | undefined) ?? null;
-}
 
 /**
  * `ItemList` for the merchandising grid, in the order it renders.
@@ -43,15 +32,16 @@ export function buildGridItemList(
   runtime: RuntimeContext,
   baseUrl: string,
 ): JsonLdObject | null {
-  const base = findSection(page, "product_grid");
+  const sections = (page.sections ?? []).filter((s) => isSectionEnabled(s, runtime));
+  const at = sections.findIndex((s) => s.type === "product_grid");
+  const base = sections[at]?.base;
   if (!base) return null;
 
   let products: ReturnType<typeof selectProducts>;
   try {
-    products = selectProducts(base as never, {
-      ...ctx,
-      runtime,
-    } as SectionRenderContext);
+    // A grid can leave out what stands above it: it is read with the
+    // context the page draws it with.
+    products = selectProducts(base as never, { ...pageContexts(sections, runtime, ctx)[at], runtime });
   } catch {
     // A malformed grid config must not take the whole page down over
     // markup the shopper never sees.

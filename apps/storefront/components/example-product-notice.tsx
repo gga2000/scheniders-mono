@@ -4,13 +4,14 @@ import { formatPrice } from "@scheniders/sections/helpers/format";
 import type { Product } from "@/lib/types";
 
 const COPY = {
-  eyebrow: { ar: "منتج مثال", en: "Example product" },
+  eyebrow: { ar: "منتج مثال", en: "Example product", ku: "بەرهەمی نموونە" },
   body: {
     ar: "هذا منتج مثال حتى تشوف شكل المتجر. صاحب المتجر راح يضيف منتجاته قريباً، وهسه ما ينطلب.",
     en: "This is an example so you can see how the store looks. The shop will add its own products soon, and this one cannot be ordered.",
+    ku: "ئەمە بەرهەمێکی نموونەیە بۆ ئەوەی شێوەی فرۆشگاکە ببینیت. خاوەنی فرۆشگاکە بەم زووانە بەرهەمەکانی خۆی زیاد دەکات، و ئێستا ناتوانیت داوای ئەمە بکەیت.",
   },
-  products: { ar: "شوف كل المنتجات", en: "See all products" },
-  home: { ar: "الرئيسية", en: "Home" },
+  products: { ar: "شوف كل المنتجات", en: "See all products", ku: "هەموو بەرهەمەکان ببینە" },
+  home: { ar: "الرئيسية", en: "Home", ku: "سەرەکی" },
 } satisfies Record<string, I18nString>;
 
 const PILL =

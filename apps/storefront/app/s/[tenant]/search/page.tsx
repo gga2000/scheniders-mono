@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { resolveI18n } from "@scheniders/shared";
 import { resolveStoreTenant, requireStoreTenant } from "@/lib/route-guards";
 import { listProducts, listCategories } from "@/lib/queries";
 import {
@@ -30,13 +31,8 @@ export async function generateMetadata({
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
   const query = resolveSearchQuery(rawQuery);
-  const pageName = query
-    ? locale === "en"
-      ? `Search: ${query}`
-      : `بحث: ${query}`
-    : locale === "en"
-      ? "Search"
-      : "بحث";
+  const search = resolveI18n({ ar: "بحث", en: "Search", ku: "گەڕان" }, locale);
+  const pageName = query ? `${search}: ${query}` : search;
   return {
     title: tenant ? `${pageName} — ${storeDisplayName(tenant)}` : pageName,
     ...resolveV2PageMetadata(v2, "search", locale),

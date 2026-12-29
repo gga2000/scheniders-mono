@@ -203,6 +203,7 @@ export function resolveOrderNumber(raw: string | string[] | undefined): string {
 export const CATALOG_HEADING = {
   ar: "كل المنتجات",
   en: "All products",
+  ku: "هەموو بەرهەمەکان",
 } as const;
 
 /**
@@ -214,6 +215,7 @@ export const CATALOG_HEADING = {
 export const CATALOG_EYEBROW = {
   ar: "المجموعة الكاملة",
   en: "The full collection",
+  ku: "کۆمەڵەی تەواو",
 } as const;
 
 export const CATALOG_SUBHEADING = {
@@ -221,6 +223,7 @@ export const CATALOG_SUBHEADING = {
   // on Arabic text lands at the LEFT edge and reads as a stray mark.
   ar: "كل منتجاتنا بمكان واحد — اختار حسب الفئة أو السعر",
   en: "Everything we sell in one place — browse by category or by price",
+  ku: "هەموو بەرهەمەکانمان لە یەک شوێن، بەپێی پۆل یان نرخ هەڵیبژێرە",
 } as const;
 
 const CATALOG_SECTION_ID = "__catalog_all_products__";

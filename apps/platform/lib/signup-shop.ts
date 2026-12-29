@@ -1,4 +1,5 @@
-import { ATTRIBUTE_DEFS_UPSERT, attributeTemplatesFor, mergeAttributeSets, packIdFor, type BusinessTypeId } from "@/lib/business-types";
+import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/attribute-defs-upsert";
+import { attributeTemplatesFor, mergeAttributeSets, packIdFor, type BusinessTypeId } from "@/lib/business-types";
 import { reportOrderError } from "@/lib/order-telemetry";
 import { passwordIsWeak } from "@/lib/password-policy";
 import { recordPasswordStrength } from "@/lib/password-reminder";

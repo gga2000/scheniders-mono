@@ -9,27 +9,38 @@
 // disabled and struck through, never hidden. The variant is chosen only
 // when every row has a pick (nothing is picked for the shopper), and then
 // written to the shared variant store the buying sections read. Picking a
-// colour shows that colour's photo in the gallery straight away.
+// colour shows that colour's photo in the gallery straight away. A shop can
+// have the colours themselves shown as their photos instead of dots.
 // Under the rows, one honest line from real stock when the choice is low.
 // =====================================================================
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "./types";
 import { boutiqueString } from "./helpers/boutique-strings";
+import { isOptimizableImageHost } from "./helpers/image";
 import { readsRtl } from "./helpers/reading";
 import { cn, PRESSABLE } from "./helpers/utils";
-import { optionRows, variantForPicks } from "./helpers/variant-axes";
+import { COLOUR_TILE_SIZES, optionRows, variantForPicks } from "./helpers/variant-axes";
 import { useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
+
+/** Every colour with a photo has one of its own: the same photo on two of them would say nothing. */
+function ownPhotos(values: { image: string | null }[]): boolean {
+  const photos = values.flatMap((v) => (v.image ? [v.image] : []));
+  return photos.length > 1 && new Set(photos).size === photos.length;
+}
 
 export function VariantAxes({
   product,
   locale,
   lowStockThreshold,
+  colourPhotos = false,
 }: {
   product: Product;
   locale: LocaleCode;
   lowStockThreshold: number;
+  colourPhotos?: boolean;
 }) {
   const productId = product.id;
   const variants = useMemo(() => product.variants ?? [], [product.variants]);
@@ -78,7 +89,7 @@ export function VariantAxes({
       <div className={cn("mx-auto flex max-w-xl flex-col gap-bk-md", readsRtl(locale) && "[direction:rtl]")}>
         {rows.map((row) => (
           <div key={row.name} role="group" aria-label={row.name}>
-            <p className="mb-2 flex items-baseline gap-2 font-bk-body text-sm text-bk-ink">
+            <p data-ask={picks[row.name] || !row.values.some((v) => v.available) ? undefined : boutiqueString("choose", locale)} className="mb-2 flex items-baseline gap-2 font-bk-body text-sm text-bk-ink">
               <b className="font-bold">{row.name}</b>
               {picks[row.name] && <span className="text-bk-ink-soft">{picks[row.name]}</span>}
             </p>
@@ -94,12 +105,21 @@ export function VariantAxes({
                   onClick: () => pick(row.name, v.label, v.image, row.kind === "colour"),
                 };
                 if (row.kind === "colour") {
+                  const asPhoto = colourPhotos && ownPhotos(row.values);
+                  const dot = (
+                    <span
+                      aria-hidden="true"
+                      className="h-5 w-5 rounded-full"
+                      style={{ backgroundColor: v.hex ?? undefined, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.15)" }}
+                    />
+                  );
                   return (
                     <button
                       key={v.label}
                       {...common}
                       className={cn(
-                        "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 font-bk-body text-sm",
+                        "inline-flex min-h-11 items-center gap-2 border font-bk-body text-sm",
+                        asPhoto ? "flex-col rounded-2xl p-2" : "rounded-full px-3",
                         PRESSABLE,
                         !v.available && "line-through opacity-40",
                       )}
@@ -110,12 +130,14 @@ export function VariantAxes({
                         color: "var(--bk-ink, #15171a)",
                       }}
                     >
-                      <span
-                        aria-hidden="true"
-                        className="h-5 w-5 rounded-full"
-                        style={{ backgroundColor: v.hex ?? undefined, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.15)" }}
-                      />
-                      {v.label}
+                      {asPhoto ? (
+                        <span data-axis-photo className="relative grid h-20 w-[4.5rem] place-items-center overflow-hidden rounded-xl">
+                          {v.image ? <Image src={v.image} alt="" fill sizes={COLOUR_TILE_SIZES} unoptimized={!isOptimizableImageHost(v.image)} className="object-cover" /> : dot}
+                        </span>
+                      ) : (
+                        dot
+                      )}
+                      {asPhoto ? <span data-axis-name>{v.label}</span> : v.label}
                     </button>
                   );
                 }

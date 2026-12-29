@@ -10,6 +10,7 @@
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
 import type { CatalogNeed } from "./catalog-query";
+import { newestFirst } from "./newest-first";
 import { filterByQuery } from "./product-search";
 
 export const SORTS = ["bestsellers", "price_asc", "price_desc", "newest"] as const;
@@ -125,14 +126,12 @@ export function applyCatalog(products: Product[], opts: CatalogOpts): Product[] 
     typeof p.bestseller_rank === "number" && p.bestseller_rank > 0
       ? p.bestseller_rank
       : Number.POSITIVE_INFINITY;
-  const createdAt = (p: Product) =>
-    (p as Product & { created_at?: string }).created_at ?? "";
 
   const by: Record<CatalogSort, (a: Product, b: Product) => number> = {
     bestsellers: (a, b) => rank(a) - rank(b) || (a.display_order ?? 0) - (b.display_order ?? 0),
     price_asc: (a, b) => a.price - b.price,
     price_desc: (a, b) => b.price - a.price,
-    newest: (a, b) => createdAt(b).localeCompare(createdAt(a)),
+    newest: newestFirst,
   };
   const compare = by[opts.sort ?? "bestsellers"];
 

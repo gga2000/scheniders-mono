@@ -55,7 +55,7 @@ const schema = z.object({
 type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Details", ar: "التفاصيل" },
+  heading_i18n: { en: "Details", ar: "التفاصيل", ku: "وردەکاری" },
   layout: "stacked",
   attribute_keys: [],
   start_collapsed: false,
@@ -64,6 +64,13 @@ const defaultProps: Props = {
 /* ─────────────────────────────────────────────────────────────────── */
 /* Controls, one per kind                                               */
 /* ─────────────────────────────────────────────────────────────────── */
+
+const YES: Record<LocaleCode, string> = { ar: "نعم", en: "Yes", ku: "بەڵێ" };
+const NO: Record<LocaleCode, string> = { ar: "لا", en: "No", ku: "نەخێر" };
+
+function yesOrNo(value: boolean, locale: LocaleCode): string {
+  return (value ? YES : NO)[locale];
+}
 
 function AttributeName({ attr, locale }: { attr: ResolvedProductAttribute; locale: LocaleCode }) {
   return (
@@ -150,13 +157,7 @@ function Chip({ attr, locale }: { attr: Extract<ResolvedProductAttribute, { kind
 function Plain({ attr, locale }: { attr: ResolvedProductAttribute; locale: LocaleCode }) {
   const text =
     attr.kind === "boolean"
-      ? attr.value
-        ? locale === "en"
-          ? "Yes"
-          : "نعم"
-        : locale === "en"
-          ? "No"
-          : "لا"
+      ? yesOrNo(attr.value, locale)
       : attr.kind === "text"
         ? resolveI18n(attr.value, locale)
         : "";
@@ -192,7 +193,7 @@ function tableValue(attr: ResolvedProductAttribute, locale: LocaleCode): string 
       return `${attr.value}${unit ? ` ${unit}` : ""}`;
     }
     case "boolean":
-      return attr.value ? (locale === "en" ? "Yes" : "نعم") : locale === "en" ? "No" : "لا";
+      return yesOrNo(attr.value, locale);
     case "text":
       return resolveI18n(attr.value, locale);
     case "group_list":

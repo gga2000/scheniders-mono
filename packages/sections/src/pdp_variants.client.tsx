@@ -15,6 +15,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import type { LocaleCode } from "@scheniders/shared";
 import { cn } from "./helpers/utils";
 import { useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import type { ClientSectionContext, SectionRenderContext } from "./_types";
@@ -27,6 +28,11 @@ interface VariantLike {
   /** Optional explicit swatch colour (hex) — falls back to a name → hash. */
   swatch_hex?: string;
 }
+
+const WORDS = {
+  choose: { ar: "اختار الخيار", en: "Choose option", ku: "هەڵبژاردەیەک دیاری بکە" },
+  sold_out: { ar: " — نفد", en: " — out of stock", ku: " — نەماوە" },
+} satisfies Record<string, Record<LocaleCode, string>>;
 
 function readVariants(
   product: SectionRenderContext["product"],
@@ -87,7 +93,7 @@ export function PdpVariantsRender({
   const anchor = variantPickerAnchor(productId);
 
   const locale = ctx.runtime.locale;
-  const labelText = locale !== "en" ? "اختار الخيار" : "Choose option";
+  const labelText = WORDS.choose[locale];
 
   if (props.layout === "dropdown") {
     return (
@@ -113,11 +119,7 @@ export function PdpVariantsRender({
               return (
                 <option key={v.id} value={v.id} disabled={oos}>
                   {v.name}
-                  {oos
-                    ? locale !== "en"
-                      ? " — نفد"
-                      : " — out of stock"
-                    : ""}
+                  {oos ? WORDS.sold_out[locale] : ""}
                 </option>
               );
             })}

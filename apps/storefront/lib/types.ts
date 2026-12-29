@@ -117,6 +117,7 @@ export interface ProductVariant extends BaseProductVariant {
   tenant_id: string;
   price: number;
   sku: string | null;
+  image_url?: string | null;
   /** The variant's value per option, by option name. */
   option_values?: Record<string, string> | null;
 }

@@ -25,9 +25,9 @@ button[data-clip-badge][data-sound]>[data-clip-bars]{display:none!important}
 `;
 
 const LABEL = {
-  play: { ar: "شغّل المقطع", en: "Play the clip" },
-  mute: { ar: "طفّي الصوت", en: "Turn the sound off" },
-  unmute: { ar: "شغّل الصوت", en: "Turn the sound on" },
+  play: { ar: "شغّل المقطع", en: "Play the clip", ku: "کلیپەکە لێبدە" },
+  mute: { ar: "طفّي الصوت", en: "Turn the sound off", ku: "دەنگ بکوژێنەوە" },
+  unmute: { ar: "شغّل الصوت", en: "Turn the sound on", ku: "دەنگ هەڵکە" },
 } as const;
 
 const clock = (seconds: number) => `0:${String(Math.round(seconds)).padStart(2, "0")}`;
@@ -109,7 +109,6 @@ export function CardClip({ product, locale, side = "end" }: { product: Product; 
 export function ClipStage({ product, locale, className }: { product: Pick<Product, "clip">; locale: LocaleCode; className?: string }) {
   const clip = product.clip;
   if (!clip) return null;
-  const lang = locale === "en" ? "en" : "ar";
   return (
     <span data-clip={clip.url} data-clip-main className={cn("pointer-events-none absolute inset-0 z-[5] block", className)}>
       <ClipStyle />
@@ -117,10 +116,10 @@ export function ClipStage({ product, locale, className }: { product: Pick<Produc
         type="button"
         data-clip-badge
         data-sound={clip.sound ? "off" : undefined}
-        data-label-play={LABEL.play[lang]}
-        data-label-mute={LABEL.mute[lang]}
-        data-label-unmute={LABEL.unmute[lang]}
-        aria-label={LABEL.play[lang]}
+        data-label-play={LABEL.play[locale]}
+        data-label-mute={LABEL.mute[locale]}
+        data-label-unmute={LABEL.unmute[locale]}
+        aria-label={LABEL.play[locale]}
         className={cn(
           BADGE,
           "pointer-events-auto min-h-11 min-w-11 justify-center px-3.5 text-[13px] transition-transform duration-bk-fast active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 ring-bk-focus",

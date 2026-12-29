@@ -18,7 +18,11 @@ import type { Props } from "./checkout_order_summary";
 
 /** Today's words, the section's default. */
 export const CHECKOUT_SUMMARY_COPY = {
-  cod_note_i18n: { ar: "تدفع نقداً لما يوصلك الطلب.", en: "You pay cash when your order arrives." },
+  cod_note_i18n: {
+    ar: "تدفع نقداً لما يوصلك الطلب.",
+    en: "You pay cash when your order arrives.",
+    ku: "کاتێک داواکارییەکەت گەیشت بە کاش پارە دەدەیت.",
+  },
 } satisfies Record<"cod_note_i18n", I18nString>;
 
 /** The copy every store was seeded with until this rewrite, exactly as

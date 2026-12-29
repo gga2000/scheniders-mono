@@ -14,7 +14,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   features: (Omit<ExampleProduct["features"][number], "image_url"> & { image_url?: string })[];
   /** More photos of the same product, the main one left out. */
   gallery_urls?: string[];
-  colours?: { label_i18n: I18nString; hex: string }[];
+  /** `image_url`: the product in that colour, where the look has a photo of it. */
+  colours?: { label_i18n: I18nString; hex: string; image_url?: string }[];
   /** Sizes as the shop writes them ("M", "40"). */
   sizes?: string[];
   /** The ages it suits, whole years. */
@@ -25,6 +26,8 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   size_cm?: PieceSize;
   /** The cars it fits, as a shop writes them on a product (car-fit.ts). */
   fits_i18n?: I18nString;
+  /** The materials it works on, as a shop writes them on a product (works-on.ts). */
+  works_on_i18n?: I18nString;
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

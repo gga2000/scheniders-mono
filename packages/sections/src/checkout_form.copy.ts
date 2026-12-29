@@ -25,10 +25,15 @@ import type { Props } from "./checkout_form";
 
 /** Today's words for the callout above the form, the section's defaults. */
 export const CHECKOUT_CALLOUT_COPY = {
-  call_promise_i18n: { ar: "راح نتواصل وياك حتى نأكد طلبك", en: "We'll contact you to confirm your order" },
+  call_promise_i18n: {
+    ar: "راح نتواصل وياك حتى نأكد طلبك",
+    en: "We'll contact you to confirm your order",
+    ku: "بۆ پشتڕاستکردنەوە پەیوەندیت پێوە دەکەین",
+  },
   call_promise_note_i18n: {
     ar: "ما تدفع شي هسه، تدفع للمندوب لما يوصلك الطلب.",
     en: "Nothing to pay now. You pay the courier when your order arrives.",
+    ku: "ئێستا هیچ نادەیت، کاتێک داواکارییەکەت گەیشت پارە بە گەیەنەر دەدەیت.",
   },
 } satisfies Record<"call_promise_i18n" | "call_promise_note_i18n", I18nString>;
 

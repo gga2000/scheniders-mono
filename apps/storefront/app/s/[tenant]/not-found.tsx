@@ -22,15 +22,16 @@ const ROOT_DOMAIN = storefrontRootDomain();
 const NOT_FOUND_PRODUCT_POOL = 8;
 
 const COPY = {
-  eyebrow: { ar: "خطأ 404", en: "Error 404" },
-  title: { ar: "هاي الصفحة مو موجودة", en: "Page not found" },
+  eyebrow: { ar: "خطأ 404", en: "Error 404", ku: "هەڵەی 404" },
+  title: { ar: "هاي الصفحة مو موجودة", en: "Page not found", ku: "ئەم پەڕەیە نەدۆزرایەوە" },
   body: {
     ar: "يمكن انتقلت أو انشالت. ارجع للرئيسية أو شوف كل المنتجات.",
     en: "Maybe it moved, or it no longer exists. Head home or browse all products.",
+    ku: "لەوانەیە گواسترابێتەوە یان سڕابێتەوە. بگەڕێوە سەرەکی یان هەموو بەرهەمەکان ببینە.",
   },
-  home: { ar: "الرئيسية", en: "Home" },
-  products: { ar: "كل المنتجات", en: "All products" },
-  whatsapp: { ar: "راسلنا واتساب", en: "Message us on WhatsApp" },
+  home: { ar: "الرئيسية", en: "Home", ku: "سەرەکی" },
+  products: { ar: "كل المنتجات", en: "All products", ku: "هەموو بەرهەمەکان" },
+  whatsapp: { ar: "راسلنا واتساب", en: "Message us on WhatsApp", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
 } satisfies Record<string, I18nString>;
 
 function resolveTenant(tenantKey: string): Promise<Tenant | null> {

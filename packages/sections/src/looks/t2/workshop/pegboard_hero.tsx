@@ -1,26 +1,30 @@
 // =====================================================================
 // Section — pegboard_hero
 // =====================================================================
-// The shop's own tools hanging on a pegboard, big, each from its hook and
-// still swinging when the page opens. Every tool is a link to its product.
-// The line and one button stand on the board beside them.
+// The shop's own tools on a steel wall, each over its painted place: they go
+// home one after another when the page opens, the first one hangs half off its
+// place, and a tap takes one into the hand (tool_wall.client.tsx). One line
+// stands over the wall, and one button.
 // =====================================================================
 
 import { z } from "zod";
-import { EXAMPLE_PRODUCT_ID_PREFIX, resolveI18n } from "@scheniders/shared";
+import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
 import { pickedProducts, picksFrom } from "../../../helpers/picked-products";
 import { cardName } from "../../../helpers/product-name";
-import { StoreLink } from "../../../helpers/store-context";
+import { readsRtl } from "../../../helpers/reading";
 import { cn } from "../../../helpers/utils";
-import { T2Icon } from "../icons";
-import { flow, productHref, showable } from "../kit";
-import { LiftFilter } from "../pic";
+import type { Product } from "../../../types";
+import { fillsBox, flow, productHref, showable } from "../kit";
 import { Paint } from "../paint";
-import { WORKSHOP_PARTS } from "./css";
-import { Hung } from "./hung";
+import { TOOL_WALL, WORKSHOP_PARTS } from "./css";
+import type { WallTool } from "./tool_wall.client";
+import { ToolWall } from "./tool_wall.lazy";
+import { heldTool, TOOLS, type Spot } from "./tools";
+
+const MOST = 5;
 
 const schema = z.object({
   headline_i18n: i18nStringOptional,
@@ -28,7 +32,7 @@ const schema = z.object({
   cta_label_i18n: i18nStringOptional,
   cta_href: z.string(),
   /** The tools on the board; empty = the shop's newest. */
-  product_ids: z.array(z.string()).max(5),
+  product_ids: z.array(z.string()).max(MOST),
 });
 export type Props = z.infer<typeof schema>;
 
@@ -40,48 +44,52 @@ const defaultProps: Props = {
   product_ids: [],
 };
 
-/** Where each example tool hangs, in % of the board. Their white grounds melt
- *  into it, so the boxes overlap. */
-const SPOTS = [
-  { left: "33%", top: "-1%", width: "68%", sw: "5deg", wait: "0s" },
-  { left: "-5%", top: "2%", width: "46%", sw: "-9deg", wait: ".12s" },
-  { left: "40%", top: "48%", width: "62%", sw: "-6deg", wait: ".24s" },
-  { left: "-13%", top: "44%", width: "50%", sw: "10deg", wait: ".06s" },
-  { left: "8%", top: "51%", width: "56%", sw: "-8deg", wait: ".18s" },
+/** Any other tools hang side by side and never over one another: one to five
+ *  of them, by how many there are. */
+const SIDE_BY_SIDE: readonly (readonly Spot[])[] = [
+  [[14, 6, 72]],
+  [[50.5, 14, 47], [1.5, 24, 47]],
+  [[41, 3, 56], [2, 6, 35], [2, 53, 35]],
+  [[41, 1.5, 51], [3, 4, 34], [55, 60, 34], [1, 50, 38.5]],
+  [[38, 1, 47], [2, 4, 32], [62, 55, 33], [2, 47, 32], [36, 57, 23]],
 ];
 
-/** The merchant's own photos may have grounds of their own, so they hang
- *  side by side and never over one another. */
-const APART = [
-  { left: "38%", top: "2%", width: "60%", sw: "4deg", wait: "0s" },
-  { left: "2%", top: "5%", width: "33%", sw: "-7deg", wait: ".12s" },
-  { left: "50%", top: "59%", width: "44%", sw: "-5deg", wait: ".24s" },
-  { left: "0%", top: "38%", width: "35%", sw: "8deg", wait: ".06s" },
-  { left: "9%", top: "71%", width: "31%", sw: "-6deg", wait: ".18s" },
-];
+const spotOf = (p: Product): Spot | undefined => heldTool(p.image_url)?.spot;
+/** The drill hangs first, and beside it what shows best at a phone's edge. */
+const SPOTS = Object.values(TOOLS).map((tool) => tool.spot);
+
+/** The merchant's picks, or the shop's newest. A shop that still sells nothing
+ *  but our examples shows the five that were drawn to hang together. */
+function toolsOf(props: Props, ctx: SectionRenderContext): Product[] {
+  const chosen = showable(pickedProducts(props.product_ids, ctx));
+  if (chosen.length > 0) return chosen.slice(0, MOST);
+  const all = showable(ctx.products);
+  const together = all.every((p) => heldTool(p.image_url)) ? all.filter(spotOf).sort((a, b) => SPOTS.indexOf(spotOf(a)) - SPOTS.indexOf(spotOf(b))) : [];
+  return together.length === MOST ? together : all.slice(0, MOST);
+}
+
+/** Where they hang on a computer's wall. */
+function spotsOf(tools: Product[]): readonly Spot[] {
+  const own = new Set(tools.map(spotOf).filter((spot) => spot !== undefined));
+  return own.size === MOST ? [...own] : (SIDE_BY_SIDE[tools.length - 1] ?? []);
+}
 
 function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const { locale } = ctx.runtime;
-  const chosen = showable(pickedProducts(props.product_ids, ctx));
-  const tools = (chosen.length > 0 ? chosen : showable(ctx.products)).slice(0, SPOTS.length);
-  const spots = tools.every((p) => p.id.startsWith(EXAMPLE_PRODUCT_ID_PREFIX)) ? SPOTS : APART;
+  const products = toolsOf(props, ctx);
+  const tools = products.flatMap((p): WallTool[] => (p.image_url ? [{ id: p.id, name: cardName(p), href: productHref(p), src: p.image_url, price: p.price }] : []));
   const headline = resolveI18n(props.headline_i18n, locale).trim();
   if (tools.length === 0 && !headline) return null;
   const sub = resolveI18n(props.sub_i18n, locale).trim();
-  const cta = resolveI18n(props.cta_label_i18n, locale).trim();
+  const cta = { label: resolveI18n(props.cta_label_i18n, locale).trim(), href: props.cta_href || "/products" };
   return (
-    <section className={cn("relative overflow-hidden bg-bk-surface", flow(locale))}>
+    <section className={cn("ws-open relative overflow-x-clip bg-bk-surface", readsRtl(locale) ? "[--way:-1]" : "[--way:1]", sub && "[--more:52px]", flow(locale))}>
       <Paint look="workshop" css={WORKSHOP_PARTS} />
-      <LiftFilter />
-      {/* On a computer the board runs behind the whole opening and clears for the line. */}
-      <span
-        aria-hidden="true"
-        className={cn("ws-board absolute inset-0 hidden lg:block", locale === "en" ? "[mask-image:linear-gradient(to_left,#000_52%,transparent_70%)]" : "[mask-image:linear-gradient(to_right,#000_52%,transparent_70%)]")}
-      />
-      <div className="relative mx-auto max-w-[96rem] lg:flex lg:min-h-[min(860px,calc(100svh_-_100px))] lg:items-center lg:justify-between lg:gap-10 lg:px-10">
-        <div className="px-4 pt-9 lg:w-[40%] lg:shrink-0 lg:px-0 lg:pt-0">
+      <Paint look="workshop-wall" css={TOOL_WALL} />
+      <div className={cn("ws-room", tools.length === 0 && "ws-bare")}>
+        <div className="ws-say">
           {headline && (
-            <h1 data-i18n-field="headline_i18n" className="text-balance font-bk-display text-[clamp(52px,15.8vw,132px)] font-black leading-[1.34] text-bk-ink lg:text-[clamp(72px,7.4vw,124px)]">
+            <h1 data-i18n-field="headline_i18n" className="ws-line text-balance font-bk-display font-black text-bk-ink" style={fillsBox(headline, locale, 1.06, 1.3)}>
               {headline}
             </h1>
           )}
@@ -90,44 +98,8 @@ function PegboardHero({ props, ctx }: { props: Props; ctx: SectionRenderContext 
               {sub}
             </p>
           )}
-          {cta && (
-            <StoreLink
-              href={props.cta_href || "/products"}
-              data-i18n-field="cta_label_i18n"
-              className="mt-5 inline-flex min-h-[60px] items-center gap-6 bg-bk-primary px-7 font-bk-display text-[19px] font-black text-bk-on-primary transition-transform duration-bk-fast active:scale-[0.98] motion-reduce:transition-none"
-            >
-              {cta}
-              <T2Icon name={locale === "en" ? "forward" : "back"} />
-            </StoreLink>
-          )}
         </div>
-        {tools.length > 2 ? (
-          <div className="relative mt-7 aspect-[9/10] [direction:ltr] lg:mt-0 lg:h-[min(860px,calc(100svh_-_100px))] lg:shrink-0">
-            <span aria-hidden="true" className="ws-board absolute inset-0 lg:hidden" />
-            {tools.map((p, i) => {
-              const s = spots[i];
-              return (
-                <StoreLink
-                  key={p.id}
-                  href={productHref(p)}
-                  aria-label={cardName(p)}
-                  className="ws-swing absolute block aspect-square"
-                  style={{ left: s.left, top: s.top, width: s.width, animationDelay: s.wait, ["--sw" as string]: s.sw }}
-                >
-                  <Hung src={p.image_url} priority={i < 2} sizes="(max-width:1024px) 68vw, 38vw" />
-                  <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[3%] -translate-x-1/2" />
-                </StoreLink>
-              );
-            })}
-          </div>
-        ) : (
-          tools[0] && (
-            <StoreLink href={productHref(tools[0])} aria-label={cardName(tools[0])} className="ws-swing relative mx-8 mt-4 block aspect-square lg:mx-0 lg:mt-0 lg:flex-1">
-              <Hung src={tools[0].image_url} priority sizes="(max-width:1024px) 90vw, 55vw" />
-              <span aria-hidden="true" className="ws-hook absolute left-1/2 top-[2%] -translate-x-1/2" />
-            </StoreLink>
-          )
-        )}
+        <ToolWall tools={tools} spots={spotsOf(products)} cta={cta} locale={locale} />
       </div>
     </section>
   );
@@ -138,8 +110,8 @@ const definition: SectionDefinition<Props> = {
   category: "hero",
   name: { en: "Tools on a pegboard", ar: "العدّة معلّقة على اللوح" },
   description: {
-    en: "Five of your products hanging large on a workshop board, with one line and one button.",
-    ar: "خمس منتجات من متجرك معلّقة على لوح الورشة، ويمها جملة وزر.",
+    en: "Five of your products on a steel tool wall. A tap takes one off and shows its name and price, a second tap opens it.",
+    ar: "خمس منتجات من متجرك معلّقة على حايط العدّة. ضغطة تشيل وحدة وتطلع اسمها وسعرها، وضغطة ثانية تفتحها.",
   },
   showsWhen: { en: "Needs a product with a photo, or a headline.", ar: "يحتاج منتج عليه صورة، أو جملة.", at: "products" },
   thumbnail: "/sections/pegboard_hero.svg",

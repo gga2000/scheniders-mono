@@ -239,6 +239,36 @@ describe("one shared variant choice across the PDP", () => {
     expect(useVariantStore.getState().selected[plain.id]).toBe(sized.variants![0].id);
   });
 
+  it("asks for a pick beside each row until there is one", () => {
+    render(page(axes(shirt)));
+    const asked = () => [...document.querySelectorAll("[data-variant-axes] [role=group]")].map((g) => g.querySelector("[data-ask]")?.getAttribute("data-ask") ?? null);
+    expect(asked()).toEqual(["اختار", "اختار"]);
+    fireEvent.click(screen.getByRole("button", { name: "أسود" }));
+    expect(asked()).toEqual([null, "اختار"]);
+    cleanup();
+    // Nothing is left to choose from.
+    render(page(axes({ ...shirt, variants: shirt.variants?.map((v) => ({ ...v, stock_quantity: 0 })) })));
+    expect(asked()).toEqual([null, null]);
+  });
+
+  it("shows the colours' own photos where the shop asks for them, and dots where they have none of their own", () => {
+    const photos = (image: (colour: string) => string | null, props = {}) => {
+      cleanup();
+      const product = { ...shirt, variants: shirt.variants?.map((v) => ({ ...v, image_url: image(v.option_values?.["اللون"] ?? "") })) };
+      render(page(React.createElement(pdp_variants.render, { props: { ...pdp_variants.defaultProps, layout: "axes", ...props }, ctx: ctx(product) })));
+      return [...document.querySelectorAll("[data-axis-photo] img")].map((img) => img.getAttribute("src"));
+    };
+    const own = (colour: string) => `https://cdn.example.com/${colour === "أسود" ? "black" : "white"}.jpg`;
+    const on = { colour_photos: true };
+    expect(photos(own, on)).toEqual([own("أسود"), own("أبيض")]);
+    expect(photos(own)).toEqual([]);
+    expect(photos(() => own("أسود"), on)).toEqual([]);
+    expect(photos(() => null, on)).toEqual([]);
+    // A tile is still named by its colour alone.
+    photos(own, on);
+    expect(screen.getByRole("button", { name: "أبيض" }).textContent).toBe("أبيض");
+  });
+
   it("attributes still render beside a product sold by variant", () => {
     const defs = parseProductAttributeDefs([
       {

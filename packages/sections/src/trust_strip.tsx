@@ -79,12 +79,12 @@ type Props = z.infer<typeof schema>;
 const defaultProps: Props = {
   pills: [
     {
-      label_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام" },
+      label_i18n: { en: "Cash on delivery", ar: "الدفع عند الاستلام", ku: "پارەدان لە کاتی وەرگرتن" },
       icon: "payments",
       bg: "mint",
     },
     {
-      label_i18n: { en: "Delivery across Iraq", ar: "توصيل لكل المحافظات" },
+      label_i18n: { en: "Delivery across Iraq", ar: "توصيل لكل المحافظات", ku: "گەیاندن بۆ هەموو پارێزگاکان" },
       icon: "local_shipping",
       bg: "butter",
     },

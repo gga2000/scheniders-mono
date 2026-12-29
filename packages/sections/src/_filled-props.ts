@@ -53,6 +53,21 @@ export function isLocalizedText(node: SchemaNode | undefined): boolean {
   return Boolean(shape && "ar" in shape && "en" in shape);
 }
 
+/** The same props, each localized text now holding the name of its own field.
+ *  `gap`: the first entry of every list has no words yet, so a section that
+ *  leaves it out must still name the others by their place in the list. */
+export function named(node: SchemaNode | undefined, value: unknown, gap = false, path = "", empty = false): unknown {
+  if (value === undefined || value === null) return value;
+  if (isLocalizedText(node)) return { ar: empty ? "" : `§${path}§` };
+  if (Array.isArray(value)) {
+    return value.map((item, i) => named(childOf(node, i), item, gap, `${path}[${i}]`, empty || (gap && i === 0)));
+  }
+  if (typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, named(childOf(node, key), item, gap, path ? `${path}.${key}` : key, empty)]),
+  );
+}
+
 /** Points at one of the store's own records: a made-up value would empty the section. */
 const REFERENCE = /(_keys?|_slugs?|_value|_ids?)$/;
 

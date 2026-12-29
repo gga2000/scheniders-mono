@@ -11,6 +11,7 @@ import {
     getStoreTemplate,
     storeTemplateSections,
 } from "./index";
+import { LOOK_PLANS } from "../look-shops/plans";
 import { SIGNUP_TEMPLATE_ID, starterTaxonomy } from "../starter-store";
 import { CONTENT_PACKS } from "./content-packs";
 import { ORIGINAL_ID } from "./scheniders-original";
@@ -43,7 +44,8 @@ describe("store templates", () => {
     // the shop is not started with would leave them empty.
     it("every example stands in a category its look starts a shop with", () => {
         for (const tpl of LOOK_TEMPLATES) {
-            const starts = new Set(starterTaxonomy("general", tpl.id).categories.map((c) => c.slug));
+            // Of the trade it is drawn for: a shop of another trade starts with that trade's own.
+            const starts = new Set(starterTaxonomy(LOOK_PLANS[tpl.id].pack, tpl.id).categories.map((c) => c.slug));
             const stray = lookExamplesFor(tpl.id).filter((e) => e.category && !starts.has(e.category));
             expect(stray.map((e) => e.slug), tpl.id).toEqual([]);
         }
@@ -93,6 +95,18 @@ describe("store templates", () => {
             expect(tpl.globals.header.type).toBe("site_header");
             expect(tpl.globals.footer.type).toBe("site_footer");
         }
+    });
+
+    // The line's own first colour is a pastel none of these looks has.
+    it("the tech looks keep the offers line for the merchant to switch on, in a colour of the look", () => {
+        const lines = LOOK_TEMPLATES.filter((tpl) => tpl.id.startsWith("t2_")).map((tpl) => [tpl.id, tpl.globals.promo_bar?.enabled, tpl.globals.promo_bar?.base.bg]);
+        expect(lines).toEqual([
+            ["t2_volt", false, "ink"],
+            ["t2_nightdesk", false, "butter"],
+            ["t2_enamel", false, "butter"],
+            ["t2_livery", false, "ink"],
+            ["t2_workshop", false, "pink"],
+        ]);
     });
 
     it("every brand kit uses legal enum values and hex colours", () => {

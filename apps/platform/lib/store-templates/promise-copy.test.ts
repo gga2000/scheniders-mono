@@ -23,11 +23,12 @@ import {
     type PromiseCopySection,
     type ShippedCopy,
 } from "@scheniders/sections/helpers/promise-copy";
-import { isDoorCheckText, SEEDED_DELIVERY_CARD_HOURS } from "@scheniders/shared/service-promises";
+import { isDeliveryTimeLabel, isDoorCheckText, SEEDED_DELIVERY_CARD_HOURS } from "@scheniders/shared/service-promises";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { PAGE_TEMPLATES } from "@/lib/page-templates";
 import { baseAsShown, getManifestEntry } from "@/lib/sections-manifest";
 import { applyContentPack, CONTENT_PACKS } from "./content-packs";
+import { withShippedLanguages } from "./shipped-languages";
 import { planTemplateUpgrade } from "./upgrade";
 import { STORE_TEMPLATES } from "./index";
 
@@ -306,7 +307,28 @@ describe("what a store seeded today promises", () => {
             check(section.base, false);
         }
     });
+
+    it("the door check and the delivery time only in a field its section reads by the shop's settings", () => {
+        const said = new Set<string>();
+        for (const { section } of SEEDED) {
+            const texts = new Set<string>();
+            textsIn(section.base, "", texts);
+            for (const entry of texts) {
+                const [field = "", , text = ""] = entry.split("|");
+                if (!isDoorCheckText(text) && !isDeliveryTimeLabel(text)) continue;
+                if (!getManifestEntry(section.type)?.promiseFields?.[field]) said.add(`${section.type} ${field}: «${text}»`);
+            }
+        }
+        expect([...said]).toEqual([]);
+    });
 });
+
+/** An old section as the planner reads it beside today's seed: the retired
+ *  words were rewritten in the languages they had, and a language the seed
+ *  has gained since is not the merchant's change (withShippedLanguages). */
+function asTodays(old: SectionInstance, today: SectionInstance): string {
+    return stable(withShippedLanguages(baseAsShown(old.type, old.base), today.base));
+}
 
 describe("stores seeded before the service-promise rewrite", () => {
     it("a store seeded today reads exactly as it was seeded", () => {
@@ -336,7 +358,7 @@ describe("stores seeded before the service-promise rewrite", () => {
             const old = agedSection(section, count);
             if (count.n === 0) continue;
             agedTypes.add(section.type);
-            expect(stable(baseAsShown(old.type, old.base)), `${label} · ${section.type}`).toBe(stable(section.base));
+            expect(asTodays(old, section), `${label} · ${section.type}`).toBe(stable(section.base));
         }
         // Every table is exercised by something a store is seeded with.
         expect([...agedTypes].sort()).toEqual([...TABLES].sort());
@@ -364,7 +386,7 @@ describe("stores seeded before the service-promise rewrite", () => {
                     const aged = agedSection(section, count, TABLES_BEFORE_LATIN_DIGITS);
                     if (count.n === 0) return section;
                     if (/[\u0660-\u0669]/.test(JSON.stringify(aged.base))) withDigits++;
-                    expect(stable(baseAsShown(aged.type, aged.base)), `${label} · ${section.type}`).toBe(stable(section.base));
+                    expect(asTodays(aged, section), `${label} · ${section.type}`).toBe(stable(section.base));
                     return aged;
                 });
             }
