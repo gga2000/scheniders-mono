@@ -8,6 +8,13 @@ export function readsRtl(locale: LocaleCode): boolean {
   return locale !== "en";
 }
 
+/** A title whose words each move on their own is a row of boxes, and a row
+ *  runs one way only. On an English page that is still from the right when the
+ *  title itself is Arabic: a product's name, or words not translated yet. */
+export function wordsRunRtl(title: string, locale: LocaleCode): boolean {
+  return readsRtl(locale) || /^\P{L}*[\u0590-\u08FF]/u.test(title);
+}
+
 /** The reading edge as flex-column alignment classes: right for Arabic and
  *  Kurdish, left for English. Physical sides on purpose — the document is
  *  always LTR, so `start` would be the left edge in every locale. */

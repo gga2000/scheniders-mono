@@ -35,6 +35,9 @@ const hasProductFaq = (s: Record<string, unknown>): boolean =>
 
 const hasText = (v: unknown): boolean => typeof v === "string" && v.trim().length > 0;
 
+/** An opening that shows the template's own scene: on unless turned off, and only while no photo stands there. */
+const hasOwnScene = (s: Record<string, unknown>): boolean => s.show_scene !== false && !hasText(s.image_url);
+
 /** The full-catalogue bar of a product grid: without it, its parts do nothing. */
 const hasCatalogueBar = (s: Record<string, unknown>): boolean => s.catalog_controls === true;
 
@@ -98,10 +101,62 @@ const RULE_SETS: readonly RuleSet[] = [
         },
     },
     {
+        // product_grid's query: only a template that puts products of its own
+        // over the shelf sets it. In any other shop it would change nothing.
+        switchKey: "skip_shown",
+        rules: {
+            skip_shown: (s) => s.skip_shown !== undefined,
+        },
+    },
+    {
         // device_stage: how many devices, when none are picked by hand.
         switchKey: "slide_count",
         rules: {
             slide_count: (s) => !Array.isArray(s.product_ids) || s.product_ids.length === 0,
+        },
+    },
+    {
+        // scene_hero, enamel_hero, car_picker: the template's own scene, and
+        // what only it has. The merchant's own photo takes its place.
+        switchKey: "show_scene",
+        rules: {
+            show_scene: (s) => !hasText(s.image_url),
+            light_strip: hasOwnScene,
+            light_shop: (s) => hasOwnScene(s) && s.light_strip !== false,
+            screen_name: hasOwnScene,
+            desk_parts: hasOwnScene,
+            open_headline_i18n: hasOwnScene,
+        },
+    },
+    {
+        // enamel_hero: the shop's products hang on the door of its own scene.
+        switchKey: "door_photos",
+        rules: {
+            door_photos: hasOwnScene,
+            product_ids: (s) => hasOwnScene(s) && s.door_photos !== false,
+        },
+    },
+    {
+        // pdp_add_to_cart: what the pinned bar shows, while there is one.
+        switchKey: "bar_shows_product",
+        rules: {
+            bar_shows_product: (s) => s.sticky_on_mobile === true,
+        },
+    },
+    {
+        // pdp_variants: only the rows of colours and sizes show the colours'
+        // photos and how many are left.
+        switchKey: "colour_photos",
+        rules: {
+            colour_photos: (s) => s.layout === "axes",
+            low_stock_threshold: (s) => s.layout === "axes",
+        },
+    },
+    {
+        // pdp_gallery: only the oldest look puts the stock on the photo.
+        switchKey: "letter_without_photo",
+        rules: {
+            low_stock_threshold: (s) => s.look === undefined || s.look === null,
         },
     },
     {

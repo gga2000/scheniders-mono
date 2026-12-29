@@ -1,10 +1,10 @@
 // =====================================================================
 // A shop's own photo in the tech looks (looks/t2)
 // =====================================================================
-// Our example photos are cut out, so the looks melt their white ground
-// into the page. A merchant's photo has a ground of its own: blended or
-// shrunk into the same box it turns green, shows the pattern behind it, or
-// floats as a pale square. It has to fill its box in its true colours.
+// Our example photos are cut out, so a product stands on the tile's own
+// ground. A merchant's photo has a ground of its own: blended or shrunk into
+// the same box it turns green, shows the pattern behind it, or floats as a
+// pale square. It has to fill its box in its true colours, and stay in it.
 // =====================================================================
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,6 @@ import type { Product } from "./types";
 const EXAMPLE = "/example-products/looks/t2_volt/phone.webp";
 const OWN = "https://shop.supabase.co/storage/v1/object/public/products/phone.jpg";
 const product = (image_url: string): Product => ({ id: "p1", slug: "p1", name: "موبايل", price: 25000, image_url, stock_quantity: 5 }) as Product;
-const MELTS = /mix-blend-multiply|object-contain|t2-lift\)/;
 
 describe("photos in the tech looks", () => {
   it("knows our cut-out examples from a shop's own photo", () => {
@@ -28,10 +27,14 @@ describe("photos in the tech looks", () => {
   it.each(["t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"])("%s: a shop's own photo fills its card", (id) => {
     const Card = lookGrid(id)!.Card;
     for (const index of [0, 1, 5]) {
-      const photo = (url: string) => renderToStaticMarkup(<Card product={product(url)} locale="ar" index={index} priority={false} />).match(/<img[^>]*>/)?.[0] ?? "";
-      expect(photo(OWN)).toContain("object-cover");
-      expect(photo(OWN)).not.toMatch(MELTS);
-      if (id !== "t2_nightdesk") expect(photo(EXAMPLE)).toMatch(MELTS);
+      const card = (url: string) => renderToStaticMarkup(<Card product={product(url)} locale="ar" index={index} priority={false} />).replace(/<style.*?<\/style>/gs, "");
+      const photo = (url: string) => card(url).match(/<img[^>]*>/)?.[0] ?? "";
+      // Drawn a little larger than whole, and cut by a box of its own: no gap beside it, and nothing over the words.
+      expect(photo(OWN)).toMatch(/scale\(calc\(1\/\(1 - var\(--photo-crop,0\.[12]/);
+      expect(card(OWN)).toMatch(/overflow-hidden"><img/);
+      expect(card(OWN)).not.toContain("mix-blend");
+      expect(photo(EXAMPLE)).toContain(id === "t2_nightdesk" ? "object-cover" : "object-contain");
+      expect(photo(EXAMPLE)).not.toContain("scale(");
     }
   });
 });

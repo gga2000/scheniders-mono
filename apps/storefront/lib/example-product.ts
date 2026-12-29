@@ -8,8 +8,9 @@
 import {
   CAR_FIT_KEY,
   EXAMPLE_PRODUCT_ID_PREFIX,
+  WORKS_ON_KEY,
+  resolveI18n,
   type LookExample,
-  type I18nString,
   type LocaleCode,
 } from "@scheniders/shared";
 import type { Category, Product } from "@/lib/types";
@@ -19,23 +20,26 @@ import type { Product as SectionProduct } from "@scheniders/sections/types";
  *  page picks from them. */
 export type ExampleStoreProduct = Product & Pick<SectionProduct, "variants">;
 
-function pick(s: I18nString, locale: LocaleCode): string {
-  return (locale === "ar" || locale === "ku" ? s.ar : s.en) ?? s.ar ?? s.en ?? "";
-}
+const WORDS = {
+  /** On a live store, so nobody takes an example for a product of the shop. */
+  example: { ar: "{name} · مثال", en: "{name} (example)", ku: "{name} · نموونە" },
+  colour: { ar: "اللون", en: "Colour", ku: "ڕەنگ" },
+  size: { ar: "المقاس", en: "Size", ku: "قەبارە" },
+} satisfies Record<string, Record<LocaleCode, string>>;
 
 function exampleName(e: LookExample, locale: LocaleCode, live: boolean): string {
-  const name = pick(e.name_i18n, locale);
-  if (!live) return name;
-  return locale === "en" ? `${name} (example)` : `${name} · مثال`;
+  const name = resolveI18n(e.name_i18n, locale);
+  return live ? WORDS.example[locale].replace("{name}", () => name) : name;
 }
 
 /** A look's example carries the colours and sizes its cards draw. */
 function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "options" | "variant_summary"> & Pick<SectionProduct, "variants"> {
-  const colours = (e.colours ?? []).map((c) => ({ label: pick(c.label_i18n, locale), hex: c.hex }));
+  const colours = (e.colours ?? []).map((c) => ({ label: resolveI18n(c.label_i18n, locale), hex: c.hex }));
+  const photos = new Map((e.colours ?? []).map((c) => [resolveI18n(c.label_i18n, locale), c.image_url ?? null]));
   const sizes = e.sizes ?? [];
   if (colours.length === 0 && sizes.length === 0) return {};
-  const colourName = locale === "en" ? "Colour" : "اللون";
-  const sizeName = locale === "en" ? "Size" : "المقاس";
+  const colourName = WORDS.colour[locale];
+  const sizeName = WORDS.size[locale];
   const rows = (colours.length ? colours.map((c) => ({ [colourName]: c.label })) : [{}]).flatMap(
     (c): Record<string, string>[] => (sizes.length ? sizes.map((s) => ({ ...c, [sizeName]: s })) : [c]),
   );
@@ -46,7 +50,7 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
         : []),
       ...(sizes.length ? [{ name: sizeName, option_type: "size", values: sizes }] : []),
     ],
-    variant_summary: rows.map((option_values) => ({ option_values, available: 5, image_url: null })),
+    variant_summary: rows.map((option_values) => ({ option_values, available: 5, image_url: photos.get(option_values[colourName]) ?? null })),
     // The product page picks from these; without them it reads as sold out.
     variants: rows.map((option_values, i) => ({
       id: `${EXAMPLE_PRODUCT_ID_PREFIX}${e.slug}-v${i + 1}`,
@@ -57,32 +61,35 @@ function exampleOptions(e: LookExample, locale: LocaleCode): Pick<Product, "opti
       reserved_quantity: 0,
       sku: null,
       option_values,
-      image_url: null,
+      image_url: photos.get(option_values[colourName]) ?? null,
     })),
   };
 }
 
-/** The cars an example fits, as the detail a shop would have filled in. */
-function exampleCars(e: LookExample): Pick<Product, "attributes"> {
-  if (!e.fits_i18n) return {};
+/** The cars an example fits, or the materials it works on, as the detail a shop would have filled in. */
+function exampleAnswer(e: LookExample): Pick<Product, "attributes"> {
+  const [key, name_i18n, value] = e.fits_i18n
+    ? [CAR_FIT_KEY, { ar: "يركب على", en: "Fits", ku: "دەگونجێت لەگەڵ" }, e.fits_i18n]
+    : [WORKS_ON_KEY, { ar: "يشتغل على", en: "Works on", ku: "کار دەکات لەسەر" }, e.works_on_i18n];
+  if (!value) return {};
   const def = {
-    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${CAR_FIT_KEY}`,
-    key: CAR_FIT_KEY,
+    id: `${EXAMPLE_PRODUCT_ID_PREFIX}${key}`,
+    key,
     kind: "text" as const,
-    name_i18n: { ar: "يركب على", en: "Fits" },
+    name_i18n,
     is_filterable: false,
     is_comparable: false,
     display_order: 0,
     category_ids: null,
   };
-  return { attributes: [{ kind: "text", def, value: e.fits_i18n }] };
+  return { attributes: [{ kind: "text", def, value }] };
 }
 
 /** The notes field as the perfume pack gives it to a shop. */
 const NOTE_GROUPS = [
-  { key: "top", label_i18n: { ar: "المقدمة", en: "Top" } },
-  { key: "heart", label_i18n: { ar: "القلب", en: "Heart" } },
-  { key: "base", label_i18n: { ar: "القاعدة", en: "Base" } },
+  { key: "top", label_i18n: { ar: "المقدمة", en: "Top", ku: "سەرەتا" } },
+  { key: "heart", label_i18n: { ar: "القلب", en: "Heart", ku: "ناوەڕاست" } },
+  { key: "base", label_i18n: { ar: "القاعدة", en: "Base", ku: "بنەما" } },
 ];
 
 /** A perfume's example carries its notes the way a shop fills them in. */
@@ -97,14 +104,14 @@ function exampleNotes(e: LookExample, locale: LocaleCode): Pick<Product, "attrib
           id: `${EXAMPLE_PRODUCT_ID_PREFIX}notes`,
           key: "notes",
           kind: "group_list",
-          name_i18n: { ar: "المكوّنات", en: "Notes" },
+          name_i18n: { ar: "المكوّنات", en: "Notes", ku: "پێکهاتەکان" },
           group_keys: NOTE_GROUPS,
           is_filterable: false,
           is_comparable: false,
           display_order: 6,
           category_ids: null,
         },
-        value: Object.fromEntries(NOTE_GROUPS.map((g, i) => [g.key, (notes[i] ?? []).map((n) => pick(n, locale))])),
+        value: Object.fromEntries(NOTE_GROUPS.map((g, i) => [g.key, (notes[i] ?? []).map((n) => resolveI18n(n, locale))])),
       },
     ],
   };
@@ -128,7 +135,7 @@ export function exampleProduct(
     tenant_id: tenantId,
     name: exampleName(e, locale, live),
     slug: e.slug,
-    description: pick(e.description_i18n, locale),
+    description: resolveI18n(e.description_i18n, locale),
     price: e.price,
     // A shopper must never see a sale that is not there.
     compare_at_price: live ? null : (e.compare_at_price ?? null),
@@ -138,10 +145,10 @@ export function exampleProduct(
     ...exampleNotes(e, locale),
     ...(e.ages ? { age_min_years: e.ages[0], age_max_years: e.ages[1] } : {}),
     ...(e.size_cm ? { dimensions: e.size_cm } : {}),
-    ...exampleCars(e),
+    ...exampleAnswer(e),
     feature_cards: e.features.map((f) => ({
-      title: pick(f.title_i18n, locale),
-      body: pick(f.body_i18n, locale),
+      title: resolveI18n(f.title_i18n, locale),
+      body: resolveI18n(f.body_i18n, locale),
       ...(f.image_url ? { image_url: f.image_url } : {}),
     })),
     stock_quantity: 20,

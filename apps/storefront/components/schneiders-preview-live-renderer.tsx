@@ -37,6 +37,7 @@ import {
   RenderSection,
   getSection,
   isAutoSection,
+  pageContexts,
   pageRuntime,
   withDefaultSections,
   withFindingSections,
@@ -136,7 +137,13 @@ export function SchneidersPreviewLiveRenderer({
   const [globals, setGlobals] = useState<GlobalSections | null>(initialGlobals ?? null);
   const [commerce, setCommerce] = useState<StoreConfigV2["commerce"] | null>(null);
   const loaded = useMemo(() => [...loadedCtx.products, ...(loadedCtx.picked_products ?? [])], [loadedCtx]);
-  const newPicks = useEditorPicks({ url: productsUrl, sections: pageConfig.sections, commerce: commerce ?? loadedCtx.tenant.store_config_v2?.commerce, loaded });
+  const newPicks = useEditorPicks({
+    url: productsUrl,
+    sections: pageConfig.sections,
+    commerce: commerce ?? loadedCtx.tenant.store_config_v2?.commerce,
+    shelves: loadedCtx,
+    loaded,
+  });
   const renderCtx = useMemo(() => {
     const v2 = loadedCtx.tenant.store_config_v2;
     return {
@@ -250,12 +257,13 @@ export function SchneidersPreviewLiveRenderer({
     findingSettings(renderCtx.tenant.store_config_v2?.commerce),
   ).sections.filter((s) => s.enabled);
   const sectionRuntime = pageRuntime(runtime, pageSections);
-  const render = (instance: SectionInstance, sectionOf: RuntimeContext, standIn: boolean): React.ReactElement => (
+  const contexts = pageContexts(pageSections, sectionRuntime, renderCtx);
+  const render = (instance: SectionInstance, sectionOf: RuntimeContext, standIn: boolean, ctx = renderCtx): React.ReactElement => (
     <RenderSection
       key={instance.id}
       instance={instance}
       runtime={sectionOf}
-      renderCtx={renderCtx}
+      renderCtx={ctx}
       standIn={standIn}
       whenEmpty={!standIn && NEEDS_FILLING.has(instance.type) ? PreviewUnfilledSection : undefined}
     />
@@ -271,8 +279,8 @@ export function SchneidersPreviewLiveRenderer({
       {[renderCtx.product, ...loaded, ...newPicks].some((p) => p?.clip) && <ClipPlayerLoader />}
       {chrome(TOP_SLOTS).map((instance) => render(instance, sectionRuntime, false))}
       <main id="main" className="contents">
-        {pageSections.map((instance) => (
-          <div key={instance.id}>{render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance))}</div>
+        {pageSections.map((instance, i) => (
+          <div key={instance.id}>{render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance), contexts[i])}</div>
         ))}
       </main>
       {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime, false))}

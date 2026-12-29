@@ -15,7 +15,7 @@
 // shop, never downloads the drawings.
 // =====================================================================
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import type { AnySectionDefinition, ClientSectionContext, SectionDefinition, SectionRenderContext } from "../_types";
 import type { Product } from "../types";
@@ -46,6 +46,11 @@ export interface LookGrid {
   CategoryHead?: ComponentType<{ ctx: SectionRenderContext; count: number }>;
   /** The "see all" link under the cards, drawn whole by these classes. */
   moreClassName?: string;
+  /** That link leaves a shelf that holds the whole shop: it would open the same products again. */
+  moreNeedsMore?: true;
+  /** Lays the drawn cards of a shelf in the grid, where a look gives them another order in the browser.
+   *  Never asked where the shopper sorts and filters (catalog-grid.tsx). */
+  Shelf?: ComponentType<{ products: readonly Product[]; cards: ReactNode[]; className: string }>;
 }
 
 export interface LookHeaderProps {
@@ -76,6 +81,8 @@ export interface LookPack {
   /** Client components, reached through a `.lazy` module. */
   headers?: Record<string, ComponentType<LookHeaderProps>>;
   footers?: Record<string, ComponentType<LookFooterProps>>;
+  /** How many of a shop's categories a look's menu has room for, where that is more than the six of the plain one. */
+  menuCategories?: Record<string, number>;
   /** The looks whose header lies over the opening of the home page, each with
    *  that opening's section type (or types, where more than one part is drawn
    *  to run up behind the bar): the two are one picture, so nothing goes

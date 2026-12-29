@@ -22,15 +22,16 @@ const COPY = {
     whatsapp: "WhatsApp",
     wa_text: "Hello, I saw a store powered by Fermi and I'd like to know more",
   },
-} as const;
-
-/** Kurdish readers get the Arabic copy until it is translated. */
-function copyFor(locale: LocaleCode) {
-  return locale === "en" ? COPY.en : COPY.ar;
-}
+  ku: {
+    label: "بە سیستەمی فێرمی کار دەکات",
+    sub: "فێرمی سیستەمی داواکارییە بۆ فرۆشگا ئۆنلاینەکانی عێراق: هیچ داواکارییەک لەبیر ناکات، هەڵە ناکات، دووبارەی ناکاتەوە. فرۆشگایەکی وەک ئەمەت دەوێت؟ نامەمان بۆ بنێرە.",
+    whatsapp: "واتسئاپ",
+    wa_text: "سڵاو، فرۆشگایەکم بینی بە فێرمی کار دەکات و دەمەوێت زیاتر بزانم",
+  },
+} as const satisfies Record<LocaleCode, Record<"label" | "sub" | "whatsapp" | "wa_text", string>>;
 
 export function PoweredByFermi({ locale, storeSlug }: { locale: LocaleCode; storeSlug?: string }) {
-  const c = copyFor(locale);
+  const c = COPY[locale];
   const rtl = locale !== "en";
   const utm = new URLSearchParams({ utm_source: "store", utm_medium: "powered-by", ...(storeSlug ? { utm_content: storeSlug } : {}) });
   const chip =
@@ -38,7 +39,7 @@ export function PoweredByFermi({ locale, storeSlug }: { locale: LocaleCode; stor
   return (
     <aside
       data-powered-by-fermi
-      lang={locale === "en" ? "en" : "ar"}
+      lang={locale}
       className={`border-t border-[color:var(--bk-divider,rgb(0_0_0/0.1))] bg-[color:var(--bk-surface,transparent)] px-5 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] pt-7 text-center sm:pb-8${rtl ? " [direction:rtl]" : ""}`}
     >
       <div className="mx-auto flex max-w-md flex-col items-center gap-2.5">

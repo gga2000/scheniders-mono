@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { z } from "zod";
 import { withFailureReport } from "@/lib/job-monitor";
-import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/business-types";
+import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/attribute-defs-upsert";
 import { CATEGORIES_UPSERT, SIGNUP_TEMPLATE_ID, starterTaxonomy } from "@/lib/starter-store";
 import { billingLockRefusal } from "@/lib/billing/lock-refusal";
 import { refuseCrossSiteWrite } from "@/lib/auth/own-page-write";

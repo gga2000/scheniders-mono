@@ -1,22 +1,25 @@
 // A product at its real size, `--cm` pixels to the centimetre. Our cut-out
-// photos stand on their own. A shop's photo has a ground of its own: it is
-// mounted whole on an enamel panel exactly as big as the piece.
+// photos stand on their own, and so does a machine that can be cut out of the
+// shop's own photo. Any other photo has a ground of its own: it is mounted on
+// an enamel panel exactly as big as the piece, which fills it.
 
-import { WholePhoto } from "../../../helpers/whole-photo";
 import { cn } from "../../../helpers/utils";
 import { isCutOut, Pic } from "../pic";
-
-/** So many centimetres of the drawing, as a CSS length. */
-export const cm = (n: number) => `calc(var(--cm) * ${n})`;
-
-/** From this height a piece stands on the floor, not on a cupboard. */
-export const TALL_FROM_CM = 60;
+import { PiecePhoto } from "./piece_photo.lazy";
+import { cm } from "./room";
 
 export function Piece({ src, width, height, sizes, className }: { src: string; width: number; height: number; sizes: string; className?: string }) {
   const cut = isCutOut(src);
   return (
     <span className={cn("relative block", !cut && "en-panel", className)} style={{ width: cm(width), height: cm(height) }}>
-      {cut ? <Pic src={src} alt="" sizes={sizes} className="object-bottom" /> : <WholePhoto src={src} alt="" sizes={sizes} />}
+      {cut ? (
+        // The photo keeps room for the piece's own shadow: a twentieth at each side, a twenty-fifth under it.
+        <span className="absolute -inset-x-[5.56%] -bottom-[4.17%] top-0">
+          <Pic src={src} alt="" sizes={sizes} className="object-bottom" />
+        </span>
+      ) : (
+        <PiecePhoto src={src} shape={width / height} high={height} sizes={sizes} />
+      )}
     </span>
   );
 }

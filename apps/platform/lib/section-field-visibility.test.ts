@@ -43,6 +43,77 @@ describe("isFieldRelevant — product FAQ", () => {
     });
 });
 
+describe("isFieldRelevant — a shelf under products of the template's own", () => {
+    const query = ["sort", "limit", "skip_shown"];
+
+    it("offers not to repeat them only where the template asked for it", () => {
+        expect(isFieldRelevant("skip_shown", { sort: "newest" }, query)).toBe(false);
+        expect(isFieldRelevant("skip_shown", { sort: "newest", skip_shown: true }, query)).toBe(true);
+        // Turned off, it can be turned on again.
+        expect(isFieldRelevant("skip_shown", { sort: "newest", skip_shown: false }, query)).toBe(true);
+    });
+});
+
+describe("isFieldRelevant — the product page", () => {
+    it("offers what the bottom bar shows only while there is a bar", () => {
+        const buy = ["sticky_on_mobile", "bar_shows_product"];
+        expect(isFieldRelevant("bar_shows_product", { sticky_on_mobile: true }, buy)).toBe(true);
+        expect(isFieldRelevant("bar_shows_product", { sticky_on_mobile: false, bar_shows_product: true }, buy)).toBe(false);
+        expect(isFieldRelevant("sticky_on_mobile", {}, buy)).toBe(true);
+    });
+
+    it("asks when to warn about the stock only where the photo shows it", () => {
+        const gallery = ["low_stock_threshold", "look", "letter_without_photo"];
+        expect(isFieldRelevant("low_stock_threshold", {}, gallery)).toBe(true);
+        expect(isFieldRelevant("low_stock_threshold", { look: "stage" }, gallery)).toBe(false);
+        expect(isFieldRelevant("low_stock_threshold", { look: "stage" }, ["low_stock_threshold", "layout"])).toBe(true);
+    });
+
+    it("offers the colours' photos and the last pieces only for rows of colours and sizes", () => {
+        const picker = ["layout", "show_oos", "low_stock_threshold", "colour_photos"];
+        const shown = (layout: string) => picker.filter((key) => isFieldRelevant(key, { layout }, picker));
+        expect(shown("axes")).toEqual(picker);
+        expect(shown("buttons")).toEqual(["layout", "show_oos"]);
+    });
+});
+
+describe("isFieldRelevant — an opening with the template's own scene", () => {
+    const opening = ["show_scene", "light_strip", "open_headline_i18n", "image_url"];
+
+    it("offers what only the scene has while the scene shows", () => {
+        expect(isFieldRelevant("light_strip", { image_url: "" }, opening)).toBe(true);
+        expect(isFieldRelevant("open_headline_i18n", { image_url: "", show_scene: true }, opening)).toBe(true);
+        expect(isFieldRelevant("light_strip", { image_url: "", show_scene: false }, opening)).toBe(false);
+    });
+
+    it("leaves the scene's settings out once the merchant's own photo stands there", () => {
+        const own = { image_url: "https://cdn.example/desk.jpg" };
+        for (const key of ["show_scene", "light_strip", "open_headline_i18n"]) expect(isFieldRelevant(key, own, opening)).toBe(false);
+        expect(isFieldRelevant("image_url", own, opening)).toBe(true);
+        expect(isFieldRelevant("show_scene", { image_url: "" }, opening)).toBe(true);
+    });
+
+    it("lets the light colour the whole shop only while there is a strip to pick it on", () => {
+        const desk = [...opening, "light_shop", "screen_name", "desk_parts"];
+        const asked = (settings: Record<string, unknown>) => ["light_shop", "screen_name", "desk_parts"].filter((key) => isFieldRelevant(key, settings, desk));
+        expect(asked({ image_url: "" })).toEqual(["light_shop", "screen_name", "desk_parts"]);
+        expect(asked({ image_url: "", light_strip: false })).toEqual(["screen_name", "desk_parts"]);
+        expect(asked({ image_url: "", show_scene: false })).toEqual([]);
+        expect(asked({ image_url: "https://cdn.example/desk.jpg" })).toEqual([]);
+    });
+
+    it("asks which products hang on the fridge's door only while there is a door for them", () => {
+        const kitchen = [...opening, "door_photos", "product_ids"];
+        const asked = (settings: Record<string, unknown>) => ["door_photos", "product_ids"].filter((key) => isFieldRelevant(key, settings, kitchen));
+        expect(asked({ image_url: "" })).toEqual(["door_photos", "product_ids"]);
+        expect(asked({ image_url: "", door_photos: false })).toEqual(["door_photos"]);
+        expect(asked({ image_url: "", show_scene: false })).toEqual([]);
+        expect(asked({ image_url: "https://cdn.example/kitchen.jpg" })).toEqual([]);
+        // The other looks' product lists have nothing to do with a door.
+        expect(isFieldRelevant("product_ids", { image_url: "https://cdn.example/kitchen.jpg" }, ["product_ids", "image_url"])).toBe(true);
+    });
+});
+
 describe("isFieldRelevant — layout and bar switches", () => {
     it("hides the photo shade when the photo sits beside the words", () => {
         const about = ["layout", "overlay_opacity", "bg_image_url"];

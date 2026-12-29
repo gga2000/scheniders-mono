@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 
 const KEY = "schn-my-car";
 const CHANGED = "schn-my-car";
+const SAID = "schn-my-car-said";
 
 export interface Car {
   name: string;
@@ -14,7 +15,8 @@ export interface Car {
 }
 const NONE: Car = { name: "", year: "" };
 
-function read(): Car {
+/** The car kept on this phone; no name when there is none. */
+export function savedCar(): Car {
   try {
     const raw: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
     if (!raw || typeof raw !== "object") return NONE;
@@ -29,7 +31,7 @@ function read(): Car {
 export function useCar(): [Car, (car: Car) => void] {
   const [car, setCar] = useState<Car>(NONE);
   useEffect(() => {
-    const sync = () => setCar(read());
+    const sync = () => setCar(savedCar());
     sync();
     window.addEventListener(CHANGED, sync);
     return () => window.removeEventListener(CHANGED, sync);
@@ -44,4 +46,16 @@ export function useCar(): [Car, (car: Car) => void] {
     }
   }, []);
   return [car, save];
+}
+
+/** The shopper has said which car it is, whole, or taken it back: not every
+ *  letter on the way there. The car in the opening answers with its lights. */
+export function sayCar(car: Car): void {
+  window.dispatchEvent(new CustomEvent<string>(SAID, { detail: car.name.trim() }));
+}
+
+export function onCarSaid(answer: (name: string) => void): () => void {
+  const heard = (e: Event) => answer(e instanceof CustomEvent ? String(e.detail) : "");
+  window.addEventListener(SAID, heard);
+  return () => window.removeEventListener(SAID, heard);
 }

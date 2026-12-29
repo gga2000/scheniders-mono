@@ -4,7 +4,7 @@
 // count and contact facts, and the full-screen menu's behaviour. The drawing
 // is each look's own.
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n, type LocaleCode } from "@scheniders/shared";
 import type { ClientSectionContext } from "../../_types";
 import type { Props as FooterProps } from "../../site_footer";
@@ -17,7 +17,7 @@ import { LocaleSwitch, readEnabledLocales } from "../../helpers/locale-switch";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
-import { flow } from "./kit";
+import { flow, keepPhrases, t2String, TITLE_BOX, wholeWords } from "./kit";
 
 export interface ShopBar {
   locale: LocaleCode;
@@ -25,10 +25,13 @@ export interface ShopBar {
   name: string;
   logo: string | null;
   links: NavLink[];
+  /** How many things are in the cart, and what its icon is called. */
   count: number;
-  isHome: boolean;
+  cartLabel: string;
   /** The page has moved away from its top. */
   scrolled: boolean;
+  /** It did not move there under a finger: it opened further down, as on the way back. What the bar wears then does not fade in. */
+  jumped: boolean;
   whatsapp: string | null;
   open: boolean;
   toggle: () => void;
@@ -38,23 +41,32 @@ export interface ShopBar {
   toggleRef: RefObject<HTMLButtonElement | null>;
 }
 
+/** A finger or a wheel moves a page by less than this at a time (px). */
+const JUMP = 160;
+
 export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopBar {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [{ scrolled, jumped }, setPlace] = useState({ scrolled: false, jumped: false });
   const close = useCallback(() => setOpen(false), []);
   const sheetId = useId();
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   useMenuSheet({ open, onClose: close, sheetRef, toggleRef });
-  useEffect(() => {
-    const read = () => setScrolled(window.scrollY > 24);
+  useLayoutEffect(() => {
+    let last = -Infinity;
+    const read = () => {
+      const next = { scrolled: window.scrollY > 24, jumped: Math.abs(window.scrollY - last) > JUMP };
+      last = window.scrollY;
+      setPlace((place) => (place.scrolled === next.scrolled ? place : next));
+    };
     read();
     window.addEventListener("scroll", read, { passive: true });
     return () => window.removeEventListener("scroll", read);
   }, []);
   const hydrated = useCartHydrated();
   const count = useCart((s) => s.getItemCount());
+  const inCart = hydrated ? count : 0;
   const wa = resolveTenantWhatsapp(ctx.tenant);
   return {
     locale,
@@ -62,9 +74,10 @@ export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopB
     name: resolveI18n(props.wordmark_i18n, locale).trim() || ctx.tenant.business_name,
     logo: props.logo_image_url || ctx.tenant.branding?.logo_url || null,
     links: props.nav_links.map((l) => ({ href: l.href, label: resolveI18n(l.label_i18n, locale) })),
-    count: hydrated ? count : 0,
-    isHome: ctx.runtime.page_id === "home",
+    count: inCart,
+    cartLabel: `${t2String("cart", locale)}${inCart > 0 ? ` (${inCart})` : ""}`,
     scrolled,
+    jumped,
     whatsapp: wa ? `https://wa.me/${whatsappDigits(wa)}` : null,
     open,
     toggle: () => setOpen((o) => !o),
@@ -93,7 +106,7 @@ export function MenuPanel({ bar, className, children }: { bar: ShopBar; classNam
     >
       {children}
       {bar.locales.length > 1 && (
-        <div className="mx-5 mb-8 mt-2 shrink-0 overflow-hidden rounded-full bg-bk-surface text-bk-ink">
+        <div className="mx-4 mb-8 mt-2 shrink-0 overflow-hidden rounded-bk-pill bg-bk-surface text-bk-ink">
           <LocaleSwitch locales={bar.locales} current={bar.locale} variant="row" />
         </div>
       )}
@@ -143,6 +156,18 @@ export function shopFacts(props: FooterProps, ctx: ClientSectionContext): ShopFa
 }
 
 /** The email line, when the merchant turned it on. */
+/** What the shop says of itself above its buttons, in the size `--line` or less when a phrase of it needs the room. */
+export function FootLine({ line, className }: { line: string; className: string }) {
+  const phrases = keepPhrases(line);
+  return (
+    <div className={cn(TITLE_BOX, className)}>
+      <p data-i18n-field="tagline_i18n" className="text-balance text-[length:var(--line)]" style={wholeWords(phrases, "var(--line)")}>
+        {phrases}
+      </p>
+    </div>
+  );
+}
+
 export function Newsletter({ props, ctx }: { props: FooterProps; ctx: ClientSectionContext }) {
   const n = props.newsletter;
   const locale = ctx.runtime.locale;
@@ -158,11 +183,49 @@ export function Newsletter({ props, ctx }: { props: FooterProps; ctx: ClientSect
   );
 }
 
+/** The footer's lists of links. On a phone three of them stand side by side, so
+ *  the end of a page is shorter than the screen; any other number stands two by
+ *  two. What else the caller has (the shop's address) goes on under them, and
+ *  beside them on a computer. */
+export function FootLinks({
+  facts,
+  className,
+  headingClassName,
+  linkClassName,
+  children,
+}: {
+  facts: ShopFacts;
+  className?: string;
+  headingClassName: string;
+  linkClassName: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 lg:gap-x-6", facts.columns.length === 3 && "max-lg:grid-cols-3", className)}>
+      {facts.columns.map((c) => (
+        <nav key={c.heading} aria-label={c.heading}>
+          <p className={headingClassName}>{c.heading}</p>
+          <ul>
+            {c.links.map((l) => (
+              <li key={l.href}>
+                <StoreLink href={l.href} className={cn("flex min-h-11 items-center font-bk-body text-[14px] leading-[1.4] lg:text-[15px]", linkClassName)}>
+                  {l.label}
+                </StoreLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+      {children}
+    </div>
+  );
+}
+
 /** Address, social accounts and the shop's papers: only what it entered. */
 export function FactLines({ facts, className, linkClassName }: { facts: ShopFacts; className?: string; linkClassName?: string }) {
   if (!facts.address && facts.socials.length === 0 && facts.legal.length === 0) return null;
   return (
-    <div className={className}>
+    <div className={cn("max-lg:col-span-full", className)}>
       {facts.address && <p>{facts.address}</p>}
       {facts.legal.map((l) => (
         <p key={l}>

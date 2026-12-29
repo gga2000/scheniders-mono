@@ -16,3 +16,9 @@ export function titleSize(size: string, column: string, lines = 4): string {
   const sentence = `max(2rem,${column}*${(lines * FILLED).toFixed(1)}/${ems("--len")})`;
   return `max(min(${size},${column}/${ems("--two")}),min(${size}*${KEPT},${column}/${ems("--word")},${sentence}))`;
 }
+
+/** The line height of a title: as close as the look sets its lines, unless the
+ *  shop picked a title face that needs more room between them. */
+export function titleLines(own: number): string {
+  return `max(${own},var(--bk-display-leading,0))`;
+}

@@ -53,6 +53,8 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
     ...runtime,
     page_section_types: [...new Set(sections.map((s) => s.type))],
   }),
+  // What stands above has its own test (sections/_shown-above.test.tsx).
+  pageContexts: <C,>(sections: readonly SectionInstance[], _runtime: RuntimeContext, ctx: C): C[] => sections.map(() => ctx),
   RenderSection: ({
     instance,
     runtime,

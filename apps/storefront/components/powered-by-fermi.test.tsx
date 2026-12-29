@@ -10,10 +10,7 @@ describe("PoweredByFermi", () => {
     expect(html("en")).toContain("order system for online stores in Iraq");
     expect(html("ar")).toContain("يشتغل بنظام فيرمي");
     expect(html("ar")).toContain("ما ينسى طلب، ما يغلط، ما يكرر");
-  });
-
-  it("gives Kurdish readers the Arabic copy", () => {
-    expect(html("ku")).toContain("يشتغل بنظام فيرمي");
+    expect(html("ku")).toContain("بە سیستەمی فێرمی کار دەکات");
   });
 
   it("links to WhatsApp and the site, with the shop as the campaign content", () => {
@@ -30,6 +27,7 @@ describe("PoweredByFermi", () => {
 
   it("reads right to left only for Arabic and Kurdish, and keeps the page's own direction attribute off", () => {
     expect(html("ar")).toContain("[direction:rtl]");
+    expect(html("ku")).toContain("[direction:rtl]");
     expect(html("en")).not.toContain("[direction:rtl]");
     expect(html("ar")).not.toMatch(/<aside[^>]* dir=/);
   });

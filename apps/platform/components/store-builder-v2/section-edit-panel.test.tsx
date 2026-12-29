@@ -207,7 +207,7 @@ describe("SectionEditPanel", () => {
         ]);
     });
 
-    it("clicking an 'Add visibility kind' button opens the wizard", () => {
+    it("clicking an 'Add visibility kind' button opens the wizard", async () => {
         render(
             <SectionEditPanel
                 instance={heroInstance({ visibility: undefined })}
@@ -220,7 +220,7 @@ describe("SectionEditPanel", () => {
         );
         // The reused VariantAddWizard is the same modal used for variant
         // conditions — we just check it's in the DOM (step 2 view).
-        expect(screen.getByTestId("variant-add-wizard")).toBeTruthy();
+        expect(await screen.findByTestId("variant-add-wizard")).toBeTruthy();
     });
 
     it("lists variants when present", () => {
@@ -243,6 +243,31 @@ describe("SectionEditPanel", () => {
         );
         expect(screen.getByTestId("variant-row-v1")).toBeTruthy();
         expect(screen.getByText("Arabic")).toBeTruthy();
+    });
+
+    it("opens a variant in its editor, and closes it again", async () => {
+        render(
+            <SectionEditPanel
+                instance={heroInstance({
+                    variants: [
+                        {
+                            id: "v1",
+                            label: "Arabic",
+                            conditions: [{ kind: "locale", values: ["ar"] }],
+                            override: {},
+                            priority: 1,
+                        },
+                    ],
+                })}
+                onChange={() => {}}
+                onClose={() => {}}
+            />,
+        );
+        fireEvent.click(screen.getByTestId("variant-row-v1-edit"));
+        const label = await screen.findByTestId("variant-editor-label");
+        expect((label as HTMLInputElement).value).toBe("Arabic");
+        fireEvent.click(screen.getByTestId("variant-editor-close"));
+        expect(screen.queryByTestId("variant-editor")).toBeNull();
     });
 });
 
@@ -413,14 +438,15 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
         fireEvent.change(promise, { target: { value: "راح نتواصل وياك اليوم حتى نأكد الطلب." } });
         const next = onChange.mock.calls[0][0] as SectionInstance;
         // The English the store was seeded with promised a call; it saves as
-        // today's words too.
+        // today's words too, and the Kurdish the old seed never had is today's.
         expect(next.base.call_promise_i18n).toEqual({
             ar: "راح نتواصل وياك اليوم حتى نأكد الطلب.",
             en: "We'll contact you on your number to confirm your order and address before it ships.",
+            ku: "پێش ناردنی، لەسەر ژمارەکەت پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوەی داواکاری و ناونیشانەکە.",
         });
         // Every other field saves today's words: no old formal line and no
         // "inspect, then pay" step comes back with the edit.
-        expect(next.base.eyebrow_i18n).toEqual({ ar: "طلبك وصلنا", en: "We have your order" });
+        expect(next.base.eyebrow_i18n).toEqual({ ar: "طلبك وصلنا", en: "We have your order", ku: "داواکارییەکەتمان پێ گەیشت" });
         const saved = JSON.stringify(next.base);
         for (const old of ["تم استلام طلبك", "ماذا يحدث الآن", "افحص طلبك", "تواصل معنا عبر واتساب", "متابعة التسوّق"]) {
             expect(saved).not.toContain(old);
@@ -441,8 +467,13 @@ describe("SectionEditPanel — copy a store was seeded with", () => {
         expect(next.base.call_promise_note_i18n).toEqual({
             ar: "ما تدفع شي هسه.",
             en: "Nothing to pay now. You pay the courier when your order arrives.",
+            ku: "ئێستا هیچ نادەیت، کاتێک داواکارییەکەت گەیشت پارە بە گەیەنەر دەدەیت.",
         });
-        expect(next.base.call_promise_i18n).toEqual({ ar: "راح نتواصل وياك حتى نأكد طلبك", en: "We'll contact you to confirm your order" });
+        expect(next.base.call_promise_i18n).toEqual({
+            ar: "راح نتواصل وياك حتى نأكد طلبك",
+            en: "We'll contact you to confirm your order",
+            ku: "بۆ پشتڕاستکردنەوە پەیوەندیت پێوە دەکەین",
+        });
         expect(next.base.trust_pills).toEqual([]);
         expect(JSON.stringify(next.base)).not.toMatch(/فحص مجاني|Free inspection|طلب آمن|Secure order|موثّق|Verified seller/);
     });

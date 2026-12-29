@@ -85,6 +85,11 @@ export interface SectionRenderContext {
    * the payload of the page that lists them.
    */
   articles?: ArticleSummary[];
+  /**
+   * The products the sections further up the page show, as far as they say so
+   * (`SectionDefinition.shows`). Absent where none does.
+   */
+  shown_above?: ReadonlySet<string>;
   /** What the finding sections show, resolved per visitor by the app:
    *  the products now in the shop's ads, the ones this phone opened lately,
    *  and the answered questions of the product on the page. */
@@ -94,6 +99,9 @@ export interface SectionRenderContext {
     questions?: ProductQuestion[];
   };
 }
+
+/** The shop's categories and the products in each. */
+export type ShopShelves = Pick<SectionRenderContext, "categories" | "category_product_ids">;
 
 /** A question the shop answered and chose to show. */
 export interface ProductQuestion {
@@ -133,6 +141,9 @@ export interface SectionNeeds {
    *  that have what it shows, or by itself at its moment (once the shopper
    *  has opened a product, while an ad runs). */
   waitsFor?: "product" | "moment";
+  /** Placed on a product's page, the section goes by that product: one that
+   *  lacks what it shows is no fault of the shop. */
+  perProduct?: true;
 }
 
 /**
@@ -214,9 +225,16 @@ export interface SectionDefinition<Props> {
    * where the pick is a link), read off the stored props as they are. A route
    * loads part of a big catalogue, so it reads these as well (`pagePicks`)
    * and a pick shows whatever the size of the shop. `commerce` is the shop's
-   * settings, for a pick that lives there (the free gift).
+   * settings, for a pick that lives there (the free gift); `shelves` its
+   * categories and what stands in each, for a section that opens them.
    */
-  picks?: (rawProps: unknown, commerce?: StoreConfigV2["commerce"] | null) => string[];
+  picks?: (rawProps: unknown, commerce?: StoreConfigV2["commerce"] | null, shelves?: ShopShelves) => string[];
+  /**
+   * The products the section shows as the page opens, by id. A list further
+   * down can then leave them out (`shown_above`, product_grid's
+   * `skip_shown`). Asked with the props and the context it renders with.
+   */
+  shows?: (props: Props, ctx: SectionRenderContext) => readonly string[];
   /**
    * The section draws products to scale from their real size: a shop whose
    * look has one is asked for the size on each product (the platform's

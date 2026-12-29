@@ -1289,7 +1289,7 @@ describe("EditorShell", () => {
         expect(added.map((s) => s.type)).toEqual(["order_confirmation"]);
         // A section of its own, with the words the preview showed.
         expect(added[0]?.id).not.toBe("checkout_success-default-order_confirmation");
-        expect(added[0]?.base.heading_i18n).toEqual({ ar: "شكراً على طلبك", en: "Thank you for your order" });
+        expect(added[0]?.base.heading_i18n).toEqual({ ar: "شكراً على طلبك", en: "Thank you for your order", ku: "سوپاس بۆ داواکارییەکەت" });
         thankYou.unmount();
 
         // An empty home page is blank on the store: the card says it is empty.

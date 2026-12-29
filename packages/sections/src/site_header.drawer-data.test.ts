@@ -41,6 +41,14 @@ describe("buildDrawerCategories", () => {
     expect(rows).toHaveLength(DRAWER_CATEGORY_LIMIT);
     expect(rows[0]?.id).toBe("c8");
   });
+
+  it("lists as many as the menu of the shop's look has room for, six by default", () => {
+    const many = Array.from({ length: 9 }, (_, i) => cat(`c${i}`));
+    const ids = Object.fromEntries(many.map((c) => [c.id, ["live"]]));
+    const cover = () => ({ count: 1, image: null });
+    expect([buildDrawerCategories(many, products, ids, 8).length, drawerRows(many, cover, 8).length]).toEqual([8, 8]);
+    expect([buildDrawerCategories(many, products, ids).length, drawerRows(many, cover).length]).toEqual([6, 6]);
+  });
 });
 
 describe("drawerRows", () => {

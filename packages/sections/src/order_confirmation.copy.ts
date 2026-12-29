@@ -40,49 +40,63 @@ type TextField =
 
 /** Today's words, the section's defaults. */
 export const THANK_YOU_COPY = {
-  eyebrow_i18n: { ar: "طلبك وصلنا", en: "We have your order" },
-  heading_i18n: { ar: "شكراً على طلبك", en: "Thank you for your order" },
+  eyebrow_i18n: { ar: "طلبك وصلنا", en: "We have your order", ku: "داواکارییەکەتمان پێ گەیشت" },
+  heading_i18n: { ar: "شكراً على طلبك", en: "Thank you for your order", ku: "سوپاس بۆ داواکارییەکەت" },
   call_promise_i18n: {
     ar: "راح نتواصل وياك على رقمك حتى نأكد الطلب والعنوان قبل ما يطلع.",
     en: "We'll contact you on your number to confirm your order and address before it ships.",
+    ku: "پێش ناردنی، لەسەر ژمارەکەت پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوەی داواکاری و ناونیشانەکە.",
   },
-  copy_label_i18n: { ar: "انسخ", en: "Copy" },
-  copied_label_i18n: { ar: "انتسخ", en: "Copied" },
-  steps_heading_i18n: { ar: "شنو يصير هسه؟", en: "What happens next" },
-  eta_label_i18n: { ar: "وقت التوصيل", en: "Estimated delivery" },
-  whatsapp_label_i18n: { ar: "راسلنا واتساب", en: "Message us on WhatsApp" },
+  copy_label_i18n: { ar: "انسخ", en: "Copy", ku: "کۆپی بکە" },
+  copied_label_i18n: { ar: "انتسخ", en: "Copied", ku: "کۆپی کرا" },
+  steps_heading_i18n: { ar: "شنو يصير هسه؟", en: "What happens next", ku: "ئێستا چی دەبێت؟" },
+  eta_label_i18n: { ar: "وقت التوصيل", en: "Estimated delivery", ku: "کاتی گەیاندن" },
+  whatsapp_label_i18n: { ar: "راسلنا واتساب", en: "Message us on WhatsApp", ku: "لە واتسئاپ نامەمان بۆ بنێرە" },
   whatsapp_message_i18n: {
     ar: "هلا، عندي سؤال عن طلبي رقم {order}",
     en: "Hi! I have a question about my order {order}",
+    ku: "سڵاو، پرسیارێکم هەیە دەربارەی داواکارییەکەم، ژمارە {order}",
   },
-  continue_label_i18n: { ar: "كمّل التسوّق", en: "Continue shopping" },
+  continue_label_i18n: { ar: "كمّل التسوّق", en: "Continue shopping", ku: "بەردەوام بە لە بازاڕکردن" },
   /** The referral share: `{store}`, `{code}`, `{discount}`, `{link}`. */
   referral_share_message_i18n: {
     ar: "اطلب من {store} واستعمل رمزي {code} حتى تاخذ {discount} خصم على أول طلب: {link}",
     en: "Order from {store} with my code {code} for {discount} off your first order: {link}",
+    ku: "لە {store} داوا بکە و کۆدەکەم {code} بەکاربهێنە، لە یەکەم داواکاریت {discount} داشکاندن وەردەگریت: {link}",
   },
 } satisfies Record<TextField, I18nString>;
 
 export const THANK_YOU_STEPS: Step[] = [
   {
-    title_i18n: { ar: "نتواصل وياك حتى نأكد", en: "We contact you to confirm" },
+    title_i18n: {
+      ar: "نتواصل وياك حتى نأكد",
+      en: "We contact you to confirm",
+      ku: "پەیوەندیت پێوە دەکەین بۆ پشتڕاستکردنەوە",
+    },
     body_i18n: {
       ar: "نراجع وياك الطلب والعنوان.",
       en: "We double-check your order and address with you.",
+      ku: "لەگەڵت لە داواکاری و ناونیشانەکە دڵنیا دەبینەوە.",
     },
   },
   {
-    title_i18n: { ar: "نجهّز طلبك", en: "We prepare your order" },
+    title_i18n: { ar: "نجهّز طلبك", en: "We prepare your order", ku: "داواکارییەکەت ئامادە دەکەین" },
     body_i18n: {
       ar: "نغلّف طلبك زين ونسلّمه للمندوب.",
       en: "We pack it with care and hand it to the courier.",
+      ku: "بە باشی دەیپێچینەوە و دەیدەینە گەیەنەر.",
     },
   },
   {
-    title_i18n: { ar: "تستلم وتدفع عند الباب", en: "You receive and pay at the door" },
+    title_i18n: {
+      ar: "تستلم وتدفع عند الباب",
+      en: "You receive and pay at the door",
+      ku: "لەبەر دەرگا وەریدەگریت و پارە دەدەیت",
+    },
     body_i18n: {
       ar: "تدفع نقداً للمندوب، وما تدفع شي قبلها.",
       en: "You pay the courier in cash, nothing upfront.",
+      ku: "بە کاش پارە بە گەیەنەر دەدەیت، و پێش ئەوە هیچ نادەیت.",
     },
   },
 ];

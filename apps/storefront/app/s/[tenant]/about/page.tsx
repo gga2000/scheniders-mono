@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
-import { isBuilderConfig } from "@scheniders/shared";
+import { isBuilderConfig, resolveI18n } from "@scheniders/shared";
 import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { pageNeedsProductAttributes } from "@scheniders/sections";
@@ -26,7 +26,7 @@ export async function generateMetadata({
   const v2 = tenant?.store_config_v2 ?? null;
   const locale = v2?.default_locale ?? "ar";
   // Fallback title: localised page name + the tenant's own name.
-  const pageName = locale === "en" ? "About" : "منو احنا";
+  const pageName = resolveI18n({ ar: "منو احنا", en: "About", ku: "ئێمە کێین" }, locale);
   return builtInPageMetadata({
     tenant,
     tenantParam,

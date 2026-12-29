@@ -60,6 +60,7 @@ const definition: SectionDefinition<Props> = {
     en: "The product's description set large, with its highlight cards, size, specs and page parts. Hidden when the product has none.",
     ar: "وصف المنتج مكتوب بخط كبير ويا مميزاته وقياسه ومواصفاته. إذا المنتج ما بيه وصف، ما يطلع.",
   },
+  showsWhen: { en: "Shows on products that have a description, highlights or details.", ar: "يظهر بالمنتجات اللي عليها وصف أو مميزات أو مواصفات.", at: "products", waitsFor: "product" },
   thumbnail: "/sections/piece_story.svg",
   valid_on: ["product"],
   schema,

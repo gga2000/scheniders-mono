@@ -27,6 +27,7 @@ import type {
   BrandMotion,
   BrandTypography,
 } from "./types/store-config-v2";
+import { titleLeading, titleWide } from "./title-faces";
 import { EMPTY_BRAND_KIT } from "./types/store-config-v2-resolver";
 
 /* ─────────────────────────────────────────────────────────────────── */
@@ -155,6 +156,10 @@ export function brandKitContrast(kit: Pick<BrandKit, "colors"> | undefined): {
   };
 }
 
+/** Nearer than this to its ground (see `colorDistance`), a button filled with the
+ *  main colour is lost on it: black or midnight blue on a black bar. */
+const BUTTON_LOST_BELOW = 0.15;
+
 /** Linear blend of two RGB colours. `t` is the weight of `b` (0..1). */
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   const w = Math.max(0, Math.min(1, t));
@@ -187,16 +192,19 @@ const DISPLAY_TEXT_MIN_CONTRAST = 3;
  * AA. Solving per kit keeps the tint where it already passes and darkens it
  * only as far as each brand needs. Returns 1 when even solid ink cannot reach
  * the target (the kit itself is low-contrast; nothing lighter can do better).
+ *
+ * `mixedOn`: the tint is mixed once, on this ground, and stands on them all.
  */
 function readableInkAlpha(
   ink: Rgb,
   grounds: readonly Rgb[],
   floor: number,
   minContrast: number,
+  mixedOn?: Rgb,
 ): number {
   for (let step = Math.round(floor * 100); step <= 100; step += 1) {
     const alpha = step / 100;
-    if (grounds.every((g) => contrastRatio(mix(g, ink, alpha), g) >= minContrast)) {
+    if (grounds.every((g) => contrastRatio(mix(mixedOn ?? g, ink, alpha), g) >= minContrast)) {
       return alpha;
     }
   }
@@ -216,6 +224,23 @@ function readableHue(hue: Rgb, ink: Rgb, surfaces: readonly Rgb[], minContrast =
     if (grounds.every((g) => contrastRatio(words, g) >= minContrast)) return toHex(words);
   }
   return toHex(ink);
+}
+
+/** How far a photo's words stand from the photo's own end of the scale. */
+const PHOTO_WORDS_MIN_CONTRAST = 12;
+
+/** Nearer than this to its card, an empty field can't be told from it; then it
+ *  is deepened until it stands this far off. */
+const FIELD_LOST_BELOW = 1.08;
+const FIELD_ON_CARD_MIN_CONTRAST = 1.16;
+
+/** `c`, pulled toward `end` just until it is far enough from `other`. */
+function pulled(c: Rgb, end: Rgb, other: Rgb, enough: number): string {
+  for (let step = 0; step < 100; step += 1) {
+    const words = mix(c, end, step / 100);
+    if (contrastRatio(words, other) >= enough) return toHex(words);
+  }
+  return toHex(end);
 }
 
 /** `rgb(r g b / a)` string with `a` clamped to [0, 1]. */
@@ -518,7 +543,7 @@ export const BK_VAR_NAMES = [
   "--bk-paper",
   "--bk-ink-on-paper",
   "--bk-success-mark-on-paper",
-  // Colors — derived (11)
+  // Colors — derived (13)
   "--bk-on-primary",
   "--bk-on-secondary",
   "--bk-on-accent",
@@ -529,22 +554,45 @@ export const BK_VAR_NAMES = [
   "--bk-focus-ring",
   "--bk-ink-soft",
   "--bk-ink-faint",
+  "--bk-ink-soft-solid",
+  "--bk-ink-faint-solid",
   "--bk-divider",
-  // Colors — a brand hue used AS TEXT, only where it reads (6)
+  // Colors — a brand hue used AS TEXT, only where it reads (7)
   "--bk-primary-text",
   "--bk-primary-display",
   "--bk-primary-on-ink",
   "--bk-success-text",
   "--bk-danger-text",
   "--bk-accent-on-ink",
-  // Typography (6)
+  "--bk-secondary-on-ink",
+  // Colors — a button in the main colour where that is nearly its ground's (3)
+  "--bk-button-on-ink",
+  "--bk-words-on-ink-button",
+  "--bk-button-edge",
+  // Colors — one of the kit's colours as words on another (5)
+  "--bk-words-on-secondary",
+  "--bk-words-on-accent",
+  "--bk-secondary-on-primary",
+  "--bk-surface-alt-on-primary",
+  "--bk-primary-on-secondary",
+  // Colors — words over a photo with a dark or a light wall (2)
+  "--bk-light",
+  "--bk-dark",
+  // Colors — the ground of a place to write in, with an edge and without (2)
+  "--bk-field",
+  "--bk-field-bare",
+  // Colors — `light` or `dark`, for what the browser draws itself (1)
+  "--bk-scheme",
+  // Typography (8)
   "--bk-font-display",
   "--bk-font-body",
   "--bk-font-display-ar",
   "--bk-font-body-ar",
+  "--bk-display-leading",
+  "--bk-display-wide",
   "--bk-scale-base",
   "--bk-scale-leading",
-  // Shape (8)
+  // Shape (9)
   "--bk-radius-card",
   "--bk-radius-pill",
   "--bk-radius-input",
@@ -553,6 +601,7 @@ export const BK_VAR_NAMES = [
   "--bk-field-border",
   "--bk-shadow-card",
   "--bk-shadow-button",
+  "--bk-card-drawn",
   // Motion (5)
   "--bk-motion",
   "--bk-duration-fast",
@@ -625,13 +674,21 @@ export function buildBrandKitVars(
   // light primary at about 1.1:1.
   const onColor = (c: Rgb): string =>
     contrastRatio(c, ink) >= contrastRatio(c, surface) ? inkHex : surfaceHex;
-  // Buttons carry small words. Where neither of the two reads on the main
-  // colour (a red shop on a pale blue page), plain white or black does.
-  const onPrimary = [ink, surface].some((c) => contrastRatio(primary, c) >= BRAND_TEXT_MIN_CONTRAST)
-    ? onColor(primary)
-    : contrastRatio(primary, WHITE) >= contrastRatio(primary, BLACK)
-      ? toHex(WHITE)
-      : toHex(BLACK);
+  // Small words on a filled block (a button). Where neither of the two reads
+  // on it (a red shop on a pale blue page), plain white or black does.
+  const wordsOn = (c: Rgb): string =>
+    [ink, surface].some((w) => contrastRatio(c, w) >= BRAND_TEXT_MIN_CONTRAST)
+      ? onColor(c)
+      : contrastRatio(c, WHITE) >= contrastRatio(c, BLACK)
+        ? toHex(WHITE)
+        : toHex(BLACK);
+  const onPrimary = wordsOn(primary);
+  const wordsOnSecondary = wordsOn(secondary);
+  // One of the kit's colours as words on another: kept while it reads there,
+  // else that block's own words. Amber on plum is a fine pair until the
+  // merchant's main colour turns yellow.
+  const hueOn = (words: SafeColor, block: Rgb, sure: string): string =>
+    contrastRatio(words.rgb, block) >= BRAND_TEXT_MIN_CONTRAST ? words.hex : sure;
 
   const [decorA, decorB, decorC] = DECOR_HUE_OFFSETS.map((o) =>
     decorSurface(accent, o),
@@ -661,6 +718,10 @@ export function buildBrandKitVars(
   const textGrounds = [surface, surfaceAltC.rgb];
   const inkSoft = rgba(ink, readableInkAlpha(ink, textGrounds, 0.7, SOFT_INK_MIN_CONTRAST));
   const inkFaint = rgba(ink, readableInkAlpha(ink, textGrounds, 0.38, FAINT_INK_MIN_CONTRAST));
+  // The same two tints without the alpha. Joined Arabic letters overlap, so
+  // see-through words show a darker spot at every joint.
+  const solidInk = (floor: number, minContrast: number): string =>
+    toHex(mix(surface, ink, readableInkAlpha(ink, textGrounds, floor, minContrast, surface)));
   const divider = rgba(ink, 0.1);
   // A brand hue as text: kept while it passes AA on the ground it sits on,
   // else the kit's own readable text colour. A yellow primary makes a fine
@@ -674,11 +735,31 @@ export function buildBrandKitVars(
   const primaryDisplay = readableHue(primary, ink, [surface], DISPLAY_TEXT_MIN_CONTRAST);
   // A hue as words on a bar filled with ink; the page colour reads there
   // whenever ink reads on the page.
-  const onInk = (rgb: Rgb, hex: string) => (contrastRatio(rgb, ink) >= BRAND_TEXT_MIN_CONTRAST ? hex : surfaceHex);
-  const accentOnInk = onInk(accent, accentHex);
+  const onInk = (words: SafeColor) => hueOn(words, ink, surfaceHex);
+  // A button in the main colour is told from its ground by its look alone. In a
+  // shop whose main colour is nearly its ink (black, midnight blue), the one on a
+  // bar filled with ink is the other way round: the page colour, words in ink.
+  // One nearly as light or as dark as the page itself keeps an edge there.
+  const lostOn = (ground: Rgb): boolean => colorDistance(primary, ground) < BUTTON_LOST_BELOW;
+  // Words over a photo. Its wall stays light or dark whatever the kit, so the
+  // words take the lighter or the darker of ink and page colour, pulled to
+  // white or black when neither goes far enough (white ink on a blue page).
+  const [lighter, darker] = contrastRatio(ink, BLACK) >= contrastRatio(surface, BLACK) ? [ink, surface] : [surface, ink];
+
+  // An empty field is nearly white while the shop writes in dark ink and nearly
+  // black while it writes in light ink, so what a shopper types always reads.
+  // With no edge drawn around it, it would vanish on a card as pale as that
+  // (white, in every ready theme): there it takes the page's own colour,
+  // deepened until it can be told from the card.
+  const field = mix(surface, contrastRatio(ink, WHITE) >= contrastRatio(ink, BLACK) ? WHITE : BLACK, 0.82);
+  const fieldBare =
+    contrastRatio(field, surfaceAltC.rgb) >= FIELD_LOST_BELOW
+      ? toHex(field)
+      : pulled(surface, ink, surfaceAltC.rgb, FIELD_ON_CARD_MIN_CONTRAST);
 
   // Typography
-  const latinDisplay = fontStack(kit.typography?.display, "Bricolage Grotesque", "display");
+  const latinDisplayName = kit.typography?.display?.trim() || "Bricolage Grotesque";
+  const latinDisplay = fontStack(latinDisplayName, "Bricolage Grotesque", "display");
   const latinBody = fontStack(kit.typography?.body, "DM Sans", "body");
   // Arabic pairing ([D3]): prepend the Arabic face to the Latin stack so
   // Latin brand names inside Arabic copy still render in the brand face.
@@ -691,7 +772,7 @@ export function buildBrandKitVars(
   // letter in a third font.
   const fontDisplayAr = arDisplayName
     ? `${fontFamilyRef(arDisplayName)}, ${fontStack(
-        kit.typography?.display,
+        latinDisplayName,
         "Bricolage Grotesque",
         "display",
         arBodyName && arBodyName !== arDisplayName ? [arBodyName] : [],
@@ -773,18 +854,36 @@ export function buildBrandKitVars(
     "--bk-focus-ring": focusRing,
     "--bk-ink-soft": inkSoft,
     "--bk-ink-faint": inkFaint,
+    "--bk-ink-soft-solid": solidInk(0.7, SOFT_INK_MIN_CONTRAST),
+    "--bk-ink-faint-solid": solidInk(0.38, FAINT_INK_MIN_CONTRAST),
     "--bk-divider": divider,
     "--bk-primary-text": primaryText,
     "--bk-primary-display": primaryDisplay,
-    "--bk-primary-on-ink": onInk(primary, primaryHex),
+    "--bk-primary-on-ink": onInk(primaryC),
     "--bk-success-text": readableHue(successC.rgb, ink, textGrounds),
     "--bk-danger-text": readableHue(dangerC.rgb, ink, textGrounds),
-    "--bk-accent-on-ink": accentOnInk,
+    "--bk-accent-on-ink": onInk(accentC),
+    "--bk-secondary-on-ink": onInk(secondaryC),
+    "--bk-button-on-ink": lostOn(ink) ? surfaceHex : primaryHex,
+    "--bk-words-on-ink-button": lostOn(ink) ? inkHex : onPrimary,
+    "--bk-button-edge": lostOn(surface) ? solidInk(0.38, FAINT_INK_MIN_CONTRAST) : "transparent",
+    "--bk-words-on-secondary": wordsOnSecondary,
+    "--bk-words-on-accent": wordsOn(accent),
+    "--bk-secondary-on-primary": hueOn(secondaryC, primary, onPrimary),
+    "--bk-surface-alt-on-primary": hueOn(surfaceAltC, primary, onPrimary),
+    "--bk-primary-on-secondary": hueOn(primaryC, secondary, wordsOnSecondary),
+    "--bk-light": pulled(lighter, WHITE, BLACK, PHOTO_WORDS_MIN_CONTRAST),
+    "--bk-dark": pulled(darker, BLACK, WHITE, PHOTO_WORDS_MIN_CONTRAST),
+    "--bk-field": toHex(field),
+    "--bk-field-bare": fieldBare,
+    "--bk-scheme": contrastRatio(surface, WHITE) > contrastRatio(surface, BLACK) ? "dark" : "light",
     // Typography
     "--bk-font-display": fontDisplay,
     "--bk-font-body": fontBody,
     "--bk-font-display-ar": fontDisplayAr,
     "--bk-font-body-ar": fontBodyAr,
+    "--bk-display-leading": String(isArabicScript ? titleLeading(arDisplayName || undefined) : 0),
+    "--bk-display-wide": String(titleWide(isArabicScript ? arDisplayName || "Noto Sans Arabic" : latinDisplayName)),
     "--bk-scale-base": `${scaleBase}rem`,
     "--bk-scale-leading": String(scaleLeading),
     // Shape
@@ -796,6 +895,9 @@ export function buildBrandKitVars(
     "--bk-field-border": fieldBorder,
     "--bk-shadow-card": cardShadow(shadowStyle),
     "--bk-shadow-button": buttonShadow(shadowStyle),
+    // 1 where a card is told from the page by an edge or a shadow. Where it is
+    // 0, a look may lay a form open on the page, with no padding of its own.
+    "--bk-card-drawn": borderPx > 0 || shadowStyle !== "flat" ? "1" : "0",
     // Motion
     "--bk-motion": motionEnabled ? "auto" : "reduce",
     "--bk-duration-fast": `${fast}ms`,

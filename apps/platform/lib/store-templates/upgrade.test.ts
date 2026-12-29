@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyStoreConfigV2 } from "@scheniders/shared";
-import type { PageId, StoreConfigV2, StoreTemplateStamp } from "@scheniders/shared";
+import type { I18nString, PageId, StoreConfigV2, StoreTemplateStamp } from "@scheniders/shared";
 import { buildStarterStoreConfigV2 } from "../starter-store";
 import { applyTemplateUpgrade, hasTemplateUpdate, planTemplateUpgrade, shippedBase, type TemplateUpgradePlan } from "./upgrade";
 import { getStoreTemplate } from "./index";
@@ -65,6 +65,13 @@ function seededBeforeCopyRewrite(cfg: StoreConfigV2): StoreConfigV2 {
         lay(id, "policy_content", SEEDED_POLICY_COPY);
     }
     return old;
+}
+/** A store seeded before the platform's words had Kurdish. */
+function seededBeforeKurdish<T>(value: T): T {
+    if (Array.isArray(value)) return value.map(seededBeforeKurdish) as T;
+    if (typeof value !== "object" || value === null) return value;
+    const kept = Object.entries(value).filter(([key, v]) => !(key === "ku" && typeof v === "string"));
+    return Object.fromEntries(kept.map(([key, v]) => [key, seededBeforeKurdish(v)])) as T;
 }
 /** A signature store seeded at v1, before product_attributes and post_purchase_offer were placed. */
 function v1Signature(): StoreConfigV2 {
@@ -151,6 +158,23 @@ describe("planTemplateUpgrade", () => {
                 { page_id: "policy_returns", type: "policy_content" },
             ]),
         );
+    });
+
+    it("does not list a store seeded before the words had Kurdish as edited, only what the merchant wrote", () => {
+        const fresh = seeded("t2_livery", "سيارات");
+        const old = seededBeforeKurdish(fresh);
+        expect(JSON.stringify(old)).not.toBe(JSON.stringify(fresh));
+        expect(plan(old).customised).toEqual(plan(fresh).customised);
+        expect(plan(old).additions).toEqual([]);
+
+        const list = (cfg: StoreConfigV2) => required(page(cfg, "home").sections.find((s) => s.type === "product_grid"), "home list").base;
+        const heading = required(list(fresh).heading_i18n as I18nString | undefined, "heading");
+        const mine = { page_id: "home", type: "product_grid" };
+        for (const written of [{ ar: "عنواني", en: heading.en }, { ar: heading.ar, en: heading.en, ku: "ناونیشانی من" }]) {
+            const edited = structuredClone(old);
+            list(edited).heading_i18n = written;
+            expect(plan(edited).customised).toContainEqual(mine);
+        }
     });
 
     it("reports sections the merchant added, and never proposes removing them", () => {
@@ -266,6 +290,16 @@ describe("shippedBase (what a section's reset puts back)", () => {
         const added = { id: "added", type: "product_grid", enabled: true, base: { ...required(getManifestEntry("product_grid"), "grid").defaultProps as Record<string, unknown>, look_id: "t2_livery" } };
         page(cfg, "home").sections.unshift(added);
         expect(shippedBase(cfg, own.id)).toEqual(shipped);
+        expect(shippedBase(cfg, "added")).toBeNull();
+    });
+
+    it("finds a section of a store seeded before the words had Kurdish", () => {
+        const fresh = seeded("t2_livery", "سيارات");
+        const cfg = seededBeforeKurdish(fresh);
+        const own = required(page(cfg, "home").sections.find((s) => s.type === "product_grid"), "home list");
+        const added = { ...structuredClone(own), id: "added", base: { ...structuredClone(own.base), look_id: "t2_volt", heading_i18n: { ar: "عنواني" } } };
+        page(cfg, "home").sections.unshift(added);
+        expect(shippedBase(cfg, own.id)).toEqual(required(page(fresh, "home").sections.find((s) => s.type === "product_grid"), "shipped list").base);
         expect(shippedBase(cfg, "added")).toBeNull();
     });
 

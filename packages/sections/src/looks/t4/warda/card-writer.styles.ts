@@ -1,17 +1,19 @@
 import { SATIN } from "./styles";
+import { awayFrom, KNOWS_FROM } from "../shell/away-from";
 import { titleSize } from "../shell/title-size";
 
 export const CARD_WRITER_CSS = `
-.t4cw{background:var(--bk-accent);color:var(--bk-on-accent);padding:3.75rem 0 3.25rem;margin-top:1.5rem;overflow:hidden}
+.t4cw{background:var(--bk-accent);color:var(--bk-words-on-accent);padding:3.75rem 0 3.25rem;margin-top:1.5rem;overflow:hidden}
 .t4cw h2{padding-inline:1.25rem;font-family:var(--bk-font-display);font-weight:700;font-size:${titleSize("clamp(2.9rem,13.5vw,6.5rem)", "89vw")};line-height:1.3;text-align:center;text-wrap:balance}
 .t4cw-days{display:flex;justify-content:safe center;gap:1.4rem;overflow-x:auto;padding-inline:1.25rem;scrollbar-width:none}
 .t4cw-days::-webkit-scrollbar{display:none}
 .t4cw-days button{position:relative;flex:none;min-height:3rem;font-weight:600;font-size:1.0625rem}
 .t4cw-days button::after{content:"";position:absolute;inset-inline:0;bottom:.45rem;height:2px;background:currentColor;transform:scaleX(0);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
 .t4cw-days button[aria-pressed=true]::after{transform:none}
-.t4cw-card{position:relative;display:grid;place-items:center;width:min(calc(100% - 2.5rem),36rem);aspect-ratio:7/5;margin:1.5rem auto 0;padding:1.75rem 1.75rem 1.75rem 3.9rem;background:radial-gradient(120% 120% at 20% 0,color-mix(in srgb,var(--bk-surface-alt) 40%,white),var(--bk-surface-alt));color:var(--bk-primary);rotate:-2deg;box-shadow:0 2.2rem 2.4rem -1.6rem color-mix(in srgb,var(--bk-ink) 70%,transparent),0 .15rem .5rem color-mix(in srgb,var(--bk-ink) 18%,transparent)}
-.t4cw-card::before{content:"";position:absolute;inset:.7rem .7rem .7rem 2.9rem;border:1px solid color-mix(in srgb,var(--bk-primary) 38%,transparent);pointer-events:none}
-.t4cw-ribbon{position:absolute;inset-block:-.35rem;left:.75rem;width:1.5rem;background:${SATIN.replace("linear-gradient(", "linear-gradient(90deg,")};box-shadow:.15rem 0 .4rem -.1rem color-mix(in srgb,var(--bk-ink) 50%,transparent)}
+.t4cw-card{position:relative;display:grid;place-items:center;width:min(calc(100% - 2.5rem),36rem);aspect-ratio:7/5;margin:1.5rem auto 0;padding:1.75rem 1.75rem 1.75rem 3.9rem;background:var(--bk-surface-alt);color:var(--bk-primary-text);rotate:-2deg;box-shadow:0 2.2rem 2.4rem -1.6rem color-mix(in srgb,var(--bk-dark) 70%,transparent),0 .15rem .5rem color-mix(in srgb,var(--bk-dark) 18%,transparent)}
+${KNOWS_FROM}{.t4cw-card{background:radial-gradient(120% 120% at 20% 0,color-mix(in srgb,var(--bk-surface-alt) 40%,${awayFrom("var(--bk-primary-text)")}),var(--bk-surface-alt))}}
+.t4cw-card::before{content:"";position:absolute;inset:.7rem .7rem .7rem 2.9rem;border:1px solid color-mix(in srgb,currentColor 38%,transparent);pointer-events:none}
+.t4cw-ribbon{position:absolute;inset-block:-.35rem;left:.75rem;width:1.5rem;background:${SATIN.replace("linear-gradient(", "linear-gradient(90deg,")};box-shadow:.15rem 0 .4rem -.1rem color-mix(in srgb,var(--bk-dark) 50%,transparent)}
 .t4cw-words{display:grid;width:100%;font-family:var(--bk-font-display);font-weight:600;line-height:1.75;text-align:center;font-size:clamp(1.55rem,7.4vw,2.9rem)}
 .t4cw-card[data-size=m] .t4cw-words{font-size:clamp(1.25rem,5.7vw,2.2rem)}
 .t4cw-card[data-size=s] .t4cw-words{font-size:clamp(1rem,4.3vw,1.7rem)}
@@ -19,7 +21,7 @@ export const CARD_WRITER_CSS = `
 .t4cw-words>span{visibility:hidden;white-space:pre-wrap}
 .t4cw-words textarea{height:100%;resize:none;overflow:hidden;background:none;border:0;outline:0;padding:0;color:inherit;caret-color:currentColor}
 .t4cw-words textarea::placeholder{color:currentColor;opacity:.62}
-.t4cw-card:focus-within::before{border-color:var(--bk-primary);border-width:2px}
+.t4cw-card:focus-within::before{border-color:currentColor;border-width:2px}
 .t4cw-words[data-written]{--m:linear-gradient(90deg,transparent 0 46%,#000 54%) 0 0/220% 100% no-repeat;-webkit-mask:var(--m);mask:var(--m);-webkit-mask-position:100% 0;mask-position:100% 0;animation:t4cw-ink 1.1s cubic-bezier(.4,.1,.4,1)}
 .t4cw:not([class*="rtl"]) .t4cw-words[data-written]{--m:linear-gradient(90deg,#000 0 46%,transparent 54%) 0 0/220% 100% no-repeat;-webkit-mask-position:0 0;mask-position:0 0;animation-name:t4cw-ink-ltr}
 @keyframes t4cw-ink{from{-webkit-mask-position:0 0;mask-position:0 0}}

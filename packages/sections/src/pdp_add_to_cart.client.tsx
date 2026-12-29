@@ -12,8 +12,9 @@
 
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy } from "@scheniders/shared";
+import Image from "next/image";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { resolveI18n, pixelContentsFromItems, resolveTierPrice, qtyLabel, productSoldBy, type LocaleCode } from "@scheniders/shared";
 import { focusVariantPicker, pickerOnPage, stockLeftFor, useSelectedVariant, useVariantStore, variantPickerAnchor } from "./helpers/variant-store";
 import { trackPixel, trackProductView } from "./helpers/pixels";
 import { AddToCartButton } from "./helpers/add-to-cart-button";
@@ -22,17 +23,33 @@ import { ChunkyLink, MaterialIcon, WhatsAppIcon } from "./helpers/primitives";
 import { boxBuilderPath, isBoxProduct } from "./helpers/box";
 import { MAX_LINE_QUANTITY, useCart } from "./helpers/cart-store";
 import { menuString } from "./helpers/menu-strings";
-import { useStoreBase } from "./helpers/store-context";
+import { StoreLink, useStoreBase } from "./helpers/store-context";
 import { VariantSelect } from "./helpers/variant-select";
 import { formatPrice } from "./helpers/format";
+import { isOptimizableImageHost } from "./helpers/image";
+import { nameWidth } from "./helpers/name-width";
 import { whatsappOrderLink, resolveTenantWhatsapp } from "./helpers/whatsapp";
-import { readsRtl } from "./helpers/reading";
+import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { useReserveBottom } from "./helpers/reserve-bottom";
 import { pinsOwnBuyBar } from "./helpers/own-buy-bar";
 import { SCREEN_BAR_LAYER, cn } from "./helpers/utils";
 import { OfferCards } from "./pdp_express/offer-cards.lazy";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_add_to_cart";
+
+/** How long the button says that the product went into the cart. */
+const ADDED_MS = 1800;
+/** Nearly all of the button in view: a share of 1 is never met at half pixels. */
+const WHOLE = 0.97;
+/** The room a header that stays in place takes from the page, as every anchor on it counts it (`scroll-mt-24`). */
+const HEADER_PX = 96;
+
+const WORDS = {
+  sold_out: { ar: "نفد المخزون", en: "Out of stock", ku: "لە کۆگا نەماوە" },
+  quantity: { ar: "الكمية", en: "Qty", ku: "بڕ" },
+  fewer: { ar: "نقّص الكمية", en: "Decrease quantity", ku: "کەمکردنەوەی بڕ" },
+  more: { ar: "زيد الكمية", en: "Increase quantity", ku: "زیادکردنی بڕ" },
+} satisfies Record<string, Record<LocaleCode, string>>;
 
 export function PdpAddToCartRender({
   props,
@@ -55,16 +72,34 @@ export function PdpAddToCartRender({
   const [asked, setAsked] = useState(false);
   const base = useStoreBase();
 
+  // `adds` counts the taps that added something in this visit: the button
+  // says so for a moment, and the way to the cart stays beside it.
+  const [adds, setAdds] = useState(0);
+  const [saysAdded, setSaysAdded] = useState(false);
+  const inCart = useCart((s) => s.items.reduce((sum, i) => (i.product_id === product?.id ? sum + i.quantity : sum), 0));
+  useEffect(() => {
+    if (adds === 0) return;
+    const timer = setTimeout(() => setSaysAdded(false), ADDED_MS);
+    return () => clearTimeout(timer);
+  }, [adds]);
+
   // The pinned bar is the same button as the inline one, so it stays down
-  // while the inline one is on screen and rises once it scrolls away.
+  // while that button is on screen and is up whenever it is not: the options
+  // and the quantity prices above it can fill a phone's first screen.
   const pinned = props.sticky_on_mobile && pinsOwnBuyBar(ctx.runtime);
-  const inlineRef = useRef<HTMLElement>(null);
+  const inlineRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [inlineOnScreen, setInlineOnScreen] = useState(true);
   useEffect(() => {
     const el = inlineRef.current;
     if (!pinned || !el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => setInlineOnScreen(entries.at(-1)?.isIntersecting ?? false));
+    // The bar steps aside once the whole button stands as high as the bar's own: the one goes, the other is behind it.
+    // Any later and the two show together; at the button's first pixel, a short phone had neither within reach.
+    const under = barRef.current ? Number.parseFloat(getComputedStyle(barRef.current).paddingBottom) || 0 : 0;
+    const io = new IntersectionObserver((entries) => setInlineOnScreen((entries.at(-1)?.intersectionRatio ?? 0) >= WHOLE), {
+      threshold: WHOLE,
+      rootMargin: `-${HEADER_PX}px 0px -${under}px 0px`,
+    });
     io.observe(el);
     return () => io.disconnect();
   }, [pinned]);
@@ -86,6 +121,7 @@ export function PdpAddToCartRender({
 
   const primaryLabel = resolveI18n(props.primary_label_i18n, locale);
   const whatsappLabel = resolveI18n(props.whatsapp_label_i18n, locale);
+  const note = resolveI18n(props.note_i18n, locale).trim();
   // Resolve through the canonical store contact (store-wide WhatsApp number,
   // with optional per-section override); whatsappOrderLink returns null for
   // missing/placeholder numbers, so the button only renders when usable.
@@ -164,6 +200,8 @@ export function PdpAddToCartRender({
     }
     setAsked(false);
     addItem(cartLine);
+    setAdds((n) => n + 1);
+    setSaysAdded(true);
     trackPixel(
       "AddToCart",
       pixelContentsFromItems([
@@ -172,8 +210,17 @@ export function PdpAddToCartRender({
     );
   }
 
+  /** The button's face; `words` is what it says while it is ready to add. */
+  const face = (words: ReactNode) => (
+    <>
+      <MaterialIcon name={saysAdded && !oos ? "check" : "shopping_bag"} />
+      {oos ? WORDS.sold_out[locale] : saysAdded ? boutiqueString("added", locale) : words}
+    </>
+  );
+  const cartWords = adds > 0 && inCart > 0 ? boutiqueString("see_cart", locale, { count: inCart }) : null;
+
   const ctaCluster = (
-    <div className="flex flex-col gap-bk-sm">
+    <div data-buy-cluster="" className="flex flex-col gap-bk-sm">
       {/* Its own option list only when the page has no picker: the server
           knows the page's sections, so the list is not drawn first and
           then dropped once the picker loads. */}
@@ -206,9 +253,9 @@ export function PdpAddToCartRender({
         />
       )}
       {props.show_quantity_picker && (
-        <div className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
+        <div data-buy-quantity="" className={cn("flex items-center gap-bk-sm", rtl && "flex-row-reverse")}>
           <span className="bk-caps font-label font-bold text-xs tracking-[0.2em] text-bk-ink-soft">
-            {locale !== "en" ? "الكمية" : "Qty"}
+            {WORDS.quantity[locale]}
           </span>
           <div
             className="flex items-center bg-bk-surface-alt"
@@ -222,7 +269,7 @@ export function PdpAddToCartRender({
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
-              aria-label={locale !== "en" ? "نقّص الكمية" : "Decrease quantity"}
+              aria-label={WORDS.fewer[locale]}
               className="w-10 h-10 flex items-center justify-center"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
@@ -237,7 +284,7 @@ export function PdpAddToCartRender({
             <button
               type="button"
               onClick={() => setQty((q) => q + 1)}
-              aria-label={locale !== "en" ? "زيد الكمية" : "Increase quantity"}
+              aria-label={WORDS.more[locale]}
               className="w-10 h-10 flex items-center justify-center"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
@@ -246,20 +293,28 @@ export function PdpAddToCartRender({
           </div>
         </div>
       )}
-      <AddToCartButton
-        bg="pink"
-        size="lg"
-        fullWidth
-        onAdd={handleAdd}
-        disabled={oos}
-      >
-        <MaterialIcon name="shopping_bag" />
-        {oos
-          ? locale !== "en"
-            ? "نفد المخزون"
-            : "Out of stock"
-          : primaryLabel}
-      </AddToCartButton>
+      <div ref={inlineRef} data-buy-button="">
+        <AddToCartButton bg="pink" size="lg" fullWidth onAdd={handleAdd} disabled={oos}>
+          {face(primaryLabel)}
+        </AddToCartButton>
+      </div>
+      <span role="status" className="sr-only">
+        {saysAdded && boutiqueString("added", locale)}
+      </span>
+      {cartWords && (
+        <StoreLink
+          href="/cart"
+          className="inline-flex min-h-11 items-center self-center px-3 font-bk-body text-base font-bold text-bk-ink underline underline-offset-4 [unicode-bidi:plaintext]"
+        >
+          {cartWords}
+        </StoreLink>
+      )}
+      {note && (
+        <p data-buy-note="" data-i18n-field="note_i18n" className={cn("flex items-center gap-1.5 font-bk-body text-[15px] leading-snug text-bk-ink", readingRowClass(locale), readingTextClass(locale))}>
+          <MaterialIcon name="check" className="shrink-0 !text-xl text-bk-primary-text" />
+          {note}
+        </p>
+      )}
       {whatsappButton}
     </div>
   );
@@ -268,13 +323,14 @@ export function PdpAddToCartRender({
     <>
       {/* One column with the photo and the title above it on a wide screen,
           not a button the width of the page. */}
-      <section ref={inlineRef} className="px-4 py-4">
+      <section className="px-4 py-4">
         <div className="mx-auto max-w-xl">{ctaCluster}</div>
       </section>
       {pinned && (
         <div
           ref={barRef}
           data-bottom-bar=""
+          data-buy-bar=""
           aria-hidden={inlineOnScreen || undefined}
           inert={inlineOnScreen || undefined}
           className={cn(
@@ -288,35 +344,102 @@ export function PdpAddToCartRender({
               "var(--bk-border-thickness, 3px) solid var(--bk-ink, #1a1a1a)",
           }}
         >
-          {/* Full-width on mobile; a centered, contained CTA on desktop so the
-              add-to-cart stays reachable on long product pages without a giant
-              full-bleed slab. */}
-          <div className="mx-auto sm:max-w-md">
-            <AddToCartButton
-              bg="pink"
-              size="md"
-              fullWidth
-              onAdd={handleAdd}
-              disabled={oos}
+          {props.bar_shows_product ? (
+            <BarWithProduct
+              photo={cartLine.image_url}
+              name={chosenVariant?.name ?? product.name ?? ""}
+              price={formatPrice(unitPrice * qty, locale)}
+              cartWords={cartWords}
+              locale={locale}
             >
-              <MaterialIcon name="shopping_bag" />
-              {oos ? (
-                locale !== "en" ? (
-                  "نفد المخزون"
-                ) : (
-                  "Out of stock"
-                )
-              ) : (
-                // One line in its own reading direction: loose in the button, the
-                // price came before the words in Arabic.
-                <span className="[unicode-bidi:plaintext]">
-                  {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
-                </span>
-              )}
-            </AddToCartButton>
-          </div>
+              <AddToCartButton bg="pink" size="md" fullWidth onAdd={handleAdd} disabled={oos}>
+                {face(primaryLabel)}
+              </AddToCartButton>
+            </BarWithProduct>
+          ) : (
+            // Full-width on mobile; a centered, contained CTA on desktop so the
+            // add-to-cart stays reachable on long product pages without a giant
+            // full-bleed slab.
+            <div className="mx-auto sm:max-w-md">
+              <AddToCartButton bg="pink" size="md" fullWidth onAdd={handleAdd} disabled={oos}>
+                {face(
+                  // One line in its own reading direction: loose in the button, the
+                  // price came before the words in Arabic.
+                  <span className="[unicode-bidi:plaintext]">
+                    {primaryLabel} — <bdi>{formatPrice(unitPrice * qty, locale)}</bdi>
+                  </span>,
+                )}
+              </AddToCartButton>
+            </div>
+          )}
         </div>
       )}
     </>
+  );
+}
+
+/** The pinned bar that shows what it sells: the photo, the price and the name (once some are in the cart, the way there)
+ *  on the reader's side, the button on the other. */
+function BarWithProduct({
+  photo,
+  name,
+  price,
+  cartWords,
+  locale,
+  children,
+}: {
+  photo: string | null;
+  name: string;
+  price: string;
+  cartWords: string | null;
+  locale: LocaleCode;
+  children: ReactNode;
+}) {
+  const what = cn("flex min-w-0 flex-1 items-center gap-bk-sm", readingRowClass(locale));
+  const inside = (
+    <>
+      {photo && (
+        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-bk-input bg-bk-surface max-[339px]:hidden">
+          <Image src={photo} alt="" fill sizes="48px" unoptimized={!isOptimizableImageHost(photo)} className="object-cover" />
+        </span>
+      )}
+      <span className={cn("min-w-0 flex-1 [container-type:inline-size]", readingTextClass(locale))}>
+        {/* As large as its room beside the button: the digits of the heaviest title faces are the widest. */}
+        <bdi
+          style={{ "--ems": nameWidth(price) } as CSSProperties}
+          className="block whitespace-nowrap font-bk-display text-[length:min(18px,calc(100cqi/(var(--ems)*var(--bk-display-wide,1.15)*1.1)))] font-black leading-snug text-bk-ink"
+        >
+          {price}
+        </bdi>
+        <span
+          className={cn(
+            "block truncate font-bk-body text-xs [unicode-bidi:plaintext]",
+            cartWords ? "font-bold text-bk-ink underline underline-offset-2" : "text-bk-ink-soft",
+          )}
+        >
+          {cartWords ?? name}
+        </span>
+      </span>
+    </>
+  );
+  return (
+    <div data-bar-product="" className={cn("mx-auto flex max-w-6xl items-center gap-bk-sm", readingRowClass(locale))}>
+      {cartWords ? (
+        <StoreLink href="/cart" className={what}>
+          {inside}
+        </StoreLink>
+      ) : (
+        <div className={what}>{inside}</div>
+      )}
+      <div
+        className={cn(
+          "w-44 shrink-0 [&_button]:px-3 max-[389px]:w-36 max-[389px]:[&_button]:px-2 sm:w-72",
+          // «بخە ناو سەبەتە» and the bag together are wider than the button of a small phone.
+          locale === "ku" && "max-[389px]:[&_.material-symbols-outlined]:hidden",
+        )}
+      >
+        {children}
+      </div>
+    </div>
   );
 }

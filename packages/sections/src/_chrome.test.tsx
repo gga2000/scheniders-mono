@@ -176,26 +176,17 @@ describe("site_footer phone (P2-19)", () => {
       runtime: { ...runtime, locale: "ku" },
     });
     expect(ku).toContain("پارەدان لە کاتی وەرگرتن");
-    // No Kurdish entry for the rights line → Arabic, never English.
-    expect(ku).toContain("صُنع بحب في العراق");
+    expect(ku).toContain("بە خۆشەویستییەوە لە عێراق دروستکراوە");
     expect(ku).not.toContain("Made with love");
   });
 });
 
-describe("chromeString fallback chain (P3-6)", () => {
-  it("ku → ku when present, → ar when missing, never en", () => {
-    expect(chromeString("close", "ku")).toBe("داخستن");
-    expect(chromeString("home", "ku")).toBe("سەرەکی");
-    expect(chromeString("made_in_iraq", "ku")).toBe("صُنع بحب في العراق 🇮🇶");
-    expect(chromeString("company_legal_name_label", "ku")).toBe(
-      "الاسم القانوني للشركة:",
-    );
-  });
-
-  it("ar and en resolve directly", () => {
+describe("chromeString (P3-6)", () => {
+  it("says every label in the visitor's own language", () => {
     expect(chromeString("cart", "ar")).toBe("سلة التسوّق");
     expect(chromeString("cart", "en")).toBe("Cart");
-    expect(chromeString("see_all", "en")).toBe("See all");
+    expect(chromeString("cart", "ku")).toBe("سەبەتە");
+    expect(chromeString("company_legal_name_label", "ku")).toBe("ناوی یاسایی کۆمپانیا:");
   });
 });
 

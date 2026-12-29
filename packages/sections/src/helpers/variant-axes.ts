@@ -40,6 +40,10 @@ interface Row {
   image: string | null;
 }
 
+/** How wide a colour's photo stands on its tile in the picker. Whoever asks for
+ *  the photo in this size gets the very file the tile has loaded. */
+export const COLOUR_TILE_SIZES = "72px";
+
 const COLOUR_NAME = /لون|colou?r|ڕەنگ|رەنگ/i;
 const SIZE_NAME = /مقاس|قياس|قیاس|size|قەبارە/i;
 

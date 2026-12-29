@@ -24,7 +24,7 @@ import type { Props } from "./sticky_cta_bar";
 /** Today's words, the section's default: the one name for going on to the
  *  checkout, the words the bar's half-filled state says. */
 export const STICKY_BAR_COPY = {
-  primary_label_i18n: { ar: STICKY_STRINGS.continueOrder.ar, en: STICKY_STRINGS.continueOrder.en },
+  primary_label_i18n: STICKY_STRINGS.continueOrder,
 } satisfies Record<"primary_label_i18n", I18nString>;
 
 /** The copy every store was seeded with until this rewrite, exactly as

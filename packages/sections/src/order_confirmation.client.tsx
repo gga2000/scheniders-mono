@@ -263,11 +263,11 @@ function OrderNumber({
 
 /** The receipt's own words for the lines between the items and the total. */
 const RECEIPT_STRINGS = {
-  delivery: { ar: "التوصيل", en: "Delivery" },
-  free: { ar: "مجاني", en: "Free" },
-  discount: { ar: "الخصم", en: "Discount" },
+  delivery: { ar: "التوصيل", en: "Delivery", ku: "گەیاندن" },
+  free: { ar: "مجاني", en: "Free", ku: "بەخۆڕایی" },
+  discount: { ar: "الخصم", en: "Discount", ku: "داشکاندن" },
   credit: { ar: "رصيدك من المتجر", en: "Your credit", ku: "باڵانسەکەت" },
-  added: { ar: "جديد", en: "New" },
+  added: { ar: "جديد", en: "New", ku: "نوێ" },
 } satisfies Record<string, I18nString>;
 
 /** What sits between the items and the total, from the order as saved: the

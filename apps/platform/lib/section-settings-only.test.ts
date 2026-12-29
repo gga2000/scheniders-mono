@@ -41,12 +41,38 @@ describe("section-settings-only loader", () => {
             const before = source.split("\n");
             const after = sectionSettingsOnly(source).split("\n");
             expect(after.length, file).toBe(before.length);
-            const rewritten = after.filter((line, i) => !before[i].endsWith(line));
-            expect(rewritten, file).toEqual([expect.stringMatching(/^ {2}render: /)]);
+            // The drawing in every section, and in some of them which products it picks or shows.
+            const rewritten = after.filter((line, i) => !before[i].endsWith(line)).map((line) => /^ {2}(\w+): \(\) => \{ throw /.exec(line)?.[1] ?? line);
+            expect(rewritten.filter((part) => part !== "shows" && part !== "picks"), file).toEqual(["render"]);
             // What reaches React or draws a look would come back to the store editor's download.
             const imported = [...after.join("\n").matchAll(/^import (?!type )[\s\S]*? from "([^"]+)";/gm)].map((m) => m[1]);
             expect(imported.filter((path) => /^(react|next)\b|\.(lazy|client)$|\/looks$/.test(path)), file).toEqual([]);
         }
+    });
+
+    // Which products a section picks or shows is worked out by the store, from word lists
+    // and shop facts the merchant app has no use for.
+    it("takes out what a section picks and shows, on as many lines as before", () => {
+        const source = [
+            'import { registerSection } from "./_registry";',
+            'import { shopKinds } from "./kinds";',
+            'import { picksFrom } from "./picked-products";',
+            "const defaultProps = { picks: [] };",
+            "const definition = {",
+            '  type: "row",',
+            "  defaultProps,",
+            '  picks: picksFrom("product_ids"),',
+            "  shows: (props, ctx) => {",
+            "    return shopKinds(ctx);",
+            "  },",
+            "  render: Row,",
+            "};",
+            "registerSection(definition);",
+        ];
+        const kept = sectionSettingsOnly(source.join("\n")).split("\n");
+        expect(kept).toHaveLength(source.length);
+        expect(kept.join("\n")).not.toMatch(/shopKinds|picksFrom|\bRow\b/);
+        expect(kept.slice(3, 7)).toEqual(source.slice(3, 7));
     });
 
     it("never takes out a name the settings still use", () => {
@@ -63,11 +89,11 @@ describe("section-settings-only loader", () => {
         expect(sectionSettingsOnly(source)).toBe(source);
     });
 
-    // The drawing is missing in the browser, so nothing here may ask for it.
-    it("finds no merchant app code that draws a section", () => {
+    // What the loader takes out is missing in the browser, so nothing here may ask for it.
+    it("finds no merchant app code that draws a section or asks which products it shows", () => {
         const drawing = ["app", "components", "hooks", "lib"]
             .flatMap((dir) => read(`apps/platform/${dir}`))
-            .filter(({ source }) => /\bRender(Section|Page)\b[^;]*from "@scheniders\/sections"/.test(source));
+            .filter(({ source }) => /\b(Render(Section|Page)|pagePicks|pageContexts)\b[^;]*from "@scheniders\/sections"/.test(source));
         expect(drawing.map(({ file }) => file)).toEqual([]);
     });
 });
