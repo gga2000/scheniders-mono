@@ -83,8 +83,8 @@ const OPENING = `
 .t1r-rod>i{display:none}
 .t1r-line{inset-inline-end:50%}
 .t1r-buy{flex:none;padding:0 1rem 1rem}
-.t1r-who{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:3.75rem}
-.t1r-name{margin-block:-.5rem;border-block:.5rem solid transparent;font-size:1.5rem}
+.t1r-who{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:4rem;padding-bottom:.25rem}
+.t1r-name{margin-block:-.5rem;border-block:.5rem solid transparent;font-size:1.5rem;line-height:1.2}
 .t1r-name[data-long]{font-size:1.125rem}
 .t1r-price{font-size:1.5rem}
 }
