@@ -11,3 +11,9 @@ export const isCutOut = (src: string | null | undefined): boolean => CUT_OUT.tes
 const WIDE = /\/t1_(?:boxes\/p[1-4]|track\/p[136])\.webp$/;
 
 export const isWideCutOut = (src: string | null | undefined): boolean => WIDE.test(src ?? "");
+
+/** Our own photos of a jewel being worn stand before a wall in Lapis's own
+ *  blue, so there the photo has no edge: it goes on as the page. */
+const LAPIS_WALL = /\/looks\/t1_lapis\/(?:w\d+|campaign)\.webp$/;
+
+export const isOnLapisWall = (src: string | null | undefined): boolean => LAPIS_WALL.test(src ?? "");

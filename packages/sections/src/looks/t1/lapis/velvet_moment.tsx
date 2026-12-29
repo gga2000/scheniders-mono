@@ -2,12 +2,11 @@
 // Section — velvet_moment (the Lapis departments)
 // =====================================================================
 // A photo of someone wearing the shop's pieces, and beside it a question and
-// the departments that answer it, in large words. Once the merchant says
-// where the person stands in the photo, a computer sets the words on the
-// other side of it; without that, and on a phone, they stand on the wall next
-// to the photo and the photo melts into it, so they read over any picture. A
-// department shows only while it has something in it. No photo: the words
-// stand alone.
+// the departments that answer it, in large words. A shop's photo keeps its
+// edge and the words stand beside it, so they read next to any picture. Our
+// own photo has a wall in the look's blue: there the photo goes on as the
+// page, and a computer sets the words on its free side. A department shows
+// only while it has something in it. No photo: the words stand alone.
 // =====================================================================
 
 import Image from "next/image";
@@ -22,6 +21,7 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { buildDrawerCategories } from "../../../site_header.drawer-data";
+import { isOnLapisWall } from "../cutout";
 import { LapisStyle } from "./skin";
 import { GoldTitle } from "./title";
 
@@ -60,6 +60,7 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   return (
     <section
       data-velvet-moment={departments.length}
+      data-melts={isOnLapisWall(image) || undefined}
       data-side={beside ? (Number(props.focus_x) < 50 ? "right" : "left") : undefined}
       aria-label={title || undefined}
       className={cn("t1l-moment font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}

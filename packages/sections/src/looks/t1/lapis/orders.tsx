@@ -6,7 +6,7 @@
 
 import { BAND, ORDERS_CSS, UPRIGHT } from "../orders.css";
 import { LapisStyle } from "./skin";
-import { cloth, CUT_OUT, GOLD, SHADE, swept, velvet, WALL, WELL } from "./velvet";
+import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, velvet, WALL, WELL } from "./velvet";
 
 const ROOT = "[data-store-root]";
 const CUT = `img${CUT_OUT}`;
@@ -47,7 +47,8 @@ const LOCKET = (rim: string, step: string) =>
 
 /** `--pill` is the gold button's height, `--foot` the room under it. */
 const BASE = `
-${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);--paper:color-mix(in srgb,var(--bk-surface) 4%,#fff);--print:color-mix(in srgb,var(--bk-surface) 38%,#000);--hole:color-mix(in srgb,var(--bk-surface) 76%,#000);--now:color-mix(in srgb,var(--bk-surface) 72%,var(--print))}
+${LIT}
+${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);--paper:color-mix(in srgb,var(--bk-surface) 4%,#fff);--print:var(--lit-print,color-mix(in srgb,var(--bk-surface) 38%,#000));--hole:color-mix(in srgb,var(--bk-surface) 76%,#000);--now:color-mix(in srgb,var(--bk-surface) 72%,var(--print))}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:var(--bk-radius-input);--line:1.22;--rib:.5rem;--deep:.4375rem;--pill:3.25rem;--foot:calc(.5rem + env(safe-area-inset-bottom,0px))}
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
 ${ROOT} [data-dressed]:lang(en){--line:1}

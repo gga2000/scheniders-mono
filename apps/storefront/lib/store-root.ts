@@ -11,20 +11,25 @@ export interface StoreRootProps {
   "data-store-root": "";
   "data-bk-motion": "auto" | "reduce";
   "data-bk-expressive": "true" | "false";
+  "data-bk-scheme": string | undefined;
   style: CSSProperties;
 }
 
 export function storeRootProps(kit: BrandKit, locale: LocaleCode): StoreRootProps {
+  const vars: CSSProperties & { "--bk-scheme"?: string } = buildBrandKitVars(kit, { locale });
   return {
     "data-store-root": "",
     "data-bk-motion": kit.motion?.enabled === false ? "reduce" : "auto",
     // Calm kits (no rotation) drop the Candy uppercase treatment: see
     // `.bk-caps` in globals.css.
     "data-bk-expressive": kit.shape?.rotation_intensity === "none" ? "false" : "true",
+    // `light` or `dark`: a look whose material needs softer shadows on a light
+    // ground reads it here.
+    "data-bk-scheme": vars["--bk-scheme"],
     style: {
       // Locale-aware: Arabic/Kurdish visitors get the kit's Arabic font
       // pairing as the MAIN font vars ([D3]).
-      ...buildBrandKitVars(kit, { locale }),
+      ...vars,
       // Cascade the brand-kit body font to ALL inherited text in the
       // tenant subtree (not only primitives that read the var explicitly),
       // so plain prose/labels render in DM Sans / the tenant body face

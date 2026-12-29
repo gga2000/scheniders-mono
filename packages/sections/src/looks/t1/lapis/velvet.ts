@@ -5,13 +5,22 @@
 
 const LIGHT = "/looks/t1";
 
+/** Light cloth in the same sun has shallow folds and soft shadows. In a shop
+ *  with a light ground this lays a veil of it over the folds, and names the
+ *  shadow and the ink that go with it. Its plates are dark with light letters,
+ *  so what is cut into them has its shadow above. */
+export const LIT =
+  "[data-store-root][data-bk-scheme=light]{--veil:color-mix(in srgb,var(--bk-surface) 72%,transparent);--lit-shade:color-mix(in srgb,var(--bk-ink) 46%,var(--bk-surface));--lit-print:var(--bk-ink);--lit-cut:0 -1px 0 color-mix(in srgb,var(--bk-primary) 66%,#000)}";
+
+const VEIL = "linear-gradient(var(--veil,transparent) 0 0)";
+
 /** Velvet in folds, in the colour `ground`. */
 export const velvet = (file: "m" | "d", ground = "var(--bk-surface)") =>
-  `background:url(${LIGHT}/velvet-light-${file}.webp) 50%/cover,url(${LIGHT}/velvet-shade-${file}.webp) 50%/cover,${ground};background-blend-mode:color-dodge,multiply`;
+  `background:${VEIL},url(${LIGHT}/velvet-light-${file}.webp) 50%/cover,url(${LIGHT}/velvet-shade-${file}.webp) 50%/cover,${ground};background-blend-mode:normal,color-dodge,multiply`;
 
 /** Velvet that lies flat at the top and falls into folds towards its end. */
 export const drape = (file: "m" | "d", flat: string, ground = "var(--bk-surface)") =>
-  `background:linear-gradient(${ground} ${flat},transparent),url(${LIGHT}/velvet-light-${file}.webp) 50% 100%/cover,url(${LIGHT}/velvet-shade-${file}.webp) 50% 100%/cover,${ground};background-blend-mode:normal,color-dodge,multiply`;
+  `background:linear-gradient(${ground} ${flat},transparent),${VEIL},url(${LIGHT}/velvet-light-${file}.webp) 50% 100%/cover,url(${LIGHT}/velvet-shade-${file}.webp) 50% 100%/cover,${ground};background-blend-mode:normal,normal,color-dodge,multiply`;
 
 /** Each file's width for one of its height. */
 const SHAPE = { m: 760 / 1351, d: 1600 / 898 };
@@ -20,11 +29,11 @@ const SHAPE = { m: 760 / 1351, d: 1600 / 898 };
  *  on; and flat at its very start too, under a header with a ground of its own. */
 export const cloth = (file: "m" | "d", high: string, { ground = "var(--bk-surface)", start = "0px" } = {}) => {
   const place = `50% 0/max(100vw,calc(${high}*${SHAPE[file].toFixed(4)})) auto no-repeat`;
-  return `background:linear-gradient(${ground},transparent ${start},transparent calc(${high}*.62),${ground} ${high}),url(${LIGHT}/velvet-light-${file}.webp) ${place},url(${LIGHT}/velvet-shade-${file}.webp) ${place},${ground};background-blend-mode:normal,color-dodge,multiply`;
+  return `background:linear-gradient(${ground},transparent ${start},transparent calc(${high}*.62),${ground} ${high}),${VEIL},url(${LIGHT}/velvet-light-${file}.webp) ${place},url(${LIGHT}/velvet-shade-${file}.webp) ${place},${ground};background-blend-mode:normal,normal,color-dodge,multiply`;
 };
 
 /** The shadow's own colour: the ground's, much deeper. */
-export const SHADE = `--shade:color-mix(in srgb,var(--bk-surface) 24%,#000)`;
+export const SHADE = `--shade:var(--lit-shade,color-mix(in srgb,var(--bk-surface) 24%,#000))`;
 
 const shade = (alpha: number) => `color-mix(in srgb,var(--shade) ${alpha}%,transparent)`;
 
@@ -48,3 +57,5 @@ export const CUT_OUT = ':is([src*="t1_lapis%2Fp"],[src*="t1_lapis/p"])';
 
 /** Polished gold (the shop's main colour) in light from the upper left. */
 export const GOLD = `linear-gradient(135deg,color-mix(in srgb,var(--bk-primary) 45%,#fff),var(--bk-primary) 32%,color-mix(in srgb,var(--bk-primary) 58%,#2a1600) 72%,var(--bk-primary))`;
+/** The same on a plate as small as a word, which stays light enough to read. */
+export const PLATE = `linear-gradient(135deg,color-mix(in srgb,var(--bk-primary) 48%,#fff),var(--bk-primary) 42%,color-mix(in srgb,var(--bk-primary) 84%,#2a1600) 80%,var(--bk-primary))`;

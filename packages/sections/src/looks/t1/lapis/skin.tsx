@@ -16,7 +16,7 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { catalogCss } from "../catalog.css";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { cloth, CUT_OUT, drape, GOLD, SHADE, sunk, swept, velvet, WALL, WELL } from "./velvet";
+import { cloth, CUT_OUT, drape, GOLD, LIT, PLATE, SHADE, sunk, swept, velvet, WALL, WELL } from "./velvet";
 
 const ROOT = "[data-store-root]";
 
@@ -34,7 +34,7 @@ const TITLE = `
 `;
 
 /** A name cut into the gold. */
-const ENGRAVED = "color:color-mix(in srgb,var(--bk-primary) 34%,#1c0f00);font-weight:900;text-shadow:0 1px 0 color-mix(in srgb,var(--bk-primary) 40%,#fff)";
+const ENGRAVED = "color:color-mix(in srgb,var(--bk-on-primary) 92%,var(--bk-primary));font-weight:900;text-shadow:var(--lit-cut,0 1px 0 color-mix(in srgb,var(--bk-primary) 60%,#fff))";
 
 /** A piece as it lies: straight on the ground, in a round gold locket, or as
  *  an engraved gold plate. */
@@ -137,7 +137,7 @@ a.t1l-piece:hover .t1l-lies{transform:translate(-1%,-2.5%) scale(1.03)}
  *  everything of the mirror is a share of it: the disc turns around (.5, .4338)
  *  of it with a radius of .4281, and the whole thing is 1.285 high. */
 const MIRROR = `
-.t1l-mirror{--W:min(clamp(56vw,(100svh - 17.5rem) / 1.285,86vw),36rem);--dx:calc(var(--W) * .075);--dy:calc(var(--W) * .085);position:relative;isolation:isolate;overflow:clip;display:grid;grid-template:repeat(4,auto)/minmax(0,1fr);justify-items:center;padding:.75rem 1rem 1rem;background:radial-gradient(90% 70% at 12% 0,color-mix(in srgb,#fff 17%,transparent),transparent),linear-gradient(140deg,transparent 45%,color-mix(in srgb,var(--shade) 34%,transparent)),var(--bk-surface-alt);color:var(--bk-ink)}
+.t1l-mirror{--W:min(clamp(56vw,(100svh - 18.25rem) / 1.285,86vw),36rem);--dx:calc(var(--W) * .075);--dy:calc(var(--W) * .085);position:relative;isolation:isolate;overflow:clip;display:grid;grid-template:repeat(4,auto)/minmax(0,1fr);justify-items:center;padding:1.5rem 1rem 1rem;background:radial-gradient(90% 70% at 12% 0,color-mix(in srgb,#fff 17%,transparent),transparent),linear-gradient(140deg,transparent 45%,color-mix(in srgb,var(--shade) 34%,transparent)),var(--bk-surface-alt);color:var(--bk-ink)}
 .t1l-counter{position:absolute;grid-area:3/1/5/2;inset:calc(var(--W) * -.25) -1rem -1rem;z-index:-1;${velvet("m")}}
 .t1l-counter::before{content:"";position:absolute;inset:auto 0 100%;height:1.25rem;background:linear-gradient(to top,color-mix(in srgb,var(--shade) 40%,transparent),transparent)}
 .t1l-mirror-title{--fit-max:3.75rem;grid-row:1;width:100%;text-align:center}
@@ -195,8 +195,12 @@ const MIRROR = `
 }
 `;
 
-/** The photo of someone wearing the pieces, and the departments in words. The
- *  photo's wall is the page's own, so where the two meet it melts. */
+/** Where a photo of ours meets a page as dark as its own wall, the edge melts. */
+const DARK = "[data-store-root]:not([data-bk-scheme=light])";
+const MELTS = `${DARK} [data-melts].t1l-moment`;
+const melt = (mask: string) => `-webkit-mask-image:${mask};mask-image:${mask}`;
+
+/** The photo of someone wearing the pieces, and the departments in words. */
 const MOMENT = `
 .t1l-moment{position:relative;isolation:isolate;overflow:clip;background:var(--bk-surface-alt);color:var(--bk-ink)}
 .t1l-moment-words{padding:2rem 1rem .5rem}
@@ -205,8 +209,9 @@ const MOMENT = `
 .t1l-moment ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem;margin-top:.5rem}
 .t1l-moment li a{display:flex;align-items:center;min-height:3rem;font-size:1.625rem;font-weight:800;line-height:1.35;transition:color .2s,transform .35s cubic-bezier(.3,1.4,.5,1)}
 .t1l-moment li a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
-.t1l-moment-photo{position:relative;aspect-ratio:1/1.08;-webkit-mask-image:linear-gradient(transparent,#000 8%);mask-image:linear-gradient(transparent,#000 8%)}
+.t1l-moment-photo{position:relative;aspect-ratio:1/1.08}
 .t1l-moment-photo img{object-fit:cover;object-position:var(--focus,50%) 0}
+${MELTS} .t1l-moment-photo{${melt("linear-gradient(transparent,#000 8%)")}}
 @media (min-width:1024px){
 .t1l-moment{--H:clamp(30rem,min(100svh - 4.5rem,56vw),90rem);display:grid;align-items:center}
 .t1l-moment-words{padding:3rem 3vw}
@@ -216,14 +221,15 @@ const MOMENT = `
 .t1l-moment-body{font-size:clamp(1.0625rem,1.3vw,1.75rem)}
 .t1l-moment ul{display:block;margin-top:calc(var(--H) * .025)}
 .t1l-moment li a{width:fit-content;min-height:0;font-size:min(3.3vw,calc(var(--H) * .072));line-height:1.42}
-.t1l-moment:has(>.t1l-moment-photo){height:var(--H)}
-.t1l-moment:not([data-side]):has(>.t1l-moment-photo){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
-.t1l-moment-photo{height:100%;aspect-ratio:auto;-webkit-mask-image:linear-gradient(to left,transparent,#000 22%);mask-image:linear-gradient(to left,transparent,#000 22%)}
-[class*=ltr].t1l-moment .t1l-moment-photo{-webkit-mask-image:linear-gradient(to right,transparent,#000 22%);mask-image:linear-gradient(to right,transparent,#000 22%)}
-.t1l-moment[data-side] .t1l-moment-photo{position:absolute;inset:0;z-index:-1;-webkit-mask-image:none;mask-image:none}
-.t1l-moment[data-side] .t1l-moment-words{width:44vw}
-.t1l-moment[data-side=right] .t1l-moment-words{margin:0 0 0 auto}
-.t1l-moment[data-side=left] .t1l-moment-words{margin:0 auto 0 0}
+.t1l-moment:has(>.t1l-moment-photo){height:var(--H);grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.t1l-moment-photo{height:100%;aspect-ratio:auto}
+${MELTS} .t1l-moment-photo{${melt("linear-gradient(to left,transparent,#000 22%)")}}
+${MELTS}[class*=ltr] .t1l-moment-photo{${melt("linear-gradient(to right,transparent,#000 22%)")}}
+${MELTS}[data-side]:has(>.t1l-moment-photo){grid-template-columns:minmax(0,1fr)}
+${MELTS}[data-side]:nth-child(n) .t1l-moment-photo{position:absolute;inset:0;z-index:-1;${melt("none")}}
+${MELTS}[data-side] .t1l-moment-words{width:44vw}
+${MELTS}[data-side=right] .t1l-moment-words{margin:0 0 0 auto}
+${MELTS}[data-side=left] .t1l-moment-words{margin:0 auto 0 0}
 }
 @media (hover:hover){
 .t1l-moment li a:hover{color:var(--bk-primary-display,var(--bk-primary));transform:translate(-1%,-6%)}
@@ -285,7 +291,8 @@ ${NEAR_WELLS}
 .t1l-well-photo[data-cut]>.t1l-well-piece img{object-fit:contain}
 .t1l-well-photo>.t1l-plate{inset:7% 0 0;width:min(78cqw,80cqh);height:min(78cqw,80cqh);margin:auto}
 .t1l-well-worn{display:none}
-.t1l-well-worn img{object-position:50% 22%;-webkit-mask-image:linear-gradient(to top,transparent,#000 14%);mask-image:linear-gradient(to top,transparent,#000 14%)}
+.t1l-well-worn img{object-position:50% 22%}
+${DARK} [data-cut]>.t1l-well-worn img{${melt("linear-gradient(to top,transparent,#000 14%)")}}
 [data-out] .t1l-well-piece{opacity:.42}
 .t1l-well-words{position:relative;flex:none;display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;gap:0 .5rem;padding:.625rem .75rem .625rem 1rem}
 [class*=rtl]>.t1l-well .t1l-well-words{padding:.625rem 1rem .625rem .75rem}
@@ -401,7 +408,7 @@ ${P} .t1s-price{color:var(--bk-primary-display,var(--bk-primary));font-weight:70
 ${P} .t1s-price s{color:var(--bk-ink)}
 ${P} :is(.t1s-saved,.t1s-left){color:var(--bk-danger);font-weight:700}
 .t1s-made{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .875rem;font-size:1rem;font-weight:500;line-height:1.6}
-[data-detail=karat]{padding:.0625rem .625rem;border-radius:.1875rem;background:${GOLD};color:color-mix(in srgb,var(--bk-primary) 30%,#1c0f00);font-weight:800;text-shadow:0 1px 0 color-mix(in srgb,var(--bk-primary) 30%,#fff);box-shadow:${swept(".0625rem", 3, 56)}}
+[data-detail=karat]{padding:.0625rem .625rem;border-radius:.1875rem;background:${PLATE};${ENGRAVED};font-weight:800;box-shadow:${swept(".0625rem", 3, 56)}}
 ${P} .t1-opt{box-shadow:${sunk(".1875rem")};transition:background-color .15s,color .15s,box-shadow .15s}
 ${P} .t1-opt[aria-pressed=true]{background:${GOLD};box-shadow:${swept(".0625rem", 4, 56)}}
 ${P} .t1-opt:disabled{box-shadow:none;background:none;color:color-mix(in srgb,var(--bk-ink) 72%,var(--bk-surface))}
@@ -527,14 +534,14 @@ ${ROOMS} .t1-menu-photo{height:min(40svh,24rem)}
 
 /** The shared sections in the look's clothes. */
 const SHARED = `
-${ROOT} [data-section-type=announcement_bar]>div{border:0!important;background:var(--bk-secondary)!important;color:var(--bk-ink)!important}
+${ROOT} [data-section-type=announcement_bar]>div{border:0!important;background:var(--bk-secondary)!important;color:var(--bk-words-on-secondary,var(--bk-on-secondary))!important}
 ${ROOT} [data-section-type=announcement_bar] .font-label{font-family:var(--bk-font-body);font-size:.8125rem;font-weight:500;letter-spacing:0;text-transform:none}
 ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee{display:flex;justify-content:center;animation:none}
 ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span>span:last-child>[aria-hidden]{display:none}
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, TITLE, LYING, TRAY, MIRROR, CASE, MOMENT, STAGE);
+const PIECES_CSS = sheet(LIT, FIT_CSS, PROMO_CSS, TITLE, LYING, TRAY, MIRROR, CASE, MOMENT, STAGE);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function LapisStyle() {
