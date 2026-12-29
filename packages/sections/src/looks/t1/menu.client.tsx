@@ -60,10 +60,12 @@ interface LookMenuProps {
   locale: LocaleCode;
   locales: readonly LocaleCode[];
   whatsapp?: string | null;
+  /** The shop speaks to women. */
+  her?: boolean;
 }
 
 /** Drawn inside the header while it is open. */
-export function LookMenu({ id, onClose, sheetRef, departments, links, locale, locales, whatsapp }: LookMenuProps) {
+export function LookMenu({ id, onClose, sheetRef, departments, links, locale, locales, whatsapp, her }: LookMenuProps) {
   // The promo bar over the header scrolls away, so where the header ends on
   // the screen is only known when the menu opens. The page is locked from then.
   useLayoutEffect(() => {
@@ -117,7 +119,7 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
             {whatsapp && (
               <a href={`https://wa.me/${whatsappDigits(whatsapp)}`} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="size-6" shadow={false} />
-                {kitWord("message_us", locale)}
+                {kitWord("message_us", locale, undefined, her)}
               </a>
             )}
             {others.length > 0 && (

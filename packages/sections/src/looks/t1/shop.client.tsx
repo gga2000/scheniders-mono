@@ -31,6 +31,8 @@ import { kitWord } from "./words";
 interface Dress {
   /** The look's stylesheets, its own pieces and the shop around them. */
   Style: ComponentType;
+  /** The shop speaks to women. */
+  her?: boolean;
 }
 
 /** The shop's name in the bar: a long one stands in two lines. */
@@ -43,7 +45,7 @@ const reach = (line: string): number => line.length + (line.match(/[A-Z]/g)?.len
  *  between two icons. */
 const SHORT: Record<LocaleCode, string> = { ar: "عربي", en: "EN", ku: "کوردی" };
 
-export function ShopHeader({ props, ctx, categories, Style }: LookHeaderProps & Dress) {
+export function ShopHeader({ props, ctx, categories, Style, her }: LookHeaderProps & Dress) {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -147,6 +149,7 @@ export function ShopHeader({ props, ctx, categories, Style }: LookHeaderProps & 
           locale={locale}
           locales={locales}
           whatsapp={resolveTenantWhatsapp(ctx.tenant)}
+          her={her}
         />
       )}
     </header>
@@ -161,7 +164,7 @@ function endLines(name: string): string[] {
   return Math.min(...long) < Math.max(...long) * 0.45 ? [name.trim()] : lines;
 }
 
-export function ShopFooter({ props, ctx, Style }: LookFooterProps & Dress) {
+export function ShopFooter({ props, ctx, Style, her }: LookFooterProps & Dress) {
   const locale = ctx.runtime.locale;
   const name = resolveI18n(props.wordmark_i18n, locale) || ctx.tenant.business_name;
   const lines = endLines(name);
@@ -193,11 +196,11 @@ export function ShopFooter({ props, ctx, Style }: LookFooterProps & Dress) {
             {whatsapp && (
               <a href={`https://wa.me/${whatsappDigits(whatsapp)}`} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="size-6" shadow={false} />
-                {kitWord("message_us", locale)}
+                {kitWord("message_us", locale, undefined, her)}
               </a>
             )}
             {phone && (
-              <a href={`tel:+${whatsappDigits(phone)}`} aria-label={kitWord("call", locale)}>
+              <a href={`tel:+${whatsappDigits(phone)}`} aria-label={kitWord("call", locale, undefined, her)}>
                 <MaterialIcon name="call" className="text-2xl" />
                 <bdi dir="ltr" className="tabular-nums">
                   {formatIraqiPhoneDisplay(phone)}

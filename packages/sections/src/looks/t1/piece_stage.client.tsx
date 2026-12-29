@@ -310,9 +310,9 @@ const CLEAR_OF = "[data-outfit-builder],[data-section-type=site_footer]";
 const settled = (product: Product): Choice =>
   Object.fromEntries(optionRows(product, {}).flatMap((r) => (r.values.length === 1 && r.values[0].available ? [[r.name, r.values[0].label]] : [])));
 
-function AskSheet({ piece, made, locale, onClose }: { piece: Piece; made: Choice; locale: LocaleCode; onClose: () => void }) {
+function AskSheet({ piece, made, locale, her, onClose }: { piece: Piece; made: Choice; locale: LocaleCode; her?: boolean; onClose: () => void }) {
   const picks = usePicks([piece], [made]);
-  return <PickSheet piece={piece} picks={picks} locale={locale} onClose={onClose} />;
+  return <PickSheet piece={piece} picks={picks} locale={locale} her={her} onClose={onClose} />;
 }
 
 export function StagePanel({
@@ -328,6 +328,7 @@ export function StagePanel({
   wears,
   whatsapp,
   pinned,
+  her,
   locale,
 }: {
   product: Product;
@@ -349,6 +350,8 @@ export function StagePanel({
   whatsapp: string;
   /** False where the page has an order bar of its own. */
   pinned: boolean;
+  /** The shop speaks to women. */
+  her?: boolean;
   locale: LocaleCode;
 }) {
   const [start] = useState(() => settled(product));
@@ -410,7 +413,7 @@ export function StagePanel({
 
   const was = product.compare_at_price ?? 0;
   const saved = formatSavings(was, unitPrice, locale);
-  const label = soldOut ? kitWord("sold_out", locale) : needsVariant && missing ? kitWord("pick", locale, { option: missing }) : addLabel;
+  const label = soldOut ? kitWord("sold_out", locale) : needsVariant && missing ? kitWord("pick", locale, { option: missing }, her) : addLabel;
   const order = whatsappOrderLink(whatsapp, { name: product.name, price: formatPrice(unitPrice, locale), variant: bought.variant?.name, url }, locale);
 
   return (
@@ -430,7 +433,7 @@ export function StagePanel({
                   <s>
                     <bdi>{formatPriceParts(was, locale).amount}</bdi>
                   </s>
-                  <span className="t1s-saved">{kitWord("save", locale, { amount: saved })}</span>
+                  <span className="t1s-saved">{kitWord("save", locale, { amount: saved }, her)}</span>
                 </>
               )}
             </p>
@@ -552,7 +555,7 @@ export function StagePanel({
                 <MaterialIcon name="check" className="text-[28px]" />
                 {kitWord("added", locale)}
               </span>
-              <span>{kitWord("to_cart", locale)}</span>
+              <span>{kitWord("to_cart", locale, undefined, her)}</span>
             </StoreLink>
           ) : (
             <button ref={go} type="button" {...earlyTap} disabled={soldOut} onClick={press} className="t1-go">
@@ -563,7 +566,7 @@ export function StagePanel({
             </button>
           )}
           {order && (
-            <a href={order} target="_blank" rel="noopener noreferrer" aria-label={kitWord("whatsapp", locale)} className="t1s-wa">
+            <a href={order} target="_blank" rel="noopener noreferrer" aria-label={kitWord("whatsapp", locale, undefined, her)} className="t1s-wa">
               <WhatsAppIcon shadow={false} className="h-7 w-7" />
             </a>
           )}
@@ -574,6 +577,7 @@ export function StagePanel({
           piece={piece}
           made={Object.fromEntries(Object.entries(picks).flatMap(([k, v]) => (v ? [[k, v]] : [])))}
           locale={locale}
+          her={her}
           onClose={() => {
             setAsking(false);
             go.current?.focus();

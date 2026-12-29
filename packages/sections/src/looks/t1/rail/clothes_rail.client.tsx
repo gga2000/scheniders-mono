@@ -1,135 +1,143 @@
 "use client";
 
-// The moving half of `clothes_rail`: which piece faces the shopper. On a
-// phone the scroll position does the turning in CSS and this only notices
-// the piece in the middle, so it can settle on its hanger; on a computer
-// the pointer, the focus or the arrows choose it.
-
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useRef, useState, type CSSProperties } from "react";
+import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "../../../helpers/primitives";
+import { readsRtl } from "../../../helpers/reading";
+import { StoreLink } from "../../../helpers/store-context";
+import { useEarlyTap } from "../../../helpers/use-early-tap";
 import { cn } from "../../../helpers/utils";
+import { isCutOut } from "../cutout";
+import { Money, PickSheet, usePicks } from "../pick.client";
+import type { Piece } from "../piece";
+import { kitWord } from "../words";
+import { Hung } from "./hung";
+import { around, hangers, loops, spotOf } from "./spots";
+import { RailTitle } from "./title";
+import { useRail } from "./use-rail";
 
-export interface RailItem {
-  id: string;
-  node: ReactNode;
+/** The piece in front and the ones waiting beside it are sharp; the rest are
+ *  seen edge on and in the shade, so a smaller file will do. */
+const SHARP = { cut: "(min-width:1024px) 31vw, 100vw", print: "(min-width:1024px) 25vw, 64vw" };
+const PLAIN = { cut: "(min-width:1024px) 24vw, 45vw", print: "(min-width:1024px) 16vw, 45vw" };
+
+/** Letters of a name that stands in two lines at full size. */
+const LONG_NAME = 28;
+
+/** A hanger as the page arrives, before its code has: for both layouts, and
+ *  in either reading direction. */
+function standing(o: number, side: 1 | -1): CSSProperties {
+  const phone = spotOf(o, false);
+  const wide = spotOf(o, true);
+  return {
+    "--x": side * phone.x,
+    "--x-wide": side * wide.x,
+    "--turn": `${side * phone.turn}deg`,
+    "--dark": phone.dark,
+    zIndex: phone.layer,
+  } as CSSProperties;
 }
 
-interface Props {
-  items: RailItem[];
-  /** The piece that faces the shopper first. */
-  start: number;
-  rtl: boolean;
-  /** Hangers without a garment, before and after the pieces. */
-  before: ReactNode;
-  after: ReactNode;
-  headline: ReactNode;
-  labels: { prev: string; next: string };
+interface HangerProps {
+  piece: Piece;
+  /** Where it hangs when the page opens. */
+  o: number;
+  side: 1 | -1;
+  sharp: boolean;
+  /** The same piece once more, on a rail that goes round. */
+  again: boolean;
 }
 
-/** Where a place on the rail falls in the left-to-right turning list. */
-const place = (i: number, rtl: boolean) => ({ "--o": rtl ? -i : i }) as CSSProperties;
+const Hanger = memo(function Hanger({ piece, o, side, sharp, again }: HangerProps) {
+  const kind = isCutOut(piece.image) ? "cut" : "print";
+  return (
+    <li aria-hidden={again || undefined} data-far={!spotOf(o, true).seen || undefined} className="t1r-place" style={standing(o, side)}>
+      <StoreLink href={piece.href} aria-label={piece.name} tabIndex={again ? -1 : undefined} draggable={false} className="t1r-hanger">
+        <Hung name={piece.name} image={piece.image} sizes={(sharp ? SHARP : PLAIN)[kind]} first={o === 0} dims />
+      </StoreLink>
+    </li>
+  );
+});
 
-const scrolls = (list: HTMLElement) => getComputedStyle(list).overflowX === "auto";
-const pieces = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-piece]"));
-
-function centre(list: HTMLElement, item: HTMLElement, behavior: ScrollBehavior) {
-  const l = list.getBoundingClientRect();
-  const i = item.getBoundingClientRect();
-  list.scrollBy({ left: i.left + i.width / 2 - (l.left + l.width / 2), behavior });
-}
-
-export function ClothesRailClient({ items, start, rtl, before, after, headline, labels }: Props) {
-  const list = useRef<HTMLUListElement>(null);
-  const [on, setOn] = useState(start);
-
-  useEffect(() => {
-    const el = list.current;
-    if (!el || !scrolls(el)) return;
-    const all = pieces(el);
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setOn(all.indexOf(e.target as HTMLElement));
-      },
-      { root: el, rootMargin: "0px -49% 0px -49%" },
-    );
-    for (const p of all) io.observe(p);
-    // The turning list opens one piece past the first facing one and glides
-    // back to it, which shows that it moves. Only that list shows hangers.
-    const turning = el.querySelector<HTMLElement>(".ra-bare")?.offsetParent != null;
-    if (turning) {
-      centre(el, all[Math.min(start + 1, all.length - 1)], "instant");
-      centre(el, all[start], "smooth");
-    }
-    return () => io.disconnect();
-  }, [start]);
-
-  const face = (i: number) => {
-    if (i < 0 || i >= items.length) return;
-    setOn(i);
-    const el = list.current;
-    if (el && scrolls(el)) centre(el, pieces(el)[i], "smooth");
-  };
-
-  const arrow = (step: -1 | 1) => {
-    const off = on + step < 0 || on + step >= items.length;
-    // Forward along the rail is the reading way: left in Arabic.
-    const left = (step === 1) === rtl;
-    return (
-      <button
-        type="button"
-        onClick={() => face(on + step)}
-        disabled={off}
-        aria-label={step === 1 ? labels.next : labels.prev}
-        className="inline-flex h-12 w-12 items-center justify-center border border-bk-primary/40 text-bk-primary transition-colors duration-bk-fast hover:bg-bk-primary hover:text-bk-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bk-primary disabled:pointer-events-none disabled:opacity-35"
-      >
-        <MaterialIcon name={left ? "arrow_back" : "arrow_forward"} className="text-[22px]" />
-      </button>
-    );
-  };
-
+/** Name, price and the button of the piece in front. */
+function InFront({ piece, cta, locale }: { piece: Piece; cta: string; locale: LocaleCode }) {
+  const picks = usePicks([piece]);
+  const [sheet, setSheet] = useState(false);
+  const add = () => (picks.asks ? setSheet(true) : picks.add());
+  const earlyTap = useEarlyTap(add);
   return (
     <>
-      <div className={cn("mx-auto flex max-w-[calc(var(--look-room,80rem)+2rem)] items-end justify-between gap-6 px-5 lg:px-8", rtl ? "[direction:rtl] text-right" : "text-left")}>
-        {headline}
-        {items.length > 1 && (
-          <div className="hidden shrink-0 gap-2 pb-2 lg:flex">
-            {arrow(-1)}
-            {arrow(1)}
-          </div>
-        )}
+      <div aria-live="polite" className="t1r-who">
+        <StoreLink href={piece.href} data-i18n-field data-long={piece.name.length > LONG_NAME || undefined} className="t1r-name font-bk-display">
+          {piece.name}
+        </StoreLink>
+        <Money amount={piece.price} locale={locale} className="t1r-price font-bk-display" />
       </div>
-      <div className="ra-stage">
-        <span aria-hidden="true" className="ra-rail" />
-        <ul ref={list} className={cn("ra-list", rtl ? "[direction:rtl] text-right" : "text-left")}>
-          {before}
-          {items.map((item, i) => (
-            <li
-              key={item.id}
-              data-piece
-              data-enter={i === Math.min(start + 1, items.length - 1) ? "" : undefined}
-              className={cn("ra-i", rtl && "[direction:rtl]")}
-              style={place(i, rtl)}
-              data-side={i < on ? "before" : i === on ? "on" : "after"}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse" && list.current && !scrolls(list.current)) setOn(i);
-              }}
-              onFocus={(e) => {
-                if (i !== on && e.target.matches(":focus-visible")) face(i);
-              }}
-              onClickCapture={(e) => {
-                // A turned piece first comes round to face you; the next tap opens it.
-                if (i === on) return;
-                e.preventDefault();
-                e.stopPropagation();
-                face(i);
-              }}
-            >
-              {item.node}
-            </li>
-          ))}
-          {after}
-        </ul>
-      </div>
+      {piece.soldOut || piece.onPage ? (
+        <StoreLink href={piece.href} className="t1r-go">
+          {kitWord(piece.soldOut ? "sold_out" : "on_page", locale, undefined, true)}
+        </StoreLink>
+      ) : picks.added ? (
+        <StoreLink href="/cart" className="t1r-go">
+          <MaterialIcon name="check" className="text-2xl" />
+          <span role="status">{kitWord("to_cart", locale, undefined, true)}</span>
+        </StoreLink>
+      ) : (
+        <button type="button" data-rail-add={piece.id} {...earlyTap} onClick={add} className="t1r-go">
+          {cta}
+        </button>
+      )}
+      {sheet && <PickSheet piece={piece} picks={picks} locale={locale} her onClose={() => setSheet(false)} />}
     </>
+  );
+}
+
+/** `start`: the piece in front as the page opens. */
+export function ClothesRailClient({ pieces, start, title, cta, locale }: { pieces: Piece[]; start: number; title: string; cta: string; locale: LocaleCode }) {
+  const room = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLUListElement>(null);
+  const [on, setOn] = useState(start);
+  /** The piece the rail stands still at. */
+  const [rest, setRest] = useState(start);
+  const rtl = readsRtl(locale);
+  const round = loops(pieces.length);
+  useRail({ room, line }, { pieces: pieces.length, start, rtl }, setOn, setRest);
+  const front = pieces[on] ?? pieces[0];
+  const count = hangers(pieces.length);
+
+  return (
+    <section
+      data-clothes-rail={pieces.length}
+      data-prints={pieces.every((p) => !isCutOut(p.image)) || undefined}
+      aria-label={title || undefined}
+      className={cn("t1r-open font-bk-body", rtl ? "[direction:rtl]" : "[direction:ltr]")}
+    >
+      {title && <RailTitle as="h1" title={title} field="headline_i18n" className="t1r-title" />}
+      <div ref={room} className="t1r-room">
+        <div className="t1r-scene">
+          <span aria-hidden="true" className="t1r-rod">
+            <i />
+          </span>
+          <ul ref={line} className="t1r-line">
+            {Array.from({ length: count }, (_, i) => {
+              const at = i % pieces.length;
+              return (
+                <Hanger
+                  key={i}
+                  piece={pieces[at]}
+                  o={round ? around(start - i, count) : start - i}
+                  side={rtl ? 1 : -1}
+                  sharp={!round || Math.abs(around(rest - at, pieces.length)) <= 1}
+                  again={i >= pieces.length}
+                />
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+      <div className="t1r-buy">
+        <InFront key={front.id} piece={front} cta={cta} locale={locale} />
+      </div>
+    </section>
   );
 }

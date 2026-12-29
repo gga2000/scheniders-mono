@@ -213,7 +213,7 @@ export function Options({ piece, at = 0, option, picks }: { piece: Piece; at?: n
 }
 
 /** What stands in the sheet: each piece with its real choices, then the button. */
-export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Picks; locale: LocaleCode }) {
+export function PickBody({ pieces, picks, locale, her }: { pieces: Piece[]; picks: Picks; locale: LocaleCode; her?: boolean }) {
   const alone = pieces.length === 1;
   const { added, gap } = picks;
   return (
@@ -236,7 +236,7 @@ export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Pi
             <div className="t1-piece-asks">
               {p.onPage && (
                 <StoreLink href={p.href} className="t1-piece-link">
-                  {kitWord("on_page", locale)}
+                  {kitWord("on_page", locale, undefined, her)}
                 </StoreLink>
               )}
               {added && !p.onPage && <p className="t1-piece-chosen">{Object.values(picks.choices[i] ?? {}).join("، ")}</p>}
@@ -260,7 +260,7 @@ export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Pi
       </p>
       {added ? (
         <StoreLink href="/cart" data-pick-added className="t1-go">
-          <span role="status">{kitWord("to_cart", locale)}</span>
+          <span role="status">{kitWord("to_cart", locale, undefined, her)}</span>
           <Money amount={picks.addable} locale={locale} />
         </StoreLink>
       ) : (
@@ -269,9 +269,9 @@ export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Pi
             <span>
               {gap
                 ? alone
-                  ? kitWord("pick", locale, { option: gap.o.name })
+                  ? kitWord("pick", locale, { option: gap.o.name }, her)
                   : kitWord("missing", locale, { option: gap.o.name, name: gap.p.name })
-                : kitWord(alone ? "add_one" : "add_all", locale)}
+                : kitWord(alone ? "add_one" : "add_all", locale, undefined, her)}
             </span>
             <Money amount={picks.addable} locale={locale} />
           </button>
@@ -281,18 +281,18 @@ export function PickBody({ pieces, picks, locale }: { pieces: Piece[]; picks: Pi
   );
 }
 
-/** The sheet for one piece. */
-export function PickSheet({ piece, picks, locale, onClose }: { piece: Piece; picks: Picks; locale: LocaleCode; onClose: () => void }) {
+/** The sheet for one piece. `her`: the shop speaks to women. */
+export function PickSheet({ piece, picks, locale, her, onClose }: { piece: Piece; picks: Picks; locale: LocaleCode; her?: boolean; onClose: () => void }) {
   return (
     <SheetDialog
       open
       onClose={onClose}
-      title={kitWord(picks.added ? "added" : "add_one", locale)}
+      title={kitWord(picks.added ? "added" : "add_one", locale, undefined, her)}
       closeLabel={chromeString("close", locale)}
       locale={locale}
       className="t1-sheet"
     >
-      <PickBody pieces={[piece]} picks={picks} locale={locale} />
+      <PickBody pieces={[piece]} picks={picks} locale={locale} her={her} />
     </SheetDialog>
   );
 }
@@ -302,7 +302,7 @@ const DONE_MS = 1600;
 
 /** The + on a product card. With a mouse, a piece that only asks for a size
  *  shows its sizes over the photo and one click adds it. */
-export function QuickAdd({ piece, locale, className }: { piece: Piece; locale: LocaleCode; className?: string }) {
+export function QuickAdd({ piece, locale, her, className }: { piece: Piece; locale: LocaleCode; her?: boolean; className?: string }) {
   const picks = usePicks([piece]);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -355,7 +355,7 @@ export function QuickAdd({ piece, locale, className }: { piece: Piece; locale: L
         data-done={done !== null || undefined}
         {...earlyTap}
         onClick={press}
-        aria-label={kitWord("add_named", locale, { name: piece.name })}
+        aria-label={kitWord("add_named", locale, { name: piece.name }, her)}
         aria-haspopup={picks.asks ? "dialog" : undefined}
         className={cn("t1-plus", className)}
       >
@@ -366,6 +366,7 @@ export function QuickAdd({ piece, locale, className }: { piece: Piece; locale: L
           piece={piece}
           picks={picks}
           locale={locale}
+          her={her}
           onClose={() => {
             setOpen(false);
             plus.current?.focus();

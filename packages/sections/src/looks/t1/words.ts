@@ -30,8 +30,24 @@ const WORDS = {
 
 export type KitWord = keyof typeof WORDS;
 
-export function kitWord(key: KitWord, locale: LocaleCode, vars?: Record<string, string>): string {
-  let out: string = WORDS[key][locale];
+/** The same, said to a woman: only what Arabic says otherwise. */
+const TO_HER: Partial<Record<KitWord, string>> = {
+  add_named: "ضيفي {name} للسلة",
+  add_one: "ضيفيها للسلة",
+  add_all: "ضيفيهم للسلة",
+  pick: "اختاري {option}",
+  pick_all: "اختاري المقاسات",
+  to_cart: "شوفي السلة",
+  on_page: "شوفي خياراتها بصفحتها",
+  save: "توفّرين {amount}",
+  whatsapp: "اطلبيها بالواتساب",
+  message_us: "راسلينا واتساب",
+  call: "اتصلي بينا",
+};
+
+/** `her`: the shop speaks to women, as the abaya shop does. */
+export function kitWord(key: KitWord, locale: LocaleCode, vars?: Record<string, string>, her = false): string {
+  let out: string = (her && locale === "ar" && TO_HER[key]) || WORDS[key][locale];
   for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(v);
   return out;
 }
