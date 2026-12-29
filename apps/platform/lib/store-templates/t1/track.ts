@@ -115,8 +115,8 @@ const track: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "گول", en: "Goal" },
     description_i18n: {
-        ar: "للملابس الرياضية والأحذية: قطعك معلّقة بشبكة گول، والزبون يشوت الطوبة على اللي تعجبه، فتهتز الشبكة ويطلع سعرها وزرها.",
-        en: "For sportswear and trainers: your pieces hang in a football goal, and the shopper shoots the ball at the one they like, so the net shakes and its price and button appear.",
+        ar: "للملابس الرياضية والأحذية: قطعك معلّقة بشبكة گول، والزبون يشوت الطوبة على اللي تعجبه، فتهتز الشبكة ويطلع سعرها وزرها. وبالصفحة لاعب رقم قميصه هو قياس الزبون، ويبيّنله شنو موجود بيه.",
+        en: "For sportswear and trainers: your pieces hang in a football goal, and the shopper shoots the ball at the one they like, so the net shakes and its price and button appear. Further down, the number on a player's shirt is the shopper's size, with what is in stock in it.",
     },
     adaptPack,
     brand_kit: {

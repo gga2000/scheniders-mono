@@ -359,17 +359,8 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         group: "fashion",
         suits: ["clothing"],
         pack: "general",
-        shop_name: "مضمار",
-        shelves: {
-            new: goods(
-                "t1_track",
-                "track-running-shoe", "track-running-shirt", "track-football-boot", "track-jacket",
-                "track-shorts", "track-light-runner", "track-joggers", "track-duffel",
-            ),
-            bestsellers: goods("t1_track", "track-running-shoe", "track-light-runner", "track-running-shirt", "track-joggers"),
-            gifts: goods("t1_track", "track-duffel", "track-jacket"),
-            essentials: goods("t1_track", "track-running-shirt", "track-shorts", "track-joggers", "track-jacket"),
-        },
+        shop_name: "گول",
+        shelves: exampleShelves("t1_track"),
     },
     t2_volt: {
         made_for_i18n: { ar: "موبايلات وأجهزة", en: "Phones and gadgets" },

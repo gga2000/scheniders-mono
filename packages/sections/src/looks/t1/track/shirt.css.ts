@@ -18,7 +18,7 @@ const FALLS = `.5rem .65rem .06rem ${shade(34)}`;
 
 export const SHIRT = `
 .t1k-team{${SHADE};--rung:4rem;--line:.3rem;--h:max(23.5rem,calc(100svh - 3.5rem - var(--rung) - min(15.5rem,32svh)));--man:min(142vw,calc((var(--h) - 1rem)*1.05));--ph:7.25rem;position:relative;isolation:isolate;overflow:clip;background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light;color:var(--bk-ink)}
-[data-bk-scheme=dark] .t1k-team::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:var(--h);background:radial-gradient(75% 95% at 36% 22%,color-mix(in srgb,var(--bk-ink) 38%,transparent),transparent)}
+[data-bk-scheme=dark] .t1k-team::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:var(--h);background:radial-gradient(75% 95% at 36% 22%,color-mix(in srgb,var(--bk-ink) 38%,transparent),transparent);-webkit-mask:linear-gradient(transparent,#000 7rem);mask:linear-gradient(transparent,#000 7rem)}
 .t1k-ask{font-weight:900;line-height:max(.95,var(--bk-display-leading,0))}
 [data-bk-scheme=dark] .t1k-ask{color:var(--bk-primary-display)}
 .t1k-fig{font-family:var(--bk-font-figures)}

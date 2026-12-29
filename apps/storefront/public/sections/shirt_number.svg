@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A player from behind with the shopper's size as his number, over a row of sizes">
+  <rect width="320" height="200" fill="#e9532b"/>
+  <path d="M84 150V84l-28 46-16-12 34-56 30-14h28l34 14 30 58-16 12-24-46v64z" fill="#b8401f"/>
+  <path d="M94 20c0-12 32-12 32 0v18c0 4-3 8-6 10v8h-20v-8c-3-2-6-6-6-10z" fill="#c98f6c"/>
+  <path d="M92 26c-2-20 38-20 36 0l-3 12H95z" fill="#1c1512"/>
+  <path d="M42 112l14 10-6 28-14-2zM178 112l-14 10 6 28 14-2z" fill="#c98f6c"/>
+  <path d="M98 52h24l30 12 30 48-18 12-20-30v56H76V94l-20 30-18-12 30-48z" fill="#fdfbf7"/>
+  <path d="M90 74h40v6H90z" fill="#e9532b"/>
+  <path fill-rule="evenodd" d="M97 88h11v33h5v9h-5v10h-9v-10H84v-9zM99 104l-7 17h7zM114 98c0-13 24-13 24 0 0 14-15 22-15 32h15v10h-24v-10c0-14 15-20 15-32 0-4-6-4-6 0v4h-9z" fill="#e9532b"/>
+  <path d="M0 150h320v36H0z" fill="#fdfbf7"/>
+  <path d="M0 153h48v30H0zM51 153h48v30H51zM153 153h50v30h-50zM206 153h50v30h-50zM259 153h61v30h-61z" fill="#c9441f"/>
+  <path d="M208 40h96v18h-96zM232 66h72v18h-72z" fill="#1f0a04"/>
+  <path d="M204 118l22-2 12-14 12 4 6 10v10h-52z" fill="#1c1e22"/>
+  <path d="M268 100h14l6-4 8 10-6 6v24h-26v-24l-6-6 8-10z" fill="#1f5fc4"/>
+</svg>
