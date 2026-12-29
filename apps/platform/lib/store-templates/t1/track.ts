@@ -154,7 +154,7 @@ const track: StoreTemplate = {
             s("shirt_number"),
             shelf({
                 query: { sort: "newest", limit: 8, sold_out_last: true },
-                heading_i18n: { ar: "وصل جديد", en: "New in", ku: "تازە گەیشتووە" },
+                heading_i18n: { ar: "التشكيلة الجديدة", en: "The new line-up", ku: "پێکهاتەی نوێ" },
                 see_all_href: "/products",
                 see_all_label_i18n: ALL,
             }),

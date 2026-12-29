@@ -1,18 +1,9 @@
 import type { LookPack } from "../../types";
-import { TrackCard, TrackCategoryHead, TrackHeading } from "./card";
-import { GRID_COLUMNS } from "./grid.css";
+import { trackGrid } from "./card";
 import { TrackFooter, TrackHeader } from "./shop.lazy";
 
 export const trackLook: LookPack = {
-  grids: {
-    t1_track: {
-      Card: TrackCard,
-      gridClassName: GRID_COLUMNS,
-      boxClassName: "tk-gridbox",
-      Heading: TrackHeading,
-      CategoryHead: TrackCategoryHead,
-    },
-  },
+  grids: { t1_track: trackGrid },
   headers: { t1_track: TrackHeader },
   footers: { t1_track: TrackFooter },
 };

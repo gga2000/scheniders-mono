@@ -58,6 +58,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     pegboard_hero: opening({ title: "headline_i18n", lead: "sub_i18n", ...CTA }),
     device_stage: opening({ title: "headline_i18n" }),
     clothes_rail: opening({ title: "headline_i18n" }),
+    goal_shot: opening({ title: "headline_i18n" }),
     patch_quilt: opening({ title: "heading_i18n", lead: "sub_i18n", ...BUTTON }),
     letter_blocks: opening({ title: "heading_i18n", lead: "sub_i18n", ...BUTTON }),
     room_walk: opening({ title: "heading_i18n" }),
@@ -95,7 +96,6 @@ export const PLACES: Readonly<Record<string, Place>> = {
     routine_switch: works({ title: "morning_heading_i18n", lead: "morning_sub_i18n" }),
     shop_the_look: works({ title: "title_i18n", photo: "image_url" }),
     silk_touch: works({ title: "heading_i18n", ...CTA }),
-    size_lanes: works({ title: "heading_i18n", lead: "sub_i18n" }),
     stitch_name: works({ title: "heading_i18n" }),
     tea_strength: works({ title: "heading_i18n" }),
     turn_wrist: works({ title: "heading_i18n", photo: "image_url", ...BUTTON }),
@@ -111,7 +111,6 @@ export const PLACES: Readonly<Record<string, Place>> = {
     outfit_scene: { role: "story", slots: { title: "heading_i18n", photo: "image_url", ...LINK } },
     photo_ask: { role: "story", slots: { title: "heading_i18n", body: "body_i18n", photo: "image_url", words: "button_label_i18n", link: "href" } },
     photo_passage: { role: "story", slots: { title: "headline_i18n", body: "body_i18n", photo: "image_url", ...LINK } },
-    track_photo: { role: "story", slots: { title: "heading_i18n", photo: "image_url", ...CTA } },
     velvet_moment: { role: "story", slots: { title: "title_i18n", body: "body_i18n", photo: "image_url", ...LINK } },
 
     // ── Short promises in a row ─────────────────────────────────────

@@ -2,9 +2,6 @@ import type { LookLabels } from "../types";
 
 export const TRACK_LABELS: LookLabels = {
     fields: {
-        lanes_first: { ar: "كم خط يظهر بالبداية", en: "Lanes shown first", ku: "چەند هێڵ سەرەتا دەردەکەون" },
-        per_lane: { ar: "كم منتج بكل خط", en: "Products per lane", ku: "چەند بەرهەم لە هەر هێڵێک" },
-        note: { ar: "سطر الدفع والتوصيل", en: "Payment and delivery line", ku: "دێڕی پارەدان و گەیاندن" },
         goal: { ar: "الكلمة لما الطوبة تفوت بالگول", en: "Word when the ball goes in", ku: "وشەکە کاتێک تۆپەکە دەچێتە گۆڵ" },
         shirt_name: { ar: "الاسم على القميص", en: "Name on the shirt", ku: "ناوی سەر کراسەکە" },
     },

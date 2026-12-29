@@ -16,3 +16,6 @@ export function pitchWord(key: keyof typeof WORDS, locale: LocaleCode, n?: strin
   const text: string = WORDS[key][locale];
   return n === undefined ? text : text.replace("{n}", n);
 }
+
+/** Digits and Latin letters are printed in the face for figures. */
+export const inFigures = (label: string): boolean => /^[\x20-\x7e]+$/.test(label);

@@ -10,16 +10,13 @@ export type LookSection = "site_header" | "site_footer" | "product_grid";
 const NO_LOOK: Record<LookSection, readonly string[]> = {
   site_header: ["layout", "wordmark_style", "surface", "overlay_cart", "ask_label_i18n", "badge_i18n"],
   site_footer: ["layout", "links_heading_i18n"],
-  product_grid: ["card_style", "card_action", "card_stagger", "card_tint", "key_spec_attribute", "scribble_color", "show_discount_badge", "show_stars"],
+  product_grid: ["card_style", "card_action", "card_stagger", "card_tint", "eyebrow_i18n", "key_spec_attribute", "scribble_color", "show_discount_badge", "show_stars"],
 };
 
 /** Only these looks use the setting. */
 const ONLY: Partial<Record<LookSection, Record<string, readonly string[]>>> = {
   site_footer: {
-    logo_image_url: ["t1_track", "t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"],
-  },
-  product_grid: {
-    eyebrow_i18n: ["t1_track"],
+    logo_image_url: ["t2_volt", "t2_nightdesk", "t2_enamel", "t2_livery", "t2_workshop"],
   },
 };
 

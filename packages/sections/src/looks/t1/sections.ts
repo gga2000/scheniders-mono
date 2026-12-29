@@ -14,9 +14,6 @@ import photo_passage from "./rail/photo_passage";
 import length_guide from "./rail/length_guide";
 import goal_shot from "./track/goal_shot";
 import shirt_number from "./track/shirt_number";
-import sizeLanes from "./track/size_lanes";
-import trackPhoto from "./track/track_photo";
-import categoryLanes from "./track/category_lanes";
 import pieceStage from "./piece_stage";
 import pieceWords from "./piece_words";
 
@@ -36,9 +33,6 @@ export const t1Sections = lookSections(
   length_guide,
   goal_shot,
   shirt_number,
-  sizeLanes,
-  trackPhoto,
-  categoryLanes,
   pieceStage,
   pieceWords,
 );

@@ -17,6 +17,7 @@
 // =====================================================================
 
 import { catalogCss } from "../catalog.css";
+import { wideCards } from "../wide-cards";
 import { BEAM, brass, CORNER, CUT_OUT, SHADE, shade, WALL } from "./brass";
 
 /** One stretch of the rail with one piece on it (`Bay`). */
@@ -29,14 +30,9 @@ export const BAY = `
 .t1r-worn{display:none;z-index:0}
 `;
 
-const SHELF = "[data-layer=cards].t1r-shelves";
-const holding = (count: string) => `${SHELF}:has(>:last-child${count})`;
-
-/** Which cards are wide, two to a row on phones and four on wider screens. */
-const PHONE_BIG = `:is(${holding(":nth-child(2n+1)")}>:first-child,${holding(":nth-child(2n):nth-child(-n+6)")}>:is(:first-child,:last-child),${holding(":nth-child(2n):nth-child(n+8)")}>:is(:first-child,:nth-child(6)))`;
-const WIDE_BIG = `:is(${holding(":nth-child(-n+2)")}>*,${holding(":nth-child(4n+3)")}>:first-child,${holding(":nth-child(4n+2):nth-child(n+6)")}>:is(:first-child,:nth-child(6)),${holding(":nth-child(4n+1):nth-child(n+5)")}>:is(:first-child,:nth-last-child(-n+2)),${holding(":nth-child(4n):nth-child(n+8)")}>:is(:first-child,:nth-child(6),:nth-last-child(-n+2)))`;
-/** A shop with one piece: it hangs in the middle of a rail across the wall. */
-const ALONE = `${WIDE_BIG}:only-child`;
+/** Which cards are wide on a phone, on wider screens, and a shop's only one:
+ *  that hangs in the middle of a rail across the wall. */
+const { phone: PHONE_BIG, wide: WIDE_BIG, alone: ALONE } = wideCards(".t1r-shelves");
 
 /** The last piece of a row that is not full: the rail ends beside it. */
 const CATALOGUE = ".t1r-shelves:not([data-layer=cards])";

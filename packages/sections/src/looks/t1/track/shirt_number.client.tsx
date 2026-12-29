@@ -13,21 +13,20 @@ import { cn } from "../../../helpers/utils";
 import { rememberSize, useMySize } from "../../t7/my-size";
 import type { Piece } from "../piece";
 import { Money, QuickAdd } from "../pick.client";
+import { Named } from "./named";
 import type { Kit, Team } from "./shirts";
 import { holdOf } from "./spots";
 import { useTurn } from "./use-turn";
-import { pitchWord } from "./words";
+import { inFigures, pitchWord } from "./words";
 
 /** The title stands left and right of his head: letters in a line there, and
  *  in one of a title too long for it, on a phone and on a computer. */
 const BESIDE = 8;
 const TALL_LINE = 14;
 const WIDE_LINE = 20;
-/** Letters in a line of the name on his shoulders, of a size on his back and of
- *  a name on a board. */
+/** Letters in a line of the name on his shoulders, and of a size on his back. */
 const CLUB_LINE = 16;
 const NUMBER_LINE = 5;
-const BOARD_LINE = 7;
 
 /** The title in two halves of as many lines each, one for either side of his
  *  head; nothing when it is one word, or too long. */
@@ -41,9 +40,6 @@ function besideHead(title: string): { lines: string[]; rows: number } | null {
   return null;
 }
 
-/** Digits and Latin letters are printed in the face for figures. */
-const inFigures = (label: string) => /^[\x20-\x7e]+$/.test(label);
-
 /** A piece that is in stock in the number he wears. */
 const Mine = memo(function Mine({ piece, kit, fresh, locale }: { piece: Piece; kit: Kit; fresh: boolean; locale: LocaleCode }) {
   // It walks in when the number brought it, not when the page did.
@@ -56,9 +52,7 @@ const Mine = memo(function Mine({ piece, kit, fresh, locale }: { piece: Piece; k
         {piece.image ? (
           <Image src={piece.image} alt="" fill sizes="(min-width:1024px) 20vw, 45vw" unoptimized={!isOptimizableImageHost(piece.image)} />
         ) : (
-          <span className="t1k-named font-bk-display">
-            <FitLines lines={posterLines(piece.name, BOARD_LINE, 4)} ghost />
-          </span>
+          <Named name={piece.name} />
         )}
       </StoreLink>
       <StoreLink href={piece.href} data-i18n-field className="t1k-mine-name">

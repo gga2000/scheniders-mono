@@ -4,7 +4,7 @@
 // the page do. That nothing is lost between any two looks is in
 // switch-look.test.ts.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import type { PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
 import { STORE_TEMPLATES } from "@/lib/store-templates";
@@ -113,15 +113,15 @@ describe("the other parts", () => {
     });
 
     it("a story moves whole or stays whole", () => {
-        const shop = open("t1_lapis");
-        Object.assign(part(shop, "home", "velvet_moment").base, { title_i18n: words("بدينا ببسطة"), body_i18n: words("وهسه عدنا محل بالكرادة"), image_url: PHOTO });
+        const shop = open("t1_rail");
+        Object.assign(part(shop, "home", "photo_passage").base, { headline_i18n: words("بدينا ببسطة"), body_i18n: words("وهسه عدنا محل بالكرادة"), image_url: PHOTO });
         const whole = change(shop, "t4_siniya");
         expect(part(whole.config, "home", "drip_band").base).toMatchObject({ heading_i18n: words("بدينا ببسطة"), body_i18n: words("وهسه عدنا محل بالكرادة"), image_url: PHOTO });
         expect(whole.leftovers).toEqual([]);
-        // This look's photo band has a title and no lines under it.
-        const kept = change(shop, "t1_track");
-        expect(part(kept.config, "home", "track_photo").base.heading_i18n).not.toEqual(words("بدينا ببسطة"));
-        expect(kept.leftovers.map((l) => [l.type, l.on])).toEqual([["velvet_moment", true]]);
+        // This look's photo has a title and no lines under it.
+        const kept = change(shop, "t1_outfit");
+        expect(part(kept.config, "home", "outfit_scene").base.heading_i18n).not.toEqual(words("بدينا ببسطة"));
+        expect(kept.leftovers.map((l) => [l.type, l.on])).toEqual([["photo_passage", true]]);
     });
 
     it("a page the merchant wrote on stays as it is, in the new clothes", () => {
@@ -173,6 +173,13 @@ describe("the other parts", () => {
     });
 
     it("a line over the header nobody wrote on is the look's, unless the merchant turned it", () => {
+        // No look shows its line by itself today; for this test one does.
+        const line = STORE_TEMPLATES.find((t) => t.id === "t1_track")?.globals.promo_bar;
+        if (!line) throw new Error("t1_track has no line over its header");
+        line.enabled = true;
+        onTestFinished(() => {
+            line.enabled = false;
+        });
         const shown = open("t1_track");
         const hidden = open("t2_volt");
         expect([shown, hidden].map((s) => s.globals.promo_bar?.enabled)).toEqual([true, false]);

@@ -1,11 +1,10 @@
-// The openings were drawn around a full shop. Most shops start with two or
-// three products and ordinary photos: these are the rules that keep the
-// outfit and the track full then, and right once the shop has grown.
+// The outfit was drawn around a full shop. Most shops start with two or three
+// products and ordinary photos: these are the rules that keep it full then,
+// and right once the shop has grown.
 
 import { describe, expect, it } from "vitest";
 import type { Category, Product } from "../../types";
 import { resolveStrips } from "./outfit/pieces";
-import { buildLanes } from "./track/lanes";
 
 const product = (id: string, over: Partial<Product> = {}) =>
   ({ id, slug: id, name: id, price: 10_000, image_url: `/${id}.jpg`, stock_quantity: 5, reserved_quantity: 0, ...over }) as unknown as Product;
@@ -60,20 +59,5 @@ describe("the outfit's strips", () => {
 
   it("leaves out what cannot be bought or seen", () => {
     expect(strips([product("a"), product("sold", { stock_quantity: 0 }), product("bare", { image_url: null }), product("b")])).toEqual([["a"], ["b"]]);
-  });
-});
-
-describe("the track's lanes", () => {
-  const lanes = (list: Product[]) => buildLanes(list, [], undefined, 5);
-
-  it("up to three products get a lane each, more share two", () => {
-    expect(lanes(products(3))).toMatchObject({ mode: "solo", lanes: [{ label: "1" }, { label: "2" }, { label: "3" }] });
-    expect(lanes(products(5)).lanes.map((l) => l.products.length)).toEqual([3, 2]);
-  });
-
-  it("a product without a photo leaves no blank in a lane, unless none has one", () => {
-    const bare = products(4).map((p) => ({ ...p, image_url: null }));
-    expect(lanes([bare[0], ...products(4).slice(1)]).lanes.map((l) => l.products[0].id)).toEqual(["p2", "p3", "p4"]);
-    expect(lanes(bare).lanes.flatMap((l) => l.products)).toHaveLength(4);
   });
 });

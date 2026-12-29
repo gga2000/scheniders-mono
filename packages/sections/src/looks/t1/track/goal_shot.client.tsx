@@ -3,7 +3,7 @@
 import { memo, useRef, useState } from "react";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
-import { Fit, FitLines, posterLines } from "../../../helpers/fit";
+import { Fit } from "../../../helpers/fit";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
@@ -11,14 +11,13 @@ import { cn } from "../../../helpers/utils";
 import { InFront } from "../front.client";
 import type { Piece } from "../piece";
 import { LargeWords } from "../title";
+import { Named } from "./named";
 import { holdOf, sizesAt } from "./spots";
 import { useGoal } from "./use-goal";
 import { pitchWord } from "./words";
 
-/** Letters in a line of the title where it has the middle of the goal, and in
- *  one of a name on a board. */
+/** Letters in a line of the title where it has the middle of the goal. */
 const TITLE_LINE = 5;
-const BOARD_LINE = 7;
 
 /** A piece in the net: cut out of its photo, or on a board. */
 const Good = memo(function Good({ piece, at, of }: { piece: Piece; at: number; of: number }) {
@@ -38,9 +37,7 @@ const Good = memo(function Good({ piece, at, of }: { piece: Piece; at: number; o
             unoptimized={!isOptimizableImageHost(piece.image)}
           />
         ) : (
-          <span className="t1k-named font-bk-display">
-            <FitLines lines={posterLines(piece.name, BOARD_LINE, 4)} ghost />
-          </span>
+          <Named name={piece.name} />
         )}
       </StoreLink>
     </li>
