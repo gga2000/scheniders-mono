@@ -45,6 +45,9 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .625rem;font-size:1.5rem;font-weight:800;line-height:1.6}
 .t1s-price s{font-size:1.0625rem;font-weight:500}
 .t1s-saved{font-size:.9375rem;font-weight:700}
+.t1s-bar .t1-go{--beside:7.75rem}
+@media (max-width:379px){.t1s-bar .t1-go{--beside:6.5rem;gap:.5rem;padding-inline:1rem .75rem}}
+@media (max-width:339px){.t1s-bar .t1-go{--say:1.0625rem}}
 @media (max-width:1023px){
 .t1s[data-poster] .t1s-top{display:flex;justify-content:space-between;gap:1rem}
 .t1s[data-poster] .t1s-name{font-family:var(--bk-font-body);font-size:1.0625rem;font-weight:600;line-height:1.5;padding-top:.1875rem}
@@ -80,7 +83,7 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-bar[data-pinned][data-away]{translate:0 100%;visibility:hidden}
 .t1s-bar .t1-go{flex:1;width:auto;min-width:0}
 .t1s-wa:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
-.t1s-bar .t1-go:disabled{background:color-mix(in srgb,var(--bk-ink) 45%,var(--bk-surface));color:var(--bk-surface);cursor:not-allowed}
+.t1s-bar .t1-go:disabled{background:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));color:var(--bk-ink);cursor:not-allowed}
 .t1s-in{display:flex;align-items:center;gap:.5rem}
 .t1s-wa{flex:none;display:grid;place-items:center;width:4.25rem;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bk-ink);color:var(--bk-surface)}
 .t1s-words{padding:2rem 1rem 2.25rem}
@@ -146,6 +149,12 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-notes li{border:0}
 .t1s-notes button{min-height:2.75rem;font-size:.9375rem;text-decoration:underline;text-underline-offset:.35em}
 .t1s-notes .material-symbols-outlined{display:none}
+@container t1s-notes (min-height:3.9rem) and (max-height:5.49rem){.t1s-notes button{min-height:1.95rem}}
+@container t1s-notes (max-height:3.89rem){
+.t1s-notes ul:not(:has(>:nth-child(4))){flex-wrap:nowrap;gap:.75rem}
+.t1s-notes ul:not(:has(>:nth-child(4)))>li{min-width:0}
+.t1s-notes ul:not(:has(>:nth-child(4))) button{font-size:min(.9375rem,4.1cqw);white-space:nowrap}
+}
 @container t1s-notes (min-height:8.875rem){
 .t1s-notes ul:not(:has(>:nth-child(4))){display:block}
 .t1s-notes ul:not(:has(>:nth-child(4)))>li{border-top:1px solid var(--bk-divider)}
@@ -156,11 +165,10 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-asks{margin-top:auto}
 .t1s-ask .t1-opt{min-height:3.5rem}
 .t1s-bar,.t1s-bar[data-pinned]{position:sticky;inset:auto;bottom:0;translate:none!important;visibility:visible!important}
-.t1s-bar .t1-go{min-height:var(--bar);padding-inline:clamp(1.5rem,2.1vw,2.25rem) clamp(1rem,1.4vw,1.5rem);font-size:clamp(1.0625rem,1.3vw,1.375rem)}
+.t1s-bar .t1-go{--wide:var(--panel);--beside:calc(clamp(4.25rem,5.6vw,6rem) + clamp(1.5rem,2.1vw,2.25rem) + clamp(1rem,1.4vw,1.5rem) + 1rem);--say:clamp(1.0625rem,1.3vw,1.375rem);min-height:var(--bar);padding-inline:clamp(1.5rem,2.1vw,2.25rem) clamp(1rem,1.4vw,1.5rem)}
 .t1s-wa{width:clamp(4.25rem,5.6vw,6rem)}
 @media (max-width:1199px){
-.t1s-bar .t1-go{gap:.5rem;padding-inline:1.25rem .75rem;font-size:1rem}
-.t1s-bar .t1-go bdi{font-size:1.25rem}
+.t1s-bar .t1-go{--beside:calc(clamp(4.25rem,5.6vw,6rem) + 2.5rem);--say:1rem;--price:1.25rem;gap:.5rem;padding-inline:1.25rem .75rem}
 }
 .t1-sheet.t1s-paper{--t1s-from:-100%;width:max(var(--panel),24rem);margin:0 auto 0 0}
 .t1-sheet.t1s-paper:has([class*="direction:rtl"]){--t1s-from:100%;margin:0 0 0 auto}

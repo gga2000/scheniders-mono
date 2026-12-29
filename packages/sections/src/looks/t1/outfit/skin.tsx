@@ -84,7 +84,7 @@ ${WIDE_BIG} [data-cut] .t1o-card-worn{display:block;opacity:1!important}
 
 /** What the pieces are painted with, wherever they stand. */
 const PIECES = `${DUSK}
-:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
+:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--digit:.57;--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
 `;
 
 /** A page that opens in the pink room: the header lies over it. */

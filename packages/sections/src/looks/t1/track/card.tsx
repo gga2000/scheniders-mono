@@ -20,6 +20,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import type { LookCardProps, LookGrid } from "../../types";
+import { inFigures } from "../figures";
 import { secondPhoto } from "../photos";
 import { toPiece } from "../piece";
 import { Money } from "../pick.client";
@@ -27,7 +28,6 @@ import { QuickAdd } from "../pick.lazy";
 import { kitWord } from "../words";
 import { Patch } from "./patch";
 import { TrackStyle } from "./skin";
-import { inFigures } from "./words";
 
 const MAX_COLOURS = 5;
 /** Letters after which a name stands smaller beside its photo. */

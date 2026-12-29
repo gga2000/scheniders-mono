@@ -31,6 +31,7 @@ import { whatsappOrderLink } from "../../helpers/whatsapp";
 import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
 import { isCutOut, isWideCutOut } from "./cutout";
+import { labelled } from "./figures";
 import { Fit, FitLines, posterLines } from "../../helpers/fit";
 import { Glass } from "./lapis/glass.lazy";
 import { Hung } from "./rail/hung";
@@ -40,7 +41,6 @@ import type { Piece } from "./piece";
 import { Named } from "./track/named";
 import { holdOf } from "./track/spots";
 import { StageGoal } from "./track/stage_goal.lazy";
-import { inFigures } from "./track/words";
 import { kitWord } from "./words";
 
 const wide = () => window.matchMedia("(min-width: 1024px)").matches;
@@ -50,6 +50,9 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  *  this many letters. A piece that lies wide leaves more of the wall free. */
 const PHONE_LINE = 9;
 const PHONE_LINE_FREE = 5;
+/** Longer lines than this are too small to be read through the goal's net:
+ *  they stand before it. */
+const THROUGH_NET = 18;
 
 /** How a look sets the name on a computer: letters in one line, and lines.
  *  Then the letters in one of the phone's lines, where they are not the usual. */
@@ -158,7 +161,7 @@ function TiedCell({ src, at, name, alt, onOpen, children }: { src: string; at: n
   const hold = holdOf(src);
   const look = cn("t1s-photo", !hold && "t1k-board");
   return (
-    <div data-at={at} data-hold={hold} data-lies={isWideCutOut(src) || undefined} className="t1s-cell">
+    <div data-at={at} data-hold={hold} className="t1s-cell">
       <div className="t1k-tied">
         {onOpen ? (
           <button type="button" onClick={onOpen} className={look}>
@@ -308,7 +311,7 @@ export function StagePhotos({
   return (
     <div data-odd={tiles % 2 === 1 || undefined} data-led={lead !== null || undefined} data-lies={lies || undefined} className="t1s-photos">
       {hangs && (
-        <span className="t1s-over font-bk-display" style={{ "--rows": over.length } as CSSProperties}>
+        <span data-small={over.some((line) => line.length > THROUGH_NET) || undefined} className="t1s-over font-bk-display" style={{ "--rows": over.length } as CSSProperties}>
           <FitLines lines={over} ghost />
         </span>
       )}
@@ -587,8 +590,7 @@ export function StagePanel({
                     className={row.kind === "colour" ? "t1s-colours" : "t1-opts"}
                     data-pictured={pictured || undefined}
                     data-wide={(row.kind !== "colour" && needsRoom(row.values.map((v) => v.label))) || undefined}
-                    data-figures={row.values.every((v) => inFigures(v.label)) || undefined}
-                    style={{ "--chars": Math.max(...row.values.map((v) => v.label.length)) } as CSSProperties}
+                    {...labelled(row.values.map((v) => v.label))}
                   >
                     {row.values.map((v) => {
                       const flat = row.kind === "colour" && !pictured && v.hex?.startsWith("#") ? v.hex : null;
@@ -653,7 +655,7 @@ export function StagePanel({
           {box ? (
             <StoreLink href={boxBuilderPath(product.id)} className="t1-go">
               <span>{menuString("fill_box", locale)}</span>
-              <Money amount={unitPrice} locale={locale} />
+              <Money amount={unitPrice} locale={locale} beside={menuString("fill_box", locale)} />
             </StoreLink>
           ) : inBag ? (
             <StoreLink href="/cart" data-added className="t1-go">
@@ -668,7 +670,7 @@ export function StagePanel({
               <span key={label} className="t1s-label">
                 {label}
               </span>
-              <Money amount={unitPrice} locale={locale} />
+              <Money amount={unitPrice} locale={locale} beside={label} />
             </button>
           )}
           {order && (

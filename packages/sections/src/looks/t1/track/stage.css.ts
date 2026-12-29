@@ -12,18 +12,16 @@
 // pass, so it brings its own piece of wall and ground, in line with the
 // goal's as long as both are at rest.
 //
-// The sizes are the boxes the player with the number stands behind: painted
-// edge to edge, figures as on a shirt, the chosen one in white cloth.
+// The sizes are the painted boxes of ladder.css.ts.
 // =====================================================================
 
+import { ladder } from "./ladder.css";
 import { GROUND, SHADE, shade, TILE } from "./pitch";
 import { HOLDS } from "./spots";
 
 const P = ".t1s[data-piece-stage=track]";
 const CELL = `${P} .t1s-cell:nth-child(n)`;
-const LADDER = `${P} .t1s-ask .t1-opts`;
 const COLOURS = `${P} .t1s-ask .t1s-colours:not([data-pictured])`;
-const RUNG = `${LADDER} .t1-opt`;
 
 /** Behind a piece and its board, to the lower right, as the sun has it. */
 const FALLS = `.9rem 1.15rem .1rem ${shade(34)}`;
@@ -34,16 +32,11 @@ const WALL = `background:${TILE} ${AT}/150rem var(--bk-surface);background-blend
 /** On a black shop's wall one sees no shade: there the sun lights it. */
 const LIT = `background:radial-gradient(70% 120% at 28% 0,color-mix(in srgb,var(--bk-ink) 30%,transparent),transparent) ${AT}/100vw 60rem no-repeat,${TILE} ${AT}/150rem var(--bk-surface);background-blend-mode:normal,hard-light`;
 
-/** So many boxes in a row that no row but the last is short, and that one by
- *  one box at most. */
-const COLUMNS = [1, 2, 3, 4, 5, 6, 4, 4, 5, 5, 6, 6]
-  .map((columns, i) => `${LADDER}:not([data-wide]):has(>:nth-child(${i + 1}):last-child){--columns:${columns}}`)
-  .join("");
-
 export const STAGE = `
-${P}{${SHADE};--edge:left;--t1-r:0;--t1-sheet:var(--bk-surface);--t1-on:var(--bk-cloth);--t1-on-text:var(--bk-on-cloth);--box:color-mix(in oklab,var(--bk-surface) 80%,var(--shade));--line:.3rem;--peek:4.25rem;--tube:.8rem;--cell:2.75rem;--ball:clamp(4.75rem,min(24vw,13.5svh),6.75rem);--lies:calc(var(--ball)*.5);--foot:1.4rem}
+${P}{${SHADE};--edge:left;--peek:4.25rem;--tube:.8rem;--cell:2.75rem;--ball:clamp(4.75rem,min(24vw,13.5svh),6.75rem);--lies:calc(var(--ball)*.5);--foot:1.4rem}
 ${P}[class*="direction:rtl"]{--edge:right}
 ${P}[data-asks]{--peek:10.5rem}
+${P}:has(.t1s-ask:first-child>[data-pictured]){--peek:13rem}
 ${Object.entries(HOLDS)
   .map(([piece, { ratio }]) => `${P} [data-hold=${piece}]{--ratio:${ratio}}`)
   .join("")}
@@ -63,22 +56,13 @@ ${P} .t1s-price s{font-family:var(--bk-font-body)}
 ${P} :is(.t1s-saved,.t1s-left){color:var(--bk-danger)}
 ${P} .t1s-notes li{border:0}
 ${P} .t1s-ask-name{font-weight:700}
-:is(${LADDER},${COLOURS}){gap:var(--line);padding-block:var(--line);overflow:clip}
-${LADDER}{--columns:1;grid-template-columns:repeat(var(--columns),minmax(0,1fr))!important}
-${COLUMNS}
-${LADDER}:not([data-wide]):has(>:nth-child(13)){grid-template-columns:repeat(auto-fit,minmax(3.5rem,1fr))!important}
-${LADDER}[data-wide]{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))!important}
-${RUNG}{min-height:4rem;padding:.25rem;border-radius:0;box-shadow:0 0 0 var(--line) var(--bk-chalk);background:${TILE} 30% 60%/90rem var(--box);background-blend-mode:hard-light;font-family:var(--bk-font-display);font-size:1.375rem;font-weight:900;line-height:1.1;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-${LADDER}[data-figures] .t1-opt{font-family:var(--bk-font-figures);font-size:min(1.75rem,calc((var(--row)/var(--columns) - .9rem)/(var(--chars,2)*.5)));font-weight:700}
-${LADDER}[data-wide] .t1-opt{padding-inline:.6rem;font-size:1.125rem;line-height:1.3;white-space:normal}
-${RUNG}[aria-pressed=true]{background:var(--bk-cloth);color:var(--bk-on-cloth)}
-${RUNG}:disabled{background:linear-gradient(to top right,transparent calc(50% - .1rem),color-mix(in srgb,var(--bk-chalk) 70%,transparent) calc(50% - .1rem) calc(50% + .1rem),transparent calc(50% + .1rem)),${TILE} 30% 60%/90rem var(--box);background-blend-mode:normal,hard-light;color:color-mix(in srgb,var(--bk-ink) 55%,transparent);text-decoration:none}
-${RUNG}:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
+${ladder(`${P} .t1s-ask .t1-opts`)}
+${COLOURS}{gap:var(--line);padding-block:var(--line);overflow:clip}
 ${COLOURS}>.t1s-colour{min-height:3.25rem;box-shadow:0 0 0 var(--line) var(--bk-chalk)}
 ${COLOURS}>.t1s-colour[aria-pressed=true]{box-shadow:0 0 0 var(--line) var(--bk-chalk),inset 0 0 0 4px var(--bk-ink),inset 0 0 0 7px var(--bk-chalk)}
 ${P} [data-pictured]>.t1s-colour{border:.25rem solid #fdfbf7;box-shadow:0 0 0 1px ${shade(12)},.25rem .35rem .05rem ${shade(30)}}
 ${P} .t1s-ask[data-want] [role=group]{outline-offset:-3px}
-@media (hover:hover){${RUNG}:not(:disabled,[aria-pressed=true]):hover{background:color-mix(in srgb,var(--bk-chalk) 26%,var(--box))}}
+@media (max-width:339px){${P} .t1s-bar .t1-go{--say:1.1875rem}}
 @media (max-width:1023px){
 ${P}{--row:100vw;--x:calc(100% - 1rem - var(--ball)/2);--side-end:right calc(1rem + var(--ball)*.03) top;overflow-x:clip}
 ${P}[class*="direction:rtl"]{--x:calc(1rem + var(--ball)/2);--side-end:left calc(1rem + var(--ball)*.03) top}
@@ -88,6 +72,7 @@ ${P} .t1s-photos::before{content:"";position:absolute;inset:0 0 var(--foot);z-in
 ${P} .t1s-over{flex:none;display:block;--fit-max:calc(min(4.5rem,10.5svh));padding:0 1.5rem;font-weight:900;line-height:1.05;text-align:center}
 ${P} .t1s-over[style*="--rows:2"]{--fit-max:min(3rem,6.5svh)}
 ${P} [data-lies]>.t1s-over{--fit-max:min(7rem,12.5svh)}
+${P} .t1s-over[data-small]{z-index:2}
 ${P} .t1s-over .fit{justify-content:center}
 [data-bk-scheme=dark] ${P} .t1s-over{color:var(--bk-primary-display)}
 ${P} .t1s-track{--room:100cqw;position:relative;z-index:3;flex:1;height:auto;min-height:0;margin-block:-2rem;padding-block:2rem;container-type:size}
@@ -153,6 +138,7 @@ ${P} .t1s-sign{--fit-max:min(5.6vw,10svh)}
 [data-bk-scheme=dark] ${P} .t1s-sign{color:var(--bk-primary-display)}
 ${P} .t1s-price{margin-top:.5rem;font-size:clamp(1.875rem,2.5vw,3.25rem);line-height:1.2}
 ${P} .t1s-say{padding-bottom:calc(var(--foot) - var(--bar) + .75rem + var(--t1-promo,0px))}
+${P} .t1s-bar .t1-go{--say:clamp(1.25rem,1.6vw,1.875rem);--price:clamp(1.5rem,2vw,2.375rem)}
 ${P} .t1s-ask>[role=group]{margin-inline:calc(clamp(1.5rem,2.1vw,2.25rem)*-1)}
 ${P} .t1s-ask>[data-pictured]{margin-inline:0}
 }

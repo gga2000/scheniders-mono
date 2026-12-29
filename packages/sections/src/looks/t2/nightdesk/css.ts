@@ -347,6 +347,7 @@ const LIT_SHOP: Record<string, string> = {
   "--bk-chalk": "var(--desk-text)",
   "--bk-cloth": "var(--desk-light)",
   "--bk-on-cloth": "var(--desk-words)",
+  "--bk-words-on-cloth": "var(--desk-words)",
   "--bk-primary-on-ink": "var(--bk-surface)",
   "--bk-button-on-ink": "var(--bk-surface)",
   "--bk-words-on-ink-button": "var(--bk-ink)",

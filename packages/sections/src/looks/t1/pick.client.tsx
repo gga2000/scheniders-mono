@@ -4,6 +4,11 @@
 // goes straight in. One with a colour or a size is never added blind: its real
 // choices open in a sheet, and where the size is the only question the answer
 // adds it. Each look sets the colours and the corners (`--t1-go` and friends).
+//
+// The button is one line at every width: its price takes what the line leaves
+// it. That is the button's width (`--wide`), less the paddings and what stands
+// next to it (`--beside`), less the words (`--words` letters of `--letter` em
+// at the size `--say`), at most `--price`.
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -14,6 +19,7 @@ import { chromeString } from "../../helpers/chrome-strings";
 import { formatPriceParts } from "../../helpers/format";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { chosenVariant, valueAvailable, type KidsOption } from "../../helpers/kids-items";
+import { motionSpeed } from "../../helpers/motion-speed";
 import { trackPixel } from "../../helpers/pixels";
 import { MaterialIcon } from "../../helpers/primitives";
 import { readsRtl } from "../../helpers/reading";
@@ -21,6 +27,7 @@ import { StoreLink } from "../../helpers/store-context";
 import { useEarlyTap } from "../../helpers/use-early-tap";
 import { cn } from "../../helpers/utils";
 import { isCutOut } from "./cutout";
+import { labelled } from "./figures";
 import type { Piece } from "./piece";
 import { kitWord } from "./words";
 
@@ -35,6 +42,8 @@ const PICK_CSS = `
 .t1-sheet>div>.flex-row-reverse:first-child{padding:.625rem 1.125rem .375rem .5rem}
 .t1-sheet h2{font-size:1.5rem!important;font-weight:var(--t1-title-weight,800);line-height:1.35}
 .t1-sheet>div>:last-child{flex:1;margin:0;display:flex;flex-direction:column}
+.t1-sheet>div>:last-child>:has(>.t1-pieces){flex:1;display:flex;flex-direction:column}
+.t1-sheet .t1-go{position:sticky;bottom:0;z-index:1}
 .t1-pieces{flex:1;padding-inline:1.125rem}
 .t1-piece{display:grid;grid-template-columns:5.75rem minmax(0,1fr);gap:.25rem 1rem;padding-block:1rem;align-content:start}
 .t1-piece+.t1-piece{border-top:1px solid var(--bk-divider)}
@@ -62,10 +71,10 @@ const PICK_CSS = `
 .t1-asks-name{padding-top:.5rem;font-size:.875rem;font-weight:500}
 .t1-piece-chosen{font-size:.9375rem;font-weight:500}
 .t1-cod{display:flex;align-items:center;gap:.5rem;padding:.25rem 1.125rem 1rem;font-size:.875rem}
-.t1-go{display:flex;width:100%;min-height:4.25rem;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 1.25rem calc(.5rem + env(safe-area-inset-bottom,0px));background:var(--t1-go);color:var(--t1-on-go);font-size:1.125rem;font-weight:800;line-height:1.3;text-align:start;transition:background-color .15s}
+.t1-go{--wide:100vw;--beside:3.5rem;--say:1.125rem;--letter:.56;--price:1.5rem;display:flex;width:100%;min-height:4.25rem;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 1.25rem calc(.5rem + env(safe-area-inset-bottom,0px));background:var(--t1-go);color:var(--t1-on-go);font-size:var(--say);font-weight:800;line-height:1.3;text-align:start;transition:background-color .15s}
 .t1-go:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
 .t1-go:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
-.t1-go bdi{font-size:1.5rem;font-weight:900}
+.t1-go bdi{font-size:clamp(.875rem,calc((var(--wide) - var(--beside) - min(var(--words,11),18)*var(--letter)*var(--say))/(var(--chars,6)*var(--digit,.5) + 1.83)),var(--price));font-weight:900}
 @media (prefers-reduced-motion:no-preference){
 .t1-plus[data-done] span{animation:t1-done .4s cubic-bezier(.3,1.6,.5,1)}
 }
@@ -75,7 +84,7 @@ const PICK_CSS = `
 .t1-sheet[data-rtl],.t1-sheet:has([data-rtl]){margin:0 auto 0 0}
 .t1-sheet>div>:first-child,.t1-sheet>div>.flex-row-reverse:first-child{padding:1.5rem 2rem .75rem}
 .t1-pieces,.t1-cod{padding-inline:2rem}
-.t1-go{min-height:5rem;padding-inline:2rem}
+.t1-go{--wide:28rem;--beside:5rem;min-height:5rem;padding-inline:2rem}
 .t1-piece[data-alone]{grid-template-columns:11rem minmax(0,1fr)}
 }
 @media (min-width:1024px) and (hover:hover){
@@ -98,10 +107,16 @@ export function PickStyle() {
 
 /** A price. `--chars` is the length of its number, so that a narrow card can
  *  size it to the room it has. */
-export function Money({ amount, locale, className }: { amount: number; locale: LocaleCode; className?: string }) {
+export function Money({ amount, locale, className, beside }: {
+  amount: number;
+  locale: LocaleCode;
+  className?: string;
+  /** The words in the same button: the price leaves them room on its one line. */
+  beside?: string;
+}) {
   const p = formatPriceParts(amount, locale);
   return (
-    <bdi className={cn("whitespace-nowrap tabular-nums", className)} style={{ "--chars": p.amount.length } as CSSProperties}>
+    <bdi className={cn("whitespace-nowrap tabular-nums", className)} style={{ "--chars": p.amount.length, "--words": beside?.length } as CSSProperties}>
       {p.amount}
       <small className="ms-1 text-[0.62em]">{p.currency}</small>
     </bdi>
@@ -183,19 +198,22 @@ export function usePicks(pieces: Piece[], made: Choice[] = [], answerAdds = true
 }
 export type Picks = ReturnType<typeof usePicks>;
 
-/** One question about a piece: its real values, what is gone struck through. */
 /** Names too long for a small square ("XXXL" still fits one) get wide tiles. */
 export const needsRoom = (labels: string[]) => labels.some((label) => label.length > 5);
 
+/** One question about a piece: its real values, what is gone struck through. */
 export function Options({ piece, at = 0, option, picks }: { piece: Piece; at?: number; option: KidsOption; picks: Picks }) {
   const choice = picks.choices[at] ?? {};
+  const isGap = picks.gap?.i === at && picks.gap.o.name === option.name;
   return (
     <div
       role="group"
       aria-label={`${option.name}: ${piece.name}`}
       className="t1-opts"
       data-wide={!option.isSize || needsRoom(option.values) || undefined}
-      data-want={(picks.wanted?.i === at && picks.wanted.o.name === option.name) || undefined}
+      data-gap={isGap || undefined}
+      data-want={(isGap && picks.wanted !== undefined) || undefined}
+      {...labelled(option.values)}
     >
       {option.values.map((v) => (
         <button
@@ -219,8 +237,18 @@ export function Options({ piece, at = 0, option, picks }: { piece: Piece; at?: n
 export function PickBody({ pieces, picks, locale, her }: { pieces: Piece[]; picks: Picks; locale: LocaleCode; her?: boolean }) {
   const alone = pieces.length === 1;
   const { added, gap } = picks;
+  const body = useRef<HTMLDivElement>(null);
+  const press = () => {
+    picks.confirm();
+    // On a short phone the missing question can lie under the sheet's edge.
+    body.current?.querySelector("[data-gap]")?.scrollIntoView?.({ block: "center", behavior: motionSpeed() ? "smooth" : "auto" });
+  };
+  const toCart = kitWord("to_cart", locale, undefined, her);
+  // The button names the choice that is still missing, or says "add".
+  const missing = gap && (alone ? kitWord("pick", locale, { option: gap.o.name }, her) : kitWord("missing", locale, { option: gap.o.name, name: gap.p.name }));
+  const says = missing || kitWord(alone ? "add_one" : "add_all", locale, undefined, her);
   return (
-    <div data-pick-sheet data-rtl={readsRtl(locale) || undefined} className={cn("font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}>
+    <div ref={body} data-pick-sheet data-rtl={readsRtl(locale) || undefined} className={cn("font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}>
       <PickStyle />
       <div className="t1-pieces">
         {pieces.map((p, i) => (
@@ -263,20 +291,14 @@ export function PickBody({ pieces, picks, locale, her }: { pieces: Piece[]; pick
       </p>
       {added ? (
         <StoreLink href="/cart" data-pick-added className="t1-go">
-          <span role="status">{kitWord("to_cart", locale, undefined, her)}</span>
-          <Money amount={picks.addable} locale={locale} />
+          <span role="status">{toCart}</span>
+          <Money amount={picks.addable} locale={locale} beside={toCart} />
         </StoreLink>
       ) : (
         picks.canAdd && (
-          <button type="button" data-pick-confirm onClick={picks.confirm} className="t1-go">
-            <span>
-              {gap
-                ? alone
-                  ? kitWord("pick", locale, { option: gap.o.name }, her)
-                  : kitWord("missing", locale, { option: gap.o.name, name: gap.p.name })
-                : kitWord(alone ? "add_one" : "add_all", locale, undefined, her)}
-            </span>
-            <Money amount={picks.addable} locale={locale} />
+          <button type="button" data-pick-confirm onClick={press} className="t1-go">
+            <span>{says}</span>
+            <Money amount={picks.addable} locale={locale} beside={says} />
           </button>
         )
       )}

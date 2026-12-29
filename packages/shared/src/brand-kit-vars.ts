@@ -572,11 +572,12 @@ export const BK_VAR_NAMES = [
   "--bk-danger-text",
   "--bk-accent-on-ink",
   "--bk-secondary-on-ink",
-  // Colors — white paint and white cloth laid straight on the page, and the
-  // large numbers printed on the cloth (3)
+  // Colors — white paint and white cloth laid straight on the page, the large
+  // numbers printed on the cloth, and small words on it (4)
   "--bk-chalk",
   "--bk-cloth",
   "--bk-on-cloth",
+  "--bk-words-on-cloth",
   // Colors — a button in the main colour where that is nearly its ground's (3)
   "--bk-button-on-ink",
   "--bk-words-on-ink-button",
@@ -895,6 +896,7 @@ export function buildBrandKitVars(
     "--bk-chalk": toHex(chalk),
     "--bk-cloth": toHex(cloth),
     "--bk-on-cloth": onCloth,
+    "--bk-words-on-cloth": wordsOn(cloth),
     "--bk-button-on-ink": lostOn(ink) ? surfaceHex : primaryHex,
     "--bk-words-on-ink-button": lostOn(ink) ? inkHex : onPrimary,
     "--bk-button-edge": lostOn(surface) ? solidInk(0.38, FAINT_INK_MIN_CONTRAST) : "transparent",

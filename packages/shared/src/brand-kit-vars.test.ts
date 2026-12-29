@@ -106,6 +106,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-surface-alt-on-primary": "#1a1a1a",
         "--bk-wedge-multiplier": "1",
         "--bk-words-on-accent": "#1a1a1a",
+        "--bk-words-on-cloth": "#1a1a1a",
         "--bk-words-on-ink-button": "#1a1a1a",
         "--bk-words-on-secondary": "#1a1a1a",
       }
@@ -741,6 +742,13 @@ describe("white paint, white cord and white cloth", () => {
 
   it("prints a white shirt in the page's colour", () => {
     expect(shop("#e9532b")).toMatchObject({ "--bk-cloth": "#fffdf9", "--bk-on-cloth": "#e9532b" });
+  });
+
+  it("writes small words on the shirt in a colour that reads there, on every page", () => {
+    for (const [page, primary] of [["#e9532b"], ["#141619", "#d6dce4"], ["#ffffff", "#ffd600"], ["#ffffff", "#047857"], ["#c2d27c"]]) {
+      const words = shop(page, primary);
+      expect(hexContrast(words["--bk-words-on-cloth"], words["--bk-cloth"])).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("keeps a yellow shop's shirt yellow where its lines are deepened, with a dark number", () => {

@@ -11,13 +11,14 @@ import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { rememberSize, useMySize } from "../../t7/my-size";
+import { inFigures } from "../figures";
 import type { Piece } from "../piece";
 import { Money, QuickAdd } from "../pick.client";
 import { Named } from "./named";
 import type { Kit, Team } from "./shirts";
 import { holdOf } from "./spots";
 import { useTurn } from "./use-turn";
-import { inFigures, pitchWord } from "./words";
+import { pitchWord } from "./words";
 
 /** The title stands left and right of his head: letters in a line there, and
  *  in one of a title too long for it, on a phone and on a computer. */
