@@ -16,10 +16,11 @@ export const drape = (file: "m" | "d", flat: string, ground = "var(--bk-surface)
 /** Each file's width for one of its height. */
 const SHAPE = { m: 760 / 1351, d: 1600 / 898 };
 
-/** Velvet over the top of a long page, `high` of it, that lies flat from there on. */
-export const cloth = (file: "m" | "d", high: string, ground = "var(--bk-surface)") => {
+/** Velvet over the top of a long page, `high` of it, that lies flat from there
+ *  on; and flat at its very start too, under a header with a ground of its own. */
+export const cloth = (file: "m" | "d", high: string, { ground = "var(--bk-surface)", start = "0px" } = {}) => {
   const place = `50% 0/max(100vw,calc(${high}*${SHAPE[file].toFixed(4)})) auto no-repeat`;
-  return `background:linear-gradient(transparent calc(${high}*.62),${ground} ${high}),url(${LIGHT}/velvet-light-${file}.webp) ${place},url(${LIGHT}/velvet-shade-${file}.webp) ${place},${ground};background-blend-mode:normal,color-dodge,multiply`;
+  return `background:linear-gradient(${ground},transparent ${start},transparent calc(${high}*.62),${ground} ${high}),url(${LIGHT}/velvet-light-${file}.webp) ${place},url(${LIGHT}/velvet-shade-${file}.webp) ${place},${ground};background-blend-mode:normal,color-dodge,multiply`;
 };
 
 /** The shadow's own colour: the ground's, much deeper. */
@@ -36,6 +37,14 @@ export const swept = (step: string, steps = 5, alpha = 62) =>
  *  and the light its lower right edge catches. */
 export const sunk = (depth: string) =>
   `inset ${depth} calc(${depth}*1.2) 0 ${shade(58)},inset -1px -1px 0 color-mix(in srgb,var(--bk-ink) 26%,transparent)`;
+
+/** A place sunk into the velvet for one piece, and the wall around it. A layer
+ *  over what lies there draws the wall's shadow, `--deep` long. */
+export const WELL = "border-radius:min(var(--bk-radius-input,0px),.625rem);background:var(--bk-surface-alt)";
+export const WALL = `content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:${sunk("var(--deep)")};pointer-events:none`;
+
+/** Our own example photos: the piece alone, with no background. */
+export const CUT_OUT = ':is([src*="t1_lapis%2Fp"],[src*="t1_lapis/p"])';
 
 /** Polished gold (the shop's main colour) in light from the upper left. */
 export const GOLD = `linear-gradient(135deg,color-mix(in srgb,var(--bk-primary) 45%,#fff),var(--bk-primary) 32%,color-mix(in srgb,var(--bk-primary) 58%,#2a1600) 72%,var(--bk-primary))`;

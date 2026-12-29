@@ -16,7 +16,7 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { catalogCss } from "../catalog.css";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { cloth, drape, GOLD, SHADE, sunk, swept, velvet } from "./velvet";
+import { cloth, CUT_OUT, drape, GOLD, SHADE, sunk, swept, velvet, WALL, WELL } from "./velvet";
 
 const ROOT = "[data-store-root]";
 
@@ -242,11 +242,6 @@ const ONE = `${GRID}>:only-child`;
 const THREES = `${GRID}:is(:has(>.t1l-well:nth-child(3n):last-child),:has(>[data-load-more]))`;
 const BIG = `${GRID}>:is(:first-child,:nth-child(2):last-child)`;
 const LONG = `${THREES}>:nth-child(n+2):nth-child(-n+3),${GRID}:has(>:nth-child(3n+1):last-child)>:nth-child(2)`;
-const WELL = `border-radius:min(var(--bk-radius-input,0px),.625rem);background:var(--bk-surface-alt)`;
-const WALL = `content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:${sunk("var(--deep)")};pointer-events:none`;
-
-/** Our own example photos: the piece alone, with no background. */
-const CUT_OUT = ':is([src*="t1_lapis%2Fp"],[src*="t1_lapis/p"])';
 
 /** What an empty search offers instead: its pieces in places of the same tray. */
 const NEAR_ROW = ".t1l-case [data-search-wish]>div:not(:last-child) ul";
