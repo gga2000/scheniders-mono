@@ -16,6 +16,7 @@
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
+import { DIVE } from "./dive.css";
 import { GOAL } from "./goal.css";
 import { TILE } from "./pitch";
 import { PATCH, SHELVES } from "./shelf.css";
@@ -25,7 +26,7 @@ const ROOT = "[data-store-root]";
 
 /** What the size sheet and its button are painted with, in every part. Anton
  *  has one weight, as heavy as other faces' 900: nothing may smear it bolder. */
-const KIT = `:is(.t1k-open,.t1k-team,.t1k-field,[data-piece-stage=track]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);--t1-title-weight:900;font-synthesis-weight:none}`;
+const KIT = `:is(.t1k-open,.t1k-team,.t1k-field,.t1k-dive,[data-piece-stage=track]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);--t1-title-weight:900;font-synthesis-weight:none}`;
 
 /** A page that opens on the wall: the header lies over it. */
 const OPEN = pagesOpeningWith("[data-goal-shot],.t1k-dept", "track");
@@ -50,7 +51,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, GOAL, SHIRT, PATCH, SHELVES);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, GOAL, SHIRT, PATCH, SHELVES, DIVE);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function TrackStyle() {

@@ -28,5 +28,14 @@ export const TRACK_LABELS: LookLabels = {
                 },
             },
         },
+        keeper_dive: {
+            image_url: {
+                help: {
+                    ar: "الحارس يطير ويمسك الطوبة لما الزبون ينزل بالصفحة. إذا حطيت صورتك، تطلع لوحة چبيرة واگفة بالملعب.",
+                    en: "The goalkeeper flies and catches the ball as the shopper scrolls. Your own photo stands on the pitch as one large board.",
+                    ku: "کاتێک کڕیار لە پەڕەکە دەچێتە خوارەوە، پاسەوانەکە دەفڕێت و تۆپەکە دەگرێت. وێنەی خۆت وەک تابلۆیەکی گەورە لەسەر یاریگاکە دەوەستێت.",
+                },
+            },
+        },
     },
 };

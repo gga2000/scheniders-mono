@@ -165,6 +165,8 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   hand_spans: clothesShop,
   fabric_sheer: clothesShop,
   price_baskets: clothesShop,
+  shirt_number: clothesShop,
+  length_guide: clothesShop,
   hand_swatch: { product: lipstick, products: [lipstick] },
 };
 

@@ -108,6 +108,7 @@ export const PLACES: Readonly<Record<string, Place>> = {
     about_spotlight: { role: "story", slots: { title: "title_i18n", body: "body_i18n", photo: "bg_image_url", ...CTA } },
     brand_story: { role: "story", slots: { kicker: "eyebrow_i18n", title: "title_i18n", body: "paragraphs_i18n", photo: "accent_image_url", ...LINK } },
     drip_band: { role: "story", slots: { title: "heading_i18n", body: "body_i18n", photo: "image_url", ...CTA } },
+    keeper_dive: { role: "story", slots: { title: "headline_i18n", body: "body_i18n", photo: "image_url", ...LINK } },
     outfit_scene: { role: "story", slots: { title: "heading_i18n", photo: "image_url", ...LINK } },
     photo_ask: { role: "story", slots: { title: "heading_i18n", body: "body_i18n", photo: "image_url", words: "button_label_i18n", link: "href" } },
     photo_passage: { role: "story", slots: { title: "headline_i18n", body: "body_i18n", photo: "image_url", ...LINK } },

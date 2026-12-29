@@ -23,3 +23,8 @@ export const isOnLapisWall = (src: string | null | undefined): boolean => LAPIS_
 const WALK = /\/looks\/t1_rail\/walk\.webp$/;
 
 export const isWalk = (src: string | null | undefined): boolean => WALK.test(src ?? "");
+
+/** And our photo of a goalkeeper in full flight (`track/dive.css.ts`). */
+const KEEPER = /\/looks\/t1_track\/keeper\.webp$/;
+
+export const isKeeper = (src: string | null | undefined): boolean => KEEPER.test(src ?? "");

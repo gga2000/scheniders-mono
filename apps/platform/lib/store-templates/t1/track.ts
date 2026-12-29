@@ -25,9 +25,11 @@ import type { StoreTemplate } from "../types";
 import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_track";
+const PHOTOS = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track";
+/** A goalkeeper in full flight, cut out, before the page ends. */
+const KEEPER_URL = `${PHOTOS}/keeper.webp`;
 /** Two hands lacing a football boot, on the page that says who the shop is. */
-const ABOUT_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track/about.webp";
+const ABOUT_URL = `${PHOTOS}/about.webp`;
 
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
@@ -157,6 +159,17 @@ const track: StoreTemplate = {
                 heading_i18n: { ar: "التشكيلة الجديدة", en: "The new line-up", ku: "پێکهاتەی نوێ" },
                 see_all_href: "/products",
                 see_all_label_i18n: ALL,
+            }),
+            s("keeper_dive", {
+                image_url: KEEPER_URL,
+                headline_i18n: { ar: "حارس فلوسك", en: "Your money's keeper", ku: "پاسەوانی پارەکەت" },
+                body_i18n: {
+                    ar: "تدفع كاش لما توصلك القطعة بإيدك.",
+                    en: "You pay in cash when the piece is in your hands.",
+                    ku: "کە پارچەکە گەیشتە دەستت، ئەوجا بە کاش پارە دەدەیت.",
+                },
+                link_label_i18n: { ar: "أسئلة قبل ما تطلب", en: "Before you order", ku: "پێش داواکردن" },
+                link_href: "/faq",
             }),
         ],
         category: [catalogue()],

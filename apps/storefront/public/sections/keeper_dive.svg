@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="A goalkeeper in full flight catching a ball under large words">
+  <rect width="320" height="200" fill="#e9532b"/>
+  <path d="M0 158h320v42H0z" fill="#b8401f"/>
+  <path d="M168 24h132v22H168zM196 54h104v22H196z" fill="#1f0a04"/>
+  <path d="M74 92l30-6 24 16 34 6 36 26 44 0 34 10-2 12-40-4-34 2 26 14 24 2-2 10-42-2-30-16-40-8-36-28-30-22z" fill="#c9441f"/>
+  <path d="M196 112l40 4 24 4 14-6 10 6-6 10-22 2-60-6zM186 128l30 14 34 8 12-4 8 8-8 8-20-2-38-10-32-14z" fill="#c98f6c"/>
+  <path d="M214 113l28 3-1 11-28-3zM216 141l24 7-3 11-24-8z" fill="#fdfbf7"/>
+  <path d="M258 118l16-7 14 6-4 11-26 2zM248 148l14-4 12 8-4 10-24-2z" fill="#1c1e22"/>
+  <path d="M160 96l44 14-4 18-12 20-36-16z" fill="#f4f4f2"/>
+  <path d="M64 62l32-2 22 16 46 18-10 40-28-14-32-8-34-10 2-13 34 6 14-6-18-18-28-2z" fill="#1f5fc4"/>
+  <path d="M94 74c2-13 20-14 24-2l2 14-10 10-12-4z" fill="#c98f6c"/>
+  <path d="M94 72c0-15 24-16 28-2l2 12-8-6-12-4z" fill="#1c1512"/>
+  <path d="M66 60l-6 13-14 0-16-4 2-6 10-1-8-8 5-5 13 7zM62 90l-2 13-12-4-18-10 2-6 9 1-6-11 6-3 14 14z" fill="#f4f4ea"/>
+  <circle cx="26" cy="72" r="16" fill="#fdfbf7"/>
+  <path d="M26 65l7 5-3 8h-8l-3-8zM26 56l4 3-4 4-4-4zM11 68l5 1v5l-5 2zM41 68l-5 1v5l5 2zM16 84l2-5 5 2-1 6zM36 84l-2-5-5 2 1 6z" fill="#1c1e22"/>
+  <path d="M0 156h320v5H0z" fill="#fdfbf7"/>
+  <path d="M20 172h96v18H20z" fill="#1f0a04"/>
+</svg>
