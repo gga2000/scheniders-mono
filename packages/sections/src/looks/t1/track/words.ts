@@ -4,6 +4,7 @@
 import type { LocaleCode } from "@scheniders/shared";
 
 const WORDS = {
+  goal: { ar: "گول!", en: "Goal!", ku: "گۆڵ!" },
   shoot: { ar: "شوت الطوبة", en: "Shoot the ball", ku: "تۆپەکە لێبدە" },
   pick_size: { ar: "اختار قياسك", en: "Pick your size", ku: "قەبارەکەت هەڵبژێرە" },
   pick_department: { ar: "اختار مركزك", en: "Pick your position", ku: "شوێنەکەت هەڵبژێرە" },

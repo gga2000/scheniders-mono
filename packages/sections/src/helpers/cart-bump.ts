@@ -16,8 +16,9 @@ import { useCart } from "./cart-store";
 /** How long the badge stays popped. */
 export const CART_BUMP_MS = 300;
 
-/** When the last flight lands (performance.now()). Here, not in cart-flight, so the header does not load the flight. */
-export const cartFlight = { landsAt: 0 };
+/** When the last flight lands (performance.now()). Here, not in cart-flight, so the header does not load the flight.
+ *  `answered` is a scene on the page that shows an add in its own way: while it says yes for a product, no copy flies. */
+export const cartFlight: { landsAt: number; answered: ((productId: string) => boolean) | null } = { landsAt: 0, answered: null };
 
 export function useCartBump(): boolean {
   const count = useCart((s) => s.getItemCount());

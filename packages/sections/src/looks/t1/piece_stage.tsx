@@ -37,7 +37,7 @@ import { OutfitStyle } from "./outfit/skin";
 import { productPhotos } from "./photos";
 import { toPiece } from "./piece";
 import { StagePanel, StagePhotos } from "./piece_stage.lazy";
-import type { PosterLines, SizeLine } from "./piece_stage.client";
+import type { Hangs, PosterLines, SizeLine } from "./piece_stage.client";
 import { RailStyle } from "./rail/skin";
 import { STAGE_CSS } from "./stage.css";
 import { stated } from "./stated";
@@ -56,8 +56,8 @@ interface Room {
   beside?: readonly string[];
   /** The gold magnifying glass lies on the photos. */
   glass?: boolean;
-  /** Every photo hangs from the look's rail. */
-  hangs?: boolean;
+  /** Every photo hangs from the look's rail, or in its goal. */
+  hangs?: Hangs;
   /** The title beside the photos is as large as its box allows: the letters
    *  in one line of it. */
   sign?: number;
@@ -70,8 +70,8 @@ const ROOMS: Record<(typeof SCENES)[number], Room> = {
   outfit: { Style: OutfitStyle, poster: [5, 3], posed: false },
   boxes: { Style: BoxesStyle, poster: [14, 2], posed: true },
   lapis: { Style: LapisStyle, poster: [8, 3, 16], posed: true, beside: ["karat", "metal", "weight", "stone"], glass: true, sign: 9 },
-  rail: { Style: RailStyle, poster: [10, 3, 22], posed: true, beside: ["material"], hangs: true, sign: 10, her: true },
-  track: { Style: TrackStyle, poster: [7, 3, 16], posed: true, sign: 9 },
+  rail: { Style: RailStyle, poster: [10, 3, 22], posed: true, beside: ["material"], hangs: "rail", sign: 10, her: true },
+  track: { Style: TrackStyle, poster: [7, 3, 16], posed: true, hangs: "goal", sign: 9 },
 };
 
 const schema = z.object({

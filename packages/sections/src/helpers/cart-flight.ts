@@ -5,8 +5,9 @@
 //
 // Only transform, opacity and clip-path move, on one element that is gone when
 // it lands. Nothing waits for it: the cart holds the piece from the tap. There
-// is no flight when the cart is not on screen, the photo never loaded, or
-// motion is off (the merchant's brand kit or the shopper's phone).
+// is no flight when the cart is not on screen, the photo never loaded, a scene
+// of the page answers the add itself (`cartFlight.answered`), or motion is off
+// (the merchant's brand kit or the shopper's phone).
 
 import type { CartItem } from "@scheniders/shared";
 import { cartFlight } from "./cart-bump";
@@ -43,7 +44,7 @@ export function watchCartAdds(): () => void {
 
 function fly(item: CartItem): void {
   const speed = motionSpeed();
-  if (speed === 0 || inAir >= MOST) return;
+  if (speed === 0 || inAir >= MOST || cartFlight.answered?.(item.product_id)) return;
   const cart = [TOGETHER, CART].flatMap((place) => visible(document.querySelectorAll<HTMLElement>(place)))[0];
   const photo = photoOf(item);
   if (!cart || !photo) return;

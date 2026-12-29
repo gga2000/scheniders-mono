@@ -37,6 +37,10 @@ import { Hung } from "./rail/hung";
 import { Sway } from "./rail/sway.lazy";
 import { Money, needsRoom, PickSheet, PickStyle, usePicks, type Choice } from "./pick.client";
 import type { Piece } from "./piece";
+import { Named } from "./track/named";
+import { holdOf } from "./track/spots";
+import { StageGoal } from "./track/stage_goal.lazy";
+import { inFigures } from "./track/words";
 import { kitWord } from "./words";
 
 const wide = () => window.matchMedia("(min-width: 1024px)").matches;
@@ -50,6 +54,9 @@ const PHONE_LINE_FREE = 5;
 /** How a look sets the name on a computer: letters in one line, and lines.
  *  Then the letters in one of the phone's lines, where they are not the usual. */
 export type PosterLines = readonly [letters: number, most: number, onPhone?: number];
+
+/** What every photo hangs from, side by side. */
+export type Hangs = "rail" | "goal";
 
 /** Arabic letters that end a word far below its line. */
 const HANGS = /[جحخچعغىيیېێ]$/;
@@ -144,6 +151,39 @@ function HungCell({ src, at, name, alt, onOpen, children }: { src: string; at: n
   );
 }
 
+/** One photo as it is tied in the goal of the sport shop: the look's own
+ *  goods by themselves, any other on a board, and a board with the name where
+ *  there is none. */
+function TiedCell({ src, at, name, alt, onOpen, children }: { src: string; at: number; name: string; alt: string; onOpen?: (e: MouseEvent<HTMLButtonElement>) => void; children?: ReactNode }) {
+  const hold = holdOf(src);
+  const look = cn("t1s-photo", !hold && "t1k-board");
+  return (
+    <div data-at={at} data-hold={hold} data-lies={isWideCutOut(src) || undefined} className="t1s-cell">
+      <div className="t1k-tied">
+        {onOpen ? (
+          <button type="button" onClick={onOpen} className={look}>
+            <Image
+              src={src}
+              alt={alt}
+              fill
+              loading={at < 2 ? "eager" : "lazy"}
+              fetchPriority={at === 0 ? "high" : undefined}
+              draggable={false}
+              sizes={hold ? "(min-width: 1024px) 36vw, 92vw" : "(min-width: 1024px) 32vw, 74vw"}
+              unoptimized={!isOptimizableImageHost(src)}
+            />
+          </button>
+        ) : (
+          <span aria-hidden="true" className={look}>
+            <Named name={name} />
+          </span>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
 const sizesOf = (src: string) => (isCutOut(src) ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 36vw, 100vw");
 /** The same photo as large as the glass draws it. */
 const CLOSE_SIZES = "(min-width: 1024px) 110vw, 220vw";
@@ -168,8 +208,8 @@ export function StagePhotos({
   posed: boolean;
   /** The magnifying glass lies on the photos. */
   glass?: boolean;
-  /** The photos hang side by side from one rail. */
-  hangs?: boolean;
+  /** The photos hang side by side. */
+  hangs?: Hangs;
   locale: LocaleCode;
 }) {
   const { id, name } = product;
@@ -193,7 +233,7 @@ export function StagePhotos({
 
   useEffect(() => {
     const root = track.current;
-    if (!root || hangs || list.length < 2) return;
+    if (!root || hangs === "rail" || list.length < 2) return;
     const io = new IntersectionObserver(
       (entries) => {
         const on = entries.find((e) => e.isIntersecting)?.target;
@@ -212,6 +252,9 @@ export function StagePhotos({
     const spare = rtl ? root.clientWidth - cell.offsetWidth : 0;
     root.scrollTo({ left: cell.offsetLeft - spare, behavior: calm() ? "auto" : "smooth" });
   };
+  const next = () => {
+    if (!wide() && list.length > 1) go((at + 1) % list.length);
+  };
 
   // The enlarged photo opens on the spot that was touched. A keyboard's
   // press has no spot, so it opens in the middle.
@@ -222,6 +265,16 @@ export function StagePhotos({
   };
 
   if (list.length === 0) {
+    if (hangs === "goal") {
+      return (
+        <div className="t1s-photos">
+          <div ref={track} className="t1s-track">
+            <TiedCell src="" at={0} name={name} alt="" />
+          </div>
+          <StageGoal productId={id} track={track} photos="" onward={next} locale={locale} />
+        </div>
+      );
+    }
     return (
       <div className="t1s-photos">
         <div className="t1s-track">
@@ -240,16 +293,20 @@ export function StagePhotos({
   }
   // On a computer the photos stand two to a row. A posed piece has the first
   // row to itself; beside an ordinary photo stands its name, unless that would
-  // leave a place empty with no words to fill it. On a rail the first two hang
-  // together, and the shop's words hang beside a photo that has no other.
-  const whole = hangs ? list.length === 1 && !hasWords : posed || isCutOut(list[0]);
+  // leave a place empty with no words to fill it. On a rail and in a goal the
+  // first two hang together; the shop's words hang on the rail too, beside a
+  // photo that has no other, while a goal is all for the pieces.
+  const whole = hangs ? list.length === 1 && (hangs === "goal" || !hasWords) : posed || isCutOut(list[0]);
   const named = !hangs && !whole && (hasWords || list.length % 2 === 1);
   const tiles = list.length + (whole ? -1 : named ? 1 : 0);
   const altOf = (i: number) => (i === 0 ? name : `${name}, ${kitWord("photo", locale, { n: String(i + 1) })}`);
   const clip = (src: string) => src === photos[0] && isBuyable(product) && <ClipStage product={product} locale={locale} />;
-  const over = hangs ? posterLines(name, poster[2] ?? PHONE_LINE, 2) : [];
+  // A piece that lies wide leaves room for its name in larger letters.
+  const lies = hangs === "goal" && isWideCutOut(photos[0] ?? "");
+  const over = hangs ? posterLines(name, lies ? PHONE_LINE : (poster[2] ?? PHONE_LINE), 2) : [];
+  const Hanging = hangs === "goal" ? TiedCell : HungCell;
   return (
-    <div data-odd={tiles % 2 === 1 || undefined} data-led={lead !== null || undefined} className="t1s-photos">
+    <div data-odd={tiles % 2 === 1 || undefined} data-led={lead !== null || undefined} data-lies={lies || undefined} className="t1s-photos">
       {hangs && (
         <span className="t1s-over font-bk-display" style={{ "--rows": over.length } as CSSProperties}>
           <FitLines lines={over} ghost />
@@ -258,9 +315,9 @@ export function StagePhotos({
       <div ref={track} className="t1s-track">
         {list.map((src, i) =>
           hangs ? (
-            <HungCell key={src} src={src} at={i} name={name} alt={altOf(i)} onOpen={enlarge(src)}>
+            <Hanging key={src} src={src} at={i} name={name} alt={altOf(i)} onOpen={enlarge(src)}>
               {clip(src)}
-            </HungCell>
+            </Hanging>
           ) : (
             <StageCell
               key={src}
@@ -283,8 +340,9 @@ export function StagePhotos({
           </div>
         )}
       </div>
-      {hangs && <Sway track={track} />}
-      {list.length > 1 && !hangs && (
+      {hangs === "rail" && <Sway track={track} />}
+      {hangs === "goal" && <StageGoal productId={id} track={track} photos={list.join()} onward={next} locale={locale} />}
+      {list.length > 1 && hangs !== "rail" && (
         <div className="t1s-marks">
           {list.map((src, i) => (
             <button key={src} type="button" aria-label={kitWord("photo", locale, { n: String(i + 1) })} aria-current={i === at || undefined} onClick={() => go(i)}>
@@ -529,6 +587,7 @@ export function StagePanel({
                     className={row.kind === "colour" ? "t1s-colours" : "t1-opts"}
                     data-pictured={pictured || undefined}
                     data-wide={(row.kind !== "colour" && needsRoom(row.values.map((v) => v.label))) || undefined}
+                    data-figures={row.values.every((v) => inFigures(v.label)) || undefined}
                     style={{ "--chars": Math.max(...row.values.map((v) => v.label.length)) } as CSSProperties}
                   >
                     {row.values.map((v) => {

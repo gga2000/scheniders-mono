@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.stubGlobal("DOMRect", class { constructor(public x: number, public y: number, public width: number, public height: number) {} });
   Element.prototype.animate = vi.fn(() => ({ finished: new Promise<void>((done) => land.push(done)) }) as unknown as Animation);
   cartFlight.landsAt = 0;
+  cartFlight.answered = null;
   useCart.setState({ items: [] });
   stop = watchCartAdds();
 });
@@ -100,6 +101,15 @@ describe("cart flight", () => {
     useCart.getState().addItem(LINE);
     expect(flying()).toBe(0);
     expect(useCart.getState().getItemCount()).toBe(1);
+  });
+
+  it("a scene of the page that answers the add itself needs no copy, for its own piece only", () => {
+    page();
+    cartFlight.answered = (id) => id === LINE.product_id;
+    useCart.getState().addItem(LINE);
+    expect(flying()).toBe(0);
+    useCart.getState().addItem({ ...LINE, product_id: "22222222-2222-4222-8222-222222222222" });
+    expect(flying()).toBe(1);
   });
 
   it("a quantity change in the cart is not an add, and fast taps send three at most", () => {

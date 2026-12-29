@@ -21,6 +21,7 @@ import { GOAL } from "./goal.css";
 import { TILE } from "./pitch";
 import { PATCH, SHELVES } from "./shelf.css";
 import { SHIRT } from "./shirt.css";
+import { STAGE } from "./stage.css";
 
 const ROOT = "[data-store-root]";
 
@@ -51,7 +52,7 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROO
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
-const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, GOAL, SHIRT, PATCH, SHELVES, DIVE);
+const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, GOAL, SHIRT, PATCH, SHELVES, DIVE, STAGE);
 const SHOP_CSS = sheet(CHROME, SHARED);
 
 export function TrackStyle() {
