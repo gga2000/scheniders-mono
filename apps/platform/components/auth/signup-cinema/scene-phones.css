@@ -1,0 +1,81 @@
+.sc-phones {
+  /* The readout is as wide as the photo over it, and this tall. */
+  --facts: calc((100cqw - var(--u) * 16) * 150 / 738);
+  background: #e4e7ea;
+}
+/* The next one comes from the left, as the shop reads. */
+.sc-phones-track {
+  transform: translateX(200cqw);
+  animation: sc-phones-slide 4.4s 0.4s linear backwards;
+}
+@keyframes sc-phones-slide {
+  0%,
+  26% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.12, 1);
+  }
+  40%,
+  60% {
+    transform: translateX(100cqw);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.12, 1);
+  }
+  74%,
+  100% {
+    transform: translateX(200cqw);
+  }
+}
+.sc-phones-stage {
+  inset: calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--facts) + var(--u) * 182);
+  border-radius: calc(var(--u) * 30);
+  background: #fff;
+}
+.sc-phones-stage img {
+  top: 9%;
+  height: 128%;
+  object-fit: contain;
+}
+.sc-phones-stage .phones-new {
+  object-fit: cover;
+  top: 0;
+  height: 100%;
+  object-position: 50% 30%;
+}
+.sc-phones-facts {
+  left: calc(var(--u) * 8);
+  bottom: calc(var(--u) * 174);
+  height: var(--facts);
+}
+.sc-phones-dots {
+  left: calc(50cqw - var(--u) * 41);
+  bottom: calc(var(--u) * 153);
+  display: flex;
+  gap: calc(var(--u) * 8);
+}
+.sc-phones-dots span {
+  width: calc(var(--u) * 22);
+  height: calc(var(--u) * 6);
+  border-radius: 9px;
+  background: #11131533;
+}
+.sc-phones-dots .sc-phones-here {
+  position: absolute;
+  left: 0;
+  background: #111315;
+  animation: sc-phones-point 4.4s 0.4s linear backwards;
+}
+@keyframes sc-phones-point {
+  0%,
+  26% {
+    transform: translateX(calc(var(--u) * 60));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.12, 1);
+  }
+  40%,
+  60% {
+    transform: translateX(calc(var(--u) * 30));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.12, 1);
+  }
+  74%,
+  100% {
+    transform: none;
+  }
+}

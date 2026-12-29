@@ -541,7 +541,8 @@ export default async function PreviewPage({
     );
   }
 
-  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products, v2.commerce);
+  const shelves = { categories, category_product_ids: placeExamples(categoryProductIds, examples) };
+  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products, v2.commerce, shelves);
 
   const renderCtx = {
     // Pruned: the live renderer is a client component, so this
@@ -554,10 +555,9 @@ export default async function PreviewPage({
     tenant: toSectionTenant({ ...tenant, store_config_v2: v2 }, v2.brand_kit?.identity),
     products,
     picked_products: picked,
-    categories,
+    ...shelves,
     product,
     category,
-    category_product_ids: placeExamples(categoryProductIds, examples),
     category_covers: categoryCovers,
     max_discount_percent: (ownCount === 0 && examples.length > 0 ? exampleMaxDiscount(examples) : maxDiscountPct) ?? undefined,
     public_stats: publicStats ?? undefined,

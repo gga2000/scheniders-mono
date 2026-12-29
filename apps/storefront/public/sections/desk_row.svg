@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="What goes with it section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#120709"/>
+  <rect x="200" y="20" width="100" height="16" rx="4" fill="#f8ebe6"/>
+  <rect x="20" y="22" width="74" height="12" rx="4" fill="#ff5040"/>
+  <rect x="212" y="52" width="88" height="88" fill="#2a1114"/>
+  <rect x="116" y="52" width="88" height="88" fill="#2a1114"/>
+  <rect x="20" y="52" width="88" height="88" fill="#2a1114"/>
+  <path d="M236 80h40v24h-40zM252 104h8v10h12v4h-32v-4h12z" fill="#f8ebe6"/>
+  <rect x="132" y="86" width="56" height="20" rx="3" fill="#f8ebe6"/>
+  <path d="M64 76c-9 0-14 7-14 18v8c0 9 6 15 14 15s14-6 14-15v-8c0-11-5-18-14-18z" fill="#f8ebe6"/>
+  <rect x="212" y="140" width="88" height="3" fill="#ff5040"/>
+  <rect x="212" y="152" width="88" height="28" fill="#ff5040"/>
+  <rect x="248" y="162" width="42" height="8" rx="3" fill="#120709"/>
+  <path d="M222 166l4 4 7-8" fill="none" stroke="#120709" stroke-width="3"/>
+  <rect x="116" y="152" width="88" height="28" fill="#33201f"/>
+  <rect x="152" y="162" width="42" height="8" rx="3" fill="#f8ebe6"/>
+  <path d="M131 160v12M125 166h12" fill="none" stroke="#f8ebe6" stroke-width="3"/>
+  <rect x="20" y="152" width="88" height="28" fill="#33201f"/>
+  <rect x="56" y="162" width="42" height="8" rx="3" fill="#f8ebe6"/>
+  <path d="M35 160v12M29 166h12" fill="none" stroke="#f8ebe6" stroke-width="3"/>
+</svg>

@@ -177,13 +177,13 @@ export default async function StorefrontHome({
       tenant.store_config?.logo_url ||
       tenant.branding?.logo_url ||
       null;
+    const shelves = { categories, category_product_ids: placeExamples(categoryProductIds, examples) };
     const renderCtx = {
       tenant,
       products,
       products_partial: productsPartial,
-      picked_products: await loadPickedProducts(tenant.id, homePage.sections, products),
-      categories,
-      category_product_ids: placeExamples(categoryProductIds, examples),
+      picked_products: await loadPickedProducts(tenant.id, homePage.sections, products, undefined, shelves),
+      ...shelves,
       max_discount_percent: maxDiscountPct ?? undefined,
       public_stats: publicStats ?? undefined,
     };

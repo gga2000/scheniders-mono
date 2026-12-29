@@ -1,39 +1,26 @@
-// A photo box of the t2 looks. `cut` sits a product shot on the tile's own
-// colour (a white background melts into it); `lift` takes the white ground off
-// instead, so a pattern behind never shows through the product (it needs one
-// <LiftFilter/> on the page); `fill` covers the box.
+// A photo box of the t2 looks. `cut` stands a product on the tile's own
+// ground; `fill` covers the box.
 //
-// Only our own example photos are cut out for that. A shop's photo has a
-// ground of its own, so `cut` and `lift` let it cover its box, in its true
-// colours; the caller gives it a box worth covering (`isCutOut`).
+// Only our own example products are cut out for that. A shop's photo has a
+// ground of its own, so `cut` lets it cover its box; the caller gives it a box
+// worth covering (`isCutOut`).
 
 import Image from "next/image";
 import { isOptimizableImageHost } from "../../helpers/image";
+import { NameLetter } from "../../helpers/name-letter";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
 
 const MODES = {
-  cut: "object-contain mix-blend-multiply",
-  lift: "object-contain [filter:url(#t2-lift)]",
+  cut: "object-contain",
   fill: "object-cover",
 } as const;
 
-export const isCutOut = (src: string | null | undefined): boolean => (src ?? "").includes("/example-products/looks/t2_");
+/** The box of a shop's own photo on a tile: as near to an upright phone photo
+ *  (3:4) as to a square one. Each gives up 13% and covers it. */
+export const OWN_BOX = "aspect-[13/15]";
 
-/** Near-white turns clear, everything darker stays solid and takes the page's
- *  own light, so a photo's soft shadow belongs to the ground it falls on. */
-export function LiftFilter() {
-  return (
-    <svg aria-hidden="true" width="0" height="0" className="absolute">
-      <filter id="t2-lift" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -4 -4 -4 11.6 0" result="shape" />
-        <feFlood style={{ floodColor: "var(--bk-surface)" }} result="ground" />
-        <feBlend mode="multiply" in="SourceGraphic" in2="ground" result="toned" />
-        <feComposite operator="in" in="toned" in2="shape" />
-      </filter>
-    </svg>
-  );
-}
+export const isCutOut = (src: string | null | undefined): boolean => (src ?? "").includes("/example-products/looks/t2_");
 
 export function Pic({
   src,
@@ -41,6 +28,7 @@ export function Pic({
   sizes,
   mode = "cut",
   priority = false,
+  name,
   className,
 }: {
   src: string | null | undefined;
@@ -48,9 +36,11 @@ export function Pic({
   sizes: string;
   mode?: keyof typeof MODES;
   priority?: boolean;
+  /** The product's name: its first letter stands in for a missing photo. */
+  name?: string;
   className?: string;
 }) {
-  if (!src) return null;
+  if (!src) return name ? <NameLetter name={name} /> : null;
   return (
     <Image
       src={src}
@@ -59,7 +49,7 @@ export function Pic({
       priority={priority}
       sizes={sizes}
       unoptimized={!isOptimizableImageHost(src)}
-      className={cn(MODES[mode], className, mode !== "fill" && !isCutOut(src) && "object-cover object-center p-0 mix-blend-normal [filter:none] lg:p-0")}
+      className={cn(MODES[mode], className, mode !== "fill" && !isCutOut(src) && "object-cover object-center p-0 lg:p-0")}
     />
   );
 }

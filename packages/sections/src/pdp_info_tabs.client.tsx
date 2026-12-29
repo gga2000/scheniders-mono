@@ -17,7 +17,7 @@
 "use client";
 
 import { useState } from "react";
-import { resolveI18n } from "@scheniders/shared";
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { topicAnswer } from "@scheniders/shared/service-promises";
 import { BentoCard, Section } from "./helpers/primitives";
 import { INFO_TAB_TOPICS } from "./helpers/promise-fields";
@@ -25,6 +25,12 @@ import { promiseSettingsOf } from "./helpers/promise-settings";
 import { RichText } from "./helpers/rich-text";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_info_tabs";
+
+const NO_DETAILS: Record<LocaleCode, string> = {
+  ar: "بعد ماكو تفاصيل.",
+  en: "No details yet.",
+  ku: "هێشتا وردەکاری نییە.",
+};
 
 function renderRich(text: string): React.ReactNode {
   if (!text) return null;
@@ -151,7 +157,7 @@ export function PdpInfoTabsRender({
               className="font-body text-sm italic"
               style={{ color: "var(--bk-ink-faint, rgb(26 26 26 / 0.4))" }}
             >
-              {locale !== "en" ? "بعد ماكو تفاصيل." : "No details yet."}
+              {NO_DETAILS[locale]}
             </p>
           )}
         </div>

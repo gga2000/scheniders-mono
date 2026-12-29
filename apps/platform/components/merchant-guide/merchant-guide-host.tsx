@@ -6,8 +6,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { LazyPart } from "@/components/layout/lazy-part";
 import { useSideReadsHeld } from "@/lib/first-load-hold";
 import { GUIDE_DEBUG_PARAM, readGuideDebugOpen } from "@/lib/merchant-guide/debug";
+import { loadGuide } from "./load-guide";
 
-const loadGuide = () => import("./merchant-guide").then((m) => m.MerchantGuide);
 const loadDebugPanel = () => import("./guide-debug-panel").then((m) => m.GuideDebugPanel);
 
 const NO_PROPS = {};

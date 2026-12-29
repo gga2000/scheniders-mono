@@ -7,3 +7,27 @@ import type { Product } from "../types";
 export function cardName(product: Pick<Product, "name" | "display_name">): string {
   return product.display_name?.trim() || product.name;
 }
+
+/** Words that count or measure what the number before them says, as shops
+ *  here write them. A model number belongs to the word before it instead
+ *  («بلايستيشن 5 سليم»), so only these are held. */
+const UNITS = [
+  // How long, how heavy, how much it holds.
+  "[اإأ]ن[شجچ]", "بوصة", "عقدة", "سم", "ملم", "مم", "متر", "م", "قدم", "غرام", "غم", "كيلو", "كيلوغرام", "كغم", "كغ", "طن", "لتر", "مل",
+  "inch(?:es)?", "cm", "mm", "m", "ft", "kg", "g", "l", "ml",
+  // How strong, how fast, how much it stores.
+  "واط", "فولت", "[اأ]مبير", "ملي", "حصان", "هرتز", "هيرتز", "نيوتن", "كيكا", "كيكابايت", "كيغا", "غيغا", "جيجا", "جيجابايت", "تيرا", "ميكا", "ميجا", "بكسل",
+  "k?w", "v", "m?ah", "hz", "[mgt]b", "mp",
+  // How many.
+  "قطع", "قطعة", "حبة", "حبات", "عيون", "رفوف", "طبقات", "سرعات", "شفرات", "[اأ]شخاص", "لون", "[اأ]لوان", "ساعة", "ساعات", "دقيقة", "يوم", "[اأ]يام",
+  "pcs?", "pieces", "colou?rs", "hours", "days",
+  // In Kurdish.
+  "ئینچ", "پارچە", "دانە", "لیتر", "کیلۆ", "گرام", "مەتر", "وات", "ڤۆڵت", "گیگا", "گیگابایت",
+].join("|");
+const NUMBER = "[\\d\u0660-\u0669]+(?:[.,\u066b][\\d\u0660-\u0669]+)?";
+const HELD = new RegExp(`(^|\\s)${NUMBER}(?: (?:في|in|x|×) ${NUMBER})?(?: (?:${UNITS}))*(?=\\s|$)`, "gi");
+
+/** A number keeps the word it counts on its own line: «27 انش», «3 في 1»,
+ *  "256 GB". The balanced lines of a large title used to part the two. */
+export const keepUnits = (name: string): string =>
+  name.replace(HELD, (all: string, before: string) => before + all.slice(before.length).replace(/ /g, "\u00a0"));

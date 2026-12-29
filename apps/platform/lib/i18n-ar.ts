@@ -4244,12 +4244,17 @@ export const ar: Record<string, string> = {
     "attributes.value.noTaxonomy": "لحد هسه ما عرّفت أي خاصية.",
     "attributes.value.defineThem": "عرّفها",
     "attributes.value.manage": "عدّل قائمة المواصفات",
+    "attributes.look.offer": "شكل متجرك بيه مكان لهاي التفاصيل. اضغط على اللي تحتاجه:",
+    "attributes.look.tile": "شكل متجرك بيه مكان لتفاصيل المنتج. ضيفها من هنا.",
+    "attributes.look.failed": "ما انضاف. جرّب مرة ثانية.",
     "attributes.cars.all": "كل السيارات",
     "attributes.cars.from": "من",
     "attributes.cars.to": "لحد",
     "attributes.cars.anyYear": "أي سنة",
     "attributes.cars.placeholder": "اكتب سيارة، مثل: كيا سبورتج 2016 لحد 2022",
     "attributes.cars.help": "الزبون يكتب سيارته بالمتجر، ونكله إذا هذا المنتج يركب عليها. وإذا سيارته مو بالقائمة، نخليه يسألك.",
+    "attributes.works.placeholder": "مادة ثانية، مثل: جلد",
+    "attributes.works.help": "تطلع للزبون بصفحة المنتج، كل مادة بصورتها. والمادة اللي ماكو صورة إلها يطلع اسمها.",
 
     // Sub-tabs
     // KPI header
@@ -8983,6 +8988,7 @@ export const ar: Record<string, string> = {
     "signup.google.change": "استعمل إيميل ثاني",
     "signup.google.failed": "ما كدرنا نكمّل ويا Google. جرّب مرة ثانية، أو كمّل بإيميلك.",
     "signup.google.gone": "طلعت من حساب Google. اضغط الزر مرة ثانية.",
+    "signup.film.ready": "شكل جاهز لمحلك",
     "signup.look.title": "هذا محلك",
     "signup.look.name": "اسم محلك",
     "signup.look.cash": "الدفع عند الاستلام",

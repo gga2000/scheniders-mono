@@ -30,8 +30,9 @@ const defaultProps: Props = {
   subheading_i18n: {
     en: "Enter the phone number you ordered with, and the order number if you have it, to see where your order is.",
     ar: "اكتب رقم الموبايل اللي طلبت بيه، ورقم الطلب إذا عندك، حتى تشوف وين وصل طلبك.",
+    ku: "ئەو ژمارە مۆبایلە بنووسە کە پێی داوات کردووە، و ژمارەی داواکاری ئەگەر هەتە، تا ببینیت داواکارییەکەت گەیشتووەتە کوێ.",
   },
-  submit_label_i18n: { en: "Track", ar: "تتبّع" },
+  submit_label_i18n: { en: "Track", ar: "تتبّع", ku: "بەدوادا بچۆ" },
   redirect_path: "/track",
 };
 

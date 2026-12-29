@@ -21,10 +21,11 @@ type TextField = "accept_label_i18n" | "accepted_i18n";
 
 /** Today's words, the section's defaults. `{total}` is the order's new total. */
 export const OFFER_CARD_COPY = {
-  accept_label_i18n: { ar: "إي، ضيفها", en: "Yes, add it" },
+  accept_label_i18n: { ar: "إي، ضيفها", en: "Yes, add it", ku: "بەڵێ، زیادی بکە" },
   accepted_i18n: {
     ar: "انضافت لطلبك. مجموع طلبك هسه {total}",
     en: "Added. Your order total is now {total}",
+    ku: "بۆ داواکارییەکەت زیاد کرا. ئێستا کۆی گشتی {total}",
   },
 } satisfies Record<TextField, I18nString>;
 

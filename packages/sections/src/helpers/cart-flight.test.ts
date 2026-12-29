@@ -68,6 +68,28 @@ describe("cart flight", () => {
     expect(useCart.getState().getItemCount()).toBe(1);
   });
 
+  it("the copy wears the light a look lays over the photo", () => {
+    page();
+    document.images[0].style.setProperty("--photo-light", "rgb(10, 40, 255)");
+    useCart.getState().addItem(LINE);
+    const light = document.querySelector("[data-cart-flight] img")?.nextElementSibling as HTMLElement;
+    expect(light.style.background).toBe("rgb(10, 40, 255)");
+  });
+
+  it("the copy lifts off at the angle a look has hung the photo at", () => {
+    page();
+    const photo = document.images[0];
+    // 160 by 160, turned by 30 degrees: the upright box around it is that much larger.
+    photo.dataset.box = "-9.3,170.7,218.6,218.6";
+    photo.style.rotate = "30deg";
+    Object.defineProperties(photo, { offsetWidth: { value: 160 }, offsetHeight: { value: 160 } });
+    useCart.getState().addItem(LINE);
+    const { left, top, width, height } = (document.querySelector("[data-cart-flight]") as HTMLElement).style;
+    expect([left, top, width, height].map((length) => Math.round(parseFloat(length)))).toEqual([20, 200, 160, 160]);
+    const starts = vi.mocked(Element.prototype.animate).mock.calls.map(([frames]) => (Array.isArray(frames) ? frames[0].transform : ""));
+    expect(starts).toContain("scale(1) rotate(30deg)");
+  });
+
   it.each([
     ["the shopper's phone asks for less motion", () => { still = true; page(); }],
     ["the merchant turned motion off", () => page({ motion: "reduce" })],

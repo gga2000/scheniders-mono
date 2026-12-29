@@ -39,11 +39,10 @@ const STRINGS = {
   remove: { en: "Remove", ar: "شيل", ku: "لابردن" },
 } as const;
 
-/** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them.
- *  Kurdish nouns stay the same after any number. */
+/** «قطعتين بسلتك»: the pieces counted the way the order tracker counts them. */
 function itemCountLine(count: number, locale: LocaleCode): string {
-  if (locale === "ku") return `${count} پارچە لە سەبەتەکەت`;
   const pieces = formatPieces(count, locale);
+  if (locale === "ku") return `${pieces} لە سەبەتەکەتدا`;
   return locale === "en" ? `${pieces} in your cart` : `${pieces} بسلتك`;
 }
 

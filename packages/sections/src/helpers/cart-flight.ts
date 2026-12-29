@@ -12,6 +12,8 @@ import type { CartItem } from "@scheniders/shared";
 import { cartFlight } from "./cart-bump";
 import { onCartAdd } from "./cart-store";
 import { motionSpeed } from "./motion-speed";
+import { sheetFor } from "./photo-light";
+import { hang } from "./photo-shot";
 
 /** The cart as the page shows it now: a header's icon, the live search row's, or the bar at the bottom. */
 const CART = 'header a[href$="/cart"], a[data-header-cart], a[data-search-live-cart], [data-cart-bar] a[href$="/cart"]';
@@ -48,7 +50,10 @@ function fly(item: CartItem): void {
 
   // The photo itself when it is on screen, else a small copy from under the finger.
   const seen = onScreen(photo);
-  const from = seen ? photo.getBoundingClientRect() : new DOMRect(lastPress.x - TILE / 2, lastPress.y - TILE / 2, TILE, TILE);
+  const { box: hung, turn } = hang(photo);
+  const from = seen
+    ? new DOMRect(hung.left, hung.top, hung.right - hung.left, hung.bottom - hung.top)
+    : new DOMRect(lastPress.x - TILE / 2, lastPress.y - TILE / 2, TILE, TILE);
   const to = cart.getBoundingClientRect();
   const dx = to.x + to.width / 2 - (from.x + from.width / 2);
   const dy = to.y + to.height / 2 - (from.y + from.height / 2);
@@ -67,10 +72,12 @@ function fly(item: CartItem): void {
   copy.src = photo.currentSrc || photo.src;
   copy.alt = "";
   copy.style.cssText = `display:block;width:100%;height:100%;max-width:none;object-fit:${getComputedStyle(photo).objectFit === "contain" ? "contain" : "cover"}`;
+  const sheet = sheetFor(photo, copy);
+  sheet.style.cssText = "position:relative;width:100%;height:100%;isolation:isolate";
   // A painted shadow, not a blur filter: a cheap phone moves it for free.
   const shade = document.createElement("div");
   shade.style.cssText = `position:absolute;left:50%;top:50%;width:${TILE * 1.5}px;height:${TILE * 1.5}px;margin:${TILE * -0.6}px 0 0 ${TILE * -0.75}px;background:radial-gradient(closest-side,rgb(0 0 0/.3) 40%,transparent)`;
-  rise.append(shade, copy);
+  rise.append(shade, sheet);
   box.append(rise);
   document.body.append(box);
 
@@ -83,10 +90,10 @@ function fly(item: CartItem): void {
   // Up first, then across: the two run on their own curves, which is what bends the path.
   box.animate({ transform: ["none", `translate3d(${dx}px,0,0)`] }, { duration: ms, easing: "cubic-bezier(.6,0,.62,1)", fill: "forwards" });
   rise.animate({ transform: ["none", `translate3d(0,${dy}px,0)`] }, { duration: ms, easing: dy < 0 ? "cubic-bezier(.4,-.12,.3,1)" : "cubic-bezier(.45,-.35,.7,1)", fill: "forwards" });
-  const landing = copy.animate(
+  const landing = sheet.animate(
     [
       seen
-        ? { transform: "none", clipPath: "inset(0 round 12px)", opacity: 1, easing: "cubic-bezier(.3,0,.2,1)" }
+        ? { transform: `scale(1) rotate(${turn.by}deg)`, clipPath: "inset(0 round 12px)", opacity: 1, easing: "cubic-bezier(.3,0,.2,1)" }
         : { transform: "scale(.3)", clipPath: shut, opacity: 0.2, easing: "cubic-bezier(.2,.9,.3,1)" },
       { transform: `scale(${tile}) rotate(${-lean / 2}deg)`, clipPath: shut, opacity: 1, offset: 0.42, easing: "cubic-bezier(.5,0,.8,.6)" },
       { transform: `scale(${tile * 0.6}) rotate(${lean}deg)`, clipPath: shut, opacity: 1, offset: 0.9 },

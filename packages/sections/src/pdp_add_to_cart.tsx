@@ -23,13 +23,18 @@ const schema = z.object({
   /** The product's quantity prices as cards to pick from, above the
    *  quantity. Off: the price still drops with the quantity, unannounced. */
   show_price_breaks: z.boolean().optional().catch(undefined),
+  /** The pinned bar shows the product's photo, name and price beside its
+   *  button. Off: the button alone, with the price in it. */
+  bar_shows_product: z.boolean().optional().catch(undefined),
+  /** One quiet line right under the button, such as how the order is paid. */
+  note_i18n: i18nStringOptional,
 });
 
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  primary_label_i18n: { en: "Add to cart", ar: "أضف للسلة" },
-  whatsapp_label_i18n: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب" },
+  primary_label_i18n: { en: "Add to cart", ar: "أضف للسلة", ku: "بخە ناو سەبەتە" },
+  whatsapp_label_i18n: { en: "Order on WhatsApp", ar: "اطلب عبر واتساب", ku: "بە واتسئاپ داوا بکە" },
   show_quantity_picker: true,
   sticky_on_mobile: true,
 };

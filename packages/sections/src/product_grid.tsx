@@ -33,7 +33,8 @@ import { ProductRow } from "./product_grid.row";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { chromeString } from "./helpers/chrome-strings";
 import { isBuyable } from "./helpers/stock";
-import { formatCount } from "./helpers/format";
+import { formatProducts } from "./helpers/format";
+import { newestFirst } from "./helpers/newest-first";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { pickedProducts, picksFrom } from "./helpers/picked-products";
 import { readsRtl } from "./helpers/reading";
@@ -75,6 +76,13 @@ const schema = z.object({
        * than that, the row is finished with the shop's other products.
        */
       fill_from_all: z.boolean().optional().catch(undefined),
+      /**
+       * Leave out the products a section further up the page shows, where that
+       * section says which they are (`SectionDefinition.shows`): the shelf goes
+       * on where that one ends, and leaves the page when nothing is left. What
+       * the merchant picked by hand always stays.
+       */
+      skip_shown: z.boolean().optional().catch(undefined),
     })
     .optional(),
   manual_product_ids: z.array(z.string()).optional(),
@@ -183,7 +191,7 @@ const defaultProps: Props = {
   query: { sort: "newest", limit: 8 },
   manual_product_ids: [],
   pinned_product_ids: [],
-  heading_i18n: { en: "Just dropped", ar: "وصل جديد" },
+  heading_i18n: { en: "Just dropped", ar: "وصل جديد", ku: "تازە گەیشتووە" },
   enable_filters: false,
   scribble_color: "butter",
   card_style: "standard",
@@ -245,12 +253,7 @@ function selectAuto(
         (a.display_order ?? 0) - (b.display_order ?? 0),
     );
   } else {
-    // newest — created_at descending; fall back to id order.
-    pool.sort((a, b) => {
-      const at = (a as Product & { created_at?: string }).created_at ?? "";
-      const bt = (b as Product & { created_at?: string }).created_at ?? "";
-      return bt.localeCompare(at);
-    });
+    pool.sort(newestFirst);
   }
   if (query?.sold_out_last) pool = soldOutLast(pool);
   if (query?.limit && pool.length > query.limit) {
@@ -272,11 +275,12 @@ export function selectProducts(
     const manual = pickedProducts(props.manual_product_ids ?? [], ctx);
     return props.query?.sold_out_last ? soldOutLast(manual) : manual;
   }
+  const pool = notShownAbove(ctx, props.query);
   if (props.mode === "mixed") {
     const pinned = pickedProducts(props.pinned_product_ids ?? [], ctx);
     const pinnedIds = new Set(pinned.map((p) => p.id));
     const fill = selectAuto(
-      ctx.products.filter((p) => !pinnedIds.has(p.id)),
+      pool.filter((p) => !pinnedIds.has(p.id)),
       props.query,
       ctx.product?.id,
     );
@@ -284,12 +288,12 @@ export function selectProducts(
     const merged = [...pinned, ...fill];
     return (props.query?.sold_out_last ? soldOutLast(merged) : merged).slice(0, limit);
   }
-  const own = selectAuto(sameCategoryPool(ctx, props.query), props.query, ctx.product?.id);
+  const own = selectAuto(sameCategory(pool, ctx, props.query), props.query, ctx.product?.id);
   const limit = props.query?.limit;
   if (!props.query?.fill_from_all || limit === undefined || own.length >= limit) return own;
   const ownIds = new Set(own.map((p) => p.id));
   const others = selectAuto(
-    ctx.products.filter((p) => !ownIds.has(p.id)),
+    pool.filter((p) => !ownIds.has(p.id)),
     props.query,
     ctx.product?.id,
   );
@@ -297,10 +301,16 @@ export function selectProducts(
   return props.query.sold_out_last ? soldOutLast(row) : row;
 }
 
-/** The products sharing a category with the viewed one, when asked for and known. */
-function sameCategoryPool(ctx: SectionRenderContext, query: Props["query"]): Product[] {
+/** The products an automatic shelf can take: all of them, or what the page has not shown yet. */
+function notShownAbove(ctx: SectionRenderContext, query: Props["query"]): Product[] {
+  const above = query?.skip_shown ? ctx.shown_above : undefined;
+  return above ? ctx.products.filter((p) => !above.has(p.id)) : ctx.products;
+}
+
+/** Those of `pool` sharing a category with the viewed product, when asked for and known. */
+function sameCategory(pool: Product[], ctx: SectionRenderContext, query: Props["query"]): Product[] {
   const current = ctx.product;
-  if (!query?.same_category || !current) return ctx.products;
+  if (!query?.same_category || !current) return pool;
   const members = ctx.category_product_ids ?? {};
   const cats = new Set<string>([
     ...(current.category_id ? [current.category_id] : []),
@@ -308,21 +318,10 @@ function sameCategoryPool(ctx: SectionRenderContext, query: Props["query"]): Pro
       .filter(([, ids]) => ids.includes(current.id))
       .map(([cat]) => cat),
   ]);
-  if (cats.size === 0) return ctx.products;
-  return ctx.products.filter(
+  if (cats.size === 0) return pool;
+  return pool.filter(
     (p) => (p.category_id != null && cats.has(p.category_id)) || [...cats].some((c) => members[c]?.includes(p.id)),
   );
-}
-
-/** Localised "N products" for the category hero count sticker. */
-function productCountLabel(count: number, locale: LocaleCode): string {
-  return formatCount(count, locale, {
-    one: locale === "en" ? "1 product" : "منتج واحد",
-    two: "منتجين",
-    few: "{count} منتجات",
-    many: "{count} منتج",
-    other: locale === "en" ? "{count} products" : "{count} منتج",
-  });
 }
 
 /* ---- render ----------------------------------------------------------- */
@@ -555,7 +554,7 @@ function ProductGridRender({
     );
 
     // Only a grid that holds the whole store can say the store lacks something.
-    const wholeStore = !category && ctx.products_partial !== true && pillItems.length === ctx.products.length;
+    const wholeStore = !category && ctx.products_partial !== true && pillItems.length === notShownAbove(ctx, props.query).length;
     const phone = resolveTenantWhatsapp(ctx.tenant);
     const wish =
       wholeStore && findingSettings(ctx.tenant.store_config_v2?.commerce).wishes
@@ -715,6 +714,7 @@ function ProductGridRender({
               initialQuery={ctx.runtime.search_query}
               wish={wish}
               toolbar={props.catalog_toolbar !== false}
+              sortable={!look || pillItems.length > 1}
               gridClassName={showroomCards || look ? pillGridCls : undefined}
             />
           </div>
@@ -742,6 +742,8 @@ function ProductGridRender({
               {cards}
             </RevealMore>
           </div>
+        ) : look?.Shelf ? (
+          <look.Shelf products={pillItems} cards={cards} className={gridCls} />
         ) : (
           <div
             data-layer="cards"
@@ -753,7 +755,7 @@ function ProductGridRender({
         )}
         {/* "See all" lands after the cards: the natural next step once the
             shopper has scanned the curated set. */}
-        {!category && props.see_all_href && (
+        {!category && props.see_all_href && !(look?.moreNeedsMore && wholeStore) && (
           <div className="mt-bk-lg flex justify-center">
             <StoreLink
               href={props.see_all_href}
@@ -850,7 +852,7 @@ function ProductGridRender({
                   size="xs"
                   className="tabular-nums"
                 >
-                  {productCountLabel(catCount, locale)}
+                  {formatProducts(catCount, locale)}
                 </Sticker>
               </div>
             </BentoCard>

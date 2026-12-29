@@ -3,19 +3,22 @@
 import { useId, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { formatPriceParts } from "../../../helpers/format";
+import { readingTextClass } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { AddButton } from "../add.client";
 import { T2Icon } from "../icons";
-import { flow, t2String, type AddItem } from "../kit";
+import { BUTTON_ON_INK, flow, t2String, type AddItem, type Spec } from "../kit";
 import { Pic } from "../pic";
 
 export interface Job {
   key: string;
   label: string;
+  /** The field its name is written in, for the store editor. */
+  field?: string;
   href: string;
   icon: "drill" | "cut" | "fasten" | "measure" | null;
-  rows: { item: AddItem; name: string; href: string; needsChoice: boolean; facts: string[] }[];
+  rows: { item: AddItem; name: string; href: string; needsChoice: boolean; facts: Spec[] }[];
 }
 
 export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; heading: string; locale: LocaleCode }) {
@@ -54,12 +57,13 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                   else if (e.key === behind) step(-1);
                 }}
                 className={cn(
-                  "flex min-h-[104px] flex-col items-start justify-between p-3.5 text-start font-bk-display text-[21px] font-black leading-[1.6] transition-colors duration-bk-fast motion-reduce:transition-none lg:min-h-[150px] lg:p-5 lg:text-[28px]",
-                  i === at ? "bg-bk-primary text-bk-on-primary" : "bg-bk-surface/10 text-bk-surface hover:bg-bk-surface/20",
+                  "flex min-h-[104px] flex-col items-start justify-between p-3.5 font-bk-display text-[21px] font-black leading-[1.6] transition-colors duration-bk-fast motion-reduce:transition-none lg:min-h-[150px] lg:p-5 lg:text-[28px]",
+                  readingTextClass(locale),
+                  i === at ? BUTTON_ON_INK : "bg-bk-surface/10 text-bk-surface hover:bg-bk-surface/20",
                 )}
               >
                 {j.icon ? <T2Icon name={j.icon} className="h-8 w-8 lg:h-10 lg:w-10" /> : <bdi className="font-bk-body text-[16px] tabular-nums">{j.rows.length}</bdi>}
-                {j.label}
+                <span data-i18n-field={j.field}>{j.label}</span>
               </button>
             ))}
           </div>
@@ -74,17 +78,22 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
                     <Pic src={r.item.image_url} alt="" sizes="(max-width:1024px) 84px, 190px" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <StoreLink href={r.href} className="line-clamp-2 font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
+                    <StoreLink href={r.href} className="line-clamp-2 text-balance font-bk-body text-[16px] font-bold leading-[1.55] after:absolute after:inset-0 after:content-[''] lg:text-[26px]">
                       {r.name}
                     </StoreLink>
-                    {r.facts.length > 0 && <span className="block truncate font-bk-body text-[13px] text-bk-ink-soft lg:text-[15px]">{r.facts.join("، ")}</span>}
+                    {/* A line each: a fact can be a list of its own («خشب، حديد»). */}
+                    {r.facts.map((fact) => (
+                      <span key={fact.key} className="block font-bk-body text-[13px] leading-[1.6] text-bk-ink-soft lg:text-[15px]">
+                        {fact.label}: <bdi>{fact.value}</bdi>
+                      </span>
+                    ))}
                     <span className="block whitespace-nowrap font-bk-display text-[19px] font-black leading-[1.7] lg:text-[34px]">
                       <bdi>{price.amount}</bdi> <span className="font-bk-body text-[11px] font-medium">{price.currency}</span>
                     </span>
                   </span>
                   <span className="relative z-10">
                     {r.needsChoice ? (
-                      <StoreLink href={r.href} tabIndex={-1} aria-label={r.name} className="grid h-12 w-12 place-items-center border-2 border-bk-ink">
+                      <StoreLink href={r.href} tabIndex={-1} aria-label={r.name} className="grid h-12 w-12 place-items-center bg-bk-ink text-bk-primary-on-ink">
                         <T2Icon name={locale === "en" ? "forward" : "back"} />
                       </StoreLink>
                     ) : (
@@ -101,7 +110,7 @@ export function JobPickerClient({ jobs, heading, locale }: { jobs: Job[]; headin
             })}
           </ul>
           {job.href && (
-            <StoreLink href={job.href} className="mt-2 flex min-h-14 items-center justify-between border-2 border-current px-4 font-bk-body text-[16px] font-bold hover:text-bk-primary-on-ink">
+            <StoreLink href={job.href} className="mt-2 flex min-h-14 items-center justify-between bg-bk-surface/10 px-4 font-bk-body text-[16px] font-bold transition-colors duration-bk-fast hover:bg-bk-surface/20 motion-reduce:transition-none lg:px-5">
               {job.label}: {t2String("all", locale)}
               <T2Icon name={locale === "en" ? "forward" : "back"} />
             </StoreLink>

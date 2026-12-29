@@ -56,6 +56,7 @@ const schema = z.object({
   heading_named_i18n: i18nStringSchema.default({
     ar: "شكراً {name}",
     en: "Thanks, {name}",
+    ku: "سوپاس {name}",
   }),
   /** Neutral confirmation promise — no minutes, no SLA the merchant
    *  cannot keep. */
@@ -120,18 +121,19 @@ const defaultProps: Props = {
   // The thank-you words (Iraqi shopper voice) live in ./order_confirmation.copy,
   // beside the copy stores were seeded with before, which still reads as today's.
   ...THANK_YOU_COPY,
-  heading_named_i18n: { ar: "شكراً {name}", en: "Thanks, {name}" },
-  order_label_i18n: { ar: "رقم الطلب", en: "Order number" },
+  heading_named_i18n: { ar: "شكراً {name}", en: "Thanks, {name}", ku: "سوپاس {name}" },
+  order_label_i18n: { ar: "رقم الطلب", en: "Order number", ku: "ژمارەی داواکاری" },
   steps: THANK_YOU_STEPS,
-  track_label_i18n: { ar: "تتبّع طلبك", en: "Track your order" },
-  referral_heading_i18n: { ar: "عندك رمز تشاركه", en: "You have a code to share" },
+  track_label_i18n: { ar: "تتبّع طلبك", en: "Track your order", ku: "شوێن داواکارییەکەت بکەوە" },
+  referral_heading_i18n: { ar: "عندك رمز تشاركه", en: "You have a code to share", ku: "کۆدێکت هەیە بۆ هاوبەشکردن" },
   referral_body_i18n: {
     ar: "دز الرمز لصديق: ياخذ {discount} خصم على أول طلب، وانت تاخذ {points} لما يوصله الطلب.",
     en: "Send it to a friend: they get {discount} off their first order, and you get {points} when it is delivered.",
+    ku: "کۆدەکە بۆ هاوڕێیەک بنێرە: ئەو لە یەکەم داواکاریدا {discount} داشکاندن وەردەگرێت، و تۆش کاتێک داواکارییەکەی گەیشت {points} وەردەگریت.",
   },
-  referral_share_label_i18n: { ar: "شارك على واتساب", en: "Share on WhatsApp" },
-  recap_heading_i18n: { ar: "ملخّص طلبك", en: "Your order" },
-  total_label_i18n: { ar: "المجموع", en: "Total" },
+  referral_share_label_i18n: { ar: "شارك على واتساب", en: "Share on WhatsApp", ku: "لە واتسئاپ هاوبەشی بکە" },
+  recap_heading_i18n: { ar: "ملخّص طلبك", en: "Your order", ku: "پوختەی داواکارییەکەت" },
+  total_label_i18n: { ar: "المجموع", en: "Total", ku: "کۆی گشتی" },
   show_order_recap: true,
 };
 

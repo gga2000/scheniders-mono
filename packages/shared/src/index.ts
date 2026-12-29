@@ -52,6 +52,7 @@ export * from "./price-tiers";
 export * from "./price-test";
 export * from "./product-attribute";
 export * from "./car-fit-key";
+export * from "./works-on-key";
 export * from "./product-page-parts";
 export * from "./rich-text";
 // MOVED TO SUBPATH EXPORT: export * from "./preview-token";

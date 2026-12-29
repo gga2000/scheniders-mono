@@ -27,12 +27,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import { BentoCard, Sticker } from "./helpers/primitives";
 import { productTint } from "./helpers/product-tint";
 import { useVariantStore } from "./helpers/variant-store";
-import { ZoomDialog } from "./helpers/zoom-dialog";
 import { formatCount, formatPrice } from "./helpers/format";
 import type { CountForms } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
@@ -41,8 +40,11 @@ import { cn } from "./helpers/utils";
 import { ClipStage } from "./helpers/clip-mark";
 import { NameLetter } from "./helpers/name-letter";
 import { readsRtl } from "./helpers/reading";
-import type { ClientSectionContext, SectionRenderContext } from "./_types";
+import { ZoomDialog } from "./helpers/zoom-dialog";
+import type { ClientSectionContext } from "./_types";
 import type { Props } from "./pdp_gallery";
+import { gatherImages, label, Wipe, WipeStyle } from "./pdp_gallery.parts";
+import { GalleryStage } from "./pdp_gallery.stage.lazy";
 
 const CAROUSEL_TRACK =
   "flex gap-bk-sm overflow-x-auto px-4 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -53,28 +55,7 @@ const THUMB_RAIL =
 /** Tiles shown before the grid collapses the rest behind "+N". */
 const GRID_VISIBLE = 6;
 
-/* ─── Localised labels (ar / en; ku follows ar like the rest of the
-   storefront's fallback chain) ─────────────────────────────────────── */
-
-const LABELS = {
-  zoom_image: { ar: "تكبير الصورة", en: "Zoom image" },
-  view_image: { ar: "عرض الصورة {n}", en: "View image {n}" },
-  zoomed_image_of: {
-    ar: "صورة مكبّرة لـ {name}",
-    en: "Zoomed image of {name}",
-  },
-  save: { ar: "وفّر ", en: "Save " },
-  sold_out: { ar: "نفد المخزون", en: "Sold Out" },
-} as const;
-
-type LabelKey = keyof typeof LABELS;
-
-function label(key: LabelKey, locale: LocaleCode): string {
-  const entry = LABELS[key];
-  return locale === "en" ? entry.en : entry.ar;
-}
-
-const LOW_STOCK_FORMS: Record<"ar" | "en", CountForms> = {
+const LOW_STOCK_FORMS: Record<LocaleCode, CountForms> = {
   ar: {
     one: "آخر قطعة",
     two: "آخر قطعتين",
@@ -83,9 +64,10 @@ const LOW_STOCK_FORMS: Record<"ar" | "en", CountForms> = {
     other: "آخر {count} قطعة",
   },
   en: { one: "Last {count} in stock", other: "Last {count} in stock" },
+  ku: { other: "تەنها {count} دانە ماوە" },
 };
 
-const MORE_IMAGES_FORMS: Record<"ar" | "en", CountForms> = {
+const MORE_IMAGES_FORMS: Record<LocaleCode, CountForms> = {
   ar: {
     one: "عرض صورة إضافية",
     two: "عرض صورتين إضافيتين",
@@ -94,22 +76,15 @@ const MORE_IMAGES_FORMS: Record<"ar" | "en", CountForms> = {
     other: "عرض {count} صورة إضافية",
   },
   en: { one: "Show {count} more image", other: "Show {count} more images" },
+  ku: { other: "{count} وێنەی تر ببینە" },
 };
 
 function lowStockLabel(count: number, locale: LocaleCode): string {
-  return formatCount(
-    count,
-    locale,
-    LOW_STOCK_FORMS[locale === "en" ? "en" : "ar"],
-  );
+  return formatCount(count, locale, LOW_STOCK_FORMS[locale]);
 }
 
 function moreImagesLabel(count: number, locale: LocaleCode): string {
-  return formatCount(
-    count,
-    locale,
-    MORE_IMAGES_FORMS[locale === "en" ? "en" : "ar"],
-  );
+  return formatCount(count, locale, MORE_IMAGES_FORMS[locale]);
 }
 
 /* ─── Frame ratio ───────────────────────────────────────────────────── */
@@ -169,55 +144,6 @@ function FramedImage({
   );
 }
 
-/* ─── Data ──────────────────────────────────────────────────────────── */
-
-function gatherImages(product: SectionRenderContext["product"]): string[] {
-  if (!product) return [];
-  const primary = product.image_url ? [product.image_url] : [];
-  const rest = Array.isArray(product.images) ? product.images : [];
-  // products.gallery_urls (jsonb import-time gallery) — typed string[], but
-  // guard element shape anyway: builder previews may feed looser data.
-  const gallery = Array.isArray(product.gallery_urls)
-    ? product.gallery_urls.filter((u): u is string => typeof u === "string")
-    : [];
-  // Dedupe while preserving order.
-  const seen = new Set<string>();
-  const all: string[] = [];
-  for (const url of [...primary, ...rest, ...gallery]) {
-    if (!url || seen.has(url)) continue;
-    seen.add(url);
-    all.push(url);
-  }
-  return all;
-}
-
-/* ─── Colour wipe ───────────────────────────────────────────────────── */
-
-/** A newly picked colour paints itself up from the foot of the photo; with
- *  reduced motion it fades in instead. */
-const WIPE_CSS = `
-@keyframes bk-colour-wipe{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(150% at 50% 100%)}}
-@keyframes bk-colour-fade{from{opacity:0}to{opacity:1}}
-.bk-colour-wipe{animation:bk-colour-wipe .7s cubic-bezier(.2,.8,.2,1) both}
-@media (prefers-reduced-motion:reduce){.bk-colour-wipe{animation:bk-colour-fade .2s ease both}}
-`;
-
-/** Wraps the lead photo so the wipe can run on it; any other photo renders
- *  as it always has. Keyed by the photo at the call site, so a new colour
- *  restarts the wipe. */
-function Wipe({ on, auto, children }: { on: boolean; auto: boolean; children: ReactNode }) {
-  if (!on) return <>{children}</>;
-  return <span className={cn(auto ? "block" : "absolute inset-0 block", "bk-colour-wipe")}>{children}</span>;
-}
-
-function WipeStyle() {
-  return (
-    <style href="bk-colour-wipe" precedence="bk-sections">
-      {WIPE_CSS}
-    </style>
-  );
-}
-
 /* ─── Render ────────────────────────────────────────────────────────── */
 
 export function PdpGalleryRender({
@@ -262,9 +188,14 @@ export function PdpGalleryRender({
     (product.stock_quantity ?? 0) - (product.reserved_quantity ?? 0);
   const aspectClass = ASPECT_CLASS[props.aspect];
   const stage = props.stage_tint ? { backgroundColor: productTint(product) } : undefined;
+  if (props.look === "stage" && props.layout === "stacked") {
+    return (
+      <GalleryStage key={product.id} props={props} product={product} lead={lead ?? null} inStock={stockLeft > 0} locale={locale} />
+    );
+  }
   // The plain look reads from the reader's side: the document is LTR in
   // every locale, so the rows take a right-to-left direction in Arabic.
-  const plain = props.look === "plain";
+  const plain = props.look !== undefined;
   const readingDir = plain && readsRtl(locale) ? "[direction:rtl]" : undefined;
   // Overlay stickers for the main (stacked) image: a "Save X" sale flag, a
   // low-stock urgency flag, or a sold-out flag.

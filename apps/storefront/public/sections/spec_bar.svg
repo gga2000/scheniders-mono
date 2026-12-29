@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Key numbers section preview">
+  <rect x="0" y="0" width="320" height="200" fill="#e4e7ea"/>
+  <path d="M20 0h280v44a18 18 0 0 1-18 18H38a18 18 0 0 1-18-18z" fill="#fefefe"/>
+  <rect x="134" y="-14" width="52" height="68" rx="10" fill="#ff4d15"/>
+  <rect x="20" y="68" width="280" height="116" rx="18" fill="#111315"/>
+  <path d="M20 118.500h280M207.500 68v50M114.500 68v50" fill="none" stroke="#33363a" stroke-width="1"/>
+  <rect x="254" y="80" width="32" height="6" rx="3" fill="#9a9da0"/>
+  <rect x="234" y="94" width="52" height="12" rx="4" fill="#e4e7ea"/>
+  <rect x="162" y="80" width="32" height="6" rx="3" fill="#9a9da0"/>
+  <rect x="136" y="94" width="58" height="12" rx="4" fill="#e4e7ea"/>
+  <rect x="70" y="80" width="32" height="6" rx="3" fill="#9a9da0"/>
+  <rect x="36" y="94" width="66" height="12" rx="4" fill="#e4e7ea"/>
+  <rect x="136" y="132" width="148" height="14" rx="5" fill="#e4e7ea"/>
+  <rect x="176" y="156" width="108" height="16" rx="5" fill="#e4e7ea"/>
+</svg>

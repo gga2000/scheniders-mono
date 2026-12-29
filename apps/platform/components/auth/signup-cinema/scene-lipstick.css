@@ -1,0 +1,18 @@
+.sc-lipstick-word {
+  left: 8cqw;
+  top: 13cqh;
+  width: 84cqw;
+  height: 28cqh;
+  text-align: center;
+  font-size: min(30cqw, 19cqh);
+  line-height: 28cqh;
+}
+/* As large as the drawing makes it, with its tip where the drawing rests it. */
+.sc-lipstick-stick {
+  --wide: min(90.5cqw, 76cqh);
+  left: calc(44cqw - var(--wide) * 0.075);
+  top: calc(48cqh - var(--wide) * 0.0609);
+  width: var(--wide);
+  rotate: 2.9deg;
+  transform-origin: 7.5% 4.6%;
+}

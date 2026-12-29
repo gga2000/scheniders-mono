@@ -56,9 +56,16 @@ const DRAWINGS = {
       <path d="m18 30 4.5 4.5L31 26" />
     </>
   ),
+  /** A screen on its desk. */
+  desk: (
+    <>
+      <path d="M8 9h32v19H8z" />
+      <path d="M24 28v8M3 36h42M9 36v8M39 36v8" />
+    </>
+  ),
 } as const satisfies Record<string, ReactNode>;
 
-export const EMBLEMS = ["cash", "map", "chat", "measure", "agree", "open"] as const;
+export const EMBLEMS = ["cash", "map", "chat", "measure", "agree", "open", "desk"] as const;
 export type EmblemName = (typeof EMBLEMS)[number];
 
 export function Emblem({ name, weight, className }: { name: EmblemName; weight: number; className: string }) {

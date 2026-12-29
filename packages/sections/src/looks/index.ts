@@ -32,6 +32,8 @@ export const lookGrid = (id: string | undefined): LookGrid | null => pick(id, (p
 export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProps> | null => pick(id, (p) => p.headers);
 export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);
 export const lookOrders = (id: string | undefined): ComponentType<{ cards?: boolean }> | null => pick(id, (p) => p.orders);
+/** How many categories the look's menu lists; nothing when it says no more than the plain one. */
+export const menuCategories = (id: string | undefined): number | null => pick(id, (p) => p.menuCategories);
 
 /** The home page's first block runs up behind this header. `base`: the header as the store keeps it. */
 export const headerOverHero = (base: Record<string, unknown> | undefined): boolean =>

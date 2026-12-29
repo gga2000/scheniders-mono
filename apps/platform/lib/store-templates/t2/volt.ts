@@ -1,12 +1,12 @@
 // =====================================================================
 // Store template — Volt («فولت»)
 // =====================================================================
-// For phones and electronics. The page is a set of loose tiles on a cool
-// silver ground, like parts laid out on a bench: one device fills the
-// first tile with its own numbers under it, the shop's sections are tiles
-// of different sizes, the price is the biggest thing on every product,
-// and any two devices can be put face to face with every fact lined up.
-// Vermilion is kept for buying and for one tile.
+// For phones and electronics. The page is a set of tiles on a cool silver
+// ground, and the first two are the phone itself: its flash lights a dark
+// room under the shopper's finger, and its home screen holds the shop's
+// categories as folders that open where they stand. The price is the biggest
+// thing on every product, and any two devices can be put face to face with
+// every fact lined up. Vermilion is kept for buying and for the wallpaper.
 //
 // Honesty: every number on the stage and in the comparison is the
 // product's own; the opening photo leaves by itself once the shop sells
@@ -22,15 +22,17 @@ export const VOLT_ID = "t2_volt";
 const s = makeSectionFactory(VOLT_ID);
 const pack = electronicsPack;
 
-const door = (ar: string, en: string, href = "/products") => ({ label_i18n: { ar, en }, href, image_url: "" });
+/** The folders on the home screen. Each says its category's own name, as the menu does. */
+const FOLDERS = ["phones", "audio", "wearables", "accessories"];
+const folders = pack.categories.filter((c) => FOLDERS.includes(c.slug)).map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, image_url: "" }));
 
 export const voltTemplate: StoreTemplate = {
     id: VOLT_ID,
     version: 1,
     name_i18n: { ar: "فولت", en: "Volt" },
     description_i18n: {
-        ar: "للموبايلات والإلكترونيات: جهاز واحد يملي الشاشة ويا أرقامه، أقسام بمربعات بأحجام مختلفة، ومقارنة بين أي جهازين.",
-        en: "For phones and electronics: one device fills the screen with its numbers, sections as tiles of mixed sizes, and any two devices compared side by side.",
+        ar: "للموبايلات والإلكترونيات: فلاش يشغّله الزبون بإصبعه، وتصنيفات مثل فولدرات الموبايل، ومقارنة بين أي جهازين.",
+        en: "For phones and electronics: a flash the shopper lights with a finger, categories as folders on a phone's home screen, and any two devices compared side by side.",
     },
     brand_kit: {
         colors: {
@@ -55,7 +57,7 @@ export const voltTemplate: StoreTemplate = {
         voice: { formality: "casual" },
     },
     globals: {
-        promo_bar: quietPromoBar(s),
+        promo_bar: quietPromoBar(s, "ink"),
         header: s("site_header", { look_id: VOLT_ID, show_search: true, show_cart: true, sticky: true }),
         footer: s("site_footer", { look_id: VOLT_ID, ...(pack.tagline_i18n ? { tagline_i18n: pack.tagline_i18n } : {}) }),
     },
@@ -64,14 +66,7 @@ export const voltTemplate: StoreTemplate = {
         pack,
         home: [
             s("device_stage"),
-            s("bento_links", {
-                items: [
-                    door("موبايلات", "Phones", "/categories/phones"),
-                    door("سماعات", "Audio", "/categories/audio"),
-                    door("ساعات", "Watches", "/categories/wearables"),
-                    door("ملحقات", "Accessories", "/categories/accessories"),
-                ],
-            }),
+            s("bento_links", { items: folders }),
             lookProducts(s, VOLT_ID, {
                 heading_i18n: { ar: "كل الأجهزة", en: "Every device", ku: "هەموو ئامێرەکان" },
                 see_all_href: "/products",
@@ -80,9 +75,9 @@ export const voltTemplate: StoreTemplate = {
             s("spec_compare"),
             PROMISES(s, pack, "tiles"),
         ],
-        facts: "tiles",
-        specsHeading: { ar: "المواصفات", en: "Specifications", ku: "تایبەتمەندییەکان" },
-        productExtra: [s("spec_compare", { heading_i18n: { ar: "قارنه ويا غيره", en: "Compare it", ku: "بەراوردی بکە" } })],
+        productNumbers: [s("spec_bar")],
+        facts: "rows",
+        productScene: [s("spec_compare", { heading_i18n: { ar: "قارنه ويا غيره", en: "Compare it", ku: "بەراوردی بکە" } })],
         related: { ar: "هم شوف", en: "Also look at", ku: "ئەمانەش ببینە" },
         relatedCount: 5,
     }),

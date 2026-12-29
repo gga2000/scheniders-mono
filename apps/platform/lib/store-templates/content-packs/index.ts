@@ -2,6 +2,7 @@
 // Content pack registry + application
 // =====================================================================
 import type { I18nString, PageId, SectionInstance, StoreConfigV2 } from "@scheniders/shared";
+import { namesAKind } from "@scheniders/shared/category-kind";
 import type { ContentPack } from "./types";
 import { perfumePack } from "./perfume";
 import { generalPack } from "./general";
@@ -234,8 +235,12 @@ export function applyContentPack(cfg: StoreConfigV2, pack: ContentPack): void {
                 const doors = Array.isArray(b.items) ? (b.items as Base[]) : [];
                 const own = new Set(pack.categories.map((c) => `/categories/${c.slug}`));
                 if (doors.every((d) => typeof d.href !== "string" || !d.href.startsWith("/categories/") || own.has(d.href))) break;
+                // A job and a part are kinds of things: «عروض» is neither. With
+                // no two kinds the section stays on the shop's own categories.
+                const asksWhich = section.type === "job_picker" || section.type === "setup_builder";
+                const open = asksWhich ? pack.categories.filter((c) => namesAKind(c.name_i18n.ar ?? "")) : pack.categories;
                 const icon = section.type === "job_picker" ? { job_icon: "none" } : {};
-                b.items = pack.categories.slice(0, doors.length).map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, ...icon }));
+                b.items = asksWhich && open.length < 2 ? [] : open.slice(0, doors.length).map((c) => ({ label_i18n: c.name_i18n, href: `/categories/${c.slug}`, ...icon }));
                 break;
             }
             case "testimonials_carousel":

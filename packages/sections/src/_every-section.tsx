@@ -81,6 +81,9 @@ const ctx: SectionRenderContext = {
   articles: [{ id: "a1", slug: "guide", title: { ar: "دليل العطور" }, excerpt: { ar: "شلون تختار" }, cover_url: "https://cdn.example.com/a.jpg" }],
 };
 
+/** The link names of the device shop's two categories. */
+const SHELVES = ["perfume", "screens"];
+
 /** A shop of devices: written specs, real sizes and two categories, for the sections that compare or pick between them. */
 const devices: Product[] = [0, 1, 2, 3].map((i) => ({
   ...plainProduct,
@@ -94,9 +97,12 @@ const devices: Product[] = [0, 1, 2, 3].map((i) => ({
 const deviceShop: Partial<SectionRenderContext> = {
   product: undefined,
   products: devices,
-  categories: [category, { ...category, id: "c2", name: "شاشات", slug: "screens" }],
+  categories: SHELVES.map((slug, i) => ({ ...category, id: `c${i + 1}`, name: ["عطور", "شاشات"][i], slug })),
   category_product_ids: {},
 };
+
+/** What stands beside a device on a desk, each a kind of its own. */
+const deskParts: Product[] = ["كيبورد ميكانيك", "ماوس خفيف", "سماعة كيمنك"].map((name, i) => ({ ...plainProduct, id: `part-${i}`, slug: `part-${i}`, name, category_id: null }));
 
 /** Things with their measure in their names, for the scenes that draw them to size. */
 const measured = (...names: string[]): Partial<SectionRenderContext> => ({
@@ -109,6 +115,13 @@ const CARS_DEF = { ...steps[0].def, id: "a0000000-0000-4000-8000-0000000000c0", 
 const carPart: Product = {
   ...devices[0],
   attributes: resolveProductAttributes([CARS_DEF], [{ product_id: devices[0].id, attribute_def_id: CARS_DEF.id, value: { ar: "كيا سبورتج 2016 لحد 2022، هيونداي توسان" } }]),
+};
+
+/** A tool with what it works on written on it. */
+const WORKS_DEF = { ...CARS_DEF, id: "a0000000-0000-4000-8000-0000000000c1", key: "works_on", name_i18n: { ar: "يشتغل على" } };
+const tool: Product = {
+  ...devices[0],
+  attributes: resolveProductAttributes([WORKS_DEF], [{ product_id: devices[0].id, attribute_def_id: WORKS_DEF.id, value: { ar: "خشب، حديد، جلد" } }]),
 };
 
 /** A clothes shop: letters, a child's ages, two cloths and three prices, for the sections that ask which one is worn or how much there is to spend. */
@@ -139,12 +152,16 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   category_lanes: { categories: [category, { ...category, id: "c2", name: "بخور", slug: "incense" }], category_product_ids: { c1: [product.id], c2: [extra.id] } },
   spec_compare: deviceShop,
   setup_builder: deviceShop,
+  desk_row: { ...deviceShop, product: devices[0], products: [devices[0], ...deskParts] },
   fit_finder: deviceShop,
+  counter_shelf: deviceShop,
   job_picker: deviceShop,
   frame_numbers: measured("إطار 50-20-145", "إطار 54-18-145"),
   feed_days: measured("أكل بزازين 3 كغم", "أكل چلاب 15 كغم"),
   car_picker: { ...deviceShop, products: [carPart] },
   car_check: { ...deviceShop, product: carPart },
+  works_on: { ...deviceShop, product: tool },
+  spec_bar: { ...deviceShop, product: devices[0] },
   hem_length: clothesShop,
   weight_size: clothesShop,
   hand_spans: clothesShop,
@@ -162,6 +179,9 @@ const RECORDS: Record<string, Record<string, unknown>> = {
   },
   // An amount is money, never the three that a number is filled with.
   price_baskets: { amounts: [{ amount: 20_000 }, { amount: 50_000 }] },
+  // A part and a job are a category: a link to any other page holds no products.
+  setup_builder: { items: SHELVES.map((slug, i) => ({ label_i18n: { ar: `قطعة ${i + 1}` }, href: `/categories/${slug}` })) },
+  job_picker: { items: SHELVES.map((slug, i) => ({ label_i18n: { ar: `شغل ${i + 1}` }, href: `/categories/${slug}`, job_icon: "drill" })) },
   // Only shows words that a product in `ctx` carries.
   stage_tape: {
     items: ["علبة", "قص"].map((word) => ({ label_i18n: { ar: word }, search_word_i18n: { ar: word } })),
@@ -213,6 +233,8 @@ export function drawInTestBrowser(): void {
     vi.stubGlobal("IntersectionObserver", Observer);
     vi.stubGlobal("ResizeObserver", Observer);
     HTMLMediaElement.prototype.play = async () => {};
+    HTMLImageElement.prototype.decode = async () => {};
+    Element.prototype.animate = () => new EventTarget() as Animation;
     Element.prototype.scrollTo = () => {};
     Element.prototype.scrollIntoView = () => {};
   });

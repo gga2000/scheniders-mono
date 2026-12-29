@@ -24,7 +24,7 @@ const LOOK_FIELDS: ReadonlySet<string> = new Set([
     "per_lane", "per_shelf", "photo_side", "plates", "presentation", "products_fallback", "promise_layout",
     "rotate_seconds", "row_icon_url", "scene", "scent_layout", "scribble_color", "secondary_display", "show_cart",
     "show_category_links", "show_loupe", "show_next", "show_pieces", "show_search", "side_image_left_url",
-    "side_image_right_url", "single_wide", "slide_count", "speed", "stage_tint", "start_collapsed", "sticky",
+    "side_image_right_url", "single_wide", "skip_shown", "slide_count", "speed", "stage_tint", "start_collapsed", "sticky",
     "story_style", "style", "suggestions", "surface", "tint", "tint_page", "tone", "trust_chips_placement", "wide",
     "words_top", "wordmark_style",
 ]);

@@ -60,6 +60,7 @@ const product = (name: string): Product => ({
   image_url: `https://x.example/${name}.jpg`,
   stock_quantity: 5,
   category_id: "c1",
+  dimensions: { width_cm: 60, height_cm: 85, depth_cm: 60 },
   // The scenes that draw to size, or count by weight, read it off the product.
   feature_cards: [
     { title: "القدرة", body: "900 واط" },
@@ -76,7 +77,7 @@ const shop = (over: Partial<SectionRenderContext> = {}): SectionRenderContext =>
   runtime: { ...productRuntime, page_id: "home" },
   products: FIRST_OF_THE_SHOP,
   categories: [{ id: "c1", name: "أجهزة", slug: "devices" }],
-  category_product_ids: { c1: FIRST_OF_THE_SHOP.map((p) => p.id) },
+  category_product_ids: { c1: [...FIRST_OF_THE_SHOP, ...PICKED].map((p) => p.id) },
   ...over,
 });
 
@@ -86,6 +87,8 @@ const READ_WHEN: Record<string, Record<string, unknown>> = {
   "product_grid pinned_product_ids": { mode: "mixed" },
   // The merchant's own photo takes the bar's place, plates and all.
   "load_bar product_ids": { image_url: undefined },
+  // It takes the kitchen's too, with the fridge the picks hang on.
+  "enamel_hero product_ids": { image_url: "" },
   // The slider opens on a week.
   "beard_length picks[].product_id": { picks: [{ product_id: "", length: "week" }] },
   // The rest open on the first of theirs.
@@ -94,18 +97,26 @@ const READ_WHEN: Record<string, Record<string, unknown>> = {
   "who_wants picks[].product_id": { picks: [{ product_id: "", who: "you" }] },
 };
 
-/** The section with four products picked at `path`. */
+/** A list that takes fewer than the four: on a fridge's door there is room for two. */
+const TAKES: Record<string, number> = { "enamel_hero product_ids": 2 };
+const pickedFor = (type: string, path: string) => PICKED.slice(0, TAKES[`${type} ${path}`]);
+
+/** The section with the products picked at `path`. */
 function withPicks(type: string, path: string): Record<string, unknown> {
+  const picked = pickedFor(type, path);
   const section = getSection(type)!;
   const props = { ...filledExamples(section)[0].props, ...READ_WHEN[`${type} ${path}`] };
   const [list, field] = path.split("[].");
   const items = (props[list] as Record<string, unknown>[] | undefined) ?? [];
-  if (!field) props[list] = PICKED.map((p) => p.id);
+  if (!field) props[list] = picked.map((p) => p.id);
   // A list of products in each item, or one product an item.
-  else if (field.endsWith("product_ids")) props[list] = items.map((item) => ({ ...item, [field]: PICKED.map((p) => p.id) }));
-  else props[list] = PICKED.map((p) => ({ ...items[0], [field]: p.id }));
+  else if (field.endsWith("product_ids")) props[list] = items.map((item) => ({ ...item, [field]: picked.map((p) => p.id) }));
+  else props[list] = picked.map((p) => ({ ...items[0], [field]: p.id }));
   return section.schema.parse(props) as Record<string, unknown>;
 }
+
+/** The page a section only shows on. */
+const ON_PAGE: Record<string, Partial<SectionRenderContext>> = { desk_row: { product: FIRST_OF_THE_SHOP[0] } };
 
 /** What the picked products must be for the section to draw them. */
 const PICKED_AS: Record<string, Partial<Product>> = {
@@ -141,8 +152,8 @@ describe("a product picked by hand", () => {
 
   it.each(pickers)("$type $path: shows, though the page did not load it", ({ type, path }) => {
     const props = withPicks(type, path);
-    expect(getSection(type)?.picks?.(props)).toEqual(expect.arrayContaining(PICKED.map((p) => p.id)));
-    let html = drawn(type, props, shop({ picked_products: PICKED.map((p) => ({ ...p, ...PICKED_AS[`${type} ${path}`] })) }));
+    expect(getSection(type)?.picks?.(props)).toEqual(expect.arrayContaining(pickedFor(type, path).map((p) => p.id)));
+    let html = drawn(type, props, shop({ ...ON_PAGE[type], picked_products: PICKED.map((p) => ({ ...p, ...PICKED_AS[`${type} ${path}`] })) }));
     const button = OPENED_BY[`${type} ${path}`];
     if (button) {
       fireEvent.click(screen.getByRole("button", { name: button }));

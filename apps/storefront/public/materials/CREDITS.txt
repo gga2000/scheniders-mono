@@ -1,0 +1,4 @@
+What a tool works on, one photo per material (packages/shared/src/works-on.ts), shown by the works_on section.
+All 10 photos were AI-made (nano_banana_3 via Higgsfield, 28 December 2026). No brands, logos or words.
+
+Change a photo under a new file name, so no cache keeps showing the old one.

@@ -16,8 +16,8 @@ import type {
   CSSProperties,
   ReactNode,
   HTMLAttributes,
-  ButtonHTMLAttributes,
   AnchorHTMLAttributes,
+  ComponentPropsWithRef,
 } from "react";
 
 /* ============================================================
@@ -346,7 +346,7 @@ export function ChunkyButton({
   fullWidth,
   style,
   ...props
-}: ChunkyButtonProps & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: ChunkyButtonProps & ComponentPropsWithRef<"button">) {
   return (
     <button
       className={cn(baseBtn, BG_MAP[bg], BTN_SIZE[size], fullWidth && "w-full", className)}
@@ -366,7 +366,7 @@ export function ChunkyLink({
   fullWidth,
   style,
   ...props
-}: ChunkyButtonProps & AnchorHTMLAttributes<HTMLAnchorElement>) {
+}: ChunkyButtonProps & ComponentPropsWithRef<"a">) {
   return (
     <a
       className={cn(baseBtn, BG_MAP[bg], BTN_SIZE[size], fullWidth && "w-full", className)}
@@ -412,6 +412,16 @@ export function TrustPill({
   );
 }
 
+const COD_WORDS = {
+  delivery: { ar: "التوصيل لكل المحافظات", en: "Delivery to every governorate", ku: "گەیاندن بۆ هەموو پارێزگاکان" },
+  cash: { ar: "الدفع عند الاستلام", en: "Pay cash on delivery", ku: "پارەدان لە کاتی وەرگرتن" },
+  cash_how: {
+    ar: "تدفع كاش للمندوب وقت الاستلام",
+    en: "You pay the courier in cash when it arrives",
+    ku: "لە کاتی وەرگرتن بە کاش پارە بە گەیەنەر دەدەیت",
+  },
+} satisfies Record<string, Record<LocaleCode, string>>;
+
 /**
  * Glorified Cash-on-Delivery card — the recurring butter hero that sells COD
  * as a feature (delivery to every governorate + pay-cash, and the door check
@@ -435,7 +445,6 @@ export function CodCard({
   settings: PromiseSettings;
   className?: string;
 }) {
-  const t = locale !== "en";
   const deliveryTime = deliveryTimeLine(settings, locale);
   const Row = ({ icon, title, sub }: { icon: string; title: string; sub: string | null }) => (
     <div className="flex items-start gap-3">
@@ -464,13 +473,13 @@ export function CodCard({
     >
       <Row
         icon="local_shipping"
-        title={t ? "التوصيل لكل المحافظات" : "Delivery to every governorate"}
+        title={COD_WORDS.delivery[locale]}
         sub={deliveryTime}
       />
       <Row
         icon="payments"
-        title={t ? "الدفع عند الاستلام" : "Pay cash on delivery"}
-        sub={t ? "تدفع كاش للمندوب وقت الاستلام" : "You pay the courier in cash when it arrives"}
+        title={COD_WORDS.cash[locale]}
+        sub={COD_WORDS.cash_how[locale]}
       />
       {doorCheckOn(settings) && (
         <TrustPill

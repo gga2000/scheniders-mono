@@ -58,10 +58,14 @@ export type Props = z.infer<typeof schema>;
 
 
 const defaultProps: Props = {
-  eyebrow_i18n: { ar: "عرض لمرة وحدة — خصم {discount}٪", en: "One-time offer — {discount}% off" },
-  heading_i18n: { ar: "تضيفها على نفس الطلب؟", en: "Add it to this order?" },
+  eyebrow_i18n: {
+    ar: "عرض لمرة وحدة — خصم {discount}٪",
+    en: "One-time offer — {discount}% off",
+    ku: "ئۆفەری یەکجارە: {discount}٪ داشکاندن",
+  },
+  heading_i18n: { ar: "تضيفها على نفس الطلب؟", en: "Add it to this order?", ku: "بیخەیتە سەر هەمان داواکاری؟" },
   accept_label_i18n: OFFER_CARD_COPY.accept_label_i18n,
-  decline_label_i18n: { ar: "لا، شكراً", en: "No thanks" },
+  decline_label_i18n: { ar: "لا، شكراً", en: "No thanks", ku: "نەخێر، سوپاس" },
   accepted_i18n: OFFER_CARD_COPY.accepted_i18n,
   max_offers: 2,
 };

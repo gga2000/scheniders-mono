@@ -47,6 +47,7 @@ export function ResourceRow({
     muted,
     small = false,
 }: {
+    /** null = it has none yet, an empty square; left out = its kind has none. */
     image?: string | null;
     name: string;
     note?: string;
@@ -63,7 +64,7 @@ export function ResourceRow({
                 // an optimized <Image> refuses the rest.
                 <Image src={image} alt="" width={28} height={28} unoptimized className={cn("shrink-0 object-cover", box)} />
             ) : (
-                !small && <span className={cn("shrink-0 bg-muted", box)} />
+                image !== undefined && !small && <span className={cn("shrink-0 bg-muted", box)} />
             )}
             <span className={cn("min-w-0 truncate", muted && "text-muted-foreground")}>{name}</span>
             {note && <span className="shrink-0 text-xs text-muted-foreground">· {note}</span>}
@@ -74,7 +75,7 @@ export function ResourceRow({
 interface Choice {
     id: string;
     name: string;
-    image_url: string | null;
+    image_url?: string | null;
     note?: string;
 }
 
@@ -295,7 +296,7 @@ export function MultiPicker({
                                 {c ? (
                                     <ResourceRow image={c.image_url} name={c.name} note={c.note} />
                                 ) : (
-                                    <ResourceRow name={id} note={tx(STRINGS.picker.missing, locale)} muted />
+                                    <ResourceRow image={null} name={id} note={tx(STRINGS.picker.missing, locale)} muted />
                                 )}
                             </div>
                             <button
@@ -479,18 +480,14 @@ export function AttributePickerField(props: {
     const { data: defs = [] } = useBuilderAttributes();
     // Sections store the attribute KEY, not its id — the key is stable,
     // readable in a config diff, and survives an attribute being recreated.
-    const choices = useMemo<Choice[]>(
-        () =>
-            defs.map((d) => ({
-                id: d.key,
-                name:
-                    (props.locale === "ar" ? d.name_i18n.ar ?? d.name_i18n.en : d.name_i18n.en ?? d.name_i18n.ar) ??
-                    d.key,
-                image_url: null,
-                note: d.key,
-            })),
-        [defs, props.locale],
-    );
+    const choices = useMemo<Choice[]>(() => {
+        const named = defs.map((d) => ({
+            id: d.key,
+            name: (props.locale === "ar" ? d.name_i18n.ar ?? d.name_i18n.en : d.name_i18n.en ?? d.name_i18n.ar) ?? d.key,
+        }));
+        // The key is said only to tell two of one name apart.
+        return named.map((c) => ({ ...c, note: named.some((other) => other !== c && other.name === c.name) ? c.id : undefined }));
+    }, [defs, props.locale]);
 
     if (props.multiple) {
         return (

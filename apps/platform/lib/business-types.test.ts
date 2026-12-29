@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { getContentPack } from "@/lib/store-templates/content-packs";
+import { ATTRIBUTE_DEFS_UPSERT } from "./attribute-defs-upsert";
 import {
-    ATTRIBUTE_DEFS_UPSERT,
     ATTRIBUTE_TEMPLATES,
     BUSINESS_TYPE_IDS,
     BUSINESS_TYPES,

@@ -437,7 +437,11 @@ export function PostPurchaseOfferRender({
       setPhase({
         ...phase,
         busy: false,
-        error: t({ en: "Couldn't add it. Your order is unchanged.", ar: "ما كدرنا نضيفها. طلبك مثل ما هو." }),
+        error: t({
+          en: "Couldn't add it. Your order is unchanged.",
+          ar: "ما كدرنا نضيفها. طلبك مثل ما هو.",
+          ku: "نەمانتوانی زیادی بکەین. داواکارییەکەت وەک خۆیەتی.",
+        }),
       });
       return;
     }

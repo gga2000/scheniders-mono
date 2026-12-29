@@ -3793,12 +3793,17 @@ export const en: Record<string, string> = {
     "attributes.value.noTaxonomy": "You haven't defined any attributes yet.",
     "attributes.value.defineThem": "Define them",
     "attributes.value.manage": "Edit the specs list",
+    "attributes.look.offer": "Your store's look has a place for these details. Tap the ones you need:",
+    "attributes.look.tile": "Your store's look has a place for product details. Add them here.",
+    "attributes.look.failed": "It wasn't added. Try again.",
     "attributes.cars.all": "All cars",
     "attributes.cars.from": "From",
     "attributes.cars.to": "To",
     "attributes.cars.anyYear": "Any",
     "attributes.cars.placeholder": "Write a car, like Kia Sportage 2016 to 2022",
     "attributes.cars.help": "Shoppers write their car in the store and see whether this product fits it. A car that isn't on the list comes to you as a question.",
+    "attributes.works.placeholder": "Another material, like leather",
+    "attributes.works.help": "Shoppers see them on the product page, each with a photo of the material. One we have no photo of shows its name.",
 
     // Sub-tabs
     // KPI header
@@ -8027,6 +8032,7 @@ export const en: Record<string, string> = {
     "signup.google.change": "Use another email",
     "signup.google.failed": "We couldn't finish with Google. Try again, or go on with your email.",
     "signup.google.gone": "You're signed out of Google. Press the button again.",
+    "signup.film.ready": "A ready look for your shop",
     "signup.look.title": "This is your shop",
     "signup.look.name": "Your shop's name",
     "signup.look.cash": "Pay on delivery",

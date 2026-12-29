@@ -31,7 +31,7 @@ const schema = z.object({
 export type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
-  heading_i18n: { en: "Order summary", ar: "ملخّص الطلب" },
+  heading_i18n: { en: "Order summary", ar: "ملخّص الطلب", ku: "پوختەی داواکاری" },
   // Today's words; the note stores were seeded with before reads as these
   // (./checkout_order_summary.copy).
   cod_note_i18n: CHECKOUT_SUMMARY_COPY.cod_note_i18n,

@@ -17,8 +17,10 @@
 // Bases are compared as shoppers read them (baseAsShown): copy the platform
 // once shipped, which a store seeded before a copy rewrite still holds,
 // reads as today's words, so a section nobody touched is not reported as
-// the merchant's own. Starter photos are left out of the comparison: they are
-// refreshed now and then, and an older one is still not the merchant's.
+// the merchant's own. A text that only lacks a language the template has
+// gained since is not theirs either (withShippedLanguages). Starter photos
+// are left out of the comparison: they are refreshed now and then, and an
+// older one is still not the merchant's.
 //
 // So an upgrade can only ever ADD a section the merchant does not have, at
 // the position the template puts it. Nothing is overwritten, nothing is
@@ -35,6 +37,7 @@ import { baseAsShown } from "@/lib/sections-manifest";
 import { getStoreTemplate, applyStoreTemplate, packForTemplate } from "./index";
 import { applyContentPack, resolveContentPack } from "./content-packs";
 import { applyPackStarterPhotos } from "./pack-starter-photos";
+import { withShippedLanguages } from "./shipped-languages";
 import { emptyStoreConfigV2, isStarterPhoto } from "@scheniders/shared";
 
 /** One section the current template places that the store does not have. */
@@ -80,9 +83,10 @@ function stableStringify(value: unknown): string {
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(",")}}`;
 }
 
-/** A section's base as shoppers read it, in comparable form. */
-function shownKey(section: SectionInstance): string {
-    return stableStringify(baseAsShown(section.type, section.base));
+/** Whether a store's section still says and does what the template's does. */
+function isUntouched(mine: SectionInstance, theirs: SectionInstance): boolean {
+    const shipped = baseAsShown(theirs.type, theirs.base);
+    return stableStringify(withShippedLanguages(baseAsShown(mine.type, mine.base), shipped)) === stableStringify(shipped);
 }
 
 /** Build the config this direction × pack produces today. */
@@ -110,7 +114,9 @@ function slots(sections: SectionInstance[]): Map<string, SectionInstance[]> {
 /** How many of the template's settings a section still holds. */
 function stillHeld(mine: SectionInstance, theirs: SectionInstance): number {
     const now = baseAsShown(mine.type, mine.base);
-    return Object.entries(baseAsShown(theirs.type, theirs.base)).filter(([key, value]) => stableStringify(now[key]) === stableStringify(value)).length;
+    return Object.entries(baseAsShown(theirs.type, theirs.base)).filter(
+        ([key, value]) => stableStringify(withShippedLanguages(now[key], value)) === stableStringify(value),
+    ).length;
 }
 
 /**
@@ -192,7 +198,7 @@ export function planTemplateUpgrade(cfg: StoreConfigV2): TemplateUpgradePlan | n
                 });
                 return;
             }
-            if (shownKey(mine) !== shownKey(refSection)) {
+            if (!isUntouched(mine, refSection)) {
                 customised.push({ page_id: refPage.page_id, type: refSection.type });
             }
         });

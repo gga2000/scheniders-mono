@@ -6,7 +6,7 @@ import { parseProductAttributeDefs, type ProductAttributeDef } from "@scheniders
 import { useAuth } from "@/components/auth/auth-provider";
 import { CACHE_PRESETS } from "@/lib/query-config";
 import type { PackAttribute } from "@/lib/store-templates/content-packs";
-import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/business-types";
+import { ATTRIBUTE_DEFS_UPSERT } from "@/lib/attribute-defs-upsert";
 
 export const attributeKeys = {
     all: ["product-attributes"] as const,

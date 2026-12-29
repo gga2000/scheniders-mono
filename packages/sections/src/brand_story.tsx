@@ -50,13 +50,14 @@ type Props = z.infer<typeof schema>;
 
 const defaultProps: Props = {
   eyebrow_i18n: undefined,
-  title_i18n: { en: "Who we are", ar: "منو احنا؟" },
+  title_i18n: { en: "Who we are", ar: "منو احنا؟", ku: "ئێمە کێین؟" },
   paragraphs_i18n: {
     en: "An Iraqi store. Ask us about any product before you order.\n\nCash on delivery, to every governorate.",
     ar: "متجر عراقي. اسألنا عن أي منتج قبل ما تطلب.\n\nالدفع عند الاستلام، والتوصيل لكل المحافظات.",
+    ku: "فرۆشگایەکی عێراقین. پێش داواکردن دەربارەی هەر بەرهەمێک لێمان بپرسە.\n\nپارەدان لە کاتی وەرگرتن، و گەیاندن بۆ هەموو پارێزگاکان.",
   },
   accent_image_url: undefined,
-  link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كلها" },
+  link_label_i18n: { en: "Read the full story", ar: "اقرأ القصة كلها", ku: "هەموو چیرۆکەکە بخوێنەوە" },
   link_href: "/about",
 };
 

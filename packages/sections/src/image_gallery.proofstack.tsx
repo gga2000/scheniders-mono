@@ -148,7 +148,7 @@ export function ProofStack({
 }) {
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
-  const strings = locale === "en" ? VIEWER_STRINGS.en : VIEWER_STRINGS.ar;
+  const strings = VIEWER_STRINGS[locale];
   const leadCount = Math.min(props.initial_count ?? 3, images.length);
   const source = resolveI18n(props.source_label_i18n, locale);
   const legend = resolveI18n(props.legend_i18n, locale);

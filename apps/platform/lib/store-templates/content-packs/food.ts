@@ -1,6 +1,7 @@
 // Food and grocery content pack — copy, starter categories and the
 // attributes shoppers filter by. No invented reviews: testimonials stay
 // empty until the merchant has real ones (the section then renders nothing).
+import { DELIVERY_TIME_LABEL } from "@scheniders/shared/service-promises";
 import type { ContentPack } from "./types";
 
 export const foodPack: ContentPack = {
@@ -62,10 +63,7 @@ export const foodPack: ContentPack = {
         {
             // The store's delivery time: written under it from the times
             // the shop set, and the card is not shown until it sets one.
-            title_i18n: {
-                ar: "مدة التوصيل",
-                en: "Delivery time",
-            },
+            title_i18n: DELIVERY_TIME_LABEL,
             body_i18n: {},
         },
         {
@@ -81,10 +79,7 @@ export const foodPack: ContentPack = {
     ],
     trust: [
         // The store's delivery time, from the times the shop set.
-        {
-            ar: "مدة التوصيل",
-            en: "Delivery time",
-        },
+        DELIVERY_TIME_LABEL,
         {
             ar: "اسألنا قبل ما تطلب",
             en: "Ask us before you order",

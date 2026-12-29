@@ -1,0 +1,63 @@
+.sc-dawn {
+  background: #e9a888;
+}
+.sc-dawn-table {
+  /* The bottle stands under the words in a window of any width. */
+  --cut: min(var(--h) - 100cqh, var(--h) * 0.56 - var(--u) * 330);
+}
+.sc-dawn-late {
+  opacity: 0;
+}
+.sc-dawn-early,
+.sc-dawn-late {
+  transition: opacity 0.55s ease;
+}
+.sc-dawn-table .sc-dawn-late {
+  transition-duration: 1.1s;
+}
+.sc-dawn[data-evening] .sc-dawn-early {
+  opacity: 0;
+}
+.sc-dawn[data-evening] .sc-dawn-late {
+  opacity: 1;
+}
+.sc-dawn-switch {
+  right: calc(var(--u) * 48);
+  top: calc(var(--u) * 258);
+  width: calc(var(--u) * 256);
+  height: calc(var(--u) * 62);
+  border-radius: 99px;
+  background: rgb(253 240 230 / 0.42);
+  transition: background-color 0.9s;
+}
+.sc-dawn-knob {
+  inset-block: calc(var(--u) * 4);
+  right: calc(var(--u) * 4);
+  width: calc(var(--u) * 124);
+  border-radius: 99px;
+  background: #2b1a14;
+  transition:
+    transform 0.55s cubic-bezier(0.5, 0, 0.12, 1),
+    background-color 0.55s;
+}
+.sc-dawn[data-evening] .sc-dawn-switch {
+  background: rgb(253 240 230 / 0.2);
+}
+.sc-dawn[data-evening] .sc-dawn-knob {
+  background: #fdf0e6;
+  transform: translateX(calc(var(--u) * -124));
+}
+.sc-dawn-key {
+  top: calc(var(--u) * 4);
+  width: calc(var(--u) * 122);
+  margin-inline: calc(var(--u) * 5);
+}
+.sc-dawn ~ .sc-foot {
+  transition: --shade 1.1s;
+}
+.sc-dawn[data-evening] ~ .sc-foot {
+  --shade: #12143a;
+}
+[data-scene="dawn"] .sc-mark {
+  animation: sc-mark-black 3.1s;
+}

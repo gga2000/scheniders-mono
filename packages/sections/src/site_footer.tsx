@@ -98,30 +98,31 @@ const defaultProps: Props = {
   tagline_i18n: {
     ar: "تسوّق بثقة — الدفع عند الاستلام بكل العراق.",
     en: "Shop with confidence — cash on delivery across Iraq.",
+    ku: "بە متمانەوە بکڕە، لە هەموو عێراق پارەدان لە کاتی وەرگرتنە.",
   },
   columns: [
     {
-      heading_i18n: { ar: "تسوّق", en: "Shop" },
+      heading_i18n: { ar: "تسوّق", en: "Shop", ku: "بازاڕکردن" },
       links: [
-        { label_i18n: { ar: "كل المنتجات", en: "All products" }, href: "/products" },
-        { label_i18n: { ar: "بحث", en: "Search" }, href: "/search" },
+        { label_i18n: { ar: "كل المنتجات", en: "All products", ku: "هەموو بەرهەمەکان" }, href: "/products" },
+        { label_i18n: { ar: "بحث", en: "Search", ku: "گەڕان" }, href: "/search" },
       ],
     },
     {
-      heading_i18n: { ar: "المساعدة", en: "Help" },
+      heading_i18n: { ar: "المساعدة", en: "Help", ku: "یارمەتی" },
       links: [
-        { label_i18n: { ar: "تتبّع الطلب", en: "Track order" }, href: "/track" },
-        { label_i18n: { ar: "الأسئلة الشائعة", en: "FAQ" }, href: "/faq" },
-        { label_i18n: { ar: "تواصل ويانا", en: "Contact" }, href: "/contact" },
+        { label_i18n: { ar: "تتبّع الطلب", en: "Track order", ku: "شوێنکەوتنی داواکاری" }, href: "/track" },
+        { label_i18n: { ar: "الأسئلة الشائعة", en: "FAQ", ku: "پرسیارە باوەکان" }, href: "/faq" },
+        { label_i18n: { ar: "تواصل ويانا", en: "Contact", ku: "پەیوەندیمان پێوە بکە" }, href: "/contact" },
       ],
     },
     {
-      heading_i18n: { ar: "السياسات", en: "Policies" },
+      heading_i18n: { ar: "السياسات", en: "Policies", ku: "ڕێساکان" },
       links: [
-        { label_i18n: { ar: "الشحن والتوصيل", en: "Shipping" }, href: "/policies/shipping" },
-        { label_i18n: { ar: "الإرجاع والتبديل", en: "Returns" }, href: "/policies/returns" },
-        { label_i18n: { ar: "الخصوصية", en: "Privacy" }, href: "/policies/privacy" },
-        { label_i18n: { ar: "شروط الخدمة", en: "Terms" }, href: "/policies/terms" },
+        { label_i18n: { ar: "الشحن والتوصيل", en: "Shipping", ku: "ناردن و گەیاندن" }, href: "/policies/shipping" },
+        { label_i18n: { ar: "الإرجاع والتبديل", en: "Returns", ku: "گەڕاندنەوە و گۆڕینەوە" }, href: "/policies/returns" },
+        { label_i18n: { ar: "الخصوصية", en: "Privacy", ku: "تایبەتمەندێتی" }, href: "/policies/privacy" },
+        { label_i18n: { ar: "شروط الخدمة", en: "Terms", ku: "مەرجەکانی خزمەتگوزاری" }, href: "/policies/terms" },
       ],
     },
   ],
