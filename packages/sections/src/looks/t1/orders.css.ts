@@ -73,6 +73,15 @@ ${line}>div:nth-last-child(2){grid-area:2/1}
 ${line}>:last-child{grid-area:2/2;flex-direction:column-reverse;align-items:flex-end;justify-content:space-between}
 ${BARE(line)}`;
 
+/** The same in a tile too narrow for two columns: the words over its whole
+ *  width, and under them the price, or what changes the quantity. */
+const NARROW = `
+@container t1-tile (max-width:22rem) and (max-aspect-ratio:1.15){
+${LINE}{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
+${WORDS}{padding-inline-end:1rem;padding-bottom:0}
+${END}{grid-area:3/1;flex-direction:row;align-items:center;padding:.25rem;padding-inline:.625rem 1.5rem;padding-bottom:.75rem}
+}`;
+
 const HIDE = "position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)";
 
 /** The shopper's code: typed in one field, drawn as the form's are. A code
@@ -116,7 +125,11 @@ ${TOGETHER} label:focus-within{outline:3px solid var(--bk-ink);outline-offset:-3
 ${TOGETHER} label>span{color:inherit;font-size:.875rem;font-weight:500}
 ${TOGETHER} label>input{color:inherit;font-size:1.125rem;font-weight:700}
 ${PART}{padding:1.25rem var(--pad) 1.5rem}
-${PART} a{min-height:var(--bar);border-radius:var(--t1-r,0);background:var(--t1-go);color:var(--t1-on-go);font-size:1.1875rem;font-weight:800}
+${PART} a{justify-content:space-between;min-height:var(--bar);padding-inline:1.125rem;border-radius:var(--t1-r,0);background:var(--t1-go);color:var(--t1-on-go);font-size:1.1875rem;font-weight:800}
+${PART} button{margin-inline:0;padding-inline:0;font-size:1rem}
+${PART} p[role=alert]{text-align:start}
+${PART} [data-group-faces]>[style]{background:var(--t1-go)!important;color:var(--t1-on-go)}
+${PART} [data-group-faces]>[style]+[style]{margin-inline-start:-.375rem}
 `;
 
 /** The square beside it: the shop's WhatsApp, or its phone. */
@@ -156,7 +169,7 @@ ${WORDS}{display:flex;flex-direction:column;min-width:0}
 ${WORDS}>p{unicode-bidi:isolate;color:inherit}
 ${NAME}{-webkit-line-clamp:3;font-size:1.0625rem;font-weight:700;line-height:1.4;text-wrap:balance}
 ${WORDS}>p:not(:first-child){font-size:.9375rem;line-height:1.6}
-${PRICE},${on("order")} li>div:first-child>span{margin:0;font-family:var(--bk-font-display);font-size:1.375rem;font-weight:800;line-height:1.4}
+${PRICE},${on("order")} li>div:first-child>span{margin:0;font-family:var(--bk-font-display);font-size:min(1.375rem,6vw);font-weight:800;line-height:1.4;white-space:nowrap}
 ${on("cart", "order")} li small{font-size:.6em;font-weight:500}
 ${on("cart")} [role=group]{direction:ltr;border:0;border-radius:var(--t1-r,0);background:var(--o-step,transparent)}
 ${on("cart")} [role=group]>span{min-width:1.75rem;font-size:1.0625rem}
@@ -239,8 +252,10 @@ ${PLACE} .border-t>p{font-size:1rem}
 ${PLACE} :is(.rounded-bk-pill,.rounded-bk-input){border:0;border-radius:var(--t1-r,0);background:var(--o-chip,var(--bk-surface-alt));color:inherit;font-size:1rem}
 ${PLACE} button.rounded-bk-pill:active{background:var(--bk-ink);color:var(--bk-surface)}
 ${on("form")} [data-address-box] [data-road-notice]{margin:0 .75rem .875rem;padding:0;border:0;border-radius:0;background:none;color:inherit}
-${on("form")} [data-checkout-delivery-when]>span{display:block;margin:.5rem 0 .375rem;color:inherit;font-size:1rem;font-weight:700;line-height:1.5}
-${on("form")} [data-delivery-chips]{--out:calc(var(--pad) - var(--edge,0px));gap:.5rem;margin-inline:calc(var(--out) * -1);padding-inline:var(--out);scroll-padding-inline:var(--out)}
+${on("form")} [data-checkout-delivery-when]>span:first-child{display:block;margin:.5rem 0 .375rem;color:inherit;font-size:1rem;font-weight:700;line-height:1.5}
+${on("form")} [data-delivery-chips]{gap:.5rem;margin-inline:calc(var(--out) * -1);padding-inline:var(--out);scroll-padding-inline:var(--out)}
+${on("form")} [data-delivery-chips]>button{--tw-ring-inset:inset}
+${on("form")} [data-checkout-delivery-when]>[role=alert]{padding:.375rem 0 0}
 ${on("form")} [data-delivery-chip]{padding:.625rem .875rem;border-radius:var(--t1-r,0);background:var(--o-field);scale:none}
 ${on("form")} [data-delivery-chip]>span{color:inherit;opacity:1;font-size:.9375rem}
 ${on("form")} [data-delivery-chip]>span:first-child{font-size:1.0625rem;font-weight:700}
@@ -267,7 +282,7 @@ ${on("form")} [data-points-to-earn]>:first-child{font-size:1.5rem}
 ${CREDIT}{align-items:flex-start;gap:.75rem;padding:0;border-radius:0;background:none;color:inherit;font-size:1rem;line-height:1.5}
 ${CREDIT}>:first-child{color:inherit;font-size:1.5rem}
 ${CREDIT},${on("form")} form>:is(fieldset,[data-points-to-earn]),${CALL}{margin:.875rem 0 0!important}
-${on("form")} form>:is([role=alert],p[role=status]:not([data-sorry-credit]),p:not([class*=flex])){order:3;position:sticky;bottom:var(--bar);z-index:20;margin-inline:calc(var(--pad) * -1)!important;padding:.75rem var(--pad);background:var(--o-field);font-size:1rem;font-weight:700;line-height:1.5}
+${on("form")} form>:is([role=alert],p[role=status]:not([data-sorry-credit]),p:not([class*=flex])){order:3;position:sticky;bottom:var(--bar);z-index:20;margin-inline:calc(var(--out) * -1)!important;padding:.75rem var(--out);background:var(--o-field);font-size:1rem;font-weight:700;line-height:1.5}
 ${ORDER}{order:4;grid-area:-2/1;position:sticky;bottom:0;z-index:20;margin:0!important;margin-inline:calc(var(--pad) * -1) min(0px,calc(var(--side) - var(--pad)))!important}
 ${ORDER}:last-child{margin-inline-end:calc(var(--pad) * -1)!important}
 ${on("form")} form>[data-soft-whatsapp]{order:4;grid-area:-2/2;justify-self:end;position:sticky;bottom:0;z-index:20;margin:0!important;margin-inline-end:calc(var(--pad) * -1)!important}
@@ -625,7 +640,7 @@ ${STAGE}+[data-track-orders]{display:grid;grid-template-columns:repeat(2,minmax(
 ${ORDERS}>:last-child:nth-child(odd){grid-column:1/-1}
 ${ROOT}:has(>main>div>.schn-section>:is([data-dressed=cart],[data-dressed=form])${READS_RTL})>main{direction:rtl}
 ${on("cart")}{display:grid;grid-template-columns:var(--o-panel-w) minmax(0,1fr);min-height:var(--h);background:var(--o-panel)}
-${on("cart")}>div:first-child{position:sticky;top:var(--o-top);align-self:start;align-items:stretch;gap:.25rem;margin:0;padding:1.25rem var(--pad) 0}
+${on("cart")}>div:first-child{position:sticky;top:var(--o-top);align-self:start;align-items:stretch;gap:.25rem;margin:0 0 calc(var(--o-under,22rem) + var(--code,0rem) - 9.5rem);padding:1.25rem var(--pad) 0}
 ${on("cart")} h1 .fit{--fit-max:calc(min(clamp(7rem,32svh,20rem),100svh - var(--o-under,22rem) - var(--code,0rem)) / var(--stack) / var(--line,1))}
 ${ROOT}:has([data-code-box]){--code:6rem}
 ${on("cart")}>div:first-child>p{padding-inline:.25rem;font-size:1.25rem;font-weight:600;color:inherit}
@@ -658,6 +673,7 @@ ${BAND("min(55cqw,80cqh)")}
 ${WORDS}{padding:1.25rem 1.5rem 0}
 ${END}{padding:.25rem;padding-inline:.625rem 1.5rem}
 }
+${NARROW}
 ${on("order")} li>div:first-child>span:last-child{padding-inline-start:1.5rem}
 @container t1-tile (max-height:17rem){${NAME}{-webkit-line-clamp:2}}
 ${on("cart", "order")} li:only-child>div:first-child>div:nth-last-child(2)>p:first-child{font-size:clamp(1.5rem,2.2vw,2.5rem)}
@@ -686,7 +702,7 @@ ${on("cart", "order")} li:first-child:nth-last-child(3){grid-column:auto}
 `;
 
 export const ORDERS_CSS = `${FIT_CSS}${PROMO_CSS}
-${ROOT} [data-dressed]{--bar:4.25rem;--side:4.25rem;--pad:1rem;padding:0;color:var(--bk-ink);background:var(--o-panel)}
+${ROOT} [data-dressed]{--bar:4.25rem;--side:4.25rem;--pad:1rem;--out:var(--pad);padding:0;color:var(--bk-ink);background:var(--o-panel)}
 ${ROOT} [data-dressed]${READS_RTL}{direction:rtl}
 ${ROOT} [data-dressed] .flex-row-reverse:not(dialog *){flex-direction:row}
 ${ROOT} [data-dressed] h1{width:100%;color:var(--o-title);font-weight:900;line-height:var(--line,1)}

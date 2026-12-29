@@ -94,6 +94,9 @@ ${CART}:only-child>div:first-child>div:nth-last-child(2)>p:first-child{font-size
 ${CART}:only-child>div:first-child>div:nth-last-child(2)>p:last-child{font-size:1.625rem}
 ${CART}:only-child>div:first-child>:last-child{flex-direction:row-reverse;align-items:center;justify-self:end;gap:.25rem;padding:.375rem .5rem}
 }
+@media (max-width:349px){
+${CART}:not(:only-child)>div:first-child{grid-template-columns:34% minmax(0,1fr)}
+}
 `;
 
 /** A computer: one room behind the page, the tall box with the label on the
@@ -151,6 +154,10 @@ ${on("order")} ul{padding:0 clamp(.75rem,1.6vw,2rem) var(--floor)!important;grid
 ${on("order")} ul:not(:has(img)){grid-auto-rows:minmax(14rem,1fr)}
 ${ORDER}>div:first-child>div:nth-last-child(2){gap:.375rem;padding-bottom:1rem}
 ${ORDER}>div:first-child>span:last-child{justify-self:end;padding-inline-end:1.125rem}
+@container t1-tile (max-width:24.99rem){
+${ORDER}>div:first-child>div:nth-last-child(2){padding-bottom:3.25rem}
+${ORDER}>div:first-child>span:last-child{justify-self:start;padding-inline-start:1.125rem}
+}
 ${on("order")}>div>div.divide-dashed>div:nth-child(2){bottom:1rem;width:fit-content;min-height:0;margin:0 clamp(1.5rem,2.8vw,3.5rem) calc(1rem + var(--t1-promo,0px));padding:.75rem 1.25rem;${PAPER}}
 ${on("order")}:has(li:nth-child(3))>div>div.divide-dashed>div:nth-child(2){position:static}
 }
@@ -165,7 +172,7 @@ ${LISTS}:has(>:nth-child(5))>:is(:first-child:nth-last-child(3n+2),:first-child:
  *  label is the order form. */
 const FORM_BOX = `
 @media (max-width:1023px){
-${on("form", "order")}{--pad:calc(var(--edge) + .75rem)}
+${on("form", "order")}{--pad:calc(var(--edge) + .75rem);--out:.75rem}
 ${on("order")}>div{align-items:flex-end;gap:.75rem;min-height:0;padding:.5rem var(--gap) 0}
 ${on("order")}>div>div.divide-dashed{align-items:flex-end;gap:.75rem;min-width:0}
 ${on("order")} ul{flex:1;min-width:0;overflow:visible;z-index:1;margin-bottom:${OVER_LID}}

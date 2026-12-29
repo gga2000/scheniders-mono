@@ -29,6 +29,8 @@ const TRACK_BAR = `${on("track")} [data-track-bar]`;
 const ORDERS = `${TRACK_IN}>[data-track-orders]`;
 /** Where the shopper reads their own number and address once more. */
 const CHECK = `${on("thanks")}>div>[data-self-confirm=open]`;
+/** The cart of somebody whose pieces go into a basket shared with others. */
+const PART = `${on("group")} [data-group-part]`;
 const FEW = `${on("empty")} [data-empty-pieces]`;
 const BESIDE_FEW = `${on("empty")}>div:has(>[data-empty-pieces])`;
 
@@ -92,6 +94,8 @@ ${GO}>span>span:first-child>:nth-child(2){font-size:1.375rem;font-weight:700}
 ${SIDE}{width:var(--pill);min-height:var(--pill);padding:0;border-radius:var(--t1-r)}
 ${SIDE}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
 ${on("sum")}>div:last-child{gap:.5rem;padding:.5rem .75rem var(--foot);${STRIP}}
+${PART} a{min-height:var(--pill);font-size:1.0625rem;font-weight:700}
+${PART} [data-group-faces]>[style]{border-color:var(--bk-surface)}
 ${on("form", "thanks")}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:${STRIP_HIGH};${STRIP}}
 ${on("form")}>div::after{margin-inline:calc(var(--pad) * -1)}
 ${on("form")} form>div:has(>[type=submit]):nth-child(n),${on("form")} form>[data-soft-whatsapp]:nth-child(n){bottom:var(--foot);align-self:end;margin-block:0 var(--foot)!important}
@@ -110,7 +114,7 @@ ${on("empty")}>div::after{content:"";order:1;position:sticky;bottom:0;z-index:19
 
 /** The receipt. `--edge` is where it starts, `--pad` where its words do. */
 const RECEIPT = `
-${on("form", "thanks", "track")}{--edge:.75rem;--pad:calc(var(--edge) + 1rem)}
+${on("form", "thanks", "track")}{--edge:.75rem;--pad:calc(var(--edge) + 1rem);--out:1rem}
 ${on("form")}{position:relative;isolation:isolate;padding-top:1.125rem;${ON_PAPER}}
 ${on("form")}::before{content:"";position:absolute;z-index:-1;inset:0 var(--edge) calc(var(--bar) + .75rem);${SHEET}}
 ${IN_ROOM}>div{position:relative;isolation:isolate}
@@ -208,7 +212,7 @@ ${ROOT} [data-dressed]{--rib:clamp(.75rem,1.05vw,1.5rem);--deep:clamp(.5rem,.95v
 :is(${page("cart")},${page("form")})>main{${cloth("d", "var(--h)", { start: "4rem" })}}
 ${on("empty")}{${cloth("d", "var(--h)", { start: "4rem" })}}
 ${LINES} ul{padding:.5rem 0 var(--rib);padding-inline-end:var(--rib)}
-${on("cart")}>div:first-child{position:static}
+${on("cart")}>div:first-child{position:static;margin:0}
 ${ROOT}:has([data-together] label){--o-under:33rem}
 ${on("sum")}:has([data-together] label){background:linear-gradient(transparent,var(--bk-surface) 2rem)}
 ${UPRIGHT(`${on("cart")} li:only-child:has(${CUT})>div:first-child`)}
@@ -217,7 +221,7 @@ ${on("order")}>div>div.divide-dashed>div:nth-child(2){background:linear-gradient
 ${on("sum")}>div:last-child{padding:0 var(--pad) var(--foot);background:none;box-shadow:none}
 ${GO}>span>span:first-child>:first-child{font-size:clamp(1.0625rem,1.3vw,1.625rem)}
 ${GO}>span>span:first-child>:nth-child(2){font-size:clamp(1.375rem,1.7vw,2.125rem)}
-${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--side:calc(var(--pill) + var(--pad))}
+${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
 ${on("form")}{padding-top:0}
 ${on("form")}>div{padding-top:1.5rem}
 ${on("form")}::before{inset:.5rem var(--edge) var(--lip)}
@@ -229,6 +233,8 @@ ${on("form")} form>div:has(>[type=submit]):nth-child(n){margin-inline-start:0!im
 ${on("form")} form>div:has(>[type=submit]):last-child,${on("form")} form>[data-soft-whatsapp]:nth-child(n){margin-inline-end:0!important}
 ${on("thanks")}>div>div:last-child>:is(.bg-bk-primary,[data-soft-whatsapp]){bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in))}
 ${CHECK}>button{bottom:calc(var(--lip) + var(--in));margin-inline:var(--pad)}
+:is(${CHECK}>[role=alert],${on("form")} form>:is([role=alert],[role=status]):not([data-sorry-credit],.sr-only)):nth-child(n){bottom:calc(var(--lip) + var(--in) + var(--pill) + .5rem);margin:0 var(--pad) .5rem;padding-inline:1.125rem;border-radius:var(--t1-r)}
+${on("form")} form>:is([role=alert],[role=status]):nth-child(n):nth-child(n){margin-inline:0!important}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]{margin-inline-start:0}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary{margin-inline-end:.5rem}
 ${TRACK_BAR}{bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in));padding:0;background:none;box-shadow:none}
