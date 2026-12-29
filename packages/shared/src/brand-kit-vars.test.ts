@@ -35,6 +35,8 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-button-edge": "transparent",
         "--bk-button-on-ink": "#ff5a8a",
         "--bk-card-drawn": "1",
+        "--bk-chalk": "#e6537e",
+        "--bk-cloth": "#ff5a8a",
         "--bk-danger": "#ef4444",
         "--bk-danger-text": "#be3a3a",
         "--bk-dark": "#1a1a1a",
@@ -56,6 +58,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-font-body-ar": "var(--font-dm-sans, 'DM Sans'), var(--font-dm-sans, 'DM Sans'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-font-display": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-font-display-ar": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
+        "--bk-font-figures": "var(--font-bricolage, 'Bricolage Grotesque'), var(--font-bricolage, 'Bricolage Grotesque'), var(--font-noto-arabic, 'Noto Sans Arabic'), sans-serif",
         "--bk-ink": "#1a1a1a",
         "--bk-ink-faint": "rgb(26 26 26 / 0.61)",
         "--bk-ink-faint-solid": "#73706c",
@@ -69,6 +72,7 @@ describe("buildBrandKitVars — default snapshot", () => {
         "--bk-light": "#fff7ed",
         "--bk-motion": "auto",
         "--bk-on-accent": "#1a1a1a",
+        "--bk-on-cloth": "#1a1a1a",
         "--bk-on-decor": "#463a0b",
         "--bk-on-primary": "#1a1a1a",
         "--bk-on-secondary": "#1a1a1a",
@@ -719,6 +723,36 @@ describe("one of the kit's colours on another, words over a photo, and an empty 
     expect(varsOf(plum)["--bk-field-bare"]).toBe(varsOf(plum)["--bk-field"]);
     const white = varsOf(KITS["white cards on a pale page"]);
     expect(white["--bk-field-bare"]).not.toBe(white["--bk-field"]);
+  });
+});
+
+describe("white paint, white cord and white cloth", () => {
+  const shop = (surface: string, primary = "#be123c") =>
+    buildBrandKitVars({ ...EMPTY_BRAND_KIT, colors: { ...EMPTY_BRAND_KIT.colors, primary, surface, ink: "#1a1a1a" } }) as Record<string, string>;
+  const chalkOn = (surface: string) => shop(surface)["--bk-chalk"];
+
+  it("stays white on every page where white can be seen", () => {
+    for (const page of ["#e9532b", "#c2d27c", "#e8dcc8", "#141619"]) expect(chalkOn(page)).toBe("#fffdf9");
+  });
+
+  it("takes the main colour on a page nearly as pale as itself", () => {
+    for (const page of ["#ffffff", "#fff7f9", "#f5f5f4"]) expect(chalkOn(page)).toBe("#be123c");
+  });
+
+  it("prints a white shirt in the page's colour", () => {
+    expect(shop("#e9532b")).toMatchObject({ "--bk-cloth": "#fffdf9", "--bk-on-cloth": "#e9532b" });
+  });
+
+  it("keeps a yellow shop's shirt yellow where its lines are deepened, with a dark number", () => {
+    const yellow = shop("#ffffff", "#ffd600");
+    expect(yellow["--bk-cloth"]).toBe("#ffd600");
+    expect(yellow["--bk-chalk"]).not.toBe("#ffd600");
+    expect(hexContrast(yellow["--bk-on-cloth"], "#ffd600")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("deepens a shirt only where the main colour is as pale as the page", () => {
+    const pale = shop("#ffffff", "#fdf6f0");
+    expect(pale["--bk-cloth"]).toBe(pale["--bk-chalk"]);
   });
 });
 

@@ -2,15 +2,12 @@
 
 import { memo, useRef, useState, type CSSProperties } from "react";
 import type { LocaleCode } from "@scheniders/shared";
-import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
-import { useEarlyTap } from "../../../helpers/use-early-tap";
 import { cn } from "../../../helpers/utils";
 import { isCutOut } from "../cutout";
-import { Money, PickSheet, usePicks } from "../pick.client";
+import { InFront } from "../front.client";
 import type { Piece } from "../piece";
-import { kitWord } from "../words";
 import { Hung } from "./hung";
 import { around, hangers, loops, spotOf } from "./spots";
 import { RailTitle } from "./title";
@@ -20,9 +17,6 @@ import { useRail } from "./use-rail";
  *  seen edge on and in the shade, so a smaller file will do. */
 const SHARP = { cut: "(min-width:1024px) 31vw, 100vw", print: "(min-width:1024px) 25vw, 64vw" };
 const PLAIN = { cut: "(min-width:1024px) 24vw, 45vw", print: "(min-width:1024px) 16vw, 45vw" };
-
-/** Letters of a name that stands in two lines at full size. */
-const LONG_NAME = 28;
 
 /** A hanger as the page arrives, before its code has: for both layouts, and
  *  in either reading direction. */
@@ -58,39 +52,6 @@ const Hanger = memo(function Hanger({ piece, o, side, sharp, again }: HangerProp
     </li>
   );
 });
-
-/** Name, price and the button of the piece in front. */
-function InFront({ piece, cta, locale }: { piece: Piece; cta: string; locale: LocaleCode }) {
-  const picks = usePicks([piece]);
-  const [sheet, setSheet] = useState(false);
-  const add = () => (picks.asks ? setSheet(true) : picks.add());
-  const earlyTap = useEarlyTap(add);
-  return (
-    <>
-      <div aria-live="polite" className="t1r-who">
-        <StoreLink href={piece.href} data-i18n-field data-long={piece.name.length > LONG_NAME || undefined} className="t1r-name font-bk-display">
-          {piece.name}
-        </StoreLink>
-        <Money amount={piece.price} locale={locale} className="t1r-price font-bk-display" />
-      </div>
-      {piece.soldOut || piece.onPage ? (
-        <StoreLink href={piece.href} className="t1r-go">
-          {kitWord(piece.soldOut ? "sold_out" : "on_page", locale, undefined, true)}
-        </StoreLink>
-      ) : picks.added ? (
-        <StoreLink href="/cart" className="t1r-go">
-          <MaterialIcon name="check" className="text-2xl" />
-          <span role="status">{kitWord("to_cart", locale, undefined, true)}</span>
-        </StoreLink>
-      ) : (
-        <button type="button" data-rail-add={piece.id} {...earlyTap} onClick={add} className="t1r-go">
-          {cta}
-        </button>
-      )}
-      {sheet && <PickSheet piece={piece} picks={picks} locale={locale} her onClose={() => setSheet(false)} />}
-    </>
-  );
-}
 
 /** `start`: the piece in front as the page opens. */
 export function ClothesRailClient({ pieces, start, title, cta, locale }: { pieces: Piece[]; start: number; title: string; cta: string; locale: LocaleCode }) {
@@ -136,7 +97,7 @@ export function ClothesRailClient({ pieces, start, title, cta, locale }: { piece
         </div>
       </div>
       <div className="t1r-buy">
-        <InFront key={front.id} piece={front} cta={cta} locale={locale} />
+        <InFront key={front.id} piece={front} cta={cta} look="t1r" her locale={locale} />
       </div>
     </section>
   );

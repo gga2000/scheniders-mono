@@ -10,7 +10,8 @@
 // down on it scrolls the page (`touch-action:pan-y`).
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { around, BOX, loops, reachOf, spotOf, WIDE } from "./spots";
+import { WIDE } from "../windows";
+import { around, BOX, loops, reachOf, spotOf } from "./spots";
 
 /** Half of a hanger seen edge on, in widths of its photo. */
 const EDGE = 0.16;

@@ -41,9 +41,10 @@ import type { PosterLines, SizeLine } from "./piece_stage.client";
 import { RailStyle } from "./rail/skin";
 import { STAGE_CSS } from "./stage.css";
 import { stated } from "./stated";
+import { TrackStyle } from "./track/skin";
 import { kitWord } from "./words";
 
-const SCENES = ["outfit", "boxes", "lapis", "rail"] as const;
+const SCENES = ["outfit", "boxes", "lapis", "rail", "track"] as const;
 
 interface Room {
   Style: ComponentType;
@@ -70,6 +71,7 @@ const ROOMS: Record<(typeof SCENES)[number], Room> = {
   boxes: { Style: BoxesStyle, poster: [14, 2], posed: true },
   lapis: { Style: LapisStyle, poster: [8, 3, 16], posed: true, beside: ["karat", "metal", "weight", "stone"], glass: true, sign: 9 },
   rail: { Style: RailStyle, poster: [10, 3, 22], posed: true, beside: ["material"], hangs: true, sign: 10, her: true },
+  track: { Style: TrackStyle, poster: [7, 3, 16], posed: true, sign: 9 },
 };
 
 const schema = z.object({

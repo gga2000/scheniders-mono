@@ -1,18 +1,16 @@
 // What the abaya shop is made of: one plaster wall in hard sun from the upper
-// left, and brass. The wall's file under /looks/t1 is a map of light, not
-// colour, laid over the shop's own surface, so any palette paints it. Brass is
-// brass in every palette, like the hangers in the photos.
+// left, and brass. Brass is brass in every palette, like the hangers in the
+// photos.
+
+import { flat, SHADE, shade, TILE } from "../plaster";
+
+export { flat, SHADE, shade, TILE };
 
 /** The wall. The look's own shop lays one under the whole page and tells its
  *  parts to be see-through (`--t1r-tile`, `--t1r-ground`); a part placed in
  *  another shop brings its own. */
-export const TILE = "url(/looks/t1/rail-wall.webp)";
 export const WALL =
   `background:var(--t1r-tile,${TILE}) 0 0/56rem var(--t1r-ground,var(--bk-surface));background-blend-mode:hard-light`;
-
-/** A shadow on that wall is its own colour, much deeper. */
-export const SHADE = "--shade:color-mix(in srgb,var(--bk-surface) 20%,#000)";
-export const shade = (alpha: number) => `color-mix(in srgb,var(--shade) ${alpha}%,transparent)`;
 
 /** The shade of something outside the picture, in the wall's upper left. */
 export const CORNER = (reach: string) => `linear-gradient(118deg,${shade(30)} ${reach},transparent calc(${reach} + .6rem))`;
@@ -44,9 +42,6 @@ export const CUT_OUT = ':is([src*="t1_rail%2Fp"],[src*="t1_rail/p"])';
  *  on it has an ink of its own. */
 export const PAPER = "#fdfdf8";
 export const ON_PAPER = `--bk-ink:#22270f;--bk-ink-soft:#3f4529;--bk-ink-faint:#5a6041;--bk-surface:${PAPER};--bk-surface-alt:#eef0e2;--bk-divider:rgb(34 39 15/.24);--bk-primary-text:#22270f;--bk-primary-display:#22270f;--bk-success:#2c5a1d;--bk-success-text:#2c5a1d;--bk-ink-on-success:#fff;--bk-danger:#a02a14;--bk-danger-text:#a02a14;--bk-focus-ring:#22270f;--bk-scheme:light;color-scheme:light;color:#22270f`;
-
-/** One flat colour, as a layer of a background. */
-export const flat = (colour: string) => `linear-gradient(${colour},${colour})`;
 
 /** A sheet of paper held to the rail by two brass clips, with its shadow on the
  *  wall. `--edge` is how far it keeps from the sides, `--leaf` how far down it

@@ -12,6 +12,8 @@ import piece_facts from "./lapis/piece_facts";
 import clothes_rail from "./rail/clothes_rail";
 import photo_passage from "./rail/photo_passage";
 import length_guide from "./rail/length_guide";
+import goal_shot from "./track/goal_shot";
+import shirt_number from "./track/shirt_number";
 import sizeLanes from "./track/size_lanes";
 import trackPhoto from "./track/track_photo";
 import categoryLanes from "./track/category_lanes";
@@ -32,6 +34,8 @@ export const t1Sections = lookSections(
   clothes_rail,
   photo_passage,
   length_guide,
+  goal_shot,
+  shirt_number,
   sizeLanes,
   trackPhoto,
   categoryLanes,

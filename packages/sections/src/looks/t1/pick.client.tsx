@@ -304,13 +304,16 @@ export function PickSheet({ piece, picks, locale, her, onClose }: { piece: Piece
 const DONE_MS = 1600;
 
 /** The + on a product card. With a mouse, a piece that only asks for a size
- *  shows its sizes over the photo and one click adds it. */
-export function QuickAdd({ piece, locale, her, className }: { piece: Piece; locale: LocaleCode; her?: boolean; className?: string }) {
-  const picks = usePicks([piece]);
+ *  shows its sizes over the photo and one click adds it. `made`: what the
+ *  shopper has already chosen where the card stands, so it is not asked again;
+ *  give the button that choice as its key. */
+export function QuickAdd({ piece, made, locale, her, className }: { piece: Piece; made?: Choice; locale: LocaleCode; her?: boolean; className?: string }) {
+  const picks = usePicks([piece], made ? [made] : []);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const plus = useRef<HTMLButtonElement>(null);
-  const questions = piece.options.filter((o) => o.values.length > 1);
+  const questions = piece.options.filter((o) => o.values.length > 1 && !made?.[o.name]);
+  const asks = questions.length > 0 || piece.onPage;
   const swift = questions.length === 1 && questions[0].isSize && !piece.onPage ? questions[0] : null;
 
   useEffect(() => {
@@ -321,7 +324,7 @@ export function QuickAdd({ piece, locale, her, className }: { piece: Piece; loca
 
   const press = () => {
     picks.again();
-    if (picks.asks) return setOpen(true);
+    if (asks) return setOpen(true);
     picks.add();
     setDone("");
   };
@@ -359,7 +362,7 @@ export function QuickAdd({ piece, locale, her, className }: { piece: Piece; loca
         {...earlyTap}
         onClick={press}
         aria-label={kitWord("add_named", locale, { name: piece.name }, her)}
-        aria-haspopup={picks.asks ? "dialog" : undefined}
+        aria-haspopup={asks ? "dialog" : undefined}
         className={cn("t1-plus", className)}
       >
         <MaterialIcon name={done !== null ? "check" : "add"} className="text-[28px]" />

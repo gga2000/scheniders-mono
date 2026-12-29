@@ -5,8 +5,8 @@
 // from the left and -1 in one read from the right: the shortest woman always
 // stands where a line begins. Shadows fall to the lower right either way.
 
+import { NARROW, WIDE } from "../windows";
 import { BEAM, brass, SHADE, shade, WALL } from "./brass";
-import { NARROW, WIDE } from "./spots";
 
 export const ROW = `
 .t1r-stand{${SHADE};position:relative;isolation:isolate;overflow:clip;color:var(--bk-ink);${WALL}}

@@ -8,7 +8,7 @@ const CUT_OUT = /\/example-products\/looks\/t1_(?:outfit|boxes|lapis|rail|track)
 export const isCutOut = (src: string | null | undefined): boolean => CUT_OUT.test(src ?? "");
 
 /** Our example shoes are photographed from the side, wider than tall. */
-const WIDE = /\/t1_(?:boxes\/p[1-4]|track\/p[136])\.webp$/;
+const WIDE = /\/t1_(?:boxes\/p[1-4]|track\/p[25])\.webp$/;
 
 export const isWideCutOut = (src: string | null | undefined): boolean => WIDE.test(src ?? "");
 

@@ -1,158 +1,180 @@
 // =====================================================================
-// Store template — Track («مضمار»)
+// Store template: Goal («گول»)
 // =====================================================================
-// For sportswear and trainers. The shop is a running track seen from above:
-// brick red ground, off-white painted lines, giant lane numbers. The home
-// opens on the lanes themselves: each one is a real size with the products
-// in stock in it, and tapping a number opens that lane to order from. The
-// size stays marked on every card after that. The lines go on through the
-// page as its structure: the product columns stand in lanes, the photo of a
-// track from above continues the same lines, and each section of the shop is
-// a painted lane.
+// For sportswear and trainers. The home opens on a football goal before a
+// sunlit wall, with the shop's pieces tied into its net: the shopper shoots
+// the ball at the one they like, the net shakes, and its price and button
+// stand below. Behind the goal the shop goes on over the same ground, with
+// the white lines of a pitch painted on it.
 //
-// Reading and ordering happen off the track, on off-white panels with ink
-// text (the header's skin sets those colours), so an error is never red on
-// red.
+// The wall is a hot vermilion, the words a brown close to black, and white is
+// kept for paint, cord and the ball. Anton for Latin titles, Beiruti at its
+// heaviest for Arabic and Kurdish, DM Sans and Noto Sans Arabic for reading,
+// square corners.
 //
-// Honesty: lanes, sizes and counts come from live stock; the promises are
-// the two the platform keeps, cash on delivery and every governorate.
+// Honesty: the goal and the shelves show the shop's own products, sizes and
+// stock. No timers, no reviews, no delivery days.
 // =====================================================================
 
-import type { StoreTemplate } from "../types";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
-import { trustIcon } from "../content-packs";
-import { PLAIN_TRUST, calmOrders, plainPack } from "./shared";
+import { generalPack } from "../content-packs/general";
+import { packShelves } from "../content-packs/shelves";
+import type { ContentPack } from "../content-packs/types";
+import type { StoreTemplate } from "../types";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
 
-const TRACK_ID = "t1_track";
-const s = makeSectionFactory(TRACK_ID);
+const ID = "t1_track";
+/** Two hands lacing a football boot, on the page that says who the shop is. */
+const ABOUT_URL =
+    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track/about.webp";
 
-const SCENE_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track/scene.webp";
+const s = makeSectionFactory(ID);
+const look = { look_id: ID };
 
-const pack = plainPack(fashionPack);
+/** Every link to all the products says the same. */
+const ALL = { ar: "كل القطع", en: "All the pieces", ku: "هەموو پارچەکان" };
 
-/** Product columns as lanes. `card_style` is set only so the content pack
- *  leaves the heading alone: the look draws the cards. */
-const lanesGrid = (overrides: Record<string, unknown> = {}) =>
-    s("product_grid", {
-        look_id: TRACK_ID,
-        mode: "auto",
-        query: { sort: "newest", limit: 8, sold_out_last: true },
-        card_style: "editorial",
-        heading_i18n: { ar: "وصل جديد", en: "New in", ku: "تازە گەیشتووە" },
-        low_stock_threshold: 3,
-        ...overrides,
-    });
+const SPORT: Partial<ContentPack> = {
+    ...packShelves([
+        ["shoes", "أحذية", "Shoes", "پێڵاو"],
+        ["clothes", "ملابس", "Clothes", "جل و بەرگ"],
+        ["gloves", "كفوف", "Gloves", "دەستکێش"],
+        ["bags", "حقائب", "Bags", "جانتا"],
+        ["balls", "كرات", "Balls", "تۆپ"],
+    ]),
+    tagline_i18n: {
+        ar: "أحذية ولبس رياضة، للملعب وللشارع",
+        en: "Boots, shoes and sportswear, for the pitch and the street",
+        ku: "پێڵاو و جلی وەرزشی، بۆ یاریگا و شەقام",
+    },
+    story: {
+        title_i18n: { ar: "منو احنا؟", en: "Who we are", ku: "ئێمە کێین؟" },
+        body_i18n: {
+            ar: "محل ملابس وأحذية رياضة عراقي. نختار القطع للملعب وللنادي وللشارع، ونوصّلها لبابك بأي محافظة.\n\nتختار، نتواصل وياك نأكد الطلب، وتدفع كاش لما تستلم.",
+            en: "An Iraqi sportswear and shoe shop. We choose pieces for the pitch, the gym and the street, and bring them to your door in any governorate.\n\nYou choose, we get in touch to confirm, and you pay cash when it arrives.",
+            ku: "دوکانێکی عێراقیی جل و پێڵاوی وەرزشین. پارچەکان بۆ یاریگا و هۆڵی وەرزش و شەقام هەڵدەبژێرین و بۆ هەر پارێزگایەک دەیگەیەنینە بەر دەرگات.\n\nتۆ هەڵدەبژێریت، پەیوەندیت پێوە دەکەین، و کە وەرتگرت بە کاش پارە دەدەیت.",
+        },
+    },
+};
+
+/** The two questions a sports shop hears, before the ones every shop does. */
+const ASKED: ContentPack["faq"] = [
+    {
+        q_i18n: { ar: "شلون أعرف قياسي؟", en: "How do I know my size?", ku: "چۆن قەبارەی خۆم بزانم؟" },
+        a_i18n: {
+            ar: "للحذاء شوف الرقم المكتوب بحذاء مريح عندك واختار مثله. وللملابس شوف قياس تيشيرت يناسبك. محتار؟ راسلنا على واتساب قبل ما تطلب.",
+            en: "For shoes, check the number inside a pair that fits you well and pick the same. For clothes, check the size of a shirt you like wearing. Not sure? Message us on WhatsApp before you order.",
+            ku: "بۆ پێڵاو، سەیری ئەو ژمارەیە بکە کە لە ناو پێڵاوێکی ئاسوودەتدا نووسراوە و هەمان هەڵبژێرە. بۆ جل، سەیری قەبارەی تیشێرتێک بکە کە لێت دێت. دڵنیا نیت؟ پێش داواکردن لە واتسئاپ بنووسە.",
+        },
+    },
+    {
+        q_i18n: { ar: "ياهو الحذاء للثيل وياهو للصالة؟", en: "Which boot for which pitch?", ku: "کام پێڵاو بۆ کام یاریگا؟" },
+        a_i18n: {
+            ar: "الأزرار الطويلة للثيل الطبيعي، والأزرار الصغيرة الكثيرة للثيل الصناعي، والنعل السادة للصالة. شوف وصف الحذاء، وإذا محتار راسلنا.",
+            en: "Long studs are for natural grass, many small studs are for artificial turf, and a flat sole is for indoor courts. Check the shoe's description, or ask us.",
+            ku: "بزماری درێژ بۆ چیمەنی سروشتییە، بزماری بچووک و زۆر بۆ چیمەنی دەستکرد، و ژێرپێی ڕێک بۆ هۆڵی داخراو. سەیری وەسفی پێڵاوەکە بکە، یان لێمان بپرسە.",
+        },
+    },
+];
+
+/** The plain pack, in a sports shop's words for a clothing shop and for one
+ *  that named no trade of its own. */
+const adaptPack = (trade: ContentPack): ContentPack => {
+    const plain = plainPack(trade);
+    if (trade.id !== fashionPack.id && trade.id !== generalPack.id) return plain;
+    return { ...plain, ...SPORT, hero: { ...plain.hero, cta_label_i18n: ALL }, faq: [...ASKED, ...plainPack(fashionPack).faq.slice(1)] };
+};
+
+const pack = adaptPack(generalPack);
+
+/** `card_style` keeps the pack's best-seller words off these shelves; the
+ *  look draws the card. */
+const shelf = (overrides: Record<string, unknown>) =>
+    s("product_grid", { ...look, card_style: "editorial", low_stock_threshold: 3, ...overrides });
 
 const catalogue = (overrides: Record<string, unknown> = {}) =>
-    lanesGrid({
+    shelf({
         heading_i18n: undefined,
         query: { sort: "newest", limit: 48, sold_out_last: true },
         catalog_controls: true,
         catalog_page_size: 12,
+        subheading_i18n: NO_WORDS,
         ...overrides,
     });
 
-const trust = () =>
-    s("trust_strip", {
-        style: "soft",
-        wide: "row",
-        pills: PLAIN_TRUST.map((label_i18n) => ({ label_i18n, icon: trustIcon(label_i18n) })),
-    });
+/** Payment, delivery and returns, answered beside the piece. The bar has the
+ *  WhatsApp button, so the pack's fourth, asking for help, is left out. */
+const beside = pack.pdp_policies.slice(0, 3);
+
+const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look);
+const story = storyPages(s, pack, { photo: ABOUT_URL });
 
 const track: StoreTemplate = {
-    id: TRACK_ID,
+    id: ID,
     version: 1,
-    name_i18n: { ar: "مضمار", en: "Track" },
+    name_i18n: { ar: "گول", en: "Goal" },
     description_i18n: {
-        ar: "للملابس الرياضية والأحذية: المتجر مضمار ركض، كل خط بيه مقاس، والزبون يضغط على رقمه ويطلب من المتوفر بيه.",
-        en: "For sportswear and trainers: the shop is a running track where every lane is a size, and shoppers tap their number to order what's in stock in it.",
+        ar: "للملابس الرياضية والأحذية: قطعك معلّقة بشبكة گول، والزبون يشوت الطوبة على اللي تعجبه، فتهتز الشبكة ويطلع سعرها وزرها.",
+        en: "For sportswear and trainers: your pieces hang in a football goal, and the shopper shoots the ball at the one they like, so the net shakes and its price and button appear.",
     },
-    adaptPack: plainPack,
+    adaptPack,
     brand_kit: {
         colors: {
-            primary: "#f8f3e9",
-            secondary: "#17120f",
-            accent: "#f3d9a4",
-            surface: "#bf2a1b",
-            surface_alt: "#a32115",
-            ink: "#f7f2e8",
-            success: "#d5f0c4",
-            danger: "#ffe08c",
+            primary: "#1f0a04",
+            secondary: "#7a1a06",
+            accent: "#fffaf3",
+            surface: "#e9532b",
+            surface_alt: "#f28a68",
+            ink: "#1f0a04",
+            success: "#073312",
+            danger: "#5a0a1a",
         },
         typography: {
-            display: "Inter Tight",
-            body: "Inter Tight",
-            display_ar: "Alexandria",
-            body_ar: "Alexandria",
+            display: "Anton",
+            body: "DM Sans",
+            display_ar: "Beiruti",
+            body_ar: "Noto Sans Arabic",
             scale: "comfortable",
         },
-        shape: { radius: "none", border_thickness: "thick", shadow_style: "flat", rotation_intensity: "none" },
-        motion: { enabled: true, speed: "snappy" },
+        shape: { radius: "none", border_thickness: "thin", shadow_style: "flat", rotation_intensity: "none" },
+        motion: { enabled: true, speed: "normal" },
         voice: { formality: "casual" },
     },
     globals: {
-        // Off-white with red words: the fallback bar's own colours put
-        // off-white words on a pale bar in this kit.
-        promo_bar: s("announcement_bar", { bg: "ink", speed: "slow", messages_i18n: PLAIN_TRUST }),
-        header: s("site_header", { look_id: TRACK_ID, wordmark_style: "plain", sticky: true }),
-        footer: s("site_footer", {
-            look_id: TRACK_ID,
-            tagline_i18n: {
-                ar: "لبس رياضي وأحذية، تختارها على مقاسك.",
-                en: "Sportswear and shoes, picked by your size.",
-                ku: "جلی وەرزشی و پێڵاو، بەپێی قەبارەکەت.",
-            },
-        }),
+        // No running strip over the wall. What it would promise stands on the
+        // order form and at the end of every page; the shop can turn it on.
+        promo_bar: { ...s("announcement_bar"), enabled: false },
+        header: s("site_header", { ...look, wordmark_style: "plain", show_search: true, show_cart: true, sticky: true }),
+        footer: s("site_footer", { ...look, tagline_i18n: pack.tagline_i18n }),
     },
     pages: {
         home: [
-            s("size_lanes"),
-            lanesGrid(),
-            // Straight under the grid: its lines carry on into the photo's.
-            s("track_photo", { image_url: SCENE_URL }),
-            // Draws nothing until the shop has two sections with products.
-            s("category_lanes"),
-            trust(),
+            s("goal_shot"),
+            s("shirt_number"),
+            shelf({
+                query: { sort: "newest", limit: 8, sold_out_last: true },
+                heading_i18n: { ar: "وصل جديد", en: "New in", ku: "تازە گەیشتووە" },
+                see_all_href: "/products",
+                see_all_label_i18n: ALL,
+            }),
         ],
         category: [catalogue()],
         product: [
-            s("pdp_gallery", { layout: "carousel", show_zoom: true, show_thumbnails: true, aspect: "square", stage_tint: false, look: "plain" }),
-            s("pdp_info_block", { show_stock_urgency: false, show_5_star_rating: false, show_sku: false, look: "plain" }),
-            s("pdp_variants", { layout: "axes", low_stock_threshold: 3 }),
-            s("product_attributes", {
-                layout: "table_folded",
-                attribute_keys: ["size_chart", "model_wears"],
-                heading_i18n: { ar: "دليل المقاسات", en: "Size guide", ku: "ڕێبەری قەبارە" },
-                start_collapsed: true,
-            }),
-            s("pdp_add_to_cart", {
-                primary_label_i18n: { ar: "أضف للسلة", en: "Add to cart", ku: "بخە سەبەتەوە" },
-                show_quantity_picker: false,
-                sticky_on_mobile: true,
-            }),
-            s("piece_words"),
-            s("product_attributes", {
-                layout: "table_folded",
-                attribute_keys: ["material", "fit", "season"],
-                heading_i18n: { ar: "القماش والقصّة", en: "Fabric and fit", ku: "قوماش و بڕین" },
-                start_collapsed: false,
-            }),
-            s("accordion_richtext", {
-                layout: "quiet",
-                heading_i18n: undefined,
-                column: true,
-                items: pack.pdp_policies.map((p) => ({ title_i18n: p.title_i18n, body_i18n: p.body_i18n })),
-            }),
-            lanesGrid({
+            s("piece_stage", { scene: "track", items: beside }),
+            // Best sellers, not pieces matched to this one, so the title
+            // promises no pairing.
+            shelf({
                 query: { sort: "bestsellers", limit: 4, exclude_out_of_stock: true },
-                heading_i18n: { ar: "ممكن يعجبك", en: "You may also like", ku: "لەوانەیە بەدڵت بێت" },
+                heading_i18n: { ar: "قطع ثانية", en: "Other pieces", ku: "پارچەی تر" },
             }),
         ],
-        ...calmOrders(commercePages(s, { lookId: TRACK_ID, trust: PLAIN_TRUST })),
+        ...commerce,
+        cart: withoutStrips(commerce.cart),
+        checkout: withoutStrips(commerce.checkout),
         search: [catalogue({ catalog_search: true })],
-        ...storyPages(s, pack),
+        ...story,
+        about: withoutStrips(story.about),
     },
 };
 

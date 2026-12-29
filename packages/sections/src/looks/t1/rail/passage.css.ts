@@ -6,8 +6,8 @@
 //
 // `--pic` is how high the photo is; it is `WALK` times as wide.
 
+import { NARROW, WIDE } from "../windows";
 import { BEAM, SHADE, WALL } from "./brass";
-import { NARROW, WIDE } from "./spots";
 
 /** The walk photo: its width in heights, and where in it the floor begins. */
 const WALK = 1.3817;

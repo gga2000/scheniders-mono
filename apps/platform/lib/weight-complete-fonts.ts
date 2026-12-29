@@ -72,8 +72,8 @@ export const WEIGHT_COMPLETE_FONTS: ReadonlySet<string> = new Set([
  * Kurdish letters in its Arabic (the store takes a missing one from Noto Sans
  * Arabic).
  *
- * Lalezar comes in 400 alone, which is as heavy as other faces' 900: a preset
- * that takes it must also turn off font-synthesis, or the browser smears it
- * bolder still, and must set Kurdish in another face.
+ * Lalezar and Anton (Latin) come in 400 alone, which is as heavy as other
+ * faces' 900: a preset that takes one must also turn off font-synthesis, or the
+ * browser smears it bolder still. With Lalezar, Kurdish needs another face.
  */
-export const TITLE_ONLY_FONTS: ReadonlySet<string> = new Set(["Almarai", "Lalezar", "Zain"]);
+export const TITLE_ONLY_FONTS: ReadonlySet<string> = new Set(["Almarai", "Anton", "Lalezar", "Zain"]);

@@ -226,6 +226,11 @@ function readableHue(hue: Rgb, ink: Rgb, surfaces: readonly Rgb[], minContrast =
   return toHex(ink);
 }
 
+/** White paint and white cord: warm, as they are in the sun. On a page nearly as
+ *  pale they would not be seen, and there a line is drawn in the main colour. */
+const CHALK: Rgb = { r: 255, g: 253, b: 249 };
+const CHALK_MIN_CONTRAST = 1.3;
+
 /** How far a photo's words stand from the photo's own end of the scale. */
 const PHOTO_WORDS_MIN_CONTRAST = 12;
 
@@ -567,6 +572,11 @@ export const BK_VAR_NAMES = [
   "--bk-danger-text",
   "--bk-accent-on-ink",
   "--bk-secondary-on-ink",
+  // Colors — white paint and white cloth laid straight on the page, and the
+  // large numbers printed on the cloth (3)
+  "--bk-chalk",
+  "--bk-cloth",
+  "--bk-on-cloth",
   // Colors — a button in the main colour where that is nearly its ground's (3)
   "--bk-button-on-ink",
   "--bk-words-on-ink-button",
@@ -585,11 +595,12 @@ export const BK_VAR_NAMES = [
   "--bk-field-bare",
   // Colors — `light` or `dark`, for what the browser draws itself (1)
   "--bk-scheme",
-  // Typography (8)
+  // Typography (9)
   "--bk-font-display",
   "--bk-font-body",
   "--bk-font-display-ar",
   "--bk-font-body-ar",
+  "--bk-font-figures",
   "--bk-display-leading",
   "--bk-display-wide",
   "--bk-scale-base",
@@ -740,6 +751,14 @@ export function buildBrandKitVars(
   // amber turns to mud before it reads on white.
   const inHeadline = (c: Rgb) => textGrounds.every((g) => contrastRatio(c, g) >= DISPLAY_TEXT_MIN_CONTRAST);
   const headline = (c: Rgb) => toHex([c, primary].find(inHeadline) ?? ink);
+  // Lines on a pitch, a net: white wherever white can be seen on the page, else
+  // the main colour, deepened until a thin line reads. A shirt is large and has
+  // its folds to be seen by, so the main colour stays as bright as it is there.
+  // Its number takes the page's colour while that reads on it.
+  const seenOnPage = (c: Rgb) => contrastRatio(c, surface) >= CHALK_MIN_CONTRAST;
+  const chalk = seenOnPage(CHALK) ? CHALK : safeColor(primaryDisplay, inkHex).rgb;
+  const cloth = [CHALK, primary].find(seenOnPage) ?? chalk;
+  const onCloth = contrastRatio(surface, cloth) >= DISPLAY_TEXT_MIN_CONTRAST ? surfaceHex : wordsOn(cloth);
   // A hue as words on a bar filled with ink; the page colour reads there
   // whenever ink reads on the page.
   const onInk = (words: SafeColor) => hueOn(words, ink, surfaceHex);
@@ -873,6 +892,9 @@ export function buildBrandKitVars(
     "--bk-danger-text": readableHue(dangerC.rgb, ink, textGrounds),
     "--bk-accent-on-ink": onInk(accentC),
     "--bk-secondary-on-ink": onInk(secondaryC),
+    "--bk-chalk": toHex(chalk),
+    "--bk-cloth": toHex(cloth),
+    "--bk-on-cloth": onCloth,
     "--bk-button-on-ink": lostOn(ink) ? surfaceHex : primaryHex,
     "--bk-words-on-ink-button": lostOn(ink) ? inkHex : onPrimary,
     "--bk-button-edge": lostOn(surface) ? solidInk(0.38, FAINT_INK_MIN_CONTRAST) : "transparent",
@@ -891,6 +913,9 @@ export function buildBrandKitVars(
     "--bk-font-body": fontBody,
     "--bk-font-display-ar": fontDisplayAr,
     "--bk-font-body-ar": fontBodyAr,
+    // The Latin title face in every language, for numbers and size letters
+    // drawn as large as a title.
+    "--bk-font-figures": latinDisplay,
     "--bk-display-leading": String(isArabicScript ? titleLeading(arDisplayName || undefined) : 0),
     "--bk-display-wide": String(titleWide(isArabicScript ? arDisplayName || "Noto Sans Arabic" : latinDisplayName)),
     "--bk-scale-base": `${scaleBase}rem`,

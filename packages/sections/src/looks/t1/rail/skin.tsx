@@ -15,13 +15,14 @@
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
+import { NARROW, WIDE } from "../windows";
 import { BEAM, brass, CAST, CORNER, CUT_OUT, cast, ROD, rod, SHADE, shade, TILE, WALL } from "./brass";
 import { ENDING } from "./ending.css";
 import { RAIL_PAGES } from "./pages.css";
 import { PASSAGE } from "./passage.css";
 import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
-import { BOX, NARROW, WIDE } from "./spots";
+import { BOX } from "./spots";
 import { STAGE } from "./stage.css";
 
 const ROOT = "[data-store-root]";
