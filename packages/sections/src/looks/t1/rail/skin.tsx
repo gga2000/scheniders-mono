@@ -16,7 +16,7 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { NARROW, WIDE } from "../windows";
-import { BEAM, brass, CAST, CORNER, CUT_OUT, cast, ROD, rod, SHADE, shade, TILE, WALL } from "./brass";
+import { BEAM, brass, CAST, CLIPPED, CORNER, CUT_OUT, cast, PAPER, RIM, ROD, rod, SHADE, shade, TILE, TOUCH, WALL } from "./brass";
 import { ENDING } from "./ending.css";
 import { MENU } from "./menu.css";
 import { RAIL_PAGES } from "./pages.css";
@@ -33,16 +33,18 @@ const ROOT = "[data-store-root]";
 const KIT = `:is(.t1r-open,.t1r-wall,.t1r-stand,.t1r-pass,[data-piece-stage=rail]){--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-title-weight:900}`;
 
 /** What hangs: a garment on its own hanger, or a print or a card on the clips
- *  of one. Its box is a hanger wide and hangs from the top of `--w`. */
+ *  of one. Its box is a hanger wide and hangs from the top of `--w`. A print
+ *  has a rim of paper, so that it ends somewhere even before its own wall. */
 const HUNG = `
-.t1r-hung{position:absolute;inset:0;display:block}
+.t1r-hung{position:absolute;inset:0;display:block;isolation:isolate}
 .t1r-hung img{max-width:none;object-fit:cover}
 [data-hung=cut]>img:first-child{filter:${cast("1.5px")}}
 .t1r-hung .t1r-dim{opacity:var(--dark,0)}
 img.t1r-dim{filter:brightness(0)}
-.t1r-print{position:absolute;top:calc(var(--pw)*.156);left:50%;width:calc(var(--pw)*.94);aspect-ratio:3/4;translate:-50% 0;background:#fdfdf8;box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
-i.t1r-dim{position:absolute;inset:0;background:#0b0d04}
-.t1r-clip{position:absolute;top:0;left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${cast("1.5px")}}
+[data-hung]:not([data-hung=cut])::before{${CLIPPED}}
+.t1r-print{position:absolute;top:calc(var(--pw)*.156);left:50%;width:calc(var(--pw)*.94);aspect-ratio:3/4;translate:-50% 0;border:${RIM} solid ${PAPER};background:${PAPER}}
+i.t1r-dim{position:absolute;inset:calc(${RIM}*-1);background:#0b0d04}
+.t1r-clip{position:absolute;top:0;left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${TOUCH}}
 .t1r-named{position:absolute;inset:0;display:grid;align-content:center;padding:12%;color:#22270f;font-weight:900;line-height:${lead(1.2)};text-align:center}
 `;
 
@@ -101,7 +103,7 @@ const OPENING = `
 .t1r-place{transform:translate3d(calc(var(--w)*var(--x-wide)),0,0) rotateY(var(--turn))}
 .t1r-rod{top:var(--rod);inset-inline:calc(100% - var(--front) - var(--w)*1.02) 0}
 .t1r-line{inset-inline-end:var(--front)}
-.t1r-title{--fit-max:calc((var(--w)*var(--drop) - 13rem)/var(--short)/1.02);position:absolute;top:calc(var(--rod) - .75rem);inset-inline-start:2rem;width:var(--column);line-height:${lead(1.02)};pointer-events:none}
+.t1r-title{--fit-max:calc((var(--w)*var(--drop) - 13rem)/var(--short)/1.2);position:absolute;top:calc(var(--rod) - 1.25rem);inset-inline-start:2rem;width:var(--column);line-height:${lead(1.2)};pointer-events:none}
 .t1r-words>.t1r-words-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t1r-buy{position:absolute;bottom:calc(var(--tall) - var(--rod) - var(--w)*var(--drop));inset-inline-start:2rem;width:min(var(--column),26rem)}
 .t1r-who{margin-bottom:1.25rem}
@@ -125,7 +127,7 @@ const CHROME = `
 ${shopCss(OPEN)}
 ${MENU}
 ${ENDING}
-${OPEN} .t1r-open{--top:0px;--lay:3.5rem}
+${OPEN} .t1r-open{--top:0px;--lay:3.75rem}
 ${OPEN} .t1r-wall:has(.t1r-dept){padding-top:4.75rem}
 @media (min-width:1024px){${OPEN} .t1r-open{--lay:4.5rem}${OPEN} .t1r-wall:has(.t1r-dept){padding-top:6rem}}
 `;

@@ -29,10 +29,15 @@ export const BEAM = (from: string, rise = "0rem") => {
 export const brass = (to = "to bottom") =>
   `linear-gradient(${to},#d9c08f 0,#dcbc7c 8%,#75684a 16%,#b3ab7e 22%,#fffdf0 28%,#b5a877 34%,#7d6a42 40%,#54451f 47%,#3a2f12 54%,#46350f 59%,#9f7838 65%,#a67b3d 72%,#9b7234 79%,#b58d4d 87%,#d0ae70 93%,#6b5733)`;
 
-/** The rail behind a whole row, and its shadow on the wall (`--fall` below
- *  it), as layers of a background. `--rod` is how thick it is. */
+/** The rail behind a whole row, and its soft shadow on the wall (`--fall`
+ *  below it), as layers of a background. `--rod` is how thick it is. */
 export const rod = (at: string) =>
-  `${brass()} 0 ${at}/100% var(--rod,.5rem) no-repeat,linear-gradient(${shade(36)},${shade(36)}) 0 calc(${at} + var(--fall))/100% var(--rod,.5rem) no-repeat`;
+  `${brass()} 0 ${at}/100% var(--rod,.5rem) no-repeat,linear-gradient(transparent,${shade(38)} 32%,${shade(38)} 68%,transparent) 0 calc(${at} + var(--fall) - var(--rod,.5rem)*.25)/100% calc(var(--rod,.5rem)*1.5) no-repeat`;
+
+/** The brass ball such a rail ends in, at the side its row begins, and the
+ *  ball's own shadow. `--turn` is `none` in a shop read from the right. */
+export const END = (at: string) =>
+  `content:"";position:absolute;top:calc(${at} - var(--rod,.5rem)*.35);inset-inline-start:calc(var(--rod,.5rem)*-1.5);width:calc(var(--rod,.5rem)*1.71);height:calc(var(--rod,.5rem)*1.7);background:url(/looks/t1/rail-end.webp) 0 0/100% 100%;scale:var(--turn,-1 1);filter:drop-shadow(0 var(--fall) 1.5px ${shade(38)});pointer-events:none`;
 
 /** The look's own garments, cut out of their photos with their hangers. */
 export const CUT_OUT = ':is([src*="t1_rail%2Fp"],[src*="t1_rail/p"])';
@@ -58,6 +63,20 @@ export const CLIPS = `top:calc(var(--rail) + var(--rod)*.5 - var(--g)*.44);inset
  *  shadow falls, and how thick the rail is. */
 export const CAST = "--sx:calc(var(--w)*.075);--sy:calc(var(--w)*.085);--rh:calc(var(--w)*.045)";
 export const cast = (soft: string, alpha = 42) => `drop-shadow(var(--sx) var(--sy) ${soft} ${shade(alpha)})`;
+
+/** A print on the clips of a hanger, `--pw` wide: its rim of paper, the shadow
+ *  the clips throw on the paper they hold, and the one shadow all of it throws
+ *  on the wall behind. */
+export const RIM = "calc(var(--pw)*.02)";
+export const TOUCH = "drop-shadow(calc(var(--pw)*.005) calc(var(--pw)*.009) 1px rgb(20 24 8/.42))";
+export const CLIPPED =
+  'content:"";position:absolute;z-index:-1;top:0;left:50%;width:var(--pw);height:calc(var(--pw)*1.4093);translate:calc(-50% + var(--pw)*.075) calc(var(--pw)*.085);background:url(/looks/t1/rail-clip.webp) 0 0/100% auto no-repeat,linear-gradient(#000,#000) 50% 100%/94% calc(var(--pw)*1.2533) no-repeat;filter:brightness(0) blur(1.5px);opacity:.32;pointer-events:none';
+
+/** The hanger's part of that shadow alone, ready made, as a layer of the wall
+ *  behind a sheet: `top` is where the hanger itself begins, in the middle. Its
+ *  picture has room round it for the soft edge. */
+export const HOOK_SHADE = (top: string) =>
+  `url(/looks/t1/rail-clip-shade.webp) calc(50% + var(--pw)*.075) calc(${top} + var(--pw)*.055)/calc(var(--pw)*1.06) auto no-repeat`;
 
 /** The rail itself, with its shadow on the wall. The `i` in it is the brass
  *  ball it ends in; `data-end` says at which side. */

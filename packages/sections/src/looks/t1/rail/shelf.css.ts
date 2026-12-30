@@ -18,7 +18,7 @@
 
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
-import { BEAM, brass, CORNER, CUT_OUT, SHADE, shade, WALL } from "./brass";
+import { BEAM, brass, CORNER, CUT_OUT, PAPER, RIM, SHADE, shade, TOUCH, WALL } from "./brass";
 import { CUT_AT_TWO, lead, priceIn } from "../title-face";
 
 /** One stretch of the rail with one piece on it (`Bay`). */
@@ -37,6 +37,16 @@ const { phone: PHONE_BIG, wide: WIDE_BIG, alone: ALONE } = wideCards(".t1r-shelv
 
 /** The last piece of a row that is not full: the rail ends beside it. */
 const CATALOGUE = ".t1r-shelves:not([data-layer=cards])";
+/** On a computer the first row of a catalogue hangs whole on the first screen,
+ *  its names and prices too: the garments are as long as leaves room for them. */
+const LIST = ".t1r-wall:has([data-catalog-rail])";
+const FIRST_ROW = `
+${LIST}:not(:has(.t1r-dept)){padding-top:1.75rem}
+${LIST} .t1r-head{padding-bottom:.25rem}
+${LIST} .t1r-big{font-size:clamp(3.5rem,5.2vw,7rem)}
+${LIST} [data-catalog-grid]>div:first-child{margin-bottom:.25rem}
+${CATALOGUE} .t1r-bay:nth-child(n){--w:clamp(16vw,calc((100svh - 27.5rem)/1.45),26.25vw);--pw:min(97cqw,var(--w));aspect-ratio:auto;height:calc(var(--w)*1.51 + .75rem)}
+`;
 const ENDS = (at: string) => `
 ${CATALOGUE}>:last-child${at} .t1r-rod{inset-inline-end:1rem}
 ${CATALOGUE}>:last-child${at} .t1r-rod::after{content:"";position:absolute;top:calc(var(--rh)*-.35);inset-inline-end:calc(var(--rh)*-1.5);width:calc(var(--rh)*1.71);height:calc(var(--rh)*1.7);background:url(/looks/t1/rail-end.webp) 0 0/100% 100%}
@@ -70,9 +80,9 @@ ${NEAR_ROW}{position:relative;isolation:isolate;margin-top:.25rem}
 ${NEAR_ROW}::before{content:"";position:absolute;inset:.75rem 0 auto;height:.5rem;background:${brass()};box-shadow:0 1.25rem 1px ${shade(34)}}
 ${NEAR}:nth-child(n){background:none;container-type:inline-size}
 ${NEAR}>a{--w:120cqw;--pw:96cqw;position:relative;justify-content:space-between;overflow:visible}
-${NEAR}>a>div:first-child{flex:none;width:calc(var(--pw)*.94);aspect-ratio:3/4;margin:calc(.75rem + var(--pw)*.14) auto calc(var(--pw)*.12);overflow:visible;box-shadow:calc(var(--pw)*.075) calc(var(--pw)*.085) 2px ${shade(40)}}
-${NEAR}>a>div:first-child::before{content:"";position:absolute;top:calc(var(--pw)*-.156);left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%}
-${NEAR}>a>div:has(img${CUT_OUT}){width:100%;aspect-ratio:1/1.68;margin:calc(.75rem - var(--w)*.019) 0 0;box-shadow:none}
+${NEAR}>a>div:first-child{flex:none;width:calc(var(--pw)*.94);aspect-ratio:3/4;margin:calc(.75rem + var(--pw)*.14) auto calc(var(--pw)*.12);overflow:visible;border:${RIM} solid ${PAPER};box-shadow:calc(var(--pw)*.075) calc(var(--pw)*.085) 2px ${shade(40)}}
+${NEAR}>a>div:first-child::before{content:"";position:absolute;top:calc(var(--pw)*-.176);left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${TOUCH}}
+${NEAR}>a>div:has(img${CUT_OUT}){width:100%;aspect-ratio:1/1.68;margin:calc(.75rem - var(--w)*.019) 0 0;border:0;box-shadow:none}
 ${NEAR}>a>div:has(img${CUT_OUT})::before{content:none}
 ${NEAR} img${CUT_OUT}{object-fit:cover;filter:drop-shadow(calc(var(--w)*.075) calc(var(--w)*.085) 1.5px ${shade(42)})}
 ${NEAR}>a>span{position:relative;padding-block:.75rem;padding-inline:1rem .5rem}
@@ -105,7 +115,7 @@ ${NEAR_PIECES}
 .t1r-card{--flip:0deg;--sway:1.6deg;position:relative;display:flex;flex-direction:column;min-width:0}
 .t1r-card>.t1r-bay{flex:none}
 [data-out] .t1r-hung{opacity:.45}
-.t1r-card-words{flex:1;display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;gap:0 .5rem;padding:.25rem;padding-inline:1rem .5rem}
+.t1r-card-words{flex:1;display:grid;grid-template:minmax(0,1fr) auto minmax(2.75rem,auto)/minmax(0,1fr) auto;gap:0 .5rem;padding:.25rem;padding-inline:1rem .5rem}
 .t1r-card-name{grid-column:1/-1;unicode-bidi:isolate;font-size:1.1875rem;font-weight:800;line-height:1.4}
 .t1r-card-name[data-long]{${CUT_AT_TWO}}
 .t1r-card-name::after{content:"";position:absolute;inset:0;z-index:1}
@@ -163,6 +173,7 @@ ${ALONE} .t1r-rod{inset-inline:-25vw}
 ${ENDS(":not(:nth-child(4n))")}
 }
 @media (min-width:1024px){
+${FIRST_ROW}
 ${WIDE_BIG}[data-worn]{--room:(13.5vw - 1.75rem);display:grid;grid-template:auto minmax(0,1fr)/40% minmax(0,1fr)}
 ${WIDE_BIG}[data-worn]::before{content:"";grid-area:1/1/2/3;aspect-ratio:1/.81}
 ${WIDE_BIG}[data-worn] .t1r-bay{--pw:60cqw;grid-area:1/1/3/3;aspect-ratio:auto}
@@ -177,13 +188,13 @@ ${WIDE_BIG}[data-worn] .t1r-card-words{grid-area:2/1;z-index:1}
 .t1r-card:has(.t1-swift) [data-card-sizes]{display:none}
 }
 @media (min-width:1024px) and (hover:hover) and (prefers-reduced-motion:no-preference){
-.t1r-card[data-worn]{--flip:90deg;--sway:0deg}
-${WIDE_BIG}[data-worn]{--flip:0deg;--sway:1.6deg}
+.t1r-card[data-worn]{--flip:90deg;--sway:0deg;--edge-on:hidden}
+${WIDE_BIG}[data-worn]{--flip:0deg;--sway:1.6deg;--edge-on:visible}
 .t1r-card .t1r-bay{perspective:70vw;perspective-origin:50% 30%}
-.t1r-card .t1r-peg{transition:transform .32s cubic-bezier(.2,1.25,.4,1) .12s}
-.t1r-card .t1r-worn{display:block;transform:rotateY(calc(var(--flip)*-1));transition:transform .14s ease-in}
-.t1r-card:hover .t1r-peg{transform:rotateY(var(--flip));transition:transform .14s ease-in}
-.t1r-card:hover .t1r-worn{transform:none;transition:transform .36s cubic-bezier(.2,1.25,.4,1) .12s}
+.t1r-card .t1r-peg{transition:transform .32s cubic-bezier(.2,1.25,.4,1) .12s,visibility 0s .12s}
+.t1r-card .t1r-worn{display:block;visibility:var(--edge-on);transform:rotateY(calc(var(--flip)*-1));transition:transform .14s ease-in,visibility 0s .14s}
+.t1r-card:hover .t1r-peg{visibility:var(--edge-on);transform:rotateY(var(--flip));transition:transform .14s ease-in,visibility 0s .14s}
+.t1r-card:hover .t1r-worn{visibility:visible;transform:none;transition:transform .36s cubic-bezier(.2,1.25,.4,1) .12s,visibility 0s .12s}
 .t1r-card .t1r-hung{transform-origin:50% 1.9%}
 .t1r-card:hover .t1r-peg:not(.t1r-worn) .t1r-hung{animation:t1r-sway 1.1s ease-in-out}
 }

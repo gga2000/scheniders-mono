@@ -3,7 +3,7 @@
 // over the links beside them, and each name stands under its garment. A shop's
 // own photo hangs from two clips, as everywhere in this shop.
 
-import { CLIPS, CUT_OUT, rod, SHADE, shade, TILE } from "./brass";
+import { CLIPS, CUT_OUT, PAPER, rod, SHADE, shade, TILE } from "./brass";
 import { lead } from "../title-face";
 
 const BOX = ".t1-head .t1-menu";
@@ -34,7 +34,7 @@ ${WORD}{${ONE_SIZE("3.75rem", "min(11rem,(100dvh - 11rem)/var(--n)) - 2rem", "54
 ${PHOTO}{background:none;overflow:visible}
 ${CUT}{width:42%}
 ${PHOTO} ${CUT_OUT}{padding:calc(var(--rail) - .0625rem) 0 .875rem;object-fit:contain;object-position:50% 0;transform-origin:50% var(--rail);filter:drop-shadow(var(--fall) calc(var(--fall)*1.2) 1px ${shade(42)})}
-${OWN}{width:auto;height:auto;aspect-ratio:1;margin:var(--leaf) 1.25rem 1.125rem .75rem;box-shadow:var(--fall) calc(var(--fall)*1.2) 1px ${shade(42)}}
+${OWN}{width:auto;height:auto;aspect-ratio:1;margin:var(--leaf) 1.25rem 1.125rem .75rem;border:.1875rem solid ${PAPER};box-shadow:var(--fall) calc(var(--fall)*1.2) 1px ${shade(42)}}
 ${OWN}::after{content:"";position:absolute;${CLIPS};top:calc(var(--rod)*-.625 - var(--g)*.44);inset-inline:.375rem}
 .t1-head .t1-menu-rooms:not([data-few])+.t1-menu-links{display:flex;flex-wrap:wrap;gap:0 1.625rem;padding:.625rem 1rem 0}
 .t1-head .t1-menu-rooms:not([data-few])+.t1-menu-links a{min-height:2.75rem;padding:0;font-size:1.125rem}

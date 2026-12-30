@@ -11,15 +11,18 @@ import {
   CLIPS,
   CORNER,
   CUT_OUT,
+  END,
   flat,
   ON_PAPER,
   ON_RAIL,
   PAPER,
+  RIM,
   rod,
   SHADE,
   shade,
   SHEET,
   TILE,
+  TOUCH,
 } from "./brass";
 import { wideOnPhone } from "./shelf.css";
 import { RailStyle } from "./skin";
@@ -64,8 +67,8 @@ ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary)
 const hang = (cell: string) => `
 ${cell}>img,${cell}::before{--sx:calc(var(--w)*.075);--sy:calc(var(--w)*.085)}
 ${cell} ${CUT}{inset:calc(var(--rail) - var(--w)*.019) auto auto 50%!important;width:var(--w)!important;height:calc(var(--w)*1.4)!important;max-width:none;translate:-50% 0;object-fit:cover;filter:${cast("1.5px")}}
-${cell} ${OWN}{inset:calc(var(--rail) + var(--pw)*.137) auto auto 50%!important;width:calc(var(--pw)*.94)!important;height:calc(var(--pw)*1.2533)!important;max-width:none;translate:-50% 0;object-fit:cover;background:${PAPER};box-shadow:calc(var(--pw)*.075) calc(var(--pw)*.085) 2px ${shade(40)}}
-${cell}:has(${OWN})::before{content:"";position:absolute;z-index:1;top:calc(var(--rail) - var(--pw)*.019);left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:drop-shadow(calc(var(--pw)*.075) calc(var(--pw)*.085) 1.5px ${shade(42)})}
+${cell} ${OWN}{inset:calc(var(--rail) + var(--pw)*.137) auto auto 50%!important;width:calc(var(--pw)*.94)!important;height:calc(var(--pw)*1.2533)!important;max-width:none;translate:-50% 0;object-fit:cover;border:${RIM} solid ${PAPER};background:${PAPER};box-shadow:calc(var(--pw)*.075) calc(var(--pw)*.085) 2px ${shade(40)}}
+${cell}:has(${OWN})::before{content:"";position:absolute;z-index:1;top:calc(var(--rail) - var(--pw)*.019);left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${TOUCH}}
 `;
 /** The words beside a piece begin under the rail's shadow. */
 const BESIDE = `${WORDS}{padding-top:calc(var(--under) + .5rem)}`;
@@ -175,7 +178,7 @@ ${ROOT}:has(>main>div>.schn-section>:is([data-dressed=cart],[data-dressed=form],
 
 /** The first tiles of the rows: there a rail ends in its brass ball. On the
  *  order form the first row's rail runs on to the sheet. */
-const ends = (...tiles: string[]) => `${tiles.map((x) => `${x}::after`).join()}{content:""}`;
+const ends = (...tiles: string[]) => `${tiles.map((x) => `${x}::after`).join()}{${END("var(--rail)")}}`;
 const THREES = `${LINES} ul:has(>:nth-child(5))>li`;
 
 /** A computer: one rail runs across the whole screen. The sheet is clipped to
@@ -185,7 +188,6 @@ const COMPUTER = `
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem;--o-under:24rem}
 ${ROOT} [data-dressed]{--rail:2rem;--fall:1.75rem;--rod:.625rem}
 ${ROOT} [data-dressed]:is(:lang(ar),:lang(ckb),:lang(ku)){--turn:none;--from:right}
-${LINES} li::after{position:absolute;top:calc(var(--rail) - var(--rod)*.35);inset-inline-start:calc(var(--rod)*-1.5);width:calc(var(--rod)*1.71);height:calc(var(--rod)*1.7);background:url(/looks/t1/rail-end.webp) 0 0/100% 100%;scale:var(--turn,-1 1)}
 ${ends(`${on("cart")} li:first-child`)}
 @container t1-tile (min-aspect-ratio:1.15) and (min-width:26rem){${BESIDE}}
 @container t1-tile (min-width:41rem){${BESIDE}}

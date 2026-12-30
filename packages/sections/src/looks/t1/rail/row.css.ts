@@ -7,6 +7,7 @@
 
 import { NARROW, WIDE } from "../windows";
 import { BEAM, brass, SHADE, shade, WALL } from "./brass";
+import { FORWARD, STEP } from "./row-height";
 import { lead } from "../title-face";
 
 export const ROW = `
@@ -21,7 +22,7 @@ export const ROW = `
 .t1r-way{position:absolute;width:var(--way);visibility:hidden}
 .t1r-women{position:absolute;bottom:0;inset-inline-start:0;width:0;height:var(--h);transform:translateX(calc(var(--side)*(var(--bar) - var(--h)*(var(--edge) + var(--at)*var(--pitch)))));will-change:transform}
 .t1r-women li{position:absolute;bottom:0;inset-inline-start:calc(var(--h)*(var(--edge) + var(--i)*var(--pitch)));z-index:var(--i);width:0;height:100%;transform:scale(var(--k));transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.5,.5,1);cursor:pointer}
-.t1r-women li[data-on]{z-index:9;transform:scale(calc(var(--k)*1.05))}
+.t1r-women li[data-on]{z-index:9;transform:translateY(calc(var(--h)*${STEP})) scale(calc(var(--k)*${FORWARD}))}
 .t1r-women img{position:absolute;bottom:0;left:0;width:auto;max-width:none;height:100%;transform:translateX(-50%)}
 .t1r-women li::before{content:"";position:absolute;bottom:-.375rem;left:calc(var(--h)*-.17);width:calc(var(--h)*.42);height:.875rem;border-radius:50%;background:radial-gradient(closest-side,${shade(70)},transparent)}
 .t1r-women[data-shade]{pointer-events:none}
@@ -69,8 +70,8 @@ export const ROW = `
 .t1r-yard{grid-area:1/1/-1/2;margin-top:3.5rem}
 .t1r-set{--edge:.25;--pitch:.36;--most:calc(100cqw - var(--h)*.5);--h:min(calc((100cqh - 6rem)/1.05),max(calc(100cqw/((var(--n) - 1)*.36 + .5)),52cqh))}
 .t1r-set>.t1r-rod{inset-inline:-2rem 0}
-.t1r-ask{grid-area:1/2;padding:2.5rem 2rem 0 0;padding-inline:2.5rem 2rem;line-height:${lead(1.02)}}
-.t1r-ask>.t1r-words{--fit-max:min(11rem,calc((var(--tall) - var(--foot) - var(--num) - 15rem)/var(--short)/1.02))}
+.t1r-ask{grid-area:1/2;padding:2.5rem 2rem 0 0;padding-inline:2.5rem 2rem;line-height:${lead(1.14)}}
+.t1r-ask>.t1r-words{--fit-max:min(11rem,calc((var(--tall) - var(--foot) - var(--num) - 15rem)/var(--short)/1.14))}
 .t1r-ans{grid-area:3/2;display:flex;flex-wrap:wrap;align-items:center;column-gap:1.25rem;padding-inline:2.5rem 2rem}
 .t1r-stand::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:calc(var(--foot) + 1.75rem);background:linear-gradient(${shade(12)},transparent)}
 .t1r-size{font-size:var(--num)}
@@ -79,5 +80,5 @@ export const ROW = `
 .t1r-told b{font-size:1.375rem}
 .t1r-ans .t1r-go{flex:1 0 100%;margin-top:1.25rem}
 }
-@media (min-width:1200px){.t1r-ask>.t1r-words{--fit-max:min(11rem,calc((var(--tall) - var(--foot) - var(--num) - 11rem)/var(--short)/1.02))}}
+@media (min-width:1200px){.t1r-ask>.t1r-words{--fit-max:min(11rem,calc((var(--tall) - var(--foot) - var(--num) - 11rem)/var(--short)/1.14))}}
 `;
