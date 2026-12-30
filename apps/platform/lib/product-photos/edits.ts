@@ -125,6 +125,6 @@ export const decidePhotoEditBody = z.object({ action: z.enum(["keep", "dismiss",
 export type PhotoEditAction = z.infer<typeof decidePhotoEditBody>["action"];
 
 /** Why the server said no, in words the screens have a line for. */
-export const PHOTO_EDIT_REFUSALS = ["gone", "tries", "free", "month", "busy", "demo", "off", "not_ready", "wallet", "changed", "season"] as const;
+export const PHOTO_EDIT_REFUSALS = ["gone", "tries", "free", "month", "busy", "demo", "off", "not_ready", "wallet", "changed", "season", "no_store", "offer_gone", "offer_price"] as const;
 export type PhotoEditRefusal = (typeof PHOTO_EDIT_REFUSALS)[number];
 export const photoEditRefused = z.object({ error: z.string(), code: z.enum(PHOTO_EDIT_REFUSALS) });

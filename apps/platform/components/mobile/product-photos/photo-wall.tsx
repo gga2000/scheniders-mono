@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/use-language";
 import type { NextStep } from "@/lib/product-photos/next-steps";
+import type { PhotoResult } from "@/lib/product-photos/results";
 import { shelfMatcher, type ShelfProduct } from "@/lib/product-photos/shelf";
 import { cn, formatCount } from "@/lib/utils";
 import { ShelfSearch } from "./shelf-search";
@@ -22,6 +23,8 @@ export interface WallProduct {
     step: NextStep | null;
     /** A professional photo is on it now. */
     pro: boolean;
+    /** How its new photo sells. */
+    result: PhotoResult | null;
 }
 
 interface PhotoWallProps {
@@ -32,6 +35,7 @@ interface PhotoWallProps {
     /** On a computer: the photos come from it, and the search is always there. */
     computer: boolean;
     onTap: (one: WallProduct) => void;
+    onSold: (productId: string) => void;
     /** Stands before the first photo. */
     children?: ReactNode;
 }
@@ -43,7 +47,7 @@ const KIND: Record<Kind, (one: WallProduct) => boolean> = {
 };
 
 /** The shop's products as a wall of their photos: a tap opens one (Ali's pick, 26 Dec 2026: "your photos first"). */
-export function PhotoWall({ wall, offered, computer, onTap, children }: PhotoWallProps) {
+export function PhotoWall({ wall, offered, computer, onTap, onSold, children }: PhotoWallProps) {
     const { t } = useLanguage();
     const [query, setQuery] = useState("");
     const [kind, setKind] = useState<Kind>("all");
@@ -78,7 +82,7 @@ export function PhotoWall({ wall, offered, computer, onTap, children }: PhotoWal
             <ul className="grid grid-cols-2 gap-x-3 gap-y-4 empty:hidden md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:gap-x-4 md:gap-y-5">
                 {children && kind === "all" && query === "" && <li>{children}</li>}
                 {found.slice(0, drawn).map((one) => (
-                    <WallTile key={one.product.id} product={one.product} step={one.step} files={computer} onTap={() => onTap(one)} />
+                    <WallTile key={one.product.id} product={one.product} step={one.step} files={computer} onTap={() => onTap(one)} result={one.result} onSold={() => onSold(one.product.id)} />
                 ))}
             </ul>
             {found.length > drawn && (

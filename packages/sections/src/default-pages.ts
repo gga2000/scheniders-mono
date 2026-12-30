@@ -28,7 +28,7 @@
 // where the merchant changes them.
 // =====================================================================
 
-import type { FindingSettings, PageConfig, PageId, SectionInstance } from "@scheniders/shared";
+import type { Bundle, FindingSettings, PageConfig, PageId, SectionInstance } from "@scheniders/shared";
 import { policyKindForPage, withBuiltPolicy } from "@scheniders/shared/policy-pages";
 import { getSection } from "./_registry";
 import ad_products from "./ad_products";
@@ -44,6 +44,7 @@ import post_purchase_offer from "./post_purchase_offer";
 import pdp_buy_box from "./pdp_buy_box";
 import pdp_gallery from "./pdp_gallery";
 import pdp_related_products from "./pdp_related_products";
+import product_bundles from "./product_bundles";
 import product_questions from "./product_questions";
 import seen_lately from "./seen_lately";
 
@@ -174,6 +175,33 @@ export function withFindingSections(
   } else if (page.page_id === "search") {
     if (settings.seenLately) place(seen_lately, end());
   }
+  return { ...page, sections };
+}
+
+/**
+ * The product page with the shop's offers of this product, when one has its
+ * own picture and the merchant placed no section for them: he made the
+ * picture to be seen, so it shows without a visit to the editor. It stands
+ * before the questions and the other products, and after everything about the
+ * product itself. A section he placed, shown or switched off, stays as he
+ * left it.
+ */
+export function withOfferPicture(page: PageConfig, bundles: readonly Bundle[] | undefined, productId: string | undefined): PageConfig {
+  if (page.page_id !== "product" || !productId || !Array.isArray(page.sections) || page.sections.length === 0) return page;
+  if (page.sections.some((s) => s.type === product_bundles.type)) return page;
+  if (!bundles?.some((b) => b.enabled !== false && b.image_url && b.product_ids.includes(productId))) return page;
+  const sections = [...page.sections];
+  let at = sections.findIndex((s) => s.type === product_questions.type || s.type === pdp_related_products.type || LISTS_PRODUCTS.has(s.type));
+  if (at < 0) {
+    at = sections.length;
+    while (at > 0 && getSection(sections[at - 1].type)?.overlay) at--;
+  }
+  sections.splice(at, 0, {
+    id: `${AUTO_ID}product-${product_bundles.type}`,
+    type: product_bundles.type,
+    enabled: true,
+    base: product_bundles.defaultProps,
+  });
   return { ...page, sections };
 }
 

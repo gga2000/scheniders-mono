@@ -28,6 +28,10 @@ vi.mock("./cached-read", () => ({
   },
 }));
 vi.mock("./supabase/server", () => ({ createSupabasePublicClient: () => state.client }));
+vi.mock("./photo-tests", () => ({
+  withVisitorPhotos: async (_tenant: string, products: unknown[]) => products,
+  withVisitorStrip: async (_tenant: string, _product: string, images: string[]) => images,
+}));
 vi.mock("./price-tests", () => ({ withVisitorPrices: async <P>(_tenantId: string, products: P) => products }));
 vi.mock("./store-offers", () => ({ withOfferPrices: async <P>(_tenantId: string, products: P) => products }));
 

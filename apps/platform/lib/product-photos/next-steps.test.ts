@@ -13,7 +13,7 @@ const row = (id: string, product: string, over: Partial<PhotoTry> = {}): PhotoTr
 const working = { status: "working", result_url: null, finished_at: null } as const;
 const failed = { status: "failed", result_url: null, failure: "error" } as const;
 const made = (...rows: PhotoTry[]) => ({ groups: groupTries(rows, NOW, 3), sets: groupSets(rows, NOW) });
-const product = (id: string, imageUrl: string | null = `${id}.jpg`): ShelfProduct => ({ id, name: id, imageUrl, barcode: null, sizeBarcodes: [], hasSizes: false, photos: imageUrl ? 1 : 0, searchText: id });
+const product = (id: string, imageUrl: string | null = `${id}.jpg`): ShelfProduct => ({ id, name: id, imageUrl, barcode: null, sizeBarcodes: [], hasSizes: false, isBox: false, price: 0, photos: imageUrl ? 1 : 0, searchText: id });
 const nothing = made();
 
 describe("the next step of each product", () => {

@@ -26,7 +26,11 @@
 --   beside it; 100 and 250 IQD, the four never more than 500 together, all paid
 --   and used or none; the plan's photos (Team 20 a month, Business 60) pay
 --   before the free ones, then a pack bought before, then the wallet; a set
---   takes two, a clean photo none of a pack; a sitting is let go together and touches no other try.
+--   takes two, a clean photo none of a pack; a sitting is let go together and touches no other try;
+--   (20261230102239) the picture of an offer goes on the offer in the live
+--   store and the draft, and on no product, is paid once, and makes the offer
+--   where there is none; every professional main photo is compared with the one
+--   before it; a fair test ends by itself and the photo that sold more stays.
 
 \set ON_ERROR_STOP 1
 -- Months and days are Baghdad's whatever clock the caller is on.
@@ -114,11 +118,14 @@ DO $$
 DECLARE
     v_ours constant text[] := ARRAY[
         'photo_edit_allowance(uuid)', 'start_photo_edit(uuid,uuid,uuid,uuid,text,text,text,text,text,uuid,boolean,text,date)', 'finish_photo_edit(uuid,text,text)',
-        'keep_photo_edits(uuid,uuid[])', 'keep_photo_edit(uuid,uuid)', 'dismiss_photo_edit(uuid,uuid)', 'restore_photo_edit(uuid,uuid)',
-        'buy_photo_pack(uuid,uuid,uuid,integer)'];
+        'keep_photo_edits(uuid,uuid[],boolean)', 'keep_photo_edit(uuid,uuid)', 'dismiss_photo_edit(uuid,uuid)', 'restore_photo_edit(uuid,uuid)',
+        'buy_photo_pack(uuid,uuid,uuid,integer)', 'start_offer_photo(uuid,uuid,uuid,uuid,jsonb,text,text)', 'keep_offer_photo(uuid,uuid,text,integer)',
+        'clear_offer_photo(uuid,text)', 'photo_results(uuid)', 'decide_photo_change(uuid,uuid,text)', 'finish_photo_tests()'];
     v_inner constant text[] := ARRAY[
         'photo_edit_rules(uuid)', 'photo_edit_shop_paid(uuid)', 'photo_edit_left(uuid)', 'product_has_photo(uuid,text)',
-        'replace_product_photo(uuid,text[],text)', 'clear_photo_edits(uuid,uuid,text,uuid)'];
+        'replace_product_photo(uuid,text[],text)', 'clear_photo_edits(uuid,uuid,text,uuid)',
+        'offer_photo_in_config(jsonb,jsonb,text,boolean)', 'photo_test_shows_old(uuid,text)', 'photo_change_numbers(uuid[])',
+        'photo_test_winner(timestamptz,integer,integer)', 'undo_photo_change(public.product_photo_changes)'];
     v_fn text;
     v_role text;
 BEGIN
@@ -127,7 +134,7 @@ BEGIN
             PERFORM pg_temp.check(NOT has_function_privilege(v_role, 'public.' || v_fn, 'EXECUTE'), v_role || ' cannot call ' || v_fn);
         END LOOP;
         PERFORM pg_temp.check(has_function_privilege('service_role', 'public.' || v_fn, 'EXECUTE') = (v_fn = ANY (v_ours)),
-            'our server calls the eight functions and none of their parts: ' || v_fn);
+            'our server calls these functions and none of their parts: ' || v_fn);
         PERFORM pg_temp.check((SELECT p.proconfig IS NOT NULL FROM pg_proc p WHERE p.oid = ('public.' || v_fn)::regprocedure),
             v_fn || ' has a fixed search_path');
     END LOOP;
@@ -1265,6 +1272,153 @@ BEGIN
         v_runs := v_runs || (SELECT count(*)::integer FROM jsonb_array_elements(v_said) one WHERE (one ->> 'run')::boolean);
     END LOOP;
     PERFORM pg_temp.check(v_runs = '{15,33}', 'whole shop: 15 without money, 18 more with 1,800 IQD, got ' || v_runs::text);
+END $$;
+
+-- The picture of an offer.
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(1000);
+    v_b constant uuid := pg_temp.shop(1000);
+    v_p uuid[] := ARRAY[pg_temp.product(v_a, 'o-one'), pg_temp.product(v_a, 'o-two'), pg_temp.product(v_a, 'o-three')];
+    v_other constant uuid := pg_temp.product(v_b, 'o-other');
+    v_pair jsonb;
+    v_id constant uuid := gen_random_uuid();
+    v_id2 constant uuid := gen_random_uuid();
+    v_set constant uuid := gen_random_uuid();
+    v_said jsonb;
+    v_live jsonb;
+    v_offer jsonb;
+BEGIN
+    SELECT array_agg(x ORDER BY x) INTO v_p FROM unnest(v_p) x;
+    PERFORM pg_temp.earlier(v_a, 5, 'kept', now() - interval '40 days');
+    -- Named backwards: the order does not matter.
+    SELECT jsonb_agg(jsonb_build_object('product', p.id, 'photo', p.image_url) ORDER BY p.id DESC) INTO v_pair FROM public.products p WHERE p.id = ANY (v_p[1:2]);
+
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_offer_photo(%L, NULL, gen_random_uuid(), gen_random_uuid(), %L, %L)', v_a, v_pair - 0, 'studio')) = '22023', 'offer: one product is no offer');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.start_offer_photo(%L, NULL, gen_random_uuid(), gen_random_uuid(), %L, %L)', v_a, jsonb_build_array(v_pair -> 0, v_pair -> 0), 'studio')) = '22023', 'offer: nor the same one twice');
+    PERFORM pg_temp.check(public.start_offer_photo(v_a, NULL, gen_random_uuid(), gen_random_uuid(), jsonb_build_array(v_pair -> 0, jsonb_build_object('product', v_other, 'photo', 'o-other')), 'studio') = pg_temp.no('gone'), 'offer: only of this shop''s products');
+    PERFORM pg_temp.check(public.start_offer_photo(v_a, NULL, gen_random_uuid(), gen_random_uuid(), jsonb_set(v_pair, '{0,photo}', '"elsewhere"'), 'studio') = pg_temp.no('gone'), 'offer: only of photos on the products');
+
+    v_said := public.start_offer_photo(v_a, NULL, v_id, v_set, v_pair, 'studio');
+    PERFORM pg_temp.check((v_said ->> 'run')::boolean AND jsonb_array_length(v_said -> 'photos') = 2 AND v_said ->> 'product' = v_p[1]::text, 'offer: starts with both photos, said ' || v_said::text);
+    PERFORM pg_temp.check((public.start_offer_photo(v_a, NULL, v_id, v_set, v_pair, 'studio') ->> 'run') = 'false', 'offer: the same tap runs once');
+    PERFORM pg_temp.check(public.keep_offer_photo(v_a, v_id, NULL, 40000) = pg_temp.no('no_store'), 'offer: a shop with no store yet');
+    UPDATE public.tenants SET store_config_v2 = '{"schema_version": 2, "pages": [1]}', store_config_v2_draft = '{"schema_version": 2, "commerce": {"x": 1, "bundles": null}}' WHERE id = v_a;
+    PERFORM pg_temp.check(public.keep_offer_photo(v_a, v_id, NULL, 40000) = pg_temp.no('not_ready'), 'offer: not before it is made');
+    PERFORM public.finish_photo_edit(v_id, 'ai-offer', NULL);
+    PERFORM pg_temp.check(public.keep_photo_edits(v_a, ARRAY[v_id]) = pg_temp.no('gone'), 'offer: its picture is not put on a product');
+    PERFORM pg_temp.check(public.keep_offer_photo(v_b, v_id, NULL, 40000) = pg_temp.no('gone'), 'offer: not by another shop');
+    PERFORM pg_temp.check(public.keep_offer_photo(v_a, v_id, NULL, 50001) = pg_temp.no('offer_price') AND public.keep_offer_photo(v_a, v_id, NULL, NULL) = pg_temp.no('offer_price'), 'offer: together it costs no more than apart');
+    PERFORM pg_temp.check(public.keep_offer_photo(v_a, v_id, 'b1', NULL) = pg_temp.no('offer_gone'), 'offer: the one it was made for is off');
+    PERFORM pg_temp.check(pg_temp.balance(v_a) = 1000, 'offer: nothing was paid so far');
+
+    v_said := public.keep_offer_photo(v_a, v_id, NULL, 42000);
+    SELECT store_config_v2 INTO v_live FROM public.tenants WHERE id = v_a;
+    v_offer := v_live #> '{commerce,bundles,0}';
+    PERFORM pg_temp.check((v_said ->> 'ok')::boolean AND (v_said ->> 'fee_iqd')::integer = 250 AND pg_temp.balance(v_a) = 750, 'offer: 250 like any look, said ' || v_said::text);
+    PERFORM pg_temp.check(v_offer ->> 'image_url' = 'ai-offer' AND v_offer ->> 'kind' = 'fixed' AND (v_offer ->> 'value')::integer = 8000 AND v_offer -> 'product_ids' = to_jsonb(v_p[1:2])
+        AND v_live -> 'pages' = '[1]', 'offer: made with its picture, got ' || v_live::text);
+    PERFORM pg_temp.check((SELECT store_config_v2_draft #> '{commerce,bundles,0}' = v_offer AND store_config_v2_draft #>> '{commerce,x}' = '1' FROM public.tenants WHERE id = v_a), 'offer: in the draft too');
+    PERFORM pg_temp.check(pg_temp.photos(v_p[1]) = (v_pair #>> '{1,photo}') AND NOT EXISTS (SELECT 1 FROM public.product_photo_changes WHERE product_id = ANY (v_p)), 'offer: no product has the picture');
+    v_said := public.keep_offer_photo(v_a, v_id, NULL, 42000);
+    PERFORM pg_temp.check((v_said ->> 'ok')::boolean AND jsonb_array_length(v_said -> 'bundles') = 1 AND pg_temp.balance(v_a) = 750, 'offer: the same tap makes and pays once');
+
+    -- Another picture for the same offer; the merchant took it out of the draft meanwhile.
+    UPDATE public.tenants SET store_config_v2_draft = jsonb_set(store_config_v2_draft, '{commerce,bundles}', '[{"id": "mine"}]') WHERE id = v_a;
+    PERFORM public.start_offer_photo(v_a, NULL, v_id2, v_id2, v_pair, 'studio');
+    PERFORM public.finish_photo_edit(v_id2, 'ai-offer-2', NULL);
+    PERFORM public.keep_offer_photo(v_a, v_id2, v_offer ->> 'id', NULL);
+    PERFORM pg_temp.check((SELECT store_config_v2 #> '{commerce,bundles}' = jsonb_build_array(v_offer || '{"image_url": "ai-offer-2"}') AND store_config_v2_draft #> '{commerce,bundles}' = '[{"id": "mine"}]' FROM public.tenants WHERE id = v_a), 'offer: the new picture, and no offer back in the draft');
+    v_said := public.clear_offer_photo(v_a, v_offer ->> 'id');
+    PERFORM pg_temp.check(v_said -> 'bundles' = jsonb_build_array(v_offer - 'image_url'), 'offer: without its picture again, said ' || v_said::text);
+
+    -- Tries are counted for each group of products, from the last one used.
+    UPDATE public.product_photo_edits SET created_at = now() - interval '1 minute', kept_at = now() - interval '1 minute' WHERE id IN (v_id, v_id2);
+    PERFORM public.start_offer_photo(v_a, NULL, gen_random_uuid(), v_set, v_pair, 'studio') FROM generate_series(1, 3);
+    PERFORM pg_temp.check(public.start_offer_photo(v_a, NULL, gen_random_uuid(), v_set, v_pair, 'studio') = pg_temp.no('tries'), 'offer: three tries');
+    SELECT jsonb_agg(jsonb_build_object('product', p.id, 'photo', p.image_url)) INTO v_pair FROM public.products p WHERE p.id = ANY (v_p);
+    PERFORM pg_temp.check((public.start_offer_photo(v_a, NULL, gen_random_uuid(), gen_random_uuid(), v_pair, 'studio') ->> 'run')::boolean, 'offer: other products have their own tries');
+END $$;
+
+-- Did the new photo sell more?
+CREATE FUNCTION pg_temp.visitors(p_product uuid, p_name text, p_seen integer, p_bought integer, p_at timestamptz) RETURNS void LANGUAGE sql AS $$
+    INSERT INTO public.storefront_events (tenant_id, visitor_key, event_type, product_id, created_at)
+    SELECT p.tenant_id, p_name || n, e.type, p.id, p_at
+      FROM public.products p, generate_series(1, p_seen) n, (VALUES ('view_product', 1), ('view_product', 1), ('purchase', 2)) AS e(type, part)
+     WHERE p.id = p_product AND (e.part = 1 OR n <= p_bought)
+$$;
+DO $$
+DECLARE
+    v_a constant uuid := pg_temp.shop(5000);
+    v_b constant uuid := pg_temp.shop(0);
+    v_p constant uuid := pg_temp.product(v_a, 'c-mine');
+    v_p2 constant uuid := pg_temp.product(v_a, 'c-two');
+    v_edit uuid;
+    v_edit2 uuid;
+    v_one jsonb;
+    v_id uuid;
+    v_old integer;
+    v_new integer;
+BEGIN
+    PERFORM public.keep_photo_edit(v_a, pg_temp.made(v_a, v_p2, 'c-two', 'ai-c-two'));
+    v_edit := pg_temp.made(v_a, v_p, 'c-mine', 'ai-c');
+    PERFORM pg_temp.visitors(v_p, 'before', 200, 4, now() - interval '5 days');
+    PERFORM pg_temp.visitors(v_p, 'long ago', 50, 50, now() - interval '40 days');
+    PERFORM public.keep_photo_edit(v_a, v_edit);
+    PERFORM public.keep_photo_edit(v_a, v_edit);
+    PERFORM pg_temp.visitors(v_p, 'after', 300, 15, now() + interval '1 day');
+    -- A purchase of someone who never saw the page counts for nobody.
+    INSERT INTO public.storefront_events (tenant_id, visitor_key, event_type, product_id, created_at) VALUES (v_a, 'by phone', 'purchase', v_p, now() + interval '1 day');
+    SELECT one INTO v_one FROM jsonb_array_elements(public.photo_results(v_a)) one WHERE one ->> 'product_id' = v_p::text;
+    PERFORM pg_temp.check(jsonb_array_length(public.photo_results(v_a)) = 2 AND public.photo_results(v_b) = '[]', 'results: one for each changed photo, none for another shop');
+    PERFORM pg_temp.check(v_one ->> 'old_url' = 'c-mine' AND v_one ->> 'new_url' = 'ai-c' AND v_one -> 'before' = '{"seen": 200, "bought": 4}' AND v_one -> 'after' = '{"seen": 300, "bought": 15}', 'results: before and after, got ' || v_one::text);
+
+    -- Another new photo the next day: compared with the merchant's own all the same.
+    v_edit2 := pg_temp.made(v_a, v_p, 'ai-c', 'ai-c2');
+    PERFORM public.keep_photo_edit(v_a, v_edit2);
+    SELECT one INTO v_one FROM jsonb_array_elements(public.photo_results(v_a)) one WHERE one ->> 'product_id' = v_p::text;
+    PERFORM pg_temp.check(v_one ->> 'old_url' = 'c-mine' AND v_one ->> 'new_url' = 'ai-c2' AND v_one #>> '{before,seen}' = '200', 'results: a second try keeps what it is compared with, got ' || v_one::text);
+    v_id := (v_one ->> 'id')::uuid;
+
+    -- The fair test.
+    PERFORM pg_temp.check(public.decide_photo_change(v_b, v_id, 'test') = pg_temp.no('gone'), 'test: not by another shop');
+    PERFORM pg_temp.check(pg_temp.error_of(format('SELECT public.decide_photo_change(%L, %L, %L)', v_a, v_id, 'win')) = '22023', 'test: no other choices');
+    PERFORM public.decide_photo_change(v_a, v_id, 'test');
+    PERFORM pg_temp.check((SELECT count(*) FROM generate_series(1, 2000) n WHERE public.photo_test_shows_old(v_id, 'v' || n)) BETWEEN 900 AND 1100, 'test: half and half');
+    -- The store's copy of the rule is held to the same answers (apps/storefront/lib/photo-tests.test.ts).
+    PERFORM pg_temp.check((SELECT string_agg(public.photo_test_shows_old('6d4e6d9b-eaf5-42f9-abd1-a8afee593d9d', v)::integer::text, '' ORDER BY n)
+                             FROM unnest(ARRAY['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) WITH ORDINALITY AS x(v, n)) = '01100010', 'test: who sees which');
+    DELETE FROM public.storefront_events;
+    UPDATE public.product_photo_changes SET test_started_at = now() - interval '4 days', started_at = now() - interval '5 days', before_ends_at = now() - interval '5 days' WHERE id = v_id;
+    -- Everyone who sees the old photo buys, and one in ten of the others.
+    INSERT INTO public.storefront_events (tenant_id, visitor_key, event_type, product_id, created_at)
+    SELECT v_a, 'v' || n, t, v_p, now() - interval '1 day' FROM generate_series(1, 100) n, unnest(ARRAY['view_product', 'purchase']) t
+     WHERE t = 'view_product' OR public.photo_test_shows_old(v_id, 'v' || n) OR n % 10 = 0;
+    SELECT one INTO v_one FROM jsonb_array_elements(public.photo_results(v_a)) one WHERE one ->> 'id' = v_id::text;
+    v_old := (v_one #>> '{test_old,bought}')::integer;
+    v_new := (v_one #>> '{test_new,bought}')::integer;
+    PERFORM pg_temp.check((v_one #>> '{test_old,seen}')::integer + (v_one #>> '{test_new,seen}')::integer = 100 AND v_old = (v_one #>> '{test_old,seen}')::integer AND v_new < 10
+        AND v_one #>> '{after,seen}' = '0', 'test: its days count for the test alone, got ' || v_one::text);
+    PERFORM pg_temp.check(public.finish_photo_tests() = 1 AND public.finish_photo_tests() = 0, 'test: ends once');
+    PERFORM pg_temp.check(pg_temp.photos(v_p) = 'c-mine' AND (SELECT status FROM public.product_photo_edits WHERE id = v_edit2) = 'restored', 'test: the old photo sold more and is back');
+    SELECT one INTO v_one FROM jsonb_array_elements(public.photo_results(v_a)) one WHERE one ->> 'product_id' = v_p::text;
+    PERFORM pg_temp.check(v_one ->> 'winner' = 'old' AND v_one ->> 'in_use' = 'false' AND (SELECT count(*) FROM public.product_photo_changes WHERE product_id = v_p AND ended_at IS NULL) = 0, 'test: and said so, got ' || v_one::text);
+
+    PERFORM pg_temp.check(public.photo_test_winner(now() - interval '2 days', 0, 90) IS NULL AND public.photo_test_winner(now() - interval '4 days', 1, 9) IS NULL
+        AND public.photo_test_winner(now() - interval '4 days', 10, 12) IS NULL AND public.photo_test_winner(now() - interval '4 days', 5, 16) = 'new'
+        AND public.photo_test_winner(now() - interval '22 days', 10, 12) = 'same', 'test: when it is over');
+
+    -- By hand: test, stop, and back to the old photo.
+    SELECT c.id INTO v_id FROM public.product_photo_changes c WHERE c.product_id = v_p2;
+    PERFORM public.decide_photo_change(v_a, v_id, 'test');
+    PERFORM public.decide_photo_change(v_a, v_id, 'stop');
+    PERFORM pg_temp.check((SELECT test_ended_at IS NOT NULL AND winner IS NULL AND ended_at IS NULL FROM public.product_photo_changes WHERE id = v_id), 'test: stopped, the new photo stays');
+    PERFORM pg_temp.check((public.decide_photo_change(v_a, v_id, 'back') ->> 'ok')::boolean AND (public.decide_photo_change(v_a, v_id, 'back') ->> 'ok')::boolean AND pg_temp.photos(v_p2) = 'c-two', 'back: twice is once');
+    PERFORM pg_temp.check(public.decide_photo_change(v_a, v_id, 'test') = pg_temp.no('changed'), 'back: nothing left to test');
+    UPDATE public.products SET image_url = 'c-by-hand' WHERE id = v_p2;
+    PERFORM pg_temp.check(public.decide_photo_change(v_a, v_id, 'back') = pg_temp.no('changed'), 'back: a photo changed by hand stays');
+    PERFORM pg_temp.check((SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = 'public.product_photo_changes'::regclass)
+        AND NOT has_table_privilege('authenticated', 'public.product_photo_changes', 'SELECT') AND NOT has_table_privilege('anon', 'public.product_photo_changes', 'SELECT'), 'results: through the server only');
 END $$;
 
 SELECT 'PHOTO EDITS PASSED' AS status;

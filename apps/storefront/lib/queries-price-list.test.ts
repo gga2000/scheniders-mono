@@ -14,6 +14,10 @@ vi.mock("./cached-read", () => ({
   cachedRead: (_key: unknown, _opts: unknown, read: (health: unknown) => unknown) => read({}),
 }));
 vi.mock("./supabase/server", () => ({ createSupabasePublicClient: () => state.client }));
+vi.mock("./photo-tests", () => ({
+  withVisitorPhotos: async (_tenant: string, products: unknown[]) => products,
+  withVisitorStrip: async (_tenant: string, _product: string, images: string[]) => images,
+}));
 vi.mock("./price-tests", () => ({
   withVisitorPrices: async (_tenantId: string, products: Product[]) => products.map((p) => (p.id === state.tested ? { ...p, price: TEST_PRICE } : p)),
 }));
