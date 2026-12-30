@@ -157,18 +157,34 @@ async function standAt(y) {
     return { stoodAt: scrollY, missing: missing().map((img) => img.currentSrc) };
 }
 
-/** The colour most of a picture has: the fullest of 512 boxes of colours, at
- *  that box's own average. */
-async function groundOf(picture) {
+/** Runs in the page: what moves by the clock goes to its end. What the scroll
+ *  position sets, a bar that is clear while it lies on its opening, stays:
+ *  Playwright's own `animations: "disabled"` takes that away too. */
+function settle() {
+    for (const animation of document.getAnimations()) {
+        if (!(animation.timeline instanceof DocumentTimeline)) continue;
+        if (Number.isFinite(animation.effect?.getComputedTiming().endTime)) animation.finish();
+        else animation.cancel();
+    }
+}
+
+/** The colour most of a picture has: the fullest of 512 boxes of colours, its
+ *  neighbours counted in (a wall with light and shade on it is several), at
+ *  their own average. Never the colour of the shop's words: that is a black
+ *  dress before the wall, not the wall. */
+async function groundOf(picture, words) {
     const pixels = await picture.resize(70).removeAlpha().raw().toBuffer();
     const boxes = new Map();
     for (let i = 0; i < pixels.length; i += 3) {
         const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
-        const key = rgb.reduce((k, v) => k * 8 + (v >> 5), 0);
-        const box = boxes.get(key) ?? [0, 0, 0, 0];
-        boxes.set(key, [box[0] + 1, box[1] + rgb[0], box[2] + rgb[1], box[3] + rgb[2]]);
+        const at = rgb.map((v) => v >> 5);
+        const box = boxes.get(at.join()) ?? { at, sums: [0, 0, 0, 0] };
+        boxes.set(at.join(), { at, sums: [1, ...rgb].map((v, n) => box.sums[n] + v) });
     }
-    const [count, ...sums] = [...boxes.values()].reduce((most, box) => (box[0] > most[0] ? box : most));
+    const near = (a, b) => a.every((v, n) => Math.abs(v - b[n]) <= 1);
+    const grounds = [...boxes.values()].filter(({ at }) => !near(at, words.map((v) => v >> 5)));
+    const around = ({ at }) => grounds.filter((box) => near(box.at, at)).reduce((all, box) => all.map((v, n) => v + box.sums[n]), [0, 0, 0, 0]);
+    const [count, ...sums] = grounds.map(around).reduce((most, sum) => (sum[0] > most[0] ? sum : most));
     return `#${sums.map((sum) => Math.round(sum / count).toString(16).padStart(2, "0")).join("")}`;
 }
 
@@ -230,7 +246,7 @@ async function visit(browser, port, look, window, take) {
     }
 }
 
-/** The home page on a phone, as one long picture. */
+/** The home page on a phone, as one long picture, and the colour of its words. */
 function onPhone(browser, port, look) {
     const window = { viewport: PHONE, deviceScaleFactor: PICTURE_WIDTH / PHONE.width, isMobile: true, hasTouch: true };
     return visit(browser, port, look, window, async (page, problems) => {
@@ -247,13 +263,20 @@ function onPhone(browser, port, look) {
             const { stoodAt, missing } = await page.evaluate(standAt, from);
             for (const src of missing) problems.add(`never loaded: ${src}`);
             const clip = { x: 0, y: from - stoodAt, width: PHONE.width, height: next - from };
-            screens.push({ input: await page.screenshot({ animations: "disabled", clip }), left: 0, top: px(taken) });
+            await page.evaluate(settle);
+            screens.push({ input: await page.screenshot({ clip }), left: 0, top: px(taken) });
             taken += clip.height;
         }
-        return sharp({ create: { width: PICTURE_WIDTH, height: px(taken), channels: 3, background: "#fff" } })
+        const picture = await sharp({ create: { width: PICTURE_WIDTH, height: px(taken), channels: 3, background: "#fff" } })
             .composite(screens)
             .png({ compressionLevel: 1 })
             .toBuffer();
+        const words = await page.evaluate(() => {
+            const probe = document.querySelector("[data-store-root]").appendChild(document.createElement("i"));
+            probe.style.color = "var(--bk-ink)";
+            return getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+        });
+        return { picture, words };
     });
 }
 
@@ -262,7 +285,8 @@ function onComputer(browser, port, look) {
     return visit(browser, port, look, { viewport: COMPUTER, deviceScaleFactor: WIDE_WIDTH / COMPUTER.width }, async (page, problems) => {
         const { missing } = await page.evaluate(standAt, 0);
         for (const src of missing) problems.add(`never loaded: ${src}`);
-        return page.screenshot({ animations: "disabled" });
+        await page.evaluate(settle);
+        return page.screenshot();
     });
 }
 
@@ -275,12 +299,12 @@ async function save(picture, file, quality, most) {
 }
 
 async function takePictures(browser, port, look) {
-    const picture = await onPhone(browser, port, look);
+    const { picture, words } = await onPhone(browser, port, look);
     const computer = await onComputer(browser, port, look);
     const file = (kind) => join(OUT, `${look}${kind}.webp`);
     const firstScreen = await sharp(picture).extract({ left: 0, top: 0, width: PICTURE_WIDTH, height: px(TOP_HEIGHT) }).png().toBuffer();
     await Promise.all([save(picture, file(""), 72, 260_000), save(firstScreen, file("-top"), 76, 60_000), save(computer, file("-wide"), 72, 80_000)]);
-    grounds[look] = await groundOf(sharp(firstScreen));
+    grounds[look] = await groundOf(sharp(firstScreen), words);
     const sizes = ["-top", "", "-wide"].map((kind) => `${Math.round(statSync(file(kind)).size / 1024)} KB`);
     console.log(`${look}  top, long, wide: ${sizes.join(", ")}`);
 }
