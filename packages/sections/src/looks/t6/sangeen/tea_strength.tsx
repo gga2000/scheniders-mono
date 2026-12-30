@@ -109,6 +109,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/tea_strength.svg",
   valid_on: ["home"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("levels", "product_ids"),

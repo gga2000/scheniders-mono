@@ -26,6 +26,7 @@ import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 import type { Props } from "./product_bundles";
 import { RoutineBundle } from "./product_bundles.routine";
+import { keepPlus } from "./helpers/product-name";
 
 interface AddItem {
   product_id: string;
@@ -110,7 +111,7 @@ function BundleCard({
                 </span>
               )}
               <span className="line-clamp-2 font-body text-xs text-bk-ink">
-                {p.name}
+                {keepPlus(p.name)}
               </span>
             </div>
           </React.Fragment>

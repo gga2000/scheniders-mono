@@ -7,6 +7,7 @@ import type { CartItem, DiscountCode } from "@scheniders/shared";
 import { GIFT_WRAP_LINE_KEY, priceOrderLines } from "@scheniders/shared";
 import { adoptUnitPrice } from "./adopt-price";
 import { onOtherTabs, phoneStorage } from "./phone-storage";
+import { plainName } from "./product-name";
 
 /** The most units of one line the checkout accepts. The cart stops there, so
  *  a shopper never builds an order the server must refuse. */
@@ -152,7 +153,9 @@ export const useCart = create<CartState>()(
         couponCode: null,
         coupon: null,
         setCoupon: (coupon) => set({ coupon, couponCode: coupon?.code ?? null }),
-        addItem: (item) => {
+        addItem: (shown) => {
+          // A card hands over the name it shows; the cart keeps the merchant's.
+          const item = { ...shown, name: plainName(shown.name) };
           addListeners.forEach((listener) => listener(item));
           set((state) => ({ items: withLine(state.items, item) }));
         },

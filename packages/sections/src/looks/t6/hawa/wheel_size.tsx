@@ -65,6 +65,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/wheel_size.svg",
   valid_on: ["home", "product", "category"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: WheelSizeRender,

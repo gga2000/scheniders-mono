@@ -16,7 +16,7 @@ import {
 } from "./helpers/primitives";
 import { formatPrice, formatPriceParts, formatSavings } from "./helpers/format";
 import { nameWidth } from "./helpers/name-width";
-import { keepUnits } from "./helpers/product-name";
+import { keepPlus, keepUnits } from "./helpers/product-name";
 import { readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
 import { i18nStringOptional } from "./_schema";
@@ -109,7 +109,7 @@ function PdpInfoBlockRender({
             className="font-bk-display text-[32px] font-semibold leading-[1.35] text-bk-ink text-balance"
             style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
           >
-            {product.name}
+            {keepPlus(product.name)}
           </h1>
           {product.short_description && (
             <p className="mt-1 font-bk-body text-[14.5px] leading-[1.85] text-bk-ink-soft">{product.short_description}</p>
@@ -168,7 +168,7 @@ function PdpInfoBlockRender({
             )}
             style={{ "--name-ems": nameWidth(product.name) } as CSSProperties}
           >
-            {keepUnits(product.name)}
+            {keepPlus(keepUnits(product.name))}
           </h1>
           {product.short_description && (
             <p data-pdp-short className={cn("whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink-soft", rtl ? "text-right" : "text-left")}>
@@ -215,7 +215,7 @@ function PdpInfoBlockRender({
       <div className="space-y-bk-sm">
         <div className="flex items-start gap-bk-sm flex-wrap">
           <ScribbleHeading color="pink" as="h1" className="flex-1 min-w-0">
-            {product.name}
+            {keepPlus(product.name)}
           </ScribbleHeading>
           {onSale && (
             <Sticker bg="pink" rotate={-4} size="md">

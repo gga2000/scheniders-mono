@@ -29,6 +29,7 @@ import { EmptyCartState } from "./helpers/empty-cart";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_line_items";
+import { keepPlus } from "./helpers/product-name";
 
 /** Chrome strings. Resolved through `resolveI18n` so Kurdish follows the
  *  storefront's ku → ar → en chain instead of an English-only `aria-label`. */
@@ -155,7 +156,7 @@ export function CartLineItemsRender({
               )}
               <div className={cn("flex-1 min-w-0", readingTextClass(locale))}>
                 <p className="font-display font-black text-sm leading-tight line-clamp-2 text-bk-ink">
-                  {item.name}
+                  {keepPlus(item.name)}
                 </p>
                 {item.variant_name && (
                   <p className="font-label text-xs text-bk-ink-soft truncate">
@@ -315,7 +316,7 @@ function SoftCartLines({
                   dir={large ? "auto" : undefined}
                   data-cart-line-name=""
                 >
-                  {item.name}
+                  {keepPlus(item.name)}
                 </p>
                 {item.variant_name && (
                   <p className="font-bk-body text-xs text-bk-ink-soft">{item.variant_name}</p>

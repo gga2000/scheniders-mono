@@ -9,21 +9,22 @@ import { displayRating, formatCount } from "../helpers/format";
 import { MaterialIcon, Stars } from "../helpers/primitives";
 import type { Product } from "../types";
 import { readsRtl, xs } from "./text";
+import { keepPlus } from "../helpers/product-name";
 
 /** The h1: the merchant's public display name when set, else the full
  *  product name with the stored brand removed — only an exact match, as a
  *  leading word or a medial "من {brand}". Never guesses a brand. */
 export function displayNameOf(product: Product): string {
   const explicit = product.display_name?.trim();
-  if (explicit) return explicit;
+  if (explicit) return keepPlus(explicit);
   const name = product.name.trim();
   const brand = product.brand?.trim();
-  if (!brand) return name;
+  if (!brand) return keepPlus(name);
   const stripped = name
     .replace(` من ${brand}`, "")
     .replace(new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`), "")
     .trim();
-  return stripped || name;
+  return keepPlus(stripped || name);
 }
 
 /** «تقييم واحد» / «تقييمين» / «6 تقييمات» / «11 تقييم» — the review count

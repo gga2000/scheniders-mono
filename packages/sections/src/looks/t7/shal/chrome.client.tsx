@@ -44,7 +44,7 @@ export function ShalHeader(p: LookHeaderProps) {
       <KurdishLetters locale={h.locale} />
       <div className={cn("relative z-20 mx-auto flex h-[4.5rem] max-w-[100rem] items-center gap-2 px-4 lg:h-28 lg:gap-10 lg:px-16", h.rtl && "[direction:rtl]")}>
         <div data-end={h.rtl ? "right" : "left"} className={cn("flex min-w-0 items-center gap-2 lg:gap-10", h.overHero && "on-silk")}>
-          <ShopName h={h} className="text-[1.7rem] font-bold lg:text-[2.6rem]" />
+          <ShopName h={h} className="text-start text-[1.7rem] font-bold lg:text-[2.6rem]" />
           <NavRow h={h} className="[direction:ltr]" linkClassName="text-base font-semibold" />
         </div>
         <div data-end={h.rtl ? "left" : "right"} className={cn("ms-auto flex items-center", h.overHero && "on-silk")}>

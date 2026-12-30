@@ -135,6 +135,7 @@ import { DEFAULT_URGENCY_MAX_STOCK } from "./pdp_constants";
 import { PdpExpress } from "./pdp_express/express-view";
 import { displayNameOf } from "./pdp_express/identity-label";
 import { EXPRESS_FIELD_ORDER } from "./pdp_express/model";
+import { keepPlus } from "./helpers/product-name";
 
 /** Chrome strings. Every entry carries Sorani — _kurdish-coverage.test.ts fails the build otherwise. */
 export const STRINGS = {
@@ -1652,7 +1653,7 @@ export function PdpDirectOrderRender({
               className="font-display font-black text-bk-h2 text-balance"
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
-              {product.name}
+              {keepPlus(product.name)}
             </h1>
             {props.show_price_row && (
               <div

@@ -83,6 +83,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/weight_size.svg",
   valid_on: ["home", "product", "category"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: WeightSizeRender,
