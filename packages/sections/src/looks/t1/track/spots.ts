@@ -11,8 +11,9 @@ type Place = readonly [x: number, y: number, wide: number, high: number];
 
 /** For one piece, two, three and four. On a phone the title has the middle of
  *  the goal, or its head when one large piece takes the rest; on a computer it
- *  stands between the pieces, or beside the only one. */
-const PLACES: { phone: readonly Place[][]; wide: readonly Place[][] } = {
+ *  stands between the pieces, or beside the only one. `beside` is a computer's
+ *  goal with the page's words next to it: its title has the upper corner. */
+const PLACES: Record<"phone" | "wide" | "beside", readonly Place[][]> = {
   phone: [
     [[0.5, 0.62, 0.74, 0.56]],
     [[0.5, 0.215, 0.62, 0.335], [0.5, 0.8, 0.62, 0.335]],
@@ -25,17 +26,26 @@ const PLACES: { phone: readonly Place[][]; wide: readonly Place[][] } = {
     [[0.165, 0.5, 0.25, 0.78], [0.845, 0.26, 0.23, 0.44], [0.845, 0.75, 0.23, 0.44]],
     [[0.15, 0.325, 0.235, 0.53], [0.85, 0.24, 0.235, 0.4], [0.15, 0.82, 0.2, 0.33], [0.845, 0.73, 0.23, 0.5]],
   ],
+  beside: [
+    [[0.265, 0.5, 0.42, 0.84]],
+    [[0.23, 0.5, 0.4, 0.86], [0.715, 0.725, 0.44, 0.42]],
+    [[0.215, 0.5, 0.37, 0.86], [0.565, 0.73, 0.27, 0.4], [0.845, 0.745, 0.25, 0.4]],
+    [[0.195, 0.275, 0.33, 0.47], [0.195, 0.755, 0.33, 0.38], [0.54, 0.735, 0.27, 0.4], [0.835, 0.745, 0.26, 0.38]],
+  ],
 };
 
 const share = (n: number) => `${+(n * 100).toFixed(3)}%`;
 
+/** The place of a piece in the shop's opening. */
+const shot = (of: number, piece: number) => `[data-goal-shot="${of}"] .t1k-good:nth-child(${piece})`;
+
 /** The places as rules of the look's stylesheet, for goals with 1 to 4 pieces. */
-export const places = (layout: keyof typeof PLACES): string =>
+export const places = (layout: keyof typeof PLACES, place = shot): string =>
   PLACES[layout]
     .flatMap((goal, n) =>
       goal.map(
         ([x, y, wide, high], i) =>
-          `[data-goal-shot="${n + 1}"] .t1k-good:nth-child(${i + 1}){top:${share(y - high / 2)};inset-inline-start:${share(x - wide / 2)};width:${share(wide)};height:${share(high)}}`,
+          `${place(n + 1, i + 1)}{top:${share(y - high / 2)};inset-inline-start:${share(x - wide / 2)};width:${share(wide)};height:${share(high)}}`,
       ),
     )
     .join("");

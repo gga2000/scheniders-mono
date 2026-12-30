@@ -12,7 +12,7 @@ import { BALL, flat, frame, GROUND, NET, rim, SHADE, shade, steel, TILE } from "
 import { places } from "./spots";
 
 /** Behind the posts and the pieces, to the lower right, as the sun has it. */
-const FALLS = `.8rem 1.05rem .1rem ${shade(34)}`;
+export const FALLS = `.8rem 1.05rem .1rem ${shade(34)}`;
 
 export const GOAL = `
 .t1k-open{--top:3.5rem;--lay:1rem;--bar:calc(var(--lay) + .5rem);--tube:.8rem;--px:0rem;--cell:2.75rem;--ball:clamp(4.75rem,min(24vw,13.5svh),6.75rem);--lies:calc(var(--ball)*.53);--foot:calc(7.45rem + var(--ball)*.93);--tall:max(calc(100svh - var(--t1-promo,0px) - var(--top)),30rem);--goal:calc(var(--tall) - var(--bar) - var(--foot));${SHADE};position:relative;isolation:isolate;height:var(--tall);overflow:clip;color:var(--bk-ink)}
@@ -26,7 +26,7 @@ export const GOAL = `
 [data-scored]>.t1k-goal>.t1k-shout{visibility:visible}
 [data-scored]>.t1k-goal>.t1k-words{visibility:hidden}
 [data-bk-scheme=dark] :is(.t1k-words,.t1k-shout){color:var(--bk-primary-display)}
-.t1k-net{position:absolute;z-index:1;inset:0;overflow:clip;font-size:var(--cell);transition:opacity .25s}
+.t1k-net{position:absolute;z-index:1;inset:0;overflow:clip;font-size:var(--cell)}
 .t1k-net::before,.t1k-net::after{content:"";position:absolute;inset:0;background:var(--bk-chalk);${NET}}
 .t1k-net::before{translate:.42em .56em;background:var(--shade);opacity:.27}
 [data-live]>.t1k-goal>.t1k-net{opacity:0}

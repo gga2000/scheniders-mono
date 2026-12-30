@@ -82,7 +82,7 @@ describe("the ball's way", () => {
 
 describe("the places in the goal", () => {
   it("holds one to four pieces, all inside the frame and none over another", () => {
-    for (const layout of ["phone", "wide"] as const) {
+    for (const layout of ["phone", "wide", "beside"] as const) {
       const boxes = [...places(layout).matchAll(/shot="(\d)"\][^{]+\{top:([\d.]+)%;inset-inline-start:([\d.]+)%;width:([\d.]+)%;height:([\d.]+)%/g)].map((m) => m.slice(1).map(Number));
       for (let n = 1; n <= MOST; n++) {
         const goal = boxes.filter(([of]) => of === n).map(([, top, start, wide, high]) => ({ top, start, end: start + wide, foot: top + high }));
@@ -93,6 +93,12 @@ describe("the places in the goal", () => {
         }
       }
     }
+  });
+
+  it("are the same for what hangs on another page", () => {
+    const ordered = places("phone", (of, piece) => `[data-thanks-pieces="${of}"]>:nth-child(${piece})`);
+    expect(ordered.match(/data-thanks-pieces/g)).toHaveLength(1 + 2 + 3 + 4);
+    expect(ordered.match(/\{[^}]+\}/g)).toEqual(places("phone").match(/\{[^}]+\}/g));
   });
 
   it("knows the look's own cut-out photos; a shop's photo hangs on a board", () => {

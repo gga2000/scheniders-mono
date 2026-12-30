@@ -149,7 +149,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout_success"],
   schema,
   defaultProps,
-  render: withOrderLook(OrderConfirmationRender),
+  render: withOrderLook(OrderConfirmationRender, { scene: true }),
   withCurrentCopy: withCurrentThankYouCopy,
 };
 

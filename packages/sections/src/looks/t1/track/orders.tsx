@@ -5,9 +5,11 @@
 // page's own ground.
 
 import { ORDERS_CSS, UPRIGHT } from "../orders.css";
+import { cardParcel } from "../parcel.css";
 import { BALL, CUT as OUR_PHOTO, flat, LYING as LONG_ONES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, TILE, TURNS } from "./pitch";
 import { CIRCLE, FIELD } from "./shelf.css";
 import { TrackStyle } from "./skin";
+import { THANKS_GOAL } from "./thanks.css";
 
 const ROOT = "[data-store-root]";
 const DARK = `${ROOT}[data-bk-scheme=dark]`;
@@ -31,8 +33,8 @@ const PAINT = flat("var(--bk-chalk)");
 /** `--paint` is how wide a line on the pitch is; the shared pages keep the
  *  name `--line` for a title's line height. */
 const BASE = `
-${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary)}
-${DARK}{${MOWN_IN_THE_DARK};--o-title:var(--bk-primary-display)}
+${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tape:var(--bk-primary)}
+${DARK}{${MOWN_IN_THE_DARK};--o-title:var(--bk-primary-display);--tape:var(--bk-surface)}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:max(1.05,var(--bk-display-leading,0));--paint:.55rem}
 @media (min-width:1024px){
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}
@@ -244,7 +246,18 @@ ${SENDING}+[data-order-press]::after{--ball:2.75rem;content:"";position:absolute
 @keyframes t1k-said{from{clip-path:${passed("0px")}}to{clip-path:${passed("94cqw")}}}
 `;
 
-const CSS = `${ORDERS_CSS}${BASE}${LYING_THERE}${PHONE}${WIDE}${TABLET}${ALONE}${PICKED}${FORM}${KICKED}${EMPTY}`.replace(/\n/g, "");
+/** The parcel is white card like the lines and the ball, shut with the shop's
+ *  own tape. A dark shop's main colour is a pale one: there the tape is as dark
+ *  as the wall. */
+const CARTON = cardParcel(`${on("thanks", "track")}>div>[data-order-stage]>[data-order-parcel]`, {
+  light: "#fdfbf7",
+  dark: "#51463f",
+  tape: "linear-gradient(100deg,color-mix(in srgb,var(--tape) 78%,#fff),var(--tape) 46%)",
+  flat: "var(--tape)",
+  deep: "#000",
+});
+
+const CSS = `${ORDERS_CSS}${BASE}${LYING_THERE}${PHONE}${WIDE}${TABLET}${ALONE}${PICKED}${FORM}${KICKED}${CARTON}${THANKS_GOAL}${EMPTY}`.replace(/\n/g, "");
 
 export function TrackOrders({ cards }: { cards?: boolean }) {
   return (

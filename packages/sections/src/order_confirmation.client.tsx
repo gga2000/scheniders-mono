@@ -27,7 +27,7 @@
 
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { formatPoints, referralShareUrl, resolveI18n, resolveReferral } from "@scheniders/shared";
 import type { I18nString, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
 import { EyebrowChip, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
@@ -455,9 +455,12 @@ function SoftRecap({
 export function OrderConfirmationRender({
   props: stored,
   ctx,
+  scene,
 }: {
   props: Props;
   ctx: ClientSectionContext;
+  /** What the look adds to the page's opening. */
+  scene?: ReactNode;
 }) {
   // A store keeps the copy it was seeded with; the old thank-you lines read
   // as today's words, the merchant's own as written (order_confirmation.copy).
@@ -545,6 +548,7 @@ export function OrderConfirmationRender({
             field={callCard ? "call_card_heading_i18n" : "heading_i18n"}
             photos={[...new Set(photos)]}
             otherwise={held === undefined ? null : parcel}
+            scene={scene}
           />
         )}
         {dressed && confirmStep}

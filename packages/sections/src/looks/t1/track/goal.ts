@@ -9,8 +9,9 @@
 // goes by the clock. Where nothing may move, a kick chooses the piece and the
 // picture stands still.
 //
-// The shop's opening (`use-goal.ts`) and a piece's own page (`stage_goal.client.tsx`)
-// have a goal each, with its own rules.
+// The shop's opening (`use-goal.ts`), a piece's own page (`stage_goal.client.tsx`)
+// and the thank-you page (`thanks_goal.client.tsx`) have a goal each, with its
+// own rules.
 
 import { motionSpeed } from "../../../helpers/motion-speed";
 import { type Ball, FAR, type Flight, flightOf, resting } from "./flight";
@@ -22,6 +23,9 @@ export interface Rules {
   /** The places in the goal, first to last; the first element of each is what
    *  hangs there. */
   places: () => HTMLElement[];
+  /** Which of the look's own cut-outs hangs in a place that does not name it
+   *  itself (`data-hold`). */
+  hold?: (place: HTMLElement) => string | undefined;
   /** How much larger than the others the chosen piece comes. */
   large: number;
   /** Where the ball goes when it is only tapped. */
@@ -30,6 +34,8 @@ export interface Rules {
   chose: (piece: number) => void;
   /** Whether the ball in the net is shouted. */
   shouts: () => boolean;
+  /** What is shouted, where the page has the words already. */
+  shout?: HTMLElement | null;
   /** How long the shout stays from the hit (ms); without it, until the ball is
    *  back. */
   stays?: number;
@@ -113,14 +119,14 @@ const SHOUTS_ALONE = 1600;
 const within = (n: number, least: number, most: number) => Math.min(most, Math.max(least, n));
 
 /** The goal whose parts (`data-goal`) stand in this room. */
-export function goalIn(room: HTMLElement, { places, large, next, chose, shouts, stays }: Rules): Goal | null {
+export function goalIn(room: HTMLElement, { places, hold = (place) => place.dataset.hold, large, next, chose, shouts, shout: words, stays }: Rules): Goal | null {
   const part = <T extends HTMLElement>(name: string) => room.querySelector<T>(`[data-goal=${name}]`);
   const box = part("box");
   const back = part<HTMLCanvasElement>("net");
   const front = part<HTMLCanvasElement>("ties");
   const ball = part("ball");
   const shade = part("shadow");
-  const shout = part("shout");
+  const shout = words ?? part("shout");
   const cords = back?.getContext("2d");
   const ties = front?.getContext("2d");
   const skin = ball?.firstElementChild;
@@ -181,8 +187,7 @@ export function goalIn(room: HTMLElement, { places, large, next, chose, shouts, 
   const put = (b: Ball) => {
     now = b;
     ball.style.transform = `translate3d(${(b.x - home.x).toFixed(2)}px,${(b.y - home.y).toFixed(2)}px,0) scale(${b.size.toFixed(4)})`;
-    const picture = (((Math.round(rolled + b.turn) % 12) + 12) % 12) / 11;
-    skin.style.backgroundPositionX = `${(picture * 100).toFixed(2)}%`;
+    skin.style.setProperty("--t1k-frame", `${((Math.round(rolled + b.turn) % 12) + 12) % 12}`);
     const lies = resting(home.x, home.y, r);
     shade.style.transform = `translate3d(${(b.shadow.x - lies.x).toFixed(2)}px,${(b.shadow.y - lies.y).toFixed(2)}px,0) scale(${b.shadow.size.toFixed(4)})`;
     shade.style.opacity = b.shadow.dark.toFixed(3);
@@ -211,7 +216,7 @@ export function goalIn(room: HTMLElement, { places, large, next, chose, shouts, 
   };
 
   // A cut-out fills one side of its box, a board all of it.
-  const cutOf = (place: HTMLElement): Hold | undefined => HOLDS[place.dataset.hold ?? ""];
+  const cutOf = (place: HTMLElement): Hold | undefined => HOLDS[hold(place) ?? ""];
   const areaOf = (place: HTMLElement): Area => {
     const el = place.firstElementChild as HTMLElement;
     const ratio = cutOf(place)?.ratio;
@@ -235,7 +240,7 @@ export function goalIn(room: HTMLElement, { places, large, next, chose, shouts, 
       .map(({ k }) => k);
     return {
       el,
-      photo: el.querySelector("img"),
+      photo: el instanceof HTMLImageElement ? el : el.querySelector("img"),
       x,
       y,
       near,
@@ -377,8 +382,7 @@ export function goalIn(room: HTMLElement, { places, large, next, chose, shouts, 
   const kick = (to: { x: number; y: number }, piece: number | null, force = 1) => {
     const speed = motionSpeed();
     if (!speed) {
-      if (piece === null) return;
-      pick(piece);
+      if (piece !== null) pick(piece);
       if (shouts()) {
         cry();
         hush(SHOUTS_ALONE);
@@ -398,9 +402,11 @@ export function goalIn(room: HTMLElement, { places, large, next, chose, shouts, 
     flight = { ...flightOf({ from: { x, y, size }, to, home, r, foot: net.high, give: net.cell * GIVE, force }), flown: 0, piece, met: false };
     run();
   };
+  /** Where nothing hangs, the ball goes high into the net. */
   const kickAt = (piece: number, force?: number) => {
     const good = goods[piece];
     if (good) kick({ x: good.x, y: good.y + 4 }, piece, force);
+    else kick({ x: net.wide / 2, y: net.high * 0.3 }, null, force);
   };
 
   // Where the finger was last, for how fast and which way it goes.

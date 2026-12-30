@@ -21,6 +21,7 @@ export function ThanksStage({
   field,
   photos,
   otherwise,
+  scene,
 }: {
   heading: string;
   /** `data-i18n-field` of the heading. */
@@ -29,6 +30,8 @@ export function ThanksStage({
   photos: string[];
   /** What stands there when no piece has a photo. */
   otherwise: ReactNode;
+  /** What a look puts around them. */
+  scene?: ReactNode;
 }) {
   const shown = photos.slice(0, MOST_PIECES);
   return (
@@ -48,6 +51,7 @@ export function ThanksStage({
       ) : (
         <div data-order-parcel="">{otherwise}</div>
       )}
+      {scene}
     </div>
   );
 }

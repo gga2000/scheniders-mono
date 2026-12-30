@@ -3,6 +3,7 @@
 // order pages. The sections the looks bring are joined in ./sections.
 
 import type { ComponentType } from "react";
+import type { LocaleCode } from "@scheniders/shared";
 import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack } from "./types";
 import { boxesLook } from "./t1/boxes";
 import { lapisLook } from "./t1/lapis";
@@ -32,6 +33,7 @@ export const lookGrid = (id: string | undefined): LookGrid | null => pick(id, (p
 export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProps> | null => pick(id, (p) => p.headers);
 export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);
 export const lookOrders = (id: string | undefined): ComponentType<{ cards?: boolean }> | null => pick(id, (p) => p.orders);
+export const lookThanks = (id: string | undefined): ComponentType<{ locale: LocaleCode }> | null => pick(id, (p) => p.thanks);
 /** How many categories the look's menu lists; nothing when it says no more than the plain one. */
 export const menuCategories = (id: string | undefined): number | null => pick(id, (p) => p.menuCategories);
 
