@@ -37,6 +37,8 @@ export interface TenantRow extends ShopIdentityRow {
     display_id: number | null;
     /** The demo store (Fermi B13): invented data for screen recordings. */
     is_demo: boolean;
+    /** Sells to shops too: the menu's «الجملة» group and its pages (app/wholesale) are on. */
+    wholesale_on: boolean;
     created_at: string;
     /** What the store sells, ticked at signup (Fermi B10); empty for older stores. */
     business_types: string[];
@@ -55,7 +57,7 @@ export interface TenantRow extends ShopIdentityRow {
 
 // JSON paths, so the store config (tens of KB on a built-out store) never
 // crosses the wire for a few short fields.
-const TENANT_COLUMNS = `id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, created_at, business_types, city, ${SHOP_IDENTITY_COLUMNS}, whatsapp:store_config->contact->>whatsapp_number, store_whatsapp:store_config_v2->commerce->>whatsapp_number, booking:store_config_v2->commerce->booking, store_locale:store_config_v2->>default_locale, store_colour:store_config_v2->brand_kit->colors->>primary`;
+const TENANT_COLUMNS = `id, slug, status, trial_ends_at, plan, restrictions, display_id, is_demo, wholesale_on, created_at, business_types, city, ${SHOP_IDENTITY_COLUMNS}, whatsapp:store_config->contact->>whatsapp_number, store_whatsapp:store_config_v2->commerce->>whatsapp_number, booking:store_config_v2->commerce->booking, store_locale:store_config_v2->>default_locale, store_colour:store_config_v2->brand_kit->colors->>primary`;
 
 export const tenantKey = (tenantId: string | null) => ["tenant", tenantId] as const;
 

@@ -20,6 +20,7 @@ import { ar as phoneAppAr } from "@/lib/i18n-phone-app";
 import { ar as helperAr } from "@/lib/i18n-helper";
 import { ar as manyItemsAr } from "@/lib/i18n-many-items";
 import { ar as winBackAr } from "@/lib/i18n-win-back";
+import { ar as wholesaleAr } from "@/lib/i18n-wholesale";
 import { ar as connectionAr } from "@/lib/i18n-connection";
 import { ar as financeSummaryAr } from "@/lib/i18n-finance-summary";
 import { ar as financeAdvancedAr } from "@/lib/i18n-finance-advanced";
@@ -73,6 +74,7 @@ export const ar: Record<string, string> = {
     ...helperAr,
     ...manyItemsAr,
     ...winBackAr,
+    ...wholesaleAr,
     ...connectionAr,
     ...financeSummaryAr,
     ...financeAdvancedAr,

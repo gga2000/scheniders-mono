@@ -34,6 +34,7 @@
     "./save-mark": "./src/save-mark.tsx",
     "./hill-chart": "./src/hill-chart.tsx",
     "./hill-layout": "./src/hill-layout.ts",
+    "./use-back-closes": "./src/use-back-closes.ts",
     "./use-element-size": "./src/use-element-size.ts",
     "./use-bend": "./src/use-bend.ts",
     "./motion": "./src/motion.ts",

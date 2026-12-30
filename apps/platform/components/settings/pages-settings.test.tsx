@@ -1,9 +1,12 @@
 /// <reference types="vitest/globals" />
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { PageSettings } from "./pages-settings";
+
+const sells = vi.hoisted(() => ({ wholesale: false }));
+vi.mock("@/hooks/use-tenant", () => ({ useSellsWholesale: () => sells.wholesale }));
 
 afterEach(cleanup);
 
@@ -27,5 +30,14 @@ describe("PageSettings", () => {
     it("printing: staff yes, viewer no", () => {
         render(<LanguageProvider><PageSettings /></LanguageProvider>);
         expect(cells("/printing")).toEqual(["يفتحها", "يفتحها", "ما يفتحها"]);
+    });
+
+    it("wholesale: named only for a store that sells to shops", () => {
+        render(<LanguageProvider><PageSettings /></LanguageProvider>);
+        expect(screen.queryByTestId("page-row-/wholesale")).toBeNull();
+        cleanup();
+        sells.wholesale = true;
+        render(<LanguageProvider><PageSettings /></LanguageProvider>);
+        expect(cells("/wholesale")).toEqual(["يفتحها", "ما يفتحها", "ما يفتحها"]);
     });
 });

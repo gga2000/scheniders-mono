@@ -31,6 +31,10 @@ import {
     Monitor,
     PackageOpen,
     MessageCircleHeart,
+    Building2,
+    ClipboardList,
+    NotebookText,
+    PackageSearch,
 } from "lucide-react";
 
 export type NavItem = {
@@ -90,6 +94,16 @@ export const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
             { key: "nav.returns", icon: PackageOpen, href: "/returns" },
             // For a shop linked to Prime, and with "link it" beside it for an administrator of one that is not (hooks/use-nav-sections.ts).
             { key: "nav.prime", icon: Truck, href: "/prime" },
+        ],
+    },
+    // Only for a store that sells to shops too (hooks/use-nav-sections.ts).
+    {
+        titleKey: "nav.groupWholesale",
+        items: [
+            { key: "nav.wholesaleShops", icon: Building2, href: "/wholesale/shops" },
+            { key: "nav.wholesaleLists", icon: ClipboardList, href: "/wholesale/lists" },
+            { key: "nav.wholesaleMoney", icon: NotebookText, href: "/wholesale/money" },
+            { key: "nav.wholesaleGoods", icon: PackageSearch, href: "/wholesale/goods" },
         ],
     },
     {

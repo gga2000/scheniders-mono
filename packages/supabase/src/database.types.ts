@@ -10974,6 +10974,7 @@ export type Database = {
           store_config_v2_draft: Json | null
           trial_ends_at: string | null
           updated_at: string
+          wholesale_on: boolean
         }
         Insert: {
           address?: string | null
@@ -11007,6 +11008,7 @@ export type Database = {
           store_config_v2_draft?: Json | null
           trial_ends_at?: string | null
           updated_at?: string
+          wholesale_on?: boolean
         }
         Update: {
           address?: string | null
@@ -11040,6 +11042,7 @@ export type Database = {
           store_config_v2_draft?: Json | null
           trial_ends_at?: string | null
           updated_at?: string
+          wholesale_on?: boolean
         }
         Relationships: [
           {
@@ -11763,6 +11766,454 @@ export type Database = {
             foreignKeyName: "whatsapp_sender_pauses_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wholesale_lines: {
+        Row: {
+          cost: number | null
+          id: number
+          keep: string | null
+          keep_seq: number | null
+          move_id: string
+          name: string
+          off: number
+          price: number
+          product_id: string | null
+          qty: number
+          source_id: string | null
+          tenant_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          cost?: number | null
+          id?: never
+          keep?: string | null
+          keep_seq?: number | null
+          move_id: string
+          name: string
+          off?: number
+          price: number
+          product_id?: string | null
+          qty: number
+          source_id?: string | null
+          tenant_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          cost?: number | null
+          id?: never
+          keep?: string | null
+          keep_seq?: number | null
+          move_id?: string
+          name?: string
+          off?: number
+          price?: number
+          product_id?: string | null
+          qty?: number
+          source_id?: string | null
+          tenant_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_lines_move_id_fkey"
+            columns: ["move_id"]
+            isOneToOne: false
+            referencedRelation: "wholesale_moves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_lines_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "wholesale_moves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_lines_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wholesale_moves: {
+        Row: {
+          amount: number
+          at: string
+          carrier: string | null
+          cartons: number | null
+          created_by: string | null
+          day: string
+          due_on: string | null
+          hidden: boolean
+          id: string
+          kind: string
+          list_no: number | null
+          method: string | null
+          moved_from: string | null
+          moved_to: string | null
+          note: string | null
+          off: number
+          paid_with: string | null
+          promise_amount: number | null
+          promise_on: string | null
+          rev: number
+          seq: number
+          shop_id: string
+          stage: string | null
+          tenant_id: string
+          updated_at: string
+          voided_at: string | null
+          voided_by: string | null
+          was_amount: number | null
+        }
+        Insert: {
+          amount: number
+          at?: string
+          carrier?: string | null
+          cartons?: number | null
+          created_by?: string | null
+          day: string
+          due_on?: string | null
+          hidden?: boolean
+          id: string
+          kind: string
+          list_no?: number | null
+          method?: string | null
+          moved_from?: string | null
+          moved_to?: string | null
+          note?: string | null
+          off?: number
+          paid_with?: string | null
+          promise_amount?: number | null
+          promise_on?: string | null
+          rev?: number
+          seq?: number
+          shop_id: string
+          stage?: string | null
+          tenant_id: string
+          updated_at?: string
+          voided_at?: string | null
+          voided_by?: string | null
+          was_amount?: number | null
+        }
+        Update: {
+          amount?: number
+          at?: string
+          carrier?: string | null
+          cartons?: number | null
+          created_by?: string | null
+          day?: string
+          due_on?: string | null
+          hidden?: boolean
+          id?: string
+          kind?: string
+          list_no?: number | null
+          method?: string | null
+          moved_from?: string | null
+          moved_to?: string | null
+          note?: string | null
+          off?: number
+          paid_with?: string | null
+          promise_amount?: number | null
+          promise_on?: string | null
+          rev?: number
+          seq?: number
+          shop_id?: string
+          stage?: string | null
+          tenant_id?: string
+          updated_at?: string
+          voided_at?: string | null
+          voided_by?: string | null
+          was_amount?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_moves_moved_from_fkey"
+            columns: ["moved_from"]
+            isOneToOne: false
+            referencedRelation: "wholesale_moves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_moves_moved_to_fkey"
+            columns: ["moved_to"]
+            isOneToOne: false
+            referencedRelation: "wholesale_moves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_moves_paid_with_fkey"
+            columns: ["paid_with"]
+            isOneToOne: false
+            referencedRelation: "wholesale_moves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_moves_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "wholesale_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_moves_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wholesale_prices: {
+        Row: {
+          id: number
+          keep_online: number
+          price: number | null
+          product_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          variant_id: string | null
+        }
+        Insert: {
+          id?: never
+          keep_online?: number
+          price?: number | null
+          product_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          variant_id?: string | null
+        }
+        Update: {
+          id?: never
+          keep_online?: number
+          price?: number | null
+          product_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_prices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_prices_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wholesale_settings: {
+        Row: {
+          big_off: number
+          bulk_dozens: number
+          bulk_off: number
+          last_list_no: number
+          price_percent: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          big_off?: number
+          bulk_dozens?: number
+          bulk_off?: number
+          last_list_no?: number
+          price_percent?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          big_off?: number
+          bulk_dozens?: number
+          bulk_off?: number
+          last_list_no?: number
+          price_percent?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wholesale_shop_prices: {
+        Row: {
+          id: number
+          price: number | null
+          product_id: string
+          seq: number
+          set_by: string | null
+          shop_id: string
+          tenant_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          id?: never
+          price?: number | null
+          product_id: string
+          seq?: number
+          set_by?: string | null
+          shop_id: string
+          tenant_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          id?: never
+          price?: number | null
+          product_id?: string
+          seq?: number
+          set_by?: string | null
+          shop_id?: string
+          tenant_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_shop_prices_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_shop_prices_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "wholesale_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_shop_prices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_shop_prices_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wholesale_shops: {
+        Row: {
+          archived_at: string | null
+          area: string | null
+          city: string | null
+          contact: string | null
+          created_at: string
+          created_by: string | null
+          debt_limit: number
+          greeted_on: string | null
+          id: string
+          level: string
+          name: string
+          phone: string | null
+          promise_amount: number | null
+          promise_on: string | null
+          reminded_on: string | null
+          settled_balance: number | null
+          settled_on: string | null
+          settled_seq: number | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          area?: string | null
+          city?: string | null
+          contact?: string | null
+          created_at?: string
+          created_by?: string | null
+          debt_limit?: number
+          greeted_on?: string | null
+          id: string
+          level?: string
+          name: string
+          phone?: string | null
+          promise_amount?: number | null
+          promise_on?: string | null
+          reminded_on?: string | null
+          settled_balance?: number | null
+          settled_on?: string | null
+          settled_seq?: number | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          area?: string | null
+          city?: string | null
+          contact?: string | null
+          created_at?: string
+          created_by?: string | null
+          debt_limit?: number
+          greeted_on?: string | null
+          id?: string
+          level?: string
+          name?: string
+          phone?: string | null
+          promise_amount?: number | null
+          promise_on?: string | null
+          reminded_on?: string | null
+          settled_balance?: number | null
+          settled_on?: string | null
+          settled_seq?: number | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_shops_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -14054,6 +14505,174 @@ export type Database = {
       }
       whatsapp_usage: { Args: { p_tenant_id: string }; Returns: Json }
       whatsapp_watch: { Args: never; Returns: Json }
+      wholesale_account: {
+        Args: { p_limit?: number; p_shop_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_book: {
+        Args: { p_shop_id: string; p_tenant_id: string }
+        Returns: {
+          adds: number
+          balance: number
+          day: string
+          kind: string
+          late: boolean
+          move_id: string
+          owed: number
+          seq: number
+          shop_id: string
+        }[]
+      }
+      wholesale_correct_payment: {
+        Args: {
+          p_amount: number
+          p_move_id: string
+          p_rev: number
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      wholesale_discount_share: {
+        Args: { p_source_id: string; p_value: number; p_without: string }
+        Returns: number
+      }
+      wholesale_goods: {
+        Args: { p_tenant_id: string; p_with_sales?: boolean }
+        Returns: Json
+      }
+      wholesale_goods_of: {
+        Args: { p_move_id: string; p_sign: number }
+        Returns: Json
+      }
+      wholesale_home: { Args: { p_tenant_id: string }; Returns: Json }
+      wholesale_is_open: { Args: { p_tenant_id: string }; Returns: boolean }
+      wholesale_lists: { Args: { p_tenant_id: string }; Returns: Json }
+      wholesale_lots: {
+        Args: { p_shop_id: string; p_tenant_id: string }
+        Returns: {
+          cost: number
+          day: string
+          list_no: number
+          name: string
+          pieces: number
+          price: number
+          product_id: string
+          seq: number
+          source_id: string
+          variant_id: string
+        }[]
+      }
+      wholesale_mark_shop: {
+        Args: {
+          p_amount?: number
+          p_day?: string
+          p_shop_id: string
+          p_tenant_id: string
+          p_what: string
+        }
+        Returns: Json
+      }
+      wholesale_money: { Args: { p_tenant_id: string }; Returns: Json }
+      wholesale_move_payment: {
+        Args: {
+          p_move_id: string
+          p_new_id: string
+          p_rev: number
+          p_tenant_id: string
+          p_to_shop_id: string
+        }
+        Returns: Json
+      }
+      wholesale_paper: {
+        Args: { p_move_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_report: {
+        Args: { p_from: string; p_tenant_id: string; p_to: string }
+        Returns: Json
+      }
+      wholesale_save_list: {
+        Args: { p_list: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_save_payment: {
+        Args: {
+          p_amount: number
+          p_id: string
+          p_method?: string
+          p_shop_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      wholesale_save_prices: {
+        Args: { p_items: Json; p_settings: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_save_return: {
+        Args: {
+          p_id: string
+          p_lines: Json
+          p_shop_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      wholesale_save_shop: {
+        Args: { p_shop: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_set_special: {
+        Args: {
+          p_price?: number
+          p_product_id: string
+          p_shop_id: string
+          p_tenant_id: string
+          p_variant_id?: string
+        }
+        Returns: Json
+      }
+      wholesale_set_stage: {
+        Args: {
+          p_carrier?: string
+          p_cartons?: number
+          p_move_id: string
+          p_stage?: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      wholesale_specials: {
+        Args: { p_shop_id: string; p_tenant_id: string }
+        Returns: {
+          price: number
+          product_id: string
+          variant_id: string
+        }[]
+      }
+      wholesale_stock_move: {
+        Args: {
+          p_changes: Json
+          p_move_id: string
+          p_note: string
+          p_reason: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
+      wholesale_stock_short: {
+        Args: { p_changes: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_today: { Args: never; Returns: string }
+      wholesale_unmove_payment: {
+        Args: { p_new_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_void: {
+        Args: { p_move_id: string; p_tenant_id: string; p_void: boolean }
+        Returns: Json
+      }
       withdraw_custom_whatsapp_template: {
         Args: { p_id: string }
         Returns: Json

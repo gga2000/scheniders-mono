@@ -298,6 +298,7 @@ SELECT pg_temp.eq(pg_temp.special(:'ZAHRA', :'WEAVER'), NULL, 'back to the price
 SELECT pg_temp.eq(public.wholesale_mark_shop(:'A', :'ZAHRA', 'archive')->>'reason', 'not_clean', 'a shop that owes stays');
 SELECT pg_temp.eq(public.wholesale_mark_shop(:'A', :'BABEL', 'archive')->>'ok', 'true', 'a clean one can be put away');
 SELECT pg_temp.eq(jsonb_array_length(public.wholesale_home(:'A')->'shops'), 2, 'out of the page');
+SELECT pg_temp.eq((SELECT string_agg(a->>'id', ',') FROM jsonb_array_elements(public.wholesale_home(:'A')->'away') a), :'BABEL', 'and among the ones put away');
 SELECT public.wholesale_mark_shop(:'A', :'BABEL', 'bring_back');
 SELECT public.wholesale_mark_shop(:'A', :'NOOR', 'settled');
 SELECT pg_temp.pay(33, :'NOOR', 5000);
@@ -316,7 +317,9 @@ INSERT INTO public.orders (tenant_id, status, price, delivered_at, till_session_
     (:'A', 'refund_delivered', -10000, now(), NULL, true, now(), '[]'),
     (:'A', 'delivered', 99000, now() - interval '3 days', NULL, false, NULL, '[]'),
     (:'B', 'delivered', 77000, now(), NULL, false, NULL, '[]');
-SELECT pg_temp.eq(public.wholesale_money(:'A') - ARRAY['pays', 'debts'], jsonb_build_object('today', public.wholesale_today(), 'online', 30000, 'till', 25000), 'tonight: online less the refund, and the till');
+SELECT pg_temp.eq(public.wholesale_money(:'A')->'hours',
+                  (SELECT jsonb_build_array(jsonb_build_object('hour', extract(hour FROM delivered_at AT TIME ZONE 'Asia/Baghdad')::int, 'online', 30000, 'till', 25000)) FROM public.orders WHERE price = 40000),
+                  'tonight: online less the refund, and the till, in their hour');
 SELECT pg_temp.eq((SELECT sum((x->>'owed')::bigint) FROM jsonb_array_elements(public.wholesale_money(:'A')->'debts') x), (SELECT sum(owed) FROM public.wholesale_book(:'A', NULL)), 'every open debt has its age');
 SELECT pg_temp.eq((SELECT (i->>'sold_60d')::int FROM jsonb_array_elements(public.wholesale_goods(:'A', true)->'items') i WHERE i->>'product_id' = :'IDENTITY'), 2, 'what the store sold');
 

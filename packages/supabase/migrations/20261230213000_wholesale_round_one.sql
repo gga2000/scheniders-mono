@@ -513,7 +513,10 @@ BEGIN
               FROM (SELECT v_today - 10 * g AS day FROM generate_series(0, 7) g) d
            ) o;
 
-    RETURN jsonb_build_object('today', v_today, 'shops', v_shops, 'owed', v_owed);
+    RETURN jsonb_build_object('today', v_today, 'shops', v_shops, 'owed', v_owed,
+        -- Put away, and one press from coming back.
+        'away', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name) ORDER BY a.archived_at DESC), '[]'::jsonb)
+                   FROM public.wholesale_shops a WHERE a.tenant_id = p_tenant_id AND a.archived_at IS NOT NULL));
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.wholesale_home(uuid) FROM PUBLIC, anon;
@@ -797,33 +800,38 @@ AS $function$
 DECLARE
     v_today date := public.wholesale_today();
     v_from  timestamptz := v_today::timestamp AT TIME ZONE 'Asia/Baghdad';
-    v_online bigint;
-    v_till   bigint;
+    v_hours jsonb;
 BEGIN
     IF public.has_tenant_permission(p_tenant_id, 'system.financials.view') IS NOT TRUE OR NOT public.wholesale_is_open(p_tenant_id) THEN
         RAISE EXCEPTION 'not allowed to read this shop''s wholesale' USING ERRCODE = '42501';
     END IF;
 
-    -- The same sales the Finances page counts for a day, less the refunds paid that day.
-    SELECT coalesce(sum(x.amount) FILTER (WHERE x.till IS NULL), 0), coalesce(sum(x.amount) FILTER (WHERE x.till IS NOT NULL), 0)
-      INTO v_online, v_till
-      FROM (
-            SELECT o.till_session_id AS till, coalesce(o.price, 0) AS amount
-              FROM public.orders o
-             WHERE o.tenant_id = p_tenant_id AND o.deleted_at IS NULL
-               AND NOT coalesce(o.is_return, false) AND NOT coalesce(o.is_test, false) AND o.take_kind IS NULL
-               AND o.status IN ('delivered', 'completed')
-               AND coalesce(o.delivered_at, o.completed_at) >= v_from
-            UNION ALL
-            SELECT o.till_session_id, -abs(coalesce(o.price, 0))
-              FROM public.orders o
-             WHERE o.tenant_id = p_tenant_id AND o.deleted_at IS NULL
-               AND coalesce(o.is_return, false) AND NOT coalesce(o.is_test, false)
-               AND o.status = 'refund_delivered' AND o.refund_paid_at >= v_from
-           ) x;
+    -- The same sales the Finances page counts for a day, less the refunds paid
+    -- that day, by the hour they came in.
+    WITH taken AS (
+        SELECT o.till_session_id AS till, coalesce(o.price, 0) AS amount, coalesce(o.delivered_at, o.completed_at) AS at
+          FROM public.orders o
+         WHERE o.tenant_id = p_tenant_id AND o.deleted_at IS NULL
+           AND NOT coalesce(o.is_return, false) AND NOT coalesce(o.is_test, false) AND o.take_kind IS NULL
+           AND o.status IN ('delivered', 'completed')
+           AND coalesce(o.delivered_at, o.completed_at) >= v_from
+        UNION ALL
+        SELECT o.till_session_id, -abs(coalesce(o.price, 0)), o.refund_paid_at
+          FROM public.orders o
+         WHERE o.tenant_id = p_tenant_id AND o.deleted_at IS NULL
+           AND coalesce(o.is_return, false) AND NOT coalesce(o.is_test, false)
+           AND o.status = 'refund_delivered' AND o.refund_paid_at >= v_from
+    ), by_hour AS (
+        SELECT extract(hour FROM at AT TIME ZONE 'Asia/Baghdad')::int AS hour,
+               coalesce(sum(amount) FILTER (WHERE till IS NULL), 0) AS online,
+               coalesce(sum(amount) FILTER (WHERE till IS NOT NULL), 0) AS till
+          FROM taken
+         GROUP BY 1
+    )
+    SELECT coalesce(jsonb_agg(to_jsonb(by_hour) ORDER BY hour), '[]'::jsonb) INTO v_hours FROM by_hour;
 
     RETURN jsonb_build_object(
-        'today', v_today, 'online', v_online, 'till', v_till,
+        'today', v_today, 'now', now(), 'hours', v_hours,
         'pays', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'shop_id', m.shop_id, 'shop', s.name, 'amount', m.amount, 'method', m.method, 'at', m.at) ORDER BY m.at), '[]'::jsonb)
                    FROM public.wholesale_moves m
                    JOIN public.wholesale_shops s ON s.id = m.shop_id
@@ -1546,7 +1554,7 @@ REVOKE ALL ON FUNCTION public.wholesale_save_prices(uuid, jsonb, jsonb) FROM PUB
 GRANT EXECUTE ON FUNCTION public.wholesale_save_prices(uuid, jsonb, jsonb) TO authenticated, service_role;
 
 -- A price agreed with one shop, written on its page. NULL = the price of its level again.
-CREATE OR REPLACE FUNCTION public.wholesale_set_special(p_tenant_id uuid, p_shop_id uuid, p_product_id uuid, p_variant_id uuid, p_price integer)
+CREATE OR REPLACE FUNCTION public.wholesale_set_special(p_tenant_id uuid, p_shop_id uuid, p_product_id uuid, p_variant_id uuid DEFAULT NULL, p_price integer DEFAULT NULL)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
