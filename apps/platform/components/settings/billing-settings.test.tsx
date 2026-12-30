@@ -652,6 +652,14 @@ describe("BillingSettings", () => {
         expect(screen.queryByTestId("topup-account-name")).toBeNull();
     });
 
+    it("opens on the method that has a number when only Qi is set", async () => {
+        state.payment = { ...state.payment, zain_cash: null, qi_card: "7111222333", qi_card_name: "علي" };
+        show();
+        await openPayForm();
+        expect(screen.getByTestId("topup-number").textContent).toBe("7111222333");
+        expect(screen.getByTestId("topup-account-name").textContent).toBe("باسم: علي");
+    });
+
     it("a locked shop opened from the lock screen lands on the form with what its plan still needs", async () => {
         state.search = "section=billing&pay=1";
         state.balance = 1200;
