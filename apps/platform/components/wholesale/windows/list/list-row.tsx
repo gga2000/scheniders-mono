@@ -32,7 +32,7 @@ export function ListRow({ row, bulkDozens, onPieces, onPrice }: { row: Row; bulk
                     <PricePill row={row} onPrice={onPrice} />
                 </div>
                 <p className="mt-0.5 truncate text-sm font-medium text-muted-foreground">
-                    {row.most === 0 ? t("wholesale.write.soldOut") : row.qty ? t("wholesale.write.leaves", { pieces: piecesText(t, Math.max(0, row.left)) }) : t("wholesale.write.onShelf", { pieces: piecesText(t, row.most) })}
+                    {row.most === 0 ? t("wholesale.write.soldOut") : row.qty ? (row.left > 0 ? t("wholesale.write.leaves", { pieces: piecesText(t, row.left) }) : t("wholesale.write.leavesNone")) : t("wholesale.write.onShelf", { pieces: piecesText(t, row.most) })}
                 </p>
                 {hint && <p className={cn("text-sm font-bold", hint.tone)}>{hint.words}</p>}
             </div>

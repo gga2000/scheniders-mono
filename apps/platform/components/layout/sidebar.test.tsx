@@ -17,6 +17,7 @@ const auth = vi.hoisted(() => ({
     },
 }));
 const booking = vi.hoisted(() => ({ store: false }));
+const wholesale = vi.hoisted(() => ({ store: false }));
 const prime = vi.hoisted(() => ({ current: { connected: false, branchName: null, checked: true } }));
 
 vi.mock("next/navigation", () => ({
@@ -27,6 +28,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth.current }));
 vi.mock("@/hooks/use-products-query", () => ({ usePrefetchProducts: () => () => {} }));
 vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => booking.store }));
+vi.mock("@/hooks/use-tenant", () => ({ useSellsWholesale: () => wholesale.store }));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => prime.current }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string, v?: { place?: string }) => (v?.place ? `${k} ${v.place}` : k) }) }));
 vi.mock("@/components/ui/notification-center", () => ({ NotificationCenter: () => null }));
@@ -84,6 +86,23 @@ describe("Sidebar bookings", () => {
         booking.store = true;
         expect(navLinks(render(<Sidebar collapsed={true} setCollapsed={() => {}} />).container)).toContain("/bookings");
         booking.store = false;
+    });
+});
+
+describe("Sidebar wholesale", () => {
+    const wholesaleLinks = (role: string, sells: boolean) => {
+        auth.current = { ...auth.current, role, profileLoaded: true };
+        wholesale.store = sells;
+        const links = navLinks(render(<Sidebar collapsed={true} setCollapsed={() => {}} />).container);
+        cleanup();
+        wholesale.store = false;
+        return links.filter((href) => href.startsWith("/wholesale"));
+    };
+
+    it("lists the wholesale pages only for a store that sells to shops, and not for an employee", () => {
+        expect(wholesaleLinks("admin", false)).toEqual([]);
+        expect(wholesaleLinks("admin", true)).toEqual(["/wholesale/shops", "/wholesale/lists", "/wholesale/money", "/wholesale/goods"]);
+        expect(wholesaleLinks("employee", true)).toEqual([]);
     });
 });
 

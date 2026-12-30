@@ -46,8 +46,8 @@ export function ShopRows({ today, shops, all }: { today: string; shops: readonly
             </ul>
             <p className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-(--card-border) bg-[#faf7f0] dark:bg-white/[0.03] px-5 py-3.5 text-sm font-semibold text-muted-foreground">
                 <span>{t("wholesale.shops.count", { count: all.length })}</span>
-                <span>{t("wholesale.owed.title")} <Amount value={owedInAll(all)} className={cn("ms-1 text-lg font-bold text-foreground", DISPLAY)} /></span>
-                {late > 0 && <span>{t("wholesale.late")} <Amount value={late} className={cn("ms-1 text-lg font-bold", DISPLAY, RED_WORDS)} /></span>}
+                <span className="[unicode-bidi:plaintext]">{t("wholesale.owed.title")} <Amount value={owedInAll(all)} className={cn("ms-1 text-lg font-bold text-foreground", DISPLAY)} /></span>
+                {late > 0 && <span className="[unicode-bidi:plaintext]">{t("wholesale.late")} <Amount value={late} className={cn("ms-1 text-lg font-bold", DISPLAY, RED_WORDS)} /></span>}
             </p>
         </div>
     );

@@ -109,7 +109,7 @@ function AfterPaying({ account, amount }: { account: Account; amount: number }) 
                             <span className="truncate [unicode-bidi:plaintext]">{moveName(t, debt)}</span>
                             <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-[#f1ebdf] dark:bg-white/[0.08]"><i className="block h-full rounded-full bg-[#1f7a4a] transition-[width] duration-300" style={{ width: `${(debt.pays / debt.left) * 100}%` }} /></span>
                             <span className={cn("text-right font-bold", debt.after === 0 && GREEN_WORDS)}>{debt.after === 0 ? t("wholesale.pay.closed") : t("wholesale.move.left", { amount: formatCount(debt.after) })}</span>
-                            <span className="col-span-3 text-sm font-medium text-muted-foreground">{t("wholesale.pay.of", { amount: formatCount(debt.left) })}{debt.pays > 0 && <>{t("wholesale.comma")}{t("wholesale.pay.takes")} <Amount value={debt.pays} /></>}</span>
+                            <span className="col-span-3 text-sm font-medium [unicode-bidi:plaintext] text-muted-foreground">{t("wholesale.pay.of", { amount: formatCount(debt.left) })}{debt.pays > 0 && <>{t("wholesale.comma")}{t("wholesale.pay.takes")} <Amount value={debt.pays} /></>}</span>
                         </li>
                     ))}
                 </ul>

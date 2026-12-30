@@ -46,7 +46,7 @@ export function GoodRow({ row, rules, onChange }: { row: PricedRow; rules: Price
                 </div>
                 {(others.length > 0 || row.price !== null) && (
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-medium text-muted-foreground">
-                        {others.map(([who, price]) => <span key={who}>{who} <Amount value={price} className="font-bold text-foreground" /></span>)}
+                        {others.map(([who, price]) => <span key={who} className="[unicode-bidi:plaintext]">{who} <Amount value={price} className="font-bold text-foreground" /></span>)}
                         {row.price !== null && mayWrite && <button type="button" onClick={() => onChange({ price: null })} className="font-bold text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">{t("wholesale.goods.follow", { percent: rules.price_percent })}</button>}
                     </p>
                 )}

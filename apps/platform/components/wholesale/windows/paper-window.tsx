@@ -92,5 +92,5 @@ function WhatHappened({ paper }: { paper: Paper }) {
         [NotebookText, paper.after > 0 ? t("wholesale.paper.didAccount", { name, amount: formatCount(paper.after) }) : paper.after < 0 ? t("wholesale.paper.didHis", { name, amount: formatCount(-paper.after) }) : t("wholesale.paper.didClean", { name })],
         [Package, t("wholesale.paper.didPack")],
     ];
-    return <ul className="mb-1 grid gap-3">{lines.map(([Icon, words]) => <li key={words} className="flex items-start gap-3 text-[15px] font-semibold leading-relaxed text-foreground"><Icon className="mt-0.5 size-5 shrink-0 text-[#1f7a4a]" /><span>{words}</span></li>)}</ul>;
+    return <ul className="mb-1 grid gap-3">{lines.map(([Icon, words]) => <li key={words} className="flex items-start gap-3 text-[15px] font-semibold leading-relaxed text-foreground"><Icon className="mt-0.5 size-5 shrink-0 text-[#1f7a4a]" /><span className="[unicode-bidi:plaintext]">{words}</span></li>)}</ul>;
 }

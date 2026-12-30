@@ -479,6 +479,7 @@ export const ar: Record<string, string> = {
     "wholesale.write.soldOut": "خلصان",
     "wholesale.write.onShelf": "بالمخزن {pieces}",
     "wholesale.write.leaves": "يبقى بالمخزن {pieces}",
+    "wholesale.write.leavesNone": "تاخذ كل اللي بالمخزن",
     "wholesale.write.only": "المتوفر {pieces}، نزّل الكمية",
     "wholesale.write.underCost": "تحت الكلفة بـ {amount} بالقطعة",
     "wholesale.write.nearBulk": "كمّل {dozens}، ينزل {amount} بالقطعة",

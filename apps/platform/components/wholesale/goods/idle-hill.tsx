@@ -57,13 +57,15 @@ function Climb({ goods, money }: { goods: PricedRow[]; money: number }) {
     const from = steps[0].worth;
     // On a wide card it stops under the money written at the top right.
     const top = height - (narrow ? 120 : 178);
+    const ground = height - 96;
     let sum = 0;
     const spots = steps.map((step, i) => {
         sum += step.worth;
         const share = steps.length > 1 ? (sum - from) / Math.max(1, money - from) : 1;
-        return { ...step, x: steps.length > 1 ? edge + (i / (steps.length - 1)) * (width - edge * 2) : width / 2, y: height - 96 - share * Math.max(0, top - circle / 2) };
+        return { ...step, x: steps.length > 1 ? edge + (i / (steps.length - 1)) * (width - edge * 2) : width - edge, y: ground - share * Math.max(0, top - circle / 2) };
     });
-    const paths = hillPaths(spots, width, height);
+    // One good alone climbs from the ground, so the hill stays under the words.
+    const paths = hillPaths(spots.length > 1 ? spots : [{ x: edge, y: ground }, ...spots], width, height);
     return (
         // It climbs behind the words: they stand top left, the hill is highest on the right.
         <div className="-mt-[150px] min-h-[320px] flex-1 max-md:-mt-4 max-md:min-h-[260px]">
