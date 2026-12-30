@@ -17,9 +17,11 @@ const access: QuickFindAccess = {
     settingIcons: SETTINGS_SECTION_ICONS,
 };
 const all = quickFindEntries(access);
+/** What a shop that sells pieces only finds: its menu has no wholesale group. */
+const piecesOnly = quickFindEntries({ ...access, sections: NAV_SECTIONS.filter((section) => section.titleKey !== "nav.groupWholesale") });
 const ar = (key: string) => (translations.ar as Record<string, string>)[key] ?? key;
 const en = (key: string) => (translations.en as Record<string, string>)[key] ?? key;
-const first = (query: string, t = ar) => matchQuickFind(query, all, t)[0]?.entry.href;
+const first = (query: string, t = ar, entries = all) => matchQuickFind(query, entries, t)[0]?.entry.href;
 
 describe("quick find", () => {
     it("has words in both languages for every row, and one row per address", () => {
@@ -107,10 +109,21 @@ describe("quick find", () => {
             "/settings?section=vault&focus=vault-create": ["اكسل"],
             "/settings?section=messages&focus=templates": ["بوت"],
         };
-        for (const [href, words] of Object.entries(opens)) for (const word of words) expect(first(word), word).toBe(href);
+        for (const [href, words] of Object.entries(opens)) for (const word of words) expect(first(word, ar, piecesOnly), word).toBe(href);
         for (const [t, words] of [[ar, ["مساعدة", "الدعم", "مشكلة"]], [en, ["help", "support", "problem"]]] as const) {
             for (const word of words) expect(matchQuickFind(word, all, t)[0]?.entry.id, word).toBe("help");
         }
+    });
+
+    it("opens the wholesale pages for a shop that sells wholesale, and never for another", () => {
+        const opens: Record<string, readonly string[]> = {
+            "/wholesale/shops": ["محلات", "ديون", "debts"],
+            "/wholesale/lists": ["قوائم", "كراتين"],
+            "/wholesale/money": ["حسابات المحلات", "دفعات"],
+            "/wholesale/goods": ["جملة", "اسعار الجملة", "سعر الجملة"],
+        };
+        for (const [href, words] of Object.entries(opens)) for (const word of words) expect(first(word), word).toBe(href);
+        expect(piecesOnly.filter((entry) => entry.href.startsWith("/wholesale"))).toEqual([]);
     });
 
     it("calls the editor's places what the editor calls them", () => {

@@ -240,7 +240,7 @@ const { BillingSettings } = await import("./billing-settings");
 const client = new QueryClient();
 
 function tenant(status: string, trialEndsAt: string | null): TenantRow {
-    return { id: "t1", slug: "shop", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
+    return { id: "t1", slug: "shop", status, trial_ends_at: trialEndsAt, plan: "starter", restrictions: null, display_id: 1, is_demo: false, wholesale_on: false, created_at: "2026-01-01T00:00:00Z", business_types: [] };
 }
 
 function tx(partial: Partial<WalletTransaction>): WalletTransaction {

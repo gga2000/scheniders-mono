@@ -3,6 +3,7 @@
 import { Check, Minus } from "lucide-react";
 import { SummaryCard } from "@/components/finances/summary/summary-card";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { useSellsWholesale } from "@/hooks/use-tenant";
 import { ROUTE_PERMISSIONS } from "@/lib/route-permissions";
 import { TENANT_ROLES } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export const ROUTE_LABEL_KEYS: Readonly<Record<string, string>> = {
     "/ads": "nav.ads",
     "/salaries": "nav.financesSalaries",
     "/reports": "nav.reports",
+    "/wholesale": "nav.groupWholesale",
     "/team": "nav.team",
     "/settings": "nav.settings",
     "/admin/data-import": "settings.pages.route.dataImport",
@@ -38,7 +40,8 @@ export const ROUTE_LABEL_KEYS: Readonly<Record<string, string>> = {
 export function PageSettings() {
     const { t } = useLanguage();
     const dir = useTextDir();
-    const routes = Object.keys(ROUTE_LABEL_KEYS);
+    const wholesale = useSellsWholesale();
+    const routes = Object.keys(ROUTE_LABEL_KEYS).filter((route) => route !== "/wholesale" || wholesale);
 
     return (
         <SummaryCard title={t("settings.pages.title")} sub={t("settings.pages.subtitle")} textDir={dir} testId="page-access">

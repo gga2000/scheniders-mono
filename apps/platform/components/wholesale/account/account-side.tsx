@@ -1,0 +1,97 @@
+"use client";
+
+import type { ComponentType, ReactNode } from "react";
+import { Handshake, Repeat, Send, ShoppingBag, Tag } from "lucide-react";
+import { useLanguage } from "@/hooks/use-language";
+import { useWholesaleGoods } from "@/hooks/use-wholesale";
+import { useWholesaleMoves } from "@/hooks/use-wholesale-moves";
+import { favourites, lastList } from "@/lib/wholesale/account-view";
+import { shortDay } from "@/lib/wholesale/days";
+import { goodKey, goodShort } from "@/lib/wholesale/goods";
+import type { Account } from "@/lib/wholesale/schemas";
+import { cn, formatCount } from "@/lib/utils";
+import { Amount } from "../amount";
+import { GoodPhoto } from "../good-photo";
+import { CARD, DISPLAY, FILL_BUTTON, NOTE } from "../look";
+import { useWholesaleWindow } from "../window-context";
+
+export function AccountSide({ account }: { account: Account }) {
+    return (
+        <aside className="grid gap-4 md:max-xl:grid-cols-3">
+            <LastAgreed account={account} />
+            <Usual account={account} />
+            <Prices account={account} />
+        </aside>
+    );
+}
+
+function SideCard({ title, icon: Icon, children }: { title: string; icon: ComponentType<{ className?: string }>; children: ReactNode }) {
+    return (
+        <section className={cn(CARD, "flex flex-col items-start gap-2.5 px-5 py-[18px]")}>
+            <div className="flex w-full items-center justify-between gap-2">
+                <h2 className={cn("text-[19px] font-bold text-foreground", DISPLAY)}>{title}</h2>
+                <Icon className="size-6 text-[#d91f36]" />
+            </div>
+            {children}
+        </section>
+    );
+}
+
+/** The last time both sides said the same number. */
+function LastAgreed({ account }: { account: Account }) {
+    const { t } = useLanguage();
+    const { open } = useWholesaleWindow();
+    const { settled_on: day, settled_balance: balance, moves_after_settled: after, id } = account.shop;
+    return (
+        <SideCard title={t("wholesale.agreed.title")} icon={Handshake}>
+            <p className="text-[15px] font-medium leading-relaxed text-muted-foreground">
+                {!day ? t("wholesale.agreed.never") : [balance && balance < 0 ? t("wholesale.agreed.onHis", { amount: formatCount(-balance), day: shortDay(day) }) : balance ? t("wholesale.agreed.on", { amount: formatCount(balance), day: shortDay(day) }) : t("wholesale.agreed.clean", { day: shortDay(day) }), after ? t("wholesale.agreed.since", { count: after }) : ""].filter(Boolean).join(" ")}
+            </p>
+            <button type="button" onClick={() => open({ kind: "statement", shopId: id })} className={FILL_BUTTON}><Send className="size-4" aria-hidden="true" />{t("wholesale.agreed.send")}</button>
+        </SideCard>
+    );
+}
+
+function Usual({ account }: { account: Account }) {
+    const { t } = useLanguage();
+    const { open, mayWrite } = useWholesaleWindow();
+    const taken = favourites(account);
+    if (!taken.length) return null;
+    return (
+        <SideCard title={t("wholesale.usual.title")} icon={ShoppingBag}>
+            <ul className="grid w-full grid-cols-4 gap-3">
+                {taken.map((good) => (
+                    <li key={good.key} title={good.name} className="grid justify-items-center gap-0.5">
+                        <GoodPhoto src={good.image} size={56} className="aspect-square h-auto! w-full!" />
+                        <Amount value={good.pieces} className={cn("text-xl font-bold text-foreground", DISPLAY)} />
+                    </li>
+                ))}
+            </ul>
+            {mayWrite && !account.shop.archived && lastList(account) && <button type="button" onClick={() => open({ kind: "list", shopId: account.shop.id, likeLast: true })} className={FILL_BUTTON}><Repeat className="size-4" aria-hidden="true" />{t("wholesale.usual.again")}</button>}
+        </SideCard>
+    );
+}
+
+/** Which price it gets, and the ones agreed with it alone. */
+function Prices({ account }: { account: Account }) {
+    const { t } = useLanguage();
+    const { mayWrite } = useWholesaleWindow();
+    const { setLevel, busy } = useWholesaleMoves();
+    const goods = useWholesaleGoods().data;
+    const { shop, specials } = account;
+    const big = shop.level === "big";
+    return (
+        <SideCard title={t("wholesale.prices.title")} icon={Tag}>
+            <p className="text-[15px] font-medium text-muted-foreground">{big ? t("wholesale.prices.big", { off: formatCount(goods?.settings.big_off ?? 0) }) : t("wholesale.prices.small")}</p>
+            {specials.length > 0 && goods && (
+                <ul className="flex flex-wrap gap-1.5">
+                    {specials.map((special) => {
+                        const good = goods.items.find((g) => goodKey(g) === goodKey(special));
+                        return good && <li key={goodKey(special)} className={cn(NOTE, "rounded-full px-3 py-1 text-sm font-bold")}>{goodShort(good)} <Amount value={special.price} /></li>;
+                    })}
+                </ul>
+            )}
+            {mayWrite && <button type="button" disabled={busy} onClick={() => void setLevel(shop)} className={FILL_BUTTON}>{big ? t("wholesale.prices.makeSmall") : t("wholesale.prices.makeBig")}</button>}
+        </SideCard>
+    );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ChevronLeft, ChevronRight, Gift, LogOut, Monitor, PackageOpen, ScanBarcode, Settings, Store, Truck, Users, UsersRound, Wallet } from "lucide-react";
+import { Building2, CalendarClock, ChevronLeft, ChevronRight, Gift, LogOut, Monitor, PackageOpen, ScanBarcode, Settings, Store, Truck, Users, UsersRound, Wallet } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
@@ -17,7 +17,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useMayOpen } from "@/hooks/use-may-open";
 import { usePrimeConnection } from "@/hooks/use-prime-link";
 import { useTenantBrand } from "@/hooks/chat/use-tenant-brand";
-import { useTenant } from "@/hooks/use-tenant";
+import { useSellsWholesale, useTenant } from "@/hooks/use-tenant";
 import { COMPUTER_TOOL_KEYS } from "@/lib/phone-app";
 import { isAdminRole } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,7 @@ export function PhoneMorePage() {
     // A shop not linked yet: an administrator links it on its page.
     const canLinkPrime = prime.checked && isAdminRole(role);
     const bookingStore = useIsBookingStore();
+    const wholesale = useSellsWholesale();
     const [scanning, setScanning] = useState(false);
     const Chevron = language === "ar" ? ChevronLeft : ChevronRight;
 
@@ -51,6 +52,7 @@ export function PhoneMorePage() {
         { href: "/returns?scan=1", labelKey: "phone.more.returnsScan", icon: ScanBarcode },
         { href: "/returns", labelKey: "phone.more.returns", icon: PackageOpen },
         { href: "/finances", labelKey: "phone.more.money", icon: Wallet },
+        { href: "/wholesale/shops", labelKey: "nav.groupWholesale", icon: Building2, show: wholesale },
         { href: "/prime", labelKey: "nav.prime", icon: Truck, show: prime.connected || canLinkPrime },
         { href: "/store", labelKey: "phone.more.myStore", icon: Store },
         { href: "/offers", labelKey: "nav.offers", icon: Gift },

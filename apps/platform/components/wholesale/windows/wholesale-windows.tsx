@@ -1,0 +1,28 @@
+"use client";
+
+import type { WholesaleWindow } from "../window-context";
+import { BackWindow } from "./back-window";
+import { FixWindow } from "./fix-window";
+import { ListWindow } from "./list/list-window";
+import { MessageWindow } from "./message-window";
+import { PaperWindow } from "./paper-window";
+import { PayWindow } from "./pay-window";
+import { PromiseWindow } from "./promise-window";
+import { ShopWindow } from "./shop-window";
+import { StatementWindow } from "./statement-window";
+
+/** The one window that is open. Each starts fresh: opening another closes it. */
+export function WholesaleWindows({ shown, onClose }: { shown: WholesaleWindow | null; onClose: () => void }) {
+    if (!shown) return null;
+    switch (shown.kind) {
+        case "shop": return <ShopWindow key={shown.shopId ?? "new"} shopId={shown.shopId} onClose={onClose} />;
+        case "list": return <ListWindow key={`${shown.shopId}:${shown.editId}`} shopId={shown.shopId} editId={shown.editId} likeLast={shown.likeLast} onClose={onClose} />;
+        case "pay": return <PayWindow key={shown.shopId ?? "any"} shopId={shown.shopId} onClose={onClose} />;
+        case "paper": return <PaperWindow key={shown.moveId} moveId={shown.moveId} fresh={shown.fresh} onClose={onClose} />;
+        case "fix": return <FixWindow key={shown.move.id} shopId={shown.shopId} move={shown.move} onClose={onClose} />;
+        case "back": return <BackWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
+        case "statement": return <StatementWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
+        case "message": return <MessageWindow key={`${shown.shopId}:${shown.about}`} shopId={shown.shopId} about={shown.about} onClose={onClose} />;
+        case "promise": return <PromiseWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
+    }
+}

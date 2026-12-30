@@ -1894,8 +1894,8 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
 }
 
 /* Input focus rings in edit mode */
-.dark [role="dialog"] input:focus,
-.dark [role="dialog"] select:focus {
+.dark [role="dialog"]:not(.wholesale) input:focus,
+.dark [role="dialog"]:not(.wholesale) select:focus {
   box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.2) !important;
 }
 
@@ -2043,6 +2043,18 @@ html:lang(ar) :is(.customers-page, .customer-modal-surface) :is(.uppercase, [cla
    drew a second, inset box inside the search field. */
 .till-screen input:focus-visible {
   outline: none;
+}
+
+/* The wholesale fields darken their own border the same way, or are one big number on a line. */
+.wholesale input:not([type="range"]):focus-visible,
+.wholesale textarea:focus-visible,
+.wholesale select:focus-visible {
+  outline: none;
+  border-radius: revert-layer;
+}
+.wholesale ::placeholder {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /* The till's "added" note rises in, then the component removes it. */

@@ -99,3 +99,32 @@ describe("HillChart: the rider", () => {
         expect(onPoint.mock.calls.map(([day]) => day)).toEqual([1, 4, null]);
     });
 });
+
+describe("the days of a hill, in one row along the bottom", () => {
+    const days = (...at: number[]): HillPoint[] => at.map((x, i) => ({ label: `${i + 1}/12`, value: 100 + i, at: x }));
+
+    it("names every day that has the room, the last one always", () => {
+        const { points } = layoutHill(days(0.05, 0.3, 0.6, 0.62, 0.92), 620, 300, [], { foot: true });
+        expect(points.map((p) => p.footed)).toEqual([true, true, true, false, true]);
+    });
+
+    it("keeps a number off the days under it", () => {
+        const { points } = layoutHill([{ label: "a", value: 900 }, { label: "b", value: 0 }, { label: "c", value: 900 }], 620, 300, [], { foot: true });
+        expect(points[1]).toMatchObject({ above: true });
+    });
+
+    it("gives a point without words its day only", () => {
+        render(<HillChart points={[{ label: "1/12", value: 5 }, { label: "2/12", value: 9, text: "" }]} label="Debt" foot />);
+        expect(screen.getByText("1/12")).toBeTruthy();
+        expect(screen.getByText("2/12")).toBeTruthy();
+        expect(screen.queryByText("9")).toBeNull();
+    });
+});
+
+describe("words on the sand sky", () => {
+    it("are dark over the ridge, the marked one too, and white inside the hill", () => {
+        render(<HillChart points={[{ label: "a", value: 9, text: "nine" }, { label: "b", value: 1, text: "one" }, { label: "c", value: 9, text: "last" }]} label="Debt" tone="sand" highlight={2} foot />);
+        expect(screen.getByText("last").getAttribute("fill")).toBe("#1d1715");
+        expect(screen.getByText("one").getAttribute("fill")).toBe("#ffffff");
+    });
+});

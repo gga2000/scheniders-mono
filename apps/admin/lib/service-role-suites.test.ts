@@ -40,6 +40,13 @@ const MERCHANT_APP = new Set([
   "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
   // Called by a signed-in admin, as the authenticated role in ad-products.test.sql.
   "link_ads", "product_ad_limits", "ads_low_stock",
+  // Wholesale: called by a signed-in member, all of them as the authenticated role in wholesale.test.sql (part 11).
+  "wholesale_home", "wholesale_account", "wholesale_lists", "wholesale_paper", "wholesale_goods", "wholesale_money", "wholesale_report",
+  "wholesale_save_shop", "wholesale_mark_shop", "wholesale_save_list", "wholesale_set_stage", "wholesale_save_payment", "wholesale_correct_payment",
+  "wholesale_move_payment", "wholesale_unmove_payment", "wholesale_save_return", "wholesale_void", "wholesale_save_prices", "wholesale_set_special",
+  // Their parts, closed to every member: only the functions above call them.
+  "wholesale_is_open", "wholesale_today", "wholesale_book", "wholesale_lots", "wholesale_discount_share", "wholesale_specials",
+  "wholesale_stock_short", "wholesale_stock_move", "wholesale_goods_of",
   // Called by a signed-in admin, as the authenticated role in store-looks.test.sql.
   "change_store_look",
   // Called by the signed-in shop at the till (use-till.ts), never by a server. till_overview is tried in till-sale.test.sql.

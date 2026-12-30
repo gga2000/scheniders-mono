@@ -76,13 +76,17 @@ const PHONE_PAGES: readonly { path: string; nameKey: string; inside?: string; co
     { path: "/offers/codes", nameKey: "offers.cd.title", computers: true },
     { path: "/offers/partners", nameKey: "offers.pt.link", computers: true },
     { path: "/bookings", nameKey: "nav.bookings", computers: true },
+    { path: "/wholesale/shops", nameKey: "nav.wholesaleShops", inside: "wholesale.account.title", computers: true },
+    { path: "/wholesale/lists", nameKey: "nav.wholesaleLists", computers: true },
+    { path: "/wholesale/money", nameKey: "nav.wholesaleMoney", computers: true },
+    { path: "/wholesale/goods", nameKey: "nav.wholesaleGoods", computers: true },
     { path: "/team", nameKey: "nav.team", computers: true },
     { path: "/settings", nameKey: "nav.settings" },
 ];
 
 /** A computer page a phone opens as it is. */
 export function isComputerPage(pathname: string): boolean {
-    return PHONE_PAGES.some((page) => page.computers === true && page.path === pathname);
+    return PHONE_PAGES.some((page) => page.computers === true && (page.path === pathname || (page.inside !== undefined && pathname.startsWith(`${page.path}/`))));
 }
 
 /** The query that opens the computer's own page on a phone, where the phone has a shorter one. */

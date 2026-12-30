@@ -43,3 +43,10 @@ export function useBusinessTypes(): string[] {
 }
 
 const NO_TYPES: string[] = [];
+
+const sellsWholesale = (row: TenantRow | null) => row?.wholesale_on === true;
+
+/** Whether the store sells to shops too; false until known. */
+export function useSellsWholesale(): boolean {
+    return useTenantRow(sellsWholesale).data === true;
+}

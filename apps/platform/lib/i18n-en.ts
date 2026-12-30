@@ -20,6 +20,7 @@ import { en as phoneAppEn } from "@/lib/i18n-phone-app.en";
 import { en as helperEn } from "@/lib/i18n-helper.en";
 import { en as manyItemsEn } from "@/lib/i18n-many-items.en";
 import { en as winBackEn } from "@/lib/i18n-win-back.en";
+import { en as wholesaleEn } from "@/lib/i18n-wholesale.en";
 import { en as connectionEn } from "@/lib/i18n-connection.en";
 import { en as financeSummaryEn } from "@/lib/i18n-finance-summary.en";
 import { en as financeAdvancedEn } from "@/lib/i18n-finance-advanced.en";
@@ -73,6 +74,7 @@ export const en: Record<string, string> = {
     ...helperEn,
     ...manyItemsEn,
     ...winBackEn,
+    ...wholesaleEn,
     ...connectionEn,
     ...financeSummaryEn,
     ...financeAdvancedEn,

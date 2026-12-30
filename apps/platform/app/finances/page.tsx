@@ -10,7 +10,7 @@ import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { useFinancePeriod } from "@/hooks/use-finance-period";
 import { useFinanceSummary } from "@/hooks/use-finance-summary";
 import { useHydrated } from "@/hooks/use-sidebar-collapsed";
-import { useTenant } from "@/hooks/use-tenant";
+import { useSellsWholesale, useTenant } from "@/hooks/use-tenant";
 import { useTenantHasOrders } from "@/hooks/use-tenant-has-orders";
 import { FinancesFirstRunPreview } from "@/components/first-run/previews-on-demand";
 import { baghdadDayKey, toBaghdadDayKey } from "@/lib/order-window";
@@ -35,6 +35,12 @@ const SalariesTab = dynamic(
 const ReturnsPanel = dynamic(
     () => import("@/components/finances/summary/returns-panel").then((m) => ({ default: m.ReturnsPanel })),
     { loading: tabLoading },
+);
+
+// Only for a store that sells to shops too.
+const WholesaleCard = dynamic(
+    () => import("@/components/finances/summary/wholesale-card").then((m) => ({ default: m.WholesaleCard })),
+    { ssr: false },
 );
 
 function isFinanceTab(value: string | null | undefined): value is FinanceTab {
@@ -78,6 +84,7 @@ function FinancesContent() {
     const { current, previous } = useFinanceSummary(dateRangeStrings, compareDays);
     const { data: tenant } = useTenant();
     const shopStartDay = toBaghdadDayKey(tenant?.created_at);
+    const sellsWholesale = useSellsWholesale();
 
     const openTab = (tab: FinanceTab) => {
         router.push(tab === "summary" ? "/finances" : `/finances?tab=${tab}`, { scroll: false });
@@ -138,7 +145,12 @@ function FinancesContent() {
 
                 <FinanceTabs active={activeTab} onChange={openTab} />
 
-                {activeTab === "summary" && <SummaryView current={current} previous={previous} onOpenTab={openTab} shopStartDay={shopStartDay} />}
+                {activeTab === "summary" && (
+                    <SummaryView
+                        current={current} previous={previous} onOpenTab={openTab} shopStartDay={shopStartDay}
+                        beside={sellsWholesale && <WholesaleCard from={dateRangeStrings.startDate} to={dateRangeStrings.endDate} />}
+                    />
+                )}
                 {activeTab === "expenses" && (
                     <ExpensesView period={period} comparePeriod={compareRange} dateRangeStrings={dateRangeStrings} />
                 )}

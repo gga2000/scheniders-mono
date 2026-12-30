@@ -25,6 +25,8 @@ export const ROUTE_PERMISSIONS: Readonly<Record<string, RouteRule>> = {
     "/team": { roles: ADMINS },
     "/finances": FINANCIALS,
     "/ads": FINANCIALS,
+    // Debts and prices of the shops that buy in dozens. Shown only to a store that sells wholesale (hooks/use-nav-sections.ts).
+    "/wholesale": FINANCIALS,
     "/salaries": FINANCIALS,
     "/printing": { roles: STAFF },
     "/prime": { roles: STAFF },
