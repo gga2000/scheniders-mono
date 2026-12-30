@@ -30,7 +30,10 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-photo:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-5px}
 .t1s-title{display:none}
 .t1s-poster{flex:none;display:block}
+.t1s-poster-lines{display:block}
 .t1s-poster-stack{display:none}
+.t1s-under>span>span{padding-top:calc(var(--t1s-gap,0) * .5em)}
+.fit:has(+.t1s-under)>span>span{padding-bottom:calc(var(--t1s-gap,0) * .5em)}
 .t1s-track:has([data-bare]){height:auto}
 [data-bare] .t1s-poster{padding-block:.75rem 3.5rem}
 [data-bare] .t1s-poster-lines{display:none}
@@ -136,10 +139,10 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-cell:first-child,.t1s-cell:first-child:not(${POSED})+*{height:calc(var(--h) + var(--over,0px));aspect-ratio:auto}
 .t1s-cell:first-child${POSED}{grid-column:1/-1}
 .t1s-cell${POSED},.t1s-title{container-type:size}
-.t1s-cell .t1s-poster{--under:0;--most:calc((100cqh + var(--over,0px) - .75rem) / (var(--stack) * var(--line,1) + .3 + var(--under)));--fit-max:var(--most);position:absolute;inset:0;display:grid;align-content:center;padding-block:0 calc(var(--most) * var(--under))}
+.t1s-cell .t1s-poster{--under:0;--most:calc((100cqh + var(--over,0px) - .75rem) / (var(--stack) * var(--line,1) + var(--gaps) * var(--t1s-gap,0) + .4 + var(--under)));--fit-max:var(--most);position:absolute;inset:0;display:grid;align-content:center;padding-block:0 calc(var(--most) * var(--under))}
 .t1s-cell .t1s-poster[data-hangs]{--under:.34}
-.t1s[class*="direction:ltr"] .t1s-cell .t1s-poster{--most:calc((100cqh - .75rem) / (var(--stack) * var(--line,1) + .3 + var(--under)));top:var(--over,0px)}
-.t1s-title .t1s-poster{--fit-max:calc((100cqh - 3rem) / (var(--stack) * var(--line,1) + .3))}
+.t1s[class*="direction:ltr"] .t1s-cell .t1s-poster{--most:calc((100cqh - .75rem) / (var(--stack) * var(--line,1) + var(--gaps) * var(--t1s-gap,0) + .4 + var(--under)));top:var(--over,0px)}
+.t1s-title .t1s-poster{--fit-max:calc((100cqh - 3rem) / (var(--stack) * var(--line,1) + var(--gaps) * var(--t1s-gap,0) + .3))}
 .t1s-poster-lines{display:none}
 .t1s-poster-stack{display:grid}
 .t1s-words{grid-column:1/-1;padding:clamp(2rem,3vw,3.5rem)}

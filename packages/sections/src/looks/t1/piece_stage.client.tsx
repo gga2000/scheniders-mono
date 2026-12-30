@@ -32,7 +32,7 @@ import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
 import { isCutOut, isWideCutOut } from "./cutout";
 import { labelled } from "./figures";
-import { Fit, FitLines, posterLines } from "../../helpers/fit";
+import { Fit, FitLines, hangs as reachesDown, posterLines } from "../../helpers/fit";
 import { Glass } from "./lapis/glass.lazy";
 import { Hung } from "./rail/hung";
 import { Sway } from "./rail/sway.lazy";
@@ -64,6 +64,9 @@ export type Hangs = "rail" | "goal";
 /** Arabic letters that end a word far below its line. */
 const HANGS = /[جحخچعغىيیېێ]$/;
 
+/** A line under dots and tails: a look with tight lines gives it a gap (`--t1s-gap`). */
+const isUnder = (lines: string[], i: number): boolean => i > 0 && reachesDown(lines[i - 1] ?? "");
+
 /** The product's name as the picture's own type. The page's title is in the
  *  panel, so this one is only drawn. */
 function NamePoster({ name, wide: [letters, most, onPhone = PHONE_LINE], free }: { name: string; wide: PosterLines; free?: boolean }) {
@@ -71,15 +74,15 @@ function NamePoster({ name, wide: [letters, most, onPhone = PHONE_LINE], free }:
   const stack = posterLines(name, letters, most);
   const hangs = stack[stack.length - 1]?.split(" ").some((word) => HANGS.test(word));
   return (
-    <span aria-hidden="true" data-hangs={hangs || undefined} className="t1s-poster font-bk-display" style={{ "--rows": lines.length, "--stack": stack.length } as CSSProperties}>
+    <span aria-hidden="true" data-hangs={hangs || undefined} className="t1s-poster font-bk-display" style={{ "--rows": lines.length, "--stack": stack.length, "--gaps": stack.filter((_, i) => isUnder(stack, i)).length } as CSSProperties}>
       <span className="t1s-poster-lines">
         {lines.map((line, i) => (
-          <Fit key={i} text={line} ghost />
+          <Fit key={i} text={line} ghost className={isUnder(lines, i) ? "t1s-under" : undefined} />
         ))}
       </span>
       <span className="t1s-poster-stack">
         {stack.map((line, i) => (
-          <Fit key={i} text={line} ghost />
+          <Fit key={i} text={line} ghost className={isUnder(stack, i) ? "t1s-under" : undefined} />
         ))}
       </span>
     </span>

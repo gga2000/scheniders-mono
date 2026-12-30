@@ -151,7 +151,7 @@ function buildLapis(): StoreTemplate {
                     see_all_label_i18n: ALL,
                 }),
                 s("jewel_mirror"),
-                s("velvet_moment", { image_url: SCENE_URL, focus_x: 20 }),
+                s("velvet_moment", { image_url: SCENE_URL, focus_x: 14 }),
             ],
             category: [catalogue()],
             product: [

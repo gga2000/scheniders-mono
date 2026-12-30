@@ -340,10 +340,18 @@ ${night("[data-side=left] ")}{inset:0 57% 0 0;background:linear-gradient(to left
 /** The product page: the piece in the pink room with its name behind it, the
  *  buying side on the pale pink, and the shop's words on burgundy. */
 const STAGE = `
-[data-piece-stage=outfit]{--line:${lead(0.92)};--t1s-ring:var(--bk-surface-alt);background:var(--bk-surface-alt)}
+[data-piece-stage=outfit]{--line:${lead(1)};--t1s-gap:.24;--t1s-ring:var(--bk-surface-alt);background:var(--bk-surface-alt)}
 [data-piece-stage=outfit] .t1s-poster{color:${TOMATO_WORDS};font-weight:900}
 [data-piece-stage=outfit] .t1s-poster .fit{line-height:var(--line)}
-[data-piece-stage=outfit] .t1s-poster-lines{padding:.875rem .5rem 0}
+@media (max-width:1023px){
+[data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-print]){container-type:size}
+[data-piece-stage=outfit] :is([data-cut],[data-print])>.t1s-poster{--fit-max:calc((100cqh - var(--over,0px)) * var(--share,.26));text-align:center}
+[data-piece-stage=outfit] .t1s-poster-lines{padding:.875rem .75rem 0}
+}
+@media (min-width:600px) and (max-width:1023px){
+[data-piece-stage=outfit]{--share:.165}
+[data-piece-stage=outfit] [data-cut]>.t1s-photo.t1s-photo{margin-top:-4vw}
+}
 [data-piece-stage=outfit] .t1s-cell{background:var(--bk-surface)}
 [data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-bare]){${room("m", "50% 100%")}}
 [data-piece-stage=outfit] [data-cut]>.t1s-photo{margin-top:-9vw}
@@ -360,10 +368,10 @@ const STAGE = `
 [data-piece-stage=outfit] .t1s-photos:not([data-led]) .t1s-cell[data-cut]:first-child .t1s-photo{--from:0,-5%;animation:t1o-in 1s linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1) backwards}
 }
 @media (min-width:1024px){
-[data-piece-stage=outfit]{--line:${lead(0.86)}}
+[data-piece-stage=outfit]{--line:${lead(0.94)}}
 [data-piece-stage=outfit] .t1s-cell:first-child:is([data-cut],[data-bare]),[data-piece-stage=outfit] :is(.t1s-title,.t1s-photos>dialog){${room("d", "50% 60%")}}
 [data-piece-stage=outfit] .t1s-title{--line:${lead(1.04)}}
-[data-piece-stage=outfit] .t1s-title .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
+[data-piece-stage=outfit] :is(.t1s-title,.t1s-cell) .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
 [data-piece-stage=outfit] [data-cut]>.t1s-photo{margin:0}
 [data-piece-stage=outfit] .t1s-cell[data-cut]:first-child img{padding:3svh 0 2svh}
 [data-piece-stage=outfit] .t1s-name{color:inherit}
