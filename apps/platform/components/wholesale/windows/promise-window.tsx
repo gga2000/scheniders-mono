@@ -45,7 +45,7 @@ function Promised({ account, onClose }: { account: Account; onClose: () => void 
             footer={mayWrite && (
                 <>
                     {shop.promise_on && <button type="button" disabled={busy} onClick={() => void drop()} className={cn(FILL_BUTTON, "min-h-14 px-5")}>{t("wholesale.promise.drop")}</button>}
-                    <button type="button" disabled={!fits || busy} onClick={() => void save()} className={cn(SAVE_BUTTON, "ms-auto")}><Check className="size-5" aria-hidden="true" />{t("wholesale.save")}</button>
+                    <button type="button" disabled={!fits || busy} onClick={() => void save()} className={cn(SAVE_BUTTON, "ms-auto max-md:w-full")}><Check className="size-5" aria-hidden="true" />{t("wholesale.save")}</button>
                 </>
             )}
         >

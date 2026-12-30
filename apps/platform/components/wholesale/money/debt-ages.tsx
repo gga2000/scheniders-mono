@@ -32,7 +32,7 @@ export function DebtAges({ money }: { money: Money }) {
                     return (
                         <section key={age} className="min-w-0">
                             <h3 className="flex items-center gap-2 text-[15px] font-semibold text-muted-foreground"><i className={cn("size-3.5 rounded-[5px]", COLOR[age])} />{title[age]}</h3>
-                            <Amount value={owed} className={cn("mt-0.5 block text-[28px] font-bold leading-tight text-foreground", DISPLAY)} />
+                            <p className={cn("mt-0.5 text-[28px] font-bold leading-tight text-foreground", DISPLAY)}><Amount value={owed} /></p>
                             <ul className="mt-2 border-t border-(--card-border) pt-1.5">
                                 {shops.slice(0, NAMED).map((shop) => (
                                     <li key={shop.id}>

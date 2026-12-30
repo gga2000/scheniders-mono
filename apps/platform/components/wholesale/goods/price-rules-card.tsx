@@ -46,7 +46,7 @@ function Handle({ id, title, shown, from, to, children }: { id: string; title: s
                 {title}
                 <span className={cn("text-[32px] leading-none text-[#c9252f] dark:text-[#ff8a90]", DISPLAY)}>{shown}</span>
             </label>
-            <div className="mt-1.5 flex items-center gap-3 text-[13px] font-semibold tabular-nums text-muted-foreground"><span className="w-7">{from}</span>{children}<span className="w-9 text-right">{to}</span></div>
+            <div dir="ltr" className="mt-1.5 flex items-center gap-3 text-[13px] font-semibold tabular-nums text-muted-foreground"><span className="w-7">{from}</span>{children}<span className="w-9 text-right">{to}</span></div>
         </div>
     );
 }

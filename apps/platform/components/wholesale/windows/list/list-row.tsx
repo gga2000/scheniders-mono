@@ -24,7 +24,7 @@ export function ListRow({ row, bulkDozens, onPieces, onPrice }: { row: Row; bulk
     const { t } = useLanguage();
     const hint = hintOf(t, row, bulkDozens);
     return (
-        <li className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 [contain-intrinsic-size:auto_78px] [content-visibility:auto]", row.qty > 0 && "bg-[#ffd29a]/18 dark:bg-white/[0.05]")}>
+        <li className={cn("flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-2.5 px-4 py-3 [contain-intrinsic-size:auto_78px] [content-visibility:auto]", row.qty > 0 && "bg-[#ffd29a]/18 dark:bg-white/[0.05]")}>
             <GoodPhoto src={row.good.image} size={54} />
             <div className="min-w-0 flex-1 basis-52">
                 <div className="flex min-w-0 items-center gap-2.5">

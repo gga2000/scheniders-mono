@@ -6,7 +6,7 @@ export function Slider({ min, max, value, className, ...field }: Omit<ComponentP
     const share = ((value - min) / (max - min)) * 100;
     return (
         <input
-            {...field} type="range" min={min} max={max} value={value}
+            {...field} type="range" dir="ltr" min={min} max={max} value={value}
             style={{ backgroundImage: `linear-gradient(#d91f36, #d91f36)`, backgroundSize: `calc(${share}% + ${(0.5 - share / 100) * 30}px) 100%` }}
             className={cn(
                 "h-3 w-full cursor-pointer appearance-none rounded-full bg-[#f1ebdf] dark:bg-white/[0.08] bg-no-repeat",

@@ -36,7 +36,7 @@ export function ShopRows({ today, shops, all }: { today: string; shops: readonly
                         <div className="max-lg:hidden"><LimitBar shop={shop} /></div>
                         <p className="truncate text-sm font-semibold max-lg:hidden"><ShopState today={today} shop={shop} /></p>
                         {mayWrite && (
-                            <div className="relative flex gap-2">
+                            <div className="relative flex gap-2 max-md:hidden">
                                 <button type="button" title={t("wholesale.list.new")} aria-label={t("wholesale.list.new")} onClick={() => open({ kind: "list", shopId: shop.id })} className={cn(MAIN_BUTTON, "w-11 px-0")}><Plus className="size-4" aria-hidden="true" /></button>
                                 <button type="button" title={t("wholesale.pay.take")} aria-label={t("wholesale.pay.take")} onClick={() => open({ kind: "pay", shopId: shop.id })} className={cn(FILL_BUTTON, "w-11 px-0")}><Banknote className="size-[18px]" aria-hidden="true" /></button>
                             </div>

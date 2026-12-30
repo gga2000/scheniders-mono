@@ -96,12 +96,12 @@ export function ListEditor({ account, goods, editId, likeLast, carried, onChange
                 </>
             )}
         >
-            <div className="grid gap-5 lg:h-full lg:max-h-[calc(94dvh-170px)] lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-0">
+            <div className="grid gap-5 lg:h-full lg:max-h-[calc(94dvh-170px)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-0">
                 <div className="flex min-h-0 flex-col gap-3 lg:py-5 lg:pl-5 lg:pr-1">
                     <div className="flex gap-2.5 lg:pr-4">
                         <label className="relative block min-w-0 flex-1">
-                            <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                            <input type="text" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("wholesale.goods.search")} aria-label={t("wholesale.goods.search")} className={cn(FIELD, "pl-11")} />
+                            <Search className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <input type="text" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("wholesale.goods.search")} aria-label={t("wholesale.goods.search")} className={cn(FIELD, "ps-11")} />
                         </label>
                         {list.last && !editing && <button type="button" onClick={() => { list.fillLikeLast(); setAsking(null); }} className={cn(LINE_BUTTON, "min-h-12")}><Repeat className="size-4" aria-hidden="true" />{t("wholesale.write.likeLast")}</button>}
                     </div>

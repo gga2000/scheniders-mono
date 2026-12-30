@@ -24,8 +24,8 @@ export function ShopRows({ except, placeholder, onPick }: { except?: string; pla
     return (
         <>
             <label className="relative block">
-                <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <input type="text" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={placeholder ?? t("wholesale.pick.name")} aria-label={t("wholesale.shops.search")} className={cn(FIELD, "pl-11")} />
+                <Search className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <input type="text" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={placeholder ?? t("wholesale.pick.name")} aria-label={t("wholesale.shops.search")} className={cn(FIELD, "ps-11")} />
             </label>
             <ul className="mt-3 divide-y divide-(--card-border)">
                 {shops.map((shop) => (

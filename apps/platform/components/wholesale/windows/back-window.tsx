@@ -90,14 +90,14 @@ function Back({ account, onClose }: { account: Account; onClose: () => void }) {
                             const value = qty ? worthOfReturn(account.lots, [], [{ product_id: good.product_id, variant_id: good.variant_id, qty }]).value : 0;
                             const set = (pieces: number) => setPicked((now) => ({ ...now, [good.key]: Math.max(0, Math.min(good.pieces, pieces)) }));
                             return (
-                                <li key={good.key} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5">
+                                <li key={good.key} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3.5 md:gap-x-4">
                                     <GoodPhoto src={good.image} size={54} />
                                     <div className="min-w-0 flex-1 basis-40">
                                         <p className="truncate font-bold text-foreground"><bdi>{good.name}</bdi></p>
                                         <p className="text-sm font-medium text-muted-foreground">{t("wholesale.back.has", { pieces: piecesText(t, good.pieces), price: good.prices.slice(0, 2).map(formatCount).join(t("wholesale.and")) })}</p>
                                     </div>
                                     <PiecesStepper name={good.name} value={qty} most={good.pieces} onChange={set} />
-                                    <span className="w-24 text-right">{value ? <Amount value={value} className={cn("text-lg font-bold text-foreground", DISPLAY)} /> : <button type="button" onClick={() => set(good.pieces)} className={cn(LINK_BUTTON, "text-muted-foreground")}>{t("wholesale.back.all")}</button>}</span>
+                                    <span className="w-24 text-right max-md:w-auto max-md:flex-1">{value ? <Amount value={value} className={cn("text-lg font-bold text-foreground", DISPLAY)} /> : <button type="button" onClick={() => set(good.pieces)} className={cn(LINK_BUTTON, "text-muted-foreground")}>{t("wholesale.back.all")}</button>}</span>
                                 </li>
                             );
                         })}

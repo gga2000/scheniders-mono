@@ -52,8 +52,8 @@ export const useWholesaleGoods = (withSales = false) =>
 export const useWholesaleMoney = () => useWholesaleRead(["money"], moneySchema, (t) => supabase.rpc("wholesale_money", { p_tenant_id: t }));
 
 /** Wholesale between two days, for the Finances page. */
-export const useWholesaleReport = (from: string, to: string, enabled: boolean) =>
-    useWholesaleRead(["report", from, to], reportSchema, (t) => supabase.rpc("wholesale_report", { p_tenant_id: t, p_from: from, p_to: to }), enabled);
+export const useWholesaleReport = (from: string, to: string) =>
+    useWholesaleRead(["report", from, to], reportSchema, (t) => supabase.rpc("wholesale_report", { p_tenant_id: t, p_from: from, p_to: to }));
 
 /**
  * Pressing a wholesale button. `press` runs one write, reads the pages again,

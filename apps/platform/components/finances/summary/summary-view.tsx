@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { PackageOpen } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -35,6 +35,8 @@ interface SummaryViewProps {
     onOpenTab: (tab: FinanceTab) => void;
     /** The Baghdad day the shop opened; null while it loads. */
     shopStartDay: string | null;
+    /** Money made beside the orders: it stands after the statement, and is no part of it. */
+    beside?: ReactNode;
 }
 
 /**
@@ -46,7 +48,7 @@ interface SummaryViewProps {
  * the daily costs ask of each day, and the money sitting in stock.
  * Every figure comes from one database answer (useFinanceSummary).
  */
-export function SummaryView({ current, previous, onOpenTab, shopStartDay }: SummaryViewProps) {
+export function SummaryView({ current, previous, onOpenTab, shopStartDay, beside }: SummaryViewProps) {
     const { t } = useLanguage();
     const dir = useTextDir();
     const summary = current.data;
@@ -95,6 +97,7 @@ export function SummaryView({ current, previous, onOpenTab, shopStartDay }: Summ
             )}
 
             <ProfitStatement summary={summary} statement={statement} previous={beforeFigures?.statement ?? null} onOpenTab={onOpenTab} />
+            {beside}
 
             <div className={cn("grid grid-cols-1 gap-5", !nothingDelivered && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start")}>
                 <MoneyRoute

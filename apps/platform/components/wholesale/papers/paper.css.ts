@@ -33,4 +33,5 @@ export const PAPER_CSS = `
 .wsp-cut b{font-size:24px}
 .wsp-statement{max-width:560px}
 .wsp-statement :is(th,td):nth-child(2){text-align:right;white-space:normal;padding-right:10px}
+@media screen and (max-width:480px){.wsp{padding:18px 15px 22px;font-size:14px}.wsp :is(th,td):nth-child(n+3){padding-right:7px}}
 `;

@@ -30,7 +30,7 @@ export function NightHill({ night, label }: { night: Night; label: string }) {
         return first && morning ? t("wholesale.money.morning", { time }) : time;
     };
     return (
-        <div ref={box} role="img" aria-label={label} className="relative min-h-[180px] flex-1">
+        <div ref={box} dir="ltr" role="img" aria-label={label} className="relative min-h-[180px] flex-1">
             {width > 0 && (
                 <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true" className="absolute inset-0 text-[13px] font-semibold">
                     {PAINTED.map((layer) => (

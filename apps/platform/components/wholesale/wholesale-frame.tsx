@@ -24,7 +24,7 @@ export function WholesaleFrame({ children }: { children: ReactNode }) {
     if (!isPending && tenant?.wholesale_on !== true) notFound();
     return (
         <WindowContext value={control}>
-            <div onPointerEnter={() => warmPart(loadWindows)} className={cn(balooArabic.variable, balooDigits.variable, "bidi-text mx-auto flex w-full max-w-[1520px] flex-col gap-5 p-6 max-md:gap-4 max-md:px-4 max-md:pb-6 max-md:pt-1 md:p-8")}>
+            <div onPointerEnter={() => warmPart(loadWindows)} className={cn(balooArabic.variable, balooDigits.variable, "wholesale bidi-text mx-auto flex w-full max-w-[1520px] flex-col gap-5 p-6 max-md:gap-4 max-md:px-4 max-md:pb-6 max-md:pt-1 md:p-8")}>
                 <PhoneTabs />
                 {isPending ? <Waiting heights={[90, 420]} /> : children}
             </div>

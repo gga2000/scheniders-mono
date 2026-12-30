@@ -1,3 +1,6 @@
+import type { CSSProperties } from "react";
+import { HILL_TONES, type HillTone } from "@scheniders/ui/hill-chart";
+
 /** The classes the wholesale pages share. The look: the hill, one big number, heavy rounded letters, few words. */
 
 /** Titles, names and numbers. */
@@ -20,6 +23,12 @@ export const LINK_BUTTON = "inline-flex min-h-11 items-center gap-2 text-sm font
 export const CHOICE = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[13px] border border-(--card-border) bg-white px-3.5 text-sm font-bold text-foreground aria-pressed:border-transparent aria-pressed:bg-foreground aria-pressed:text-(--background) dark:bg-white/[0.05] dark:aria-pressed:bg-foreground";
 
 export const FIELD = "min-h-12 w-full rounded-[14px] border border-(--card-border) bg-white px-4 text-base font-semibold text-foreground outline-none placeholder:font-medium placeholder:text-muted-foreground focus:border-foreground/60 aria-invalid:border-[#c9252f] dark:bg-white/[0.05]";
+
+/** A hill's card. The hill's own colour stands under its foot, so none of the sky shows round the bottom corners. */
+export function hillCard(tone: HillTone): CSSProperties {
+    const { sky, hill, ink } = HILL_TONES[tone];
+    return { background: `linear-gradient(to top, ${hill} 28px, ${sky} 0)`, color: ink };
+}
 
 /** Money that is late or over the limit. */
 export const RED_WORDS = "text-[#c9252f] dark:text-[#ff8a90]";

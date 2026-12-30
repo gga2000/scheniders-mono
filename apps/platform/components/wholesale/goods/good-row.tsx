@@ -38,7 +38,7 @@ export function GoodRow({ row, rules, onChange }: { row: PricedRow; rules: Price
             </div>
             <div className="min-w-0 max-lg:col-span-2">
                 <PriceBar row={row} label={t("wholesale.goods.priceOf", { name })} disabled={!mayWrite} onPrice={(price) => onChange({ price })} />
-                <div className="mt-1.5 flex justify-between gap-3 text-sm font-semibold text-muted-foreground">
+                <div dir="ltr" className="mt-1.5 flex justify-between gap-3 text-sm font-semibold text-muted-foreground">
                     {row.cost === null
                         ? <QuietLink href={`/products/${row.product_id}/edit`} className={cn("underline underline-offset-4", RED_WORDS)}>{t("wholesale.goods.noCost")}</QuietLink>
                         : <span>{t("wholesale.goods.costIs", { amount: formatCount(row.cost) })}</span>}

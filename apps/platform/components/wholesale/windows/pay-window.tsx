@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Banknote, Check } from "lucide-react";
 import { closeOldestFirst, PRICE_STEP } from "@scheniders/shared/wholesale";
-import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
+import { HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
 import { useWholesaleAccount, useWholesalePress } from "@/hooks/use-wholesale";
@@ -15,7 +15,7 @@ import { cn, formatCount } from "@/lib/utils";
 import { Amount } from "../amount";
 import { AmountField } from "../amount-field";
 import { moveName } from "../account/move-words";
-import { CHOICE, DISPLAY, GREEN_WORDS, SAVE_BUTTON } from "../look";
+import { CHOICE, DISPLAY, GREEN_WORDS, hillCard, SAVE_BUTTON } from "../look";
 import { LoadState } from "../load-state";
 import { payMethods } from "../pay-methods";
 import { Segments } from "../segments";
@@ -93,10 +93,9 @@ function AfterPaying({ account, amount }: { account: Account; amount: number }) 
     const tone = SKY_OF[standingOf({ balance: after, late: debts.reduce((sum, d) => sum + (d.late ? d.after : 0), 0), debt_limit: account.shop.debt_limit })];
     const days = accountDays(account).slice(-5).map((d) => Math.max(0, d.balance));
     const points = [...days, Math.max(0, after)];
-    const look = HILL_TONES[tone];
     return (
         <div className="grid gap-4">
-            <div className="flex h-[270px] flex-col overflow-hidden rounded-[22px] transition-colors duration-300 max-md:h-[220px]" style={{ background: look.sky, color: look.ink }}>
+            <div className="flex h-[270px] flex-col overflow-hidden rounded-[22px] transition-colors duration-300 max-md:h-[220px]" style={hillCard(tone)}>
                 <div className="px-6 pt-4">
                     <p className="text-base font-bold">{after < 0 ? t("wholesale.pay.becomesHis") : t("wholesale.pay.left")}</p>
                     <p className={cn("text-[48px] font-bold leading-none", DISPLAY)}>{after === 0 ? t("wholesale.clean") : <RollingNumber value={Math.abs(after)} format={formatCount} />}</p>

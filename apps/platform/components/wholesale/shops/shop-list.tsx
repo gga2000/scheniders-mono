@@ -43,8 +43,8 @@ export function ShopList({ home, filter, onFilter, ref }: { home: Home; filter: 
             </div>
             <div className="mb-4 flex flex-wrap items-center gap-2.5">
                 <label className="relative w-[250px] max-md:w-full">
-                    <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("wholesale.shops.search")} aria-label={t("wholesale.shops.search")} className={cn(FIELD, "rounded-full pl-11")} />
+                    <Search className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("wholesale.shops.search")} aria-label={t("wholesale.shops.search")} className={cn(FIELD, "rounded-full ps-11")} />
                 </label>
                 <div role="group" aria-label={t("wholesale.filter")} className="flex gap-1 max-md:-mx-4 max-md:w-[100vw] max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
                     {SHOP_FILTERS.filter((key) => by[key].length > 0 || key === filter).map((key) => (
@@ -54,10 +54,10 @@ export function ShopList({ home, filter, onFilter, ref }: { home: Home; filter: 
                     ))}
                 </div>
                 <label className="relative ms-auto">
-                    <select value={sort} onChange={(e) => setSort(SHOP_SORTS.find((key) => key === e.target.value) ?? "late")} aria-label={t("wholesale.sort")} className="h-11 appearance-none rounded-full bg-[#e7decf] dark:bg-white/[0.1] pl-4 pr-10 text-sm font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-foreground">
+                    <select value={sort} onChange={(e) => setSort(SHOP_SORTS.find((key) => key === e.target.value) ?? "late")} aria-label={t("wholesale.sort")} className="h-11 appearance-none rounded-full bg-[#e7decf] dark:bg-white/[0.1] ps-4 pe-10 text-sm font-bold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-foreground">
                         {SHOP_SORTS.map((key) => <option key={key} value={key}>{t(SORT_KEY[key])}</option>)}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2" aria-hidden="true" />
+                    <ChevronDown className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2" aria-hidden="true" />
                 </label>
             </div>
             {!found.length ? (

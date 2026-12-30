@@ -1,7 +1,7 @@
 "use client";
 
 import { Banknote, CalendarClock } from "lucide-react";
-import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
+import { HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
 import { accountDays, balanceOf, lateOf, openDebts } from "@/lib/wholesale/account-view";
@@ -10,7 +10,7 @@ import { SKY_OF, standingOf } from "@/lib/wholesale/standing";
 import { agoText } from "@/lib/wholesale/words";
 import type { Account } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
-import { DISPLAY } from "../look";
+import { DISPLAY, hillCard } from "../look";
 import { useWholesaleWindow } from "../window-context";
 import { moveName } from "./move-words";
 
@@ -25,7 +25,6 @@ export function AccountHill({ account }: { account: Account }) {
     const late = lateOf(account);
     const oldest = openDebts(account)[0];
     const tone = SKY_OF[standingOf({ balance, late: late.amount, debt_limit: shop.debt_limit })];
-    const look = HILL_TONES[tone];
     const days = accountDays(account);
     const over = balance - shop.debt_limit;
     const plain = tone === "sand" ? "bg-[#1d1715]/[0.08]" : "bg-white/[0.17]";
@@ -33,7 +32,7 @@ export function AccountHill({ account }: { account: Account }) {
     const promised = shop.promise_on && balance > 0 ? { late: daysAgo(today, shop.promise_on), amount: Math.min(shop.promise_amount ?? balance, balance), day: shop.promise_on } : null;
 
     return (
-        <section className={cn("relative flex flex-col overflow-hidden rounded-[24px] transition-colors duration-300", balance > 0 && days.length > 2 ? "min-h-[416px]" : "min-h-[320px]")} style={{ background: look.sky, color: look.ink }}>
+        <section className={cn("relative flex flex-col overflow-hidden rounded-[24px]", balance > 0 && days.length > 2 ? "min-h-[416px]" : "min-h-[320px]")} style={hillCard(tone)}>
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-7 pt-6 max-md:px-5 max-md:pt-5">
                 <div>
                     <h2 className="text-base font-bold">{balance < 0 ? t("wholesale.hisWithYou") : balance ? t("wholesale.account.owes") : t("wholesale.account.his")}</h2>

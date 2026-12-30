@@ -10,7 +10,7 @@ import type { PricedRow } from "@/lib/wholesale/price-sheet";
 import { cn, formatCount } from "@/lib/utils";
 import { Amount } from "../amount";
 import { GoodPhoto } from "../good-photo";
-import { DISPLAY } from "../look";
+import { DISPLAY, hillCard } from "../look";
 
 const LOOK = HILL_TONES.red;
 const MOST = 7;
@@ -23,7 +23,7 @@ export function IdleHill({ goods }: { goods: PricedRow[] }) {
     const money = goods.reduce((sum, g) => sum + worth(g), 0);
     const sold = goods.reduce((sum, g) => sum + (g.sold_60d ?? 0), 0);
     return (
-        <section className="relative flex min-h-[392px] flex-col overflow-hidden rounded-[24px]" style={{ background: LOOK.sky, color: LOOK.ink }}>
+        <section className="relative flex min-h-[392px] flex-col overflow-hidden rounded-[24px]" style={goods.length ? hillCard("red") : { background: LOOK.sky, color: LOOK.ink }}>
             <div className="flex items-start justify-between gap-6 px-7 pt-6 max-md:flex-wrap max-md:px-5 max-md:pt-5">
                 <div>
                     <h2 className="text-base font-bold">{t("wholesale.idle.title")}</h2>
@@ -55,7 +55,8 @@ function Climb({ goods, money }: { goods: PricedRow[]; money: number }) {
     const edge = circle / 2 + (narrow ? 14 : 36);
     // The first one stands on the ground of the hill, the last at its top; between them each climbs by its worth.
     const from = steps[0].worth;
-    const top = height - (narrow ? 210 : 120);
+    // On a wide card it stops under the money written at the top right.
+    const top = height - (narrow ? 120 : 178);
     let sum = 0;
     const spots = steps.map((step, i) => {
         sum += step.worth;

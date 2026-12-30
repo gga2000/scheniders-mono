@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Check, Store } from "lucide-react";
+import { Archive, Check, ChevronDown, Store } from "lucide-react";
 import { formatIraqiPhoneDisplay, governorateLabel, IRAQ_GOVERNORATES, normalizeIraqiMobile } from "@scheniders/shared";
 import { useLanguage } from "@/hooks/use-language";
 import { toast } from "@/hooks/use-toast";
@@ -125,7 +125,10 @@ function ShopForm({ account, onClose }: { account?: Account; onClose: () => void
                             <input id="wholesale-shop-phone" type="tel" dir="ltr" autoComplete="off" maxLength={20} placeholder="0770 000 0000" value={form.phone} aria-invalid={phoneWrong} onChange={(e) => write({ phone: e.target.value })} onBlur={() => { if (phone) write({ phone: formatIraqiPhoneDisplay(phone) }); }} className={FIELD} />
                         </Labelled>
                         <Labelled text={t("wholesale.shopForm.city")}>
-                            <select value={form.city} onChange={(e) => write({ city: e.target.value })} className={FIELD}>{IRAQ_GOVERNORATES.map((g) => <option key={g.oms_code} value={g.oms_code}>{governorateLabel(g.oms_code, language)}</option>)}</select>
+                            <span className="relative block">
+                                <select value={form.city} onChange={(e) => write({ city: e.target.value })} className={cn(FIELD, "appearance-none pe-11")}>{IRAQ_GOVERNORATES.map((g) => <option key={g.oms_code} value={g.oms_code}>{governorateLabel(g.oms_code, language)}</option>)}</select>
+                                <ChevronDown className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-foreground" aria-hidden="true" />
+                            </span>
                         </Labelled>
                         <Labelled text={t("wholesale.shopForm.area")}><input autoComplete="off" maxLength={60} value={form.area} onChange={(e) => write({ area: e.target.value })} className={FIELD} /></Labelled>
                     </div>

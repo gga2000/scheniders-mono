@@ -15,7 +15,7 @@ export function NightCard({ money }: { money: Money }) {
     const out = money.debts.reduce((sum, d) => sum + d.owed, 0);
     const legend: [Layer, string][] = [["online", t("wholesale.money.online")], ["till", t("wholesale.money.till")], ["shops", t("nav.groupWholesale")]];
     return (
-        <section className="flex min-h-80 flex-col overflow-hidden rounded-[24px] bg-[#16372c] text-white">
+        <section className="flex min-h-80 flex-col overflow-hidden rounded-[24px] bg-[linear-gradient(to_top,#1d1715_28px,#16372c_0)] text-white">
             <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4 px-7 pt-6 max-md:px-5 max-md:pt-5">
                 <div>
                     <h2 className="text-base font-bold">{t("wholesale.money.tonight")}</h2>

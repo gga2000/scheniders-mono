@@ -127,7 +127,7 @@ function stands(t: T, balance: number) {
 function BothAccounts({ rows }: { rows: { name: string; now: number; after: number }[] }) {
     const { t } = useLanguage();
     return (
-        <table className={cn(CARD, "w-full border-separate border-spacing-0 text-left text-foreground [&_:is(td,th)]:px-4 [&_:is(td,th)]:py-2.5 [&_:is(td,th)+:is(td,th)]:text-right")}>
+        <table className={cn(CARD, "w-full border-separate border-spacing-0 text-left text-foreground [&_:is(td,th)]:px-4 [&_:is(td,th)]:py-2.5 [&_:is(td,th)+:is(td,th)]:text-right rtl:[&_:is(td,th)+:is(td,th)]:text-left")}>
             <thead className="text-sm text-muted-foreground"><tr><th className="font-semibold">{t("wholesale.fix.owes")}</th><th className="font-semibold">{t("wholesale.fix.now")}</th><th className="font-semibold">{t("wholesale.fix.after")}</th></tr></thead>
             <tbody>{rows.map((row) => <tr key={row.name}><td><ShopName name={row.name} /></td><td className="font-medium text-muted-foreground">{stands(t, row.now)}</td><td className="text-lg font-bold">{stands(t, row.after)}</td></tr>)}</tbody>
         </table>

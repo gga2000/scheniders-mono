@@ -5,7 +5,8 @@ import { TriangleAlert, X } from "lucide-react";
 import { Dialog, DialogTitle, DialogWindowContent } from "@scheniders/ui/dialog";
 import { useBackCloses } from "@scheniders/ui/use-back-closes";
 import { balooArabic, balooDigits } from "@/app/fonts/baloo";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, useTextDir } from "@/hooks/use-language";
+import { usePhoneScreen } from "@/hooks/use-phone-screen";
 import { cn } from "@/lib/utils";
 import { DISPLAY, FILL_BUTTON, MAIN_BUTTON, NOTE } from "../look";
 
@@ -27,17 +28,23 @@ interface FrameProps {
     children: ReactNode;
 }
 
-/** One window over the wholesale pages; the whole screen on a phone. */
+/** What is lined up by hand for the computer changes side where the window reads from the right. */
+const MIRRORED = "rtl:[&_.text-left]:text-right rtl:[&_.text-right]:text-left";
+
+/** One window over the wholesale pages; the whole screen on a phone, where it reads from the page's own side. */
 export function Frame({ title, icon: Icon, size = "m", head, footer, onClose, bodyClassName, children }: FrameProps) {
     const { t } = useLanguage();
+    const dir = useTextDir();
+    const phone = usePhoneScreen();
     useBackCloses(onClose);
     return (
         <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
             <DialogWindowContent
+                dir={phone ? dir : undefined}
                 overlayClassName="bg-[#1d1715]/60"
                 className={cn(
-                    balooArabic.variable, balooDigits.variable,
-                    "bidi-text left-1/2 top-1/2 max-h-[94dvh] -translate-x-1/2 -translate-y-1/2 rounded-[28px] bg-(--background) shadow-2xl", WIDTH[size],
+                    balooArabic.variable, balooDigits.variable, phone && MIRRORED,
+                    "wholesale bidi-text left-1/2 top-1/2 max-h-[94dvh] -translate-x-1/2 -translate-y-1/2 rounded-[28px] bg-(--background) shadow-2xl", WIDTH[size],
                     "max-md:inset-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none",
                 )}
             >
@@ -78,7 +85,7 @@ export function Asked({ question, yes, back, onYes, onBack, busy }: { question: 
 /** What the window comes to, on the left of its footer. */
 export function FootTotal({ words, children }: { words: ReactNode; children?: ReactNode }) {
     return (
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-md:flex max-md:basis-full max-md:items-baseline max-md:justify-between max-md:gap-3">
             <p className="truncate text-sm font-semibold text-muted-foreground">{words}</p>
             {children !== undefined && <p className={cn("text-[28px] font-bold leading-tight text-foreground", DISPLAY)}>{children}</p>}
         </div>

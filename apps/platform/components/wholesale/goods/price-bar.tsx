@@ -28,7 +28,7 @@ export function PriceBar({ row, label, disabled, onPrice }: PriceBarProps) {
         setTyped(null);
     };
     return (
-        <div className="relative pt-[34px]">
+        <div dir="ltr" className="relative pt-[34px]">
             <div className="relative h-8 overflow-hidden rounded-[11px] border border-foreground/10 bg-[#ede4d1] dark:bg-white/15">
                 {row.cost === null
                     ? <i className="absolute inset-y-0 left-0 bg-[repeating-linear-gradient(115deg,#3a322c_0_7px,#7a6d62_7px_11px)]" style={{ width: at(row.base) }} />

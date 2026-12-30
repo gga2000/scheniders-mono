@@ -1,12 +1,12 @@
 "use client";
 
-import { HILL_TONES, HillChart } from "@scheniders/ui/hill-chart";
+import { HillChart } from "@scheniders/ui/hill-chart";
 import { useLanguage } from "@/hooks/use-language";
 import type { HomeShop } from "@/lib/wholesale/schemas";
 import { SKY_OF, standingOf } from "@/lib/wholesale/standing";
 import { cn } from "@/lib/utils";
 import { Amount } from "./amount";
-import { DISPLAY } from "./look";
+import { DISPLAY, hillCard } from "./look";
 import { ShopName } from "./shop-name";
 
 /** A shop as the merchant knows it: its name, what it owes, and the way it got there. Its limit is the top of the picture. */
@@ -15,9 +15,8 @@ export function ShopFace({ shop, foot, className }: { shop: Pick<HomeShop, "name
     const tone = SKY_OF[standingOf(shop)];
     // One move alone started from nothing.
     const points = shop.points.length > 1 ? shop.points : [0, shop.points[0] ?? 0];
-    const look = HILL_TONES[tone];
     return (
-        <div className={cn("relative h-[236px] overflow-hidden px-5 pt-3.5", className)} style={{ background: look.sky, color: look.ink }}>
+        <div className={cn("relative h-[236px] overflow-hidden px-5 pt-3.5", className)} style={hillCard(tone)}>
             <div className="relative z-[1]">
                 <ShopName name={shop.name} className="text-[40px] leading-[1.25]" />
                 <p className={cn("text-[27px] font-bold leading-tight", DISPLAY)}>
