@@ -54,8 +54,10 @@ export function TopupForm({
         formRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
     }, []);
     const [picked, setMethod] = useState<TopupMethod | null>(null);
-    // Qi by card page when it is switched on; otherwise every method is by receipt.
-    const method: TopupMethod = picked ?? (qiEnabled ? "qi_card" : "zain_cash");
+    // Qi by card page when it is switched on; otherwise every method is by receipt,
+    // and the form opens on one that has a number to pay to.
+    const withNumber = TOPUP_METHODS.find((m) => paymentDetails?.[m]);
+    const method: TopupMethod = picked ?? (qiEnabled ? "qi_card" : (withNumber ?? "zain_cash"));
     const qiOnline = method === "qi_card" && qiEnabled;
     const [amount, setAmount] = useState<number>(suggestion?.amount ?? 50_000);
     // The amount the plan needs is one the shop only reads; without one it picks.
