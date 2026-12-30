@@ -69,7 +69,6 @@ ${ROOMS}::after{--t1k-frame:calc(var(--off)*44/var(--n))}
 ${ROOMS}+.t1-menu-links::before,${ROOMS}+.t1-menu-links::after{content:none}
 ${ALONE}{margin-inline-end:2rem}
 ${WORD}{--band:inherit;--fit-max:calc(min(5.5rem,var(--band)*.44,((100vw - 20rem)/var(--n) - 2.5rem)/(var(--longest)*.46))/var(--stack));align-content:start;padding-inline:1.5rem 1rem}
-${WORD}:only-child{margin-top:auto}
 ${PHOTO}:has(${CUT}){width:auto;height:min(46svh,26rem);margin:0;padding:clamp(1rem,2.6svh,2rem) clamp(.75rem,1.4vw,1.75rem) clamp(.5rem,1.4svh,1rem);filter:drop-shadow(.9rem 1.1rem .1rem ${shade(36)})}
 ${PHOTO} img${CUT}{position:relative!important}
 ${PHOTO} img${LYING}{--turn:-24deg;scale:1.06}

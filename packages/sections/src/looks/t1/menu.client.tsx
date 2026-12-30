@@ -35,6 +35,7 @@ const MENU_CSS = `
 .t1-menu-rooms{grid-area:1/1/-1;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:auto}
 .t1-menu-rooms a{flex-direction:column;align-items:stretch}
 .t1-menu-word{--band:clamp(6.5rem,20svh,10rem);--fit-max:min(4rem,(var(--band) - 1.75rem)/var(--stack)/1.16);flex:none;order:1;height:var(--band);padding-inline:1.25rem}
+.t1-menu-word:only-child{margin-top:auto}
 .t1-menu-photo{width:auto;height:min(46svh,26rem)}
 .t1-menu-photo img{transition:scale .9s cubic-bezier(.2,.7,.2,1)}
 .t1-menu-rooms a:hover img{scale:1.05}

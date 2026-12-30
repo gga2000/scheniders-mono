@@ -22,6 +22,10 @@ ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee{display:flex;ju
 ${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span>span:last-child>[aria-hidden]{display:none}
 `;
 
+/** What dims the page behind a panel: the ink, or in a dark shop, where the ink
+ *  is light and would lay fog over the page, the shop's own colour near black. */
+const VEIL = `${ROOT}[data-bk-scheme=dark]{--t1-veil:color-mix(in srgb,var(--bk-surface) 20%,#000)}`;
+
 const HEAD = `
 .t1-head{position:relative;z-index:40;width:100%;padding-top:env(safe-area-inset-top,0px);color:var(--head-ink,var(--bk-ink))}
 .t1-head::before{content:"";position:absolute;inset:0;background:var(--head-ground,var(--bk-surface))}
@@ -54,7 +58,7 @@ const HEAD = `
 .t1-menu-end{padding:0 1rem 1rem;font-weight:700}
 .t1-menu-langs{display:flex}
 .t1-menu-end :is(a,button){gap:.5rem;min-height:3rem}
-.t1-menu-scrim{background:color-mix(in srgb,var(--menu) 45%,transparent)}
+.t1-menu-scrim{background:color-mix(in srgb,var(--t1-veil,var(--bk-ink)) 55%,transparent)}
 @media (max-width:1023.98px){
 .t1-menu-rooms[data-few]+.t1-menu-links a{min-height:4rem;font-family:var(--bk-font-display),sans-serif;font-size:2.25rem;font-weight:var(--head-weight,900)}
 }
@@ -66,6 +70,7 @@ const HEAD = `
 .t1-head-word>span[data-rows="2"]{--most:1.625rem}
 .t1-head-nav{display:flex;flex-wrap:wrap;overflow:hidden;height:2.75rem;gap:0 1.75rem;margin-inline-start:2.25rem;font-size:clamp(1rem,.8vw,1.375rem);font-weight:500}
 .t1-head-nav a{display:inline-flex;align-items:center;height:2.75rem}
+.t1-head[data-open] .t1-head-nav{visibility:hidden}
 .t1-head-nav a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.4em}
 .t1-head-tools{gap:.25rem}
 .t1-menu-links{padding-block:1.5rem}
@@ -123,4 +128,4 @@ const FOOT = `
 `;
 
 /** `open`: from `pagesOpeningWith`. */
-export const shopCss = (open: string): string => PROMO + HEAD + over(open) + FOOT;
+export const shopCss = (open: string): string => PROMO + VEIL + HEAD + over(open) + FOOT;

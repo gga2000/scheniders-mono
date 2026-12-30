@@ -18,6 +18,7 @@ import { pagesOpeningWith, shopCss } from "../shop.css";
 import { NARROW, WIDE } from "../windows";
 import { BEAM, brass, CAST, CORNER, CUT_OUT, cast, ROD, rod, SHADE, shade, TILE, WALL } from "./brass";
 import { ENDING } from "./ending.css";
+import { MENU } from "./menu.css";
 import { RAIL_PAGES } from "./pages.css";
 import { PASSAGE } from "./passage.css";
 import { ROW } from "./row.css";
@@ -119,15 +120,10 @@ const OPEN = pagesOpeningWith("[data-clothes-rail],.t1r-dept", "rail");
 /** The bar stands on the wall too, and once the page moves it ends in a rail
  *  of its own. */
 const CHROME = `
-.t1-head{--count:var(--bk-accent);--on-count:var(--bk-words-on-accent);--menu:var(--bk-ink);--on-menu:var(--bk-surface);--head-ground:${brass()} 0 100%/100% .25rem no-repeat,${TILE} 0 0/56rem var(--bk-surface)}
+.t1-head{--count:var(--bk-accent);--on-count:var(--bk-words-on-accent);--head-ground:${brass()} 0 100%/100% .25rem no-repeat,${TILE} 0 0/56rem var(--bk-surface)}
 .t1-head::before{background-blend-mode:normal,hard-light;box-shadow:0 .25rem .375rem -.125rem color-mix(in srgb,var(--bk-ink) 30%,transparent)}
-.t1-head .t1-menu-photo:has(${CUT_OUT}){${SHADE};--rod:.25rem;--fall:.375rem;--hang:.5rem;--lit:var(--bk-surface);background:${rod("var(--hang)")},${TILE} 0 0/56rem var(--lit);background-blend-mode:normal,normal,hard-light}
-[data-bk-scheme=dark] .t1-head .t1-menu-photo{--lit:color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink))}
-.t1-head .t1-menu-photo ${CUT_OUT}{padding:calc(var(--hang) - .0625rem) .375rem .875rem;object-fit:contain;object-position:50% 0;transform-origin:50% var(--hang);filter:drop-shadow(var(--fall) var(--fall) 1px ${shade(40)});transition:rotate .7s cubic-bezier(.3,1.6,.5,1)}
-.t1-head .t1-menu-photo ${CUT_OUT}{left:-15%!important;right:-15%!important;width:130%!important;max-width:none}
-@media (hover:hover){.t1-head .t1-menu-rooms a:hover ${CUT_OUT}{scale:1;rotate:3.5deg}}
-@media (min-width:1024px){.t1-head .t1-menu-photo:has(${CUT_OUT}){--rod:.5rem;--fall:.75rem;--hang:1.25rem}.t1-head .t1-menu-photo ${CUT_OUT}{padding-bottom:1.75rem}}
 ${shopCss(OPEN)}
+${MENU}
 ${ENDING}
 ${OPEN} .t1r-open{--top:0px;--lay:3.5rem}
 ${OPEN} .t1r-wall:has(.t1r-dept){padding-top:4.75rem}
@@ -139,6 +135,7 @@ const SHARED = `
 ${ROOT}{--t1r-tile:none;--t1r-ground:transparent;background:${TILE} 0 0/56rem var(--bk-surface)!important;background-blend-mode:hard-light!important;--bk-radius-pill:0px!important;--bk-divider:color-mix(in srgb,var(--bk-ink) 34%,transparent)!important}
 ${ROOT} .rounded-full,${ROOT} [class*="rounded-["],${ROOT} .rounded-2xl,${ROOT} .rounded-xl,${ROOT} .rounded-bk-pill{border-radius:0!important}
 ${ROOT} [data-section-type=announcement_bar]>div{background:var(--bk-ink)!important;color:var(--bk-surface)!important;border:0!important}
+${ROOT}[data-bk-scheme=dark] [data-section-type=announcement_bar]>div{background:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");

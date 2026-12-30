@@ -38,6 +38,7 @@ const PICK_CSS = `
 .t1-plus[data-done]{background:var(--t1-go);color:var(--t1-on-go)}
 .t1-swift{display:none}
 .t1-sheet{border-radius:var(--t1-r-sheet,0) var(--t1-r-sheet,0) 0 0!important;background:var(--t1-sheet,var(--bk-surface))!important}
+dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-ink,#000)) 55%,transparent)}
 .t1-sheet>div{direction:ltr;padding:0;min-height:100%;display:flex;flex-direction:column}
 .t1-sheet>div>:first-child{padding:.625rem .5rem .375rem 1.125rem}
 .t1-sheet>div>.flex-row-reverse:first-child{padding:.625rem 1.125rem .375rem .5rem}

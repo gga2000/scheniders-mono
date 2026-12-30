@@ -240,12 +240,15 @@ ${catalogCss(".t1o-box")}
 .t1o-card-blank{position:absolute;inset:0;display:grid;align-content:center;padding:1rem .75rem 0;color:${TOMATO_WORDS};font-weight:900;line-height:${lead(1.15)}}
 .t1o-card-text{flex:none;display:flex;flex-direction:column;justify-content:flex-end;height:var(--text);padding:0 .875rem .625rem}
 .t1o-card-line{padding-inline-end:2rem}
+.t1o-card:not(:has(>.t1o-card-plus)) .t1o-card-line{padding-inline-end:0}
 .t1o-card-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:500;line-height:1.45}
 .t1o-card-name::after{content:"";position:absolute;inset:0;z-index:1}
 .t1o-card-name:focus-visible{outline:none}
 .t1o-card-name:focus-visible::after{outline:3px solid var(--bk-ink);outline-offset:-4px}
-.t1o-card-line{display:flex;flex-wrap:wrap;align-items:center;gap:0 .625rem;height:1.75rem;overflow:hidden;font-size:.8125rem}
-.t1o-card-line b{font-weight:700;color:${TOMATO_INK}}
+.t1o-card-line{display:flex;flex-wrap:wrap-reverse;align-items:center;gap:0 .625rem;height:1.75rem;overflow:hidden;font-size:.8125rem}
+.t1o-card-line b{font-weight:700;line-height:1.4;color:${TOMATO_INK}}
+.t1o-card-line:has(b){height:auto}
+.t1o-card:has(.t1o-card-line b) .t1o-card-name{-webkit-line-clamp:1}
 .t1o-card-price{font-size:min(1.1875rem,(50vw - 6rem)/(var(--chars)*.6));font-weight:800;line-height:1.75rem}
 .t1o-card-price small{margin-inline-start:.25rem;font-size:.6875rem;font-weight:500}
 .t1o-card-plus{position:absolute;inset-inline-end:.25rem;bottom:.125rem}
@@ -367,6 +370,7 @@ const STAGE = `
 
 const CHROME = `
 .t1-head{--count:${TOMATO};--on-count:${ON_TOMATO};--menu:var(--bk-ink);--on-menu:var(--bk-surface)}
+[data-bk-scheme=dark] .t1-head{--menu:var(--bk-surface-alt);--on-menu:var(--bk-ink)}
 .t1-head .t1-menu-photo img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"]){padding:.375rem;object-fit:contain}
 .t1-foot{--foot:var(--bk-secondary);--on-foot:var(--bk-on-secondary);--foot-go:${TOMATO};--on-foot-go:${ON_TOMATO}}
 .t1-foot-word{margin-inline:-.25rem}
@@ -387,6 +391,7 @@ const SHARED = `
 ${ROOT}{--bk-radius-pill:0px!important;--bk-divider:color-mix(in srgb,var(--bk-ink) 38%,transparent)!important}
 ${ROOT} .rounded-full,${ROOT} [class*="rounded-["],${ROOT} .rounded-2xl,${ROOT} .rounded-xl,${ROOT} .rounded-bk-pill{border-radius:0!important}
 ${ROOT} [data-section-type=announcement_bar]>div{background:var(--bk-ink)!important;color:var(--bk-surface)!important;border:0!important}
+${ROOT}[data-bk-scheme=dark] [data-section-type=announcement_bar]>div{background:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
