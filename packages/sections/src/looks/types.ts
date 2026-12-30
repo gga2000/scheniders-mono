@@ -77,6 +77,9 @@ export function lookSections<P extends unknown[]>(
   return defs as AnySectionDefinition[];
 }
 
+/** The order pages that open in the look's room. */
+export type OrderScene = "thanks" | "track";
+
 export interface LookPack {
   grids?: Record<string, LookGrid>;
   /** Client components, reached through a `.lazy` module. */
@@ -86,10 +89,10 @@ export interface LookPack {
    *  page (./order-pages): the shared sections stay, money rules and all.
    *  With `cards` the page also shows the look's product cards. */
   orders?: Record<string, ComponentType<{ cards?: boolean }>>;
-  /** What the look adds to the opening of the thank-you page, around the
-   *  ordered pieces. Drawn on the server; what moves in it is reached
-   *  through a `.lazy` module. */
-  thanks?: Record<string, ComponentType<{ locale: LocaleCode }>>;
+  /** What the look adds to the opening of the thank-you page and of the
+   *  tracker, around the ordered pieces or their parcel. Drawn on the server;
+   *  what moves in it is reached through a `.lazy` module. */
+  scenes?: Partial<Record<OrderScene, Record<string, ComponentType<{ locale: LocaleCode }>>>>;
   /** How many of a shop's categories a look's menu has room for, where that is more than the six of the plain one. */
   menuCategories?: Record<string, number>;
   /** The looks whose header lies over the first block of the home page: the two are one picture, so nothing goes between them. */

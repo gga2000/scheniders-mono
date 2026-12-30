@@ -93,6 +93,7 @@ export function DressedTracker({
   found,
   linked,
   announcement,
+  scene,
 }: {
   locale: LocaleCode;
   heading: string;
@@ -103,6 +104,8 @@ export function DressedTracker({
   /** The order number the page was opened with. */
   linked: string;
   announcement: string;
+  /** What a look puts around the parcel. */
+  scene?: ReactNode;
 }) {
   const number = found ? (found.number ?? "") : ask.orderNumber.trim();
   return (
@@ -115,6 +118,7 @@ export function DressedTracker({
           <div data-order-parcel="">
             <Parcel orderNumber={number} typed={number !== linked} />
           </div>
+          {scene}
         </div>
         {found ? <Answer {...found} locale={locale} /> : <Question {...ask} locale={locale} />}
         <p className="sr-only" aria-live="polite">

@@ -10,6 +10,7 @@ import { BALL, CUT as OUR_PHOTO, flat, LYING as LONG_ONES, MOWN, MOWN_IN_THE_DAR
 import { CIRCLE, FIELD } from "./shelf.css";
 import { TrackStyle } from "./skin";
 import { THANKS_GOAL } from "./thanks.css";
+import { TRACKER } from "./tracker.css";
 
 const ROOT = "[data-store-root]";
 const DARK = `${ROOT}[data-bk-scheme=dark]`;
@@ -155,15 +156,15 @@ ${on("order")}>div>div.divide-dashed>div:nth-child(2){min-height:calc(var(--bar)
 /** What is asked: every field is a box painted on the pitch, as the sizes are
  *  on the product page. White lines from edge to edge between them, and the
  *  one being written in is white. */
-const BOX = `${on("form")} form>:is(label.block,[data-testid=referral-field],[data-checkout-delivery-when],div:has(>label.block),div:has(>div>input[type=number]))`;
+const BOX = `${on("form", "track")} form>:is(label.block,[data-track-add],[data-testid=referral-field],[data-checkout-delivery-when],div:has(>label.block),div:has(>div>input[type=number]))`;
 const CHIPS = `${on("form")} [data-delivery-chips]`;
 const FORM = `
-${on("form")}{--rule:.3rem;--in:calc(var(--pad) - .75rem);--o-chip:color-mix(in srgb,var(--bk-chalk) 34%,transparent)}
-${BOX}{margin:var(--rule) calc(var(--pad)*-1) 0!important;padding-inline:var(--in);background:${TILE} 30% 60%/90rem var(--o-field);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
+${on("form", "track")}{--rule:.3rem;--in:calc(var(--pad) - .75rem);--o-chip:color-mix(in srgb,var(--bk-chalk) 34%,transparent)}
+${BOX}{margin:var(--rule) var(--bleed,calc(var(--pad)*-1)) var(--below,0)!important;padding-inline:var(--in);background:${TILE} 30% 60%/90rem var(--o-field);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
 ${BOX} label.block{background:none}
 ${BOX}:focus-within,${BOX} label.block:focus-within{outline:none}
 ${BOX}:has(:is(input,textarea):focus){background:var(--bk-cloth);color:var(--bk-words-on-cloth)}
-${on("form")} form :is(input,textarea):focus::placeholder{color:color-mix(in srgb,currentColor 85%,transparent)}
+${on("form", "track")} form :is(input,textarea):focus::placeholder{color:color-mix(in srgb,currentColor 85%,transparent)}
 ${BOX}:has([aria-invalid=true]){box-shadow:0 0 0 var(--rule) var(--bk-chalk),inset 0 -.25rem 0 var(--bk-danger)}
 ${on("form")} [data-checkout-delivery-when]>span:first-child:nth-child(1){margin:0;padding:.5rem .75rem .375rem;font-size:.875rem;font-weight:500}
 ${CHIPS}{margin-inline:calc(var(--in)*-1);padding:0 var(--pad) .75rem;scroll-padding-inline:var(--pad)}
@@ -257,7 +258,7 @@ const CARTON = cardParcel(`${on("thanks", "track")}>div>[data-order-stage]>[data
   deep: "#000",
 });
 
-const CSS = `${ORDERS_CSS}${BASE}${LYING_THERE}${PHONE}${WIDE}${TABLET}${ALONE}${PICKED}${FORM}${KICKED}${CARTON}${THANKS_GOAL}${EMPTY}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${BASE}${LYING_THERE}${PHONE}${WIDE}${TABLET}${ALONE}${PICKED}${FORM}${KICKED}${CARTON}${THANKS_GOAL}${TRACKER}${EMPTY}`.replace(/\n/g, "");
 
 export function TrackOrders({ cards }: { cards?: boolean }) {
   return (

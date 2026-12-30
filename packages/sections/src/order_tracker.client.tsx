@@ -34,7 +34,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   TIMELINE_STAGES,
   formatIraqiPhoneDisplay,
@@ -345,9 +345,12 @@ function toTop(title: HTMLElement | null) {
 export function OrderTrackerRender({
   props,
   ctx,
+  scene,
 }: {
   props: Props;
   ctx: ClientSectionContext;
+  /** What the look adds around the parcel (looks/order-pages). */
+  scene?: ReactNode;
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const heading = resolveI18n(props.heading_i18n, locale);
@@ -606,6 +609,7 @@ export function OrderTrackerRender({
         titleRef={titleRef}
         linked={linked}
         announcement={announcement}
+        scene={scene}
         ask={{
           phone,
           phoneRef,

@@ -47,7 +47,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["track", "checkout_success"],
   schema,
   defaultProps,
-  render: withOrderLook(OrderTrackerRender),
+  render: withOrderLook(OrderTrackerRender, { scene: "track" }),
 };
 
 registerSection(definition);

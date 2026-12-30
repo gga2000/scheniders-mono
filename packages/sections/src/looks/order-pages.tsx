@@ -11,14 +11,15 @@
 // An empty cart shows a few of the shop's pieces in the look's own card, one
 // tap from the cart they fill. They are drawn here, on the server, because
 // the browser half never receives the catalogue. So is what a look adds to the
-// opening of the thank-you page: only that page asks for it.
+// opening of the thank-you page and of the tracker.
 // =====================================================================
 
 import type { ComponentType, ReactNode } from "react";
 import type { ClientSectionContext, SectionRenderContext } from "../_types";
 import { toClientContext, withClientContext } from "../helpers/client-context";
 import { editorialUnitsLeft } from "../helpers/editorial-card";
-import { lookGrid, lookOrders, lookThanks } from "./index";
+import { lookGrid, lookOrders, lookScene } from "./index";
+import type { OrderScene } from "./types";
 
 /** Pieces an empty cart shows. */
 const MOST_PIECES = 4;
@@ -52,14 +53,14 @@ export const emptyCartShowsPieces = (sections: readonly { type: string; base?: R
 
 export function withOrderLook<P extends { look_id?: string }>(
   Render: ComponentType<{ props: P; ctx: ClientSectionContext; pieces?: ReactNode; scene?: ReactNode }>,
-  { pieces: wantsPieces = false, scene: wantsScene = false }: { pieces?: boolean; scene?: boolean } = {},
+  { pieces: wantsPieces = false, scene }: { pieces?: boolean; scene?: OrderScene } = {},
 ): ComponentType<{ props: P; ctx: SectionRenderContext }> {
   const Shared = withClientContext(Render);
   return function OrderSection({ props, ctx }: { props: P; ctx: SectionRenderContext }) {
     const Dress = lookOrders(props.look_id);
     if (!Dress) return <Shared props={props.look_id === undefined ? props : { ...props, look_id: undefined }} ctx={ctx} />;
     const pieces = wantsPieces ? piecesOf(props.look_id, ctx) : undefined;
-    const Scene = wantsScene ? lookThanks(props.look_id) : null;
+    const Scene = scene ? lookScene(scene, props.look_id) : null;
     return (
       <>
         <Dress cards={pieces !== undefined} />

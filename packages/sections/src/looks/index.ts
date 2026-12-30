@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "react";
 import type { LocaleCode } from "@scheniders/shared";
-import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack } from "./types";
+import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack, OrderScene } from "./types";
 import { boxesLook } from "./t1/boxes";
 import { lapisLook } from "./t1/lapis";
 import { outfitLook } from "./t1/outfit";
@@ -33,7 +33,7 @@ export const lookGrid = (id: string | undefined): LookGrid | null => pick(id, (p
 export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProps> | null => pick(id, (p) => p.headers);
 export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);
 export const lookOrders = (id: string | undefined): ComponentType<{ cards?: boolean }> | null => pick(id, (p) => p.orders);
-export const lookThanks = (id: string | undefined): ComponentType<{ locale: LocaleCode }> | null => pick(id, (p) => p.thanks);
+export const lookScene = (page: OrderScene, id: string | undefined): ComponentType<{ locale: LocaleCode }> | null => pick(id, (p) => p.scenes?.[page]);
 /** How many categories the look's menu lists; nothing when it says no more than the plain one. */
 export const menuCategories = (id: string | undefined): number | null => pick(id, (p) => p.menuCategories);
 

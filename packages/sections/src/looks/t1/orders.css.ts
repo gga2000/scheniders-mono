@@ -508,7 +508,7 @@ ${SAYS}>div{margin:.75rem 0 0}
 ${SAYS} .bg-bk-primary{--bar:3.5rem;padding-inline:1rem}
 ${STAGE}+[data-track-orders]{padding-top:0}
 ${ORDERS}{display:flex;margin:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--o-field)}
-${ORDERS}>button{flex:1 0 11rem;display:grid;align-content:space-between;gap:.75rem;min-height:6.25rem;padding:.75rem 1rem;scroll-snap-align:start;text-align:start}
+${ORDERS}>button{flex:1 0 11rem;display:grid;align-content:space-between;gap:.75rem;min-height:6.25rem;padding-block:.75rem;padding-inline:var(--pad) .75rem;scroll-snap-align:start;text-align:start}
 ${ORDERS}>button>:first-child{font-size:1.0625rem;font-weight:700;line-height:1.4}
 ${ORDERS}>button>:last-child{display:flex;flex-wrap:wrap;gap:0 .75rem;font-size:.875rem;line-height:1.5}
 ${ORDERS}>[aria-pressed=true]{background:var(--o-side,var(--bk-ink));color:var(--o-on-side,var(--bk-surface))}
