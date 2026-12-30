@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "./helpers/primitives";
 import { useStoreBase } from "./helpers/store-context";
 import { SOFT_PRIMARY, SOFT_QUIET, SoftPrimaryBody } from "./helpers/soft-commerce";
 import { readingRowClass, readsRtl } from "./helpers/reading";
 import { cn } from "./helpers/utils";
+import { useSay } from "./helpers/voice";
 
 const OPEN_PAGE_LABEL: I18nString = { ar: "افتح صفحة طلبك", en: "Open your order", ku: "پەڕەی داواکارییەکەت بکەرەوە" };
 
@@ -24,6 +25,7 @@ export function OpenOrderPage({
   quiet?: boolean;
 }) {
   const base = useStoreBase();
+  const say = useSay(locale);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = async () => {
@@ -37,7 +39,7 @@ export function OpenOrderPage({
     setBusy(false);
     setError(refused);
   };
-  const label = resolveI18n(OPEN_PAGE_LABEL, locale);
+  const label = say(OPEN_PAGE_LABEL);
   const rtl = readsRtl(locale);
   return (
     <div className="mt-bk-md">

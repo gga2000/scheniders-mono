@@ -12,6 +12,7 @@ import type { ArticleSummary } from "@scheniders/shared";
 import type { ComponentType } from "react";
 import type { z } from "zod";
 import type { PageId, RuntimeContext, StoreConfigV2 } from "@scheniders/shared";
+import type { Voice } from "@scheniders/shared/voice";
 import type { Tenant, Product, Category } from "./types";
 import type { PromiseField } from "./helpers/promise-fields";
 import type { CategoryCover } from "./site_header.drawer-data";
@@ -90,6 +91,10 @@ export interface SectionRenderContext {
    * (`SectionDefinition.shows`). Absent where none does.
    */
   shown_above?: ReadonlySet<string>;
+  /** Who the app's own Arabic speaks to, where the shop's look says so, for
+   *  what a section prints on the server (`speaker`). Its browser half reads
+   *  the same from helpers/voice. */
+  voice?: Voice;
   /** What the finding sections show, resolved per visitor by the app:
    *  the products now in the shop's ads, the ones this phone opened lately,
    *  and the answered questions of the product on the page. */

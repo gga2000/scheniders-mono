@@ -17,6 +17,7 @@ import { MaterialIcon } from "../helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "../helpers/reading";
 import { StoreLink, useStoreBase } from "../helpers/store-context";
 import { cn } from "../helpers/utils";
+import { useVoice } from "../helpers/voice";
 import { leaveGroup, startGroup } from "./actions";
 import { Faces } from "./faces";
 import { NameField } from "./name-field";
@@ -43,6 +44,7 @@ function Card({ framed, icon, title, body, locale, children }: { framed: boolean
 
 export function StartTogether({ tenantId, locale, framed }: { tenantId: string; locale: LocaleCode; framed: boolean }) {
   const base = useStoreBase();
+  const voice = useVoice();
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   const [name, setName] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export function StartTogether({ tenantId, locale, framed }: { tenantId: string; 
   }
 
   return (
-    <Card framed={framed} icon={<MaterialIcon name="group" className="text-[22px]" />} title={gs("together", locale)} body={gs("togetherBody", locale)} locale={locale}>
+    <Card framed={framed} icon={<MaterialIcon name="group" className="text-[22px]" />} title={gs("together", locale)} body={voice(gs("togetherBody", locale))} locale={locale}>
       <form noValidate onSubmit={(event) => void start(event)} className="mt-3 flex flex-col gap-2.5">
         {name === null ? null : (
           <NameField ref={field} id={id} value={name} onChange={write} missing={trouble === "nameMissing"} autoFocus locale={locale} />
@@ -86,7 +88,7 @@ export function StartTogether({ tenantId, locale, framed }: { tenantId: string; 
           {busy ? <MaterialIcon name="progress_activity" className="animate-spin text-xl motion-reduce:animate-none" /> : null}
           {gs("makeOne", locale)}
         </button>
-        {trouble === "failed" ? <p role="alert" className="text-center font-bk-body text-sm font-bold text-bk-danger">{gs("failed", locale)}</p> : null}
+        {trouble === "failed" ? <p role="alert" className="text-center font-bk-body text-sm font-bold text-bk-danger">{voice(gs("failed", locale))}</p> : null}
       </form>
     </Card>
   );
@@ -94,6 +96,7 @@ export function StartTogether({ tenantId, locale, framed }: { tenantId: string; 
 
 export function GroupPart({ group, tenantId, locale, framed }: { group: GroupSummary; tenantId: string; locale: LocaleCode; framed: boolean }) {
   const none = useCart((s) => s.items.length === 0);
+  const voice = useVoice();
   const [state, setState] = useState<"still" | "leaving" | "failed">("still");
   const basket = groupTitle(group.owner, locale);
 
@@ -109,18 +112,18 @@ export function GroupPart({ group, tenantId, locale, framed }: { group: GroupSum
       <Card
         framed={framed}
         icon={<Faces names={group.names} rtl={readsRtl(locale)} ring="border-bk-surface-alt" />}
-        title={gs(none ? "noneYet" : "yours", locale, { basket })}
-        body={gs(none ? "noneYetBody" : "yoursBody", locale)}
+        title={voice(gs(none ? "noneYet" : "yours", locale, { basket }))}
+        body={voice(gs(none ? "noneYetBody" : "yoursBody", locale))}
         locale={locale}
       >
         <StoreLink href={groupBasketPath(group.code)} className={cn(BUTTON, "mt-3.5 bg-bk-secondary text-bk-on-secondary", readingRowClass(locale))}>
-          {gs("open", locale, { basket })}
+          {voice(gs("open", locale, { basket }))}
           <MaterialIcon name={readsRtl(locale) ? "arrow_back" : "arrow_forward"} className="text-xl" />
         </StoreLink>
         <button type="button" onClick={() => void leave()} disabled={state === "leaving"} className={cn("mx-auto mt-1 flex min-h-11 items-center px-3 font-bk-body text-sm font-bold underline underline-offset-4 disabled:opacity-60", FOCUS)}>
           {gs("alone", locale)}
         </button>
-        {state === "failed" ? <p role="alert" className="text-center font-bk-body text-sm font-bold text-bk-danger">{gs("failed", locale)}</p> : null}
+        {state === "failed" ? <p role="alert" className="text-center font-bk-body text-sm font-bold text-bk-danger">{voice(gs("failed", locale))}</p> : null}
       </Card>
     </div>
   );

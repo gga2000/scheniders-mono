@@ -14,17 +14,17 @@ import { Amount } from "./receipt";
 import { S } from "./strings";
 
 /** Who took what, and what each one owes. `changing`: the basket is open, so this phone's own part can still change. */
-export function GroupPeople({ people, changing, locale }: { people: readonly GroupPerson[]; changing: boolean; locale: LocaleCode }) {
+export function GroupPeople({ people, changing, locale, voice }: { people: readonly GroupPerson[]; changing: boolean; locale: LocaleCode; voice: (line: string) => string }) {
   return (
     <ul>
       {people.map((person, place) => (
-        <PersonCard key={place} person={person} place={place} changing={changing && person.me} locale={locale} />
+        <PersonCard key={place} person={person} place={place} changing={changing && person.me} locale={locale} voice={voice} />
       ))}
     </ul>
   );
 }
 
-function PersonCard({ person: { name, me, pieces, sum }, place, changing, locale }: { person: GroupPerson; place: number; changing: boolean; locale: LocaleCode }) {
+function PersonCard({ person: { name, me, pieces, sum }, place, changing, locale, voice }: { person: GroupPerson; place: number; changing: boolean; locale: LocaleCode; voice: (line: string) => string }) {
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
   const none = pieces.length === 0;
@@ -34,7 +34,7 @@ function PersonCard({ person: { name, me, pieces, sum }, place, changing, locale
       href={none ? "/" : "/cart"}
       className="-my-2 inline-flex min-h-11 shrink-0 items-center rounded font-bk-body text-sm font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
     >
-      {gw(none ? "add" : "change", locale)}
+      {gw(none ? "add" : "change", locale, voice)}
     </StoreLink>
   ) : null;
   return (
@@ -44,14 +44,14 @@ function PersonCard({ person: { name, me, pieces, sum }, place, changing, locale
           <Face name={name} place={place} />
           <h2 className={cn("min-w-0 truncate font-bk-display text-[17px] font-bold", side)}>
             {name}
-            {me ? <span className="font-bk-body text-[13px] font-normal text-bk-ink-soft"> {gw("you", locale)}</span> : null}
+            {me ? <span className="font-bk-body text-[13px] font-normal text-bk-ink-soft"> {gw("you", locale, voice)}</span> : null}
           </h2>
         </div>
         {sum > 0 ? <p className="shrink-0 whitespace-nowrap font-bk-display text-base font-bold tabular-nums"><bdi>{formatPrice(sum, locale)}</bdi></p> : null}
       </div>
       {none ? (
         <div className={cn("flex items-center justify-between gap-3 py-2.5 font-bk-body text-sm", row)}>
-          <p className={cn("text-bk-ink-soft", side)}>{gw("nothing", locale)}</p>
+          <p className={cn("text-bk-ink-soft", side)}>{gw("nothing", locale, voice)}</p>
           {link}
         </div>
       ) : (

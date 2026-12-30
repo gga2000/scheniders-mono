@@ -6,6 +6,7 @@ import { listCategories } from "@/lib/queries";
 import { pickV2Page, buildRuntimeContext } from "@/lib/storefront-runtime";
 import { V2Page } from "@/components/v2-page";
 import { JsonLd } from "@/components/json-ld";
+import { shopVoice } from "@/lib/global-slots";
 import { faqItemsFromPage, faqJsonLd, storeDisplayName } from "@/lib/seo";
 import { builtInPageMetadata } from "@/lib/share-card";
 import { SchneidersPageShell } from "@/components/schneiders/page-shell";
@@ -85,7 +86,7 @@ export default async function FaqPage({ params }: { params: Promise<{ tenant: st
     const runtime = buildRuntimeContext({ pageId: "faq", locale, now: new Date() });
     // FAQ rich results, built from the questions this page actually renders —
     // null (and so not emitted) when the merchant placed none.
-    const faq = faqJsonLd(faqItemsFromPage(v2Page, locale, tenant));
+    const faq = faqJsonLd(faqItemsFromPage(v2Page, locale, tenant, shopVoice(v2.globals, locale)));
     return (
       <>
         {faq && <JsonLd data={faq} />}

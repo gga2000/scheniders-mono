@@ -38,6 +38,7 @@ import {
   dressAs,
 } from "./helpers/soft-commerce";
 import { FIELD_BORDER, cn } from "./helpers/utils";
+import { useVoice } from "./helpers/voice";
 import { whatsappCartLink } from "./helpers/whatsapp";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import { CodeBox } from "./code-ticket/code-box";
@@ -71,6 +72,7 @@ export function CartSummaryRender({
   groupBasket: boolean;
 }) {
   const locale = ctx.runtime.locale;
+  const voice = useVoice();
   const base = useStoreBase();
   const items = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
@@ -336,7 +338,7 @@ export function CartSummaryRender({
                       borderRadius: "var(--bk-radius-input, 0.75rem)",
                       color: "var(--bk-ink, #1a1a1a)",
                     }}
-                    placeholder={cs("promoPlaceholder", locale)}
+                    placeholder={voice(cs("promoPlaceholder", locale))}
                   />
                   <ChunkyButton type="button" bg="butter" size="sm" onClick={applyCode}>
                     {cs("promoApplyPlain", locale)}
@@ -399,7 +401,7 @@ export function CartSummaryRender({
             </ChunkyLink>
           )}
           <p className="mt-bk-xs text-center font-body text-xs text-bk-ink-soft">
-            {cs("payCourier", locale)}
+            {voice(cs("payCourier", locale))}
           </p>
         </div>
 
@@ -428,7 +430,7 @@ export function CartSummaryRender({
               />
             </div>
             <WhatsAppButton href={waHref} tone="solid" size="lg" fullWidth>
-              {cs("orderOnWhatsapp", locale)}
+              {voice(cs("orderOnWhatsapp", locale))}
             </WhatsAppButton>
           </>
         )}
@@ -505,6 +507,7 @@ function SoftCartSummary({
   codeBox: ReactNode;
 }) {
   const rtl = readsRtl(locale);
+  const voice = useVoice();
   const off = (iqd: number) => <bdi>−{formatPrice(iqd, locale)}</bdi>;
   const deliveryFigure = ({ delivery }: CartBill) =>
     !delivery.known ? (
@@ -582,7 +585,7 @@ function SoftCartSummary({
             <SoftPrimaryBody label={checkoutLabel} sub={inButton} rtl={rtl} />
           </button>
         )}
-        {waHref && <SoftWhatsappLink href={waHref} label={cs("orderOnWhatsapp", locale)} rtl={rtl} />}
+        {waHref && <SoftWhatsappLink href={waHref} label={voice(cs("orderOnWhatsapp", locale))} rtl={rtl} />}
       </div>
       {!dressed && together}
     </section>

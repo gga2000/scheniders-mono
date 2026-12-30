@@ -8,7 +8,7 @@ import {
   type ShopperCancelCode,
 } from "@scheniders/shared/order-page";
 import type { NotHomeDetails } from "@scheniders/shared/order-page-schemas";
-import type { LocaleCode } from "@scheniders/shared";
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import { readingTextClass } from "@scheniders/sections/helpers/reading";
 import { SOFT_FIELD, SOFT_LABEL } from "@scheniders/sections/helpers/soft-commerce";
 import { cn } from "@scheniders/sections/helpers/utils";
@@ -22,7 +22,7 @@ export function CancelForm({ order, locale, t, busy, error, submit, onKeep }: Fo
   return (
     <div className="space-y-4">
       <p className={cn("font-bk-body text-[15px]", readingTextClass(locale))}>{t(ask ? S.cancelAskBody : S.cancelBody)}</p>
-      <Choices label={t(S.why)} locale={locale} value={reason} onPick={setReason} options={SHOPPER_CANCEL_CODES.map((c) => ({ value: c, label: t(CANCEL_LABEL[c]) }))} />
+      <Choices label={t(S.why)} locale={locale} value={reason} onPick={setReason} options={SHOPPER_CANCEL_CODES.map((c) => ({ value: c, label: resolveI18n(CANCEL_LABEL[c], locale) }))} />
       <SubmitRow label={t(ask ? S.cancelAsk : S.cancelNow)} busy={busy} disabled={reason === null} error={error} locale={locale} onClick={() => reason && submit({ action: "cancel", reason })} />
       <button type="button" onClick={onKeep} className="block min-h-12 w-full font-bk-body text-[15px] font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus">
         {t(S.keep)}
@@ -90,7 +90,7 @@ export function ProblemForm({ locale, t, busy, error, submit }: FormProps) {
   const [note, setNote] = useState("");
   return (
     <div className="space-y-4">
-      <Choices label={t(S.whatWrong)} locale={locale} value={problem} onPick={setProblem} options={PROBLEM_KINDS.map((p) => ({ value: p, label: t(PROBLEM_LABEL[p]) }))} />
+      <Choices label={t(S.whatWrong)} locale={locale} value={problem} onPick={setProblem} options={PROBLEM_KINDS.map((p) => ({ value: p, label: resolveI18n(PROBLEM_LABEL[p], locale) }))} />
       <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(S.tellMore)} aria-label={t(S.tellMore)} className={cn(SOFT_FIELD, readingTextClass(locale))} />
       <SubmitRow
         label={t(S.send)}

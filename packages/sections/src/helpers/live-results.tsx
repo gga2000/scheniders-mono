@@ -14,6 +14,7 @@ import { MaterialIcon } from "./primitives";
 import { readingAlignClass, readingRowClass, readingTextClass, readsRtl } from "./reading";
 import { StoreLink } from "./store-context";
 import { cn } from "./utils";
+import { useSay, useVoice } from "./voice";
 
 /** Enough to choose from above a phone's keyboard. */
 const SHOWN = 6;
@@ -75,13 +76,15 @@ export function LiveResults({
   /** The shopper follows a link here (the menu closes itself). */
   onPick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+  const voice = useVoice();
+  const say = useSay(locale);
   const hits = entries && findEntries(entries, query);
   const state = !hits ? "waiting" : hits.length > 0 ? "found" : "none";
   const spoken = !hits
-    ? resolveI18n(STRINGS.searching, locale)
+    ? say(STRINGS.searching)
     : hits.length > 0
       ? resultCount(hits.length, locale)
-      : resolveI18n(STRINGS.none, locale);
+      : say(STRINGS.none);
 
   return (
     <div data-live-results={state} onTouchMove={putKeyboardAway}>
@@ -92,13 +95,13 @@ export function LiveResults({
       {hits && hits.length === 0 && (
         <div className={cn("flex flex-col py-4", readingAlignClass(locale))}>
           <p aria-hidden="true" className={cn("font-bk-display text-lg font-black text-bk-ink", readingTextClass(locale))}>
-            {resolveI18n(STRINGS.none, locale)}
+            {say(STRINGS.none)}
           </p>
           <p className={cn("mt-1 font-bk-body text-sm text-bk-ink-soft", readingTextClass(locale))}>
-            {resolveI18n(STRINGS.noneHint, locale)}
+            {say(STRINGS.noneHint)}
           </p>
           <StoreLink href="/products" onClick={onPick} className={WIDE_LINK}>
-            {resolveI18n(STRINGS.allProducts, locale)}
+            {say(STRINGS.allProducts)}
           </StoreLink>
         </div>
       )}
@@ -113,7 +116,7 @@ export function LiveResults({
       )}
       {hits && hits.length > SHOWN && (
         <StoreLink href={`/search?q=${encodeURIComponent(query.trim())}`} onClick={onPick} className={WIDE_LINK}>
-          {allResults(hits.length, locale)}
+          {voice(allResults(hits.length, locale))}
         </StoreLink>
       )}
     </div>

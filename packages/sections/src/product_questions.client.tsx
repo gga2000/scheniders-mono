@@ -7,11 +7,12 @@ import { useEffect, useState } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import type { ProductQuestion } from "./_types";
 import { FindingForm, type FindingSent } from "./helpers/finding-form";
-import { findingString } from "./helpers/finding-strings";
+import { findingString, type FindingString } from "./helpers/finding-strings";
 import { MaterialIcon, Section } from "./helpers/primitives";
 import { readingRowClass, readingTextClass } from "./helpers/reading";
 import { ShelfHeading } from "./helpers/shelf-heading";
 import { cn, PRESSABLE } from "./helpers/utils";
+import { useVoice } from "./helpers/voice";
 
 const SHOWN_AT_FIRST = 3;
 /** Most of this phone's waiting questions kept for one product. */
@@ -86,6 +87,8 @@ export function ProductQuestionsClient({
 
   const shown = all ? questions : questions.slice(0, SHOWN_AT_FIRST);
   const side = readingTextClass(locale);
+  const voice = useVoice();
+  const say = (key: FindingString) => voice(findingString(key, locale));
   return (
     <Section density="dense" data-product-questions>
       <ShelfHeading title={title} locale={locale} />
@@ -98,13 +101,13 @@ export function ProductQuestionsClient({
               {shown.map((q) => (
                 <li key={q.id} className={cn("p-4", side)} style={CARD_STYLE}>
                   <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{q.question}</p>
-                  <p className="mt-2.5 font-bk-body text-xs font-bold text-bk-ink-soft">{findingString("storeAnswer", locale)}</p>
+                  <p className="mt-2.5 font-bk-body text-xs font-bold text-bk-ink-soft">{say("storeAnswer")}</p>
                   <p className="mt-0.5 whitespace-pre-line font-bk-body text-[15px] leading-relaxed text-bk-ink">{q.answer}</p>
                 </li>
               ))}
             </ul>
           ) : waiting.length === 0 ? (
-            <p className={cn("font-bk-body text-sm text-bk-ink-soft lg:pt-3.5", side)}>{findingString("noQuestions", locale)}</p>
+            <p className={cn("font-bk-body text-sm text-bk-ink-soft lg:pt-3.5", side)}>{say("noQuestions")}</p>
           ) : null}
           {!all && questions.length > SHOWN_AT_FIRST ? (
             <button
@@ -112,7 +115,7 @@ export function ProductQuestionsClient({
               onClick={() => setAll(true)}
               className={cn("mt-1 block min-h-11 w-full font-bk-body text-sm font-bold text-bk-ink underline underline-offset-4", side)}
             >
-              {findingString("moreQuestions", locale)}
+              {say("moreQuestions")}
             </button>
           ) : null}
 
@@ -122,7 +125,7 @@ export function ProductQuestionsClient({
                 <p className="whitespace-pre-line font-bk-body text-[15px] font-bold leading-snug text-bk-ink">{w.text}</p>
                 <p className={cn("mt-2 flex items-center gap-1.5 font-bk-body text-sm text-bk-ink-soft", readingRowClass(locale))}>
                   <MaterialIcon name="schedule" className="text-base" />
-                  <span className="[unicode-bidi:plaintext]">{findingString("askPending", locale)}</span>
+                  <span className="[unicode-bidi:plaintext]">{say("askPending")}</span>
                 </p>
               </div>
             ))}
@@ -138,7 +141,7 @@ export function ProductQuestionsClient({
             style={{ border: "1.5px solid var(--bk-ink, #1a1a1a)", borderRadius: "var(--bk-radius-input, 0.75rem)" }}
           >
             <MaterialIcon name="forum" className="text-xl" />
-            <span>{findingString("ask", locale)}</span>
+            <span>{say("ask")}</span>
           </summary>
           <div className="p-4" style={CARD_STYLE}>
             <FindingForm

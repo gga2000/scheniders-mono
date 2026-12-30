@@ -3,7 +3,9 @@
 // (StorefrontGlobals, server) and the editor preview (live renderer, client)
 // so both draw exactly the same chrome around a page.
 import { getSection } from "@scheniders/sections";
-import { defaultGlobalSectionId, type GlobalSections, type SectionInstance } from "@scheniders/shared";
+import { storeVoice } from "@scheniders/sections/looks";
+import { defaultGlobalSectionId, type GlobalSections, type LocaleCode, type SectionInstance } from "@scheniders/shared";
+import type { Voice } from "@scheniders/shared/voice";
 
 export type GlobalSlot = keyof GlobalSections;
 
@@ -39,3 +41,7 @@ export function globalSlotInstance(
 ): SectionInstance | null {
   return globals?.[slot] ?? defaultSlotInstance(slot);
 }
+
+/** Who the shop's own words speak to, where the look on its header says so. */
+export const shopVoice = (globals: GlobalSections | null | undefined, locale: LocaleCode): Voice | undefined =>
+  storeVoice(globalSlotInstance(globals, "header")?.base, locale);

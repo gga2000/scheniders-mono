@@ -5,6 +5,7 @@ import { cs } from "../cart_checkout.strings";
 import { MaterialIcon } from "../helpers/primitives";
 import { readsRtl } from "../helpers/reading";
 import { cn } from "../helpers/utils";
+import { useVoice } from "../helpers/voice";
 
 /** A code that is not known: the field shakes its head, once. */
 const CSS = `
@@ -42,6 +43,8 @@ export function CodeField({
   onApply: () => void;
 }) {
   const rtl = readsRtl(locale);
+  const voice = useVoice();
+  const apply = voice(cs("promoApply", locale));
   return (
     <>
       <style href="bk-code-field" precedence="bk-sections">
@@ -76,7 +79,7 @@ export function CodeField({
           }}
           aria-invalid={wrong || undefined}
           aria-describedby={wrong ? statusId : undefined}
-          placeholder={cs("promoPlaceholder", locale)}
+          placeholder={voice(cs("promoPlaceholder", locale))}
           className={cn(
             "min-w-0 flex-1 bg-transparent px-2.5 font-bk-body text-base font-bold tracking-[0.06em] text-bk-ink outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-bk-ink-faint",
             rtl && "text-right",
@@ -88,8 +91,8 @@ export function CodeField({
           aria-busy={busy || undefined}
           className="flex min-w-[5rem] shrink-0 items-center justify-center rounded-[max(4px,calc(var(--bk-radius-input)-6px))] bg-bk-ink px-4 font-bk-body text-sm font-bold text-bk-surface transition-transform duration-bk-fast active:scale-[0.96] motion-reduce:transition-none"
         >
-          {busy ? <MaterialIcon name="progress_activity" className="animate-spin text-xl motion-reduce:animate-none" /> : cs("promoApply", locale)}
-          {busy && <span className="sr-only">{cs("promoApply", locale)}</span>}
+          {busy ? <MaterialIcon name="progress_activity" className="animate-spin text-xl motion-reduce:animate-none" /> : apply}
+          {busy && <span className="sr-only">{apply}</span>}
         </button>
       </div>
     </>

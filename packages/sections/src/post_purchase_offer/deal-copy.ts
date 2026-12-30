@@ -33,18 +33,20 @@ const LINES: ReadonlyArray<readonly [keyof DealCopy, DealCopyKey, PropKey]> = [
   ["lastSub", "last_sub_i18n", "deal_last_sub_i18n"],
 ];
 
-/** The words this offer's page shows, in the shopper's language. */
+/** The words this offer's page shows, in the shopper's language; `say` puts
+ *  the defaults in the store's voice. */
 export function resolveDealCopy(
   offerCopy: DealCopyOverrides | undefined,
   props: Pick<Props, PropKey>,
   locale: LocaleCode,
+  say: (line: string) => string,
 ): DealCopy {
   const out = {} as DealCopy;
   for (const [line, offerKey, propKey] of LINES) {
     out[line] =
       resolveI18n(offerCopy?.[offerKey], locale) ||
       resolveI18n(props[propKey], locale) ||
-      resolveI18n(DEAL_COPY_DEFAULTS[propKey], locale);
+      say(resolveI18n(DEAL_COPY_DEFAULTS[propKey], locale));
   }
   return out;
 }

@@ -22,6 +22,7 @@ import { EarlyForm } from "./helpers/early-form-element";
 import { readingTextClass } from "./helpers/reading";
 import { useStoreBase } from "./helpers/store-context";
 import { FIELD_BORDER, cn } from "./helpers/utils";
+import { useSay } from "./helpers/voice";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./track_order_lookup";
 
@@ -54,6 +55,7 @@ export function TrackOrderLookupRender({
   const subheading = resolveI18n(props.subheading_i18n, locale);
   const submitLabel = resolveI18n(props.submit_label_i18n, locale);
   const base = useStoreBase();
+  const say = useSay(locale);
   const errorId = useId();
 
   const [phone, setPhone] = useState("");
@@ -191,7 +193,7 @@ export function TrackOrderLookupRender({
               role="alert"
               className="font-label font-bold text-sm text-bk-danger"
             >
-              {resolveI18n(STRINGS.errInvalid, locale)}
+              {say(STRINGS.errInvalid)}
             </p>
           )}
           <ChunkyButton

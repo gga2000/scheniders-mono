@@ -20,6 +20,7 @@ import { Fragment } from "react";
 import { z } from "zod";
 import { resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import { speaker } from "@scheniders/shared/voice";
 import {
   buildPolicyPage,
   isShippedPolicyText,
@@ -243,7 +244,7 @@ function PolicyContentRender({
   const ownBody = merchantPolicyText(props.body_md_i18n, locale);
   // Built only on a policy page; about/contact show the merchant's text or
   // nothing, as before.
-  const built = kind ? buildPolicyPage(kind, policyFacts(ctx), locale) : null;
+  const built = kind ? buildPolicyPage(kind, policyFacts(ctx), locale, speaker(ctx.voice)) : null;
   const heading = ownHeading || (built?.heading ?? "");
   const body = ownBody || (built?.body_md ?? "");
   const eyebrow = resolveI18n(props.eyebrow_i18n, locale);

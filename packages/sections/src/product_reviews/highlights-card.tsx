@@ -23,6 +23,7 @@ import { isOptimizableImageHost } from "../helpers/image";
 import { MaterialIcon, Stars } from "../helpers/primitives";
 import { readsRtl } from "../helpers/reading";
 import { cn } from "../helpers/utils";
+import { useVoice } from "../helpers/voice";
 import type { ReviewSummaryItem } from "../types";
 import { markSegments, type TextRange } from "./marks";
 import { rs } from "./strings";
@@ -98,6 +99,7 @@ export function HighlightsCard({
   className?: string;
 }) {
   const rtl = readsRtl(locale);
+  const voice = useVoice();
   const name = review.author_name?.trim() || rs("anonymous", locale);
   const body = review.body?.trim() ? review.body : "";
   const [expanded, setExpanded] = useState(false);
@@ -187,7 +189,7 @@ export function HighlightsCard({
               onClick={() => setExpanded(true)}
               className="mt-1 inline-flex min-h-11 items-center font-bk-body text-sm font-black text-bk-ink underline underline-offset-4"
             >
-              {rs("readMoreInline", locale)}
+              {voice(rs("readMoreInline", locale))}
             </button>
           )}
         </div>

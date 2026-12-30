@@ -9,7 +9,7 @@
 // =====================================================================
 
 import { useState } from "react";
-import { maskIraqiMobile, resolveI18n, type LocaleCode } from "@scheniders/shared";
+import { maskIraqiMobile, type LocaleCode } from "@scheniders/shared";
 import { resolveGovernorate, type GovernorateCode } from "@scheniders/shared/governorates";
 import { roadNoticeFor } from "@scheniders/shared/road-notice";
 import { governorateDeliveryHours, type PromiseSettings } from "@scheniders/shared/service-promises";
@@ -20,6 +20,7 @@ import { readsRtl } from "./reading";
 import { RECIPIENT_STRINGS, RecipientFields, useRecipient, type Recipient, type WrittenRecipient } from "./recipient-fields";
 import { RoadNotice } from "./road-notice";
 import { cn } from "./utils";
+import { useSay } from "./voice";
 
 /** The backup number comes along unseen, so only with the card as it stood. */
 export type OwnDetails = Required<WrittenRecipient> & Pick<CustomerDetails, "alt_phone">;
@@ -79,6 +80,7 @@ export function OwnRecipientFields({ own: { card, recipient, change }, promises,
   // A late road says the day itself, and why.
   const usual = card !== null && roadNoticeFor(promises, card.governorate_code) === null;
   const day = useArrivalDay(usual ? governorateDeliveryHours(promises, card.governorate_code) : null, locale);
+  const say = useSay(locale);
   if (!card) return <RecipientFields recipient={recipient} promises={promises} locale={locale} id={id} />;
   return (
     <div>
@@ -93,7 +95,7 @@ export function OwnRecipientFields({ own: { card, recipient, change }, promises,
         sub={card.address_details}
         change={
           <button type="button" onClick={change} className={cn(CHANGE_LINK, "inline-flex underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus")}>
-            {resolveI18n(RECIPIENT_STRINGS.change, locale)}
+            {say(RECIPIENT_STRINGS.change)}
           </button>
         }
         day={day}

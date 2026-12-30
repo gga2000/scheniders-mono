@@ -15,6 +15,7 @@ import { pageContexts, selectProducts } from "@scheniders/sections";
 import type { SectionRenderContext, SectionTenant } from "@scheniders/sections";
 import type { PageConfig, RuntimeContext } from "@scheniders/shared";
 import { isSectionEnabled, resolveI18n } from "@scheniders/shared";
+import type { Voice } from "@scheniders/shared/voice";
 import { itemListJsonLd, faqJsonLd, faqItemsFromPage } from "./seo";
 
 type JsonLdObject = Record<string, unknown>;
@@ -72,6 +73,7 @@ export function buildFaqSchema(
   page: PageConfig,
   runtime: RuntimeContext,
   tenant: SectionTenant,
+  voice?: Voice,
 ): JsonLdObject | null {
-  return faqJsonLd(faqItemsFromPage(page, runtime.locale, tenant));
+  return faqJsonLd(faqItemsFromPage(page, runtime.locale, tenant, voice));
 }

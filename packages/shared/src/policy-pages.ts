@@ -706,8 +706,18 @@ function termsBody(facts: PolicyFacts, v: Voice): string {
   ].join("\n\n");
 }
 
-/** The policy page for `kind`, in `locale`, from the shop's settings. */
-export function buildPolicyPage(kind: PolicyKind, facts: PolicyFacts, locale: LocaleCode): PolicyPage {
+/** Stands where the shop's name does while a page is put in the shop's voice. */
+const NAME = "\ue000";
+
+/** The policy page for `kind`, in `locale`, from the shop's settings. `say`:
+ *  how the shop says the app's lines (./voice), which never touches its name. */
+export function buildPolicyPage(kind: PolicyKind, facts: PolicyFacts, locale: LocaleCode, say?: (line: string) => string): PolicyPage {
+  if (say) {
+    const name = shopNameOf(facts);
+    const page = buildPolicyPage(kind, { ...facts, shopName: name ? NAME : "" }, locale);
+    const said = (text: string) => say(text).replaceAll(NAME, () => name ?? "");
+    return { heading: said(page.heading), body_md: said(page.body_md) };
+  }
   const v = voiceFor(locale);
   const body =
     kind === "shipping"

@@ -39,6 +39,7 @@ import { ContactLine } from "./helpers/contact-line";
 import { MaterialIcon } from "./helpers/primitives";
 import { PRESSABLE } from "./helpers/utils";
 import { buildVCard, vcardContactName, vcardFileName, vcardHref } from "./helpers/vcard";
+import { useSay } from "./helpers/voice";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import { CARD_STYLE, INK_BORDER, LABEL_CLS } from "./order_confirmation.styles";
 
@@ -212,7 +213,7 @@ export function CallCard({
   /** The section's copyable order number. */
   children?: ReactNode;
 }) {
-  const t = (s: I18nString) => resolveI18n(s, locale);
+  const t = useSay(locale);
   const status = useContactStatus(orderId, proof);
 
   // One number for the PDP line and this card: P4's structured call number
@@ -227,7 +228,8 @@ export function CallCard({
   // One name for the PDP promise band and this card (D15).
   const contactName = vcardContactName(tenant, locale);
 
-  const wrongTemplate = t(STRINGS.wrongNumberMessage);
+  // The shopper's own words to the shop.
+  const wrongTemplate = resolveI18n(STRINGS.wrongNumberMessage, locale);
   const wrongMessage = orderNumber
     ? wrongTemplate.replace("{order}", orderNumber)
     : wrongTemplate.replace(/\s*\{order\}/g, "");

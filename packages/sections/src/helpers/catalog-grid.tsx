@@ -31,6 +31,7 @@ import { SearchWish } from "./search-wish.lazy";
 import { StoreLink } from "./store-context";
 import { readsRtl } from "./reading";
 import { useGlidingCards } from "./use-gliding-cards";
+import { useSay } from "./voice";
 
 const SORT_LABELS: Record<CatalogSort, Record<LocaleCode, string>> = {
   bestsellers: { ar: "الأكثر مبيعاً", en: "Best selling", ku: "زۆرترین فرۆش" },
@@ -89,10 +90,6 @@ const T = {
   /** The sheet's primary action carries the live yield: «اعرض 12 منتج». */
   show_results: { ar: "اعرض {label}", en: "Show {label}", ku: "{label} پیشان بدە" },
 } as const;
-
-function t(key: keyof typeof T, locale: LocaleCode): string {
-  return T[key][locale];
-}
 
 /** Identity of the current view. When it changes, paging starts over. */
 function viewKey(
@@ -254,6 +251,7 @@ export function CatalogGrid({
    *  wide screen; Showroom's big pieces take one, then two. */
   gridClassName?: string;
 }) {
+  const say = useSay(locale);
   const allProducts = useMemo(() => items.map((i) => i.product), [items]);
   const cardById = useMemo(
     () => new Map(items.map((i) => [i.product.id, i.card])),
@@ -563,8 +561,8 @@ export function CatalogGrid({
               enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("search", locale)}
-              aria-label={t("search", locale)}
+              placeholder={say(T.search)}
+              aria-label={say(T.search)}
               className="w-full border py-3 pe-12 ps-12 font-body text-base outline-none [&::-webkit-search-cancel-button]:hidden"
               style={{
                 backgroundColor: "var(--bk-surface, #ffffff)",
@@ -581,7 +579,7 @@ export function CatalogGrid({
                 type="button"
                 data-catalog-search-clear
                 onClick={() => setQuery("")}
-                aria-label={t("search_clear", locale)}
+                aria-label={say(T.search_clear)}
                 className={cn(
                   "absolute end-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full font-body text-lg leading-none",
                   PRESSABLE,
@@ -602,7 +600,7 @@ export function CatalogGrid({
               className={cn("inline-flex min-h-11 items-center font-body text-sm font-bold underline underline-offset-4", PRESSABLE)}
               style={{ color: "var(--bk-ink, #1a1a1a)" }}
             >
-              {t("search_all", locale).replace("{q}", words)}
+              {say(T.search_all).replace("{q}", words)}
             </StoreLink>
           ) : (
             <span
@@ -629,7 +627,7 @@ export function CatalogGrid({
                 style={chipStyle(sheetFilterCount > 0)}
               >
                 <MaterialIcon name="tune" className="text-lg" />
-                <span>{t("filter", locale)}</span>
+                <span>{say(T.filter)}</span>
                 {sheetFilterCount > 0 && (
                   <span
                     data-catalog-filter-count
@@ -650,7 +648,7 @@ export function CatalogGrid({
                   className="sr-only"
                   htmlFor="catalog-sort"
                 >
-                  {t("sort", locale)}
+                  {say(T.sort)}
                 </label>
                 <select
                   id="catalog-sort"
@@ -697,7 +695,7 @@ export function CatalogGrid({
           style={stickyRail ? { backgroundColor: "var(--bk-surface, #ffffff)" } : undefined}
         >
           <Chip
-            label={t("all", locale)}
+            label={say(T.all)}
             count={allCount}
             active={categoryId === null}
             onClick={() => {
@@ -707,7 +705,7 @@ export function CatalogGrid({
           />
           {stockChip && stockCount > 0 && (
             <Chip
-              label={t("in_stock", locale)}
+              label={say(T.in_stock)}
               count={stockCount}
               active={inStockOnly}
               onClick={() => {
@@ -744,7 +742,7 @@ export function CatalogGrid({
               className={cn("min-h-11 font-body text-sm underline underline-offset-4", PRESSABLE)}
               style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
             >
-              {t("clear", locale)}
+              {say(T.clear)}
             </button>
           </div>
         )}
@@ -779,13 +777,13 @@ export function CatalogGrid({
                   className="font-display text-lg font-bold"
                   style={{ fontFamily: "var(--bk-font-display, inherit)" }}
                 >
-                  {t("filter_title", locale)}
+                  {say(T.filter_title)}
                 </h2>
                 <button
                   type="button"
                   data-catalog-filter-close
                   onClick={closeSheet}
-                  aria-label={t("close", locale)}
+                  aria-label={say(T.close)}
                   className={cn("flex h-11 w-11 items-center justify-center rounded-full", PRESSABLE)}
                 >
                   <MaterialIcon name="close" className="text-2xl" />
@@ -831,16 +829,16 @@ export function CatalogGrid({
                     {/* Named, because a price chip and a category chip look
                         the same but mean different things. */}
                     <span data-price-label className="font-body text-sm font-bold">
-                      {t("price", locale)}
+                      {say(T.price)}
                     </span>
                     <div className="flex flex-wrap gap-2">
                       <Chip
-                        label={`${t("under", locale)} ${formatPrice(threshold, locale)}`}
+                        label={`${say(T.under)} ${formatPrice(threshold, locale)}`}
                         active={price === "under"}
                         onClick={() => setPrice(price === "under" ? null : "under")}
                       />
                       <Chip
-                        label={`${formatPrice(threshold, locale)} ${t("over", locale)}`}
+                        label={`${formatPrice(threshold, locale)} ${say(T.over)}`}
                         active={price === "over"}
                         onClick={() => setPrice(price === "over" ? null : "over")}
                       />
@@ -863,7 +861,7 @@ export function CatalogGrid({
                     }}
                     className={cn("min-h-11 px-2 font-body text-sm font-semibold underline underline-offset-4", PRESSABLE)}
                   >
-                    {t("clear", locale)}
+                    {say(T.clear)}
                   </button>
                 )}
                 <button
@@ -878,7 +876,7 @@ export function CatalogGrid({
                     fontFamily: "var(--bk-font-display, inherit)",
                   }}
                 >
-                  {t("show_results", locale)
+                  {say(T.show_results)
                     .split("{label}")
                     .join(formatProducts(visible.length, locale))}
                 </button>
@@ -895,13 +893,13 @@ export function CatalogGrid({
         // the keyboard) where they are. Beside the side panel's place it
         // starts where the search box does, not in the middle.
         <div className={cn("[direction:ltr]", main, sidePanel && (readsRtl(locale) ? "lg:[&>*]:mr-0" : "lg:[&>*]:ml-0"))}>
-          <Suspense fallback={<p className="py-bk-lg text-center font-body text-sm text-bk-ink-soft">{t("no_match", locale)}</p>}>
+          <Suspense fallback={<p className="py-bk-lg text-center font-body text-sm text-bk-ink-soft">{say(T.no_match)}</p>}>
             <SearchWish
               query={words}
               products={allProducts}
-              emptyMessage={t("no_match", locale)}
-              allProducts={{ label: t("all_products", locale), onPress: clearAll }}
-              whatsapp={wish.whatsapp ? { href: `https://wa.me/${wish.whatsapp}`, label: t("ask_us", locale) } : null}
+              emptyMessage={say(T.no_match)}
+              allProducts={{ label: say(T.all_products), onPress: clearAll }}
+              whatsapp={wish.whatsapp ? { href: `https://wa.me/${wish.whatsapp}`, label: say(T.ask_us) } : null}
               tenantId={wish.tenantId}
               nearSizes={wish.nearSizes}
               locale={locale}
@@ -914,7 +912,7 @@ export function CatalogGrid({
             className="font-body text-sm"
             style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
           >
-            {t(searchAllHref ? "no_match_here" : words ? "no_match" : "empty", locale)}
+            {say(T[searchAllHref ? "no_match_here" : words ? "no_match" : "empty"])}
           </p>
           {searchAllHref && (
             <StoreLink
@@ -927,7 +925,7 @@ export function CatalogGrid({
                 borderRadius: "var(--bk-radius-pill, 9999px)",
               }}
             >
-              {t("search_all", locale).replace("{q}", words)}
+              {say(T.search_all).replace("{q}", words)}
             </StoreLink>
           )}
           {filtered && (
@@ -950,7 +948,7 @@ export function CatalogGrid({
                     }
               }
             >
-              {t("clear_all", locale)}
+              {say(T.clear_all)}
             </button>
           )}
         </div>
@@ -986,7 +984,7 @@ export function CatalogGrid({
                 className="font-body text-[11px] font-semibold tracking-wide"
                 style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
               >
-                {t("more_tile_kicker", locale)}
+                {say(T.more_tile_kicker)}
               </span>
               <span
                 data-remaining
@@ -1002,7 +1000,7 @@ export function CatalogGrid({
                 className="px-3 font-body text-[11px]"
                 style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
               >
-                {t("more_tile_note", locale)}
+                {say(T.more_tile_note)}
               </span>
               <span
                 className="mt-2 inline-flex items-center px-4 py-2 font-display text-sm font-bold"
@@ -1013,7 +1011,7 @@ export function CatalogGrid({
                   fontFamily: "var(--bk-font-display, inherit)",
                 }}
               >
-                {t("more", locale)}
+                {say(T.more)}
               </span>
             </button>
           )}
@@ -1026,7 +1024,7 @@ export function CatalogGrid({
           className={cn("mt-bk-md text-center font-body text-xs tabular-nums", main)}
           style={{ color: "var(--bk-ink-soft, rgb(26 26 26 / 0.7))" }}
         >
-          {t("shown_of", locale)
+          {say(T.shown_of)
             .split("{shown}")
             .join(String(page.length))
             .split("{total}")

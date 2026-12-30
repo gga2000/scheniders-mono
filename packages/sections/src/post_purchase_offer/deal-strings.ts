@@ -2,7 +2,8 @@
 // (apps/storefront/app/shopper-voice.test.ts reads this file). The lines a
 // merchant may want to change (headline, badge, button) are section props.
 
-import { resolveI18n, type LocaleCode } from "@scheniders/shared";
+import type { LocaleCode } from "@scheniders/shared";
+import { useSay } from "../helpers/voice";
 
 const STRINGS = {
   orderIn: { ar: "طلبك وصلنا", en: "We got your order", ku: "داواکاریەکەت گەیشت" },
@@ -52,9 +53,13 @@ const STRINGS = {
 
 export type DealStringKey = keyof typeof STRINGS;
 
-/** Resolve a deal chrome string and fill its `{token}` slots. */
-export function ds(key: DealStringKey, locale: LocaleCode, vars?: Record<string, string>): string {
-  let out = resolveI18n(STRINGS[key], locale);
-  for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(v);
-  return out;
+/** The deal's fixed lines as this store says them, their `{token}` slots
+ *  filled last: a product's name is nobody's to change. */
+export function useDealWords(locale: LocaleCode): (key: DealStringKey, vars?: Record<string, string>) => string {
+  const say = useSay(locale);
+  return (key, vars) => {
+    let out = say(STRINGS[key]);
+    for (const [k, v] of Object.entries(vars ?? {})) out = out.split(`{${k}}`).join(v);
+    return out;
+  };
 }

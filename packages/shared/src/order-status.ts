@@ -343,6 +343,8 @@ export function resolveNarrative(
   locale: LocaleCode,
   overrides: Partial<Record<CustomerOrderStage, OrderStatusNarrative>> | null | undefined,
   channels: TrackerChannels,
+  /** How the shop says the shipped lines (./voice); a merchant's stay as written. */
+  voice: (line: string) => string = (line) => line,
 ): ResolvedNarrative {
   const base = defaultLines(stage, channels);
   const own = overrides?.[stage] ?? {};
@@ -355,7 +357,7 @@ export function resolveNarrative(
   // default beats both.
   const direct = (s: I18nString | undefined): string => (s?.[locale] ?? "").trim();
   const pick = (k: "title_i18n" | "body_i18n" | "next_i18n"): string =>
-    direct(own[k]) || resolveI18n(base[k], locale) || resolveI18n(own[k], locale);
+    direct(own[k]) || voice(resolveI18n(base[k], locale)) || resolveI18n(own[k], locale);
 
   const title = fillContact(pick("title_i18n"), contact) ?? "";
   const body = fillContact(pick("body_i18n"), contact) ?? "";
@@ -366,7 +368,7 @@ export function resolveNarrative(
   const cta = ctaSrc
     ? {
         kind: ctaSrc.kind,
-        label: resolveI18n(ctaSrc.label_i18n ?? base.cta?.label_i18n, locale),
+        label: own.cta?.label_i18n ? resolveI18n(ctaSrc.label_i18n, locale) : voice(resolveI18n(ctaSrc.label_i18n ?? base.cta?.label_i18n, locale)),
         value: ctaSrc.value ?? null,
       }
     : null;

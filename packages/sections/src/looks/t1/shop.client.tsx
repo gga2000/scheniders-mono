@@ -20,6 +20,7 @@ import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
 import { readsRtl, wordsRunRtl } from "../../helpers/reading";
 import { StoreLink } from "../../helpers/store-context";
 import { cn } from "../../helpers/utils";
+import { useVoice } from "../../helpers/voice";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
 import { InfoPanelNewsletterForm, SOCIAL_PLATFORMS, addressLinesFor } from "../../site_footer.parts";
 import { useMenuSheet, type NavLink } from "../../site_header.menu";
@@ -170,6 +171,7 @@ interface Ending extends Dress {
 
 export function ShopFooter({ props, ctx, Style, her, stop }: LookFooterProps & Ending) {
   const locale = ctx.runtime.locale;
+  const voice = useVoice();
   const name = resolveI18n(props.wordmark_i18n, locale) || ctx.tenant.business_name;
   const lines = endLines(name);
   const tagline = resolveI18n(props.tagline_i18n, locale);
@@ -252,8 +254,8 @@ export function ShopFooter({ props, ctx, Style, her, stop }: LookFooterProps & E
           <InfoPanelNewsletterForm
             locale={locale}
             copy={news.copy_i18n ? resolveI18n(news.copy_i18n, locale) : null}
-            placeholder={resolveI18n(news.placeholder_i18n, locale) || chromeString("newsletter_placeholder", locale)}
-            buttonLabel={resolveI18n(news.button_i18n, locale) || chromeString("newsletter_button", locale)}
+            placeholder={resolveI18n(news.placeholder_i18n, locale) || voice(chromeString("newsletter_placeholder", locale))}
+            buttonLabel={resolveI18n(news.button_i18n, locale) || voice(chromeString("newsletter_button", locale))}
             tenantId={ctx.tenant.id}
           />
         </div>

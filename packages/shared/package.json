@@ -56,7 +56,9 @@
     "./focus-trap": "./src/focus-trap.ts",
     "./rolling-digits": "./src/rolling-digits.ts",
     "./supabase-fetch": "./src/supabase-fetch.ts",
-    "./look-shop": "./src/look-shop.ts"
+    "./look-shop": "./src/look-shop.ts",
+    "./voice": "./src/voice.ts",
+    "./to-her": "./src/to-her.ts"
   },
   "scripts": {
     "test": "vitest run"

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
 import { formatPrice } from "@scheniders/sections/helpers/format";
+import { Said } from "@scheniders/sections/helpers/voice";
 import type { Product } from "@/lib/types";
 
 const COPY = {
@@ -67,7 +68,7 @@ export function ExampleProductNotice({
             color: "var(--bk-ink, #1a1a1a)",
           }}
         >
-          {t(COPY.body)}
+          <Said>{t(COPY.body)}</Said>
         </p>
         <div className="mt-bk-lg flex flex-col gap-bk-xs">
           <Link
@@ -80,7 +81,7 @@ export function ExampleProductNotice({
               fontFamily: "var(--bk-font-display, inherit)",
             }}
           >
-            {t(COPY.products)}
+            <Said>{t(COPY.products)}</Said>
           </Link>
           <Link
             href={`${base}/`}

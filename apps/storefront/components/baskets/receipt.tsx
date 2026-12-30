@@ -4,6 +4,7 @@ import { formatPrice, formatPriceParts } from "@scheniders/sections/helpers/form
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { SOFT_RECEIPT } from "@scheniders/sections/helpers/soft-commerce";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { Said } from "@scheniders/sections/helpers/voice";
 import { S } from "./strings";
 
 /** One line of a basket's receipt: what it is, and what it costs at the far end. */
@@ -26,7 +27,7 @@ export function OffLine({ name, of, locale }: { name: string; of: number; locale
   if (of === 0) return null;
   return (
     <ReceiptLine locale={locale} value={<bdi>−<Amount of={of} locale={locale} /></bdi>}>
-      <p>{name}</p>
+      <p><Said>{name}</Said></p>
     </ReceiptLine>
   );
 }
@@ -42,7 +43,7 @@ export function TotalLine({ locale, total, atDoor = true, beside }: {
   return (
     <div className={cn("mt-1.5 flex items-center justify-between gap-3 border-t border-dashed border-bk-ink/20 pt-2.5", readingRowClass(locale))}>
       <div className={cn("flex items-center gap-2 font-bk-body font-bold", readingRowClass(locale))}>
-        <p>{resolveI18n(atDoor ? S.atDoor : S.total, locale)}</p>
+        <p><Said>{resolveI18n(atDoor ? S.atDoor : S.total, locale)}</Said></p>
         {beside}
       </div>
       <p className="shrink-0 whitespace-nowrap font-bk-display text-[22px] font-black tabular-nums">

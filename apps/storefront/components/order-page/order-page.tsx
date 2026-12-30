@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { resolveI18n, type I18nString, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
+import type { I18nString, LocaleCode, ResolvedNarrative } from "@scheniders/shared";
 import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "@scheniders/sections/helpers/format";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
@@ -9,6 +9,7 @@ import { RoadNotice } from "@scheniders/sections/helpers/road-notice";
 import { readingRowClass, readingTextClass, readsRtl } from "@scheniders/sections/helpers/reading";
 import { ReceiptRow, SOFT_RECEIPT, SoftWhatsappLink } from "@scheniders/sections/helpers/soft-commerce";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import type { NotHomeDetails } from "@scheniders/shared/order-page-schemas";
 import type { OrderPageAction } from "@/lib/order-page-actions";
@@ -99,10 +100,10 @@ export function OrderPage({
   const { data, run } = useOrderPage(tenantId, initial, panel !== null || busy);
   const [error, setError] = useState<OrderPageError | null>(null);
   const [notice, setNotice] = useState<I18nString | null>(null);
+  const t: Say = useSay(locale);
   const order = data.orders.find((o) => o.id === orderId) ?? data.orders[0];
   if (!order) return null;
 
-  const t: Say = (text) => resolveI18n(text, locale);
   const rtl = readsRtl(locale);
   const side = readingTextClass(locale);
   const open = (next: Panel | null) => {

@@ -11,7 +11,7 @@
 // =====================================================================
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { normalizeIraqiMobile, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { normalizeIraqiMobile, type I18nString, type LocaleCode } from "@scheniders/shared";
 import type { GovernorateCode } from "@scheniders/shared/governorates";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import { useArrivalDay } from "../pdp_express/arrival-day";
@@ -26,6 +26,7 @@ import { MaterialIcon } from "./primitives";
 import { readingRowClass, readingTextClass } from "./reading";
 import { useAddressFinder, type AddressFinder } from "./use-address-finder";
 import { cn } from "./utils";
+import { useSay, useVoice } from "./voice";
 
 export const RECIPIENT_STRINGS = {
   change: { en: "Change", ar: "غيّره", ku: "بیگۆڕە" },
@@ -109,7 +110,9 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode, remember
     governorate: form.governorate_code,
     setGovernorate: (code) => set("governorate_code", code),
   });
-  const say = (key: keyof typeof RECIPIENT_STRINGS) => resolveI18n(RECIPIENT_STRINGS[key], locale);
+  const voice = useVoice();
+  const words = useSay(locale);
+  const say = (key: keyof typeof RECIPIENT_STRINGS) => words(RECIPIENT_STRINGS[key]);
 
   return {
     known,
@@ -129,24 +132,24 @@ export function useRecipient(known: KnownRecipient, locale: LocaleCode, remember
 
       const name = asks.name ? form.customer_name.trim() : "";
       if (name) written.customer_name = name;
-      else if (!known.name) wrong.customer_name = orderFieldMessage("customer_name", locale);
+      else if (!known.name) wrong.customer_name = voice(orderFieldMessage("customer_name", locale));
 
       const digits = asks.phone ? phoneDigits(form.phone) : "";
       const issue = phoneIssue(digits, true);
       const phone = normalizeIraqiMobile(digits);
-      if (issue) wrong.phone = phoneIssueLine(issue, digits, locale);
+      if (issue) wrong.phone = voice(phoneIssueLine(issue, digits, locale));
       else if (phone) written.phone = phone;
       else if (known.phone === null) wrong.phone = say("phoneMissing");
 
       if (address.trim()) {
         const { governorate, tellsMore } = await finder.settle();
-        if (!governorate) wrong.governorate_code = resolveI18n(ADDRESS_STRINGS.governorateMissing, locale);
-        else if (!tellsMore) wrong.address_details = resolveI18n(ADDRESS_STRINGS.short, locale);
+        if (!governorate) wrong.governorate_code = words(ADDRESS_STRINGS.governorateMissing);
+        else if (!tellsMore) wrong.address_details = words(ADDRESS_STRINGS.short);
         else {
           written.address_details = address.trim();
           written.governorate_code = governorate;
         }
-      } else if (!known.address) wrong.address_details = resolveI18n(ADDRESS_STRINGS.missing, locale);
+      } else if (!known.address) wrong.address_details = words(ADDRESS_STRINGS.missing);
 
       const first = ORDER.find((field) => wrong[field]);
       goTo.current = first ?? null;
@@ -164,7 +167,9 @@ export function RecipientFields({ recipient, promises, locale, id }: { recipient
   const { known, form, asks, errors, finder, set, change, bind } = recipient;
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
-  const say = (key: keyof typeof RECIPIENT_STRINGS) => resolveI18n(RECIPIENT_STRINGS[key], locale);
+  const voice = useVoice();
+  const words = useSay(locale);
+  const say = (key: keyof typeof RECIPIENT_STRINGS) => words(RECIPIENT_STRINGS[key]);
   const phone = usePhoneInput(form.phone, (value) => set("phone", value));
   const knownDay = useArrivalDay(asks.address ? null : known.arrivalHours, locale);
 
@@ -187,7 +192,7 @@ export function RecipientFields({ recipient, promises, locale, id }: { recipient
   const phoneField = (
     <div>
       <label className={FIELD_BOX}>
-        <span className={cn(FIELD_BOX_NAME, side)}>{xs("phoneLabel", locale)}</span>
+        <span className={cn(FIELD_BOX_NAME, side)}>{voice(xs("phoneLabel", locale))}</span>
         <input
           type="tel"
           name="phone"
@@ -216,7 +221,7 @@ export function RecipientFields({ recipient, promises, locale, id }: { recipient
       {asks.name ? (
         <div>
           <label className={FIELD_BOX}>
-            <span className={cn(FIELD_BOX_NAME, side)}>{xs("nameLabel", locale)}</span>
+            <span className={cn(FIELD_BOX_NAME, side)}>{voice(xs("nameLabel", locale))}</span>
             <input
               type="text"
               name="name"

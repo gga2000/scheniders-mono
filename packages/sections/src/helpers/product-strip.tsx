@@ -6,6 +6,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
+import { speaker, type Voice } from "@scheniders/shared/voice";
 import type { Product } from "../types";
 import { findingString } from "./finding-strings";
 import { formatPrice, formatPriceParts } from "./format";
@@ -69,9 +70,12 @@ export function ProductStrip({
   size = "md",
   layout = "shelf",
   sizes,
+  voice,
 }: {
   products: readonly Product[];
   locale: LocaleCode;
+  /** How the shop says the app's lines (@scheniders/shared/voice). */
+  voice?: Voice;
   /** "sm" for a reminder of what was seen, "md" for a shelf to shop from. */
   size?: "sm" | "md";
   /** "shelf" scrolls sideways out over the page's 16px gutter. "row" is for
@@ -102,7 +106,7 @@ export function ProductStrip({
             borderRadius: "var(--bk-radius-pill, 9999px)",
           }}
         >
-          {findingString("view", locale)}
+          {speaker(voice)(findingString("view", locale))}
         </span>
       </StoreLink>
     );

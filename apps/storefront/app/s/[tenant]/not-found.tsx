@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { isBuilderConfig, normalizeIraqiMobile, resolveI18n } from "@scheniders/shared";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
+import { Said } from "@scheniders/sections/helpers/voice";
 import { getTenantBySlug, getTenantByCustomDomain } from "@/lib/tenant";
 import { listCategories, listProducts } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
@@ -85,7 +86,7 @@ function NotFoundFallback({
           {t(COPY.title)}
         </h1>
         <p className="mx-auto mt-bk-xs max-w-prose font-body text-base text-pretty text-bk-ink-soft">
-          {t(COPY.body)}
+          <Said>{t(COPY.body)}</Said>
         </p>
         <div className="mt-bk-lg flex flex-col gap-bk-xs">
           <Link
@@ -122,7 +123,7 @@ function NotFoundFallback({
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center justify-center font-label text-sm font-bold underline underline-offset-4 text-bk-ink-soft hover:text-bk-ink"
             >
-              {t(COPY.whatsapp)}
+              <Said>{t(COPY.whatsapp)}</Said>
             </a>
           )}
         </div>

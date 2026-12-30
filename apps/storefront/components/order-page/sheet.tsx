@@ -5,6 +5,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import { S } from "./strings";
 
 /** A panel from the bottom of the phone; the browser's own dialog, so focus
@@ -24,6 +25,7 @@ export function Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const say = useSay(locale);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -47,7 +49,7 @@ export function Sheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label={S.close[locale === "en" ? "en" : "ar"]}
+            aria-label={say(S.close)}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-bk-pill bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
           >
             <MaterialIcon name="close" className="text-xl" />

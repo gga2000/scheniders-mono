@@ -5,8 +5,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { TO_HER, saidToHer } from "@scheniders/shared/to-her";
+import { VoiceProvider } from "../helpers/voice";
 import { DealOverlay, type DealCopy } from "./deal-view";
-import { DEAL_COPY_DEFAULTS } from "./deal-copy";
+import { DEAL_COPY_DEFAULTS, resolveDealCopy } from "./deal-copy";
 import type { Offer } from "./offer";
 
 vi.mock("next/image", () => ({
@@ -50,16 +52,17 @@ const copy: DealCopy = {
   lastSub: DEAL_COPY_DEFAULTS.deal_last_sub_i18n.ar,
 };
 
-function mount(
+function overlay(
   screenName: "main" | "last" | "added",
   handlers: Partial<Record<"onAccept" | "onDecline" | "onExpire" | "onDone", () => void>> = {},
   shown: Offer = offer,
+  words: DealCopy = copy,
 ) {
-  return render(
+  return (
     <DealOverlay
       offer={shown}
       locale="ar"
-      copy={copy}
+      copy={words}
       deadline={NOW + 9 * 60_000 + 42_000}
       orderTotal={36750}
       screen={screenName === "added" ? { kind: "added", total: 55750 } : { kind: screenName }}
@@ -69,9 +72,11 @@ function mount(
       onDecline={handlers.onDecline ?? (() => undefined)}
       onExpire={handlers.onExpire ?? (() => undefined)}
       onDone={handlers.onDone ?? (() => undefined)}
-    />,
+    />
   );
 }
+
+const mount = (...args: Parameters<typeof overlay>) => render(overlay(...args));
 
 describe("DealOverlay", () => {
   it("takes the focus from the page behind it, and Escape is the no thanks", () => {
@@ -204,5 +209,24 @@ describe("DealOverlay placement", () => {
     expect(dialog.parentElement).toBe(document.body);
     expect(host.contains(dialog)).toBe(false);
     host.remove();
+  });
+});
+
+describe("DealOverlay in a shop for women", () => {
+  /** The lines on screen that still speak to a man. */
+  const toAMan = () => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const lines: string[] = [];
+    while (texts.nextNode()) lines.push((texts.currentNode as Text).data);
+    return lines.filter((line) => saidToHer(line) !== line);
+  };
+
+  it.each(["main", "last", "added"] as const)("says the %s screen to a woman", (screenName) => {
+    const { unmount } = mount(screenName);
+    expect(toAMan()).not.toEqual([]);
+    unmount();
+    render(<VoiceProvider voice={TO_HER}>{overlay(screenName, {}, offer, resolveDealCopy(undefined, {}, "ar", saidToHer))}</VoiceProvider>);
+    expect(screen.getByRole("dialog").textContent).toContain(offer.name);
+    expect(toAMan()).toEqual([]);
   });
 });

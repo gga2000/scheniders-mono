@@ -29,6 +29,7 @@ import { EmptyCartState } from "./helpers/empty-cart";
 import { Poster } from "./helpers/fit";
 import { glide } from "./helpers/glide";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
+import { useSay, useVoice } from "./helpers/voice";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_line_items";
 
@@ -64,6 +65,8 @@ export function CartLineItemsRender({
   pieces?: ReactNode;
 }) {
   const locale = ctx.runtime.locale;
+  const voice = useVoice();
+  const say = useSay(locale);
   const items = useCart((s) => s.items);
   const updateQuantity = useCart((s) => s.updateQuantity);
   const removeItem = useCart((s) => s.removeItem);
@@ -82,7 +85,7 @@ export function CartLineItemsRender({
         className="mt-2 py-2"
       />
     ) : null;
-  const heading = resolveI18n(props.heading_i18n, locale) || resolveI18n(STRINGS.heading, locale);
+  const heading = resolveI18n(props.heading_i18n, locale) || say(STRINGS.heading);
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
 
   if (props.style === "soft") {
@@ -121,7 +124,7 @@ export function CartLineItemsRender({
         align="reading"
         locale={locale}
         title={heading}
-        subtitle={itemCountLine(itemCount, locale)}
+        subtitle={voice(itemCountLine(itemCount, locale))}
         className="mb-bk-md"
       />
       <ul className="space-y-bk-sm">
@@ -241,7 +244,7 @@ export function CartLineItemsRender({
                   onClick={() => removeItem(item.product_id, item.variant_id, item.line_key)}
                   className="min-h-11 px-1 font-label font-bold text-xs bk-caps tracking-[0.15em] text-bk-ink-soft hover:text-bk-primary"
                 >
-                  {resolveI18n(STRINGS.remove, locale)}
+                  {say(STRINGS.remove)}
                 </button>
               </div>
             </li>
@@ -285,6 +288,8 @@ function SoftCartLines({
   wrapToggle: (item: CartItem) => ReactNode;
 }) {
   const rtl = readsRtl(locale);
+  const voice = useVoice();
+  const say = useSay(locale);
   const cartLoaded = useCartHydrated();
   // The large rows sit under a scene of their own, and a look's cart fills the
   // screen, so the page waits for the saved cart before it calls it empty.
@@ -301,7 +306,7 @@ function SoftCartLines({
         as="h1"
         locale={locale}
         title={dressed ? <Poster text={heading} perLine={5} /> : heading}
-        sub={itemCount > 0 ? itemCountLine(itemCount, locale) : undefined}
+        sub={itemCount > 0 ? voice(itemCountLine(itemCount, locale)) : undefined}
       />
       <ul className={large ? "flex flex-col gap-6 sm:gap-8" : cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
         {items.map((item) => (
@@ -358,7 +363,7 @@ function SoftCartLines({
                   onClick={() => onRemove(item)}
                   className="min-h-11 px-1 font-bk-body text-xs font-semibold text-bk-ink-soft underline-offset-2 hover:text-bk-ink hover:underline"
                 >
-                  {resolveI18n(STRINGS.remove, locale)}
+                  {say(STRINGS.remove)}
                 </button>
               </div>
             </div>

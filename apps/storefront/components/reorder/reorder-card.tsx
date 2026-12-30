@@ -6,6 +6,7 @@ import { greetingName } from "@scheniders/shared/greeting-name";
 import type { SectionTenant } from "@scheniders/sections";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { Said } from "@scheniders/sections/helpers/voice";
 import type { LastOrder } from "@/lib/reorder";
 import { ReorderOpener } from "./reorder-opener.lazy";
 import { R } from "./strings";
@@ -37,8 +38,8 @@ export function ReorderCard({ tenant, last, governorate, whatsapp, locale, class
           </div>
         ) : null}
         <div className={cn("min-w-0 flex-1", readingTextClass(locale))}>
-          <h2 className="text-balance font-bk-display text-[19px] font-black leading-[1.3]">{name ? resolveI18n(R.hello, locale).replace("{name}", () => name) : resolveI18n(R.helloThere, locale)}</h2>
-          <p className="mt-0.5 line-clamp-2 text-pretty font-bk-body text-sm text-bk-ink-soft">{resolveI18n(R.last, locale).replace("{pieces}", () => pieces)}</p>
+          <h2 className="text-balance font-bk-display text-[19px] font-black leading-[1.3]">{name ? <Said fill={{ name }}>{resolveI18n(R.hello, locale)}</Said> : <Said>{resolveI18n(R.helloThere, locale)}</Said>}</h2>
+          <p className="mt-0.5 line-clamp-2 text-pretty font-bk-body text-sm text-bk-ink-soft"><Said fill={{ pieces }}>{resolveI18n(R.last, locale)}</Said></p>
         </div>
       </div>
     </ReorderOpener>

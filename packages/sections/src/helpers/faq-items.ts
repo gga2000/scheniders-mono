@@ -30,16 +30,23 @@ export interface ShownFaqItem {
   answer: ShownLine;
 }
 
-/** The questions an FAQ section shows, each with its answer, in order. */
+/** An answer as the shop says it: one the store writes from its settings in
+ *  the look's voice, the merchant's own as typed. */
+const saidBy = (say: ((line: string) => string) | undefined, answer: ShownLine): ShownLine =>
+  answer.own || !say ? answer : { ...answer, text: say(answer.text) };
+
+/** The questions an FAQ section shows, each with its answer, in order. `say`:
+ *  how the shop says the app's lines (`speaker`). */
 export function shownFaqItems(
   items: readonly FaqItemText[],
   settings: PromiseSettings,
   locale: LocaleCode,
+  say?: (line: string) => string,
 ): ShownFaqItem[] {
   return items.flatMap((item, i) => {
     const question = resolveI18n(item.q_i18n, locale);
     const answer = shownAnswer(question, resolveI18n(item.a_i18n, locale), settings, locale);
-    return answer ? [{ i, question, answer }] : [];
+    return answer ? [{ i, question, answer: saidBy(say, answer) }] : [];
   });
 }
 
@@ -62,10 +69,11 @@ export function shownPanels(
   items: readonly PanelText[],
   settings: PromiseSettings,
   locale: LocaleCode,
+  say?: (line: string) => string,
 ): ShownPanel[] {
   return items.flatMap((item, i) => {
     const title = resolveI18n(item.title_i18n, locale);
     const body = shownAnswer(title, resolveI18n(item.body_i18n, locale), settings, locale);
-    return body ? [{ i, title, body }] : [];
+    return body ? [{ i, title, body: saidBy(say, body) }] : [];
   });
 }

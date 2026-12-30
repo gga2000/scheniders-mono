@@ -12,6 +12,7 @@ import {
   getMaxDiscountPercent,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
+import { shopVoice } from "@/lib/global-slots";
 import { loadPickedProducts } from "@/lib/page-data";
 import { getTemplate } from "@/templates/registry";
 import type { TemplateName } from "@/lib/types";
@@ -202,7 +203,7 @@ export default async function StorefrontHome({
       websiteJsonLd({ name: storeDisplayName(tenant), url: orgUrl }),
       // Examples are not the store's products: never in its structured data.
       buildGridItemList(homePage, { ...renderCtx, products: ownProducts }, runtime, orgUrl),
-      buildFaqSchema(homePage, runtime, tenant),
+      buildFaqSchema(homePage, runtime, tenant, shopVoice(v2.globals, runtime.locale)),
     ].filter((d): d is NonNullable<typeof d> => d !== null);
 
     return (

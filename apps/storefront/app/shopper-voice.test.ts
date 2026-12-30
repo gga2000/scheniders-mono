@@ -21,6 +21,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PageId } from "@scheniders/shared";
+import { saidToHer } from "@scheniders/shared/to-her";
 import cartLineItems from "@scheniders/sections/cart_line_items";
 import cartSummary from "@scheniders/sections/cart_summary";
 import { withDefaultSections } from "@scheniders/sections/default-pages";
@@ -240,4 +241,25 @@ describe("a new store's cart page is seeded in the same voice", () => {
       }
     });
   }
+});
+
+// A shop for women says the same lines to a woman, from a closed list of words
+// (@scheniders/shared/to-her). A line with a word that is not on it would come
+// out half to a man and half to a woman. That every part of the store speaks
+// through the list is checked in components/said-to-her.test.tsx.
+describe("a shop for women can say all of it to her", () => {
+  const SOURCES = [
+    ...FILES.map((file) => [file, join(appRoot, file)] as const),
+    ...FORMS.map((file) => [file, join(sectionsRoot, file)] as const),
+    ...[...SHARED, "policy-pages.ts", "service-promises.ts"].map((file) => [`shared/${file}`, join(sharedRoot, file)] as const),
+  ];
+
+  /** Words whose last «ك» is their own, not the one of "your". */
+  const OWN_LETTER = ["ذلك", "تيك", "توك"];
+
+  it.each(SOURCES)("%s has no word for a man left once it is said to a woman", (_, path) => {
+    const said = arabicLiterals(readFileSync(path, "utf8")).map(saidToHer).join("\n");
+    const left = (said.match(/[ء-ْ]+ك(?![ء-ْ])/g) ?? []).filter((word) => !OWN_LETTER.some((own) => word.endsWith(own)));
+    expect(left, "add the word to packages/shared/src/to-her.ts").toEqual([]);
+  });
 });

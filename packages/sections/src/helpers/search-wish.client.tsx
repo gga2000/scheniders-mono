@@ -8,13 +8,14 @@ import { isBookableService } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
 import { FindingForm, type FindingSent } from "./finding-form";
-import { findingString } from "./finding-strings";
+import { findingString, type FindingString } from "./finding-strings";
 import { MaterialIcon, WhatsAppButton } from "./primitives";
 import { nearMatches } from "./product-search";
 import { ProductStrip } from "./product-strip";
 import { readingRowClass, readingTextClass } from "./reading";
 import { isBuyable } from "./stock";
 import { cn } from "./utils";
+import { useVoice } from "./voice";
 
 /** Close products offered before the form. */
 const NEAR_SHOWN = 3;
@@ -48,6 +49,8 @@ export function SearchWish({ query, products, emptyMessage, messageField, search
     [products, query, locale],
   );
   const side = readingTextClass(locale);
+  const voice = useVoice();
+  const say = (key: FindingString) => voice(findingString(key, locale));
   // Not through cn: it takes the text-bk-chapter size for a second colour.
   const title = `font-bk-display text-bk-chapter font-black text-bk-ink text-balance ${side}`;
   const allClass = "-my-3 flex min-h-11 shrink-0 items-center font-bk-body text-sm font-bold text-bk-ink underline underline-offset-4";
@@ -60,7 +63,7 @@ export function SearchWish({ query, products, emptyMessage, messageField, search
         <div className="mt-bk-md">
           <div className={cn("mb-3 flex items-baseline justify-between gap-3", readingRowClass(locale))}>
             <h2 className={cn("font-bk-body text-base font-bold text-bk-ink", side)}>
-              {findingString(near.close ? "nearTitle" : "someTitle", locale)}
+              {say(near.close ? "nearTitle" : "someTitle")}
             </h2>
             {"href" in allProducts ? (
               <a href={allProducts.href} className={allClass}>{allProducts.label}</a>
@@ -80,16 +83,16 @@ export function SearchWish({ query, products, emptyMessage, messageField, search
           <div role="status" className={cn("flex items-start gap-3", readingRowClass(locale))}>
             <MaterialIcon name="check_circle" className="text-3xl text-bk-ink" />
             <div className={side}>
-              <p className="font-bk-body text-base font-bold text-bk-ink">{findingString("wishDone", locale)}</p>
+              <p className="font-bk-body text-base font-bold text-bk-ink">{say("wishDone")}</p>
               {sent.hasPhone ? (
-                <p className="mt-0.5 font-bk-body text-sm text-bk-ink-soft">{findingString("wishDonePhone", locale)}</p>
+                <p className="mt-0.5 font-bk-body text-sm text-bk-ink-soft">{say("wishDonePhone")}</p>
               ) : null}
             </div>
           </div>
         ) : (
           <>
-            <h2 className={title}>{findingString("wishTitle", locale)}</h2>
-            <p className={cn("mb-4 mt-0.5 font-bk-body text-sm text-bk-ink-soft", side)}>{findingString("wishBody", locale)}</p>
+            <h2 className={title}>{say("wishTitle")}</h2>
+            <p className={cn("mb-4 mt-0.5 font-bk-body text-sm text-bk-ink-soft", side)}>{say("wishBody")}</p>
             <FindingForm
               endpoint="/api/wishes"
               payload={{ tenant_id: tenantId, searched: query.slice(0, SEARCHED_MAX) }}

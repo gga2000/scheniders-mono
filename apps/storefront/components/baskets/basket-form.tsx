@@ -12,6 +12,7 @@ import { useStoreBase } from "@scheniders/sections/helpers/store-context";
 import { warmOrderRoute } from "@scheniders/sections/helpers/submit-order";
 import { goToThankYou, type OrderReceipt } from "@scheniders/sections/helpers/thank-you";
 import { useEarlyFormInput } from "@scheniders/sections/helpers/use-early-form-input";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import { whatsappLink } from "@scheniders/sections/helpers/whatsapp";
 import { BASKET_BODY, BASKET_PAGE, BottomBar } from "./basket-page";
 import { staleWhy } from "./stale";
@@ -40,6 +41,7 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
   children: ReactNode;
 }) {
   const router = useRouter();
+  const say = useSay(locale);
   const base = useStoreBase();
   const formRef = useRef<HTMLFormElement>(null);
   const [refreshing, startRefresh] = useTransition();
@@ -76,7 +78,7 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
       const why = staleWhy(data);
       if (why === undefined) return undefined;
       startRefresh(() => router.refresh());
-      return why === "changed" ? resolveI18n(S.changed, locale) : null;
+      return why === "changed" ? say(S.changed) : null;
     },
   });
 
@@ -95,7 +97,7 @@ export function BasketForm({ tenantId, code, mark, url, locale, known, promises,
       </div>
       <BottomBar>
         <OrderButton
-          label={resolveI18n(S.order, locale)}
+          label={say(S.order)}
           answer={answer}
           busy={refreshing}
           trouble={trouble}

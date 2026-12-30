@@ -19,6 +19,7 @@ import { Section } from "./helpers/primitives";
 import { readingTextClass, readsRtl } from "./helpers/reading";
 import { SOFT_RECEIPT } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
+import { useVoice } from "./helpers/voice";
 
 /** The product the checkout adds. */
 interface Gift {
@@ -30,6 +31,7 @@ interface Gift {
 export function FreeGiftStrip({ props, gift, ctx }: { props: Props; gift: Gift; ctx: ClientSectionContext }) {
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
+  const voice = useVoice();
   const subtotal = useCart((s) => s.getTotal());
   // The checkout gives no second one of what the shopper already pays for.
   const pays = useCart((s) => s.items.some((item) => item.product_id === gift.id));
@@ -67,7 +69,7 @@ export function FreeGiftStrip({ props, gift, ctx }: { props: Props; gift: Gift; 
             key={unlocked ? "adds" : "name"}
             className={cn("truncate text-sm leading-normal text-bk-ink-soft", moves && unlocked && "bk-gift-said")}
           >
-            {unlocked ? cs("giftComesWith", locale) : <bdi>{gift.name}</bdi>}
+            {unlocked ? voice(cs("giftComesWith", locale)) : <bdi>{gift.name}</bdi>}
           </p>
         </div>
       </div>

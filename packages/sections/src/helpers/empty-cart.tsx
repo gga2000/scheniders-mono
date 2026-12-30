@@ -10,6 +10,7 @@ import { readsRtl } from "./reading";
 import { SOFT_CARD, SOFT_PRIMARY, SoftPrimaryBody, dressAs } from "./soft-commerce";
 import { useStoreBase } from "./store-context";
 import { cn } from "./utils";
+import { useVoice } from "./voice";
 
 const UnderEmptyCart = createContext<ReactNode>(null);
 
@@ -44,6 +45,7 @@ export function EmptyCartState({
   const offer = use(UnderEmptyCart);
   // Until the saved cart is read, "empty" is only what the page starts with.
   const cartLoaded = useCartHydrated();
+  const browse = useVoice()(cs("browseProducts", locale));
   return (
     <section className="px-4 py-bk-section" data-cart-empty="" data-cart-style={soft ? "soft" : undefined} {...(dressed && dressAs("empty", locale))}>
       <div
@@ -72,18 +74,18 @@ export function EmptyCartState({
         {pieces}
         {dressed ? (
           <a href={`${base}/products`} className={SOFT_PRIMARY}>
-            <SoftPrimaryBody label={cs("browseProducts", locale)} rtl={readsRtl(locale)} />
+            <SoftPrimaryBody label={browse} rtl={readsRtl(locale)} />
           </a>
         ) : soft ? (
           <a
             href={`${base}/products`}
             className="inline-flex min-h-12 items-center justify-center rounded-bk-input border-bk border-bk-divider bg-bk-surface px-6 font-bk-body text-[15px] font-bold text-bk-ink transition-colors duration-bk-fast hover:bg-bk-surface-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus motion-reduce:transition-none"
           >
-            {cs("browseProducts", locale)}
+            {browse}
           </a>
         ) : (
           <ChunkyLink href={`${base}/products`} bg="cream" size="md">
-            {cs("browseProducts", locale)}
+            {browse}
           </ChunkyLink>
         )}
       </div>

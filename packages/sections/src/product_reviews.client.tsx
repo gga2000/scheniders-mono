@@ -45,6 +45,7 @@ import { HighlightsView } from "./product_reviews/highlights-view";
 import { QuietReviewCard } from "./product_reviews/quiet-review-card";
 import { QuietSummary } from "./product_reviews/quiet-summary";
 import { rs } from "./product_reviews/strings";
+import { useVoice } from "./helpers/voice";
 
 /** Mirrors `/api/reviews` POST's photo cap — over-picks are refused with a
  *  visible message instead of being silently sliced. */
@@ -176,11 +177,12 @@ export function ProductReviewsRender({
 }): React.ReactElement | null {
   const product = ctx.product;
   const locale = ctx.runtime.locale;
+  const voice = useVoice();
   const t = React.useCallback(
     // Kurdish UI chrome reads the Arabic line here; the review counts below
     // do carry a Kurdish shape because a number is read closely.
-    (en: string, ar: string): string => (locale === "en" ? en : ar),
-    [locale],
+    (en: string, ar: string): string => (locale === "en" ? en : voice(ar)),
+    [locale, voice],
   );
 
   const tenantId = ctx.tenant?.id;
@@ -534,7 +536,7 @@ export function ProductReviewsRender({
         )}
       >
         <MaterialIcon name="edit" className="text-base" />
-        {rs("writeEntry", locale)}
+        {voice(rs("writeEntry", locale))}
       </button>
     </div>
   );
@@ -585,7 +587,7 @@ export function ProductReviewsRender({
               rtl && "text-right",
             )}
           >
-            {rs("empty", locale)}
+            {voice(rs("empty", locale))}
           </p>
         )}
         {reviews.length > 0 && (

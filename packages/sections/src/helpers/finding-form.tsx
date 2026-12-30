@@ -11,6 +11,7 @@ import { readingRowClass, readingTextClass } from "./reading";
 import { EARLY_FORM } from "./early-form";
 import { useEarlyFormInput } from "./use-early-form-input";
 import { cn, FIELD_BORDER, PRESSABLE } from "./utils";
+import { useVoice } from "./voice";
 
 export interface FindingSent {
   id: string | null;
@@ -47,6 +48,8 @@ export function FindingForm({
   onSent: (sent: FindingSent) => void;
 }) {
   const id = useId();
+  const voice = useVoice();
+  const say = (key: FindingString) => voice(findingString(key, locale));
   // Read when sent, not kept in state: words typed before the page's scripts
   // are ready count too.
   const formRef = useRef<HTMLFormElement>(null);
@@ -105,21 +108,21 @@ export function FindingForm({
   const problem = (of: "text" | "phone" | "form") =>
     error?.field === of ? (
       <p id={`${id}-${of}-error`} role="alert" className={cn("mt-1.5 font-bk-body text-sm font-bold text-bk-ink", readingTextClass(locale))}>
-        {findingString(error.key, locale)}
+        {say(error.key)}
       </p>
     ) : null;
 
   return (
     <form ref={formRef} {...EARLY_FORM} suppressHydrationWarning onSubmit={send} noValidate className="flex flex-col gap-3">
       <div>
-        <label htmlFor={`${id}-text`} className={label}>{findingString(words.text, locale)}</label>
+        <label htmlFor={`${id}-text`} className={label}>{say(words.text)}</label>
         <textarea
           id={`${id}-text`}
           rows={2}
           ref={textRef}
           defaultValue={initialText}
           maxLength={maxLength}
-          placeholder={words.example ? findingString(words.example, locale) : undefined}
+          placeholder={words.example ? say(words.example) : undefined}
           aria-invalid={error?.field === "text"}
           aria-describedby={error?.field === "text" ? `${id}-text-error` : undefined}
           className={cn(field, "resize-none")}
@@ -129,8 +132,8 @@ export function FindingForm({
       </div>
       <div>
         <label htmlFor={`${id}-phone`} className={cn(label, "flex flex-wrap items-baseline gap-x-1.5", readingRowClass(locale))}>
-          <span>{findingString(words.phone, locale)}</span>
-          <span className="text-xs font-normal text-bk-ink-soft">({findingString("optional", locale)})</span>
+          <span>{say(words.phone)}</span>
+          <span className="text-xs font-normal text-bk-ink-soft">({say("optional")})</span>
         </label>
         <input
           id={`${id}-phone`}
@@ -139,7 +142,7 @@ export function FindingForm({
           autoComplete="tel"
           ref={phoneRef}
           maxLength={20}
-          placeholder={findingString("phoneExample", locale)}
+          placeholder={say("phoneExample")}
           aria-invalid={error?.field === "phone"}
           aria-describedby={error?.field === "phone" ? `${id}-phone-error` : words.phoneNote ? `${id}-phone-note` : undefined}
           className={cn(field, "tabular-nums")}
@@ -148,7 +151,7 @@ export function FindingForm({
         {problem("phone")}
         {words.phoneNote ? (
           <p id={`${id}-phone-note`} className={cn("mt-1.5 font-bk-body text-xs text-bk-ink-soft", readingTextClass(locale))}>
-            {findingString(words.phoneNote, locale)}
+            {say(words.phoneNote)}
           </p>
         ) : null}
       </div>
@@ -163,7 +166,7 @@ export function FindingForm({
           borderRadius: "var(--bk-radius-input, 0.75rem)",
         }}
       >
-        {findingString(sending ? "sending" : words.send, locale)}
+        {say(sending ? "sending" : words.send)}
       </button>
       {problem("form")}
     </form>

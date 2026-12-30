@@ -20,6 +20,7 @@ import { MaterialIcon } from "./primitives";
 import { readingRowClass, readingTextClass } from "./reading";
 import { dateText } from "./store-date";
 import { cn } from "./utils";
+import { useVoice } from "./voice";
 
 const WORDS = {
   instead: { ar: "يوصلك {late} بدل {usual}", en: "Arrives {late} instead of {usual}", ku: "لە {late} دەگات لەبری {usual}" },
@@ -66,6 +67,7 @@ export function RoadNoticeFace({ where, text, note, shift, locale, bar, icon, cl
   className?: string;
 }) {
   const side = readingTextClass(locale);
+  const voice = useVoice();
   const drawn = shift && !bar;
   return (
     <div
@@ -85,13 +87,13 @@ export function RoadNoticeFace({ where, text, note, shift, locale, bar, icon, cl
         <p className={cn("text-pretty text-sm font-bold leading-snug", side)}>
           {where}: {text}
         </p>
-        <p className={cn("mt-0.5 text-[13px] leading-snug", side, drawn && "sr-only")}>{(bar ? shift?.today : shift?.line) ?? note}</p>
+        <p className={cn("mt-0.5 text-[13px] leading-snug", side, drawn && "sr-only")}>{voice((bar ? shift?.today : shift?.line) ?? note)}</p>
         {drawn && (
           <div aria-hidden="true" className={cn("mt-2 flex items-center gap-2 whitespace-nowrap text-[13px] leading-none", readingRowClass(locale))}>
             <span className="text-amber-900/75 line-through">{shift.usual}</span>
             <span className="h-0 min-w-4 flex-1 border-t-2 border-dashed border-[#dba03c]" />
             <span className="rounded-full bg-amber-950 px-3 py-1.5 font-bold text-amber-50">
-              {resolveI18n(WORDS.arrives, locale).replace("{late}", shift.late)}
+              {voice(resolveI18n(WORDS.arrives, locale)).replace("{late}", shift.late)}
             </span>
           </div>
         )}

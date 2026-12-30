@@ -119,6 +119,9 @@ export const S = {
   sent: { ar: "وصلت للمتجر", en: "The shop has it" },
 } as const satisfies Record<string, I18nString>;
 
+// The next four are the shopper's own words to the shop, so no shop's voice
+// changes them.
+
 export const CANCEL_LABEL: Record<ShopperCancelCode, I18nString> = {
   changed_mind: { ar: "غيّرت رأيي", en: "I changed my mind" },
   wrong_info: { ar: "معلوماتي غلط", en: "My details are wrong" },

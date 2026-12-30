@@ -77,16 +77,16 @@ export default async function GroupBasketPage({ params }: Props) {
   const names = basket.people.map((person) => person.name);
   const me = view.people.findIndex((person) => person.me);
 
-  const body = (locale: LocaleCode) => {
-    const say = (key: keyof typeof S) => resolveI18n(S[key], locale);
+  const body = (locale: LocaleCode, voice: (line: string) => string) => {
+    const say = (key: keyof typeof S) => voice(resolveI18n(S[key], locale));
     const title = groupTitle(basket.owner, locale);
     const people = groupPeople(names.length, locale);
 
     if (basket.state === "ended") {
       return me < 0 ? (
-        <BasketNote icon="schedule" title={gs("over", locale, { basket: title })} body={gw("endedBody", locale, { days: String(GROUP_BASKET_DAYS) })} locale={locale} />
+        <BasketNote icon="schedule" title={gs("over", locale, { basket: title })} body={gw("endedBody", locale, voice, { days: String(GROUP_BASKET_DAYS) })} locale={locale} voice={voice} />
       ) : (
-        <BasketNote icon="schedule" title={gs("over", locale, { basket: title })} body={gs("overBody", locale)} locale={locale} link={{ href: "/cart", label: gw("cart", locale) }} />
+        <BasketNote icon="schedule" title={gs("over", locale, { basket: title })} body={voice(gs("overBody", locale))} locale={locale} voice={voice} link={{ href: "/cart", label: gw("cart", locale, voice) }} />
       );
     }
 
@@ -95,7 +95,7 @@ export default async function GroupBasketPage({ params }: Props) {
       const { order } = view;
       if (!order) {
         // The shop deleted the order since.
-        return <BasketNote icon="shopping_basket" title={went} body={say("orderedBody")} locale={locale} whatsappHref={whatsappLink(whatsapp, `${say("sayAbout")}\n${url}`)} />;
+        return <BasketNote icon="shopping_basket" title={went} body={say("orderedBody")} locale={locale} voice={voice} whatsappHref={whatsappLink(whatsapp, `${resolveI18n(S.sayAbout, locale)}\n${url}`)} />;
       }
       const mine = grants.some((grant) => grant.orderId === basket.orderId);
       // What came off the order, the payer's credit in it.
@@ -103,11 +103,11 @@ export default async function GroupBasketPage({ params }: Props) {
       return (
         <div className={BASKET_PAGE}>
           <div className={BASKET_BODY}>
-            <GroupHead title={went} names={names} line={mine || !order.by ? gw("oneDelivery", locale, { people }) : gw("inName", locale, { people, name: order.by })} locale={locale} />
-            <GroupPeople people={view.people} changing={false} locale={locale} />
+            <GroupHead title={went} names={names} line={mine || !order.by ? gw("oneDelivery", locale, voice, { people }) : gw("inName", locale, voice, { people, name: order.by })} locale={locale} />
+            <GroupPeople people={view.people} changing={false} locale={locale} voice={voice} />
             <div className="mt-3">
               <BasketReceipt>
-                <BillLines bill={bill} delivery={gw("delivery", locale)} locale={locale} />
+                <BillLines bill={bill} delivery={gw("delivery", locale, voice)} locale={locale} />
                 <BillTotal bill={bill} atDoor={mine} locale={locale} />
               </BasketReceipt>
             </div>
@@ -117,7 +117,7 @@ export default async function GroupBasketPage({ params }: Props) {
       );
     }
 
-    const pieces = <GroupPeople people={view.people} changing locale={locale} />;
+    const pieces = <GroupPeople people={view.people} changing locale={locale} voice={voice} />;
     if (me < 0) {
       const inside = served?.state === "open" ? groupTitle(served.group.owner, locale) : null;
       return (
@@ -141,7 +141,7 @@ export default async function GroupBasketPage({ params }: Props) {
         whatsapp={whatsapp}
         locale={locale}
       >
-        <GroupHead title={title} names={names} line={alone ? gw("alone", locale) : gw("together", locale, { people })} locale={locale} />
+        <GroupHead title={title} names={names} line={alone ? gw("alone", locale, voice) : gw("together", locale, voice, { people })} locale={locale} />
         {pieces}
       </GroupInside>
     );

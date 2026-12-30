@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "./helpers/format";
 import { MaterialIcon } from "./helpers/primitives";
@@ -9,6 +9,7 @@ import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { PriceParts, SOFT_PRIMARY, SoftPrimaryBody } from "./helpers/soft-commerce";
 import { StoreLink } from "./helpers/store-context";
 import { cn } from "./helpers/utils";
+import { useSay } from "./helpers/voice";
 
 /* The thank-you page's one step: read your number and address, then confirm
    them yourself. It tells the shop the details were checked; the shop still
@@ -61,6 +62,7 @@ export function SelfConfirmStep({
    *  the answer is on its way. */
   opening?: string;
 }) {
+  const t = useSay(locale);
   // Undefined until the store has answered.
   const [order, setOrder] = useState<OwnOrder | null>();
   const [busy, setBusy] = useState(false);
@@ -92,7 +94,6 @@ export function SelfConfirmStep({
   }
   if (!order) return null;
 
-  const t = (s: I18nString) => resolveI18n(s, locale);
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
   const confirm = async () => {

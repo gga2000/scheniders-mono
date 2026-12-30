@@ -12,7 +12,7 @@
 
 import { Fragment, useEffect, useRef, type FormEventHandler, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
-import { TIMELINE_STAGES, formatIraqiPhoneDisplay, resolveI18n, type I18nString, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
+import { TIMELINE_STAGES, formatIraqiPhoneDisplay, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
 import { EarlyForm } from "./helpers/early-form-element";
 import { Poster } from "./helpers/fit";
@@ -23,6 +23,7 @@ import { RoadNotice } from "./helpers/road-notice";
 import { SOFT_PRIMARY, SoftPrimaryBody, dressAs } from "./helpers/soft-commerce";
 import { clockText } from "./helpers/store-date";
 import { StoreLink } from "./helpers/store-context";
+import { useSay } from "./helpers/voice";
 import { STAGE_ICON, STAGE_STRINGS, TRACKER_STRINGS } from "./order_tracker.strings";
 import { OpenOrderPage } from "./order_tracker_open_page.client";
 import type { LookupError } from "./order_tracker.client";
@@ -145,7 +146,7 @@ function Question({
   whatsapp,
   locale,
 }: Asking & { locale: LocaleCode }) {
-  const say = (words: I18nString) => resolveI18n(words, locale);
+  const say = useSay(locale);
   const numberRef = useRef<HTMLInputElement>(null);
   const addNumber = () => {
     flushSync(openNumber);
@@ -243,7 +244,7 @@ function Answer({
   change,
   locale,
 }: Found & { locale: LocaleCode }) {
-  const say = (words: I18nString) => resolveI18n(words, locale);
+  const say = useSay(locale);
   const rtl = readsRtl(locale);
   const cta = narrative.cta && href ? { ...narrative.cta, href } : null;
   // Reaching the shop comes first only when it waits on the shopper. While the

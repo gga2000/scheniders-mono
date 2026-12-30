@@ -35,7 +35,7 @@ function AdProductsRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   return (
     <Section density="dense" className="pt-bk-section">
       <ShelfHeading title={resolveI18n(props.heading_i18n, locale)} sub={resolveI18n(props.sub_i18n, locale)} locale={locale} />
-      <ProductStrip products={products} locale={locale} />
+      <ProductStrip products={products} locale={locale} voice={ctx.voice} />
     </Section>
   );
 }

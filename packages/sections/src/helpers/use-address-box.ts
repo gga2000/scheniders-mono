@@ -5,12 +5,13 @@
 // there. A form that shows all its mistakes at once asks the finder itself.
 
 import { useEffect, useId, useState } from "react";
-import { resolveI18n, type LocaleCode } from "@scheniders/shared";
+import type { LocaleCode } from "@scheniders/shared";
 import type { GovernorateCode } from "@scheniders/shared/governorates";
 import type { AddressBoxProps } from "./address-box";
 import { ADDRESS_STRINGS } from "./address-strings";
 import { showField } from "./show-field";
 import { useAddressFinder } from "./use-address-finder";
+import { useSay } from "./voice";
 
 type Lack = "governorate" | "address";
 
@@ -27,6 +28,7 @@ export function useAddressBox({ text, governorate, setGovernorate, locale }: {
   place: () => Promise<GovernorateCode | null>;
 } {
   const id = useId();
+  const say = useSay(locale);
   const finder = useAddressFinder({ text, governorate, setGovernorate });
   const [said, setSaid] = useState<{ lack: Lack; text: string } | null>(null);
   // Written on or picked since then, it is not said any more.
@@ -44,9 +46,9 @@ export function useAddressBox({ text, governorate, setGovernorate, locale }: {
     box: {
       finder,
       field: mark("address"),
-      error: lack === "address" ? resolveI18n(ADDRESS_STRINGS.short, locale) : null,
+      error: lack === "address" ? say(ADDRESS_STRINGS.short) : null,
       governorateField: mark("governorate"),
-      governorateError: lack === "governorate" ? resolveI18n(ADDRESS_STRINGS.governorateMissing, locale) : null,
+      governorateError: lack === "governorate" ? say(ADDRESS_STRINGS.governorateMissing) : null,
     },
     async place() {
       const { governorate: found, tellsMore } = await finder.settle();

@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 type StageWords = Record<CustomerOrderStage, Pick<ResolvedNarrative, "title" | "body">>;
 
 /** The same words the tracking page uses for each step, the shop's own first. */
-function stageWords(tenant: unknown, v2: StoreConfigV2 | null, locale: LocaleCode): StageWords {
+function stageWords(tenant: unknown, v2: StoreConfigV2 | null, locale: LocaleCode, voice: (line: string) => string): StageWords {
   const channels: TrackerChannels = {
     call: resolveTrackerContact(tenant),
     whatsapp: resolveTenantWhatsapp(tenant),
@@ -48,7 +48,7 @@ function stageWords(tenant: unknown, v2: StoreConfigV2 | null, locale: LocaleCod
   };
   return Object.fromEntries(
     CUSTOMER_ORDER_STAGES.map((stage) => {
-      const { title, body } = resolveNarrative(stage, locale, v2?.commerce?.order_status_narratives ?? null, channels);
+      const { title, body } = resolveNarrative(stage, locale, v2?.commerce?.order_status_narratives ?? null, channels, voice);
       return [stage, { title, body }];
     }),
   ) as StageWords;
@@ -65,9 +65,9 @@ export default async function MyOrderPage({ params }: Props) {
   const road_now = withRoadNow(v2?.commerce, new Date())?.road_now;
   return (
     <StoreFrame tenant={tenant} categories={categories}>
-      {(locale) =>
+      {(locale, voice) =>
         data ? (
-          <OrderPage tenantId={tenant.id} locale={locale} initial={data} narratives={stageWords(tenant, v2, locale)} whatsapp={whatsapp ? whatsappDigits(whatsapp) : null} road={road_now ? { road_now } : null} />
+          <OrderPage tenantId={tenant.id} locale={locale} initial={data} narratives={stageWords(tenant, v2, locale, voice)} whatsapp={whatsapp ? whatsappDigits(whatsapp) : null} road={road_now ? { road_now } : null} />
         ) : (
           <NoOrder locale={locale} />
         )

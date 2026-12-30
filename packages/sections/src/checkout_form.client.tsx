@@ -99,6 +99,7 @@ import { whatsappCartLink } from "./helpers/whatsapp";
 import { useLoyaltyBalance } from "./helpers/loyalty-balance";
 import { SorryCreditLine } from "./helpers/sorry-credit-line";
 import { useSorryCredit } from "./helpers/use-sorry-credit";
+import { useVoice } from "./helpers/voice";
 import { formatPrice } from "./helpers/format";
 import { returnWindowLabel } from "./helpers/promise-settings";
 import type { ClientSectionContext } from "./_types";
@@ -275,7 +276,8 @@ export function CheckoutFormRender({
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const t = locale !== "en";
-  const s = (key: keyof typeof STRINGS) => resolveI18n(STRINGS[key], locale);
+  const voice = useVoice();
+  const s = (key: keyof typeof STRINGS) => voice(resolveI18n(STRINGS[key], locale));
   // style "soft" (slice 1h): the express form's voice. Every switch below
   // keeps today's value when it is off, so the default markup is unchanged.
   const soft = props.style === "soft";
@@ -699,7 +701,7 @@ export function CheckoutFormRender({
       return;
     }
     if (form.notes.length > NOTES_MAX_LENGTH) {
-      setErrorLines([orderFieldMessage("notes", locale)]);
+      setErrorLines([voice(orderFieldMessage("notes", locale))]);
       setStatus("error");
       return;
     }
@@ -793,7 +795,7 @@ export function CheckoutFormRender({
       // a fresh order at the total then shown.
       if (offersChanged(outcome.data)) {
         keepOrderKey(null);
-        setErrorLines([(t && refusal.error) || s("errOffersChanged")]);
+        setErrorLines([t && refusal.error ? voice(refusal.error) : s("errOffersChanged")]);
         setStatus("error");
         return;
       }
@@ -838,7 +840,7 @@ export function CheckoutFormRender({
           ...lines,
         ]);
       } else {
-        setErrorLines([refusalMessage(refusal, locale) ?? s("errGeneric")]);
+        setErrorLines([voice(refusalMessage(refusal, locale) ?? s("errGeneric"))]);
       }
       setStatus("error");
       return;
@@ -994,7 +996,7 @@ export function CheckoutFormRender({
   // saved cart has loaded, and only at rest: a placed order clears the cart
   // while it is still "submitting", on its way to the thank-you page.
   if (cartLoaded && items.length === 0 && status === "idle") {
-    return <EmptyCartState message={cs("emptyCart", locale)} locale={locale} soft={soft} dressed={dressed} />;
+    return <EmptyCartState message={voice(cs("emptyCart", locale))} locale={locale} soft={soft} dressed={dressed} />;
   }
 
   const chunkyLabel = (
@@ -1618,7 +1620,7 @@ export function CheckoutFormRender({
             {/* WhatsApp alternative — soft: the express page's green row,
                 named as its tile is («اطلب عبر واتساب»). */}
             {waEnabled && soft && (
-              <SoftWhatsappLink href={waHref} label={cs("orderOnWhatsapp", locale)} rtl={rtl} />
+              <SoftWhatsappLink href={waHref} label={voice(cs("orderOnWhatsapp", locale))} rtl={rtl} />
             )}
             {waEnabled && !soft && (
               <>

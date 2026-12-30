@@ -23,7 +23,7 @@ import { readsRtl } from "../helpers/reading";
 import { cn, PRESSABLE } from "../helpers/utils";
 import { useFocusTrap } from "../helpers/use-focus-trap";
 import { buildDealView, clockText } from "./deal-model";
-import { ds } from "./deal-strings";
+import { useDealWords } from "./deal-strings";
 import type { Offer } from "./offer";
 
 export interface DealCopy {
@@ -137,6 +137,7 @@ export function DealOverlay({
     else if (!busy) onDecline();
   });
 
+  const ds = useDealWords(locale);
   const rtl = readsRtl(locale);
   const view = buildDealView(offer, locale);
   const clock = clockText(msLeft);
@@ -168,11 +169,11 @@ export function DealOverlay({
       <div className={cn(row, "absolute inset-x-0 top-0 justify-between gap-2 px-4 py-3")}>
         <span className={cn(row, "gap-2 text-sm font-semibold")} dir="auto">
           <CheckBadge />
-          {ds("orderIn", locale)}
+          {ds("orderIn")}
         </span>
         <span className={cn(row, "gap-1.5 rounded-full border border-[#e8c677] bg-[rgba(29,19,14,0.78)] px-3 py-1")}>
           <ClockIcon />
-          <span className="font-display text-sm font-bold tabular-nums" aria-label={`${ds("endsIn", locale)} ${clock}`}>
+          <span className="font-display text-sm font-bold tabular-nums" aria-label={`${ds("endsIn")} ${clock}`}>
             {clock}
           </span>
         </span>
@@ -236,18 +237,18 @@ export function DealOverlay({
                     {formatPrice(offer.compare_at_price ?? offer.base_price, locale)}
                   </span>
                   <span className="rounded-full bg-[#2fb87c] px-3 py-0.5 font-bold text-[#06140c]" dir="auto">
-                    {ds("save", locale, { amount: amountOnly(view.save) })}
+                    {ds("save", { amount: amountOnly(view.save) })}
                   </span>
                 </div>
               )}
             </div>
 
             <section className={cn("flex flex-col gap-3", text)}>
-              <h2 className="font-display text-lg font-bold" dir="auto">{ds("ladderTitle", locale)}</h2>
+              <h2 className="font-display text-lg font-bold" dir="auto">{ds("ladderTitle")}</h2>
               {view.ladder.map((r) => {
                 const mine = r.key === "yours";
                 const label =
-                  r.key === "original" ? ds("ladderOriginal", locale) : r.key === "store" ? copy.storePriceLabel : ds("ladderYours", locale);
+                  r.key === "original" ? ds("ladderOriginal") : r.key === "store" ? copy.storePriceLabel : ds("ladderYours");
                 return (
                   <div key={r.key} className="flex flex-col gap-1.5">
                     <div className={cn(row, "justify-between gap-3 text-sm")}>
@@ -274,7 +275,7 @@ export function DealOverlay({
                   </div>
                 );
               })}
-              <p className="text-[13px] text-[#cdbba9]" dir="auto">{ds("ladderNote", locale)}</p>
+              <p className="text-[13px] text-[#cdbba9]" dir="auto">{ds("ladderNote")}</p>
             </section>
 
             {(view.lead || view.facts.length > 0) && (
@@ -302,7 +303,7 @@ export function DealOverlay({
 
             {view.stages.length > 0 && (
               <section className={cn("flex flex-col gap-3", text)}>
-                <h2 className="font-display text-lg font-bold" dir="auto">{ds("scentTitle", locale)}</h2>
+                <h2 className="font-display text-lg font-bold" dir="auto">{ds("scentTitle")}</h2>
                 {view.stages.map((s) => (
                   <div key={s.key} className="flex flex-col gap-2 border-b border-[#4a3427] pb-3 last:border-b-0">
                     <div className={cn(row, "items-baseline gap-2")}>
@@ -331,7 +332,7 @@ export function DealOverlay({
             )}
 
             <section className={cn("flex flex-col gap-1", text)}>
-              <h2 className="font-display text-lg font-bold" dir="auto">{ds("codTitle", locale)}</h2>
+              <h2 className="font-display text-lg font-bold" dir="auto">{ds("codTitle")}</h2>
               {(["stepSameOrder", noExtraDelivery ? "stepSameBoxFree" : "stepSameBox", "stepCash"] as const).map((k, i) => (
                 <div key={k} className={cn(row, "gap-3 border-b border-[#4a3427] py-3 last:border-b-0")}>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2b1d15]">
@@ -339,7 +340,7 @@ export function DealOverlay({
                       <path d={STEP_ICONS[i]} />
                     </svg>
                   </span>
-                  <span className="text-sm" dir="auto">{ds(k, locale)}</span>
+                  <span className="text-sm" dir="auto">{ds(k)}</span>
                 </div>
               ))}
             </section>
@@ -351,7 +352,7 @@ export function DealOverlay({
               className={cn("min-h-11 text-center text-sm text-[#cdbba9] underline", PRESSABLE)}
               dir="auto"
             >
-              {view.save > 0 ? ds("declineSave", locale, { amount: amountOnly(view.save) }) : ds("lastDecline", locale)}
+              {view.save > 0 ? ds("declineSave", { amount: amountOnly(view.save) }) : ds("lastDecline")}
             </button>
           </div>
 
@@ -362,11 +363,11 @@ export function DealOverlay({
             <div className="mx-auto flex max-w-md flex-col gap-2">
               <div className={cn(row, "justify-between gap-2 text-[13px] text-[#cdbba9]")}>
                 <span dir="auto">
-                  {ds("totalBecomes", locale)}{" "}
+                  {ds("totalBecomes")}{" "}
                   <span className="whitespace-nowrap font-bold text-[#f4efe4] tabular-nums">{formatPrice(offer.total_if_added, locale)}</span>
                 </span>
                 <span className="whitespace-nowrap text-[#e8c677]" dir="auto">
-                  {ds("endsIn", locale)} <span className="tabular-nums">{clock}</span>
+                  {ds("endsIn")} <span className="tabular-nums">{clock}</span>
                 </span>
               </div>
               {errorLine}
@@ -391,7 +392,7 @@ export function DealOverlay({
                 className={cn("min-h-10 text-center text-sm text-[#cdbba9] underline underline-offset-4", PRESSABLE)}
                 dir="auto"
               >
-                {ds("skip", locale)}
+                {ds("skip")}
               </button>
             </div>
           </div>
@@ -401,7 +402,7 @@ export function DealOverlay({
           <div className="flex flex-col items-center gap-3 text-center">
             <CheckBadge size={56} />
             <h1 id="deal-headline" className="font-display text-[28px] font-bold leading-tight" dir="auto">
-              {ds("addedTitle", locale)}
+              {ds("addedTitle")}
             </h1>
           </div>
           <div className="flex flex-col gap-3 rounded-2xl border border-[#e8c677] bg-[#2b1d15] p-4">
@@ -422,7 +423,7 @@ export function DealOverlay({
                 <span className="text-[15px] font-semibold" dir="auto">{offer.name}</span>
                 <span className={cn(row, "gap-2")}>
                   <span className="rounded-full bg-[#2fb87c] px-2.5 py-0.5 text-xs font-bold text-[#06140c]" dir="auto">
-                    {ds("addedNew", locale)}
+                    {ds("addedNew")}
                   </span>
                 </span>
               </span>
@@ -431,12 +432,12 @@ export function DealOverlay({
               </span>
             </div>
             <div className={cn(row, "justify-between gap-3 border-t border-[#4a3427] pt-3")}>
-              <span className="text-sm text-[#cdbba9]" dir="auto">{ds("addedTotal", locale)}</span>
+              <span className="text-sm text-[#cdbba9]" dir="auto">{ds("addedTotal")}</span>
               <span className="whitespace-nowrap font-display text-[26px] font-bold leading-none tabular-nums">
                 {formatPrice(screen.total, locale)}
               </span>
             </div>
-            <p className={cn("text-sm text-[#cdbba9]", text)} dir="auto">{ds("addedCash", locale)}</p>
+            <p className={cn("text-sm text-[#cdbba9]", text)} dir="auto">{ds("addedCash")}</p>
           </div>
           <button
             type="button"
@@ -445,7 +446,7 @@ export function DealOverlay({
             style={{ background: "linear-gradient(180deg, #f1d58e 0%, #d9ad5b 100%)" }}
             dir="auto"
           >
-            {ds("addedDone", locale)}
+            {ds("addedDone")}
           </button>
         </div>
       ) : (
@@ -454,7 +455,7 @@ export function DealOverlay({
           <div className="flex flex-1 flex-col gap-4 px-5 pb-[max(16px,env(safe-area-inset-bottom))]">
             <div className={cn("flex flex-col gap-1", text)}>
               <h1 id="deal-headline" className="font-display text-[27px] font-bold leading-tight" dir="auto">
-                {ds("lastTitle", locale)}
+                {ds("lastTitle")}
               </h1>
               {copy.lastSub && <p className="text-sm text-[#cdbba9]" dir="auto">{copy.lastSub}</p>}
             </div>
@@ -467,12 +468,12 @@ export function DealOverlay({
                 </span>
               </div>
               <div className={cn(row, "justify-between border-t border-[#4a3427] pt-2.5 text-sm")}>
-                <span className="text-[#cdbba9]" dir="auto">{ds("lastPriceBack", locale)}</span>
+                <span className="text-[#cdbba9]" dir="auto">{ds("lastPriceBack")}</span>
                 <span className="whitespace-nowrap font-bold tabular-nums">{formatPrice(offer.base_price, locale)}</span>
               </div>
               {offer.compare_at_price && offer.compare_at_price > offer.base_price && (
                 <div className={cn(row, "justify-between text-sm")}>
-                  <span className="text-[#cdbba9]" dir="auto">{ds("lastOriginal", locale)}</span>
+                  <span className="text-[#cdbba9]" dir="auto">{ds("lastOriginal")}</span>
                   <span className="whitespace-nowrap text-[#cdbba9] line-through tabular-nums">
                     {formatPrice(offer.compare_at_price, locale)}
                   </span>
@@ -480,7 +481,7 @@ export function DealOverlay({
               )}
             </div>
             <div className={cn(row, "justify-between rounded-2xl bg-[#2b1d15] px-4 py-2.5")}>
-              <span className="text-sm text-[#cdbba9]" dir="auto">{ds("totalBecomes", locale)}</span>
+              <span className="text-sm text-[#cdbba9]" dir="auto">{ds("totalBecomes")}</span>
               <span className="whitespace-nowrap font-display text-lg font-bold tabular-nums">{formatPrice(offer.total_if_added, locale)}</span>
             </div>
             <div className="mt-auto flex flex-col gap-1">
@@ -494,7 +495,7 @@ export function DealOverlay({
                 style={{ background: "linear-gradient(180deg, #f1d58e 0%, #d9ad5b 100%)" }}
                 dir="auto"
               >
-                {ds("lastAcceptName", locale, { name: offer.name })}
+                {ds("lastAcceptName", { name: offer.name })}
               </button>
               <button
                 type="button"
@@ -503,7 +504,7 @@ export function DealOverlay({
                 className={cn("min-h-11 text-sm text-[#cdbba9] underline", PRESSABLE)}
                 dir="auto"
               >
-                {ds("lastDecline", locale)}
+                {ds("lastDecline")}
               </button>
             </div>
           </div>

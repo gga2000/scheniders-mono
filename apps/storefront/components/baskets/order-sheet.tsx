@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type FormEvent, type ReactNode } from "react";
-import { resolveI18n, type LocaleCode } from "@scheniders/shared";
+import type { LocaleCode } from "@scheniders/shared";
 import type { SectionTenant } from "@scheniders/sections";
 import { DeliveryChips } from "@scheniders/sections/helpers/delivery-chips.client";
 import { OrderButton } from "@scheniders/sections/helpers/order-button";
@@ -10,6 +10,7 @@ import { readingTextClass } from "@scheniders/sections/helpers/reading";
 import { SOFT_LABEL } from "@scheniders/sections/helpers/soft-commerce";
 import { SorryCreditLine } from "@scheniders/sections/helpers/sorry-credit-line";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import { Sheet } from "@/components/order-page/sheet";
 import { BillLines, BillTotal } from "./bill";
 import { S } from "./strings";
@@ -31,6 +32,7 @@ export function OrderSheet({ title, order: { own, bill, sorryCredit, times, pres
   foot?: ReactNode;
 }) {
   const id = useId();
+  const say = useSay(locale);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -44,7 +46,7 @@ export function OrderSheet({ title, order: { own, bill, sorryCredit, times, pres
         <OwnRecipientFields own={own} promises={tenant.store_config_v2?.commerce} locale={locale} id={id} />
         {times ? (
           <div className="mt-3">
-            <p id={`${id}-when`} className={cn(SOFT_LABEL, readingTextClass(locale))}>{resolveI18n(S.when, locale)}</p>
+            <p id={`${id}-when`} className={cn(SOFT_LABEL, readingTextClass(locale))}>{say(S.when)}</p>
             <DeliveryChips tenantId={tenant.id} options={times.open} selected={times.taken} locale={locale} labelledBy={`${id}-when`} />
           </div>
         ) : null}
@@ -56,7 +58,7 @@ export function OrderSheet({ title, order: { own, bill, sorryCredit, times, pres
           <BillTotal bill={bill} atDoor locale={locale} />
           <div className="mt-3">
             <OrderButton
-              label={resolveI18n(S.order, locale)}
+              label={say(S.order)}
               answer={answer}
               busy={refreshing}
               trouble={trouble}

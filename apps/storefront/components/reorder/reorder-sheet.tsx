@@ -11,6 +11,7 @@ import { formatPrice } from "@scheniders/sections/helpers/format";
 import { readingRowClass, readingTextClass } from "@scheniders/sections/helpers/reading";
 import { SoftStepper } from "@scheniders/sections/helpers/soft-stepper";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import { whatsappCartLink } from "@scheniders/sections/helpers/whatsapp";
 import { OrderSheet } from "@/components/baskets/order-sheet";
 import { PiecePhoto } from "@/components/baskets/piece-photo";
@@ -99,6 +100,7 @@ function Piece({ piece: { line, quantity, price }, least, onChange, locale }: { 
 
 function ForgetMe({ tenantId, onForgotten, locale }: { tenantId: string; onForgotten: () => void; locale: LocaleCode }) {
   const [state, setState] = useState<"ready" | "forgetting" | "failed">("ready");
+  const say = useSay(locale);
 
   async function forget() {
     setState("forgetting");
@@ -109,17 +111,18 @@ function ForgetMe({ tenantId, onForgotten, locale }: { tenantId: string; onForgo
   return (
     <div className="-mb-3 mt-1 text-center font-bk-body text-[13px] text-bk-ink-soft">
       <p>
-        {resolveI18n(R.notYou, locale)}{" "}
+        {say(R.notYou)}{" "}
         <button
           type="button"
           onClick={() => void forget()}
           disabled={state === "forgetting"}
           className="min-h-11 rounded font-bold text-bk-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus disabled:opacity-50"
         >
+          {/* The shopper's own words, to the app. */}
           {resolveI18n(R.forget, locale)}
         </button>
       </p>
-      {state === "failed" ? <p role="alert" className="pb-2 font-bold text-bk-danger">{resolveI18n(R.notForgotten, locale)}</p> : null}
+      {state === "failed" ? <p role="alert" className="pb-2 font-bold text-bk-danger">{say(R.notForgotten)}</p> : null}
     </div>
   );
 }

@@ -44,10 +44,11 @@ import {
 } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
+import { VoiceProvider } from "@scheniders/sections/helpers/voice";
 import { NEEDS_FILLING } from "@scheniders/sections/needs-filling";
 import { PreviewUnfilledSection } from "@/components/preview-unfilled-section";
 import { isAllowedParentOrigin, isSafePreviewNavUrl } from "@/lib/preview-origin";
-import { globalSlotInstance, type GlobalSlot } from "@/lib/global-slots";
+import { globalSlotInstance, shopVoice, type GlobalSlot } from "@/lib/global-slots";
 import { useEditorPicks } from "@/lib/use-editor-picks";
 import { TYPED_LINE_EVENT, type TypedLine } from "@/lib/inline-text-edit";
 import { HtmlLang } from "@/components/html-lang";
@@ -144,14 +145,16 @@ export function SchneidersPreviewLiveRenderer({
     shelves: loadedCtx,
     loaded,
   });
+  const voice = shopVoice(globals, runtime.locale);
   const renderCtx = useMemo(() => {
     const v2 = loadedCtx.tenant.store_config_v2;
     return {
       ...loadedCtx,
+      ...(voice ? { voice } : {}),
       ...(newPicks.length > 0 ? { picked_products: [...(loadedCtx.picked_products ?? []), ...newPicks] } : {}),
       ...(commerce && v2 ? { tenant: { ...loadedCtx.tenant, store_config_v2: { ...v2, commerce } } } : {}),
     };
-  }, [loadedCtx, newPicks, commerce]);
+  }, [loadedCtx, newPicks, commerce, voice]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -273,7 +276,7 @@ export function SchneidersPreviewLiveRenderer({
   // sections in a <main> that draws no box, each in a wrapper of its own.
   // The looks lay a page out by those wrappers, so without them the canvas
   // shows a product page in one column that shoppers see in two.
-  return (
+  const page = (
     <>
       <HtmlLang lang={runtime.locale} />
       {[renderCtx.product, ...loaded, ...newPicks].some((p) => p?.clip) && <ClipPlayerLoader />}
@@ -286,4 +289,5 @@ export function SchneidersPreviewLiveRenderer({
       {chrome(BOTTOM_SLOTS).map((instance) => render(instance, runtime, false))}
     </>
   );
+  return voice ? <VoiceProvider voice={voice}>{page}</VoiceProvider> : page;
 }

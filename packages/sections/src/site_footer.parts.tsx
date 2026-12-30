@@ -10,6 +10,7 @@ import { isValidEmail } from "./helpers/email";
 import type { LocaleCode } from "@scheniders/shared";
 import { MaterialIcon } from "./helpers/primitives";
 import { chromeString } from "./helpers/chrome-strings";
+import { useVoice } from "./helpers/voice";
 
 // ---------------------------------------------------------------------
 // info_panel — social icon glyphs. Inline 24-viewBox paths rendered at
@@ -80,6 +81,7 @@ export function InfoPanelNewsletterForm({
   // Only surface the invalid state once the visitor has interacted with the
   // field (blurred or attempted submit) — avoids yelling at an empty input.
   const [touched, setTouched] = useState(false);
+  const voice = useVoice();
 
   const emailValid = isValidEmail(email);
   const showInvalid = touched && !emailValid;
@@ -198,7 +200,7 @@ export function InfoPanelNewsletterForm({
             className="mt-2 font-label text-sm font-bold"
             data-i18n-field="newsletter.success_i18n"
           >
-            {successMessage ?? chromeString("newsletter_success", locale)}
+            {successMessage ?? voice(chromeString("newsletter_success", locale))}
           </p>
         )}
         {status === "error" && (
@@ -206,7 +208,7 @@ export function InfoPanelNewsletterForm({
             className="mt-2 font-label text-sm font-bold"
             style={{ color: "var(--bk-danger, #e5484d)" }}
           >
-            {chromeString("newsletter_error", locale)}
+            {voice(chromeString("newsletter_error", locale))}
           </p>
         )}
       </div>

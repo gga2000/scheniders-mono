@@ -14,6 +14,7 @@ import { StoreLink } from "../helpers/store-context";
 import { useEarlyTap } from "../helpers/use-early-tap";
 import { cn } from "../helpers/utils";
 import { focusVariantPicker, stockLeftFor, useSelectedVariant } from "../helpers/variant-store";
+import { useVoice } from "../helpers/voice";
 import { cartQuantityOf, expressCartLine } from "../pdp_express/cart-line";
 import type { Product } from "../types";
 import { Faces } from "./faces";
@@ -52,6 +53,7 @@ export function GroupBar({ group, product, locale }: { group: GroupSummary; prod
   const rtl = readsRtl(locale);
   const count = useGroupPieces(group);
   const pieces = groupPieces(count, locale);
+  const voice = useVoice();
   const row = readingRowClass(locale);
   return (
     <Bar locale={locale} slim={!product}>
@@ -61,7 +63,7 @@ export function GroupBar({ group, product, locale }: { group: GroupSummary; prod
         <span className={cn("min-w-0", !product && "flex-1", words(locale))}>
           <span className="block truncate font-bk-display text-[17px] font-bold leading-[1.3]">{groupTitle(group.owner, locale)}</span>
           <span className={cn("block truncate font-bk-body text-[13px] opacity-90", product && "underline underline-offset-4")}>
-            {count === 0 ? gs("empty", locale) : gs(product ? "inItSee" : "inIt", locale, { pieces })}
+            {count === 0 ? gs("empty", locale) : voice(gs(product ? "inItSee" : "inIt", locale, { pieces }))}
           </span>
         </span>
         {product ? null : <MaterialIcon name={rtl ? "chevron_left" : "chevron_right"} className="text-2xl" />}
@@ -105,7 +107,7 @@ function AddIt({ product, locale }: { product: Product; locale: LocaleCode }) {
 
   const gone = soldOut || most <= 0;
   const all = !gone && inCart >= most;
-  const label = gs(gone ? "soldOut" : all && !added ? "noMore" : "add", locale);
+  const label = useVoice()(gs(gone ? "soldOut" : all && !added ? "noMore" : "add", locale));
   return (
     <>
       <button type="button" onClick={add} disabled={gone || (all && !added)} {...earlyTap} className={cn(ACTION, readingRowClass(locale), FOCUS)}>
@@ -124,6 +126,7 @@ function AddIt({ product, locale }: { product: Product; locale: LocaleCode }) {
 /** Said once, on whichever page they are: the basket was ordered, or its time is over. */
 export function GroupNotice({ over: { group, why }, locale }: { over: GroupClosed; locale: LocaleCode }) {
   const ordered = why === "ordered";
+  const voice = useVoice();
   return (
     <Bar locale={locale}>
       <MaterialIcon name={ordered ? "check_circle" : "schedule"} className="shrink-0 text-[28px]" />
@@ -131,13 +134,13 @@ export function GroupNotice({ over: { group, why }, locale }: { over: GroupClose
         <span className="block font-bk-display text-[17px] font-bold leading-[1.3]">{gs(ordered ? "went" : "over", locale, { basket: groupTitle(group.owner, locale) })}</span>
         {ordered ? (
           <StoreLink href={groupBasketPath(group.code)} className={cn("-my-3 inline-flex min-h-11 items-center rounded font-bk-body text-[13px] underline underline-offset-4 opacity-90", FOCUS)}>
-            {gs("wentSee", locale)}
+            {voice(gs("wentSee", locale))}
           </StoreLink>
         ) : (
-          <span className="block font-bk-body text-[13px] opacity-90">{gs("overBody", locale)}</span>
+          <span className="block font-bk-body text-[13px] opacity-90">{voice(gs("overBody", locale))}</span>
         )}
       </div>
-      <button type="button" aria-label={gs("close", locale)} onClick={() => useGroupStore.setState({ over: null })} className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full", FOCUS)}>
+      <button type="button" aria-label={voice(gs("close", locale))} onClick={() => useGroupStore.setState({ over: null })} className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-full", FOCUS)}>
         <MaterialIcon name="close" className="text-2xl" />
       </button>
     </Bar>

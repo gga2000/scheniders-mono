@@ -47,9 +47,9 @@ export const G = {
   cart: { ar: "شوف سلتك", en: "See your cart", ku: "سەبەتەکەت ببینە" },
 } satisfies Record<string, I18nString>;
 
-/** One of the words, with its `{name}` tokens filled. */
-export const gw = (key: keyof typeof G, locale: LocaleCode, vars: Record<string, string> = {}): string =>
-  resolveI18n(G[key], locale).replace(/\{(\w+)\}/g, (token, name: string) => vars[name] ?? token);
+/** One of the words as `voice` says it, with its `{name}` tokens filled. */
+export const gw = (key: keyof typeof G, locale: LocaleCode, voice: (line: string) => string, vars: Record<string, string> = {}): string =>
+  voice(resolveI18n(G[key], locale)).replace(/\{(\w+)\}/g, (token, name: string) => vars[name] ?? token);
 
 /** «3 أشخاص». Kurdish counts without a plural. */
 export const groupPeople = (count: number, locale: LocaleCode): string =>

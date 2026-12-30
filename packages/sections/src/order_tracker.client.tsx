@@ -65,6 +65,7 @@ import { OpenOrderPage } from "./order_tracker_open_page.client";
 import { RoadNotice } from "./helpers/road-notice";
 import { clockText, dateText } from "./helpers/store-date";
 import { StoreLink } from "./helpers/store-context";
+import { useVoice } from "./helpers/voice";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { resolveTenantWhatsapp, resolveTrackerContact, whatsappDigits } from "./helpers/whatsapp";
 import type { ClientSectionContext } from "./_types";
@@ -250,12 +251,10 @@ export function orderNarrative(
   locale: LocaleCode,
   narratives: Partial<Record<CustomerOrderStage, OrderStatusNarrative>> | null,
   channels: Pick<TrackerChannels, "call" | "whatsapp">,
+  voice?: (line: string) => string,
 ): ResolvedNarrative {
-  return resolveNarrative(stageOf(order), locale, narratives, {
-    ...channels,
-    confirmationSent: order.confirmation_sent === true,
-    doorCash: order.door_cash ?? "collect",
-  });
+  const known = { ...channels, confirmationSent: order.confirmation_sent === true, doorCash: order.door_cash ?? "collect" };
+  return resolveNarrative(stageOf(order), locale, narratives, known, voice);
 }
 
 /** Past this wait a 429 is not a ten-minute bucket (at most 600 seconds)
@@ -353,6 +352,7 @@ export function OrderTrackerRender({
   scene?: ReactNode;
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
+  const voice = useVoice();
   const heading = resolveI18n(props.heading_i18n, locale);
 
   // Contact numbers and the merchant's per-stage copy both come from the
@@ -362,7 +362,7 @@ export function OrderTrackerRender({
   const phone_number = resolveTrackerContact(ctx.tenant);
   const narratives = tenant.store_config_v2?.commerce?.order_status_narratives ?? null;
   const narrative = (o: OrderResult): ResolvedNarrative =>
-    orderNarrative(o, locale, narratives, { call: phone_number, whatsapp });
+    orderNarrative(o, locale, narratives, { call: phone_number, whatsapp }, voice);
   const errorId = useId();
   const [phone, setPhone] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
@@ -514,13 +514,12 @@ export function OrderTrackerRender({
       const before = resultRef.current;
       const changed = before ? firstStageChange(before, outcome.result) : null;
       if (changed) {
-        const title = orderNarrative(changed, locale, narratives, { call: phone_number, whatsapp }).title;
+        const title = orderNarrative(changed, locale, narratives, { call: phone_number, whatsapp }, voice).title;
         const number = readableNumber(changed.order_number);
         setAnnouncement(
-          (number
-            ? resolveI18n(STRINGS.changed, locale).replace("{number}", number)
-            : resolveI18n(STRINGS.changedOne, locale)
-          ).replace("{title}", title),
+          voice(resolveI18n(number ? STRINGS.changed : STRINGS.changedOne, locale))
+            .replace("{number}", number ?? "")
+            .replace("{title}", title),
         );
       }
       const { result: fresh } = outcome;
@@ -592,7 +591,7 @@ export function OrderTrackerRender({
     result?.kind === "single" && query?.orderNumber && !shown?.is_return
       ? async () => {
           const outcome = await requestLookup(tenantId, query, true);
-          return outcome.ok ? null : lookupErrorText(outcome.error, locale);
+          return outcome.ok ? null : voice(lookupErrorText(outcome.error, locale));
         }
       : null;
 
@@ -620,7 +619,7 @@ export function OrderTrackerRender({
           openNumber: () => setNumberOpen(true),
           onSubmit,
           loading,
-          error: status === "error" && error ? { kind: error, text: lookupErrorText(error, locale) } : null,
+          error: status === "error" && error ? { kind: error, text: voice(lookupErrorText(error, locale)) } : null,
           errorId,
           searchPhoneAlone,
           whatsapp: whatsapp && `https://wa.me/${whatsappDigits(whatsapp)}`,

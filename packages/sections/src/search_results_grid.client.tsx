@@ -32,6 +32,7 @@ import { inAnswerOrder, searchEntries } from "./helpers/live-search";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { FIELD_BORDER, cn } from "./helpers/utils";
 import { formatCount, type CountForms } from "./helpers/format";
+import { useSay } from "./helpers/voice";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
@@ -108,6 +109,7 @@ function HelpCard({
   locale: LocaleCode;
   phone: string | null;
 }) {
+  const say = useSay(locale);
   return (
     <div
       className="mt-bk-md p-bk-lg text-center"
@@ -118,10 +120,10 @@ function HelpCard({
       }}
     >
       <h2 className="font-display font-black text-bk-h3 text-bk-ink text-balance">
-        {resolveI18n(STRINGS.helpTitle, locale)}
+        {say(STRINGS.helpTitle)}
       </h2>
       <p className="mt-bk-2xs font-body text-sm text-bk-ink-soft">
-        {resolveI18n(STRINGS.helpBody, locale)}
+        {say(STRINGS.helpBody)}
       </p>
       {phone && (
         <WhatsAppButton
@@ -129,7 +131,7 @@ function HelpCard({
           tone="outline"
           className="mt-bk-sm"
         >
-          {resolveI18n(STRINGS.askUs, locale)}
+          {say(STRINGS.askUs)}
         </WhatsAppButton>
       )}
     </div>
@@ -148,6 +150,7 @@ export function SearchResultsGridClient({
 }) {
   const props = withCurrentSearchCopy(stored);
   const locale = ctx.runtime.locale;
+  const say = useSay(locale);
   const base = useStoreBase();
   const searchId = useId();
   const query = ctx.runtime.search_query?.trim() ?? "";
@@ -174,7 +177,7 @@ export function SearchResultsGridClient({
 
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
   const phone = resolveTenantWhatsapp(ctx.tenant);
-  const searchLabel = resolveI18n(STRINGS.searchLabel, locale);
+  const searchLabel = say(STRINGS.searchLabel);
 
   const mobileCols = props.cols_mobile === 1 ? "grid-cols-1" : "grid-cols-2";
   const desktopCols =
@@ -232,7 +235,7 @@ export function SearchResultsGridClient({
       <ChunkyButton type="submit" bg="pink" size="md">
         <MaterialIcon name="search" className="text-xl" />
         <span className="sr-only sm:not-sr-only">
-          {resolveI18n(STRINGS.searchButton, locale)}
+          {say(STRINGS.searchButton)}
         </span>
       </ChunkyButton>
     </form>
@@ -266,9 +269,9 @@ export function SearchResultsGridClient({
           products={ctx.products}
           emptyMessage={emptyMessage}
           messageField="empty_state_message_i18n"
-          searchedFor={resolveI18n(STRINGS.searchedFor, locale)}
-          allProducts={{ href: `${base}/products`, label: resolveI18n(STRINGS.allProducts, locale) }}
-          whatsapp={phone ? { href: `https://wa.me/${whatsappDigits(phone)}`, label: resolveI18n(STRINGS.askUs, locale) } : null}
+          searchedFor={say(STRINGS.searchedFor)}
+          allProducts={{ href: `${base}/products`, label: say(STRINGS.allProducts) }}
+          whatsapp={phone ? { href: `https://wa.me/${whatsappDigits(phone)}`, label: say(STRINGS.askUs) } : null}
           tenantId={ctx.tenant.id}
           locale={locale}
         />
@@ -297,21 +300,21 @@ export function SearchResultsGridClient({
           </p>
           {query && (
             <p className="mt-bk-xs font-body text-sm text-bk-ink-soft">
-              {resolveI18n(STRINGS.searchedFor, locale)}: "{query}"
+              {say(STRINGS.searchedFor)}: "{query}"
             </p>
           )}
           {/* One card, two ways on: the catalogue, or a person. */}
           <div className="mt-bk-md flex flex-col items-center gap-bk-xs">
             <ChunkyLink href={`${base}/products`} bg="cream" size="md">
-              {resolveI18n(STRINGS.allProducts, locale)}
+              {say(STRINGS.allProducts)}
             </ChunkyLink>
             {phone && (
               <>
                 <p className="mt-bk-xs font-body text-sm text-bk-ink-soft">
-                  {resolveI18n(STRINGS.helpBody, locale)}
+                  {say(STRINGS.helpBody)}
                 </p>
                 <WhatsAppButton href={`https://wa.me/${whatsappDigits(phone)}`} tone="outline">
-                  {resolveI18n(STRINGS.askUs, locale)}
+                  {say(STRINGS.askUs)}
                 </WhatsAppButton>
               </>
             )}
@@ -333,7 +336,7 @@ export function SearchResultsGridClient({
           {heading}
         </p>
       )}
-      <h2 className="sr-only">{resolveI18n(STRINGS.results, locale)}</h2>
+      <h2 className="sr-only">{say(STRINGS.results)}</h2>
       <div
         className={`grid ${mobileCols} ${desktopCols} gap-bk-sm sm:gap-bk-md`}
       >

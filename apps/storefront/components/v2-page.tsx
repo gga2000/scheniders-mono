@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { GroupLayer } from "@scheniders/sections/group-basket/layer";
+import { VoiceProvider } from "@scheniders/sections/helpers/voice";
 import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
 import { resolveGovernorate } from "@scheniders/shared/governorates";
 import {
@@ -27,7 +28,7 @@ import { PagePlace } from "./page-place";
 import { SeenRecorder } from "./seen-recorder";
 import { SpeedBeacon } from "./speed-beacon";
 import { findingFor } from "@/lib/finding";
-import { globalSlotInstance } from "@/lib/global-slots";
+import { globalSlotInstance, shopVoice } from "@/lib/global-slots";
 import { memberBasket } from "@/lib/group-basket";
 import { loadPickedProducts, menuCovers } from "@/lib/page-data";
 import { lastOrder } from "@/lib/reorder";
@@ -157,6 +158,20 @@ export async function V2Page({
 
   const audienceSegments = evaluateSegments(v2.segments ?? [], segmentCtx);
 
+  // EC13: resolve the locale to actually render for THIS visitor — explicit
+  // switcher cookie, else Accept-Language, else the store default — constrained
+  // to the store's enabled_locales. The page passed `runtime.locale` (the store
+  // default) as the floor. Without this, enabled en/ku content is unreachable.
+  const resolvedLocale = resolveVisitorLocale({
+    enabledLocales: v2.enabled_locales,
+    defaultLocale: v2.default_locale ?? runtime.locale,
+    cookieLocale: c.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: (await headers()).get("accept-language"),
+  });
+
+  // Who the shop's own words speak to, where its look says so.
+  const voice = shopVoice(v2.globals, resolvedLocale);
+
   // Sections only ever see the pruned tenant. `renderCtx.tenant` arrives as
   // the full storefront row (store_config, store_config_v2, draft…); every
   // client section's `ctx` is serialised into the RSC payload, so handing it
@@ -190,6 +205,7 @@ export async function V2Page({
     // guides list must not serialise the section tree of every guide it
     // links to into the payload of the page doing the listing.
     articles: listArticleSummaries(v2.custom_pages, { now: new Date() }),
+    ...(voice ? { voice } : {}),
   };
 
   const { product } = renderCtx;
@@ -198,17 +214,6 @@ export async function V2Page({
 
   const { shipping, delivery_promise, road_now } = sectionCtx.tenant.store_config_v2?.commerce ?? {};
   const road = govRaw && road_now ? { shipping, delivery_promise, road_now } : null;
-
-  // EC13: resolve the locale to actually render for THIS visitor — explicit
-  // switcher cookie, else Accept-Language, else the store default — constrained
-  // to the store's enabled_locales. The page passed `runtime.locale` (the store
-  // default) as the floor. Without this, enabled en/ku content is unreachable.
-  const resolvedLocale = resolveVisitorLocale({
-    enabledLocales: v2.enabled_locales,
-    defaultLocale: v2.default_locale ?? runtime.locale,
-    cookieLocale: c.get(LOCALE_COOKIE)?.value,
-    acceptLanguage: (await headers()).get("accept-language"),
-  });
 
   const enrichedRuntime: RuntimeContext = {
     ...runtime,
@@ -243,7 +248,7 @@ export async function V2Page({
     />
   );
 
-  return (
+  const everything = (
     <>
       <PagePlace />
       <CartSignal />
@@ -319,4 +324,5 @@ export async function V2Page({
       )}
     </>
   );
+  return voice ? <VoiceProvider voice={voice}>{everything}</VoiceProvider> : everything;
 }

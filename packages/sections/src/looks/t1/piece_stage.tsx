@@ -16,6 +16,7 @@
 import type { ComponentType, CSSProperties } from "react";
 import { z } from "zod";
 import { resolveI18n, type LocaleCode, type ResolvedProductAttribute } from "@scheniders/shared";
+import { speaker } from "@scheniders/shared/voice";
 import { i18nStringOptional, i18nStringSchema } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
@@ -206,7 +207,7 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         addLabel={resolveI18n(props.add_label_i18n, locale) || kitWord("add_one", locale, undefined, her)}
         lowStockThreshold={props.low_stock_threshold}
         sizeGuide={sizeLines(field(SIZE_GUIDE), size?.values.map((v) => v.label) ?? [], locale)}
-        notes={shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale)}
+        notes={shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale, speaker(ctx.voice))}
         wears={wears && wearsLine ? `${resolveI18n(wears.def.name_i18n, locale)}: ${wearsLine}` : ""}
         whatsapp={(props.show_whatsapp && resolveTenantWhatsapp(ctx.tenant)) || ""}
         pinned={pinsOwnBuyBar(ctx.runtime)}

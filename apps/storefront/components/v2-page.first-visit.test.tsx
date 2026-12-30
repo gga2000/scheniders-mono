@@ -6,7 +6,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { PageConfig, RuntimeContext, StoreConfigV2 } from "@scheniders/shared";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn() }));
-vi.mock("@scheniders/sections", () => ({ RenderPage: () => null, toSectionTenant: <T,>(t: T): T => t, withFindingSections: <T,>(page: T): T => page }));
+vi.mock("@scheniders/sections", () => ({ RenderPage: () => null, getSection: () => null, storeVoice: () => undefined, toSectionTenant: <T,>(t: T): T => t, withFindingSections: <T,>(page: T): T => page }));
 vi.mock("@/lib/finding", () => ({ findingFor: async () => undefined }));
 vi.mock("@/lib/page-data", () => ({ menuCovers: async () => undefined, loadPickedProducts: vi.fn(async () => []) }));
 vi.mock("@/components/experiment-beacon", () => ({ ExperimentBeacon: () => null }));

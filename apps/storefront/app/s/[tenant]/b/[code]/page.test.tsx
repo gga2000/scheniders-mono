@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { LocaleCode } from "@scheniders/shared";
+import { TO_HER, saidToHer } from "@scheniders/shared/to-her";
+import { speaker, type Voice } from "@scheniders/shared/voice";
 import type { Tenant } from "@/lib/types";
 import { A, B, CODE, TENANT, basket, line, linkRow, product } from "@/lib/testing/basket-rows";
 import { createFakeSupabase, type Row } from "@/lib/testing/fake-supabase";
@@ -25,9 +27,15 @@ const grants = vi.fn<() => { orderId: string }[]>();
 vi.mock("@/lib/order-page", () => ({ orderPageGrants: async () => grants() }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<object>()), useRouter: () => ({ refresh: vi.fn() }) }));
 let locale: LocaleCode;
-vi.mock("@/components/store-frame", () => ({
-  StoreFrame: ({ children }: { children: (locale: LocaleCode) => ReactNode }) => children(locale),
-}));
+/** How the shop's look says the app's own lines. */
+let voice: Voice | undefined;
+vi.mock("@/components/store-frame", async () => {
+  const { VoiceProvider } = await import("@scheniders/sections/helpers/voice");
+  return {
+    StoreFrame: ({ children }: { children: (locale: LocaleCode, voice: (line: string) => string) => ReactNode }) =>
+      voice ? <VoiceProvider voice={voice}>{children(locale, speaker(voice))}</VoiceProvider> : children(locale, speaker(voice)),
+  };
+});
 
 import BasketLinkPage, { generateMetadata } from "./page";
 
@@ -42,6 +50,7 @@ const chatText = (html: string) => new URL(html.match(/href="(https:\/\/wa\.me[^
 
 beforeEach(() => {
   locale = "ar";
+  voice = undefined;
   grants.mockReturnValue([]);
 });
 
@@ -101,6 +110,16 @@ describe("the basket page", () => {
     // An order deleted since matches nobody's.
     grants.mockReturnValue([{ orderId: "another" }]);
     expect((await page({ ...ordered, order_id: null })).text).toContain("هاي السلة انطلبت");
+  });
+
+  it("speaks to a woman in a shop for women", async () => {
+    const toAMan = ({ html }: { html: string }) => html.split(/<[^>]+>/).filter((line) => saidToHer(line) !== line);
+    const past = { expires_at: new Date(Date.now() - 1000).toISOString() };
+    const ordered = { ordered_at: new Date().toISOString(), order_id: "o1" };
+    const views = async () => [await page(), await page({ basket: basket([line(A)], { customer_name: "زينب علي" }) }), await page(past), await page({}, [product(A, { stock_quantity: 0 })]), await page(ordered)];
+    for (const view of await views()) expect(toAMan(view)).not.toEqual([]);
+    voice = TO_HER;
+    for (const view of await views()) expect(toAMan(view)).toEqual([]);
   });
 
   it("tells the team when the customer looks at it, never when they look themselves or after it was ordered", async () => {

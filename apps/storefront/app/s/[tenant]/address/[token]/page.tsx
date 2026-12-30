@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { VoiceProvider } from "@scheniders/sections/helpers/voice";
 import { AddressForm } from "@/components/storefront/AddressForm";
 import { readAddressRequest } from "@/lib/address-request";
+import { shopVoice } from "@/lib/global-slots";
 import { requireStoreTenant } from "@/lib/route-guards";
 import { storeDisplayName } from "@/lib/seo";
 
@@ -25,15 +27,19 @@ export default async function AddressPage({ params }: Props) {
   const tenant = await requireStoreTenant(tenantParam);
   const request = await readAddressRequest(tenant.id, token, new Date());
   const locale = tenant.store_config_v2?.default_locale === "en" ? "en" : "ar";
+  const voice = shopVoice(tenant.store_config_v2?.globals, locale);
+  const form = (
+    <AddressForm
+      locale={locale}
+      store={storeDisplayName(tenant)}
+      token={token}
+      order={request?.orderNumber ?? null}
+      sent={request?.address ?? null}
+    />
+  );
   return (
     <main className="flex min-h-screen items-center px-4 py-10">
-      <AddressForm
-        locale={locale}
-        store={storeDisplayName(tenant)}
-        token={token}
-        order={request?.orderNumber ?? null}
-        sent={request?.address ?? null}
-      />
+      {voice ? <VoiceProvider voice={voice}>{form}</VoiceProvider> : form}
     </main>
   );
 }

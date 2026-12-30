@@ -23,7 +23,7 @@ import { readsRtl } from "../helpers/reading";
 import { cn, PRESSABLE } from "../helpers/utils";
 import { useFocusTrap } from "../helpers/use-focus-trap";
 import { buildDealView, clockText } from "./deal-model";
-import { ds } from "./deal-strings";
+import { useDealWords } from "./deal-strings";
 import type { DealCopy, DealScreen } from "./deal-view";
 import type { Offer } from "./offer";
 
@@ -147,6 +147,7 @@ export function DealCard({
     else if (!busy) onDecline();
   });
 
+  const ds = useDealWords(locale);
   const rtl = readsRtl(locale);
   const row = cn("flex items-center", rtl && "flex-row-reverse");
   const text = rtl ? "text-right" : "text-left";
@@ -157,7 +158,7 @@ export function DealCard({
   const amountOnly = (n: number) => formatPriceParts(n, "en").amount;
   const acceptLabel =
     screen.kind === "last"
-      ? ds("lastAccept", locale)
+      ? ds("lastAccept")
       : copy.acceptLabel.split("{name}").join(offer.name).split("{price}").join(amountOnly(offer.offer_price));
   const blurb = view.lead ?? offer.description;
 
@@ -192,13 +193,13 @@ export function DealCard({
         <div className={cn(row, "justify-between gap-2 text-sm")}>
           <span className={cn(row, "gap-1.5 font-semibold")} dir="auto">
             <CheckIcon />
-            {ds("orderIn", locale)}
+            {ds("orderIn")}
           </span>
           {!added && (
             <span
               className={cn(row, "gap-1 rounded-full px-2.5 py-1 font-bold tabular-nums")}
               style={{ background: "rgba(0,0,0,0.06)" }}
-              aria-label={`${ds("endsIn", locale)} ${clock}`}
+              aria-label={`${ds("endsIn")} ${clock}`}
             >
               <ClockIcon />
               {clock}
@@ -209,7 +210,7 @@ export function DealCard({
         {screen.kind === "added" ? (
           <>
             <h2 id="deal-card-title" className={cn("text-2xl font-bold leading-tight", text)} dir="auto" style={{ fontFamily: "var(--bk-font-display, inherit)" }}>
-              {ds("addedTitle", locale)}
+              {ds("addedTitle")}
             </h2>
             <div className={cn(row, "gap-3")}>
               {photo(64)}
@@ -217,19 +218,19 @@ export function DealCard({
                 <span className="font-semibold" dir="auto">{offer.name}</span>
                 <span className={row}>
                   <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={BUTTON} dir="auto">
-                    {ds("addedNew", locale)}
+                    {ds("addedNew")}
                   </span>
                 </span>
               </span>
               <span className="whitespace-nowrap font-bold tabular-nums">{formatPrice(offer.offer_price, locale)}</span>
             </div>
             <div className={cn(row, "justify-between gap-3 border-t border-black/10 pt-3")}>
-              <span className="text-sm" style={{ color: SOFT }} dir="auto">{ds("addedTotal", locale)}</span>
+              <span className="text-sm" style={{ color: SOFT }} dir="auto">{ds("addedTotal")}</span>
               <span className="whitespace-nowrap text-2xl font-bold tabular-nums">{formatPrice(screen.total, locale)}</span>
             </div>
-            <p className={cn("text-sm", text)} style={{ color: SOFT }} dir="auto">{ds("addedCash", locale)}</p>
+            <p className={cn("text-sm", text)} style={{ color: SOFT }} dir="auto">{ds("addedCash")}</p>
             <button type="button" onClick={onDone} className={cn("h-14 rounded-2xl text-lg font-bold", PRESSABLE)} style={BUTTON} dir="auto">
-              {ds("addedDone", locale)}
+              {ds("addedDone")}
             </button>
           </>
         ) : (
@@ -254,7 +255,7 @@ export function DealCard({
               ) : (
                 <>
                   <h2 id="deal-card-title" className="text-2xl font-bold leading-tight" dir="auto" style={{ fontFamily: "var(--bk-font-display, inherit)" }}>
-                    {ds("lastTitle", locale)}
+                    {ds("lastTitle")}
                   </h2>
                   {copy.lastSub && <p className="text-sm" style={{ color: SOFT }} dir="auto">{copy.lastSub}</p>}
                 </>
@@ -282,7 +283,7 @@ export function DealCard({
                 {view.save > 0 && (
                   <span className={row}>
                     <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={BUTTON} dir="auto">
-                      {ds("save", locale, { amount: amountOnly(view.save) })}
+                      {ds("save", { amount: amountOnly(view.save) })}
                     </span>
                   </span>
                 )}
@@ -291,16 +292,16 @@ export function DealCard({
 
             {screen.kind === "last" && (
               <div className={cn(row, "justify-between text-sm")}>
-                <span style={{ color: SOFT }} dir="auto">{ds("lastPriceBack", locale)}</span>
+                <span style={{ color: SOFT }} dir="auto">{ds("lastPriceBack")}</span>
                 <span className="whitespace-nowrap font-bold tabular-nums">{formatPrice(offer.base_price, locale)}</span>
               </div>
             )}
 
             <div className={cn(row, "justify-between gap-3 rounded-xl px-3 py-2.5 text-sm")} style={{ background: "rgba(0,0,0,0.05)" }}>
-              <span dir="auto">{ds("totalBecomes", locale)}</span>
+              <span dir="auto">{ds("totalBecomes")}</span>
               <span className="whitespace-nowrap font-bold tabular-nums">{formatPrice(offer.total_if_added, locale)}</span>
             </div>
-            <p className={cn("text-xs", text)} style={{ color: SOFT }} dir="auto">{ds("stepCash", locale)}</p>
+            <p className={cn("text-xs", text)} style={{ color: SOFT }} dir="auto">{ds("stepCash")}</p>
 
             <div className="flex flex-col gap-1">
               {error && (
@@ -325,7 +326,7 @@ export function DealCard({
                 style={{ color: SOFT }}
                 dir="auto"
               >
-                {screen.kind === "last" ? ds("lastDecline", locale) : ds("skip", locale)}
+                {screen.kind === "last" ? ds("lastDecline") : ds("skip")}
               </button>
             </div>
           </>

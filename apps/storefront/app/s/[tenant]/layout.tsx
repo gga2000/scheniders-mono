@@ -30,6 +30,7 @@ import { SchneidersAnalyticsPixels } from "@/components/schneiders/analytics-pix
 import { visitorExternalIdHash } from "@/lib/capi-context";
 import { SchneidersNewsletterPopup } from "@/components/schneiders/newsletter-popup";
 import { OrderBar } from "@/components/order-page/order-bar";
+import { shopVoice } from "@/lib/global-slots";
 import { orderPageGrants } from "@/lib/order-page";
 import type { Tenant } from "@/lib/types";
 import { isQuietViewRequest } from "@/lib/draft-view";
@@ -299,7 +300,7 @@ export default async function TenantLayout({ params, children }: Props) {
             section (P1-6) — it reads `store_config_v2.enabled_locales` off
             the tenant in the section ctx and `runtime.locale`, so nothing
             floats over page content any more. */}
-        {holdsOrder && <OrderBar tenantId={tenant.id} locale={currentLocale} />}
+        {holdsOrder && <OrderBar tenantId={tenant.id} locale={currentLocale} voice={shopVoice(v2?.globals, currentLocale)} />}
         <OfferKeyStrip strip={offerStrip} />
         {children}
       </div>

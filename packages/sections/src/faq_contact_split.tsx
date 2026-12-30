@@ -20,6 +20,7 @@ import Image from "next/image";
 import { useId } from "react";
 import { z } from "zod";
 import { parseStoreContact, resolveI18n } from "@scheniders/shared";
+import { speaker } from "@scheniders/shared/voice";
 import {
   CenteredSectionHeader,
   MaterialIcon,
@@ -237,7 +238,7 @@ function FaqContactSplit({
 
   // Rows keep their item's stored index: it names the fields inline
   // editing writes back.
-  const rows = shownFaqItems(props.items, promiseSettingsOf(ctx.tenant), locale).map(({ i, question, answer }) => ({
+  const rows = shownFaqItems(props.items, promiseSettingsOf(ctx.tenant), locale, speaker(ctx.voice)).map(({ i, question, answer }) => ({
     i,
     question,
     answer: answer.text,

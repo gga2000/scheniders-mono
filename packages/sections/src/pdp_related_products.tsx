@@ -99,7 +99,7 @@ function PdpRelatedProductsRender({
       <Section density="dense">
         <div data-shelf-row>
           {heading && <ShelfHeading title={heading} locale={locale} />}
-          <ProductStrip products={row} locale={locale} />
+          <ProductStrip products={row} locale={locale} voice={ctx.voice} />
         </div>
       </Section>
     );

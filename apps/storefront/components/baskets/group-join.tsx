@@ -16,6 +16,7 @@ import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft
 import { useStoreBase } from "@scheniders/sections/helpers/store-context";
 import { useEarlyFormInput } from "@scheniders/sections/helpers/use-early-form-input";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { useVoice } from "@scheniders/sections/helpers/voice";
 import { BASKET_BODY, BASKET_PAGE, BottomBar } from "./basket-page";
 import { GroupHead } from "./group-head";
 import { SeeStore } from "./group-links";
@@ -37,6 +38,7 @@ export function GroupJoin({ tenantId, code, title, names, inside, locale, childr
   children: ReactNode;
 }) {
   const router = useRouter();
+  const voice = useVoice();
   const base = useStoreBase();
   const form = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -81,19 +83,19 @@ export function GroupJoin({ tenantId, code, title, names, inside, locale, childr
     return (
       <div className={BASKET_PAGE}>
         <div className={BASKET_BODY}>
-          <GroupHead title={title} names={names} line={gw("full", locale, { people: groupPeople(GROUP_BASKET_PEOPLE, locale) })} locale={locale} />
+          <GroupHead title={title} names={names} line={gw("full", locale, voice, { people: groupPeople(GROUP_BASKET_PEOPLE, locale) })} locale={locale} />
           {children}
           <SeeStore locale={locale} />
         </div>
       </div>
     );
   }
-  const kept = inside ? gw("moves", locale, { basket: inside }) : holdsPieces ? gw("waits", locale) : null;
+  const kept = inside ? gw("moves", locale, voice, { basket: inside }) : holdsPieces ? gw("waits", locale, voice) : null;
   const waiting = busy || refreshing;
   return (
     <form ref={form} noValidate {...EARLY_FORM} onSubmit={(event) => void comeIn(event)} className={BASKET_PAGE}>
       <div className={BASKET_BODY}>
-        <GroupHead title={title} names={names} line={gw("invited", locale)} locale={locale} />
+        <GroupHead title={title} names={names} line={gw("invited", locale, voice)} locale={locale} />
         <div className="mb-4 mt-3.5">
           <NameField ref={field} id="group-name" value={name} onChange={write} missing={trouble === "nameMissing"} locale={locale} />
           {kept ? <p className={cn("mt-2 text-pretty font-bk-body text-sm text-bk-ink-soft", readingTextClass(locale))}>{kept}</p> : null}
@@ -101,9 +103,9 @@ export function GroupJoin({ tenantId, code, title, names, inside, locale, childr
         {children}
       </div>
       <BottomBar>
-        {trouble === "failed" ? <p role="alert" className="mb-3 text-center font-bk-body text-sm font-bold text-bk-danger">{gs("failed", locale)}</p> : null}
+        {trouble === "failed" ? <p role="alert" className="mb-3 text-center font-bk-body text-sm font-bold text-bk-danger">{voice(gs("failed", locale))}</p> : null}
         <button type="submit" disabled={waiting} aria-busy={waiting || undefined} className={SOFT_PRIMARY}>
-          <SoftPrimaryBody label={gw("add", locale)} rtl={readsRtl(locale)} busy={waiting} mark={<MaterialIcon name="add" className="text-xl" />} />
+          <SoftPrimaryBody label={gw("add", locale, voice)} rtl={readsRtl(locale)} busy={waiting} mark={<MaterialIcon name="add" className="text-xl" />} />
         </button>
       </BottomBar>
     </form>

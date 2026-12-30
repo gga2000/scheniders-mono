@@ -6,24 +6,26 @@ import { StoreLink } from "@scheniders/sections/helpers/store-context";
 import { S } from "./strings";
 
 /** A basket with nothing to order in it: what happened, and the one thing to do next. */
-export function BasketNote({ icon, title, body, locale, link, whatsappHref }: {
+export function BasketNote({ icon, title, body, locale, voice, link, whatsappHref }: {
   icon: string;
   title: string;
   body: string;
   locale: LocaleCode;
+  /** How the shop says the app's own lines. */
+  voice: (line: string) => string;
   /** A page of the store to go to. */
   link?: { href: string; label: string };
   /** The shop's chat instead; without a number, the store itself. */
   whatsappHref?: string | null;
 }) {
-  const page = link ?? { href: "/", label: resolveI18n(S.store, locale) };
+  const page = link ?? { href: "/", label: voice(resolveI18n(S.store, locale)) };
   return (
     <div className="mx-auto max-w-md px-4 py-bk-section text-center text-bk-ink">
       <MaterialIcon name={icon} className="text-5xl text-bk-ink-faint" />
       <h1 className="mt-3 text-balance font-bk-display text-2xl font-black">{title}</h1>
       <p className="mb-5 mt-2 text-pretty font-bk-body text-[15px] text-bk-ink-soft">{body}</p>
       {whatsappHref ? (
-        <SoftWhatsappLink href={whatsappHref} label={resolveI18n(S.message, locale)} rtl={readsRtl(locale)} />
+        <SoftWhatsappLink href={whatsappHref} label={voice(resolveI18n(S.message, locale))} rtl={readsRtl(locale)} />
       ) : (
         <StoreLink
           href={page.href}

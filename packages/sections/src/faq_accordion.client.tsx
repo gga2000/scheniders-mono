@@ -19,6 +19,7 @@ import { cn } from "./helpers/utils";
 import { BentoCard, MaterialIcon, ScribbleHeading, Section } from "./helpers/primitives";
 import { shownFaqItems } from "./helpers/faq-items";
 import { promiseSettingsOf } from "./helpers/promise-settings";
+import { useVoice } from "./helpers/voice";
 import type { Props } from "./faq_accordion";
 import type { ClientSectionContext } from "./_types";
 
@@ -33,7 +34,7 @@ export function FaqAccordionRender({
   const t = locale !== "en";
   // Resolve once, keep the original index (drives tint, open state and the
   // field inline editing writes back).
-  const resolved = shownFaqItems(props.items, promiseSettingsOf(ctx.tenant), locale).map(
+  const resolved = shownFaqItems(props.items, promiseSettingsOf(ctx.tenant), locale, useVoice()).map(
     ({ i, question, answer }) => ({ i, q: question, a: answer.text, aField: answer.own ? `items[${i}].a_i18n` : undefined }),
   );
   const [openIdx, setOpenIdx] = useState<number | null>(resolved[0]?.i ?? null);

@@ -17,6 +17,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 import type { LocaleCode } from "@scheniders/shared";
+import type { Voice } from "@scheniders/shared/voice";
 import type { AnySectionDefinition, ClientSectionContext, SectionDefinition, SectionRenderContext } from "../_types";
 import type { Product } from "../types";
 import type { DrawerCategory } from "../site_header.drawer";
@@ -93,6 +94,8 @@ export interface LookPack {
    *  tracker, around the ordered pieces or their parcel. Drawn on the server;
    *  what moves in it is reached through a `.lazy` module. */
   scenes?: Partial<Record<OrderScene, Record<string, ComponentType<{ locale: LocaleCode }>>>>;
+  /** Who the look speaks to, where that is not whom the shared Arabic is written to: the whole shop then says its lines that way (./voice). */
+  voices?: Record<string, Voice>;
   /** How many of a shop's categories a look's menu has room for, where that is more than the six of the plain one. */
   menuCategories?: Record<string, number>;
   /** The looks whose header lies over the first block of the home page: the two are one picture, so nothing goes between them. */

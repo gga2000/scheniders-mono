@@ -3,6 +3,7 @@ import type { LocaleCode } from "@scheniders/shared";
 import { FIELD_BOX, FIELD_BOX_INPUT, FIELD_BOX_NAME, FIELD_ERROR } from "../helpers/address-box";
 import { readingTextClass } from "../helpers/reading";
 import { cn } from "../helpers/utils";
+import { useVoice } from "../helpers/voice";
 import { gs } from "./strings";
 
 /** What to call somebody in a shared basket, and why it is asked. */
@@ -17,10 +18,11 @@ export function NameField({ ref, id, value, onChange, missing, autoFocus, locale
   locale: LocaleCode;
 }) {
   const side = readingTextClass(locale);
+  const voice = useVoice();
   return (
     <div>
       <label className={FIELD_BOX}>
-        <span className={cn(FIELD_BOX_NAME, side)}>{gs("yourName", locale)}</span>
+        <span className={cn(FIELD_BOX_NAME, side)}>{voice(gs("yourName", locale))}</span>
         <input
           ref={ref}
           name="name"
@@ -38,7 +40,7 @@ export function NameField({ ref, id, value, onChange, missing, autoFocus, locale
         />
       </label>
       <p id={`${id}-why`} role={missing ? "alert" : undefined} className={missing ? cn(FIELD_ERROR, side) : cn("mt-1 font-bk-body text-xs text-bk-ink-soft", side)}>
-        {gs(missing ? "nameMissing" : "nameWhy", locale)}
+        {voice(gs(missing ? "nameMissing" : "nameWhy", locale))}
       </p>
     </div>
   );

@@ -16,7 +16,6 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
-import { resolveI18n } from "@scheniders/shared";
 import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { formatCount, formatPrice } from "../helpers/format";
 import { isOptimizableImageHost } from "../helpers/image";
@@ -25,6 +24,7 @@ import { MaterialIcon } from "../helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "../helpers/reading";
 import { useReserveBottom } from "../helpers/reserve-bottom";
 import { SCREEN_BAR_LAYER, cn } from "../helpers/utils";
+import { useSay } from "../helpers/voice";
 
 const PHOTOS = 2;
 const LABEL = "text-center text-balance font-bk-display text-base font-black";
@@ -83,6 +83,7 @@ export function OrderBar({
   locale: LocaleCode;
 }) {
   const rtl = readsRtl(locale);
+  const say = useSay(locale);
   const barRef = useRef<HTMLDivElement>(null);
   const [ownButtonSeen, setOwnButtonSeen] = useState(true);
   const [keyboard, setKeyboard] = useState(false);
@@ -151,7 +152,7 @@ export function OrderBar({
     <div
       ref={barRef}
       role="region"
-      aria-label={resolveI18n(STRINGS.region, locale)}
+      aria-label={say(STRINGS.region)}
       data-order-bar={shown ? "shown" : "hidden"}
       inert={!shown}
       className={cn(
@@ -211,10 +212,7 @@ export function OrderBar({
         <span className={cn("flex min-w-0 flex-col leading-tight", readingTextClass(locale))}>
           <bdi className="whitespace-nowrap font-bk-display text-lg font-black tabular-nums">{formatPrice(total, locale)}</bdi>
           <span className="font-bk-body text-xs text-bk-ink-soft">
-            {resolveI18n(
-              delivery === "free" ? STRINGS.freeDelivery : delivery === "included" ? STRINGS.withDelivery : STRINGS.beforeDelivery,
-              locale,
-            )}
+            {say(delivery === "free" ? STRINGS.freeDelivery : delivery === "included" ? STRINGS.withDelivery : STRINGS.beforeDelivery)}
           </span>
         </span>
 

@@ -31,6 +31,7 @@ import { useCheckoutReceipt } from "./helpers/checkout-receipt";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { PriceParts, ReceiptRow, SOFT_RECEIPT, dressAs, tileSizes } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
+import { useVoice } from "./helpers/voice";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import { withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
 import type { ClientSectionContext } from "./_types";
@@ -55,6 +56,7 @@ export function CheckoutOrderSummaryRender({
   // words, the merchant's own as written (checkout_order_summary.copy).
   const props = withCurrentCheckoutSummaryCopy(stored);
   const locale = ctx.runtime.locale;
+  const voice = useVoice();
   const cartItems = useCart((s) => s.items);
   const cartLoaded = useCartHydrated();
   // What only the order form knows, so both name one total (checkout-receipt).
@@ -158,7 +160,7 @@ export function CheckoutOrderSummaryRender({
 
           {items.length === 0 ? (
             <p className="font-body text-sm text-bk-ink-soft">
-              {cs("emptyCart", locale)}
+              {voice(cs("emptyCart", locale))}
             </p>
           ) : (
             <ul className="space-y-bk-sm mb-bk-md">
@@ -260,7 +262,7 @@ export function CheckoutOrderSummaryRender({
             )}
             {referralAmount > 0 && (
               <div className={line} data-receipt-line="referral">
-                <dt className="text-bk-ink-soft">{cs("friendCode", locale)}</dt>
+                <dt className="text-bk-ink-soft">{voice(cs("friendCode", locale))}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(referralAmount, locale)}</bdi>
                 </dd>
@@ -268,7 +270,7 @@ export function CheckoutOrderSummaryRender({
             )}
             {pointsAmount > 0 && (
               <div className={line} data-receipt-line="points">
-                <dt className="text-bk-ink-soft">{cs("yourPoints", locale)}</dt>
+                <dt className="text-bk-ink-soft">{voice(cs("yourPoints", locale))}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(pointsAmount, locale)}</bdi>
                 </dd>
@@ -276,7 +278,7 @@ export function CheckoutOrderSummaryRender({
             )}
             {creditAmount > 0 && (
               <div className={line} data-sorry-credit>
-                <dt className="text-bk-ink-soft">{cs("credit", locale)}</dt>
+                <dt className="text-bk-ink-soft">{voice(cs("credit", locale))}</dt>
                 <dd className="font-display font-black text-bk-success">
                   <bdi>−{formatPrice(creditAmount, locale)}</bdi>
                 </dd>
@@ -356,6 +358,7 @@ function SoftOrderSummary({
   dressed: boolean;
 }) {
   const rtl = readsRtl(locale);
+  const voice = useVoice();
   // The caller draws nothing for an empty cart, so no lines here means the
   // saved cart is still being read: a look keeps the zeros out of sight.
   const waiting = items.length === 0;
@@ -370,7 +373,7 @@ function SoftOrderSummary({
         <div className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")}>
           {waiting && !dressed ? (
             <p className={cn("py-3 font-bk-body text-sm text-bk-ink-soft", rtl ? "text-right" : "text-left")}>
-              {cs("emptyCart", locale)}
+              {voice(cs("emptyCart", locale))}
             </p>
           ) : (
             <ul className="divide-y divide-bk-divider">
@@ -447,7 +450,7 @@ function SoftOrderSummary({
               <ReceiptRow
                 rtl={rtl}
                 line="referral"
-                label={cs("friendCode", locale)}
+                label={voice(cs("friendCode", locale))}
                 value={<bdi>−{formatPrice(referralAmount, locale)}</bdi>}
               />
             )}
@@ -455,12 +458,12 @@ function SoftOrderSummary({
               <ReceiptRow
                 rtl={rtl}
                 line="points"
-                label={cs("yourPoints", locale)}
+                label={voice(cs("yourPoints", locale))}
                 value={<bdi>−{formatPrice(pointsAmount, locale)}</bdi>}
               />
             )}
             {creditAmount > 0 && (
-              <ReceiptRow rtl={rtl} label={cs("credit", locale)} value={<bdi>−{formatPrice(creditAmount, locale)}</bdi>} />
+              <ReceiptRow rtl={rtl} label={voice(cs("credit", locale))} value={<bdi>−{formatPrice(creditAmount, locale)}</bdi>} />
             )}
           </div>
           <ReceiptRow

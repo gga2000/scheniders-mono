@@ -102,20 +102,21 @@ export default async function BasketLinkPage({ params, searchParams }: Props) {
   const whatsapp = resolveTenantWhatsapp(tenant);
   const url = `${baseUrl}${basketLinkPath(code)}`;
 
-  const body = (locale: LocaleCode) => {
-    const say = (key: keyof typeof S) => resolveI18n(S[key], locale);
-    const chat = (key: keyof typeof S) => whatsappLink(whatsapp, `${say(key)}\n${url}`);
+  const body = (locale: LocaleCode, voice: (line: string) => string) => {
+    const say = (key: keyof typeof S) => voice(resolveI18n(S[key], locale));
+    // The customer's own message to the shop.
+    const chat = (key: keyof typeof S) => whatsappLink(whatsapp, `${resolveI18n(S[key], locale)}\n${url}`);
     if (state === "ordered") {
       return grants.some((grant) => grant.orderId === link.orderId) ? (
-        <BasketNote icon="check_circle" title={say("mine")} body={say("mineBody")} locale={locale} link={{ href: "/my-order", label: say("mineAction") }} />
+        <BasketNote icon="check_circle" title={say("mine")} body={say("mineBody")} locale={locale} voice={voice} link={{ href: "/my-order", label: say("mineAction") }} />
       ) : (
-        <BasketNote icon="shopping_basket" title={say("ordered")} body={say("orderedBody")} locale={locale} whatsappHref={chat("sayAbout")} />
+        <BasketNote icon="shopping_basket" title={say("ordered")} body={say("orderedBody")} locale={locale} voice={voice} whatsappHref={chat("sayAbout")} />
       );
     }
     if (state === "ended") {
-      return <BasketNote icon="schedule" title={say("ended")} body={say("endedBody").replace("{days}", String(BASKET_LINK_DAYS))} locale={locale} whatsappHref={chat("sayRenew")} />;
+      return <BasketNote icon="schedule" title={say("ended")} body={say("endedBody").replace("{days}", String(BASKET_LINK_DAYS))} locale={locale} voice={voice} whatsappHref={chat("sayRenew")} />;
     }
-    if (state === "gone") return <BasketNote icon="shopping_basket" title={say("gone")} body={say("goneBody")} locale={locale} whatsappHref={chat("sayOther")} />;
+    if (state === "gone") return <BasketNote icon="shopping_basket" title={say("gone")} body={say("goneBody")} locale={locale} voice={voice} whatsappHref={chat("sayOther")} />;
 
     const known = basketRecipient(link.basket);
     const promises = promisesFor(tenant, link);

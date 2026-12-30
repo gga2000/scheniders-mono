@@ -15,20 +15,22 @@
 // themselves. Zain 900 for names and prices, Vazirmatn for reading, square
 // corners.
 //
-// It speaks to a woman. The words every store shares, around the order form
-// and the policies, stay as they are.
+// It speaks to a woman, in the words every store shares too: the starting
+// words here go through the same voice as the lines the shop prints by itself
+// (`voices` of the look, packages/sections/src/looks/t1/rail).
 //
 // Honesty: the rail and the shelves show the shop's own products, sizes and
 // stock. The guide holds the lengths abayas are sold in, for the shop to
 // change. No timers, no reviews, no delivery days.
 // =====================================================================
 
-import type { I18nString } from "@scheniders/shared";
+import { saidToHer } from "@scheniders/shared/to-her";
+import { sayAll } from "@scheniders/shared/voice";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
 import { resolvePackContact, resolvePackHeadings } from "../content-packs/headings";
 import { packShelves } from "../content-packs/shelves";
-import type { ContentPack, PackFaqItem } from "../content-packs/types";
+import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
 import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, lookPack, lookPhoto, withoutStrips } from "./shared";
 
@@ -43,30 +45,12 @@ const s = makeSectionFactory(ID);
 
 const ALL_PIECES = { ar: "كل القطع", en: "All pieces", ku: "هەموو پارچەکان" };
 
-/** Shared words, said to a woman: only the Arabic tells her from a man. */
-const toHer = (words: I18nString, ar: string): I18nString => ({ ...words, ar });
-
-/** The shared answers, said to her, by their question. */
-const ANSWERS: Record<string, string> = {
-    "أكدر أدفع عند الاستلام؟": "إي، تدفعين كاش لما تستلمين، وما تدفعين شي مقدماً.",
-    "شلون ألغي طلبي؟": "تريدين تلغين طلبچ؟ راسلينا على واتساب بأسرع وقت.",
-    "شلون أتابع طلبي؟": "من صفحة تتبع الطلب برقم موبايلچ ورقم الطلب، أو راسلينا على واتساب.",
-};
-const answered = (items: PackFaqItem[]): PackFaqItem[] =>
-    items.map((item) => {
-        const ar = ANSWERS[item.q_i18n.ar ?? ""];
-        return ar ? { ...item, a_i18n: toHer(item.a_i18n, ar) } : item;
-    });
-
 /** The plain pack, in the words and departments of an abaya shop for a
  *  clothing shop and for one that named no trade of its own. */
-const adaptPack = (trade: ContentPack): ContentPack => {
+const abayaPack = (trade: ContentPack): ContentPack => {
     const plain = lookPack(trade);
     if (!isClothes(trade)) return plain;
     const clothes = lookPack(fashionPack);
-    const headings = resolvePackHeadings(plain);
-    const contact = resolvePackContact(plain);
-    const [cash, ...policies] = plain.pdp_policies;
     return {
         ...plain,
         ...packShelves([
@@ -81,7 +65,7 @@ const adaptPack = (trade: ContentPack): ContentPack => {
             en: "Abayas and modest wear, in the length that suits you",
             ku: "عەبا و جلی داپۆشراو، بەو درێژییەی کە لێت دێت",
         },
-        hero: { ...clothes.hero, cta_label_i18n: toHer(clothes.hero.cta_label_i18n, "شوفي الجديد") },
+        hero: clothes.hero,
         story: {
             title_i18n: clothes.story.title_i18n,
             body_i18n: {
@@ -99,30 +83,17 @@ const adaptPack = (trade: ContentPack): ContentPack => {
                     ku: "عەبایەکی ئاسوودەی خۆت لە شانەوە تا داوێنەکەی بپێوە و نزیکترین درێژی هەڵبژێرە. دڵنیا نیت؟ پێش داواکردن باڵات لە واتسئاپ بۆمان بنووسە.",
                 },
             },
-            ...answered(clothes.faq.slice(1)),
+            ...clothes.faq.slice(1),
         ],
-        faq_orders: answered(plain.faq_orders),
-        pdp_policies: [
-            { ...cash, body_i18n: toHer(cash.body_i18n, "تدفعين كاش للمندوب لما يوصلچ الطلب. ما تدفعين ولا دينار مقدماً.") },
-            ...policies,
-        ],
-        headings: {
-            ...headings,
-            contact_page: {
-                ...headings.contact_page,
-                title_i18n: toHer(headings.contact_page.title_i18n, "عندچ سؤال؟ خلّي نساعدچ"),
-                sub_i18n: toHer(headings.contact_page.sub_i18n, "راسلينا بأي سؤال، وتكدرين تشوفين الأسئلة الشائعة هم."),
-            },
-        },
-        contact: {
-            ...contact,
-            home: {
-                title_i18n: toHer(contact.home.title_i18n, "عندچ سؤال؟"),
-                sub_i18n: toHer(contact.home.sub_i18n, "اكتبيلنا سؤالچ على واتساب"),
-                cta_label_i18n: toHer(contact.home.cta_label_i18n, "راسلينا على واتساب"),
-            },
-        },
     };
+};
+
+/** Every trade's words, said to her. Its product details are names, the same in
+ *  every look. */
+const adaptPack = (trade: ContentPack): ContentPack => {
+    const pack = abayaPack(trade);
+    const words = sayAll({ ...pack, headings: resolvePackHeadings(pack), contact: resolvePackContact(pack) }, saidToHer);
+    return { ...words, attributes: pack.attributes };
 };
 
 const pack = adaptPack(fashionPack);
@@ -186,7 +157,7 @@ const rail: StoreTemplate = {
         motion: { enabled: true, speed: "normal" },
         voice: { formality: "formal" },
     },
-    globals: {
+    globals: sayAll({
         // No running strip over the wall. What it would promise stands on the
         // order form and at the end of every page; the shop can turn it on.
         promo_bar: { ...s("announcement_bar"), enabled: false },
@@ -205,8 +176,8 @@ const rail: StoreTemplate = {
             look_id: ID,
             ...(pack.tagline_i18n ? { tagline_i18n: pack.tagline_i18n } : {}),
         }),
-    },
-    pages: {
+    }, saidToHer),
+    pages: sayAll({
         home: [
             s("clothes_rail"),
             rack({ see_all_href: "/products", see_all_label_i18n: ALL_PIECES }),
@@ -241,7 +212,7 @@ const rail: StoreTemplate = {
         search: [catalogue({ heading_i18n: undefined, catalog_search: true })],
         ...story,
         about: withoutStrips(story.about),
-    },
+    }, saidToHer),
 };
 
 export const railTemplates: StoreTemplate[] = [rail];

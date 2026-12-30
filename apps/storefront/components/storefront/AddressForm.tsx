@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useVoice } from "@scheniders/sections/helpers/voice";
 import { MaterialIcon } from "@/components/schneiders/primitives";
 import { ADDRESS_MAX, ADDRESS_MIN } from "@/lib/address-limits";
 
@@ -63,7 +64,8 @@ export function AddressForm({
   /** What was already sent through this link. */
   sent: string | null;
 }) {
-  const copy = COPY[locale];
+  const voice = useVoice();
+  const copy = (line: keyof (typeof COPY)["en"]) => voice(COPY[locale][line]);
   const [address, setAddress] = useState(sent ?? "");
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [pinState, setPinState] = useState<"idle" | "busy" | "failed">("idle");
@@ -89,7 +91,7 @@ export function AddressForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (address.trim().length < ADDRESS_MIN) {
-      setProblem(copy.short);
+      setProblem(copy("short"));
       return;
     }
     setProblem(null);
@@ -107,33 +109,33 @@ export function AddressForm({
       if (!res.ok) throw new Error(String(res.status));
       setState("done");
     } catch {
-      setProblem(copy.failed);
+      setProblem(copy("failed"));
       setState("edit");
     }
   };
 
   if (state === "expired") {
     return (
-      <Card store={store} icon="schedule" title={copy.expired}>
-        <p dir="auto" className="text-base text-bk-ink-soft">{copy.expiredBody}</p>
+      <Card store={store} icon="schedule" title={copy("expired")}>
+        <p dir="auto" className="text-base text-bk-ink-soft">{copy("expiredBody")}</p>
       </Card>
     );
   }
   if (state === "done") {
     return (
-      <Card store={store} icon="check_circle" title={copy.done}>
+      <Card store={store} icon="check_circle" title={copy("done")}>
         <p dir="auto" className="w-full rounded-2xl bg-black/[0.05] px-4 py-3 text-base font-semibold">{address}</p>
-        <p dir="auto" className="text-base text-bk-ink-soft">{copy.doneBody}</p>
+        <p dir="auto" className="text-base text-bk-ink-soft">{copy("doneBody")}</p>
         <button type="button" onClick={() => setState("edit")} className="min-h-11 font-label text-sm font-bold underline underline-offset-4">
-          {copy.edit}
+          {copy("edit")}
         </button>
       </Card>
     );
   }
   return (
-    <Card store={store} icon="location_on" title={copy.title}>
+    <Card store={store} icon="location_on" title={copy("title")}>
       <p dir="auto" className="text-base text-bk-ink-soft">
-        {copy.lead} <bdi className="font-bold tabular-nums">{order}</bdi>
+        {copy("lead")} <bdi className="font-bold tabular-nums">{order}</bdi>
       </p>
       <form onSubmit={submit} noValidate className="flex w-full flex-col gap-3">
         <textarea
@@ -141,8 +143,8 @@ export function AddressForm({
           rows={4}
           maxLength={ADDRESS_MAX}
           autoComplete="street-address"
-          aria-label={copy.label}
-          placeholder={copy.hint}
+          aria-label={copy("label")}
+          placeholder={copy("hint")}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           className="w-full resize-none rounded-2xl border-2 border-black/15 bg-white px-4 py-3 text-base text-[#1a1a1a] placeholder:text-black/45 focus:border-[var(--bk-primary,#1a1a1a)] focus:outline-none"
@@ -155,10 +157,10 @@ export function AddressForm({
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-black/15 px-4 text-base font-bold transition-colors disabled:opacity-60 aria-pressed:border-[#1f8a50] aria-pressed:bg-[#e3f2e9] aria-pressed:text-[#165c39]"
         >
           <MaterialIcon name={pin ? "check_circle" : "home_pin"} className="text-xl" />
-          {pin ? copy.pinned : copy.pin}
+          {pin ? copy("pinned") : copy("pin")}
         </button>
         <p dir="auto" role="status" className="text-sm text-bk-ink-soft">
-          {pinState === "failed" ? copy.pinFailed : copy.pinHint}
+          {pinState === "failed" ? copy("pinFailed") : copy("pinHint")}
         </p>
         {problem && (
           <p dir="auto" role="alert" className="rounded-xl bg-[#fbeae8] px-3 py-2 text-sm font-bold text-[#8f1d13]">
@@ -170,7 +172,7 @@ export function AddressForm({
           disabled={state === "sending"}
           className="min-h-13 rounded-2xl bg-[var(--bk-primary,#1a1a1a)] px-6 py-3.5 text-lg font-bold text-[var(--bk-on-primary,#ffffff)] transition-transform active:scale-[0.98] disabled:opacity-60 motion-reduce:transition-none"
         >
-          {state === "sending" ? copy.sending : copy.send}
+          {state === "sending" ? copy("sending") : copy("send")}
         </button>
       </form>
     </Card>

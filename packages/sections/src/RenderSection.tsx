@@ -31,7 +31,9 @@ import type {
   RuntimeContext,
   SectionInstance,
 } from "@scheniders/shared";
+import { sayAll, sayShipped, speaker, type Voice } from "@scheniders/shared/voice";
 import { getSection } from "./_registry";
+import { isAutoSection } from "./default-pages";
 import { EAGER_SECTION_COUNT, LazySection } from "./_lazy-section";
 import { parseSectionProps } from "./_parse-props";
 import { reportSectionDrop } from "./_report";
@@ -63,10 +65,14 @@ interface RenderSectionProps {
  *  seeded with: text still exactly as the platform once shipped it reads as
  *  today's words, the merchant's own as stored (the section's withCurrentCopy).
  *  The editor's form and the template upgrade planner read a stored base the
- *  same way. */
-function readProps(def: AnySectionDefinition, instance: SectionInstance, runtime: RuntimeContext) {
+ *  same way. In a shop whose look has a voice, a section the store or the
+ *  merchant put on the page with its own words says them in it. */
+function readProps(def: AnySectionDefinition, instance: SectionInstance, runtime: RuntimeContext, voice?: Voice) {
   const resolved = resolveSection<Record<string, unknown>>(instance, runtime);
-  return parseSectionProps(def.schema, def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved);
+  const words = def.withCurrentCopy ? def.withCurrentCopy(resolved) : resolved;
+  if (!voice) return parseSectionProps(def.schema, words);
+  const say = speaker(voice);
+  return parseSectionProps(def.schema, isAutoSection(instance) ? sayAll(words, say) : sayShipped(words, def.defaultProps, say));
 }
 
 /** The site header or a search bar that travels with the page. */
@@ -86,7 +92,7 @@ function RenderSectionImpl({
     return null;
   }
 
-  const parsed = readProps(def, instance, runtime);
+  const parsed = readProps(def, instance, runtime, renderCtx.voice);
   if (!parsed.success) {
     reportSectionDrop("schema_invalid", instance.type, parsed.error.format());
     return null;

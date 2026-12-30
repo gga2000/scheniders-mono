@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { cartLineKey, resolveI18n, type LocaleCode } from "@scheniders/shared";
+import { cartLineKey, type LocaleCode } from "@scheniders/shared";
 import { governorateLabel, type GovernorateCode } from "@scheniders/shared/governorates";
 import type { SectionTenant } from "@scheniders/sections";
 import type { CustomerDetails } from "@scheniders/sections/helpers/customer-memory";
 import { readOrderRefusal } from "@scheniders/sections/helpers/order-submission";
 import { ORDER_ENDPOINT } from "@scheniders/sections/helpers/submit-order";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import { useOwnOrder, type OwnOrder } from "@/components/baskets/use-own-order";
 import type { GroupItem } from "@/lib/group-basket";
 import { linePrices } from "@/lib/line-prices";
@@ -33,6 +34,7 @@ export function useReorder({ tenant, lines, customer, governorate, locale }: {
   locale: LocaleCode;
 }): { pieces: ReorderPiece[]; items: GroupItem[]; change: (piece: ReorderPiece, quantity: number) => void; order: OwnOrder } {
   const [asked, setAsked] = useState<Readonly<Record<string, number>>>({});
+  const say = useSay(locale);
   const quantities = lines.map((line) => Math.min(asked[keyOf(line)] ?? line.quantity, line.most));
   const prices = linePrices(lines, quantities);
   const pieces = lines.map((line, i) => ({ key: keyOf(line), line, quantity: quantities[i], price: prices[i] }));
@@ -64,7 +66,7 @@ export function useReorder({ tenant, lines, customer, governorate, locale }: {
       // The server names a box's pieces itself.
       items: items.map(({ box_pieces, ...item }) => ({ ...item, ...(box_pieces ? { box_pieces: box_pieces.map((product_id) => ({ product_id, name: "" })) } : {}) })),
     }),
-    stale: (refusal) => (readOrderRefusal(refusal).issues.length > 0 ? resolveI18n(R.changed, locale) : undefined),
+    stale: (refusal) => (readOrderRefusal(refusal).issues.length > 0 ? say(R.changed) : undefined),
     locale,
   });
   return { pieces, items, change: ({ key }, quantity) => setAsked((all) => ({ ...all, [key]: quantity })), order };

@@ -31,6 +31,7 @@ import {
   resolveI18n,
 } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import { speaker } from "@scheniders/shared/voice";
 import {
   BentoCard,
   CenteredSectionHeader,
@@ -197,7 +198,7 @@ function AccordionRichtextRender({
   // Panels keep their stored index: it names the fields inline editing
   // writes back. A body the store writes from its settings is not the
   // merchant's text, so it carries no field to edit in place.
-  const panels = shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale);
+  const panels = shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale, speaker(ctx.voice));
   if (panels.length === 0) return null;
 
   const heading = resolveI18n(props.heading_i18n, locale);

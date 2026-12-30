@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { findingSettings, resolveI18n } from "@scheniders/shared";
 import type { LocaleCode } from "@scheniders/shared";
+import { speaker } from "@scheniders/shared/voice";
 import {
   BentoCard,
   CenteredSectionHeader,
@@ -359,6 +360,7 @@ function ProductGridRender({
   const items = selectProducts(props, ctx);
   const heading = resolveI18n(props.heading_i18n, ctx.runtime.locale);
   const locale = ctx.runtime.locale;
+  const say = speaker(ctx.voice);
   const t = locale !== "en";
   // On a category landing page, lead with a mint category hero (breadcrumb +
   // eyebrow sticker + big name + count) instead of the plain section heading.
@@ -402,7 +404,7 @@ function ProductGridRender({
             className={cn("inline-flex min-h-11 items-center px-4 font-bold underline underline-offset-4", PRESSABLE)}
             style={{ color: "var(--bk-ink, #1a1a1a)" }}
           >
-            {chromeString("shop_all", locale)}
+            {say(chromeString("shop_all", locale))}
           </StoreLink>
         </div>
       </Section>
@@ -781,7 +783,7 @@ function ProductGridRender({
               }
             >
               <span className={look?.moreClassName ? undefined : "underline underline-offset-4"}>
-                {seeAllLabel ?? chromeString("see_all", locale)}
+                {seeAllLabel ?? say(chromeString("see_all", locale))}
               </span>
               <MaterialIcon name={seeAllRtl ? "arrow_back" : "arrow_forward"} className="text-base" />
             </StoreLink>

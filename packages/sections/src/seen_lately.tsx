@@ -9,6 +9,7 @@
 
 import { z } from "zod";
 import { SEEN_COOKIE, resolveI18n } from "@scheniders/shared";
+import { speaker } from "@scheniders/shared/voice";
 import { i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
@@ -28,15 +29,16 @@ function SeenLatelyRender({ props, ctx }: { props: Props; ctx: SectionRenderCont
   const products = ctx.finding?.seen ?? [];
   if (products.length === 0) return null;
   const locale = ctx.runtime.locale;
+  const say = speaker(ctx.voice);
   return (
     <SeenLatelyClient
       title={resolveI18n(props.heading_i18n, locale)}
-      clear={findingString("clear", locale)}
-      clearLabel={findingString("clearLabel", locale)}
+      clear={say(findingString("clear", locale))}
+      clearLabel={say(findingString("clearLabel", locale))}
       cookie={SEEN_COOKIE}
       locale={locale}
     >
-      <ProductStrip products={products} locale={locale} size="sm" />
+      <ProductStrip products={products} locale={locale} size="sm" voice={ctx.voice} />
     </SeenLatelyClient>
   );
 }

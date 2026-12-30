@@ -40,6 +40,7 @@ import { cn } from "./helpers/utils";
 import { PRESSABLE } from "./helpers/utils";
 import { StoreLink, useStoreBase } from "./helpers/store-context";
 import { formatPrice } from "./helpers/format";
+import { useSay } from "./helpers/voice";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
 import { CallCard, STRINGS as CALL_CARD_STRINGS } from "./order_confirmation_call_card.client";
@@ -514,9 +515,12 @@ export function OrderConfirmationRender({
   const rtl = readsRtl(locale);
   const parcel = props.hide_parcel === true ? null : <Parcel orderNumber={orderNumber} />;
   const callCard = props.show_call_card === true;
+  const say = useSay(locale);
+  /** Our own words, where the merchant wrote none. */
+  const ours = (words: I18nString): I18nString => ({ [locale]: say(words) });
   const callHeading = greetingFrom(
-    props.call_card_heading_i18n ?? CALL_CARD_STRINGS.heading,
-    props.call_card_heading_named_i18n ?? CALL_CARD_STRINGS.headingNamed,
+    props.call_card_heading_i18n ?? ours(CALL_CARD_STRINGS.heading),
+    props.call_card_heading_named_i18n ?? ours(CALL_CARD_STRINGS.headingNamed),
     locale,
     buyerFirst,
   );
@@ -557,7 +561,7 @@ export function OrderConfirmationRender({
             lead={dressed ? null : parcel}
             heading={dressed ? undefined : callHeading}
             whatsappSentCopy={t(
-              props.call_card_whatsapp_sent_i18n ?? CALL_CARD_STRINGS.whatsappSent,
+              props.call_card_whatsapp_sent_i18n ?? ours(CALL_CARD_STRINGS.whatsappSent),
             )}
             tenant={ctx.tenant}
             contact={commerce?.contact}

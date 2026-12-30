@@ -20,6 +20,7 @@ import { readingRowClass, readsRtl } from "./reading";
 import { SOFT_PRIMARY, SoftPrimaryBody } from "./soft-commerce";
 import { postOrderWithResubmit, readPlacedOrder, type OrderPostOutcome, type PlacedOrder } from "./submit-order";
 import { cn } from "./utils";
+import { useSay, useVoice } from "./voice";
 
 const BUTTON_STRINGS = {
   sending: { en: "Placing your order…", ar: "دا نأكد طلبك…", ku: "داواکارییەکەت پشتڕاست دەکرێتەوە…" },
@@ -63,14 +64,16 @@ export function useOrderButton({ url, locale, order, placed, refused }: {
   const [answer, setAnswer] = useState<OrderPress | null>(null);
   const [trouble, setTrouble] = useState<OrderTrouble | null>(null);
   useReadyOnReturn(() => setAnswer(null));
-  const say = (key: keyof typeof BUTTON_STRINGS) => resolveI18n(BUTTON_STRINGS[key], locale);
+  const voice = useVoice();
+  const say = (key: keyof typeof BUTTON_STRINGS) => voice(resolveI18n(BUTTON_STRINGS[key], locale));
 
   function troubleOf(outcome: OrderPostOutcome): OrderTrouble | null {
     if (outcome.kind === "unconfirmed") return { line: say("unconfirmed"), whatsapp: true };
     if (outcome.ok) return { line: say("duplicate"), whatsapp: false };
     const own = refused?.(outcome.status, outcome.data);
     if (own !== undefined) return own === null ? null : { line: own, whatsapp: false };
-    return { line: refusalMessage(readOrderRefusal(outcome.data), locale) ?? say("failed"), whatsapp: true };
+    const why = refusalMessage(readOrderRefusal(outcome.data), locale);
+    return { line: why === null ? say("failed") : voice(why), whatsapp: true };
   }
 
   return {
@@ -110,6 +113,7 @@ export function OrderButton({ label, answer, busy = false, trouble, whatsappHref
   whatsappHref: string | null;
   locale: LocaleCode;
 }) {
+  const say = useSay(locale);
   return (
     <>
       {trouble ? (
@@ -123,7 +127,7 @@ export function OrderButton({ label, answer, busy = false, trouble, whatsappHref
               className={cn("-my-1.5 inline-flex min-h-11 items-center gap-1.5 px-2 text-bk-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus", readingRowClass(locale))}
             >
               <WhatsAppIcon shadow={false} className="h-5 w-5 text-bk-success-mark" />
-              {resolveI18n(BUTTON_STRINGS.whatsapp, locale)}
+              {say(BUTTON_STRINGS.whatsapp)}
             </a>
           ) : null}
         </div>

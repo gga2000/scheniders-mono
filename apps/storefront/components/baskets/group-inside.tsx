@@ -1,19 +1,20 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { LocaleCode } from "@scheniders/shared";
+import { resolveI18n, type LocaleCode } from "@scheniders/shared";
 import type { GovernorateCode } from "@scheniders/shared/governorates";
 import type { SectionTenant } from "@scheniders/sections";
 import { readCustomerMemory } from "@scheniders/sections/helpers/customer-memory";
 import { readsRtl } from "@scheniders/sections/helpers/reading";
 import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
 import { warmOrderRoute } from "@scheniders/sections/helpers/submit-order";
+import { useVoice } from "@scheniders/sections/helpers/voice";
 import { whatsappLink } from "@scheniders/sections/helpers/whatsapp";
 import type { GroupItem } from "@/lib/group-basket";
 import { BASKET_BODY, BASKET_PAGE, BottomBar } from "./basket-page";
 import { BillLines, BillTotal } from "./bill";
 import { AddLink, ShareLink } from "./group-links";
-import { gw } from "./group-strings";
+import { G, gw } from "./group-strings";
 import { OrderSheet } from "./order-sheet";
 import { BasketReceipt } from "./receipt";
 import { GROUP_ORDER_URL, useGroupOrder } from "./use-group-order";
@@ -46,6 +47,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
   children: ReactNode;
 }) {
   const [ordering, setOrdering] = useState(false);
+  const voice = useVoice();
   const order = useGroupOrder({ tenant, code, mark, items, governorate, locale });
   const { bill, refreshing, own } = order;
   const some = items.length > 0;
@@ -64,7 +66,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
         {some ? (
           <div className="mt-3">
             <BasketReceipt>
-              <BillLines bill={bill} delivery={gw("delivery", locale)} locale={locale} />
+              <BillLines bill={bill} delivery={gw("delivery", locale, voice)} locale={locale} />
               <BillTotal bill={bill} atDoor={role !== "member"} locale={locale} />
             </BasketReceipt>
           </div>
@@ -75,7 +77,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
             onClick={openOrder}
             className="mx-auto mt-2 flex min-h-11 items-center rounded px-3 text-center font-bk-body text-sm font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bk-focus"
           >
-            {gw(role === "alone" ? "nobodyElse" : "payer", locale)}
+            {gw(role === "alone" ? "nobodyElse" : "payer", locale, voice)}
           </button>
         ) : null}
       </div>
@@ -84,7 +86,7 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
           <ShareLink url={url} main locale={locale} />
         ) : role === "host" && some ? (
           <button type="button" onClick={openOrder} disabled={refreshing} aria-busy={refreshing || undefined} className={SOFT_PRIMARY}>
-            <SoftPrimaryBody label={gw("orderAll", locale)} rtl={readsRtl(locale)} busy={refreshing} />
+            <SoftPrimaryBody label={gw("orderAll", locale, voice)} rtl={readsRtl(locale)} busy={refreshing} />
           </button>
         ) : (
           <AddLink locale={locale} />
@@ -92,11 +94,11 @@ export function GroupInside({ tenant, code, mark, url, name, role, full, items, 
       </BottomBar>
       {ordering && some ? (
         <OrderSheet
-          title={gw("where", locale)}
+          title={gw("where", locale, voice)}
           order={order}
           tenant={tenant}
-          delivery={gw("delivery", locale)}
-          whatsappHref={whatsappLink(whatsapp, `${gw("sayOrder", locale)}\n${url}\n${(own.card ?? own.recipient.form).address_details}`.trim())}
+          delivery={gw("delivery", locale, voice)}
+          whatsappHref={whatsappLink(whatsapp, `${resolveI18n(G.sayOrder, locale)}\n${url}\n${(own.card ?? own.recipient.form).address_details}`.trim())}
           onClose={() => setOrdering(false)}
           locale={locale}
         />

@@ -11,7 +11,7 @@
 // =====================================================================
 
 import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { resolveI18n, type LocaleCode } from "@scheniders/shared";
+import type { LocaleCode } from "@scheniders/shared";
 import { IRAQ_GOVERNORATES, governorateLabel, resolveGovernorate, type GovernorateCode } from "@scheniders/shared/governorates";
 import { roadNoticeFor } from "@scheniders/shared/road-notice";
 import { governorateDeliveryHours, type PromiseSettings } from "@scheniders/shared/service-promises";
@@ -23,6 +23,7 @@ import { RoadNotice } from "./road-notice";
 import type { AddressFinder, AddressShown } from "./use-address-finder";
 import { useStillWhilePressed } from "./use-still-while-pressed";
 import { cn } from "./utils";
+import { useSay } from "./voice";
 
 /** A field drawn as one box with its name inside: spread on its <label>, so a
  *  tap anywhere in the box starts writing. */
@@ -88,7 +89,8 @@ export function AddressBox({ finder, someoneElse, value, onChange, onBlur, local
   // A late road says the day itself, and why.
   const late = roadNoticeFor(promises, found) !== null && barSaysFor !== found;
   const day = useArrivalDay(found && !late ? governorateDeliveryHours(promises, found) : null, locale);
-  const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
+  const words = useSay(locale);
+  const say = (key: keyof typeof ADDRESS_STRINGS) => words(ADDRESS_STRINGS[key]);
 
   // What was understood opens under the box, where the page's button bar may
   // cover it. Once they stop writing it is brought on the screen to be checked.
@@ -170,6 +172,7 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, clas
 }) {
   const row = readingRowClass(locale);
   const side = readingTextClass(locale);
+  const say = useSay(locale);
   return (
     <div className={cn("px-4 py-3.5 text-bk-ink", className)}>
       <div className={cn("flex items-start gap-3", row)}>
@@ -184,7 +187,7 @@ export function PlaceCard({ title, sub, change, day, locale, large = false, clas
       {day ? (
         <div className={cn("mt-3 flex items-center gap-3 border-t border-dashed border-bk-ink/20 pt-2.5", row)}>
           <MaterialIcon name="local_shipping" className="shrink-0 text-[22px]" />
-          <p className={cn("font-bk-body text-sm font-bold", side)}>{resolveI18n(ADDRESS_STRINGS.arrives, locale).replace("{day}", () => day)}</p>
+          <p className={cn("font-bk-body text-sm font-bold", side)}>{say(ADDRESS_STRINGS.arrives).replace("{day}", () => day)}</p>
         </div>
       ) : null}
     </div>
@@ -198,7 +201,8 @@ function Understood({ finder, shown, locale, day, someoneElse, cardClass, govern
   day: string | null;
   cardClass?: string;
 }) {
-  const say = (key: keyof typeof ADDRESS_STRINGS) => resolveI18n(ADDRESS_STRINGS[key], locale);
+  const words = useSay(locale);
+  const say = (key: keyof typeof ADDRESS_STRINGS) => words(ADDRESS_STRINGS[key]);
   if (shown.state === "quiet") return null;
 
   const wrong = governorateError ? (
@@ -292,7 +296,7 @@ function GovernorateList({ finder, locale, autoComplete, value, field, className
   className: string;
   children: ReactNode;
 }) {
-  const label = resolveI18n(ADDRESS_STRINGS.governorate, locale);
+  const label = useSay(locale)(ADDRESS_STRINGS.governorate);
   return (
     <span className={cn("relative inline-flex has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-bk-focus", className)}>
       {children}

@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
-import { resolveI18n } from "@scheniders/shared";
 import { MaterialIcon } from "@scheniders/sections/helpers/primitives";
 import { readingRowClass, readingTextClass, readsRtl } from "@scheniders/sections/helpers/reading";
 import { SOFT_PRIMARY, SoftPrimaryBody } from "@scheniders/sections/helpers/soft-commerce";
 import { cn } from "@scheniders/sections/helpers/utils";
+import { useSay } from "@scheniders/sections/helpers/voice";
 import type { OrderPageError } from "@/lib/order-page-view";
 import { ERROR_LINE } from "./strings";
 
@@ -116,6 +116,7 @@ export function SubmitRow({
   locale: LocaleCode;
   onClick?: () => void;
 }) {
+  const t = useSay(locale);
   return (
     <div className="mt-5">
       <button type={onClick ? "button" : "submit"} onClick={onClick} disabled={busy || disabled} aria-busy={busy || undefined} className={SOFT_PRIMARY}>
@@ -123,7 +124,7 @@ export function SubmitRow({
       </button>
       {error ? (
         <p role="alert" className="mt-2 text-center font-bk-body text-sm font-bold text-bk-danger">
-          {resolveI18n(ERROR_LINE[error], locale)}
+          {t(ERROR_LINE[error])}
         </p>
       ) : null}
     </div>

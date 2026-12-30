@@ -10,10 +10,11 @@ import { formatPrice } from "./helpers/format";
 import { isOptimizableImageHost } from "./helpers/image";
 import { cn, PRESSABLE } from "./helpers/utils";
 import { ORDER_UPDATED_EVENT, releaseDealCover } from "./helpers/deal-cover";
+import { useVoice } from "./helpers/voice";
 import { resolveDealCopy } from "./post_purchase_offer/deal-copy";
 import { DealOverlay, type DealScreen } from "./post_purchase_offer/deal-view";
 import { DealCard } from "./post_purchase_offer/card-view";
-import { ds } from "./post_purchase_offer/deal-strings";
+import { useDealWords } from "./post_purchase_offer/deal-strings";
 import { lastChanceAsOffer, type Offer } from "./post_purchase_offer/offer";
 
 /** Same stash the confirmation section reads; only the fields needed here. */
@@ -225,6 +226,8 @@ export function PostPurchaseOfferRender({
   ctx: ClientSectionContext;
 }) {
   const locale = ctx.runtime.locale as LocaleCode;
+  const voice = useVoice();
+  const ds = useDealWords(locale);
   const [proof, setProof] = useState<Proof | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
 
@@ -332,7 +335,7 @@ export function PostPurchaseOfferRender({
   if (phase.kind === "deal") {
     // The merchant's words for this offer, then the section's, then the
     // defaults (post_purchase_offer/deal-copy).
-    const copy = resolveDealCopy(phase.offer.copy, props, locale);
+    const copy = resolveDealCopy(phase.offer.copy, props, locale, voice);
     // The offer on screen: after the deal's "no", its last chance.
     const shown = (phase.step === "last" ? lastChanceAsOffer(phase.offer) : null) ?? phase.offer;
     const acceptDeal = async () => {
@@ -346,12 +349,12 @@ export function PostPurchaseOfferRender({
       }
       if (result.kind === "retry") {
         // Nothing was added; the deal stays up so the same tap can work.
-        setPhase({ ...phase, busy: false, error: ds("addError", locale) });
+        setPhase({ ...phase, busy: false, error: ds("addError") });
         return;
       }
       // The window closed or the order moved on: say so before the
       // receipt, which shows the order as it stands, without the add-on.
-      setPhase({ ...phase, busy: false, ended: true, error: ds("dealEnded", locale) });
+      setPhase({ ...phase, busy: false, ended: true, error: ds("dealEnded") });
     };
     const finishDeal = () => {
       if (phase.screen.kind !== "added") return;
@@ -437,17 +440,19 @@ export function PostPurchaseOfferRender({
       setPhase({
         ...phase,
         busy: false,
-        error: t({
-          en: "Couldn't add it. Your order is unchanged.",
-          ar: "ما كدرنا نضيفها. طلبك مثل ما هو.",
-          ku: "نەمانتوانی زیادی بکەین. داواکارییەکەت وەک خۆیەتی.",
-        }),
+        error: voice(
+          t({
+            en: "Couldn't add it. Your order is unchanged.",
+            ar: "ما كدرنا نضيفها. طلبك مثل ما هو.",
+            ku: "نەمانتوانی زیادی بکەین. داواکارییەکەت وەک خۆیەتی.",
+          }),
+        ),
       });
       return;
     }
     // The order moved on (ops touched it, the window closed, stock went):
     // say so, and leave only "no thanks", which closes the card.
-    setPhase({ ...phase, busy: false, ended: true, error: ds("dealEnded", locale) });
+    setPhase({ ...phase, busy: false, ended: true, error: ds("dealEnded") });
   };
 
   return (

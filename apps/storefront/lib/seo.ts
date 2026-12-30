@@ -10,6 +10,7 @@ import { getSection, promiseSettingsOf, shownFaqItems, type FaqItemText, type Se
 import { isBuilderConfig, type LocaleCode, type PageConfig, type StoreConfigV2 } from "@scheniders/shared";
 import { withRoadNow } from "@scheniders/shared/road-notice";
 import { returnWindowDays, type PromiseSettings } from "@scheniders/shared/service-promises";
+import { speaker, type Voice } from "@scheniders/shared/voice";
 
 /**
  * BCP-47 value for `<html lang>` (EC15). The root layout can't see the tenant,
@@ -419,6 +420,7 @@ export function faqItemsFromPage(
   page: PageConfig | null | undefined,
   locale: LocaleCode,
   tenant: SectionTenant | null | undefined,
+  voice?: Voice,
 ): { question: string; answer: string }[] {
   const settings = withRoadNow(promiseSettingsOf(tenant), new Date());
   const out: { question: string; answer: string }[] = [];
@@ -430,7 +432,7 @@ export function faqItemsFromPage(
     if (!Array.isArray(items)) continue;
     // Stored data, not yet validated: a non-object entry has no question.
     const texts = items.map((raw): FaqItemText => (typeof raw === "object" && raw !== null ? raw : {}));
-    for (const { question, answer } of shownFaqItems(texts, settings, locale)) {
+    for (const { question, answer } of shownFaqItems(texts, settings, locale, speaker(voice))) {
       if (question.trim() && answer.text.trim()) out.push({ question, answer: answer.text });
     }
   }
