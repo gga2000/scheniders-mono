@@ -8,7 +8,7 @@
 // From the back: title 0, player 1, ladder and pieces 2.
 
 import { NARROW, WIDE } from "../windows";
-import { SHADE, shade, TILE } from "./pitch";
+import { rim, SHADE, shade, TILE } from "./pitch";
 
 const layer = (file: string) => `url(/looks/t1/${file}.webp) 0 0/100% 100% no-repeat`;
 const SHIRT_SHAPE = `-webkit-mask:${layer("player-shirt")};mask:${layer("player-shirt")}`;
@@ -53,7 +53,7 @@ export const SHIRT = `
 .t1k-mine[data-board]{--ph:9.25rem}
 .t1k-mine-photo{position:relative;grid-area:1/1/2/-1;-webkit-tap-highlight-color:transparent}
 .t1k-mine-photo img{object-fit:contain;object-position:50% 100%;filter:drop-shadow(${FALLS})}
-.t1k-mine-board{justify-self:start;height:100%;aspect-ratio:1;max-width:100%;border:.35rem solid #fdfbf7;background:#fdfbf7;box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
+.t1k-mine-board{justify-self:start;height:100%;aspect-ratio:1;max-width:100%;${rim(".35rem")};box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
 .t1k-mine-board img{object-fit:cover;object-position:50% 50%;filter:none}
 .t1k-mine-name{grid-area:2/1/3/-1;margin-top:.7rem;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:1rem;font-weight:600;line-height:1.5}
 .t1k-mine-price{grid-area:3/1;align-self:center;font-size:min(1.45rem,(var(--room,6.5rem))/(var(--chars)*.5 + 1.1));font-weight:900;line-height:1.3}

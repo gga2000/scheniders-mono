@@ -29,6 +29,22 @@ export const NET = `-webkit-mask:${HONEYCOMB};mask:${HONEYCOMB}`;
 export const MOWN = "--lane:var(--bk-surface);--stripe:color-mix(in oklab,var(--bk-surface) 87%,var(--bk-chalk))";
 export const MOWN_IN_THE_DARK = "--lane:color-mix(in oklab,var(--bk-surface) 90%,var(--bk-ink));--stripe:color-mix(in oklab,var(--bk-surface) 78%,var(--bk-ink))";
 
+/** The ball turns through twelve pictures, one beside the other. As a number
+ *  the picture can be moved by a transition or an animation. */
+export const BALL = "background:url(/looks/t1/goal-ball.webp) calc(var(--t1k-frame,0)*100%/11) 0/1200% 100%";
+export const TURNS = '@property --t1k-frame{syntax:"<integer>";inherits:false;initial-value:0}';
+
+/** Our own goods come without a background, on the pitch and in the goal. A
+ *  shop's own photo is a board with a white rim. */
+export const CUT = `[src*="t1_track%2Fp"]`;
+/** Our boot and running shoe: twice as wide as they are high. */
+export const LYING = `:is([src*="t1_track%2Fp2."],[src*="t1_track%2Fp5."])`;
+export const rim = (width: string) => `border:${width} solid #fdfbf7;background:#fdfbf7`;
+/** What lies on the ground has its shadow to the lower right. */
+export const LIES = `.7rem .85rem .05rem ${shade(36)}`;
+/** Picked up, or let go of: it turns and settles. */
+export const SPRINGS = "linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1)";
+
 /** The ground before the wall: its own hue in the shade of the wall, lighter
  *  toward the shopper, with the goal line painted on it (`--painted` in another
  *  strength of chalk). */

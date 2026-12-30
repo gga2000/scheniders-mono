@@ -17,13 +17,9 @@
 
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
-import { flat, MOWN, MOWN_IN_THE_DARK, SHADE, shade, TILE } from "./pitch";
+import { BALL, CUT, flat, LIES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE } from "./pitch";
 
-/** What lies on the ground has its shadow to the lower right. */
-const LIES = `.7rem .85rem .05rem ${shade(36)}`;
-/** Picked up by a mouse: it turns and settles. */
-const SPRINGS = "linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1)";
-const RIM = "border:.42rem solid #fdfbf7;background:#fdfbf7";
+const RIM = rim(".42rem");
 
 /** One patch of the pitch with one piece on it (`Patch`). */
 export const PATCH = `
@@ -42,12 +38,15 @@ export const PATCH = `
 `;
 
 const GRID = ".t1k-pitch";
+/** The ground under a row of cards: mown in stripes as wide as a column, with a
+ *  chalk line at either end. */
+export const FIELD = `padding-block:var(--line);background:${TILE} 30% 60%/150rem,${flat("var(--bk-chalk)")} 0 0/100% var(--line) no-repeat,${flat("var(--bk-chalk)")} 0 100%/100% var(--line) no-repeat,repeating-linear-gradient(90deg,var(--stripe) 0 calc(100%/var(--columns)),var(--lane) 0 calc(200%/var(--columns)));background-blend-mode:hard-light,normal,normal,normal`;
 const { phone: PHONE_BIG, wide: WIDE_BIG, alone: ALONE } = wideCards(GRID);
 /** On wide screens our own piece has its stripe to itself, from line to line. */
 const WORN_CUT = `${WIDE_BIG}[data-worn]:has([data-cut])`;
 
 /** The centre circle, in the middle of the stretch between two insets. */
-const CIRCLE = `content:"";position:absolute;z-index:-1;inset:0;margin:auto;height:90%;aspect-ratio:1;border:var(--line) solid var(--bk-chalk);border-radius:50%`;
+export const CIRCLE = `content:"";position:absolute;z-index:-1;inset:0;margin:auto;height:90cqmin;aspect-ratio:1;border:var(--line) solid var(--bk-chalk);border-radius:50%`;
 
 /** A wide card: the piece in the circle and its photo in use beside it. The
  *  second photo of a shop's own is a second board, thrown on the first. */
@@ -65,7 +64,6 @@ ${card} .t1k-card-name{font-weight:900}
 /** The closest pieces to a search that finds nothing lie on the pitch too. */
 const NEAR_ROW = ".t1k-field [data-search-wish]>div:not(:last-child) ul";
 const NEAR = `${NEAR_ROW}>li`;
-const CUT = `[src*="t1_track%2Fp"]`;
 const NEAR_PIECES = `
 ${NEAR_ROW}{border-block:var(--line) solid var(--bk-chalk)}
 ${NEAR}:nth-child(n){background:${TILE} 30% 60%/150rem,${flat("var(--lane)")};background-blend-mode:hard-light}
@@ -101,8 +99,8 @@ ${NEAR_PIECES}
 .t1k-rolls{position:relative;flex:none;width:var(--ball);height:var(--ball);margin-bottom:.5rem}
 .t1k-rolls::before,.t1k-rolls::after{content:"";position:absolute;inset:0;border-radius:50%}
 .t1k-rolls::before{translate:16% 20%;background:${shade(38)}}
-.t1k-rolls::after{background:url(/looks/t1/goal-ball.webp) 0 0/1200% 100%}
-${GRID}{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:var(--line);background:${TILE} 30% 60%/150rem,${flat("var(--bk-chalk)")} 0 0/100% var(--line) no-repeat,${flat("var(--bk-chalk)")} 0 100%/100% var(--line) no-repeat,repeating-linear-gradient(90deg,var(--stripe) 0 calc(100%/var(--columns)),var(--lane) 0 calc(200%/var(--columns)));background-blend-mode:hard-light,normal,normal,normal;--columns:2}
+.t1k-rolls::after{${BALL}}
+${GRID}{--columns:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));${FIELD}}
 .t1k-card{position:relative;display:flex;flex-direction:column;min-width:0}
 .t1k-card>.t1k-patch{flex:none}
 [data-out] :is(.t1k-laid,.t1k-used){opacity:.45}

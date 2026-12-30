@@ -7,7 +7,7 @@
 // =====================================================================
 
 import { z } from "zod";
-import { i18nStringSchema } from "./_schema";
+import { i18nStringOptional, i18nStringSchema } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition } from "./_types";
 import { CartLineItemsRender } from "./cart_line_items.lazy";
@@ -15,6 +15,8 @@ import { withOrderLook } from "./looks/order-pages";
 import { CART_LINES_COPY, withCurrentCartLinesCopy } from "./cart_line_items.copy";
 
 const schema = z.object({
+  /** The page's title. Empty: the store's own word for the cart. */
+  heading_i18n: i18nStringOptional,
   show_thumbnails: z.boolean(),
   empty_state_message_i18n: i18nStringSchema,
   /** "chunky" (default): today's outlined Candy Bento cards. "soft" (slice

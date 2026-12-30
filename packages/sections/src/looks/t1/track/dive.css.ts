@@ -9,7 +9,7 @@
 // shop's own photo is a large board standing on the ground instead.
 
 import { NARROW, WIDE } from "../windows";
-import { GROUND, SHADE, shade, TILE } from "./pitch";
+import { BALL, GROUND, rim, SHADE, shade, TILE } from "./pitch";
 
 /** His photo: its width in heights. */
 const KEEPER = 2.2045;
@@ -32,9 +32,9 @@ export const DIVE = `
 .t1k-keeper-ball{left:calc(var(--w)*.084 - var(--ball)/2);top:calc(var(--w)*.051 - var(--ball)/2);width:var(--ball);height:var(--ball)}
 .t1k-keeper-ball::before,.t1k-keeper-ball::after{content:"";position:absolute;inset:0;border-radius:50%}
 .t1k-keeper-ball::before{translate:40% 55%;background:${shade(34)};filter:blur(2px)}
-.t1k-keeper-ball::after{background:url(/looks/t1/goal-ball.webp) 0 0/1200% 100%}
+.t1k-keeper-ball::after{${BALL}}
 .t1k-stands{--ball:clamp(4.5rem,18vw,8.5rem);position:relative;z-index:1}
-.t1k-stands-board{position:relative;display:block;border:.6rem solid #fdfbf7;background:#fdfbf7;box-shadow:0 0 0 1px ${shade(12)},1.1rem .9rem .1rem ${shade(32)}}
+.t1k-stands-board{position:relative;display:block;${rim(".6rem")};box-shadow:0 0 0 1px ${shade(12)},1.1rem .9rem .1rem ${shade(32)}}
 .t1k-stands-board img{object-fit:cover}
 .t1k-stands .t1k-rolls{position:absolute;bottom:-1.1rem;margin:0}
 @supports (animation-timeline:view()){

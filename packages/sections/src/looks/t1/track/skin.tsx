@@ -28,7 +28,8 @@ import { STAGE } from "./stage.css";
 
 const ROOT = "[data-store-root]";
 
-const PARTS = ":is(.t1k-open,.t1k-team,.t1k-field,.t1k-dive,[data-piece-stage=track])";
+/** The look's own parts, and its cards beside an empty cart. */
+const PARTS = ":is(.t1k-open,.t1k-team,.t1k-field,.t1k-dive,[data-piece-stage=track],:where([data-empty-pieces]:has(>.t1k-card)))";
 
 /** What the size sheet and its button are painted with, in every part. Anton
  *  has one weight, as heavy as other faces' 900: nothing may smear it bolder. */

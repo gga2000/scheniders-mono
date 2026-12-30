@@ -174,13 +174,18 @@ const TRACKING = { heading_i18n: THANKS.track_label_i18n };
 
 /** The cart, the order form and the thank-you page in the shared sections'
  *  calm drawing, which reads from the right in Arabic, dressed by the look
- *  named here (packages/sections/src/looks/order-pages.tsx). */
-export const calmOrders = (pages: StoreTemplate["pages"], look: { look_id?: string } = {}): StoreTemplate["pages"] =>
+ *  named here (packages/sections/src/looks/order-pages.tsx). `words` are the
+ *  look's own, by section type. */
+export const calmOrders = (
+    pages: StoreTemplate["pages"],
+    look: { look_id?: string } = {},
+    words: Record<string, SectionInstance["base"]> = {},
+): StoreTemplate["pages"] =>
     Object.fromEntries(
         Object.entries(pages).map(([id, sections]) => [
             id,
             sections.map((x): SectionInstance => {
-                if (ORDER_SECTIONS.has(x.type)) return { ...x, base: { ...x.base, style: "soft", ...look, ...ORDER_WORDS[x.type] } };
+                if (ORDER_SECTIONS.has(x.type)) return { ...x, base: { ...x.base, style: "soft", ...look, ...ORDER_WORDS[x.type], ...words[x.type] } };
                 if (x.type === "order_tracker" && look.look_id) return { ...x, base: { ...x.base, ...look, ...TRACKING } };
                 return x;
             }),

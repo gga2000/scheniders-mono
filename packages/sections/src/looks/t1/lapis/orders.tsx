@@ -82,11 +82,10 @@ ${on("order")} li>div:first-child>span:last-child{padding-inline-start:1.125rem}
 const STRIP = `background:var(--o-strip);box-shadow:0 -1px 0 color-mix(in srgb,var(--o-on-side) 16%,transparent)`;
 const STRIP_HIGH = "calc(.5rem + var(--pill) + var(--foot))";
 const BAR = `
-${GO}{min-height:var(--pill);padding:.25rem 1.125rem;border-radius:var(--t1-r)}
+${GO}{--o-say:1.0625rem;--o-cost:1.375rem;min-height:var(--pill);padding:.25rem 1.125rem;border-radius:var(--t1-r)}
 ${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,#fff)}
 ${GO}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
-${GO}>span>span:first-child>:first-child{font-size:1.0625rem;font-weight:700}
-${GO}>span>span:first-child>:nth-child(2){font-size:1.375rem;font-weight:700}
+${GO}>span>span:first-child>:nth-child(-n+2){font-weight:700}
 ${SIDE}{width:var(--pill);min-height:var(--pill);padding:0;border-radius:var(--t1-r)}
 ${SIDE}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
 ${on("sum")}>div:last-child{gap:.5rem;padding:.5rem .75rem var(--foot);${STRIP}}
@@ -192,8 +191,7 @@ ${UPRIGHT(`${on("cart")} li:only-child:has(${CUT})>div:first-child`)}
 ${on("order")} li>div:first-child>span:last-child{padding-inline-end:calc(var(--deep) + .75rem);padding-bottom:1rem}
 ${on("order")}>div>div.divide-dashed>div:nth-child(2){background:linear-gradient(transparent,var(--bk-surface) 45%)}
 ${on("sum")}>div:last-child{padding:0 var(--pad) var(--foot);background:none;box-shadow:none}
-${GO}>span>span:first-child>:first-child{font-size:clamp(1.0625rem,1.3vw,1.625rem)}
-${GO}>span>span:first-child>:nth-child(2){font-size:clamp(1.375rem,1.7vw,2.125rem)}
+${GO}{--o-say:clamp(1.0625rem,1.3vw,1.625rem);--o-cost:clamp(1.375rem,1.7vw,2.125rem)}
 ${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
 ${on("form")}{padding-top:0}
 ${on("form")}>div{padding-top:1.5rem}
@@ -240,8 +238,7 @@ ${FEW}>:only-child .t1l-well-name{font-size:clamp(1.25rem,1.9vw,2.5rem);font-wei
 ${FEW}>:only-child .t1l-well-price{font-size:clamp(1.5rem,2.4vw,3rem)}
 }
 @media (min-width:1024px) and (max-width:1199px){
-${GO}{padding-inline:.875rem}
-${GO}>span>span:first-child>:nth-child(2){font-size:1.1875rem}
+${GO}{--o-cost:1.1875rem;padding-inline:.875rem}
 }
 @media (min-width:1536px){
 ${LINES} ul:has(>:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}

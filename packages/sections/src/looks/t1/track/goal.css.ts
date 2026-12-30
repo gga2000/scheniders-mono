@@ -8,7 +8,7 @@
 // cords 4, the ball's shadow 5, the ball 6, words and button 7.
 
 import { NARROW, WIDE } from "../windows";
-import { flat, frame, GROUND, NET, SHADE, shade, steel, TILE } from "./pitch";
+import { BALL, flat, frame, GROUND, NET, rim, SHADE, shade, steel, TILE } from "./pitch";
 import { places } from "./spots";
 
 /** Behind the posts and the pieces, to the lower right, as the sun has it. */
@@ -41,14 +41,14 @@ export const GOAL = `
 .t1k-hung:focus-visible{outline:3px solid var(--bk-ink);outline-offset:4px}
 .t1k-open:not([data-live]) .t1k-good:first-child>.t1k-hung{scale:1.12}
 .t1k-hung img{object-fit:contain;filter:drop-shadow(${FALLS})}
-.t1k-board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);border:.42rem solid #fdfbf7;background:#fdfbf7;box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
+.t1k-board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);${rim(".42rem")};box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
 .t1k-board img{object-fit:cover;filter:none}
 .t1k-named{position:absolute;inset:0;display:grid;align-content:center;padding:10%;color:#1d1816;font-weight:900;line-height:1.1;text-align:center}
 .t1k-ball-shadow{position:absolute;z-index:5;top:calc(100% - var(--foot) + var(--lies) + var(--ball)*.31);left:calc(50% + var(--ball)*.18);width:calc(var(--ball)*1.1);height:calc(var(--ball)*.286);translate:-50% -50%;border-radius:50%;background:var(--shade);opacity:.42;filter:blur(3px);pointer-events:none}
 .t1k-ball{position:absolute;z-index:6;top:calc(100% - var(--foot) + var(--lies) - var(--ball)*.62);left:calc(50% - var(--ball)/2);width:var(--ball);height:var(--ball);border-radius:50%;cursor:grab;touch-action:none;will-change:transform;-webkit-tap-highlight-color:transparent}
 .t1k-ball:active{cursor:grabbing}
 .t1k-ball:focus-visible{outline:3px solid var(--bk-ink);outline-offset:4px}
-.t1k-ball>i{position:absolute;inset:0;background:url(/looks/t1/goal-ball.webp) 0 0/1200% 100%}
+.t1k-ball>i{position:absolute;inset:0;${BALL}}
 .t1k-buy{position:absolute;z-index:7}
 .t1k-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:900;line-height:1.15}
 .t1k-name:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}

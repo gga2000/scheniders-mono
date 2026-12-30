@@ -7,7 +7,7 @@
 // A shop's own cut-out lies whole on its stripe; any other photo is a board
 // with a white rim, as everywhere in this shop.
 
-import { flat, MOWN, MOWN_IN_THE_DARK, SHADE, shade, TILE } from "./pitch";
+import { BALL, CUT, flat, LYING, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE, TURNS } from "./pitch";
 
 const MENU_BOX = ".t1-head .t1-menu";
 const ROOMS = ".t1-head .t1-menu-rooms";
@@ -17,10 +17,6 @@ const PHOTO = ".t1-head .t1-menu-photo";
 const LINKS = ".t1-head .t1-menu-links";
 const ALONE = `${LINKS}:only-of-type`;
 
-const CUT = `[src*="t1_track%2Fp"]`;
-/** Our boot and running shoe: twice as wide as they are high. */
-const LYING = `:is([src*="t1_track%2Fp2."],[src*="t1_track%2Fp5."])`;
-const SPRINGS = "linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1)";
 const ROLLS = ".6s cubic-bezier(.3,.8,.35,1)";
 
 const PLASTER = `${TILE} 30% 60%/150rem`;
@@ -42,10 +38,10 @@ const ballOn = (ground: string) => `
 ${ground}{position:relative}
 ${ground}::before,${ground}::after{content:"";position:absolute;bottom:calc(var(--line) + .5rem);inset-inline-end:calc(var(--line) + .5rem);width:var(--ball);height:var(--ball);border-radius:50%;pointer-events:none}
 ${ground}::before{translate:16% 20%;background:${shade(38)}}
-${ground}::after{background:url(/looks/t1/goal-ball.webp) 0 0/1200% 100%}`;
+${ground}::after{${BALL}}`;
 
 export const MENU = `
-@property --t1k-frame{syntax:"<integer>";inherits:false;initial-value:0}
+${TURNS}
 ${MENU_BOX}{${SHADE};${MOWN};--line:.55rem;--side:100%;--way:-1;--ball:4.25rem;--arc:calc(var(--ball)*1.25 + 1rem + var(--line));background-blend-mode:hard-light}
 .t1-head[class*="direction:rtl"] .t1-menu{--side:0%;--way:1}
 [data-bk-scheme=dark] ${MENU_BOX}{${MOWN_IN_THE_DARK}}
@@ -57,7 +53,7 @@ ${PHOTO}:has(${CUT}){width:47%;height:calc(100% + .5rem);margin-block:-.25rem;fi
 ${PHOTO} img${CUT}{--turn:5deg;object-fit:contain;rotate:var(--turn)}
 ${ROOMS}>:nth-child(even) img${CUT}{--turn:-6deg}
 ${PHOTO} img${LYING}{--turn:-14deg}
-${PHOTO}:not(:has(${CUT})){width:auto;height:calc(100% - 1.5rem);aspect-ratio:1;margin-inline:.25rem 1.5rem;border:.3rem solid #fdfbf7;background:#fdfbf7;box-shadow:0 0 0 1px ${shade(12)},.5rem .6rem .05rem ${shade(36)};rotate:2.5deg}
+${PHOTO}:not(:has(${CUT})){width:auto;height:calc(100% - 1.5rem);aspect-ratio:1;margin-inline:.25rem 1.5rem;${rim(".3rem")};box-shadow:0 0 0 1px ${shade(12)},.5rem .6rem .05rem ${shade(36)};rotate:2.5deg}
 ${ROOMS}>:nth-child(even) .t1-menu-photo:not(:has(${CUT})){rotate:-3deg}
 ${ballOn(LINKS)}
 ${ALONE}{flex:1;margin-inline-end:1rem;background:${PLASTER},${CORNER},var(--bk-surface);background-blend-mode:hard-light,normal,normal,normal}
@@ -68,7 +64,7 @@ ${ballOn(ROOMS)}
 ${ROOMS}{--at:var(--n);--off:calc((var(--n) - var(--at))*var(--way));container-type:inline-size;margin-bottom:1.75rem;padding-inline-end:var(--line);background:${PLASTER},${CORNER},repeating-linear-gradient(90deg,var(--stripe) 0 calc(100%/var(--n)),var(--lane) 0 calc(200%/var(--n))) content-box;background-blend-mode:hard-light,normal,normal,normal,normal}
 ${POINTED}
 ${ROOMS}::before,${ROOMS}::after{transform:translateX(calc(var(--off)*(100cqw - var(--line))/var(--n)))}
-${ROOMS}::after{--t1k-frame:calc(var(--off)*44/var(--n));background-position:calc(var(--t1k-frame)*100%/11) 0}
+${ROOMS}::after{--t1k-frame:calc(var(--off)*44/var(--n))}
 ${ROOMS}+.t1-menu-links::before,${ROOMS}+.t1-menu-links::after{content:none}
 ${ALONE}{margin-inline-end:2rem}
 ${WORD}{--band:inherit;--fit-max:calc(min(5.5rem,var(--band)*.44,((100vw - 20rem)/var(--n) - 2.5rem)/(var(--longest)*.46))/var(--stack));align-content:start;padding-inline:1.5rem 1rem}

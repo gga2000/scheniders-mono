@@ -109,7 +109,15 @@ const catalogue = (overrides: Record<string, unknown> = {}) =>
  *  WhatsApp button, so the pack's fourth, asking for help, is left out. */
 const beside = pack.pdp_policies.slice(0, 3);
 
-const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look);
+/** The cart is the shopper's line-up, and an order that arrived is a goal. */
+const GOAL_WORD = { ar: "گول!", en: "Goal!", ku: "گۆڵ!" };
+const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look, {
+    cart_line_items: {
+        heading_i18n: { ar: "تشكيلتك", en: "Your line-up", ku: "پێکهاتەکەت" },
+        empty_state_message_i18n: { ar: "تشكيلتك فارغة", en: "Your line-up is empty", ku: "پێکهاتەکەت بەتاڵە" },
+    },
+    order_confirmation: { heading_i18n: GOAL_WORD, heading_named_i18n: GOAL_WORD },
+});
 const story = storyPages(s, pack, { photo: ABOUT_URL });
 
 const track: StoreTemplate = {

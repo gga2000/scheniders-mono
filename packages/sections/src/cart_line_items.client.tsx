@@ -82,6 +82,7 @@ export function CartLineItemsRender({
         className="mt-2 py-2"
       />
     ) : null;
+  const heading = resolveI18n(props.heading_i18n, locale) || resolveI18n(STRINGS.heading, locale);
   const emptyMessage = resolveI18n(props.empty_state_message_i18n, locale);
 
   if (props.style === "soft") {
@@ -94,6 +95,7 @@ export function CartLineItemsRender({
       <SoftCartLines
         items={items}
         locale={locale}
+        heading={heading}
         emptyMessage={emptyMessage}
         showThumbnails={props.show_thumbnails}
         large={props.photo_size === "large"}
@@ -118,7 +120,7 @@ export function CartLineItemsRender({
         as="h1"
         align="reading"
         locale={locale}
-        title={resolveI18n(STRINGS.heading, locale)}
+        title={heading}
         subtitle={itemCountLine(itemCount, locale)}
         className="mb-bk-md"
       />
@@ -257,6 +259,7 @@ export function CartLineItemsRender({
 function SoftCartLines({
   items,
   locale,
+  heading,
   emptyMessage,
   showThumbnails,
   large,
@@ -268,6 +271,7 @@ function SoftCartLines({
 }: {
   items: CartItem[];
   locale: LocaleCode;
+  heading: string;
   emptyMessage: string;
   showThumbnails: boolean;
   /** Each product as a tall print, its name in the display face. */
@@ -288,7 +292,6 @@ function SoftCartLines({
     return <EmptyCartState message={emptyMessage} locale={locale} soft dressed={dressed} pieces={pieces} />;
   }
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
-  const heading = resolveI18n(STRINGS.heading, locale);
   const row = large
     ? cn("grid gap-x-4", showThumbnails && "grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6", rtl && "[direction:rtl]")
     : cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse");
