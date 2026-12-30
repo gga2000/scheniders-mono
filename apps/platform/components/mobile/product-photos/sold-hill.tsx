@@ -25,8 +25,8 @@ export function SoldHill({ old, now }: { old: PhotoCount; now: PhotoCount }) {
             </div>
             <HillChart
                 points={[
-                    { label: t("photos.sold.oldPhoto"), value: was },
-                    { label: t("photos.sold.newPhoto"), value: is },
+                    { label: t("photos.sold.oldPhoto"), value: was, text: "" },
+                    { label: t("photos.sold.newPhoto"), value: is, text: "" },
                 ]}
                 label={t("photos.sold.perHundred")}
                 highlight={1}

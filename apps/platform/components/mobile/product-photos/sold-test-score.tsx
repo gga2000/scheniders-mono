@@ -11,13 +11,14 @@ import { SoldBar } from "./sold-bar";
 export function SoldTestScore({ result }: { result: PhotoResult }) {
     const { t } = useLanguage();
     const [now] = useState(() => Date.now());
+    const done = testProgress(result, now);
     const { test_new: fresh, test_old: old } = result;
     const ahead = fresh.bought === old.bought ? null : fresh.bought > old.bought ? "new" : "old";
     const side = (count: PhotoCount) => (
         <p className="min-w-0 text-center">
             <b className={cn(DISPLAY, "block text-[44px] tabular-nums leading-none text-foreground")}>{formatCount(count.bought)}</b>
             <span className="mt-1.5 block text-sm tabular-nums text-[var(--foreground-muted)]">
-                {t("photos.sold.orderWord", { count: count.bought })} {t("photos.sold.of", { count: formatCount(count.seen) })}
+                {t("photos.sold.orderWord", { count: count.bought })} {t("photos.sold.ofSeen", { count: formatCount(count.seen) })}
             </span>
         </p>
     );
@@ -30,8 +31,8 @@ export function SoldTestScore({ result }: { result: PhotoResult }) {
                 </b>
                 {side(old)}
             </div>
-            <SoldBar done={testProgress(result, now)} label={t("photos.sold.testBar")} />
-            <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">{t("photos.sold.testNeeds")}</p>
+            <SoldBar done={done} label={t("photos.sold.testBar")} />
+            <p className="text-sm leading-relaxed text-[var(--foreground-muted)]">{t(done < 1 ? "photos.sold.testNeeds" : "photos.sold.testClose")}</p>
         </section>
     );
 }

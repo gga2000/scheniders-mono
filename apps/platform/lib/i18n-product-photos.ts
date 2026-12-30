@@ -422,7 +422,7 @@ export const ar: Record<string, string> = {
 
     // The picture of an offer: two or three products in one photo (Ali's "go", 30 Dec 2026).
     "photos.offer.title": "صورة العرض",
-    "photos.offer.short": "منتجاتك سوا بصورة وحدة",
+    "photos.offer.short": "كلهم بصورة وحدة",
     "photos.offer.how": "اختار 2 أو 3 منتجات تنباع سوا",
     "photos.offer.yours": "من عروضك",
     "photos.offer.orPick": "أو اختار بنفسك",
@@ -473,6 +473,7 @@ export const ar: Record<string, string> = {
     "photos.sold.orderWord": "طلب",
     "photos.sold.orderWord.few": "طلبات",
     "photos.sold.of": "من {count} زائر",
+    "photos.sold.ofSeen": "من {count}",
     "photos.sold.less": "هالمرة صورتك أحسن",
     "photos.sold.lessNumbers": "طلبات من كل 100 زائر: صورتك",
     "photos.sold.lessNew": "، والجديدة",
@@ -493,6 +494,7 @@ export const ar: Record<string, string> = {
     "photos.sold.testHow": "نص الزوار يشوفون هاي ونصهم هاي، بنفس الوقت. هيج نعرف الصدك.",
     "photos.sold.testBar": "التجربة",
     "photos.sold.testNeeds": "نحتاج 3 أيام و20 طلب حتى نعرف الأكيد.",
+    "photos.sold.testClose": "الفرق بعده قليل، فبعدنا نحسب.",
     "photos.sold.ahead.new": "الجديدة كدّام",
     "photos.sold.ahead.old": "القديمة كدّام",
     "photos.sold.ahead.none": "متعادلين",
