@@ -67,7 +67,7 @@ const WITHHELD: Record<string, Record<string, string>> = {
         signup_detail: "written once by the signup route with the service role (20261216060300)",
         contact_phone_verified_at: "set by the phone check",
         store_config_sync_rev: "set by the store config publish functions",
-        wholesale_on: "switched on per shop by us, never by the shop (20261230213000)",
+        wholesale_on: "switched on per shop by us, never by the shop (20261230232033)",
     },
     "wallet_topup_requests.INSERT": {
         credited_iqd: "set when staff approve",

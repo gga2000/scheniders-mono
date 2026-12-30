@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * What the wholesale functions of the database answer
- * (packages/supabase/migrations/20261230213000_wholesale_round_one.sql).
+ * (packages/supabase/migrations/20261230232033_wholesale_round_one.sql).
  * Days are Baghdad days, "2026-12-30". Money is whole dinars. A balance over
  * zero is what the shop owes; under zero the merchant owes the shop.
  */

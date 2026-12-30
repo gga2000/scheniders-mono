@@ -2,7 +2,7 @@
  * The money rules of wholesale («الجملة») that a screen needs before anything is
  * saved: the price of a piece for one shop, which debts a payment closes, and
  * what a return is worth. The database holds the same rules and has the last
- * word (packages/supabase/migrations/20261230213000_wholesale_round_one.sql);
+ * word (packages/supabase/migrations/20261230232033_wholesale_round_one.sql);
  * its test, tests/behaviour/wholesale.test.sql, and this file's test share their
  * examples.
  *

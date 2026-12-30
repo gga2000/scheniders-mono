@@ -439,3 +439,39 @@ SELECT pg_temp.eq((SELECT count(DISTINCT what)::int FROM pressed WHERE answer = 
 SELECT pg_temp.eq((SELECT count(DISTINCT answer) >= 4 FROM pressed), true, 'refusals were met');
 SELECT pg_temp.eq((SELECT sum(delta_stock)::int FROM public.inventory_ledger), (SELECT (sum(pg_temp.stock(coalesce(v, p))) - sum(start))::int FROM item), 'the stock book adds up to the shelf');
 SELECT pg_temp.eq((SELECT sum(quantity_change)::int FROM public.inventory_history), (SELECT sum(delta_stock)::int FROM public.inventory_ledger), 'and both stock books agree');
+
+-- 11. With a member's own rights ---------------------------------------------------
+-- Everything the app calls, called as the app calls it: signed in, not as the
+-- owner of the database. The parts stay closed.
+UPDATE public.products SET stock_quantity = 100, reserved_quantity = 0 WHERE id = :'WEAVER';
+\set S1 '42000000-0000-0000-0000-000000000001'
+\set S2 '42000000-0000-0000-0000-000000000002'
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_save_shop(:'A', jsonb_build_object('id', :'S1', 'name', 'واحد', 'debt_limit', 500000))->>'ok', 'true', 'a member adds a shop');
+SELECT pg_temp.eq(public.wholesale_save_shop(:'A', jsonb_build_object('id', :'S2', 'name', 'اثنين', 'debt_limit', 500000))->>'ok', 'true', 'and another');
+SELECT pg_temp.eq(public.wholesale_mark_shop(:'A', :'S1', 'big')->>'ok', 'true', 'makes it a big one');
+SELECT pg_temp.eq(public.wholesale_save_prices(:'A', '{"price_percent": 50, "big_off": 1000, "bulk_dozens": 3, "bulk_off": 500}', jsonb_build_array(jsonb_build_object('product_id', :'WEAVER', 'price', 20000)))->>'ok', 'true', 'sets the prices');
+SELECT pg_temp.eq(public.wholesale_set_special(:'A', :'S1', :'WEAVER', NULL, 19000)->>'ok', 'true', 'and one for this shop');
+SELECT pg_temp.eq(public.wholesale_save_list(:'A', jsonb_build_object('id', pg_temp.u(901), 'shop_id', :'S1', 'lines', jsonb_build_array(pg_temp.li(:'WEAVER', 12, 19000))))->>'ok', 'true', 'writes a list');
+SELECT pg_temp.eq(public.wholesale_set_stage(:'A', pg_temp.u(901), 'road')->>'ok', 'true', 'sends it');
+SELECT pg_temp.eq(public.wholesale_save_payment(:'A', pg_temp.u(902), :'S1', 50000)->>'ok', 'true', 'takes money');
+SELECT pg_temp.eq(public.wholesale_correct_payment(:'A', pg_temp.u(902), 1, 60000)->>'ok', 'true', 'corrects it');
+SELECT pg_temp.eq(public.wholesale_move_payment(:'A', pg_temp.u(902), 2, pg_temp.u(903), :'S2')->>'ok', 'true', 'moves it to the right shop');
+SELECT pg_temp.eq(public.wholesale_unmove_payment(:'A', pg_temp.u(903))->>'ok', 'true', 'and back');
+SELECT pg_temp.eq(public.wholesale_save_return(:'A', pg_temp.u(904), :'S1', jsonb_build_array(jsonb_build_object('product_id', :'WEAVER', 'qty', 2)))->>'amount', '38000', 'takes two pieces back');
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.u(904), true)->>'ok', 'true', 'and undoes it');
+SELECT pg_temp.eq((SELECT (e->>'balance')::int FROM jsonb_array_elements(public.wholesale_home(:'A')->'shops') e WHERE e->>'id' = :'S1'), 12 * 19000 - 60000, 'reads the shops');
+SELECT pg_temp.eq(jsonb_array_length(public.wholesale_account(:'A', :'S1')->'moves'), 3, 'one account');
+SELECT pg_temp.eq(public.wholesale_paper(:'A', pg_temp.u(901))->>'amount', '228000', 'one paper');
+SELECT pg_temp.eq((SELECT count(*)::int FROM jsonb_array_elements(public.wholesale_lists(:'A')->'lists') e WHERE e->>'id' = pg_temp.u(901)::text), 1, 'the lists');
+SELECT pg_temp.eq((SELECT (e->>'price')::int FROM jsonb_array_elements(public.wholesale_goods(:'A', true)->'items') e WHERE e->>'product_id' = :'WEAVER'), 20000, 'the prices');
+SELECT pg_temp.eq((SELECT (e->>'amount')::int FROM jsonb_array_elements(public.wholesale_money(:'A')->'pays') e WHERE e->>'id' = pg_temp.u(902)::text), 60000, 'today''s money');
+SELECT pg_temp.eq((public.wholesale_report(:'A', current_date - 1, current_date + 1)->>'paid')::bigint >= 60000, true, 'the numbers for Finances');
+SELECT pg_temp.fails(format('SELECT public.wholesale_is_open(%L)', :'A'), '42501', 'a part: is it open');
+SELECT pg_temp.fails('SELECT public.wholesale_today()', '42501', 'a part: the day');
+SELECT pg_temp.fails(format('SELECT public.wholesale_lots(%L, %L)', :'A', :'S1'), '42501', 'a part: what the shop has');
+SELECT pg_temp.fails(format('SELECT public.wholesale_specials(%L, %L)', :'A', :'S1'), '42501', 'a part: its prices');
+SELECT pg_temp.fails(format('SELECT public.wholesale_discount_share(%L, 1, NULL)', pg_temp.u(901)), '42501', 'a part: the discount');
+SELECT pg_temp.fails(format('SELECT public.wholesale_goods_of(%L, 1)', pg_temp.u(901)), '42501', 'a part: the goods of a move');
+SELECT pg_temp.fails(format('SELECT public.wholesale_stock_short(%L, ''[]'')', :'A'), '42501', 'a part: the stock lock');
+RESET ROLE;
