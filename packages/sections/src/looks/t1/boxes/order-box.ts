@@ -1,6 +1,7 @@
 // What the order pages of the boxes look are built of: a box whose lid says
 // the page's title, the label on its front, and the shoes on top of it.
 
+import { oneLine } from "../order-parts";
 import { box, PAPER } from "./cardboard";
 
 /** The look's example photos are cut out. A shop's own photo is a print. */
@@ -38,8 +39,6 @@ export const PRINTED = "inset:auto 0 0!important;width:auto!important;height:cal
 /** A title printed on a lid: one line, `size` large where its letters fit into
  *  `room`. */
 export const onLid = (h1: string, size: string, room: string) => `
-${h1}{width:auto;color:var(--say);line-height:1.2;white-space:nowrap}
-${h1} :is(.fit,.fit>span,.fit>span>span){display:inline;width:auto;inline-size:auto;font-size:inherit;container-type:normal}
-${h1} .fit::after{content:none}
-${h1}>span{font-size:min(${size},(${room}) / (var(--stack) * var(--longest) * .52 * var(--bk-display-wide,1.15)))}
+${h1}{color:var(--say)}
+${oneLine(h1, size, room)}
 `;

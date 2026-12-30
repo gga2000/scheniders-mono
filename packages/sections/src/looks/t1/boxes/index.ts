@@ -1,9 +1,9 @@
 // The Boxes look («علبة»): every product lives in a shoe box.
 
 import type { LookPack } from "../../types";
+import { Packed } from "../packed.lazy";
 import { boxesGrid } from "./card";
 import { BoxesOrders } from "./orders";
-import { Packed } from "./packed.lazy";
 import { BoxesFooter, BoxesHeader } from "./shop.lazy";
 
 export const boxesLook: LookPack = {

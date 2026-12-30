@@ -33,6 +33,14 @@ export const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-what
 /** Read out, and not drawn. */
 export const HIDE = "position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)";
 
+/** A page's title on one line: `size` large where its letters fit into `room`. */
+export const oneLine = (h1: string, size: string, room: string) => `
+${h1}{width:auto;line-height:1.2;white-space:nowrap}
+${h1} :is(.fit,.fit>span,.fit>span>span){display:inline;width:auto;inline-size:auto;font-size:inherit;container-type:normal}
+${h1} .fit::after{content:none}
+${h1}>span{font-size:min(${size},(${room}) / (var(--stack) * var(--longest) * .52 * var(--bk-display-wide,1.15)))}
+`;
+
 /** The rows a page's own two sections share, whichever place the merchant
  *  gives them among the others. */
 export const sameRow = (a: string, b: string) =>

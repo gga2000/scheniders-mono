@@ -5,10 +5,12 @@
 // shop that is dark everywhere else.
 
 import { ORDERS_CSS } from "../orders.css";
-import { BAND, TILES_CSS, UPRIGHT } from "../tiles.css";
 import { cardParcel } from "../parcel.css";
-import { ON_PAPER, PAPER, SHEET } from "./paper";
+import { CART_CSS } from "./cart.css";
+import { FORM_CSS } from "./form.css";
+import { ON_PAPER, onSheet, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
+import { STRIP, STRIP_HIGH, TABLE_CSS } from "./table";
 import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, sweptWide, velvet, WALL, WELL } from "./velvet";
 import { lead } from "../title-face";
 
@@ -19,7 +21,6 @@ const OWN = `img:not(${CUT_OUT})`;
 const on = (...parts: string[]) => `${ROOT} :is(${parts.map((p) => `[data-dressed=${p}]`).join()})`;
 const page = (part: string) => `${ROOT}:has(>main>div>.schn-section>[data-dressed=${part}])`;
 
-const LINES = on("cart", "order");
 const GO = `${on("cart", "sum", "empty", "form", "thanks", "track")} .bg-bk-primary`;
 const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[data-side])`;
 const IN_ROOM = on("thanks", "track");
@@ -31,10 +32,6 @@ const TRACK_IN = `${on("track")}>div`;
 const ASKING = `${TRACK_IN}:has(>form)`;
 const TRACK_BAR = `${on("track")} [data-track-bar]`;
 const ORDERS = `${TRACK_IN}>[data-track-orders]`;
-/** On a computer their button lies on the sheet. In a black shop with a white
- *  main colour it would be white on white: it takes the colours of a button on
- *  a bar filled with ink, which is as light as the sheet there. */
-const ON_SHEET = `${ROOT}[data-bk-scheme=dark] :is([data-dressed=form],[data-dressed=thanks],[data-dressed=track])`;
 /** Where the shopper reads their own number and address once more. */
 const CHECK = `${on("thanks")}>div>[data-self-confirm=open]`;
 /** The cart of somebody whose pieces go into a basket shared with others. */
@@ -54,41 +51,13 @@ ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary)
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
 ${ROOT} [data-dressed]:lang(en){--line:${lead(1)}}
 ${ROOT} [data-dressed] :is(h1,h2),${on("thanks")} [data-thanks-said]>p:first-child,${on("track")} :is(form>p,[data-track-says]>p:first-child){font-family:var(--o-face)}
-${ROOT} [data-dressed]:not([data-dressed=form]) h1 .fit>span>span{text-shadow:${sweptWide(.0425)}}
+${ROOT} [data-dressed]:not([data-dressed=form],[data-dressed=cart]) h1 .fit>span>span{text-shadow:${sweptWide(.0425)}}
 `;
 
-/** What was picked, each in a place of its own. */
-const PLACES = `
-${LINES} ul{gap:var(--rib);padding:0 var(--rib) var(--rib)}
-${LINES} li:nth-child(n){position:relative;isolation:isolate;overflow:hidden;${WELL}}
-${LINES} li::after{${WALL}}
-${LINES} li ${CUT}{padding:7% 5% 3%;object-fit:contain}
-${LINES} li>div:first-child>div:nth-last-child(2)>p:last-child:not(:first-child),${on("order")} li>div:first-child>span{color:var(--bk-primary-display,var(--bk-primary));font-weight:700}
-${on("order")} li>div:first-child>div:nth-last-child(2)>p:last-child:not(:first-child){color:inherit;font-weight:500}
-`;
-
-/** The first words of a piece that stand beside its photo, at the top of its
- *  place, clear the shadow the wall throws there. */
-const CLEAR = `{${LINES} li>div:first-child>div:nth-last-child(2)>p:first-child{margin-top:calc(var(--deep) * .7)}}`;
-const TOP_WORDS = `
-@media (max-width:639px){${on("cart")} li:not(:only-child)>div:first-child>div:nth-last-child(2)>p:first-child{margin-top:calc(var(--deep) * .7)}}
-@container t1-tile (min-aspect-ratio:1.15) and (min-width:26rem)${CLEAR}
-@container t1-tile (min-width:41rem)${CLEAR}
-@container t1-tile (min-aspect-ratio:1.4) and (max-width:26rem)${CLEAR}
-@container t1-tile (min-aspect-ratio:1.4) and (max-width:26rem){
-${BAND("46%")}
-${LINES} li>div:first-child>div:nth-last-child(2){padding:1rem 1.125rem 0}
-${LINES} li>div:first-child>:last-child{padding:.25rem;padding-inline:.375rem 1.125rem}
-${on("order")} li>div:first-child>span:last-child{padding-inline-start:1.125rem}
-}
-`;
-
-/** One rounded gold button, and beside it the way to write to the shop, in a
- *  strip of their own, as on the product page. */
-const STRIP = `background:var(--o-strip);box-shadow:0 -1px 0 color-mix(in srgb,var(--o-on-side) 16%,transparent)`;
-const STRIP_HIGH = "calc(.5rem + var(--pill) + var(--foot))";
+/** One rounded gold button, and beside it the way to write to the shop. */
 const BAR = `
-${GO}{--o-say:1.0625rem;--o-cost:1.375rem;min-height:var(--pill);padding:.25rem 1.125rem;border-radius:var(--t1-r)}
+${GO}{--o-say:1.0625rem;--o-cost:1.375rem;min-height:var(--pill);padding:0 1.125rem;border-radius:var(--t1-r)}
+${GO}>span>span:first-child{line-height:1.15}
 ${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,#fff)}
 ${GO}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
 ${GO}>span>span:first-child>:nth-child(-n+2){font-weight:700}
@@ -97,11 +66,7 @@ ${SIDE}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
 ${on("sum")}>div:last-child{gap:.5rem;padding:.5rem .75rem var(--foot);${STRIP}}
 ${PART} a{min-height:var(--pill);font-size:1.0625rem;font-weight:700}
 ${PART} [data-group-faces]>[style]{border-color:var(--bk-surface)}
-${on("form", "thanks")}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:${STRIP_HIGH};${STRIP}}
-${on("form")}>div::after{margin-inline:calc(var(--pad) * -1)}
-${on("form")} form>div:has(>[type=submit]):nth-child(n),${on("form")} form>[data-soft-whatsapp]:nth-child(n){bottom:var(--foot);align-self:end;margin-block:0 var(--foot)!important}
-${on("form")} form>div:has(>[type=submit]):nth-child(n){margin-inline:calc(var(--edge) - var(--pad)) .5rem!important}
-${on("form")} form>div:has(>[type=submit]):last-child,${on("form")} form>[data-soft-whatsapp]:nth-child(n){margin-inline-end:calc(var(--edge) - var(--pad))!important}
+${on("thanks")}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:${STRIP_HIGH};${STRIP}}
 ${on("thanks")}>div>div:last-child>:is(.bg-bk-primary,[data-soft-whatsapp]){bottom:var(--foot);align-self:end;margin:0 var(--edge) var(--foot)}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]{margin-inline-start:0}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary{margin-inline-end:.5rem}
@@ -115,9 +80,7 @@ ${on("empty")}>div::after{content:"";order:1;position:sticky;bottom:0;z-index:19
 
 /** The receipt. `--edge` is where it starts, `--pad` where its words do. */
 const RECEIPT = `
-${on("form", "thanks", "track")}{--edge:.75rem;--pad:calc(var(--edge) + 1rem);--out:1rem}
-${on("form")}{position:relative;isolation:isolate;padding-top:1.125rem;${ON_PAPER}}
-${on("form")}::before{content:"";position:absolute;z-index:-1;inset:0 var(--edge) calc(var(--bar) + .75rem);${SHEET}}
+${IN_ROOM}{--edge:.75rem;--pad:calc(var(--edge) + 1rem);--out:1rem}
 ${IN_ROOM}>div{position:relative;isolation:isolate}
 ${IN_ROOM}>div>:not([data-order-stage]){${ON_PAPER}}
 ${IN_ROOM}>div::before{content:"";position:absolute;grid-area:2/1/-1/-1;z-index:-2;inset:-1.25rem var(--edge) calc(var(--bar) + .75rem);${SHEET}}
@@ -135,19 +98,8 @@ const BOX = cardParcel(PARCEL, { light: "var(--paper)", dark: "var(--print)", ta
 
 const PHONE = `
 @media (max-width:1023px){
-:is(${page("cart")},${page("form")},${page("empty")})>main{${cloth("m", "72svh", { start: "3.5rem" })}}
-:is(${page("cart")},${page("empty")})>main{display:block}
-${on("form")}>div{grid-template-rows:repeat(24,auto) minmax(2.25rem,1fr) auto}
-${on("order")}>div{padding:.75rem .75rem 0}
-${on("order")}>div>div.divide-dashed{align-items:flex-end}
-${on("order")} ul{padding:0;gap:0;overflow:visible;z-index:1;margin-bottom:-1.125rem}
-${on("order")} li:nth-child(n){max-width:7.5rem;overflow:visible;border-radius:0;background:none}
-${on("order")} li::after{content:none}
-${on("order")} li+li{margin-inline-start:-1rem}
-${on("order")} li>div:first-child>div:nth-last-child(3){height:6.5rem;min-height:0;background:none;overflow:visible}
-${on("order")} li ${CUT}{padding:0}
-${on("order")} li ${OWN}{inset:auto 0 0!important;width:min(100%,5.75rem)!important;height:auto!important;margin-inline:auto;${LOCKET(".1875rem", ".0625rem")}}
-${on("order")}>div>div.divide-dashed>div{align-self:auto;margin-inline-end:1rem;padding-block:0 .75rem}
+${page("empty")}>main{${cloth("m", "72svh", { start: "3.5rem" })}}
+${page("empty")}>main{display:block}
 ${STAGE}{${cloth("m", "calc(var(--free) + var(--over))")}}
 ${on("track")}:has(form){--free:clamp(14rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 16rem - var(--more,0px),38rem)}
 ${on("track")} form>label+:is(label,button){margin-bottom:1.75rem}
@@ -187,32 +139,16 @@ const COMPUTER = `
 @media (min-width:1024px){
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}
 ${ROOT} [data-dressed]{--rib:clamp(.75rem,1.05vw,1.5rem);--deep:clamp(.5rem,.95vw,1.375rem);--pill:clamp(3.5rem,4.2vw,5rem);--foot:clamp(1.25rem,3svh,2.5rem);--bar:calc(var(--pill) + var(--foot))}
-:is(${page("cart")},${page("form")})>main{${cloth("d", "var(--h)", { start: "4rem" })}}
 ${on("empty")}{${cloth("d", "var(--h)", { start: "4rem" })}}
-${LINES} ul{padding:.5rem 0 var(--rib);padding-inline-end:var(--rib)}
-${on("cart")}>div:first-child{position:static;margin:0}
-${ROOT}:has([data-together] label){--o-under:33rem}
-${on("sum")}:has([data-together] label){background:linear-gradient(transparent,var(--bk-surface) 2rem)}
-${UPRIGHT(`${on("cart")} li:only-child:has(${CUT})>div:first-child`)}
-${on("order")} li>div:first-child>span:last-child{padding-inline-end:calc(var(--deep) + .75rem);padding-bottom:1rem}
-${on("order")}>div>div.divide-dashed>div:nth-child(2){background:linear-gradient(transparent,var(--bk-surface) 45%)}
-${on("sum")}>div:last-child{padding:0 var(--pad) var(--foot);background:none;box-shadow:none}
+${on("sum")}>div:last-child{padding:0 var(--pad) 1.25rem;background:none;box-shadow:none}
 ${GO}{--o-say:clamp(1.0625rem,1.3vw,1.625rem);--o-cost:clamp(1.375rem,1.7vw,2.125rem)}
-${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
-${ON_SHEET}{--t1-go:var(--bk-button-on-ink);--t1-on-go:var(--bk-words-on-ink-button)}
-${on("form")}{padding-top:0}
-${on("form")}>div{padding-top:1.5rem}
-${on("form")}::before{inset:.5rem var(--edge) var(--lip)}
-${on("form")}>div::after,${IN_ROOM}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:calc(var(--lip) + var(--in) * 2 + var(--pill));margin-bottom:var(--lip);border-radius:0 0 .25rem .25rem;background:linear-gradient(transparent,var(--paper) 1rem);box-shadow:none}
-${on("form")}>div::after{margin-inline:calc(var(--edge) - var(--pad))}
+${IN_ROOM}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
+${onSheet("thanks", "track")}
+${IN_ROOM}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:calc(var(--lip) + var(--in) * 2 + var(--pill));margin-bottom:var(--lip);border-radius:0 0 .25rem .25rem;background:linear-gradient(transparent,var(--paper) 1rem);box-shadow:none}
 ${IN_ROOM}>div::after{grid-column:1/3;margin-inline:var(--edge);--paper:inherit}
-${on("form")} form>div:has(>[type=submit]):nth-child(n),${on("form")} form>[data-soft-whatsapp]:nth-child(n){bottom:calc(var(--lip) + var(--in));margin-bottom:calc(var(--lip) + var(--in))!important}
-${on("form")} form>div:has(>[type=submit]):nth-child(n){margin-inline-start:0!important}
-${on("form")} form>div:has(>[type=submit]):last-child,${on("form")} form>[data-soft-whatsapp]:nth-child(n){margin-inline-end:0!important}
 ${on("thanks")}>div>div:last-child>:is(.bg-bk-primary,[data-soft-whatsapp]){bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in))}
 ${CHECK}>button{bottom:calc(var(--lip) + var(--in));margin-inline:var(--pad)}
-:is(${CHECK}>[role=alert],${on("form")} form>:is([role=alert],[role=status]):not([data-sorry-credit],.sr-only)):nth-child(n){bottom:calc(var(--lip) + var(--in) + var(--pill) + .5rem);margin:0 var(--pad) .5rem;padding-inline:1.125rem;border-radius:var(--t1-r)}
-${on("form")} form>:is([role=alert],[role=status]):nth-child(n):nth-child(n){margin-inline:0!important}
+${CHECK}>[role=alert]:nth-child(n){bottom:calc(var(--lip) + var(--in) + var(--pill) + .5rem);margin:0 var(--pad) .5rem;padding-inline:1.125rem;border-radius:var(--t1-r)}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]{margin-inline-start:0}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary{margin-inline-end:.5rem}
 ${on("thanks")}>div>div:last-child{--o-fade:var(--bk-surface)}
@@ -249,11 +185,6 @@ ${FEW}>:only-child .t1l-well-price{font-size:clamp(1.5rem,2.4vw,3rem)}
 @media (min-width:1024px) and (max-width:1199px){
 ${GO}{--o-cost:1.1875rem;padding-inline:.875rem}
 }
-@media (min-width:1536px){
-${LINES} ul:has(>:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}
-${LINES} ul:has(>:nth-child(5))>:nth-child(n){grid-column:span 2}
-${LINES} ul:has(>:nth-child(5))>:is(:first-child:nth-last-child(3n+2),:first-child:nth-last-child(3n+2)+*,:first-child:nth-last-child(3n+1),:first-child:nth-last-child(3n+1)~:nth-child(-n+4)){grid-column:span 3}
-}
 `;
 
 /** A few of the shop's pieces beside an empty cart, in places of their own. */
@@ -265,7 +196,7 @@ ${FEW} .t1l-well-price{font-size:min(1.25rem,(50vw - 6.25rem) / (var(--chars) * 
 }
 `;
 
-const CSS = `${ORDERS_CSS}${TILES_CSS}${BASE}${PLACES}${TOP_WORDS}${BAR}${RECEIPT}${BOX}${ANSWERS}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${BASE}${TABLE_CSS}${BAR}${CART_CSS}${FORM_CSS}${RECEIPT}${BOX}${ANSWERS}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
 
 export function LapisOrders({ cards }: { cards?: boolean }) {
   return (
