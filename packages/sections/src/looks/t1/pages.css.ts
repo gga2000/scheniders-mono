@@ -6,6 +6,8 @@
 // (`--q-go`, `--q-on-go`, `--q-r`), may say how much room is left before the
 // footer (`--q-end`), and draws its material on the parts below.
 
+import { lead } from "./title-face";
+
 const ROOT = "[data-store-root]";
 
 /** The questions that lead a page of their own. On another page the list is
@@ -38,7 +40,7 @@ ${QUIET}{--pad:1rem;--q-size:clamp(2.5rem,12.4vw,3.75rem);max-width:none;margin:
 ${QUIET}:has(.items-end.text-right){direction:rtl}
 ${HEAD}{align-items:stretch;gap:.5rem;margin:0;padding:0 var(--pad)}
 ${HEAD}>span{align-self:flex-start;padding:0;background:none!important;font-size:1rem;line-height:1.5}
-${TITLE}{color:var(--q-title)!important;font-size:var(--q-size);font-weight:var(--q-weight,900);line-height:var(--q-line,1.25);text-wrap:balance;overflow-wrap:break-word}
+${TITLE}{color:var(--q-title)!important;font-size:calc(var(--q-size)*var(--t1-snug,1));font-weight:var(--q-weight,900);line-height:${lead("var(--q-line,1.25)")};text-wrap:balance;overflow-wrap:break-word}
 ${ASKED}{display:flex;flex-direction:column}
 ${ASKED}>div:first-child>p{max-width:36rem;color:inherit;font-size:1.0625rem;line-height:1.65}
 ${LIST}{margin-top:1.5rem;border:0}

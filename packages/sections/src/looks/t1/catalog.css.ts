@@ -10,6 +10,8 @@
 // the controls' own inline colours.
 // =====================================================================
 
+import { lead } from "./title-face";
+
 const catalogue = (box: string): string => `
 ${box} [data-catalog-grid]>div:first-child{gap:.25rem;margin-bottom:.75rem}
 ${box} [data-catalog-grid]>div:first-child>.relative{order:-2;margin-bottom:.5rem}
@@ -85,13 +87,13 @@ ${all}>p:first-child{padding:.25rem var(--g) 0}
 ${near}{margin:0}
 ${near}>div:first-child{margin:0;padding:.75rem var(--g)}
 ${near} ul{gap:0}
-${near} li{flex:1 1 0;width:auto;background:var(--t1-sheet)}
+${near} li{flex:1 1 0;width:auto;min-width:0;background:var(--t1-sheet)}
 ${near} li:nth-child(even){background:var(--t1-opt)}
 ${near} li>a{border:0!important;border-radius:0!important;background:none!important}
 ${near} li>a>div{aspect-ratio:4/5;background:none!important}
-${near} li>a>span{padding:.625rem .75rem .75rem}
+${near} li>a>span{container-type:inline-size;padding:.625rem .75rem .75rem}
 ${near} li>a>span>span:first-child{font-size:.9375rem;font-weight:500;line-height:1.45}
-${near} li>a>span>span+span{font-family:var(--bk-font-display);font-size:1.0625rem}
+${near} li>a>span>span+span{font-family:var(--bk-font-display);font-size:min(var(--near-price,1.0625rem),100cqi/(var(--chars,6)*.62));line-height:${lead(1.3)}}
 ${near}>a{max-width:none;margin:0;padding:.75rem var(--g);border:0!important;border-radius:0!important;background:var(--t1-sheet)!important}
 ${near} a:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-4px;box-shadow:none}
 ${ask}{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;padding:1.5rem var(--g) 0;border-radius:0!important;background:var(--t1-sheet)!important}
@@ -127,7 +129,7 @@ ${near} ul{flex:1}
 ${near} li>a>div{flex:1;aspect-ratio:auto}
 ${near} li>a>span{flex:none;padding:1rem 1.25rem 1.25rem}
 ${near} li>a>span>span:first-child{font-size:1.125rem}
-${near} li>a>span>span+span{font-size:1.5rem}
+${near}{--near-price:1.5rem}
 ${ask}{grid-area:2/1;grid-template-rows:repeat(4,auto) minmax(0,1fr);padding:0 var(--g)}
 ${ask}:has(>form>[role=alert]){grid-template-rows:repeat(5,auto) minmax(0,1fr)}
 ${ask}:has(>[role=status]){grid-template-rows:auto minmax(0,1fr)}

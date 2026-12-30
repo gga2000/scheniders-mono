@@ -3,11 +3,12 @@
 // empty search, so none of them outweighs the page's own product grid.
 // It starts on the reading side: from the right for Arabic and Kurdish.
 
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Product } from "../types";
 import { findingString } from "./finding-strings";
-import { formatPrice } from "./format";
+import { formatPrice, formatPriceParts } from "./format";
 import { isOptimizableImageHost } from "./image";
 import { cardName } from "./product-name";
 import { readingRowClass, readingTextClass } from "./reading";
@@ -43,7 +44,11 @@ function Photo({ product, locale, sizes, className }: { product: Product; locale
 function Price({ product, locale, className }: { product: Product; locale: LocaleCode; className?: string }) {
   const was = product.compare_at_price;
   return (
-    <span className={cn("flex flex-wrap items-baseline gap-x-1.5 font-bk-body tabular-nums", readingRowClass(locale), className)}>
+    <span
+      className={cn("flex flex-wrap items-baseline gap-x-1.5 font-bk-body tabular-nums", readingRowClass(locale), className)}
+      // What a look sizes the price by, where three share a phone's width.
+      style={{ "--chars": formatPriceParts(product.price, locale).amount.length } as CSSProperties}
+    >
       <bdi className="font-bold text-bk-ink">{formatPrice(product.price, locale)}</bdi>
       {was != null && was > product.price ? (
         <s className="text-[11px] text-bk-ink-soft"><bdi>{formatPrice(was, locale)}</bdi></s>

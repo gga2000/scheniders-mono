@@ -4,6 +4,7 @@
 import { ORDERS_CSS } from "../orders.css";
 import { ON_TOMATO, TOMATO, TOMATO_WORDS } from "./colours";
 import { OutfitStyle, room } from "./skin";
+import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
 const CUT = 'img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"])';
@@ -15,7 +16,7 @@ const KURDISH = `${ROOT} :is([data-dressed=thanks],[data-dressed=track]):is(:lan
 const CSS = `${ORDERS_CSS}
 ${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(21.25rem,29vw,32.5rem);--o-panel:var(--bk-surface-alt);--o-title:${TOMATO_WORDS};--o-tile-a:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--o-tile-b:var(--bk-surface);--o-field:var(--bk-surface)}
 @media (min-width:1024px){${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}}
-${ROOT} [data-dressed]{--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--line:1.2}
+${ROOT} [data-dressed]{--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--line:${lead(1.2)}}
 ${ROOT} :is([data-dressed=cart],[data-dressed=order]) ${CUT}{object-fit:contain;padding:3%}
 ${ROOT} [data-empty-pieces]>*{--tile:var(--o-tile-a)}
 ${ROOT} [data-empty-pieces]>:nth-child(2),${ROOT} [data-empty-pieces="4"]>:nth-child(3){--tile:var(--o-tile-b)}
@@ -31,8 +32,8 @@ ${ROOT} [data-empty-pieces="1"] .t1o-card-line{height:auto}
 ${ROOT} [data-empty-pieces="1"] .t1o-card-price{font-size:clamp(2rem,3vw,3.25rem);line-height:1.4}
 }
 ${ROOT} :is([data-dressed=cart],[data-dressed=order]) li img:not(${CUT.slice(3)}){object-position:50% 25%}
-${ROOT} :is([data-dressed=thanks],[data-dressed=track]){--line:.92}
-${KURDISH}{--line:1.08}
+${ROOT} :is([data-dressed=thanks],[data-dressed=track]){--line:${lead(0.92)}}
+${KURDISH}{--line:${lead(1.08)}}
 ${ROOT} [data-dressed] [data-order-stage]{${room("m", "50% 100%")}}
 ${ROOT} [data-dressed=thanks] [data-thanks-pieces] ${CUT}{object-fit:contain}
 @media (min-width:1024px){${ROOT} [data-dressed] [data-order-stage]{${room("d", "50% 60%")}}}

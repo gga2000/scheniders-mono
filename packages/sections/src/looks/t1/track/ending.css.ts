@@ -10,6 +10,7 @@
 // height back to the page.
 
 import { flat, SHADE, shade, TILE } from "./pitch";
+import { lead } from "../title-face";
 
 const NAME = ".t1-foot-word";
 const BALL = `${NAME} .t1k-rolls`;
@@ -21,7 +22,7 @@ export const ENDING = `
 .t1-foot{${SHADE};--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary);--tilt:46deg;--from:60vw;--ball:.44em}
 ${RTL}{--from:-60vw}
 .t1-foot-id{view-timeline:--t1k-name}
-${NAME}{--fit-max:52vw;transform:perspective(max(44rem,46vw)) rotateX(var(--tilt));transform-origin:50% 100%;font-weight:900;line-height:max(1.05,var(--bk-display-leading,0))}
+${NAME}{--fit-max:52vw;transform:perspective(max(44rem,46vw)) rotateX(var(--tilt));transform-origin:50% 100%;font-weight:900;line-height:${lead(1.05)}}
 ${TWO}{--fit-max:34vw}
 ${NAME},${NAME} *{transform-style:preserve-3d}
 ${NAME}.t1-foot-word>.fit:nth-child(n)>span>span{padding-block:.25em .45em;margin-block:-.25em -.45em;background:${TILE} 30% 60%/150rem,${flat("var(--bk-chalk)")};background-blend-mode:hard-light;-webkit-background-clip:text;background-clip:text;color:transparent}

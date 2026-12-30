@@ -6,6 +6,7 @@
 import { ORDERS_CSS } from "../orders.css";
 import { box, card, FRAME, PAPER, ROOM_NARROW, ROOM_WIDE, wall } from "./cardboard";
 import { BoxesStyle } from "./skin";
+import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
 const CUT = 'img:is([src*="t1_boxes%2Fp"],[src*="t1_boxes/p"])';
@@ -29,7 +30,8 @@ const SHOWN = `${STAGE}:has(>[data-thanks-pieces])`;
 const PARCELLED = "[data-order-stage]:has(>[data-order-parcel])";
 
 /** Kurdish letters carry marks over and under them, which touch in lines as
- *  close as the Arabic ones. */
+ *  close as the Arabic ones. Its "track your order" is twice as long: on a
+ *  small laptop the words take the place of the arrow. */
 const KURDISH = `${ROOT} :is([data-dressed=thanks],[data-dressed=track]):is(:lang(ckb),:lang(ku))`;
 
 /** An empty layer behind its element's own words. */
@@ -43,7 +45,7 @@ const OVER_LID = "calc(var(--lid) * -.28)";
  *  `--edge` is where the label starts, `--pad` where its words do. */
 const BASE = `
 ${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,31vw,38rem);--o-panel:var(--bk-surface);--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:color-mix(in srgb,var(--bk-surface) 52%,var(--bk-surface-alt));--o-side:var(--bk-accent);--o-on-side:var(--bk-ink-on-accent)}
-${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--line:1.1;--lid:1.75rem;--in:.5rem;--proud:.3125rem;--gap:.625rem;--edge:calc(var(--gap) + var(--proud) + var(--in));${FRAME}}
+${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--line:${lead(1.1)};--lid:1.75rem;--in:.5rem;--proud:.3125rem;--gap:.625rem;--edge:calc(var(--gap) + var(--proud) + var(--in));${FRAME}}
 ${ROOT} [data-dressed] h1{font-weight:800}
 ${ROOT} [data-dressed]:not([data-dressed=empty]) ${CUT}{object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 3%)}
 `;
@@ -210,9 +212,10 @@ ${FEW} .t1b-card{padding-inline:max(.75rem,4.5%,(100% - var(--tall) * 1.02) / 2)
 /** The room of the thank-you page and the tracker. Under it, or beside it on
  *  a computer, everything the shop says is on the label of one more box. */
 const ANSWERS = `
-${IN_ROOM}{--line:.92;--pad:calc(var(--edge) + .75rem);--free:clamp(19rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 15.75rem,42rem)}
+${IN_ROOM}{--line:${lead(0.92)};--pad:calc(var(--edge) + .75rem);--free:clamp(19rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 15.75rem,42rem)}
 ${on("track")}:has(form){--free:clamp(13rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 16.5rem - var(--more,0px),36rem)}
-${KURDISH}{--line:1.08}
+${KURDISH}{--line:${lead(1.08)}}
+@media (min-width:1024px) and (max-width:1365px){${KURDISH} a.bg-bk-primary>span>[aria-hidden]{display:none}}
 ${STAGE}{z-index:-3;${wall("m", "50% 70%")}}
 ${IN_ROOM}>div{position:relative;isolation:isolate}
 ${IN_ROOM}>div::before,${IN_ROOM}>div::after{content:"";position:absolute;grid-area:2/1/-1/-1}

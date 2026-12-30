@@ -18,6 +18,7 @@
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
 import { BALL, CUT, flat, LIES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE } from "./pitch";
+import { CUT_AT_TWO, lead, priceIn, snug } from "../title-face";
 
 const RIM = rim(".42rem");
 
@@ -78,7 +79,7 @@ ${NEAR}>a>span>span+span{font-weight:900}
 @media (min-width:1024px){
 ${NEAR}>a>div:first-child{margin-block:1.5rem .75rem}
 ${NEAR}>a>span>span:first-child{font-size:1.375rem}
-${NEAR}>a>span>span+span{font-size:1.75rem}
+${NEAR}{--near-price:1.75rem}
 }
 `;
 
@@ -90,11 +91,11 @@ section:has(>.t1k-field){padding:0}
 ${catalogCss(".t1k-field")}
 ${NEAR_PIECES}
 .t1k-head{padding:0 1rem 1.25rem}
-.t1k-head h2{--fit-max:4.5rem;font-weight:900;line-height:max(1.05,var(--bk-display-leading,0))}
+.t1k-head h2{--fit-max:4.5rem;font-weight:900;line-height:${lead(1.05)}}
 .t1k-sub{max-width:34rem;margin-top:.5rem;font-size:1.0625rem;font-weight:500;line-height:1.6;text-wrap:balance}
 [data-bk-scheme=dark] :is(.t1k-head h2,.t1k-dept h1){color:var(--bk-primary-display)}
 .t1k-dept{--ball:4.25rem;display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 1rem;padding:.5rem 1rem 1rem}
-.t1k-dept h1{--fit-max:6.5rem;flex:0 1 calc(var(--letters)*var(--fit-max)*.52);max-width:calc(100% - var(--ball) - 1rem);font-weight:900;line-height:max(1.05,var(--bk-display-leading,0))}
+.t1k-dept h1{--fit-max:6.5rem;flex:0 1 calc(var(--letters)*var(--fit-max)*.58*var(--bk-display-wide,1));max-width:calc(100% - var(--ball) - 1rem);font-weight:900;line-height:${lead(1.05)}}
 .t1k-dept>.t1k-sub{flex:1 0 100%}
 .t1k-rolls{position:relative;flex:none;width:var(--ball);height:var(--ball);margin-bottom:.5rem}
 .t1k-rolls::before,.t1k-rolls::after{content:"";position:absolute;inset:0;border-radius:50%}
@@ -105,7 +106,8 @@ ${GRID}{--columns:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));$
 .t1k-card>.t1k-patch{flex:none}
 [data-out] :is(.t1k-laid,.t1k-used){opacity:.45}
 .t1k-card-words{flex:1;display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;gap:0 .5rem;padding:.5rem .5rem 1.75rem;padding-inline-start:1rem}
-.t1k-card-name{grid-column:1/-1;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.1875rem;font-weight:750;line-height:1.35}
+.t1k-card-name{grid-column:1/-1;unicode-bidi:isolate;font-size:1.1875rem;font-weight:750;line-height:1.35}
+.t1k-card-name[data-long]{${CUT_AT_TWO}}
 .t1k-card-name::after{content:"";position:absolute;inset:0;z-index:1}
 .t1k-card-name:focus-visible{outline:none}
 .t1k-card:has(.t1k-card-name:focus-visible){outline:3px solid var(--bk-ink);outline-offset:-3px}
@@ -117,11 +119,11 @@ ${GRID}{--columns:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));$
 .t1k-card-made i{width:.875rem;height:.875rem;box-shadow:inset 0 0 0 1px rgb(0 0 0/.22)}
 .t1k-card-cost{grid-row:3;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;min-width:0}
 .t1k-card-cost b{color:var(--bk-danger-text);font-size:.9375rem;font-weight:700;line-height:1.5}
-.t1k-card-price{font-size:min(var(--price,1.625rem),(var(--room,50vw - 5.75rem))/(var(--chars)*.5 + 1.3));font-weight:900;line-height:1.7}
-.t1k-card-price small{font:700 .55em/1 var(--bk-font-body),sans-serif}
+.t1k-card .t1k-card-price{${priceIn("var(--room,50vw - 5rem)", "var(--price,1.625rem)", 0.44, 1.15)};font-weight:900;line-height:1.7}
+.t1k-card .t1k-card-price small{margin:0;font:700 .55em/1 var(--bk-font-body),sans-serif}
 .t1k-card-plus{position:relative;grid-row:3;align-self:end;width:2.75rem;height:2.75rem}
 .t1k-field>div:has(>.t1k-more){margin-top:2.5rem}
-.t1k-more{display:flex;align-items:center;justify-content:center;gap:.625rem;width:calc(100% - 2rem);min-height:4.25rem!important;background:var(--bk-primary);color:var(--bk-on-primary);font-size:1.5rem;font-weight:900;transition:background-color .15s}
+.t1k-more{display:flex;align-items:center;justify-content:center;gap:.625rem;width:calc(100% - 2rem);min-height:4.25rem!important;background:var(--bk-primary);color:var(--bk-on-primary);font-size:${snug("1.5rem", "1.125rem")};font-weight:900;transition:background-color .15s}
 .t1k-more:hover{background:color-mix(in srgb,var(--bk-primary) 88%,var(--bk-on-primary))}
 .t1k-more .material-symbols-outlined{font-size:1.75rem}
 .t1k-more:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
@@ -143,18 +145,18 @@ ${PHONE_BIG} .t1k-card-made,${PHONE_BIG} .t1k-card-made>span{height:2rem;font-si
 .t1k-dept h1{--fit-max:clamp(7rem,12vw,15rem);max-width:calc(100% - var(--ball) - 2rem)}
 .t1k-rolls{margin-bottom:1rem}
 ${GRID}{--columns:4;grid-template-columns:repeat(4,minmax(0,1fr))}
-.t1k-card{--price:clamp(1.5rem,2.1vw,2.75rem);--room:(18.5vw - 2.25rem)}
+.t1k-card{--price:clamp(1.5rem,2.1vw,2.75rem);--room:(21vw - 3.15rem)}
 .t1k-card-words{padding:.75rem clamp(.5rem,1.1vw,1.25rem) clamp(2rem,3vw,3.5rem);padding-inline-start:clamp(1rem,2vw,2.25rem)}
 .t1k-card-name{font-size:clamp(1.1875rem,1.7vw,2.25rem)}
 .t1k-card-made,.t1k-card-made>span{height:2.125rem;font-size:clamp(1rem,1.25vw,1.625rem);line-height:2.125rem}
 .t1k-card-plus{width:clamp(2.75rem,3.2vw,4rem);height:clamp(2.75rem,3.2vw,4rem)}
 ${BIG(WIDE_BIG)}
 ${WIDE_BIG}{--price:clamp(1.75rem,2.7vw,3.5rem);--room:(36vw - 1.75rem);grid-column:span 2}
-${WIDE_BIG} .t1k-card-name{font-size:clamp(1.5rem,2.5vw,3.25rem);line-height:1.25}
+${WIDE_BIG} .t1k-card-name{font-size:clamp(1.5rem,2.5vw,3.25rem);line-height:${lead(1.25)}}
 ${WIDE_BIG}[data-worn] .t1k-card-words{grid-template-columns:auto auto minmax(0,1fr);column-gap:clamp(1rem,1.6vw,2rem)}
 ${WIDE_BIG} .t1k-patch{aspect-ratio:2/1.2}
 ${WIDE_BIG} .t1k-patch[data-cut]{aspect-ratio:2/1.12}
-${WORN_CUT}{display:grid;grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr))}
+${WORN_CUT}{--room:(20vw - 3rem);display:grid;grid-template:auto minmax(0,1fr)/repeat(2,minmax(0,1fr))}
 ${WORN_CUT}::before{content:"";grid-area:1/1/2/3;aspect-ratio:2/1.12}
 ${WORN_CUT} .t1k-patch{grid-area:1/1/3/3;aspect-ratio:auto}
 ${WORN_CUT} .t1k-patch::before{inset-inline:46.3% auto;width:50.4%;height:auto}
@@ -169,11 +171,11 @@ ${WIDE_BIG}:not([data-worn]) .t1k-patch{grid-area:1/1/3/3;aspect-ratio:auto}
 ${WIDE_BIG}:not([data-worn]) .t1k-patch::before{inset-inline:44% 1%;width:auto;height:auto}
 ${WIDE_BIG}:not([data-worn]) .t1k-patch>.t1k-laid{inset-inline:44% 1%;height:min(80%,55cqw)}
 ${WIDE_BIG}:not([data-worn]) .t1k-card-words{grid-area:1/1/3/2;display:grid;grid-template:none/minmax(0,1fr);align-content:end;align-self:end;z-index:1}
-${WIDE_BIG}:not([data-worn]) .t1k-card-name{-webkit-line-clamp:4;font-size:clamp(1.75rem,3.4vw,4.5rem);line-height:1.2}
-${WIDE_BIG}:not([data-worn]) .t1k-card-name[data-long]{-webkit-line-clamp:6;font-size:clamp(1.25rem,1.9vw,2.5rem);line-height:1.35}
+${WIDE_BIG}:not([data-worn]) .t1k-card-name{font-size:clamp(1.75rem,3.4vw,4.5rem);line-height:${lead(1.2)}}
+${WIDE_BIG}:not([data-worn]) .t1k-card-name[data-long]{-webkit-line-clamp:6;font-size:clamp(1.25rem,1.9vw,2.5rem);line-height:1.45}
 ${WIDE_BIG}:not([data-worn]) .t1k-card-plus{grid-row:4;margin-top:.5rem}
 ${ALONE}{grid-column:2/span 2}
-.t1k-more{width:auto;min-width:22rem;min-height:4.75rem!important;font-size:1.875rem}
+.t1k-more{width:auto;min-width:22rem;min-height:4.75rem!important;font-size:${snug("1.875rem", "1.25rem")}}
 }
 @media (min-width:1024px) and (hover:hover){
 .t1k-used{display:block;clip-path:inset(100% 0 0)}

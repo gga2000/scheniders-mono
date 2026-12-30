@@ -9,6 +9,7 @@
 
 import { NARROW, WIDE } from "../windows";
 import { rim, SHADE, shade, TILE } from "./pitch";
+import { lead, priceIn } from "../title-face";
 
 const layer = (file: string) => `url(/looks/t1/${file}.webp) 0 0/100% 100% no-repeat`;
 const SHIRT_SHAPE = `-webkit-mask:${layer("player-shirt")};mask:${layer("player-shirt")}`;
@@ -19,9 +20,9 @@ const FALLS = `.5rem .65rem .06rem ${shade(34)}`;
 export const SHIRT = `
 .t1k-team{${SHADE};--rung:4rem;--line:.3rem;--h:max(23.5rem,calc(100svh - 3.5rem - var(--rung) - min(15.5rem,32svh)));--man:min(142vw,calc((var(--h) - 1rem)*1.05));--ph:7.25rem;position:relative;isolation:isolate;overflow:clip;background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light;color:var(--bk-ink)}
 [data-bk-scheme=dark] .t1k-team::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:var(--h);background:radial-gradient(75% 95% at 36% 22%,color-mix(in srgb,var(--bk-ink) 38%,transparent),transparent);-webkit-mask:linear-gradient(transparent,#000 7rem);mask:linear-gradient(transparent,#000 7rem)}
-.t1k-ask{font-weight:900;line-height:max(.95,var(--bk-display-leading,0))}
+.t1k-ask{font-weight:900;line-height:${lead(0.95)}}
 [data-bk-scheme=dark] .t1k-ask{color:var(--bk-primary-display)}
-.t1k-fig{font-family:var(--bk-font-figures)}
+.t1k-fig{font-family:var(--bk-font-figures);font-weight:900}
 .t1k-scene{position:relative;z-index:1;height:var(--h);overflow:clip;pointer-events:none}
 .t1k-man{position:absolute;top:.75rem;left:50%;width:var(--man);aspect-ratio:1120/1688;translate:-50% 0;isolation:isolate}
 .t1k-man>*{position:absolute;inset:0;width:100%;height:100%;max-width:none}
@@ -56,8 +57,8 @@ export const SHIRT = `
 .t1k-mine-board{justify-self:start;height:100%;aspect-ratio:1;max-width:100%;${rim(".35rem")};box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
 .t1k-mine-board img{object-fit:cover;object-position:50% 50%;filter:none}
 .t1k-mine-name{grid-area:2/1/3/-1;margin-top:.7rem;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:1rem;font-weight:600;line-height:1.5}
-.t1k-mine-price{grid-area:3/1;align-self:center;font-size:min(1.45rem,(var(--room,6.5rem))/(var(--chars)*.5 + 1.1));font-weight:900;line-height:1.3}
-.t1k-mine-price small{font:700 .55em/1 var(--bk-font-body),sans-serif}
+.t1k-mine .t1k-mine-price{grid-area:3/1;align-self:center;${priceIn("var(--room,6.5rem)", "var(--price,1.45rem)", 0.44, 1.15)};font-weight:900;line-height:1.3}
+.t1k-mine .t1k-mine-price small{margin:0;font:700 .55em/1 var(--bk-font-body),sans-serif}
 .t1k-mine-plus{position:relative;grid-area:3/2;align-self:center;width:2.75rem;height:2.75rem}
 .t1k-rest{flex:none;scroll-snap-align:start;width:8rem}
 .t1k-rest>a{display:grid;place-items:center;height:var(--ph);padding:.75rem;border:var(--line) solid var(--bk-chalk);font-weight:700;text-align:center}
@@ -84,7 +85,7 @@ export const SHIRT = `
 .t1k-stock>ul[data-few="1"]>.t1k-mine{width:100%;grid-template:auto auto 1fr/45% minmax(0,1fr) auto;column-gap:1.25rem}
 .t1k-stock>ul[data-few="1"] .t1k-mine-photo{grid-area:1/1/4/2;height:9.5rem}
 .t1k-stock>ul[data-few="1"] .t1k-mine-name{grid-area:1/2/2/-1;margin-top:.25rem;-webkit-line-clamp:2;font-size:1.25rem;font-weight:700}
-.t1k-stock>ul[data-few="1"] .t1k-mine-price{--room:9rem;grid-area:2/2;font-size:min(2rem,var(--room)/(var(--chars)*.5 + 1.1))}
+.t1k-stock>ul[data-few="1"] .t1k-mine-price{--price:2rem;--room:(55vw - 6.4rem);grid-area:2/2}
 .t1k-stock>ul[data-few="1"] .t1k-mine-plus{grid-area:2/3}
 .t1k-stock>ul[data-few="2"]>.t1k-mine{--ph:8.5rem;width:calc(50% - .75rem)}
 }
@@ -105,9 +106,8 @@ export const SHIRT = `
 .t1k-in{padding:0;font-size:1.25rem}
 .t1k-stock>ul{grid-area:2/1/3/3;gap:var(--gap);scroll-snap-type:x mandatory;scroll-padding-inline:0;padding:0}
 .t1k-mine[data-board]{--ph:inherit}
-.t1k-mine{--room:9vw;width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n))}
+.t1k-mine{--price:1.75rem;--room:9vw;width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n))}
 .t1k-mine-name{font-size:1.0625rem}
-.t1k-mine-price{font-size:min(1.75rem,var(--room)/(var(--chars)*.5 + 1.1))}
 .t1k-mine-plus{width:3rem;height:3rem}
 .t1k-stock>ul[data-few]{--n:2;--ph:var(--most)}
 .t1k-stock:has(li:nth-child(5)) .t1k-next{display:grid;place-items:center;width:3.25rem;height:3.25rem;border:var(--line) solid var(--bk-chalk)}

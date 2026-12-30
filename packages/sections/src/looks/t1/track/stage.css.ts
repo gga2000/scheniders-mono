@@ -18,6 +18,7 @@
 import { ladder } from "./ladder.css";
 import { CUT, GROUND, SHADE, shade, TILE } from "./pitch";
 import { HOLDS } from "./spots";
+import { lead, snug } from "../title-face";
 
 const P = ".t1s[data-piece-stage=track]";
 const CELL = `${P} .t1s-cell:nth-child(n)`;
@@ -65,14 +66,14 @@ ${COLOURS}>.t1s-colour{min-height:3.25rem;box-shadow:0 0 0 var(--line) var(--bk-
 ${COLOURS}>.t1s-colour[aria-pressed=true]{box-shadow:0 0 0 var(--line) var(--bk-chalk),inset 0 0 0 4px var(--bk-ink),inset 0 0 0 7px var(--bk-chalk)}
 ${P} [data-pictured]>.t1s-colour{border:.25rem solid #fdfbf7;box-shadow:0 0 0 1px ${shade(12)},.25rem .35rem .05rem ${shade(30)}}
 ${P} .t1s-ask[data-want] [role=group]{outline-offset:-3px}
-@media (max-width:339px){${P} .t1s-bar .t1-go{--say:1.1875rem}}
+@media (max-width:339px){${P} .t1s-bar .t1-go{--say:${snug("1.1875rem", "1rem")}}}
 @media (max-width:1023px){
 ${P}{--row:100vw;--x:calc(100% - 1rem - var(--ball)/2);--side-end:right calc(1rem + var(--ball)*.03) top;overflow-x:clip}
 ${P}[class*="direction:rtl"]{--x:calc(1rem + var(--ball)/2);--side-end:left calc(1rem + var(--ball)*.03) top}
 ${P} .t1s-photos{z-index:1;display:flex;flex-direction:column;height:calc(clamp(min(100vw,21rem),calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),170vw) + var(--over,0px));padding:calc(var(--over,0px) + 1rem + var(--tube)) 0 var(--foot)}
 ${P} .t1s-photos::before{content:"";position:absolute;inset:0 0 var(--foot);z-index:-1;${WALL}}
 [data-bk-scheme=dark] ${P} .t1s-photos::before{${LIT}}
-${P} .t1s-over{flex:none;display:block;--fit-max:calc(min(4.5rem,10.5svh));padding:0 1.5rem;font-weight:900;line-height:1.05;text-align:center}
+${P} .t1s-over{flex:none;display:block;--fit-max:calc(min(4.5rem,10.5svh));padding:0 1.5rem;font-weight:900;line-height:${lead(1.05)};text-align:center}
 ${P} .t1s-over[style*="--rows:2"]{--fit-max:min(3rem,6.5svh)}
 ${P} [data-lies]>.t1s-over{--fit-max:min(7rem,12.5svh)}
 ${P} .t1s-over[data-small]{z-index:2}
@@ -135,13 +136,13 @@ ${P} .t1k-goal{grid-area:1/1/2/3;top:calc(var(--over,0px) + .75rem + var(--tube)
 ${P} .t1k-shout{--fit-max:min(24vw,46svh);top:52%;inset-inline:0}
 ${P} :is(.t1k-ball,.t1k-ball-shadow){grid-area:1/1/2/3}
 ${P} .t1s-track{position:static}
-${P} .t1s-name{font-size:1rem;font-weight:900;line-height:1.08}
+${P} .t1s-name{font-size:1rem;font-weight:900;line-height:${lead(1.08)}}
 ${P} .t1s-name>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 ${P} .t1s-sign{--fit-max:min(5.6vw,10svh)}
 [data-bk-scheme=dark] ${P} .t1s-sign{color:var(--bk-primary-display)}
 ${P} .t1s-price{margin-top:.5rem;font-size:clamp(1.875rem,2.5vw,3.25rem);line-height:1.2}
 ${P} .t1s-say{padding-bottom:calc(var(--foot) - var(--bar) + .75rem + var(--t1-promo,0px))}
-${P} .t1s-bar .t1-go{--say:clamp(1.25rem,1.6vw,1.875rem);--price:clamp(1.5rem,2vw,2.375rem)}
+${P} .t1s-bar .t1-go{--say:${snug("clamp(1.25rem,1.6vw,1.875rem)", "1.0625rem")};--price:clamp(1.5rem,2vw,2.375rem)}
 ${P} .t1s-ask>[role=group]{margin-inline:calc(clamp(1.5rem,2.1vw,2.25rem)*-1)}
 ${P} .t1s-ask>[data-pictured]{margin-inline:0}
 }

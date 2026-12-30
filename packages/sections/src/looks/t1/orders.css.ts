@@ -12,6 +12,7 @@
 
 import { FIT_CSS } from "../../helpers/fit";
 import { PROMO_CSS } from "./page-parts";
+import { lead } from "./title-face";
 
 const ROOT = "[data-store-root]";
 /** A section says its own language (`dressAs`). */
@@ -137,6 +138,10 @@ const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[
 
 const PRESSED = `${GO}>span>[data-order-press]`;
 
+/** The words of a button that says no price. Where the button names how many
+ *  letters it has (`--letters`), they keep to one line. */
+const LONE = `${GO}>span>span:first-child:not([data-order-press],:has(>:nth-child(2)))`;
+
 const BAR = `
 ${GO}{--o-say:1.1875rem;--o-cost:1.625rem;min-height:var(--bar);padding:.5rem 1.125rem calc(.5rem + env(safe-area-inset-bottom,0px));padding-inline-start:var(--pad);text-align:start;border-radius:0;background:var(--t1-go);color:var(--t1-on-go);box-shadow:none;transition:background-color .15s}
 @media (hover:hover){${GO}:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}}
@@ -145,6 +150,8 @@ ${GO}:focus-visible{outline:3px solid currentColor;outline-offset:-7px;box-shado
 ${GO}>span{gap:.75rem}
 ${GO}>span>span:first-child{flex:1;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:0 1rem;line-height:1.3}
 ${GO}>span>span:first-child>:first-child{font-size:var(--o-say);font-weight:800}
+${LONE}{container-type:inline-size}
+${LONE}>:first-child{font-size:clamp(min(.9375rem,var(--o-say)),100cqi/(var(--letters,1)*.5*var(--bk-display-wide,1.15)),var(--o-say))}
 @media (max-width:339px){${GO}{--o-say:1.0625rem}}
 ${GO}>span>span:first-child>:nth-child(2){color:inherit;font-family:var(--bk-font-display);font-size:var(--o-cost);font-weight:900}
 ${GO}>span>span:first-child>:nth-child(2)>*{display:inline-block;white-space:nowrap}
@@ -565,8 +572,9 @@ ${place("sum", "sum")}{content-visibility:visible}
 ${place("sum", "sum")}>.schn-section{opacity:1!important;transform:none!important;will-change:auto!important;transition:none!important}
 ${on("sum")}>div:last-child{position:fixed;inset:auto 0 0;z-index:30}
 ${on("cart")}>div:first-child{flex-flow:row wrap;align-items:baseline;justify-content:space-between;gap:0 1rem;margin:0;padding:.5rem 1rem .625rem}
-${on("cart")} h1{width:auto;font-size:3.25rem;line-height:1.35;white-space:nowrap}
+${on("cart")} h1{width:auto;font-size:3.25rem;line-height:1.35}
 ${on("cart")} h1 :is(.fit,.fit>span,.fit>span>span){display:inline;width:auto;inline-size:auto;font-size:inherit;container-type:normal}
+${on("cart")} h1 .fit{font-size:min(1em,(100vw - 2rem)/(var(--longest,8)*.52*var(--bk-display-wide,1.15)))}
 ${on("cart")} h1 .fit::after{content:none}
 ${on("cart")}>div:first-child>p{font-size:1.0625rem;font-weight:600;white-space:nowrap;color:inherit}
 ${page("form")}>main{display:flex;flex-direction:column;min-height:calc(100svh - var(--t1-promo,0px) - var(--o-top))}
@@ -638,13 +646,13 @@ ${PARCEL}{margin-block:1rem calc(2rem + var(--t1-promo,0px))}
 ${SAID}{gap:.5rem}
 ${STAGE}+*{padding-top:calc(var(--over) + 1.25rem)}
 ${STAGE}+a[data-self-confirm=done]{margin-top:calc(var(--over) + 1.25rem);padding-top:.75rem}
-${SAID}>p:first-child,${CHECK}>h2{font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);line-height:1.25}
+${SAID}>p:first-child,${CHECK}>h2{font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);line-height:${lead(1.25)}}
 ${CHECK} dl>:is(:first-child,:last-child) dd{font-size:clamp(1.625rem,2.1vw,2.5rem)}
 ${IN_ROOM} [data-order-number]>code{font-size:clamp(2rem,2.6vw,3rem)}
 ${on("track")}:has(form){--free:calc(100svh - var(--o-top) - var(--t1-promo,0px))}
 ${on("track")} form>*{grid-column:1/3}
 ${TRACK_IN}:has(>form){grid-template-rows:auto 1fr repeat(23,auto) auto}
-${on("track")} form>p{padding-top:calc(var(--over) + 1.25rem);font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);font-weight:900;line-height:1.25}
+${on("track")} form>p{padding-top:calc(var(--over) + 1.25rem);font-size:clamp(1.375rem,min(2.6vw,4.2vh),3rem);font-weight:900;line-height:${lead(1.25)}}
 ${on("track")} form>p+*{align-self:end}
 ${on("track")} form>[data-track-alone]{align-self:start}
 ${on("track")} form>label+:is(label,button){margin-bottom:calc(var(--pad) + var(--t1-promo,0px))}

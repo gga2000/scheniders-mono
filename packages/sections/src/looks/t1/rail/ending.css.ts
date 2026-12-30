@@ -8,6 +8,7 @@
 // photo is laid in three slices, and only the middle one stretches.
 
 import { ON_PAPER, rod, SHADE, shade } from "./brass";
+import { lead } from "../title-face";
 
 /** The hook, the shoulders and the hem keep their shape. In widths of the bag. */
 const SHOULDERS = 0.62;
@@ -32,7 +33,7 @@ const WIDER = "(min-width:640px)";
 export const ENDING = `
 .t1-foot{${SHADE};--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary);--print:color-mix(in srgb,var(--bk-secondary-display) 92%,#22270f);--rail:1.25rem;--rod:.5rem;--fall:1rem;background:${rod("var(--rail)")}}
 [data-bk-scheme=dark] .t1-foot{--print:#22270f}
-.t1-foot-word{color:var(--print);font-weight:900;line-height:1.2;mix-blend-mode:multiply}
+.t1-foot-word{color:var(--print);font-weight:900;line-height:${lead(1.2)};mix-blend-mode:multiply}
 .t1-foot-reach>a:not(.t1-foot-address){font-size:min(1.5em,calc(var(--bag)*.05))}
 @supports (animation-timeline:view()){${settles(PHONE, ".t1-foot-main")}${settles(WIDER, ".t1-foot-id")}}
 @media ${PHONE}{

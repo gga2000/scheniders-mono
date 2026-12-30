@@ -13,6 +13,7 @@
 
 import { FIT_CSS } from "../../helpers/fit";
 import { PROMO_CSS } from "./page-parts";
+import { lead } from "./title-face";
 
 /** A piece that stands in the look's room, or its name where it has no photo. */
 const POSED = ":is([data-cut],[data-bare],[data-print])";
@@ -48,7 +49,7 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-words{order:2}
 .t1s-say{display:flex;flex-direction:column;padding:.75rem 1rem 1.5rem}
 .t1s-say p,.t1s-say h1{unicode-bidi:isolate}
-.t1s-name{font-size:clamp(1.5rem,10vw * min(1,24 / var(--letters)),3rem);font-weight:var(--t1-title-weight,800);line-height:1.2;text-wrap:balance;overflow-wrap:break-word}
+.t1s-name{font-size:clamp(1.5rem,10vw * min(1,24 / var(--letters)),3rem);font-weight:var(--t1-title-weight,800);line-height:${lead(1.2)};text-wrap:balance;overflow-wrap:break-word}
 .t1s-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .625rem;font-size:1.5rem;font-weight:800;line-height:1.6}
 .t1s-price s{font-size:1.0625rem;font-weight:500}
 .t1s-saved{font-size:.9375rem;font-weight:700}
@@ -149,7 +150,7 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-panel-in{position:sticky;top:var(--top);display:flex;flex-direction:column;height:calc(100svh - var(--top));max-height:calc(var(--h) + var(--t1-promo,0px))}
 .t1s-say{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;gap:1rem;padding:clamp(1.25rem,3.4svh,2.25rem) clamp(1.5rem,2.1vw,2.25rem) calc(1.25rem + var(--t1-promo,0px))}
 .t1s-say>*{flex:none}
-.t1s-name{font-size:clamp(1.375rem,2.6vw * min(1,28 / var(--letters)),3rem);line-height:1.25}
+.t1s-name{font-size:clamp(1.375rem,2.6vw * min(1,28 / var(--letters)),3rem);line-height:${lead(1.25)}}
 .t1s-price{margin-top:.375rem;font-size:clamp(1.375rem,1.7vw,1.875rem)}
 .t1s-line{order:0;margin:0;max-height:7rem;overflow-y:auto;scrollbar-width:none}
 .t1s-notes{order:0;flex:1 1 0;container:t1s-notes/size;min-height:2.75rem;margin:0;overflow-y:auto;scrollbar-width:none}

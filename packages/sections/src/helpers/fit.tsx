@@ -116,7 +116,7 @@ const OVER = /[\u064B-\u0652\u0670]/;
 export function Poster({ text, perLine, most }: { text: string; perLine: number; most?: number }) {
   const lines = posterLines(text, perLine, most);
   return (
-    <span className="block" data-hangs={hangs(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1) } as CSSProperties}>
+    <span className="block" data-hangs={hangs(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1), "--longest": Math.max(1, ...lines.map((l) => l.length)) } as CSSProperties}>
       {lines.map((line, i) => (
         <Fragment key={i}>
           {i > 0 && " "}

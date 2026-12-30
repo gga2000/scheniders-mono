@@ -8,6 +8,7 @@
 // with a white rim, as everywhere in this shop.
 
 import { BALL, CUT, flat, LYING, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE, TURNS } from "./pitch";
+import { lead } from "../title-face";
 
 const MENU_BOX = ".t1-head .t1-menu";
 const ROOMS = ".t1-head .t1-menu-rooms";
@@ -47,7 +48,7 @@ ${MENU_BOX}{${SHADE};${MOWN};--line:.55rem;--side:100%;--way:-1;--ball:4.25rem;-
 [data-bk-scheme=dark] ${MENU_BOX}{${MOWN_IN_THE_DARK}}
 .t1-head .t1-menu-scrim{${SHADE};background:${shade(58)}}
 ${ROOMS}{padding-bottom:var(--line);background:${PLASTER},${GOAL_LINE},repeating-linear-gradient(180deg,var(--stripe) 0 calc(100%/var(--n)),var(--lane) 0 calc(200%/var(--n))) content-box;background-blend-mode:hard-light,normal,normal}
-${WORD}{--fit-max:calc(min(5rem,14svh,48vw/(var(--longest)*.46))/var(--stack));font-weight:900;line-height:max(1.08,var(--bk-display-leading,0))}
+${WORD}{--fit-max:calc(min(5rem,14svh,48vw/(var(--longest)*.46))/var(--stack));font-weight:900;line-height:${lead(1.08)}}
 ${PHOTO}{background:none;overflow:visible}
 ${PHOTO}:has(${CUT}){width:47%;height:calc(100% + .5rem);margin-block:-.25rem;filter:drop-shadow(.5rem .6rem .05rem ${shade(36)})}
 ${PHOTO} img${CUT}{--turn:5deg;object-fit:contain;rotate:var(--turn)}

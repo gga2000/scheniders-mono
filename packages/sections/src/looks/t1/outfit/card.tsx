@@ -13,7 +13,6 @@ import type { LocaleCode } from "@scheniders/shared";
 import type { SectionRenderContext } from "../../../_types";
 import { CardClip } from "../../../helpers/clip-mark";
 import { editorialUnitsLeft } from "../../../helpers/editorial-card";
-import { formatPriceParts } from "../../../helpers/format";
 import { isOptimizableImageHost } from "../../../helpers/image";
 import { cardName } from "../../../helpers/product-name";
 import { readsRtl } from "../../../helpers/reading";
@@ -25,6 +24,7 @@ import { isCutOut } from "../cutout";
 import { Fit, posterLines } from "../../../helpers/fit";
 import { secondPhoto } from "../photos";
 import { toPiece } from "../piece";
+import { Money } from "../pick.client";
 import { QuickAdd } from "../pick.lazy";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
@@ -42,7 +42,6 @@ function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
   const low = !soldOut && lowStockThreshold != null && left <= lowStockThreshold;
-  const price = formatPriceParts(product.price, locale);
   const colours = colour?.values.slice(0, MAX_COLOURS) ?? [];
   const worn = secondPhoto(product);
   const piece = toPiece(product);
@@ -77,10 +76,7 @@ function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes
           {name}
         </StoreLink>
         <p className="t1o-card-line">
-          <bdi className="t1o-card-price tabular-nums">
-            {price.amount}
-            <small>{price.currency}</small>
-          </bdi>
+          <Money amount={product.price} locale={locale} className="t1o-card-price" />
           {soldOut ? (
             <b data-stock-tag="sold_out">{outfitString("sold_out", locale)}</b>
           ) : (

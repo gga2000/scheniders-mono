@@ -9,6 +9,7 @@ import { cardParcel } from "../parcel.css";
 import { ON_PAPER, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
 import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, velvet, WALL, WELL } from "./velvet";
+import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
 const CUT = `img${CUT_OUT}`;
@@ -44,9 +45,9 @@ const LOCKET = (rim: string, step: string) =>
 const BASE = `
 ${LIT}
 ${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);${PAPER};--now:color-mix(in srgb,var(--bk-surface) 72%,var(--print))}
-${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:var(--bk-radius-input);--line:1.22;--rib:.5rem;--deep:.4375rem;--pill:3.25rem;--foot:calc(.5rem + env(safe-area-inset-bottom,0px))}
+${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:var(--bk-radius-input);--line:${lead(1.22)};--rib:.5rem;--deep:.4375rem;--pill:3.25rem;--foot:calc(.5rem + env(safe-area-inset-bottom,0px))}
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
-${ROOT} [data-dressed]:lang(en){--line:1}
+${ROOT} [data-dressed]:lang(en){--line:${lead(1)}}
 ${ROOT} [data-dressed] :is(h1,h2),${on("thanks")} [data-thanks-said]>p:first-child,${on("track")} :is(form>p,[data-track-says]>p:first-child){font-family:var(--o-face)}
 ${ROOT} [data-dressed]:not([data-dressed=form]) h1 .fit>span>span{text-shadow:${swept(".0085em")}}
 `;
@@ -157,7 +158,7 @@ ${LYING}:nth-child(n)>span:nth-child(n){width:min(96cqh,100cqw / var(--n));heigh
 
 /** The thanks: what was ordered lies in the light, under the one large word. */
 const ANSWERS = `
-${IN_ROOM}{--line:1.12}
+${IN_ROOM}{--line:${lead(1.12)}}
 ${LYING}{margin:0 .75rem 1.5rem}
 ${LYING}[data-thanks-pieces="4"]{column-gap:1.5rem}
 ${LYING}>span{overflow:visible}

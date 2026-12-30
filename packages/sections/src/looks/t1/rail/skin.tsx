@@ -24,6 +24,7 @@ import { ROW } from "./row.css";
 import { BAY, SHELVES } from "./shelf.css";
 import { BOX } from "./spots";
 import { STAGE } from "./stage.css";
+import { CUT_AT_TWO, lead, titleFace } from "../title-face";
 
 const ROOT = "[data-store-root]";
 
@@ -41,7 +42,7 @@ img.t1r-dim{filter:brightness(0)}
 .t1r-print{position:absolute;top:calc(var(--pw)*.156);left:50%;width:calc(var(--pw)*.94);aspect-ratio:3/4;translate:-50% 0;background:#fdfdf8;box-shadow:var(--sx) var(--sy) 2px ${shade(40)}}
 i.t1r-dim{position:absolute;inset:0;background:#0b0d04}
 .t1r-clip{position:absolute;top:0;left:50%;width:var(--pw);aspect-ratio:1000/176;translate:-50% 0;background:url(/looks/t1/rail-clip.webp) 0 0/100% 100%;filter:${cast("1.5px")}}
-.t1r-named{position:absolute;inset:0;display:grid;align-content:center;padding:12%;color:#22270f;font-weight:900;line-height:1.2;text-align:center}
+.t1r-named{position:absolute;inset:0;display:grid;align-content:center;padding:12%;color:#22270f;font-weight:900;line-height:${lead(1.2)};text-align:center}
 `;
 
 /** The page's opening: the rail across a phone, or from the edge of a computer
@@ -51,7 +52,7 @@ const OPENING = `
 .t1r-open[data-prints]{--drop:1.41}
 .t1r-open::before{content:"";position:absolute;inset:0;z-index:-1;background:${CORNER("38vw")}}
 [data-bk-scheme=dark] .t1r-open::before{${BEAM("38vw")}}
-.t1r-words{font-weight:900;line-height:1.14}
+.t1r-words{font-weight:900;line-height:${lead(1.14)}}
 .t1r-room{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .t1r-room[data-held]{cursor:grabbing}
 .t1r-scene{${CAST};position:absolute;inset:0}
@@ -60,7 +61,8 @@ const OPENING = `
 .t1r-place[data-far]{visibility:hidden}
 .t1r-hanger{position:absolute;inset:0;cursor:inherit;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 .t1r-hanger:focus-visible{outline:3px solid var(--bk-ink);outline-offset:4px}
-.t1r-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:900;line-height:1.25}
+.t1r-name{display:block;unicode-bidi:isolate;font-weight:900;line-height:${lead(1.25)}}
+.t1r-name[data-long]{${CUT_AT_TWO}}
 .t1r-name:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
 .t1r-name:focus-visible{outline:3px solid var(--bk-ink);outline-offset:2px}
 .t1r-price{flex:none;font-weight:900;line-height:1.3}
@@ -85,7 +87,7 @@ const OPENING = `
 .t1r-line{inset-inline-end:50%}
 .t1r-buy{flex:none;padding:0 1rem 1rem}
 .t1r-who{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:4rem;padding-bottom:.25rem}
-.t1r-name{margin-block:-.5rem;border-block:.5rem solid transparent;font-size:1.5rem;line-height:1.2}
+.t1r-name{margin-block:-.5rem;border-block:.5rem solid transparent;font-size:1.5rem;line-height:${lead(1.2)}}
 .t1r-name[data-long]{font-size:1.125rem}
 .t1r-price{font-size:1.5rem}
 }
@@ -98,7 +100,7 @@ const OPENING = `
 .t1r-place{transform:translate3d(calc(var(--w)*var(--x-wide)),0,0) rotateY(var(--turn))}
 .t1r-rod{top:var(--rod);inset-inline:calc(100% - var(--front) - var(--w)*1.02) 0}
 .t1r-line{inset-inline-end:var(--front)}
-.t1r-title{--fit-max:calc((var(--w)*var(--drop) - 13rem)/var(--short)/1.02);position:absolute;top:calc(var(--rod) - .75rem);inset-inline-start:2rem;width:var(--column);line-height:1.02;pointer-events:none}
+.t1r-title{--fit-max:calc((var(--w)*var(--drop) - 13rem)/var(--short)/1.02);position:absolute;top:calc(var(--rod) - .75rem);inset-inline-start:2rem;width:var(--column);line-height:${lead(1.02)};pointer-events:none}
 .t1r-words>.t1r-words-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t1r-buy{position:absolute;bottom:calc(var(--tall) - var(--rod) - var(--w)*var(--drop));inset-inline-start:2rem;width:min(var(--column),26rem)}
 .t1r-who{margin-bottom:1.25rem}
@@ -137,14 +139,11 @@ const SHARED = `
 ${ROOT}{--t1r-tile:none;--t1r-ground:transparent;background:${TILE} 0 0/56rem var(--bk-surface)!important;background-blend-mode:hard-light!important;--bk-radius-pill:0px!important;--bk-divider:color-mix(in srgb,var(--bk-ink) 34%,transparent)!important}
 ${ROOT} .rounded-full,${ROOT} [class*="rounded-["],${ROOT} .rounded-2xl,${ROOT} .rounded-xl,${ROOT} .rounded-bk-pill{border-radius:0!important}
 ${ROOT} [data-section-type=announcement_bar]>div{background:var(--bk-ink)!important;color:var(--bk-surface)!important;border:0!important}
-${ROOT} [data-section-type=announcement_bar] .font-label{font-family:var(--bk-font-body);font-size:.8125rem;font-weight:500;letter-spacing:0;text-transform:none}
-${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee{display:flex;justify-content:center;animation:none}
-${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span>span:last-child>[aria-hidden]{display:none}
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, KIT, ROD, HUNG, BAY, OPENING, SHELVES, ROW, PASSAGE, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED, RAIL_PAGES);
+const SHOP_CSS = sheet(titleFace(1.15), CHROME, SHARED, RAIL_PAGES);
 
 export function RailStyle() {
   return (

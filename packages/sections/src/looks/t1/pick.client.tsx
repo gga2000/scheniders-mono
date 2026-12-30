@@ -29,6 +29,7 @@ import { cn } from "../../helpers/utils";
 import { isCutOut } from "./cutout";
 import { labelled } from "./figures";
 import type { Piece } from "./piece";
+import { digit } from "./title-face";
 import { kitWord } from "./words";
 
 const PICK_CSS = `
@@ -74,7 +75,7 @@ const PICK_CSS = `
 .t1-go{--wide:100vw;--beside:3.5rem;--say:1.125rem;--letter:.56;--price:1.5rem;display:flex;width:100%;min-height:4.25rem;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 1.25rem calc(.5rem + env(safe-area-inset-bottom,0px));background:var(--t1-go);color:var(--t1-on-go);font-size:var(--say);font-weight:800;line-height:1.3;text-align:start;transition:background-color .15s}
 .t1-go:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
 .t1-go:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
-.t1-go bdi{font-size:clamp(.875rem,calc((var(--wide) - var(--beside) - min(var(--words,11),18)*var(--letter)*var(--say))/(var(--chars,6)*var(--digit,.5) + 1.83)),var(--price));font-weight:900}
+.t1-go bdi{font-size:clamp(.875rem,calc((var(--wide) - var(--beside) - min(var(--words,11),18)*var(--letter)*var(--say))/(var(--chars,6)*var(--digit,${digit(0.5)}) + 1.83)),var(--price));font-weight:900}
 @media (prefers-reduced-motion:no-preference){
 .t1-plus[data-done] span{animation:t1-done .4s cubic-bezier(.3,1.6,.5,1)}
 }

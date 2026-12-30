@@ -27,7 +27,7 @@
 
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { formatPoints, referralShareUrl, resolveI18n, resolveReferral } from "@scheniders/shared";
 import type { I18nString, LocaleCode, StoreConfigV2 } from "@scheniders/shared";
 import { EyebrowChip, MaterialIcon, Section, WhatsAppButton } from "./helpers/primitives";
@@ -759,7 +759,11 @@ export function OrderConfirmationRender({
             </WhatsAppButton>
           )}
           {dressed ? (
-            <StoreLink href={trackHref} className={SOFT_PRIMARY}>
+            <StoreLink
+              href={trackHref}
+              className={SOFT_PRIMARY}
+              style={{ "--letters": t(props.track_label_i18n).length } as CSSProperties}
+            >
               <SoftPrimaryBody label={t(props.track_label_i18n)} labelField="track_label_i18n" rtl={rtl} />
             </StoreLink>
           ) : (

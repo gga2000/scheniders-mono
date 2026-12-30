@@ -11,6 +11,7 @@ import { CIRCLE, FIELD } from "./shelf.css";
 import { TrackStyle } from "./skin";
 import { THANKS_GOAL } from "./thanks.css";
 import { TRACKER } from "./tracker.css";
+import { lead, snug } from "../title-face";
 
 const ROOT = "[data-store-root]";
 const DARK = `${ROOT}[data-bk-scheme=dark]`;
@@ -36,12 +37,12 @@ const PAINT = flat("var(--bk-chalk)");
 const BASE = `
 ${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tape:var(--bk-primary)}
 ${DARK}{${MOWN_IN_THE_DARK};--o-title:var(--bk-primary-display);--tape:var(--bk-surface)}
-${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:max(1.05,var(--bk-display-leading,0));--paint:.55rem}
+${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:${lead(1.05)};--paint:.55rem}
 @media (min-width:1024px){
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}
 ${ROOT} [data-dressed]{--paint:.8rem}
 }
-${GO}{--o-say:1.375rem}
+${GO}{--o-say:${snug("1.375rem", "1.0625rem")}}
 ${GO}>span>span:first-child>:first-child{font-family:var(--bk-font-display);font-weight:900;word-spacing:.12em}
 ${GO} small,${LINES} li small{font:700 .55em/1 var(--bk-font-body),sans-serif}
 `;
@@ -89,7 +90,7 @@ ${on("cart")} li:nth-child(n){background:none}
 ${LINES} li:nth-child(n){background:none}
 ${PHOTO} ${CUT}{top:3%!important;height:92%!important}
 ${on("cart")}:is(:lang(ckb),:lang(ku))>div:first-child{gap:1rem}
-${LINE}:not(:has(img))>div:nth-last-child(2)>p:first-child{-webkit-line-clamp:5;font-size:clamp(1.75rem,2.7vw,3.75rem);line-height:1.2}
+${LINE}:not(:has(img))>div:nth-last-child(2)>p:first-child{-webkit-line-clamp:5;font-size:clamp(1.75rem,2.7vw,3.75rem);line-height:${lead(1.2)}}
 ${on("cart")} ul{padding-block:0;padding-inline-start:var(--paint);background:${PLASTER},repeating-linear-gradient(90deg,var(--stripe) 0 calc(100%/var(--columns)),var(--lane) 0 calc(200%/var(--columns))) content-box,${PAINT};background-blend-mode:hard-light,normal,normal}
 }
 @media (min-width:1024px){${MANY}>:first-child{grid-column:auto}}
@@ -210,7 +211,7 @@ ${FEW}[data-empty-pieces="3"]{--columns:3;--room:(23vw - 6.5rem);grid-template-c
 ${FEW}[data-empty-pieces="3"]>:last-child{grid-column:auto}
 ${inCircle(ONLY)}
 ${ONLY}{--price:clamp(1.75rem,2.7vw,3.5rem)}
-${ONLY} .t1k-card-name{font-size:clamp(1.5rem,2.5vw,3.25rem);line-height:1.25}
+${ONLY} .t1k-card-name{font-size:clamp(1.5rem,2.5vw,3.25rem);line-height:${lead(1.25)}}
 ${ONLY} .t1k-card-words{${BESIDE_PRICE}}
 }
 @media (min-width:1024px) and (max-width:1279px){

@@ -5,6 +5,8 @@
 // `--foot`, `--on-foot`, and the newsletter's button: `--foot-go`,
 // `--on-foot-go` and `--foot-r`, its corners.
 
+import { lead } from "./title-face";
+
 const ROOT = "[data-store-root]";
 
 /** The pages whose first part fills the screen and lies under the bar: the
@@ -12,14 +14,22 @@ const ROOT = "[data-store-root]";
 export const pagesOpeningWith = (opening: string, scene: string): string =>
   `${ROOT}:has(>main>div:first-child :is(${opening},[data-piece-stage=${scene}][data-poster],[data-dressed=thanks],[data-dressed=track]))`;
 
+/** The line above the bar stands still in the middle; a merchant's own words
+ *  there still travel. */
+const PROMO = `
+${ROOT} [data-section-type=announcement_bar] .font-label{font-family:var(--bk-font-body);font-size:min(.8125rem,3.8vw);font-weight:500;letter-spacing:0;text-transform:none}
+${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee{display:flex;justify-content:center;animation:none}
+${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span>span:last-child>[aria-hidden]{display:none}
+`;
+
 const HEAD = `
 .t1-head{position:relative;z-index:40;width:100%;padding-top:env(safe-area-inset-top,0px);color:var(--head-ink,var(--bk-ink))}
 .t1-head::before{content:"";position:absolute;inset:0;background:var(--head-ground,var(--bk-surface))}
 .t1-head-row{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:3.5rem;padding-inline:1rem .375rem}
 .t1-head-lead{display:flex;flex:none;align-items:center;min-width:0;max-width:calc(100% - 9rem)}
 .t1-head-word{display:flex;align-items:center;gap:.625rem;min-width:2.75rem;min-height:2.75rem;font-weight:var(--head-weight,900)}
-.t1-head-word>span{--most:1.875rem;--wide:calc(100vw - 10.5rem);min-width:0;font-size:min(var(--most),var(--wide)/var(--reach)/.56);line-height:1.3}
-.t1-head-word>span[data-rows="2"]{--most:1.3125rem;line-height:1.18}
+.t1-head-word>span{--most:1.875rem;--wide:calc(100vw - 10.5rem);min-width:0;font-size:min(var(--most),var(--wide)/var(--reach)/max(.56,.48*var(--bk-display-wide,1.15)));line-height:1.3}
+.t1-head-word>span[data-rows="2"]{--most:1.3125rem;line-height:${lead(1.18)}}
 .t1-head-word>img+span{--wide:calc(100vw - 13.75rem)}
 .t1-head-word>span>span{display:block;overflow:hidden;margin-block:-.2em;padding-block:.2em;text-overflow:ellipsis;white-space:nowrap}
 .t1-head-tools{display:flex;flex:0 1000 auto;min-width:0;align-items:center}
@@ -35,7 +45,7 @@ const HEAD = `
 .t1-head[data-open]::before{background:var(--menu)!important;animation:none!important}
 .t1-head .t1-menu{background:var(--menu);color:var(--on-menu);padding-bottom:env(safe-area-inset-bottom,0px)}
 .t1-menu a:focus-visible,.t1-menu button:focus-visible{outline:3px solid currentColor;outline-offset:-4px}
-.t1-menu-word{font-weight:var(--head-weight,900);line-height:1.16}
+.t1-menu-word{font-weight:var(--head-weight,900);line-height:${lead(1.16)}}
 .t1-menu-photo{background:var(--bk-surface)}
 .t1-menu-links{padding-block:1rem}
 .t1-menu-links a{min-height:3rem;padding-inline:1rem;font-size:1.25rem;font-weight:600}
@@ -82,7 +92,7 @@ const FOOT = `
 .t1-foot a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}
 .t1-foot a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 .t1-foot-main{padding:1.75rem 1rem 2rem;font-size:1rem}
-.t1-foot-word{--fit-max:38vw;font-weight:var(--head-weight,900);line-height:1.24}
+.t1-foot-word{--fit-max:38vw;font-weight:var(--head-weight,900);line-height:${lead(1.24)}}
 .t1-foot-word[data-hangs]>.fit:last-child>span>span{padding-bottom:.18em}
 .t1-foot-reach{padding-block:.75rem 1.5rem}
 .t1-foot-tagline{max-width:24rem;margin-bottom:.5rem;line-height:1.65;text-wrap:balance}
@@ -113,4 +123,4 @@ const FOOT = `
 `;
 
 /** `open`: from `pagesOpeningWith`. */
-export const shopCss = (open: string): string => HEAD + over(open) + FOOT;
+export const shopCss = (open: string): string => PROMO + HEAD + over(open) + FOOT;

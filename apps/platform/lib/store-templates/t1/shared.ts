@@ -40,6 +40,7 @@ const HEADINGS: PackHeadings = {
     ...NEUTRAL_HEADINGS,
     contact_page: {
         ...NEUTRAL_HEADINGS.contact_page,
+        title_i18n: { ...NEUTRAL_HEADINGS.contact_page.title_i18n, ku: "پرسیارت هەیە؟ لێمان بپرسە" },
         sub_i18n: { ...NEUTRAL_HEADINGS.contact_page.sub_i18n, en: "Send us any question. The FAQ may help too." },
     },
 };

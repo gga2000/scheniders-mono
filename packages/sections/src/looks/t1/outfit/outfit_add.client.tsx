@@ -4,6 +4,7 @@
 // otherwise it opens a sheet with one row of real choices per piece.
 
 import type { LocaleCode } from "@scheniders/shared";
+import type { CSSProperties } from "react";
 import { BottomSheet } from "../../../helpers/bottom-sheet";
 import { chromeString } from "../../../helpers/chrome-strings";
 import { StoreLink } from "../../../helpers/store-context";
@@ -14,10 +15,10 @@ import { kitWord } from "../words";
 export function OutfitAdd({ pieces, label, locale }: { pieces: Piece[]; label: string; locale: LocaleCode }) {
   const picks = usePicks(pieces);
   const face = (
-    <>
+    <span className="t1o-face" style={{ "--words": label.length } as CSSProperties}>
       <span data-i18n-field="add_label_i18n">{label}</span>
       <Money amount={picks.total} locale={locale} className="t1o-total font-bk-display" />
-    </>
+    </span>
   );
 
   if (!picks.asks) {

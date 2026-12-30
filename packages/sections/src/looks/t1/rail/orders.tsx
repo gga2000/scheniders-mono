@@ -23,6 +23,7 @@ import {
 } from "./brass";
 import { wideOnPhone } from "./shelf.css";
 import { RailStyle } from "./skin";
+import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
 const DARK = `${ROOT}[data-bk-scheme=dark]`;
@@ -54,7 +55,7 @@ const BASE = `
 ${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tint:50%;--now:var(--bk-primary);--on-now:var(--bk-on-primary);--tape:var(--bk-primary)}
 ${DARK}{--tint:12%;--now:var(--bk-surface);--on-now:var(--bk-ink);--tape:var(--bk-surface)}
 ${ROOT}{--o-leaf:color-mix(in srgb,var(--bk-ink) 6%,color-mix(in srgb,var(--bk-surface) var(--tint),${PAPER}))}
-${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:1.14;${ON_RAIL};--under:calc(var(--rail) + var(--rod) + var(--fall))}
+${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:${lead(1.14)};${ON_RAIL};--under:calc(var(--rail) + var(--rod) + var(--fall))}
 `;
 
 /** What was picked, hung on the rail of its row. A garment's photo is
@@ -251,7 +252,7 @@ ${FEW} .t1r-bay[data-cut]{height:calc(var(--w)*1.42 + .75rem)}
 ${LONE}{--foot:3rem;display:grid;grid-template:minmax(0,1fr)/38% minmax(0,1fr)}
 ${LONE} .t1r-bay{--at:66%;grid-area:1/1/2/3}
 ${LONE} .t1r-card-words{grid-area:1/1;z-index:1;display:grid;grid-template:none/minmax(0,1fr);align-content:end;align-self:end;padding-bottom:1.5rem}
-${LONE} .t1r-card-name{-webkit-line-clamp:4;font-size:clamp(1.75rem,3vw,3.75rem);font-weight:900;line-height:1.22}
+${LONE} .t1r-card-name{-webkit-line-clamp:4;font-size:clamp(1.75rem,3vw,3.75rem);font-weight:900;line-height:${lead(1.22)}}
 ${LONE} .t1r-card-plus{grid-row:4;margin-top:.5rem}
 }
 `;

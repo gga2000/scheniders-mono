@@ -56,6 +56,8 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   if (!title && !body && !image) return null;
   const departments = buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids).slice(0, LIMIT);
   const beside = image !== "" && props.focus_x !== undefined;
+  // On a phone the words stand two in a row: the longest sets their size.
+  const longest = Math.max(...departments.map((d) => d.label.length), label.length);
 
   return (
     <section
@@ -74,7 +76,7 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
             {body}
           </p>
         )}
-        <ul className="font-bk-display">
+        <ul className="font-bk-display" style={{ "--longest": longest } as CSSProperties}>
           {departments.map((d) => (
             <li key={d.id}>
               <StoreLink href={d.href}>{d.label}</StoreLink>

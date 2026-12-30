@@ -19,6 +19,7 @@
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
 import { BEAM, brass, CORNER, CUT_OUT, SHADE, shade, WALL } from "./brass";
+import { CUT_AT_TWO, lead, priceIn } from "../title-face";
 
 /** One stretch of the rail with one piece on it (`Bay`). */
 export const BAY = `
@@ -56,8 +57,8 @@ ${card} .t1r-card-name{font-size:1.75rem;font-weight:900}
 ${card}:not([data-worn]){--room:(40vw - 2.25rem);display:grid;grid-template:minmax(0,1fr)/40% minmax(0,1fr)}
 ${card}:not([data-worn]) .t1r-bay{--pw:60cqw;--at:70%;grid-area:1/1/2/3;aspect-ratio:1/1.02}
 ${card}:not([data-worn]) .t1r-card-words{grid-area:1/1;${COLUMN};padding-bottom:1.25rem}
-${card}:not([data-worn]) .t1r-card-name{-webkit-line-clamp:4;line-height:1.22}
-${card}:not([data-worn]) .t1r-card-name[data-long]{-webkit-line-clamp:6;font-size:1.1875rem;line-height:1.35}
+${card}:not([data-worn]) .t1r-card-name{line-height:${lead(1.22)}}
+${card}:not([data-worn]) .t1r-card-name[data-long]{-webkit-line-clamp:6;font-size:1.1875rem;line-height:1.45}
 ${card}:not([data-worn]) .t1r-card-plus{grid-row:4;margin-top:.25rem}
 `;
 
@@ -81,7 +82,7 @@ ${NEAR}>a>span>span+span{font-weight:900}
 ${NEAR_ROW}::before{box-shadow:0 1.75rem 1px ${shade(34)}}
 ${NEAR}>a>span{padding-block:1.75rem 1.25rem}
 ${NEAR}>a>span>span:first-child{font-size:1.375rem}
-${NEAR}>a>span>span+span{font-size:1.75rem}
+${NEAR}{--near-price:1.75rem}
 }
 `;
 
@@ -92,20 +93,21 @@ section:has(>.t1r-wall){padding:0}
 ${catalogCss(".t1r-wall")}
 ${NEAR_PIECES}
 .t1r-head{padding:0 1rem 1.25rem}
-.t1r-big{font-size:clamp(2.75rem,14.4vw,4rem);font-weight:900;line-height:1.14;text-wrap:balance}
+.t1r-big{font-size:clamp(2.75rem,14.4vw,4rem);font-weight:900;line-height:${lead(1.14)};text-wrap:balance}
 .t1r-sub{max-width:34rem;font-size:1.0625rem;font-weight:500;line-height:1.6;text-wrap:balance}
 .t1r-wall>*{position:relative}
 .t1r-wall:has(.t1r-dept)::before{content:"";position:absolute;inset:0 0 auto;height:min(48rem,100%);background:${CORNER("38vw")}}
 [data-bk-scheme=dark] .t1r-wall::before{content:"";position:absolute;inset:0;${BEAM("-9rem", "10rem")}}
 [data-bk-scheme=dark] .t1r-wall:has(.t1r-dept)::before{height:auto;inset:0;${BEAM("38vw")}}
 .t1r-dept{padding:0 1rem .75rem}
-.t1r-dept h1{--fit-max:7rem;font-weight:900;line-height:1.14}
+.t1r-dept h1{--fit-max:7rem;font-weight:900;line-height:${lead(1.14)}}
 .t1r-shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2.25rem}
 .t1r-card{--flip:0deg;--sway:1.6deg;position:relative;display:flex;flex-direction:column;min-width:0}
 .t1r-card>.t1r-bay{flex:none}
 [data-out] .t1r-hung{opacity:.45}
 .t1r-card-words{flex:1;display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;gap:0 .5rem;padding:.25rem;padding-inline:1rem .5rem}
-.t1r-card-name{grid-column:1/-1;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.1875rem;font-weight:800;line-height:1.4}
+.t1r-card-name{grid-column:1/-1;unicode-bidi:isolate;font-size:1.1875rem;font-weight:800;line-height:1.4}
+.t1r-card-name[data-long]{${CUT_AT_TWO}}
 .t1r-card-name::after{content:"";position:absolute;inset:0;z-index:1}
 .t1r-card-name:focus-visible{outline:none}
 .t1r-card:has(.t1r-card-name:focus-visible){outline:3px solid var(--bk-ink);outline-offset:-3px}
@@ -116,7 +118,8 @@ ${NEAR_PIECES}
 .t1r-card-made i{width:.875rem;height:.875rem;box-shadow:inset 0 0 0 1px rgb(0 0 0/.22)}
 .t1r-card-cost{grid-row:3;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;min-width:0}
 .t1r-card-cost b{color:var(--bk-danger);font-size:.875rem;font-weight:700;line-height:1.5}
-.t1r-card-price{font-size:min(var(--price,1.5rem),(var(--room,50vw - 5.75rem))/(var(--chars)*.5 + 1.3));font-weight:900;line-height:1.75}
+.t1r-card .t1r-card-price{${priceIn("var(--room,50vw - 5rem)", "var(--price,1.5rem)", 0.55, 1.25)};font-weight:900;line-height:1.75}
+.t1r-card .t1r-card-price small{margin:0;line-height:1}
 .t1r-card-plus{position:relative;grid-row:3;align-self:end;width:2.75rem;height:2.75rem}
 .t1r-wall>div:has(>.t1r-more){margin-top:3rem}
 .t1r-more{display:flex;align-items:center;justify-content:center;gap:.625rem;width:calc(100% - 2rem);min-height:3.5rem!important;background:var(--bk-primary);color:var(--bk-on-primary);font-size:1.375rem;font-weight:900;transition:background-color .15s}
@@ -138,7 +141,7 @@ ${ENDS(":nth-child(odd)")}
 .t1r-dept h1{--fit-max:clamp(6rem,11vw,13rem)}
 .t1r-shelves{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:3.5rem}
 .t1r-shelves .t1r-bay{--w:105cqw;--pw:97cqw;aspect-ratio:1/1.62}
-.t1r-card{--price:clamp(1.5rem,2vw,2.75rem);--room:(18.5vw - 2.25rem)}
+.t1r-card{--price:clamp(1.5rem,2vw,2.75rem);--room:(21vw - 3.15rem)}
 .t1r-card-words{padding-inline:clamp(1rem,2.2vw,2.5rem) clamp(.5rem,1.1vw,1.25rem)}
 .t1r-card-name{font-size:clamp(1.1875rem,1.65vw,2.25rem)}
 .t1r-card-made,.t1r-card-made>span{height:2rem;font-size:clamp(.9375rem,1.15vw,1.5rem);line-height:2rem}
@@ -150,8 +153,8 @@ ${WIDE_BIG}:not([data-worn]){--room:(20vw - 2.5rem);display:grid;grid-template:a
 ${WIDE_BIG}:not([data-worn])::before{content:"";grid-area:1/1/2/3;aspect-ratio:1/.91}
 ${WIDE_BIG}:not([data-worn]) .t1r-bay{--pw:59cqw;--at:69%;grid-area:1/1/3/3;aspect-ratio:auto}
 ${WIDE_BIG}:not([data-worn]) .t1r-card-words{grid-area:1/1/3/2;${COLUMN}}
-${WIDE_BIG}:not([data-worn]) .t1r-card-name{-webkit-line-clamp:4;font-size:clamp(1.75rem,3.3vw,4.25rem);font-weight:900;line-height:1.2}
-${WIDE_BIG}:not([data-worn]) .t1r-card-name[data-long]{-webkit-line-clamp:6;font-size:clamp(1.25rem,1.9vw,2.5rem);line-height:1.35}
+${WIDE_BIG}:not([data-worn]) .t1r-card-name{font-size:clamp(1.75rem,3.3vw,4.25rem);font-weight:900;line-height:${lead(1.2)}}
+${WIDE_BIG}:not([data-worn]) .t1r-card-name[data-long]{-webkit-line-clamp:6;font-size:clamp(1.25rem,1.9vw,2.5rem);line-height:1.45}
 ${WIDE_BIG}:not([data-worn]) .t1r-card-plus{grid-row:4;margin-top:.5rem}
 ${ALONE}{grid-column:2/span 2}
 ${ALONE} .t1r-bay{overflow:visible}

@@ -141,7 +141,7 @@ function buildBoxes(): StoreTemplate {
                 s("box_stack"),
                 shelf({
                     query: { sort: "newest", limit: 8, sold_out_last: true },
-                    heading_i18n: { ar: "كل قطعة على علبتها", en: "Every piece on its box", ku: "هەر پارچەیەک لەسەر سندوقەکەی" },
+                    heading_i18n: { ar: "كل قطعة على علبتها", en: "Every piece on its box", ku: "هەریەکە لەسەر سندوقەکەی" },
                     subheading_i18n: {
                         ar: "الاسم والسعر مكتوبين على العلبة، والمقاس المشطوب خلص.",
                         en: "The name and price are on the box. A struck-out size is sold out.",

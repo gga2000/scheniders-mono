@@ -6,6 +6,7 @@
 
 import { ASKED, HEAD, LIST, PAGES_CSS, QUIET, ROW, SHEET, WRITTEN } from "../pages.css";
 import { BALL, SHADE, shade, TILE, TURNS } from "./pitch";
+import { lead, snug } from "../title-face";
 
 const ROOT = "[data-store-root]";
 const RTL = ":has(.items-end.text-right)";
@@ -35,7 +36,7 @@ const LANDS = "t1k-in-court .95s both";
 
 export const TRACK_PAGES = `${PAGES_CSS}
 ${TURNS}
-${QUIET}{${SHADE};--way:1;--rule:.3rem;--end:.625rem;--field:${TILE} 30% 60%/90rem var(--bk-surface-alt);--q-title:var(--bk-ink);--q-line:max(1.14,var(--bk-display-leading,0));--q-go:var(--bk-primary);--q-on-go:var(--bk-on-primary)}
+${QUIET}{${SHADE};--way:1;--rule:.3rem;--end:.625rem;--field:${TILE} 30% 60%/90rem var(--bk-surface-alt);--q-title:var(--bk-ink);--q-line:${lead(1.14)};--q-go:var(--bk-primary);--q-on-go:var(--bk-on-primary)}
 ${QUIET}${RTL}{--way:-1}
 ${DARK}{--q-title:var(--bk-primary-display)}
 ${ASKED},${WRITTEN}{--q-end:0px}
@@ -58,7 +59,7 @@ ${CONTACT}>[data-action-row]>div{display:grid;align-content:end;min-height:calc(
 ${CALL}{position:relative}
 ${ON_IT}{content:"";position:absolute;bottom:100%;inset-inline-end:1.25rem;width:var(--ball);height:var(--ball);border-radius:50%;${BALL};filter:drop-shadow(.45rem .5rem 0 ${shade(38)});pointer-events:none}
 ${CONTACT}:has(details[open])>[data-action-row]>a::after{transform:translateY(-34rem)}
-:is(${REACH},${QUIET}>div>div:first-child)>a{min-height:4.25rem;font-family:var(--bk-font-display);font-size:1.5rem;font-weight:900;word-spacing:.12em}
+:is(${REACH},${QUIET}>div>div:first-child)>a{min-height:4.25rem;font-family:var(--bk-font-display);font-size:${snug("1.5rem", "1.125rem")};font-weight:900;word-spacing:.12em}
 ${SHEET}{padding-block:1.75rem 2.25rem;background:var(--field)!important;background-blend-mode:hard-light!important;border-block:var(--rule) solid var(--bk-chalk)!important}
 ${SHEET} h2{font-size:1.5rem;font-weight:800;word-spacing:.08em}
 ${SHEET} h2:not(:first-child){margin:1.75rem calc(var(--pad)*-1) 0;padding:1.375rem var(--pad) 0;border-top:var(--rule) solid var(--bk-chalk)}
@@ -74,7 +75,7 @@ ${ROW}>summary{min-height:clamp(5.5rem,(var(--q-tall) - 12rem)/var(--n),10rem)}
 ${ROW}>summary>span:first-child{font-size:clamp(1.5rem,2vw,2.75rem)}
 ${REACH}>a{padding-inline:2.5rem}
 ${CONTACT}>[data-action-row]{--ball:6rem;justify-items:stretch;width:min(100%,32rem)}
-:is(${REACH},${QUIET}>div>div:first-child)>a{min-height:4.75rem;font-size:clamp(1.625rem,1.9vw,2.25rem)}
+:is(${REACH},${QUIET}>div>div:first-child)>a{min-height:4.75rem;font-size:${snug("clamp(1.625rem,1.9vw,2.25rem)", "1.25rem")}}
 ${SHEET}{--in-row:clamp(2rem,4vw,5rem);border-block-width:0 var(--rule)!important;padding:2.5rem var(--in-row) 3.5rem}
 ${SHEET}>div{max-width:none}
 ${SHEET} :is(p,ul){max-width:46rem}

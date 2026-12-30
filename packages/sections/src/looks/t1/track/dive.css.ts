@@ -10,6 +10,7 @@
 
 import { NARROW, WIDE } from "../windows";
 import { BALL, GROUND, rim, SHADE, shade, TILE } from "./pitch";
+import { lead } from "../title-face";
 
 /** His photo: its width in heights. */
 const KEEPER = 2.2045;
@@ -23,7 +24,7 @@ export const DIVE = `
 .t1k-dive{${SHADE};--ball:calc(var(--w)*.116);position:relative;isolation:isolate;display:grid;overflow:clip;view-timeline:--t1k-dive;background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light;color:var(--bk-ink)}
 [data-bk-scheme=dark] .t1k-dive::before{content:"";position:absolute;z-index:-2;inset:0;background:radial-gradient(70% 90% at 34% 34%,color-mix(in srgb,var(--bk-ink) 38%,transparent),transparent);-webkit-mask:linear-gradient(transparent,#000 7rem calc(100% - 14rem),transparent);mask:linear-gradient(transparent,#000 7rem calc(100% - 14rem),transparent)}
 .t1k-dive::after{content:"";position:absolute;z-index:-1;inset:0;${GROUND};-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
-.t1k-dive-title{font-weight:900;line-height:max(.98,var(--bk-display-leading,0))}
+.t1k-dive-title{font-weight:900;line-height:${lead(0.98)}}
 [data-bk-scheme=dark] .t1k-dive-title{color:var(--bk-primary-display)}
 .t1k-dive-say{max-width:30rem;font-size:1.1875rem;font-weight:600;line-height:1.6;text-wrap:pretty}
 .t1k-keeper{position:relative;z-index:1;justify-self:left;width:var(--w);height:calc(var(--w)/${KEEPER});pointer-events:none}

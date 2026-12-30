@@ -20,6 +20,7 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { board, box, card, FRAME, PAPER, room, wall } from "./cardboard";
 import { BOXES_PAGES } from "./pages.css";
+import { lead, priceIn, titleFace } from "../title-face";
 
 const ROOT = "[data-store-root]";
 
@@ -42,7 +43,7 @@ const OPEN = pagesOpeningWith("[data-box-stack]", "boxes");
 /** The opening: one box open, the others in a tower. `--w` is how wide the
  *  open box is; the piece and the tissue in it are sized by it. */
 const STACK = `
-.t1b-stack{--top:3.5rem;--lay:1rem;--peek:5.25rem;--line:1;--w:calc(100vw - 1.25rem);position:relative;isolation:isolate;overflow:clip;scroll-margin-top:var(--top);color:var(--bk-ink);${room("m", "50% 100%")}}
+.t1b-stack{--top:3.5rem;--lay:1rem;--peek:5.25rem;--line:${lead(1)};--w:calc(100vw - 1.25rem);position:relative;isolation:isolate;overflow:clip;scroll-margin-top:var(--top);color:var(--bk-ink);${room("m", "50% 100%")}}
 .t1b-stack::after{content:"";position:absolute;inset:auto 0 0;z-index:-1;height:3.5rem;background:linear-gradient(transparent,var(--bk-surface))}
 .t1b-stage{--h:max(calc(100svh - var(--t1-promo,0px) - var(--top) - var(--peek)),32rem);display:flex;flex-direction:column;height:var(--h);padding:var(--lay) .625rem 0}
 .t1b-title{--fit-max:calc((var(--h) - var(--lay) - 12.5rem - var(--w) * .49) / var(--long) / var(--line));flex:none;font-weight:800;line-height:var(--line);text-align:center}
@@ -97,7 +98,7 @@ const STACK = `
 ::view-transition-group(*.t1b){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,1.15,.4,1)}
 ::view-transition-old(*.t1b),::view-transition-new(*.t1b){height:100%}
 @media (min-height:770px) and (max-width:1023px){
-.t1b-title{--line:.9;--fit-max:calc((var(--h) - var(--lay) - 12.5rem - var(--w) * .46) / 2.06)}
+.t1b-title{--line:${lead(0.9)};--fit-max:calc((var(--h) - var(--lay) - 12.5rem - var(--w) * .46) / 2.06)}
 .t1b-title-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t1b-title-short{display:block}
 }
@@ -197,7 +198,7 @@ section:has(>.t1b-wall){padding-inline:0;padding-bottom:0}
 ${catalogCss(".t1b-wall")}
 ${NEAR_BOXES}
 .t1b-head{padding:0 1rem 1rem}
-.t1b-big{font-size:clamp(2.375rem,11.6vw,3.5rem);font-weight:800;line-height:1.25;text-wrap:balance}
+.t1b-big{font-size:clamp(2.375rem,11.6vw,3.5rem);font-weight:800;line-height:${lead(1.25)};text-wrap:balance}
 .t1b-sub{max-width:34rem;text-wrap:balance;font-size:1rem;font-weight:500;line-height:1.6}
 .t1b-shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .t1b-card,.t1b-shelves::after{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;padding:1.5rem .5rem var(--plank)}
@@ -211,10 +212,10 @@ ${NEAR_BOXES}
 .t1b-card-photo:not([data-cut])>.t1b-card-piece{inset:auto 0 0;aspect-ratio:1/1.02;overflow:hidden;border:.3125rem solid var(--bk-surface-alt);border-bottom:0;background:var(--bk-surface-alt);box-shadow:0 0 .5rem rgb(0 0 0/.28)}
 .t1b-card-photo:not([data-cut]) img{object-fit:cover}
 .t1b-card-worn{display:none}
-.t1b-card-blank{display:grid;align-content:end;padding-bottom:5%;font-weight:800;line-height:1.12}
+.t1b-card-blank{display:grid;align-content:end;padding-bottom:5%;font-weight:800;line-height:${lead(1.12)}}
 [data-out] .t1b-card-piece{opacity:.45;filter:grayscale(1)}
 .t1b-card-box{position:relative;z-index:1;flex:none;display:flex;flex-direction:column}
-.t1b-card-box::before{content:"";position:absolute;inset:40% -4% -.375rem;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--bk-ink) 50%,transparent),transparent)}
+.t1b-card-box::before{content:"";position:absolute;inset:40% max(-4%,-.5rem) -.375rem;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--bk-ink) 50%,transparent),transparent)}
 .t1b-card .t1b-lid{flex:none;aspect-ratio:1400/150;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
 .t1b-card .t1b-front{flex:1;display:grid;padding:.5rem .4375rem .4375rem}
 .t1b-card-tag{display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;padding:.375rem .5rem .375rem .625rem}
@@ -228,7 +229,8 @@ ${NEAR_BOXES}
 .t1b-card-sizes i{width:.875rem;height:.875rem;box-shadow:inset 0 0 0 1px rgb(0 0 0/.2)}
 .t1b-card-cost{grid-row:3;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;min-width:0}
 .t1b-card-cost b{color:var(--bk-danger);font-size:.8125rem;font-weight:700;line-height:1.5}
-.t1b-card-price{font-size:min(1.25rem,(50vw - 6rem) / (var(--chars) * .58 + 1.25));font-weight:800;line-height:1.6}
+.t1b-card .t1b-card-price{${priceIn("var(--room,50vw - 6rem)", "var(--price,1.25rem)", 0.56, 1.3)};font-weight:800;line-height:1.6}
+.t1b-card .t1b-card-price small{margin:0;line-height:1}
 .t1b-card-plus{position:relative;grid-row:3;align-self:end;width:2.5rem;height:2.5rem}
 .t1b-card-plus::before{content:"";position:absolute;inset:-.125rem}
 .t1b-more{width:100%;min-height:4.75rem!important;justify-content:space-between;padding-inline:1rem;${card("front", "var(--bk-primary)")};color:var(--bk-on-primary);font-size:1.5rem;font-weight:800}
@@ -250,8 +252,8 @@ ${SHELF}:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .t1b-head{padding:0 2rem 1.5rem}
 .t1b-big{font-size:clamp(3.5rem,5.6vw,7rem)}
 .t1b-shelves{grid-template-columns:repeat(4,minmax(0,1fr))}
-.t1b-card{padding:2.5rem max(.75rem,4.5%) var(--plank)}
-.t1b-card-price{font-size:min(1.125rem,(25vw - 6.5rem) / (var(--chars) * .58 + 1.25))}
+.t1b-card{--price:1.125rem;--room:(25vw - 6.5rem);padding:2.5rem max(.75rem,4.5%) var(--plank)}
+.t1b-card-box::before{inset-inline:-4%}
 .t1b-more{min-height:7rem!important;padding-inline:2rem;font-size:2.5rem}
 .t1b-more .material-symbols-outlined{font-size:2.75rem}
 .t1b-dept{padding-inline:2rem;margin-bottom:1.75rem}
@@ -276,7 +278,7 @@ ${SHELF}:has(>:last-child:nth-child(5))::after{content:none}
 .t1b-card .t1b-front{padding:.75rem .75rem .625rem}
 .t1b-card-tag,[class*=rtl] .t1b-card-tag{padding:.5rem .875rem .75rem}
 .t1b-card-name{font-size:clamp(.9375rem,1.15vw,1.5rem)}
-.t1b-card-price{font-size:clamp(1.375rem,1.7vw,2.375rem)}
+.t1b-card{--price:clamp(1.375rem,1.7vw,2.375rem);--room:(23vw - 6.75rem)}
 .t1b-card-plus{width:clamp(2.5rem,2.2vw,3.5rem);height:clamp(2.5rem,2.2vw,3.5rem)}
 .t1b-sub{font-size:clamp(1rem,1.1vw,1.625rem)}
 }
@@ -303,7 +305,7 @@ const DEPARTMENTS = `
 .t1b-depts-title{font-size:1.5rem;font-weight:800;line-height:1.4}
 .t1b-depts-words :is(h2,p)+ul{margin-top:.75rem}
 .t1b-depts a{display:flex;align-items:center;gap:1rem}
-.t1b-depts a>span:first-child{--fit-max:min(24vw,8rem);flex:1;min-width:0;font-weight:800;line-height:1.24}
+.t1b-depts a>span:first-child{--fit-max:min(24vw,8rem);flex:1;min-width:0;font-weight:800;line-height:${lead(1.24)}}
 .t1b-depts .material-symbols-outlined{flex:none;font-size:2.5rem;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .t1b-depts a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 .t1b-depts-photo{position:relative;aspect-ratio:10/9}
@@ -340,7 +342,7 @@ const FIRST = `${P} .t1s-cell:first-child:is([data-cut],[data-bare],[data-print]
 const LID = (rise: string) => `content:"";position:absolute;inset:0 ${rise} auto;height:var(--lid);${card("lid")};border-radius:3px 3px 4px 4px`;
 
 const STAGE = `
-${P}{--lid:2rem;--side:.625rem;--line:1.1;--face:var(--bk-accent);padding-bottom:1.75rem;background:var(--bk-surface)}
+${P}{--lid:2rem;--side:.625rem;--line:${lead(1.1)};--face:var(--bk-accent);padding-bottom:1.75rem;background:var(--bk-surface)}
 ${P}[data-asks]{--peek:10.5rem}
 ${P} .t1s-photos,${P} .t1s-photos>dialog{${wall("m", "50% 70%")}}
 ${P} .t1s-photos::after{${LID("calc(var(--side) - 1.1%)")};top:auto;bottom:0}
@@ -377,7 +379,7 @@ ${P} .t1s-panel{position:relative;margin-inline:var(--side);padding:.875rem .5re
 ${P} .t1s-say{${PAPER}}
 }
 @media (min-width:1024px){
-${P}{--panel:clamp(23rem,31vw,38rem);--floor:1.5rem;--face:var(--bk-primary);--box:clamp(8.5rem,24svh,20rem);--line:1.06;isolation:isolate;padding-bottom:0}
+${P}{--panel:clamp(23rem,31vw,38rem);--floor:1.5rem;--face:var(--bk-primary);--box:clamp(8.5rem,24svh,20rem);--line:${lead(1.06)};isolation:isolate;padding-bottom:0}
 ${P}::before{content:"";position:absolute;inset:0 0 auto;z-index:-1;height:calc(var(--h) + var(--over,0px));${wall("d", "50% 100%")}}
 ${P} .t1s-photos>dialog{${wall("d", "50% 100%")}}
 ${P} .t1s-photos::after{content:none}
@@ -477,14 +479,11 @@ ${OPEN} .t1b-stack{--lay:4.5rem}
  *  search, thank-you, tracking and the policy pages. */
 const SHARED = `
 ${ROOT} [data-section-type=announcement_bar]>div{border:0!important;background:var(--bk-surface-alt)!important;color:var(--bk-ink)!important}
-${ROOT} [data-section-type=announcement_bar] .font-label{font-family:var(--bk-font-body);font-size:.8125rem;font-weight:500;letter-spacing:0;text-transform:none}
-${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee{display:flex;justify-content:center;animation:none}
-${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span+span,${ROOT} [data-section-id=__default_promo_bar__] .animate-marquee>span>span:last-child>[aria-hidden]{display:none}
 `;
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, BOXES, STACK, WALL, DEPARTMENTS, STAGE);
-const SHOP_CSS = sheet(CHROME, SHARED, BOXES_PAGES);
+const SHOP_CSS = sheet(titleFace(1.15), CHROME, SHARED, BOXES_PAGES);
 
 export function BoxesStyle() {
   return (

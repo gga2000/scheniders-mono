@@ -7,6 +7,7 @@
 
 import { NARROW, WIDE } from "../windows";
 import { BEAM, brass, SHADE, shade, WALL } from "./brass";
+import { lead } from "../title-face";
 
 export const ROW = `
 .t1r-stand{${SHADE};position:relative;isolation:isolate;overflow:clip;color:var(--bk-ink);${WALL}}
@@ -68,7 +69,7 @@ export const ROW = `
 .t1r-yard{grid-area:1/1/-1/2;margin-top:3.5rem}
 .t1r-set{--edge:.25;--pitch:.36;--most:calc(100cqw - var(--h)*.5);--h:min(calc((100cqh - 6rem)/1.05),max(calc(100cqw/((var(--n) - 1)*.36 + .5)),52cqh))}
 .t1r-set>.t1r-rod{inset-inline:-2rem 0}
-.t1r-ask{grid-area:1/2;padding:2.5rem 2rem 0 0;padding-inline:2.5rem 2rem;line-height:1.02}
+.t1r-ask{grid-area:1/2;padding:2.5rem 2rem 0 0;padding-inline:2.5rem 2rem;line-height:${lead(1.02)}}
 .t1r-ask>.t1r-words{--fit-max:min(11rem,calc((var(--tall) - var(--foot) - var(--num) - 15rem)/var(--short)/1.02))}
 .t1r-ans{grid-area:3/2;display:flex;flex-wrap:wrap;align-items:center;column-gap:1.25rem;padding-inline:2.5rem 2rem}
 .t1r-stand::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:calc(var(--foot) + 1.75rem);background:linear-gradient(${shade(12)},transparent)}
