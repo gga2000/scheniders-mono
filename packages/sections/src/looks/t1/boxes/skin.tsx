@@ -342,7 +342,7 @@ const LID = (rise: string) => `content:"";position:absolute;inset:0 ${rise} auto
 const STAGE = `
 ${P}{--lid:2rem;--side:.625rem;--line:1.1;--face:var(--bk-accent);padding-bottom:1.75rem;background:var(--bk-surface)}
 ${P}[data-asks]{--peek:10.5rem}
-${P} .t1s-photos{${wall("m", "50% 70%")}}
+${P} .t1s-photos,${P} .t1s-photos>dialog{${wall("m", "50% 70%")}}
 ${P} .t1s-photos::after{${LID("calc(var(--side) - 1.1%)")};top:auto;bottom:0}
 ${P} .t1s-track{position:relative;z-index:1}
 ${P} .t1s-cell{padding-bottom:var(--lid)}
@@ -379,6 +379,7 @@ ${P} .t1s-say{${PAPER}}
 @media (min-width:1024px){
 ${P}{--panel:clamp(23rem,31vw,38rem);--floor:1.5rem;--face:var(--bk-primary);--box:clamp(8.5rem,24svh,20rem);--line:1.06;isolation:isolate;padding-bottom:0}
 ${P}::before{content:"";position:absolute;inset:0 0 auto;z-index:-1;height:calc(var(--h) + var(--over,0px));${wall("d", "50% 100%")}}
+${P} .t1s-photos>dialog{${wall("d", "50% 100%")}}
 ${P} .t1s-photos::after{content:none}
 ${P} .t1s-cell{padding-bottom:0}
 ${FIRST}{--face:var(--bk-accent);--lid:clamp(2.25rem,5svh,4.5rem);padding-bottom:var(--floor)}

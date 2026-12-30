@@ -49,8 +49,10 @@ ${GO} small,${LINES} li small{font:700 .55em/1 var(--bk-font-body),sans-serif}
 /** A piece on its stripe: ours turned a little and over the stripe's upper
  *  edge, where a header does not cover it, a shop's own photo as a board. Its
  *  shadow stays on its own stripe, because each line of a cart is painted over
- *  the one before it. */
+ *  the one before it. A turned shoe reaches past its column, so the last one is
+ *  cut at the screen's edge. */
 const LYING_THERE = `
+${LINES} ul{overflow-x:clip}
 ${PHOTO}{container-type:size;overflow:visible}
 ${PHOTO}:has(${CUT}){filter:drop-shadow(.5rem .6rem .05rem ${shade(36)})}
 ${PHOTO} ${CUT}{--turn:5deg;inset:-5% 5% auto!important;width:90%!important;height:98%!important;object-fit:contain;rotate:var(--turn)}

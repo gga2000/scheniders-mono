@@ -7,6 +7,9 @@
 // and the first question on the first screen; the bar is there from the
 // start. A computer keeps the buying side in place while the photos pass.
 // Where a look's header lies over the stage, `--over` is its height.
+//
+// A photo that is pressed grows to twice the screen before the look's own
+// ground (its dialog): a piece without a background needs one there too.
 
 import { FIT_CSS } from "../../helpers/fit";
 import { PROMO_CSS } from "./page-parts";
@@ -37,6 +40,10 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-marks [aria-current] i{background:var(--t1-go)}
 .t1s-marks button:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-3px}
 .t1s-photos:has(.t1s-marks) [data-clip-badge]{bottom:3.25rem}
+.t1s-photos>dialog{background:var(--bk-surface)}
+.t1s-photos>dialog>div>div{display:grid}
+.t1s-photos>dialog img{margin:auto}
+.t1s-photos>dialog button{background:var(--bk-primary)!important;color:var(--bk-on-primary)!important}
 .t1s-panel{order:1}
 .t1s-words{order:2}
 .t1s-say{display:flex;flex-direction:column;padding:.75rem 1rem 1.5rem}
@@ -102,12 +109,14 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-sizes span{font-size:1rem;line-height:1.7;white-space:pre-line}
 @media (prefers-reduced-motion:no-preference){
 .t1s-label{animation:t1s-label .3s cubic-bezier(.2,.7,.2,1)}
+.t1s-photos>dialog img{animation:t1s-large .35s cubic-bezier(.2,.7,.2,1)}
 .t1s-photos[data-led] .t1s-cell:first-child img{animation:t1s-led .35s ease-out}
 .t1s-in span{animation:t1-done .4s cubic-bezier(.3,1.6,.5,1)}
 }
 @media (prefers-reduced-motion:reduce){.t1s-bar[data-pinned]{transition:none}}
 @keyframes t1s-label{from{transform:translateY(45%);opacity:0}}
 @keyframes t1s-led{from{opacity:.2}}
+@keyframes t1s-large{from{scale:.5}}
 @keyframes t1s-paper{from{transform:translateX(var(--t1s-from))}}
 @media (min-width:640px) and (max-width:1023px){
 .t1s-track{height:calc(clamp(50vw,calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),66.7vw) + var(--over,0px))}

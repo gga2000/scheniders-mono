@@ -16,7 +16,7 @@
 // =====================================================================
 
 import { ladder } from "./ladder.css";
-import { GROUND, SHADE, shade, TILE } from "./pitch";
+import { CUT, GROUND, SHADE, shade, TILE } from "./pitch";
 import { HOLDS } from "./spots";
 
 const P = ".t1s[data-piece-stage=track]";
@@ -44,6 +44,9 @@ ${P} .t1k-tied{--ratio:inherit;position:relative;flex:none;aspect-ratio:var(--ra
 ${P} .t1s-photo{position:absolute;inset:0;width:auto;height:auto}
 ${P} .t1s-photo:not(.t1k-board) img{object-fit:contain;filter:drop-shadow(${FALLS})}
 ${P} .t1k-board{box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
+${P} .t1s-photos>dialog{${WALL}}
+[data-bk-scheme=dark] ${P} .t1s-photos>dialog{background-color:color-mix(in srgb,var(--bk-surface) 72%,var(--bk-ink))}
+${P} .t1s-photos>dialog ${CUT}{filter:drop-shadow(1.8rem 2.3rem .2rem ${shade(34)})}
 ${P} .t1k-board+[data-clip]{inset:.42rem}
 ${P} .t1k-cords[data-goal=ties]{transition:opacity .16s}
 ${P} .t1s-photos[data-loose]>.t1k-goal>.t1k-cords[data-goal=ties]{opacity:0}

@@ -43,7 +43,7 @@ export const STORY = `
 ${TOLD}{--q-size:clamp(2.75rem,15vw,4.5rem);overflow:clip}
 ${TOLD}>div{position:relative;isolation:isolate}
 ${OURS}{--d:calc(${pic(SCENE.ball)})}
-${HAND}{justify-self:right;width:var(--pic);aspect-ratio:${1 / SCENE.high};background:none;overflow:visible}
+${HAND}{justify-self:right;width:var(--pic);aspect-ratio:${1 / SCENE.high};background:none;overflow:visible;pointer-events:none}
 ${OURS} img{object-fit:contain!important}
 :is(${OURS}>div,${HUNG},${ALONE})::before{content:"";position:absolute;z-index:-1;${GROUND};-webkit-mask:${ENDS};mask:${ENDS}}
 ${OURS}>div::before{--spot:${SPOT} calc(100% - ${pic(SCENE.fromRight)} + var(--d)*.55) calc(${pic(SCENE.touches - SCENE.wall)} - var(--d)*.155)/calc(var(--d)*1.1) calc(var(--d)*.22) no-repeat}

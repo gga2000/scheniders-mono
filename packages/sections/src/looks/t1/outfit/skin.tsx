@@ -342,6 +342,7 @@ const STAGE = `
 [data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-bare]){${room("m", "50% 100%")}}
 [data-piece-stage=outfit] [data-cut]>.t1s-photo{margin-top:-9vw}
 [data-piece-stage=outfit] [data-cut] img{padding:0 4% 2%}
+[data-piece-stage=outfit] .t1s-photos>dialog{${room("m", "50% 100%")}}
 [data-piece-stage=outfit] .t1s-name{color:${TOMATO_WORDS}}
 [data-piece-stage=outfit][data-poster] .t1s-name{color:inherit}
 [data-piece-stage=outfit] .t1s-saved,[data-piece-stage=outfit] .t1s-left{color:${TOMATO_INK};font-weight:700}
@@ -354,7 +355,7 @@ const STAGE = `
 }
 @media (min-width:1024px){
 [data-piece-stage=outfit]{--line:.86}
-[data-piece-stage=outfit] .t1s-cell:first-child:is([data-cut],[data-bare]),[data-piece-stage=outfit] .t1s-title{${room("d", "50% 60%")}}
+[data-piece-stage=outfit] .t1s-cell:first-child:is([data-cut],[data-bare]),[data-piece-stage=outfit] :is(.t1s-title,.t1s-photos>dialog){${room("d", "50% 60%")}}
 [data-piece-stage=outfit] .t1s-title{--line:1.04}
 [data-piece-stage=outfit] .t1s-title .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
 [data-piece-stage=outfit] [data-cut]>.t1s-photo{margin:0}

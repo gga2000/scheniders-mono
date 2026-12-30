@@ -10,7 +10,7 @@
 // its hanger, `--pw` for a print or a sheet.
 // =====================================================================
 
-import { BEAM, cast, CORNER, ON_PAPER, PAPER, rod, SHADE, shade, WALL } from "./brass";
+import { BEAM, cast, CORNER, CUT_OUT, ON_PAPER, PAPER, rod, SHADE, shade, TILE, WALL } from "./brass";
 
 const P = ".t1s[data-piece-stage=rail]";
 const CELL = `${P} .t1s-cell:nth-child(n)`;
@@ -26,6 +26,9 @@ ${P}[data-asks]{--peek:12rem}
 ${P} .t1s-photo{--sx:calc(var(--w)*.075);--sy:calc(var(--w)*.085);position:relative;z-index:1;flex:none;align-self:center;width:calc(var(--w)*.62);height:calc(var(--w)*1.4);margin-top:calc(var(--hook,.75rem) - var(--w)*.019);transform-origin:50% 1.9%}
 ${P} :is([data-print],[data-bare])>.t1s-photo{--w:var(--pw);width:var(--pw);height:calc(var(--pw)*1.41)}
 ${P} .t1s-cell>[data-clip]{inset:auto;top:calc(var(--hook,.75rem) + var(--pw)*.137);left:calc(50% - var(--pw)*.47);width:calc(var(--pw)*.94);height:calc(var(--pw)*1.2533);transform-origin:50% calc(var(--pw)*-.137)}
+${P} .t1s-photos>dialog{background:${TILE} 0 0/56rem var(--bk-surface);background-blend-mode:hard-light}
+[data-bk-scheme=dark] ${P} .t1s-photos>dialog{background-color:color-mix(in srgb,var(--bk-surface) 66%,var(--bk-ink))}
+${P} .t1s-photos>dialog ${CUT_OUT}{filter:drop-shadow(1.8rem 2rem 1px ${shade(42)})}
 ${P} .t1s-price{font-family:var(--bk-font-display);font-weight:900}
 ${P} .t1s-price s{font-family:var(--bk-font-body)}
 ${P} :is(.t1s-saved,.t1s-left){color:var(--bk-danger)}

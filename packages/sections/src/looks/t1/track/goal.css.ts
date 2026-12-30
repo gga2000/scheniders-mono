@@ -51,6 +51,8 @@ export const GOAL = `
 .t1k-ball>i{position:absolute;inset:0;${BALL}}
 .t1k-buy{position:absolute;z-index:7}
 .t1k-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:900;line-height:1.15}
+.t1k-who{position:relative}
+.t1k-name::after{content:"";position:absolute;inset-block:0;inset-inline:0 50%}
 .t1k-name:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
 .t1k-name:focus-visible{outline:3px solid var(--bk-ink);outline-offset:2px}
 .t1k-price{flex:none;font-weight:900;line-height:1.2}
