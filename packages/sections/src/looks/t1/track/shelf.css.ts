@@ -94,12 +94,39 @@ ${WRITE}>form>div:focus-within{outline:none;background:var(--bk-cloth);color:var
 @media (max-width:1023.98px){${WRITE}>form>button,${WRITE}>a{margin-top:var(--rule)}}
 `;
 
+/** On a computer the first row of a catalogue lies whole on the first screen,
+ *  its names and prices too: the pitch is as deep as leaves room for them. */
+const LIST = ".t1k-field:has([data-catalog-rail])";
+const FIRST_ROW = `
+${LIST}:not(:has(.t1k-dept)){padding-top:1.75rem}
+${LIST} .t1k-head{padding-bottom:.75rem}
+${LIST} .t1k-head h2{--fit-max:clamp(4rem,6.4vw,8rem)}
+${GRID}:not([data-layer=cards]) .t1k-patch{aspect-ratio:auto;height:clamp(20vw,calc(100svh - 23.25rem - 4vw),28vw)}
+`;
+
+/** The departments are boxes in white paint, as the sizes are, and stand on the
+ *  pitch's first line; the open one is white cloth. */
+const TABS = ".t1k-field [data-catalog-rail]";
+const LANES = `
+.t1k-field [data-catalog-tools]{margin-bottom:0}
+${TABS}{--rule:.3rem;order:1;gap:var(--rule);padding:var(--rule) 0 0}
+${TABS} button{flex:1 0 auto;justify-content:center;min-height:3.25rem;background:${TILE} 30% 60%/${FINE} var(--stripe)!important;background-blend-mode:hard-light!important;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
+${TABS} [aria-pressed=true]{background:var(--bk-cloth)!important;color:var(--bk-words-on-cloth)!important}
+@media (min-width:1024px){
+.t1k-field [data-catalog-tools]{align-items:flex-end;margin-bottom:0}
+${TABS}{order:-1;overflow:visible}
+${TABS} button{flex:none;min-height:3.75rem}
+}
+@media (hover:hover){${TABS} button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--bk-chalk) 26%,var(--stripe))!important}}
+`;
+
 export const SHELVES = `
 section:has(>.t1k-field){padding:0}
-.t1k-field{${SHADE};${MOWN};--line:.55rem;--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/${GRAIN} var(--bk-surface);background-blend-mode:hard-light}
+.t1k-field{${SHADE};${MOWN};--line:.55rem;--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/${GRAIN} var(--bk-surface);background-blend-mode:hard-light}
 [data-bk-scheme=dark] .t1k-field{${MOWN_IN_THE_DARK}}
 .t1k-field [data-catalog-grid]>:not(${GRID}){padding-inline:1rem}
 ${catalogCss(".t1k-field")}
+${LANES}
 ${NEAR_PIECES}
 ${WRITTEN}
 .t1k-head{padding:0 1rem 1.25rem}
@@ -190,6 +217,7 @@ ${WIDE_BIG}:not([data-worn]) .t1k-card-plus{grid-row:4;margin-top:.5rem}
 ${ALONE}{grid-column:2/span 2}
 .t1k-more{width:auto;min-width:22rem;min-height:4.75rem!important;font-size:${snug("1.875rem", "1.25rem")}}
 }
+@media (min-width:1024px){${FIRST_ROW}}
 @media (min-width:1024px) and (hover:hover){
 .t1k-used{display:block;clip-path:inset(100% 0 0)}
 .t1k-card:hover .t1k-used{clip-path:inset(0)}

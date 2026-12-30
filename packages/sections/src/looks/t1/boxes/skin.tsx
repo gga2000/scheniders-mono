@@ -20,7 +20,7 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { board, box, card, FRAME, OPEN as OPENED, OPEN_TALL, PAPER, room, wall } from "./cardboard";
 import { BOXES_PAGES } from "./pages.css";
-import { DOTS, lead, priceIn, titleFace } from "../title-face";
+import { DOTS, lead, priceIn, snug, titleFace } from "../title-face";
 
 const ROOT = "[data-store-root]";
 
@@ -221,11 +221,37 @@ ${NEAR}>a:hover>div:first-child{transform:translateY(-2%)}
 }
 `;
 
+/** On a computer the first shelf of a catalogue stands whole on the first screen,
+ *  with its labels: the pieces are as tall as leaves room for them. */
+const CATALOGUE = ".t1b-shelves:not([data-layer=cards])";
+const tall = (most: string) => `clamp(9.5rem,calc(100svh - 38.5rem),${most})`;
+const FIRST_ROW = `
+section:has(>.t1b-wall [data-catalog-rail]){padding-top:1.75rem}
+.t1b-wall:has([data-catalog-rail]) .t1b-head{padding-bottom:1rem}
+.t1b-wall:has([data-catalog-rail]) .t1b-big{font-size:clamp(3rem,min(5.6vw,8.8svh),7rem)}
+.t1b-wall [data-catalog-tools]{margin-bottom:.5rem}
+${CATALOGUE} .t1b-card{padding-top:1rem}
+${CATALOGUE} .t1b-card-photo:nth-child(n){aspect-ratio:auto;height:${tall("18.8vw")}}
+${CATALOGUE} .t1b-card-photo[data-wide]:nth-child(n){height:${tall("13.1vw")}}
+${CATALOGUE} .t1b-card-photo:not([data-cut])>.t1b-card-piece{inset:0;width:auto;height:100%;margin-inline:auto}
+`;
+
+/** The departments are printed labels: white paper with the frame round it that
+ *  the sizes on a box have, and the open one is printed in full. */
+const TABS = ".t1b-wall [data-catalog-rail]";
+const LABELS = `
+${TABS}{padding-bottom:.375rem}
+${TABS} button{border:2px solid var(--bk-ink)!important;background:var(--bk-surface-alt)!important;color:var(--bk-ink)!important;box-shadow:0 .1875rem .375rem -.125rem rgb(0 0 0/.35)}
+${TABS} [aria-pressed=true]{background:var(--bk-ink)!important;color:var(--bk-surface-alt)!important}
+@media (hover:hover){${TABS} button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--bk-ink) 12%,var(--bk-surface-alt))!important}}
+`;
+
 const WALL = `
 section:has(>.t1b-wall){padding-inline:0;padding-bottom:0}
-.t1b-wall{--t1-tab:color-mix(in srgb,var(--bk-ink) 72%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);--plank:.625rem}
+.t1b-wall{--t1-tab:color-mix(in srgb,var(--bk-ink) 72%,var(--bk-surface));--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);--plank:.625rem}
 .t1b-wall [data-catalog-grid]>:not(.t1b-shelves){padding-inline:1rem}
 ${catalogCss(".t1b-wall")}
+${LABELS}
 ${NEAR_BOXES}
 .t1b-head{padding:0 1rem 1rem}
 .t1b-big{font-size:clamp(2.375rem,11.6vw,3.5rem);font-weight:800;line-height:${lead(1.25)};text-wrap:balance}
@@ -290,7 +316,7 @@ ${SHELF}:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .t1b-dept .t1b-lid{height:3rem}
 .t1b-dept .t1b-front{padding:1.25rem 1.5rem 1.5rem}
 .t1b-dept .t1b-tag{display:flex;align-items:end;justify-content:space-between;gap:3rem;padding:.5rem 2rem 1rem}
-.t1b-dept h1{--fit-max:9rem;flex:1;min-width:0}
+.t1b-dept h1{--fit-max:min(9rem,14svh);flex:1;min-width:0}
 .t1b-shelves:has(>.t1b-card:last-child:not(:nth-child(4n)))::after{${PLANK};position:relative;inset:auto;align-self:end;grid-column:4/-1}
 .t1b-shelves:has(>.t1b-card:last-child:nth-child(4n+2))::after{grid-column:3/-1}
 .t1b-shelves:has(>.t1b-card:last-child:nth-child(4n+1))::after{grid-column:2/-1}
@@ -311,6 +337,7 @@ ${SHELF}:has(>:last-child:nth-child(5))::after{content:none}
 .t1b-card{--price:clamp(1.375rem,1.7vw,2.375rem);--room:(23vw - 6.75rem)}
 .t1b-card-plus{width:clamp(2.5rem,2.2vw,3.5rem);height:clamp(2.5rem,2.2vw,3.5rem)}
 .t1b-sub{font-size:clamp(1rem,1.1vw,1.625rem)}
+${FIRST_ROW}
 }
 @media (min-width:1024px) and (hover:hover){
 .t1b-card:hover .t1b-lid{transform:translateY(-16%) rotate(-1.4deg)}
@@ -430,12 +457,14 @@ ${P} .t1s-panel-in{height:calc(100svh - var(--top) - var(--t1-promo,0px) - var(-
 ${P} .t1s-panel-in::before{${LID("-1.4%")}}
 ${P} .t1s-panel-in::after{content:"";position:absolute;inset:calc(var(--lid) + 1rem) .875rem .875rem;z-index:-1;${PAPER}}
 ${P} .t1s-say{padding:clamp(.75rem,2.4svh,1.5rem) 1.25rem 1rem}
-${P} .t1s-name{font-size:clamp(1.25rem,3vw * min(1,22 / var(--letters)),3.75rem);line-height:1.3}
-${P} .t1s-price{margin-top:0;font-size:clamp(1.75rem,2.5vw,3.25rem);line-height:1.4}
-${P} .t1s-asks:has(.t1s-ask~.t1s-ask){margin-top:0}
-${P} .t1s-say:has(.t1s-ask~.t1s-ask)>:is(.t1s-line,.t1s-notes){order:1}
+${P} .t1s-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+${P} .t1s-price{margin-top:0;font-size:${snug("clamp(1.75rem,3vw,4rem)", "1.5rem")};line-height:1.4}
+${P} .t1s-asks{margin-top:0}
+${P} .t1s-notes{order:1;display:flex;flex-direction:column;justify-content:flex-end}
+${P} .t1s-say:has(.t1s-ask~.t1s-ask)>.t1s-line{order:1}
 ${P} .t1s-bar{padding:0 1.25rem 1.25rem}
-${P} .t1s-bar .t1-go{justify-content:center;padding-inline:1rem}
+${P} .t1s-colour{min-height:clamp(3.25rem,9svh,6rem)}
+${P} .t1s-bar .t1-go{--say:clamp(1.125rem,1.5vw,1.625rem);justify-content:center;padding-inline:1rem}
 ${P} .t1s-bar .t1-go>bdi,${P} .t1s-bar:has(.t1s-in) .t1s-wa{display:none}
 ${P} .t1s-bar:has(.t1s-in) .t1-go{justify-content:space-between;white-space:nowrap}
 }
@@ -444,10 +473,8 @@ ${P}{--floor:1rem}
 ${P} .t1s-panel-in{--lid:1.75rem;padding-top:calc(var(--lid) + .75rem)}
 ${P} .t1s-panel-in::after{top:calc(var(--lid) + .75rem)}
 ${P} .t1s-say{gap:.375rem;padding-block:.625rem .5rem}
-${P} .t1s-name{font-size:clamp(1.25rem,2.2vw * min(1,17 / var(--letters)),2.25rem)}
-${P} .t1s-price{font-size:clamp(1.5rem,2vw,2rem);line-height:1.35}
-${P} .t1s-asks{margin-top:0}
-${P} :is(.t1s-line,.t1s-notes){order:1}
+${P} .t1s-price{font-size:${snug("clamp(1.75rem,2.6vw,2.5rem)", "1.5rem")};line-height:1.35}
+${P} .t1s-line{order:1}
 ${P} .t1s-bar{padding:0 .875rem .875rem}
 ${P} .t1s-bar .t1-go{min-height:4rem}
 }
@@ -457,9 +484,11 @@ ${P} .t1s-photos:not([data-led]) .t1s-cell:first-child:is([data-cut],[data-print
 @keyframes t1b-land{0%{transform:translateY(-16%) rotate(-2.5deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}46%{transform:none;animation-timing-function:ease-out}60%{transform:scale(1.018,.972);animation-timing-function:ease-in-out}78%{transform:translateY(-1.2%) scale(.996,1.006);animation-timing-function:ease-in}to{transform:none}}
 @media (min-width:1024px) and (min-height:47.01rem){
 ${P} .t1s-ask:only-of-type .t1-opts:not([data-wide]){grid-template-columns:repeat(var(--in-row,3),minmax(0,1fr))!important}
+${P} .t1-opts:has(>:nth-child(2):last-child){--in-row:2}
 ${P} .t1-opts:has(>:is(:nth-child(4),:nth-child(7),:nth-child(8)):last-child){--in-row:4}
 ${P} .t1-opts:has(>:is(:nth-child(5):last-child,:nth-child(10))){--in-row:5}
-${P} .t1s-ask:only-of-type .t1-opts:not([data-wide],:has(>:nth-child(13))) .t1-opt{min-height:4rem;font-size:1.5rem}
+${P} .t1s-ask:only-of-type{container-type:inline-size}
+${P} .t1s-ask:only-of-type .t1-opts:not([data-wide],:has(>:nth-child(13))) .t1-opt{min-height:clamp(4rem,9svh,6rem);font-size:min(clamp(1.5rem,2vw,2.25rem),(100cqi/var(--in-row,3) - 1rem)/(var(--chars,2)*.68))}
 }
 `;
 

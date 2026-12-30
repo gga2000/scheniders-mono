@@ -30,6 +30,10 @@ const TRACK_IN = `${on("track")}>div`;
 const ASKING = `${TRACK_IN}:has(>form)`;
 const TRACK_BAR = `${on("track")} [data-track-bar]`;
 const ORDERS = `${TRACK_IN}>[data-track-orders]`;
+/** On a computer their button lies on the sheet. In a black shop with a white
+ *  main colour it would be white on white: it takes the colours of a button on
+ *  a bar filled with ink, which is as light as the sheet there. */
+const ON_SHEET = `${ROOT}[data-bk-scheme=dark] :is([data-dressed=form],[data-dressed=thanks],[data-dressed=track])`;
 /** Where the shopper reads their own number and address once more. */
 const CHECK = `${on("thanks")}>div>[data-self-confirm=open]`;
 /** The cart of somebody whose pieces go into a basket shared with others. */
@@ -194,6 +198,7 @@ ${on("order")}>div>div.divide-dashed>div:nth-child(2){background:linear-gradient
 ${on("sum")}>div:last-child{padding:0 var(--pad) var(--foot);background:none;box-shadow:none}
 ${GO}{--o-say:clamp(1.0625rem,1.3vw,1.625rem);--o-cost:clamp(1.375rem,1.7vw,2.125rem)}
 ${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
+${ON_SHEET}{--t1-go:var(--bk-button-on-ink);--t1-on-go:var(--bk-words-on-ink-button)}
 ${on("form")}{padding-top:0}
 ${on("form")}>div{padding-top:1.5rem}
 ${on("form")}::before{inset:.5rem var(--edge) var(--lip)}
@@ -209,6 +214,8 @@ ${CHECK}>button{bottom:calc(var(--lip) + var(--in));margin-inline:var(--pad)}
 ${on("form")} form>:is([role=alert],[role=status]):nth-child(n):nth-child(n){margin-inline:0!important}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]{margin-inline-start:0}
 ${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary{margin-inline-end:.5rem}
+${on("thanks")}>div>div:last-child{--o-fade:var(--bk-surface)}
+${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary::before{margin-inline-end:-.5rem}
 ${TRACK_BAR}{bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in));padding:0;background:none;box-shadow:none}
 ${on("form", "thanks", "track")} :is([data-soft-whatsapp],[data-side]){background:var(--o-field);color:var(--bk-ink)}
 ${STAGE}{overflow:visible;background:none}

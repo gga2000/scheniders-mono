@@ -57,7 +57,7 @@ const chequer = (grid: string, deep: string) =>
   `${grid}>*{--tile:var(--t1o-pale)}${grid}>:is(${deep
     .split(" ")
     .map((n) => `:nth-child(${n})`)
-    .join()}){--tile:var(--bk-surface-alt)}`;
+    .join()}){--tile:var(--t1o-deep)}`;
 
 const SHELF_RULES = `
 @media (max-width:767px){
@@ -83,9 +83,10 @@ ${WIDE_BIG} [data-cut] .t1o-card-worn{display:block;opacity:1!important}
 }
 `;
 
-/** What the pieces are painted with, wherever they stand. */
+/** What the pieces are painted with, wherever they stand. The deeper pink has
+ *  a little ink in it, or a white shop would have one white for both. */
 const PIECES = `${DUSK}
-:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--digit:${digit(0.57)};--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
+:is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--digit:${digit(0.57)};--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--t1o-deep:color-mix(in srgb,var(--bk-ink) 5%,var(--bk-surface-alt));--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
 `;
 
 /** A page that opens in the pink room: the header lies over it. */
@@ -228,11 +229,47 @@ const SHORT_ROW = `
 }
 `;
 
+/** The departments are blocks of the same two pinks, side by side from the
+ *  screen's edge, and stand right on the pieces; the open one is burgundy, as a
+ *  chosen size is. */
+const TABS = ".t1o-box [data-catalog-rail]";
+const CLOTHS = `
+.t1o-box [data-catalog-tools]{margin-bottom:0}
+${TABS}{order:1;gap:0;padding-inline:0}
+${TABS} button{flex:1 0 auto;justify-content:center;min-height:3.5rem;background:var(--t1o-pale)!important}
+${TABS} button:nth-child(even){background:var(--t1o-deep)!important}
+${TABS} [aria-pressed=true]:nth-child(n){background:var(--bk-ink)!important;color:var(--bk-surface)!important}
+@media (min-width:768px) and (max-width:1023px){
+${TABS}{margin-inline:-2rem}
+${TABS} button:first-child{padding-inline-start:2rem!important}
+}
+@media (min-width:1024px){
+.t1o-box [data-catalog-tools]{align-items:stretch;margin-bottom:0}
+${TABS}{order:-1;margin-inline-start:-2rem}
+${TABS} button{flex:none;min-height:4.25rem;padding-inline:1.75rem!important}
+${TABS} button:first-child{padding-inline-start:2rem!important}
+}
+@media (hover:hover){${TABS} button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--bk-ink) 14%,var(--bk-surface-alt))!important}}
+`;
+
+/** On a computer the first row of a catalogue stands whole on the first screen,
+ *  its names and prices too: the photos are as tall as leaves room for them. */
+const LIST = ".t1o-box:has([data-catalog-rail])";
+const FIRST_ROW = `
+@media (min-width:1024px){
+section:has(>.t1o-box [data-catalog-rail]){padding-top:1.75rem}
+${LIST} .t1o-head{padding-bottom:1.25rem}
+${LIST} .t1o-big{font-size:clamp(3.5rem,6.2vw,8rem)}
+.t1o-grid:not([data-layer=cards]) .t1o-card-photo{flex:1 0 auto;aspect-ratio:auto;height:clamp(20vw,calc(100svh - 19.75rem - 6.6vw),30vw)}
+}
+`;
+
 const GRID = `
 section:has(>.t1o-box){padding-inline:0;padding-bottom:0}
-.t1o-box{--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-tab-on:${TOMATO_WORDS}}
+.t1o-box{--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface))}
 .t1o-box [data-catalog-grid]>:not(.t1o-grid){padding-inline:1rem}
 ${catalogCss(".t1o-box")}
+${CLOTHS}
 .t1o-head{padding:0 1rem 1.25rem}
 .t1o-big{font-size:clamp(2.75rem,14vw,4.25rem);font-weight:900;line-height:${lead(1.2)};text-wrap:balance}
 .t1o-sub{max-width:34rem;margin-top:.25rem;font-size:1rem;font-weight:500;line-height:1.6}
@@ -296,6 +333,7 @@ ${catalogCss(".t1o-box")}
 }
 ${SHELF_RULES}
 ${SHORT_ROW}
+${FIRST_ROW}
 `;
 
 const BANDS = `

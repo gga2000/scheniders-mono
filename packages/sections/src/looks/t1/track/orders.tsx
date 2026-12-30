@@ -35,7 +35,7 @@ const PAINT = flat("var(--bk-chalk)");
 /** `--paint` is how wide a line on the pitch is; the shared pages keep the
  *  name `--line` for a title's line height. */
 const BASE = `
-${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-in:1rem;--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tape:var(--bk-primary)}
+${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-fade:var(--bk-surface);--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-in:1rem;--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tape:var(--bk-primary)}
 ${DARK}{${MOWN_IN_THE_DARK};--o-title:var(--bk-primary-display);--tape:var(--bk-surface)}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:${lead(1.05)};--paint:.55rem}
 @media (min-width:1024px){

@@ -1,27 +1,26 @@
 // =====================================================================
 // The catalogue's controls and its search box, dressed for the five looks
 // =====================================================================
-// Same controls, same behaviour (helpers/catalog-grid): the departments
-// become words in the look's title type, the tools plain words beside them,
-// the search box one large line, and the filters open in the same sheet the
-// + on a card opens. `box` is the look's box around its grid. A look sets
-// `--t1-tab` (a department at rest) and `--t1-tab-on` (the open one); the
-// sheet takes the add kit's colours (pick.client.tsx). `!important` is for
-// the controls' own inline colours.
+// Same controls, same behaviour (helpers/catalog-grid): the tools become
+// plain words, the search box one large line, and the filters open in the
+// same sheet the + on a card opens. The departments are each look's own: here
+// they get its title type and lose the kit's pill, and the look, right after,
+// makes them of what its shop is made of. `box` is the look's box around its
+// grid. A look sets `--t1-tab`, the ink of the empty search box; the sheet
+// takes the add kit's colours (pick.client.tsx). `!important` is for the
+// controls' own inline colours.
 // =====================================================================
 
 import { lead } from "./title-face";
 
 const catalogue = (box: string): string => `
-${box} [data-catalog-grid]>div:first-child{gap:.25rem;margin-bottom:.75rem}
-${box} [data-catalog-grid]>div:first-child>.relative{order:-2;margin-bottom:.5rem}
-${box} [data-catalog-rail]{order:-1;gap:0 1.375rem;padding-block:0;scrollbar-width:none}
+${box} [data-catalog-tools]{gap:.25rem;margin-bottom:.75rem}
+${box} [data-catalog-tools]>.relative{order:-2;margin-bottom:.5rem}
+${box} [data-catalog-rail]{order:-1;gap:.375rem;padding-block:0;scrollbar-width:none}
 ${box}:has(h1) [data-catalog-rail]:not(:has(>:nth-child(3))){display:none}
 ${box} [data-catalog-rail]::-webkit-scrollbar{display:none}
-${box} [data-catalog-rail] button{position:relative;align-items:baseline;min-height:3.25rem;padding:.5rem 0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--t1-tab)!important;font-family:var(--bk-font-display);font-size:1.375rem;font-weight:var(--t1-title-weight,800);line-height:1.5;transition:color .2s}
-${box} [data-catalog-rail] button::after{content:"";position:absolute;inset:auto 0 .25rem;height:3px;background:currentColor;scale:0 1;transition:scale .35s cubic-bezier(.2,.7,.2,1)}
-${box} [data-catalog-rail] [aria-pressed=true]{color:var(--t1-tab-on)!important}
-${box} [data-catalog-rail] [aria-pressed=true]::after{scale:1}
+${box} [data-catalog-rail] button{flex-wrap:wrap;align-items:baseline;align-content:center;min-height:3rem;padding:.25rem 1rem!important;border:0!important;border-radius:0!important;background:none!important;color:inherit!important;font-family:var(--bk-font-display);font-size:1.1875rem;font-weight:var(--t1-title-weight,800);line-height:1.5;transition:color .15s,background-color .15s}
+${box} [data-catalog-rail] button:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
 ${box} [data-catalog-rail] button>span+span{font-family:var(--bk-font-body);font-size:.8125rem;font-weight:600;opacity:1}
 ${box} :is([data-catalog-filter-open],[data-catalog-sort]){border:0!important;border-radius:0!important;background:none!important;color:var(--bk-ink)!important;font-size:.9375rem;font-weight:700}
 ${box} [data-catalog-filter-open]{padding-inline:.5rem}
@@ -48,11 +47,10 @@ ${box} [data-load-more]>span:nth-child(odd){display:none}
 ${box} [data-load-more]>span:last-child{order:-1;margin:0;padding:0;background:none!important;font-size:1.375rem;font-weight:800}
 ${box} [data-shown-of]{margin:0;padding-block:1rem;color:var(--bk-ink)!important;font-size:.9375rem}
 @media (min-width:1024px){
-${box} [data-catalog-grid]>div:first-child{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:.5rem 2.5rem;margin-bottom:1.25rem}
-${box} [data-catalog-grid]>div:first-child>.relative{flex:1 0 100%;margin-bottom:1rem}
-${box} [data-catalog-rail]{flex:1 1 0;gap:0 2.25rem;padding-inline:0}
-${box} [data-catalog-rail] button{min-height:3.75rem;font-size:1.875rem}
-${box} [data-catalog-rail] button:hover{color:var(--t1-tab-on)!important}
+${box} [data-catalog-tools]{flex-flow:row wrap;align-items:center;justify-content:space-between;gap:.5rem 2.5rem;margin-bottom:1.25rem}
+${box} [data-catalog-tools]>.relative{flex:1 0 100%;margin-bottom:1rem}
+${box} [data-catalog-rail]{flex:1 1 0;gap:.5rem;padding-inline:0}
+${box} [data-catalog-rail] button{min-height:3.75rem;padding-inline:clamp(.875rem,1.6vw,1.375rem)!important;font-size:clamp(1.125rem,1.75vw,1.5rem)}
 ${box} [data-catalog-rail] button>span+span{font-size:1rem}
 ${box} :is([data-catalog-filter-open],[data-catalog-sort],[data-result-count]){font-size:1rem}
 ${box} div:has(>[data-result-count]){flex:none;gap:1.25rem;margin-inline-start:auto}

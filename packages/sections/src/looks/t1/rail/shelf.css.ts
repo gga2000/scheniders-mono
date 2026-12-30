@@ -18,8 +18,9 @@
 
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
-import { BEAM, brass, CORNER, CUT_OUT, PAPER, RIM, SHADE, shade, TOUCH, WALL } from "./brass";
+import { BEAM, brass, CORNER, CUT_OUT, PAPER, RIM, rod, SHADE, shade, TOUCH, WALL } from "./brass";
 import { CUT_AT_TWO, lead, priceIn } from "../title-face";
+import { paperTags } from "./tags.css";
 
 /** One stretch of the rail with one piece on it (`Bay`). */
 export const BAY = `
@@ -41,16 +42,44 @@ const CATALOGUE = ".t1r-shelves:not([data-layer=cards])";
  *  its names and prices too: the garments are as long as leaves room for them. */
 const LIST = ".t1r-wall:has([data-catalog-rail])";
 const FIRST_ROW = `
-${LIST}:not(:has(.t1r-dept)){padding-top:1.75rem}
+${LIST}:not(:has(.t1r-dept)){padding-top:2.75rem}
+${LIST}:has(.t1r-big):not(:has(.t1r-dept)){padding-top:1.75rem}
 ${LIST} .t1r-head{padding-bottom:.25rem}
 ${LIST} .t1r-big{font-size:clamp(3.5rem,5.2vw,7rem)}
-${LIST} [data-catalog-grid]>div:first-child{margin-bottom:.25rem}
-${CATALOGUE} .t1r-bay:nth-child(n){--w:clamp(16vw,calc((100svh - 27.5rem)/1.45),26.25vw);--pw:min(97cqw,var(--w));aspect-ratio:auto;height:calc(var(--w)*1.51 + .75rem)}
+${LIST} [data-catalog-tools]{margin-bottom:.25rem}
+${CATALOGUE} .t1r-bay:nth-child(n){--w:clamp(16vw,calc((100svh - 17rem - 9vw)/1.45),26.25vw);--pw:min(97cqw,var(--w));aspect-ratio:auto;height:calc(var(--w)*1.51 + .75rem)}
 `;
 const ENDS = (at: string) => `
 ${CATALOGUE}>:last-child${at} .t1r-rod{inset-inline-end:1rem}
 ${CATALOGUE}>:last-child${at} .t1r-rod::after{content:"";position:absolute;top:calc(var(--rh)*-.35);inset-inline-end:calc(var(--rh)*-1.5);width:calc(var(--rh)*1.71);height:calc(var(--rh)*1.7);background:url(/looks/t1/rail-end.webp) 0 0/100% 100%}
 [class*=rtl] ${CATALOGUE}>:last-child${at} .t1r-rod::after,[class*=rtl]${CATALOGUE}>:last-child${at} .t1r-rod::after{scale:-1 1}
+`;
+
+/** The departments are paper tags. Where the catalogue opens the page they hang
+ *  from the rail under the shop's name: over the title on a phone, beside it on
+ *  a computer. Elsewhere, and where a computer has more of them than fit there,
+ *  every row of tags has a thin rod of its own. */
+const TABS = ".t1r-wall [data-catalog-rail]";
+const OPENS = "main>div:first-child .t1r-wall:has(.t1r-big):has([data-catalog-rail]):not(:has(.t1r-dept))";
+const BESIDE = `${OPENS}:not(:has([data-catalog-rail]>:nth-child(7)))`;
+const HANGS = "position:absolute;top:0;flex-wrap:nowrap;margin:0;background:none";
+const ROW = 5.25;
+const DEPARTMENTS = `
+${TABS}{--rod:.3125rem;--fall:.375rem;gap:.5rem;margin-top:.75rem;padding-top:1.25rem;background:${rod("0rem")}}
+${paperTags(`${TABS} button`)}
+${TABS} button{min-height:3.25rem;padding:.9375rem .875rem .25rem!important}
+@media (max-width:1023px){
+${OPENS}{padding-top:5.5rem}
+${OPENS} [data-catalog-rail]{${HANGS};inset-inline:0;padding:.875rem 1rem .75rem}
+}
+@media (min-width:1024px){
+${TABS}{flex:1 0 100%;row-gap:1.25rem;margin-inline:-2rem;padding-inline:2rem;background:${[0, 1, 2, 3, 4].map((row) => rod(`calc(${row * ROW}rem + 1px)`)).join(",")}}
+${TABS} button{height:${ROW - 1.25}rem;padding:1.0625rem clamp(.75rem,1.2vw,1.25rem) .3125rem!important;font-size:clamp(1.0625rem,1.4vw,1.75rem)}
+${BESIDE}{padding-top:2.25rem}
+${BESIDE} [data-catalog-rail]{${HANGS};inset-inline:auto 1.5rem;max-width:50vw;padding:.875rem .5rem .75rem}
+${BESIDE} .t1r-big{max-width:46vw}
+${BESIDE} [data-catalog-tools]{margin-top:max(-2.75rem,2.75rem - 1.3*clamp(3.5rem,5.2vw,7rem))}
+}
 `;
 
 /** A wide card without a second photo: one large photo on the rail, and the
@@ -98,16 +127,16 @@ ${NEAR}{--near-price:1.75rem}
 
 export const SHELVES = `
 section:has(>.t1r-wall){padding:0}
-.t1r-wall{${SHADE};--t1-opt:var(--bk-surface-alt);--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.5rem 3.5rem;color:var(--bk-ink);${WALL}}
+.t1r-wall{${SHADE};--t1-opt:var(--bk-surface-alt);--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-on:var(--bk-primary);--t1-on-text:var(--bk-on-primary);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);position:relative;isolation:isolate;overflow:clip;padding-block:2.5rem 3.5rem;color:var(--bk-ink);${WALL}}
 .t1r-wall [data-catalog-grid]>:not(.t1r-shelves){padding-inline:1rem}
 ${catalogCss(".t1r-wall")}
+${DEPARTMENTS}
 ${NEAR_PIECES}
 .t1r-head{padding:0 1rem 1.25rem}
 .t1r-big{font-size:clamp(2.75rem,14.4vw,4rem);font-weight:900;line-height:${lead(1.14)};text-wrap:balance}
 .t1r-sub{max-width:34rem;font-size:1.0625rem;font-weight:500;line-height:1.6;text-wrap:balance}
-.t1r-wall>*{position:relative}
-.t1r-wall:has(.t1r-dept)::before{content:"";position:absolute;inset:0 0 auto;height:min(48rem,100%);background:${CORNER("38vw")}}
-[data-bk-scheme=dark] .t1r-wall::before{content:"";position:absolute;inset:0;${BEAM("-9rem", "10rem")}}
+.t1r-wall:has(.t1r-dept)::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:min(48rem,100%);background:${CORNER("38vw")}}
+[data-bk-scheme=dark] .t1r-wall::before{content:"";position:absolute;z-index:-1;inset:0;${BEAM("-9rem", "10rem")}}
 [data-bk-scheme=dark] .t1r-wall:has(.t1r-dept)::before{height:auto;inset:0;${BEAM("38vw")}}
 .t1r-dept{padding:0 1rem .75rem}
 .t1r-dept h1{--fit-max:7rem;font-weight:900;line-height:${lead(1.14)}}

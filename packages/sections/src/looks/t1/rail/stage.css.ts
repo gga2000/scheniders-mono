@@ -12,6 +12,7 @@
 
 import { BEAM, CORNER, CUT_OUT, END, HOOK_SHADE, ON_PAPER, PAPER, rod, SHADE, shade, TILE, TOUCH, WALL } from "./brass";
 import { lead } from "../title-face";
+import { paperTags } from "./tags.css";
 
 const P = ".t1s[data-piece-stage=rail]";
 const CELL = `${P} .t1s-cell:nth-child(n)`;
@@ -42,19 +43,14 @@ ${TAGS}{--tag:3.5rem;--tall:3.75rem;position:relative;align-items:start;grid-tem
 ${TAGS}:has(>:nth-child(6)){--tag:2.625rem}
 ${TAGS}[data-wide]{--tag:6.5rem;--tall:4.25rem}
 ${TAGS}::before{--rod:.3125rem;--fall:.375rem;content:"";position:absolute;inset:0 -1rem;background:${RODS};pointer-events:none}
-${TAGS} .t1-opt{position:relative;isolation:isolate;min-height:var(--tall);padding:.875rem .125rem .25rem;background:none;font-family:var(--bk-font-display);font-size:min(1.375rem,calc((var(--tag) - .25rem)/(var(--chars,2)*.6)));font-weight:900;transform-origin:50% -1.125rem}
+${paperTags(`${TAGS} .t1-opt`)}
+${TAGS} .t1-opt{min-height:var(--tall);padding:.875rem .125rem .25rem;font-size:min(1.375rem,calc((var(--tag) - .25rem)/(var(--chars,2)*.6)))}
 ${TAGS}[data-wide] .t1-opt{padding-inline:.5rem;font-size:1.125rem;line-height:1.25}
-${TAGS} .t1-opt::before{content:"";position:absolute;bottom:calc(100% - .75rem);left:50%;width:.4375rem;height:1.75rem;margin-left:-.21875rem;border:1.5px solid color-mix(in srgb,var(--bk-ink) 72%,var(--bk-surface));border-radius:.25rem;filter:drop-shadow(2px 2px .5px ${shade(40)})}
-${TAGS} .t1-opt::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% .625rem,transparent .1875rem,var(--t1-opt) .21875rem);clip-path:polygon(.75rem 0,calc(100% - .75rem) 0,100% .75rem,100% 100%,0 100%,0 .75rem);transition:background-color .15s}
-${TAGS} .t1-opt[aria-pressed=true]{color:var(--t1-on-text)}
-${TAGS} .t1-opt[aria-pressed=true]::after{background:radial-gradient(circle at 50% .625rem,transparent .1875rem,var(--t1-on) .21875rem)}
 @media (prefers-reduced-motion:no-preference){
 ${P} .t1s-cell>*{rotate:calc(var(--sway,0deg)*var(--k,1))}
 ${P} .t1s-cell:nth-child(3n+2){--k:.84}
 ${P} .t1s-cell:nth-child(3n){--k:1.12}
-${TAGS} .t1-opt[aria-pressed=true]{animation:t1r-tag .7s cubic-bezier(.3,.6,.4,1)}
 }
-@keyframes t1r-tag{0%{rotate:0deg}22%{rotate:9deg}48%{rotate:-5deg}72%{rotate:2.4deg}100%{rotate:0deg}}
 @media (max-width:1023px){
 ${P} .t1s-photos{isolation:isolate;display:flex;flex-direction:column;height:calc(clamp(116vw,calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),186vw) + var(--over,0px));padding-top:var(--over,0px);overflow:clip}
 ${P} .t1s-photos::before{content:"";position:absolute;inset:0;z-index:-1;background:${CORNER("38vw")}}

@@ -44,6 +44,7 @@ const PICK_CSS = `
 .t1-plus:active{scale:.92}
 .t1-plus[data-done]{background:var(--t1-go);color:var(--t1-on-go)}
 .t1-swift{display:none}
+@media (max-width:1023px){dialog.t1-sheet{max-height:max(85dvh,100dvh - 5.75rem)}}
 .t1-sheet{border-radius:var(--t1-r-sheet,0) var(--t1-r-sheet,0) 0 0!important;background:var(--t1-sheet,var(--bk-surface))!important}
 dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-ink,#000)) 55%,transparent)}
 .t1-sheet>div{direction:ltr;padding:0;min-height:100%;display:flex;flex-direction:column}
@@ -52,7 +53,8 @@ dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-in
 .t1-sheet h2{font-size:1.5rem!important;font-weight:var(--t1-title-weight,800);line-height:1.35}
 .t1-sheet>div>:last-child{flex:1;margin:0;display:flex;flex-direction:column}
 .t1-sheet>div>:last-child>:has(>.t1-pieces){flex:1;display:flex;flex-direction:column}
-.t1-sheet .t1-go{position:sticky;bottom:0;z-index:1}
+.t1-sheet .t1-go{position:sticky;bottom:0;z-index:1;container-type:scroll-state}
+@container scroll-state(stuck:bottom){.t1-sheet .t1-go::before{content:"";position:absolute;inset:auto 0 100%;height:2rem;background:linear-gradient(to top,var(--t1-sheet,var(--bk-surface)),transparent);pointer-events:none}}
 .t1-pieces{flex:1;padding-inline:1.125rem}
 .t1-piece{display:grid;grid-template-columns:5.75rem minmax(0,1fr);gap:.25rem 1rem;padding-block:1rem;align-content:start}
 .t1-piece+.t1-piece{border-top:1px solid var(--bk-divider)}
@@ -64,6 +66,8 @@ dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-in
 .t1-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.5rem,1fr));gap:.375rem;margin-top:.5rem}
 .t1-opts[data-wide]{grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr))}
 .t1-piece ${sizes(5, 6, 9)}{grid-template-columns:repeat(3,minmax(0,1fr))}
+.t1-piece ${sizes(4)}{grid-template-columns:repeat(4,minmax(0,1fr))}
+.t1-piece:not([data-alone]) ${sizes(4)}>.t1-opt{padding-inline:0;font-size:min(1rem,(100vw - 10.5rem)/(var(--chars,2)*2.72))}
 .t1-opts[data-want]{outline:3px solid var(--t1-go);outline-offset:4px;border-radius:var(--t1-r,0)}
 .t1-opt{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding-inline:.5rem;border-radius:var(--t1-r,0);background:var(--t1-opt,var(--bk-surface-alt));font-size:1rem;font-weight:700;line-height:1.3;transition:background-color .15s,color .15s}
 .t1-opt i{flex:none;width:1.125rem;height:1.125rem;border-radius:var(--t1-r-dot,0);box-shadow:inset 0 0 0 1px rgb(0 0 0/.18)}

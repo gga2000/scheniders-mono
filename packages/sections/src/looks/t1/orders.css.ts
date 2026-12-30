@@ -629,6 +629,24 @@ ${on("form", "order")}{--pad:max(1rem,calc(50vw - 19rem))}
 const sameRow = (a: string, b: string) =>
   [1, 2, 3, 4].map((n) => `${ROOT}>main:has(>div:nth-child(${n})>.schn-section>[data-dressed=${a}])>div:is(${holds(a)},${holds(b)}){grid-row:${n}}`).join("");
 
+/** On a laptop the whole answer fits over the thank-you page's bar. A longer
+ *  order slides under it, and while it does its last line fades out there. */
+const ANSWER = `
+@media (min-width:1024px){
+${LINKS}>:is(.bg-bk-primary,[data-soft-whatsapp]){container-type:scroll-state}
+@container scroll-state(stuck:bottom){
+${LINKS}>:is(.bg-bk-primary,[data-soft-whatsapp])::before{content:"";position:absolute;inset:auto 0 100%;height:2.5rem;background:linear-gradient(to top,var(--o-fade,var(--o-panel)),transparent);pointer-events:none}
+}
+}
+@media (min-width:1024px) and (max-height:62rem){
+${SAID}{gap:.25rem}
+${TOLD}{padding-top:1.125rem}
+${TOLD}>div:first-child{margin-bottom:.125rem}
+${on("thanks")} ol{gap:.5rem}
+${on("thanks")} .divide-dashed .justify-between{padding-block:.125rem}
+}
+`;
+
 const COMPUTER = `
 @media (min-width:1024px){
 :is(${page("cart")},${page("form")}){display:block}
@@ -735,4 +753,4 @@ ${ROOT} [data-dressed]${READS_RTL}{direction:rtl}
 ${ROOT} [data-dressed] .flex-row-reverse:not(dialog *){flex-direction:row}
 ${ROOT} [data-dressed] h1{width:100%;color:var(--o-title);font-weight:900;line-height:var(--line,1)}
 @media (min-width:1024px){${ROOT} [data-dressed]{--bar:5.25rem;--side:clamp(4.25rem,5.6vw,6rem);--pad:clamp(1.5rem,2.1vw,2.25rem)}}
-${TILES}${GLIDE}${MONEY}${BAR}${FILLED}${FORM}${EMPTY}${THANKS}${ROOM}${TRACK}${FOUND}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+${TILES}${GLIDE}${MONEY}${BAR}${FILLED}${FORM}${EMPTY}${THANKS}${ROOM}${TRACK}${FOUND}${PHONE}${COMPUTER}${ANSWER}`.replace(/\n/g, "");

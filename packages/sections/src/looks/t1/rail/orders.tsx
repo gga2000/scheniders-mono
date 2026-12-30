@@ -197,7 +197,10 @@ ${on("sum")}::before{content:"";position:absolute;top:.625rem;left:50%;width:.87
 ${SUMS}{margin:0 var(--pad) 1.25rem;padding:2.125rem 1.5rem 1.125rem}
 ${on("order")}>div>div.divide-dashed>div:nth-child(2){isolation:isolate}
 ${on("order")}>div>div.divide-dashed>div:nth-child(2)::before{content:"";position:absolute;inset:-2rem 0 0;z-index:-1;background:${TILE} 0 0/56rem var(--bk-surface);background-blend-mode:hard-light;-webkit-mask-image:linear-gradient(transparent,#000 2rem);mask-image:linear-gradient(transparent,#000 2rem)}
-${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--out:clamp(1rem,1.3vw,1.625rem);--pad:calc(var(--edge) + var(--out))}
+${on("form", "thanks", "track")}{--edge:clamp(1rem,1.5vw,1.75rem);--out:clamp(1rem,1.3vw,1.625rem);--pad:calc(var(--edge) + var(--out));--o-fade:${PAPER}}
+${on("thanks")}>div>div:last-child>.bg-bk-primary::before{margin-inline:var(--edge)}
+${on("thanks")}>div>div:last-child>[data-soft-whatsapp]::before{margin-inline-end:var(--edge)}
+${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary::before{margin-inline-end:0}
 ${on("form")}{padding-top:0}
 ${on("form")}::before{content:none}
 ${on("form")}>div{position:relative;padding-top:calc(var(--rail) + 3rem)}
