@@ -4,7 +4,8 @@
 // tall box beside them, as on the product page.
 
 import { ORDERS_CSS } from "../orders.css";
-import { TILES_CSS } from "../tiles.css";
+import { CART_CSS } from "./cart.css";
+import { FORM_CSS } from "./form.css";
 import { box, card, FRAME, OPEN, OPEN_TALL, PAPER, ROOM_NARROW, ROOM_WIDE, wall } from "./cardboard";
 import { BoxesStyle } from "./skin";
 import { lead } from "../title-face";
@@ -14,13 +15,6 @@ const CUT = 'img:is([src*="t1_boxes%2Fp"],[src*="t1_boxes/p"])';
 const PRINT = `img:not(${CUT.slice(3)})`;
 const on = (...parts: string[]) => `${ROOT} :is(${parts.map((p) => `[data-dressed=${p}]`).join()})`;
 const page = (part: string) => `${ROOT}:has(>main>div>.schn-section>[data-dressed=${part}])`;
-
-/** A line of the cart or of the checkout's list, named more closely than any
- *  rule of the shared sheet names it. */
-const line = (part: string) => `${on(part)} li:nth-child(n):nth-child(n):nth-child(n)`;
-const CART = line("cart");
-const ORDER = line("order");
-const LISTS = `${on("cart", "order")} ul`;
 
 const IN_ROOM = on("thanks", "track");
 const STAGE = `${IN_ROOM}>div>[data-order-stage]`;
@@ -45,144 +39,27 @@ const OVER_LID = "calc(var(--lid) * -.28)";
 /** `--gap` is the room left beside a box, `--in` the card around its label;
  *  `--edge` is where the label starts, `--pad` where its words do. */
 const BASE = `
-${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,31vw,38rem);--o-panel:var(--bk-surface);--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:color-mix(in srgb,var(--bk-surface) 52%,var(--bk-surface-alt));--o-side:var(--bk-accent);--o-on-side:var(--bk-ink-on-accent)}
-${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--line:${lead(1.1)};--lid:1.75rem;--in:.5rem;--proud:.3125rem;--gap:.625rem;--edge:calc(var(--gap) + var(--proud) + var(--in));${FRAME}}
+${ROOT}{--tower:min(100vw - 1rem,36rem);--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,31vw,38rem);--o-panel:var(--bk-surface);--o-title:var(--bk-ink);--o-tile-a:transparent;--o-tile-b:transparent;--o-field:color-mix(in srgb,var(--bk-surface) 52%,var(--bk-surface-alt));--o-side:var(--bk-accent);--o-on-side:var(--bk-ink-on-accent)}
+${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--line:${lead(1.1)};--mark:5.25rem;--lid:1.75rem;--in:.75rem;--proud:.3125rem;--gap:.625rem;--edge:calc(var(--gap) + var(--proud) + var(--in));${FRAME}}
 ${ROOT} [data-dressed] h1{font-weight:800}
+${page("cart")}{--o-panel:transparent}
 ${ROOT} [data-dressed]:not([data-dressed=empty]) ${CUT}{object-fit:contain;object-position:50% 100%;mask-image:linear-gradient(to top,transparent,#000 3%)}
 `;
 
-/** The pieces that stand on a box of their own: the photo over the lid, the
- *  words and the quantity on the label. */
-const standsOn = (li: string) => `
-${li}{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);isolation:isolate}
-${li}::before,${li}::after{content:"";position:static;inset:auto;z-index:-1;grid-area:2/1/4/2}
-${li}::before{${box()}}
-${li}::after{margin:calc(var(--lid) + var(--in)) calc(var(--proud) + var(--in)) var(--in);${PAPER}}
-${li}>div:first-child{display:contents}
-${li}>div:first-child>div:nth-last-child(3){grid-area:1/1;container-type:size;z-index:1;aspect-ratio:auto;margin:0 3% ${OVER_LID};overflow:visible}
-${li}>div:first-child>div:nth-last-child(3) ${PRINT}{inset:auto 0 calc(var(--lid) * .28)!important;width:min(100cqw - 1rem,100cqh - var(--lid) * .28)!important;height:auto!important;margin-inline:auto;aspect-ratio:1;${FRAMED}}
-${li}>div:first-child>div:nth-last-child(2){grid-area:2/1;margin:calc(var(--lid) + var(--in)) calc(var(--proud) + var(--in)) var(--in)}
-${li}>div:first-child>:last-child{grid-area:2/1;align-self:end;margin:0 calc(var(--proud) + var(--in)) var(--in)}
-${li}>div:nth-child(2){grid-area:3/1;margin:calc(var(--in) * -1) calc(var(--proud) + var(--in)) var(--in)}
-`;
-
-/** The cart on a phone: one box on another, blue and brown by turns, as in
- *  the tower the shop opens with. A single piece stands on its box. */
 const PILE = `
 @media (max-width:1023px){
-:is(${page("cart")},${page("form")}){--o-panel:transparent}
-:is(${page("cart")},${page("form")},${page("empty")})>main{margin-top:-3.5rem;padding-top:3.5rem;${ROOM_NARROW}}
-${page("form")}>main{min-height:calc(100svh - var(--t1-promo,0px))}
-:is(${page("cart")},${page("empty")})>main{display:block}
+${page("empty")}>main{margin-top:-3.5rem;padding-top:3.5rem;${ROOM_NARROW}}
+${page("empty")}>main{display:block}
 ${on("empty")}{background:none}
-}
-@media (max-width:639px){
-${on("cart")} ul{gap:0;padding:0 var(--gap)}
-${CART}{--face:var(--bk-accent);position:relative;isolation:isolate}
-${CART}:nth-child(even){--face:var(--bk-primary)}
-${CART}:not(:only-child){padding:calc(var(--lid) + var(--in)) calc(var(--in) + var(--proud)) var(--in)}
-${CART}:not(:only-child)::before{${BEHIND};inset:0;${box()}}
-${CART}:not(:only-child)::after{${BEHIND};inset:calc(var(--lid) + var(--in)) calc(var(--in) + var(--proud)) var(--in);${PAPER}}
-${CART}:not(:only-child)>div:first-child>div:nth-last-child(3){aspect-ratio:auto;min-height:8.75rem}
-${standsOn(`${CART}:only-child`)}
-${CART}:only-child:has(img){grid-template-rows:62vw auto auto}
-${CART}:only-child>div:first-child>div:nth-last-child(2){padding:.625rem .75rem .75rem}
-${CART}:only-child>div:first-child>div:nth-last-child(2)>p:first-child{font-size:1.25rem}
-${CART}:only-child>div:first-child>div:nth-last-child(2)>p:last-child{font-size:1.625rem}
-${CART}:only-child>div:first-child>:last-child{flex-direction:row-reverse;align-items:center;justify-self:end;gap:.25rem;padding:.375rem .5rem}
-}
-@media (max-width:349px){
-${CART}:not(:only-child)>div:first-child{grid-template-columns:34% minmax(0,1fr)}
 }
 `;
 
-/** A computer: one room behind the page, the tall box with the label on the
- *  side one reads from, and what was picked standing on boxes on the other. */
+/** A computer: the light falls into the page's room, and the tall box with the
+ *  label stands on the side one reads from. */
 const ROOM = `
 @media (min-width:1024px){
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem;--o-under:27.5rem}
 ${ROOT} [data-dressed]{--lid:clamp(2.25rem,5svh,4rem);--in:.75rem;--gap:1.25rem;--floor:1.5rem}
-:is(${page("cart")},${page("form")}){--o-panel:transparent}
-:is(${page("cart")},${page("form")})>main{margin-top:-4.5rem;padding-top:4.5rem;${ROOM_WIDE}}
-}
-`;
-
-/** The tall box that holds the title, the money, the form or the answers. */
-const TALL = `
-@media (min-width:1024px){
-${on("cart")}>div:first-child,${on("form")}{--face:var(--bk-primary);--proud:.375rem;isolation:isolate}
-:is(${on("cart")}>div:first-child,${on("form")})::before{${BEHIND};inset:0 calc(var(--proud) * -1);${box()}}
-${on("cart")}>div:first-child{top:calc(var(--o-top) + var(--t1-promo,0px));height:calc(var(--h) - var(--floor));margin:0 var(--gap) var(--floor);padding:calc(var(--lid) + var(--in) + clamp(.25rem,(100svh - 35rem) * .2,1.25rem)) calc(var(--in) + 1.25rem) 0}
-${on("cart")}>div:first-child::after{${BEHIND};inset:calc(var(--lid) + var(--in)) var(--in) var(--in);${PAPER}}
-${on("sum", "group")}{margin:0 calc(var(--gap) + var(--in)) calc(var(--floor) + var(--in));--pad:1.25rem}
-${on("sum")}>div:last-child{padding:0 1.25rem 1.25rem}
-${on("form")}{position:relative;--pad:1.25rem;margin:0 var(--gap) var(--floor);padding:calc(var(--lid) + var(--in)) var(--in) var(--in)}
-${on("form")}>div{min-height:calc(var(--h) + var(--t1-promo,0px) - var(--floor) - var(--lid) - var(--in) * 2);${PAPER}}
-}
-`;
-
-/** The label of a box with a piece on it: the name and the price, and what
- *  changes the quantity under them, or beside them where there is room. */
-const labelled = (li: string) => `
-${li}{--face:var(--bk-accent);padding:1rem clamp(.75rem,1.2vw,1.5rem) 0}
-${li}:is(:nth-child(4n+2),:nth-child(4n+3)){--face:var(--bk-primary)}
-${li}>div:first-child>div:nth-last-child(2){padding:.875rem 1.125rem 4.25rem}
-${li}>div:first-child>div:nth-last-child(2)>p:last-child:not(:first-child){margin-top:auto}
-${li}>div:first-child>:last-child{flex-direction:row;align-items:center;justify-content:space-between;padding:.5rem .75rem .75rem}
-${li}:only-child{width:min(76%,150svh);margin-inline:auto}
-`;
-/** What was picked, from a tablet up: every piece stands on its own box, two
- *  or three to a shelf. An uneven count has its large boxes on the first. */
-const STAND = `
-@media (min-width:640px){
-${standsOn(CART)}${labelled(CART)}
-${CART}{container:t1-tile/size}
-${on("cart")} ul{padding:0 clamp(0rem,calc((100vw - 48rem) * .06),2rem) var(--floor,1rem)!important;grid-auto-rows:minmax(23.5rem,1fr)}
-${on("cart")} ul:not(:has(img)){grid-auto-rows:minmax(14rem,1fr)}
-${on("cart")} li>div:nth-child(2){padding:0 1.125rem .75rem}
-@container t1-tile (min-width:25rem){
-${CART}>div:first-child>div:nth-last-child(2){padding-bottom:1.25rem}
-${CART}>div:first-child>:last-child{justify-self:end;flex-direction:row-reverse;gap:.5rem}
-}
-}
-@media (min-width:1024px){
-${standsOn(ORDER)}${labelled(ORDER)}
-${on("order")} ul{padding:0 clamp(.75rem,1.6vw,2rem) var(--floor)!important;grid-auto-rows:minmax(23.5rem,1fr)}
-${on("order")} ul:not(:has(img)){grid-auto-rows:minmax(14rem,1fr)}
-${ORDER}>div:first-child>div:nth-last-child(2){gap:.375rem;padding-bottom:1rem}
-${ORDER}>div:first-child>span:last-child{justify-self:end;padding-inline-end:1.125rem}
-@container t1-tile (max-width:24.99rem){
-${ORDER}>div:first-child>div:nth-last-child(2){padding-bottom:3.25rem}
-${ORDER}>div:first-child>span:last-child{justify-self:start;padding-inline-start:1.125rem}
-}
-${on("order")}>div>div.divide-dashed>div:nth-child(2){bottom:1rem;width:fit-content;min-height:0;margin:0 calc(clamp(1.5rem,2.8vw,3.5rem) + .3125rem + var(--in)) calc(1rem + var(--t1-promo,0px));padding:.75rem 1.25rem;${PAPER}}
-${on("order")}:has(li:nth-child(3))>div>div.divide-dashed>div:nth-child(2){position:static}
-${on("order")}:has(li:only-child)>div>div.divide-dashed>div:nth-child(2){margin-inline:auto}
-}
-@media (min-width:1536px){
-${LISTS}:has(>:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}
-${LISTS}:has(>:nth-child(5))>:nth-child(n){grid-column:span 2}
-${LISTS}:has(>:nth-child(5))>:is(:first-child:nth-last-child(3n+2),:first-child:nth-last-child(3n+2)+*,:first-child:nth-last-child(3n+1),:first-child:nth-last-child(3n+1)~:nth-child(-n+4)){grid-column:span 3}
-}
-`;
-
-/** The checkout on a phone: the pieces stand on the lid of the box whose
- *  label is the order form. */
-const FORM_BOX = `
-@media (max-width:1023px){
-${on("form", "order")}{--pad:calc(var(--edge) + .75rem);--out:.75rem}
-${on("order")}>div{padding:.5rem var(--gap) 0}
-${on("order")}>div>div.divide-dashed{align-items:flex-end}
-${on("order")} ul{overflow:visible;z-index:1;margin-bottom:${OVER_LID}}
-${on("order")} li{max-width:11rem}
-${on("order")} li+li{margin-inline-start:-1rem}
-${on("order")} li>div:first-child>div:nth-last-child(3){height:6rem;min-height:0;background:none;overflow:visible}
-${on("order")} li>div:first-child>div:nth-last-child(3) ${PRINT}{inset:auto 0 calc(var(--lid) * .28)!important;width:min(100%,5.75rem)!important;height:auto!important;aspect-ratio:1;${FRAMED}}
-${on("order")}>div>div.divide-dashed>div{align-self:auto;margin-inline-end:calc(var(--edge) + .75rem - var(--gap));padding-block:0 .625rem}
-${on("form")}{position:relative;isolation:isolate;--face:var(--bk-primary);padding-top:calc(var(--lid) + var(--in))}
-${on("form")}::before{${BEHIND};inset:0 var(--gap);${box()}}
-${on("form")}::after{${BEHIND};inset:calc(var(--lid) + var(--in)) var(--edge) calc(var(--bar) + var(--in));${PAPER}}
-${on("form")} [data-delivery-chips]{margin-inline:-.75rem;padding-inline:.75rem;scroll-padding-inline:.75rem}
 }
 `;
 
@@ -278,7 +155,7 @@ ${SHOWN}>[data-thanks-pieces]>span{transform-origin:50% 100%;animation:t1b-arriv
 @keyframes t1b-arrive{0%{transform:translateY(-115cqh);animation-timing-function:cubic-bezier(.4,0,.9,.7)}48%{transform:none;animation-timing-function:ease-out}60%{transform:scale(1.025,.95);animation-timing-function:ease-in-out}78%{transform:translateY(-1.6%) scale(.995,1.01);animation-timing-function:ease-in-out}to{transform:none}}
 `;
 
-const CSS = `${ORDERS_CSS}${TILES_CSS}${BASE}${PILE}${ROOM}${TALL}${STAND}${FORM_BOX}${NONE}${ANSWERS}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${BASE}${ROOM}${CART_CSS}${FORM_CSS}${PILE}${NONE}${ANSWERS}`.replace(/\n/g, "");
 
 export function BoxesOrders({ cards }: { cards?: boolean }) {
   return (

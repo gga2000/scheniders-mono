@@ -5,7 +5,7 @@
 import type { ComponentType } from "react";
 import type { LocaleCode } from "@scheniders/shared";
 import type { Voice } from "@scheniders/shared/voice";
-import type { LookFooterProps, LookGrid, LookHeaderProps, LookPack, OrderScene } from "./types";
+import type { LinePhotoSizes, LookFooterProps, LookGrid, LookHeaderProps, LookPack, OrderScene } from "./types";
 import { boxesLook } from "./t1/boxes";
 import { lapisLook } from "./t1/lapis";
 import { outfitLook } from "./t1/outfit";
@@ -35,6 +35,7 @@ export const lookHeader = (id: string | undefined): ComponentType<LookHeaderProp
 export const lookFooter = (id: string | undefined): ComponentType<LookFooterProps> | null => pick(id, (p) => p.footers);
 export const lookOrders = (id: string | undefined): ComponentType<{ cards?: boolean }> | null => pick(id, (p) => p.orders);
 export const lookScene = (page: OrderScene, id: string | undefined): ComponentType<{ locale: LocaleCode }> | null => pick(id, (p) => p.scenes?.[page]);
+export const lookLinePhotos = (id: string | undefined): LinePhotoSizes | undefined => pick(id, (p) => p.linePhotos) ?? undefined;
 /** The voice of the look on this header, for its Arabic. `base`: the header as the store keeps it. */
 export const storeVoice = (base: Record<string, unknown> | undefined, locale: LocaleCode): Voice | undefined =>
   (locale === "ar" && typeof base?.look_id === "string" ? pick(base.look_id, (p) => p.voices) : null) ?? undefined;

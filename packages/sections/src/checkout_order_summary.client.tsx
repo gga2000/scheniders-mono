@@ -33,6 +33,7 @@ import { useCheckoutReceipt } from "./helpers/checkout-receipt";
 import { readingRowClass, readingTextClass, readsRtl } from "./helpers/reading";
 import { PriceParts, ReceiptRow, SOFT_RECEIPT, dressAs, tileSizes } from "./helpers/soft-commerce";
 import { cn } from "./helpers/utils";
+import { VariantWords } from "./helpers/variant-words";
 import { useVoice } from "./helpers/voice";
 import { cs, deliveryRangeText } from "./cart_checkout.strings";
 import { withCurrentCheckoutSummaryCopy } from "./checkout_order_summary.copy";
@@ -404,9 +405,13 @@ function SoftOrderSummary({
                     )}
                     <div className={cn("min-w-0 flex-1", rtl ? "text-right" : "text-left")}>
                       <p className="line-clamp-2 font-bk-body text-sm font-bold leading-snug text-bk-ink">{keepPlus(item.name)}</p>
-                      <p className="font-bk-body text-xs tabular-nums text-bk-ink-soft">
-                        {cs("lineQuantity", locale, { count: item.quantity })}
-                        {item.variant_name ? ` · ${item.variant_name}` : ""}
+                      <p className="font-bk-body text-xs tabular-nums text-bk-ink-soft" data-line-facts={dressed ? "" : undefined}>
+                        {dressed ? (
+                          <span data-line-count={item.quantity}>{cs("lineQuantity", locale, { count: item.quantity })}</span>
+                        ) : (
+                          cs("lineQuantity", locale, { count: item.quantity })
+                        )}
+                        {item.variant_name && (dressed ? <VariantWords name={item.variant_name} before=" · " /> : ` · ${item.variant_name}`)}
                       </p>
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-bk-body text-sm font-bold tabular-nums text-bk-ink">

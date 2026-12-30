@@ -82,6 +82,14 @@ export function lookSections<P extends unknown[]>(
   return defs as AnySectionDefinition[];
 }
 
+/** How wide a look draws the photos of a cart's lines (`sizes` of the images):
+ *  of one line alone, of the first of several, and of the ones after it. */
+export interface LinePhotoSizes {
+  alone: string;
+  first: string;
+  rest: string;
+}
+
 /** The order pages a look can put a scene of its own on. */
 export type OrderScene = "cart" | "order" | "thanks" | "track";
 
@@ -99,6 +107,8 @@ export interface LookPack {
    *  what moves in it, or shows what was bought (helpers/bought-photos), is
    *  reached through a `.lazy` module. */
   scenes?: Partial<Record<OrderScene, Record<string, ComponentType<{ locale: LocaleCode }>>>>;
+  /** Where the look lays the cart out its own way, and not in tiles. */
+  linePhotos?: Record<string, LinePhotoSizes>;
   /** Who the look speaks to, where that is not whom the shared Arabic is written to: the whole shop then says its lines that way (./voice). */
   voices?: Record<string, Voice>;
   /** How many of a shop's categories a look's menu has room for, where that is more than the six of the plain one. */

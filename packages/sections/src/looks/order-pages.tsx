@@ -18,8 +18,8 @@ import type { ComponentType, ReactNode } from "react";
 import type { ClientSectionContext, SectionRenderContext } from "../_types";
 import { toClientContext, withClientContext } from "../helpers/client-context";
 import { editorialUnitsLeft } from "../helpers/editorial-card";
-import { lookGrid, lookOrders, lookScene } from "./index";
-import type { OrderScene } from "./types";
+import { lookGrid, lookLinePhotos, lookOrders, lookScene } from "./index";
+import type { LinePhotoSizes, OrderScene } from "./types";
 
 /** Pieces an empty cart shows. */
 const MOST_PIECES = 4;
@@ -52,7 +52,7 @@ export const emptyCartShowsPieces = (sections: readonly { type: string; base?: R
   });
 
 export function withOrderLook<P extends { look_id?: string }>(
-  Render: ComponentType<{ props: P; ctx: ClientSectionContext; pieces?: ReactNode; scene?: ReactNode }>,
+  Render: ComponentType<{ props: P; ctx: ClientSectionContext; pieces?: ReactNode; scene?: ReactNode; linePhotos?: LinePhotoSizes }>,
   { pieces: wantsPieces = false, scene }: { pieces?: boolean; scene?: OrderScene } = {},
 ): ComponentType<{ props: P; ctx: SectionRenderContext }> {
   const Shared = withClientContext(Render);
@@ -64,7 +64,13 @@ export function withOrderLook<P extends { look_id?: string }>(
     return (
       <>
         <Dress cards={pieces !== undefined} />
-        <Render props={props} ctx={toClientContext(ctx)} pieces={pieces} scene={Scene ? <Scene locale={ctx.runtime.locale} /> : undefined} />
+        <Render
+          props={props}
+          ctx={toClientContext(ctx)}
+          pieces={pieces}
+          scene={Scene ? <Scene locale={ctx.runtime.locale} /> : undefined}
+          linePhotos={wantsPieces ? lookLinePhotos(props.look_id) : undefined}
+        />
       </>
     );
   };

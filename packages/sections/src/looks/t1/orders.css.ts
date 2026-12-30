@@ -170,9 +170,9 @@ ${on("form")} [data-checkout-style=soft],${on("form")} form{display:contents}
 ${on("form")} [data-checkout-style=soft]>div:first-child{grid-column:1/-1;margin:.75rem 0 .25rem!important}
 ${on("form")} form>*{grid-column:1/-1;margin:.5rem 0 0!important}
 ${FIELD},${TELL},${POINTS}{position:relative;display:block;padding:0;border:0;border-radius:var(--t1-r,0);background:var(--o-field);box-shadow:none}
-${FIELD}>:is(span,label):first-child{margin:0;padding:.5rem .75rem 0;color:inherit;font-size:.875rem;font-weight:500;line-height:1.5}
+${FIELD}>:is(span,label):first-child{margin:0;padding:.5rem var(--o-inset,.75rem) 0;color:inherit;font-size:.875rem;font-weight:500;line-height:1.5}
 ${FIELD}>span:first-child>span{color:inherit}
-${FORMS} form :is(input,textarea){min-height:2.5rem;padding:0 .75rem .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
+${FORMS} form :is(input,textarea){min-height:2.5rem;padding:0 var(--o-inset,.75rem) .5rem;border:0;border-radius:var(--t1-r,0);background:transparent;color:inherit;font-size:1.125rem;font-weight:700;line-height:1.6;box-shadow:none}
 ${FORMS} form :is(input,textarea)::placeholder{color:color-mix(in srgb,currentColor 70%,transparent);font-weight:500}
 ${on("form")} [name=referral_code]:placeholder-shown{direction:inherit}
 ${FORMS} form textarea{display:block;min-height:4.25rem;resize:none;field-sizing:content}
@@ -180,14 +180,14 @@ ${FIELD}:focus-within{outline:3px solid var(--bk-ink);outline-offset:-3px}
 ${FORMS} form :is(input,textarea):focus-visible{outline:none;box-shadow:none}
 ${FIELD}:has([aria-invalid=true]),${TELL}:has([aria-invalid=true]){box-shadow:inset 0 -3px 0 var(--bk-danger)}
 ${TELL}>label.block{background:none;box-shadow:none}
-${FORMS} form :is(label,div)>[role=alert]{margin:0;padding:0 .75rem .625rem;font-size:.875rem;font-weight:700;line-height:1.5}
-${FIELD}>[role=status]{margin:0;padding:0 .75rem .625rem;font-size:.9375rem;font-weight:600;line-height:1.5}
+${FORMS} form :is(label,div)>[role=alert]{margin:0;padding:0 var(--o-inset,.75rem) .625rem;font-size:.875rem;font-weight:700;line-height:1.5}
+${FIELD}>[role=status]{margin:0;padding:0 var(--o-inset,.75rem) .625rem;font-size:.9375rem;font-weight:600;line-height:1.5}
 ${FIELD}>[role=status]:not([data-referral-state=invalid]){color:inherit}
 ${on("form")} form label>div.flex{border:0;border-radius:0;background:none;direction:ltr;box-shadow:none}
-${on("form")} form label>div.flex>span{padding:0 0 .5rem .75rem;background:none;color:inherit;font-family:var(--bk-font-body),sans-serif;font-size:1.125rem;font-weight:700;line-height:1.6;align-items:center}
-${on("form")} form label>div.flex>input{padding-inline:.625rem .75rem}
+${on("form")} form label>div.flex>span{padding:0 0 .5rem var(--o-inset,.75rem);background:none;color:inherit;font-family:var(--bk-font-body),sans-serif;font-size:1.125rem;font-weight:700;line-height:1.6;align-items:center}
+${on("form")} form label>div.flex>input{padding-inline:.625rem var(--o-inset,.75rem)}
 ${PLACE}{margin:0}
-${PLACE}>div{padding:0 .75rem .875rem;border-radius:0;background:none;color:inherit}
+${PLACE}>div{padding:0 var(--o-inset,.75rem) .875rem;border-radius:0;background:none;color:inherit}
 ${PLACE} p:not([role=alert]){color:inherit;line-height:1.5}
 ${PLACE} .text-xl{font-size:1.375rem;font-weight:800}
 ${PLACE} .underline{text-underline-offset:.35em}
@@ -195,7 +195,7 @@ ${PLACE} .border-t{margin-top:.625rem;padding:0;border:0}
 ${PLACE} .border-t>p{font-size:1rem}
 ${PLACE} :is(.rounded-bk-pill,.rounded-bk-input){border:0;border-radius:var(--t1-r,0);background:var(--o-chip,var(--bk-surface-alt));color:inherit;font-size:1rem}
 ${PLACE} button.rounded-bk-pill:active{background:var(--bk-ink);color:var(--bk-surface)}
-${on("form")} [data-address-box] [data-road-notice]{margin:0 .75rem .875rem;padding:0;border:0;border-radius:0;background:none;color:inherit}
+${on("form")} [data-address-box] [data-road-notice]{margin:0 var(--o-inset,.75rem) .875rem;padding:0;border:0;border-radius:0;background:none;color:inherit}
 ${on("form")} [data-checkout-delivery-when]>span:first-child{display:block;margin:.5rem 0 .375rem;color:inherit;font-size:1rem;font-weight:700;line-height:1.5}
 ${on("form")} [data-delivery-chips]{gap:.5rem;margin-inline:calc(var(--out) * -1);padding-inline:var(--out);scroll-padding-inline:var(--out)}
 ${on("form")} [data-delivery-chips]>button{--tw-ring-inset:inset}
@@ -204,12 +204,12 @@ ${on("form")} [data-delivery-chip]{padding:.625rem .875rem;border-radius:var(--t
 ${on("form")} [data-delivery-chip]>span{color:inherit;opacity:1;font-size:.9375rem}
 ${on("form")} [data-delivery-chip]>span:first-child{font-size:1.0625rem;font-weight:700}
 ${on("form")} [data-delivery-chip][aria-pressed=true]{background:var(--bk-ink)}
-${POINTS}>div:first-child{padding:.25rem .75rem 0}
+${POINTS}>div:first-child{padding:.25rem var(--o-inset,.75rem) 0}
 ${POINTS}>div:first-child>span{font-family:var(--bk-font-body);font-size:1rem;font-weight:700}
 ${POINTS}>div:first-child>button{font-family:var(--bk-font-body);font-size:1rem;font-weight:700;text-underline-offset:.35em}
 ${POINTS} input{width:8rem;appearance:textfield}
 ${POINTS} input::-webkit-inner-spin-button{display:none}
-${POINTS}>div+div>span{padding:0 .75rem .5rem;font-family:var(--bk-font-body);font-size:.9375rem;font-weight:600}
+${POINTS}>div+div>span{padding:0 var(--o-inset,.75rem) .5rem;font-family:var(--bk-font-body);font-size:.9375rem;font-weight:600}
 ${on("form")} fieldset{order:1;padding:0}
 ${on("form")} fieldset>legend{${HIDE}}
 ${on("form")} fieldset>div{min-height:1.5rem;margin:0;padding:0;gap:.75rem;border:0;background:none}

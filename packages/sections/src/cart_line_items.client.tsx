@@ -31,6 +31,8 @@ import { Poster } from "./helpers/fit";
 import { glide } from "./helpers/glide";
 import { GiftWrapToggle } from "./helpers/gift-wrap-toggle.client";
 import { useSay, useVoice } from "./helpers/voice";
+import { VariantWords } from "./helpers/variant-words";
+import type { LinePhotoSizes } from "./looks/types";
 import type { ClientSectionContext } from "./_types";
 import type { Props } from "./cart_line_items";
 import { keepPlus } from "./helpers/product-name";
@@ -61,6 +63,7 @@ export function CartLineItemsRender({
   ctx,
   pieces,
   scene,
+  linePhotos,
 }: {
   props: Props;
   ctx: ClientSectionContext;
@@ -68,6 +71,8 @@ export function CartLineItemsRender({
   pieces?: ReactNode;
   /** What the look puts beside the lines. */
   scene?: ReactNode;
+  /** Of a look that does not lay the lines out in tiles. */
+  linePhotos?: LinePhotoSizes;
 }) {
   const locale = ctx.runtime.locale;
   const voice = useVoice();
@@ -110,6 +115,7 @@ export function CartLineItemsRender({
         dressed={dressed}
         pieces={pieces}
         scene={scene}
+        linePhotos={linePhotos}
         onQuantity={(item, qty) => leaves(qty < 1, () => updateQuantity(item.product_id, item.variant_id, qty, item.line_key))}
         onRemove={(item) => leaves(true, () => removeItem(item.product_id, item.variant_id, item.line_key))}
         wrapToggle={wrapToggle}
@@ -275,6 +281,7 @@ function SoftCartLines({
   dressed,
   pieces,
   scene,
+  linePhotos,
   onQuantity,
   onRemove,
   wrapToggle,
@@ -292,6 +299,7 @@ function SoftCartLines({
   pieces?: ReactNode;
   /** What the look puts beside a filled one. */
   scene?: ReactNode;
+  linePhotos?: LinePhotoSizes;
   onQuantity: (item: CartItem, qty: number) => void;
   onRemove: (item: CartItem) => void;
   wrapToggle: (item: CartItem) => ReactNode;
@@ -306,6 +314,11 @@ function SoftCartLines({
     return <EmptyCartState message={emptyMessage} locale={locale} soft dressed={dressed} pieces={pieces} />;
   }
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
+  const photoSizes = (i: number): string => {
+    if (!dressed) return large ? "(min-width:640px) 144px, 112px" : "64px";
+    if (!linePhotos) return tileSizes(items.length);
+    return items.length === 1 ? linePhotos.alone : i === 0 ? linePhotos.first : linePhotos.rest;
+  };
   const row = large
     ? cn("grid gap-x-4", showThumbnails && "grid-cols-[7rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6", rtl && "[direction:rtl]")
     : cn("flex items-center gap-3 py-3", rtl && "flex-row-reverse");
@@ -319,7 +332,7 @@ function SoftCartLines({
       />
       {scene && <BoughtPhotos value={photosOf(items)}>{scene}</BoughtPhotos>}
       <ul className={large ? "flex flex-col gap-6 sm:gap-8" : cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
-        {items.map((item) => (
+        {items.map((item, i) => (
           <li key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}>
             <div className={row}>
               {showThumbnails && (
@@ -333,7 +346,9 @@ function SoftCartLines({
                   )}
                 >
                   {item.image_url ? (
-                    <Image src={item.image_url} alt="" fill sizes={dressed ? tileSizes(items.length) : large ? "(min-width:640px) 144px, 112px" : "64px"} className="object-cover" />
+                    // In a look a photo can take another place, and its sharper
+                    // file, while it is on the screen: drawn at once, or it blinks.
+                    <Image src={item.image_url} alt="" fill sizes={photoSizes(i)} decoding={dressed ? "sync" : "async"} className="object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
                       <MaterialIcon name="image" className="text-2xl text-bk-ink-faint" />
@@ -355,7 +370,9 @@ function SoftCartLines({
                   {keepPlus(item.name)}
                 </p>
                 {item.variant_name && (
-                  <p className="font-bk-body text-xs text-bk-ink-soft">{item.variant_name}</p>
+                  <p data-cart-variant={dressed ? "" : undefined} className="font-bk-body text-xs text-bk-ink-soft">
+                    {dressed ? <VariantWords name={item.variant_name} /> : item.variant_name}
+                  </p>
                 )}
                 {item.box_pieces && item.box_pieces.length > 0 && (
                   <p data-cart-box className="font-bk-body text-xs leading-snug text-bk-ink-soft">

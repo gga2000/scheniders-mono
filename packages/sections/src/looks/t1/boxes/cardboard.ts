@@ -29,7 +29,7 @@ export const board = (face = "var(--face)") =>
 /** A whole closed box in one empty element: the lid, `--lid` high and as wide
  *  as the element, and under it the front, a little narrower. */
 export const box = (face = "var(--face)") =>
-  `padding:var(--lid) var(--proud,.3125rem) 0;background:url(${LIGHT}/box-lid.webp) 0 0/100% var(--lid) no-repeat border-box,linear-gradient(${face} 0 0) 0 0/100% var(--lid) no-repeat border-box,linear-gradient(rgb(0 0 0/.42),transparent) 0 0/100% 1.5rem no-repeat content-box,url(${LIGHT}/box-board.webp) 0 0/25rem content-box,linear-gradient(${face} 0 0) content-box;background-blend-mode:hard-light,normal,normal,hard-light,normal;border-radius:3px`;
+  `padding:calc(var(--lid) - 1px) var(--proud,.3125rem) 0;background:url(${LIGHT}/box-lid.webp) 0 0/100% var(--lid) no-repeat border-box,linear-gradient(${face} 0 0) 0 0/100% var(--lid) no-repeat border-box,linear-gradient(rgb(0 0 0/.42),transparent) 0 0/100% 1.5rem no-repeat content-box,url(${LIGHT}/box-board.webp) 0 0/25rem content-box,linear-gradient(${face} 0 0) content-box;background-blend-mode:hard-light,normal,normal,hard-light,normal;border-radius:3px`;
 
 /** What one sees of an open box over its front: the edges of the card in the
  *  box's own colour, and the paper inside. It ends on the front's top edge and
