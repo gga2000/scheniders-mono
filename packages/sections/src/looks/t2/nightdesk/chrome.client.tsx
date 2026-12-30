@@ -18,10 +18,10 @@ import { NIGHT_CSS, NIGHT_PARTS } from "./css";
 
 const WORD = "inline-flex min-h-12 items-center font-bk-body text-[16px] font-medium text-bk-ink";
 
-export function NightHeader({ props, ctx, categories }: LookHeaderProps) {
+export function NightHeader({ props, ctx, categories, overHero }: LookHeaderProps) {
   const bar = useShopBar(props, ctx);
   const { locale } = bar;
-  const bare = bar.isHome && !bar.scrolled;
+  const bare = overHero && !bar.scrolled;
   const counted = worthCounting(categories);
   const names = (categories.length > 0 ? categories.slice(0, 8) : bar.links).map((l) => l.label);
   return (

@@ -1,0 +1,112 @@
+.sc-bar-iron {
+  /* In a wide window the plates are large: they stand lower, so their edge stays under the number. */
+  --cut: min((var(--h) - 100cqh) * 0.9, var(--h) * 0.5267 - var(--u) * 322);
+}
+.sc-bar-kilos {
+  /* On the wall of the photo, under the shadow of the plates. */
+  left: 50%;
+  top: calc(var(--cut) + var(--u) * 152);
+  translate: -50% 0;
+  font-size: calc(var(--u) * 236);
+  line-height: 0.72;
+  letter-spacing: -0.04em;
+}
+.sc-bar-kilos span {
+  color: transparent;
+  background: url("/onboarding/signup/bar-paint.webp") 50% 45% / calc(var(--u) * 1130) auto;
+  background-clip: text;
+}
+.sc-bar-shadow {
+  left: 28.646%;
+  top: 40.205%;
+  width: 71.354%;
+  height: 59.795%;
+  opacity: 0;
+  transition: opacity 0.3s 0.14s;
+}
+.sc-bar-iron:not([data-loaded="0"]) .sc-bar-shadow {
+  opacity: 1;
+}
+.sc-bar-plate {
+  transform: translate(var(--dx), var(--dy)) scale(1.1);
+  opacity: 0;
+}
+.sc-bar-on {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 0.42s cubic-bezier(0.2, 0.62, 0.35, 1),
+    opacity 0.1s;
+}
+.sc-bar-plate-1 {
+  left: 20.508%;
+  top: 52.668%;
+  width: 59.375%;
+  height: 43.019%;
+  --dx: 74%;
+  --dy: 20.5%;
+}
+.sc-bar-plate-2 {
+  left: 38.216%;
+  top: 58.918%;
+  width: 42.839%;
+  height: 34.503%;
+  --dx: 86%;
+  --dy: 21.4%;
+}
+.sc-bar-plate-3 {
+  left: 53.32%;
+  top: 66.118%;
+  width: 26.628%;
+  height: 21.784%;
+  --dx: 104%;
+  --dy: 25.4%;
+}
+/* The iron lands: a knock through the whole photo and a puff of chalk. */
+.sc-bar-iron[data-loaded="1"],
+.sc-bar-iron[data-loaded="3"] {
+  animation: sc-bar-hit 0.3s 0.36s;
+}
+.sc-bar-iron[data-loaded="2"] {
+  animation: sc-bar-knock 0.3s 0.36s;
+}
+@keyframes sc-bar-hit {
+  20% {
+    transform: translate(-3px, 4px);
+  }
+  55% {
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes sc-bar-knock {
+  20% {
+    transform: translate(-3px, 3px);
+  }
+  55% {
+    transform: translate(2px, -1px);
+  }
+}
+.sc-bar-chalk {
+  position: absolute;
+  left: 34%;
+  top: 62%;
+  width: 56%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 240 228 / 0.55), rgb(255 240 228 / 0.2) 45%, transparent 72%);
+  opacity: 0;
+  animation: sc-bar-puff 0.9s 0.34s ease-out;
+}
+@keyframes sc-bar-puff {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5) translateY(-6%);
+  }
+}

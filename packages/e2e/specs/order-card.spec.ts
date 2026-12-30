@@ -78,7 +78,10 @@ test("a notice never lies over the close button of an open window", async ({ peo
     await window.getByRole("button", { name: "تم الاتصال" }).click();
     await expectStatus(orders[0]!.id, "contacted");
     await expect(notices(page)).toBeVisible();
-    await window.getByRole("button", { name: "إغلاق" }).click({ timeout: 2_000 });
+    // Free to press while the notice is up. The press itself may take a busy machine longer.
+    const close = window.getByRole("button", { name: "إغلاق" });
+    await close.click({ trial: true, timeout: 2_000 });
+    await close.click();
     await expect(window).toBeHidden();
 });
 

@@ -76,8 +76,8 @@ export const nightdeskTemplate: StoreTemplate = {
     version: 1,
     name_i18n: { ar: "ليل", en: "Night desk" },
     description_i18n: {
-        ar: "للكمبيوتر والكيمنك: غرفة مظلمة تشتغل أضويتها، الزبون يركّب مكتبه كامل بشاشة وحدة، والصور ملزوكة بلا إطارات.",
-        en: "For computers and gaming: a dark room whose lights come on, a whole desk built on one screen, and a frameless wall of photos.",
+        ar: "للكمبيوتر والكيمنك: غرفة مظلمة تشتغل أضويتها، وشريط يغيّر لون المتجر كله بالإصبع، والزبون يركّب مكتبه ويشوف المجموع.",
+        en: "For computers and gaming: a dark room whose lights come on, a strip that changes the colour of the whole shop, and a desk the shopper builds with a running total.",
     },
     brand_kit: {
         colors: {

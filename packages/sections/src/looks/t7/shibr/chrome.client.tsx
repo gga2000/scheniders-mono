@@ -39,7 +39,7 @@ ${EARS}
 export function ShibrHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="shibr" className={cn("z-40 w-full text-bk-ink", h.isHome ? "absolute inset-x-0 top-0 text-[#361200]" : "relative bg-bk-surface")}>
+    <header data-look-header="shibr" className={cn("z-40 w-full text-bk-ink", h.overHero ? "absolute inset-x-0 top-0 text-[#361200]" : "relative bg-bk-surface")}>
       <style href="bk-t7_shibr" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} />
       <MySize tenantId={p.ctx.tenant.id} />

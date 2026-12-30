@@ -64,6 +64,7 @@ import type { OrdersBand } from "@/lib/merchant-guide/value";
 import { forgetIntroSeen, readIntroSeen, shopFilmFor, writeIntroSeen, type IntroSeen } from "@/lib/merchant-guide/intro-films";
 import { ownerNameGuess } from "@/lib/merchant-guide/welcome-path";
 import { LazyPart } from "@/components/layout/lazy-part";
+import { useOverPages } from "@/components/layout/over-pages";
 import { GuideDone } from "./guide-done";
 import { GuideAfterBasics } from "./guide-after-basics";
 import { GuideFindProduct } from "./guide-find-product";
@@ -80,6 +81,7 @@ import { useGuideEventLog } from "./use-guide-event-log";
 import { useLookAround } from "./use-look-around";
 import { reachedGuideEvents } from "@/lib/merchant-guide/events";
 import { GuideWelcome } from "./guide-welcome";
+import { loadIntro } from "./load-guide";
 import { useGuideSetup } from "./guide-setup-store";
 import type { GuideTrackStep } from "./guide-track";
 import {
@@ -91,7 +93,6 @@ import {
 } from "./use-merchant-guide-data";
 
 /** The film and its sample orders: only a new owner's first visit downloads them. */
-const loadIntro = () => import("./guide-intro").then((m) => m.GuideIntro);
 /** The look card and the wall's pictures: downloaded once the logo is in. */
 const loadLookStep = () => import("./guide-look-step").then((m) => m.GuideLookStep);
 
@@ -384,7 +385,10 @@ export function MerchantGuide() {
                     }}
                     // No film on a dropped connection: the questions come straight away. Not kept:
                     // the film was never seen, so a later visit still opens with it.
-                    onFail={() => setIntro({ owner: introOwner, seen: { band: null } })}
+                    onFail={() => {
+                        setIntro({ owner: introOwner, seen: { band: null } });
+                        useOverPages.getState().leave();
+                    }}
                     silent
                 />
             );

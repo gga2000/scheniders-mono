@@ -37,11 +37,11 @@ describe.each([
   ["Livery", LiveryHeader],
   ["Night desk", NightHeader],
 ])("%s's bar", (_, Header) => {
-  const open = (scrollY: number) => {
+  const open = (scrollY: number, overHero = true) => {
     vi.stubGlobal("scrollY", scrollY);
     render(
       <StoreBaseProvider base="">
-        <Header props={siteHeader.defaultProps} ctx={ctx} categories={[]} />
+        <Header props={siteHeader.defaultProps} ctx={ctx} categories={[]} overHero={overHero} />
       </StoreBaseProvider>,
     );
     const bar = document.querySelector("header") as HTMLElement;
@@ -61,6 +61,10 @@ describe.each([
     expect([bar.ground(), bar.fades()]).toEqual(["bare", true]);
     bar.to(30);
     expect([bar.ground(), bar.fades()]).toEqual(["ground", true]);
+  });
+
+  it("keeps its ground when the opening is hidden or stands further down", () => {
+    expect(open(0, false).ground()).toBe("ground");
   });
 
   it.each([

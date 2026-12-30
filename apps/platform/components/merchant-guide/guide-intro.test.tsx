@@ -8,14 +8,9 @@ import { MotionGlobalConfig } from "framer-motion";
 import { LanguageProvider, loadEnglish } from "@/components/providers/language-provider";
 import { ar } from "@/lib/i18n-guide";
 import { en } from "@/lib/i18n-guide.en";
-import type { OrderCardProps } from "@/components/orders/card/use-order-card-model";
+import { useOverPages } from "@/components/layout/over-pages";
 import { DEFAULT_SHOP_FILM, shopFilmFor } from "@/lib/merchant-guide/intro-films";
 import { GuideIntro, INTRO_CHAPTERS } from "./guide-intro";
-
-// The real order card reads the signed-in shop; here it only says which order it holds.
-vi.mock("@/components/orders/order-card", () => ({
-    OrderCard: ({ order }: OrderCardProps) => <div data-testid="order-card" data-id={order.order_id} />,
-}));
 
 /** Answers the reduced-motion question for every query the intro asks. */
 function askForLessMotion(reduce: boolean): void {
@@ -74,14 +69,17 @@ const next = (): void => {
 };
 
 describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not tell)", () => {
-    it("opens on the old day, with the hours it costs a middle shop", () => {
+    it("opens on the shop selling at night: at sign-up it follows the shop's own opening (Ali, 26 Dec)", () => {
+        const leave = vi.fn();
+        useOverPages.setState({ leave });
         renderIntro();
-        expect(screen.getByTestId("merchant-guide-intro-old")).toBeTruthy();
-        expect(screen.getByTestId("intro-old-clock").textContent).toContain("5:25");
-        expect(read(screen.getByRole("heading"))).toBe("This is your day today");
+        expect(screen.getByTestId("merchant-guide-intro-night")).toBeTruthy();
+        expect(read(screen.getByRole("heading"))).toBe("While you sleep, your shop sells");
+        // The opening held its last frame until now.
+        expect(leave).toHaveBeenCalledTimes(1);
     });
 
-    it("walks the six chapters in order, and back", async () => {
+    it("walks the four chapters in order, and back", async () => {
         renderIntro();
         for (const chapter of INTRO_CHAPTERS.slice(1)) {
             next();
@@ -92,13 +90,8 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
         expect(await screen.findByTestId("merchant-guide-intro-road")).toBeTruthy();
     });
 
-    it("shows the app itself rising in the magic chapter, and the order reaching the door", async () => {
+    it("shows the order reaching the door", async () => {
         renderIntro();
-        next();
-        expect(await screen.findByTestId("example-orders")).toBeTruthy();
-        // Three real order cards, newest first.
-        expect(screen.getAllByTestId("order-card").map((c) => c.dataset.id)).toEqual(["1045", "1044", "1043"]);
-        next();
         next();
         next();
         expect(await screen.findByTestId("intro-road-tracker")).toBeTruthy();
@@ -107,10 +100,6 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
 
     it("orders in the night at the minute the morning's first notice shows", async () => {
         renderIntro();
-        next();
-        next();
-        await screen.findByTestId("merchant-guide-intro-night");
-        expect(read(screen.getByRole("heading"))).toBe("While you sleep, your shop sells");
         expect(screen.getByTestId("intro-night-clock").textContent).toBe("2:14 am");
         next();
         await screen.findByTestId("merchant-guide-intro-shop");
@@ -128,7 +117,6 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
 
     it("lets each clip play to its end at its own speed before the next chapter begins", () => {
         const films: Record<string, string[]> = {
-            old: ["old"],
             night: ["night"],
             shop: ["perfume", "clothing", "beauty", "electronics"].map((kind) => shopFilmFor([kind])),
             road: ["road"],
@@ -197,7 +185,7 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
             vi.advanceTimersByTime(INTRO_CHAPTERS[0].ms + 100);
         });
         vi.useRealTimers();
-        expect(await screen.findByTestId("merchant-guide-intro-magic")).toBeTruthy();
+        expect(await screen.findByTestId("merchant-guide-intro-shop")).toBeTruthy();
         cleanup();
 
         askForLessMotion(true);
@@ -207,15 +195,12 @@ describe("GuideIntro: Fermi's own film before the app (Ali, 16 Dec: show, not te
             vi.advanceTimersByTime(INTRO_CHAPTERS[0].ms * 2);
         });
         vi.useRealTimers();
-        expect(screen.getByTestId("merchant-guide-intro-old")).toBeTruthy();
+        expect(screen.getByTestId("merchant-guide-intro-night")).toBeTruthy();
     });
 
     it("has every word in both languages", () => {
         const keys = [
             ...INTRO_CHAPTERS.filter((c) => c.id !== "dusk").map((c) => `guide.intro.${c.id}.title`),
-            "guide.intro.old.clock",
-            "guide.intro.magic.page",
-            ...["all", "new", "confirmed", "courier", "delivered"].map((id) => `guide.intro.chip.${id}`),
             "guide.intro.shop.at",
             "guide.intro.dusk.hours",
             "guide.intro.dusk.back",

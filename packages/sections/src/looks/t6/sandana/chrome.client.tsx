@@ -27,17 +27,17 @@ ${WALL}>section{background:#fd5a8c url(${PHOTOS}/plaster.webp) 0 0/380px;backgro
 export function SandanaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="sandana" className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 bg-[linear-gradient(rgb(122_6_56/.22),transparent)] text-[#fff4ea]" : "relative bg-bk-surface text-bk-ink")}>
+    <header data-look-header="sandana" className={cn("z-40 w-full", h.overHero ? "absolute inset-x-0 top-0 bg-[linear-gradient(rgb(122_6_56/.22),transparent)] text-[#fff4ea]" : "relative bg-bk-surface text-bk-ink")}>
       <style href="bk-t6_sandana" precedence="bk-sections">{SKIN}</style>
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
           <MenuButton h={h} className="lg:hidden" />
-          <NavRow h={h} className={cn("[direction:ltr] lg:-mx-3", h.isHome && "[text-shadow:0_0_.7em_rgb(122_6_56/.6),0_0_.2em_rgb(122_6_56/.65)]")} linkClassName="text-base font-semibold" />
+          <NavRow h={h} className={cn("[direction:ltr] lg:-mx-3", h.overHero && "[text-shadow:0_0_.7em_rgb(122_6_56/.6),0_0_.2em_rgb(122_6_56/.65)]")} linkClassName="text-base font-semibold" />
         </div>
         <ShopName h={h} className="text-[1.7rem] font-bold lg:text-4xl" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome && !h.open ? "bg-[#fff4ea] text-[#43081f]" : undefined} />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.overHero && !h.open ? "bg-[#fff4ea] text-[#43081f]" : undefined} />}
         </div>
       </div>
       {h.drawer}

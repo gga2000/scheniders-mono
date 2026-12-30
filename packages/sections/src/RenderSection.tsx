@@ -204,10 +204,17 @@ interface RenderPageProps {
   guestAfter?: number;
 }
 
+/** The sections of the page this visitor sees. Honours both the `enabled`
+ *  flag and the `visibility` rules. EC7: tolerates a malformed `sections`
+ *  (non-array) rather than throwing the whole page. */
+export function shownSections(page: PageConfig, runtime: RuntimeContext): SectionInstance[] {
+  return Array.isArray(page?.sections) ? page.sections.filter((s) => isSectionEnabled(s, runtime)) : [];
+}
+
 /** The runtime a page's sections render with: the types of the sections
  *  shown on the page added (`RuntimeContext.page_section_types`), so a
- *  section can tell on the server what sits beside it. The editor's live
- *  preview renders its sections with the same. */
+ *  section can tell on the server what sits beside it; the header renders
+ *  with it too. The editor's live preview does the same. */
 export function pageRuntime(runtime: RuntimeContext, sections: readonly SectionInstance[]): RuntimeContext {
   return { ...runtime, page_section_types: [...new Set(sections.map((s) => s.type))] };
 }
@@ -238,11 +245,7 @@ function shownBy(instance: SectionInstance, runtime: RuntimeContext, renderCtx: 
 }
 
 export function RenderPage({ page, runtime, renderCtx, guest, guestAfter = 0 }: RenderPageProps) {
-  // Honour both `enabled` flag and `visibility` rules — sections
-  // hidden by either are skipped before render. EC7: tolerate a malformed
-  // `sections` (non-array) rather than throwing the whole page.
-  const sections = Array.isArray(page?.sections) ? page.sections : [];
-  const visible = sections.filter((s) => isSectionEnabled(s, runtime));
+  const visible = shownSections(page, runtime);
   // Each section learns what else is on the page (see RuntimeContext).
   const sectionRuntime = pageRuntime(runtime, visible);
   const contexts = pageContexts(visible, sectionRuntime, renderCtx);

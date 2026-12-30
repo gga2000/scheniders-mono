@@ -29,7 +29,7 @@ export const waLink = (number: string | null, text?: string): string | null => {
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 };
 
-export function useLookHeader({ props, ctx, categories }: LookHeaderProps) {
+export function useLookHeader({ props, ctx, categories, overHero }: LookHeaderProps) {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -43,6 +43,7 @@ export function useLookHeader({ props, ctx, categories }: LookHeaderProps) {
     locale,
     rtl: readsRtl(locale),
     isHome: ctx.runtime.page_id === "home",
+    overHero,
     wordmark,
     logo: props.logo_image_url || ctx.tenant.branding?.logo_url || null,
     navLinks,
