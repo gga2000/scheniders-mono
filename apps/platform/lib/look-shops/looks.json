@@ -662,8 +662,8 @@
    "en": "Gaming and PCs"
   },
   "description_i18n": {
-   "ar": "للكمبيوتر والكيمنك: غرفة مظلمة تشتغل أضويتها، الزبون يركّب مكتبه كامل بشاشة وحدة، والصور ملزوكة بلا إطارات.",
-   "en": "For computers and gaming: a dark room whose lights come on, a whole desk built on one screen, and a frameless wall of photos."
+   "ar": "للكمبيوتر والكيمنك: غرفة مظلمة تشتغل أضويتها، وشريط يغيّر لون المتجر كله بالإصبع، والزبون يركّب مكتبه ويشوف المجموع.",
+   "en": "For computers and gaming: a dark room whose lights come on, a strip that changes the colour of the whole shop, and a desk the shopper builds with a running total."
   },
   "group": "devices",
   "suits": [
@@ -688,8 +688,8 @@
    "en": "Home appliances"
   },
   "description_i18n": {
-   "ar": "للأجهزة المنزلية: مظلة محل قديم، مطبخ مرسوم بالحجم الحقيقي، والزبون يحدد عرض مكانه ويشوف شنو يدخل بيه.",
-   "en": "For home appliances: an old shop awning, a kitchen drawn to scale, and a gap the shopper sets to see what fits."
+   "ar": "للأجهزة المنزلية: ثلاجة تنفتح بالإصبع، ومظلة محل قديم، ومطبخ مرسوم بالحجم الحقيقي يبيّن للزبون شنو يدخل بمكانه.",
+   "en": "For home appliances: a fridge that opens under a finger, an old shop awning, and a kitchen drawn to scale that shows what fits the shopper's space."
   },
   "group": "devices",
   "suits": [
@@ -714,8 +714,8 @@
    "en": "Tools and repair"
   },
   "description_i18n": {
-   "ar": "للعدّة ومواد البناء: لوح ورشة معلّقة عليه منتجاتك، فيتة قياس تنفتح ويا الصفحة، والزبون يختار شغله وتطلع عدّته.",
-   "en": "For tools and hardware: your products hung on a pegboard, a tape measure that pulls out with the page, and a job list to order from."
+   "ar": "للعدّة ومواد البناء: عدّتك معلّقة على حايط، ضغطة تشيل وحدة وتطلع سعرها، والزبون يختار شغله وتطلع عدّته.",
+   "en": "For tools and hardware: your tools hang on a wall, a tap takes one down with its price, and the shopper picks a job to see the tools for it."
   },
   "group": "devices",
   "suits": [
@@ -788,8 +788,8 @@
    "en": "Car accessories"
   },
   "description_i18n": {
-   "ar": "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويسألك شنو يركب عليها، والأقسام على لوحة طريق.",
-   "en": "For car accessories: open sky, a number plate the shopper writes their car on, and sections on a road sign."
+   "ar": "لإكسسوارات السيارات: سما مفتوحة، والزبون يكتب سيارته على رقم ويشوف شنو يركب عليها، والأقسام على لوحة طريق.",
+   "en": "For car accessories: open sky, a number plate the shopper writes their car on to see what fits it, and sections on a road sign."
   },
   "group": "road",
   "suits": [
