@@ -19,6 +19,7 @@
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
 import { generalPack } from "../content-packs/general";
+import { resolvePackHeadings } from "../content-packs/headings";
 import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
@@ -28,7 +29,7 @@ const ID = "t1_track";
 const PHOTOS = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track";
 /** A goalkeeper in full flight, cut out, before the page ends. */
 const KEEPER_URL = `${PHOTOS}/keeper.webp`;
-/** Two hands lacing a football boot, on the page that says who the shop is. */
+/** A hand setting the ball down, cut out, on the page that says who the shop is. */
 const ABOUT_URL = `${PHOTOS}/about.webp`;
 
 const s = makeSectionFactory(ID);
@@ -80,12 +81,30 @@ const ASKED: ContentPack["faq"] = [
     },
 ];
 
+/** The contact page. Its title begins with the contact card's own question, so
+ *  the card does not ask it again. */
+const CONTACT_PAGE = {
+    title_i18n: {
+        ar: "عندك سؤال؟ الطوبة بملعبنا",
+        en: "Have a question? Pass it to us",
+        ku: "پرسیارت هەیە؟ تۆپەکە لای ئێمەیە",
+    },
+    sub_i18n: NO_WORDS,
+};
+
 /** The plain pack, in a sports shop's words for a clothing shop and for one
  *  that named no trade of its own. */
 const adaptPack = (trade: ContentPack): ContentPack => {
     const plain = plainPack(trade);
     if (trade.id !== fashionPack.id && trade.id !== generalPack.id) return plain;
-    return { ...plain, ...SPORT, hero: { ...plain.hero, cta_label_i18n: ALL }, faq: [...ASKED, ...plainPack(fashionPack).faq.slice(1)] };
+    const headings = resolvePackHeadings(plain);
+    return {
+        ...plain,
+        ...SPORT,
+        hero: { ...plain.hero, cta_label_i18n: ALL },
+        faq: [...ASKED, ...plainPack(fashionPack).faq.slice(1)],
+        headings: { ...headings, contact_page: { ...headings.contact_page, ...CONTACT_PAGE } },
+    };
 };
 
 const pack = adaptPack(generalPack);

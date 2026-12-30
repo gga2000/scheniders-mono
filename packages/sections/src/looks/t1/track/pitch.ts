@@ -47,5 +47,5 @@ export const SPRINGS = "linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 
 
 /** The ground before the wall: its own hue in the shade of the wall, lighter
  *  toward the shopper, with the goal line painted on it (`--painted` in another
- *  strength of chalk). */
-export const GROUND = `--ground:color-mix(in oklab,var(--bk-surface) 78%,var(--shade));background:linear-gradient(${shade(30)},transparent 1.5rem),${TILE} 30% 60%/150rem,var(--spot,none),${flat("var(--painted,var(--bk-chalk))")} 0 .9rem/100% .5rem no-repeat,linear-gradient(var(--ground),var(--bk-surface));background-blend-mode:normal,hard-light,normal,normal,normal`;
+ *  strength of chalk). From `--lit` on it is as light as the wall, for words. */
+export const GROUND = `--ground:color-mix(in oklab,var(--bk-surface) 78%,var(--shade));background:linear-gradient(${shade(30)},transparent 1.5rem),${TILE} 30% 60%/150rem,var(--spot,none),${flat("var(--painted,var(--bk-chalk))")} 0 .9rem/100% .5rem no-repeat,linear-gradient(var(--ground),var(--bk-surface) var(--lit,100%));background-blend-mode:normal,hard-light,normal,normal,normal`;
