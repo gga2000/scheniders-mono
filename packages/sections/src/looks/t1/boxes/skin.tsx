@@ -41,7 +41,7 @@ const BOXES = `
 const OPEN = pagesOpeningWith("[data-box-stack]", "boxes");
 /** The other pages that stand in the room: its wall begins behind the header,
  *  which is clear until the page scrolls. */
-const ROOMS = `${ROOT}:has(>main>div:first-child :is([data-dressed=cart],[data-dressed=form],[data-dressed=order],[data-dressed=empty],[data-section-type=faq_contact_split] h1,[data-brand-story=plain],[data-section-type=policy_content]))`;
+const ROOMS = `${ROOT}:has(>main>div:first-of-type :is([data-dressed=cart],[data-dressed=form],[data-dressed=order],[data-dressed=empty],[data-section-type=faq_contact_split] h1,[data-brand-story=plain],[data-section-type=policy_content]))`;
 
 /** When a box is carried to the front, only its cardboard is stretched to the
  *  new size. What is written on the two boxes stays out of that: the old words

@@ -17,7 +17,7 @@ ${part}::after{${BEHIND};inset:calc(var(--lid) + var(--in)) calc(var(--in) + var
 const GROUND = "box-shadow:0 1.5rem 1.25rem -1.25rem rgb(0 0 0/.4)";
 const STORY = `${TOLD}>div`;
 /** The page's first part, which comes up behind the header. */
-const FIRST = ":is([data-store-root]>main>div:first-child *)";
+const FIRST = ":is([data-store-root]>main>div:first-of-type *)";
 
 export const BOXES_PAGES = `${PAGES_CSS}
 ${QUIET}{--q-title:var(--bk-ink);--q-weight:800;--q-line:1.25;--q-go:var(--bk-primary);--q-on-go:var(--bk-on-primary);--lid:1.125rem;--in:.4375rem;--proud:.3125rem;--side:.625rem;${FRAME};${ROOM_NARROW}}

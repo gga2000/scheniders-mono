@@ -260,7 +260,7 @@ const FIRST_ROW = `
 section:has(>.t1o-box [data-catalog-rail]){padding-top:1.75rem}
 ${LIST} .t1o-head{padding-bottom:1.25rem}
 ${LIST} .t1o-big{font-size:clamp(3.5rem,6.2vw,8rem)}
-.t1o-grid:not([data-layer=cards]) .t1o-card-photo{flex:1 0 auto;aspect-ratio:auto;height:clamp(20vw,calc(100svh - 19.75rem - 6.6vw),30vw)}
+.t1o-grid:not([data-layer=cards]) .t1o-card-photo{flex:1 0 auto;aspect-ratio:auto;height:clamp(20vw,calc(100svh - 20.5rem - 6.6vw),30vw)}
 }
 `;
 
@@ -277,14 +277,16 @@ ${CLOTHS}
 .t1o-title h1{--fit-max:6.5rem;font-weight:900;line-height:${lead(1.2)}}
 .t1o-title .t1o-sub{padding-inline:.25rem;color:var(--bk-ink)}
 .t1o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}
-.t1o-card{--text:6rem;--t1-swift-at:var(--text);position:relative;display:flex;flex-direction:column;min-width:0;background:var(--tile);color:var(--bk-ink)}
+.t1o-card{--text:6.25rem;--t1-swift-at:var(--text);position:relative;display:flex;flex-direction:column;min-width:0;background:var(--tile);color:var(--bk-ink)}
 .t1o-card-photo{position:relative;flex:1;min-height:0;aspect-ratio:5/6;overflow:hidden}
 .t1o-card-photo img{transition:scale .7s cubic-bezier(.2,.7,.2,1),opacity .3s}
 .t1o-card-photo[data-cut]>img:first-child{object-fit:contain;padding:9% 7% 0}
 .t1o-card-photo[data-wide]>img:first-child{padding:0;transform:scale(1.12)}
 .t1o-card-worn{display:none}
 .t1o-card-blank{position:absolute;inset:0;display:grid;align-content:center;padding:1rem .75rem 0;color:${TOMATO_WORDS};font-weight:900;line-height:${lead(1.15)}}
-.t1o-card-text{flex:none;display:flex;flex-direction:column;justify-content:flex-end;height:var(--text);padding:0 .875rem .625rem}
+.t1o-card-text{flex:none;display:flex;flex-direction:column;justify-content:flex-end;min-height:var(--text);padding:.5rem .875rem .625rem}
+.t1o-card-sizes{display:flex;flex-wrap:wrap;gap:0 .5rem;font-size:.8125rem;font-weight:600;line-height:1.25rem}
+.t1o-card-sizes s{color:color-mix(in srgb,currentColor 55%,var(--tile));text-decoration-thickness:1.5px}
 .t1o-card-line{padding-inline-end:2rem}
 .t1o-card:not(:has(>.t1o-card-plus)) .t1o-card-line{padding-inline-end:0}
 .t1o-card-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:500;line-height:1.45;${DOTS}}
@@ -310,9 +312,10 @@ ${CLOTHS}
 .t1o-title h1{--fit-max:11rem}
 .t1o-big{font-size:clamp(4rem,7.6vw,9rem)}
 .t1o-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.t1o-card{--text:5.25rem}
-.t1o-card-text{padding:0 1.25rem .875rem}
+.t1o-card{--text:6rem}
+.t1o-card-text{padding:.5rem 1.25rem .875rem}
 .t1o-card-name{-webkit-line-clamp:1;font-size:1rem}
+.t1o-card-sizes{gap:0 .75rem;font-size:.9375rem;line-height:1.375rem}
 .t1o-card-price{font-size:min(1.375rem,(25vw - 6.75rem)/(var(--chars)*.6))}
 .t1o-card-price small{font-size:.75rem}
 .t1o-card-plus{inset-inline-end:.625rem;bottom:.375rem}
@@ -320,13 +323,15 @@ ${CLOTHS}
 .t1o-more .material-symbols-outlined{font-size:2.75rem}
 }
 @media (min-width:768px) and (max-width:1023px){
-.t1o-card{--text:6.5rem}
+.t1o-card{--text:6.75rem}
 .t1o-card-text{padding-inline:1rem}
 .t1o-card-name{-webkit-line-clamp:2;font-size:.9375rem}
 }
 @media (min-width:1024px) and (hover:hover){
 .t1o-card-worn{display:block;opacity:0}
 .t1o-card:hover .t1o-card-worn{opacity:1}
+.t1o-card-sizes{transition:opacity .15s}
+.t1o-card:hover:has(.t1-swift) .t1o-card-sizes{opacity:0}
 .t1o-card:hover .t1o-card-photo img{scale:1.04}
 .t1o-card:hover .t1o-card-name{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
 .t1o-more:hover{background:color-mix(in srgb,var(--bk-ink) 86%,black)}

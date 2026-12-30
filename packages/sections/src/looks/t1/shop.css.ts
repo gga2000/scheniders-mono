@@ -10,9 +10,11 @@ import { lead } from "./title-face";
 const ROOT = "[data-store-root]";
 
 /** The pages whose first part fills the screen and lies under the bar: the
- *  look's own opening, a product on a stage, the thanks and the tracker. */
+ *  look's own opening, a product on a stage, the thanks and the tracker. When
+ *  a shop moves its opening down, or a card for a returning customer stands
+ *  before it, the bar has its own ground like on every other page. */
 export const pagesOpeningWith = (opening: string, scene: string): string =>
-  `${ROOT}:has(>main>div:first-child :is(${opening},[data-piece-stage=${scene}][data-poster],[data-dressed=thanks],[data-dressed=track]))`;
+  `${ROOT}:has(>main>div:first-of-type :is(${opening},[data-piece-stage=${scene}][data-poster],[data-dressed=thanks],[data-dressed=track]))`;
 
 /** The line above the bar stands still in the middle; a merchant's own words
  *  there still travel. */

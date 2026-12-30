@@ -2,9 +2,9 @@
 // The outfit look's product card and the headings over its grid
 // =====================================================================
 // Flat tiles that touch on every side, in two pinks by turns: the piece
-// large, its name, its price in heavy numbers and a + that adds it. Under
-// a mouse the piece is seen worn (its second photo) and its sizes come up
-// over the photo. The grid's shape is in skin.tsx: on the home page the
+// large, its name, its sizes, its price in heavy numbers and a + that adds
+// it. Under a mouse the piece is seen worn (its second photo) and its sizes
+// come up over the photo, one tap each. The grid's shape is in skin.tsx: on the home page the
 // odd tiles out become big photos, so no row ends with a hole.
 // =====================================================================
 
@@ -38,7 +38,7 @@ const gridSizes = (index: number) => (BIG.has(index) ? "(max-width: 767px) 100vw
 
 function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes = gridSizes(index) }: LookCardProps) {
   const name = cardName(product);
-  const { colour } = productAxes(product);
+  const { size, colour } = productAxes(product);
   const left = editorialUnitsLeft(product);
   const soldOut = left <= 0;
   const low = !soldOut && lowStockThreshold != null && left <= lowStockThreshold;
@@ -75,6 +75,11 @@ function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes
         <StoreLink href={`/products/${encodeURIComponent(product.slug ?? product.id)}`} data-i18n-field className="t1o-card-name">
           {name}
         </StoreLink>
+        {size && size.values.length > 1 && (
+          <p data-card-sizes className="t1o-card-sizes">
+            {size.values.map((s) => (s.available ? <bdi key={s.label}>{s.label}</bdi> : <s key={s.label}><bdi>{s.label}</bdi></s>))}
+          </p>
+        )}
         <p className="t1o-card-line">
           <Money amount={product.price} locale={locale} className="t1o-card-price" />
           {soldOut ? (

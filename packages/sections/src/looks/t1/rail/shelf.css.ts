@@ -60,7 +60,7 @@ ${CATALOGUE}>:last-child${at} .t1r-rod::after{content:"";position:absolute;top:c
  *  a computer. Elsewhere, and where a computer has more of them than fit there,
  *  every row of tags has a thin rod of its own. */
 const TABS = ".t1r-wall [data-catalog-rail]";
-const OPENS = "main>div:first-child .t1r-wall:has(.t1r-big):has([data-catalog-rail]):not(:has(.t1r-dept))";
+const OPENS = "main>div:first-of-type .t1r-wall:has(.t1r-big):has([data-catalog-rail]):not(:has(.t1r-dept))";
 const BESIDE = `${OPENS}:not(:has([data-catalog-rail]>:nth-child(7)))`;
 const HANGS = "position:absolute;top:0;flex-wrap:nowrap;margin:0;background:none";
 const ROW = 5.25;

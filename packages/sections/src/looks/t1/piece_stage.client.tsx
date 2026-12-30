@@ -18,6 +18,7 @@ import { formatPrice, formatPriceParts, formatSavings } from "../../helpers/form
 import { isOptimizableImageHost } from "../../helpers/image";
 import { menuString } from "../../helpers/menu-strings";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
+import { keepPlus } from "../../helpers/product-name";
 import { readsRtl } from "../../helpers/reading";
 import { isBuyable } from "../../helpers/stock";
 import { StoreLink } from "../../helpers/store-context";
@@ -221,7 +222,8 @@ export function StagePhotos({
   hangs?: Hangs;
   locale: LocaleCode;
 }) {
-  const { id, name } = product;
+  const { id } = product;
+  const name = keepPlus(product.name);
   const preview = useVariantStore((s) => s.preview[id] ?? null);
   const chosen = useVariantStore((s) => s.selected[id] ?? null);
   // The colour picked beside the photos leads them with its own.
@@ -518,6 +520,7 @@ export function StagePanel({
     setPaper(what);
   };
 
+  const shown = keepPlus(product.name);
   const was = product.compare_at_price ?? 0;
   const saved = formatSavings(was, unitPrice, locale);
   const label = soldOut ? kitWord("sold_out", locale) : needsVariant && missing ? kitWord("pick", locale, { option: missing }, her) : addLabel;
@@ -530,8 +533,8 @@ export function StagePanel({
         <div className="t1s-say">
           <div className="t1s-top">
             <h1 className="t1s-name font-bk-display">
-              <span data-i18n-field>{product.name}</span>
-              {sign && <FitLines lines={posterLines(product.name, sign, 3)} ghost className="t1s-sign" />}
+              <span data-i18n-field>{shown}</span>
+              {sign && <FitLines lines={posterLines(shown, sign, 3)} ghost className="t1s-sign" />}
             </h1>
             <p className="t1s-price">
               <Money amount={unitPrice} locale={locale} />

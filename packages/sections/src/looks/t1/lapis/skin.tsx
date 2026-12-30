@@ -244,7 +244,8 @@ ${MELTS}[data-side=left] .t1l-moment-words{margin:0 auto 0 0}
 `;
 
 /** The jeweller's tray. A phone lays two places in a row and a large one
- *  across at the start. A computer starts on a place two rows high, with four,
+ *  across at the start; a catalogue starts with two rows of pairs, so four
+ *  pieces are seen at once, and lays the large one after them. A computer starts on a place two rows high, with four,
  *  three or two beside it, and goes on in rows of three: whatever the number
  *  of pieces, no place is left empty. A catalogue that has more to load has
  *  loaded a multiple of three. */
@@ -292,7 +293,11 @@ ${words} .t1l-well-cost{grid-area:auto/1/auto/-1}
 ${words} .t1l-well-price{font-size:min(1.25rem,(${room}) / (var(--chars) * .58 + 1.5))}
 `;
 };
-const NARROW = ".t1l-well:not(:first-child):not(:nth-child(even):not(:has(~.t1l-well)))";
+/** The places that lie across a phone's tray: the large one, and a last one
+ *  that would lie alone. */
+const PAIRED = ".t1l-case:has([data-catalog-rail]) .t1l-wells:has(>:nth-child(5))";
+const ACROSS = `:is(:first-child:not(${PAIRED}>*),${PAIRED}>:nth-child(5),:nth-child(even):not(:has(~.t1l-well)))`;
+const NARROW = `.t1l-well:not(${ACROSS})`;
 /** The departments are small places sunk into the velvet, like those of the
  *  pieces; in the open one lies a plate of gold. */
 const TABS = ".t1l-case [data-catalog-rail]";
@@ -352,14 +357,13 @@ ${NEAR_WELLS}
 .t1l-dept[data-piece] h1{width:64%}
 .t1l-dept-piece{position:absolute;inset-inline-end:-6%;top:calc(var(--lay,0px) - .5rem);z-index:-1;width:min(52%,17rem);aspect-ratio:1;font-size:1rem}
 @media (max-width:767px){
-.t1l-wells>.t1l-well:first-child{grid-column:1/-1}
-.t1l-wells>.t1l-well:nth-child(even):not(:has(~.t1l-well)){grid-column:1/-1}
-.t1l-well:is(:first-child,:nth-child(even):not(:has(~.t1l-well))) .t1l-well-photo{aspect-ratio:1/.92}
-.t1l-well:is(:first-child,:nth-child(even):not(:has(~.t1l-well))) [data-cut]:has(>.t1l-well-worn)>.t1l-well-piece{display:none}
-.t1l-well:is(:first-child,:nth-child(even):not(:has(~.t1l-well))) [data-cut]>.t1l-well-worn{display:block}
-.t1l-well:is(:first-child,:nth-child(even):not(:has(~.t1l-well))) .t1l-well-name{font-size:1.125rem;font-weight:600}
-.t1l-well:is(:first-child,:nth-child(even):not(:has(~.t1l-well))) .t1l-well-price{font-size:1.5rem}
-.t1l-well:first-child:is(:first-child) .t1l-well-photo{aspect-ratio:1/.98}
+.t1l-well${ACROSS}{grid-column:1/-1}
+.t1l-well${ACROSS} .t1l-well-photo{aspect-ratio:1/.92}
+.t1l-well${ACROSS} [data-cut]:has(>.t1l-well-worn)>.t1l-well-piece{display:none}
+.t1l-well${ACROSS} [data-cut]>.t1l-well-worn{display:block}
+.t1l-well${ACROSS} .t1l-well-name{font-size:1.125rem;font-weight:600}
+.t1l-well${ACROSS} .t1l-well-price{font-size:1.5rem}
+.t1l-well${ACROSS}:first-child .t1l-well-photo{aspect-ratio:1/.98}
 }
 @media (max-width:479px){${priceLine(NARROW, "50vw - 3rem")}}
 @media (min-width:768px){

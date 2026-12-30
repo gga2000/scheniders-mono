@@ -44,7 +44,7 @@ const cord = (at: string) => `${flat("var(--cord)")} ${at} 0/1.5px 100% no-repea
 /** Pages that begin with a rail under the shop's bar: its own brass edge
  *  shows once the page has moved. */
 const first = (...types: string[]) =>
-  `@supports (animation-timeline:scroll()){${ROOT}:has(>main>div:first-child>:is(${types
+  `@supports (animation-timeline:scroll()){${ROOT}:has(>main>div:first-of-type>:is(${types
     .map((t) => `[data-section-type=${t}]`)
     .join()})) .t1-head::before{animation:t1-solid linear both;animation-timeline:scroll(root);animation-range:0 2.5rem}}`;
 

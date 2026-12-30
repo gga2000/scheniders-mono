@@ -35,8 +35,10 @@ import { LapisStyle } from "./skin";
 const MAX_COLOURS = 5;
 const SMALL = "(max-width: 767px) 50vw, 33vw";
 const LARGE = "(max-width: 767px) 100vw, 50vw";
+/** The place that lies across a phone's tray in a catalogue (skin.tsx). */
+const FIFTH = "(max-width: 767px) 100vw, 33vw";
 
-function LapisCard({ product, locale, index, priority, lowStockThreshold, sizes = index === 0 ? LARGE : SMALL }: LookCardProps) {
+function LapisCard({ product, locale, index, priority, lowStockThreshold, sizes = index === 0 ? LARGE : index === 4 ? FIFTH : SMALL }: LookCardProps) {
   const name = cardName(product);
   const image = product.image_url;
   const cut = isCutOut(image);
