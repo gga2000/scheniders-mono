@@ -83,6 +83,17 @@ ${NEAR}{--near-price:1.75rem}
 }
 `;
 
+/** What the shopper writes to the shop when a search finds nothing: boxes
+ *  painted on the pitch from edge to edge, as in the order form. */
+const WRITE = ".t1k-field [data-search-wish]>div:last-child";
+const WRITTEN = `
+.t1k-field [data-search-wish]>:is(p:first-child,div:last-child){background:none!important}
+${WRITE}{--rule:.3rem}
+${WRITE}>form>div{margin:var(--rule) calc(var(--g)*-1) 0;padding-inline:calc(var(--g) - .75rem);background:${TILE} 30% 60%/90rem var(--bk-surface-alt);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
+${WRITE}>form>div:focus-within{outline:none;background:var(--bk-cloth);color:var(--bk-words-on-cloth)}
+@media (max-width:1023.98px){${WRITE}>form>button,${WRITE}>a{margin-top:var(--rule)}}
+`;
+
 export const SHELVES = `
 section:has(>.t1k-field){padding:0}
 .t1k-field{${SHADE};${MOWN};--line:.55rem;--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light}
@@ -90,6 +101,7 @@ section:has(>.t1k-field){padding:0}
 .t1k-field [data-catalog-grid]>:not(${GRID}){padding-inline:1rem}
 ${catalogCss(".t1k-field")}
 ${NEAR_PIECES}
+${WRITTEN}
 .t1k-head{padding:0 1rem 1.25rem}
 .t1k-head h2{--fit-max:4.5rem;font-weight:900;line-height:${lead(1.05)}}
 .t1k-sub{max-width:34rem;margin-top:.5rem;font-size:1.0625rem;font-weight:500;line-height:1.6;text-wrap:balance}

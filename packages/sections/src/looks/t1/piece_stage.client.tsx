@@ -125,6 +125,9 @@ function StageCell({
       fetchPriority={at === 0 ? "high" : undefined}
       draggable={false}
       sizes={sizes}
+      // Under the glass the sharper file takes the place of the first one
+      // while it is looked at: read on the side, it would leave the glass empty.
+      decoding={onOpen ? "async" : "sync"}
       unoptimized={!isOptimizableImageHost(src)}
       className={cut ? "object-contain" : "object-cover"}
     />

@@ -18,14 +18,24 @@ interface HungProps {
   /** Named here, when nothing beside it says the name. */
   alt?: string;
   first?: boolean;
-  /** It can stand in the shade of the ones before it. */
+  /** It moves on a rail with others, in the shade of the ones before it. */
   dims?: boolean;
   /** Down the page: its photo waits until it comes near. */
   waits?: boolean;
 }
 
 export function Hung({ name, image, sizes, alt = "", first, dims, waits }: HungProps) {
-  const photo = { src: image, fill: true, sizes, draggable: false, loading: waits ? "lazy" : "eager", unoptimized: !isOptimizableImageHost(image) } as const;
+  const photo = {
+    src: image,
+    fill: true,
+    sizes,
+    draggable: false,
+    loading: waits ? "lazy" : "eager",
+    // On a rail the sharper file takes the place of the first one while it is
+    // looked at. Read on the side, it would leave its hanger empty for a moment.
+    decoding: dims ? "sync" : "async",
+    unoptimized: !isOptimizableImageHost(image),
+  } as const;
   if (isCutOut(image))
     return (
       <span data-hung="cut" className="t1r-hung">

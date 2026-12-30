@@ -33,7 +33,7 @@ const HEAD = `
 .t1-head-lead{display:flex;flex:none;align-items:center;min-width:0;max-width:calc(100% - 9rem)}
 .t1-head-word{display:flex;align-items:center;gap:.625rem;min-width:2.75rem;min-height:2.75rem;font-weight:var(--head-weight,900)}
 .t1-head-word>span{--most:1.875rem;--wide:calc(100vw - 10.5rem);min-width:0;font-size:min(var(--most),var(--wide)/var(--reach)/max(.56,.48*var(--bk-display-wide,1.15)));line-height:1.3}
-.t1-head-word>span[data-rows="2"]{--most:1.3125rem;line-height:${lead(1.18)}}
+.t1-head-word>span[data-rows="2"]{--most:1.1875rem;line-height:${lead(1.18)}}
 .t1-head-word>img+span{--wide:calc(100vw - 13.75rem)}
 .t1-head-word>span>span{display:block;overflow:hidden;margin:-.2em -.12em;padding:.2em .12em;text-overflow:ellipsis;white-space:nowrap}
 .t1-head-tools{display:flex;flex:0 1000 auto;min-width:0;align-items:center}
@@ -67,7 +67,7 @@ const HEAD = `
 .t1-head-lead{flex:0 1 auto;max-width:none}
 .t1-head-word{flex:none;max-width:24rem}
 .t1-head-word>span,.t1-head-word>img+span{--most:2.25rem;--wide:20rem}
-.t1-head-word>span[data-rows="2"]{--most:1.625rem}
+.t1-head-word>span[data-rows="2"]{--most:1.5rem}
 .t1-head-nav{display:flex;flex-wrap:wrap;overflow:hidden;height:2.75rem;gap:0 1.75rem;margin-inline-start:2.25rem;font-size:clamp(1rem,.8vw,1.375rem);font-weight:500}
 .t1-head-nav a{display:inline-flex;align-items:center;height:2.75rem}
 .t1-head[data-open] .t1-head-nav{visibility:hidden}
@@ -85,7 +85,7 @@ ${open}>[data-section-type=site_header]{margin-bottom:-3.5rem}
 ${open} [data-piece-stage][data-poster]{--over:var(--top)}
 ${open} :is([data-dressed=thanks],[data-dressed=track]){--over:var(--o-top)}
 @supports (animation-timeline:scroll()){
-${open} .t1-head::before{animation:t1-solid linear both;animation-timeline:scroll(root);animation-range:0 5rem}
+${open} .t1-head::before{animation:t1-solid linear both;animation-timeline:scroll(root);animation-range:0 1rem}
 }
 @keyframes t1-solid{from{opacity:0}}
 @media (min-width:1024px){${open}>[data-section-type=site_header]{margin-bottom:-4.5rem}}

@@ -98,7 +98,7 @@ ${NEAR}{--near-price:1.75rem}
 
 export const SHELVES = `
 section:has(>.t1r-wall){padding:0}
-.t1r-wall{${SHADE};--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.5rem 3.5rem;color:var(--bk-ink);${WALL}}
+.t1r-wall{${SHADE};--t1-opt:var(--bk-surface-alt);--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.5rem 3.5rem;color:var(--bk-ink);${WALL}}
 .t1r-wall [data-catalog-grid]>:not(.t1r-shelves){padding-inline:1rem}
 ${catalogCss(".t1r-wall")}
 ${NEAR_PIECES}

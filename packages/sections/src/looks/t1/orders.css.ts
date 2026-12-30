@@ -104,7 +104,7 @@ ${on("sum", "order")} .divide-dashed .justify-between>span:last-child{font-weigh
 ${on("sum", "order")} [data-delivery-note]{margin:0;padding:0 0 .25rem;font-size:.875rem;color:inherit}
 ${on("sum")}>[data-receipt-soft]{padding:1rem 1rem .75rem}
 ${on("sum")}>[data-receipt-soft]>:last-child{${HIDE}}
-${on("sum", "order")}[data-waiting] bdi{visibility:hidden}
+${on("sum", "order")}[data-waiting] :is(bdi,.justify-between>span:last-child){visibility:hidden}
 ${CODE}{padding:0 0 .75rem}
 ${CODE}>div:first-child :is(label,p){color:inherit;font-size:.9375rem;font-weight:600;line-height:1.5}
 ${CODE}>div:first-child [role=alert]{color:var(--bk-danger)}
