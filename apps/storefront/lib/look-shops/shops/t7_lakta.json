@@ -911,28 +911,33 @@
         {
          "q_i18n": {
           "ar": "شلون ألغي طلبي؟",
-          "en": "How do I cancel an order?"
+          "en": "How do I cancel an order?",
+          "ku": "چۆن داواکارییەکەم هەڵبوەشێنمەوە؟"
          },
          "a_i18n": {
           "ar": "تريد تلغي طلبك؟ راسلنا على واتساب بأسرع وقت.",
-          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can."
+          "en": "Want to cancel your order? Message us on WhatsApp as soon as you can.",
+          "ku": "دەتەوێت داواکارییەکەت هەڵبوەشێنیتەوە؟ هەرچی زووە لە واتسئاپ نامەمان بۆ بنێرە."
          }
         },
         {
          "q_i18n": {
           "ar": "متى يوصل طلبي؟",
-          "en": "When will my order arrive?"
+          "en": "When will my order arrive?",
+          "ku": "کەی داواکارییەکەم دەگات؟"
          },
          "a_i18n": {}
         },
         {
          "q_i18n": {
           "ar": "شلون أتابع طلبي؟",
-          "en": "How do I track my order?"
+          "en": "How do I track my order?",
+          "ku": "چۆن بەدواداچوون بۆ داواکارییەکەم بکەم؟"
          },
          "a_i18n": {
           "ar": "من صفحة تتبع الطلب برقم موبايلك ورقم الطلب، أو راسلنا على واتساب.",
-          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp."
+          "en": "From the order-tracking page with your phone and order number, or message us on WhatsApp.",
+          "ku": "لە پەڕەی بەدواداچوونی داواکاری، بە ژمارەی مۆبایل و ژمارەی داواکارییەکەت، یان لە واتسئاپ نامەمان بۆ بنێرە."
          }
         }
        ],

@@ -23,16 +23,14 @@ import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
 import { LAPIS_DETAILS } from "./details";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, lookPack, lookPhoto, withoutStrips } from "./shared";
 
 export const LAPIS_ID = "t1_lapis";
 
 /** A ring worn before a blue wall; the merchant swaps in a photo of their own. */
-const SCENE_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_lapis/campaign.webp";
+const SCENE_URL = lookPhoto(LAPIS_ID, "campaign");
 /** Two hands polishing a ring, on the page that says who the shop is. */
-const ABOUT_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_lapis/about.webp";
+const ABOUT_URL = lookPhoto(LAPIS_ID, "about");
 
 const s = makeSectionFactory(LAPIS_ID);
 const look = { look_id: LAPIS_ID };
@@ -43,7 +41,7 @@ const ALL = { ar: "كل القطع", en: "All the pieces", ku: "هەموو پا�
 /** The plain pack, in a jeweller's words when it is the neutral one: its
  *  departments, the details of a piece, and the question every ring brings. */
 const adaptPack = (pack: ContentPack): ContentPack => ({
-    ...plainPack(pack),
+    ...lookPack(pack),
     ...(pack.id === generalPack.id
         ? {
               ...packShelves([
@@ -77,7 +75,7 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                           ku: "داوێک لە دەوری پەنجەت بپێچە، ئەو شوێنە نیشان بکە کە سەرەکەی پێی دەگات و بە ڕاستە بە میلیمەتر بیپێوە. ژمارەکە لە تێبینی داواکارییەکەدا بنووسە. دڵنیا نیت؟ لە واتسئاپ بنووسە.",
                       },
                   },
-                  ...plainPack(pack).faq,
+                  ...lookPack(pack).faq,
               ],
           }
         : {}),

@@ -23,16 +23,14 @@ import { fashionPack } from "../content-packs/fashion";
 import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, lookPack, lookPhoto, withoutStrips } from "./shared";
 
 export const BOXES_ID = "t1_boxes";
 
 /** The tower of boxes; the merchant swaps in a photo of their own. */
-const SCENE_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/campaign.webp";
+const SCENE_URL = lookPhoto(BOXES_ID, "campaign");
 /** Two hands labelling a box, on the page that says who the shop is. */
-const ABOUT_URL =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_boxes/about.webp";
+const ABOUT_URL = lookPhoto(BOXES_ID, "about");
 
 const s = makeSectionFactory(BOXES_ID);
 const look = { look_id: BOXES_ID };
@@ -40,7 +38,7 @@ const look = { look_id: BOXES_ID };
 /** The plain pack, in the words and departments of a shoe and bag shop for a
  *  clothing shop and for one that named no trade of its own. */
 const adaptPack = (pack: ContentPack): ContentPack => ({
-    ...plainPack(pack),
+    ...lookPack(pack),
     ...(isClothes(pack)
         ? {
               ...packShelves([
@@ -50,7 +48,7 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                   ["sandals", "صنادل", "Sandals", "سەندەڵ"],
                   ["wallets", "محافظ", "Wallets", "جزدان"],
               ]),
-              hero: plainPack(fashionPack).hero,
+              hero: lookPack(fashionPack).hero,
               tagline_i18n: {
                   ar: "أحذية وحقائب، كل قطعة بعلبتها",
                   en: "Shoes and bags, every piece in its box",
@@ -81,7 +79,7 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                           ku: "ئەو قەبارەیە ئێستا نەماوە. ئەوانی تر بەردەستن و دەتوانیت داوایان بکەیت.",
                       },
                   },
-                  ...plainPack(fashionPack).faq.slice(1),
+                  ...lookPack(fashionPack).faq.slice(1),
               ],
           }
         : {}),

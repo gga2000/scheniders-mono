@@ -12,6 +12,14 @@ describe("starter photos", () => {
         expect(isStarterPhoto("https://x.supabase.co/storage/v1/object/public/tenant-assets/abc/hero.webp")).toBe(false);
     });
 
+    it("knows a look's campaign and about photo from its scene and its example goods", () => {
+        expect(isStarterPhoto("/example-products/looks/t1_outfit/campaign.webp")).toBe(true);
+        expect(isStarterPhoto("/example-products/looks/t1_track/about.webp")).toBe(true);
+        expect(isStarterPhoto("/example-products/looks/t1_rail/walk.webp")).toBe(true);
+        expect(isStarterPhoto("/example-products/looks/t1_track/keeper.webp")).toBe(false);
+        expect(isStarterPhoto("/example-products/looks/t1_outfit/p1.webp")).toBe(false);
+    });
+
     it("finds each shown field still holding one, nested lists included", () => {
         const cfg = emptyStoreConfigV2();
         const home = cfg.pages.find((p) => p.page_id === "home");

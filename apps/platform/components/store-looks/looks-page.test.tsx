@@ -211,9 +211,9 @@ describe("a look opened as a preview shop (Ali, 25 Dec)", () => {
         await openLook("t1_boxes");
         fireEvent.load(frames()[0]);
         press("looks.place.product");
-        expect(shown()).toEqual(["http://localhost:3001/s/preview-t1-boxes/", "http://localhost:3001/s/preview-t1-boxes/products/ballet-flat"]);
+        expect(shown()).toEqual(["http://localhost:3001/s/preview-t1-boxes/", "http://localhost:3001/s/preview-t1-boxes/products/loafer"]);
         fireEvent.load(frames()[1]);
-        expect(shown()).toEqual(["http://localhost:3001/s/preview-t1-boxes/products/ballet-flat"]);
+        expect(shown()).toEqual(["http://localhost:3001/s/preview-t1-boxes/products/loafer"]);
         press("looks.place.order");
         expect(shown()[1]).toBe("http://localhost:3001/s/preview-t1-boxes/checkout");
     });

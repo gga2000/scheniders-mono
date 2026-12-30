@@ -22,14 +22,12 @@ import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
 import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, lookPack, lookPhoto, withoutStrips } from "./shared";
 
 const ID = "t1_outfit";
-const SCENE =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_outfit/campaign.webp";
+const SCENE = lookPhoto(ID, "campaign");
 /** Two hands folding a shirt, on the page that says who the shop is. */
-const ABOUT =
-    "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_outfit/about.webp";
+const ABOUT = lookPhoto(ID, "about");
 
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
@@ -37,9 +35,9 @@ const look = { look_id: ID };
 /** The plain pack with one department for each strip of the outfit, and a
  *  clothing shop's words. */
 const adaptPack = (trade: ContentPack): ContentPack => {
-    const plain = plainPack(trade);
+    const plain = lookPack(trade);
     if (!isClothes(trade)) return plain;
-    const { hero, tagline_i18n, story, faq } = plainPack(fashionPack);
+    const { hero, tagline_i18n, story, faq } = lookPack(fashionPack);
     return {
         ...plain,
         ...packShelves([

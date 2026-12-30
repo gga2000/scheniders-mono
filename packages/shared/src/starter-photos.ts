@@ -1,17 +1,20 @@
 /**
  * Starter photos: the template photos a new store opens with (the original
- * store's own pictures, hosted under `tenant-assets/store-templates/`).
+ * store's own pictures, hosted under `tenant-assets/store-templates/`, and the
+ * campaign and about photos some looks carry beside their example goods).
  * The merchant is asked to swap each one for their own; this finds the ones
- * still showing. Icons (SVG) are generic and are not starter photos.
+ * still showing. Icons (SVG) are generic and are not starter photos, and
+ * neither are the scenes a look is built on.
  */
 
 import type { PageId, StoreConfigV2 } from "./types/store-config-v2";
 
 const STARTER_PHOTO = /\/tenant-assets\/store-templates\/[^"'\s]+\.(?:webp|jpe?g|png|avif)(?:\?[^"'\s]*)?$/i;
+const LOOK_STARTER_PHOTO = /^\/example-products\/looks\/\w+\/(?:about|campaign|walk)\.webp$/;
 
 /** True for the URL of a template's starter photo. */
 export function isStarterPhoto(url: string): boolean {
-    return STARTER_PHOTO.test(url);
+    return STARTER_PHOTO.test(url) || LOOK_STARTER_PHOTO.test(url);
 }
 
 export interface StarterPhotoSpot {

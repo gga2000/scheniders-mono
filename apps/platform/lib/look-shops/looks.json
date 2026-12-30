@@ -287,21 +287,21 @@
    "#33170d",
    "#6fb3d3"
   ],
-  "product_path": "/products/ballet-flat"
+  "product_path": "/products/loafer"
  },
  {
   "id": "t1_lapis",
   "name_i18n": {
-   "en": "Lapis",
-   "ar": "لازورد"
+   "ar": "لازورد",
+   "en": "Lapis"
   },
   "made_for_i18n": {
    "ar": "ذهب ومجوهرات",
    "en": "Gold and jewellery"
   },
   "description_i18n": {
-   "en": "For jewellery and watches: your pieces on a blue velvet tray with a loupe the shopper moves to see each one up close, and calm dark pages with gold only on the buttons.",
-   "ar": "للمجوهرات والساعات: قطعك على صينية مخمل زرقة وعدسة يحرّكها الزبون حتى يشوف كل قطعة عن قرب، وصفحات غامقة هادية والذهبي بس للأزرار."
+   "ar": "للمجوهرات والساعات: قطعك على مخمل أزرق، وعدسة ذهبية يحرّكها الزبون حتى يشوفها عن قرب، ومراية يشوف بيها شلون تطلع من تنلبس.",
+   "en": "For jewellery and watches: your pieces on blue velvet, a gold magnifying glass the shopper moves to see them up close, and a mirror that shows how they look worn."
   },
   "group": "fashion",
   "suits": [
@@ -310,8 +310,8 @@
   "orders": "cart",
   "colors": [
    "#ecc873",
-   "#0b1b4a",
-   "#142c69"
+   "#081c63",
+   "#1f53d6"
   ],
   "product_path": "/products/turquoise-ring"
  },
@@ -326,8 +326,8 @@
    "en": "Abayas and dresses"
   },
   "description_i18n": {
-   "en": "For abayas and modest wear: a quiet room with one clothes rail, where each piece turns to face the shopper as she swipes, and a guide that shows every length in centimetres.",
-   "ar": "للعبايات واللبس المحتشم: غرفة هادية وتعليقة وحدة طويلة، كل قطعة تلتفت على الزبونة من تسحب، ودليل يبيّن كل طول بالسنتيمتر."
+   "en": "For abayas and modest wear: your pieces hang on a brass rail that the shopper slides, and women standing by height show her which length is hers.",
+   "ar": "للعبايات واللبس المحتشم: قطعك معلّقة على تعليقة ذهبية تحرّكها الزبونة، ونسوان واگفات حسب الطول يبيّنولها أي قياس يناسبها."
   },
   "group": "fashion",
   "suits": [
@@ -335,25 +335,25 @@
   ],
   "orders": "cart",
   "colors": [
-   "#3b421c",
-   "#2c3115",
-   "#d3a09c"
+   "#1a210a",
+   "#2c5a1d",
+   "#b23f1f"
   ],
   "product_path": "/products/black-crepe-abaya"
  },
  {
   "id": "t1_track",
   "name_i18n": {
-   "ar": "مضمار",
-   "en": "Track"
+   "ar": "گول",
+   "en": "Goal"
   },
   "made_for_i18n": {
    "ar": "ملابس وأحذية رياضة",
    "en": "Sports wear"
   },
   "description_i18n": {
-   "ar": "للملابس الرياضية والأحذية: المتجر مضمار ركض، كل خط بيه مقاس، والزبون يضغط على رقمه ويطلب من المتوفر بيه.",
-   "en": "For sportswear and trainers: the shop is a running track where every lane is a size, and shoppers tap their number to order what's in stock in it."
+   "ar": "للملابس الرياضية والأحذية: قطعك معلّقة بشبكة گول، والزبون يشوت الطوبة على اللي تعجبه، فتهتز الشبكة ويطلع سعرها وزرها. وبالصفحة لاعب رقم قميصه هو قياس الزبون، ويبيّنله شنو موجود بيه.",
+   "en": "For sportswear and trainers: your pieces hang in a football goal, and the shopper shoots the ball at the one they like, so the net shakes and its price and button appear. Further down, the number on a player's shirt is the shopper's size, with what is in stock in it."
   },
   "group": "fashion",
   "suits": [
@@ -361,11 +361,11 @@
   ],
   "orders": "cart",
   "colors": [
-   "#f8f3e9",
-   "#17120f",
-   "#f3d9a4"
+   "#1f0a04",
+   "#7a1a06",
+   "#fffaf3"
   ],
-  "product_path": "/products/track-running-shoe"
+  "product_path": "/products/track-football-shirt"
  },
  {
   "id": "boutique",

@@ -17,7 +17,9 @@ import { getManifestEntry, sectionDisplayName } from "@/lib/sections-manifest";
 import { getPageLabel } from "./page-tree";
 import { useEditorLocale } from "@/lib/editor-locale-context";
 import { STRINGS, t, tFormat } from "@/lib/editor-i18n";
+import { publicEnv } from "@/lib/env-public";
 import { formatRelativeTime } from "@/lib/relative-time";
+import { storefrontAssetUrl } from "@/lib/storefront-url";
 
 /* ─────────────────────────────────────────────────────────────────── */
 /* StarterPhotosBanner                                                  */
@@ -89,8 +91,8 @@ export function StarterPhotosBanner({
                             aria-label={`${t(STRINGS.starter_photos.swap, locale)}: ${label}`}
                             className="group flex items-center gap-2 overflow-hidden rounded-lg border border-(--card-border) bg-background pe-2.5 transition-colors hover:border-amber-500"
                         >
-                            {/* eslint-disable-next-line @next/next/no-img-element -- small thumbnail of a template photo in Supabase storage; next/image adds nothing at this size */}
-                            <img src={spot.url} alt="" className="h-10 w-12 object-cover" />
+                            {/* eslint-disable-next-line @next/next/no-img-element -- small thumbnail of a template photo in Supabase storage or the storefront's own folder; next/image adds nothing at this size */}
+                            <img src={storefrontAssetUrl(spot.url, publicEnv.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN)} alt="" className="h-10 w-12 object-cover" />
                             <span className="text-xs font-semibold text-amber-700 group-hover:underline dark:text-amber-400">
                                 {t(STRINGS.starter_photos.swap, locale)}
                             </span>

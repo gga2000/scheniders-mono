@@ -30,15 +30,14 @@ import { resolvePackContact, resolvePackHeadings } from "../content-packs/headin
 import { packShelves } from "../content-packs/shelves";
 import type { ContentPack, PackFaqItem } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, lookPack, lookPhoto, withoutStrips } from "./shared";
 
 const ID = "t1_rail";
-const PHOTOS = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}`;
 /** Three women walking past the shop's words; the merchant swaps in a photo of
  *  their own. */
-const WALK_URL = `${PHOTOS}/walk.webp`;
+const WALK_URL = lookPhoto(ID, "walk");
 /** Two hands hanging an abaya, on the page that says who the shop is. */
-const ABOUT_URL = `${PHOTOS}/about.webp`;
+const ABOUT_URL = lookPhoto(ID, "about");
 
 const s = makeSectionFactory(ID);
 
@@ -62,9 +61,9 @@ const answered = (items: PackFaqItem[]): PackFaqItem[] =>
 /** The plain pack, in the words and departments of an abaya shop for a
  *  clothing shop and for one that named no trade of its own. */
 const adaptPack = (trade: ContentPack): ContentPack => {
-    const plain = plainPack(trade);
+    const plain = lookPack(trade);
     if (!isClothes(trade)) return plain;
-    const clothes = plainPack(fashionPack);
+    const clothes = lookPack(fashionPack);
     const headings = resolvePackHeadings(plain);
     const contact = resolvePackContact(plain);
     const [cash, ...policies] = plain.pdp_policies;

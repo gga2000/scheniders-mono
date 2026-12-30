@@ -40,6 +40,7 @@ const COMMON_QUESTIONS: PackFaqItem[] = [
 const inThreeLanguages = (items: PackFaqItem[]): PackFaqItem[] =>
     items.map((item) => COMMON_QUESTIONS.find((x) => x.q_i18n.ar === item.q_i18n.ar && x.a_i18n.ar === item.a_i18n.ar) ?? item);
 
+/** The contact page's words, short enough for these looks' large titles. */
 const HEADINGS: PackHeadings = {
     ...NEUTRAL_HEADINGS,
     contact_page: {
@@ -58,7 +59,6 @@ export const plainPack = (pack: ContentPack): ContentPack => ({
     trust: PLAIN_TRUST,
     trust_bottom: PLAIN_TRUST,
     pdp_policies: generalPack.pdp_policies,
-    headings: pack.headings ?? HEADINGS,
     faq: inThreeLanguages(pack.faq),
     faq_orders: inThreeLanguages(pack.faq_orders),
     ...(pack.id === fashionPack.id
@@ -91,6 +91,13 @@ export const plainPack = (pack: ContentPack): ContentPack => ({
           }
         : {}),
 });
+
+/** A photo a look opens with. It lives in the store's own public folder, beside
+ *  the look's example goods. */
+export const lookPhoto = (look: string, name: string): string => `/example-products/looks/${look}/${name}.webp`;
+
+/** The same for these five looks, with their own contact page. */
+export const lookPack = (pack: ContentPack): ContentPack => ({ ...plainPack(pack), headings: pack.headings ?? HEADINGS });
 
 /** A page without its promise strip and its second order bar: cash on
  *  delivery and every governorate already stand in the top bar and the

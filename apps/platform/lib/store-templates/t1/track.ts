@@ -23,14 +23,13 @@ import { resolvePackHeadings } from "../content-packs/headings";
 import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, lookPack, lookPhoto, withoutStrips } from "./shared";
 
 const ID = "t1_track";
-const PHOTOS = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track";
 /** A goalkeeper in full flight, cut out, before the page ends. */
-const KEEPER_URL = `${PHOTOS}/keeper.webp`;
+const KEEPER_URL = lookPhoto(ID, "keeper");
 /** A hand setting the ball down, cut out, on the page that says who the shop is. */
-const ABOUT_URL = `${PHOTOS}/about.webp`;
+const ABOUT_URL = lookPhoto(ID, "about");
 
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
@@ -95,14 +94,14 @@ const CONTACT_PAGE = {
 /** The plain pack, in a sports shop's words for a clothing shop and for one
  *  that named no trade of its own. */
 const adaptPack = (trade: ContentPack): ContentPack => {
-    const plain = plainPack(trade);
+    const plain = lookPack(trade);
     if (!isClothes(trade)) return plain;
     const headings = resolvePackHeadings(plain);
     return {
         ...plain,
         ...SPORT,
         hero: { ...plain.hero, cta_label_i18n: ALL },
-        faq: [...ASKED, ...plainPack(fashionPack).faq.slice(1)],
+        faq: [...ASKED, ...lookPack(fashionPack).faq.slice(1)],
         headings: { ...headings, contact_page: { ...headings.contact_page, ...CONTACT_PAGE } },
     };
 };
