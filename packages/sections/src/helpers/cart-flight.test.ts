@@ -112,6 +112,18 @@ describe("cart flight", () => {
     expect(flying()).toBe(1);
   });
 
+  it("a sheet that slides out while its piece is added still shows the photo: the copy lifts off from the page", () => {
+    page();
+    // Nearer to the finger than the page's own, in a dialog that was just closed.
+    const sheet = document.createElement("dialog");
+    sheet.innerHTML = `<img data-box="0,0,90,120" src="${document.images[0].src}">`;
+    document.body.append(sheet);
+    Object.defineProperties(sheet.firstElementChild, { complete: { value: true }, naturalWidth: { value: 640 } });
+    useCart.getState().addItem(LINE);
+    const { left, top } = (document.querySelector("[data-cart-flight]") as HTMLElement).style;
+    expect([left, top]).toEqual(["20px", "200px"]);
+  });
+
   it("a quantity change in the cart is not an add, and fast taps send three at most", () => {
     page();
     useCart.getState().addItem(LINE);

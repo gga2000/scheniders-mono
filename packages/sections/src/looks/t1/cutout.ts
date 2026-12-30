@@ -12,6 +12,12 @@ const WIDE = /\/t1_(?:boxes\/p[1-4]|outfit\/p(?:9|1[0-2])|track\/p[25])\.webp$/;
 
 export const isWideCutOut = (src: string | null | undefined): boolean => WIDE.test(src ?? "");
 
+/** Of our shoes these reach high in their photo: a title over them keeps its
+ *  distance. */
+const TALL = /\/t1_outfit\/p1[12]\.webp$/;
+
+export const isTallCutOut = (src: string | null | undefined): boolean => TALL.test(src ?? "");
+
 /** Our example trousers and skirts fill half the width of their photo. */
 const SLIM = /\/t1_outfit\/p[5-8]\.webp$/;
 
@@ -22,6 +28,12 @@ export const isSlimCutOut = (src: string | null | undefined): boolean => SLIM.te
 const LAPIS_WALL = /\/looks\/t1_lapis\/(?:w\d+|campaign)\.webp$/;
 
 export const isOnLapisWall = (src: string | null | undefined): boolean => LAPIS_WALL.test(src ?? "");
+
+/** Our photo of three women in clothes from the shop has free floor in front
+ *  of their feet, which ends in one plain colour (`outfit/skin.tsx`). */
+const TOGETHER = /\/looks\/t1_outfit\/campaign\.webp$/;
+
+export const isTogether = (src: string | null | undefined): boolean => TOGETHER.test(src ?? "");
 
 /** Our photo of three women walking past the abaya shop's wall is cut out of
  *  it, with their shadow (`rail/passage.css.ts`). */

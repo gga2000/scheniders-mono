@@ -20,7 +20,7 @@ import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
 import { productAxes } from "../../../helpers/variant-axes";
 import type { LookCardProps, LookGrid } from "../../types";
-import { isCutOut } from "../cutout";
+import { isCutOut, isWideCutOut } from "../cutout";
 import { Fit, posterLines } from "../../../helpers/fit";
 import { secondPhoto } from "../photos";
 import { toPiece } from "../piece";
@@ -47,7 +47,7 @@ function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes
   const piece = toPiece(product);
   return (
     <article data-outfit-card={product.id} className="t1o-card">
-      <div className="t1o-card-photo" data-cut={isCutOut(product.image_url) || undefined}>
+      <div className="t1o-card-photo" data-cut={isCutOut(product.image_url) || undefined} data-wide={isWideCutOut(product.image_url) || undefined}>
         {product.image_url ? (
           <Image
             src={product.image_url}

@@ -36,6 +36,9 @@ import { kitWord } from "./words";
  *  are cut so that none ends with a single size. */
 const sizes = (...counts: number[]) => `.t1-opts:not([data-wide]):has(>:is(${counts.map((n) => `:nth-child(${n})`).join()}):last-child)`;
 
+/** How long a sheet takes to leave the screen. */
+const LEAVES_MS = 240;
+
 const PICK_CSS = `
 .t1-plus{z-index:2;flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:var(--t1-r,0);background:var(--t1-plus,transparent);color:var(--t1-on-plus,currentColor);transition:background-color .2s,color .2s,scale .2s}
 .t1-plus:active{scale:.92}
@@ -86,13 +89,21 @@ dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-in
 .t1-go:hover{background:color-mix(in srgb,var(--t1-go) 88%,black)}
 .t1-go:focus-visible{outline:3px solid currentColor;outline-offset:-7px}
 .t1-go bdi{font-size:clamp(.875rem,calc((var(--wide) - var(--beside) - min(var(--words,11),18)*var(--letter)*var(--say))/(var(--chars,6)*var(--digit,${digit(0.5)}) + 1.83)),var(--price));font-weight:900}
+.t1-sheet{--t1-off:0 100%;animation:none!important}
+.t1-sheet:not([open]){pointer-events:none}
 @media (prefers-reduced-motion:no-preference){
 .t1-plus[data-done] span{animation:t1-done .4s cubic-bezier(.3,1.6,.5,1)}
+.t1-sheet{translate:var(--t1-off);transition:translate ${LEAVES_MS}ms cubic-bezier(.4,0,1,1),overlay ${LEAVES_MS}ms allow-discrete,display ${LEAVES_MS}ms allow-discrete}
+.t1-sheet[open]{translate:none;animation:t1-sheet .44s cubic-bezier(.2,.85,.25,1)!important}
+dialog.t1-sheet::backdrop{opacity:0;transition:opacity ${LEAVES_MS}ms,overlay ${LEAVES_MS}ms allow-discrete,display ${LEAVES_MS}ms allow-discrete}
+dialog.t1-sheet[open]::backdrop{opacity:1;animation:t1-veil .3s}
 }
 @keyframes t1-done{from{transform:scale(.3)}}
+@keyframes t1-sheet{from{translate:var(--t1-off)}}
+@keyframes t1-veil{from{opacity:0}}
 @media (min-width:1024px){
-.t1-sheet{margin:0 0 0 auto;width:28rem;height:100dvh;max-height:none;border-radius:0!important}
-.t1-sheet[data-rtl],.t1-sheet:has([data-rtl]){margin:0 auto 0 0}
+.t1-sheet{--t1-off:100% 0;margin:0 0 0 auto;width:28rem;height:100dvh;max-height:none;border-radius:0!important}
+.t1-sheet[data-rtl],.t1-sheet:has([data-rtl]){--t1-off:-100% 0;margin:0 auto 0 0}
 .t1-sheet>div>:first-child,.t1-sheet>div>.flex-row-reverse:first-child{padding:1.5rem 2rem .75rem}
 .t1-pieces,.t1-cod{padding-inline:2rem}
 .t1-go{--wide:28rem;--beside:5rem;min-height:5rem;padding-inline:2rem}
@@ -143,8 +154,8 @@ const startChoice = (p: Piece): Choice =>
 /** The choices for one or more pieces, and putting them in the bag. `made`
  *  holds what the shopper has already chosen on the page. `answerAdds`: off
  *  where the choices are in sight before anyone asked to buy, so that looking
- *  at a size never puts it in the bag. */
-export function usePicks(pieces: Piece[], made: Choice[] = [], answerAdds = true) {
+ *  at a size never puts it in the bag. `first` runs just before they go in. */
+export function usePicks(pieces: Piece[], made: Choice[] = [], answerAdds = true, first?: () => void) {
   const addItem = useCart((s) => s.addItem);
   const [choices, setChoices] = useState<Choice[]>(() => pieces.map((p, i) => ({ ...startChoice(p), ...made[i] })));
   // One piece with one question open: its answer adds the piece.
@@ -178,6 +189,7 @@ export function usePicks(pieces: Piece[], made: Choice[] = [], answerAdds = true
       };
     });
     if (lines.length === 0) return;
+    first?.();
     lines.forEach(addItem);
     trackPixel("AddToCart", pixelContentsFromItems(lines));
     setAdded(true);
@@ -317,12 +329,19 @@ export function PickBody({ pieces, picks, locale, her }: { pieces: Piece[]; pick
   );
 }
 
-/** The sheet for one piece. `her`: the shop speaks to women. */
+/** The sheet for one piece, drawn while it is asked for. `her`: the shop speaks
+ *  to women. `onClose` runs once the sheet has left the screen. */
 export function PickSheet({ piece, picks, locale, her, onClose }: { piece: Piece; picks: Picks; locale: LocaleCode; her?: boolean; onClose: () => void }) {
+  const [leaves, setLeaves] = useState(false);
+  useEffect(() => {
+    if (!leaves) return;
+    const id = window.setTimeout(onClose, LEAVES_MS);
+    return () => window.clearTimeout(id);
+  }, [leaves, onClose]);
   return (
     <SheetDialog
-      open
-      onClose={onClose}
+      open={!leaves}
+      onClose={() => setLeaves(true)}
       title={kitWord(picks.added ? "added" : "add_one", locale, undefined, her)}
       closeLabel={chromeString("close", locale)}
       locale={locale}

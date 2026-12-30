@@ -20,6 +20,23 @@ export const CART_BUMP_MS = 300;
  *  `answered` is a scene on the page that shows an add in its own way: while it says yes for a product, no copy flies. */
 export const cartFlight: { landsAt: number; answered: ((productId: string) => boolean) | null } = { landsAt: 0, answered: null };
 
+/** The number for a badge that counts a piece as its photo lands: what is still
+ *  in the air is not in the bag to the eye. The cart holds it from the tap. */
+export function useLandedCount(): number {
+  const count = useCart((s) => s.getItemCount());
+  const [landed, setLanded] = useState(count);
+  useEffect(() => {
+    const wait = cartFlight.landsAt - performance.now();
+    if (wait <= 0) {
+      setLanded(count);
+      return;
+    }
+    const land = setTimeout(() => setLanded(count), wait);
+    return () => clearTimeout(land);
+  }, [count]);
+  return Math.min(count, landed);
+}
+
 export function useCartBump(): boolean {
   const count = useCart((s) => s.getItemCount());
   const [bumped, setBumped] = useState(false);

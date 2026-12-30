@@ -11,8 +11,7 @@
 import Image from "next/image";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { formatIraqiPhoneDisplay, resolveI18n, type LocaleCode } from "@scheniders/shared";
-import { useCartBump } from "../../helpers/cart-bump";
-import { useCart } from "../../helpers/cart-store";
+import { useCartBump, useLandedCount } from "../../helpers/cart-bump";
 import { chromeString } from "../../helpers/chrome-strings";
 import { Fit, hangs, posterLines } from "../../helpers/fit";
 import { isOptimizableImageHost } from "../../helpers/image";
@@ -57,7 +56,7 @@ export function ShopHeader({ props, ctx, categories, Style, her }: LookHeaderPro
   // The bag loads from the browser after mount: no count before that.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const inBag = useCart((s) => s.getItemCount());
+  const inBag = useLandedCount();
   const count = mounted ? inBag : 0;
   const bump = useCartBump();
 

@@ -4,7 +4,8 @@
 // One photo across the whole screen and a very large line. Once the merchant
 // says where the people stand in it, a computer sets the line on the empty
 // side; without that, and on a phone, it stands over the lower edge, half on
-// the photo and half on the page, so it reads over any picture. The products
+// the photo and half on the page, so it reads over any picture. (On our own
+// photo it stands on the floor in front of them.) The products
 // worn are listed with their prices and their sum when the merchant names
 // them; until then nothing claims to be in the photo. No photo, no section.
 // =====================================================================
@@ -24,7 +25,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { isCutOut } from "../cutout";
+import { isCutOut, isTogether } from "../cutout";
 import { Fit, posterLines } from "../../../helpers/fit";
 import { OutfitStyle } from "./skin";
 import { outfitString } from "./strings";
@@ -70,6 +71,7 @@ function OutfitSceneRender({ props, ctx }: { props: Props; ctx: SectionRenderCon
   return (
     <section
       data-outfit-scene={worn.length}
+      data-floor={isTogether(image) || undefined}
       data-side={beside ? (Number(props.focus_x) < 50 ? "right" : "left") : undefined}
       className={cn("t1o-scene font-bk-body", rtl && "[direction:rtl]")}
       style={beside ? ({ "--focus": `${props.focus_x}%`, "--stack": stack.length } as CSSProperties) : undefined}

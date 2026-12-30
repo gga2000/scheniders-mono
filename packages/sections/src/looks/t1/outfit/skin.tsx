@@ -99,12 +99,12 @@ const BUILDER = `
 .t1o-poster-lines{display:block;padding-inline:.5rem}
 .t1o-poster-stack{display:none}
 .t1o-figure{position:relative;flex:1;min-height:0;container-type:size;margin-top:-5.5vw}
-.t1o-strips{--W:min(calc(100cqh / 1.795),92cqw);--P:calc(50cqw + var(--W) * .29 - 1rem);position:absolute;inset:auto 0 0}
+.t1o-strips{--W:min(calc(100cqh / 1.73),92cqw);--P:calc(50cqw + var(--W) * .29 - 1rem);position:absolute;inset:auto 0 0}
 .t1o-floor{position:absolute;inset:auto 0 -1.5%;margin-inline:auto;width:calc(var(--W) * .9);height:9%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--bk-ink) 46%,transparent),transparent)}
 .t1o-strip{position:relative;z-index:calc(4 - var(--row));display:flex;min-width:0;height:calc(var(--W) * var(--r));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;-webkit-user-select:none}
 .t1o-strip::-webkit-scrollbar,.t1o-thumbs::-webkit-scrollbar{display:none}
-.t1o-strip[data-strip="1"]{margin-top:calc(var(--W) * -.27)}
-.t1o-strip[data-strip="2"]{margin-block:calc(var(--W) * -.235) calc(var(--W) * -.03)}
+.t1o-strip[data-strip="1"]{margin-top:calc(var(--W) * -.285)}
+.t1o-strip[data-strip="2"]{margin-block:calc(var(--W) * -.285) calc(var(--W) * -.03)}
 .t1o-ghosts{flex:none;width:calc((100% - var(--P)) / 2);display:flex;overflow:hidden;cursor:pointer}
 .t1o-ghosts[data-side=before]{justify-content:flex-end}
 [data-ring]>.t1o-ghosts{width:calc((100% + var(--P)) / 2);overflow:clip}
@@ -134,6 +134,7 @@ const BUILDER = `
 .t1o-add{flex:1;min-width:0;min-height:4.5rem;width:100%;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-inline:1.25rem 1rem;background:${TOMATO};color:${ON_TOMATO};--say:clamp(.9375rem,4.2vw,1.1875rem);--sum:clamp(1.5rem,6.6vw,2rem);container-type:inline-size;font-size:var(--say);font-weight:800;line-height:1.3;text-align:start;text-wrap:balance;transition:background-color .15s}
 .t1o-add:hover{background:color-mix(in srgb,${TOMATO} 88%,black)}
 .t1o-add:focus-visible,.t1o-shuffle:focus-visible{outline:3px solid var(--bk-surface);outline-offset:-7px}
+[data-outfit-added]+.t1o-add{display:none}
 .t1o-face{display:contents}
 .t1o-total{flex:none;font-size:clamp(1rem,calc((100cqi - .75rem - min(var(--words,9),18)*.62*var(--say))/(var(--chars,6)*.63 + 1)),var(--sum));line-height:1;font-weight:900}
 .t1o-total small{font-size:.5em}
@@ -243,6 +244,7 @@ ${catalogCss(".t1o-box")}
 .t1o-card-photo{position:relative;flex:1;min-height:0;aspect-ratio:5/6;overflow:hidden}
 .t1o-card-photo img{transition:scale .7s cubic-bezier(.2,.7,.2,1),opacity .3s}
 .t1o-card-photo[data-cut]>img:first-child{object-fit:contain;padding:9% 7% 0}
+.t1o-card-photo[data-wide]>img:first-child{padding:0;transform:scale(1.12)}
 .t1o-card-worn{display:none}
 .t1o-card-blank{position:absolute;inset:0;display:grid;align-content:center;padding:1rem .75rem 0;color:${TOMATO_WORDS};font-weight:900;line-height:${lead(1.15)}}
 .t1o-card-text{flex:none;display:flex;flex-direction:column;justify-content:flex-end;height:var(--text);padding:0 .875rem .625rem}
@@ -326,6 +328,10 @@ ${night()}{content:"";position:absolute;inset:45% 0 0;background:linear-gradient
 .t1o-scene-photo img{object-position:var(--focus,50%) 30%}
 .t1o-scene-title{--fit-max:min(9rem,30vw);position:relative;margin-top:calc(min(9rem,30vw) * -.52);padding-inline:.75rem;color:${TOMATO_WORDS};font-weight:900;line-height:${lead(1.24)}}
 .t1o-scene-stack{display:none}
+.t1o-scene[data-floor]{display:grid;grid-template:87vw auto/minmax(0,1fr)}
+[data-floor]>.t1o-scene-photo{grid-area:1/1/3/2;aspect-ratio:auto;background:#f0c4c6}
+[data-floor]>.t1o-scene-photo img{height:107.8vw!important;object-position:var(--focus,50%) 0}
+[data-floor]>.t1o-scene-title{grid-area:2/1;margin:0;padding-bottom:.75rem}
 .t1o-scene-worn{padding:0 1rem 1rem}
 .t1o-scene-row{display:flex;align-items:center;gap:.875rem;min-height:5rem;font-size:1rem;font-weight:600}
 .t1o-scene-row bdi{font-weight:800}
@@ -338,6 +344,9 @@ ${night()}{content:"";position:absolute;inset:45% 0 0;background:linear-gradient
 .t1o-scene-photo{aspect-ratio:16/9;width:100%;max-height:max(100svh - 4.5rem,52vw)}
 .t1o-scene-title{--fit-max:min(17rem,19vw);margin-top:calc(min(17rem,19vw) * -.62);padding-inline:1.5rem}
 [data-side] .t1o-scene-photo img{object-position:var(--focus) 60%}
+.t1o-scene[data-floor]{display:block}
+[data-floor]>.t1o-scene-photo{aspect-ratio:16/9}
+[data-floor]>.t1o-scene-photo img{height:100%!important;object-position:var(--focus,50%) 0}
 [data-side] .t1o-scene-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 ${night("[data-side] ")}{inset:0 0 0 57%;background:linear-gradient(to right,transparent,var(--bk-surface) 26%)}
 ${night("[data-side=left] ")}{inset:0 57% 0 0;background:linear-gradient(to left,transparent,var(--bk-surface) 26%)}
@@ -363,7 +372,7 @@ const HEARD_ONLY = "position:absolute;width:1px;height:1px;overflow:hidden;clip-
  *  and the shop's words on burgundy. Everything is said once: the wall has the
  *  name, the panel the price, and on a phone the bar has the price.
  *  `--solid` is how much of its photo's width a piece fills, `--side` the
- *  side of that photo. */
+ *  side of that photo, `--top` where in it a pair of shoes begins. */
 const STAGE = `
 [data-piece-stage=outfit]{--line:${lead(1)};--t1s-gap:.24;--t1s-ring:var(--bk-surface-alt);background:var(--bk-surface-alt)}
 [data-piece-stage=outfit] .t1s-poster{color:${TOMATO_WORDS};font-weight:900}
@@ -379,8 +388,11 @@ ${PIECE} .t1s-poster-lines{display:block}
 ${PIECE} .t1s-poster-stack{display:none}
 ${PIECE}>.t1s-photo{margin-top:.5rem}
 ${PIECE}>:where(.t1s-poster[data-low])+.t1s-photo{margin-top:1.125rem}
+${PIECE}[data-wide]{--top:.36}
+${PIECE}[data-tall]{--top:.15}
 ${PIECE}[data-wide]>*{--side:min(96cqw,78cqh)}
-${PIECE}[data-wide]>.t1s-poster{--fit-max:calc((100cqh - var(--side)*.69 - 1.25rem)/(var(--rows)*var(--line) + .5))}
+${PIECE}[data-wide]>.t1s-poster{--feet:.5;--fit-max:calc((100cqh - var(--side)*(.92 - var(--top)) - 1.25rem)/(var(--rows)*var(--line) + var(--feet)))}
+${PIECE}[data-wide]>.t1s-poster[data-low]{--feet:.8}
 ${PIECE}[data-wide]>.t1s-photo{position:absolute;inset:auto 0 calc(var(--side)*-.08);width:var(--side);height:var(--side);margin:0 auto}
 @container (min-aspect-ratio:1/1){
 ${GARMENT}>.t1s-poster{--line:${lead(1.1)};--fit-max:calc((100cqh - 2rem)/(var(--stack)*var(--line) + var(--gaps)*var(--t1s-gap) + .3));display:grid;align-content:center;width:calc(100cqw - 2.6*var(--edge) - var(--side)*var(--solid));height:100cqh;margin-bottom:-100cqh;margin-inline-start:var(--edge);padding:0}
@@ -418,7 +430,7 @@ ${P}:has(.t1s-title:nth-child(2)) .t1s-name{${HEARD_ONLY}}
 }
 @media (min-width:1024px){
 [data-piece-stage=outfit] .t1s-cell:first-child:is([data-cut],[data-bare]),[data-piece-stage=outfit] :is(.t1s-title,.t1s-photos>dialog){${room("d", "50% 60%")}}
-[data-piece-stage=outfit] .t1s-title{--line:${lead(1.04)}}
+[data-piece-stage=outfit] .t1s-title{--line:${lead(1.1)}}
 [data-piece-stage=outfit] .t1s-title .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
 [data-piece-stage=outfit] .t1s-name{color:inherit}
 ${NAMED} .t1s-name{${HEARD_ONLY}}

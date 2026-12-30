@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { CartItem } from "@scheniders/shared";
-import { CART_BUMP_MS, useCartBump } from "./cart-bump";
+import { CART_BUMP_MS, cartFlight, useCartBump, useLandedCount } from "./cart-bump";
 import { useCart } from "./cart-store";
 
 const LINE: CartItem = {
@@ -57,5 +57,31 @@ describe("useCartBump", () => {
     expect(result.current).toBe(true);
     act(() => vi.advanceTimersByTime(1));
     expect(result.current).toBe(false);
+  });
+});
+
+describe("useLandedCount", () => {
+  afterEach(() => {
+    cartFlight.landsAt = 0;
+  });
+
+  it("counts a piece once its photo has landed", () => {
+    const { result } = renderHook(() => useLandedCount());
+    cartFlight.landsAt = performance.now() + 600;
+    act(() => useCart.getState().addItem(OTHER));
+    expect(result.current).toBe(1);
+    act(() => vi.advanceTimersByTime(400));
+    expect(result.current).toBe(1);
+    act(() => vi.advanceTimersByTime(300));
+    expect(result.current).toBe(2);
+  });
+
+  it("counts at once what does not fly, and what leaves the cart", () => {
+    const { result } = renderHook(() => useLandedCount());
+    act(() => useCart.getState().addItem(OTHER));
+    expect(result.current).toBe(2);
+    cartFlight.landsAt = performance.now() + 600;
+    act(() => useCart.getState().removeProduct(OTHER.product_id));
+    expect(result.current).toBe(1);
   });
 });

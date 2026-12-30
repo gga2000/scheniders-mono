@@ -121,7 +121,6 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 @keyframes t1s-label{from{transform:translateY(45%);opacity:0}}
 @keyframes t1s-led{from{opacity:.2}}
 @keyframes t1s-large{from{scale:.5}}
-@keyframes t1s-paper{from{transform:translateX(var(--t1s-from))}}
 @media (min-width:640px) and (max-width:1023px){
 .t1s-track{height:calc(clamp(50vw,calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),66.7vw) + var(--over,0px))}
 .t1s-cell:not(${POSED},:only-child){width:50%}
@@ -183,8 +182,8 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 @media (max-width:1199px){
 .t1s-bar .t1-go{--beside:calc(clamp(4.25rem,5.6vw,6rem) + 2.5rem);--say:1rem;--price:1.25rem;gap:.5rem;padding-inline:1.25rem .75rem}
 }
-.t1-sheet.t1s-paper{--t1s-from:-100%;width:max(var(--panel),24rem);margin:0 auto 0 0}
-.t1-sheet.t1s-paper:has([class*="direction:rtl"]){--t1s-from:100%;margin:0 0 0 auto}
+.t1-sheet.t1s-paper{--t1-off:-100% 0;width:max(var(--panel),24rem);margin:0 auto 0 0}
+.t1-sheet.t1s-paper:has([class*="direction:rtl"]){--t1-off:100% 0;margin:0 0 0 auto}
 .t1s-answer,.t1s-sizes{padding-inline:2rem}
 .t1s-answer{font-size:1.375rem;line-height:1.75}
 }
@@ -198,5 +197,4 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-colour,.t1s-ask .t1-opt{min-height:2.75rem}
 .t1s-known{margin-top:.375rem;font-size:.9375rem}
 }
-@media (min-width:1024px) and (prefers-reduced-motion:no-preference){.t1-sheet.t1s-paper{animation:t1s-paper .32s cubic-bezier(.2,.7,.2,1)}}
 `.replace(/\n/g, "");

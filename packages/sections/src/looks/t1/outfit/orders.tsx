@@ -13,6 +13,10 @@ const CUT = 'img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"])';
  *  close as the Arabic ones. */
 const KURDISH = `${ROOT} :is([data-dressed=thanks],[data-dressed=track]):is(:lang(ckb),:lang(ku))`;
 
+/** What was ordered stands clear under the thanks: this look's heavy letters
+ *  end in deep tails, and a piece on top of one looks torn. */
+const THANKED = `${ROOT} [data-dressed=thanks]>div>[data-order-stage]>h1`;
+
 const CSS = `${ORDERS_CSS}
 ${ROOT}{--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(21.25rem,29vw,32.5rem);--o-panel:var(--bk-surface-alt);--o-title:${TOMATO_WORDS};--o-tile-a:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--o-tile-b:var(--bk-surface);--o-field:var(--bk-surface)}
 @media (min-width:1024px){${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}}
@@ -36,7 +40,12 @@ ${ROOT} :is([data-dressed=thanks],[data-dressed=track]){--line:${lead(0.92)}}
 ${KURDISH}{--line:${lead(1.08)}}
 ${ROOT} [data-dressed] [data-order-stage]{${room("m", "50% 100%")}}
 ${ROOT} [data-dressed=thanks] [data-thanks-pieces] ${CUT}{object-fit:contain}
-@media (min-width:1024px){${ROOT} [data-dressed] [data-order-stage]{${room("d", "50% 60%")}}}
+${THANKED} :not([data-hangs])>.fit:last-child>span>span{margin-bottom:.09em}
+@media (min-width:1024px){
+${ROOT} [data-dressed] [data-order-stage]{${room("d", "50% 60%")}}
+${THANKED} :not([data-hangs])>.fit{--fit-max:calc(var(--free) * .43 / var(--stack))}
+${THANKED}:not(:has([data-hangs]))+[data-thanks-pieces]:nth-child(n){--least:50%}
+}
 `.replace(/\n/g, "");
 
 export function OutfitOrders({ cards }: { cards?: boolean }) {

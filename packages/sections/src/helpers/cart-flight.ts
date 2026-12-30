@@ -50,7 +50,7 @@ function fly(item: CartItem): void {
   if (!cart || !photo) return;
 
   // The photo itself when it is on screen, else a small copy from under the finger.
-  const seen = onScreen(photo);
+  const seen = here(photo);
   const { box: hung, turn } = hang(photo);
   const from = seen
     ? new DOMRect(hung.left, hung.top, hung.right - hung.left, hung.bottom - hung.top)
@@ -132,13 +132,16 @@ const onScreen = (element: Element): boolean => {
 const visible = (elements: Iterable<HTMLElement>): HTMLElement[] =>
   [...elements].filter((element) => onScreen(element) && getComputedStyle(element).visibility !== "hidden");
 
+/** On screen to stay: a sheet that slides out still shows its photos. */
+const here = (image: Element): boolean => onScreen(image) && !image.closest("dialog:not([open])");
+
 /** The loaded photo of the piece: on screen first, then the one nearest the finger. */
 function photoOf(item: CartItem): HTMLImageElement | undefined {
   const name = item.image_url?.split(/[?#]/)[0].split("/").pop();
   if (!name) return undefined;
   const distance = (image: Element) => {
     const box = image.getBoundingClientRect();
-    return Math.hypot(box.x + box.width / 2 - lastPress.x, box.y + box.height / 2 - lastPress.y) + (onScreen(image) ? 0 : 1e6);
+    return Math.hypot(box.x + box.width / 2 - lastPress.x, box.y + box.height / 2 - lastPress.y) + (here(image) ? 0 : 1e6);
   };
   return [...document.images]
     .filter((image) => image.complete && image.naturalWidth > 0 && isFileOf(image, name) && !image.closest("[data-cart-flight]"))

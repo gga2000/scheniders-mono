@@ -30,7 +30,7 @@ import { stockLeftFor, useVariantStore, variantPickerAnchor } from "../../helper
 import { whatsappOrderLink } from "../../helpers/whatsapp";
 import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
-import { isCutOut, isSlimCutOut, isWideCutOut } from "./cutout";
+import { isCutOut, isSlimCutOut, isTallCutOut, isWideCutOut } from "./cutout";
 import { labelled } from "./figures";
 import { Fit, FitLines, hangs as reachesDown, posterLines } from "../../helpers/fit";
 import { Glass } from "./lapis/glass.lazy";
@@ -130,7 +130,7 @@ function StageCell({
     />
   );
   return (
-    <div data-at={at} data-cut={cut || undefined} data-wide={wideCut || undefined} data-slim={isSlimCutOut(src) || undefined} data-print={print || undefined} className="t1s-cell">
+    <div data-at={at} data-cut={cut || undefined} data-wide={wideCut || undefined} data-tall={isTallCutOut(src) || undefined} data-slim={isSlimCutOut(src) || undefined} data-print={print || undefined} className="t1s-cell">
       {(cut || print) && <NamePoster name={name} wide={poster} free={wideCut} />}
       {onOpen ? (
         <button type="button" onClick={onOpen} className="t1s-photo">
