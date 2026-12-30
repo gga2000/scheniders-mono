@@ -250,6 +250,7 @@ ${catalogCss(".t1o-box")}
 .t1o-card-line{display:flex;flex-wrap:wrap-reverse;align-items:center;gap:0 .625rem;height:1.75rem;overflow:hidden;font-size:.8125rem}
 .t1o-card-line b{font-weight:700;line-height:1.4;color:${TOMATO_INK}}
 .t1o-card-line:has(b){height:auto}
+.t1o-card-line i{width:.875rem;height:.875rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bk-ink) 18%,transparent)}
 .t1o-card:has(.t1o-card-line b) .t1o-card-name{-webkit-line-clamp:1}
 .t1o-card-price{font-size:min(1.1875rem,(50vw - 6rem)/(var(--chars)*.6));font-weight:800;line-height:1.75rem}
 .t1o-card-price small{margin-inline-start:.25rem;font-size:.6875rem;font-weight:500}
@@ -273,6 +274,11 @@ ${catalogCss(".t1o-box")}
 .t1o-card-plus{inset-inline-end:.625rem;bottom:.375rem}
 .t1o-more{min-height:7rem!important;padding-inline:2rem;font-size:2.25rem}
 .t1o-more .material-symbols-outlined{font-size:2.75rem}
+}
+@media (min-width:768px) and (max-width:1023px){
+.t1o-card{--text:6.5rem}
+.t1o-card-text{padding-inline:1rem}
+.t1o-card-name{-webkit-line-clamp:2;font-size:.9375rem}
 }
 @media (min-width:1024px) and (hover:hover){
 .t1o-card-worn{display:block;opacity:0}

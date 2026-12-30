@@ -85,7 +85,7 @@ function OutfitCard({ product, locale, index, priority, lowStockThreshold, sizes
           {colours.length > 1 && (
             <span data-card-colours aria-hidden="true" className="flex">
               {colours.map((c) => (
-                <i key={c.label} className="block size-3.5" style={{ backgroundColor: c.hex }} />
+                <i key={c.label} style={{ backgroundColor: c.hex }} />
               ))}
             </span>
           )}
