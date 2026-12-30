@@ -45,6 +45,7 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
   withDefaultSections: (await importOriginal<typeof import("@scheniders/sections")>()).withDefaultSections,
   // The finding sections have their own tests (sections/_finding.test.tsx).
   withFindingSections: <P,>(page: P): P => page,
+  withOfferPicture: <P,>(page: P): P => page,
   isAutoSection: () => false,
   // Products picked in the editor have their own test (lib/use-editor-picks).
   pagePicks: () => [],
