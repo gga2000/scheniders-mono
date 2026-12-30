@@ -40,6 +40,21 @@ const BOXES = `
 /** A page that opens in the room: the header lies over it. */
 const OPEN = pagesOpeningWith("[data-box-stack]", "boxes");
 
+/** When a box is carried to the front, only its cardboard is stretched to the
+ *  new size. What is written on the two boxes stays out of that: the old words
+ *  go at once, the new ones come when the box has arrived. */
+const WRITTEN = {
+  who: ".t1b-who",
+  asks: ".t1b-asks",
+  add: ".t1b-label>.t1b-add",
+  says: "[data-gave] .t1b-tag-name",
+  costs: "[data-gave] .t1b-tag-price",
+};
+const WORDS = Object.values(WRITTEN).join();
+const NAMES = Object.entries(WRITTEN)
+  .map(([name, words]) => `${words}{view-transition-name:t1b-${name}}`)
+  .join("");
+
 /** The opening: one box open, the others in a tower. `--w` is how wide the
  *  open box is; the piece and the tissue in it are sized by it. */
 const STACK = `
@@ -95,8 +110,14 @@ const STACK = `
 .t1b-box .t1b-lid{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
 .t1b-box:focus-visible{outline:3px solid var(--bk-ink);outline-offset:3px;z-index:2}
 .t1b-box,.t1b-open{view-transition-class:t1b}
+${NAMES}
+:is(${WORDS}){view-transition-class:t1b-words}
 ::view-transition-group(*.t1b){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,1.15,.4,1)}
 ::view-transition-old(*.t1b),::view-transition-new(*.t1b){height:100%}
+::view-transition-group(*.t1b-words){z-index:1}
+::view-transition-old(*.t1b-words){animation-duration:.08s}
+::view-transition-new(*.t1b-words){animation-duration:.18s;animation-delay:.2s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 @media (min-height:770px) and (max-width:1023px){
 .t1b-title{--line:${lead(0.9)};--fit-max:calc((var(--h) - var(--lay) - 12.5rem - var(--w) * .46) / 2.06)}
 .t1b-title-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -140,6 +161,7 @@ const STACK = `
 }
 @media (prefers-reduced-motion:no-preference){
 .t1b-off{animation:t1b-off .62s cubic-bezier(.3,.5,.4,1) .1s both}
+.t1b-off[data-carried]{animation-delay:.18s;animation-fill-mode:forwards}
 .t1b-paper i{animation:t1b-rise .55s cubic-bezier(.2,.9,.3,1.25) .28s backwards}
 .t1b-pair[data-on]>span{transform-origin:50% 100%;animation:t1b-out .8s .34s backwards}
 .t1b-pair[data-cut][data-on]{animation:t1b-over .8s steps(1) .34s backwards}

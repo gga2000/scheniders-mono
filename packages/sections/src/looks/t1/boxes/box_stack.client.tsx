@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import type { LocaleCode } from "@scheniders/shared";
 import { Fit, hangs, posterLines } from "../../../helpers/fit";
 import { glide } from "../../../helpers/glide";
@@ -31,6 +32,8 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
   // Which box stands where: the first is open, the others are the tower.
   const [order, setOrder] = useState(() => boxes.map((_, i) => i));
   const [near, setNear] = useState(false);
+  // The place in the tower that last gave its box and took the open one.
+  const [gave, setGave] = useState(0);
   const [open, ...tower] = order;
 
   // What is in the closed boxes loads once the first screen is done, so no
@@ -51,6 +54,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
   const pull = (at: number) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
+    flushSync(() => setGave(at));
     glide(() => setOrder((o) => o.map((i, k) => (k === 0 ? o[at] : k === at ? o[0] : i))), show);
   };
 
@@ -112,7 +116,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
                 </StoreLink>
               ),
           )}
-          <i key={`lid-${open}`} aria-hidden="true" className="t1b-lid t1b-off" data-tone={boxTone(open)} />
+          <i key={`lid-${open}`} aria-hidden="true" className="t1b-lid t1b-off" data-tone={boxTone(open)} data-carried={gave > 0 || undefined} />
         </div>
         <div className="t1b-front t1b-open" data-tone={boxTone(open)} style={boxName(open)}>
           <BoxLabel key={boxes[open].id} piece={boxes[open]} cta={cta} locale={locale} />
@@ -127,7 +131,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
           )}
           <ul>
             {tower.map((i, at) => (
-              <li key={at} style={{ "--at": at, "--push": `${PUSH[at % PUSH.length]}px` } as CSSProperties}>
+              <li key={at} data-gave={at + 1 === gave || undefined} style={{ "--at": at, "--push": `${PUSH[at % PUSH.length]}px` } as CSSProperties}>
                 <StoreLink href={boxes[i].href} onClick={pull(at + 1)} data-box={boxes[i].id} data-tone={boxTone(i)} className="t1b-box" style={boxName(i)}>
                   <span className="t1b-lid" />
                   <span className="t1b-front">
