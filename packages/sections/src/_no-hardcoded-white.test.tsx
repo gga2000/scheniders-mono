@@ -77,6 +77,8 @@ const SCRIM_FOREGROUNDS: Record<
   "group-basket/faces.tsx": { rule: "text-white", count: 1, scrim: "#b0552b" },
   // The words on a button in the light the shopper picked: black, and white on its deep blues.
   "looks/t2/nightdesk/light.ts": { rule: "white-literal", count: 1, scrim: "hsl(${hue.toFixed(1)}" },
+  // The name of a colour on a button in that same colour: dark, and white on the deep ones.
+  "looks/t1/piece_stage.client.tsx": { rule: "white-literal", count: 1, scrim: "backgroundColor: flat, color: wordsOn(flat)" },
 };
 
 function sourceFiles(dir: string): string[] {
