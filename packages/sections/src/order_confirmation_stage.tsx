@@ -9,6 +9,7 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { BoughtPhotos } from "./helpers/bought-photos";
 import { Poster } from "./helpers/fit";
 import { isOptimizableImageHost } from "./helpers/image";
 import { tileSizes } from "./helpers/soft-commerce";
@@ -51,7 +52,7 @@ export function ThanksStage({
       ) : (
         <div data-order-parcel="">{otherwise}</div>
       )}
-      {scene}
+      {scene && <BoughtPhotos value={photos}>{scene}</BoughtPhotos>}
     </div>
   );
 }

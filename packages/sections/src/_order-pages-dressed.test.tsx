@@ -78,6 +78,21 @@ describe("who gets the dress", () => {
   }
 });
 
+describe("what a look puts beside the goods", () => {
+  const goods = IRAQ_CART.map((line, i) => ({ ...line, image_url: `https://cdn.example.com/${i}.jpg` }));
+  const twice = [...goods, { ...goods[0], line_key: "gift" }];
+
+  it.each(["cart", "order"] as const)("%s: the look's scene, with each photo in the bag once; no other store gets one", async (name) => {
+    withCart(twice);
+    const dressed = draw(PARTS[name](LOOK));
+    await waitFor(() => expect(dressed.querySelectorAll("[data-worn] img")).toHaveLength(goods.length));
+    cleanup();
+    const plain = draw(PARTS[name]());
+    await new Promise((done) => setTimeout(done, 20));
+    expect(plain.querySelector("[data-worn]")).toBeNull();
+  });
+});
+
 describe("the checkout", () => {
   it("has one order button in a look: the form's own, which the look keeps at the bottom of the screen", () => {
     withCart(IRAQ_CART);

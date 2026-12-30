@@ -51,7 +51,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["checkout"],
   schema,
   defaultProps,
-  render: withOrderLook(CheckoutOrderSummaryRender),
+  render: withOrderLook(CheckoutOrderSummaryRender, { scene: "order" }),
   withCurrentCopy: withCurrentCheckoutSummaryCopy,
 };
 

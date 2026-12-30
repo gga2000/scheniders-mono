@@ -3,7 +3,8 @@
 // on white paper: the sums on a swing tag, and what the shopper fills in and
 // the shop answers on a sheet held to the rail by two brass clips.
 
-import { BAND, ORDERS_CSS } from "../orders.css";
+import { ORDERS_CSS } from "../orders.css";
+import { BAND, TILES_CSS } from "../tiles.css";
 import { cardParcel } from "../parcel.css";
 import {
   BEAM,
@@ -282,7 +283,7 @@ ${DARK} ${parts(["thanks", "track"])}>div>[data-order-stage]::before{${BEAM("17v
 }
 `;
 
-const CSS = `${ORDERS_CSS}${BASE}${PLACES}${TAG}${WRITTEN}${ANSWERS}${BOX}${UNDER_BAR}${PHONE}${TABLET}${COMPUTER}${EMPTY}${LIGHT}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${TILES_CSS}${BASE}${PLACES}${TAG}${WRITTEN}${ANSWERS}${BOX}${UNDER_BAR}${PHONE}${TABLET}${COMPUTER}${EMPTY}${LIGHT}`.replace(/\n/g, "");
 
 export function RailOrders({ cards }: { cards?: boolean }) {
   return (

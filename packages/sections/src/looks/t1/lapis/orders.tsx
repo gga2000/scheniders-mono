@@ -4,7 +4,8 @@
 // that lies on it, the jeweller's receipt: dark ink on a light ground, in a
 // shop that is dark everywhere else.
 
-import { BAND, ORDERS_CSS, UPRIGHT } from "../orders.css";
+import { ORDERS_CSS } from "../orders.css";
+import { BAND, TILES_CSS, UPRIGHT } from "../tiles.css";
 import { cardParcel } from "../parcel.css";
 import { ON_PAPER, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
@@ -264,7 +265,7 @@ ${FEW} .t1l-well-price{font-size:min(1.25rem,(50vw - 6.25rem) / (var(--chars) * 
 }
 `;
 
-const CSS = `${ORDERS_CSS}${BASE}${PLACES}${TOP_WORDS}${BAR}${RECEIPT}${BOX}${ANSWERS}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${TILES_CSS}${BASE}${PLACES}${TOP_WORDS}${BAR}${RECEIPT}${BOX}${ANSWERS}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
 
 export function LapisOrders({ cards }: { cards?: boolean }) {
   return (

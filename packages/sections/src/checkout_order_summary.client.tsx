@@ -14,6 +14,7 @@
 
 import { codeOfferOn, offerBasket, offerDiscount } from "./helpers/offer-basket";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import {
   resolveI18n,
   computeDiscount,
@@ -24,6 +25,7 @@ import {
 } from "@scheniders/shared";
 import type { CartItem, DeliveryQuote, StoreConfigV2, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
+import { BoughtPhotos, photosOf } from "./helpers/bought-photos";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
@@ -49,9 +51,12 @@ const lineId = (item: CartItem): string => `${item.product_id}-${item.variant_id
 export function CheckoutOrderSummaryRender({
   props: stored,
   ctx,
+  scene,
 }: {
   props: Props;
   ctx: ClientSectionContext;
+  /** What the look puts beside the lines. */
+  scene?: ReactNode;
 }) {
   // A store keeps the note it was seeded with; the old one reads as today's
   // words, the merchant's own as written (checkout_order_summary.copy).
@@ -132,6 +137,7 @@ export function CheckoutOrderSummaryRender({
         creditAmount={creditAmount}
         total={total}
         dressed={props.look_id !== undefined}
+        scene={scene}
       />
     );
   }
@@ -338,6 +344,7 @@ function SoftOrderSummary({
   creditAmount,
   total,
   dressed,
+  scene,
 }: {
   locale: LocaleCode;
   heading: string;
@@ -357,6 +364,8 @@ function SoftOrderSummary({
   total: number;
   /** A look lays the summary out (looks/order-pages): its photos are tiles. */
   dressed: boolean;
+  /** What the look puts beside the lines. */
+  scene?: ReactNode;
 }) {
   const rtl = readsRtl(locale);
   const voice = useVoice();
@@ -371,6 +380,7 @@ function SoftOrderSummary({
     >
       <div className={sticky ? "lg:sticky lg:top-24" : undefined}>
         <ChapterHeading locale={locale} title={heading} titleField="heading_i18n" />
+        {scene && <BoughtPhotos value={photosOf(items)}>{scene}</BoughtPhotos>}
         <div className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")}>
           {waiting && !dressed ? (
             <p className={cn("py-3 font-bk-body text-sm text-bk-ink-soft", rtl ? "text-right" : "text-left")}>

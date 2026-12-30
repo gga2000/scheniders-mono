@@ -53,7 +53,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["cart"],
   schema,
   defaultProps,
-  render: withOrderLook(CartLineItemsRender, { pieces: true }),
+  render: withOrderLook(CartLineItemsRender, { pieces: true, scene: "cart" }),
   withCurrentCopy: withCurrentCartLinesCopy,
 };
 

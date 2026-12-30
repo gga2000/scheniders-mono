@@ -4,6 +4,7 @@
 // tall box beside them, as on the product page.
 
 import { ORDERS_CSS } from "../orders.css";
+import { TILES_CSS } from "../tiles.css";
 import { box, card, FRAME, OPEN, OPEN_TALL, PAPER, ROOM_NARROW, ROOM_WIDE, wall } from "./cardboard";
 import { BoxesStyle } from "./skin";
 import { lead } from "../title-face";
@@ -277,7 +278,7 @@ ${SHOWN}>[data-thanks-pieces]>span{transform-origin:50% 100%;animation:t1b-arriv
 @keyframes t1b-arrive{0%{transform:translateY(-115cqh);animation-timing-function:cubic-bezier(.4,0,.9,.7)}48%{transform:none;animation-timing-function:ease-out}60%{transform:scale(1.025,.95);animation-timing-function:ease-in-out}78%{transform:translateY(-1.6%) scale(.995,1.01);animation-timing-function:ease-in-out}to{transform:none}}
 `;
 
-const CSS = `${ORDERS_CSS}${BASE}${PILE}${ROOM}${TALL}${STAND}${FORM_BOX}${NONE}${ANSWERS}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${TILES_CSS}${BASE}${PILE}${ROOM}${TALL}${STAND}${FORM_BOX}${NONE}${ANSWERS}`.replace(/\n/g, "");
 
 export function BoxesOrders({ cards }: { cards?: boolean }) {
   return (

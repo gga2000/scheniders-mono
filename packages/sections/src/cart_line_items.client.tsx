@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { boxSummary, giftWrapPrice, resolveI18n } from "@scheniders/shared";
 import type { CartItem, LocaleCode } from "@scheniders/shared";
 import { CenteredSectionHeader, MaterialIcon } from "./helpers/primitives";
+import { BoughtPhotos, photosOf } from "./helpers/bought-photos";
 import { ChapterHeading } from "./helpers/chapter-heading";
 import { formatPieces, formatPrice } from "./helpers/format";
 import { useCart, useCartHydrated } from "./helpers/cart-store";
@@ -59,11 +60,14 @@ export function CartLineItemsRender({
   props,
   ctx,
   pieces,
+  scene,
 }: {
   props: Props;
   ctx: ClientSectionContext;
   /** The look's cards for a few of the shop's pieces, while the cart is empty. */
   pieces?: ReactNode;
+  /** What the look puts beside the lines. */
+  scene?: ReactNode;
 }) {
   const locale = ctx.runtime.locale;
   const voice = useVoice();
@@ -105,6 +109,7 @@ export function CartLineItemsRender({
         large={props.photo_size === "large"}
         dressed={dressed}
         pieces={pieces}
+        scene={scene}
         onQuantity={(item, qty) => leaves(qty < 1, () => updateQuantity(item.product_id, item.variant_id, qty, item.line_key))}
         onRemove={(item) => leaves(true, () => removeItem(item.product_id, item.variant_id, item.line_key))}
         wrapToggle={wrapToggle}
@@ -269,6 +274,7 @@ function SoftCartLines({
   large,
   dressed,
   pieces,
+  scene,
   onQuantity,
   onRemove,
   wrapToggle,
@@ -284,6 +290,8 @@ function SoftCartLines({
   dressed: boolean;
   /** What stands beside an empty cart. */
   pieces?: ReactNode;
+  /** What the look puts beside a filled one. */
+  scene?: ReactNode;
   onQuantity: (item: CartItem, qty: number) => void;
   onRemove: (item: CartItem) => void;
   wrapToggle: (item: CartItem) => ReactNode;
@@ -309,6 +317,7 @@ function SoftCartLines({
         title={dressed ? <Poster text={heading} perLine={5} /> : heading}
         sub={itemCount > 0 ? voice(itemCountLine(itemCount, locale)) : undefined}
       />
+      {scene && <BoughtPhotos value={photosOf(items)}>{scene}</BoughtPhotos>}
       <ul className={large ? "flex flex-col gap-6 sm:gap-8" : cn(SOFT_RECEIPT, "divide-y divide-bk-divider px-3")}>
         {items.map((item) => (
           <li key={`${item.product_id}-${item.variant_id ?? "default"}-${item.line_key ?? ""}`}>

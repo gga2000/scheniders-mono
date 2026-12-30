@@ -82,8 +82,8 @@ export function lookSections<P extends unknown[]>(
   return defs as AnySectionDefinition[];
 }
 
-/** The order pages that open in the look's room. */
-export type OrderScene = "thanks" | "track";
+/** The order pages a look can put a scene of its own on. */
+export type OrderScene = "cart" | "order" | "thanks" | "track";
 
 export interface LookPack {
   grids?: Record<string, LookGrid>;
@@ -94,9 +94,10 @@ export interface LookPack {
    *  page (./order-pages): the shared sections stay, money rules and all.
    *  With `cards` the page also shows the look's product cards. */
   orders?: Record<string, ComponentType<{ cards?: boolean }>>;
-  /** What the look adds to the opening of the thank-you page and of the
-   *  tracker, around the ordered pieces or their parcel. Drawn on the server;
-   *  what moves in it is reached through a `.lazy` module. */
+  /** What the look adds to the cart, to the checkout's summary and to the
+   *  opening of the thank-you page and of the tracker. Drawn on the server;
+   *  what moves in it, or shows what was bought (helpers/bought-photos), is
+   *  reached through a `.lazy` module. */
   scenes?: Partial<Record<OrderScene, Record<string, ComponentType<{ locale: LocaleCode }>>>>;
   /** Who the look speaks to, where that is not whom the shared Arabic is written to: the whole shop then says its lines that way (./voice). */
   voices?: Record<string, Voice>;

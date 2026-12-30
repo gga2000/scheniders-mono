@@ -4,7 +4,8 @@
 // there is money to read or a form to fill the page is quiet: ink on the
 // page's own ground.
 
-import { ORDERS_CSS, UPRIGHT } from "../orders.css";
+import { ORDERS_CSS } from "../orders.css";
+import { TILES_CSS, UPRIGHT } from "../tiles.css";
 import { cardParcel } from "../parcel.css";
 import { BALL, CUT as OUR_PHOTO, FINE, flat, GRAIN, LYING as LONG_ONES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, TILE, TURNS } from "./pitch";
 import { CIRCLE, FIELD } from "./shelf.css";
@@ -261,7 +262,7 @@ const CARTON = cardParcel(`${on("thanks", "track")}>div>[data-order-stage]>[data
   deep: "#000",
 });
 
-const CSS = `${ORDERS_CSS}${BASE}${LYING_THERE}${PHONE}${WIDE}${TABLET}${ALONE}${PICKED}${FORM}${KICKED}${CARTON}${THANKS_GOAL}${TRACKER}${EMPTY}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${TILES_CSS}${BASE}${LYING_THERE}${PHONE}${WIDE}${TABLET}${ALONE}${PICKED}${FORM}${KICKED}${CARTON}${THANKS_GOAL}${TRACKER}${EMPTY}`.replace(/\n/g, "");
 
 export function TrackOrders({ cards }: { cards?: boolean }) {
   return (

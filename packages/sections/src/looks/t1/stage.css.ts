@@ -134,8 +134,8 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-marks{display:none}
 .t1s-cell{width:auto!important;aspect-ratio:4/5}
 .t1s-cell:not(:first-child){padding-top:0}
-.t1s-title{display:grid;align-content:center;aspect-ratio:4/5;overflow:hidden}
-.t1s-cell:first-child,.t1s-cell:first-child:not(${POSED})+*{height:calc(var(--h) + var(--over,0px));aspect-ratio:auto}
+.t1s-title{order:-1;display:grid;align-content:center;overflow:hidden}
+.t1s-title,.t1s-cell:first-child,.t1s-cell:first-child:not(${POSED},:has(~.t1s-title))+*{height:calc(var(--h) + var(--over,0px));aspect-ratio:auto}
 .t1s-cell:first-child${POSED}{grid-column:1/-1}
 .t1s-cell${POSED},.t1s-title{container-type:size}
 .t1s-cell .t1s-poster{--under:0;--most:calc((100cqh + var(--over,0px) - .75rem) / (var(--stack) * var(--line,1) + var(--gaps) * var(--t1s-gap,0) + .4 + var(--under)));--fit-max:var(--most);position:absolute;inset:0;display:grid;align-content:center;padding-block:0 calc(var(--most) * var(--under))}
@@ -167,10 +167,10 @@ export const STAGE_CSS = `${FIT_CSS}${PROMO_CSS}
 .t1s-notes ul:not(:has(>:nth-child(4)))>li{min-width:0}
 .t1s-notes ul:not(:has(>:nth-child(4))) button{font-size:min(.9375rem,4.1cqw);white-space:nowrap}
 }
-@container t1s-notes (min-height:8.875rem){
+@container t1s-notes (min-height:7rem){
 .t1s-notes ul:not(:has(>:nth-child(4))){display:block}
 .t1s-notes ul:not(:has(>:nth-child(4)))>li{border-top:1px solid var(--bk-divider)}
-.t1s-notes ul:not(:has(>:nth-child(4))) button{min-height:2.875rem;font-size:1rem;text-decoration:none}
+.t1s-notes ul:not(:has(>:nth-child(4))) button{min-height:clamp(2.25rem,33cqh - 2px,2.875rem);font-size:1rem;text-decoration:none}
 .t1s-notes ul:not(:has(>:nth-child(4))) .material-symbols-outlined{display:block}
 }
 .t1s-notes button:hover span:first-child,.t1s-guide:hover span+span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}

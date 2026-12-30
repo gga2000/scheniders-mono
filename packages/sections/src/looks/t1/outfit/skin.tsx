@@ -17,6 +17,7 @@ import { catalogCss } from "../catalog.css";
 import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
+import { CLOTH, DARK_PATCHES, HEM, LABEL, PATCHES } from "./cloth";
 import { ON_TOMATO, TOMATO, TOMATO_WORDS } from "./colours";
 import { OUTFIT_PAGES } from "./pages.css";
 import { digit, DOTS, lead, titleFace } from "../title-face";
@@ -27,14 +28,17 @@ const ROOT = "[data-store-root]";
 
 /** The room the look stands in. The files are maps of light, not colour
  *  (hard-light over the shop's own surface), so a merchant's palette paints
- *  the room too. A dark shop gets the same window at dusk (`--t1o-dusk`), so
- *  its pale words keep their ground, and dark tiles (`--t1o-white`). */
+ *  the room too. A white shop's wall is a shade under white, or no sun would
+ *  show on it and a white shirt would melt into it (`--t1o-wall`). A dark shop
+ *  gets the same window at dusk (`--t1o-dusk`), so its pale words keep their
+ *  ground, and dark tiles (`--t1o-white`). */
 export const room = (file: "m" | "d", at: string) =>
-  `background:linear-gradient(var(--t1o-dusk,transparent) 0 0),url(/looks/t1/outfit-room-${file}.webp) ${at}/cover var(--bk-surface);background-blend-mode:normal,hard-light`;
+  `background:linear-gradient(var(--t1o-dusk,transparent) 0 0),url(/looks/t1/outfit-room-${file}.webp) ${at}/cover var(--t1o-wall,var(--bk-surface));background-blend-mode:normal,hard-light`;
 /** What a dark shop lays over the closing photo: its own ground, behind the
  *  title. The words are pale there, and so are most photos. */
 const night = (side = "") => `:where([data-bk-scheme=dark]) ${side}.t1o-scene-photo::after`;
-const DUSK = `${ROOT}[data-bk-scheme=dark]{--t1o-dusk:color-mix(in srgb,var(--bk-surface) 68%,transparent);--t1o-white:var(--bk-surface)}`;
+/** The grounds a shop's colours give: its wall, and what is sewn on its cloth. */
+export const GROUNDS = `${ROOT}{${PATCHES}}@supports (color:oklch(from red l c h)){${ROOT}{--t1o-wall:oklch(from var(--bk-surface) min(l,.9) c h)}}${ROOT}[data-bk-scheme=dark]{${DARK_PATCHES};--t1o-dusk:color-mix(in srgb,var(--bk-surface) 68%,transparent);--t1o-white:var(--bk-surface)}`;
 
 /** The home page's grid has no last row with a hole in it: the one, two or
  *  three products over a full row become big photos (the first, the eighth,
@@ -85,7 +89,7 @@ ${WIDE_BIG} [data-cut] .t1o-card-worn{display:block;opacity:1!important}
 
 /** What the pieces are painted with, wherever they stand. The deeper pink has
  *  a little ink in it, or a white shop would have one white for both. */
-const PIECES = `${DUSK}
+const PIECES = `${GROUNDS}
 :is(.t1o-builder,.t1o-box,.t1o-rooms,.t1o-scene,[data-piece-stage=outfit]){--digit:${digit(0.57)};--t1o-pale:color-mix(in srgb,var(--bk-surface-alt) 48%,var(--t1o-white,#fff));--t1o-deep:color-mix(in srgb,var(--bk-ink) 5%,var(--bk-surface-alt));--t1-go:${TOMATO};--t1-on-go:${ON_TOMATO};--t1-sheet:var(--t1o-pale);--t1-opt:var(--bk-surface-alt);--t1-title-weight:900}
 `;
 
@@ -99,13 +103,15 @@ const BUILDER = `
 .t1o-poster .fit{line-height:var(--line)}
 .t1o-poster-lines{display:block;padding-inline:.5rem}
 .t1o-poster-stack{display:none}
-.t1o-figure{position:relative;flex:1;min-height:0;container-type:size;margin-top:-5.5vw}
-.t1o-strips{--W:min(calc(100cqh / 1.73),92cqw);--P:calc(50cqw + var(--W) * .29 - 1rem);position:absolute;inset:auto 0 0}
+.t1o-figure{position:relative;flex:1;min-height:0;container-type:size;margin-top:-1.5vw}
+[data-lead] .t1o-figure{margin-top:-5.5vw}
+.t1o-builder:not([data-lead]) .t1o-poster{padding-top:1.25rem}
+.t1o-strips{--W:min(calc(100cqh / 1.73),92cqw);position:absolute;inset:auto 0 0}
 .t1o-floor{position:absolute;inset:auto 0 -1.5%;margin-inline:auto;width:calc(var(--W) * .9);height:9%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--bk-ink) 46%,transparent),transparent)}
-.t1o-strip{position:relative;z-index:calc(4 - var(--row));display:flex;min-width:0;height:calc(var(--W) * var(--r));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;-webkit-user-select:none}
+.t1o-strip{--half:.3;--P:calc(50cqw + var(--W) * var(--half) - 2.5rem);position:relative;z-index:calc(4 - var(--row));display:flex;min-width:0;height:calc(var(--W) * var(--r));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;-webkit-user-select:none}
 .t1o-strip::-webkit-scrollbar,.t1o-thumbs::-webkit-scrollbar{display:none}
-.t1o-strip[data-strip="1"]{margin-top:calc(var(--W) * -.285)}
-.t1o-strip[data-strip="2"]{margin-block:calc(var(--W) * -.285) calc(var(--W) * -.03)}
+.t1o-strip[data-strip="1"]{--half:.215;margin-top:calc(var(--W) * -.285)}
+.t1o-strip[data-strip="2"]{--half:.215;margin-block:calc(var(--W) * -.285) calc(var(--W) * -.03)}
 .t1o-ghosts{flex:none;width:calc((100% - var(--P)) / 2);display:flex;overflow:hidden;cursor:pointer}
 .t1o-ghosts[data-side=before]{justify-content:flex-end}
 [data-ring]>.t1o-ghosts{width:calc((100% + var(--P)) / 2);overflow:clip}
@@ -211,19 +217,19 @@ const BUILDER = `
 [data-shape=figure] .t1o-poster-lines{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [data-shape=figure] .t1o-poster-stack{display:grid;--fit-max:calc((var(--h) - var(--over) - 3rem) / var(--stack) / var(--line))}
 [data-shape=figure] .t1o-figure{grid-column:-2;margin:0}
-[data-shape=figure] .t1o-strips{--P:100cqw}
+[data-shape=figure] .t1o-strip{--P:100cqw}
 [data-shape=figure] .t1o-strip{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 }
 `;
 
-/** The catalogue's last row, when it is short: the footer's burgundy steps up
+/** The catalogue's last row, when it is short: the footer's cloth steps up
  *  into the places left over, two to a row on a phone and four on a computer. */
 const SHORT_ROW = `
 @media (max-width:767px){
-.t1o-grid:not([data-layer=cards]):has(>.t1o-card:last-child:nth-child(odd))::after{content:"";background:var(--bk-secondary)}
+.t1o-grid:not([data-layer=cards]):has(>.t1o-card:last-child:nth-child(odd))::after{content:"";${CLOTH}}
 }
 @media (min-width:768px){
-.t1o-grid:not([data-layer=cards]):has(>.t1o-card:last-child:not(:nth-child(4n)))::after{content:"";background:var(--bk-secondary);grid-column:4/-1}
+.t1o-grid:not([data-layer=cards]):has(>.t1o-card:last-child:not(:nth-child(4n)))::after{content:"";${CLOTH};grid-column:4/-1}
 .t1o-grid:not([data-layer=cards]):has(>.t1o-card:last-child:nth-child(4n+2))::after{grid-column:3/-1}
 .t1o-grid:not([data-layer=cards]):has(>.t1o-card:last-child:nth-child(4n+1))::after{grid-column:2/-1}
 }
@@ -267,6 +273,8 @@ ${LIST} .t1o-big{font-size:clamp(3.5rem,6.2vw,8rem)}
 const GRID = `
 section:has(>.t1o-box){padding-inline:0;padding-bottom:0}
 .t1o-box{--t1-tab:color-mix(in srgb,var(--bk-ink) 74%,var(--bk-surface))}
+.t1o-card-plus{--t1-plus:${TOMATO};--t1-on-plus:${ON_TOMATO}}
+.t1o-card-plus[data-done]{--t1-go:var(--bk-ink);--t1-on-go:var(--bk-surface)}
 .t1o-box [data-catalog-grid]>:not(.t1o-grid){padding-inline:1rem}
 ${catalogCss(".t1o-box")}
 ${CLOTHS}
@@ -280,7 +288,7 @@ ${CLOTHS}
 .t1o-card{--text:6.25rem;--t1-swift-at:var(--text);position:relative;display:flex;flex-direction:column;min-width:0;background:var(--tile);color:var(--bk-ink)}
 .t1o-card-photo{position:relative;flex:1;min-height:0;aspect-ratio:5/6;overflow:hidden}
 .t1o-card-photo img{transition:scale .7s cubic-bezier(.2,.7,.2,1),opacity .3s}
-.t1o-card-photo[data-cut]>img:first-child{object-fit:contain;padding:9% 7% 0}
+.t1o-card-photo[data-cut]>img:first-child{object-fit:contain;padding:5% 0 0;transform:scale(1.04)}
 .t1o-card-photo[data-wide]>img:first-child{padding:0;transform:scale(1.12)}
 .t1o-card-worn{display:none}
 .t1o-card-blank{position:absolute;inset:0;display:grid;align-content:center;padding:1rem .75rem 0;color:${TOMATO_WORDS};font-weight:900;line-height:${lead(1.15)}}
@@ -300,7 +308,7 @@ ${CLOTHS}
 .t1o-card:has(.t1o-card-line b) .t1o-card-name{-webkit-line-clamp:1}
 .t1o-card-price{font-size:min(1.1875rem,(50vw - 6rem)/(var(--chars)*.6));font-weight:800;line-height:1.75rem}
 .t1o-card-price small{margin-inline-start:.25rem;font-size:.6875rem;font-weight:500}
-.t1o-card-plus{position:absolute;inset-inline-end:.25rem;bottom:.125rem}
+.t1o-card-plus{position:absolute;inset-inline-end:0;bottom:0}
 .t1o-more{width:100%;min-height:4.75rem!important;justify-content:space-between;padding-inline:1rem;background:var(--bk-ink);color:var(--bk-surface);font-size:1.375rem;font-weight:800}
 .t1o-more .material-symbols-outlined{font-size:1.875rem}
 .t1o-more:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
@@ -318,7 +326,6 @@ ${CLOTHS}
 .t1o-card-sizes{gap:0 .75rem;font-size:.9375rem;line-height:1.375rem}
 .t1o-card-price{font-size:min(1.375rem,(25vw - 6.75rem)/(var(--chars)*.6))}
 .t1o-card-price small{font-size:.75rem}
-.t1o-card-plus{inset-inline-end:.625rem;bottom:.375rem}
 .t1o-more{min-height:7rem!important;padding-inline:2rem;font-size:2.25rem}
 .t1o-more .material-symbols-outlined{font-size:2.75rem}
 }
@@ -410,46 +417,53 @@ const GARMENT = `${PIECE}:not([data-wide])`;
 const NAMED = `${P}:is([data-poster],:has(.t1s-title))`;
 const HEARD_ONLY = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
 
+/** The name stands beside the piece, a word or two to a line. */
+const beside = (piece: string) => `
+${piece}>.t1s-poster{--line:${lead(1.1)};--fit-max:calc((100cqh - 2rem)/(var(--stack)*var(--line) + var(--gaps)*var(--t1s-gap) + .3));display:grid;align-content:center;width:calc(100cqw - 2.6*var(--edge) - var(--side)*var(--solid));height:100cqh;margin-bottom:-100cqh;margin-inline-start:var(--edge);padding:0}
+${piece} .t1s-poster-lines{display:none}
+${piece} .t1s-poster-stack{display:grid}
+${piece}>.t1s-photo{flex:none;width:var(--side);height:var(--side);margin:auto;margin-inline-end:calc(var(--edge) - var(--side)*(1 - var(--solid))/2)}
+`;
+
 /** The product page: the piece in the pink room with its whole name over it,
- *  or beside it where the stage is wide; the buying side on the pale pink,
- *  and the shop's words on burgundy. Everything is said once: the wall has the
- *  name, the panel the price, and on a phone the bar has the price.
+ *  or beside it where there is room; the shop's words on burgundy. On a
+ *  computer the one wall stands behind everything, and the buying side is a
+ *  pale block at its foot, no taller than what it holds. Everything is said
+ *  once: the wall has the name, the panel the price, and on a phone the bar
+ *  has the price.
  *  `--solid` is how much of its photo's width a piece fills, `--side` the
  *  side of that photo, `--top` where in it a pair of shoes begins. */
 const STAGE = `
 [data-piece-stage=outfit]{--line:${lead(1)};--t1s-gap:.24;--t1s-ring:var(--bk-surface-alt);background:var(--bk-surface-alt)}
-[data-piece-stage=outfit] .t1s-poster{color:${TOMATO_WORDS};font-weight:900}
+[data-piece-stage=outfit] .t1s-poster{color:${TOMATO_WORDS};font-weight:900;-webkit-text-stroke:.5px}
 [data-piece-stage=outfit] .t1s-poster .fit{line-height:var(--line)}
 [data-piece-stage=outfit] .t1s-cell{background:var(--bk-surface)}
 [data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-bare]){${room("m", "50% 100%")}}
 [data-piece-stage=outfit] .t1s-photos>dialog{${room("m", "50% 100%")}}
 ${PIECE}{container-type:size;--solid:.76}
 ${PIECE}[data-slim]{--solid:.5}
-${PIECE}>*{--edge:clamp(1.25rem,2.4cqw,2.75rem);--side:min(100cqh - 1.5rem,52cqw/var(--solid))}
-${PIECE}>.t1s-poster{--fit-max:19cqh;position:relative;inset:auto;display:block;padding:.75rem .75rem 0;text-align:center}
+${PIECE}>*{--edge:clamp(1.25rem,2.4cqw,2.75rem);--side:min(100cqh - 1.5rem,60cqw/var(--solid))}
+${PIECE}>.t1s-poster{--fit-max:11cqh;position:relative;inset:auto;display:block;padding:.75rem .75rem 0;text-align:center}
 ${PIECE} .t1s-poster-lines{display:block}
 ${PIECE} .t1s-poster-stack{display:none}
 ${PIECE}>.t1s-photo{margin-top:.5rem}
 ${PIECE}>:where(.t1s-poster[data-low])+.t1s-photo{margin-top:1.125rem}
 ${PIECE}[data-wide]{--top:.36}
 ${PIECE}[data-tall]{--top:.15}
-${PIECE}[data-wide]>*{--side:min(96cqw,78cqh)}
+${PIECE}[data-wide]>*{--side:min(118cqw,92cqh)}
+${PIECE}[data-tall]>*{--side:min(110cqw,82cqh)}
 ${PIECE}[data-wide]>.t1s-poster{--feet:.5;--fit-max:calc((100cqh - var(--side)*(.92 - var(--top)) - 1.25rem)/(var(--rows)*var(--line) + var(--feet)))}
-${PIECE}[data-wide]>.t1s-poster[data-low]{--feet:.8}
-${PIECE}[data-wide]>.t1s-photo{position:absolute;inset:auto 0 calc(var(--side)*-.08);width:var(--side);height:var(--side);margin:0 auto}
-@container (min-aspect-ratio:1/1){
-${GARMENT}>.t1s-poster{--line:${lead(1.1)};--fit-max:calc((100cqh - 2rem)/(var(--stack)*var(--line) + var(--gaps)*var(--t1s-gap) + .3));display:grid;align-content:center;width:calc(100cqw - 2.6*var(--edge) - var(--side)*var(--solid));height:100cqh;margin-bottom:-100cqh;margin-inline-start:var(--edge);padding:0}
-${GARMENT} .t1s-poster-lines{display:none}
-${GARMENT} .t1s-poster-stack{display:grid}
-${GARMENT}>.t1s-photo{flex:none;width:var(--side);height:var(--side);margin:auto;margin-inline-end:calc(var(--edge) - var(--side)*(1 - var(--solid))/2)}
-${PIECE}[data-wide]>*{--side:min(96cqw,70cqh)}
-}
+${PIECE}[data-wide]>.t1s-poster[data-low]{--feet:1.1}
+${PIECE}[data-wide]>.t1s-photo{position:absolute;inset:auto 0 calc(var(--side)*-.08);width:var(--side);height:var(--side);margin:0 calc((100cqw - var(--side))/2)}
+@container (min-aspect-ratio:3/4){${beside(`${PIECE}[data-slim]`)}${PIECE}[data-slim]>*{--side:min(100cqh - 1.5rem,52cqw/var(--solid))}}
+@container (min-aspect-ratio:1/1){${beside(GARMENT)}${PIECE}[data-slim]>*{--side:min(100cqh - 1.5rem,60cqw/var(--solid))}}
 [data-piece-stage=outfit] .t1s-name{color:${TOMATO_WORDS}}
 [data-piece-stage=outfit] .t1s-saved,[data-piece-stage=outfit] .t1s-left{color:${TOMATO_INK};font-weight:700}
 [data-piece-stage=outfit] :is(.t1-opt,.t1s-colour){background-color:var(--bk-surface)}
+[data-piece-stage=outfit] .t1s-colours:not([data-pictured])>.t1s-colour:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bk-ink) 24%,transparent)}
 [data-piece-stage=outfit] .t1-opt[aria-pressed=true]{background:var(--bk-ink);color:var(--bk-surface)}
 ${P} .t1s-ask .t1-opts:not([data-wide]):has(>:nth-child(-n+5):last-child){grid-template-columns:repeat(auto-fit,minmax(3.5rem,1fr))}
-[data-piece-stage=outfit] .t1s-words{--on:var(--bk-words-on-secondary,var(--bk-surface));background:var(--bk-secondary);color:var(--on)}
+[data-piece-stage=outfit] .t1s-words{${CLOTH};--on:var(--bk-words-on-secondary,var(--bk-surface));color:var(--on)}
 [data-piece-stage=outfit] .t1s-words>*{--bk-ink:var(--on);--bk-ink-soft:var(--on);--bk-surface-alt:color-mix(in srgb,var(--bk-secondary) 82%,#fff);--bk-divider:color-mix(in srgb,var(--on) 35%,transparent)}
 @media (max-width:1023px){
 ${P}[data-asks]{--peek:12.75rem}
@@ -472,7 +486,11 @@ ${P}:has(.t1s-title:nth-child(2)) .t1s-name{${HEARD_ONLY}}
 [data-piece-stage=outfit] .t1s-photos:not([data-led]) .t1s-cell[data-cut]:first-child .t1s-photo{--from:0,-5%;animation:t1o-in 1s linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1) backwards}
 }
 @media (min-width:1024px){
-[data-piece-stage=outfit] .t1s-cell:first-child:is([data-cut],[data-bare]),[data-piece-stage=outfit] :is(.t1s-title,.t1s-photos>dialog){${room("d", "50% 60%")}}
+${P}{isolation:isolate}
+${P}::before{content:"";grid-area:1/1/2/-1;position:sticky;top:calc(var(--top) - var(--over,0px));z-index:-1;height:calc(var(--h) + var(--over,0px) + var(--t1-promo,0px));${room("d", "50% 60%")}}
+${P} .t1s-photos>dialog{${room("d", "50% 60%")}}
+${P} .t1s-cell:first-child:is([data-cut],[data-bare]),${P} .t1s-title{background:none}
+${P} .t1s-say{flex:0 1 auto;margin-top:auto;background:var(--bk-surface-alt)}
 [data-piece-stage=outfit] .t1s-title{--line:${lead(1.1)}}
 [data-piece-stage=outfit] .t1s-title .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
 [data-piece-stage=outfit] .t1s-name{color:inherit}
@@ -480,10 +498,39 @@ ${NAMED} .t1s-name{${HEARD_ONLY}}
 ${P} .t1s-price{font-size:clamp(1.75rem,2.7vw,3rem);line-height:1.35}
 ${NAMED} .t1s-price{margin-top:0}
 ${P} .t1s-asks{margin-top:0}
-${P} .t1s-notes{order:1;display:flex;flex-direction:column;justify-content:flex-end}
-${P} :is(.t1s-colour,.t1s-ask .t1-opt){min-height:clamp(2.75rem,8.5svh,5rem)}
+${P} .t1s-notes{order:1;flex:0 1 8.875rem}
+${P} .t1s-ask .t1-opt{min-height:clamp(2.75rem,9svh,6rem)}
+${P} .t1s-ask:has(>.t1-opts>:nth-child(6)) .t1-opt{min-height:clamp(2.75rem,6svh,4rem)}
+${P} .t1s-colour{min-height:clamp(2.75rem,11svh,7rem)}
 ${P} .t1s-bar .t1-go{--say:clamp(1.125rem,1.6vw,1.75rem)}
 ${P} .t1s-bar .t1-go>bdi{display:none}
+}
+`;
+
+/** The end of every page is the inside of a collar: under the hem hang the
+ *  neck label, with the shop's name woven on it, and the care labels with the
+ *  links. On a phone the care labels have a hem of their own, and one that
+ *  stands below another is sewn in behind it. */
+const COLLAR = `
+${ROOT} .t1-foot{--foot:var(--bk-secondary);--on-foot:var(--bk-words-on-secondary,var(--bk-on-secondary));--foot-go:${TOMATO};--on-foot-go:${ON_TOMATO};${CLOTH}}
+.t1-foot .t1-foot-main{padding-top:0}
+.t1-foot .t1-foot-main::before{${HEM};margin:0 -1rem -.75rem}
+.t1-foot .t1-foot-word{${LABEL};padding:1.75rem 1.25rem 1rem;color:${TOMATO_WORDS};text-align:center}
+.t1-foot .t1-foot-word[data-hangs]{padding-block:.25rem 1.75rem}
+${ROOT}[data-bk-scheme=dark] .t1-foot .t1-foot-word{color:inherit}
+${ROOT}[data-bk-scheme=dark] .t1-foot .t1-foot-word>.fit{color:var(--t1o-on-patch)}
+.t1-foot .t1-foot-cols{margin-bottom:0}
+.t1-foot .t1-foot-cols::before{${HEM};column-span:all;margin:0 -1rem -.75rem}
+.t1-foot .t1-foot-cols>nav{${LABEL};position:relative;margin-bottom:1.25rem;padding:2rem 1rem .75rem}
+.t1-foot .t1-foot-cols>nav+nav{margin-top:-1.75rem}
+${[1, 2, 3, 4].map((n) => `.t1-foot-cols>nav:nth-of-type(${n}){z-index:${8 - n}}`).join("")}
+@media (min-width:1024px){
+.t1-foot .t1-foot-main::before{grid-column:1/-1;margin-inline:-2rem}
+.t1-foot .t1-foot-word{padding:2.75rem 2rem 1.75rem}
+.t1-foot .t1-foot-word[data-hangs]{padding-block:.25rem 2.75rem}
+.t1-foot .t1-foot-cols{align-items:start;align-content:start;gap:1.5rem}
+.t1-foot .t1-foot-cols::before{content:none}
+.t1-foot .t1-foot-cols>nav,.t1-foot .t1-foot-cols>nav+nav{margin:0;padding:2.5rem 1.5rem 1.25rem}
 }
 `;
 
@@ -491,8 +538,6 @@ const CHROME = `
 .t1-head{--count:${TOMATO};--on-count:${ON_TOMATO};--menu:var(--bk-ink);--on-menu:var(--bk-surface)}
 [data-bk-scheme=dark] .t1-head{--menu:var(--bk-surface-alt);--on-menu:var(--bk-ink)}
 .t1-head .t1-menu-photo img:is([src*="t1_outfit%2Fp"],[src*="t1_outfit/p"]){padding:.375rem;object-fit:contain}
-.t1-foot{--foot:var(--bk-secondary);--on-foot:var(--bk-on-secondary);--foot-go:${TOMATO};--on-foot-go:${ON_TOMATO}}
-.t1-foot-word{margin-inline:-.25rem}
 ${shopCss(OPEN)}
 .t1o-builder[data-lead]{padding-top:1rem}
 ${OPEN} .t1o-builder[data-lead]{--top:0px;padding-top:3.5rem}
@@ -515,7 +560,7 @@ ${ROOT}[data-bk-scheme=dark] [data-section-type=announcement_bar]>div{background
 
 const sheet = (...parts: string[]) => parts.join("").replace(/\n/g, "");
 const PIECES_CSS = sheet(FIT_CSS, PROMO_CSS, PIECES, BUILDER, GRID, BANDS, STAGE);
-const SHOP_CSS = sheet(titleFace(1.16), CHROME, SHARED, OUTFIT_PAGES);
+const SHOP_CSS = sheet(titleFace(1.16), CHROME, COLLAR, SHARED, OUTFIT_PAGES);
 
 export function OutfitStyle() {
   return (
