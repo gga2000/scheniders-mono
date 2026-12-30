@@ -107,6 +107,8 @@ const BUILDER = `
 .t1o-strip[data-strip="2"]{margin-top:calc(var(--W) * -.235)}
 .t1o-ghosts{flex:none;width:calc((100% - var(--P)) / 2);display:flex;overflow:hidden;cursor:pointer}
 .t1o-ghosts[data-side=before]{justify-content:flex-end}
+[data-ring]>.t1o-ghosts{width:calc((100% + var(--P)) / 2);overflow:clip}
+[data-ring] [data-twin]{scroll-snap-align:center}
 .t1o-plate{--k:.8;position:relative;display:block;flex:none;width:var(--P);height:100%}
 .t1o-live{scroll-snap-align:center}
 .t1o-live:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-6px}

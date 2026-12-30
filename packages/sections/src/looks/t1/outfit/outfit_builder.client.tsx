@@ -13,7 +13,9 @@ import { Fit, posterLines } from "../../../helpers/fit";
 import { Money } from "../pick.client";
 import type { Piece } from "../piece";
 import { OutfitAdd } from "./outfit_add.client";
+import { pastEnds, type End } from "./ring";
 import { outfitString } from "./strings";
+import { calm, useStrips } from "./use-strips";
 
 /** Cut-out pieces are drawn as one dressed figure: each row's height in
  *  figure widths, top to bottom. skin.tsx holds the overlaps. */
@@ -23,29 +25,6 @@ const FIGURE = [0.8, 1, 0.5];
  *  over the figure, on a computer a stack of short ones behind it. */
 const PHONE_LINE = 13;
 const WIDE_LINE = 5;
-
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** The piece under a strip's middle line, or -1 while the strip is folded
- *  away (a hidden editor frame) and has no middle. */
-function middleOf(strip: HTMLElement): number {
-  const box = strip.getBoundingClientRect();
-  if (box.width === 0) return -1;
-  const mid = box.left + box.width / 2;
-  return [...strip.querySelectorAll("[data-plate]")].findIndex((el) => {
-    const r = el.getBoundingClientRect();
-    return r.left <= mid && r.right >= mid;
-  });
-}
-
-/** An underdamped spring from 0 to 1: quick, a small overshoot, settles. */
-function spring(t: number): number {
-  const w = 8.5;
-  const z = 0.68;
-  const d = w * Math.sqrt(1 - z * z);
-  return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + ((z * w) / d) * Math.sin(d * t));
-}
-const SPRING_SECONDS = 1.15;
 
 /** What a photo fills, for the file it loads: the dressed figure, a photo
  *  with the stage to itself, or one of two or three beside each other. */
@@ -87,14 +66,12 @@ export function OutfitBuilderClient({
   locale: LocaleCode;
 }) {
   const rtl = readsRtl(locale);
-  const [picks, setPicks] = useState<number[]>(() => strips.map(() => 0));
   const [spins, setSpins] = useState(0);
   const [near, setNear] = useState(false);
-  const scrollers = useRef<Array<HTMLDivElement | null>>([]);
   const thumbs = useRef<Array<HTMLDivElement | null>>([]);
-  const frames = useRef<number[]>([]);
   // Cut out, the pieces dress one figure; ordinary photos stand side by side.
   const figure = strips.length === FIGURE.length && strips.every((list) => list.every((p) => isCutOut(p.image)));
+  const { picks, scrollers, release, spin, turn } = useStrips(strips, figure ? "middle" : rtl ? "right" : "left", figure);
   const chosen = strips.map((list, i) => list[picks[i] ?? 0] ?? list[0]);
   const still = strips.every((list) => list.length < 2);
   const sizes = figure ? SIZES.figure : strips.length === 1 ? SIZES.whole : SIZES.part;
@@ -106,28 +83,6 @@ export function OutfitBuilderClient({
     return () => window.clearTimeout(id);
   }, []);
 
-  // The piece on a strip's middle line is the chosen one. The observer only
-  // says that something crossed the line; which one is read off the strip.
-  useEffect(() => {
-    const watchers = scrollers.current.map((root, row) => {
-      if (!root) return null;
-      const io = new IntersectionObserver(
-        () => {
-          const at = middleOf(root);
-          if (at >= 0) setPicks((p) => (p[row] === at ? p : p.map((v, i) => (i === row ? at : v))));
-        },
-        { root, rootMargin: "0px -49.5% 0px -49.5%" },
-      );
-      root.querySelectorAll("[data-plate]").forEach((el) => io.observe(el));
-      return io;
-    });
-    const running = frames.current;
-    return () => {
-      watchers.forEach((io) => io?.disconnect());
-      running.forEach((id) => cancelAnimationFrame(id));
-    };
-  }, [strips]);
-
   // The chosen piece's small photo stays in sight of its row.
   useEffect(() => {
     thumbs.current.forEach((row) => {
@@ -135,46 +90,6 @@ export function OutfitBuilderClient({
       if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: calm() ? "auto" : "smooth" });
     });
   }, [picks]);
-
-  const leftOf = (root: HTMLElement, at: number): number => {
-    const plate = root.querySelector<HTMLElement>(`[data-plate="${at}"]`);
-    if (!plate) return root.scrollLeft;
-    // A garment stands in the middle; a photo starts where the line starts.
-    const spare = root.clientWidth - plate.offsetWidth;
-    return plate.offsetLeft - (figure ? spare / 2 : rtl ? spare : 0);
-  };
-
-  const release = (row: number) => {
-    cancelAnimationFrame(frames.current[row] ?? 0);
-    scrollers.current[row]?.style.removeProperty("scroll-snap-type");
-  };
-
-  // Snapping would fight the spring, so it is off while a strip travels.
-  const spin = (row: number, at: number, delay = 0) => {
-    const root = scrollers.current[row];
-    if (!root) return;
-    release(row);
-    const from = root.scrollLeft;
-    const to = leftOf(root, at);
-    if (calm()) {
-      root.scrollLeft = to;
-      return;
-    }
-    root.style.scrollSnapType = "none";
-    let start: number | null = null;
-    const step = (now: number) => {
-      start ??= now + delay;
-      const t = Math.max(0, now - start) / 1000;
-      if (t >= SPRING_SECONDS) {
-        root.scrollLeft = to;
-        release(row);
-        return;
-      }
-      root.scrollLeft = from + (to - from) * spring(t);
-      frames.current[row] = requestAnimationFrame(step);
-    };
-    frames.current[row] = requestAnimationFrame(step);
-  };
 
   const shuffle = () => {
     setSpins((s) => s + 1);
@@ -226,18 +141,19 @@ export function OutfitBuilderClient({
             {strips.map((list, row) => {
               // Outside the ends stand the pieces from the other end, so the
               // strip never shows an empty side. Pictures only.
-              const ghost = (side: "before" | "after") => {
-                const n = side === "before" ? list.length - 1 : 0;
-                return (
-                  <span aria-hidden="true" className="t1o-ghosts" data-side={side}>
-                    {list.length > 1 && (
-                      <span className="t1o-plate" onClick={() => spin(row, n)}>
-                        <Photo piece={list[n]} sizes={sizes} near={near} />
+              const twins = pastEnds(list);
+              const beyond = (end: End) => (
+                <span aria-hidden="true" className="t1o-ghosts" data-side={end} onClick={() => turn(row, end)}>
+                  {twins[end].map(({ at, piece }, i) => {
+                    const beside = i === (end === "after" ? 0 : 1);
+                    return beside || (figure && near) ? (
+                      <span key={i} className="t1o-plate" data-twin={beside ? at : undefined}>
+                        <Photo piece={piece} sizes={sizes} near={near} />
                       </span>
-                    )}
-                  </span>
-                );
-              };
+                    ) : null;
+                  })}
+                </span>
+              );
               return (
                 <div
                   key={row}
@@ -253,7 +169,7 @@ export function OutfitBuilderClient({
                   onPointerDown={() => release(row)}
                   onWheel={() => release(row)}
                 >
-                  {ghost("before")}
+                  {beyond("before")}
                   {list.map((p, at) => (
                     <StoreLink
                       key={p.id}
@@ -267,7 +183,7 @@ export function OutfitBuilderClient({
                       <Photo piece={p} sizes={sizes} first={lead && at === 0} near={near} />
                     </StoreLink>
                   ))}
-                  {ghost("after")}
+                  {beyond("after")}
                 </div>
               );
             })}
@@ -287,7 +203,7 @@ export function OutfitBuilderClient({
                   <span className="t1o-cost">
                     <Money amount={p.price} locale={locale} className="t1o-price" />
                     {list.length > 1 && (
-                      <button type="button" onClick={() => spin(row, ((picks[row] ?? 0) + 1) % list.length)} aria-label={outfitString("next", locale)} className="t1o-next">
+                      <button type="button" onClick={() => turn(row, "after")} aria-label={outfitString("next", locale)} className="t1o-next">
                         <MaterialIcon name="swap_horiz" className="text-xl" />
                       </button>
                     )}

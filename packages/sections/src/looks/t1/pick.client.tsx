@@ -32,6 +32,10 @@ import type { Piece } from "./piece";
 import { digit } from "./title-face";
 import { kitWord } from "./words";
 
+/** The sizes of a piece in the sheet when there are so many of them: the lines
+ *  are cut so that none ends with a single size. */
+const sizes = (...counts: number[]) => `.t1-opts:not([data-wide]):has(>:is(${counts.map((n) => `:nth-child(${n})`).join()}):last-child)`;
+
 const PICK_CSS = `
 .t1-plus{z-index:2;flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:var(--t1-r,0);background:var(--t1-plus,transparent);color:var(--t1-on-plus,currentColor);transition:background-color .2s,color .2s,scale .2s}
 .t1-plus:active{scale:.92}
@@ -56,6 +60,7 @@ dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-in
 .t1-piece-link{display:inline-flex;align-items:center;min-height:2.75rem;font-size:.9375rem;text-decoration:underline;text-underline-offset:.3em}
 .t1-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.5rem,1fr));gap:.375rem;margin-top:.5rem}
 .t1-opts[data-wide]{grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr))}
+.t1-piece ${sizes(5, 6, 9)}{grid-template-columns:repeat(3,minmax(0,1fr))}
 .t1-opts[data-want]{outline:3px solid var(--t1-go);outline-offset:4px;border-radius:var(--t1-r,0)}
 .t1-opt{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding-inline:.5rem;border-radius:var(--t1-r,0);background:var(--t1-opt,var(--bk-surface-alt));font-size:1rem;font-weight:700;line-height:1.3;transition:background-color .15s,color .15s}
 .t1-opt i{flex:none;width:1.125rem;height:1.125rem;border-radius:var(--t1-r-dot,0);box-shadow:inset 0 0 0 1px rgb(0 0 0/.18)}
@@ -69,6 +74,10 @@ dialog.t1-sheet::backdrop{background:color-mix(in srgb,var(--t1-veil,var(--bk-in
 .t1-piece[data-alone] .t1-piece-asks{grid-column:1/-1;margin-top:.75rem}
 .t1-piece[data-alone] .t1-opts{grid-template-columns:repeat(auto-fit,minmax(4rem,1fr))}
 .t1-piece[data-alone] .t1-opts[data-wide]{grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}
+.t1-piece[data-alone] ${sizes(5, 9, 10)}{grid-template-columns:repeat(5,minmax(0,1fr))}
+.t1-piece[data-alone] ${sizes(6, 11, 12)}{grid-template-columns:repeat(6,minmax(0,1fr))}
+.t1-piece[data-alone] ${sizes(7, 8)}{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:359px){.t1-piece[data-alone] ${sizes(6, 11, 12)}{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .t1-piece[data-alone] .t1-opt{min-height:3.5rem;font-size:1.125rem}
 .t1-asks-name{padding-top:.5rem;font-size:.875rem;font-weight:500}
 .t1-piece-chosen{font-size:.9375rem;font-weight:500}

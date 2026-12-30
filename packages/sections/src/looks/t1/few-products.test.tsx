@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Category, Product } from "../../types";
 import { resolveStrips } from "./outfit/pieces";
+import { pastEnds } from "./outfit/ring";
 
 const product = (id: string, over: Partial<Product> = {}) =>
   ({ id, slug: id, name: id, price: 10_000, image_url: `/${id}.jpg`, stock_quantity: 5, reserved_quantity: 0, ...over }) as unknown as Product;
@@ -59,5 +60,21 @@ describe("the outfit's strips", () => {
 
   it("leaves out what cannot be bought or seen", () => {
     expect(strips([product("a"), product("sold", { stock_quantity: 0 }), product("bare", { image_url: null }), product("b")])).toEqual([["a"], ["b"]]);
+  });
+});
+
+describe("past the ends of a strip", () => {
+  const seen = (n: number) => {
+    const { before, after } = pastEnds(products(n).map((p) => p.id));
+    return [before, after].map((end) => end.map(({ at, piece }) => `${at}:${piece}`).join(" "));
+  };
+
+  it("stand the pieces from the other end, so it runs in a ring", () => {
+    expect(seen(4)).toEqual(["2:p3 3:p4", "0:p1 1:p2"]);
+    expect(seen(2)).toEqual(["0:p1 1:p2", "0:p1 1:p2"]);
+  });
+
+  it("stands nothing where there is nothing to pull", () => {
+    expect(seen(1)).toEqual(["", ""]);
   });
 });
