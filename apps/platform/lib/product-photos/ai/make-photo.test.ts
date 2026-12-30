@@ -137,6 +137,12 @@ describe("makePhoto", () => {
         expect(sentTo("finish")).toEqual([{ p_id: ID, p_result: NEW_PHOTO, p_failure: null }]);
     });
 
+    it("sends the photo of every product of an offer", async () => {
+        await makePhoto(MUSE, { ...JOB, look: "auto", others: [`${FOLDER}/back.jpg`] });
+        expect(asked().images).toHaveLength(2);
+        expect(sentTo("finish")).toEqual([{ p_id: ID, p_result: NEW_PHOTO, p_failure: null }]);
+    });
+
     it("writes down a refusal, and reports none: the merchant can shoot another photo", async () => {
         world.ask = () => json({ error: { message: "Blocked", code: "content_policy_violation" } }, 400);
         await makePhoto(MUSE, JOB);

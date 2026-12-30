@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
-import { RenderPage, pageRuntime, shownSections, toSectionTenant, withFindingSections } from "@scheniders/sections";
+import { RenderPage, pageRuntime, shownSections, toSectionTenant, withFindingSections, withOfferPicture } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { GroupLayer } from "@scheniders/sections/group-basket/layer";
 import { resolveTenantWhatsapp } from "@scheniders/sections/helpers/whatsapp";
@@ -85,7 +85,7 @@ export async function V2Page({
   lead?: (runtime: RuntimeContext) => ReactNode;
 }) {
   const c = await cookies();
-  const page = withFindingSections(builtPage, findingSettings(v2.commerce));
+  const page = withOfferPicture(withFindingSections(builtPage, findingSettings(v2.commerce)), v2.commerce?.bundles, runtime.product_id);
 
   // Read the stable visitor key written by middleware. Falls back to "anon"
   // when the cookie is absent (e.g. bot traffic that bypassed the middleware

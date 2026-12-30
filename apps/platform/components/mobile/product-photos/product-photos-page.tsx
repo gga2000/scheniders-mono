@@ -10,11 +10,14 @@ import { useDroppedPhotos } from "@/hooks/use-dropped-photos";
 import { useComputer } from "@/hooks/use-phone-screen";
 import { usePermission } from "@/hooks/use-permission";
 import { usePhotoEdits, type PhotoEdits } from "@/hooks/use-photo-edits";
+import { useOfferPhotos } from "@/hooks/use-offer-photos";
+import { usePhotoResults } from "@/hooks/use-photo-results";
 import { photoShelfKey, usePhotoShelf } from "@/hooks/use-photo-shelf";
 import { useProductPhotoQueue } from "@/hooks/use-product-photo-queue";
 import { toast } from "@/hooks/use-toast";
 import { PERMISSIONS } from "@/lib/permissions";
 import { nextToChoose, openedAs, toChoose, type ToChoose } from "@/lib/product-photos/next-steps";
+import { offerProducts } from "@/lib/product-photos/offers";
 import { seasonNow } from "@/lib/product-photos/seasons";
 import { checkPhoto } from "@/lib/product-photos/photo-check";
 import { takeSharedPhotos } from "@/lib/product-photos/shared-files";
@@ -23,6 +26,8 @@ import { photoFromFile } from "@/lib/product-photos/shrink";
 import { ComparePhotos } from "./compare-photos";
 import { GalleryPhotos } from "./gallery-photos";
 import { MakePage } from "./make-page";
+import { OfferPickPage } from "./offer-pick-page";
+import { OfferReadyPage } from "./offer-ready-page";
 import type { PreviewPhoto } from "./photo-previews";
 import { PhotosHome, WallSkeleton } from "./photos-home";
 import { PhotoSetPage } from "./photo-set-page";
@@ -30,18 +35,21 @@ import { NOTHING_CHOSEN, ProPhotos, type ManyDraft } from "./pro-photos";
 import { ReviewPhotos } from "./review-photos";
 import { ShelfCamera } from "./shelf-camera";
 import { ShopLookPage } from "./shop-look-page";
+import { SoldPage } from "./sold-page";
 
 const PAGE = "/products/photos";
 
 /**
  * `make` asks for new photos of a product, `pro` and `season` of many, `look` chooses the shop's own look;
- * `compare` and `set` choose from the new ones, `review` for many products at once.
+ * `compare` and `set` choose from the new ones, `review` for many products at once;
+ * `offer` puts two or three products in one picture, and `sold` tells how a product's new photo sells.
  */
-type Step = "camera" | "add" | "pro" | "season" | "look" | "make" | "compare" | "set" | "review";
+type Step = "camera" | "add" | "pro" | "season" | "look" | "make" | "compare" | "set" | "review" | "offer" | "sold";
 /** Steps that scroll as the page itself: they start at the top, and so does the home after them. */
-const TALL: ReadonlySet<string | null> = new Set(["add", "pro", "season", "look", "make", "set", "review"]);
+const TALL: ReadonlySet<string | null> = new Set(["add", "pro", "season", "look", "make", "set", "review", "offer", "sold"]);
 const startsAtTop = (step: string | null) => TALL.has(step);
 
+/** What a step is about is a product, or for an offer its sitting. */
 const addressOf = (step: Step, productId?: string) => `${PAGE}?${new URLSearchParams({ step, ...(productId ? { p: productId } : {}) })}`;
 
 /** The step is in the address, so the phone's Back button closes the camera and not the whole page. Next follows pushState without asking the server. */
@@ -85,6 +93,8 @@ export function ProductPhotosPage() {
     const shelf = usePhotoShelf(allowed, computer);
     const { queue, waiting } = useProductPhotoQueue(allowed);
     const { edits: allEdits, loading: editsLoading } = usePhotoEdits(allowed);
+    const offerPictures = useOfferPhotos(allowed && allEdits !== null);
+    const sold = usePhotoResults(allowed && allEdits !== null);
     const [picked, setPicked] = useState<PreviewPhoto[]>([]);
     const [preparing, setPreparing] = useState(false);
     /** New photos are being asked for: their page stays until that is answered, though the list knows of them already. */
@@ -107,17 +117,18 @@ export function ProductPhotosPage() {
         return allEdits && { ...allEdits, groups: allEdits.groups.filter((group) => onShelf.has(group.productId)), sets: allEdits.sets.filter((set) => onShelf.has(set.productId)) };
     }, [allEdits, shelf.products]);
     /** New photos not decided yet, those only asked for on this phone too: they may take the free places first. */
-    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0) + (edits?.sets.reduce((sum, set) => sum + set.ready + set.working, 0) ?? 0);
+    const open = waiting.filter((photo) => photo.pro && !photo.pro.refused).length + (edits?.groups.filter((group) => group.state !== "failed").length ?? 0) + (edits?.sets.reduce((sum, set) => sum + set.ready + set.working, 0) ?? 0) + offerPictures.sittings.filter(({ state }) => state !== "failed").length;
 
     // A message that photos are ready leads to whatever waits first.
-    const arriving = step === "ready" && edits !== null;
+    const arriving = step === "ready" && edits !== null && !offerPictures.loading;
     useEffect(() => {
         if (!arriving) return;
         const [first] = toChoose(edits);
         const together = computer || toChoose(edits).length > ONE_BY_ONE;
         const step = first && (together ? "review" : chooseStep(first.kind));
-        window.history.replaceState(null, "", step ? addressOf(step, together ? undefined : first.productId) : PAGE);
-    }, [arriving, edits, computer]);
+        const offer = first ? undefined : offerPictures.sittings.find(({ state }) => state === "ready");
+        window.history.replaceState(null, "", step ? addressOf(step, together ? undefined : first.productId) : offer ? addressOf("offer", offer.id) : PAGE);
+    }, [arriving, edits, computer, offerPictures.sittings]);
 
     // Choosing a product starts at the photos, and ends where the page says how the sending goes. Closing the camera keeps the place in the list.
     const stepBefore = useRef(step);
@@ -211,7 +222,7 @@ export function ProductPhotosPage() {
             />
         );
     }
-    if (step === "ready" && editsLoading) return <PhotosSkeleton />;
+    if (step === "ready" && (editsLoading || offerPictures.loading)) return <PhotosSkeleton />;
     if (step === "pro" || step === "season" || step === "look" || step === "make" || step === "compare" || step === "set" || step === "review") {
         if (editsLoading) return <PhotosSkeleton />;
         const product = shelf.products.find((p) => p.id === productId) ?? null;
@@ -283,6 +294,34 @@ export function ProductPhotosPage() {
             );
         }
     }
+    if (step === "offer") {
+        if (editsLoading || offerPictures.loading) return <PhotosSkeleton />;
+        const sitting = offerPictures.sittings.find(({ id }) => id === productId);
+        const its = sitting && offerProducts(sitting.productIds, new Map(shelf.products.map((product) => [product.id, product])));
+        if (edits && sitting && its) return <OfferReadyPage key={sitting.id} sitting={sitting} products={its} offers={offerPictures} offer={edits.offer} onDone={goHome} onBack={goHome} />;
+        if (edits && offerPictures.open) return <OfferPickPage products={shelf.products} offers={offerPictures} edits={edits} open={open} onStarted={(id) => goOn("offer", id)} onBack={goHome} />;
+    }
+    if (step === "sold") {
+        if (editsLoading || sold.loading) return <PhotosSkeleton />;
+        const product = shelf.products.find(({ id }) => id === productId);
+        const result = sold.results.find(({ product_id }) => product_id === productId);
+        if (edits && product && result) {
+            return (
+                <SoldPage
+                    key={result.id}
+                    result={result}
+                    name={product.name}
+                    decide={sold.decide}
+                    onMany={() => {
+                        setMany(NOTHING_CHOSEN);
+                        goOn("pro");
+                    }}
+                    onMake={() => goOn("make", product.id)}
+                    onBack={goHome}
+                />
+            );
+        }
+    }
     if (step === "add") {
         return (
             <GalleryPhotos
@@ -337,6 +376,10 @@ export function ProductPhotosPage() {
             onLook={() => go("look")}
             onMake={(product) => go("make", product.id)}
             onOpen={(product) => go(chooseStep((edits && openedAs(product.id, edits)) ?? "one"), product.id)}
+            sittings={offerPictures.sittings}
+            onOffer={offerPictures.open ? (sitting) => go("offer", sitting) : null}
+            results={sold.results}
+            onSold={(id) => go("sold", id)}
             onChoose={(first) => (computer || (edits && toChoose(edits).length > ONE_BY_ONE) ? go("review") : go(chooseStep(first.kind), first.productId))}
         />
     );

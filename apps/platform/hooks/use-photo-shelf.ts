@@ -11,7 +11,7 @@ import { supabase } from "@/lib/supabase";
 export const photoShelfKey = (tenantId: string | null) => ["photo-shelf", tenantId] as const;
 
 const SHELF_COLUMNS =
-    "id, name, short_name, sku, barcode, image_url, gallery_urls, product_images(count), product_variants(name, sku, barcode)";
+    "id, name, short_name, sku, barcode, image_url, gallery_urls, price, box_slots, product_images(count), product_variants(name, sku, barcode)";
 
 /**
  * Every product the shop sells, with how many photos it has. Supplies and

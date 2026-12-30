@@ -6,7 +6,7 @@ import { fitInside, framedSquare } from "./shrink";
 import { photosWaitingKey } from "./waiting-key";
 
 const row = (over: Partial<ShelfRow>): ShelfRow => ({
-    id: "p1", name: "عطر", short_name: null, sku: null, barcode: null, image_url: null, gallery_urls: [], product_images: [{ count: 0 }], product_variants: [], ...over,
+    id: "p1", name: "عطر", short_name: null, sku: null, barcode: null, image_url: null, gallery_urls: [], price: 0, box_slots: null, product_images: [{ count: 0 }], product_variants: [], ...over,
 });
 
 describe("the shelf", () => {

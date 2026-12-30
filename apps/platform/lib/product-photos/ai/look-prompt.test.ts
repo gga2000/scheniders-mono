@@ -3,7 +3,7 @@ import { PHOTO_LOOKS, type PhotoLook } from "../looks";
 import { PHOTO_FEELS } from "../shop-look";
 import { isOnPlain, lookPrompt, sampleImage, type LookRequest } from "./look-prompt";
 
-const ask = (look: LookRequest["look"], over: Partial<LookRequest> = {}) => lookPrompt({ look, words: null, hasSide: false, background: "studio", style: null, feel: "real", fix: null, ...over });
+const ask = (look: LookRequest["look"], over: Partial<LookRequest> = {}) => lookPrompt({ look, words: null, hasSide: false, background: "studio", style: null, feel: "real", fix: null, products: 1, ...over });
 const others = PHOTO_LOOKS.filter((look): look is Exclude<PhotoLook, "clean"> => look !== "clean");
 
 describe("what the AI is asked for a photo of a set", () => {
@@ -21,6 +21,19 @@ describe("what the AI is asked for a photo of a set", () => {
         for (const feel of PHOTO_FEELS) {
             for (const look of others) expect(ask(look, { feel, words: "يم البحر" })).not.toMatch(/advertis|cinematic|ultra|masterpiece|stunning/i);
         }
+    });
+
+    it.each([2, 3])("puts %i products of an offer in one place, each with its own label and true to size", (products) => {
+        for (const feel of PHOTO_FEELS) {
+            const prompt = ask("auto", { products, feel });
+            expect(prompt).toContain(`Image ${products} is a phone photo of product ${products}.`);
+            expect(prompt).not.toContain(`Image ${products + 1}`);
+            expect(prompt).toContain(`these ${products === 2 ? "two" : "three"} products together`);
+            expect(prompt).toContain("never mix the parts, labels or colours");
+            expect(prompt).toContain("Their sizes to each other");
+            expect(prompt).toMatch(/No people.*no alcohol.*no added text, price/);
+        }
+        expect(ask("auto")).not.toContain("together");
     });
 
     it("quotes the merchant's words as a place, and says what to ignore in them", () => {

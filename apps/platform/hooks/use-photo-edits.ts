@@ -91,6 +91,8 @@ export function usePhotoEdits(enabled: boolean): { edits: PhotoEdits | null; loa
                 .from("product_photo_edits")
                 .select(TRY_COLUMNS)
                 .eq("tenant_id", tenantId ?? "")
+                // An offer's picture is decided on a page of its own (hooks/use-offer-photos).
+                .neq("look", "together")
                 .or(`status.in.(working,ready,failed),created_at.gte.${since}`)
                 .order("created_at", { ascending: false })
                 .limit(1000);
@@ -135,6 +137,7 @@ export function usePhotoEdits(enabled: boolean): { edits: PhotoEdits | null; loa
             queryClient.setQueryData<ShelfProduct[]>(shelf, (list) => list?.map((p) => (p.id === productId && from.includes(p.imageUrl) ? { ...p, imageUrl: to } : p)));
             void queryClient.invalidateQueries({ queryKey: shelf, refetchType: "none" });
             void queryClient.invalidateQueries({ queryKey: photoEditKeys.inUse(tenantId) });
+            void queryClient.invalidateQueries({ queryKey: photoEditKeys.results(tenantId) });
             void queryClient.invalidateQueries({ queryKey: productImageKeys.list(productId) });
             void refreshProductRows(queryClient, tenantId, [productId]);
         },
@@ -336,6 +339,7 @@ export function usePhotosInUse(enabled = true): { photos: readonly PhotoTry[]; l
                     .select(`${TRY_COLUMNS}, products(image_url, product_images(image_url))`)
                     .eq("tenant_id", tenantId ?? "")
                     .eq("status", "kept")
+                    .neq("look", "together")
                     .order("kept_at", { ascending: false })
                     .order("id")
                     .range(from, to),

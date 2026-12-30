@@ -26,6 +26,8 @@ export interface PhotoJob extends AiPhoto {
     /** How the shop likes the photos in a place taken. */
     feel: PhotoFeel;
     fix: PhotoFix | null;
+    /** The other products of an offer, whose picture shows all of them together: a photo of each. */
+    others?: readonly string[];
 }
 
 /**
@@ -81,12 +83,12 @@ async function writeDown(id: string, url: string, failure: "refused" | "error"):
     }
 }
 
-async function drawPhoto(ai: PhotoAi, { sourceUrl, sideUrl, background, look, words, style, feel, fix, tenantId }: PhotoJob): Promise<Buffer> {
+async function drawPhoto(ai: PhotoAi, { sourceUrl, sideUrl, background, look, words, style, feel, fix, others = [], tenantId }: PhotoJob): Promise<Buffer> {
     const color = BACKGROUND_COLOR[background];
     // A clean photo keeps the angle of the merchant's own: another side would only confuse it.
     const sides = look === "clean" || !sideUrl ? [sourceUrl] : [sourceUrl, sideUrl];
-    const pictures = await Promise.all(sides.map(async (url) => toSend(await readPhoto(url))));
-    const request = look === "clean" ? null : { look, words, style, feel, fix, background, hasSide: sides.length > 1 };
+    const pictures = await Promise.all([...sides, ...others].map(async (url) => toSend(await readPhoto(url))));
+    const request = look === "clean" ? null : { look, words, style, feel, fix, background, hasSide: sides.length > 1, products: 1 + others.length };
     if (request ? sampleImage(request) : hasColorSample(background)) pictures.push(await colorSample(color));
     const drawn = await askForPhoto(ai, { prompt: request ? lookPrompt(request) : photoPrompt(background, fix), pictures, shop: tenantId });
     return isOnPlain(look) ? (await finishPhoto(drawn, color)).jpeg : finishScene(drawn);

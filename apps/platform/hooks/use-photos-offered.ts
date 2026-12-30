@@ -7,6 +7,8 @@ export const photoEditKeys = {
     offer: (tenantId: string | null) => ["photo-edits", tenantId, "offer"] as const,
     tries: (tenantId: string | null) => ["photo-edits", tenantId, "tries"] as const,
     inUse: (tenantId: string | null) => ["photo-edits", tenantId, "in-use"] as const,
+    offers: (tenantId: string | null) => ["photo-edits", tenantId, "offers"] as const,
+    results: (tenantId: string | null) => ["photo-edits", tenantId, "results"] as const,
 };
 
 /**

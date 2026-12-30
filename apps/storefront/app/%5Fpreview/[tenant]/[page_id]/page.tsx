@@ -78,7 +78,7 @@ import { pickV2Page } from "@/lib/storefront-runtime";
 // (We render via SchneidersPreviewLiveRenderer, which uses RenderSection
 // internally and supports postMessage updates from the editor; the
 // barrel import below also runs the side-effect registry registrations.)
-import { hasDefaultSections, pageNeedsFullCatalogue, toSectionTenant } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
+import { hasDefaultSections, pageNeedsFullCatalogue, toSectionTenant, withOfferPicture } from "@scheniders/sections"; // also registers all built-in sections (barrel side effect)
 import { SchneidersPreviewBridge } from "@/components/schneiders-preview-bridge";
 import { SchneidersPreviewLiveRenderer } from "@/components/schneiders-preview-live-renderer";
 import { PreviewSampleCart } from "@/components/preview-sample-cart";
@@ -542,7 +542,7 @@ export default async function PreviewPage({
   }
 
   const shelves = { categories, category_product_ids: placeExamples(categoryProductIds, examples) };
-  const picked = await loadPickedProducts(tenant.id, pageConfig.sections, products, v2.commerce, shelves);
+  const picked = await loadPickedProducts(tenant.id, withOfferPicture(pageConfig, v2.commerce?.bundles, product?.id).sections, products, v2.commerce, shelves);
 
   const renderCtx = {
     // Pruned: the live renderer is a client component, so this

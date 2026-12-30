@@ -48,6 +48,8 @@ const definition: SectionDefinition<Props> = {
   schema,
   defaultProps,
   render: ProductBundlesRender,
+  // A bundle needs all of its products, wherever they stand in the shop.
+  picks: (_props, commerce) => (commerce?.bundles ?? []).flatMap((b) => (b.enabled === false ? [] : b.product_ids)),
 };
 
 registerSection(definition);

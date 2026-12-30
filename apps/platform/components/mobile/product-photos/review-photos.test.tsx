@@ -20,7 +20,7 @@ const row = (id: string, product: string, over: Partial<PhotoTry> = {}): PhotoTr
 });
 const inSet = { set_id: "s1", in_set: true, season_ends: null, created_at: at(1), finished_at: at(0) } as const;
 const tries = [row("old", "rose", { created_at: at(5) }), row("new", "rose"), row("a", "oud", inSet), row("b", "oud", { ...inSet, look: "oud" })];
-const product = (id: string, name: string): ShelfProduct => ({ id, name, imageUrl: `https://shop.test/${id}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, photos: 1, searchText: name });
+const product = (id: string, name: string): ShelfProduct => ({ id, name, imageUrl: `https://shop.test/${id}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, isBox: false, price: 0, photos: 1, searchText: name });
 
 const keep = vi.fn<PhotoEdits["keep"]>(async () => undefined);
 const keepSet = vi.fn<PhotoEdits["keepSet"]>(async () => 0);

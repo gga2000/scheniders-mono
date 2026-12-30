@@ -58,7 +58,7 @@ const groupOf = (product: string, over: Partial<PhotoGroup> = {}): PhotoGroup =>
 };
 const failedOf = (product: string) => groupOf(product, { state: "failed", ready: [], failure: "error" });
 
-const product = (id: string, name: string): ShelfProduct => ({ id, name, imageUrl: `https://shop.test/${id}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, photos: 1, searchText: name });
+const product = (id: string, name: string): ShelfProduct => ({ id, name, imageUrl: `https://shop.test/${id}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, isBox: false, price: 0, photos: 1, searchText: name });
 const products = [product("rose", "عطر الورد"), product("oud", "عطر العود")];
 
 const start = vi.fn<PhotoEdits["start"]>(async () => []);

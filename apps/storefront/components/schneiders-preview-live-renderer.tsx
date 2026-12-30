@@ -41,6 +41,7 @@ import {
   pageRuntime,
   withDefaultSections,
   withFindingSections,
+  withOfferPicture,
 } from "@scheniders/sections";
 import type { SectionRenderContext } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
@@ -252,9 +253,10 @@ export function SchneidersPreviewLiveRenderer({
   // renders it.
   const pageIsEmpty = pageConfig.sections.length === 0;
   // The finding sections the store places by itself are stand-ins too.
-  const pageSections = withFindingSections(
-    withDefaultSections(pageConfig),
-    findingSettings(renderCtx.tenant.store_config_v2?.commerce),
+  const pageSections = withOfferPicture(
+    withFindingSections(withDefaultSections(pageConfig), findingSettings(renderCtx.tenant.store_config_v2?.commerce)),
+    renderCtx.tenant.store_config_v2?.commerce?.bundles,
+    runtime.product_id,
   ).sections.filter((s) => s.enabled);
   const sectionRuntime = pageRuntime(runtime, pageSections);
   const contexts = pageContexts(pageSections, sectionRuntime, renderCtx);

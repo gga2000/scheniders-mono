@@ -36,13 +36,17 @@ CREATE TABLE public.tenants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     plan public.plan_tier NOT NULL DEFAULT 'growth',
     status public.tenant_status NOT NULL DEFAULT 'trial',
-    is_demo boolean NOT NULL DEFAULT false
+    is_demo boolean NOT NULL DEFAULT false,
+    store_config_v2 jsonb,
+    store_config_v2_draft jsonb,
+    updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.products (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid REFERENCES public.tenants(id) ON DELETE CASCADE,
     name text NOT NULL DEFAULT 'عطر',
+    price numeric NOT NULL DEFAULT 25000,
     image_url text
 );
 CREATE TABLE public.product_images (
@@ -88,6 +92,17 @@ CREATE TABLE public.notifications (
     payload jsonb NOT NULL DEFAULT '{}'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now(),
     CHECK (audience <> 'user' OR recipient_id IS NOT NULL)
+);
+
+-- What the store counts, as in 20260909233640.
+CREATE TABLE public.storefront_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+    visitor_key text NOT NULL,
+    event_type text NOT NULL,
+    product_id uuid,
+    order_id uuid,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 -- pg_cron, as far as a migration needs it.
