@@ -69,7 +69,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
       className={cn("t1b-stack font-bk-body", readsRtl(locale) ? "[direction:rtl]" : "[direction:ltr]")}
       style={{ "--n": tower.length, "--long": long.length, "--short": short.length } as CSSProperties}
     >
-      <div className="t1b-stage">
+      <div className="t1b-stage" data-carried={gave > 0 || undefined}>
         {heading && (
           <h1 className="t1b-title font-bk-display">
             <span className="t1b-title-long">
@@ -85,9 +85,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
           </h1>
         )}
         <div className="t1b-in">
-          <span key={open} aria-hidden="true" className="t1b-paper">
-            <i />
-          </span>
+          <i key={open} aria-hidden="true" className="t1b-paper" data-tone={boxTone(open)} />
           {boxes.map(
             (p, i) =>
               p.image && (
@@ -116,9 +114,9 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
                 </StoreLink>
               ),
           )}
-          <i key={`lid-${open}`} aria-hidden="true" className="t1b-lid t1b-off" data-tone={boxTone(open)} data-carried={gave > 0 || undefined} />
         </div>
         <div className="t1b-front t1b-open" data-tone={boxTone(open)} style={boxName(open)}>
+          <i key={open} aria-hidden="true" className="t1b-lid t1b-off" />
           <BoxLabel key={boxes[open].id} piece={boxes[open]} cta={cta} locale={locale} />
         </div>
       </div>

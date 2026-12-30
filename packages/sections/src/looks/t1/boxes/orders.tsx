@@ -4,7 +4,7 @@
 // tall box beside them, as on the product page.
 
 import { ORDERS_CSS } from "../orders.css";
-import { box, card, FRAME, PAPER, ROOM_NARROW, ROOM_WIDE, wall } from "./cardboard";
+import { box, card, FRAME, OPEN, OPEN_TALL, PAPER, ROOM_NARROW, ROOM_WIDE, wall } from "./cardboard";
 import { BoxesStyle } from "./skin";
 import { lead } from "../title-face";
 
@@ -70,7 +70,8 @@ ${li}>div:nth-child(2){grid-area:3/1;margin:calc(var(--in) * -1) calc(var(--prou
 const PILE = `
 @media (max-width:1023px){
 :is(${page("cart")},${page("form")}){--o-panel:transparent}
-:is(${page("cart")},${page("form")},${page("empty")})>main{${ROOM_NARROW}}
+:is(${page("cart")},${page("form")},${page("empty")})>main{margin-top:-3.5rem;padding-top:3.5rem;${ROOM_NARROW}}
+${page("form")}>main{min-height:calc(100svh - var(--t1-promo,0px))}
 :is(${page("cart")},${page("empty")})>main{display:block}
 ${on("empty")}{background:none}
 }
@@ -101,7 +102,7 @@ const ROOM = `
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem;--o-under:27.5rem}
 ${ROOT} [data-dressed]{--lid:clamp(2.25rem,5svh,4rem);--in:.75rem;--gap:1.25rem;--floor:1.5rem}
 :is(${page("cart")},${page("form")}){--o-panel:transparent}
-:is(${page("cart")},${page("form")})>main{${ROOM_WIDE}}
+:is(${page("cart")},${page("form")})>main{margin-top:-4.5rem;padding-top:4.5rem;${ROOM_WIDE}}
 }
 `;
 
@@ -153,8 +154,9 @@ ${ORDER}>div:first-child>span:last-child{justify-self:end;padding-inline-end:1.1
 ${ORDER}>div:first-child>div:nth-last-child(2){padding-bottom:3.25rem}
 ${ORDER}>div:first-child>span:last-child{justify-self:start;padding-inline-start:1.125rem}
 }
-${on("order")}>div>div.divide-dashed>div:nth-child(2){bottom:1rem;width:fit-content;min-height:0;margin:0 clamp(1.5rem,2.8vw,3.5rem) calc(1rem + var(--t1-promo,0px));padding:.75rem 1.25rem;${PAPER}}
+${on("order")}>div>div.divide-dashed>div:nth-child(2){bottom:1rem;width:fit-content;min-height:0;margin:0 calc(clamp(1.5rem,2.8vw,3.5rem) + .3125rem + var(--in)) calc(1rem + var(--t1-promo,0px));padding:.75rem 1.25rem;${PAPER}}
 ${on("order")}:has(li:nth-child(3))>div>div.divide-dashed>div:nth-child(2){position:static}
+${on("order")}:has(li:only-child)>div>div.divide-dashed>div:nth-child(2){margin-inline:auto}
 }
 @media (min-width:1536px){
 ${LISTS}:has(>:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -175,7 +177,7 @@ ${on("order")} li{max-width:11rem}
 ${on("order")} li+li{margin-inline-start:-1rem}
 ${on("order")} li>div:first-child>div:nth-last-child(3){height:6rem;min-height:0;background:none;overflow:visible}
 ${on("order")} li>div:first-child>div:nth-last-child(3) ${PRINT}{inset:auto 0 calc(var(--lid) * .28)!important;width:min(100%,5.75rem)!important;height:auto!important;aspect-ratio:1;${FRAMED}}
-${on("order")}>div>div.divide-dashed>div{align-self:auto;padding-block:0 .625rem}
+${on("order")}>div>div.divide-dashed>div{align-self:auto;margin-inline-end:calc(var(--edge) + .75rem - var(--gap));padding-block:0 .625rem}
 ${on("form")}{position:relative;isolation:isolate;--face:var(--bk-primary);padding-top:calc(var(--lid) + var(--in))}
 ${on("form")}::before{${BEHIND};inset:0 var(--gap);${box()}}
 ${on("form")}::after{${BEHIND};inset:calc(var(--lid) + var(--in)) var(--edge) calc(var(--bar) + var(--in));${PAPER}}
@@ -191,15 +193,16 @@ const BESIDE_FEW = `${on("empty")}>div:has(>[data-empty-pieces])`;
 const ALONE = `${on("empty")}>div:not(:has(>[data-empty-pieces]))`;
 const NONE = `
 ${FEW}{--t1-plus:var(--bk-primary);--t1-on-plus:var(--bk-on-primary);--plank:.625rem}
-${ALONE}{--w:min(100vw - var(--gap) * 2,110svh);--sunk:.09;position:relative;isolation:isolate;justify-content:flex-end;${wall("m", "50% 100%")}}
-${ALONE}::before{content:"";flex:none;width:calc(var(--w) * .98);aspect-ratio:900/435;margin:0 auto calc(var(--w) * var(--sunk) * -1);background:url(/looks/t1/tissue.webp) 0 0/100% 100%}
+${ALONE}{--w:min(100vw - var(--gap) * 2,110svh);--mouth:${OPEN_TALL};position:relative;isolation:isolate;justify-content:flex-end;margin-top:-3.5rem;padding-top:3.5rem;${wall("m", "50% 100%")}}
+${ALONE}::before{--face:var(--bk-accent);content:"";flex:none;width:var(--w);height:calc(var(--w) * var(--mouth));margin:0 auto;${OPEN}}
 ${ALONE}>h1{--face:var(--bk-accent);position:relative;isolation:isolate;flex:none;width:var(--w);margin:0 auto 1.5rem;padding:1.625rem 1.5rem 1.375rem;text-align:center}
 ${ALONE}>h1::before{${BEHIND};inset:0;${card("front")};border-radius:0 0 3px 3px;box-shadow:inset 0 2px 0 rgb(255 255 255/.35)}
 ${ALONE}>h1::after{${BEHIND};inset:1rem .75rem .75rem;${PAPER}}
-${ALONE}>h1 .fit{--fit-max:calc((var(--h) - var(--bar) - var(--w) * (.48 - var(--sunk)) - 5.5rem) / var(--stack) / var(--line))}
+${ALONE}>h1 .fit{--fit-max:calc((var(--h) - var(--bar) - var(--w) * var(--mouth) - 5.5rem) / (var(--stack) * var(--line) + .22))}
+${ALONE}>h1 .fit:first-child>span>span{padding-top:.2em}
 @media (min-width:1024px){
-${ALONE}{--sunk:.2;${wall("d", "50% 100%")}}
-${BESIDE_FEW}{--tall:calc(var(--h) - 13.5rem);--o-panel:transparent;--pad:calc(var(--gap) + var(--in) + 1.25rem);position:relative;isolation:isolate;${ROOM_WIDE}}
+${ALONE}{--mouth:.3;margin-top:-4.5rem;padding-top:4.5rem;${wall("d", "50% 100%")}}
+${BESIDE_FEW}{--tall:calc(var(--h) - 13.5rem);--o-panel:transparent;--pad:calc(var(--gap) + var(--in) + 1.25rem);position:relative;isolation:isolate;margin-top:-4.5rem;padding-top:4.5rem;${ROOM_WIDE}}
 ${BESIDE_FEW}::before,${BESIDE_FEW}::after{content:"";z-index:-1;grid-area:1/1;align-self:start;position:sticky;top:calc(var(--o-top) + var(--t1-promo,0px))}
 ${BESIDE_FEW}::before{--face:var(--bk-primary);--proud:.375rem;height:calc(var(--h) - var(--floor));margin:0 calc(var(--gap) - var(--proud)) var(--floor);${box()}}
 ${BESIDE_FEW}::after{top:calc(var(--o-top) + var(--t1-promo,0px) + var(--lid) + var(--in));height:calc(var(--h) - var(--floor) - var(--lid) - var(--in) * 2);margin:calc(var(--lid) + var(--in)) calc(var(--gap) + var(--in)) calc(var(--floor) + var(--in));${PAPER}}

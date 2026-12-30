@@ -189,7 +189,7 @@ const BUILDER = `
 .t1o-shuffle{width:clamp(4.25rem,5.6vw,6rem)}
 [data-shape=board] .t1o-poster{--fit-max:calc(var(--h) * .26)}
 [data-shape=board] .t1o-poster-lines{padding-inline:1.5rem}
-[data-shape=board] .t1o-figure{flex:1;margin-top:-.75vw}
+[data-shape=board] .t1o-figure{flex:1;margin-top:0}
 [data-shape=board] [data-many] .t1o-plate{width:100%}
 [data-shape=board] [data-side=after]{width:0}
 [data-shape=board] .t1o-strips{position:absolute;inset:0;height:auto!important;min-height:0;grid-template:minmax(0,1fr)/repeat(var(--rows),minmax(0,1fr))!important}
