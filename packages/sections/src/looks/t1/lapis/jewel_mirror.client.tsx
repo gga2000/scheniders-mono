@@ -47,11 +47,12 @@ export function JewelMirrorClient({ pieces, title, cta, locale }: { pieces: Worn
       <i aria-hidden="true" className="t1l-counter" />
       {title && <GoldTitle title={title} className="t1l-mirror-title" />}
       <div className="t1l-stand">
-        <i ref={shadow} aria-hidden="true" className="t1l-round-shade" />
-        <i aria-hidden="true" className="t1l-stand-shade" />
-        <i aria-hidden="true" className="t1l-stand-gold" />
+        <i ref={shadow} aria-hidden="true" className="t1l-turn-shade" />
+        <i aria-hidden="true" className="t1l-foot-shade" />
+        <i aria-hidden="true" className="t1l-foot" />
         <button ref={mirror} type="button" aria-label={`${SWING[locale]}: ${piece.name}`} className="t1l-swing">
           <span ref={disc} className="t1l-disc">
+            <i aria-hidden="true" className="t1l-fork" />
             {views.map((v, i) => (
               <span key={v.photo} data-on={i === on || undefined} data-cut={isCutOut(v.photo) || undefined} className="t1l-view">
                 <Image

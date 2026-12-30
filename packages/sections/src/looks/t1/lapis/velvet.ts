@@ -40,7 +40,10 @@ const shade = (alpha: number) => `color-mix(in srgb,var(--shade) ${alpha}%,trans
 /** The hard shadow of a thick letter or plate, swept from its edge to the
  *  lower right in `steps` steps of `step` each. */
 export const swept = (step: string, steps = 5, alpha = 62) =>
-  Array.from({ length: steps }, (_, i) => `calc(${step}*${i + 1}) calc(${step}*${((i + 1) * 1.2).toFixed(1)}) 0 ${shade(alpha - i * 4)}`).join();
+  Array.from({ length: steps }, (_, i) => `calc(${step}*${i + 1}) calc(${step}*${((i + 1) * 1.2).toFixed(1)}) 0 ${shade(alpha - (i * 20) / steps)}`).join();
+/** The same for a word that may be as wide as the screen, `reach` long: in steps
+ *  too fine to be seen on its slanted strokes. */
+export const sweptWide = (reach: number) => swept(`${+(reach / 12).toFixed(5)}em`, 12);
 
 /** The shadow a sunk place's upper left wall throws into it, `depth` long,
  *  and the light its lower right edge catches. */

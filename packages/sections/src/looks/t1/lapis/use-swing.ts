@@ -1,14 +1,15 @@
 "use client";
 
-// How the mirror swings. It hangs on a pin at each side, so it turns over its
-// level axis: a push on the upper half sends the top back, one on the lower
-// half the other way. Edge on, nobody can see what is in the glass; there the
-// next photo takes the place of the last, and the mirror comes round with it,
-// goes a little too far and settles.
+// How the mirror turns. Its fork stands on a pole, so mirror and fork go round
+// together the way a hand sends them: a finger that goes sideways takes the
+// near side along, a push on one half sends that half back. Edge on, nobody can
+// see what is in the glass; there the next photo takes the place of the last,
+// and the mirror comes round with it, goes a little too far and settles.
 //
-// The angle is written straight to the transforms, so the swing itself never
-// renders anything. A finger that goes up or down on it scrolls the page
-// (`touch-action:pan-y`); one that goes sideways pulls the mirror over.
+// The angle counts towards the next photo, on whichever side that lies; only
+// `draw` knows the side. It is written straight to the transforms, so the turn
+// itself never renders anything. A finger that goes up or down on it scrolls
+// the page (`touch-action:pan-y`).
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { flushSync } from "react-dom";
@@ -19,7 +20,7 @@ const EDGE = 90;
  *  swings (degrees a second). */
 const THROWN = 640;
 const NUDGED = 150;
-/** The spring that brings it to rest: past upright once, and a hair back. */
+/** The spring that brings it to rest: past straight once, and a hair back. */
 const PULL = 84;
 const DRAG = 10.5;
 /** How far it leans under a pointer, and under a press (degrees). */
@@ -37,11 +38,11 @@ export type Way = 1 | -1;
 export interface SwingParts {
   /** What is pressed and pulled. */
   mirror: RefObject<HTMLButtonElement | null>;
-  /** What turns: the frame with the glass in it. */
+  /** What turns: the frame with the glass in it, on its fork. */
   disc: RefObject<HTMLElement | null>;
   /** The light that runs over the glass as it turns. */
   glint: RefObject<HTMLElement | null>;
-  /** The mirror's round shadow on the wall. */
+  /** Its shadow on the wall. */
   shadow: RefObject<HTMLElement | null>;
 }
 
@@ -58,6 +59,9 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
     if (!m || !d || !g || !s) return;
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // The next photo waits on the side a page is read towards: there it comes
+    // with a finger that goes right, else with one that goes left.
+    const forward = getComputedStyle(m).direction === "rtl" ? 1 : -1;
     let angle = 0;
     let speed = 0;
     let lean = 0;
@@ -66,10 +70,11 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
     let last = 0;
 
     const draw = () => {
-      d.style.transform = `rotateX(${angle}deg)`;
-      g.style.transform = `translateY(${(angle / EDGE) * 62}%)`;
-      g.style.opacity = String(Math.min(Math.abs(angle) / 34, 1));
-      s.style.transform = `scaleY(${Math.max(Math.abs(Math.cos((angle * Math.PI) / 180)), 0.03)})`;
+      const turn = angle * forward;
+      d.style.transform = `rotateY(${turn}deg)`;
+      g.style.transform = `translateX(${(turn / EDGE) * 62}%)`;
+      g.style.opacity = String(Math.min(Math.abs(turn) / 34, 1));
+      s.style.transform = `scaleX(${Math.max(Math.abs(Math.cos((turn * Math.PI) / 180)), 0.03)})`;
     };
     const step = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30);
@@ -105,11 +110,13 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
     };
     throwOver.current = send;
 
-    /** Which half is pressed: the way the top goes. */
-    const half = (e: MouseEvent): Way => {
+    /** How far from the middle it is touched, -1 to 1, and which way that turns
+     *  it: the touched side goes back. */
+    const side = (e: MouseEvent) => {
       const box = m.getBoundingClientRect();
-      return e.clientY < box.top + box.height / 2 ? 1 : -1;
+      return ((e.clientX - box.left) / box.width - 0.5) * 2 * forward;
     };
+    const half = (e: MouseEvent): Way => (side(e) < 0 ? -1 : 1);
     let grip: { x: number; y: number; from: number; at: number; time: number; pulled: boolean } | null = null;
     // The click that ends a pull turns nothing over.
     let pulled = false;
@@ -124,8 +131,7 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
     const move = (e: PointerEvent) => {
       if (!grip) {
         if (e.pointerType !== "mouse") return;
-        const box = m.getBoundingClientRect();
-        lean = (0.5 - (e.clientY - box.top) / box.height) * 2 * LEAN;
+        lean = side(e) * LEAN;
         return swing();
       }
       if (!e.isPrimary || calm.matches) return;
@@ -139,11 +145,8 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
         frame = 0;
         going = null;
       }
-      // The next photo waits on the side a page is read towards.
-      const forward = getComputedStyle(m).direction === "rtl" ? 1 : -1;
-      const way = Math.abs(dx) > Math.abs(dy) ? dx * forward : dy;
       const dt = Math.max(e.timeStamp - grip.time, 1) / 1000;
-      angle = Math.min(Math.max(grip.from + way * TURN, -MOST), MOST);
+      angle = Math.min(Math.max(grip.from + dx * forward * TURN, -MOST), MOST);
       speed = (angle - grip.at) / dt;
       Object.assign(grip, { at: angle, time: e.timeStamp });
       draw();

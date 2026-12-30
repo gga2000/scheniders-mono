@@ -10,8 +10,8 @@ interface GlassProps {
   ltr: boolean;
   /** The row of photos it lies on. */
   track: Drawn;
-  /** The same row again. `close` once a hand has taken the glass: from then on
-   *  the photos in it are worth their larger files. */
+  /** The same row again. `close` once somebody looks through the glass: from then
+   *  on the photos in it are worth their larger files. */
   children: (close: boolean) => ReactNode;
 }
 
@@ -22,9 +22,9 @@ export function Glass({ label, ltr, track, children }: GlassProps) {
   const lens = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const [laid, setLaid] = useState(false);
-  const [taken, setTaken] = useState(false);
-  const onTaken = useCallback(() => setTaken(true), []);
-  const tap = useGlass({ view, room, home, lens, copy, track }, { onLaid: setLaid, onTaken });
+  const [close, setClose] = useState(false);
+  const onLook = useCallback(() => setClose(true), []);
+  const tap = useGlass({ view, room, home, lens, copy, track }, { onLaid: setLaid, onLook });
 
   return (
     <div ref={view} data-ltr={ltr || undefined} className="t1l-over" style={{ "--z": CLOSE } as CSSProperties}>
@@ -35,7 +35,7 @@ export function Glass({ label, ltr, track, children }: GlassProps) {
         <div className="t1l-lens-in">
           <div aria-hidden="true" className="t1l-glass">
             <div ref={copy} className="t1l-copy">
-              {children(taken)}
+              {children(close)}
             </div>
           </div>
           <i aria-hidden="true" data-turns="" className="t1l-grip" />

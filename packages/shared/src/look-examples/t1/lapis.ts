@@ -14,7 +14,11 @@ type Row = [
   descAr: string,
   descEn: string,
   features: [arTitle: string, arBody: string, enTitle: string, enBody: string][],
+  sizes?: string[],
 ];
+
+/** What a ring is ordered by. */
+const FINGERS = ["16", "17", "18", "19"];
 
 const GOLD: Row[5]["metal"] = ["ذهب أصفر", "Yellow gold", "زێڕی زەرد"];
 
@@ -34,12 +38,12 @@ const detailsOf = ({ metal, karat, grams, stone }: Row[5]): NonNullable<LookExam
 };
 
 const ROWS: Row[] = [
-  ["turquoise-ring", "rings", "محبس فيروز بيضوي", "Oval turquoise ring", 485000,
+  ["turquoise-ring", "rings", "محبس فيروز مدوّر", "Round turquoise ring", 485000,
     { metal: GOLD, karat: 18, grams: 2.6, stone: ["فيروز", "Turquoise", "پیرۆزە"] },
-    "محبس ذهبي بحجر فيروز بيضوي، ممسوك بأربع مخالب. عروق الحجر طبيعية، فكل محبس يختلف شوية عن الثاني.",
-    "A gold ring with an oval turquoise held by four claws. The veins are the stone's own, so no two rings are quite the same.",
+    "محبس ذهبي بحجر فيروز مدوّر، ممسوك بأربع مخالب. عروق الحجر طبيعية، فكل محبس يختلف شوية عن الثاني.",
+    "A gold ring with a round turquoise held by four claws. The veins are the stone's own, so no two rings are quite the same.",
     [["حجر فيروز", "عروقه تختلف من حجر لحجر.", "Turquoise stone", "Its veins differ from stone to stone."],
-      ["قياس الإصبع", "اكتب قياسك بملاحظة الطلب.", "Ring size", "Write your size in the order note."]]],
+      ["قياس الإصبع", "اختاره فوق. محتار؟ راسلنا ونساعدك.", "Ring size", "Choose it above. Not sure? Message us."]], FINGERS],
   ["olive-pendant", "necklaces", "قلادة غصن الزيتون", "Olive branch pendant", 540000,
     { metal: GOLD, karat: 21, grams: 2.8 },
     "سلسلة ناعمة بيها قرص منقوش عليه غصن زيتون. تنلبس وحدها أو ويا سلسلة ثانية.",
@@ -81,16 +85,17 @@ const ROWS: Row[] = [
     "محبس ذهبي عريض بحجر لازورد بيضوي، أزرق غامق وبيه نقاط ذهبية من نفس الحجر.",
     "A broad gold signet ring with an oval lapis stone, deep blue with the stone's own gold flecks.",
     [["حجر لازورد", "الأزرق ونقاطه من الحجر نفسه.", "Lapis stone", "The blue and its flecks are the stone's own."],
-      ["قياس الإصبع", "اكتب قياسك بملاحظة الطلب.", "Ring size", "Write your size in the order note."]]],
+      ["قياس الإصبع", "اختاره فوق. محتار؟ راسلنا ونساعدك.", "Ring size", "Choose it above. Not sure? Message us."]], FINGERS],
 ];
 
-export const LAPIS_EXAMPLES: LookExample[] = ROWS.map(([slug, category, ar, en, price, made, descAr, descEn, features], i) => ({
+export const LAPIS_EXAMPLES: LookExample[] = ROWS.map(([slug, category, ar, en, price, made, descAr, descEn, features, sizes], i) => ({
   slug,
   category,
   name_i18n: { ar, en },
   price,
   description_i18n: { ar: descAr, en: descEn },
   details: detailsOf(made),
+  ...(sizes ? { sizes } : {}),
   features: features.map(([at, ab, et, eb]) => ({ title_i18n: { ar: at, en: et }, body_i18n: { ar: ab, en: eb } })),
   image_url: lookExampleImage("t1_lapis", `p${i + 1}`),
   gallery_urls: [lookExampleImage("t1_lapis", `w${i + 1}`)],

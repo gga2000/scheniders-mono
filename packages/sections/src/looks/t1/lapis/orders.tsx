@@ -8,7 +8,7 @@ import { BAND, ORDERS_CSS, UPRIGHT } from "../orders.css";
 import { cardParcel } from "../parcel.css";
 import { ON_PAPER, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
-import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, velvet, WALL, WELL } from "./velvet";
+import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, sweptWide, velvet, WALL, WELL } from "./velvet";
 import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
@@ -49,7 +49,7 @@ ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary)
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
 ${ROOT} [data-dressed]:lang(en){--line:${lead(1)}}
 ${ROOT} [data-dressed] :is(h1,h2),${on("thanks")} [data-thanks-said]>p:first-child,${on("track")} :is(form>p,[data-track-says]>p:first-child){font-family:var(--o-face)}
-${ROOT} [data-dressed]:not([data-dressed=form]) h1 .fit>span>span{text-shadow:${swept(".0085em")}}
+${ROOT} [data-dressed]:not([data-dressed=form]) h1 .fit>span>span{text-shadow:${sweptWide(.0425)}}
 `;
 
 /** What was picked, each in a place of its own. */
@@ -142,7 +142,7 @@ ${on("order")} li+li{margin-inline-start:-1rem}
 ${on("order")} li>div:first-child>div:nth-last-child(3){height:6.5rem;min-height:0;background:none;overflow:visible}
 ${on("order")} li ${CUT}{padding:0}
 ${on("order")} li ${OWN}{inset:auto 0 0!important;width:min(100%,5.75rem)!important;height:auto!important;margin-inline:auto;${LOCKET(".1875rem", ".0625rem")}}
-${on("order")}>div>div.divide-dashed>div{align-self:auto;padding-block:0 .75rem}
+${on("order")}>div>div.divide-dashed>div{align-self:auto;margin-inline-end:1rem;padding-block:0 .75rem}
 ${STAGE}{${cloth("m", "calc(var(--free) + var(--over))")}}
 ${on("track")}:has(form){--free:clamp(14rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 16rem - var(--more,0px),38rem)}
 ${on("track")} form>label+:is(label,button){margin-bottom:1.75rem}

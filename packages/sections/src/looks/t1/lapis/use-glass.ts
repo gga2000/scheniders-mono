@@ -1,18 +1,19 @@
 "use client";
 
-// The magnifying glass on a product's page. It lies at the lower corner of the
-// photos until a hand takes it; then it shows, exactly and enlarged, what is
-// under it, and stays where it is laid. A tap sends it to the finest part of
-// the piece, the next one sends it back. The photos can be swiped along under
-// it. Once in a visit, before anyone has touched the page, it shows that
-// itself.
+// The magnifying glass on a product's page. A moment after the page opens it
+// goes to the finest part of the piece by itself, and lies there until the
+// shopper goes on; then it makes room, and lies at the lower corner of the
+// photos. A hand can take it anywhere: it shows, exactly and enlarged, what is
+// under it, and stays where it is laid. A tap sends it to the piece, the next
+// one sends it back. The photos can be swiped along under it.
 //
 // Its place at rest is the stylesheet's (skin.tsx); once it is moved, its
 // place is written here straight to the transforms, so moving it never renders
 // anything again.
 
 import { useCallback, useEffect, useRef } from "react";
-import { finest } from "./finest";
+import { lineCarriesClips } from "../../../helpers/clip-connection";
+import { finest, ofOurs } from "./finest";
 import { apart, between, inside, leaning, middleOf, pull, radiusOf, rests, still, TAP, type Drawn, type Point } from "./lens-motion";
 
 export const CLOSE = 2.2;
@@ -22,10 +23,9 @@ export const CLOSE = 2.2;
 const LIFT = 0.6;
 /** Laid down this near its corner, in half widths, it goes home. */
 const NEAR = 1;
-/** Untouched, it goes to the piece once and comes back (ms). */
+/** Untouched, it goes to the piece after this long (ms): first the piece is seen
+ *  whole. */
 const SHOW_AFTER = 1300;
-const SHOW_FOR = 2400;
-let shown = false;
 
 export interface GlassParts {
   /** The box over the photos the glass moves in. */
@@ -44,12 +44,13 @@ export interface GlassParts {
 export interface GlassNews {
   /** It lies on a photo, or in its corner. */
   onLaid: (laid: boolean) => void;
-  /** A hand has taken it for the first time. */
-  onTaken: () => void;
+  /** From now on the photos in it are worth their larger files: a hand has taken
+   *  it, or it goes to the piece by itself on a line that carries them. */
+  onLook: () => void;
 }
 
 /** Hands back a tap on the glass. */
-export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { onLaid, onTaken }: GlassNews): () => void {
+export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { onLaid, onLook }: GlassNews): () => void {
   const tap = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -118,15 +119,21 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
       frame = requestAnimationFrame(step);
     };
 
-    /** The finest part of the photo that is in sight; else a little below the middle. */
-    const spot = (): Point => {
+    /** The photo in sight, and the same one again in the glass. */
+    const inSight = () => {
       const box = v.getBoundingClientRect();
       const middle = box.left + box.width / 2;
-      const cell = [...row.querySelectorAll("[data-at]")].find((e) => {
+      const cells = [...row.querySelectorAll("[data-at]")];
+      const at = cells.findIndex((e) => {
         const b = e.getBoundingClientRect();
         return b.left <= middle && b.right >= middle;
       });
-      const photo = cell?.querySelector("img");
+      return [cells[at], seen.querySelectorAll("[data-at]")[at]].map((cell) => cell?.querySelector("img"));
+    };
+    /** The finest part of the photo that is in sight; else a little below the middle. */
+    const spot = (): Point => {
+      const box = v.getBoundingClientRect();
+      const [photo] = inSight();
       const place = { x: v.clientWidth / 2, y: v.clientHeight * 0.58 };
       if (photo) {
         const b = photo.getBoundingClientRect();
@@ -137,38 +144,47 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
         const fit = Math[css.objectFit === "contain" ? "min" : "max"](w / photo.naturalWidth, t / photo.naturalHeight);
         const wide = photo.naturalWidth * fit;
         const tall = photo.naturalHeight * fit;
-        const fine = finest(photo, (radius() * 2) / CLOSE / Math.min(wide, tall));
+        const fine = ofOurs(photo) ?? finest(photo, (radius() * 2) / CLOSE / Math.min(wide, tall));
         if (fine) {
           place.x = b.left - box.left + pad.x + (w - wide) / 2 + fine.x * wide;
-          place.y = b.top - box.top + pad.y + (t - tall) / 2 + fine.y * tall;
+          // No higher than its photo: above that stands the name.
+          place.y = b.top - box.top + Math.max(pad.y + (t - tall) / 2 + fine.y * tall, radius() * 1.1);
         }
       }
       return inside(place, r);
     };
 
-    // Nobody has touched the page yet: it goes to the piece once and back, or
-    // back at once when the shopper goes on without it.
-    let show = 0;
+    const stop = new AbortController();
+    const { signal } = stop;
+    // Nobody has touched the page yet: it goes to the piece, once its photos are
+    // there. While it lies there a finger that goes up or down on it scrolls
+    // the page (`data-shows`), and whatever is done beside it sends it home.
+    let untouched = !calm.matches;
     let showing = false;
-    const goHome = () => {
-      showing = false;
-      go();
+    const show = () => {
+      if (!untouched) return;
+      const late = inSight().find((photo) => photo && !photo.complete);
+      if (late) return late.addEventListener("load", show, { once: true, signal });
+      showing = true;
+      l.dataset.shows = "";
+      if (lineCarriesClips()) onLook();
+      go(spot());
     };
-    if (!shown && !calm.matches) {
-      show = window.setTimeout(() => {
-        shown = showing = true;
-        go(spot());
-        show = window.setTimeout(goHome, SHOW_FOR);
-      }, SHOW_AFTER);
-    }
-    const quiet = (e: Event) => {
-      window.clearTimeout(show);
-      if (showing && !(e.target instanceof Node && l.contains(e.target))) goHome();
-      showing = false;
+    const wait = window.setTimeout(show, SHOW_AFTER);
+    /** From now on it is where the shopper wants it. */
+    const touched = () => {
+      untouched = showing = false;
+      delete l.dataset.shows;
+    };
+    const beside = (e: Event) => {
+      if (e.target instanceof Node && l.contains(e.target)) return;
+      if (showing) go();
+      touched();
     };
 
     tap.current = () => {
-      onTaken();
+      touched();
+      onLook();
       go(laid ? undefined : spot());
     };
 
@@ -183,6 +199,7 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
     const press = (e: PointerEvent) => {
       carried = false;
       if (e.button !== 0 || !e.isPrimary) return;
+      untouched = false;
       grip = { from: point(e), dx: 0, dy: 0, moving: false, time: e.timeStamp };
     };
     const move = (e: PointerEvent) => {
@@ -190,8 +207,13 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
       const p = point(e);
       if (!grip.moving) {
         if (apart(p, grip.from) < TAP) return;
+        if (showing && e.pointerType === "touch" && Math.abs(p.y - grip.from.y) > Math.abs(p.x - grip.from.x)) {
+          grip = null;
+          return;
+        }
+        touched();
         take();
-        onTaken();
+        onLook();
         Object.assign(grip, { dx: at.x - p.x, dy: at.y - p.y, moving: true });
         l.setPointerCapture(e.pointerId);
       }
@@ -226,8 +248,6 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
     });
     resize.observe(v);
 
-    const stop = new AbortController();
-    const { signal } = stop;
     l.addEventListener("pointerdown", press, { signal });
     l.addEventListener("pointermove", move, { signal });
     window.addEventListener("pointerup", release, { signal });
@@ -236,15 +256,15 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
     l.addEventListener("dragstart", (e) => e.preventDefault(), { signal });
     // The photos in the glass pass with the photos under it.
     row.addEventListener("scroll", () => (seen.scrollLeft = row.scrollLeft), { signal, passive: true });
-    for (const touch of ["pointerdown", "wheel", "scroll", "keydown"]) window.addEventListener(touch, quiet, { signal, passive: true, capture: true });
+    for (const touch of ["pointerdown", "wheel", "scroll", "keydown"]) window.addEventListener(touch, beside, { signal, passive: true, capture: true });
 
     return () => {
-      window.clearTimeout(show);
+      window.clearTimeout(wait);
       cancelAnimationFrame(frame);
       resize.disconnect();
       stop.abort();
     };
-  }, [view, room, home, lens, copy, track, onLaid, onTaken]);
+  }, [view, room, home, lens, copy, track, onLaid, onLook]);
 
   return useCallback(() => tap.current(), []);
 }

@@ -70,9 +70,9 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                   {
                       q_i18n: { ar: "شلون أعرف قياس المحبس؟", en: "How do I know my ring size?", ku: "چۆن قەبارەی ئەنگوستیلەکەم بزانم؟" },
                       a_i18n: {
-                          ar: "لف خيط على إصبعك، علّم وين يلتقي طرفه، وقيسه بالمسطرة بالمليمتر. اكتب الرقم بملاحظة الطلب، وإذا محتار راسلنا على واتساب.",
-                          en: "Wrap a thread around your finger, mark where it meets and measure it with a ruler in millimetres. Write the number in the order note. Not sure? Message us on WhatsApp.",
-                          ku: "داوێک لە دەوری پەنجەت بپێچە، ئەو شوێنە نیشان بکە کە سەرەکەی پێی دەگات و بە ڕاستە بە میلیمەتر بیپێوە. ژمارەکە لە تێبینی داواکارییەکەدا بنووسە. دڵنیا نیت؟ لە واتسئاپ بنووسە.",
+                          ar: "لف خيط على إصبعك، علّم وين يلتقي طرفه، وقيسه بالمسطرة بالمليمتر. راسلنا بالرقم على واتساب ونكلك أي قياس يناسبك.",
+                          en: "Wrap a thread around your finger, mark where it meets and measure it with a ruler in millimetres. Send us the number on WhatsApp and we will tell you which size fits.",
+                          ku: "داوێک لە دەوری پەنجەت بپێچە، ئەو شوێنە نیشان بکە کە سەرەکەی پێی دەگات و بە ڕاستە بە میلیمەتر بیپێوە. ژمارەکەمان لە واتسئاپ بۆ بنێرە، پێت دەڵێین کام قەبارە گونجاوە.",
                       },
                   },
                   ...lookPack(pack).faq,
