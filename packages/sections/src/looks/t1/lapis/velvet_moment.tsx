@@ -20,7 +20,7 @@ import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { buildDrawerCategories } from "../../../site_header.drawer-data";
+import { shopDepartments } from "../../../site_header.drawer-data";
 import { isOnLapisWall } from "../cutout";
 import { LapisStyle } from "./skin";
 import { GoldTitle } from "./title";
@@ -54,7 +54,7 @@ function VelvetMoment({ props, ctx }: { props: Props; ctx: SectionRenderContext 
   const label = resolveI18n(props.link_label_i18n, locale).trim();
   const image = props.image_url.trim();
   if (!title && !body && !image) return null;
-  const departments = buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids).slice(0, LIMIT);
+  const departments = shopDepartments(ctx, LIMIT);
   const beside = image !== "" && props.focus_x !== undefined;
   // On a phone the words stand two in a row: the longest sets their size.
   const longest = Math.max(...departments.map((d) => d.label.length), label.length);

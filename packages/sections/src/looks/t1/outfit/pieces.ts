@@ -7,9 +7,15 @@
 // is not drawn. Otherwise the products are shared out in the merchant's
 // order, one run per strip, in as many strips as have something to swipe.
 // Only pieces with a photo that can be bought today stand in the outfit.
+//
+// A page holds the shop's newest products, and in a big shop those may all be
+// shirts: `stripPicks` has it read the first pieces of every strip as well.
 // Pure, tested on its own.
 // =====================================================================
 
+import type { StoreConfigV2 } from "@scheniders/shared";
+import type { ShopShelves } from "../../../_types";
+import { picksFrom } from "../../../helpers/picked-products";
 import type { Category, Product } from "../../../types";
 import { toPiece, type Piece } from "../piece";
 
@@ -53,6 +59,25 @@ function namedCategories(categories: readonly Category[], strips: number, holds:
   return found;
 }
 
+/** What each strip is filled from: the category the merchant chose for it or,
+ *  when he chose none at all, the ones found by name, if they make an outfit.
+ *  `holds`: a category has enough in it to fill a strip. */
+function stripCategories(choices: readonly StripChoice[], categories: readonly Category[], holds: (c: Category) => boolean): (Category | undefined)[] {
+  const own = choices.map((s) => categories.find((c) => s.category_slug && c.slug === s.category_slug));
+  if (own.some(Boolean)) return own;
+  const named = namedCategories(categories, choices.length, holds);
+  return named.length >= Math.min(2, choices.length) ? named : own;
+}
+
+/** The first products of every strip's category (`SectionDefinition.picks`). */
+export function stripPicks(raw: unknown, _commerce?: StoreConfigV2["commerce"] | null, shelves?: ShopShelves): string[] {
+  const stored = (raw as { strips?: unknown } | null)?.strips;
+  const slugs = picksFrom("strips", "category_slug")(raw);
+  const choices: StripChoice[] = slugs.length > 0 ? slugs.map((category_slug) => ({ category_slug })) : Array.isArray(stored) ? stored.map(() => ({})) : [];
+  const held = (c: Category) => shelves?.category_product_ids?.[c.id] ?? [];
+  return stripCategories(choices.slice(0, MAX_STRIPS), shelves?.categories ?? [], (c) => held(c).length > 1).flatMap((c) => (c ? held(c).slice(0, MAX_PIECES) : []));
+}
+
 export function resolveStrips(
   choices: readonly StripChoice[],
   data: { products: readonly Product[]; categories: readonly Category[]; membership?: Record<string, string[]>; first?: Product },
@@ -63,18 +88,12 @@ export function resolveStrips(
   const inCategory = (c: Category) =>
     pieces.filter((p) => p.categoryIds.includes(c.id) || data.membership?.[c.id]?.includes(p.id) === true);
 
-  const strips = choices.slice(0, MAX_STRIPS);
-  let categories: (Category | undefined)[] = strips.map((s) => data.categories.find((c) => c.slug === s.category_slug && s.category_slug));
-  const untouched = categories.every((c) => !c);
-  if (untouched) {
-    const least = pieces.length > MAX_STRIPS ? 2 : 1;
-    const named = namedCategories(data.categories, strips.length, (c) => inCategory(c).length >= least);
-    if (named.length >= Math.min(2, strips.length)) categories = named;
-  }
-  const chosen = categories.map((c) => (c ? inCategory(c) : null));
+  const least = pieces.length > MAX_STRIPS ? 2 : 1;
+  const chosen = stripCategories(choices.slice(0, MAX_STRIPS), data.categories, (c) => inCategory(c).length >= least).map((c) => (c ? inCategory(c) : null));
   const taken = new Set(chosen.flatMap((list) => (list ?? []).map((p) => p.id)));
   const rest = pieces.filter((p) => !taken.has(p.id));
-  const free = Math.min(chosen.filter((c) => c === null).length, untouched ? stripsFor(rest.length) : rest.length);
+  const empty = chosen.filter((c) => c === null).length;
+  const free = Math.min(empty, empty === chosen.length ? stripsFor(rest.length) : rest.length);
   // The product being viewed leads its own strip, so it must not also move
   // the runs: they are cut from the merchant's order.
   const cut = data.first ? [...rest].sort((a, b) => ordered.findIndex((p) => p.id === a.id) - ordered.findIndex((p) => p.id === b.id)) : rest;

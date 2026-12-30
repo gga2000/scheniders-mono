@@ -18,9 +18,10 @@ import { resolveI18n } from "@scheniders/shared";
 import { i18nStringOptional } from "../../../_schema";
 import { registerSection } from "../../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../../_types";
+import { pickedProducts } from "../../../helpers/picked-products";
 import { OutfitBuilderClient } from "./outfit_builder.lazy";
 import { kitWord } from "../words";
-import { MAX_STRIPS, resolveStrips } from "./pieces";
+import { MAX_STRIPS, resolveStrips, stripPicks } from "./pieces";
 import { outfitString } from "./strings";
 import { OutfitStyle } from "./skin";
 
@@ -42,8 +43,9 @@ const defaultProps: Props = {
 };
 
 function OutfitBuilderRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
+  const own = pickedProducts(stripPicks(props, undefined, ctx), ctx);
   const strips = resolveStrips(props.strips, {
-    products: ctx.products,
+    products: [...new Map([...ctx.products, ...own].map((p) => [p.id, p])).values()],
     categories: ctx.categories,
     membership: ctx.category_product_ids,
     first: ctx.product,
@@ -87,6 +89,7 @@ const definition: SectionDefinition<Props> = {
   valid_on: ["home", "product", "category"],
   schema,
   defaultProps,
+  picks: stripPicks,
   render: OutfitBuilderRender,
 };
 

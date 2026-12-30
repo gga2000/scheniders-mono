@@ -12,6 +12,7 @@
 // number the category page then contradicts.
 // =====================================================================
 
+import type { SectionRenderContext } from "./_types";
 import type { Category, Product } from "./types";
 import type { DrawerCategory } from "./site_header.drawer";
 
@@ -73,4 +74,13 @@ export function buildDrawerCategories(
     return { count: members.length, image: firstImage(pick) };
   };
   return drawerRows(categories, coverOf, limit);
+}
+
+/** The shop's departments, for the menu of a look and for a scene that names
+ *  them. A page holds only some of a big shop's products: rows made from those
+ *  would leave out every department that none of them is in, so they are read
+ *  from the whole shop wherever the page has that (`category_covers`). */
+export function shopDepartments(ctx: Pick<SectionRenderContext, "categories" | "products" | "category_product_ids" | "category_covers">, limit?: number): DrawerCategory[] {
+  const covers = ctx.category_covers;
+  return covers ? drawerRows(ctx.categories, (id) => covers[id], limit) : buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids, limit);
 }

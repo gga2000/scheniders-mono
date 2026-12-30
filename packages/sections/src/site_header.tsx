@@ -19,7 +19,7 @@ import { i18nStringSchema, i18nStringOptional } from "./_schema";
 import { registerSection } from "./_registry";
 import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteHeaderRender } from "./site_header.client";
-import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT, drawerRows } from "./site_header.drawer-data";
+import { buildDrawerCategories, shopDepartments } from "./site_header.drawer-data";
 import { toClientContext } from "./helpers/client-context";
 import { headerOverHero, lookHeader, menuCategories } from "./looks";
 
@@ -88,20 +88,12 @@ const defaultProps: Props = {
 function SiteHeader({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const Look = lookHeader(props.look_id);
   if (Look) {
-    // Every page loads its own products; a menu built from those would list
-    // the categories on the home page and none on a product's.
-    const covers = ctx.category_covers;
-    const limit = menuCategories(props.look_id) ?? DRAWER_CATEGORY_LIMIT;
     return (
       <Look
         props={props}
         ctx={toClientContext(ctx)}
         overHero={ctx.runtime.page_id === "home" && headerOverHero(props, ctx.runtime.page_section_types)}
-        categories={
-          covers
-            ? drawerRows(ctx.categories, (id) => covers[id], limit)
-            : buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids, limit)
-        }
+        categories={shopDepartments(ctx, menuCategories(props.look_id) ?? undefined)}
       />
     );
   }

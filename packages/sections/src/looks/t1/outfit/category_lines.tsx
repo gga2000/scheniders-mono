@@ -16,7 +16,7 @@ import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { buildDrawerCategories } from "../../../site_header.drawer-data";
+import { shopDepartments } from "../../../site_header.drawer-data";
 import { isCutOut } from "../cutout";
 import { Fit, posterLines } from "../../../helpers/fit";
 import { secondPhoto } from "../photos";
@@ -35,7 +35,7 @@ const LINE = 8;
 const LINES = 2;
 
 function CategoryLinesRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
-  const rows = buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids).slice(0, props.limit);
+  const rows = shopDepartments(ctx, props.limit);
   if (rows.length === 0) return null;
   // The department's own picture, else one of its products: the second, since
   // the first usually opens the grid below. A cut-out garment is seen worn.
@@ -45,7 +45,8 @@ function CategoryLinesRender({ props, ctx }: { props: Props; ctx: SectionRenderC
     const members = new Set(ctx.category_product_ids?.[id] ?? []);
     const shown = ctx.products.filter((p) => members.has(p.id) && p.image_url);
     const pick = shown[1] ?? shown[0];
-    if (!pick?.image_url) return null;
+    // None of its products is among those this page holds.
+    if (!pick?.image_url) return ctx.category_covers?.[id]?.image ?? null;
     return (isCutOut(pick.image_url) && secondPhoto(pick)) || pick.image_url;
   };
   return (

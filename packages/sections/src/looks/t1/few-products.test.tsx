@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Category, Product } from "../../types";
-import { resolveStrips } from "./outfit/pieces";
+import { resolveStrips, stripPicks } from "./outfit/pieces";
 import { pastEnds } from "./outfit/ring";
 
 const product = (id: string, over: Partial<Product> = {}) =>
@@ -17,6 +17,18 @@ const EMPTY = [{}, {}, {}];
 describe("the outfit's strips", () => {
   const strips = (list: Product[], categories: Category[] = [], membership?: Record<string, string[]>, first?: Product, choices: { category_slug?: string }[] = EMPTY) =>
     resolveStrips(choices, { products: list, categories, membership, first }).map((s) => s.map((p) => p.id));
+
+  it("a page that holds only shirts reads the first trousers and shoes too", () => {
+    const categories = [category("tops", "قمصان"), category("pants", "بناطيل"), category("shoes", "أحذية"), category("gifts", "هدايا")];
+    const many = (name: string, n: number) => Array.from({ length: n }, (_, i) => `${name}${i}`);
+    const category_product_ids = { tops: many("top", 40), pants: many("pant", 12), shoes: many("shoe", 2), gifts: many("gift", 9) };
+    const shelves = { categories, category_product_ids };
+    expect(stripPicks({ strips: EMPTY }, null, shelves)).toEqual([...many("top", 10), ...many("pant", 10), ...many("shoe", 2)]);
+    // A strip the merchant points at a category reads that one, and the others share out what the page holds.
+    expect(stripPicks({ strips: [{}, { category_slug: "gifts" }, {}] }, null, shelves)).toEqual(many("gift", 9));
+    expect(stripPicks({ strips: "broken" }, null, shelves)).toEqual([]);
+    expect(stripPicks({ strips: EMPTY }, null)).toEqual([]);
+  });
 
   it("up to three products stand together, one in each strip", () => {
     expect(strips([])).toEqual([]);

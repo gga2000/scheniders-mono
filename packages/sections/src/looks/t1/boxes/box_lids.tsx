@@ -23,7 +23,7 @@ import { MaterialIcon } from "../../../helpers/primitives";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { buildDrawerCategories } from "../../../site_header.drawer-data";
+import { shopDepartments } from "../../../site_header.drawer-data";
 import { BoxesStyle } from "./skin";
 import { boxString } from "./strings";
 
@@ -49,7 +49,7 @@ function BoxLidsRender({ props, ctx }: { props: Props; ctx: SectionRenderContext
   const locale = ctx.runtime.locale;
   const rtl = readsRtl(locale);
   const all = resolveI18n(props.see_all_label_i18n, locale);
-  const rows = buildDrawerCategories(ctx.categories, ctx.products, ctx.category_product_ids).slice(0, LIMIT);
+  const rows = shopDepartments(ctx, LIMIT);
   const words =
     rows.length === 0
       ? [{ id: "all", href: "/products", label: boxString("no_departments", locale) }]

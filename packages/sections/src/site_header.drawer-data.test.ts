@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT, drawerRows } from "./site_header.drawer-data";
+import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT, drawerRows, shopDepartments } from "./site_header.drawer-data";
 import type { Category, Product } from "./types";
 
 const cat = (id: string, extra: Partial<Category> = {}): Category =>
@@ -59,5 +59,22 @@ describe("drawerRows", () => {
       ["men", 40, "/a.jpg"],
       ["women", 2, "/own.jpg"],
     ]);
+  });
+});
+
+describe("shopDepartments", () => {
+  const ctx = { categories: [cat("men"), cat("women")], products: [prod("live", 3)], category_product_ids: { men: ["live"], women: ["far"] } };
+
+  it("names a department even when none of its products is on the page", () => {
+    const category_covers = { men: { count: 40, image: "/a.jpg" }, women: { count: 2, image: "/b.jpg" } };
+    expect(shopDepartments({ ...ctx, category_covers }).map((r) => [r.id, r.count, r.image])).toEqual([
+      ["men", 40, "/a.jpg"],
+      ["women", 2, "/b.jpg"],
+    ]);
+    expect(shopDepartments({ ...ctx, category_covers }, 1)).toHaveLength(1);
+  });
+
+  it("goes by the page's own products where the whole shop was not read", () => {
+    expect(shopDepartments(ctx).map((r) => r.id)).toEqual(["men"]);
   });
 });
