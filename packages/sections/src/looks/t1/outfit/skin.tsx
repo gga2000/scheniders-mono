@@ -19,7 +19,7 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { ON_TOMATO, TOMATO, TOMATO_WORDS } from "./colours";
 import { OUTFIT_PAGES } from "./pages.css";
-import { digit, lead, titleFace } from "../title-face";
+import { digit, DOTS, lead, titleFace } from "../title-face";
 
 /** Small words in tomato: darker, so they read on the pinks. */
 const TOMATO_INK = `color-mix(in srgb,${TOMATO_WORDS} 78%,var(--bk-ink))`;
@@ -104,7 +104,7 @@ const BUILDER = `
 .t1o-strip{position:relative;z-index:calc(4 - var(--row));display:flex;min-width:0;height:calc(var(--W) * var(--r));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;-webkit-user-select:none}
 .t1o-strip::-webkit-scrollbar,.t1o-thumbs::-webkit-scrollbar{display:none}
 .t1o-strip[data-strip="1"]{margin-top:calc(var(--W) * -.27)}
-.t1o-strip[data-strip="2"]{margin-top:calc(var(--W) * -.235)}
+.t1o-strip[data-strip="2"]{margin-block:calc(var(--W) * -.235) calc(var(--W) * -.03)}
 .t1o-ghosts{flex:none;width:calc((100% - var(--P)) / 2);display:flex;overflow:hidden;cursor:pointer}
 .t1o-ghosts[data-side=before]{justify-content:flex-end}
 [data-ring]>.t1o-ghosts{width:calc((100% + var(--P)) / 2);overflow:clip}
@@ -119,7 +119,7 @@ const BUILDER = `
 .t1o-rows{display:grid;grid-template-columns:repeat(var(--rows),minmax(0,1fr));height:5.25rem;padding-inline:.375rem}
 .t1o-row{position:relative;min-width:0;padding:.375rem .5rem 0}
 .t1o-who{display:flex;flex-direction:column}
-.t1o-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.8125rem;font-weight:500;line-height:1.4}
+.t1o-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:3em;font-size:.8125rem;font-weight:500;line-height:1.4;${DOTS}}
 .t1o-price{font-size:min(1.125rem,((100vw - .75rem)/var(--rows) - 2.625rem)/(var(--chars)*.6));font-weight:800;line-height:1.5}
 .t1o-price small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .t1o-cost{display:flex;align-items:center;justify-content:space-between;gap:.125rem;height:1.6875rem}
@@ -163,17 +163,14 @@ const BUILDER = `
 @media (min-width:1024px){
 .t1o-builder,[data-shape=board]{--top:4.5rem;--bar:5.25rem;--panel:clamp(21.25rem,29vw,32.5rem);--h:clamp(30rem,calc(100svh - var(--t1-promo,0px) - var(--top)),80rem);display:grid;grid-template:minmax(0,1fr)/var(--panel) minmax(0,1fr);height:var(--h);background:none}
 .t1o-stage{grid-area:1/2;overflow:clip;${room("d", "50% 60%")}}
-.t1o-poster{position:absolute;inset:0;display:grid;align-content:center;padding:0 0 1.5rem}
-.t1o-poster-lines{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.t1o-poster-stack{display:grid;--fit-max:calc((var(--h) - 1rem) / var(--stack) / var(--line))}
-.t1o-figure{position:absolute;inset:1.75rem 0 1rem;margin:0}
-.t1o-strips{--P:100cqw}
+.t1o-poster{padding-top:var(--lay,.75rem)}
+.t1o-figure{margin-top:-1vw}
 .t1o-panel{--row-h:calc((var(--h) - var(--bar) - var(--lay,0px)) / var(--rows));--t:min(calc((var(--panel) - 5.5rem) / 4),calc(var(--row-h) - 4.25rem));grid-area:1/1;display:flex;flex-direction:column;padding-top:var(--lay,0px);background:var(--bk-surface-alt)}
 .t1o-rows{flex:1;min-height:0;height:auto;padding:0;grid-template:repeat(var(--rows),minmax(0,1fr))/minmax(0,1fr)}
 .t1o-row{display:flex;flex-direction:column;justify-content:center;gap:.625rem;padding:0 2rem}
 .t1o-row+.t1o-row{border-top:1px solid var(--bk-divider)}
 .t1o-who{flex-direction:row;align-items:baseline;justify-content:space-between;gap:1rem}
-.t1o-name{display:block;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(1.0625rem,1.35vw,1.375rem);font-weight:700}
+.t1o-name{display:block;min-height:0;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(1.0625rem,1.35vw,1.375rem);font-weight:700}
 .t1o-name:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
 .t1o-price{font-size:clamp(1rem,1.2vw,1.1875rem);font-weight:500}
 .t1o-price small{position:static;width:auto;height:auto;clip-path:none}
@@ -189,11 +186,9 @@ const BUILDER = `
 .t1o-thumbs button:focus-visible{outline:3px solid var(--bk-ink);outline-offset:-3px}
 .t1o-add{min-height:5.25rem;padding-inline:clamp(1.25rem,1.7vw,2rem) clamp(.875rem,1.2vw,1.25rem);--say:clamp(1rem,1.25vw,1.375rem);--sum:clamp(1.5rem,2vw,2.375rem)}
 .t1o-shuffle{width:clamp(4.25rem,5.6vw,6rem)}
-[data-shape=board] .t1o-stage{display:flex}
-[data-shape=board] .t1o-poster{position:relative;display:block;padding:var(--lay,0px) 0 0;--fit-max:calc(var(--h) * .26)}
-[data-shape=board] .t1o-poster-lines{position:static;width:auto;height:auto;clip-path:none;padding-inline:1.5rem}
-[data-shape=board] .t1o-poster-stack{display:none}
-[data-shape=board] .t1o-figure{position:relative;inset:auto;flex:1;min-height:0;margin-top:-.75vw}
+[data-shape=board] .t1o-poster{--fit-max:calc(var(--h) * .26)}
+[data-shape=board] .t1o-poster-lines{padding-inline:1.5rem}
+[data-shape=board] .t1o-figure{flex:1;margin-top:-.75vw}
 [data-shape=board] [data-many] .t1o-plate{width:100%}
 [data-shape=board] [data-side=after]{width:0}
 [data-shape=board] .t1o-strips{position:absolute;inset:0;height:auto!important;min-height:0;grid-template:minmax(0,1fr)/repeat(var(--rows),minmax(0,1fr))!important}
@@ -206,6 +201,16 @@ const BUILDER = `
 [data-outfit-builder="1"] .t1o-row{justify-content:flex-end;padding-bottom:2rem}
 [data-outfit-builder="1"] .t1o-who{flex-direction:column;gap:.25rem}
 [data-outfit-builder="1"] .t1o-name{font-size:clamp(1.5rem,2.4vw,2.5rem);white-space:normal;line-height:1.35}
+}
+@media (min-width:1024px) and (min-aspect-ratio:1/1){
+[data-shape=figure] .t1o-stage{--over:var(--lay,1.75rem);--col:min(calc((var(--h) - var(--over) - 1rem) * .61),calc((100vw - var(--panel)) * .54));display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--col);padding:var(--over) 0 1rem}
+[data-shape=figure] .t1o-stage:not(:has(>.t1o-poster)){grid-template-columns:minmax(0,1fr)}
+[data-shape=figure] .t1o-poster{--line:${lead(1.2)};align-self:center;margin-inline:clamp(1.25rem,2vw,2.75rem) calc(var(--col) * -.14);padding:0}
+[data-shape=figure] .t1o-poster-lines{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-shape=figure] .t1o-poster-stack{display:grid;--fit-max:calc((var(--h) - var(--over) - 3rem) / var(--stack) / var(--line))}
+[data-shape=figure] .t1o-figure{grid-column:-2;margin:0}
+[data-shape=figure] .t1o-strips{--P:100cqw}
+[data-shape=figure] .t1o-strip{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 }
 `;
 
@@ -243,7 +248,7 @@ ${catalogCss(".t1o-box")}
 .t1o-card-text{flex:none;display:flex;flex-direction:column;justify-content:flex-end;height:var(--text);padding:0 .875rem .625rem}
 .t1o-card-line{padding-inline-end:2rem}
 .t1o-card:not(:has(>.t1o-card-plus)) .t1o-card-line{padding-inline-end:0}
-.t1o-card-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:500;line-height:1.45}
+.t1o-card-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:500;line-height:1.45;${DOTS}}
 .t1o-card-name::after{content:"";position:absolute;inset:0;z-index:1}
 .t1o-card-name:focus-visible{outline:none}
 .t1o-card-name:focus-visible::after{outline:3px solid var(--bk-ink);outline-offset:-4px}
@@ -343,44 +348,87 @@ ${night("[data-side=left] ")}{inset:0 57% 0 0;background:linear-gradient(to left
 }
 `;
 
-/** The product page: the piece in the pink room with its name behind it, the
- *  buying side on the pale pink, and the shop's words on burgundy. */
+/** The product page and, in it, a piece that is cut out. The `.t1s` outranks
+ *  the shared stage. */
+const P = "[data-piece-stage=outfit].t1s";
+const PIECE = `${P} .t1s-cell[data-cut]`;
+/** Clothes; our shoes stand wider than tall. */
+const GARMENT = `${PIECE}:not([data-wide])`;
+/** The name is on the wall already. */
+const NAMED = `${P}:is([data-poster],:has(.t1s-title))`;
+const HEARD_ONLY = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
+
+/** The product page: the piece in the pink room with its whole name over it,
+ *  or beside it where the stage is wide; the buying side on the pale pink,
+ *  and the shop's words on burgundy. Everything is said once: the wall has the
+ *  name, the panel the price, and on a phone the bar has the price.
+ *  `--solid` is how much of its photo's width a piece fills, `--side` the
+ *  side of that photo. */
 const STAGE = `
 [data-piece-stage=outfit]{--line:${lead(1)};--t1s-gap:.24;--t1s-ring:var(--bk-surface-alt);background:var(--bk-surface-alt)}
 [data-piece-stage=outfit] .t1s-poster{color:${TOMATO_WORDS};font-weight:900}
 [data-piece-stage=outfit] .t1s-poster .fit{line-height:var(--line)}
-@media (max-width:1023px){
-[data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-print]){container-type:size}
-[data-piece-stage=outfit] :is([data-cut],[data-print])>.t1s-poster{--fit-max:calc((100cqh - var(--over,0px)) * var(--share,.26));text-align:center}
-[data-piece-stage=outfit] .t1s-poster-lines{padding:.875rem .75rem 0}
-}
-@media (min-width:600px) and (max-width:1023px){
-[data-piece-stage=outfit]{--share:.165}
-[data-piece-stage=outfit] [data-cut]>.t1s-photo.t1s-photo{margin-top:-4vw}
-}
 [data-piece-stage=outfit] .t1s-cell{background:var(--bk-surface)}
 [data-piece-stage=outfit] .t1s-cell:is([data-cut],[data-bare]){${room("m", "50% 100%")}}
-[data-piece-stage=outfit] [data-cut]>.t1s-photo{margin-top:-9vw}
-[data-piece-stage=outfit] [data-cut] img{padding:0 4% 2%}
 [data-piece-stage=outfit] .t1s-photos>dialog{${room("m", "50% 100%")}}
+${PIECE}{container-type:size;--solid:.76}
+${PIECE}[data-slim]{--solid:.5}
+${PIECE}>*{--edge:clamp(1.25rem,2.4cqw,2.75rem);--side:min(100cqh - 1.5rem,52cqw/var(--solid))}
+${PIECE}>.t1s-poster{--fit-max:19cqh;position:relative;inset:auto;display:block;padding:.75rem .75rem 0;text-align:center}
+${PIECE} .t1s-poster-lines{display:block}
+${PIECE} .t1s-poster-stack{display:none}
+${PIECE}>.t1s-photo{margin-top:.5rem}
+${PIECE}>:where(.t1s-poster[data-low])+.t1s-photo{margin-top:1.125rem}
+${PIECE}[data-wide]>*{--side:min(96cqw,78cqh)}
+${PIECE}[data-wide]>.t1s-poster{--fit-max:calc((100cqh - var(--side)*.69 - 1.25rem)/(var(--rows)*var(--line) + .5))}
+${PIECE}[data-wide]>.t1s-photo{position:absolute;inset:auto 0 calc(var(--side)*-.08);width:var(--side);height:var(--side);margin:0 auto}
+@container (min-aspect-ratio:1/1){
+${GARMENT}>.t1s-poster{--line:${lead(1.1)};--fit-max:calc((100cqh - 2rem)/(var(--stack)*var(--line) + var(--gaps)*var(--t1s-gap) + .3));display:grid;align-content:center;width:calc(100cqw - 2.6*var(--edge) - var(--side)*var(--solid));height:100cqh;margin-bottom:-100cqh;margin-inline-start:var(--edge);padding:0}
+${GARMENT} .t1s-poster-lines{display:none}
+${GARMENT} .t1s-poster-stack{display:grid}
+${GARMENT}>.t1s-photo{flex:none;width:var(--side);height:var(--side);margin:auto;margin-inline-end:calc(var(--edge) - var(--side)*(1 - var(--solid))/2)}
+${PIECE}[data-wide]>*{--side:min(96cqw,70cqh)}
+}
 [data-piece-stage=outfit] .t1s-name{color:${TOMATO_WORDS}}
-[data-piece-stage=outfit][data-poster] .t1s-name{color:inherit}
 [data-piece-stage=outfit] .t1s-saved,[data-piece-stage=outfit] .t1s-left{color:${TOMATO_INK};font-weight:700}
 [data-piece-stage=outfit] :is(.t1-opt,.t1s-colour){background-color:var(--bk-surface)}
 [data-piece-stage=outfit] .t1-opt[aria-pressed=true]{background:var(--bk-ink);color:var(--bk-surface)}
+${P} .t1s-ask .t1-opts:not([data-wide]):has(>:nth-child(-n+5):last-child){grid-template-columns:repeat(auto-fit,minmax(3.5rem,1fr))}
 [data-piece-stage=outfit] .t1s-words{--on:var(--bk-words-on-secondary,var(--bk-surface));background:var(--bk-secondary);color:var(--on)}
 [data-piece-stage=outfit] .t1s-words>*{--bk-ink:var(--on);--bk-ink-soft:var(--on);--bk-surface-alt:color-mix(in srgb,var(--bk-secondary) 82%,#fff);--bk-divider:color-mix(in srgb,var(--on) 35%,transparent)}
+@media (max-width:1023px){
+${P}[data-asks]{--peek:12.75rem}
+${P}[data-poster][data-asks]{--peek:calc(8rem + var(--offer,0rem))}
+${P}[data-poster]:has(.t1s-ask~.t1s-ask){--peek:calc(13.25rem + var(--offer,0rem))}
+${P}:has(.t1s-top s){--offer:2.25rem}
+${P}[data-poster] :is(.t1s-name,.t1s-top:not(:has(s))){${HEARD_ONLY}}
+${P}[data-poster] .t1s-price{flex:1;flex-direction:row;align-items:baseline}
+${P}[data-poster] .t1s-ask{margin-top:.5rem}
+${P}[data-poster] .t1s-ask-name:not(:has(button)){min-height:2.25rem}
+}
+@media (min-width:640px) and (max-width:1023px){
+${P} .t1s-title:nth-child(2){container-type:size;display:grid;align-content:center;flex:none;width:50%;${room("d", "50% 60%")}}
+${P} .t1s-title .t1s-poster{--fit-max:calc((100cqh - 2rem)/(var(--stack)*var(--line) + var(--gaps)*var(--t1s-gap) + .3));padding-inline:1rem}
+${P} .t1s-title .t1s-poster-lines{display:none}
+${P} .t1s-title .t1s-poster-stack{display:grid}
+${P}:has(.t1s-title:nth-child(2)) .t1s-name{${HEARD_ONLY}}
+}
 @media (prefers-reduced-motion:no-preference){
 [data-piece-stage=outfit] .t1s-photos:not([data-led]) .t1s-cell[data-cut]:first-child .t1s-photo{--from:0,-5%;animation:t1o-in 1s linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1) backwards}
 }
 @media (min-width:1024px){
-[data-piece-stage=outfit]{--line:${lead(0.94)}}
 [data-piece-stage=outfit] .t1s-cell:first-child:is([data-cut],[data-bare]),[data-piece-stage=outfit] :is(.t1s-title,.t1s-photos>dialog){${room("d", "50% 60%")}}
 [data-piece-stage=outfit] .t1s-title{--line:${lead(1.04)}}
-[data-piece-stage=outfit] :is(.t1s-title,.t1s-cell) .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
-[data-piece-stage=outfit] [data-cut]>.t1s-photo{margin:0}
-[data-piece-stage=outfit] .t1s-cell[data-cut]:first-child img{padding:3svh 0 2svh}
+[data-piece-stage=outfit] .t1s-title .t1s-poster{padding-inline:clamp(.75rem,1.4vw,1.5rem)}
 [data-piece-stage=outfit] .t1s-name{color:inherit}
+${NAMED} .t1s-name{${HEARD_ONLY}}
+${P} .t1s-price{font-size:clamp(1.75rem,2.7vw,3rem);line-height:1.35}
+${NAMED} .t1s-price{margin-top:0}
+${P} .t1s-asks{margin-top:0}
+${P} .t1s-notes{order:1;display:flex;flex-direction:column;justify-content:flex-end}
+${P} :is(.t1s-colour,.t1s-ask .t1-opt){min-height:clamp(2.75rem,8.5svh,5rem)}
+${P} .t1s-bar .t1-go{--say:clamp(1.125rem,1.6vw,1.75rem)}
+${P} .t1s-bar .t1-go>bdi{display:none}
 }
 `;
 

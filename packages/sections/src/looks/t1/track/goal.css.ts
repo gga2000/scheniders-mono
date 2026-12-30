@@ -26,8 +26,8 @@ export const GOAL = `
 [data-bk-scheme=dark] .t1k-open::before{background:radial-gradient(80% 125% at 28% 0,color-mix(in srgb,var(--bk-ink) 30%,transparent),transparent),${TILE} 50% 50%/cover var(--bk-surface);background-blend-mode:normal,hard-light}
 .t1k-open::after{inset:calc(100% - var(--foot)) 0 0;--spot:radial-gradient(closest-side,var(--bk-chalk) 95%,transparent) 50% calc(var(--lies) + var(--ball)*.27)/calc(var(--ball)*.94) calc(var(--ball)*.19) no-repeat;${GROUND};-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
 .t1k-goal{position:absolute;top:calc(var(--bar) + var(--tube)/2);bottom:calc(var(--foot) - 1.15rem);inset-inline:calc(var(--px) + var(--tube)/2)}
-.t1k-words{position:absolute;z-index:0;font-weight:900;line-height:${lead(0.98)};translate:0 -50%;pointer-events:none}
-.t1k-shout{position:absolute;z-index:0;top:47%;inset-inline:.5rem;font-weight:900;line-height:1;translate:0 -50%;visibility:hidden}
+.t1k-words{position:absolute;z-index:2;font-weight:900;line-height:${lead(0.98)};translate:0 -50%;pointer-events:none}
+.t1k-shout{position:absolute;z-index:2;top:47%;inset-inline:.5rem;font-weight:900;line-height:1;translate:0 -50%;visibility:hidden}
 [data-scored]>.t1k-goal>.t1k-shout{visibility:visible}
 [data-scored]>.t1k-goal>.t1k-words{visibility:hidden}
 [data-bk-scheme=dark] :is(.t1k-words,.t1k-shout){color:var(--bk-primary-display)}

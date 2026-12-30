@@ -73,7 +73,7 @@ const PLACES = `
 ${on("cart")}{position:relative;isolation:isolate}
 ${LINES} li:nth-child(n){position:relative;background:${rod("var(--rail)")}}
 ${PHOTO}{container-type:size}
-${PHOTO}>img,${PHOTO}::before{--w:min(calc((100cqh - var(--rail) - .5rem)/1.42),122cqw);--pw:min(calc((100cqh - var(--rail) - .5rem)/1.41),94cqw)}
+${PHOTO}>img,${PHOTO}::before{--w:min(calc((100cqh - var(--rail) - .5rem)/1.47),122cqw);--pw:min(calc((100cqh - var(--rail) - .5rem)/1.49),94cqw)}
 ${hang(PHOTO)}
 `;
 

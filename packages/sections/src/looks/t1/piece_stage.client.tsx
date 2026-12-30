@@ -30,7 +30,7 @@ import { stockLeftFor, useVariantStore, variantPickerAnchor } from "../../helper
 import { whatsappOrderLink } from "../../helpers/whatsapp";
 import { ZoomDialog } from "../../helpers/zoom-dialog";
 import type { Product } from "../../types";
-import { isCutOut, isWideCutOut } from "./cutout";
+import { isCutOut, isSlimCutOut, isWideCutOut } from "./cutout";
 import { labelled } from "./figures";
 import { Fit, FitLines, hangs as reachesDown, posterLines } from "../../helpers/fit";
 import { Glass } from "./lapis/glass.lazy";
@@ -74,7 +74,7 @@ function NamePoster({ name, wide: [letters, most, onPhone = PHONE_LINE], free }:
   const stack = posterLines(name, letters, most);
   const hangs = stack[stack.length - 1]?.split(" ").some((word) => HANGS.test(word));
   return (
-    <span aria-hidden="true" data-hangs={hangs || undefined} className="t1s-poster font-bk-display" style={{ "--rows": lines.length, "--stack": stack.length, "--gaps": stack.filter((_, i) => isUnder(stack, i)).length } as CSSProperties}>
+    <span aria-hidden="true" data-hangs={hangs || undefined} data-low={reachesDown(lines[lines.length - 1] ?? "") || undefined} className="t1s-poster font-bk-display" style={{ "--rows": lines.length, "--stack": stack.length, "--gaps": stack.filter((_, i) => isUnder(stack, i)).length } as CSSProperties}>
       <span className="t1s-poster-lines">
         {lines.map((line, i) => (
           <Fit key={i} text={line} ghost className={isUnder(lines, i) ? "t1s-under" : undefined} />
@@ -130,7 +130,7 @@ function StageCell({
     />
   );
   return (
-    <div data-at={at} data-cut={cut || undefined} data-wide={wideCut || undefined} data-print={print || undefined} className="t1s-cell">
+    <div data-at={at} data-cut={cut || undefined} data-wide={wideCut || undefined} data-slim={isSlimCutOut(src) || undefined} data-print={print || undefined} className="t1s-cell">
       {(cut || print) && <NamePoster name={name} wide={poster} free={wideCut} />}
       {onOpen ? (
         <button type="button" onClick={onOpen} className="t1s-photo">

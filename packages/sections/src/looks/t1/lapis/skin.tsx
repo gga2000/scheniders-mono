@@ -18,7 +18,7 @@ import { catalogCss } from "../catalog.css";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { cloth, CUT_OUT, drape, GOLD, LIT, PLATE, SHADE, sunk, swept, velvet, WALL, WELL } from "./velvet";
 import { LAPIS_PAGES } from "./pages.css";
-import { lead, titleFace } from "../title-face";
+import { DOTS, lead, titleFace } from "../title-face";
 
 const ROOT = "[data-store-root]";
 
@@ -94,7 +94,7 @@ a.t1l-piece:focus-visible{outline:none}
 .t1l-buy{position:absolute;z-index:3;inset:auto 1rem .875rem;display:grid;gap:.625rem;pointer-events:none}
 .t1l-buy a{pointer-events:auto}
 .t1l-who{width:fit-content;max-width:62%}
-.t1l-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.375rem;font-weight:800;line-height:1.45;text-wrap:balance}
+.t1l-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.375rem;font-weight:800;line-height:1.45;text-wrap:balance;${DOTS}}
 .t1l-price{display:block;font-size:1.125rem;font-weight:500;line-height:1.5}
 .t1l-go{display:flex;align-items:center;justify-content:center;min-height:3.375rem;padding-inline:1.5rem;border-radius:var(--bk-radius-input);background:var(--bk-primary);color:var(--bk-on-primary);font-size:1.0625rem;font-weight:600;white-space:nowrap;transition:background-color .15s,transform .15s}
 .t1l-go:hover{background:color-mix(in srgb,var(--bk-primary) 88%,#fff)}
@@ -314,7 +314,7 @@ ${DARK} [data-cut]>.t1l-well-worn img{${melt("linear-gradient(to top,transparent
 [data-out] .t1l-well-piece{opacity:.42}
 .t1l-well-words{position:relative;flex:none;display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;gap:0 .5rem;padding:.625rem .75rem .625rem 1rem}
 [class*=rtl]>.t1l-well .t1l-well-words{padding:.625rem 1rem .625rem .75rem}
-.t1l-well-name{grid-column:1/-1;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.9375rem;font-weight:500;line-height:1.55}
+.t1l-well-name{grid-column:1/-1;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.9375rem;font-weight:500;line-height:1.55;${DOTS}}
 .t1l-well-name::after{content:"";position:absolute;inset:-100vh 0 0;z-index:1}
 .t1l-well-name:focus-visible{outline:none}
 .t1l-well:has(.t1l-well-name:focus-visible){outline:3px solid var(--bk-ink);outline-offset:-3px}

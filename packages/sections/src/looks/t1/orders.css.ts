@@ -12,7 +12,7 @@
 
 import { FIT_CSS } from "../../helpers/fit";
 import { PROMO_CSS } from "./page-parts";
-import { lead } from "./title-face";
+import { DOTS, lead } from "./title-face";
 
 const ROOT = "[data-store-root]";
 /** A section says its own language (`dressAs`). */
@@ -185,7 +185,7 @@ ${LINE}{flex:1;display:grid;gap:0;align-items:stretch;padding:0}
 ${PHOTO}{position:relative;justify-self:stretch;width:auto;height:auto;min-height:0;border-radius:0;background:none}
 ${WORDS}{display:flex;flex-direction:column;min-width:0}
 ${WORDS}>p{unicode-bidi:isolate;color:inherit}
-${NAME}{-webkit-line-clamp:3;font-size:1.0625rem;font-weight:700;line-height:1.4;text-wrap:balance}
+${NAME}{-webkit-line-clamp:3;padding-top:.15em;margin-top:-.15em;font-size:1.0625rem;font-weight:700;line-height:1.4;text-wrap:balance;${DOTS}}
 ${WORDS}>p:not(:first-child){font-size:.9375rem;line-height:1.6}
 ${PRICE},${on("order")} li>div:first-child>span{margin:0;font-family:var(--bk-font-display);font-size:min(1.375rem,6vw);font-weight:800;line-height:1.4;white-space:nowrap}
 ${on("cart", "order")} li small{font-size:.6em;font-weight:500}
@@ -290,7 +290,7 @@ ${on("form")} fieldset>div{min-height:1.5rem;margin:0;padding:0;gap:.75rem;borde
 ${on("form")} fieldset>div>span:nth-child(2){font-size:1rem;font-weight:700}
 ${on("form")} fieldset>div>:last-child{display:none}
 ${CALL}{order:2;grid-column:1/-1;gap:.75rem;padding:0 0 1rem;border-radius:0;background:none}
-${CALL} p{font-family:var(--bk-font-body);font-size:1rem;font-weight:700;line-height:1.5}
+${CALL} p{font-family:var(--bk-font-body);font-size:1rem;font-weight:700;line-height:1.5;text-wrap:balance}
 ${CALL} p+p{font-size:.9375rem;font-weight:400;color:inherit}
 ${on("form")} [data-testid=welcome-back]{gap:.75rem;padding:0 0 .25rem;border-radius:0;background:none;color:inherit;font-size:.9375rem;line-height:1.6}
 ${on("form")} [data-testid=welcome-back]>span>:first-child{display:none}
@@ -434,6 +434,7 @@ ${ASIDE} a{background:var(--o-side,var(--bk-ink))!important;color:var(--o-on-sid
 ${LINKS}{display:contents}
 ${LINKS}>:last-child{grid-column:1/-1;justify-self:start;min-height:2.75rem;margin:1.25rem var(--pad);color:inherit;font-size:1rem}
 ${LINKS}>.bg-bk-primary{grid-area:-2/1/auto/-1;position:sticky;bottom:0;z-index:20;width:auto}
+${LINKS}>.bg-bk-primary:is(a)>span>span:first-child>:first-child{font-family:var(--bk-font-body);font-weight:700}
 ${LINKS}>[data-soft-whatsapp]{grid-area:-2/2;position:sticky;bottom:0;z-index:20}
 ${LINKS}>[data-soft-whatsapp]+.bg-bk-primary{grid-column:1}
 @media (max-width:639px){

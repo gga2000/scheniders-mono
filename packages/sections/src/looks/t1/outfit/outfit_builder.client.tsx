@@ -19,10 +19,10 @@ import { calm, useStrips } from "./use-strips";
 
 /** Cut-out pieces are drawn as one dressed figure: each row's height in
  *  figure widths, top to bottom. skin.tsx holds the overlaps. */
-const FIGURE = [0.8, 1, 0.5];
+const FIGURE = [0.8, 1, 0.53];
 
 /** Letters in one line of the poster: on a phone it is one or two lines
- *  over the figure, on a computer a stack of short ones behind it. */
+ *  over the figure, on a computer a stack of short ones beside it. */
 const PHONE_LINE = 13;
 const WIDE_LINE = 5;
 

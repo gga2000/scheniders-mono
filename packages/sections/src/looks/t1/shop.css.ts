@@ -35,7 +35,7 @@ const HEAD = `
 .t1-head-word>span{--most:1.875rem;--wide:calc(100vw - 10.5rem);min-width:0;font-size:min(var(--most),var(--wide)/var(--reach)/max(.56,.48*var(--bk-display-wide,1.15)));line-height:1.3}
 .t1-head-word>span[data-rows="2"]{--most:1.3125rem;line-height:${lead(1.18)}}
 .t1-head-word>img+span{--wide:calc(100vw - 13.75rem)}
-.t1-head-word>span>span{display:block;overflow:hidden;margin-block:-.2em;padding-block:.2em;text-overflow:ellipsis;white-space:nowrap}
+.t1-head-word>span>span{display:block;overflow:hidden;margin:-.2em -.12em;padding:.2em .12em;text-overflow:ellipsis;white-space:nowrap}
 .t1-head-tools{display:flex;flex:0 1000 auto;min-width:0;align-items:center}
 .t1-head-langs{display:flex;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0;height:2.75rem;overflow:hidden}
 .t1-head-langs::before{content:"";height:2.75rem}

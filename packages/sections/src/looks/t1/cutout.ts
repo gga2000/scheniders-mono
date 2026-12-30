@@ -7,10 +7,15 @@ const CUT_OUT = /\/example-products\/looks\/t1_(?:outfit|boxes|lapis|rail|track)
 
 export const isCutOut = (src: string | null | undefined): boolean => CUT_OUT.test(src ?? "");
 
-/** Our example shoes are photographed from the side, wider than tall. */
-const WIDE = /\/t1_(?:boxes\/p[1-4]|track\/p[25])\.webp$/;
+/** Our example shoes stand wider than tall. */
+const WIDE = /\/t1_(?:boxes\/p[1-4]|outfit\/p(?:9|1[0-2])|track\/p[25])\.webp$/;
 
 export const isWideCutOut = (src: string | null | undefined): boolean => WIDE.test(src ?? "");
+
+/** Our example trousers and skirts fill half the width of their photo. */
+const SLIM = /\/t1_outfit\/p[5-8]\.webp$/;
+
+export const isSlimCutOut = (src: string | null | undefined): boolean => SLIM.test(src ?? "");
 
 /** Our own photos of a jewel being worn stand before a wall in Lapis's own
  *  blue, so there the photo has no edge: it goes on as the page. */

@@ -20,7 +20,7 @@ import { PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { board, box, card, FRAME, PAPER, room, wall } from "./cardboard";
 import { BOXES_PAGES } from "./pages.css";
-import { lead, priceIn, titleFace } from "../title-face";
+import { DOTS, lead, priceIn, titleFace } from "../title-face";
 
 const ROOT = "[data-store-root]";
 
@@ -81,7 +81,7 @@ const STACK = `
 .t1b-open{z-index:3;flex:none;padding:.875rem .5rem .625rem;background-size:100% 112%;background-position:50% 100%;box-shadow:inset 0 2px 0 rgb(255 255 255/.35)}
 .t1b-label{display:grid;gap:.625rem;padding:.625rem .75rem .875rem}
 .t1b-who{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
-.t1b-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.25rem;font-weight:700;line-height:1.55}
+.t1b-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.25rem;font-weight:700;line-height:1.55;${DOTS}}
 .t1b-price{flex:none;font-size:1.5rem;font-weight:800;line-height:1.3}
 .t1b-asks{display:grid;gap:.5rem}
 .t1b-label .t1-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.375rem,1fr));gap:.3125rem;margin:0}
@@ -105,7 +105,7 @@ const STACK = `
 .t1b-box{position:relative;display:grid;grid-template-rows:29fr 71fr;height:6.25rem}
 .t1b-box .t1b-front{display:grid;padding:.75rem 6% .625rem}
 .t1b-box .t1b-tag{display:flex;align-items:center;justify-content:space-between;gap:.875rem;padding-inline:.875rem}
-.t1b-tag-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:1rem;font-weight:600;line-height:1.5}
+.t1b-tag-name{unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:1rem;font-weight:600;line-height:1.5;${DOTS}}
 .t1b-tag-price{flex:none;font-size:1.125rem;font-weight:800}
 .t1b-box .t1b-lid{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
 .t1b-box:focus-visible{outline:3px solid var(--bk-ink);outline-offset:3px;z-index:2}
@@ -242,7 +242,7 @@ ${NEAR_BOXES}
 .t1b-card .t1b-front{flex:1;display:grid;padding:.5rem .4375rem .4375rem}
 .t1b-card-tag{display:grid;grid-template:auto auto minmax(2.75rem,1fr)/minmax(0,1fr) auto;padding:.375rem .5rem .375rem .625rem}
 [class*=rtl] .t1b-card-tag{padding:.375rem .625rem .375rem .5rem}
-.t1b-card-name{grid-column:1/-1;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:600;line-height:1.5}
+.t1b-card-name{grid-column:1/-1;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.875rem;font-weight:600;line-height:1.5;${DOTS}}
 .t1b-card-name::after{content:"";position:absolute;inset:0;z-index:1}
 .t1b-card-name:focus-visible{outline:none}
 .t1b-card:has(.t1b-card-name:focus-visible) .t1b-card-box{outline:3px solid var(--bk-ink);outline-offset:3px}

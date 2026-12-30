@@ -30,7 +30,11 @@ export const priceIn = (place: string, size: string, own: number, unit: number) 
   return `display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .25rem;font-size:max(${line},min(1rem,(${place})/(var(--chars)*${digit(own)}),(.75rem - ${line})*9999))`;
 };
 
+/** A name that may be cut is cut at its box, and the dots of the last line
+ *  (ي, پ, چ) hang below the line: the box ends under them, and what follows
+ *  the name stays where it was. */
+export const DOTS = "padding-bottom:.2em;margin-bottom:-.2em";
+
 /** A name of a product too long for its place ends after two lines. Only such a
- *  name is cut: the cut is made at the box, and in a title face it takes the
- *  lowest strokes of the last line with it. */
-export const CUT_AT_TWO = "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5";
+ *  name is cut: the lowest strokes of some title faces reach below the dots. */
+export const CUT_AT_TWO = `display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5;${DOTS}`;
