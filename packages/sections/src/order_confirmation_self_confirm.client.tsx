@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { I18nString, LocaleCode } from "@scheniders/shared";
 import { shopperAddressLine } from "@scheniders/shared/order-page";
 import { formatPrice } from "./helpers/format";
@@ -138,10 +138,14 @@ export function SelfConfirmStep({
   // A gift is paid by its sender's transfer or by the one receiving it.
   const pays = order.money !== null && order.money.collect > 0 && !order.is_gift;
   const amount = order.money ? (pays ? order.money.collect : order.money.total) : 0;
+  // What is left to do has a line of its own where the two do not fit on one.
+  const left = t(STRINGS.left);
+  const cut = left.indexOf(" ") + 1;
+  const arrived = dressed ? `${opening.replace(/[\s.,،!]+$/, "")}${left.slice(0, cut)}` : "";
   return (
     <section data-self-confirm="open" className="mt-bk-md rounded-bk-card border-bk border-bk-ink bg-bk-surface p-4 text-bk-ink">
-      <h2 className={cn("text-balance font-display text-xl font-black", side)}>
-        {dressed ? `${opening.replace(/[\s.,،!]+$/, "")}${t(STRINGS.left)}` : t(STRINGS.title)}
+      <h2 className={cn("text-balance font-display text-xl font-black", side)} style={dressed ? ({ "--letters": arrived.length + left.length - cut } as CSSProperties) : undefined}>
+        {dressed ? <span>{arrived}<span className="inline-block">{left.slice(cut)}</span></span> : t(STRINGS.title)}
       </h2>
       <dl className="mt-2 divide-y divide-bk-divider">
         <div className={cn("py-3", side)}>

@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import { Poster, posterLines } from "./fit";
+import { boxLines, Poster, posterLines } from "./fit";
 
 afterEach(cleanup);
 
@@ -27,6 +27,19 @@ describe("posterLines", () => {
   });
 });
 
+describe("boxLines", () => {
+  it("cuts a sentence the more often, the higher the box is for its width", () => {
+    expect(boxLines("ما كدرنا نوصلك", 5)).toEqual(["ما كدرنا نوصلك"]);
+    expect(boxLines("ما كدرنا نوصلك", 1.6)).toEqual(["ما كدرنا", "نوصلك"]);
+    expect(boxLines("The courier is on the way to collect it", 1.6)).toHaveLength(3);
+  });
+
+  it("never breaks a word, and takes what has no words", () => {
+    expect(boxLines("اكسسوارات", 0.5)).toEqual(["اكسسوارات"]);
+    expect(boxLines("  ", 1.6)).toEqual([]);
+  });
+});
+
 describe("Poster", () => {
   it("reads as one sentence", () => {
     expect(poster("تم التسليم. شكراً!").box.textContent).toBe("تم التسليم. شكراً!");
@@ -38,6 +51,14 @@ describe("Poster", () => {
     expect(second?.classList.contains("fit-marked")).toBe(true);
     cleanup();
     expect(poster("شكراً").lines[0]?.classList.contains("fit-marked")).toBe(false);
+    cleanup();
+    expect(poster("سەبەتەکەت بەتاڵە", 8).lines[1]?.classList.contains("fit-marked")).toBe(true);
+  });
+
+  it("takes its lines from the shape of the box when it knows it", () => {
+    const { container } = render(<Poster text="ما كدرنا نوصلك" perLine={99} shape={1.6} />);
+    expect(container.querySelectorAll(".fit")).toHaveLength(2);
+    expect(container.textContent).toBe("ما كدرنا نوصلك");
   });
 
   it("says when its last line has letters that stand under it", () => {

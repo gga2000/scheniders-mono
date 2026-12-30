@@ -81,25 +81,45 @@ export function FitLines({ lines, max, ghost, field, className }: Omit<FitProps,
   );
 }
 
-/** The words cut into lines of about the same length, `perLine` letters or
- *  more in each, so every line fills its box at a like size. */
-export function posterLines(text: string, perLine: number, most = 3): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  const count = Math.min(words.length, most, Math.max(1, Math.round(text.trim().length / perLine)));
-  if (count < 2) return words.length > 0 ? [words.join(" ")] : [];
-  // Every way to cut the words into `count` lines; the longest line decides.
-  const best = { width: Infinity, lines: [words.join(" ")] };
+const wordsOf = (text: string) => text.trim().split(/\s+/).filter(Boolean);
+const longest = (lines: string[]) => Math.max(1, ...lines.map((l) => l.length));
+
+/** `words` in `count` lines. Every way to cut them; the longest line decides. */
+function cutInto(words: string[], count: number): string[] {
+  const best = { width: Infinity, lines: words.length > 0 ? [words.join(" ")] : [] };
   const cut = (from: number, left: number, lines: string[]) => {
     if (left === 1) {
       const all = [...lines, words.slice(from).join(" ")];
-      const width = Math.max(...all.map((l) => l.length));
+      const width = longest(all);
       if (width < best.width) Object.assign(best, { width, lines: all });
       return;
     }
     for (let to = from + 1; to <= words.length - left + 1; to++) cut(to, left - 1, [...lines, words.slice(from, to).join(" ")]);
   };
-  cut(0, count, []);
+  if (count > 1) cut(0, count, []);
   return best.lines;
+}
+
+/** The words cut into lines of about the same length, `perLine` letters or
+ *  more in each, so every line fills its box at a like size. */
+export function posterLines(text: string, perLine: number, most = 3): string[] {
+  const words = wordsOf(text);
+  return cutInto(words, Math.min(words.length, most, Math.max(1, Math.round(text.trim().length / perLine))));
+}
+
+/** The words cut into as many lines as let them stand largest in a box that
+ *  is `shape` times as wide as it is high. */
+export function boxLines(text: string, shape: number, most = 3): string[] {
+  const words = wordsOf(text);
+  // A letter of the title faces is about half as wide as it is high, and a
+  // line stands 1.4 times as high as its letters.
+  const size = (lines: string[]) => Math.min(shape / (longest(lines) * 0.5), 1 / (lines.length * 1.4));
+  let best = cutInto(words, 1);
+  for (let count = 2; count <= Math.min(words.length, most); count++) {
+    const lines = cutInto(words, count);
+    if (size(lines) > size(best)) best = lines;
+  }
+  return best;
 }
 
 /** Letters that say part of what they are under the line: by their dots, or
@@ -107,16 +127,18 @@ export function posterLines(text: string, perLine: number, most = 3): string[] {
 const BELOW = /[بپجچيیېێإڕgjpqy]|[حخعغى](?=\s|$)/;
 export const hangs = (line: string): boolean => BELOW.test(line);
 
-/** Marks that stand over their letters: under another line they need room. */
-const OVER = /[\u064B-\u0652\u0670]/;
+/** Marks that stand over their letters (the last of them over a Kurdish ڵ):
+ *  under another line they need room. */
+const OVER = /[\u064B-\u0652\u0670\u06B5]/;
 
-/** A sentence as a stack of poster lines (`--stack` of them). The spaces stay
- *  between the lines, so it is read, copied and edited as one sentence.
+/** A sentence as a stack of poster lines (`--stack` of them): lines of
+ *  `perLine` letters, or as many as fill a box of that `shape`. The spaces
+ *  stay between the lines, so it is read, copied and edited as one sentence.
  *  `data-hangs`: what stands under the last line may not cover its feet. */
-export function Poster({ text, perLine, most }: { text: string; perLine: number; most?: number }) {
-  const lines = posterLines(text, perLine, most);
+export function Poster({ text, perLine, shape, most }: { text: string; perLine: number; shape?: number; most?: number }) {
+  const lines = shape ? boxLines(text, shape, most) : posterLines(text, perLine, most);
   return (
-    <span className="block" data-hangs={hangs(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1), "--longest": Math.max(1, ...lines.map((l) => l.length)) } as CSSProperties}>
+    <span className="block" data-hangs={hangs(lines.at(-1) ?? "") || undefined} style={{ "--stack": Math.max(lines.length, 1), "--longest": longest(lines) } as CSSProperties}>
       {lines.map((line, i) => (
         <Fragment key={i}>
           {i > 0 && " "}

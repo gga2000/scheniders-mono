@@ -19,6 +19,17 @@ ${of}::before{${layer("0", z)};${box()}}
 ${of}::after{${layer(ON_FRONT, z)};${PAPER}}
 `;
 
+/** The ruled lines of a label: under a part of it, and over one. */
+export const RULED = "inset 0 -2px 0 var(--rule)";
+export const OVER = "inset 0 2px 0 var(--rule)";
+
+/** Words of `--letters` letters printed on a lid that is `--deep` high: one
+ *  line of `size`, or two where one line of them would be small. */
+export const news = (of: string, size: string, room: string) => {
+  const line = `(${room}) / (var(--letters,24) * .46 * var(--bk-display-wide,1.15))`;
+  return `${of}{display:flex;align-items:center;height:var(--deep);margin:0;padding:0 var(--pad);color:var(--say);font-family:var(--bk-font-display);font-size:max(min(${size},${line}),min(1.375rem,${line} / .56));font-weight:800;line-height:1.2;text-align:start;text-wrap:wrap}`;
+};
+
 /** Shoes on a lid, in the sun of the room. */
 export const SHOES = "object-fit:contain;object-position:50% 100%;mask-image:none;filter:drop-shadow(.375rem .25rem .375rem rgb(18 20 38/.32))";
 /** A shop's own photo there: a square print that leans on the wall. */

@@ -181,8 +181,23 @@ describe("the thank-you page", () => {
     const dressed = draw(PARTS.thanks(LOOK));
     expect(step(dressed)?.dataset.selfConfirm).toBe("waiting");
     await waitFor(() => expect(step(dressed)?.dataset.selfConfirm).toBe("open"));
-    const title = step(dressed)?.querySelector("h2")?.textContent ?? "";
-    expect(title).toBe("وصل طلبك إلنا، بعد خطوة");
-    expect(title).not.toBe(plainTitle);
+    const title = step(dressed)?.querySelector("h2");
+    expect(title?.textContent).toBe("وصل طلبك إلنا، بعد خطوة");
+    expect(title?.textContent).not.toBe(plainTitle);
+    // What is left to do moves to the next line as a whole.
+    expect(title?.querySelector(".inline-block")?.textContent).toBe("بعد خطوة");
+  });
+
+  it("names a piece on the receipt in the words of the plain one, in parts a look can set apart", () => {
+    const lines = (view: HTMLElement) => [...view.querySelectorAll("[data-recap-style=soft] li")].map((li) => li.textContent);
+    const buy = () => window.sessionStorage.setItem("schn:last-order", JSON.stringify({ ...EXPRESS_STASH, items: [{ ...line(), variant: "أسود / 42" }] }));
+    buy();
+    const plain = lines(draw(PARTS.thanks()));
+    cleanup();
+    buy();
+    const dressed = draw(PARTS.thanks(LOOK));
+    expect(lines(dressed)).toEqual(plain);
+    expect(dressed.querySelector("[data-recap-name]")?.textContent).toBe(line().name);
+    expect(dressed.querySelector("[data-variant-size]")?.textContent).toBe("42");
   });
 });

@@ -6,7 +6,7 @@
 import { HIDE, holds, on, page, place, ROOT } from "../order-parts";
 import { digit } from "../title-face";
 import { box, PAPER, ROOM_NARROW, ROOM_WIDE } from "./cardboard";
-import { onLid } from "./order-box";
+import { onLid, OVER, RULED } from "./order-box";
 import { STANDING } from "./standing.css";
 
 const PAGE = page("form");
@@ -23,7 +23,6 @@ const WRITTEN = `${FORM} form>:is(label.block,[data-testid=referral-field],div:h
 /** The order's part and what it stands in, which share the page's own rows. */
 const SHARED = `:is(${place("form", "order")},${place("form", "order")}>.schn-section,${ORDER},${ORDER}>div)`;
 
-const RULED = "inset 0 -2px 0 var(--rule)";
 const NUMBERS = [1, 2, 3, 4];
 /** How much of the row one of `n` photos fills: neighbours share their empty
  *  margins (see STANDING). */
@@ -120,7 +119,7 @@ ${FORM} form>div:has(>[type=submit]){grid-area:-2/1/auto/3;bottom:var(--rim);mar
 ${FORM} form>div:has(>[type=submit]):last-child{grid-column:1/-1;margin-inline-end:calc(var(--rim) - var(--out))!important}
 ${FORM} form>[data-soft-whatsapp]{grid-area:-2/3;bottom:var(--rim);margin:0 0 var(--rim)!important;margin-inline-end:calc(var(--rim) - var(--out))!important}
 ${BILL}{grid-area:3/2;display:flex;flex-direction:column;justify-content:space-between;margin:var(--in);margin-inline-start:0;padding:1.125rem 1.25rem 0;border-inline-start:2px solid var(--rule)}
-${SUMS}{position:sticky;bottom:0;padding:.75rem 0 1rem;background:var(--bk-surface-alt)}
+${SUMS}{position:sticky;bottom:0;margin:0 -1.25rem;padding:.75rem 1.25rem 1rem;background:var(--bk-surface-alt);box-shadow:${OVER}}
 ${ORDER} ul{--mark:3.25rem;--name:1.0625rem;grid-template-columns:auto minmax(0,1fr) auto;gap:.75rem 0}
 ${ORDER} ul:has(>:last-child:nth-child(2)){--mark:4.25rem;--name:1.25rem;gap:1rem 0}
 ${ORDER} ul:has(>:only-child){--mark:6.5rem;--name:1.5rem}

@@ -10,7 +10,7 @@
 // refreshes stays in order_tracker.client.tsx: this file only draws it.
 // =====================================================================
 
-import { Fragment, useEffect, useRef, type FormEventHandler, type ReactNode, type Ref } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties, type FormEventHandler, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { TIMELINE_STAGES, formatIraqiPhoneDisplay, type LocaleCode, type ResolvedNarrative } from "@scheniders/shared";
 import type { PromiseSettings } from "@scheniders/shared/service-promises";
@@ -86,6 +86,12 @@ interface Found {
  *  as large as a word. */
 const posterWords = (title: string) => title.replace(/[\s✓✔]+$/, "");
 
+/** For a look that gives words a size by their number, on a thing of its own. */
+const letters = (text: string) => ({ "--letters": text.length }) as CSSProperties;
+
+/** The steps that lie behind the order. The one it is at now is its title. */
+const stepsDone = (steps: Found["steps"] | undefined) => (steps ? steps.reached + (steps.current ? 0 : 1) : 0);
+
 export function DressedTracker({
   locale,
   heading,
@@ -95,6 +101,7 @@ export function DressedTracker({
   linked,
   announcement,
   scene,
+  titleShape,
 }: {
   locale: LocaleCode;
   heading: string;
@@ -107,14 +114,16 @@ export function DressedTracker({
   announcement: string;
   /** What a look puts around the parcel. */
   scene?: ReactNode;
+  /** What it prints the title on: so many times as wide as high. */
+  titleShape?: number;
 }) {
   const number = found ? (found.number ?? "") : ask.orderNumber.trim();
   return (
     <section {...dressAs("track", locale)}>
-      <div>
+      <div style={{ "--done": stepsDone(found?.steps) } as CSSProperties}>
         <div data-order-stage="">
           <h1 ref={titleRef} tabIndex={-1} data-i18n-field={found ? undefined : "heading_i18n"} className="font-bk-display">
-            <Poster text={found ? posterWords(found.narrative.title) : heading} perLine={11} />
+            <Poster text={found ? posterWords(found.narrative.title) : heading} perLine={11} shape={titleShape} />
           </h1>
           <div data-order-parcel="">
             <Parcel orderNumber={number} typed={number !== linked} />
@@ -154,14 +163,14 @@ function Question({
   };
   const wrongPhone = error?.kind === "invalid";
   const complaint = error && (
-    <p id={errorId} role="alert" className="text-bk-danger">
+    <p id={errorId} role="alert" className="text-bk-danger" style={letters(error.text)}>
       {error.text}
     </p>
   );
   return (
     <EarlyForm onSubmit={onSubmit} noValidate>
       {/* What the search answered stands where the page asks for the number. */}
-      {complaint && !wrongPhone ? complaint : <p>{say(TRACKER_STRINGS.ask)}</p>}
+      {complaint && !wrongPhone ? complaint : <p style={letters(say(TRACKER_STRINGS.ask))}>{say(TRACKER_STRINGS.ask)}</p>}
       {error?.kind === "pair" && (
         <button type="button" data-track-alone="" onClick={searchPhoneAlone}>
           {say(TRACKER_STRINGS.phoneAlone)}

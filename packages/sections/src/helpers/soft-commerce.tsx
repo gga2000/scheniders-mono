@@ -172,7 +172,7 @@ export function ReceiptRow({
   line,
 }: {
   rtl: boolean;
-  label: string;
+  label: ReactNode;
   note?: string;
   /** A short mark after the label, such as "new" on a line added after the
    *  order. */

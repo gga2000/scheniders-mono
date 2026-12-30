@@ -4,12 +4,12 @@
 import { on } from "../order-parts";
 import { CUT, PRINT, PRINTED, SHOES } from "./order-box";
 
-const ROW = `${on("order", "thanks")} :is([data-packed],[data-thanks-pieces])`;
-const nth = (n: number) => `${on("order", "thanks")} :is([data-packed="${n}"],[data-thanks-pieces="${n}"])`;
+const row = (count: string) => `:is(${on("order")} [data-packed${count}],${on("thanks")}>div>[data-order-stage]>[data-thanks-pieces${count}])`;
+const ROW = row("");
 
 export const STANDING = `
-${ROW}{--w:min(100cqw / (var(--n) - .12 * (var(--n) - 1)),100cqh * 1.55);position:relative;display:flex;align-items:flex-end;justify-content:center;container-type:size}
-${[1, 2, 3, 4].map((n) => `${nth(n)}{--n:${n}}`).join("\n")}
+${ROW}{--w:min(100cqw / (var(--n) - .12 * (var(--n) - 1)),100cqh * 1.55,var(--largest,100cqw));position:relative;display:flex;align-items:flex-end;justify-content:center;container-type:size}
+${[1, 2, 3, 4].map((n) => `${row(`="${n}"`)}{--n:${n}}`).join("\n")}
 ${ROW}>span{position:relative;flex:none;width:var(--w);height:100cqh;overflow:visible}
 ${ROW}>span+span{margin-inline-start:calc(var(--w) * -.12)}
 ${ROW}>span:has(${PRINT})+span:has(${PRINT}){margin-inline-start:0}

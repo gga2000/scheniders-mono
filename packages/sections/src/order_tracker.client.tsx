@@ -345,11 +345,14 @@ export function OrderTrackerRender({
   props,
   ctx,
   scene,
+  titleShape,
 }: {
   props: Props;
   ctx: ClientSectionContext;
-  /** What the look adds around the parcel (looks/order-pages). */
+  /** What the look adds around the parcel, and the shape of what it prints the
+   *  title on (looks/order-pages). */
   scene?: ReactNode;
+  titleShape?: number;
 }) {
   const locale: LocaleCode = ctx.runtime.locale;
   const voice = useVoice();
@@ -609,6 +612,7 @@ export function OrderTrackerRender({
         linked={linked}
         announcement={announcement}
         scene={scene}
+        titleShape={titleShape}
         ask={{
           phone,
           phoneRef,

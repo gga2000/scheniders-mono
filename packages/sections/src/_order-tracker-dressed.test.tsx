@@ -9,6 +9,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { LocaleCode } from "@scheniders/shared";
 import { StoreBaseProvider } from "./helpers/store-context";
 import { writeCustomerMemory } from "./helpers/customer-memory";
+import { boxLines, posterLines } from "./helpers/fit";
+import { boxesLook } from "./looks/t1/boxes";
 import order_tracker from "./order_tracker";
 import { TRACKER_STRINGS } from "./order_tracker.strings";
 
@@ -30,12 +32,14 @@ interface Shop {
   locale?: LocaleCode;
   /** The number that reaches the shop; none in some shops. */
   number?: string | null;
+  /** The merchant's own title over the search. */
+  heading?: string;
 }
 
-const open = ({ look = "t1_outfit", locale = "ar", number = SHOP_NUMBER }: Shop = {}) => {
+const open = ({ look = "t1_outfit", locale = "ar", number = SHOP_NUMBER, heading }: Shop = {}) => {
   const runtime = { page_id: "track" as const, breakpoint: "mobile" as const, locale, audience_segments: [], ab_test_arms: {}, now: new Date("2026-12-25T00:00:00Z") };
   const tenant = { id: TENANT_ID, business_name: "متجر", store_config: { contact: { whatsapp_number: number } } };
-  const props = { ...order_tracker.defaultProps, ...(look && { look_id: look }) };
+  const props = { ...order_tracker.defaultProps, ...(look && { look_id: look }), ...(heading && { heading_i18n: { ar: heading } }) };
   return render(<StoreBaseProvider base="">{order_tracker.render({ props, ctx: { tenant: tenant as never, runtime, products: [], categories: [] } })}</StoreBaseProvider>);
 };
 
@@ -215,6 +219,33 @@ describe("the answer", () => {
     expect(await reached("returning")).toEqual({ reached: 4, here: false });
     expect(await reached("cancelled")).toBeNull();
     expect(await reached("refunded")).toBeNull();
+  });
+
+  it("tells the look how many steps lie behind the order: the one it is at is the title", async () => {
+    const behind = () => document.querySelector<HTMLElement>("[data-dressed=track]>div")?.style.getPropertyValue("--done");
+    open();
+    expect(behind()).toBe("0");
+    cleanup();
+    for (const [stage, steps] of [["placed", "0"], ["shipped", "3"], ["no_response", "1"], ["returning", "4"], ["cancelled", "0"]] as const) {
+      open();
+      answers(order(stage));
+      await search(NUMBER);
+      expect(behind(), stage).toBe(steps);
+      cleanup();
+    }
+  });
+
+  it("cuts the title into the lines that stand largest on the thing a look prints it on", () => {
+    const heading = "وين صارت العلبة مالتي هسه";
+    const lines = (look: string) => {
+      open({ look, heading });
+      const cut = [...title().querySelectorAll(".fit")].map((line) => line.textContent?.trim());
+      cleanup();
+      return cut;
+    };
+    expect(lines("t1_boxes")).toEqual(boxLines(heading, boxesLook.trackTitle?.t1_boxes ?? 0));
+    expect(lines("t1_outfit")).toEqual(posterLines(heading, 11));
+    expect(lines("t1_boxes")).not.toEqual(lines("t1_outfit"));
   });
 
   it("carries no dash in any language, and no mark in a title", async () => {

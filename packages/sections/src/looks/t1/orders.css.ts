@@ -462,6 +462,7 @@ ${on("track")} [data-order-number]>p{grid-column:1/-1;font-size:1rem;line-height
 ${TRACK_IN}>[data-tracker-live]{display:flex;flex-wrap:wrap;gap:0 1rem;margin-top:.75rem;font-size:.9375rem;line-height:1.6}
 ${TRACK_IN}>[data-tracker-live=on]>:first-child::before{content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.5rem;border-radius:50%;background:currentColor}
 ${TRACK_IN}>[data-track-for]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 1rem;margin-block:.25rem 1.25rem;font-size:1rem;line-height:1.6}
+${TRACK_IN}>[data-track-for] bdi{white-space:nowrap}
 ${TRACK_IN}>[data-track-for]>:nth-child(3){grid-column:1/-1;font-size:.9375rem;text-wrap:pretty}
 `;
 

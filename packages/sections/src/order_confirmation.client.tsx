@@ -40,6 +40,7 @@ import { cn } from "./helpers/utils";
 import { PRESSABLE } from "./helpers/utils";
 import { StoreLink, useStoreBase } from "./helpers/store-context";
 import { formatPrice } from "./helpers/format";
+import { VariantWords } from "./helpers/variant-words";
 import { useSay } from "./helpers/voice";
 import { resolveTenantWhatsapp, whatsappDigits } from "./helpers/whatsapp";
 import { firstName } from "./pdp_express/text";
@@ -390,6 +391,16 @@ function Recap({
   );
 }
 
+/** What a line of the receipt is, in parts that a look can set apart. */
+function LineName({ name, display_name, variant }: Pick<StashedOrder["items"][number], "name" | "display_name" | "variant">) {
+  return (
+    <>
+      <span data-recap-name="">{keepPlus(display_name ?? name)}</span>
+      {variant && <VariantWords name={keepPlus(variant)} before=" · " />}
+    </>
+  );
+}
+
 /** style "soft" (slice 1h): the recap as the express receipt — each line
  *  named as its product page names it, read from the right in Arabic, the
  *  total in ink at the receipt's 22px/900 (D4). */
@@ -416,10 +427,10 @@ function SoftRecap({
       <div className={cn(SOFT_RECEIPT, "divide-y divide-dashed divide-bk-divider px-4")}>
         <ul>
           {order.items.map((it, i) => (
-            <li key={`${i}-${it.name}`}>
+            <li key={`${i}-${it.name}`} data-recap-count={dressed ? it.qty : undefined}>
               <ReceiptRow
                 rtl={rtl}
-                label={keepPlus(it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name))}
+                label={dressed ? <LineName {...it} /> : keepPlus(it.variant ? `${it.display_name ?? it.name} · ${it.variant}` : (it.display_name ?? it.name))}
                 note={`× ${it.qty}`}
                 tag={it.is_new ? resolveI18n(RECEIPT_STRINGS.added, locale) : undefined}
                 value={money(it.price * it.qty)}
@@ -578,7 +589,7 @@ export function OrderConfirmationRender({
           </CallCard>
         ) : dressed ? (
           <div data-thanks-said="">
-            <p data-i18n-field="eyebrow_i18n" className="font-bk-display">
+            <p data-i18n-field="eyebrow_i18n" className="font-bk-display" style={{ "--letters": t(props.eyebrow_i18n).length } as CSSProperties}>
               {t(props.eyebrow_i18n)}
             </p>
             <p data-i18n-field="call_promise_i18n">{t(props.call_promise_i18n)}</p>

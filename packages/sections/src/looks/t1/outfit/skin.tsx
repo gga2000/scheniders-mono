@@ -15,7 +15,7 @@
 
 import { catalogCss } from "../catalog.css";
 import { FIT_CSS } from "../../../helpers/fit";
-import { PROMO_CSS } from "../page-parts";
+import { HEARD_ONLY, PROMO_CSS } from "../page-parts";
 import { pagesOpeningWith, shopCss } from "../shop.css";
 import { CLOTH, DARK_PATCHES, HEM, LABEL, PATCHES } from "./cloth";
 import { ON_TOMATO, TOMATO, TOMATO_WORDS } from "./colours";
@@ -128,7 +128,7 @@ const BUILDER = `
 .t1o-who{display:flex;flex-direction:column}
 .t1o-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:3em;font-size:.8125rem;font-weight:500;line-height:1.4;${DOTS}}
 .t1o-price{font-size:min(1.125rem,((100vw - .75rem)/var(--rows) - 2.625rem)/(var(--chars)*.6));font-weight:800;line-height:1.5}
-.t1o-price small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t1o-price small{${HEARD_ONLY}}
 .t1o-cost{display:flex;align-items:center;justify-content:space-between;gap:.125rem;height:1.6875rem}
 .t1o-next{display:flex}
 .t1o-next::after{content:"";position:absolute;inset:0}
@@ -203,7 +203,7 @@ const BUILDER = `
 [data-shape=board] [data-strip="0"]{grid-row:auto!important}
 [data-outfit-builder="1"] .t1o-stage{flex-direction:row}
 [data-outfit-builder="1"] .t1o-poster{--line:${lead(1)};--fit-max:calc((var(--h) - var(--lay,0px)) / var(--stack) / var(--line));flex:1;min-width:0;display:grid;align-content:center;padding:0 1rem}
-[data-outfit-builder="1"] .t1o-poster-lines{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-outfit-builder="1"] .t1o-poster-lines{${HEARD_ONLY}}
 [data-outfit-builder="1"] .t1o-poster-stack{display:grid}
 [data-outfit-builder="1"] .t1o-figure{flex:none;width:min(52%,calc(var(--h) * .8));margin:0}
 [data-outfit-builder="1"] .t1o-row{justify-content:flex-end;padding-bottom:2rem}
@@ -214,7 +214,7 @@ const BUILDER = `
 [data-shape=figure] .t1o-stage{--over:var(--lay,1.75rem);--col:min(calc((var(--h) - var(--over) - 1rem) * .61),calc((100vw - var(--panel)) * .54));display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--col);padding:var(--over) 0 1rem}
 [data-shape=figure] .t1o-stage:not(:has(>.t1o-poster)){grid-template-columns:minmax(0,1fr)}
 [data-shape=figure] .t1o-poster{--line:${lead(1.2)};align-self:center;margin-inline:clamp(1.25rem,2vw,2.75rem) calc(var(--col) * -.14);padding:0}
-[data-shape=figure] .t1o-poster-lines{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-shape=figure] .t1o-poster-lines{${HEARD_ONLY}}
 [data-shape=figure] .t1o-poster-stack{display:grid;--fit-max:calc((var(--h) - var(--over) - 3rem) / var(--stack) / var(--line))}
 [data-shape=figure] .t1o-figure{grid-column:-2;margin:0}
 [data-shape=figure] .t1o-strip{--P:100cqw}
@@ -415,7 +415,6 @@ const PIECE = `${P} .t1s-cell[data-cut]`;
 const GARMENT = `${PIECE}:not([data-wide])`;
 /** The name is on the wall already. */
 const NAMED = `${P}:is([data-poster],:has(.t1s-title))`;
-const HEARD_ONLY = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
 
 /** The name stands beside the piece, a word or two to a line. */
 const beside = (piece: string) => `

@@ -18,6 +18,7 @@ import { whatsappDigits } from "../../helpers/whatsapp";
 import type { DrawerCategory } from "../../site_header.drawer";
 import { MenuCloseForReader, type NavLink } from "../../site_header.menu";
 import { Fit, posterLines } from "../../helpers/fit";
+import { isWideCutOut } from "./cutout";
 import { kitWord } from "./words";
 
 const MENU_CSS = `
@@ -97,8 +98,8 @@ export function LookMenu({ id, onClose, sheetRef, departments, links, locale, lo
                     ))}
                   </span>
                   {c.image && (
-                    <span className="t1-menu-photo">
-                      <Image src={c.image} alt="" fill sizes="(min-width: 1024px) 28vw, 150px" unoptimized={!isOptimizableImageHost(c.image)} className="object-cover" />
+                    <span className="t1-menu-photo" data-wide={isWideCutOut(c.image) || undefined}>
+                      <Image src={c.image} alt="" fill sizes="(min-width: 1024px) 28vw, 60vw" unoptimized={!isOptimizableImageHost(c.image)} className="object-cover" />
                     </span>
                   )}
                 </StoreLink>

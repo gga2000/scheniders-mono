@@ -109,6 +109,9 @@ export interface LookPack {
   scenes?: Partial<Record<OrderScene, Record<string, ComponentType<{ locale: LocaleCode }>>>>;
   /** Where the look lays the cart out its own way, and not in tiles. */
   linePhotos?: Record<string, LinePhotoSizes>;
+  /** Where the look prints the title of the tracker on a thing of its own: how
+   *  many times as wide as high the room for it is there. */
+  trackTitle?: Record<string, number>;
   /** Who the look speaks to, where that is not whom the shared Arabic is written to: the whole shop then says its lines that way (./voice). */
   voices?: Record<string, Voice>;
   /** How many of a shop's categories a look's menu has room for, where that is more than the six of the plain one. */

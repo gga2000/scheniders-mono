@@ -16,5 +16,6 @@ export const BoughtPhotos = createContext<readonly string[]>([]);
 
 export const useBoughtPhotos = (): readonly string[] => useContext(BoughtPhotos);
 
-/** Each photo once, in the order of the lines. */
-export const photosOf = (lines: readonly CartItem[]): string[] => [...new Set(lines.flatMap((line) => line.image_url ?? []))];
+/** Each photo once, in the order of the lines. A line without a photo may carry
+ *  an empty address. */
+export const photosOf = (lines: readonly Pick<CartItem, "image_url">[]): string[] => [...new Set(lines.flatMap((line) => line.image_url || []))];

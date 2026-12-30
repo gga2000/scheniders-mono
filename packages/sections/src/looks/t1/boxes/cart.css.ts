@@ -84,10 +84,11 @@ ${at(n)}>div:is(${holds("sum")},${holds("group")}){grid-row:${n}/span 3}`,
 
 /** The list with exactly `n` lines. */
 const lines = (n: number) => `${CART}>ul:has(>:last-child:nth-child(${n}))`;
-/** Three boxes to a row, and the rows are built from below: these stand in
- *  the upper one. Four lines have an order of their own. */
-const UPPER = ":nth-child(3n+1):nth-last-child(-n+3)";
-const FOUR = ":first-child:nth-last-child(4)";
+/** The shoes stand on this box and on all that come after it. */
+const topFrom = (box: string) => onTop(`:is(${box},${box}~li)`);
+/** With `n` boxes to a row, and the rows built from below: the first box of
+ *  the upper one. */
+const upper = (n: number) => `:nth-child(${n}n+1):nth-last-child(-n+${n})`;
 
 const SHELF = `
 @media (min-width:1024px){
@@ -97,14 +98,15 @@ ${ROWS}
 :is(${place("cart", "cart")},${place("cart", "cart")}>.schn-section,${CART}){display:grid;grid-template:subgrid/minmax(0,1fr)}
 :is(${place("cart", "cart")}>.schn-section,${CART}){grid-row:1/-1}
 ${CART}{--lid:clamp(2.25rem,5svh,2.75rem);--in:.75rem}
-${CART}>ul{--c:3;--rows:1;--tall:calc(var(--lid) + 10.125rem);--stand:clamp(6.5rem,var(--h) - var(--deep) - var(--low) - var(--tall) * var(--rows) - 1rem,30rem);grid-area:1/1;align-self:end;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:0 var(--gap);padding:var(--stand) calc(var(--side-by) + var(--gap)) 0}
-${CART} li{flex:none;width:calc((100% - var(--gap) * (var(--c) - 1)) / var(--c));min-height:var(--tall)}
+${CART}>ul{--c:3;--rows:1;--label:10.125rem;--gift:0rem;--tall:calc(var(--lid) + var(--label) + var(--gift));--stand:clamp(6.5rem,var(--h) - var(--deep) - var(--low) - var(--tall) * var(--rows) - 1rem,30rem);grid-area:1/1;align-self:end;display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:0 var(--gap);padding:var(--stand) calc(var(--side-by) + var(--gap)) 0}
+${CART}>ul:has([data-cart-wrap]){--gift:3.5625rem}
+${CART} li{flex:none;width:calc((100% - var(--gap) * (var(--c) - 1)) / var(--c));min-height:var(--tall);container-type:inline-size}
 ${CART}>ul:has(>:nth-child(4)){--rows:2;--lid:clamp(1.75rem,12svh - 4rem,2.75rem)}
 ${line()} [data-variant-size]{min-height:5.25rem}
 ${photo()}{height:5.25rem}
 ${line()}>:last-child{padding-block:.25rem}
 ${lines(1)}{--c:1}
-:is(${lines(2)},${lines(4)}){--c:2}
+${lines(2)}{--c:2}
 ${CART} li:only-child{max-width:46rem}
 ${HEAD}{--face:var(--bk-primary);--say:var(--bk-on-primary);grid-area:1/1/3/2;align-self:end;position:sticky;bottom:var(--low);z-index:1;flex-direction:row;align-items:center;justify-content:space-between;gap:2rem;height:var(--deep);margin:0 calc(var(--side-by) - var(--proud));padding:0 2rem;${card("lid")};border-radius:3px}
 ${HEAD}>p{color:var(--say);font-size:1.25rem;font-weight:600}
@@ -134,17 +136,21 @@ ${GROUP}>[data-group-part]>div{display:grid;grid-template-columns:minmax(0,1fr) 
 ${GROUP}>[data-group-part]>div>div:first-child{align-items:center;padding-inline:1.25rem}
 ${GROUP}>[data-group-part] a{grid-area:1/3;height:100%;margin:0;padding-inline:1.5rem;font-size:1.375rem}
 ${GROUP}>[data-group-part] button{grid-area:1/2;margin:0;padding:0 1.5rem}
-${onTop(`:is(${UPPER},${UPPER}~li)`)}
-}
-@media (min-width:1024px) and (max-width:1279px){${onTop(":nth-child(3):nth-last-child(2)")}}
-@media (min-width:1280px){
-${lines(4)}{--c:4;--rows:1;--tall:calc(var(--lid) + 13rem)}
-${onTop(`:is(${FOUR},${FOUR}~li)`)}
-${CART} li{container-type:inline-size}
-@container (max-width:22rem){
+${topFrom(":first-child:nth-last-child(-n+3)")}
+@container (max-width:20rem){
 ${words()}>p:last-child{grid-area:4/1/5/3;align-self:end;padding-top:.5rem}
 ${line()}>:last-child{grid-area:5/1/6/4;justify-self:stretch;justify-content:space-between;padding-inline:.375rem .5rem}
 }
+}
+@media (min-width:1024px) and (max-width:1199px){
+${CART}>ul:has(>:nth-child(4)){--c:2}
+${lines(3)}{--label:13rem}
+${topFrom(upper(2))}
+}
+@media (min-width:1200px){
+${lines(4)}{--c:4;--rows:1;--label:13rem}
+${topFrom(":first-child:nth-last-child(4)")}
+${topFrom(upper(3))}
 }
 `;
 

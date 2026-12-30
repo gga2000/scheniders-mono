@@ -10,7 +10,7 @@ import { isOptimizableImageHost } from "../../../helpers/image";
 import { readsRtl } from "../../../helpers/reading";
 import { StoreLink } from "../../../helpers/store-context";
 import { cn } from "../../../helpers/utils";
-import { isCutOut } from "../cutout";
+import { isCutOut, isWideCutOut } from "../cutout";
 import { Money } from "../pick.client";
 import type { Piece } from "../piece";
 import { BoxLabel } from "./box-label.client";
@@ -24,8 +24,9 @@ const SHORT_LINE = 7;
 /** How far each closed box is pushed out of the tower's line (px). */
 const PUSH = [7, -6, 4, -9, 3];
 
-/** A box keeps its name through a move, so the browser carries it across. */
-const boxName = (i: number) => ({ viewTransitionName: `t1b-${i}` }) as CSSProperties;
+/** A box, and the name and price printed on it, keep their names through a
+ *  move, so the browser carries them across. */
+const boxName = (i: number) => ({ viewTransitionName: `t1b-${i}`, "--says": `t1b-says-${i}`, "--costs": `t1b-costs-${i}` }) as CSSProperties;
 
 export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: Piece[]; heading: string; hint: string; cta: string; locale: LocaleCode }) {
   const root = useRef<HTMLElement>(null);
@@ -98,6 +99,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
                   data-pair
                   data-on={i === open || undefined}
                   data-cut={isCutOut(p.image) || undefined}
+                  data-wide={isWideCutOut(p.image) || undefined}
                   className="t1b-pair"
                 >
                   <span>
@@ -114,6 +116,7 @@ export function BoxStackClient({ boxes, heading, hint, cta, locale }: { boxes: P
                 </StoreLink>
               ),
           )}
+          <i key={`nest-${open}`} aria-hidden="true" className="t1b-nest" />
         </div>
         <div className="t1b-front t1b-open" data-tone={boxTone(open)} style={boxName(open)}>
           <i key={open} aria-hidden="true" className="t1b-lid t1b-off" />

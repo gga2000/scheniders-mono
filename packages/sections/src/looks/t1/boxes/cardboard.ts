@@ -32,11 +32,19 @@ export const box = (face = "var(--face)") =>
   `padding:calc(var(--lid) - 1px) var(--proud,.3125rem) 0;background:url(${LIGHT}/box-lid.webp) 0 0/100% var(--lid) no-repeat border-box,linear-gradient(${face} 0 0) 0 0/100% var(--lid) no-repeat border-box,linear-gradient(rgb(0 0 0/.42),transparent) 0 0/100% 1.5rem no-repeat content-box,url(${LIGHT}/box-board.webp) 0 0/25rem content-box,linear-gradient(${face} 0 0) content-box;background-blend-mode:hard-light,normal,normal,hard-light,normal;border-radius:3px`;
 
 /** What one sees of an open box over its front: the edges of the card in the
- *  box's own colour, and the paper inside. It ends on the front's top edge and
- *  is `OPEN_TALL` as tall as it is wide; squeezed, it is seen from lower. */
-export const OPEN_TALL = 0.4246;
+ *  box's own colour, and the paper that stands in it. It ends on the front's
+ *  top edge and is `OPEN_TALL` as tall as it is wide. The box is seen from the
+ *  height of what stands in it, so its sides run back only a little. */
+export const OPEN_TALL = 0.33;
 const EDGE = "transparent calc(50% - .5px),var(--face) calc(50% + .5px)";
-export const OPEN = `background:url(${LIGHT}/box-open.webp) 0 0/100% 100% no-repeat,linear-gradient(to bottom right,${EDGE}) 0 100%/8.21% 57.6% no-repeat,linear-gradient(to bottom left,${EDGE}) 100% 100%/8.61% 57.6% no-repeat,linear-gradient(var(--face) 0 0) 49% 100%/83.2% 57.6% no-repeat`;
+export const OPEN = `url(${LIGHT}/box-open.webp) 0 0/100% 100% no-repeat,linear-gradient(to bottom right,${EDGE}) 0 100%/8.32% 33.6% no-repeat,linear-gradient(to bottom left,${EDGE}) 100% 100%/8.75% 33.6% no-repeat,linear-gradient(var(--face) 0 0) 48.7% 100%/82.95% 33.6% no-repeat`;
+
+/** The paper in front of what stands in the box, along its edge. `--w` is how
+ *  wide the box is. */
+export const NEST = `url(${LIGHT}/box-nest.webp) 0 calc(100% + var(--w) * .0108)/100% auto no-repeat`;
+
+/** The board the boxes stand on, along the end of what holds it. */
+export const PLANK = `content:"";position:absolute;inset:auto 0 0;height:var(--plank);background:linear-gradient(#fff,var(--bk-surface-alt) 24%,color-mix(in srgb,var(--bk-surface-alt) 80%,var(--bk-ink)));box-shadow:0 .75rem 1rem -.5rem color-mix(in srgb,var(--bk-ink) 42%,transparent)`;
 
 /** The label: white paper behind a thin frame. */
 export const PAPER = `background:var(--bk-surface-alt);color:var(--bk-ink);box-shadow:0 0 0 3px var(--frame),0 0 0 4px var(--frame-edge),0 3px 6px rgb(0 0 0/.35)`;
