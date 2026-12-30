@@ -82,7 +82,7 @@ export function SoldPage({ result, name, decide, onMany, onMake, onBack }: SoldP
                     {kind === "more" && (
                         <button type="button" onClick={onMany} className={RED}>
                             <WandSparkles className="h-5 w-5" aria-hidden />
-                            {t("photos.sold.many")}
+                            {t("photos.sold.others")}
                         </button>
                     )}
                     {kind === "less" &&

@@ -110,7 +110,7 @@ export function OfferReadyPage({ sitting, products, offers, offer, onDone, onBac
                     shown ? (
                         <>
                             <div className="grid h-[min(calc(100vw-32px),540px)] place-items-center [container-type:size] lg:h-[min(calc(100dvh-240px),620px)]">
-                                <CompareStage key={shown.id} pictures={[{ id: shown.id, url: shown.url, label: t("photos.offer.one"), isNew: false }]} shown={shown.id} entering={false} onEntered={() => {}} making={false}>
+                                <CompareStage key={shown.id} pictures={[{ id: shown.id, url: shown.url, label: t("photos.offer.label"), isNew: false }]} shown={shown.id} entering={false} onEntered={() => {}} making={false}>
                                     <span aria-hidden className="pointer-events-none absolute bottom-3 end-3 flex gap-1.5">
                                         {photos.map((photo) => (
                                             <ThumbImg key={photo} src={photo} size={64} alt="" className="h-14 w-14 rounded-2xl object-cover ring-[3px] ring-white" />
