@@ -134,7 +134,7 @@ export function StageGoal({
         </p>
         <i aria-hidden="true" className="t1k-net" />
         <canvas aria-hidden="true" data-goal="net" className="t1k-cords" />
-        <i aria-hidden="true" className="t1k-frame" />
+        <i aria-hidden="true" data-goal="frame" className="t1k-frame" />
         <canvas aria-hidden="true" data-goal="ties" className="t1k-cords" />
       </div>
       <i aria-hidden="true" data-goal="shadow" className="t1k-ball-shadow" />

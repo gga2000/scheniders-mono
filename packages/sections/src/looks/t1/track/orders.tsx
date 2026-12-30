@@ -6,7 +6,7 @@
 
 import { ORDERS_CSS, UPRIGHT } from "../orders.css";
 import { cardParcel } from "../parcel.css";
-import { BALL, CUT as OUR_PHOTO, flat, LYING as LONG_ONES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, TILE, TURNS } from "./pitch";
+import { BALL, CUT as OUR_PHOTO, FINE, flat, GRAIN, LYING as LONG_ONES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, TILE, TURNS } from "./pitch";
 import { CIRCLE, FIELD } from "./shelf.css";
 import { TrackStyle } from "./skin";
 import { THANKS_GOAL } from "./thanks.css";
@@ -29,17 +29,17 @@ const PRICE = `${on("cart")} li>div:first-child>div:nth-last-child(2)>p:last-chi
 const GO = `${on("cart", "sum", "empty", "form", "thanks", "track")} .bg-bk-primary`;
 const FEW = `${on("empty")} [data-empty-pieces]`;
 
-const PLASTER = `${TILE} 30% 60%/150rem`;
+const PLASTER = `${TILE} 30% 60%/${GRAIN}`;
 const PAINT = flat("var(--bk-chalk)");
 
 /** `--paint` is how wide a line on the pitch is; the shared pages keep the
  *  name `--line` for a title's line height. */
 const BASE = `
-${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tape:var(--bk-primary)}
+${ROOT}{${SHADE};${MOWN};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(22.5rem,31vw,42rem);--o-panel:transparent;--o-title:var(--bk-ink);--o-tile-a:var(--stripe);--o-tile-b:var(--lane);--o-field:var(--bk-surface-alt);--o-step:color-mix(in srgb,var(--bk-chalk) 30%,transparent);--o-in:1rem;--o-side:color-mix(in srgb,var(--bk-primary) 86%,var(--bk-on-primary));--o-on-side:var(--bk-on-primary);--tape:var(--bk-primary)}
 ${DARK}{${MOWN_IN_THE_DARK};--o-title:var(--bk-primary-display);--tape:var(--bk-surface)}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:0;--line:${lead(1.05)};--paint:.55rem}
 @media (min-width:1024px){
-${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}
+${ROOT}{--o-top:4.5rem;--o-bar:5.25rem;--o-in:1.5rem .75rem}
 ${ROOT} [data-dressed]{--paint:.8rem}
 }
 ${GO}{--o-say:${snug("1.375rem", "1.0625rem")}}
@@ -163,7 +163,7 @@ const BOX = `${on("form", "track")} form>:is(label.block,[data-track-add],[data-
 const CHIPS = `${on("form")} [data-delivery-chips]`;
 const FORM = `
 ${on("form", "track")}{--rule:.3rem;--in:calc(var(--pad) - .75rem);--o-chip:color-mix(in srgb,var(--bk-chalk) 34%,transparent)}
-${BOX}{margin:var(--rule) var(--bleed,calc(var(--pad)*-1)) var(--below,0)!important;padding-inline:var(--in);background:${TILE} 30% 60%/90rem var(--o-field);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
+${BOX}{margin:var(--rule) var(--bleed,calc(var(--pad)*-1)) var(--below,0)!important;padding-inline:var(--in);background:${TILE} 30% 60%/${FINE} var(--o-field);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
 ${BOX} label.block{background:none}
 ${BOX}:focus-within,${BOX} label.block:focus-within{outline:none}
 ${BOX}:has(:is(input,textarea):focus){background:var(--bk-cloth);color:var(--bk-words-on-cloth)}

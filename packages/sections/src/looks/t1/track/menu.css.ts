@@ -7,7 +7,7 @@
 // A shop's own cut-out lies whole on its stripe; any other photo is a board
 // with a white rim, as everywhere in this shop.
 
-import { BALL, CUT, flat, LYING, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE, TURNS } from "./pitch";
+import { BALL, CUT, flat, GRAIN, LYING, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE, TURNS } from "./pitch";
 import { lead } from "../title-face";
 
 const MENU_BOX = ".t1-head .t1-menu";
@@ -20,7 +20,7 @@ const ALONE = `${LINKS}:only-of-type`;
 
 const ROLLS = ".6s cubic-bezier(.3,.8,.35,1)";
 
-const PLASTER = `${TILE} 30% 60%/150rem`;
+const PLASTER = `${TILE} 30% 60%/${GRAIN}`;
 const PAINT = flat("var(--bk-chalk)");
 const GOAL_LINE = `${PAINT} 0 100%/100% var(--line) no-repeat`;
 /** The corner of the pitch, at the reading end: goal line, sideline, arc. */

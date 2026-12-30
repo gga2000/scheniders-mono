@@ -14,7 +14,7 @@
 // hops, with the ball rolling beside it and the steps coming up as it passes
 // (`RUN`; the browser moves what has a `view-transition-name`).
 
-import { flat, shade, TILE } from "./pitch";
+import { FINE, flat, GRAIN, shade, TILE } from "./pitch";
 
 const ROOT = "[data-store-root]";
 const TRACK = "[data-dressed=track]";
@@ -29,7 +29,7 @@ const ARRIVED = `${IN}:has(>[data-track-steps]>:last-child[data-reached])`;
 const WIDE = "(min-width:1024px) and (min-aspect-ratio:3/2)";
 /** The title has two or three lines. */
 const TALL = `${IN}:has(>[data-order-stage]>h1 .fit+.fit)`;
-const PAINTED = `background:${TILE} 30% 60%/90rem var(--o-field);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)`;
+const PAINTED = `background:${TILE} 30% 60%/${FINE} var(--o-field);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)`;
 const CHALK = flat("var(--bk-chalk)");
 
 const BANDS = 4;
@@ -111,13 +111,13 @@ ${IN}{--room:100vw;--p:.3;--sky:clamp(3.5rem,14svh,9rem);--goal:clamp(3.75rem,13
 ${TALL}{--sky:clamp(4.5rem,17svh,11rem)}
 ${[1, 2, 3, 4].map((k) => `${IN}:has(>[data-track-steps]>:nth-child(${k})[data-reached]){--p:${n(k - 0.7)}}`).join("")}
 ${ARRIVED}{--p:4;--goal:calc(var(--free)*.5)}
-${STAGE}{grid-area:1/1/2/-1;--tube:.55rem;--cell:1.55rem;--span:min(56vw,calc(var(--goal)*2.05));--near:calc(1/(1 + var(--p)*${DEEP}));--up:calc(var(--floor) + var(--pitch)*${n(FAR / BANDS)}*var(--p)*var(--near));--wide:calc(min(48vw,(var(--pitch) + var(--goal))*.8)*var(--near));--ball:calc(var(--wide)*.36);--at:60%;--beside:calc(-.46 + .04*var(--way))}
+${STAGE}{grid-area:1/1/2/-1;--tube:.55rem;--cell:1.55rem;--far:.8;--span:min(56vw,calc(var(--goal)*2.05));--near:calc(1/(1 + var(--p)*${DEEP}));--up:calc(var(--floor) + var(--pitch)*${n(FAR / BANDS)}*var(--p)*var(--near));--wide:calc(min(48vw,(var(--pitch) + var(--goal))*.8)*var(--near));--ball:calc(var(--wide)*.36);--at:60%;--beside:calc(-.46 + .04*var(--way))}
 ${IN}:has(>[data-track-steps])>[data-order-stage]{--wide:calc(min(46vw,var(--pitch)*.75)*var(--near));--at:${RUNS_TO}% - (${RUNS_TO}% - var(--off)*1% - var(--span)/2)*${n(FAR)}*var(--near);--beside:calc(.46 + .04*var(--way))}
 ${ARRIVED}>[data-order-stage]{--tube:.8rem;--cell:2.25rem;--span:min(calc(var(--room)*.92),calc(var(--goal)*3));--gap:4rem;--up:calc(var(--floor) + var(--pitch) - .5rem);--wide:calc(var(--goal)*.8);--at:calc(var(--off)*1% + var(--span)*.38)}
 ${STAGE}>.t1k-way{position:absolute;z-index:-1;inset:auto 0 var(--floor);height:calc(var(--pitch)*${n(rise(BANDS + BEHIND))});overflow:hidden;-webkit-mask:linear-gradient(to top,transparent,#000 2.5rem);mask:linear-gradient(to top,transparent,#000 2.5rem)}
-${STAGE}>.t1k-way::before{content:"";position:absolute;inset:auto -${OVER}% 0;height:calc(var(--pitch)*${n(BAND * (BANDS + BEHIND))});transform-origin:calc(${across(`${n(((OVER + RUNS_TO) / (100 + 2 * OVER)) * 100)}%`)}) 100%;transform:perspective(calc(var(--pitch)*${n(EYE)})) rotateX(${TILT}deg);background:linear-gradient(${shade(34)},transparent 9%),${TILE} 30% 60%/150rem,${AREA},${CHALK} 0 ${at(BEHIND)}/100% 1.75rem no-repeat,linear-gradient(to top,${TONES});background-blend-mode:normal,hard-light,normal,normal,normal,normal}
+${STAGE}>.t1k-way::before{content:"";position:absolute;inset:auto -${OVER}% 0;height:calc(var(--pitch)*${n(BAND * (BANDS + BEHIND))});transform-origin:calc(${across(`${n(((OVER + RUNS_TO) / (100 + 2 * OVER)) * 100)}%`)}) 100%;transform:perspective(calc(var(--pitch)*${n(EYE)})) rotateX(${TILT}deg);background:linear-gradient(${shade(34)},transparent 9%),${TILE} 30% 60%/${GRAIN},${AREA},${CHALK} 0 ${at(BEHIND)}/100% 1.75rem no-repeat,linear-gradient(to top,${TONES});background-blend-mode:normal,hard-light,normal,normal,normal,normal}
 ${STAGE}>.t1k-goal{top:calc(var(--over) + var(--sky) + var(--tube)/2);bottom:calc(var(--floor) + var(--pitch) - .25rem);inset-inline:auto calc(var(--off)*1% + var(--tube)/2);width:calc(var(--span) - var(--tube))}
-${STAGE} .t1k-frame::before{bottom:1.1rem;translate:.5rem .7rem}
+${STAGE}>.t1k-goal::before{bottom:1.1rem}
 ${STAGE}>h1{position:absolute;z-index:0;inset:var(--over) 0 auto;height:var(--sky);padding:.375rem 1rem 0}
 ${STAGE}>h1 .fit.fit{--fit-max:calc((var(--sky) - 1.375rem)/var(--stack)/var(--line))}
 ${PARCEL}{position:absolute;z-index:3;flex:none;margin:0;bottom:var(--up);left:calc(${across("var(--at)")} - var(--wide)*.4);width:var(--wide);height:calc(var(--wide)*.7044)}

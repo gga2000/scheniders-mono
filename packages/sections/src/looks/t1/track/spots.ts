@@ -24,7 +24,7 @@ const PLACES: Record<"phone" | "wide" | "beside", readonly Place[][]> = {
     [[0.24, 0.5, 0.34, 0.82]],
     [[0.165, 0.5, 0.25, 0.78], [0.835, 0.5, 0.25, 0.78]],
     [[0.165, 0.5, 0.25, 0.78], [0.845, 0.26, 0.23, 0.44], [0.845, 0.75, 0.23, 0.44]],
-    [[0.15, 0.325, 0.235, 0.53], [0.85, 0.24, 0.235, 0.4], [0.15, 0.82, 0.2, 0.33], [0.845, 0.73, 0.23, 0.5]],
+    [[0.15, 0.325, 0.235, 0.53], [0.85, 0.25, 0.235, 0.4], [0.15, 0.82, 0.2, 0.33], [0.85, 0.735, 0.21, 0.45]],
   ],
   beside: [
     [[0.265, 0.5, 0.42, 0.84]],
@@ -36,8 +36,8 @@ const PLACES: Record<"phone" | "wide" | "beside", readonly Place[][]> = {
 
 const share = (n: number) => `${+(n * 100).toFixed(3)}%`;
 
-/** The place of a piece in the shop's opening. */
-const shot = (of: number, piece: number) => `[data-goal-shot="${of}"] .t1k-good:nth-child(${piece})`;
+/** The place of a piece in the shop's opening, and of the light behind it. */
+const shot = (of: number, piece: number) => `[data-goal-shot="${of}"] :is(.t1k-good,.t1k-light):nth-child(${piece})`;
 
 /** The places as rules of the look's stylesheet, for goals with 1 to 4 pieces. */
 export const places = (layout: keyof typeof PLACES, place = shot): string =>
@@ -45,19 +45,21 @@ export const places = (layout: keyof typeof PLACES, place = shot): string =>
     .flatMap((goal, n) =>
       goal.map(
         ([x, y, wide, high], i) =>
-          `${place(n + 1, i + 1)}{top:${share(y - high / 2)};inset-inline-start:${share(x - wide / 2)};width:${share(wide)};height:${share(high)}}`,
+          `${place(n + 1, i + 1)}{top:${share(y - high / 2)};inset-inline-start:${share(x - wide / 2)};width:${share(wide)};height:${share(high)};--of-high:${high}}`,
       ),
     )
     .join("");
 
 /** A computer's goal is this share of the screen. */
 const GOAL = 0.92;
+/** The chosen piece is so much wider than its place: 86% of it, 1.3 times. */
+const FRONT = 1.12;
 
-/** The `sizes` of a piece's photo. */
+/** The `sizes` of a piece's photo, sharp enough for when it is chosen. */
 export function sizesAt(i: number, of: number): string {
-  const wide = (layout: keyof typeof PLACES) => PLACES[layout][of - 1]?.[i]?.[2] ?? 0.5;
-  const computer = Math.ceil(wide("wide") * GOAL * 100);
-  return `${WIDE.split(",").map((w) => `${w} ${computer}vw`).join(",")},${Math.ceil(wide("phone") * 100)}vw`;
+  const wide = (layout: keyof typeof PLACES) => (PLACES[layout][of - 1]?.[i]?.[2] ?? 0.5) * FRONT * 100;
+  const computer = Math.ceil(wide("wide") * GOAL);
+  return `${WIDE.split(",").map((w) => `${w} ${computer}vw`).join(",")},${Math.ceil(wide("phone"))}vw`;
 }
 
 /** A point of a photo, in shares of its width and height. */
@@ -67,6 +69,9 @@ type Point = readonly [x: number, y: number];
 export interface Hold {
   ratio: number;
   ties: readonly Point[];
+  /** The share of its place it fills, so that short trousers beside a shirt are
+   *  no wider than the shirt. */
+  own?: number;
 }
 
 /** A photo on a board, tied by its corners. */
@@ -78,7 +83,7 @@ export const HOLDS: Record<string, Hold> = {
   p1: { ratio: 0.832, ties: [[0.3, 0.045], [0.7, 0.045]] },
   p2: { ratio: 2.037, ties: [[0.652, 0.005], [0.93, 0.145]] },
   p3: { ratio: 1.236, ties: [[0.235, 0.005], [0.765, 0.005]] },
-  p4: { ratio: 0.976, ties: [[0.14, 0.01], [0.84, 0.01]] },
+  p4: { ratio: 0.976, ties: [[0.14, 0.01], [0.84, 0.01]], own: 0.84 },
   p5: { ratio: 2.03, ties: [[0.62, 0.005], [0.92, 0.13]] },
   p6: { ratio: 0.768, ties: [[0.41, 0.01], [0.59, 0.01]] },
   p7: { ratio: 0.422, ties: [[0.16, 0.005], [0.84, 0.005]] },

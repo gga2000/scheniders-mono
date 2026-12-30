@@ -124,6 +124,7 @@ export function goalIn(room: HTMLElement, { places, hold = (place) => place.data
   const box = part("box");
   const back = part<HTMLCanvasElement>("net");
   const front = part<HTMLCanvasElement>("ties");
+  const posts = part("frame");
   const ball = part("ball");
   const shade = part("shadow");
   const shout = words ?? part("shout");
@@ -135,6 +136,7 @@ export function goalIn(room: HTMLElement, { places, hold = (place) => place.data
   let net: Net = makeNet(1, 1, 1);
   let rest: Point[] = [];
   let cloth: Cloth = { cord: "", shade: "" };
+  let tube = 0;
   let goods: Good[] = [];
   let chosen = 0;
 
@@ -181,7 +183,7 @@ export function goalIn(room: HTMLElement, { places, hold = (place) => place.data
       const sin = Math.sin((g.turn * Math.PI) / 180) * size;
       for (const t of g.ties) held.push([[g.x + x + t.x * cos - t.y * sin, g.y + y + t.x * sin + t.y * cos], at[t.one], at[t.other]]);
     }
-    paintTies(ties, net, held, cloth);
+    paintTies(ties, net, held, cloth, tube);
   };
 
   const put = (b: Ball) => {
@@ -258,13 +260,19 @@ export function goalIn(room: HTMLElement, { places, hold = (place) => place.data
       grows: 0,
     };
   };
+  /** The chosen one hangs before the others (`data-front`). */
+  const comesForward = () => goods.forEach(({ el }, i) => el.toggleAttribute("data-front", i === chosen));
   const tie = (swings = 0) => {
     // What no longer hangs here lies as the page has it.
-    for (const { el } of goods) el.style.transform = "";
+    for (const { el } of goods) {
+      el.style.transform = "";
+      el.removeAttribute("data-front");
+    }
     const hung = places();
     chosen = within(chosen, 0, Math.max(0, hung.length - 1));
     const areas = hung.map(areaOf);
     goods = hung.map((place, i) => hang(place, i, areas, swings));
+    comesForward();
   };
 
   const build = () => {
@@ -273,6 +281,8 @@ export function goalIn(room: HTMLElement, { places, hold = (place) => place.data
     cloth = { cord: color, shade: outlineColor };
     net = makeNet(Math.max(1, box.offsetWidth), Math.max(1, box.offsetHeight), Math.max(8, parseFloat(fontSize)));
     rest = net.knots.map((k) => seen(net, k.rx, k.ry, k.rz));
+    // The box ends in the middle of the posts; the frame stands around it.
+    tube = posts ? posts.offsetWidth - box.offsetWidth : 0;
     const sharp = Math.min(window.devicePixelRatio || 1, 2);
     for (const [canvas, ctx] of [[back, cords], [front, ties]] as const) {
       canvas.width = Math.round(net.wide * sharp);
@@ -325,6 +335,7 @@ export function goalIn(room: HTMLElement, { places, hold = (place) => place.data
   };
   const pick = (piece: number) => {
     chosen = piece;
+    comesForward();
     chose(piece);
   };
   const meet = (piece: number | null) => {

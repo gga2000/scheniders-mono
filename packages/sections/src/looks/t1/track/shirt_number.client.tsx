@@ -16,6 +16,7 @@ import type { Piece } from "../piece";
 import { Money, QuickAdd } from "../pick.client";
 import { Named } from "./named";
 import type { Kit, Team } from "./shirts";
+import { endsKind } from "./size-family";
 import { holdOf } from "./spots";
 import { useTurn } from "./use-turn";
 import { pitchWord } from "./words";
@@ -152,7 +153,7 @@ export function ShirtNumberClient({ title, club, team: { by, shirts, pieces, fir
       <div className="t1k-lines">
         <div ref={ladder} role="group" aria-label={pitchWord(by === "size" ? "pick_size" : "pick_department", locale)} className="t1k-ladder">
           {shirts.map((s, i) => (
-            <button key={s.label} type="button" aria-pressed={i === on} onClick={() => wear(i)} className={cn("t1k-rung", inFigures(s.label) ? "t1k-fig" : "font-bk-display")}>
+            <button key={s.label} type="button" data-ends={(by === "size" && endsKind(s.label, shirts[i + 1]?.label)) || undefined} aria-pressed={i === on} onClick={() => wear(i)} className={cn("t1k-rung", inFigures(s.label) ? "t1k-fig" : "font-bk-display")}>
               <bdi>{s.label}</bdi>
             </button>
           ))}

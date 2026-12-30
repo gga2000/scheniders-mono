@@ -17,7 +17,7 @@
 
 import { catalogCss } from "../catalog.css";
 import { wideCards } from "../wide-cards";
-import { BALL, CUT, flat, LIES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE } from "./pitch";
+import { BALL, CUT, FINE, flat, GRAIN, LIES, MOWN, MOWN_IN_THE_DARK, rim, SHADE, shade, SPRINGS, TILE } from "./pitch";
 import { CUT_AT_TWO, lead, priceIn, snug } from "../title-face";
 
 const RIM = rim(".42rem");
@@ -41,7 +41,7 @@ export const PATCH = `
 const GRID = ".t1k-pitch";
 /** The ground under a row of cards: mown in stripes as wide as a column, with a
  *  chalk line at either end. */
-export const FIELD = `padding-block:var(--line);background:${TILE} 30% 60%/150rem,${flat("var(--bk-chalk)")} 0 0/100% var(--line) no-repeat,${flat("var(--bk-chalk)")} 0 100%/100% var(--line) no-repeat,repeating-linear-gradient(90deg,var(--stripe) 0 calc(100%/var(--columns)),var(--lane) 0 calc(200%/var(--columns)));background-blend-mode:hard-light,normal,normal,normal`;
+export const FIELD = `padding-block:var(--line);background:${TILE} 30% 60%/${GRAIN},${flat("var(--bk-chalk)")} 0 0/100% var(--line) no-repeat,${flat("var(--bk-chalk)")} 0 100%/100% var(--line) no-repeat,repeating-linear-gradient(90deg,var(--stripe) 0 calc(100%/var(--columns)),var(--lane) 0 calc(200%/var(--columns)));background-blend-mode:hard-light,normal,normal,normal`;
 const { phone: PHONE_BIG, wide: WIDE_BIG, alone: ALONE } = wideCards(GRID);
 /** On wide screens our own piece has its stripe to itself, from line to line. */
 const WORN_CUT = `${WIDE_BIG}[data-worn]:has([data-cut])`;
@@ -67,8 +67,8 @@ const NEAR_ROW = ".t1k-field [data-search-wish]>div:not(:last-child) ul";
 const NEAR = `${NEAR_ROW}>li`;
 const NEAR_PIECES = `
 ${NEAR_ROW}{border-block:var(--line) solid var(--bk-chalk)}
-${NEAR}:nth-child(n){background:${TILE} 30% 60%/150rem,${flat("var(--lane)")};background-blend-mode:hard-light}
-${NEAR}:nth-child(even){background:${TILE} 30% 60%/150rem,${flat("var(--stripe)")};background-blend-mode:hard-light}
+${NEAR}:nth-child(n){background:${TILE} 30% 60%/${GRAIN},${flat("var(--lane)")};background-blend-mode:hard-light}
+${NEAR}:nth-child(even){background:${TILE} 30% 60%/${GRAIN},${flat("var(--stripe)")};background-blend-mode:hard-light}
 ${NEAR}>a{overflow:visible}
 ${NEAR}>a>div:first-child{flex:none;width:87%;aspect-ratio:4/5;margin:.75rem auto .5rem;overflow:visible;${RIM}!important;box-shadow:0 0 0 1px ${shade(12)},${LIES}}
 ${NEAR}>a>div:has(img${CUT}){border:0!important;background:none!important;box-shadow:none;filter:drop-shadow(${LIES})}
@@ -89,14 +89,14 @@ const WRITE = ".t1k-field [data-search-wish]>div:last-child";
 const WRITTEN = `
 .t1k-field [data-search-wish]>:is(p:first-child,div:last-child){background:none!important}
 ${WRITE}{--rule:.3rem}
-${WRITE}>form>div{margin:var(--rule) calc(var(--g)*-1) 0;padding-inline:calc(var(--g) - .75rem);background:${TILE} 30% 60%/90rem var(--bk-surface-alt);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
+${WRITE}>form>div{margin:var(--rule) calc(var(--g)*-1) 0;padding-inline:calc(var(--g) - .75rem);background:${TILE} 30% 60%/${FINE} var(--bk-surface-alt);background-blend-mode:hard-light;box-shadow:0 0 0 var(--rule) var(--bk-chalk)}
 ${WRITE}>form>div:focus-within{outline:none;background:var(--bk-cloth);color:var(--bk-words-on-cloth)}
 @media (max-width:1023.98px){${WRITE}>form>button,${WRITE}>a{margin-top:var(--rule)}}
 `;
 
 export const SHELVES = `
 section:has(>.t1k-field){padding:0}
-.t1k-field{${SHADE};${MOWN};--line:.55rem;--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light}
+.t1k-field{${SHADE};${MOWN};--line:.55rem;--t1-tab:color-mix(in srgb,var(--bk-ink) 78%,var(--bk-surface));--t1-tab-on:var(--bk-ink);--t1-more:var(--bk-primary);--t1-on-more:var(--bk-on-primary);position:relative;overflow:clip;padding-block:2.25rem 3.5rem;color:var(--bk-ink);background:${TILE} 0 0/${GRAIN} var(--bk-surface);background-blend-mode:hard-light}
 [data-bk-scheme=dark] .t1k-field{${MOWN_IN_THE_DARK}}
 .t1k-field [data-catalog-grid]>:not(${GRID}){padding-inline:1rem}
 ${catalogCss(".t1k-field")}
@@ -143,6 +143,7 @@ ${GRID}{--columns:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));$
 ${BIG(PHONE_BIG)}
 ${PHONE_BIG}{--price:2rem;--room:(100vw - 5.75rem);grid-column:1/-1}
 ${PHONE_BIG} .t1k-patch{aspect-ratio:1}
+${PHONE_BIG} .t1k-card-words{padding-top:.875rem;background:${TILE} 30% 60%/${FINE},${flat("var(--stripe)")};background-blend-mode:hard-light}
 ${PHONE_BIG}[data-worn] .t1k-patch:not([data-cut])>.t1k-laid{inset:6% auto auto 0;margin:0;inset-inline:5% auto;rotate:-2.5deg}
 ${PHONE_BIG} .t1k-card-name{font-size:1.9375rem;line-height:1.3}
 ${PHONE_BIG} .t1k-card-name[data-long]{font-size:1.4375rem}

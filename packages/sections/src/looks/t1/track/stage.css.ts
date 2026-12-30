@@ -2,9 +2,9 @@
 // A piece's own page: it hangs in the goal, and its price and sizes stand on
 // the ground before it
 // =====================================================================
-// A phone's goal is as wide as the screen: the name is painted on the wall
-// behind the net, the photos slide past before it, and the goal line shows
-// which one hangs there. A computer hangs the first two side by side, one post
+// A phone's goal is as wide as the screen: the name stands before the net, the
+// photos slide past before it, and dots on the goal line show which one hangs
+// there. A computer hangs the first two side by side, one post
 // next to the buying side; the others are boards laid on the ground.
 //
 // Everything on the ground is measured from the foot of the wall, `--foot`
@@ -15,8 +15,9 @@
 // The sizes are the painted boxes of ladder.css.ts.
 // =====================================================================
 
+import { GOAL_FALLS } from "./goal.css";
 import { ladder } from "./ladder.css";
-import { CUT, GROUND, SHADE, shade, TILE } from "./pitch";
+import { CUT, GRAIN, GROUND, SHADE, shade, TILE } from "./pitch";
 import { HOLDS } from "./spots";
 import { lead, snug } from "../title-face";
 
@@ -29,9 +30,9 @@ const FALLS = `.9rem 1.15rem .1rem ${shade(34)}`;
 /** The wall, laid from the screen's own edge (`--edge`, and `--off` where a part
  *  stands away from it), so that it runs on from one part to the next. */
 const AT = "var(--edge) var(--off,0px) top 0";
-const WALL = `background:${TILE} ${AT}/150rem var(--bk-surface);background-blend-mode:hard-light`;
+const WALL = `background:${TILE} ${AT}/${GRAIN} var(--bk-surface);background-blend-mode:hard-light`;
 /** On a black shop's wall one sees no shade: there the sun lights it. */
-const LIT = `background:radial-gradient(70% 120% at 28% 0,color-mix(in srgb,var(--bk-ink) 30%,transparent),transparent) ${AT}/100vw 60rem no-repeat,${TILE} ${AT}/150rem var(--bk-surface);background-blend-mode:normal,hard-light`;
+const LIT = `background:radial-gradient(70% 120% at 28% 0,color-mix(in srgb,var(--bk-ink) 30%,transparent),transparent) ${AT}/100vw 60rem no-repeat,${TILE} ${AT}/${GRAIN} var(--bk-surface);background-blend-mode:normal,hard-light`;
 
 export const STAGE = `
 ${P}{${SHADE};--edge:left;--peek:4.25rem;--tube:.8rem;--cell:2.75rem;--ball:clamp(4.75rem,min(24vw,13.5svh),6.75rem);--lies:calc(var(--ball)*.5);--foot:1.4rem}
@@ -73,10 +74,9 @@ ${P}[class*="direction:rtl"]{--x:calc(1rem + var(--ball)/2);--side-end:left calc
 ${P} .t1s-photos{z-index:1;display:flex;flex-direction:column;height:calc(clamp(min(100vw,21rem),calc(100svh - var(--t1-promo,0px) - var(--top) - var(--bar) - var(--peek)),170vw) + var(--over,0px));padding:calc(var(--over,0px) + 1rem + var(--tube)) 0 var(--foot)}
 ${P} .t1s-photos::before{content:"";position:absolute;inset:0 0 var(--foot);z-index:-1;${WALL}}
 [data-bk-scheme=dark] ${P} .t1s-photos::before{${LIT}}
-${P} .t1s-over{flex:none;display:block;--fit-max:calc(min(4.5rem,10.5svh));padding:0 1.5rem;font-weight:900;line-height:${lead(1.05)};text-align:center}
+${P} .t1s-over{position:relative;z-index:5;pointer-events:none;flex:none;display:block;--fit-max:calc(min(4.5rem,10.5svh));padding:0 1.5rem;font-weight:900;line-height:${lead(1.05)};text-align:center}
 ${P} .t1s-over[style*="--rows:2"]{--fit-max:min(3rem,6.5svh)}
 ${P} [data-lies]>.t1s-over{--fit-max:min(7rem,12.5svh)}
-${P} .t1s-over[data-small]{z-index:2}
 ${P} .t1s-over .fit{justify-content:center}
 [data-bk-scheme=dark] ${P} .t1s-over{color:var(--bk-primary-display)}
 ${P} .t1s-track{--room:100cqw;position:relative;z-index:3;flex:1;height:auto;min-height:0;margin-block:-2rem;padding-block:2rem;container-type:size}
@@ -86,13 +86,14 @@ ${P} .t1k-goal{top:calc(var(--over,0px) + .5rem + var(--tube)/2);bottom:calc(var
 ${P} .t1k-shout{--fit-max:min(46vw,24svh);top:54%;inset-inline:.25rem}
 ${P} .t1k-ball{left:calc(var(--x) - var(--ball)/2)}
 ${P} .t1k-ball-shadow{left:calc(var(--x) + var(--ball)*.18)}
-${P} .t1s-marks{z-index:4}
-${P} .t1s-marks i{height:.5rem;background:none}
-${P} .t1s-marks [aria-current] i{background:var(--bk-chalk)}
+${P}:has(.t1s-marks){--thick:.75rem;--foot:1.65rem}
+${P} .t1s-marks{z-index:4;justify-content:center;pointer-events:none}
+${P} .t1s-marks button{flex:none;width:1.125rem;justify-content:center;padding-bottom:.15625rem;pointer-events:auto}
+${P} .t1s-marks i{width:.4375rem;height:.4375rem;border-radius:50%;background:color-mix(in srgb,var(--bk-words-on-cloth) 34%,var(--bk-chalk))}
+${P} .t1s-marks [aria-current] i{background:var(--bk-words-on-cloth)}
 ${P} .t1s-photos:has(.t1s-marks) [data-clip-badge]{bottom:.5rem}
 ${P} .t1s-say{position:relative;isolation:isolate;padding:0 1rem 1.75rem}
 ${P} .t1s-say::before{content:"";position:absolute;inset:calc(var(--foot)*-1) 0 0;z-index:-1;--spot:radial-gradient(closest-side,var(--bk-chalk) 95%,transparent) var(--side-end) calc(var(--lies) + var(--ball)*.27)/calc(var(--ball)*.94) calc(var(--ball)*.19) no-repeat;${GROUND};-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
-${P}:has(.t1s-marks){--painted:color-mix(in srgb,var(--bk-chalk) 38%,transparent)}
 ${P} .t1s-sign{display:none}
 ${P} .t1s-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 ${P}[data-poster] .t1s-top{display:flex;align-items:center;min-height:4rem;padding-inline-end:calc(var(--ball) + .75rem)}
@@ -133,6 +134,7 @@ ${CELL}:nth-child(4n+4)>.t1k-tied{rotate:1.3deg}
 ${CELL}:nth-child(4n+5)>.t1k-tied{rotate:.9deg}
 ${CELL}:nth-child(4n+6)>.t1k-tied{rotate:-1deg}
 ${P} .t1k-goal{grid-area:1/1/2/3;top:calc(var(--over,0px) + .75rem + var(--tube)/2);bottom:calc(var(--foot) - 1.15rem);inset-inline:calc(var(--px) + var(--tube)/2)}
+${P} .t1k-goal::before{clip-path:inset(0 calc(${GOAL_FALLS.across} + var(--tube)/2) 0 0)}
 ${P} .t1k-shout{--fit-max:min(24vw,46svh);top:52%;inset-inline:0}
 ${P} :is(.t1k-ball,.t1k-ball-shadow){grid-area:1/1/2/3}
 ${P} .t1s-track{position:static}

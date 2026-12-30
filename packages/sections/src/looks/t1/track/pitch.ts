@@ -6,6 +6,11 @@ import { flat, SHADE, shade, TILE } from "../plaster";
 
 export { flat, SHADE, shade, TILE };
 
+/** How large the plaster's sheet is laid: as fine as the goods' photos are
+ *  sharp, and finer still in a small box or card. */
+export const GRAIN = "56rem";
+export const FINE = "38rem";
+
 /** A tube in white paint with the sun on its upper left side. `to` goes across
  *  it. */
 export const steel = (to: "right" | "bottom") => `linear-gradient(to ${to},#cfc9c2,#fff 22%,#f7f4ef 48%,#b7ada4 86%,#9d938a)`;
@@ -46,6 +51,6 @@ export const LIES = `.7rem .85rem .05rem ${shade(36)}`;
 export const SPRINGS = "linear(0,.32 9%,.78 20%,1.03 31%,1.06 38%,1.02 52%,.995 66%,1)";
 
 /** The ground before the wall: its own hue in the shade of the wall, lighter
- *  toward the shopper, with the goal line painted on it (`--painted` in another
- *  strength of chalk). From `--lit` on it is as light as the wall, for words. */
-export const GROUND = `--ground:color-mix(in oklab,var(--bk-surface) 78%,var(--shade));background:linear-gradient(${shade(30)},transparent 1.5rem),${TILE} 30% 60%/150rem,var(--spot,none),${flat("var(--painted,var(--bk-chalk))")} 0 .9rem/100% .5rem no-repeat,linear-gradient(var(--ground),var(--bk-surface) var(--lit,100%));background-blend-mode:normal,hard-light,normal,normal,normal`;
+ *  toward the shopper, with the goal line painted on it, `--thick`. From
+ *  `--lit` on it is as light as the wall, for words. */
+export const GROUND = `--ground:color-mix(in oklab,var(--bk-surface) 78%,var(--shade));background:linear-gradient(${shade(30)},transparent 1.5rem),${TILE} 30% 60%/${GRAIN},var(--spot,none),${flat("var(--bk-chalk)")} 0 .9rem/100% var(--thick,.5rem) no-repeat,linear-gradient(var(--ground),var(--bk-surface) var(--lit,100%));background-blend-mode:normal,hard-light,normal,normal,normal`;

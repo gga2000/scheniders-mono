@@ -107,8 +107,8 @@ describe("the places in the goal", () => {
     for (const { ties } of [BOARD, ...Object.values(HOLDS)]) expect(ties.flat().every((n) => n >= 0 && n <= 1)).toBe(true);
   });
 
-  it("asks for a photo as wide as its place", () => {
-    expect(sizesAt(0, 1)).toMatch(/32vw,74vw$/);
-    expect(sizesAt(3, 4)).toMatch(/22vw,45vw$/);
+  it("asks for a photo as wide as the piece is when it is chosen", () => {
+    expect(sizesAt(0, 1)).toMatch(/36vw,83vw$/);
+    expect(sizesAt(3, 4)).toMatch(/22vw,51vw$/);
   });
 });

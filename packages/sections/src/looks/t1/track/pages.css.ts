@@ -5,7 +5,7 @@
 // the header down to the footer.
 
 import { ASKED, HEAD, LIST, PAGES_CSS, QUIET, ROW, SHEET, WRITTEN } from "../pages.css";
-import { BALL, SHADE, shade, TILE, TURNS } from "./pitch";
+import { BALL, FINE, SHADE, shade, TILE, TURNS } from "./pitch";
 import { lead, snug } from "../title-face";
 
 const ROOT = "[data-store-root]";
@@ -36,7 +36,7 @@ const LANDS = "t1k-in-court .95s both";
 
 export const TRACK_PAGES = `${PAGES_CSS}
 ${TURNS}
-${QUIET}{${SHADE};--way:1;--rule:.3rem;--end:.625rem;--field:${TILE} 30% 60%/90rem var(--bk-surface-alt);--q-title:var(--bk-ink);--q-line:${lead(1.14)};--q-go:var(--bk-primary);--q-on-go:var(--bk-on-primary)}
+${QUIET}{${SHADE};--way:1;--rule:.3rem;--end:.625rem;--field:${TILE} 30% 60%/${FINE} var(--bk-surface-alt);--q-title:var(--bk-ink);--q-line:${lead(1.14)};--q-go:var(--bk-primary);--q-on-go:var(--bk-on-primary)}
 ${QUIET}${RTL}{--way:-1}
 ${DARK}{--q-title:var(--bk-primary-display)}
 ${ASKED},${WRITTEN}{--q-end:0px}

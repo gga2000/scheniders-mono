@@ -8,7 +8,9 @@ import { useEffect, type RefObject } from "react";
 import { motionSpeed } from "../../../helpers/motion-speed";
 import { goalIn } from "./goal";
 
-const CHOSEN = 1.12;
+/** So much larger than the others the chosen piece hangs, nearer to the shopper:
+ *  the price before the goal is its price. */
+const CHOSEN = 1.3;
 const SHOW_AFTER = 1300;
 let shown = false;
 

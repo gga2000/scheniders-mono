@@ -62,9 +62,16 @@ export function GoalShotClient({ pieces, title, goal, cta, locale }: { pieces: P
         <p aria-hidden="true" data-goal="shout" className="t1k-shout font-bk-display">
           <Fit text={goal} ghost />
         </p>
+        {pieces.length > 1 && (
+          <span aria-hidden="true" className="t1k-lights">
+            {pieces.map((piece, i) => (
+              <i key={piece.id} className="t1k-light" data-on={i === on || undefined} />
+            ))}
+          </span>
+        )}
         <i aria-hidden="true" className="t1k-net" />
         <canvas aria-hidden="true" data-goal="net" className="t1k-cords" />
-        <i aria-hidden="true" className="t1k-frame" />
+        <i aria-hidden="true" data-goal="frame" className="t1k-frame" />
         <ul data-goal="goods">
           {pieces.map((piece, i) => (
             <Good key={piece.id} piece={piece} at={i} of={pieces.length} />

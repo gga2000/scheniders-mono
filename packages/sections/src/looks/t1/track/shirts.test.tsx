@@ -9,6 +9,7 @@ import { StoreBaseProvider } from "../../../helpers/store-context";
 import type { Category, Product, ProductVariant } from "../../../types";
 import shirt_number from "./shirt_number";
 import { teamOf } from "./shirts";
+import { endsKind } from "./size-family";
 
 const inSize = (label: string, stock = 5, more: Partial<ProductVariant> & { colour?: string } = {}): ProductVariant => ({
   id: `${more.colour ?? ""}${label}`,
@@ -35,6 +36,13 @@ const category = (id: string, name: string) => ({ id, slug: id, name }) as unkno
 const labels = (products: Product[], categories: Category[] = [], members?: Record<string, string[]>) => teamOf(products, categories, members)?.shirts.map((s) => s.label);
 
 describe("the numbers he can wear", () => {
+  it("stand apart where another kind of goods begins", () => {
+    const row = ["8", "9", "10", "40", "41", "S", "M", "XL"];
+    expect(row.filter((label, i) => endsKind(label, row[i + 1]))).toEqual(["10", "41"]);
+    const waists = ["28", "30", "32", "34"];
+    expect(waists.some((label, i) => endsKind(label, waists[i + 1]))).toBe(false);
+  });
+
   it("numbers up the scale come first, then letters from small to large", () => {
     const boot = goods("boot", ["43", "9.5", "40"].map((l) => inSize(l)));
     const shirt = goods("shirt", ["XXL", "S", "L", "M"].map((l) => inSize(l)));

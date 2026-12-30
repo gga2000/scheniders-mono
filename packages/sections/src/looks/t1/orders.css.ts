@@ -80,7 +80,7 @@ const NARROW = `
 @container t1-tile (max-width:22rem) and (max-aspect-ratio:1.15){
 ${LINE}{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
 ${WORDS}{padding-inline-end:1rem;padding-bottom:0}
-${END}{grid-area:3/1;flex-direction:row;align-items:center;padding:.25rem;padding-inline:.625rem 1.5rem;padding-bottom:.75rem}
+${END}{grid-area:3/1;flex-direction:row;align-items:center;padding:.25rem;padding-inline:var(--o-in,.625rem 1.5rem);padding-bottom:.75rem}
 }`;
 
 const HIDE = "position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)";
@@ -606,11 +606,11 @@ ${on("order")} li>div:first-child>:is(div:nth-last-child(2),span){${HIDE}}
 ${BAND("min(43%,100% - 12.5rem)")}
 ${PHOTO}{aspect-ratio:4/5}
 ${WORDS}{padding-block:.875rem 0;padding-inline:1rem}
-${END}{padding:0;padding-block-end:.375rem;padding-inline:.375rem 1rem}
+${END}{padding:0;padding-block-end:.375rem;padding-inline:var(--o-in,.375rem 1rem)}
 ${UPRIGHT(`${on("cart")} li:only-child>div:first-child`)}
 ${on("cart")} li:only-child>div:first-child>div:nth-last-child(3){aspect-ratio:1}
 ${on("cart")} li:only-child>div:first-child>div:nth-last-child(2){padding-block:.875rem 1rem;padding-inline:1rem 0}
-${on("cart")} li:only-child>div:first-child>:last-child{padding:.5rem .625rem .5rem}
+${on("cart")} li:only-child>div:first-child>:last-child{padding:.5rem;padding-inline:var(--o-in,.625rem)}
 ${on("cart")} li:only-child>div:first-child>div:nth-last-child(2)>p:last-child{margin-top:0}
 }
 @media (min-width:640px) and (max-width:1023px){
@@ -688,12 +688,12 @@ ${on("cart")} li>div:first-child>div:nth-last-child(2)>p:last-child,${on("order"
 @container t1-tile (min-aspect-ratio:1.15) and (min-width:26rem){
 ${BAND("min(55cqw,80cqh)")}
 ${WORDS}{padding:1.25rem 1.5rem 0}
-${END}{padding:.25rem;padding-inline:.625rem 1.5rem}
+${END}{padding:.25rem;padding-inline:var(--o-in,.625rem 1.5rem)}
 }
 @container t1-tile (min-width:41rem){
 ${BAND("min(55cqw,80cqh)")}
 ${WORDS}{padding:1.25rem 1.5rem 0}
-${END}{padding:.25rem;padding-inline:.625rem 1.5rem}
+${END}{padding:.25rem;padding-inline:var(--o-in,.625rem 1.5rem)}
 }
 ${NARROW}
 ${on("order")} li>div:first-child>span:last-child{padding-inline-start:1.5rem}

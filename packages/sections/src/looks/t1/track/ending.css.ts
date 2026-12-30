@@ -1,15 +1,15 @@
-// The end of every page: the shop's name painted on the ground, the way names
-// lie beside a goal, and the ball that rolls in and rests as its full stop.
-// The ground is the wall's own colour under the whole page (`SHARED` in
-// skin.tsx); the platform's line below stands on it too.
+// The end of every page: the shop's name in white paint on the wall, the goal
+// line at its foot, and the ball that rolls along the line and rests as the
+// name's full stop. The wall is the page's own ground (`SHARED` in skin.tsx);
+// the ground before it lightens into that colour under the links.
 //
-// The name lies on the ground and the ball stands on it, so both live in one
-// 3D space: the name leans back by `--tilt`, the ball forward by as much. The
-// ball rolls along the foot of the last letter, `--from` its own side. What
-// leans back stands lower than its box, so the first line gives half its own
-// height back to the page.
+// The ball stands in the name's last line, so it is always beside its last
+// letter; `--down` takes it from there to the ground, and `--from` is the side
+// it comes from. `--under` is how far the wall goes on under that line: dots
+// there, and the deeper tails of another Arabic face on an English page, need
+// more of it.
 
-import { flat, SHADE, shade, TILE } from "./pitch";
+import { flat, GRAIN, GROUND, SHADE, shade, TILE } from "./pitch";
 import { lead } from "../title-face";
 
 const NAME = ".t1-foot-word";
@@ -19,19 +19,18 @@ const RTL = `.t1-foot[class*="direction:rtl"]`;
 const LIVE = "[data-store-root]:not([data-bk-motion=reduce])";
 
 export const ENDING = `
-.t1-foot{${SHADE};--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary);--tilt:46deg;--from:60vw;--ball:.44em}
+.t1-foot{${SHADE};--foot:transparent;--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary);--from:60vw;--ball:min(.56em,11rem);isolation:isolate}
 ${RTL}{--from:-60vw}
 .t1-foot-id{view-timeline:--t1k-name}
-${NAME}{--fit-max:52vw;transform:perspective(max(44rem,46vw)) rotateX(var(--tilt));transform-origin:50% 100%;font-weight:900;line-height:${lead(1.05)}}
+${NAME}{--fit-max:50vw;--under:.08em;position:relative;font-weight:900;line-height:${lead(1.05)}}
+${NAME}:is([data-hangs],[lang=ar]){--under:.22em}
 ${TWO}{--fit-max:34vw}
-${NAME},${NAME} *{transform-style:preserve-3d}
-${NAME}.t1-foot-word>.fit:nth-child(n)>span>span{padding-block:.25em .45em;margin-block:-.25em -.45em;background:${TILE} 30% 60%/150rem,${flat("var(--bk-chalk)")};background-blend-mode:hard-light;-webkit-background-clip:text;background-clip:text;color:transparent}
-${NAME}.t1-foot-word>.fit:first-child>span>span{margin-top:-.55em}
-${NAME}[lang=ar]>.fit:last-child>span>span{margin-bottom:-.28em}
-${NAME}>.fit:last-child::after{padding-inline-end:.72em}
-${BALL}{display:inline-block;margin:0;margin-inline-start:.14em}
-${BALL}::before{animation:none;translate:36% 42%;background:${shade(46)};filter:blur(2px)}
-${BALL}::after{animation:none;translate:0 18%;transform:rotateX(calc(var(--tilt)*-1));transform-origin:50% 100%}
+${NAME}::after{content:"";position:absolute;z-index:-1;inset:100% -50vw auto;height:26rem;--lit:16rem;${GROUND};-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+${NAME}.t1-foot-word>.fit:nth-child(n)>span>span{padding-block:.25em .45em;margin-block:-.25em -.45em;background:${TILE} 30% 60%/${GRAIN},${flat("var(--bk-chalk)")};background-blend-mode:hard-light;-webkit-background-clip:text;background-clip:text;color:transparent}
+${NAME}.t1-foot-word>.fit:last-child>span>span{margin-bottom:calc(var(--under) - .45em)}
+${NAME}>.fit:last-child::after{padding-inline-end:.68em}
+${BALL}{--down:calc(var(--under) + 1.1rem + var(--ball)*.34);display:inline-block;vertical-align:bottom;margin:0;margin-inline-start:.12em;translate:0 var(--down)}
+${BALL}::before{inset:78.7% auto auto 13%;width:110%;height:28.6%;translate:none;background:${shade(42)};filter:blur(3px)}
 @supports (animation-timeline:view()){
 @media (prefers-reduced-motion:no-preference){
 ${LIVE} ${BALL}{animation:t1k-rolls-in linear both;animation-timeline:--t1k-name;animation-range:entry}
@@ -39,16 +38,18 @@ ${LIVE} ${BALL}::after{animation:t1k-ball-turns steps(11) 2 both;animation-timel
 ${LIVE} .t1-foot:not([class*="direction:rtl"]) .t1k-rolls::after{animation-direction:reverse}
 }
 }
-@keyframes t1k-rolls-in{from{translate:var(--from)}}
-.t1-foot-reach{padding-block:1.25rem 2rem}
+@keyframes t1k-rolls-in{from{translate:var(--from) var(--down)}}
+.t1-foot-reach{padding-block:4.75rem 2rem}
 @media (min-width:1024px){
-.t1-foot-main{grid-template-columns:minmax(0,5fr) minmax(0,9fr);gap:2.25rem clamp(3rem,6vw,8rem);padding-block:0 3rem}
+.t1-foot-main{grid-template-columns:minmax(0,5fr) minmax(0,9fr);gap:7rem clamp(3rem,6vw,8rem);padding-block:2rem 3rem}
 .t1-foot-id{display:contents}
-${NAME}{--fit-max:min(34vw,54svh);grid-column:1/-1;view-timeline:--t1k-name}
+${NAME}{--fit-max:min(30vw,44svh);grid-column:1/-1;view-timeline:--t1k-name}
 .t1-foot-main{timeline-scope:--t1k-name}
-${TWO}{--fit-max:min(20vw,30svh)}
+${TWO}{--fit-max:min(18vw,26svh)}
 .t1-foot-reach{padding:0}
 .t1-foot-cols{align-content:start}
 }
 [data-store-root] [data-powered-by-fermi]{border:0;background:none}
+[data-store-root] [data-powered-by-fermi] img{filter:brightness(0)}
+[data-store-root][data-bk-scheme=dark] [data-powered-by-fermi] img{filter:brightness(0) invert(1)}
 `;

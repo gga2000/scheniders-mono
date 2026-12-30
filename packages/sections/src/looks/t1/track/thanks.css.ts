@@ -1,8 +1,8 @@
 // The thank-you page's opening: the shop's goal once more, with what was
-// ordered in the net and the title on the wall behind it.
+// ordered in the net and the title before it.
 //
-// The layers are those of `goal.css.ts`: title 0, net 1, frame 2, pieces 3,
-// their cords 4, the ball's shadow 5, the ball 6. On a phone the goal stands
+// The layers are those of `goal.css.ts`: net 1, frame 2, pieces 3, their cords
+// 4, the title 5, the ball's shadow 5, the ball 6. On a phone the goal stands
 // above the words, on a computer it stays beside them.
 
 import { FALLS } from "./goal.css";
@@ -34,8 +34,8 @@ ${PIECES}{position:absolute;z-index:3;display:block;top:var(--from);bottom:calc(
 ${PIECES}>span:nth-child(n){position:absolute;container-type:size;overflow:visible;animation:none}
 ${PIECES} img{object-fit:contain;filter:drop-shadow(${FALLS});-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 ${PIECES} img:not(${CUT}){inset:0!important;margin:auto;width:min(100cqw,100cqh)!important;height:min(100cqw,100cqh)!important;object-fit:cover;filter:none;${rim(".42rem")};box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
-${STAGE}>h1{position:absolute;z-index:0;top:calc(var(--from) + var(--high)*.505);inset-inline:calc(var(--px) + var(--tube) + .25rem);width:auto;padding:0;translate:0 -50%;text-align:center}
-${STAGE}>h1 .fit.fit{--fit-max:calc(var(--high)*(.24 + .12/var(--stack))/var(--stack))}
+${STAGE}>h1{position:absolute;z-index:5;top:calc(var(--from) + var(--high)*.47);inset-inline:calc(var(--px) + var(--tube) + .25rem);width:auto;padding:0;translate:0 -50%;text-align:center}
+${STAGE}>h1 .fit.fit{--fit-max:calc(var(--high)*(.21 + .11/var(--stack))/var(--stack))}
 ${STAGE}>h1 .fit{justify-content:center}
 ${OVER_ONE}{top:calc(var(--from) + var(--high)*.18)}
 ${OVER_ONE} .fit.fit{--fit-max:calc(var(--high)*.32/var(--stack))}
@@ -43,7 +43,7 @@ ${PARCEL}{position:absolute;z-index:3;margin:0;top:calc(var(--from) + var(--high
 ${PARCEL} .bk-parcel-shadow{display:none}
 @container t1k-stage (max-aspect-ratio:5/4){
 ${places("phone", hung)}
-${STAGE}:has(>[data-thanks-pieces]>:nth-child(2)>img:not(${CUT}))>h1 .fit.fit{--fit-max:calc(var(--high)*(.18 + .12/var(--stack))/var(--stack))}
+${STAGE}:has(>[data-thanks-pieces]>:nth-child(2)>img:not(${CUT}))>h1 .fit.fit{--fit-max:calc(var(--high)*(.17 + .11/var(--stack))/var(--stack))}
 }
 @container t1k-stage (min-aspect-ratio:5/4){
 ${places("wide", hung)}

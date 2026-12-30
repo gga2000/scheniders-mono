@@ -8,7 +8,7 @@
 // From the back: title 0, player 1, ladder and pieces 2.
 
 import { NARROW, WIDE } from "../windows";
-import { rim, SHADE, shade, TILE } from "./pitch";
+import { FINE, GRAIN, rim, SHADE, shade, TILE } from "./pitch";
 import { DOTS, lead, priceIn } from "../title-face";
 
 const layer = (file: string) => `url(/looks/t1/${file}.webp) 0 0/100% 100% no-repeat`;
@@ -18,7 +18,7 @@ const ROUND = "linear-gradient(to right,transparent,#000 9%,#000 91%,transparent
 const FALLS = `.5rem .65rem .06rem ${shade(34)}`;
 
 export const SHIRT = `
-.t1k-team{${SHADE};--rung:4rem;--line:.3rem;--h:max(23.5rem,calc(100svh - 3.5rem - var(--rung) - min(15.5rem,32svh)));--man:min(142vw,calc((var(--h) - 1rem)*1.05));--ph:7.25rem;position:relative;isolation:isolate;overflow:clip;background:${TILE} 0 0/150rem var(--bk-surface);background-blend-mode:hard-light;color:var(--bk-ink)}
+.t1k-team{${SHADE};--rung:4rem;--line:.3rem;--h:max(23.5rem,calc(100svh - 3.5rem - var(--rung) - min(15.5rem,32svh)));--man:min(142vw,calc((var(--h) - 1rem)*1.05));--ph:7.25rem;position:relative;isolation:isolate;overflow:clip;background:${TILE} 0 0/${GRAIN} var(--bk-surface);background-blend-mode:hard-light;color:var(--bk-ink)}
 [data-bk-scheme=dark] .t1k-team::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:var(--h);background:radial-gradient(75% 95% at 36% 22%,color-mix(in srgb,var(--bk-ink) 38%,transparent),transparent);-webkit-mask:linear-gradient(transparent,#000 7rem);mask:linear-gradient(transparent,#000 7rem)}
 .t1k-ask{font-weight:900;line-height:${lead(0.95)}}
 [data-bk-scheme=dark] .t1k-ask{color:var(--bk-primary-display)}
@@ -39,24 +39,25 @@ export const SHIRT = `
 .t1k-num.font-bk-display{font-weight:900}
 .t1k-num[data-letters="1"]{--fit-max:calc(var(--man)*.41)}
 .t1k-lines{position:relative;z-index:2;isolation:isolate}
-.t1k-lines::after{content:"";position:absolute;inset:0;background:${TILE} 30% 60%/90rem;mix-blend-mode:hard-light;pointer-events:none}
-.t1k-ladder{display:flex;height:calc(var(--rung) + var(--line)*2);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-block:var(--line) solid var(--bk-chalk);background:color-mix(in oklab,var(--bk-surface) 80%,var(--shade))}
+.t1k-lines::after{content:"";position:absolute;inset:0;background:${TILE} 30% 60%/${FINE};mix-blend-mode:hard-light;pointer-events:none}
+.t1k-ladder{display:flex;height:calc(var(--rung) + var(--line)*2);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-block:var(--line) solid var(--bk-chalk);background:var(--box)}
 .t1k-ladder::-webkit-scrollbar,.t1k-stock>ul::-webkit-scrollbar{display:none}
 .t1k-rung{flex:1 0 auto;min-width:var(--rung);padding-inline:.6rem;border-inline-end:var(--line) solid var(--bk-chalk);font-size:1.75rem;line-height:1.1;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:background-color .15s,color .15s}
 .t1k-rung.font-bk-display{padding-inline:1.1rem;font-size:1.375rem;font-weight:900}
+.t1k-rung[data-ends]{border-inline-end-width:calc(var(--line)*3.5)}
 .t1k-rung:last-child{border-inline-end:0}
 .t1k-rung[aria-pressed=true]{background:var(--bk-cloth);color:var(--bk-on-cloth)}
 .t1k-rung:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
 .t1k-stock{position:relative;z-index:2;padding-block:.8rem 1.75rem}
 .t1k-in{padding-inline:1rem;font-weight:700;line-height:1.5}
 .t1k-stock>ul{display:flex;gap:1.5rem;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:1rem;scrollbar-width:none;padding:.5rem 1rem 0}
-.t1k-mine{flex:none;scroll-snap-align:start;display:grid;grid-template:var(--ph) auto minmax(2.75rem,auto)/auto minmax(0,1fr);column-gap:.6rem;width:9.75rem}
+.t1k-mine{flex:none;scroll-snap-align:start;display:grid;grid-template:var(--ph) auto minmax(2.75rem,auto)/auto minmax(0,1fr);gap:.375rem .6rem;width:9.75rem}
 .t1k-mine[data-board]{--ph:9.25rem}
 .t1k-mine-photo{position:relative;grid-area:1/1/2/-1;-webkit-tap-highlight-color:transparent}
 .t1k-mine-photo img{object-fit:contain;object-position:50% 100%;filter:drop-shadow(${FALLS})}
 .t1k-mine-board{justify-self:start;height:100%;aspect-ratio:1;max-width:100%;${rim(".35rem")};box-shadow:0 0 0 1px ${shade(12)},${FALLS}}
 .t1k-mine-board img{object-fit:cover;object-position:50% 50%;filter:none}
-.t1k-mine-name{grid-area:2/1/3/-1;margin-top:.7rem;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:1rem;font-weight:600;line-height:1.5;${DOTS}}
+.t1k-mine-name{grid-area:2/1/3/-1;margin-top:.325rem;unicode-bidi:isolate;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:1rem;font-weight:600;line-height:1.5;${DOTS}}
 .t1k-mine .t1k-mine-price{grid-area:3/1;align-self:center;${priceIn("var(--room,6.5rem)", "var(--price,1.45rem)", 0.44, 1.15)};font-weight:900;line-height:1.3}
 .t1k-mine .t1k-mine-price small{margin:0;font:700 .55em/1 var(--bk-font-body),sans-serif}
 .t1k-mine-plus{position:relative;grid-area:3/2;align-self:center;width:2.75rem;height:2.75rem}
@@ -104,7 +105,7 @@ export const SHIRT = `
 .t1k-rung.font-bk-display{font-size:1.75rem}
 .t1k-stock{grid-area:2/1;align-self:end;display:grid;grid-template:auto auto/minmax(0,1fr) auto;align-items:center;gap:.75rem 1rem;min-width:0;padding-block:0 1.5rem;padding-inline-start:var(--px)}
 .t1k-in{padding:0;font-size:1.25rem}
-.t1k-stock>ul{grid-area:2/1/3/3;gap:var(--gap);scroll-snap-type:x mandatory;scroll-padding-inline:0;padding:0}
+.t1k-stock>ul{grid-area:2/1/3/3;gap:var(--gap);scroll-snap-type:x mandatory;margin-inline:-1rem;padding-top:0}
 .t1k-mine[data-board]{--ph:inherit}
 .t1k-mine{--price:1.75rem;--room:9vw;width:calc((100% - (var(--n) - 1)*var(--gap))/var(--n))}
 .t1k-mine-name{font-size:1.0625rem}
