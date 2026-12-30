@@ -45,6 +45,7 @@ vi.mock("@scheniders/sections", async (importOriginal) => ({
   withDefaultSections: (await importOriginal<typeof import("@scheniders/sections")>()).withDefaultSections,
   // The finding sections have their own tests (sections/_finding.test.tsx).
   withFindingSections: <P,>(page: P): P => page,
+  withOfferPicture: <P,>(page: P): P => page,
   isAutoSection: () => false,
   // Products picked in the editor have their own test (lib/use-editor-picks).
   pagePicks: () => [],
@@ -269,8 +270,8 @@ describe("SchneidersPreviewLiveRenderer", () => {
     const runtimeOf = (id: string) => renderSectionCalls.find((c) => c.instance.id === id)?.runtime;
     expect(runtimeOf("s1")?.page_section_types).toEqual(["hero_image", "trust_strip"]);
     expect(runtimeOf("s2")?.page_section_types).toEqual(["hero_image", "trust_strip"]);
-    // The header and footer render with the plain runtime, as on the store.
-    expect(runtimeOf("hdr")?.page_section_types).toBeUndefined();
+    // The header too, as on the store: it may lie on the page's opening.
+    expect(runtimeOf("hdr")?.page_section_types).toEqual(["hero_image", "trust_strip"]);
   });
 
   it("updates the site-wide sections on `globals_update` and hides disabled ones", () => {

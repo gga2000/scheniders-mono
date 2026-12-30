@@ -59,8 +59,11 @@ vi.mock("@/lib/store-context", () => ({
 }));
 vi.mock("@scheniders/sections", () => ({
   RenderPage: () => null,
+  pageRuntime: <T,>(r: T): T => r,
+  shownSections: () => [],
   toSectionTenant: <T,>(t: T): T => t,
   withFindingSections: <T,>(page: T): T => page,
+  withOfferPicture: <T,>(page: T): T => page,
 }));
 vi.mock("@/lib/page-data", () => ({ menuCovers: async () => undefined, loadPickedProducts: async () => [] }));
 vi.mock("@/components/experiment-beacon", () => ({ ExperimentBeacon: () => null }));

@@ -41,8 +41,13 @@ export const storeVoice = (base: Record<string, unknown> | undefined, locale: Lo
 /** How many categories the look's menu lists; nothing when it says no more than the plain one. */
 export const menuCategories = (id: string | undefined): number | null => pick(id, (p) => p.menuCategories);
 
-/** The home page's first block runs up behind this header. `base`: the header as the store keeps it. */
-export const headerOverHero = (base: Record<string, unknown> | undefined): boolean =>
-  typeof base?.look_id === "string" && lookHeader(base.look_id)
-    ? PACKS.some((pack) => pack.headerOverHero?.includes(base.look_id as string))
-    : base?.layout === "floating_pill" && base.surface === "overlay";
+/** The home page's first block runs up behind this header. `base`: the header
+ *  as the store keeps it. `shown`: the types of the sections the page shows,
+ *  in order; a look's header lies only on the look's own opening. */
+export function headerOverHero(base: Record<string, unknown> | undefined, shown: readonly string[] | undefined): boolean {
+  if (typeof base?.look_id === "string" && lookHeader(base.look_id)) {
+    const first = shown?.[0];
+    return first !== undefined && [pick(base.look_id, (p) => p.headerOverHero) ?? []].flat(2).includes(first);
+  }
+  return base?.layout === "floating_pill" && base.surface === "overlay";
+}

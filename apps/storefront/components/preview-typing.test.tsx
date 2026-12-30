@@ -15,6 +15,7 @@ vi.mock("@scheniders/sections", () => ({
   getSection: () => ({}),
   withDefaultSections: <P,>(page: P): P => page,
   withFindingSections: <P,>(page: P): P => page,
+  withOfferPicture: <P,>(page: P): P => page,
   isAutoSection: () => false,
   pageRuntime: (runtime: RuntimeContext) => runtime,
   pageContexts: <C,>(sections: readonly SectionInstance[], _runtime: RuntimeContext, ctx: C): C[] => sections.map(() => ctx),

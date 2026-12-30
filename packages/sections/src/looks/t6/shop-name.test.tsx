@@ -17,4 +17,9 @@ describe("the shop's name in the bar", () => {
     expect(draw("بايسكلات الكرادة")).toContain("[&amp;&gt;span]:[direction:rtl]");
     expect(draw("Karrada Bikes")).not.toContain("[direction:rtl]");
   });
+
+  it("a name in both languages ends after a whole word, never with letters out of its middle", () => {
+    expect(draw("عالم الموبايل Baghdad")).toContain("max-h-[1lh]");
+    expect(draw("عالم الموبايل Baghdad")).not.toContain("truncate");
+  });
 });

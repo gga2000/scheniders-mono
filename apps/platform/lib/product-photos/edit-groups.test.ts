@@ -93,7 +93,7 @@ describe("a decision", () => {
 
 describe("the photos to choose from", () => {
     const product = (id: string, image: string | null) =>
-        toShelfProduct({ id, name: id, short_name: null, sku: null, barcode: null, image_url: image, gallery_urls: [], product_images: [], product_variants: [] });
+        toShelfProduct({ id, name: id, short_name: null, sku: null, barcode: null, image_url: image, gallery_urls: [], price: 0, box_slots: null, product_images: [], product_variants: [] });
 
     it("are the merchant's own main photos, and apart from them the professional ones in use", () => {
         const products = [product("p1", "own.jpg"), product("p2", "pro.png"), product("p3", null), product("p4", "four.jpg")];

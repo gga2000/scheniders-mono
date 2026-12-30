@@ -48,10 +48,11 @@ const MERCHANT_APP = new Set([
   "make_piece_stickers", "sticker_product", "copied_pieces", "my_price_lists", "save_price_list", "change_price_list_link",
   "customer_credit_card", "give_customer_credit", "take_back_customer_credit", "customer_credit_book", "set_customer_credit_rules",
   // No app role may call these: another function or pg_cron does (cash-on-the-road, payroll, public-stats, win-back-desk, stock-tab, ad-products,
-  // sorry-credit, admin-daily-work and shop-window.test.sql).
+  // sorry-credit, admin-daily-work, shop-window and photo-edits.test.sql).
   "cash_on_the_road_core", "payroll_settled_orders", "refresh_tenant_public_stats", "win_back_allowed", "stock_pulse_rows", "stock_exit_rows",
   "ads_live_products", "ads_low_stock_rows", "alert_ads_low_stock", "take_customer_credit", "spend_customer_credit", "order_credit_asked",
   "staff_task_ring", "support_call_answer",
+  "offer_photo_in_config", "photo_change_numbers", "photo_test_shows_old", "photo_test_winner", "undo_photo_change",
 ]);
 
 const SET_ROLE = /set\s+local\s+role\s+service_role/i;

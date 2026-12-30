@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardName, keepUnits } from "./product-name";
+import { cardName, keepUnits, plainName, keepPlus } from "./product-name";
 
 describe("cardName", () => {
   it("prefers the short public name", () => {
@@ -9,6 +9,23 @@ describe("cardName", () => {
     expect(cardName({ name: "ايبسكو", display_name: null })).toBe("ايبسكو");
     expect(cardName({ name: "ايبسكو", display_name: "  " })).toBe("ايبسكو");
     expect(cardName({ name: "ايبسكو" })).toBe("ايبسكو");
+  });
+});
+
+describe("keepPlus", () => {
+  const MARK = "\u200e";
+  it("holds a plus to the word before it", () => {
+    expect(keepPlus("كفر Samsung S25+")).toBe(`كفر Samsung S25+${MARK}`);
+    expect(keepPlus("كفر S25+ أسود")).toBe(`كفر S25+${MARK} أسود`);
+    expect(cardName({ name: "x", display_name: "كفر S25+" })).toBe(`كفر S25+${MARK}`);
+  });
+  it("leaves every other name as it is", () => {
+    for (const name of ["عطر برسيفيرون", "شامبو + بلسم", "2+1 مجانا", "USB-C"]) expect(keepPlus(name)).toBe(name);
+  });
+  it("marks a name once, and gives the merchant's own back", () => {
+    const shown = keepPlus("كفر Samsung S25+");
+    expect(keepPlus(shown)).toBe(shown);
+    expect(plainName(shown)).toBe("كفر Samsung S25+");
   });
 });
 

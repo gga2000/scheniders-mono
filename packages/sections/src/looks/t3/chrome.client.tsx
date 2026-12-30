@@ -18,7 +18,7 @@ import { chromeString } from "../../helpers/chrome-strings";
 import { isOptimizableImageHost } from "../../helpers/image";
 import { readEnabledLocales } from "../../helpers/locale-switch";
 import { MaterialIcon, WhatsAppIcon } from "../../helpers/primitives";
-import { readsRtl } from "../../helpers/reading";
+import { readsRtl, WHOLE_WORDS_LINE } from "../../helpers/reading";
 import { StoreLink } from "../../helpers/store-context";
 import { cn, PRESSABLE } from "../../helpers/utils";
 import { resolveTenantPhone, resolveTenantWhatsapp, whatsappDigits } from "../../helpers/whatsapp";
@@ -29,7 +29,7 @@ export const waLink = (number: string | null, text?: string): string | null => {
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 };
 
-export function useLookHeader({ props, ctx, categories }: LookHeaderProps) {
+export function useLookHeader({ props, ctx, categories, overHero }: LookHeaderProps) {
   const locale = ctx.runtime.locale;
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -43,6 +43,7 @@ export function useLookHeader({ props, ctx, categories }: LookHeaderProps) {
     locale,
     rtl: readsRtl(locale),
     isHome: ctx.runtime.page_id === "home",
+    overHero,
     wordmark,
     logo: props.logo_image_url || ctx.tenant.branding?.logo_url || null,
     navLinks,
@@ -149,7 +150,7 @@ export function Wordmark({
   className,
   style,
   logoClassName,
-  nameClassName = "truncate",
+  nameClassName = WHOLE_WORDS_LINE,
 }: {
   h: LookHeaderState;
   className?: string;

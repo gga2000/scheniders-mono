@@ -94,6 +94,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/pot_lid.svg",
   valid_on: ["home", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("dishes", "product_ids"),

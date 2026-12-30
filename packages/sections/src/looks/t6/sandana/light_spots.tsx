@@ -88,6 +88,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/light_spots.svg",
   valid_on: ["home", "product", "category"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: (raw) => ["sun", "window", "shade"].flatMap((id) => picksFrom(`${id}_product_ids`)(raw)),

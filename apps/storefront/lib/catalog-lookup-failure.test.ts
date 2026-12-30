@@ -45,6 +45,10 @@ function query(table: string) {
 }
 
 vi.mock("./supabase/server", () => ({ createSupabasePublicClient: () => ({ from: query }) }));
+vi.mock("./photo-tests", () => ({
+  withVisitorPhotos: async (_tenant: string, products: unknown[]) => products,
+  withVisitorStrip: async (_tenant: string, _product: string, images: string[]) => images,
+}));
 vi.mock("./price-tests", () => ({ withVisitorPrices: async (_tenant: string, products: unknown[]) => products }));
 vi.mock("./store-offers", () => ({ withOfferPrices: async (_tenant: string, products: unknown[]) => products }));
 

@@ -163,7 +163,7 @@ export { selectProducts } from "./product_grid";
 /** A page with no sections that the store fills: the built policy, the
  *  default checkout, cart, tracking and thank-you sections, and the store's
  *  own questions on the contact and FAQ pages. */
-export { withDefaultSections, hasDefaultSections, isAutoSection, withFindingSections, withOfferSection } from "./default-pages";
+export { withDefaultSections, hasDefaultSections, isAutoSection, withFindingSections, withOfferPicture, withOfferSection } from "./default-pages";
 /** Lets a page emit FAQ structured data for the answers its FAQ shows,
  *  decided by the settings the sections read them with. */
 export { shownFaqItems, type FaqItemText, type ShownFaqItem } from "./helpers/faq-items";
@@ -270,6 +270,6 @@ export const BUILTIN_SECTIONS = [
   ...LOOK_SECTIONS,
 ];
 
-export { RenderSection, RenderPage, pageContexts, pageRuntime } from "./RenderSection";
+export { RenderSection, RenderPage, pageContexts, pageRuntime, shownSections } from "./RenderSection";
 export { parseSectionProps } from "./_parse-props";
 export { setFunnelSink, type FunnelEvent, type FunnelEventType } from "./helpers/pixels";

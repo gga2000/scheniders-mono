@@ -58,7 +58,7 @@ const FOR = {
   curly: ["كيرلي", "مجعد", "curly", "ماسك", "قناع", "mask"],
 } as const;
 /** The same words on a bottle for something else. */
-const NOT_HAIR = ["وجه", "بشرة", "جسم", "لحية", "عيون", "شفايف", "طبخ", "face", "skin", "body", "beard", "eye", "lip"];
+const NOT_HAIR = ["وجه", "بشرة", "جسم", "لحية", "عيون", "شفايف", "طبخ", "face", "facial", "skin", "body", "beard", "eye", "eyelash", "eyebrow", "lip", "lipstick"];
 
 function HairPartRender({ props, ctx }: { props: Props; ctx: SectionRenderContext }) {
   const locale = ctx.runtime.locale;
@@ -91,6 +91,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/hair_part.svg",
   valid_on: ["home", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: (raw) => ["straight", "wavy", "curly"].flatMap((id) => picksFrom(`${id}_product_ids`)(raw)),

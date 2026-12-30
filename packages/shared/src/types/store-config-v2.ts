@@ -658,6 +658,8 @@ export interface Bundle {
   kind: "percent" | "fixed";
   value: number;
   enabled?: boolean;
+  /** One photo of its products together (Product photos > Offer picture). */
+  image_url?: string;
 }
 
 export interface CartRecoveryConfig {

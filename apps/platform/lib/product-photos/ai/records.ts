@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createTypedSupabaseServiceClient } from "@/lib/supabase-server";
 import { PHOTO_EDIT_REFUSALS, photoEditRow, type PhotoBackground, type photoEditRefused, type PhotoEditAction, type PhotoEditOffer, type PhotoEditRefusal, type StartPhotoEdit } from "../edits";
 import type { PhotoLook } from "../looks";
+import { photoResults, type PhotoResult, type PhotoResultAction } from "../results";
 import { shopLook, type ShopLook } from "../shop-look";
 
 /**
@@ -22,7 +23,7 @@ const allowance = z.object({
     set_fee_iqd: z.number().int(),
     tries_each: z.number().int(),
 });
-const started = z.union([
+export const photoStarted = z.union([
     z.object({ ok: z.literal(true), run: z.literal(true), source_url: z.string(), side_url: z.string().optional() }),
     z.object({ ok: z.literal(true), run: z.literal(false), status: photoEditRow.shape.status }),
     refused,
@@ -33,7 +34,7 @@ const bought = z.union([z.object({ ok: z.literal(true), pack_left: z.number().in
 const dismissed = z.object({ ok: z.literal(true), drop: z.array(z.string()) });
 const restored = z.union([z.object({ ok: z.literal(true) }), refused]);
 
-function read<T>(shape: z.ZodType<T>, { data, error }: { data: unknown; error: { message: string } | null }): T {
+export function read<T>(shape: z.ZodType<T>, { data, error }: { data: unknown; error: { message: string } | null }): T {
     if (error) throw new Error(`product photo edits: ${error.message}`);
     return shape.parse(data);
 }
@@ -54,8 +55,8 @@ export async function photoAllowance(tenantId: string): Promise<Omit<PhotoEditOf
 }
 
 /** Opens a try. `run` is true once for each id, for the call that has to make the photo. */
-export async function startTry(shop: { tenantId: string; userId: string }, edit: StartPhotoEdit, seasonEnds: string | null = null): Promise<z.infer<typeof started>> {
-    return read(started, await createTypedSupabaseServiceClient().rpc("start_photo_edit", {
+export async function startTry(shop: { tenantId: string; userId: string }, edit: StartPhotoEdit, seasonEnds: string | null = null): Promise<z.infer<typeof photoStarted>> {
+    return read(photoStarted, await createTypedSupabaseServiceClient().rpc("start_photo_edit", {
         p_tenant: shop.tenantId,
         p_user: shop.userId,
         p_id: edit.id,
@@ -72,7 +73,7 @@ export async function startTry(shop: { tenantId: string; userId: string }, edit:
     }));
 }
 
-const startedMany = z.array(z.intersection(z.object({ id: z.string() }), started));
+const startedMany = z.array(z.intersection(z.object({ id: z.string() }), photoStarted));
 
 /** Opens a try for each photo, all of one look. Says for each whether it has to be made, as startTry does. */
 export async function startTries(
@@ -148,6 +149,16 @@ export async function decideTry(tenantId: string, id: string, action: PhotoEditA
             return said.ok ? { ok: true, answer: {}, drop: [] } : said;
         }
     }
+}
+
+/** The shop's new main photos with what each sold, the latest change first. */
+export async function readPhotoResults(tenantId: string): Promise<PhotoResult[]> {
+    return read(photoResults, await createTypedSupabaseServiceClient().rpc("photo_results", { p_tenant: tenantId }));
+}
+
+/** Starts or stops a fair test, or brings the photo before back. Sent twice, it counts once. */
+export async function decidePhotoResult(tenantId: string, { id, action }: { id: string; action: PhotoResultAction }): Promise<z.infer<typeof restored>> {
+    return read(restored, await createTypedSupabaseServiceClient().rpc("decide_photo_change", { p_tenant: tenantId, p_id: id, p_action: action }));
 }
 
 /** The no of the photo routes. The phone has its own words for each code. */

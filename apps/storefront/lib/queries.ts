@@ -6,6 +6,7 @@ import { exampleMaxDiscount } from "./example-product";
 import { isLookShopId, lookShopById, type LookShop } from "./look-shops/look-shop";
 import { createSupabasePublicClient } from "./supabase/server";
 import { withKeepSellingVariant, withStorefrontStock } from "./storefront-stock";
+import { withVisitorPhotos, withVisitorStrip } from "./photo-tests";
 import { withVisitorPrices } from "./price-tests";
 import { withOfferPrices } from "./store-offers";
 import type { Tables } from "@scheniders/supabase";
@@ -522,7 +523,7 @@ export const listProducts = cache(
   ): Promise<Product[]> =>
     // The cached catalogue is the same for everyone; a running price test
     // then gives this visitor their own price, per request (lib/price-tests).
-    listProductsCached(tenantId, opts).then((products) => withShopperPrices(tenantId, products)),
+    listProductsCached(tenantId, opts).then((products) => withShopperView(tenantId, products)),
 );
 
 /**
@@ -615,7 +616,7 @@ export async function listPriceListProducts(tenantId: string, ids: readonly stri
       }, (shop) => shop.products.filter((p) => part.includes(p.id))),
     ),
   );
-  return withShopperPrices(tenantId, parts.flat());
+  return withShopperView(tenantId, parts.flat());
 }
 
 export interface ProductSitemapEntry {
@@ -689,21 +690,27 @@ export const getProductBySlug = cache(
     productBySlug(tenantId, decodeSlugParam(slugOrId)).then((product) => withVisitorPrice(tenantId, product)),
 );
 
-/** The prices this shopper pays: a running price test's price for their
- *  group (lib/price-tests), then the shop's plain price offers on top
- *  (lib/store-offers). The checkout prices in the same order. */
-async function withShopperPrices<P extends Product>(tenantId: string, products: P[]): Promise<P[]> {
+/** The products as this shopper gets them. The price: a running price test's
+ *  for their group (lib/price-tests), then the shop's plain price offers on
+ *  top (lib/store-offers); the checkout prices in the same order. The main
+ *  photo: the old one for half of the visitors while a photo is tested
+ *  (lib/photo-tests). */
+async function withShopperView<P extends Product>(tenantId: string, products: P[]): Promise<P[]> {
   if (isLookShopId(tenantId)) return products;
-  return withVisitorPrices(tenantId, products).then((priced) => withOfferPrices(tenantId, priced));
+  const [priced, shown] = await Promise.all([
+    withVisitorPrices(tenantId, products).then((visitor) => withOfferPrices(tenantId, visitor)),
+    withVisitorPhotos(tenantId, products),
+  ]);
+  return priced.map((product, i) => (shown[i].image_url === product.image_url ? product : { ...product, image_url: shown[i].image_url }));
 }
 
 /** The product page's product, and the add-ons it offers, at this visitor's
  *  test price when a price test runs on them (lib/price-tests). */
 async function withVisitorPrice(tenantId: string, product: Product | null): Promise<Product | null> {
   if (!product) return null;
-  const [priced] = await withShopperPrices(tenantId, [product]);
+  const [priced] = await withShopperView(tenantId, [product]);
   return priced.order_bump_products && priced.order_bump_products.length > 0
-    ? { ...priced, order_bump_products: await withShopperPrices(tenantId, priced.order_bump_products) }
+    ? { ...priced, order_bump_products: await withShopperView(tenantId, priced.order_bump_products) }
     : priced;
 }
 
@@ -869,7 +876,7 @@ export const listProductsByKeys = (
     const products = await withVariantFlags(supabase, tenantId, opts.withReviews ? await withReviewStats(supabase, found) : found);
     return opts.withAttributes ? withAttributes(supabase, tenantId, products) : products;
   }, (shop) => shop.products.filter((p) => wanted.some((key) => key === p.id || key === p.slug))).then((products) =>
-    withShopperPrices(tenantId, products),
+    withShopperView(tenantId, products),
   );
 };
 
@@ -891,7 +898,7 @@ export const getProductImages = cache((tenantId: string, productId: string): Pro
     // The page falls back to the product's main photo.
     if (error) console.error("[queries.getProductImages]", error);
     return (data ?? []).map((r) => r.image_url);
-  }, () => []),
+  }, () => []).then((images) => (isLookShopId(tenantId) ? images : withVisitorStrip(tenantId, productId, images))),
 );
 
 export const getProductVariants = cache(
@@ -1163,7 +1170,7 @@ export const listProductsInCategory = cache(
     opts: { limit?: number; offset?: number; withAttributes?: boolean } = {},
   ): Promise<Product[]> =>
     listProductsInCategoryCached(tenantId, categoryId, opts).then((products) =>
-      withShopperPrices(tenantId, products),
+      withShopperView(tenantId, products),
     ),
 );
 

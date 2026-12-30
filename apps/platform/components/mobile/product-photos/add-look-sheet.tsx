@@ -1,14 +1,13 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import type { PhotoEditOffer } from "@/lib/product-photos/edits";
 import { ANGLES, placeWords, SCENES_TO_PICK, WORDS_MAX, type PhotoLook } from "@/lib/product-photos/looks";
 import { formatIQD } from "@/lib/utils";
 import { BottomSheet } from "./bottom-sheet";
-import { lookPicture } from "./look-picture";
+import { LookChoices } from "./look-choices";
 
 interface AddLookSheetProps {
     offer: PhotoEditOffer;
@@ -31,25 +30,7 @@ export function AddLookSheet({ offer, hasSide, busy, onMake, onClose }: AddLookS
         setMaking(look);
         void onMake(look, own).finally(() => setMaking(null));
     };
-    const choices = (looks: readonly Exclude<PhotoLook, "words">[]) => (
-        <ul className="grid grid-cols-3 gap-2.5">
-            {looks.map((look) => (
-                <li key={look}>
-                    <button type="button" disabled={busy} onClick={() => make(look)} className="block w-full space-y-1.5 text-center disabled:opacity-60">
-                        <span className="relative block overflow-hidden rounded-2xl">
-                            <Image src={lookPicture(look)} alt="" width={240} height={240} unoptimized className="aspect-square w-full object-cover" />
-                            {making === look && (
-                                <span className="absolute inset-0 grid place-items-center bg-[#1d1715]/50 text-white">
-                                    <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
-                                </span>
-                            )}
-                        </span>
-                        <span className="block text-sm font-medium text-foreground">{t(`photos.look.${look}`)}</span>
-                    </button>
-                </li>
-            ))}
-        </ul>
-    );
+    const choices = (looks: readonly Exclude<PhotoLook, "words">[]) => <LookChoices looks={looks} making={making} busy={busy} onPick={(look) => make(look)} />;
 
     return (
         <div dir={dir} className="fixed inset-0 z-[60] mb-0">

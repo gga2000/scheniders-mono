@@ -2,12 +2,12 @@
 // picks, else the products whose NAME says it, else the shop's first ones.
 // Only the first two may be called what the section calls them.
 
-import { matchesAllTokens, searchTokens } from "@scheniders/shared";
+import { searchTokens } from "@scheniders/shared";
+import { named } from "../../helpers/named";
 import { pickedProducts, type PickSource } from "../../helpers/picked-products";
 import type { Product } from "../../types";
 import { chooseProducts } from "../t3/shared";
 
-const named = (p: Product, words: readonly string[]) => words.some((w) => matchesAllTokens(p.name, searchTokens(w)));
 /** What it IS comes first in a name: «سندانة فخار» is a pot, «ريحان بسندانة» is not. */
 const starts = (p: Product, words: readonly string[]) => {
   const [first] = searchTokens(p.name);
@@ -43,7 +43,9 @@ export function findFor(
 ): Found {
   if (pickedProducts(ids, ctx).length > 0) return { products: chooseProducts(ids, ctx, limit), sure: true };
   const buyable = chooseProducts([], ctx, ctx.products.length);
-  const hits = buyable.filter((p) => named(p, words) && !named(p, not) && !starts(p, notFirst));
+  const wanted = named(words);
+  const other = named(not);
+  const hits = buyable.filter((p) => wanted(p.name) && !other(p.name) && !starts(p, notFirst));
   if (hits.length >= least) return { products: hits.slice(0, limit), sure: true };
   return { products: buyable.slice(0, limit), sure: false };
 }

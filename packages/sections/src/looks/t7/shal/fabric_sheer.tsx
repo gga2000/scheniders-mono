@@ -84,6 +84,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/fabric_sheer.svg",
   valid_on: ["home", "product", "category", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: FabricSheerRender,

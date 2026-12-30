@@ -31,7 +31,7 @@ export interface WallLook {
 export function WallHeader({ p, look }: { p: LookHeaderProps; look: WallLook }) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header={look.id} className={cn("z-40 w-full", h.isHome ? cn("absolute inset-x-0 top-0", look.onWall) : "relative bg-bk-surface text-bk-ink")}>
+    <header data-look-header={look.id} className={cn("z-40 w-full", h.overHero ? cn("absolute inset-x-0 top-0", look.onWall) : "relative bg-bk-surface text-bk-ink")}>
       <style href={`bk-${look.id}`} precedence="bk-sections">{`${NO_LONE_CHIP}${look.skin}`}</style>
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
@@ -41,7 +41,7 @@ export function WallHeader({ p, look }: { p: LookHeaderProps; look: WallLook }) 
         <ShopName h={h} className={cn("lg:[--room:29vw]", look.name)} />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome && !h.open ? look.badge : undefined} />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.overHero && !h.open ? look.badge : undefined} />}
         </div>
       </div>
       {h.drawer}

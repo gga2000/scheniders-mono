@@ -21,7 +21,7 @@ export function QuiltHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-[0.95rem] font-medium" />
         </div>
-        <Wordmark h={h} className="max-w-[52vw] text-[1.6rem] font-bold leading-normal [direction:ltr] lg:text-[2.1rem]" />
+        <Wordmark h={h} className="text-center max-w-[52vw] text-[1.6rem] font-bold leading-normal [direction:ltr] lg:text-[2.1rem]" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
           {p.props.show_cart && <CartButton locale={h.locale} />}

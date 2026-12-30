@@ -82,6 +82,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/hand_spans.svg",
   valid_on: ["home", "product", "category"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   render: HandSpansRender,

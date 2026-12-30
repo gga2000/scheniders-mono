@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { ThumbImg } from "@scheniders/ui/thumb-img";
@@ -36,10 +36,12 @@ interface PhotoToolsProps {
     onSeason: () => void;
     onMany: () => void;
     onLook: () => void;
+    /** Pictures of the shop's offers. Null where this person or shop has none to make. */
+    onOffer: (() => void) | null;
 }
 
 /** What can be done for many photos at once, each shown by its picture: the season's photos, the whole shop, the shop's look. */
-export function PhotoTools({ products, look, season, inSeason, onSeason, onMany, onLook }: PhotoToolsProps) {
+export function PhotoTools({ products, look, season, inSeason, onSeason, onMany, onLook, onOffer }: PhotoToolsProps) {
     const { t } = useLanguage();
     const { tenantId } = useAuth();
     /** Closed, a season stays away until the next one. */
@@ -87,6 +89,18 @@ export function PhotoTools({ products, look, season, inSeason, onSeason, onMany,
                     <ThumbImg src={pictures[0]?.imageUrl ?? ""} size={152} alt="" className="h-full w-full object-cover" />
                 )}
             </ToolTile>
+            {onOffer && pictures.length > 1 && (
+                <ToolTile testId="offer-card" title={t("photos.offer.title")} under={t("photos.offer.short")} onOpen={onOffer}>
+                    <span className="relative grid h-full grid-cols-2 gap-[3px]">
+                        {pictures.slice(0, 2).map(({ id, imageUrl }) => (
+                            <ThumbImg key={id} src={imageUrl} size={152} alt="" className="h-full w-full object-cover" />
+                        ))}
+                        <span aria-hidden className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#1d1715] text-white">
+                            <Plus className="h-5 w-5" strokeWidth={3} />
+                        </span>
+                    </span>
+                </ToolTile>
+            )}
             <ToolTile testId="shop-look-card" title={t("photos.shopLook.title")} under={t(look ? "photos.shopLook.change" : "photos.shopLook.short")} onOpen={onLook}>
                 <PlacePicture place={shown.place} words={shown.words} style={shopStyle(tenantId ?? "", shown.turn)} small className="h-full rounded-none" />
             </ToolTile>

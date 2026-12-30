@@ -7459,6 +7459,73 @@ export type Database = {
           },
         ]
       }
+      product_photo_changes: {
+        Row: {
+          before_ends_at: string
+          edit_id: string
+          ended_at: string | null
+          id: string
+          new_url: string
+          old_url: string
+          product_id: string
+          started_at: string
+          tenant_id: string
+          test_ended_at: string | null
+          test_started_at: string | null
+          winner: string | null
+        }
+        Insert: {
+          before_ends_at: string
+          edit_id: string
+          ended_at?: string | null
+          id?: string
+          new_url: string
+          old_url: string
+          product_id: string
+          started_at?: string
+          tenant_id: string
+          test_ended_at?: string | null
+          test_started_at?: string | null
+          winner?: string | null
+        }
+        Update: {
+          before_ends_at?: string
+          edit_id?: string
+          ended_at?: string | null
+          id?: string
+          new_url?: string
+          old_url?: string
+          product_id?: string
+          started_at?: string
+          tenant_id?: string
+          test_ended_at?: string | null
+          test_started_at?: string | null
+          winner?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_photo_changes_edit_id_fkey"
+            columns: ["edit_id"]
+            isOneToOne: false
+            referencedRelation: "product_photo_edits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_photo_changes_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_photo_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_photo_edits: {
         Row: {
           background: string
@@ -7484,6 +7551,7 @@ export type Database = {
           source_url: string
           status: string
           tenant_id: string
+          with_photos: Json | null
           words: string | null
         }
         Insert: {
@@ -7510,6 +7578,7 @@ export type Database = {
           source_url: string
           status?: string
           tenant_id: string
+          with_photos?: Json | null
           words?: string | null
         }
         Update: {
@@ -7536,6 +7605,7 @@ export type Database = {
           source_url?: string
           status?: string
           tenant_id?: string
+          with_photos?: Json | null
           words?: string | null
         }
         Relationships: [
@@ -13238,7 +13308,16 @@ export type Database = {
         Args: { p_failure: string | null; p_id: string; p_result: string | null }
         Returns: Json
       }
-      keep_photo_edits: { Args: { p_ids: string[]; p_tenant: string }; Returns: Json }
+      keep_photo_edits: { Args: { p_ids: string[]; p_on_offer?: boolean; p_tenant: string }; Returns: Json }
+      start_offer_photo: {
+        Args: { p_background: string; p_fix?: string; p_id: string; p_photos: Json; p_set: string; p_tenant: string; p_user: string }
+        Returns: Json
+      }
+      keep_offer_photo: { Args: { p_id: string; p_offer: string | null; p_price: number | null; p_tenant: string }; Returns: Json }
+      clear_offer_photo: { Args: { p_offer: string; p_tenant: string }; Returns: Json }
+      photo_results: { Args: { p_tenant: string }; Returns: Json }
+      decide_photo_change: { Args: { p_action: string; p_id: string; p_tenant: string }; Returns: Json }
+      finish_photo_tests: { Args: never; Returns: number }
       keep_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       dismiss_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }
       restore_photo_edit: { Args: { p_id: string; p_tenant: string }; Returns: Json }

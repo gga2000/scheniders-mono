@@ -21,11 +21,14 @@ import { AddToCartButton } from "./helpers/add-to-cart-button";
 import { Section, SectionHeader, MaterialIcon } from "./helpers/primitives";
 import { formatPrice } from "./helpers/format";
 import { isBoxProduct } from "./helpers/box";
+import { isBuyable } from "./helpers/stock";
 import { useCart } from "./helpers/cart-store";
 import type { SectionRenderContext } from "./_types";
 import type { Product } from "./types";
 import type { Props } from "./product_bundles";
+import { PictureBundle } from "./product_bundles.picture";
 import { RoutineBundle } from "./product_bundles.routine";
+import { keepPlus } from "./helpers/product-name";
 
 interface AddItem {
   product_id: string;
@@ -48,6 +51,7 @@ function BundleCard({
   locale: "ar" | "en" | "ku";
   addItem: (i: AddItem) => void;
 }): React.ReactElement | null {
+  const picture = bundle.image_url;
   const products = bundle.product_ids
     .map((id) => productMap.get(id))
     .filter((p): p is Product => Boolean(p));
@@ -82,6 +86,10 @@ function BundleCard({
     );
   }
 
+  if (picture) {
+    return <PictureBundle bundle={bundle} picture={picture} products={products} regular={regular} saving={saving} locale={locale} onAdd={addAll} />;
+  }
+
   return (
     <div className="rounded-bk-card border-2 border-bk-ink/10 bg-bk-surface-alt p-bk-md">
       {name && (
@@ -110,7 +118,7 @@ function BundleCard({
                 </span>
               )}
               <span className="line-clamp-2 font-body text-xs text-bk-ink">
-                {p.name}
+                {keepPlus(p.name)}
               </span>
             </div>
           </React.Fragment>
@@ -157,15 +165,17 @@ export function ProductBundlesRender({
     ctx.tenant as { store_config_v2?: { commerce?: { bundles?: Bundle[] } } | null } | undefined
   )?.store_config_v2?.commerce;
 
-  const productMap = new Map(ctx.products.map((p) => [p.id, p]));
+  const productMap = new Map([...(ctx.picked_products ?? []), ...ctx.products, ...(product ? [product] : [])].map((p) => [p.id, p]));
   const buyable = (b: Bundle) =>
     b.enabled !== false &&
     b.product_ids.length >= 2 &&
     // "Add all" adds one variant-less unit of each product, which a
     // product sold by variant cannot be bought as, nor a box bought empty.
+    // An offer with its own picture comes to the page by itself, so it leaves
+    // when one of its products is sold out.
     b.product_ids.every((id) => {
       const p = productMap.get(id);
-      return p !== undefined && !p.sold_by_variant && !isBoxProduct(p);
+      return p !== undefined && !p.sold_by_variant && !isBoxProduct(p) && (!b.image_url || isBuyable(p));
     });
 
   if (props.layout === "routine" || !product) {

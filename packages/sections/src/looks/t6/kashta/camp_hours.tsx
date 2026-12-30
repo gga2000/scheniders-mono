@@ -124,6 +124,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/camp_hours.svg",
   valid_on: ["home"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("product_ids"),

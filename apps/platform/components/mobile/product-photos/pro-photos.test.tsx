@@ -17,7 +17,7 @@ vi.mock("@/hooks/use-product-sales-query", () => ({ useProductSalesQuery: () => 
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ tenantId: "shop" }) }));
 vi.mock("@/hooks/use-photo-edits", () => ({ usePhotosInUse: () => ({ photos: inUse.photos, loading: false }) }));
 
-const product = (number: number): ShelfProduct => ({ id: `p${number}`, name: `عطر ${number}`, imageUrl: `https://shop.test/p${number}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, photos: 1, searchText: `عطر ${number}` });
+const product = (number: number): ShelfProduct => ({ id: `p${number}`, name: `عطر ${number}`, imageUrl: `https://shop.test/p${number}.jpg`, barcode: null, sizeBarcodes: [], hasSizes: false, isBox: false, price: 0, photos: 1, searchText: `عطر ${number}` });
 const shelf = (count: number) => Array.from({ length: count }, (_, i) => product(i + 1));
 const own = (number: number) => ({ productId: `p${number}`, photoUrl: `https://shop.test/p${number}.jpg` });
 /** The photo of the first product, professional since yesterday. */

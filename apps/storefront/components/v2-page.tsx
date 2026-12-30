@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cookies, headers } from "next/headers";
-import { RenderPage, toSectionTenant, withFindingSections } from "@scheniders/sections";
+import { RenderPage, pageRuntime, shownSections, toSectionTenant, withFindingSections, withOfferPicture } from "@scheniders/sections";
 import { ClipPlayerLoader } from "@scheniders/sections/helpers/clip-player-loader";
 import { GroupLayer } from "@scheniders/sections/group-basket/layer";
 import { VoiceProvider } from "@scheniders/sections/helpers/voice";
@@ -86,7 +86,7 @@ export async function V2Page({
   lead?: (runtime: RuntimeContext) => ReactNode;
 }) {
   const c = await cookies();
-  const page = withFindingSections(builtPage, findingSettings(v2.commerce));
+  const page = withOfferPicture(withFindingSections(builtPage, findingSettings(v2.commerce)), v2.commerce?.bundles, runtime.product_id);
 
   // Read the stable visitor key written by middleware. Falls back to "anon"
   // when the cookie is absent (e.g. bot traffic that bypassed the middleware
@@ -238,13 +238,15 @@ export async function V2Page({
     />
   );
   const onTop = again && pageId === "home" ? again : null;
+  // The header knows what the page shows: it may lie on the page's opening.
+  const topRuntime = pageRuntime(enrichedRuntime, shownSections(page, enrichedRuntime));
   const body = (
     <RenderPage
       page={page}
       runtime={enrichedRuntime}
       renderCtx={sectionCtx}
       guest={onTop}
-      guestAfter={onTop && headerOverHero(globalSlotInstance(v2.globals, "header")?.base) ? 1 : 0}
+      guestAfter={onTop && headerOverHero(globalSlotInstance(v2.globals, "header")?.base, topRuntime.page_section_types) ? 1 : 0}
     />
   );
 
@@ -284,7 +286,7 @@ export async function V2Page({
       )}
       <StorefrontGlobals
         globals={v2.globals}
-        runtime={enrichedRuntime}
+        runtime={topRuntime}
         renderCtx={sectionCtx}
         slots={["promo_bar", "header"]}
       />

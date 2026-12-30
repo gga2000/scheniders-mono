@@ -16,6 +16,8 @@ export const shelfRow = z.object({
     barcode: nullableText,
     image_url: nullableText,
     gallery_urls: z.unknown(),
+    price: z.number(),
+    box_slots: z.number().nullable(),
     product_images: z.array(z.object({ count: z.number() })),
     product_variants: z.array(z.object({ name: z.string(), sku: nullableText, barcode: nullableText })),
 });
@@ -30,6 +32,9 @@ export interface ShelfProduct {
     /** Its sizes' barcodes: any of them opens the product. */
     sizeBarcodes: readonly string[];
     hasSizes: boolean;
+    /** A box the shopper fills. */
+    isBox: boolean;
+    price: number;
     /** Photos it already has in the store: the main one and the strip beside it. */
     photos: number;
     searchText: string;
@@ -48,6 +53,8 @@ export function toShelfProduct(row: ShelfRow): ShelfProduct {
         barcode: row.barcode?.trim() || null,
         sizeBarcodes: row.product_variants.flatMap((v) => (v.barcode?.trim() ? [v.barcode.trim()] : [])),
         hasSizes: row.product_variants.length > 0,
+        isBox: (row.box_slots ?? 0) > 0,
+        price: row.price,
         photos: (main ? 1 : 0) + imported + (row.product_images[0]?.count ?? 0),
         searchText: normalizeArabic(words.filter(Boolean).join(" ")),
     };

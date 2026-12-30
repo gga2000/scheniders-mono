@@ -25,19 +25,19 @@ const SKIN = `${wearSkin(900)}${lineInTheSun("rgb(0 20 120 / .6)")}${findingCss(
 export function QamsalaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="qamsala" className={cn("z-40 w-full text-[#f7f9ff]", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
+    <header data-look-header="qamsala" className={cn("z-40 w-full text-[#f7f9ff]", h.overHero ? "absolute inset-x-0 top-0" : "relative bg-bk-surface")}>
       <style href="bk-t7_qamsala" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} />
       <MySize tenantId={p.ctx.tenant.id} />
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
-          <MenuButton h={h} className={cn("lg:hidden", h.isHome && "snap")} />
-          <NavRow h={h} className={cn("[direction:ltr] lg:-mx-3", h.isHome && "snap")} linkClassName="text-base font-semibold" />
+          <MenuButton h={h} className={cn("lg:hidden", h.overHero && "snap")} />
+          <NavRow h={h} className={cn("[direction:ltr] lg:-mx-3", h.overHero && "snap")} linkClassName="text-base font-semibold" />
         </div>
         <ShopName h={h} className="woven px-6 text-[1.35rem] font-black lg:px-9 lg:text-[1.875rem] lg:leading-normal" />
         <div className="flex items-center justify-end">
-          {p.props.show_search && <SearchButton locale={h.locale} className={cn("hidden sm:flex", h.isHome && "snap mr-2")} />}
-          {p.props.show_cart && <CartButton locale={h.locale} className={h.isHome ? "snap" : undefined} badgeClassName={h.isHome ? "bg-[#f7f9ff] text-[#0a2fd6]" : undefined} />}
+          {p.props.show_search && <SearchButton locale={h.locale} className={cn("hidden sm:flex", h.overHero && "snap mr-2")} />}
+          {p.props.show_cart && <CartButton locale={h.locale} className={h.overHero ? "snap" : undefined} badgeClassName={h.overHero ? "bg-[#f7f9ff] text-[#0a2fd6]" : undefined} />}
         </div>
       </div>
       {h.drawer}

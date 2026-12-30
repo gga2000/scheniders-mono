@@ -60,6 +60,7 @@ const definition: SectionDefinition<Props> = {
   },
   thumbnail: "/sections/stove_knob.svg",
   valid_on: ["home", "category", "about"],
+  needsFullCatalogue: true,
   schema,
   defaultProps,
   picks: picksFrom("product_ids"),

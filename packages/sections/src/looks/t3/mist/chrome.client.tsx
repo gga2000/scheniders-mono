@@ -16,14 +16,14 @@ import { MIST_SKIN } from "./skin";
 // so there it is left out, until the menu covers the bottle. The home page's
 // and the product page's sun comes from the left in every language, so links
 // that start there are dark. A browser that cannot ask what the page holds
-// keeps the plain bar.
-const OVER = "[data-store-root]:has([data-perfume-bottle],[data-product-stage=sunlit],[data-sun-top]) [data-mist-bar]";
+// keeps the plain bar, and so does a home page that opens with another part.
+const OVER = "[data-store-root]:has([data-perfume-bottle],[data-product-stage=sunlit],[data-sun-top]) [data-mist-bar]:not([data-own-line])";
 const SKIN = `${MIST_SKIN}
 [data-mist-bar]{position:relative;background:var(--bk-surface);color:var(--bk-ink)}
 ${OVER}{position:absolute;inset:0 0 auto;background:none;color:#fff3dc}
 ${OVER} .mist-round{background:#fff3dc;color:#2b1505;border-radius:999px;box-shadow:0 .25rem .8rem rgb(58 26 2/.22)}
-[data-store-root]:has([data-perfume-bottle]) [data-mist-bar] .mist-name{visibility:hidden}
-[data-store-root]:has([data-perfume-bottle],[data-product-stage=sunlit]) [data-mist-bar=ltr] nav{color:#2b1505}
+[data-store-root]:has([data-perfume-bottle]) [data-mist-bar]:not([data-own-line]) .mist-name{visibility:hidden}
+[data-store-root]:has([data-perfume-bottle],[data-product-stage=sunlit]) [data-mist-bar=ltr]:not([data-own-line]) nav{color:#2b1505}
 `;
 
 /** The shop's name whole in the bar: on one line, or on two when that would
@@ -37,7 +37,7 @@ export function MistHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   const name = shorten(h.wordmark, 2, 11);
   return (
-    <header data-mist-bar={h.rtl ? "rtl" : "ltr"} className="z-40 w-full">
+    <header data-mist-bar={h.rtl ? "rtl" : "ltr"} data-own-line={h.isHome && !h.overHero ? "" : undefined} className="z-40 w-full">
       <style href="bk-t3_mist" precedence="bk-sections">{SKIN}</style>
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3.5 lg:h-24 lg:px-10", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">

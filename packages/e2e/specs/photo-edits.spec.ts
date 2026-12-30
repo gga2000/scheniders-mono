@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import { BACKEND_URL, db, rows } from "../src/backend";
+import { BACKEND_URL, db, rows, storeUrl } from "../src/backend";
 import { cameraLookingAt } from "../src/fake-camera";
 import { addProduct, openShop, type Product, type Shop } from "../src/shop";
 import { expect, test } from "../src/test";
@@ -277,4 +277,110 @@ test("on a computer the photos of all products are used together, but for the on
     await expect.poll(() => mainPhoto(oud.id)).toContain("/ai-");
     await expect(page.getByTestId("review-row")).toHaveCount(1);
     expect(await mainPhoto(musk.id)).toBe(musk.photo);
+});
+
+/** People who looked at a product at that time, the first of them ordering it. */
+async function visits(shop: Shop, productId: string, day: number, seen: number, bought: number): Promise<void> {
+    const at = new Date(Date.now() + day * 86_400_000).toISOString();
+    const event = (n: number, event_type: string) => ({ tenant_id: shop.id, visitor_key: `${day}-${n}`, event_type, product_id: productId, created_at: at });
+    await rows(db.from("storefront_events").insert(Array.from({ length: seen }, (_, n) => [event(n, "view_product"), ...(n < bought ? [event(n, "purchase")] : [])]).flat()).select("id"));
+}
+
+/** The shop's own photo gives way to a new one, five days ago. */
+async function changedPhoto({ id, photo }: Product & { photo: string }, shop: Shop): Promise<string> {
+    const edit = randomUUID();
+    const fresh = photo.replace(/[^/]+$/, `ai-${edit}.jpg`);
+    await rows(shop.owner.api.storage.from("product-images").upload(fresh.split("/product-images/")[1], PNG, { contentType: "image/png" }));
+    await rows(db.from("product_photo_edits").insert({ id: edit, tenant_id: shop.id, product_id: id, source_url: photo, replaces_url: photo, background: "studio", status: "kept", result_url: fresh, paid_with: "free", kept_at: new Date().toISOString() }).select("id"));
+    await rows(db.from("products").update({ image_url: fresh }).eq("id", id).select("id"));
+    const changed = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    await rows(db.from("product_photo_changes").update({ started_at: changed, before_ends_at: changed }).eq("product_id", id).select("id"));
+    return fresh;
+}
+
+test("two products are photographed together, and the store sells them together with that photo", async ({ people }) => {
+    const shop = await openShop();
+    const oud = await photographed(shop, "عطر العود");
+    const musk = await photographed(shop, "عطر المسك");
+    const page = await people.merchantOnPhone(shop.owner);
+    await openPhotos(page);
+
+    await page.getByTestId("offer-card").getByRole("button").click();
+    for (const { name } of [oud, musk]) await page.getByTestId("offer-pick").getByRole("button", { name }).click();
+    await page.getByRole("button", { name: "سوّيهم بصورة وحدة" }).click();
+    const use = page.getByRole("button", { name: "سوّي العرض بهاي الصورة" });
+    await expect(use).toBeEnabled({ timeout: 30_000 });
+
+    // More than one by one is no offer.
+    const price = page.getByLabel("سعرهم سوا");
+    await price.fill("60000");
+    await expect(use).toBeDisabled();
+    await price.fill("٤٠٠٠٠");
+    await use.click();
+    await expect(page.getByTestId("photos-home")).toBeVisible();
+
+    const [picture] = await rows<{ data: { status: string; result_url: string }[] | null; error: { message: string } | null }>(db.from("product_photo_edits").select("status, result_url").eq("tenant_id", shop.id).eq("look", "together"));
+    expect(picture.status).toBe("kept");
+    // The products keep their own photos.
+    expect([await mainPhoto(oud.id), await mainPhoto(musk.id)]).toEqual([oud.photo, musk.photo]);
+
+    const shopper = await people.shopper();
+    await shopper.goto(storeUrl(shop.slug, `/products/${oud.id}`));
+    const offer = shopper.locator("[data-offer-picture]");
+    await expect(offer).toContainText("40,000");
+    await expect(offer).toContainText(musk.name);
+    await expect(offer.locator("img").first()).toHaveAttribute("src", new RegExp(picture.result_url.split("/").pop() ?? "missing"));
+
+    // It can be taken off again; the offer itself stays.
+    await page.getByTestId("offer-card").getByRole("button").click();
+    await page.getByRole("button", { name: "شيل الصورة" }).click();
+    await expect(page.getByRole("button", { name: "شيل الصورة" })).toHaveCount(0);
+    await expect(page.getByTestId("offer-row")).toContainText("40,000");
+});
+
+test("a new photo that sells more is news, one that sells less goes back, and a fair test shows each visitor one of the two", async ({ people }) => {
+    const shop = await openShop();
+    const won = await photographed(shop, "عطر العود");
+    const lost = await photographed(shop, "عطر المسك");
+    const [wonNew, lostNew] = [await changedPhoto(won, shop), await changedPhoto(lost, shop)];
+    await visits(shop, won.id, -10, 200, 4);
+    await visits(shop, won.id, -2, 300, 20);
+    await visits(shop, lost.id, -10, 200, 20);
+    await visits(shop, lost.id, -2, 300, 6);
+    const page = await people.merchantOnPhone(shop.owner);
+    await openPhotos(page);
+
+    const news = page.getByTestId("sold-news");
+    await expect(news).toContainText("الصورة الجديدة تبيع أكثر");
+    await news.getByRole("button").first().click();
+    await expect(page.getByTestId("sold-page")).toContainText("20 طلب من 300 زائر");
+
+    await page.getByRole("button", { name: "جرّب الصورتين" }).click();
+    await expect(page.getByTestId("sold-test")).toBeVisible();
+    // Visitors by the dozen: each keeps one photo, and both are seen.
+    const seen = new Set<string>();
+    for (let n = 0; n < 12 && seen.size < 2; n += 1) {
+        const shopper = await people.shopper();
+        await shopper.goto(storeUrl(shop.slug, `/products/${won.id}`));
+        const shows = async () => {
+            const html = await shopper.locator("main").innerHTML();
+            return [won.photo, wonNew].filter((url) => html.includes(url.split("/").pop() ?? url));
+        };
+        await expect.poll(async () => (await shows()).length).toBeGreaterThan(0);
+        const first = (await shows())[0];
+        await shopper.reload();
+        await expect.poll(async () => (await shows())[0]).toBe(first);
+        seen.add(first);
+    }
+    expect(seen).toEqual(new Set([won.photo, wonNew]));
+    await page.getByRole("button", { name: "وقّف التجربة" }).click();
+    await expect(page.getByTestId("sold-test")).toHaveCount(0);
+    await page.getByRole("button", { name: "رجوع", exact: true }).click();
+
+    // The bad news comes next, and his own photo with it.
+    expect(await mainPhoto(lost.id)).toBe(lostNew);
+    await expect(news).toContainText("هالمرة صورتك أحسن");
+    await page.getByTestId("sold-badge").filter({ hasText: "صورتك أحسن" }).click();
+    await page.getByRole("button", { name: "رجّع صورتي، بلا فلوس" }).click();
+    await expect.poll(() => mainPhoto(lost.id)).toBe(lost.photo);
 });

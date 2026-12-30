@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PageConfig, Product, SectionInstance } from "@scheniders/shared";
 import "./index";
-import { isAutoSection, withFindingSections } from "./default-pages";
+import { isAutoSection, withFindingSections, withOfferPicture } from "./default-pages";
 import { nearMatches } from "./helpers/product-search";
 import { ProductStrip } from "./helpers/product-strip";
 
@@ -67,5 +67,23 @@ describe("ProductStrip", () => {
     for (const products of [[mats], [mats, { ...mats, id: "2" }]]) {
       expect(renderToStaticMarkup(<ProductStrip products={products} locale="ar" />)).toMatch(/<span dir="auto" class="line-clamp-\d[^>]*>دعاسات جلد 5D<\/span>/);
     }
+  });
+});
+
+describe("withOfferPicture", () => {
+  const offer = { id: "b1", product_ids: ["p1", "p2"], kind: "fixed" as const, value: 8000, image_url: "https://x.example/both.jpg" };
+  const own = page("product", s("pdp_buy_box"), s("accordion_richtext"), s("pdp_related_products"), s("sticky_cta_bar"));
+  const placed = (p: PageConfig, bundles = [offer], productId: string | undefined = "p1") => types(withOfferPicture(p, bundles, productId));
+
+  it("shows an offer that has a picture before the other products, or above the sticky bar", () => {
+    expect(placed(own)).toEqual(["pdp_buy_box", "accordion_richtext", "product_bundles", "pdp_related_products", "sticky_cta_bar"]);
+    expect(placed(page("product", s("pdp_buy_box"), s("sticky_cta_bar")))).toEqual(["pdp_buy_box", "product_bundles", "sticky_cta_bar"]);
+  });
+  it("adds nothing without a picture, for another product, for an offer that is off, or beside the merchant's own section", () => {
+    expect(placed(own, [{ ...offer, image_url: "" }])).toEqual(types(own));
+    expect(placed(own, [offer], "p9")).toEqual(types(own));
+    expect(placed(own, [{ ...offer, enabled: false } as typeof offer])).toEqual(types(own));
+    const hidden = page("product", s("pdp_buy_box"), s("product_bundles", false));
+    expect(placed(hidden)).toEqual(types(hidden));
   });
 });
