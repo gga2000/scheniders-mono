@@ -11,6 +11,10 @@ import type { StoreTemplate } from "../types";
 /** A line these looks leave out where the store would fill in its own. */
 export const NO_WORDS = { ar: "", en: "", ku: "" };
 
+/** A clothing shop, or one that named no trade of its own: there the look
+ *  itself says what is sold. */
+export const isClothes = ({ id }: ContentPack): boolean => id === fashionPack.id || id === generalPack.id;
+
 /** Promises every store here keeps on its first day. */
 export const PLAIN_TRUST: ContentPack["trust"] = [
     { ar: "الدفع عند الاستلام", en: "Cash on delivery", ku: "پارەدان لە کاتی وەرگرتن" },

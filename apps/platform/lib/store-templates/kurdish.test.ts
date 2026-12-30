@@ -1,10 +1,11 @@
 // =====================================================================
 // Kurdish in the words a store opens with
 // =====================================================================
-// The five tech looks (t2_) open with every word in Arabic, English and
-// Kurdish; a store on another look, or in another trade, still opens with
-// Arabic and English, and its Kurdish readers read the Arabic. So:
-//   - each of the five, in the trade it was made for, says nothing without
+// The five fashion looks (t1_) and the five tech looks (t2_) open with every
+// word in Arabic, English and Kurdish; a store on another look, or in another
+// trade, still opens with Arabic and English, and its Kurdish readers read
+// the Arabic. So:
+//   - each of the ten, in the trade it was made for, says nothing without
 //     its Kurdish, down to its categories and its product details;
 //   - in every direction × pack, a promise the store shows by the shop's
 //     settings is known by its Kurdish words too. One that is not would
@@ -28,10 +29,10 @@ function textsIn(value: unknown, path = ""): { path: string; text: I18nString }[
 }
 
 const opened = (templateId: string, packId: string) => buildStarterStoreConfigV2({ templateId, packId, businessName: "متجر" });
-const TECH_LOOKS = STORE_TEMPLATES.map((t) => t.id).filter((id) => id.startsWith("t2_"));
+const KURDISH_LOOKS = STORE_TEMPLATES.map((t) => t.id).filter((id) => /^t[12]_/.test(id));
 
-describe("the five tech looks in Kurdish", () => {
-    it.each(TECH_LOOKS)("%s opens with nothing left in Arabic", (look) => {
+describe("the fashion and tech looks in Kurdish", () => {
+    it.each(KURDISH_LOOKS)("%s opens with nothing left in Arabic", (look) => {
         const { pack } = LOOK_PLANS[look];
         const { categories, attribute_defs } = starterTaxonomy(pack, look);
         const texts = [...textsIn(opened(look, pack)), ...textsIn(categories, "categories"), ...textsIn(attribute_defs, "details")];

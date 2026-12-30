@@ -192,6 +192,6 @@ function isLabel({ page: id, type, field }: Written): boolean {
 }
 const RUNS_THE_SHOP = new Set([
     "booking_info", "booking_service", "booking_slots", "car_check", "delivery_when", "desk_row", "fit_preview", "order_confirmation",
-    "piece_facts", "piece_story", "post_purchase_offer", "product_bundles", "product_facts", "product_reviews", "product_size",
+    "piece_story", "post_purchase_offer", "product_bundles", "product_facts", "product_reviews", "product_size",
     "product_stage", "product_story", "service_picker", "spec_bar", "staff_picker", "sticky_cta_bar", "usage_steps", "works_on",
 ]);

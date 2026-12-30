@@ -27,9 +27,10 @@ import type { I18nString } from "@scheniders/shared";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
 import { resolvePackContact, resolvePackHeadings } from "../content-packs/headings";
+import { packShelves } from "../content-packs/shelves";
 import type { ContentPack, PackFaqItem } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_rail";
 const PHOTOS = `https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/${ID}`;
@@ -58,23 +59,32 @@ const answered = (items: PackFaqItem[]): PackFaqItem[] =>
         return ar ? { ...item, a_i18n: toHer(item.a_i18n, ar) } : item;
     });
 
-/** The plain pack, in an abaya shop's words when it is the clothing one. */
+/** The plain pack, in the words and departments of an abaya shop for a
+ *  clothing shop and for one that named no trade of its own. */
 const adaptPack = (trade: ContentPack): ContentPack => {
     const plain = plainPack(trade);
-    if (trade.id !== fashionPack.id) return plain;
+    if (!isClothes(trade)) return plain;
+    const clothes = plainPack(fashionPack);
     const headings = resolvePackHeadings(plain);
     const contact = resolvePackContact(plain);
     const [cash, ...policies] = plain.pdp_policies;
     return {
         ...plain,
+        ...packShelves([
+            ["abayas", "عبايات", "Abayas", "عەبا"],
+            ["open-abayas", "عبايات مفتوحة", "Open abayas", "عەبای کراوە"],
+            ["dresses", "فساتين", "Dresses", "کراس"],
+            ["scarves", "شالات", "Scarves", "شاڵ"],
+            ["occasion-abayas", "عبايات مناسبات", "Occasion abayas", "عەبای بۆنەکان"],
+        ]),
         tagline_i18n: {
             ar: "عبايات ولبس محتشم، بالطول اللي يناسبچ",
             en: "Abayas and modest wear, in the length that suits you",
             ku: "عەبا و جلی داپۆشراو، بەو درێژییەی کە لێت دێت",
         },
-        hero: { ...plain.hero, cta_label_i18n: toHer(plain.hero.cta_label_i18n, "شوفي الجديد") },
+        hero: { ...clothes.hero, cta_label_i18n: toHer(clothes.hero.cta_label_i18n, "شوفي الجديد") },
         story: {
-            title_i18n: plain.story.title_i18n,
+            title_i18n: clothes.story.title_i18n,
             body_i18n: {
                 ar: "محل عبايات ولبس محتشم عراقي. نختار القطع وحدة وحدة ونوصّلها لباب بيتچ بأي محافظة.\n\nتختارين، نتواصل وياچ نأكد الطلب، وتدفعين كاش لما تستلمين.",
                 en: "An Iraqi shop for abayas and modest wear. We choose the pieces one by one and bring them to your door in any governorate.\n\nYou choose, we get in touch to confirm, and you pay cash when it arrives.",
@@ -90,7 +100,7 @@ const adaptPack = (trade: ContentPack): ContentPack => {
                     ku: "عەبایەکی ئاسوودەی خۆت لە شانەوە تا داوێنەکەی بپێوە و نزیکترین درێژی هەڵبژێرە. دڵنیا نیت؟ پێش داواکردن باڵات لە واتسئاپ بۆمان بنووسە.",
                 },
             },
-            ...answered(plain.faq.slice(1)),
+            ...answered(clothes.faq.slice(1)),
         ],
         faq_orders: answered(plain.faq_orders),
         pdp_policies: [

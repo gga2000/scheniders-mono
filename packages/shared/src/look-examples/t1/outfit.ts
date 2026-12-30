@@ -9,6 +9,7 @@ const SHOES = ["37", "38", "39", "40", "41"];
 export const OUTFIT_EXAMPLES: LookExample[] = [
   {
     slug: "white-shirt",
+    category: "tops",
     name_i18n: { ar: "قميص قطن أبيض واسع", en: "Loose white cotton shirt" },
     price: 32000,
     description_i18n: {
@@ -29,6 +30,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "ribbed-knit",
+    category: "tops",
     name_i18n: { ar: "بلوزة مضلعة نبيتي", en: "Burgundy ribbed knit" },
     price: 28000,
     description_i18n: {
@@ -45,6 +47,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "cropped-jacket",
+    category: "tops",
     name_i18n: { ar: "جاكيت قصير أزرق", en: "Cropped blue jacket" },
     price: 65000,
     description_i18n: {
@@ -65,6 +68,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "satin-blouse",
+    category: "tops",
     name_i18n: { ar: "بلوزة ستان صفراء بربطة", en: "Yellow satin tie blouse" },
     price: 35000,
     description_i18n: {
@@ -81,6 +85,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "wide-jeans",
+    category: "bottoms",
     name_i18n: { ar: "جينز كحلي واسع", en: "Wide dark jeans" },
     price: 42000,
     description_i18n: {
@@ -97,6 +102,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "pleated-skirt",
+    category: "bottoms",
     name_i18n: { ar: "تنورة حمراء بكسرات", en: "Red pleated skirt" },
     price: 38000,
     description_i18n: {
@@ -113,6 +119,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "tailored-trousers",
+    category: "bottoms",
     name_i18n: { ar: "بنطلون قماش أسود واسع", en: "Wide black trousers" },
     price: 40000,
     description_i18n: {
@@ -133,6 +140,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "satin-skirt",
+    category: "bottoms",
     name_i18n: { ar: "تنورة ستان بنية طويلة", en: "Long brown satin skirt" },
     price: 36000,
     description_i18n: {
@@ -149,6 +157,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "mary-jane",
+    category: "shoes",
     name_i18n: { ar: "حذاء ميري جين نبيتي لامع", en: "Burgundy patent Mary Janes" },
     price: 45000,
     description_i18n: {
@@ -165,6 +174,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "white-sneakers",
+    category: "shoes",
     name_i18n: { ar: "سنيكرز جلد أبيض", en: "White leather sneakers" },
     price: 48000,
     description_i18n: {
@@ -185,6 +195,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "slingback-heels",
+    category: "shoes",
     name_i18n: { ar: "كعب أسود واطي مفتوح من ورا", en: "Black low slingback heels" },
     price: 44000,
     description_i18n: {
@@ -201,6 +212,7 @@ export const OUTFIT_EXAMPLES: LookExample[] = [
   },
   {
     slug: "suede-boots",
+    category: "shoes",
     name_i18n: { ar: "بوت شامواه جملي", en: "Tan suede boots" },
     price: 58000,
     description_i18n: {

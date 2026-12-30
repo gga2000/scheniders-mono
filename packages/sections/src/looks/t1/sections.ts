@@ -8,7 +8,6 @@ import boxInside from "./boxes/box_inside";
 import jewel_tray from "./lapis/jewel_tray";
 import jewel_mirror from "./lapis/jewel_mirror";
 import velvet_moment from "./lapis/velvet_moment";
-import piece_facts from "./lapis/piece_facts";
 import clothes_rail from "./rail/clothes_rail";
 import photo_passage from "./rail/photo_passage";
 import length_guide from "./rail/length_guide";
@@ -16,7 +15,6 @@ import goal_shot from "./track/goal_shot";
 import keeper_dive from "./track/keeper_dive";
 import shirt_number from "./track/shirt_number";
 import pieceStage from "./piece_stage";
-import pieceWords from "./piece_words";
 
 export const t1Sections = lookSections(
   outfitBuilder,
@@ -28,7 +26,6 @@ export const t1Sections = lookSections(
   jewel_tray,
   jewel_mirror,
   velvet_moment,
-  piece_facts,
   clothes_rail,
   photo_passage,
   length_guide,
@@ -36,5 +33,4 @@ export const t1Sections = lookSections(
   shirt_number,
   keeper_dive,
   pieceStage,
-  pieceWords,
 );

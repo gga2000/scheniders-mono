@@ -23,7 +23,7 @@ import { resolvePackHeadings } from "../content-packs/headings";
 import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_track";
 const PHOTOS = "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/looks/t1_track";
@@ -96,7 +96,7 @@ const CONTACT_PAGE = {
  *  that named no trade of its own. */
 const adaptPack = (trade: ContentPack): ContentPack => {
     const plain = plainPack(trade);
-    if (trade.id !== fashionPack.id && trade.id !== generalPack.id) return plain;
+    if (!isClothes(trade)) return plain;
     const headings = resolvePackHeadings(plain);
     return {
         ...plain,

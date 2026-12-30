@@ -302,16 +302,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["clothing"],
         pack: "fashion",
         shop_name: "طقم",
-        shelves: {
-            women: goods(
-                "t1_outfit",
-                "white-shirt", "ribbed-knit", "cropped-jacket", "satin-blouse", "wide-jeans", "pleated-skirt",
-                "tailored-trousers", "satin-skirt", "mary-jane", "white-sneakers", "slingback-heels", "suede-boots",
-            ),
-            new: goods("t1_outfit", "cropped-jacket", "pleated-skirt", "suede-boots", "satin-blouse"),
-            occasion: goods("t1_outfit", "satin-blouse", "satin-skirt", "slingback-heels", "mary-jane"),
-            everyday: goods("t1_outfit", "white-shirt", "wide-jeans", "white-sneakers", "ribbed-knit", "tailored-trousers"),
-        },
+        shelves: exampleShelves("t1_outfit"),
     },
     t1_boxes: {
         made_for_i18n: { ar: "أحذية وحقائب", en: "Shoes and bags" },
@@ -319,14 +310,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["clothing"],
         pack: "fashion",
         shop_name: "علبة",
-        shelves: {
-            women: goods("t1_boxes", "ballet-flat", "top-handle-bag", "hobo-bag", "crossbody", "tote"),
-            men: goods("t1_boxes", "loafer", "retro-runner", "chelsea-boot"),
-            new: goods("t1_boxes", "retro-runner", "hobo-bag", "ballet-flat"),
-            occasion: goods("t1_boxes", "loafer", "top-handle-bag"),
-            everyday: goods("t1_boxes", "retro-runner", "crossbody", "tote"),
-            accessories: goods("t1_boxes", "top-handle-bag", "hobo-bag", "crossbody", "tote"),
-        },
+        shelves: exampleShelves("t1_boxes"),
     },
     t1_lapis: {
         made_for_i18n: { ar: "ذهب ومجوهرات", en: "Gold and jewellery" },
@@ -342,17 +326,7 @@ export const LOOK_PLANS: Record<string, LookPlan> = {
         suits: ["clothing"],
         pack: "fashion",
         shop_name: "تعليقة",
-        shelves: {
-            women: goods(
-                "t1_rail",
-                "black-crepe-abaya", "olive-linen-open-abaya", "plum-embroidered-abaya", "belted-sand-abaya",
-                "navy-kimono-abaya", "dusty-rose-maxi-dress", "charcoal-coat-abaya", "three-scarves",
-            ),
-            new: goods("t1_rail", "belted-sand-abaya", "olive-linen-open-abaya", "dusty-rose-maxi-dress"),
-            occasion: goods("t1_rail", "plum-embroidered-abaya", "charcoal-coat-abaya", "dusty-rose-maxi-dress"),
-            everyday: goods("t1_rail", "black-crepe-abaya", "navy-kimono-abaya", "olive-linen-open-abaya"),
-            accessories: goods("t1_rail", "three-scarves"),
-        },
+        shelves: exampleShelves("t1_rail"),
     },
     t1_track: {
         made_for_i18n: { ar: "ملابس وأحذية رياضة", en: "Sports wear" },

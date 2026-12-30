@@ -15,6 +15,7 @@ const f = (titleAr: string, titleEn: string, bodyAr: string, bodyEn: string) => 
 export const RAIL_EXAMPLES: LookExample[] = [
   {
     slug: "black-crepe-abaya",
+    category: "abayas",
     name_i18n: t("عباية كريب سودة", "Black crepe abaya"),
     price: 65000,
     description_i18n: t(
@@ -23,7 +24,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
     ),
     features: [
       f("كريب ثقيل", "Weighty crepe", "ما يشف وما يلزك بالجسم.", "Not see-through, and does not cling."),
-      f("ردن مجموع", "Gathered cuffs", "يبقى مكانه من تتوضين أو تشتغلين.", "Stays in place while you wash or work."),
+      f("ردن مجموع", "Gathered cuffs", "يبقى مكانه لما تتوضين أو تشتغلين.", "Stays in place while you wash or work."),
     ],
     image_url: lookExampleImage("t1_rail", "p1"),
     gallery_urls: [lookExampleImage("t1_rail", "w1")],
@@ -32,6 +33,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "olive-linen-open-abaya",
+    category: "open-abayas",
     name_i18n: t("عباية كتان مفتوحة زيتوني", "Olive linen open abaya"),
     price: 58000,
     description_i18n: t(
@@ -49,6 +51,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "plum-embroidered-abaya",
+    category: "abayas",
     name_i18n: t("عباية خمرية بردن مطرز", "Plum abaya with embroidered sleeves"),
     price: 95000,
     description_i18n: t(
@@ -66,6 +69,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "belted-sand-abaya",
+    category: "abayas",
     name_i18n: t("عباية رملية بحزام", "Belted sand abaya"),
     price: 72000,
     description_i18n: t(
@@ -83,6 +87,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "navy-kimono-abaya",
+    category: "open-abayas",
     name_i18n: t("عباية كيمونو كحلي", "Navy kimono abaya"),
     price: 68000,
     description_i18n: t(
@@ -100,6 +105,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "dusty-rose-maxi-dress",
+    category: "dresses",
     name_i18n: t("فستان طويل وردي هادي", "Dusty rose maxi dress"),
     price: 62000,
     description_i18n: t(
@@ -117,6 +123,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "charcoal-coat-abaya",
+    category: "abayas",
     name_i18n: t("عباية معطف رصاصي غامق", "Charcoal coat abaya"),
     price: 110000,
     description_i18n: t(
@@ -134,6 +141,7 @@ export const RAIL_EXAMPLES: LookExample[] = [
   },
   {
     slug: "three-scarves",
+    category: "scarves",
     name_i18n: t("طقم ثلاث شالات", "Set of three scarves"),
     price: 30000,
     description_i18n: t(

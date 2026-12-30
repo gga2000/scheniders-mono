@@ -722,10 +722,16 @@ ${on("cart", "order")} li:first-child:nth-last-child(3){grid-column:auto}
 }
 `;
 
+/** A field the browser filled in by itself keeps the look's colours: the
+ *  browser's own pale blue waits for a change that never comes. */
+const FILLED = `
+${ROOT} [data-dressed] :is(input,textarea):autofill{transition:background-color 0s 99999s,color 0s 99999s}
+`;
+
 export const ORDERS_CSS = `${FIT_CSS}${PROMO_CSS}
 ${ROOT} [data-dressed]{--bar:4.25rem;--side:4.25rem;--pad:1rem;--out:var(--pad);padding:0;color:var(--bk-ink);background:var(--o-panel)}
 ${ROOT} [data-dressed]${READS_RTL}{direction:rtl}
 ${ROOT} [data-dressed] .flex-row-reverse:not(dialog *){flex-direction:row}
 ${ROOT} [data-dressed] h1{width:100%;color:var(--o-title);font-weight:900;line-height:var(--line,1)}
 @media (min-width:1024px){${ROOT} [data-dressed]{--bar:5.25rem;--side:clamp(4.25rem,5.6vw,6rem);--pad:clamp(1.5rem,2.1vw,2.25rem)}}
-${TILES}${GLIDE}${MONEY}${BAR}${FORM}${EMPTY}${THANKS}${ROOM}${TRACK}${FOUND}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+${TILES}${GLIDE}${MONEY}${BAR}${FILLED}${FORM}${EMPTY}${THANKS}${ROOM}${TRACK}${FOUND}${PHONE}${COMPUTER}`.replace(/\n/g, "");

@@ -20,9 +20,10 @@
 
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
+import { packShelves } from "../content-packs/shelves";
 import type { ContentPack } from "../content-packs/types";
 import type { StoreTemplate } from "../types";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
 
 export const BOXES_ID = "t1_boxes";
 
@@ -36,11 +37,20 @@ const ABOUT_URL =
 const s = makeSectionFactory(BOXES_ID);
 const look = { look_id: BOXES_ID };
 
-/** The plain pack, in a shoe shop's words when it is the clothing one. */
+/** The plain pack, in the words and departments of a shoe and bag shop for a
+ *  clothing shop and for one that named no trade of its own. */
 const adaptPack = (pack: ContentPack): ContentPack => ({
     ...plainPack(pack),
-    ...(pack.id === fashionPack.id
+    ...(isClothes(pack)
         ? {
+              ...packShelves([
+                  ["shoes", "أحذية", "Shoes", "پێڵاو"],
+                  ["bags", "حقائب", "Bags", "جانتا"],
+                  ["sneakers", "سنيكرز", "Sneakers", "سنیکەر"],
+                  ["sandals", "صنادل", "Sandals", "سەندەڵ"],
+                  ["wallets", "محافظ", "Wallets", "جزدان"],
+              ]),
+              hero: plainPack(fashionPack).hero,
               tagline_i18n: {
                   ar: "أحذية وحقائب، كل قطعة بعلبتها",
                   en: "Shoes and bags, every piece in its box",
@@ -71,7 +81,7 @@ const adaptPack = (pack: ContentPack): ContentPack => ({
                           ku: "ئەو قەبارەیە ئێستا نەماوە. ئەوانی تر بەردەستن و دەتوانیت داوایان بکەیت.",
                       },
                   },
-                  ...plainPack(pack).faq.slice(1),
+                  ...plainPack(fashionPack).faq.slice(1),
               ],
           }
         : {}),

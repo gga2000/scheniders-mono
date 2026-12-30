@@ -5,6 +5,7 @@ const img = (name: string) => lookExampleImage("t1_boxes", name);
 export const BOXES_EXAMPLES: LookExample[] = [
   {
     slug: "loafer",
+    category: "shoes",
     name_i18n: { ar: "لوفر جلد بني", en: "Brown leather loafer" },
     price: 65000,
     description_i18n: {
@@ -22,6 +23,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "retro-runner",
+    category: "shoes",
     name_i18n: { ar: "سنيكرز كريمي وأخضر", en: "Retro cream and green sneaker" },
     price: 55000,
     description_i18n: {
@@ -39,6 +41,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "chelsea-boot",
+    category: "shoes",
     name_i18n: { ar: "بوت تشيلسي أسود", en: "Black chelsea boot" },
     price: 78000,
     description_i18n: {
@@ -56,6 +59,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "ballet-flat",
+    category: "shoes",
     name_i18n: { ar: "باليرينا شمواه حمراء", en: "Red suede ballet flat" },
     price: 42000,
     description_i18n: {
@@ -73,6 +77,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "top-handle-bag",
+    category: "bags",
     name_i18n: { ar: "حقيبة يد بنية بمقبض", en: "Brown top handle bag" },
     price: 85000,
     description_i18n: {
@@ -89,6 +94,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "hobo-bag",
+    category: "bags",
     name_i18n: { ar: "حقيبة هوبو حمراء", en: "Red hobo bag" },
     price: 72000,
     description_i18n: {
@@ -105,6 +111,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "crossbody",
+    category: "bags",
     name_i18n: { ar: "حقيبة كروس سوداء", en: "Black crossbody bag" },
     price: 58000,
     description_i18n: {
@@ -121,6 +128,7 @@ export const BOXES_EXAMPLES: LookExample[] = [
   },
   {
     slug: "tote",
+    category: "bags",
     name_i18n: { ar: "توت جملي كبير", en: "Large tan tote" },
     price: 68000,
     description_i18n: {

@@ -20,7 +20,9 @@
 import type { StoreTemplate } from "../types";
 import { commercePages, makeSectionFactory, storyPages } from "../common";
 import { fashionPack } from "../content-packs/fashion";
-import { NO_WORDS, PLAIN_TRUST, calmOrders, plainPack, withoutStrips } from "./shared";
+import { packShelves } from "../content-packs/shelves";
+import type { ContentPack } from "../content-packs/types";
+import { NO_WORDS, PLAIN_TRUST, calmOrders, isClothes, plainPack, withoutStrips } from "./shared";
 
 const ID = "t1_outfit";
 const SCENE =
@@ -31,7 +33,30 @@ const ABOUT =
 
 const s = makeSectionFactory(ID);
 const look = { look_id: ID };
-const pack = plainPack(fashionPack);
+
+/** The plain pack with one department for each strip of the outfit, and a
+ *  clothing shop's words. */
+const adaptPack = (trade: ContentPack): ContentPack => {
+    const plain = plainPack(trade);
+    if (!isClothes(trade)) return plain;
+    const { hero, tagline_i18n, story, faq } = plainPack(fashionPack);
+    return {
+        ...plain,
+        ...packShelves([
+            ["tops", "قمصان وجاكيتات", "Shirts and jackets", "کراس و چاکەت"],
+            ["bottoms", "بناطيل وتنانير", "Trousers and skirts", "پانتۆڵ و تەنوورە"],
+            ["shoes", "أحذية", "Shoes", "پێڵاو"],
+            ["accessories", "إكسسوارات", "Accessories", "ئێکسسوارات"],
+            ["occasion", "للمناسبات", "For occasions", "بۆ بۆنەکان"],
+        ]),
+        hero,
+        tagline_i18n,
+        story,
+        faq,
+    };
+};
+
+const pack = adaptPack(fashionPack);
 const commerce = calmOrders(commercePages(s, { lookId: ID, trust: PLAIN_TRUST }), look);
 const story = storyPages(s, pack, { photo: ABOUT });
 
@@ -70,7 +95,7 @@ const outfit: StoreTemplate = {
         en: "For clothing shops: the shopper swipes a top, a bottom and shoes until they make one outfit, picks a size for each and adds them together.",
         ar: "لمحلات الملابس: الزبون يسحب القطعة الفوق والجوّه والحذاء حتى يصير طقم، يختار مقاس كل قطعة ويضيفهم سوا.",
     },
-    adaptPack: plainPack,
+    adaptPack,
     brand_kit: {
         colors: {
             primary: "#6d0f2c",
