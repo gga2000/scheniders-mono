@@ -29,7 +29,7 @@ const SKIN = `${wearSkin(800)}${lineInTheSun("rgb(90 0 4 / .55)")}${findingCss({
 export function NafnufHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="nafnuf" className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 text-[#fff0e2]" : "relative bg-bk-surface text-bk-ink")}>
+    <header data-look-header="nafnuf" className={cn("z-40 w-full", h.overHero ? "absolute inset-x-0 top-0 text-[#fff0e2]" : "relative bg-bk-surface text-bk-ink")}>
       <style href="bk-t7_nafnuf" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} />
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[100rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
@@ -37,10 +37,10 @@ export function NafnufHeader(p: LookHeaderProps) {
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-semibold" />
         </div>
-        <ShopName h={h} className={cn("text-[1.7rem] font-extrabold leading-normal lg:text-[2.25rem]", !h.isHome && "text-bk-primary")} />
+        <ShopName h={h} className={cn("text-[1.7rem] font-extrabold leading-normal lg:text-[2.25rem]", !h.overHero && "text-bk-primary")} />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff0e2] text-[#8c0b10]" : undefined} />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.overHero ? "bg-[#fff0e2] text-[#8c0b10]" : undefined} />}
         </div>
       </div>
       {h.drawer}

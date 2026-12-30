@@ -15,7 +15,7 @@ import { CREAM, DUSK, SHEET } from "./desert";
 
 // The bar's own box is empty on the home page, so it is the box around it
 // that holds on to the window.
-const CAMP = "[data-store-root]:has([data-camp-hours])";
+const CAMP = "[data-store-root]:has(.kashta-bar)";
 
 const SKIN = `${skinOf("1.1rem", 900)}${findingCss({ photo: "3/4", corner: "1.4rem", weight: 900 })}
 [data-store-root]{--bk-on-primary:${CREAM}!important}
@@ -29,9 +29,9 @@ ${SHEET}{position:relative;z-index:1;margin-top:-2rem;overflow:hidden;border-rad
 export function KashtaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="kashta" className={cn("w-full", h.isHome ? "h-0" : "relative z-40")}>
+    <header data-look-header="kashta" className={cn("w-full", h.overHero ? "h-0" : "relative z-40")}>
       <style href="bk-t6_kashta" precedence="bk-sections">{SKIN}</style>
-      <div className={cn("relative z-20 mx-auto grid h-16 grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24", h.isHome ? "kashta-bar lg:px-[4.5vw]" : "max-w-[100rem] lg:px-16", h.rtl && "[direction:rtl]")}>
+      <div className={cn("relative z-20 mx-auto grid h-16 grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24", h.overHero ? "kashta-bar lg:px-[4.5vw]" : "max-w-[100rem] lg:px-16", h.rtl && "[direction:rtl]")}>
         <div className="flex items-center">
           <MenuButton h={h} className="lg:hidden" />
           <NavRow h={h} className="[direction:ltr] lg:-mx-3" linkClassName="text-base font-bold" />

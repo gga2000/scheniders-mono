@@ -58,6 +58,10 @@ export interface LookHeaderProps {
   ctx: ClientSectionContext;
   /** Categories with a photo and a live count, worked out on the server. */
   categories: DrawerCategory[];
+  /** The bar lies on the opening of the home page (`LookPack.headerOverHero`).
+   *  False where the shop hides that opening or puts another part first: the
+   *  bar then stands on a ground of its own, as on every other page. */
+  overHero: boolean;
 }
 
 export interface LookFooterProps {
@@ -79,6 +83,9 @@ export interface LookPack {
   footers?: Record<string, ComponentType<LookFooterProps>>;
   /** How many of a shop's categories a look's menu has room for, where that is more than the six of the plain one. */
   menuCategories?: Record<string, number>;
-  /** The looks whose header lies over the first block of the home page: the two are one picture, so nothing goes between them. */
-  headerOverHero?: readonly string[];
+  /** The looks whose header lies over the opening of the home page, each with
+   *  that opening's section type (or types, where more than one part is drawn
+   *  to run up behind the bar): the two are one picture, so nothing goes
+   *  between them. */
+  headerOverHero?: Readonly<Record<string, string | readonly string[]>>;
 }

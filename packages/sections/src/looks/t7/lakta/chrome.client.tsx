@@ -40,10 +40,10 @@ ${WALL}>section{background:var(--bk-surface)}
 export function LaktaHeader(p: LookHeaderProps) {
   const h = useLookHeader(p);
   return (
-    <header data-look-header="lakta" className={cn("z-40 w-full text-[#f3fff0]", h.isHome ? "absolute inset-x-0 top-0" : "relative bg-[#0a5228]")}>
+    <header data-look-header="lakta" className={cn("z-40 w-full text-[#f3fff0]", h.overHero ? "absolute inset-x-0 top-0" : "relative bg-[#0a5228]")}>
       <style href="bk-t7_lakta" precedence="bk-sections">{SKIN}</style>
       <KurdishLetters locale={h.locale} heavy />
-      <div className={cn("relative z-20 mx-auto flex h-[4.25rem] max-w-[100rem] items-center gap-2 px-4 lg:h-28 lg:gap-10 lg:px-16", h.isHome && !h.open && "on-the-heap", h.rtl && "[direction:rtl]")}>
+      <div className={cn("relative z-20 mx-auto flex h-[4.25rem] max-w-[100rem] items-center gap-2 px-4 lg:h-28 lg:gap-10 lg:px-16", h.overHero && !h.open && "on-the-heap", h.rtl && "[direction:rtl]")}>
         <ShopName h={h} className={cn("text-[2.1rem] lg:text-[3.2rem]", h.locale === "ku" ? "font-bold" : "font-normal")} />
         <NavRow h={h} className="[direction:ltr] lg:flex-1" linkClassName="text-base font-semibold" />
         <div className="ms-auto flex items-center">

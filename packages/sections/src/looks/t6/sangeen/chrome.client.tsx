@@ -18,7 +18,7 @@ export function SangeenHeader(p: LookHeaderProps) {
   return (
     <header
       data-look-header="sangeen"
-      className={cn("z-40 w-full", h.isHome ? "absolute inset-x-0 top-0 text-[#fff0d9] [[data-store-root]:has([data-tea-photo=light])_&]:text-[#3a1404]" : "relative bg-bk-surface text-bk-ink")}
+      className={cn("z-40 w-full", h.overHero ? "absolute inset-x-0 top-0 text-[#fff0d9] [[data-store-root]:has([data-tea-photo=light])_&]:text-[#3a1404]" : "relative bg-bk-surface text-bk-ink")}
     >
       <style href="bk-t6_sangeen" precedence="bk-sections">{SKIN}</style>
       <div className={cn("relative z-20 mx-auto grid h-16 max-w-[90rem] grid-cols-[1fr_auto_1fr] items-center px-3 lg:h-24 lg:px-16", h.rtl && "[direction:rtl]")}>
@@ -29,7 +29,7 @@ export function SangeenHeader(p: LookHeaderProps) {
         <ShopName h={h} className="text-2xl font-black lg:text-4xl" />
         <div className="flex items-center justify-end">
           {p.props.show_search && <SearchButton locale={h.locale} className="hidden sm:flex" />}
-          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.isHome ? "bg-[#fff0d9] text-[#2f0f05]" : "bg-[#a83a08] text-[#fff1da]"} />}
+          {p.props.show_cart && <CartButton locale={h.locale} badgeClassName={h.overHero ? "bg-[#fff0d9] text-[#2f0f05]" : "bg-[#a83a08] text-[#fff1da]"} />}
         </div>
       </div>
       {h.drawer}

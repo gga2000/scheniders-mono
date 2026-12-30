@@ -28,7 +28,6 @@ export interface ShopBar {
   /** How many things are in the cart, and what its icon is called. */
   count: number;
   cartLabel: string;
-  isHome: boolean;
   /** The page has moved away from its top. */
   scrolled: boolean;
   /** It did not move there under a finger: it opened further down, as on the way back. What the bar wears then does not fade in. */
@@ -77,7 +76,6 @@ export function useShopBar(props: HeaderProps, ctx: ClientSectionContext): ShopB
     links: props.nav_links.map((l) => ({ href: l.href, label: resolveI18n(l.label_i18n, locale) })),
     count: inCart,
     cartLabel: `${t2String("cart", locale)}${inCart > 0 ? ` (${inCart})` : ""}`,
-    isHome: ctx.runtime.page_id === "home",
     scrolled,
     jumped,
     whatsapp: wa ? `https://wa.me/${whatsappDigits(wa)}` : null,

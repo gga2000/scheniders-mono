@@ -21,7 +21,7 @@ import type { SectionDefinition, SectionRenderContext } from "./_types";
 import { SiteHeaderRender } from "./site_header.client";
 import { buildDrawerCategories, DRAWER_CATEGORY_LIMIT, drawerRows } from "./site_header.drawer-data";
 import { toClientContext } from "./helpers/client-context";
-import { lookHeader, menuCategories } from "./looks";
+import { headerOverHero, lookHeader, menuCategories } from "./looks";
 
 const navLinkSchema = z.object({
   label_i18n: i18nStringSchema,
@@ -96,6 +96,7 @@ function SiteHeader({ props, ctx }: { props: Props; ctx: SectionRenderContext })
       <Look
         props={props}
         ctx={toClientContext(ctx)}
+        overHero={ctx.runtime.page_id === "home" && headerOverHero(props, ctx.runtime.page_section_types)}
         categories={
           covers
             ? drawerRows(ctx.categories, (id) => covers[id], limit)

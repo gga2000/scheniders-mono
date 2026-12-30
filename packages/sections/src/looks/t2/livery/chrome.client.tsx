@@ -27,10 +27,10 @@ function Stripes({ className }: { className?: string }) {
   );
 }
 
-export function LiveryHeader({ props, ctx, categories }: LookHeaderProps) {
+export function LiveryHeader({ props, ctx, categories, overHero }: LookHeaderProps) {
   const bar = useShopBar(props, ctx);
   const { locale } = bar;
-  const bare = bar.isHome && !bar.scrolled;
+  const bare = overHero && !bar.scrolled;
   const inCart = props.show_cart && bar.count > 0;
   const names = categories.slice(0, 8).map((c) => c.label);
   return (

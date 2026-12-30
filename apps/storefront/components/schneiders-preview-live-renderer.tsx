@@ -247,9 +247,9 @@ export function SchneidersPreviewLiveRenderer({
   // are not in the config, so the editor must not select or edit them: an
   // edit would have no section to land in. The editor's empty-page card
   // adds them to the page instead. The page's own sections render as the
-  // live page renders them (RenderPage), knowing what else is on the page;
-  // the header and footer with the plain runtime, as storefront-globals
-  // renders them.
+  // live page renders them (RenderPage), knowing what else is on the page,
+  // and so does the header; the footer with the plain runtime, as v2-page
+  // renders it.
   const pageIsEmpty = pageConfig.sections.length === 0;
   // The finding sections the store places by itself are stand-ins too.
   const pageSections = withFindingSections(
@@ -277,7 +277,7 @@ export function SchneidersPreviewLiveRenderer({
     <>
       <HtmlLang lang={runtime.locale} />
       {[renderCtx.product, ...loaded, ...newPicks].some((p) => p?.clip) && <ClipPlayerLoader />}
-      {chrome(TOP_SLOTS).map((instance) => render(instance, runtime, false))}
+      {chrome(TOP_SLOTS).map((instance) => render(instance, sectionRuntime, false))}
       <main id="main" className="contents">
         {pageSections.map((instance, i) => (
           <div key={instance.id}>{render(instance, sectionRuntime, pageIsEmpty || isAutoSection(instance), contexts[i])}</div>
