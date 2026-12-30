@@ -27,7 +27,7 @@
 --   and used or none; the plan's photos (Team 20 a month, Business 60) pay
 --   before the free ones, then a pack bought before, then the wallet; a set
 --   takes two, a clean photo none of a pack; a sitting is let go together and touches no other try;
---   (20261230120000) the picture of an offer goes on the offer in the live
+--   (20261230102239) the picture of an offer goes on the offer in the live
 --   store and the draft, and on no product, is paid once, and makes the offer
 --   where there is none; every professional main photo is compared with the one
 --   before it; a fair test ends by itself and the photo that sold more stays.
