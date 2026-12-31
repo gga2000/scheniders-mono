@@ -25,7 +25,9 @@ import {
 } from "./_cart-checkout-fixtures";
 import { html, mountInStore, withCart } from "./_cart-checkout-test-utils";
 import { FIXTURE_NOW } from "./_pdp-fixtures";
+import { boxLines, posterLines } from "./helpers/fit";
 import { emptyCartShowsPieces } from "./looks/order-pages";
+import { lapisLook } from "./looks/t1/lapis";
 import type { Product } from "./types";
 
 const LOOK = "t1_outfit";
@@ -163,6 +165,19 @@ describe("the thank-you page", () => {
       expect(draw(PARTS.thanks(LOOK)).querySelector("h1")?.textContent?.trim()).toBe(greeting);
       cleanup();
     }
+  });
+
+  it("breaks the thanks where the thing a look prints them on needs it", () => {
+    const thanks = "شكراً علي";
+    const lines = (look: string) => {
+      bought([undefined], { customer_name: "علي حسن" });
+      const cut = [...draw(PARTS.thanks(look)).querySelectorAll<HTMLElement>("h1 [data-fit]")].map((line) => line.dataset.fit);
+      cleanup();
+      return cut;
+    };
+    expect(lines("t1_lapis")).toEqual(boxLines(thanks, lapisLook.titleShapes?.thanks?.t1_lapis ?? 0));
+    expect(lines(LOOK)).toEqual(posterLines(thanks, 8));
+    expect(lines("t1_lapis")).not.toEqual(lines(LOOK));
   });
 
   it("keeps the place of the check-your-details step, then says in the shop's words that the order arrived, and what is left", async () => {

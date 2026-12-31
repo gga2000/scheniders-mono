@@ -469,11 +469,14 @@ export function OrderConfirmationRender({
   props: stored,
   ctx,
   scene,
+  titleShape,
 }: {
   props: Props;
   ctx: ClientSectionContext;
-  /** What the look adds to the page's opening. */
+  /** What the look adds to the page's opening, and the shape of what it prints
+   *  the title on (looks/order-pages). */
   scene?: ReactNode;
+  titleShape?: number;
 }) {
   // A store keeps the copy it was seeded with; the old thank-you lines read
   // as today's words, the merchant's own as written (order_confirmation.copy).
@@ -565,6 +568,7 @@ export function OrderConfirmationRender({
             photos={[...new Set(photos)]}
             otherwise={held === undefined ? null : parcel}
             scene={scene}
+            titleShape={titleShape}
           />
         )}
         {dressed && confirmStep}

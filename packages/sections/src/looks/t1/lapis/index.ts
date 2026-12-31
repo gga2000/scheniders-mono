@@ -13,6 +13,7 @@ export const lapisLook: LookPack = {
   footers: { t1_lapis: LapisFooter },
   orders: { t1_lapis: LapisOrders },
   scenes: { order: { t1_lapis: Packed } },
+  titleShapes: { thanks: { t1_lapis: 1.3 }, track: { t1_lapis: 1.3 } },
   linePhotos: {
     t1_lapis: {
       alone: "(min-width:1024px) 46vw, 80vw",

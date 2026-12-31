@@ -19,5 +19,5 @@ export const boxesLook: LookPack = {
       rest: "(min-width:1024px) 34vw, 7rem",
     },
   },
-  trackTitle: { t1_boxes: 1.6 },
+  titleShapes: { track: { t1_boxes: 1.6 } },
 };

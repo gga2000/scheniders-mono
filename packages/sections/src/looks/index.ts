@@ -36,7 +36,7 @@ export const lookFooter = (id: string | undefined): ComponentType<LookFooterProp
 export const lookOrders = (id: string | undefined): ComponentType<{ cards?: boolean }> | null => pick(id, (p) => p.orders);
 export const lookScene = (page: OrderScene, id: string | undefined): ComponentType<{ locale: LocaleCode }> | null => pick(id, (p) => p.scenes?.[page]);
 export const lookLinePhotos = (id: string | undefined): LinePhotoSizes | undefined => pick(id, (p) => p.linePhotos) ?? undefined;
-export const lookTrackTitle = (id: string | undefined): number | undefined => pick(id, (p) => p.trackTitle) ?? undefined;
+export const lookTitleShape = (page: OrderScene, id: string | undefined): number | undefined => pick(id, (p) => p.titleShapes?.[page]) ?? undefined;
 /** The voice of the look on this header, for its Arabic. `base`: the header as the store keeps it. */
 export const storeVoice = (base: Record<string, unknown> | undefined, locale: LocaleCode): Voice | undefined =>
   (locale === "ar" && typeof base?.look_id === "string" ? pick(base.look_id, (p) => p.voices) : null) ?? undefined;

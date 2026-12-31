@@ -18,7 +18,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { ClientSectionContext, SectionRenderContext } from "../_types";
 import { toClientContext, withClientContext } from "../helpers/client-context";
 import { editorialUnitsLeft } from "../helpers/editorial-card";
-import { lookGrid, lookLinePhotos, lookOrders, lookScene, lookTrackTitle } from "./index";
+import { lookGrid, lookLinePhotos, lookOrders, lookScene, lookTitleShape } from "./index";
 import type { LinePhotoSizes, OrderScene } from "./types";
 
 /** Pieces an empty cart shows. */
@@ -70,7 +70,7 @@ export function withOrderLook<P extends { look_id?: string }>(
           pieces={pieces}
           scene={Scene ? <Scene locale={ctx.runtime.locale} /> : undefined}
           linePhotos={wantsPieces ? lookLinePhotos(props.look_id) : undefined}
-          titleShape={scene === "track" ? lookTrackTitle(props.look_id) : undefined}
+          titleShape={scene ? lookTitleShape(scene, props.look_id) : undefined}
         />
       </>
     );

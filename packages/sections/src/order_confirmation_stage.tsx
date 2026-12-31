@@ -23,6 +23,7 @@ export function ThanksStage({
   photos,
   otherwise,
   scene,
+  titleShape,
 }: {
   heading: string;
   /** `data-i18n-field` of the heading. */
@@ -33,12 +34,14 @@ export function ThanksStage({
   otherwise: ReactNode;
   /** What a look puts around them. */
   scene?: ReactNode;
+  /** `LookPack.titleShapes`. */
+  titleShape?: number;
 }) {
   const shown = photos.slice(0, MOST_PIECES);
   return (
     <div data-order-stage="">
       <h1 data-i18n-field={field} className="font-bk-display">
-        <Poster text={heading} perLine={8} />
+        <Poster text={heading} perLine={8} shape={titleShape} />
       </h1>
       {shown.length > 0 ? (
         <div data-thanks-pieces={shown.length}>

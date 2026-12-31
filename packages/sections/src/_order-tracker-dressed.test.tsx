@@ -243,7 +243,7 @@ describe("the answer", () => {
       cleanup();
       return cut;
     };
-    expect(lines("t1_boxes")).toEqual(boxLines(heading, boxesLook.trackTitle?.t1_boxes ?? 0));
+    expect(lines("t1_boxes")).toEqual(boxLines(heading, boxesLook.titleShapes?.track?.t1_boxes ?? 0));
     expect(lines("t1_outfit")).toEqual(posterLines(heading, 11));
     expect(lines("t1_boxes")).not.toEqual(lines("t1_outfit"));
   });

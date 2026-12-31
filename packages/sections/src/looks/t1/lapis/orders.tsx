@@ -6,42 +6,33 @@
 
 import { ORDERS_CSS } from "../orders.css";
 import { cardParcel } from "../parcel.css";
+import { ANSWERS_CSS } from "./answers.css";
 import { CART_CSS } from "./cart.css";
 import { FORM_CSS } from "./form.css";
 import { ON_PAPER, onSheet, PAPER, SHEET } from "./paper";
 import { LapisStyle } from "./skin";
 import { STRIP, STRIP_HIGH, TABLE_CSS } from "./table";
-import { cloth, CUT_OUT, GOLD, LIT, SHADE, swept, sweptWide, velvet, WALL, WELL } from "./velvet";
+import { cloth, GOLD, LIT, SHADE, sweptWide, velvet } from "./velvet";
 import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
-const CUT = `img${CUT_OUT}`;
-/** A photo a shop took itself. */
-const OWN = `img:not(${CUT_OUT})`;
 const on = (...parts: string[]) => `${ROOT} :is(${parts.map((p) => `[data-dressed=${p}]`).join()})`;
 const page = (part: string) => `${ROOT}:has(>main>div>.schn-section>[data-dressed=${part}])`;
 
 const GO = `${on("cart", "sum", "empty", "form", "thanks", "track")} .bg-bk-primary`;
 const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[data-side])`;
-const IN_ROOM = on("thanks", "track");
+const IN_ROOM = on("track");
 const STAGE = `${IN_ROOM}>div>[data-order-stage]`;
-const LYING = `${STAGE}>[data-thanks-pieces]`;
 const PARCEL = `${STAGE}>[data-order-parcel]`;
 const TRACK_IN = `${on("track")}>div`;
 /** The tracker before it has an order to show. */
 const ASKING = `${TRACK_IN}:has(>form)`;
 const TRACK_BAR = `${on("track")} [data-track-bar]`;
 const ORDERS = `${TRACK_IN}>[data-track-orders]`;
-/** Where the shopper reads their own number and address once more. */
-const CHECK = `${on("thanks")}>div>[data-self-confirm=open]`;
 /** The cart of somebody whose pieces go into a basket shared with others. */
 const PART = `${on("group")} [data-group-part]`;
 const FEW = `${on("empty")} [data-empty-pieces]`;
 const BESIDE_FEW = `${on("empty")}>div:has(>[data-empty-pieces])`;
-
-/** A shop's own photo in a round gold locket. */
-const LOCKET = (rim: string, step: string) =>
-  `aspect-ratio:1;border-radius:50%;padding:${rim};background:${GOLD};object-fit:cover;box-shadow:${swept(step, 4, 58)}`;
 
 /** `--pill` is the gold button's height, `--foot` the room under it. */
 const BASE = `
@@ -50,7 +41,7 @@ ${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44r
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:var(--bk-radius-input);--line:${lead(1.22)};--rib:.5rem;--deep:.4375rem;--pill:3.25rem;--foot:calc(.5rem + env(safe-area-inset-bottom,0px))}
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
 ${ROOT} [data-dressed]:lang(en){--line:${lead(1)}}
-${ROOT} [data-dressed] :is(h1,h2),${on("thanks")} [data-thanks-said]>p:first-child,${on("track")} :is(form>p,[data-track-says]>p:first-child){font-family:var(--o-face)}
+${ROOT} [data-dressed] :is(h1,h2),${on("track")} :is(form>p,[data-track-says]>p:first-child){font-family:var(--o-face)}
 ${ROOT} [data-dressed]:not([data-dressed=form],[data-dressed=cart]) h1 .fit>span>span{text-shadow:${sweptWide(.0425)}}
 `;
 
@@ -66,12 +57,6 @@ ${SIDE}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
 ${on("sum")}>div:last-child{gap:.5rem;padding:.5rem .75rem var(--foot);${STRIP}}
 ${PART} a{min-height:var(--pill);font-size:1.0625rem;font-weight:700}
 ${PART} [data-group-faces]>[style]{border-color:var(--bk-surface)}
-${on("thanks")}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:${STRIP_HIGH};${STRIP}}
-${on("thanks")}>div>div:last-child>:is(.bg-bk-primary,[data-soft-whatsapp]){bottom:var(--foot);align-self:end;margin:0 var(--edge) var(--foot)}
-${on("thanks")}>div>div:last-child>[data-soft-whatsapp]{margin-inline-start:0}
-${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary{margin-inline-end:.5rem}
-${CHECK}>button{bottom:var(--foot);width:auto;margin-inline:var(--edge)}
-${CHECK}>[role=alert]{margin-inline:var(--edge)}
 ${TRACK_BAR}{gap:.5rem;padding:.5rem var(--edge) var(--foot);${STRIP}}
 ${on("empty")}>div>.bg-bk-primary{position:sticky;bottom:var(--foot);z-index:20;width:auto;margin:.5rem .75rem var(--foot);--bk-font-display:var(--bk-font-body)}
 ${BESIDE_FEW}>.bg-bk-primary{bottom:var(--foot)}
@@ -85,7 +70,6 @@ ${IN_ROOM}>div{position:relative;isolation:isolate}
 ${IN_ROOM}>div>:not([data-order-stage]){${ON_PAPER}}
 ${IN_ROOM}>div::before{content:"";position:absolute;grid-area:2/1/-1/-1;z-index:-2;inset:-1.25rem var(--edge) calc(var(--bar) + .75rem);${SHEET}}
 ${STAGE}{z-index:-3}
-${on("thanks")} [data-thanks-said]>p:first-child{font-size:2rem;line-height:1.35}
 ${on("track")} [data-track-says]>p:first-child{font-size:1.625rem;font-weight:900;line-height:1.45}
 ${on("track")} form>p{font-size:1.25rem;font-weight:900}
 ${TRACK_IN}>[data-track-steps]>[aria-current],${ORDERS}>[aria-pressed=true]{background:var(--now)}
@@ -108,28 +92,7 @@ ${PARCEL}{margin-block:.5rem 2.75rem}
 @media (max-width:1023px) and (max-height:740px){
 ${PARCEL}{margin-block:0 2rem}
 ${STAGE}>h1 .fit.fit{--fit-max:calc(var(--free) * .38 / var(--stack))}
-${LYING}:nth-child(n){display:flex}
-${LYING}:nth-child(n)>span:nth-child(n){width:min(96cqh,100cqw / var(--n));height:100cqh}
 }
-`;
-
-/** The thanks: what was ordered lies in the light, under the one large word. */
-const ANSWERS = `
-${IN_ROOM}{--line:${lead(1.12)}}
-${LYING}{margin:0 .75rem 1.5rem}
-${LYING}[data-thanks-pieces="4"]{column-gap:1.5rem}
-${LYING}>span{overflow:visible}
-${LYING} ${CUT}{object-fit:contain}
-${LYING} ${OWN}{inset:0!important;width:min(100%,100cqh)!important;height:auto!important;margin:auto;${LOCKET("2.4%", ".1875rem")}}
-@media (max-width:639px) and (min-height:741px){
-${STAGE}>[data-thanks-pieces="4"]:nth-child(n){grid-template-columns:repeat(2,minmax(0,8.75rem));justify-content:center}
-${LYING}[data-thanks-pieces="4"]>span ${OWN},${LYING}[data-thanks-pieces="3"]>span+span ${OWN}{width:min(100%,49cqh)!important}
-}
-@media (prefers-reduced-motion:no-preference){
-${LYING}>span{animation:t1l-lay .55s cubic-bezier(.3,.9,.4,1) backwards}
-${[1, 2, 3, 4].map((n) => `${LYING}>:nth-child(${n}){animation-delay:${200 + n * 130}ms}`).join("")}
-}
-@keyframes t1l-lay{from{opacity:0;transform:translate(-3%,-9%) scale(1.16)}}
 `;
 
 /** A computer: the receipt lies on the side one reads from, and holds the gold
@@ -143,27 +106,17 @@ ${on("empty")}{${cloth("d", "var(--h)", { start: "4rem" })}}
 ${on("sum")}>div:last-child{padding:0 var(--pad) 1.25rem;background:none;box-shadow:none}
 ${GO}{--o-say:clamp(1.0625rem,1.3vw,1.625rem);--o-cost:clamp(1.375rem,1.7vw,2.125rem)}
 ${IN_ROOM}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
-${onSheet("thanks", "track")}
+${onSheet("track")}
 ${IN_ROOM}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:calc(var(--lip) + var(--in) * 2 + var(--pill));margin-bottom:var(--lip);border-radius:0 0 .25rem .25rem;background:linear-gradient(transparent,var(--paper) 1rem);box-shadow:none}
 ${IN_ROOM}>div::after{grid-column:1/3;margin-inline:var(--edge);--paper:inherit}
-${on("thanks")}>div>div:last-child>:is(.bg-bk-primary,[data-soft-whatsapp]){bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in))}
-${CHECK}>button{bottom:calc(var(--lip) + var(--in));margin-inline:var(--pad)}
-${CHECK}>[role=alert]:nth-child(n){bottom:calc(var(--lip) + var(--in) + var(--pill) + .5rem);margin:0 var(--pad) .5rem;padding-inline:1.125rem;border-radius:var(--t1-r)}
-${on("thanks")}>div>div:last-child>[data-soft-whatsapp]{margin-inline-start:0}
-${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary{margin-inline-end:.5rem}
-${on("thanks")}>div>div:last-child{--o-fade:var(--bk-surface)}
-${on("thanks")}>div>div:last-child>[data-soft-whatsapp]+.bg-bk-primary::before{margin-inline-end:-.5rem}
 ${TRACK_BAR}{bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in));padding:0;background:none;box-shadow:none}
-${on("form", "thanks", "track")} :is([data-soft-whatsapp],[data-side]){background:var(--o-field);color:var(--bk-ink)}
+${on("form", "track")} :is([data-soft-whatsapp],[data-side]){background:var(--o-field);color:var(--bk-ink)}
 ${STAGE}{overflow:visible;background:none}
 ${STAGE}::before{content:"";position:absolute;z-index:-1;inset-block:0;inset-inline:calc(var(--o-panel-w) * -1) 0;${velvet("d")}}
 ${STAGE}>h1 .fit.fit{--fit-max:calc(var(--free) * .4 / var(--stack))}
-${STAGE}>h1:nth-child(n)+[data-thanks-pieces]:nth-child(n){--least:44%;margin-bottom:calc(1.75rem + var(--t1-promo,0px))}
 ${IN_ROOM}>div::before{grid-area:1/1/-1/3;inset:calc(var(--over) + .5rem) var(--edge) var(--lip)}
-${on("thanks")} [data-thanks-said]>p:first-child{font-size:clamp(1.75rem,min(3vw,5vh),3.5rem)}
 ${STAGE}+*{padding-top:calc(var(--over) + 2rem)}
 ${STAGE}+[data-track-orders]{margin:calc(var(--over) + 2rem) var(--pad) 0}
-${STAGE}+a[data-self-confirm=done]{margin-top:calc(var(--over) + 2rem);padding-top:.75rem}
 ${ASKING}{grid-template-rows:repeat(25,auto) minmax(0,1fr)}
 ${ASKING}::before{grid-area:1/1/-2/3;inset-block-end:0}
 ${ASKING}::after{content:none}
@@ -196,7 +149,7 @@ ${FEW} .t1l-well-price{font-size:min(1.25rem,(50vw - 6.25rem) / (var(--chars) * 
 }
 `;
 
-const CSS = `${ORDERS_CSS}${BASE}${TABLE_CSS}${BAR}${CART_CSS}${FORM_CSS}${RECEIPT}${BOX}${ANSWERS}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${BASE}${TABLE_CSS}${BAR}${CART_CSS}${FORM_CSS}${ANSWERS_CSS}${RECEIPT}${BOX}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
 
 export function LapisOrders({ cards }: { cards?: boolean }) {
   return (

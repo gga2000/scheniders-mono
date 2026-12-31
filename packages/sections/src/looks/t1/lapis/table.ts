@@ -14,7 +14,7 @@ export const SLIP =
 export const STRIP = "background:var(--o-strip);box-shadow:0 -1px 0 color-mix(in srgb,var(--o-on-side) 16%,transparent)";
 export const STRIP_HIGH = "calc(.5rem + var(--pill) + var(--foot))";
 
-const PARTS = ["cart", "form"];
+const PARTS = ["cart", "form", "thanks"];
 const TABLE = `${ROOT}:has(>main>div>.schn-section>:is(${PARTS.map((part) => `[data-dressed=${part}]`).join()}))`;
 
 /** The header lies clear on it until the page moves under it. In a shop with a
@@ -22,6 +22,7 @@ const TABLE = `${ROOT}:has(>main>div>.schn-section>:is(${PARTS.map((part) => `[d
  *  white velvet. */
 export const TABLE_CSS = `
 ${TABLE}{isolation:isolate}
+${TABLE}[data-bk-scheme=dark]{--hole:color-mix(in srgb,var(--bk-surface) 52%,#000)}
 ${TABLE}[data-bk-scheme=light]{--table:color-mix(in srgb,var(--bk-ink) 11%,var(--bk-surface));--veil:color-mix(in srgb,var(--table) 72%,transparent)}
 ${TABLE}::before{content:"";position:fixed;inset:0 0 auto;z-index:-1;height:100lvh;${velvet("m", "var(--table,var(--bk-surface))")}}
 @media (min-width:1024px){${TABLE}::before{${velvet("d", "var(--table,var(--bk-surface))")}}}
