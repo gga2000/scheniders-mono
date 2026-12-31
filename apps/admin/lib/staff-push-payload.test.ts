@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { BUSINESS_TYPE_LABELS } from "@scheniders/shared/business-type-labels";
 import { compose, deliveryOptions, parse } from "../../../supabase/functions/send-staff-push/payload";
 import { newestDefinition } from "./sql-migrations.test-data";
 import { TASK_TOPICS } from "./support";
@@ -66,7 +67,7 @@ describe("every push the database sends, the edge function reads", () => {
 
   it("finds the senders: support messages, late replies, the weekly report, receipts and the system status", () => {
     expect(senders).toEqual(
-      expect.arrayContaining(["staff_calls_ring", "staff_day_list", "staff_task_ring", "support_alert_late", "support_notify_staff", "support_ring_team", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
+      expect.arrayContaining(["staff_calls_ring", "staff_day_list", "staff_signup_alert", "staff_task_ring", "support_alert_late", "support_notify_staff", "support_ring_team", "support_weekly_report", "system_status_push", "topup_alert_waiting", "topup_notify_staff"]),
     );
   });
 
@@ -149,6 +150,34 @@ describe("a receipt push (money desk q6)", () => {
   it("still reads a support message with no kind as a new message", () => {
     const read = parse({ case_id: UUID, shop: "Kut", sender: "Ali", preview: "Hi", recipients: [STAFF] });
     expect(read && compose(read)).toMatchObject({ title: "Support · Kut", url: `/support?case=${UUID}`, tag: `support:${UUID}` });
+  });
+});
+
+describe("a new shop (the staff phone app)", () => {
+  const signup = { kind: "signup", tenant_id: UUID, shop: "عطور دجلة", code: "100201", city: "بغداد", trades: ["perfume"], door: "ad", recipients: [STAFF] };
+
+  it("names the shop, its number, what it sells, its city and its door, and opens Sign-ups", () => {
+    const read = parse(signup);
+    expect(read && compose(read)).toEqual({
+      title: "New shop · عطور دجلة",
+      body: "#100201 · Perfume · بغداد · from an ad",
+      url: "/signups",
+      tag: `signup:${UUID}`,
+    });
+    expect(read && deliveryOptions(read)).toEqual({ TTL: 86400, urgency: "high" });
+  });
+
+  it("says every trade a shop can tick, as the sign-up words it", () => {
+    for (const [id, words] of Object.entries(BUSINESS_TYPE_LABELS)) {
+      const read = parse({ ...signup, trades: [id], code: "", city: "", door: "" });
+      expect(read && compose(read).body, id).toBe(words.en);
+    }
+  });
+
+  it("still says something when the shop gave nothing, and drops one with no shop id", () => {
+    const read = parse({ ...signup, shop: "", code: "", city: "", trades: [], door: "" });
+    expect(read && compose(read)).toMatchObject({ title: "New shop signed up", body: "Tap to see it." });
+    expect(parse({ ...signup, tenant_id: "nope" })).toBeNull();
   });
 });
 

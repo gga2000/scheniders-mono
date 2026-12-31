@@ -107,7 +107,26 @@ export interface DayPayload {
     recipients: string[];
 }
 
+/**
+ * A new shop that signed itself up (staff_signup_alert, on the owner's first
+ * membership), to super admins. Opens the phone app's Sign-ups page.
+ */
+export interface SignupPayload {
+    kind: "signup";
+    tenantId: string;
+    shop: string;
+    /** The merchant number, as "100201". */
+    code: string;
+    city: string;
+    /** business_types ids. */
+    trades: string[];
+    /** tenants.signup_source. */
+    door: string;
+    recipients: string[];
+}
+
 export type Payload =
+    | SignupPayload
     | SupportPushPayload
     | WeeklyPayload
     | ReceiptPayload
@@ -134,6 +153,20 @@ export function parse(raw: unknown): Payload | null {
     const recipients = Array.isArray(r.recipients)
         ? r.recipients.filter((id): id is string => typeof id === "string" && UUID_RE.test(id))
         : [];
+    if (r.kind === "signup") {
+        const tenantId = str(r.tenant_id);
+        if (!UUID_RE.test(tenantId)) return null;
+        return {
+            kind: "signup",
+            tenantId,
+            shop: str(r.shop).slice(0, 80),
+            code: str(r.code).slice(0, 12),
+            city: str(r.city).slice(0, 40),
+            trades: Array.isArray(r.trades) ? r.trades.filter((t): t is string => typeof t === "string") : [],
+            door: str(r.door),
+            recipients,
+        };
+    }
     if (r.kind === "weekly") {
         return {
             kind: "weekly",
@@ -228,6 +261,25 @@ function duration(seconds: number): string {
     return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
 }
 
+/** What a shop sells, in English: the ids of packages/shared/src/business-type-labels.ts. */
+const TRADE_WORDS: Record<string, string> = {
+    clothing: "Clothes, shoes & bags",
+    perfume: "Perfume",
+    beauty: "Makeup & skincare",
+    electronics: "Phones & electronics",
+    home: "Furniture & home",
+    car: "Car accessories",
+    toys: "Toys & kids",
+    books: "Books & stationery",
+    accessories: "Watches & accessories",
+    food: "Food, coffee & sweets",
+    gifts: "Flowers & gifts",
+    booking: "Salon or clinic (appointments)",
+    other: "Something else",
+};
+
+const DOOR_WORDS: Record<string, string> = { ad: "from an ad", link: "from a link", direct: "came directly" };
+
 const METHOD_WORDS: Record<string, string> = { qi_card: "Qi Card", zain_cash: "Zain Cash" };
 
 /** "25,000 IQD by Qi Card", as the Receipts tab says it. */
@@ -253,6 +305,17 @@ function dayParts(p: DayPayload): string {
 
 /** Staff console copy is English, like the rest of the console. */
 export function compose(p: Payload): StaffNotification {
+    if (p.kind === "signup") {
+        const trades = p.trades.map((id) => TRADE_WORDS[id]).filter(Boolean).join(", ");
+        const facts = [p.code && `#${p.code}`, trades, p.city, DOOR_WORDS[p.door]].filter(Boolean).join(" · ");
+        return {
+            title: p.shop ? `New shop · ${p.shop}` : "New shop signed up",
+            body: facts || "Tap to see it.",
+            url: "/signups",
+            // One notification per shop: two sign-ups stay two.
+            tag: `signup:${p.tenantId}`,
+        };
+    }
     if (p.kind === "weekly") {
         const reply = p.firstReplyMedianS === null ? "no replies yet" : `first reply ${duration(p.firstReplyMedianS)}`;
         return {
@@ -334,10 +397,11 @@ export function compose(p: Payload): StaffNotification {
 }
 
 /**
- * How long a push waits for a phone that is off: the weekly report, the
- * morning brief and the day's list half a day, alerts an hour.
+ * How long a push waits for a phone that is off: a new shop a day, the weekly
+ * report, the morning brief and the day's list half a day, alerts an hour.
  */
 export function deliveryOptions(p: Payload): { TTL: number; urgency: "normal" | "high" } {
+    if (p.kind === "signup") return { TTL: 24 * 60 * 60, urgency: "high" };
     const report = p.kind === "weekly" || p.kind === "day" || (p.kind === "status" && p.tag === "morning-brief");
     return report ? { TTL: 12 * 60 * 60, urgency: "normal" } : { TTL: 60 * 60, urgency: "high" };
 }

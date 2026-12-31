@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The staff console on a phone: a Trusted Web Activity around
+// scheniders-mono-admin.vercel.app, with its alerts shown as this app's own.
+// No Java of its own. Release signing comes from the environment, never from
+// the repo: FERMI_ADMIN_KEYSTORE_FILE and FERMI_ADMIN_KEYSTORE_PASSWORD (a key
+// of its own, not the merchant app's).
+def keystoreFile = System.getenv('FERMI_ADMIN_KEYSTORE_FILE')
+def keystorePassword = System.getenv('FERMI_ADMIN_KEYSTORE_PASSWORD')
+def canSign = keystoreFile && keystorePassword && file(keystoreFile).exists()
+
+android {
+    namespace 'com.usefermi.admin'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.usefermi.admin'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        if (canSign) {
+            release {
+                storeFile file(keystoreFile)
+                storePassword keystorePassword
+                keyAlias 'fermiadmin'
+                keyPassword keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (canSign) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

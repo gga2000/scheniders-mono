@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.usefermi.admin",
+      "sha256_cert_fingerprints": ["B2:81:A6:8F:EF:D3:59:C9:B4:1E:77:1A:98:7F:AD:13:FE:9D:45:FF:A3:8F:81:15:1A:65:78:9F:25:08:C6:EF"]
+    }
+  }
+]

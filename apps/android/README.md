@@ -32,3 +32,22 @@ The upload key's SHA-256 must stay in `ANDROID_SIGNING_SHA256`
 (`apps/platform/lib/android-app.ts`), which serves
 `/.well-known/assetlinks.json`. A different key means phones must uninstall
 the app to update it, so never replace the key.
+
+## Fermi Admin (`admin/`)
+
+The staff console on a phone, for sign-up alerts: package `com.usefermi.admin`,
+a Trusted Web Activity around `https://scheniders-mono-admin.vercel.app/signups`.
+It has no code of its own. Alerts are the console's web push, shown as this
+app's notifications, so there is nothing to set up in Firebase. A new shop's
+alert comes from the `staff_signup_alert` database trigger.
+
+```sh
+cd apps/android
+./gradlew :admin:assembleRelease
+```
+
+It is signed with a key of its own (alias `fermiadmin`), read from
+`FERMI_ADMIN_KEYSTORE_FILE` and `FERMI_ADMIN_KEYSTORE_PASSWORD`. Its SHA-256
+is in `apps/admin/public/.well-known/assetlinks.json`; the two must match, or
+the app opens with an address bar and no alerts of its own. Never commit the
+key or its password.
