@@ -1,4 +1,4 @@
--- Throwaway database shaped like the live objects 20261231013000_signup_starts.sql
+-- Throwaway database shaped like the live objects 20261231020520_signup_starts.sql
 -- touches, with only the columns its functions and the test use.
 -- NEVER run this against Supabase: it creates an auth stub.
 

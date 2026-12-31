@@ -1,4 +1,4 @@
--- Behaviour test for 20261231013000_signup_starts.sql: people who gave their
+-- Behaviour test for 20261231020520_signup_starts.sql: people who gave their
 -- number on Fermi's sign-up page and left (see run.sh).
 --
 -- Rules under test: a visit is one row, the newest answers win, and a finished
