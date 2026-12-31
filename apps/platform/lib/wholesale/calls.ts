@@ -58,7 +58,7 @@ export interface CountedGood {
     left: number;
 }
 
-/** A new dollar. `from` is the one the prices stood at on the screen, so a change made elsewhere is not written over. */
+/** A new dollar. `from` is the last one as it stood on the screen, so a change made elsewhere is not written over. */
 export interface RateToSave {
     id: string;
     from: number | null;

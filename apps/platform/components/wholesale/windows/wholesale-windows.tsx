@@ -9,6 +9,7 @@ import { MessageWindow } from "./message-window";
 import { PaperWindow } from "./paper-window";
 import { PayWindow } from "./pay-window";
 import { PromiseWindow } from "./promise-window";
+import { RateWindow } from "./rate-window";
 import { ShopWindow } from "./shop-window";
 import { StatementWindow } from "./statement-window";
 
@@ -22,6 +23,7 @@ export function WholesaleWindows({ shown, onClose }: { shown: WholesaleWindow | 
         case "paper": return <PaperWindow key={shown.moveId} moveId={shown.moveId} fresh={shown.fresh} counted={shown.counted} onClose={onClose} />;
         case "fix": return <FixWindow key={shown.move.id} shopId={shown.shopId} move={shown.move} onClose={onClose} />;
         case "count": return <CountWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
+        case "rate": return <RateWindow onClose={onClose} />;
         case "back": return <BackWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "statement": return <StatementWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "message": return <MessageWindow key={`${shown.shopId}:${shown.about}`} shopId={shown.shopId} about={shown.about} onClose={onClose} />;

@@ -20,6 +20,7 @@ export type WholesaleWindow =
     | { kind: "paper"; moveId: string; fresh?: "new" | "changed"; counted?: AfterCount }
     | { kind: "count"; shopId: string }
     | { kind: "fix"; shopId: string; move: WrongPayment }
+    | { kind: "rate" }
     | { kind: "back"; shopId: string }
     | { kind: "statement"; shopId: string }
     | { kind: "message"; shopId: string; about: "ask" | "greet" }

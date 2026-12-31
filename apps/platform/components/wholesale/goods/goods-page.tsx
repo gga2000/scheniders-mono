@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { DollarSign, Search } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import { useLanguage } from "@/hooks/use-language";
 import { useResting } from "@/hooks/use-resting";
@@ -9,10 +9,11 @@ import { useWholesaleGoods, useWholesalePress } from "@/hooks/use-wholesale";
 import { goodName, idleGoods } from "@/lib/wholesale/goods";
 import { editItem, editRules, itemsToSave, NO_EDITS, withEdits, type PriceEdits } from "@/lib/wholesale/price-sheet";
 import type { Goods } from "@/lib/wholesale/schemas";
-import { cn } from "@/lib/utils";
-import { CARD, FIELD, FILL_BUTTON } from "../look";
+import { cn, formatCount } from "@/lib/utils";
+import { CARD, FIELD, FILL_BUTTON, LINE_BUTTON } from "../look";
 import { LoadState, Waiting } from "../load-state";
 import { PageHead } from "../page-head";
+import { useWholesaleWindow } from "../window-context";
 import { GoodRow } from "./good-row";
 import { IdleHill } from "./idle-hill";
 import { PriceRulesCard } from "./price-rules-card";
@@ -20,10 +21,18 @@ import { PriceRulesCard } from "./price-rules-card";
 /** Every price in one line: what it cost, what he earns, and what is left for the shop. */
 export function GoodsPage() {
     const { t } = useLanguage();
+    const { open, mayWrite } = useWholesaleWindow();
     const read = useWholesaleGoods(true);
     return (
         <>
-            <PageHead title={t("nav.wholesaleGoods")} sub={t("wholesale.goods.sub")} />
+            <PageHead title={t("nav.wholesaleGoods")} sub={t("wholesale.goods.sub")}>
+                {mayWrite && read.data && read.data.items.length > 0 && (
+                    <button type="button" onClick={() => open({ kind: "rate" })} className={cn(LINE_BUTTON, "[unicode-bidi:plaintext]")}>
+                        <DollarSign className="size-[18px]" aria-hidden="true" />
+                        {read.data.settings.usd_rate === null ? t("wholesale.rate.title") : t("wholesale.rate.today", { rate: formatCount(read.data.settings.usd_rate) })}
+                    </button>
+                )}
+            </PageHead>
             <LoadState read={read} waiting={<Waiting heights={[390, 600]} />}>{(goods) => <PriceSheet goods={goods} />}</LoadState>
         </>
     );
