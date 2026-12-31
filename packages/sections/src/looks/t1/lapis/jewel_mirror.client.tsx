@@ -28,13 +28,14 @@ const SWING: Record<LocaleCode, string> = { ar: "اقلب المراية", en: "
 export function JewelMirrorClient({ pieces, title, cta, locale }: { pieces: Worn[]; title: string; cta: string; locale: LocaleCode }) {
   const mirror = useRef<HTMLButtonElement>(null);
   const disc = useRef<HTMLSpanElement>(null);
+  const rim = useRef<HTMLElement>(null);
   const glint = useRef<HTMLElement>(null);
   const shadow = useRef<HTMLElement>(null);
   const views = pieces.flatMap((piece, of) => piece.photos.map((photo) => ({ photo, of })));
   const [on, setOn] = useState(0);
   const count = views.length;
   const step = useCallback((way: Way) => setOn((i) => (i + way + count) % count), [count]);
-  const throwOver = useSwing({ mirror, disc, glint, shadow }, step);
+  const throwOver = useSwing({ mirror, disc, rim, glint, shadow }, step);
   const view = views[on] ?? views[0];
   const piece = pieces[view.of];
 
@@ -51,6 +52,7 @@ export function JewelMirrorClient({ pieces, title, cta, locale }: { pieces: Worn
         <i aria-hidden="true" className="t1l-foot-shade" />
         <i aria-hidden="true" className="t1l-foot" />
         <button ref={mirror} type="button" aria-label={`${SWING[locale]}: ${piece.name}`} className="t1l-swing">
+          <i ref={rim} aria-hidden="true" className="t1l-edge" />
           <span ref={disc} className="t1l-disc">
             <i aria-hidden="true" className="t1l-fork" />
             {views.map((v, i) => (

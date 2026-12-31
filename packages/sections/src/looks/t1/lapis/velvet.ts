@@ -58,10 +58,12 @@ export const swept = (step: string, steps = 5, alpha = 62) =>
  *  too fine to be seen on its slanted strokes. */
 export const sweptWide = (reach: number) => swept(`${+(reach / 12).toFixed(5)}em`, 12);
 
+/** The light an edge catches. */
+export const EDGE = "color-mix(in srgb,var(--bk-ink) 26%,transparent)";
 /** The shadow a sunk place's upper left wall throws into it, `depth` long,
- *  and the light its lower right edge catches. */
-export const sunk = (depth: string) =>
-  `inset ${depth} calc(${depth}*1.2) 0 ${shade(58)},inset -1px -1px 0 color-mix(in srgb,var(--bk-ink) 26%,transparent)`;
+ *  and the light its lower right edge catches. A part of the place below its
+ *  upper wall has `top` 0. */
+export const sunk = (depth: string, top = `calc(${depth}*1.2)`) => `inset ${depth} ${top} 0 ${shade(58)},inset -1px -1px 0 ${EDGE}`;
 
 /** A place sunk into the velvet for one piece, and the wall around it. A layer
  *  over what lies there draws the wall's shadow, `--deep` long. */

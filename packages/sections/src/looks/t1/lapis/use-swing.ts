@@ -19,6 +19,9 @@ const EDGE = 90;
 /** How fast it is thrown over, and how softly it is pushed to show that it
  *  swings (degrees a second). */
 const THROWN = 640;
+/** How much of that is lost on the way to the edge and won back behind it: a
+ *  turn at one pace would show the edge for less than one frame. */
+const SLOWS = 0.62;
 const NUDGED = 150;
 /** The spring that brings it to rest: past straight once, and a hair back. */
 const PULL = 84;
@@ -40,6 +43,8 @@ export interface SwingParts {
   mirror: RefObject<HTMLButtonElement | null>;
   /** What turns: the frame with the glass in it, on its fork. */
   disc: RefObject<HTMLElement | null>;
+  /** How thick it is: all there is to see of it edge on. */
+  rim: RefObject<HTMLElement | null>;
   /** The light that runs over the glass as it turns. */
   glint: RefObject<HTMLElement | null>;
   /** Its shadow on the wall. */
@@ -48,15 +53,16 @@ export interface SwingParts {
 
 /** Hands back a way to throw the mirror over: `then` runs while it is edge on.
  *  `onStep` hears a tap or a pull: the next photo, or the one before. */
-export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (step: Way) => void): (way: Way, then: () => void) => void {
+export function useSwing({ mirror, disc, rim, glint, shadow }: SwingParts, onStep: (step: Way) => void): (way: Way, then: () => void) => void {
   const throwOver = useRef<(way: Way, then: () => void) => void>((_, then) => then());
 
   useEffect(() => {
     const m = mirror.current;
     const d = disc.current;
+    const r = rim.current;
     const g = glint.current;
     const s = shadow.current;
-    if (!m || !d || !g || !s) return;
+    if (!m || !d || !r || !g || !s) return;
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     // The next photo waits on the side a page is read towards: there it comes
@@ -65,28 +71,32 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
     let angle = 0;
     let speed = 0;
     let lean = 0;
-    let going: { way: Way; then: () => void } | null = null;
+    let going: { way: Way; pace: number; then: () => void } | null = null;
     let frame = 0;
     let last = 0;
 
     const draw = () => {
       const turn = angle * forward;
+      const at = (turn * Math.PI) / 180;
       d.style.transform = `rotateY(${turn}deg)`;
+      r.style.transform = `scaleX(${Math.abs(Math.sin(at))})`;
       g.style.transform = `translateX(${(turn / EDGE) * 62}%)`;
       g.style.opacity = String(Math.min(Math.abs(turn) / 34, 1));
-      s.style.transform = `scaleX(${Math.max(Math.abs(Math.cos((turn * Math.PI) / 180)), 0.03)})`;
+      s.style.transform = `scaleX(${Math.max(Math.abs(Math.cos(at)), 0.03)})`;
     };
     const step = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30);
       last = now;
       if (going) {
-        speed = going.way * Math.max(Math.abs(speed), THROWN);
+        const near = Math.min(Math.max(angle * going.way, 0) / EDGE, 1);
+        speed = going.way * going.pace * (1 - SLOWS * near ** 3);
         angle += speed * dt;
         if (angle * going.way >= EDGE) {
-          angle -= 2 * EDGE * going.way;
+          // One frame shows it edge on, whatever the screen's pace; the new
+          // photo is in the glass before that frame is painted.
+          angle = -EDGE * going.way;
           const { then } = going;
           going = null;
-          // The new photo is in the glass before this frame is painted.
           flushSync(then);
         }
       } else {
@@ -105,7 +115,7 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
     };
     const send = (way: Way, then: () => void) => {
       if (calm.matches) return then();
-      going = { way, then };
+      going = { way, then, pace: Math.max(Math.abs(speed), THROWN) };
       swing();
     };
     throwOver.current = send;
@@ -203,7 +213,7 @@ export function useSwing({ mirror, disc, glint, shadow }: SwingParts, onStep: (s
       seen.disconnect();
       stop.abort();
     };
-  }, [mirror, disc, glint, shadow, onStep]);
+  }, [mirror, disc, rim, glint, shadow, onStep]);
 
   return useCallback((way, then) => throwOver.current(way, then), []);
 }
