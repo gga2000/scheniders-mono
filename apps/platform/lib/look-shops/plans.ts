@@ -16,7 +16,7 @@
 // =====================================================================
 
 import { lookExamplesFor, type I18nString, type WeekHours } from "@scheniders/shared";
-import type { LookShopGood } from "@scheniders/shared/look-shop";
+import type { LookShopFile, LookShopGood } from "@scheniders/shared/look-shop";
 import type { BusinessTypeId } from "@/lib/business-types";
 import { PACK_STARTER_PHOTOS } from "@/lib/store-templates/pack-starter-photos";
 
@@ -46,6 +46,19 @@ export interface LookPlan {
     booking?: { hours: WeekHours; minutes: Record<LookShopGood, number> };
 }
 
+/** A look drawn for one shop (store-templates: `OWN_SHOP_TEMPLATES`): its
+ *  preview shop sells that shop's goods, under that shop's name. */
+export interface OwnShopPlan {
+    /** The name over the preview shop's door. */
+    shop_name: string;
+    /** Its shelves as the shop names them, in the shop's own order. */
+    shelves: LookShopFile["categories"];
+    /** The number the shop calls its buyers from, as its pages say it. */
+    call_number: string;
+    /** The number its WhatsApp button opens, as on the shop's own site. */
+    whatsapp_number: string;
+}
+
 /** Goods of one example set (a look's own, or a trade's four). */
 const goods = (set: string, ...slugs: string[]): LookShopGood[] => slugs.map((slug): LookShopGood => `${set}/${slug}`);
 
@@ -68,6 +81,23 @@ const PERFUME_SHELVES: LookPlan["shelves"] = {
     work: four("perfume", 1, 4),
     outings: four("perfume", 3, 4),
     occasions: four("perfume", 2, 1),
+};
+
+export const OWN_SHOP_PLANS: Record<string, OwnShopPlan> = {
+    t10_rihla: {
+        shop_name: "شنايدر",
+        call_number: "07779703832",
+        whatsapp_number: "07779703832",
+        shelves: [
+            {
+                slug: "bestsellers",
+                name_ar: "الأكثر طلباً",
+                name_en: "Most ordered",
+                goods: goods("t10_rihla", "rihla-fusion", "rihla-envoy", "rihla-perseviron", "rihla-wayfarer"),
+            },
+            { slug: "new", name_ar: "جديد عندنا", name_en: "New in", goods: goods("t10_rihla", "rihla-wayfarer", "rihla-december", "rihla-charuto") },
+        ],
+    },
 };
 
 export const LOOK_PLANS: Record<string, LookPlan> = {

@@ -14,13 +14,14 @@ const listProducts = vi.fn(async (_tenant: string, opts: { categoryId?: string; 
   opts.categoryId ? [product("p1"), product("p3")] : [product("p1"), product("p2")].slice(0, opts.limit),
 );
 const listProductsByKeys = vi.fn(async (_tenant: string, keys: readonly string[], _opts?: object) => keys.map((key) => product(key)));
+const listApprovedReviews = vi.fn<(tenant: string, product: string) => Promise<{ id: string }[]>>(async () => [{ id: "r1" }]);
 const listCategoryCovers = vi.fn(async () => ({ c1: { count: 2, image: "/p1.jpg" } }));
 
 vi.mock("@/lib/queries", () => ({
   getProductImages: async () => reads.images,
   getProductVariants: async () => reads.variants,
   getTenantPublicStats: async () => null,
-  listApprovedReviews: async () => [{ id: "r1" }],
+  listApprovedReviews: (tenant: string, id: string) => listApprovedReviews(tenant, id),
   listCategories: async () => [{ id: "c1", slug: "frames" }, { id: "c2", slug: "sunglasses" }],
   listCategoryCovers: () => listCategoryCovers(),
   listCategoryProductIds: async () => ({ c1: ["p1", "p2"] }),
@@ -34,7 +35,7 @@ vi.mock("@/lib/store-offers", () => ({
   shopperOffers: async () => ({ offers: [], tests: [] }),
 }));
 
-const { loadCategoryProducts, loadPickedProducts, loadProductPage, menuCovers } = await import("./page-data");
+const { loadCategoryProducts, loadPickedProducts, loadProductPage, menuCovers, withQuotedReviews } = await import("./page-data");
 
 beforeEach(() => {
   reads.images = ["/a.jpg", "/b.jpg"];
@@ -42,6 +43,7 @@ beforeEach(() => {
   reads.offersOn = true;
   listCategoryCovers.mockClear();
   listProductsByKeys.mockClear();
+  listApprovedReviews.mockClear();
 });
 
 describe("loadProductPage", () => {
@@ -70,6 +72,30 @@ describe("loadProductPage", () => {
     const off = (await loadProductPage("t1", withBump)).product;
     expect(off.order_bumps).toEqual([]);
     expect(off.order_bump_products).toEqual([]);
+  });
+});
+
+describe("withQuotedReviews", () => {
+  const words = (enabled = true): SectionInstance => ({ id: "w", type: "buyer_words", enabled, base: {} });
+  const shelf = [product("p1", { review_count: 2 }), product("p2", { review_count: 6 }), product("p3")];
+
+  it("puts the buyers' words on the page's most reviewed product, and on no other", async () => {
+    const page = await withQuotedReviews("t1", [words()], shelf);
+    expect(listApprovedReviews.mock.calls).toEqual([["t1", "p2"]]);
+    expect(page.map((p) => [p.id, p.reviews?.length ?? 0])).toEqual([["p1", 0], ["p2", 1], ["p3", 0]]);
+  });
+
+  it("reads none for a page that quotes nobody, or whose products have no review yet", async () => {
+    expect(await withQuotedReviews("t1", [words(false)], shelf)).toBe(shelf);
+    expect(await withQuotedReviews("t1", undefined, shelf)).toBe(shelf);
+    const fresh = [product("p1", { review_count: 0 }), product("p3")];
+    expect(await withQuotedReviews("t1", [words()], fresh)).toBe(fresh);
+    expect(listApprovedReviews).not.toHaveBeenCalled();
+  });
+
+  it("shows the page without them when the reviews cannot be read", async () => {
+    listApprovedReviews.mockResolvedValueOnce([]);
+    expect(await withQuotedReviews("t1", [words()], shelf)).toBe(shelf);
   });
 });
 

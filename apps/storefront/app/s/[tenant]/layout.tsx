@@ -278,7 +278,7 @@ export default async function TenantLayout({ params, children }: Props) {
       {lookShop && (
         <LookShopBar
           lookName={lookShop.lookName.ar ?? lookShop.lookId}
-          chooseHref={lookChoiceUrl(lookShop.lookId)}
+          chooseHref={lookShop.ownShop ? null : lookChoiceUrl(lookShop.lookId)}
           framed={framed}
           sampleCart={sampleCartOf(lookShop.products)}
         />

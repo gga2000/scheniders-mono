@@ -78,5 +78,8 @@ export interface LookShopFile {
   category_photos?: true;
   /** A booking shop's services: how long each one takes, in minutes. */
   minutes?: Record<LookShopGood, number>;
+  /** Its look was drawn for one shop and is offered to nobody: the line over
+   *  the shop, with its way to choose the look, is left out. */
+  own_shop?: true;
   config: StoreConfigV2;
 }

@@ -95,6 +95,14 @@ const READ_WHEN: Record<string, Record<string, unknown>> = {
   "wake_hour picks[].product_id": { picks: [{ product_id: "", hour: "dawn" }] },
   "water_depth picks[].product_id": { picks: [{ product_id: "", depth: "hand_wash" }] },
   "who_wants picks[].product_id": { picks: [{ product_id: "", who: "you" }] },
+  // The shelf of the shop's own picks; the other kind is its most ordered.
+  "scent_shelf product_ids": { kind: "close" },
+  // A perfume stands in the show once the shop gave it a room.
+  "scent_show product_ids": {
+    rooms: Object.fromEntries(
+      PICKED.map((p) => [p.slug, { photo: "https://x.example/room.jpg", wall: ["#3b2a66", "#4a3580", "#5a4296"], floor: ["#32245a", "#3f2e70", "#4b3884"], cap: 0.3, ends: 0.8 }]),
+    ),
+  },
 };
 
 /** A list that takes fewer than the four: on a fridge's door there is room for two. */

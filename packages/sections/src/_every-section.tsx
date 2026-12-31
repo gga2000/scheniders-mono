@@ -168,6 +168,10 @@ export const PAGES: Record<string, Partial<SectionRenderContext>> = {
   fabric_sheer: clothesShop,
   price_baskets: clothesShop,
   hand_swatch: { product: lipstick, products: [lipstick] },
+  // One of its kinds is the shop's own count of what sells most.
+  scent_shelf: { products: [product, extra].map((p, i) => ({ ...p, bestseller_rank: i + 1 })) },
+  // The home page brings the reviews of its most reviewed product to this one.
+  buyer_words: { product: undefined, products: [extra, { ...product, reviews: BASELINE_REVIEWS }] },
 };
 
 /** What each section needs beyond its own schema: names of records in `ctx`. */

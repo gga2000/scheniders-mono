@@ -771,7 +771,7 @@ const SSR_REVIEW_LIMIT = 20;
  */
 export const listApprovedReviews = cache(
   (tenantId: string, productId: string): Promise<ProductReview[]> =>
-    publicCache(["listApprovedReviews", tenantId, productId], async (supabase) => {
+    publicCache<ProductReview[]>(["listApprovedReviews", tenantId, productId], async (supabase) => {
       const { data, error } = await supabase
         .from("product_reviews")
         .select("id,product_id,rating,title,body,author_name,photo_urls,created_at")
@@ -785,7 +785,7 @@ export const listApprovedReviews = cache(
         return [];
       }
       return data ?? [];
-    }, () => []),
+    }, (shop) => shop.reviews.get(productId) ?? []),
 );
 
 /** Newest-first cap for the questions a product page shows. */

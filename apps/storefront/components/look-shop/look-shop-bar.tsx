@@ -28,7 +28,8 @@ function useNoWayOut(): boolean {
 }
 
 /** Over a preview shop (lib/look-shops): whose look this is, the way to choose
- *  it, and a note when the visitor taps something that would leave the shop. */
+ *  it, and a note when the visitor taps something that would leave the shop.
+ *  A look drawn for one shop has no way to choose it, so no line over it. */
 export function LookShopBar({
   lookName,
   chooseHref,
@@ -36,7 +37,7 @@ export function LookShopBar({
   sampleCart,
 }: {
   lookName: string;
-  chooseHref: string;
+  chooseHref: string | null;
   framed: boolean;
   sampleCart: CartItem[];
 }): React.ReactElement {
@@ -45,9 +46,11 @@ export function LookShopBar({
 
   return (
     <>
-      <LookStrip action="اختار هذا الشكل" href={chooseHref} framed={framed}>
-        متجر للعرض، شكل <b className="font-bold">{lookName}</b>
-      </LookStrip>
+      {chooseHref && (
+        <LookStrip action="اختار هذا الشكل" href={chooseHref} framed={framed}>
+          متجر للعرض، شكل <b className="font-bold">{lookName}</b>
+        </LookStrip>
+      )}
       {held && (
         <p
           role="status"

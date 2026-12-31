@@ -171,6 +171,7 @@ const TRUST_SECTION_TYPES: ReadonlySet<string> = new Set([
     "floor_plan_steps",
     "doily_steps",
     "ribbon_steps",
+    "delivery_road",
 ]);
 
 /** Openings a store template brings next to the `hero_*` family. The section
@@ -209,6 +210,7 @@ const COVER_SECTION_TYPES: ReadonlySet<string> = new Set([
     "room_walk",
     "routine_switch",
     "scene_hero",
+    "scent_show",
     "search_bar_live",
     "silk_touch",
     "size_lanes",
@@ -238,6 +240,7 @@ const PRODUCT_LIST_SECTION_TYPES: ReadonlySet<string> = new Set([
     "age_grid",
     "service_picker",
     "gift_flow",
+    "scent_wall",
 ]);
 
 /** Section types that show other people vouching for the store. */
@@ -246,6 +249,7 @@ const SOCIAL_PROOF_SECTION_TYPES: ReadonlySet<string> = new Set([
     "testimonial_cards",
     "founder_note",
     "press_quotes",
+    "buyer_words",
 ]);
 
 /** Footer lockups that render the footer's newsletter row (bento has none). */

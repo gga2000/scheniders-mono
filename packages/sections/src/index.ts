@@ -137,6 +137,7 @@ export {
   listSections,
   pageNeedsProductAttributes,
   pageNeedsFullCatalogue,
+  pageNeedsReviews,
   pagePicks,
   registerSection,
 } from "./_registry";

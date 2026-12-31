@@ -4,9 +4,11 @@
 // Concept g4 A: only questions about THIS product, each answered from the
 // product's own data (a text/enum attribute, `size_ml`) or a merchant
 // text, and each answer ending in «اطلبه وجرّبه», a jump back to the
-// order form. The list renders only when at least `min_answered` (default
-// 2) questions resolve to an answer — one lonely question reads as an
-// empty FAQ. Under it, one contact row: «اتصل بينا» (tel: the store's
+// order form. A page with no product (the home) has no form to jump to:
+// its questions, answered by the merchant's text, show the same way
+// without the jump. The list renders only when at least `min_answered`
+// (default 2) questions resolve to an answer — one lonely question reads
+// as an empty FAQ. Under it, one contact row: «اتصل بينا» (tel: the store's
 // confirmation number) and «راسلنا واتساب» (prefilled «عندي سؤال عن
 // {product}»), two equal 52px buttons; a channel the store has not set
 // is not drawn, and with neither the row is gone. Server-only: native
@@ -145,6 +147,7 @@ export function FaqProductView({
   groupName,
   rows,
   locale,
+  orderJump,
   contactRow,
   whatsappCard,
 }: {
@@ -153,6 +156,8 @@ export function FaqProductView({
   groupName: string;
   rows: readonly ProductFaqRow[];
   locale: LocaleCode;
+  /** The page has the order form: each answer ends in the jump to it. */
+  orderJump: boolean;
   /** `contact_style: "row"` with at least one channel. */
   contactRow: ContactRowData | null;
   /** Otherwise: today's compact WhatsApp row, when the store has a number. */
@@ -205,17 +210,19 @@ export function FaqProductView({
                   <p className="whitespace-pre-line font-bk-body text-[15px] leading-loose text-bk-ink-soft text-pretty">
                     {answer}
                   </p>
-                  <a
-                    href={ORDER_FORM_HREF}
-                    data-faq-order=""
-                    className={cn(
-                      "mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-bk-pill bg-bk-ink/10 px-4 font-bk-body text-sm font-black text-bk-ink transition-opacity duration-bk-fast active:opacity-70 motion-reduce:transition-none",
-                      rtl && "flex-row-reverse",
-                    )}
-                  >
-                    <span>{fs("orderAndTry", locale)}</span>
-                    <MaterialIcon name="arrow_upward" className="text-base" />
-                  </a>
+                  {orderJump && (
+                    <a
+                      href={ORDER_FORM_HREF}
+                      data-faq-order=""
+                      className={cn(
+                        "mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-bk-pill bg-bk-ink/10 px-4 font-bk-body text-sm font-black text-bk-ink transition-opacity duration-bk-fast active:opacity-70 motion-reduce:transition-none",
+                        rtl && "flex-row-reverse",
+                      )}
+                    >
+                      <span>{fs("orderAndTry", locale)}</span>
+                      <MaterialIcon name="arrow_upward" className="text-base" />
+                    </a>
+                  )}
                 </div>
               </details>
             ))}

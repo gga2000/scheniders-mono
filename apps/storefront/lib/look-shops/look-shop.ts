@@ -17,19 +17,24 @@ import {
   lookExamplesFor,
   type I18nString,
   type LookExample,
+  type ProductReview,
 } from "@scheniders/shared";
 import { lookShopSlug, type LookShopFile, type LookShopGood } from "@scheniders/shared/look-shop";
-import { exampleProduct } from "@/lib/example-product";
+import { exampleProduct, exampleReviews } from "@/lib/example-product";
 import type { CartItem, Category, Product, ProductVariant, Tenant } from "@/lib/types";
 import lookNames from "./shops/index.json";
 
 export interface LookShop {
   lookId: string;
   lookName: I18nString;
+  /** Drawn for one shop: nobody is offered this look. */
+  ownShop: boolean;
   tenant: Tenant;
   /** In the shop's own order, like the catalogue's. */
   products: Product[];
   variants: ReadonlyMap<string, ProductVariant[]>;
+  /** What buyers wrote, by product, for the looks whose examples bring their reviews. */
+  reviews: ReadonlyMap<string, ProductReview[]>;
   categories: Category[];
   productIdsByCategory: Readonly<Record<string, string[]>>;
 }
@@ -133,6 +138,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
   const tenantId = steadyId(file.look_id);
   const productId = (good: LookShopGood) => steadyId(`${file.look_id}/product/${good}`);
   const variants = new Map<string, ProductVariant[]>();
+  const reviews = new Map<string, ProductReview[]>();
 
   const categories = file.categories.map(
     (c, i): CategoryRow => ({
@@ -162,6 +168,8 @@ export function buildLookShop(file: LookShopFile): LookShop {
       }),
     );
     if (own.length > 0) variants.set(id, own);
+    const written = exampleReviews(exampleOf(good), id);
+    if (written.length > 0) reviews.set(id, written);
     const minutes = file.minutes?.[good];
     return {
       ...example,
@@ -187,6 +195,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
   return {
     lookId: file.look_id,
     lookName: file.look_name_i18n,
+    ownShop: file.own_shop === true,
     tenant: {
       id: tenantId,
       business_name: file.shop_name,
@@ -201,6 +210,7 @@ export function buildLookShop(file: LookShopFile): LookShop {
     },
     products,
     variants,
+    reviews,
     categories: categories as Category[],
     productIdsByCategory: Object.fromEntries(file.categories.map((c, i) => [categories[i].id, c.goods.map(productId)])),
   };

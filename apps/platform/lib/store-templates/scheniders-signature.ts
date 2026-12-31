@@ -32,8 +32,11 @@ const s = makeSectionFactory("scheniders_signature");
 const A =
     "https://sduvpgqwhxragxtxztur.supabase.co/storage/v1/object/public/tenant-assets/store-templates/scheniders/";
 
+/** Scheniders' own mark, for the looks that are that shop's (Rihla). */
+export const SCHENIDERS_LOGO = `${A}da0471e3-4980-4e4d-80ef-4ea9e75bf2da.png`;
+
 const ASSETS = {
-    logo: `${A}da0471e3-4980-4e4d-80ef-4ea9e75bf2da.png`,
+    logo: SCHENIDERS_LOGO,
     heroBg: `${A}cc0006f8-a7d5-4c0e-b10d-e5f73253ca22.webp`,
     aboutBg: `${A}b6f25c2e-03d2-4c7a-9c81-76ba1abd6bcd.jpg`,
     trustFast: `${A}1be3edb0-56f8-4c0a-b3c9-88637ee49cd3.svg`,

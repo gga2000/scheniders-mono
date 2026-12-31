@@ -33,6 +33,7 @@ import { T5_TEMPLATES } from "./t5";
 import { T6_TEMPLATES } from "./t6";
 import { T7_TEMPLATES } from "./t7";
 import { T9_TEMPLATES } from "./t9";
+import { T10_TEMPLATES } from "./t10";
 import type { StoreTemplate } from "./types";
 
 export type { StoreTemplate, BrandKitPreset } from "./types";
@@ -49,6 +50,12 @@ export const LOOK_TEMPLATES: StoreTemplate[] = [
     ...T7_TEMPLATES,
     ...T9_TEMPLATES,
 ];
+
+/** Looks drawn for one shop, in that shop's own words and with its own
+ *  photos. They are not store looks: no new shop is seeded with one and the
+ *  wall of looks offers them to nobody. Each has a preview shop its owner can
+ *  walk around in (look-shops/plans: `OWN_SHOP_PLANS`). */
+export const OWN_SHOP_TEMPLATES: StoreTemplate[] = [...T10_TEMPLATES];
 
 /** First is the default: sign-up publishes it and the wizard starts on it. */
 export const STORE_TEMPLATES: StoreTemplate[] = [

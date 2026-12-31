@@ -44,7 +44,7 @@ const ROW = {
 /** Both questions answered: the scent fixture's longevity_note + a size. */
 const answered: Product = { ...scentProduct, size_ml: 100 };
 
-function render(input: unknown, product: Product, locale: LocaleCode = "ar", tenant: Tenant = IRAQ_TENANT): string {
+function render(input: unknown, product: Product | undefined, locale: LocaleCode = "ar", tenant: Tenant = IRAQ_TENANT): string {
   return renderToStaticMarkup(
     <StoreBaseProvider base="">
       <faq_contact_split.render
@@ -151,6 +151,37 @@ describe("render", () => {
 
   it("the jump target is the express form's id", () => {
     expect(ORDER_FORM_HREF).toBe(`#${DIRECT_ORDER_FORM_ID}`);
+  });
+
+  it("a page with no product (the home): the shop's own answers as the same cards, no jump to an order form", () => {
+    const { contact_style: _c, ...card } = ROW;
+    const home = {
+      ...card,
+      product_faq: {
+        title_i18n: PRODUCT_FAQ.title_i18n,
+        items: [
+          {
+            q_i18n: { ar: "أكدر أدفع عند الاستلام؟", en: "Can I pay on delivery?" },
+            answer: { kind: "text", a_i18n: { ar: "إي، الدفع كاش عند الاستلام", en: "Yes, cash on delivery" } },
+          },
+          {
+            q_i18n: { ar: "شكد يطول الشحن؟", en: "How long does delivery take?" },
+            answer: { kind: "text", a_i18n: { ar: "أغلب الطلبات توصل خلال 24 ساعة", en: "Most orders arrive within 24 hours" } },
+          },
+          { q_i18n: { ar: "شكد حجم القنينة؟", en: "How big is the bottle?" }, answer: { kind: "size_ml" } },
+        ],
+      },
+    };
+    const html = render(home, undefined);
+    expect(html).toContain(">أسئلة قبل لا تطلب<");
+    expect(count(html, "data-faq-item")).toBe(2);
+    expect(count(html, ' open=""')).toBe(1);
+    expect(html).toContain("إي، الدفع كاش عند الاستلام");
+    expect(html).not.toContain("شكد حجم القنينة؟");
+    expect(html).not.toContain("data-faq-order");
+    expect(html).toContain('href="https://wa.me/9647779703832"');
+    // The same questions on a product's page keep the jump.
+    expect(count(render(home, wayferProduct), "data-faq-order")).toBe(2);
   });
 
   it("only a call number: one button; nothing at all: no section", () => {

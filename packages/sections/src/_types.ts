@@ -221,6 +221,13 @@ export interface SectionDefinition<Props> {
    */
   needsFullCatalogue?: boolean;
   /**
+   * The section quotes buyers: it reads `reviews` off the page's products. A
+   * page that lists products loads none, so a route consults
+   * `pageNeedsReviews` and loads the approved reviews of its most reviewed
+   * product. Without them the section draws nothing.
+   */
+  needsReviews?: boolean;
+  /**
    * The products the section shows by the merchant's own pick (ids, or slugs
    * where the pick is a link), read off the stored props as they are. A route
    * loads part of a big catalogue, so it reads these as well (`pagePicks`)
