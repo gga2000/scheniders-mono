@@ -59,6 +59,9 @@ CREATE TABLE public.till_testers (
 CREATE TABLE public.order_status_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid, to_status text, changed_by text, notes text, changed_at timestamptz
 );
+-- Goods on trial that a count says were sold (tried in wholesale.test.sql, empty here).
+CREATE TABLE public.wholesale_moves (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, kind text NOT NULL, at timestamptz NOT NULL, voided_at timestamptz);
+CREATE TABLE public.wholesale_lines (move_id uuid NOT NULL, product_id uuid, variant_id uuid, qty integer NOT NULL);
 
 -- Shop A: a perfume, a shirt in two sizes, an oil without a cost, packaging, a perfume added last week, and one the store kept selling past zero. Shop B has one product.
 INSERT INTO public.products (id, tenant_id, name, cost, stock_quantity, reserved_quantity, is_supply, created_at) VALUES

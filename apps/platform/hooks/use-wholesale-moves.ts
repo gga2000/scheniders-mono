@@ -9,6 +9,23 @@ import { formatCount } from "@/lib/utils";
 
 const LONG_ENOUGH_TO_UNDO = 12_000;
 
+/** What crossing a move out did, and what bringing it back did. */
+const DID: Record<Exclude<Move["kind"], "open">, readonly [out: string, back: string]> = {
+    list: ["wholesale.did.listOut", "wholesale.did.listBack"],
+    trial: ["wholesale.did.listOut", "wholesale.did.listBack"],
+    pay: ["wholesale.did.payOut", "wholesale.did.payBack"],
+    back: ["wholesale.did.returnOut", "wholesale.did.returnBack"],
+    sold: ["wholesale.did.countOut", "wholesale.did.countBack"],
+    tback: ["wholesale.did.countOut", "wholesale.did.countBack"],
+};
+/** What can be crossed out. An old account is changed with the shop's details. */
+export interface CrossedMove {
+    id: string;
+    kind: keyof typeof DID;
+    list_no: number | null;
+    amount: number;
+}
+
 /**
  * The buttons on one line of a shop's book. Each says what happened and has its
  * way back in the same message: a crossed-out line is brought back, one brought
@@ -23,10 +40,9 @@ export function useWholesaleMoves() {
         toast.success(title, { duration: LONG_ENOUGH_TO_UNDO, action: { label: t("wholesale.undo"), onClick: undo } });
     }, [t]);
 
-    const cross = useCallback(async (move: Pick<Move, "id" | "kind" | "list_no" | "amount">, out: boolean): Promise<boolean> => {
+    const cross = useCallback(async (move: CrossedMove, out: boolean): Promise<boolean> => {
         if (!(await press((calls) => calls.cross(move.id, out)))) return false;
-        const key = move.kind === "list" ? (out ? "wholesale.did.listOut" : "wholesale.did.listBack") : move.kind === "pay" ? (out ? "wholesale.did.payOut" : "wholesale.did.payBack") : out ? "wholesale.did.returnOut" : "wholesale.did.returnBack";
-        said(t(key, { no: String(move.list_no ?? ""), amount: formatCount(move.amount) }), () => void press((calls) => calls.cross(move.id, !out)));
+        said(t(DID[move.kind][out ? 0 : 1], { no: String(move.list_no ?? ""), amount: formatCount(move.amount) }), () => void press((calls) => calls.cross(move.id, !out)));
         return true;
     }, [press, said, t]);
 

@@ -16,7 +16,7 @@ export function Segments<K extends string | number>({ label, options, value, onP
             {options.map(([key, text]) => (
                 <button
                     key={key} type="button" aria-pressed={key === value} disabled={disabled} onClick={() => onPick(key)}
-                    className="min-h-10 min-w-0 flex-1 truncate rounded-xl px-2.5 text-sm font-bold text-foreground hover:bg-foreground/[0.07] aria-pressed:bg-foreground aria-pressed:text-(--background)"
+                    className="min-h-10 min-w-0 flex-1 truncate rounded-xl px-1.5 text-sm font-bold text-foreground hover:bg-foreground/[0.07] aria-pressed:bg-foreground aria-pressed:text-(--background)"
                 >
                     {text}
                 </button>

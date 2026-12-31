@@ -16,3 +16,6 @@ export function agoText(t: T, today: string, day: string): string {
     if (days <= 0) return t("wholesale.ago.today");
     return days === 1 ? t("wholesale.ago.yesterday") : t("wholesale.ago.days", { count: days });
 }
+
+/** The same inside a sentence: «today», not «Today». */
+export const agoInside = (t: T, today: string, day: string): string => agoText(t, today, day).toLowerCase();

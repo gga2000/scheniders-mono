@@ -11830,10 +11830,72 @@ export type Database = {
           },
         ]
       }
+      wholesale_asks: {
+        Row: {
+          at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          lines: Json
+          move_id: string | null
+          note: string | null
+          shop_id: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id: string
+          lines: Json
+          move_id?: string | null
+          note?: string | null
+          shop_id: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          lines?: Json
+          move_id?: string | null
+          note?: string | null
+          shop_id?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_asks_move_id_fkey"
+            columns: ["move_id"]
+            isOneToOne: false
+            referencedRelation: "wholesale_moves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_asks_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "wholesale_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wholesale_asks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wholesale_lines: {
         Row: {
           cost: number | null
           id: number
+          item_ref: string | null
           keep: string | null
           keep_seq: number | null
           move_id: string
@@ -11849,6 +11911,7 @@ export type Database = {
         Insert: {
           cost?: number | null
           id?: never
+          item_ref?: string | null
           keep?: string | null
           keep_seq?: number | null
           move_id: string
@@ -11864,6 +11927,7 @@ export type Database = {
         Update: {
           cost?: number | null
           id?: never
+          item_ref?: string | null
           keep?: string | null
           keep_seq?: number | null
           move_id?: string
@@ -11920,6 +11984,7 @@ export type Database = {
           at: string
           carrier: string | null
           cartons: number | null
+          count_id: string | null
           created_by: string | null
           day: string
           due_on: string | null
@@ -11950,6 +12015,7 @@ export type Database = {
           at?: string
           carrier?: string | null
           cartons?: number | null
+          count_id?: string | null
           created_by?: string | null
           day: string
           due_on?: string | null
@@ -11980,6 +12046,7 @@ export type Database = {
           at?: string
           carrier?: string | null
           cartons?: number | null
+          count_id?: string | null
           created_by?: string | null
           day?: string
           due_on?: string | null
@@ -12045,6 +12112,7 @@ export type Database = {
       }
       wholesale_prices: {
         Row: {
+          at_rate: number | null
           id: number
           keep_online: number
           price: number | null
@@ -12055,6 +12123,7 @@ export type Database = {
           variant_id: string | null
         }
         Insert: {
+          at_rate?: number | null
           id?: never
           keep_online?: number
           price?: number | null
@@ -12065,6 +12134,7 @@ export type Database = {
           variant_id?: string | null
         }
         Update: {
+          at_rate?: number | null
           id?: never
           keep_online?: number
           price?: number | null
@@ -12098,36 +12168,98 @@ export type Database = {
           },
         ]
       }
+      wholesale_rates: {
+        Row: {
+          at: string
+          before: Json
+          costs: Json
+          created_by: string | null
+          id: string
+          rate: number
+          seq: number
+          tenant_id: string
+          undone_at: string | null
+        }
+        Insert: {
+          at?: string
+          before: Json
+          costs?: Json
+          created_by?: string | null
+          id: string
+          rate: number
+          seq?: number
+          tenant_id: string
+          undone_at?: string | null
+        }
+        Update: {
+          at?: string
+          before?: Json
+          costs?: Json
+          created_by?: string | null
+          id?: string
+          rate?: number
+          seq?: number
+          tenant_id?: string
+          undone_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wholesale_rates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wholesale_settings: {
         Row: {
           big_off: number
           bulk_dozens: number
           bulk_off: number
           last_list_no: number
+          percent_rate: number | null
           price_percent: number
+          price_rate: number | null
           tenant_id: string
           updated_at: string
           updated_by: string | null
+          usd_at: string | null
+          usd_costs: boolean
+          usd_follow: boolean
+          usd_rate: number | null
         }
         Insert: {
           big_off?: number
           bulk_dozens?: number
           bulk_off?: number
           last_list_no?: number
+          percent_rate?: number | null
           price_percent?: number
+          price_rate?: number | null
           tenant_id: string
           updated_at?: string
           updated_by?: string | null
+          usd_at?: string | null
+          usd_costs?: boolean
+          usd_follow?: boolean
+          usd_rate?: number | null
         }
         Update: {
           big_off?: number
           bulk_dozens?: number
           bulk_off?: number
           last_list_no?: number
+          percent_rate?: number | null
           price_percent?: number
+          price_rate?: number | null
           tenant_id?: string
           updated_at?: string
           updated_by?: string | null
+          usd_at?: string | null
+          usd_costs?: boolean
+          usd_follow?: boolean
+          usd_rate?: number | null
         }
         Relationships: [
           {
@@ -12210,15 +12342,21 @@ export type Database = {
           created_at: string
           created_by: string | null
           debt_limit: number
+          differs_at: string | null
           greeted_on: string | null
           id: string
           level: string
+          link_closed_at: string | null
+          link_code: string | null
+          link_seen_at: string | null
+          link_sent_on: string | null
           name: string
           phone: string | null
           promise_amount: number | null
           promise_on: string | null
           reminded_on: string | null
           settled_balance: number | null
+          settled_by: string | null
           settled_on: string | null
           settled_seq: number | null
           tenant_id: string
@@ -12232,15 +12370,21 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           debt_limit?: number
+          differs_at?: string | null
           greeted_on?: string | null
           id: string
           level?: string
+          link_closed_at?: string | null
+          link_code?: string | null
+          link_seen_at?: string | null
+          link_sent_on?: string | null
           name: string
           phone?: string | null
           promise_amount?: number | null
           promise_on?: string | null
           reminded_on?: string | null
           settled_balance?: number | null
+          settled_by?: string | null
           settled_on?: string | null
           settled_seq?: number | null
           tenant_id: string
@@ -12254,15 +12398,21 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           debt_limit?: number
+          differs_at?: string | null
           greeted_on?: string | null
           id?: string
           level?: string
+          link_closed_at?: string | null
+          link_code?: string | null
+          link_seen_at?: string | null
+          link_sent_on?: string | null
           name?: string
           phone?: string | null
           promise_amount?: number | null
           promise_on?: string | null
           reminded_on?: string | null
           settled_balance?: number | null
+          settled_by?: string | null
           settled_on?: string | null
           settled_seq?: number | null
           tenant_id?: string
@@ -14584,6 +14734,15 @@ export type Database = {
         Args: { p_limit?: number; p_shop_id: string; p_tenant_id: string }
         Returns: Json
       }
+      wholesale_adds: {
+        Args: { p_amount: number; p_kind: string }
+        Returns: number
+      }
+      wholesale_answer_ask: {
+        Args: { p_ask_id: string; p_tenant_id: string; p_what: string }
+        Returns: Json
+      }
+      wholesale_asks_waiting: { Args: { p_tenant_id: string }; Returns: number }
       wholesale_book: {
         Args: { p_shop_id: string; p_tenant_id: string }
         Returns: {
@@ -14607,6 +14766,7 @@ export type Database = {
         }
         Returns: Json
       }
+      wholesale_counted_after: { Args: { p_move_id: string }; Returns: boolean }
       wholesale_discount_share: {
         Args: { p_source_id: string; p_value: number; p_without: string }
         Returns: number
@@ -14621,6 +14781,73 @@ export type Database = {
       }
       wholesale_home: { Args: { p_tenant_id: string }; Returns: Json }
       wholesale_is_open: { Args: { p_tenant_id: string }; Returns: boolean }
+      wholesale_items: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          at_rate: number
+          cost: number
+          created_at: string
+          free: number
+          hand: number
+          image: string
+          keep_online: number
+          name: string
+          online: number
+          place: number
+          price: number
+          product_id: string
+          short_name: string
+          variant_id: string
+          variant_name: string
+        }[]
+      }
+      wholesale_link_ask: {
+        Args: {
+          p_code: string
+          p_id: string
+          p_items: Json
+          p_note?: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      wholesale_link_drop_ask: {
+        Args: { p_ask_id: string; p_code: string; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_link_goods: {
+        Args: { p_shop_id: string; p_tenant_id: string }
+        Returns: {
+          bulk_price: number
+          dozens: number
+          full_name: string
+          had: boolean
+          image: string
+          in_stock: boolean
+          name: string
+          place: number
+          price: number
+          product_id: string
+          variant_id: string
+        }[]
+      }
+      wholesale_link_open: {
+        Args: { p_code: string; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_link_say: {
+        Args: {
+          p_balance?: number
+          p_code: string
+          p_tenant_id: string
+          p_what: string
+        }
+        Returns: Json
+      }
+      wholesale_link_shop: {
+        Args: { p_code: string; p_tenant_id: string }
+        Returns: Database["public"]["Tables"]["wholesale_shops"]["Row"][]
+      }
       wholesale_lists: { Args: { p_tenant_id: string }; Returns: Json }
       wholesale_lots: {
         Args: { p_shop_id: string; p_tenant_id: string }
@@ -14662,8 +14889,47 @@ export type Database = {
         Args: { p_move_id: string; p_tenant_id: string }
         Returns: Json
       }
+      wholesale_plain_price: {
+        Args: {
+          p_at_rate: number
+          p_cost: number
+          p_online: number
+          p_price: number
+          p_rules: Database["public"]["Tables"]["wholesale_settings"]["Row"]
+        }
+        Returns: number
+      }
+      wholesale_price_for: {
+        Args: {
+          p_cost: number
+          p_level: string
+          p_pieces: number
+          p_plain: number
+          p_rules: Database["public"]["Tables"]["wholesale_settings"]["Row"]
+          p_special: number
+        }
+        Returns: number
+      }
+      wholesale_put_costs: {
+        Args: { p_back: boolean; p_costs: Json; p_tenant_id: string }
+        Returns: undefined
+      }
       wholesale_report: {
         Args: { p_from: string; p_tenant_id: string; p_to: string }
+        Returns: Json
+      }
+      wholesale_rules: {
+        Args: { p_tenant_id: string }
+        Returns: Database["public"]["Tables"]["wholesale_settings"]["Row"]
+      }
+      wholesale_save_count: {
+        Args: {
+          p_id: string
+          p_items: Json
+          p_shop_id: string
+          p_take_back?: boolean
+          p_tenant_id: string
+        }
         Returns: Json
       }
       wholesale_save_list: {
@@ -14684,6 +14950,17 @@ export type Database = {
         Args: { p_items: Json; p_settings: Json; p_tenant_id: string }
         Returns: Json
       }
+      wholesale_save_rate: {
+        Args: {
+          p_costs?: boolean
+          p_follow?: boolean
+          p_from?: number
+          p_id: string
+          p_rate: number
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       wholesale_save_return: {
         Args: {
           p_id: string
@@ -14695,6 +14972,10 @@ export type Database = {
       }
       wholesale_save_shop: {
         Args: { p_shop: Json; p_tenant_id: string }
+        Returns: Json
+      }
+      wholesale_set_link: {
+        Args: { p_shop_id: string; p_tenant_id: string; p_what: string }
         Returns: Json
       }
       wholesale_set_special: {
@@ -14739,13 +15020,61 @@ export type Database = {
         Args: { p_changes: Json; p_tenant_id: string }
         Returns: Json
       }
+      wholesale_tell: {
+        Args: {
+          p_entity_id: string
+          p_entity_type: string
+          p_payload: Json
+          p_shop: Database["public"]["Tables"]["wholesale_shops"]["Row"]
+          p_type: string
+        }
+        Returns: undefined
+      }
       wholesale_today: { Args: never; Returns: string }
+      wholesale_trial: {
+        Args: { p_shop_id: string; p_tenant_id: string }
+        Returns: {
+          cost: number
+          item_ref: string
+          name: string
+          pieces: number
+          price: number
+          product_id: string
+          shop_id: string
+          variant_id: string
+        }[]
+      }
+      wholesale_trial_since: {
+        Args: { p_shop_id: string; p_tenant_id: string }
+        Returns: {
+          counted: boolean
+          shop_id: string
+          since: string
+        }[]
+      }
+      wholesale_undo_rate: {
+        Args: { p_id: string; p_tenant_id: string }
+        Returns: Json
+      }
       wholesale_unmove_payment: {
         Args: { p_new_id: string; p_tenant_id: string }
         Returns: Json
       }
       wholesale_void: {
         Args: { p_move_id: string; p_tenant_id: string; p_void: boolean }
+        Returns: Json
+      }
+      wholesale_void_count: {
+        Args: {
+          p_count_id: string
+          p_shop_id: string
+          p_tenant_id: string
+          p_void: boolean
+        }
+        Returns: Json
+      }
+      wholesale_waiting_asks: {
+        Args: { p_shop_id: string; p_tenant_id: string }
         Returns: Json
       }
       withdraw_custom_whatsapp_template: {

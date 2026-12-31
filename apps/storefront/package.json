@@ -15,6 +15,7 @@
     "@scheniders/sections": "workspace:*",
     "@scheniders/shared": "workspace:*",
     "@scheniders/supabase": "workspace:*",
+    "@scheniders/ui": "workspace:*",
     "@sentry/nextjs": "^10.78.0",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.46.1",

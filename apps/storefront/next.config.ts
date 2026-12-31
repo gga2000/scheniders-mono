@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
-      { source: "/:base*/:link(address|b|g)/:secret", headers: PRIVATE_LINK_HEADERS },
+      { source: "/:base*/:link(address|b|g|w)/:secret", headers: PRIVATE_LINK_HEADERS },
       // A customer's address link may offer «موقعي هسه»; no other page asks for a location.
       {
         source: "/:base*/address/:token",
@@ -70,7 +70,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  transpilePackages: ["@scheniders/sections", "@scheniders/shared", "@scheniders/supabase"],
+  transpilePackages: ["@scheniders/sections", "@scheniders/shared", "@scheniders/supabase", "@scheniders/ui"],
   images: {
     // Next image optimization is on so storefronts get avif/webp +
     // responsive srcsets. Supabase Storage serves the originals through

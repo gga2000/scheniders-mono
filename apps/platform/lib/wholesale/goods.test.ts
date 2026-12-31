@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { goodKey, goodName, goodShort, goodsInLines, idleGoods } from "./goods";
 import type { Good } from "./schemas";
+import { aGood } from "./test-rows";
 
-const good = (over: Partial<Good & { base: number }> = {}) => ({
-    product_id: "p", variant_id: null, name: "ويفر انتنس 100 مل", short_name: "ويفر", variant_name: null, image: null, online: 30_000, cost: 10_000, free: 0, price: null, keep_online: 0, sold_60d: 0, base: 15_000, ...over,
+const good = ({ base = 15_000, ...over }: Partial<Good & { base: number }> = {}) => ({
+    ...aGood("p", { name: "ويفر انتنس 100 مل", short_name: "ويفر", online: 30_000, cost: 10_000, free: 0, sold_60d: 0, ...over }), base,
 });
 
 describe("goods", () => {

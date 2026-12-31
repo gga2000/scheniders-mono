@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/utils";
 import { fullDay } from "./days";
-import { paperCartons, paperDays, paperPieces } from "./paper-words";
+import { PAPER, paperCartons, paperDays, paperName, paperPieces } from "./paper-words";
 import type { Paper, PayMethod } from "./schemas";
 
 /**
@@ -16,6 +16,12 @@ export const whoOf = (shop: { name: string; contact: string | null }): string =>
 /** «الباقي عليك 250,000», «إلك عدنا 40,000», «حسابك صافي». */
 const standsAt = (balance: number): string => (balance > 0 ? `الباقي عليك ${n(balance)}` : balance < 0 ? `إلك عدنا ${n(-balance)}` : "حسابك صافي");
 
+/** The shop's own page. Whoever has it sees the shop's prices and account, so it goes to the shop alone. */
+export const linkText = (who: string, url: string): string => `هلا ${who}، هذا رابطك الخاص عدنا. بيه أسعارك وحسابك، وتطلب منه بأي وقت.\n${url}`;
+
+/** Under a message about the account, for a shop whose page is open: it opens on the account (app/s/[tenant]/w/[code] in the store). */
+export const withLink = (words: string, url: string | null): string => (url ? `${words}\n\nحسابك كامل برابطك:\n${url}?see=account` : words);
+
 export const askText = (who: string, balance: number, amount: number): string =>
     amount < balance ? `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدز ${n(amount)} اليوم؟` : `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدزه اليوم؟`;
 
@@ -24,18 +30,22 @@ export const greetText = (who: string, days: number): string =>
 
 export const METHOD_NAME: Record<PayMethod, string> = { cash: "كاش", zain: "زين كاش", transfer: "حوالة" };
 
+/** A list, goods left on trial, or what a count found sold of them. */
 export function listText(paper: Paper, merchant: string): string {
+    const trial = paper.kind === "trial";
+    const account = !trial || paper.paid > 0;
     return [
-        `قائمة ${paper.list_no} من ${merchant}`,
+        ...(paper.kind === "sold" ? ["هذا اللي انباع من بضاعة التصريف اللي عندك.", merchant] : [`${paperName(paper)} من ${merchant}`]),
         `إلى: ${paper.shop.name}، ${fullDay(paper.day)}`,
         "",
         ...paper.lines.map((l) => `${l.name}: ${paperPieces(l.qty)} × ${n(l.price)} = ${n(l.qty * l.price)}`),
         "",
         ...(paper.off ? [`خصم: ${n(paper.off)}`] : []),
-        `مجموع القائمة: ${n(paper.amount)}`,
-        ...(paper.before ? [paper.before > 0 ? `الحساب السابق: ${n(paper.before)}` : `إلك عدنا من قبل: ${n(-paper.before)}`] : []),
+        `${paper.kind === "sold" ? PAPER.totalSold : PAPER.total}: ${n(paper.amount)}`,
+        ...(trial ? [`${PAPER.trial}: ${PAPER.trialRule}`] : []),
+        ...(account && paper.before ? [paper.before > 0 ? `الحساب السابق: ${n(paper.before)}` : `إلك عدنا من قبل: ${n(-paper.before)}`] : []),
         ...(paper.paid ? [`الواصل: ${n(paper.paid)}`] : []),
-        `${standsAt(paper.after)}`,
+        ...(account ? [standsAt(paper.after)] : []),
         ...(paper.due_on ? [`موعد الدفع: ${fullDay(paper.due_on)}`] : []),
         ...(paper.note ? ["", paper.note] : []),
     ].join("\n");
@@ -45,7 +55,7 @@ export function receiptText(paper: Paper, merchant: string): string {
     return [
         `وصل من ${merchant}، ${fullDay(paper.day)}`,
         `وصلنا من ${paper.shop.name}: ${n(paper.amount)} د.ع${paper.method ? ` (${METHOD_NAME[paper.method]})` : ""}`,
-        ...(paper.closed ?? []).filter((c) => c.kind === "list" && c.left === 0).map((c) => `قائمة ${c.list_no} تسددت`),
+        ...(paper.closed ?? []).filter((c) => c.list_no !== null && c.left === 0).map((c) => `قائمة ${c.list_no} تسددت`),
         `${standsAt(paper.after)}`,
     ].join("\n");
 }

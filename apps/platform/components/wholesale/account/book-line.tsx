@@ -1,8 +1,8 @@
 "use client";
 
-import { Banknote, ClipboardList, NotebookText, Undo2 } from "lucide-react";
+import { Banknote, ClipboardList, HandCoins, NotebookText, Tag, Undo2 } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
-import { effectOf } from "@/lib/wholesale/account-view";
+import { effectOf, movesMoney } from "@/lib/wholesale/account-view";
 import { agoText } from "@/lib/wholesale/words";
 import type { Account, Move } from "@/lib/wholesale/schemas";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ import { MoveTools } from "./move-tools";
 
 export const BOOK_COLUMNS = "grid grid-cols-[44px_minmax(0,1fr)_96px_130px_104px] items-center gap-3.5 px-[18px] max-lg:grid-cols-[44px_minmax(0,1fr)_92px_118px] max-md:grid-cols-[40px_minmax(0,1fr)_auto]";
 
-const ICON = { list: ClipboardList, pay: Banknote, back: Undo2, open: NotebookText } as const;
+const ICON = { list: ClipboardList, pay: Banknote, back: Undo2, open: NotebookText, trial: HandCoins, sold: Tag, tback: Undo2 } as const;
 
 export function BookLine({ account, move, open, onOpen }: { account: Account; move: Move; open: boolean; onOpen: () => void }) {
     const { t } = useLanguage();
@@ -32,7 +32,9 @@ export function BookLine({ account, move, open, onOpen }: { account: Account; mo
                     <span className="truncate text-left text-sm font-medium [unicode-bidi:plaintext] text-muted-foreground"><span className="md:hidden">{when}{t("wholesale.comma")}</span>{moveDetail(t, move)}</span>
                 </span>
                 <span className="text-sm font-medium text-muted-foreground max-md:hidden">{when}</span>
-                <span className={cn("text-right text-[19px] font-bold", DISPLAY, move.voided ? "text-muted-foreground line-through" : effect < 0 ? GREEN_WORDS : "text-foreground")}><Amount value={effect} sign /></span>
+                {movesMoney(move)
+                    ? <span className={cn("text-right text-[19px] font-bold", DISPLAY, move.voided ? "text-muted-foreground line-through" : effect < 0 ? GREEN_WORDS : "text-foreground")}><Amount value={effect} sign /></span>
+                    : <span className={cn("text-right text-sm font-semibold text-muted-foreground", move.voided && "line-through")}>{t("wholesale.move.notOwed")}</span>}
                 <span className="text-right text-[15px] font-semibold tabular-nums text-muted-foreground max-lg:hidden">{move.balance !== null && <Amount value={move.balance} />}</span>
             </button>
             {open && <MoveTools account={account} move={move} />}

@@ -2,12 +2,14 @@
 
 import type { WholesaleWindow } from "../window-context";
 import { BackWindow } from "./back-window";
+import { CountWindow } from "./count-window";
 import { FixWindow } from "./fix-window";
 import { ListWindow } from "./list/list-window";
 import { MessageWindow } from "./message-window";
 import { PaperWindow } from "./paper-window";
 import { PayWindow } from "./pay-window";
 import { PromiseWindow } from "./promise-window";
+import { RateWindow } from "./rate-window";
 import { ShopWindow } from "./shop-window";
 import { StatementWindow } from "./statement-window";
 
@@ -16,10 +18,12 @@ export function WholesaleWindows({ shown, onClose }: { shown: WholesaleWindow | 
     if (!shown) return null;
     switch (shown.kind) {
         case "shop": return <ShopWindow key={shown.shopId ?? "new"} shopId={shown.shopId} onClose={onClose} />;
-        case "list": return <ListWindow key={`${shown.shopId}:${shown.editId}`} shopId={shown.shopId} editId={shown.editId} likeLast={shown.likeLast} onClose={onClose} />;
+        case "list": return <ListWindow key={`${shown.shopId}:${shown.editId}:${shown.asked?.id}`} shopId={shown.shopId} editId={shown.editId} asked={shown.asked} likeLast={shown.likeLast} onClose={onClose} />;
         case "pay": return <PayWindow key={shown.shopId ?? "any"} shopId={shown.shopId} onClose={onClose} />;
-        case "paper": return <PaperWindow key={shown.moveId} moveId={shown.moveId} fresh={shown.fresh} onClose={onClose} />;
+        case "paper": return <PaperWindow key={shown.moveId} moveId={shown.moveId} fresh={shown.fresh} counted={shown.counted} onClose={onClose} />;
         case "fix": return <FixWindow key={shown.move.id} shopId={shown.shopId} move={shown.move} onClose={onClose} />;
+        case "count": return <CountWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
+        case "rate": return <RateWindow onClose={onClose} />;
         case "back": return <BackWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "statement": return <StatementWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "message": return <MessageWindow key={`${shown.shopId}:${shown.about}`} shopId={shown.shopId} about={shown.about} onClose={onClose} />;

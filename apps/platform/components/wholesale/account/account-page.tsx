@@ -8,6 +8,7 @@ import { AccountHead } from "./account-head";
 import { AccountHill } from "./account-hill";
 import { AccountSide } from "./account-side";
 import { Book } from "./book";
+import { SentNote } from "./sent-note";
 
 /** One shop: what it owes as a hill over its days, and every move in the book under it. */
 export function AccountPage() {
@@ -24,6 +25,7 @@ function LoadedAccount({ account }: { account: Account }) {
     return (
         <>
             <AccountHead shop={account.shop} />
+            <SentNote asks={account.asks} />
             <AccountHill account={account} />
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px]">
                 <Book account={account} />

@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { useWholesalePress } from "@/hooks/use-wholesale";
 import { lateOf } from "@/lib/wholesale/account-view";
 import { doubtOf, dropOddPrices, linesToSave, setHand, setPieces, type ListDraft, type SaveDoubt } from "@/lib/wholesale/list-draft";
-import type { Account, Goods, PayMethod } from "@/lib/wholesale/schemas";
+import type { Account, Ask, Goods, PayMethod } from "@/lib/wholesale/schemas";
 import { piecesText, type T } from "@/lib/wholesale/words";
 import { cn, formatCount } from "@/lib/utils";
 import { CARD, FIELD, FILL_BUTTON, LINE_BUTTON, NOTE, SAVE_BUTTON } from "../../look";
@@ -24,22 +24,25 @@ interface ListEditorProps {
     account: Account;
     goods: Goods;
     editId?: string;
+    asked?: Ask;
     likeLast?: boolean;
     carried?: Record<string, number>;
     onChangeShop: (qty: Record<string, number>) => void;
     onClose: () => void;
 }
 
-export function ListEditor({ account, goods, editId, likeLast, carried, onChangeShop, onClose }: ListEditorProps) {
+export function ListEditor({ account, goods, editId, asked: sent, likeLast, carried, onChangeShop, onClose }: ListEditorProps) {
     const { t } = useLanguage();
     const { open } = useWholesaleWindow();
     const { press, busy } = useWholesalePress();
     const { shop } = account;
-    const list = useListDraft({ account, goods, editId, likeLast, carried });
+    const list = useListDraft({ account, goods, editId, asked: sent, likeLast, carried });
     const { draft, view, on, editing } = list;
     const [ids] = useState(() => ({ list: crypto.randomUUID(), pay: crypto.randomUUID() }));
     const [method, setMethod] = useState<PayMethod>("cash");
     const [search, setSearch] = useState("");
+    /** What the list opens with stands on top; after that nothing moves under the finger. */
+    const [onTop] = useState(() => new Set(Object.keys(draft.qty).filter((key) => draft.qty[key] > 0)));
     const [answered, setAnswered] = useState<readonly string[]>([]);
     const [asking, setAsking] = useState<SaveDoubt | null>(null);
     const rail = useRef<HTMLDivElement>(null);
@@ -52,11 +55,11 @@ export function ListEditor({ account, goods, editId, likeLast, carried, onChange
         if (doubt || !view.pieces) return;
         const id = editing?.id ?? ids.list;
         const done = await press((calls) => calls.saveList({
-            id, rev: editing?.rev, shop_id: shop.id, lines: linesToSave(draft, view, on), off: view.off, note: draft.note.trim(), due_days: draft.dueDays, carrier: draft.carrier,
+            id, rev: editing?.rev, shop_id: shop.id, lines: linesToSave(draft, view, on), off: view.off, note: draft.note.trim(), due_days: draft.trial ? 0 : draft.dueDays, carrier: draft.carrier, trial: draft.trial, ask_id: sent?.id,
             pay: !editing && view.pay > 0 ? { id: ids.pay, amount: view.pay, method } : null,
         }));
         if (!done) return;
-        if (!editing) list.finished();
+        list.finished();
         open({ kind: "paper", moveId: id, fresh: editing ? "changed" : "new" });
     };
     const answerYes = () => {
@@ -74,16 +77,17 @@ export function ListEditor({ account, goods, editId, likeLast, carried, onChange
     const close = () => {
         if (closed.current) return;
         closed.current = true;
-        if (!editing && view.pieces) toast.success(t("wholesale.draft.kept", { name: shop.name }), { action: { label: t("wholesale.draft.resume"), onClick: () => open({ kind: "list", shopId: shop.id }) } });
+        if (!editing && !sent && view.pieces) toast.success(t("wholesale.draft.kept", { name: shop.name }), { action: { label: t("wholesale.draft.resume"), onClick: () => open({ kind: "list", shopId: shop.id }) } });
         onClose();
     };
 
     const asked = normalizeArabic(search).trim().split(/\s+/);
-    const rows = view.rows.filter((row) => (row.most > 0 || row.qty > 0) && asked.every((word) => normalizeArabic(`${row.name} ${row.short}`).includes(word)));
+    const rows = view.rows.filter((row) => (row.most > 0 || row.qty > 0) && asked.every((word) => normalizeArabic(`${row.name} ${row.short}`).includes(word)))
+        .sort((a, b) => Number(onTop.has(b.key)) - Number(onTop.has(a.key)));
     return (
         <Frame
-            title={editing ? t("wholesale.write.editNo", { no: String(editing.list_no) }) : t("wholesale.list.new")} icon={ClipboardList} size="l" onClose={close} bodyClassName="lg:overflow-hidden lg:p-0"
-            head={<WindowShop name={shop.name} onChange={editing ? undefined : () => onChangeShop(draft.qty)} />}
+            title={editing ? t("wholesale.write.editNo", { no: String(editing.list_no) }) : sent ? t("wholesale.sent.window") : t("wholesale.list.new")} icon={ClipboardList} size="l" onClose={close} bodyClassName="lg:overflow-hidden lg:p-0"
+            head={<WindowShop name={shop.name} onChange={editing || sent ? undefined : () => onChangeShop(draft.qty)} />}
             footer={(
                 <>
                     <FootTotal words={view.pieces ? piecesText(t, view.pieces) : t("wholesale.write.nothingYet")}><RollingNumber value={view.total} format={formatCount} /></FootTotal>
@@ -103,9 +107,9 @@ export function ListEditor({ account, goods, editId, likeLast, carried, onChange
                             <Search className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                             <input type="text" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("wholesale.goods.search")} aria-label={t("wholesale.goods.search")} className={cn(FIELD, "ps-11")} />
                         </label>
-                        {list.last && !editing && <button type="button" onClick={() => { list.fillLikeLast(); setAsking(null); }} className={cn(LINE_BUTTON, "min-h-12")}><Repeat className="size-4" aria-hidden="true" />{t("wholesale.write.likeLast")}</button>}
+                        {list.last && !editing && !sent && <button type="button" onClick={() => { list.fillLikeLast(); setAsking(null); }} className={cn(LINE_BUTTON, "min-h-12")}><Repeat className="size-4" aria-hidden="true" />{t("wholesale.write.likeLast")}</button>}
                     </div>
-                    <Notes note={list.note} oldPrices={view.hasOldPrices} onStartOver={list.startOver} onGoBack={list.goBack} onTodaysPrices={list.todaysPrices} />
+                    <Notes note={list.note} oldPrices={view.hasOldPrices ? t(sent ? "wholesale.sent.itsPrices" : "wholesale.write.oldPrices") : null} onStartOver={list.startOver} onGoBack={list.goBack} onTodaysPrices={list.todaysPrices} />
                     <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-4">
                         {rows.length ? (
                             <ul className={cn(CARD, "divide-y divide-(--card-border) overflow-hidden")}>
@@ -133,14 +137,14 @@ function questionOf(t: T, doubt: SaveDoubt, view: { gross: number; off: number; 
 }
 
 /** How the list began, what the shelf could not give, and prices from the day it was written. Each with its button. */
-function Notes({ note, oldPrices, onStartOver, onGoBack, onTodaysPrices }: { note: ListNote; oldPrices: boolean; onStartOver: () => void; onGoBack: () => void; onTodaysPrices: () => void }) {
+function Notes({ note, oldPrices, onStartOver, onGoBack, onTodaysPrices }: { note: ListNote; oldPrices: string | null; onStartOver: () => void; onGoBack: () => void; onTodaysPrices: () => void }) {
     const { t } = useLanguage();
     const lines: { words: string; button?: string; press?: () => void }[] = [];
     if (note.missing.length) lines.push({ words: t("wholesale.write.missing", { goods: note.missing.map((m) => `${m.name} ${piecesText(t, m.pieces)}`).join(t("wholesale.comma")) }) });
     if (note.about === "resumed") lines.push({ words: t("wholesale.write.resumed"), button: t("wholesale.write.startOver"), press: onStartOver });
     if (note.about === "like" && note.before) lines.push({ words: t("wholesale.write.replaced"), button: t("wholesale.undo"), press: onGoBack });
     if (note.about === "cleared") lines.push({ words: t("wholesale.write.cleared"), button: t("wholesale.undo"), press: onGoBack });
-    if (oldPrices) lines.push({ words: t("wholesale.write.oldPrices"), button: t("wholesale.write.todaysPrices"), press: onTodaysPrices });
+    if (oldPrices) lines.push({ words: oldPrices, button: t("wholesale.write.todaysPrices"), press: onTodaysPrices });
     if (!lines.length) return null;
     return (
         <div className="grid gap-2 lg:mr-4">

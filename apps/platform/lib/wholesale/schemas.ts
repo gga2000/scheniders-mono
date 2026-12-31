@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * What the wholesale functions of the database answer
- * (packages/supabase/migrations/20261230232033_wholesale_round_one.sql).
+ * (packages/supabase/migrations/*_wholesale_round_*.sql).
  * Days are Baghdad days, "2026-12-30". Money is whole dinars. A balance over
  * zero is what the shop owes; under zero the merchant owes the shop.
  */
@@ -38,6 +38,17 @@ const homeShop = z.object({
     greeted_on: z.string().nullable(),
     /** Its balance after each of the last seven moves, oldest first. */
     points: z.array(z.number()),
+    /** Goods that stand in it on trial, what they are worth, and since when nobody counted them. */
+    trial_pieces: z.number(),
+    trial_value: z.number(),
+    trial_since: z.string().nullable(),
+    /** Lists it sent from its own link that nobody answered yet. */
+    asks: z.number(),
+    /** The day it said its account is not right. */
+    differs_on: z.string().nullable(),
+    /** Its own link is open. */
+    link: z.boolean(),
+    link_sent_on: z.string().nullable(),
 });
 
 export const homeSchema = z.object({
@@ -57,11 +68,17 @@ const goodsLine = z.object({
     price: z.number(),
 });
 const pictureLine = goodsLine.extend({ image: z.string().nullable() });
+const paperShop = z.object({ id: z.string(), name: z.string(), city: z.string().nullable(), contact: z.string().nullable(), phone: z.string().nullable() });
+
+/** A list a shop sent from its own link, waiting for an answer. */
+const ask = z.object({ id: z.string(), at: z.string(), day: z.string(), note: z.string().nullable(), shop: paperShop, lines: z.array(pictureLine) });
+
 const otherShop = z.object({ shop_id: z.string(), name: z.string() }).nullable();
 
 const move = z.object({
     id: z.string(),
-    kind: z.enum(["open", "list", "pay", "back"]),
+    /** Goods on trial go out as "trial"; a count writes what was "sold", and "tback" for what came back to the shelf. */
+    kind: z.enum(["open", "list", "pay", "back", "trial", "sold", "tback"]),
     day: z.string(),
     at: z.string(),
     amount: z.number(),
@@ -75,6 +92,8 @@ const move = z.object({
     method: method.nullable(),
     /** The list this payment was made with. */
     paid_with: z.string().nullable(),
+    /** The count that wrote it: what was sold and what came back stand and fall together. */
+    count_id: z.string().nullable(),
     /** What was first written, on a payment corrected later. */
     was_amount: z.number().nullable(),
     moved_to: otherShop,
@@ -88,6 +107,8 @@ const move = z.object({
     late: z.boolean(),
     /** Goods came back from this list. */
     returned: z.boolean(),
+    /** Its goods on trial were counted since. */
+    counted: z.boolean(),
     lines: z.array(pictureLine.extend({ source_id: z.string().nullable() })),
 });
 
@@ -104,13 +125,34 @@ export const accountSchema = z.object({
         debt_limit: z.number(),
         settled_on: z.string().nullable(),
         settled_balance: z.number().nullable(),
+        /** Who said the number is right: the merchant here, or the shop from its link. */
+        settled_by: z.enum(["me", "shop"]).nullable(),
+        differs_on: z.string().nullable(),
         moves_after_settled: z.number().nullable(),
         promise_on: z.string().nullable(),
         promise_amount: z.number().nullable(),
         reminded_on: z.string().nullable(),
         greeted_on: z.string().nullable(),
         archived: z.boolean(),
+        /** The key to its own page; null for who may only look. */
+        link_code: z.string().nullable(),
+        link: z.enum(["none", "open", "closed"]),
+        link_sent_on: z.string().nullable(),
+        link_seen_at: z.string().nullable(),
     }),
+    /** Goods that stand in it on trial, one price each. `item_ref` names a good even after its product was deleted. */
+    trial: z.array(z.object({
+        item_ref: z.string(),
+        product_id: z.string().nullable(),
+        variant_id: z.string().nullable(),
+        name: z.string(),
+        image: z.string().nullable(),
+        price: z.number(),
+        pieces: z.number(),
+    })),
+    /** The day of the last count, or of the first goods when nobody counted yet. */
+    trial_since: z.object({ day: z.string(), counted: z.boolean() }).nullable(),
+    asks: z.array(ask),
     /** Oldest first. */
     moves: z.array(move),
     moves_in_all: z.number(),
@@ -131,14 +173,14 @@ export const accountSchema = z.object({
     specials: z.array(z.object({ product_id: z.string(), variant_id: z.string().nullable(), price: z.number() })),
 });
 
-const paperShop = z.object({ id: z.string(), name: z.string(), city: z.string().nullable(), contact: z.string().nullable(), phone: z.string().nullable() });
-
 export const listsSchema = z.object({
     today: z.string(),
     /** How many arrived in all; `lists` carries the last 60 of them. */
     done_in_all: z.number(),
+    asks: z.array(ask),
     lists: z.array(z.object({
         id: z.string(),
+        kind: z.enum(["list", "trial"]),
         list_no: z.number(),
         day: z.string(),
         amount: z.number(),
@@ -153,7 +195,7 @@ export const listsSchema = z.object({
 
 export const paperSchema = z.object({
     id: z.string(),
-    kind: z.enum(["list", "pay"]),
+    kind: z.enum(["list", "trial", "sold", "pay"]),
     day: z.string(),
     at: z.string(),
     amount: z.number(),
@@ -174,12 +216,26 @@ export const paperSchema = z.object({
     /** The debts a payment closed; null on a list. */
     closed: z.array(z.object({ kind: z.string(), list_no: z.number().nullable(), paid: z.number(), left: z.number() })).nullable(),
     returned: z.boolean(),
+    counted: z.boolean(),
     shop: paperShop,
     lines: z.array(goodsLine),
 });
 
 export const goodsSchema = z.object({
-    settings: z.object({ price_percent: z.number(), big_off: z.number(), bulk_dozens: z.number(), bulk_off: z.number() }),
+    settings: z.object({
+        price_percent: z.number(),
+        big_off: z.number(),
+        bulk_dozens: z.number(),
+        bulk_off: z.number(),
+        /** The last dollar written, and when. */
+        usd_rate: z.number().nullable(),
+        usd_at: z.string().nullable(),
+        /** The dollar the prices stand at: the same one, unless they were told not to follow. */
+        price_rate: z.number().nullable(),
+        percent_rate: z.number().nullable(),
+        usd_follow: z.boolean(),
+        usd_costs: z.boolean(),
+    }),
     items: z.array(z.object({
         product_id: z.string(),
         variant_id: z.string().nullable(),
@@ -191,8 +247,12 @@ export const goodsSchema = z.object({
         cost: z.number().nullable(),
         /** On the shelf and not promised to an order. */
         free: z.number(),
+        /** Written by hand, and the dollar of that day. */
         price: z.number().nullable(),
+        at_rate: z.number().nullable(),
         keep_online: z.number(),
+        /** Pieces that stand in the shops on trial. */
+        at_shops: z.number(),
         /** Sold one by one in the last 60 days; null when not asked for. */
         sold_60d: z.number().nullable(),
     })),
@@ -224,13 +284,20 @@ export const answerSchema = z.discriminatedUnion("ok", [
     z.object({
         ok: z.literal(true),
         id: z.string().optional(),
+        /** What a count wrote: the pieces sold, and the ones that came back. */
+        sold: z.string().nullish(),
+        back: z.string().nullish(),
+        /** The key of a shop's link; null when it is closed. */
+        code: z.string().nullish(),
+        /** How many costs a new dollar moved. */
+        costs: z.number().optional(),
         list_no: z.number().optional(),
         rev: z.number().optional(),
         amount: z.number().optional(),
     }),
     z.object({
         ok: z.literal(false),
-        reason: z.enum(["short", "changed", "left", "returned", "gone", "moved", "not_clean"]),
+        reason: z.enum(["short", "changed", "left", "returned", "gone", "moved", "not_clean", "counted", "newer", "answered", "nothing"]),
         items: z.array(z.object({ product_id: z.string(), variant_id: z.string().nullable(), free: z.number(), missing: z.number() })).optional(),
     }),
 ]);
@@ -242,6 +309,8 @@ export type AccountShop = Account["shop"];
 export type Move = Account["moves"][number];
 export type Lists = z.infer<typeof listsSchema>;
 export type OnTheMove = Lists["lists"][number];
+export type Ask = Lists["asks"][number];
+export type TrialGood = Account["trial"][number];
 export type Paper = z.infer<typeof paperSchema>;
 export type Goods = z.infer<typeof goodsSchema>;
 export type Good = Goods["items"][number];

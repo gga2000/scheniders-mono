@@ -15,7 +15,7 @@ import { ShopRows } from "./shop-rows";
 /** Every shop has a hill of its own, so a merchant with hundreds sees them in steps. */
 const STEP = 48;
 
-const FILTER_KEY: Record<ShopFilter, string> = { all: "wholesale.filter.all", ask: "wholesale.filter.ask", over: "wholesale.filter.over", gone: "wholesale.filter.gone", clean: "wholesale.filter.clean" };
+const FILTER_KEY: Record<ShopFilter, string> = { all: "wholesale.filter.all", ask: "wholesale.filter.ask", trial: "wholesale.filter.trial", over: "wholesale.filter.over", gone: "wholesale.filter.gone", clean: "wholesale.filter.clean" };
 const SORT_KEY: Record<ShopSort, string> = { late: "wholesale.sort.late", most: "wholesale.sort.most", oldest: "wholesale.sort.oldest", name: "wholesale.sort.name" };
 
 export function ShopList({ home, filter, onFilter, ref }: { home: Home; filter: ShopFilter; onFilter: (filter: ShopFilter) => void; ref: Ref<HTMLElement> }) {

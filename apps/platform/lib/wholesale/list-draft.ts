@@ -1,7 +1,7 @@
 import { getsBulk, levelPrice, priceFor, PRICE_STEP, DOZEN } from "@scheniders/shared/wholesale";
 import { z } from "zod";
 import { goodKey, goodName, goodShort } from "./goods";
-import type { Account, Carrier, Good, GoodsSettings, Move, ShopLevel } from "./schemas";
+import type { Account, Ask, Carrier, Good, GoodsSettings, Move, ShopLevel } from "./schemas";
 
 /**
  * A list being written, and everything the window shows about it. Pure: the
@@ -23,11 +23,13 @@ export const listDraftSchema = z.object({
     note: z.string(),
     dueDays: z.number(),
     carrier: z.enum(["driver", "garage", "self"]),
+    /** Goods on trial: nothing is owed until they are sold. */
+    trial: z.boolean().default(false),
     pay: z.discriminatedUnion("mode", [z.object({ mode: z.enum(["half", "all"]) }), z.object({ mode: z.literal("typed"), amount: z.number() })]),
 });
 export type ListDraft = z.infer<typeof listDraftSchema>;
 
-export const emptyDraft = (carrier: Carrier): ListDraft => ({ qty: {}, hand: {}, released: {}, kept: {}, off: 0, note: "", dueDays: 0, carrier, pay: { mode: "typed", amount: 0 } });
+export const emptyDraft = (carrier: Carrier): ListDraft => ({ qty: {}, hand: {}, released: {}, kept: {}, off: 0, note: "", dueDays: 0, carrier, trial: false, pay: { mode: "typed", amount: 0 } });
 
 /** A saved list opened again to be changed. */
 export function draftOfMove(move: Move, dueDays: number): ListDraft {
@@ -37,7 +39,18 @@ export function draftOfMove(move: Move, dueDays: number): ListDraft {
         draft.qty[key] = (draft.qty[key] ?? 0) + line.qty;
         draft.kept[key] = line.price;
     }
-    return { ...draft, off: move.off, note: move.note ?? "", dueDays };
+    return { ...draft, off: move.off, note: move.note ?? "", dueDays, trial: move.kind === "trial" };
+}
+
+/** A list the shop sent from its link: its goods, at the prices it saw. */
+export function draftOfAsk(draft: ListDraft, ask: Pick<Ask, "lines" | "note">): ListDraft {
+    const next: ListDraft = { ...draft, qty: {}, kept: {}, note: ask.note ?? "" };
+    for (const line of ask.lines) {
+        const key = goodKey(line);
+        next.qty[key] = (next.qty[key] ?? 0) + line.qty;
+        next.kept[key] = line.price;
+    }
+    return next;
 }
 
 /** What the shop took on its last list. */
@@ -57,7 +70,7 @@ export function goodsWithHeld(goods: readonly Good[], lines: Move["lines"]): Goo
     for (const line of lines) {
         const key = goodKey(line);
         if (!line.product_id || known.has(key) || missing.has(key)) continue;
-        missing.set(key, { product_id: line.product_id, variant_id: line.variant_id, name: line.name, short_name: null, variant_name: null, image: line.image, online: line.price, cost: null, free: 0, price: line.price, keep_online: 0, sold_60d: null });
+        missing.set(key, { product_id: line.product_id, variant_id: line.variant_id, name: line.name, short_name: null, variant_name: null, image: line.image, online: line.price, cost: null, free: 0, price: line.price, at_rate: null, keep_online: 0, at_shops: 0, sold_60d: null });
     }
     return [...missing.values(), ...goods];
 }
@@ -165,6 +178,8 @@ export interface ListView {
     gross: number;
     off: number;
     total: number;
+    /** What it adds to the shop's account: nothing for goods on trial. */
+    owed: number;
     /** What is paid with the list. */
     pay: number;
     /** What the merchant earns from it, and how many goods have no cost to count it with. */
@@ -178,9 +193,10 @@ export function viewList(draft: ListDraft, on: ListFor): ListView {
     const rows = on.goods.map((g) => rowOf(draft, g, on));
     const taken = rows.filter((r) => r.qty > 0);
     const gross = taken.reduce((sum, r) => sum + r.qty * r.price, 0);
-    const off = Math.min(draft.off, gross);
+    const off = draft.trial ? 0 : Math.min(draft.off, gross);
     const total = gross - off;
-    const { pay } = draft;
+    // Half or all of what? Nothing is owed on goods on trial, only an amount can be paid beside them.
+    const pay = draft.trial && draft.pay.mode !== "typed" ? { mode: "typed" as const, amount: 0 } : draft.pay;
     return {
         rows,
         taken,
@@ -188,6 +204,7 @@ export function viewList(draft: ListDraft, on: ListFor): ListView {
         gross,
         off,
         total,
+        owed: draft.trial ? 0 : total,
         pay: pay.mode === "typed" ? pay.amount : pay.mode === "all" ? total : Math.round(total / 2 / PRICE_STEP) * PRICE_STEP,
         earn: taken.reduce((sum, r) => (r.good.cost === null ? sum : sum + r.qty * (r.price - r.good.cost)), 0) - off,
         noCost: taken.filter((r) => r.good.cost === null).length,
@@ -243,7 +260,7 @@ export function doubtOf(view: ListView, balanceBefore: number, answered: readonl
     const doubts: SaveDoubt[] = [];
     if (odd.length) doubts.push({ about: "price", key: `price:${odd.map((r) => `${r.key}=${r.price}`).join()}`, row: odd[0], more: odd.length - 1 });
     if (view.gross > 0 && view.off >= view.gross * BIG_OFF) doubts.push({ about: "off", key: `off:${view.off}/${view.gross}` });
-    const over = editing ? 0 : payOver(view.pay, balanceBefore + view.total);
+    const over = editing ? 0 : payOver(view.pay, balanceBefore + view.owed);
     if (over >= PAY_OVER) doubts.push({ about: "pay", key: `pay:${view.pay}/${view.total}`, over });
     return doubts.find((d) => !answered.includes(d.key)) ?? null;
 }

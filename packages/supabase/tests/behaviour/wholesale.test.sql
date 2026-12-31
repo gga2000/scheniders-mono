@@ -1,4 +1,4 @@
--- Behaviour test for wholesale, round one. Every check raises on a wrong
+-- Behaviour test for wholesale. Every check raises on a wrong
 -- result, so psql -v ON_ERROR_STOP=1 fails.
 --
 -- Rules under test: a payment closes the oldest debt first; late = past the
@@ -10,8 +10,11 @@
 -- move can be taken back and put back; a payment stands in one book only; a
 -- price written by hand stays with the shop; the stock pages count the pieces
 -- as sold; another shop, a member without money rights, a support look and a
--- shop that is not switched on get nothing. At the end 250 random moves are
--- compared with the rules worked out again the slow way.
+-- shop that is not switched on get nothing; 300 random moves and more are compared with
+-- the rules worked out again the slow way. Then goods on trial (they owe
+-- nothing until they are counted, and a count goes and comes back whole), each
+-- shop's own page (never a cost, never another shop, nothing in the book until
+-- the merchant accepts), and prices that follow the dollar there and back.
 
 \set ON_ERROR_STOP 1
 
@@ -172,7 +175,7 @@ SELECT pg_temp.ago(1, 40);
 SELECT pg_temp.list(4, :'NOOR', jsonb_build_array(pg_temp.li(:'IDENTITY', 12, 19250)), jsonb_build_object('pay', jsonb_build_object('id', pg_temp.u(5), 'amount', 100000)));
 SELECT pg_temp.eq(pg_temp.owed(1) || ',' || pg_temp.owed(4), '344000,231000', 'the oldest list takes the money');
 SELECT pg_temp.eq(pg_temp.late(1)::text || pg_temp.late(4)::text, 'truefalse', '40 days is late, today is not');
-SELECT pg_temp.eq(public.wholesale_paper(:'A', pg_temp.u(4)) - ARRAY['at','lines','shop','id'], jsonb_build_object('kind', 'list', 'day', public.wholesale_today(), 'amount', 231000, 'off', 0, 'note', NULL, 'voided', false, 'rev', 1, 'list_no', 1002, 'due_on', NULL, 'stage', 'pack', 'cartons', 1, 'carrier', 'driver', 'method', NULL, 'before', 444000, 'paid', 100000, 'after', 575000, 'closed', NULL, 'returned', false), 'the paper says before, paid and after');
+SELECT pg_temp.eq(public.wholesale_paper(:'A', pg_temp.u(4)) - ARRAY['at','lines','shop','id'], jsonb_build_object('kind', 'list', 'day', public.wholesale_today(), 'amount', 231000, 'off', 0, 'note', NULL, 'voided', false, 'rev', 1, 'list_no', 1002, 'due_on', NULL, 'stage', 'pack', 'cartons', 1, 'carrier', 'driver', 'method', NULL, 'before', 444000, 'paid', 100000, 'after', 575000, 'closed', NULL, 'returned', false, 'counted', false), 'the paper says before, paid and after');
 SELECT pg_temp.pay(6, :'NOOR', 400000);
 SELECT pg_temp.eq(pg_temp.owed(1) || ',' || pg_temp.owed(4), '0,175000', 'closed the first and part of the second');
 SELECT pg_temp.eq(public.wholesale_paper(:'A', pg_temp.u(6))->'closed', '[{"kind": "list", "list_no": 1001, "paid": 344000, "left": 0}, {"kind": "list", "list_no": 1002, "paid": 56000, "left": 175000}]'::jsonb, 'the receipt says what it closed');
@@ -263,7 +266,7 @@ UPDATE public.products SET stock_quantity = 5 WHERE id = :'VOLARIS';
 SELECT pg_temp.eq(pg_temp.void(22, true)->>'reason', 'short', 'sold online since: the return stays');
 
 -- 6. Prices -----------------------------------------------------------------------
-SELECT pg_temp.eq(public.wholesale_goods(:'A')->'settings', '{"price_percent": 50, "big_off": 1000, "bulk_dozens": 3, "bulk_off": 500}'::jsonb, 'the first settings');
+SELECT pg_temp.eq((public.wholesale_goods(:'A')->'settings') - ARRAY['usd_at','usd_rate','price_rate','percent_rate','usd_follow','usd_costs'], '{"price_percent": 50, "big_off": 1000, "bulk_dozens": 3, "bulk_off": 500}'::jsonb, 'the first settings');
 SELECT pg_temp.eq((SELECT string_agg(i->>'name' || coalesce(i->>'variant_name', '') || (i->>'online') || '/' || coalesce(i->>'cost', '-'), ',' ORDER BY i->>'name', i->>'variant_name') FROM jsonb_array_elements(public.wholesale_goods(:'A')->'items') i),
                   'Identity38500/14200,ShirtL27000/8000,ShirtM25000/7000,Volaris43000/-,Weaver36750/11005', 'only what is sold by the piece, each size on its own');
 SELECT public.wholesale_save_prices(:'A', '{"price_percent": 60, "big_off": 0, "bulk_dozens": 2, "bulk_off": 250}', jsonb_build_array(jsonb_build_object('product_id', :'WEAVER', 'price', 17000, 'keep_online', 6), jsonb_build_object('product_id', :'SHIRT', 'variant_id', :'M', 'keep_online', 2)));
@@ -346,7 +349,7 @@ DECLARE
 BEGIN
   FOR i IN SELECT * FROM item LOOP
     IF pg_temp.stock(coalesce(i.v, i.p)) IS DISTINCT FROM i.start
-        - coalesce((SELECT sum(CASE m.kind WHEN 'list' THEN l.qty ELSE -l.qty END) FROM public.wholesale_lines l JOIN public.wholesale_moves m ON m.id = l.move_id
+        - coalesce((SELECT sum(CASE WHEN m.kind IN ('list', 'trial') THEN l.qty WHEN m.kind IN ('back', 'tback') THEN -l.qty ELSE 0 END) FROM public.wholesale_lines l JOIN public.wholesale_moves m ON m.id = l.move_id
                      WHERE m.voided_at IS NULL AND l.product_id = i.p AND l.variant_id IS NOT DISTINCT FROM i.v), 0)::int THEN
       RAISE EXCEPTION 'FAIL after %: the shelf of % is off', p_step, i.n;
     END IF;
@@ -356,7 +359,7 @@ BEGIN
     SELECT coalesce(sum(CASE WHEN kind IN ('pay', 'back') THEN amount ELSE 0 END), 0) INTO v_paid FROM public.wholesale_moves WHERE shop_id = s.id AND voided_at IS NULL;
     v_sum := 0;
     FOR d IN SELECT m.id, m.amount, b.owed FROM public.wholesale_moves m LEFT JOIN public.wholesale_book('00000000-0000-0000-0000-0000000000a1', s.id) b ON b.move_id = m.id
-              WHERE m.shop_id = s.id AND m.voided_at IS NULL AND m.kind IN ('open', 'list') ORDER BY m.day, m.seq LOOP
+              WHERE m.shop_id = s.id AND m.voided_at IS NULL AND m.kind IN ('open', 'list', 'sold') ORDER BY m.day, m.seq LOOP
       v_left := d.amount - least(v_paid, d.amount); v_paid := v_paid - least(v_paid, d.amount); v_sum := v_sum + v_left;
       IF d.owed IS DISTINCT FROM v_left THEN RAISE EXCEPTION 'FAIL after %: open % want %', p_step, d.owed, v_left; END IF;
     END LOOP;
@@ -381,6 +384,19 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.wholesale_moves m WHERE m.kind = 'back' AND m.amount <> (SELECT sum(l.qty * l.price - l.off) FROM public.wholesale_lines l WHERE l.move_id = m.id)) THEN
     RAISE EXCEPTION 'FAIL after %: a return does not add up', p_step;
   END IF;
+  -- Goods on trial, worked out piece by piece.
+  IF EXISTS (SELECT 1 FROM (SELECT m.shop_id, l.item_ref, sum(CASE m.kind WHEN 'trial' THEN l.qty ELSE -l.qty END) AS n FROM public.wholesale_lines l JOIN public.wholesale_moves m ON m.id = l.move_id
+                             WHERE m.voided_at IS NULL AND m.kind IN ('trial', 'sold', 'tback') GROUP BY 1, 2) x
+              FULL JOIN public.wholesale_trial('00000000-0000-0000-0000-0000000000a1', NULL) t ON t.shop_id = x.shop_id AND t.item_ref = x.item_ref
+             WHERE x.n < 0 OR coalesce(x.n, 0) <> coalesce(t.pieces, 0)) THEN
+    RAISE EXCEPTION 'FAIL after %: goods on trial are off', p_step;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.wholesale_moves m WHERE m.kind IN ('trial', 'sold', 'tback') AND m.amount <> (SELECT sum(l.qty * l.price) FROM public.wholesale_lines l WHERE l.move_id = m.id)) THEN
+    RAISE EXCEPTION 'FAIL after %: goods on trial do not add up', p_step;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.wholesale_moves m WHERE m.count_id IS NOT NULL GROUP BY m.count_id HAVING count(DISTINCT m.voided_at IS NULL) > 1) THEN
+    RAISE EXCEPTION 'FAIL after %: half a count', p_step;
+  END IF;
 END $$;
 
 SELECT setseed(0.2612);
@@ -398,33 +414,41 @@ BEGIN
   FOR k IN 1..5 LOOP
     PERFORM public.wholesale_save_shop(a, jsonb_build_object('id', sh[k], 'name', 'S' || k, 'debt_limit', 100000, 'open_amount', k * 10000 - 10000, 'open_days', k * 9));
   END LOOP;
-  FOR step IN 1..250 LOOP
+  FOR step IN 1..1500 LOOP
+    -- At least 300 presses, and on until every button worked.
+    EXIT WHEN step > 300 AND (SELECT count(DISTINCT p.what) FROM pressed p WHERE p.answer = 'ok' AND p.what NOT IN ('unmove', 'void open')) = 15;
     r := random();
     -- A move to press on: any of them, live or taken back.
     SELECT * INTO m FROM public.wholesale_moves WHERE NOT hidden ORDER BY random() LIMIT 1;
     SELECT jsonb_agg(jsonb_build_object('product_id', i.p, 'variant_id', i.v, 'qty', 1 + floor(random() * 14)::int, 'price', 250 * (4 + floor(random() * 60)::int), 'keep', CASE WHEN random() < 0.2 THEN 'set' END))
       INTO lines FROM (SELECT * FROM item, generate_series(1, 2) ORDER BY random() LIMIT 1 + floor(random() * 4)::int) i;
-    IF r < 0.24 THEN what := 'list';
-      ans := public.wholesale_save_list(a, jsonb_build_object('id', gen_random_uuid(), 'shop_id', sh[1 + floor(random() * 5)::int], 'lines', lines, 'off', CASE WHEN random() < 0.4 THEN floor(random() * 60000)::int ELSE 0 END, 'due_days', (ARRAY[0, 7, 14, 30])[1 + floor(random() * 4)::int],
+    IF r < 0.24 THEN what := CASE WHEN r < 0.08 THEN 'trial' ELSE 'list' END;
+      ans := public.wholesale_save_list(a, jsonb_build_object('id', gen_random_uuid(), 'shop_id', sh[1 + floor(random() * 5)::int], 'lines', lines, 'trial', what = 'trial', 'off', CASE WHEN random() < 0.4 THEN floor(random() * 60000)::int ELSE 0 END, 'due_days', (ARRAY[0, 7, 14, 30])[1 + floor(random() * 4)::int],
                'pay', CASE WHEN random() < 0.25 THEN jsonb_build_object('id', gen_random_uuid(), 'amount', 1 + floor(random() * 90000)::int) END));
-    ELSIF r < 0.38 THEN what := 'pay';
+    ELSIF r < 0.36 THEN what := 'pay';
       ans := public.wholesale_save_payment(a, gen_random_uuid(), sh[1 + floor(random() * 5)::int], 1 + floor(random() * 200000)::bigint, 'cash');
-    ELSIF r < 0.52 THEN what := 'back';
+    ELSIF r < 0.47 THEN what := 'back';
       SELECT jsonb_agg(jsonb_build_object('product_id', t.product_id, 'variant_id', t.variant_id, 'qty', 1 + floor(random() * t.n)::int)) INTO lines
         FROM (SELECT product_id, variant_id, sum(pieces) AS n FROM public.wholesale_lots(a, m.shop_id) GROUP BY 1, 2 ORDER BY random() LIMIT 1 + floor(random() * 3)::int) t;
       CONTINUE WHEN lines IS NULL;
       ans := public.wholesale_save_return(a, gen_random_uuid(), m.shop_id, lines);
-    ELSIF r < 0.70 THEN what := 'void ' || m.kind;
+    ELSIF r < 0.56 THEN what := 'count';
+      SELECT jsonb_agg(jsonb_build_object('item_ref', t.item_ref, 'had', t.pieces, 'left', floor(random() * (t.pieces + 1))::int)) INTO lines FROM public.wholesale_trial(a, m.shop_id) t;
+      CONTINUE WHEN lines IS NULL;
+      ans := public.wholesale_save_count(a, gen_random_uuid(), m.shop_id, lines, random() < 0.6);
+    ELSIF r < 0.76 THEN
+      IF random() < 0.4 THEN SELECT * INTO m FROM public.wholesale_moves ORDER BY count_id IS NULL, random() LIMIT 1; END IF;
+      what := 'void ' || m.kind;
       ans := public.wholesale_void(a, m.id, m.voided_at IS NULL);
-    ELSIF r < 0.88 AND m.kind = 'list' THEN what := 'edit';
+    ELSIF r < 0.90 AND m.kind IN ('list', 'trial') THEN what := 'edit';
       ans := public.wholesale_save_list(a, jsonb_build_object('id', m.id, 'rev', m.rev, 'shop_id', m.shop_id, 'lines', lines, 'off', floor(random() * 20000)::int));
-    ELSIF r < 0.85 AND m.kind = 'pay' THEN what := 'move';
+    ELSIF r < 0.87 AND m.kind = 'pay' THEN what := 'move';
       CONTINUE WHEN m.shop_id = sh[1];
       ans := public.wholesale_move_payment(a, m.id, m.rev, gen_random_uuid(), sh[1]);
       IF random() < 0.5 AND (ans->>'ok')::boolean THEN what := 'unmove'; ans := public.wholesale_unmove_payment(a, (ans->>'id')::uuid); END IF;
     ELSIF m.kind = 'pay' THEN what := 'correct';
       ans := public.wholesale_correct_payment(a, m.id, m.rev, 1 + floor(random() * 90000)::bigint);
-    ELSIF m.kind = 'list' THEN what := 'stage';
+    ELSIF m.kind IN ('list', 'trial') THEN what := 'stage';
       ans := public.wholesale_set_stage(a, m.id, (ARRAY['pack', 'pack', 'road', 'done'])[1 + floor(random() * 4)::int]);
     ELSE CONTINUE;
     END IF;
@@ -435,8 +459,9 @@ BEGIN
   END LOOP;
 END $$;
 -- The days were really mixed: the buttons worked, and were refused, more than once.
-SELECT pg_temp.eq((SELECT count(DISTINCT what)::int FROM pressed WHERE answer = 'ok' AND what IN ('list', 'pay', 'back', 'edit', 'correct', 'stage', 'move', 'void list', 'void pay', 'void back')), 10, 'every button was pressed');
-SELECT pg_temp.eq((SELECT count(DISTINCT answer) >= 4 FROM pressed), true, 'refusals were met');
+SELECT pg_temp.eq((SELECT string_agg(DISTINCT what, ', ' ORDER BY what) FROM pressed WHERE answer = 'ok' AND what NOT IN ('unmove', 'void open')),
+                  'back, correct, count, edit, list, move, pay, stage, trial, void back, void list, void pay, void sold, void tback, void trial', 'every button was pressed');
+SELECT pg_temp.eq((SELECT count(DISTINCT answer) >= 6 FROM pressed), true, 'refusals were met');
 SELECT pg_temp.eq((SELECT sum(delta_stock)::int FROM public.inventory_ledger), (SELECT (sum(pg_temp.stock(coalesce(v, p))) - sum(start))::int FROM item), 'the stock book adds up to the shelf');
 SELECT pg_temp.eq((SELECT sum(quantity_change)::int FROM public.inventory_history), (SELECT sum(delta_stock)::int FROM public.inventory_ledger), 'and both stock books agree');
 
@@ -474,4 +499,251 @@ SELECT pg_temp.fails(format('SELECT public.wholesale_specials(%L, %L)', :'A', :'
 SELECT pg_temp.fails(format('SELECT public.wholesale_discount_share(%L, 1, NULL)', pg_temp.u(901)), '42501', 'a part: the discount');
 SELECT pg_temp.fails(format('SELECT public.wholesale_goods_of(%L, 1)', pg_temp.u(901)), '42501', 'a part: the goods of a move');
 SELECT pg_temp.fails(format('SELECT public.wholesale_stock_short(%L, ''[]'')', :'A'), '42501', 'a part: the stock lock');
+RESET ROLE;
+
+-- 12. Goods on trial ---------------------------------------------------------------
+\set RAWAN '43000000-0000-0000-0000-000000000001'
+\set DUHOK '43000000-0000-0000-0000-000000000002'
+UPDATE public.products SET stock_quantity = 100, reserved_quantity = 0 WHERE id IN (:'WEAVER', :'IDENTITY');
+UPDATE public.product_variants SET stock_quantity = 40 WHERE id = :'M';
+CREATE FUNCTION pg_temp.count(n int, shop uuid, items jsonb, back boolean DEFAULT false) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.wholesale_save_count('00000000-0000-0000-0000-0000000000a1', pg_temp.u(n), shop, items, back) $$;
+CREATE FUNCTION pg_temp.ct(ref uuid, had int, "left" int) RETURNS jsonb LANGUAGE sql AS $$ SELECT jsonb_build_object('item_ref', ref, 'had', had, 'left', "left") $$;
+CREATE FUNCTION pg_temp.there(shop uuid) RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(t.pieces || 'x' || t.price, ',' ORDER BY t.pieces DESC) FROM public.wholesale_trial('00000000-0000-0000-0000-0000000000a1', shop) t $$;
+CREATE FUNCTION pg_temp.of(n int, k text) RETURNS uuid LANGUAGE sql SECURITY DEFINER AS $$ SELECT id FROM public.wholesale_moves WHERE count_id = pg_temp.u(n) AND kind = k $$;
+SELECT public.wholesale_save_shop(:'A', jsonb_build_object('id', :'RAWAN', 'name', 'روان', 'debt_limit', 500000)), public.wholesale_save_shop(:'A', jsonb_build_object('id', :'DUHOK', 'name', 'دهوك', 'debt_limit', 500000));
+SELECT setval('public.wholesale_seq', 100000);
+CREATE TEMP TABLE before_trial AS SELECT coalesce(sum(delta_stock), 0)::int AS n, (SELECT coalesce(sum(pieces), 0)::int FROM public.stock_exit_months(:'A', 1) WHERE kind = 'sold') AS sold FROM public.inventory_ledger;
+
+SET ROLE authenticated;
+SELECT pg_temp.eq(pg_temp.list(1201, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 24, 18000), pg_temp.li(:'SHIRT', 12, 12000, :'M')), '{"trial": true, "off": 5000, "due_days": 14}')->>'ok', 'true', 'goods left on trial');
+RESET ROLE;
+SELECT pg_temp.eq((SELECT kind || '/' || amount || '/' || off || '/' || coalesce(due_on::text, 'no day') FROM public.wholesale_moves WHERE id = pg_temp.u(1201)), 'trial/576000/0/no day', 'worth something, with no discount and no day');
+SELECT pg_temp.eq(pg_temp.stock(:'WEAVER') || ',' || pg_temp.stock(:'M') || ',' || pg_temp.bal(:'RAWAN'), '76,28,0', 'they left the shelf and nothing is owed');
+SELECT pg_temp.eq(pg_temp.there(:'RAWAN'), '24x18000,12x12000', 'and they stand at the shop');
+SELECT pg_temp.eq((SELECT coalesce(sum(pieces), 0)::int FROM public.stock_exit_months(:'A', 1) WHERE kind = 'sold') - (SELECT sold FROM before_trial), 0, 'the stock page does not call them sold');
+SELECT pg_temp.eq(pg_temp.list(1201, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 24, 18000), pg_temp.li(:'SHIRT', 6, 12000, :'M')), '{"rev": 1}')->>'ok', 'true', 'a trial list can change before it leaves');
+SELECT pg_temp.eq((SELECT kind FROM public.wholesale_moves WHERE id = pg_temp.u(1201)) || pg_temp.stock(:'M') || pg_temp.there(:'RAWAN'), 'trial3424x18000,6x12000', 'and stays a trial list');
+SELECT pg_temp.ago(1201, 9);
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'RAWAN')->'trial_since', jsonb_build_object('day', public.wholesale_today() - 9, 'counted', false), 'nine days and nobody counted');
+SELECT pg_temp.eq(pg_temp.count(1210, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 24, 20)))->>'reason', 'changed', 'every kind has to be counted');
+SELECT pg_temp.eq(pg_temp.count(1210, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 23, 20), pg_temp.ct(:'M', 6, 6)))->>'reason', 'changed', 'and against what is really there');
+SELECT pg_temp.fails(format('SELECT pg_temp.count(1210, %L, jsonb_build_array(pg_temp.ct(%L, 24, 25), pg_temp.ct(%L, 6, 6)))', :'RAWAN', :'WEAVER', :'M'), '22023', 'more left than there was');
+SELECT pg_temp.eq(pg_temp.count(1210, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 24, 24), pg_temp.ct(:'M', 6, 6)))->>'reason', 'nothing', 'everything still there: nothing to write');
+SET ROLE authenticated;
+SELECT pg_temp.eq(pg_temp.count(1210, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 24, 14), pg_temp.ct(:'M', 6, 6)))->>'ok', 'true', 'ten sold');
+SELECT pg_temp.eq(pg_temp.count(1210, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 24, 14), pg_temp.ct(:'M', 6, 6)))->>'ok', 'true', 'the same count sent twice');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN') || ',' || pg_temp.there(:'RAWAN') || ',' || pg_temp.stock(:'WEAVER'), '180000,14x18000,6x12000,76', 'only what was sold is owed, once, and the shelf did not move');
+SELECT pg_temp.eq((SELECT coalesce(sum(pieces), 0)::int FROM public.stock_exit_months(:'A', 1) WHERE kind = 'sold') - (SELECT sold FROM before_trial), 10, 'now the stock page calls ten sold');
+SELECT pg_temp.eq((SELECT sum(m.sold)::int FROM (SELECT sold_30d AS sold FROM public.stock_pulse_rows(:'A') WHERE product_id = :'WEAVER' AND variant_id IS NULL) m), (SELECT -sum(delta_stock)::int FROM public.inventory_ledger WHERE product_id = :'WEAVER' AND reason LIKE 'wholesale:%')
+                + (SELECT sum(l.qty)::int FROM public.wholesale_lines l JOIN public.wholesale_moves m ON m.id = l.move_id WHERE m.kind = 'sold' AND m.voided_at IS NULL AND l.product_id = :'WEAVER'), 'and the Stock tab counts them as demand');
+SELECT pg_temp.eq((public.wholesale_paper(:'A', pg_temp.of(1210, 'sold')) - ARRAY['id','at','shop','lines','note','rev','cartons','carrier','stage','off','method','due_on']), jsonb_build_object('kind', 'sold', 'day', public.wholesale_today(), 'amount', 180000, 'voided', false, 'list_no', NULL, 'before', 0, 'paid', 0, 'after', 180000, 'closed', NULL, 'returned', false, 'counted', false), 'the paper of what was sold');
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'RAWAN')->'trial_since'->>'counted', 'true', 'counted today');
+SELECT pg_temp.eq(pg_temp.list(1201, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 30, 18000)), '{"rev": 2}')->>'reason', 'counted', 'the list is locked by the count');
+SELECT pg_temp.eq(pg_temp.void(1201, true)->>'reason', 'counted', 'and cannot be crossed out');
+-- A second visit: two more sold, and he takes the rest home.
+SELECT pg_temp.eq(pg_temp.count(1211, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 14, 12), pg_temp.ct(:'M', 6, 6)), true)->>'ok', 'true', 'two more, and the rest back');
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN') || ',' || coalesce(pg_temp.there(:'RAWAN'), 'nothing') || ',' || pg_temp.stock(:'WEAVER') || ',' || pg_temp.stock(:'M'), '216000,nothing,88,40', 'the rest is on the shelf again');
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1210, 'sold'), true)->>'reason', 'newer', 'the newest count goes first');
+UPDATE public.products SET stock_quantity = 5 WHERE id = :'WEAVER';
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1211, 'sold'), true)->>'reason', 'short', 'what came back was sold online meanwhile');
+UPDATE public.products SET stock_quantity = 88 WHERE id = :'WEAVER';
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1211, 'tback'), true)->>'ok', 'true', 'crossed out from either of its lines');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN') || ',' || pg_temp.there(:'RAWAN') || ',' || pg_temp.stock(:'WEAVER') || ',' || pg_temp.stock(:'M'), '180000,14x18000,6x12000,76,34', 'the whole count is gone');
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1211, 'sold'), false)->>'ok', 'true', 'and back');
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN') || ',' || coalesce(pg_temp.there(:'RAWAN'), 'nothing') || ',' || pg_temp.stock(:'WEAVER'), '216000,nothing,88', 'whole');
+SELECT public.wholesale_void(:'A', pg_temp.of(1211, 'sold'), true);
+-- More goods at a new price: what stands there is billed at the newest one.
+SELECT pg_temp.list(1202, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 12, 19000)), '{"trial": true}');
+SELECT pg_temp.eq(pg_temp.there(:'RAWAN'), '26x19000,6x12000', 'the newest price');
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1211, 'sold'), false)->>'ok', 'true', 'the old count comes back');
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN') || ',' || pg_temp.there(:'RAWAN'), '218000,12x19000', 'at the price the goods have now');
+SELECT public.wholesale_void(:'A', pg_temp.of(1211, 'sold'), true);
+SELECT pg_temp.count(1212, :'RAWAN', jsonb_build_array(pg_temp.ct(:'WEAVER', 26, 1), pg_temp.ct(:'M', 6, 6)));
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1211, 'sold'), false)->>'reason', 'newer', 'an old count cannot come back over a newer one');
+-- Sold goods can come back like any others: at the price of their count.
+SELECT pg_temp.eq(pg_temp.back(1220, :'RAWAN', jsonb_build_array(jsonb_build_object('product_id', :'WEAVER', 'qty', 26)))->>'amount', '493000', 'the newest count first: 25 at 19,000 and 1 at 18,000');
+SELECT pg_temp.eq(public.wholesale_void(:'A', pg_temp.of(1212, 'sold'), true)->>'reason', 'returned', 'a count whose goods came back waits for the return');
+SELECT pg_temp.eq((SELECT coalesce(sum(pieces), 0)::int FROM public.stock_exit_months(:'A', 1) WHERE kind = 'sold') - (SELECT sold FROM before_trial), 9, '35 sold less 26 that came back');
+SELECT pg_temp.void(1220, true);
+-- A product deleted while it stands at a shop is still counted.
+INSERT INTO public.products (id, tenant_id, name, price, cost, stock_quantity) VALUES ('10000000-0000-0000-0000-0000000000d1', :'A', 'Gone', 30000, 9000, 12);
+SELECT pg_temp.list(1203, :'DUHOK', jsonb_build_array(pg_temp.li('10000000-0000-0000-0000-0000000000d1', 12, 15000)), '{"trial": true}');
+DELETE FROM public.products WHERE id = '10000000-0000-0000-0000-0000000000d1';
+SELECT pg_temp.eq((SELECT (x->>'name') || (x->>'pieces') || coalesce(x->>'product_id', '-') FROM jsonb_array_elements(public.wholesale_account(:'A', :'DUHOK')->'trial') x), 'Gone12-', 'still there');
+SELECT pg_temp.eq(pg_temp.count(1213, :'DUHOK', jsonb_build_array(pg_temp.ct('10000000-0000-0000-0000-0000000000d1', 12, 7)), true)->>'ok', 'true', 'counted');
+SELECT pg_temp.eq(pg_temp.bal(:'DUHOK') || coalesce(pg_temp.there(:'DUHOK'), '-'), '75000-', 'and billed');
+SELECT pg_temp.pay(1221, :'DUHOK', 75000);
+SELECT pg_temp.list(1204, :'DUHOK', jsonb_build_array(pg_temp.li(:'IDENTITY', 12, 15000)), '{"trial": true}');
+SELECT pg_temp.eq(public.wholesale_mark_shop(:'A', :'DUHOK', 'archive')->>'reason', 'not_clean', 'a shop with goods on trial stays in sight');
+SELECT pg_temp.eq((SELECT (x->>'trial_pieces') || '/' || (x->>'trial_value') || '/' || (x->>'trial_since' = public.wholesale_today()::text) FROM jsonb_array_elements(public.wholesale_home(:'A')->'shops') x WHERE x->>'id' = :'DUHOK'), '12/180000/true', 'the shops page knows');
+SELECT pg_temp.eq((SELECT (x->>'at_shops')::int FROM jsonb_array_elements(public.wholesale_goods(:'A')->'items') x WHERE x->>'product_id' = :'IDENTITY'), (SELECT sum(pieces)::int FROM public.wholesale_trial(:'A', NULL) WHERE product_id = :'IDENTITY'), 'and so does the goods page');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_count(%L, gen_random_uuid(), %L, %L)', :'B', :'RAWAN', '[{}]'), '42501', 'another merchant');
+
+-- 13. The shop's own page -----------------------------------------------------------
+UPDATE public.wholesale_settings SET price_percent = 50, big_off = 1000, bulk_dozens = 3, bulk_off = 500 WHERE tenant_id = :'A';
+DELETE FROM public.wholesale_prices WHERE tenant_id = :'A';
+INSERT INTO public.wholesale_prices (tenant_id, product_id, price, keep_online) VALUES (:'A', :'WEAVER', 18500, 10);
+UPDATE public.products SET stock_quantity = 100, reserved_quantity = 4 WHERE id = :'WEAVER';
+UPDATE public.products SET stock_quantity = 7 WHERE id = :'IDENTITY';
+UPDATE public.products SET stock_quantity = 0 WHERE id = :'VOLARIS';
+SET ROLE authenticated;
+CREATE TEMP TABLE key AS SELECT public.wholesale_set_link(:'A', :'RAWAN', 'open')->>'code' AS code;
+SELECT pg_temp.eq((SELECT code ~ '^[0-9a-f]{24}$' FROM key), true, 'a key of 24 letters');
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'RAWAN', 'open')->>'code', (SELECT code FROM key), 'asked twice, the same key');
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'RAWAN', 'sent')->>'ok', 'true', 'sent');
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'RAWAN')->'shop'->>'link_code', (SELECT code FROM key), 'on its page for who may write');
+SELECT pg_temp.fails(format('SELECT public.wholesale_link_open(%L, %L)', :'A', 'x'), '42501', 'the page itself is for the store''s server');
+SELECT pg_temp.fails(format('SELECT public.wholesale_link_say(%L, %L, ''agree'', 1)', :'A', 'x'), '42501', 'and so are its words');
+SELECT pg_temp.fails(format('SELECT public.wholesale_link_ask(%L, %L, gen_random_uuid(), ''[]'')', :'A', 'x'), '42501', 'and its lists');
+RESET ROLE;
+SELECT set_config('test.rights', 'system.financials.view', false);
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'RAWAN')->'shop'->>'link_code', NULL, 'a support look does not get the key');
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'RAWAN')->'shop'->>'link', 'open', 'only that there is one');
+SELECT set_config('test.rights', :'RIGHTS', false);
+GRANT SELECT ON key TO service_role;
+
+BEGIN;
+SET LOCAL ROLE service_role;
+CREATE TEMP TABLE page AS SELECT public.wholesale_link_open(:'A', (SELECT code FROM key)) AS j;
+SELECT pg_temp.eq((SELECT (j->>'balance')::bigint FROM page), 180000 + 25 * 19000::bigint, 'it sees its number');
+SELECT pg_temp.eq((SELECT j::text ~* 'cost|debt_limit|keep_online|"free"' FROM page), false, 'and never a cost, a limit or our shelf');
+SELECT pg_temp.eq((SELECT string_agg((g->>'name') || ' ' || (g->>'price') || ' ' || (g->>'bulk_price') || ' ' || (g->>'dozens') || ' ' || (g->>'in_stock'), '; ' ORDER BY g->>'name') FROM page, jsonb_array_elements(j->'goods') g WHERE g->>'name' IN ('Weaver', 'Identity', 'Volaris')), 'Identity 19250 18750 0 true; Weaver 18500 18000 7 true', 'its prices, the dozens left after what is kept online, and not what is sold out and it never had');
+SELECT pg_temp.eq((SELECT sum((t->>'pieces')::int)::int FROM page, jsonb_array_elements(j->'trial') t), 7, 'the goods it has on trial');
+SELECT pg_temp.eq(public.wholesale_link_open(:'A', 'ffffffffffffffffffffffff'), NULL, 'a wrong key opens nothing');
+SELECT pg_temp.eq(public.wholesale_link_open(:'B', (SELECT code FROM key)), NULL, 'nor does the right key at another store');
+SELECT pg_temp.eq(public.wholesale_link_say(:'A', (SELECT code FROM key), 'seen')->>'ok', 'true', 'it looked');
+SELECT pg_temp.eq(public.wholesale_link_say(:'A', (SELECT code FROM key), 'agree', 1)->>'reason', 'changed', 'it agrees only on the number that stands');
+SELECT pg_temp.eq(public.wholesale_link_say(:'A', (SELECT code FROM key), 'differ', 655000)->>'ok', 'true', 'it says the number is wrong');
+SELECT pg_temp.eq(public.wholesale_link_say(:'A', (SELECT code FROM key), 'differ', 655000)->>'ok', 'true', 'twice');
+COMMIT;
+SELECT pg_temp.eq((SELECT string_agg(type || ' ' || entity_label || ' ' || (payload->>'amount'), ';') FROM public.notifications), 'wholesale.differs روان 655000', 'the merchant hears it once');
+SELECT pg_temp.eq((SELECT (x->>'differs_on') = public.wholesale_today()::text FROM jsonb_array_elements(public.wholesale_home(:'A')->'shops') x WHERE x->>'id' = :'RAWAN'), true, 'and sees it on the shops page');
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.eq(public.wholesale_link_say(:'A', (SELECT code FROM key), 'agree', 655000)->>'ok', 'true', 'they sorted it out');
+SELECT pg_temp.eq(public.wholesale_link_say(:'A', (SELECT code FROM key), 'agree', 655000)->>'ok', 'true', 'pressed twice');
+COMMIT;
+SELECT pg_temp.eq((SELECT settled_by || settled_balance || (settled_on = public.wholesale_today()) || (differs_at IS NULL) || (link_seen_at IS NOT NULL) FROM public.wholesale_shops WHERE id = :'RAWAN'), 'shop655000truetruetrue', 'settled by the shop');
+SELECT pg_temp.eq((SELECT count(*)::int FROM public.notifications WHERE type = 'wholesale.agreed'), 1, 'told once');
+
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18500)))->>'reason', 'price', 'three dozens have the lower price: it saw an old one');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'THEIRS', 12, 500)))->>'reason', 'gone', 'a product of another store');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'VOLARIS', 12, 21500)))->>'reason', 'gone', 'sold out meanwhile');
+SELECT pg_temp.fails(format('SELECT public.wholesale_link_ask(%L, %L, %L, %L)', :'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'WEAVER', 13, 18500))), '22023', 'thirteen is not a dozen');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18000), pg_temp.li(:'IDENTITY', 12, 19250)), ' بسرعة ')->>'ok', 'true', 'it sends a list');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18000)))->>'ok', 'true', 'sent twice, written once');
+SELECT pg_temp.eq((SELECT count(*)::int FROM jsonb_array_elements(public.wholesale_link_open(:'A', (SELECT code FROM key))->'asks') a WHERE (a->>'waiting')::boolean), 1, 'and it sees it waiting');
+COMMIT;
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN') || ',' || pg_temp.stock(:'WEAVER'), '655000,100', 'nothing moved yet');
+SELECT pg_temp.eq(public.wholesale_mark_shop(:'A', :'RAWAN', 'archive')->>'reason', 'not_clean', 'a shop that waits for an answer stays in sight');
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_asks_waiting(:'A'), 1, 'the number in the menu');
+SELECT pg_temp.eq((SELECT (a->'shop'->>'name') || jsonb_array_length(a->'lines') || (a->>'note') FROM jsonb_array_elements(public.wholesale_lists(:'A')->'asks') a), 'روان2بسرعة', 'in its lane');
+SELECT pg_temp.eq(public.wholesale_answer_ask(:'A', pg_temp.u(1301), 'decline')->>'ok', 'true', 'declined');
+SELECT pg_temp.eq(pg_temp.list(1302, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18000)), jsonb_build_object('ask_id', pg_temp.u(1301)))->>'reason', 'answered', 'a declined list is not accepted');
+SELECT pg_temp.eq(public.wholesale_answer_ask(:'A', pg_temp.u(1301), 'wait')->>'ok', 'true', 'and undone');
+SELECT pg_temp.eq(pg_temp.list(1302, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18000), pg_temp.li(:'IDENTITY', 7, 19250)), jsonb_build_object('ask_id', pg_temp.u(1301)))->>'ok', 'true', 'accepted with what there is');
+SELECT pg_temp.eq(pg_temp.list(1302, :'RAWAN', jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18000), pg_temp.li(:'IDENTITY', 7, 19250)), jsonb_build_object('ask_id', pg_temp.u(1301)))->>'ok', 'true', 'pressed twice');
+SELECT pg_temp.eq(public.wholesale_answer_ask(:'A', pg_temp.u(1301), 'decline')->>'reason', 'answered', 'too late to decline');
+SELECT pg_temp.eq(public.wholesale_asks_waiting(:'A'), 0, 'nothing waits');
+SELECT pg_temp.fails(format('SELECT public.wholesale_answer_ask(%L, %L, ''decline'')', :'B', pg_temp.u(1301)), '42501', 'another merchant');
+RESET ROLE;
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.eq((SELECT (l->>'stage') || (l->'cut')::text FROM jsonb_array_elements(public.wholesale_link_open(:'A', (SELECT code FROM key))->'lists') l WHERE l->>'id' = pg_temp.u(1302)::text), 'pack[{"name": "Identity", "missing": 5}]', 'the shop sees the step and what was cut');
+SELECT pg_temp.eq(public.wholesale_link_drop_ask(:'A', (SELECT code FROM key), pg_temp.u(1301))->>'reason', 'answered', 'too late to take it back');
+COMMIT;
+SELECT pg_temp.void(1302, true);
+SELECT pg_temp.eq(public.wholesale_answer_ask(:'A', pg_temp.u(1301), 'wait')->>'ok', 'true', 'the list crossed out, the ask waits again');
+SELECT pg_temp.eq(pg_temp.void(1302, false)->>'ok', 'true', 'the list back');
+SELECT pg_temp.eq(public.wholesale_asks_waiting(:'A'), 0, 'and the ask is answered');
+SELECT pg_temp.void(1302, true);
+UPDATE public.products SET stock_quantity = 1000 WHERE id = :'WEAVER';
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1310 + g), jsonb_build_array(pg_temp.li(:'WEAVER', 12, 18500))) FROM generate_series(1, 5) g;
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1316), jsonb_build_array(pg_temp.li(:'WEAVER', 12, 18500)))->>'reason', 'many', 'five waiting are enough');
+SELECT pg_temp.eq(public.wholesale_link_drop_ask(:'A', (SELECT code FROM key), pg_temp.u(1311))->>'ok', 'true', 'it takes one back');
+COMMIT;
+UPDATE public.wholesale_asks SET status = 'dropped' WHERE status = 'waiting';
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'RAWAN', 'close')->>'code', NULL, 'closed');
+SELECT pg_temp.eq(public.wholesale_link_open(:'A', (SELECT code FROM key)), NULL, 'a closed link opens nothing');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1317), jsonb_build_array(pg_temp.li(:'WEAVER', 12, 18500)))->>'reason', 'closed', 'and sends nothing');
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'RAWAN', 'open')->>'code', (SELECT code FROM key), 'opened again, the same link');
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'RAWAN', 'new')->>'code' <> (SELECT code FROM key), true, 'a new one');
+SELECT pg_temp.eq(public.wholesale_link_open(:'A', (SELECT code FROM key)), NULL, 'the old one is dead');
+UPDATE key SET code = (SELECT link_code FROM public.wholesale_shops WHERE id = :'RAWAN');
+UPDATE public.tenants SET locked = true WHERE id = :'A';
+SELECT pg_temp.eq(public.wholesale_link_open(:'A', (SELECT code FROM key)), NULL, 'closed while the merchant''s bill is unpaid');
+UPDATE public.tenants SET locked = false, wholesale_on = false WHERE id = :'A';
+SELECT pg_temp.eq(public.wholesale_link_open(:'A', (SELECT code FROM key)), NULL, 'and while wholesale is off');
+UPDATE public.tenants SET wholesale_on = true WHERE id = :'A';
+SELECT pg_temp.eq(public.wholesale_link_open(:'A', (SELECT code FROM key)) IS NOT NULL, true, 'open');
+
+-- 14. The dollar ---------------------------------------------------------------------
+-- The same numbers as packages/shared/src/wholesale.test.ts.
+CREATE FUNCTION pg_temp.prices() RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(i.price || '/' || coalesce(i.cost::text, '-'), ' ' ORDER BY i.name, i.variant_name) FROM public.wholesale_items('00000000-0000-0000-0000-0000000000a1') i WHERE i.name IN ('Weaver', 'Identity', 'Volaris', 'Shirt') $$;
+UPDATE public.products SET cost = 11005 WHERE id = :'WEAVER';
+SELECT pg_temp.eq(pg_temp.prices(), '19250/14200 13500/8000 12500/7000 21500/- 18500/11005', 'before the first rate');
+CREATE TEMP TABLE debts AS SELECT pg_temp.bal(:'RAWAN') AS n;
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1401), 1500, NULL)->>'ok', 'true', 'the first rate');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1401), 1500, NULL)->>'ok', 'true', 'sent twice');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.prices(), '19250/14200 13500/8000 12500/7000 21500/- 18500/11005', 'moves nothing');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1402), 1530, 1490)->>'reason', 'changed', 'someone wrote another rate meanwhile');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1402), 1530, 1500)->>'costs', '4', 'the dollar went up');
+SELECT pg_temp.eq(pg_temp.prices(), '19750/14485 13750/8160 12750/7140 22000/- 18750/11225', 'the prices and the costs went with it');
+SELECT pg_temp.eq(pg_temp.bal(:'RAWAN'), (SELECT n FROM debts), 'no debt moved');
+SELECT pg_temp.eq(public.wholesale_undo_rate(:'A', pg_temp.u(1401))->>'reason', 'changed', 'the newest rate goes first');
+-- Small steps do not get lost in the rounding, and the way back is exact.
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1410 + g), 1530 + 2 * g, 1530 + 2 * (g - 1), true, false) FROM generate_series(1, 10) g;
+SELECT pg_temp.eq(pg_temp.prices(), '20000/14485 14000/8160 13000/7140 22250/- 19000/11225', 'ten days of two dinars');
+SELECT public.wholesale_undo_rate(:'A', pg_temp.u(1410 + g)) FROM generate_series(10, 1, -1) g;
+SELECT pg_temp.eq(pg_temp.prices(), '19750/14485 13750/8160 12750/7140 22000/- 18750/11225', 'taken back one by one');
+-- A price he writes now is written at today's dollar; one he did not touch keeps its own.
+SELECT pg_temp.eq(public.wholesale_save_prices(:'A', NULL, jsonb_build_array(jsonb_build_object('product_id', :'WEAVER', 'price', 18750, 'keep_online', 3), jsonb_build_object('product_id', :'VOLARIS', 'price', 23000)))->>'ok', 'true', 'two rows sent');
+SELECT pg_temp.eq((SELECT string_agg(price || '@' || at_rate, ',' ORDER BY price) FROM public.wholesale_prices), '18500@1500,23000@1530', 'each with its dollar');
+UPDATE public.products SET cost = 15000 WHERE id = :'IDENTITY';
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_undo_rate(:'A', pg_temp.u(1402))->>'ok', 'true', 'the rate was wrong');
+SELECT pg_temp.eq(public.wholesale_undo_rate(:'A', pg_temp.u(1402))->>'ok', 'true', 'undone twice');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.prices(), '19250/15000 13500/8000 12500/7000 23000/- 18500/11005', 'all as before, but the price and the cost written since are his');
+-- He watches the dollar but the prices stay; later they catch up with all of it.
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1403), 1600, 1500, false, true);
+SELECT pg_temp.eq(pg_temp.prices(), '19250/15000 13500/8000 12500/7000 23000/- 18500/11005', 'not following');
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1404), 1650, 1600, true, false);
+SELECT pg_temp.eq(pg_temp.prices(), '21250/15000 14750/8000 13750/7000 25250/- 20250/11005', 'ten percent in one step');
+SELECT public.wholesale_save_prices(:'A', '{"price_percent": 60, "big_off": 1000, "bulk_dozens": 3, "bulk_off": 500}', NULL);
+SELECT pg_temp.eq(pg_temp.prices(), '23000/15000 16250/8000 15000/7000 25250/- 20250/11005', 'a new percent is written at today''s dollar');
+SELECT public.wholesale_undo_rate(:'A', pg_temp.u(1404)), public.wholesale_undo_rate(:'A', pg_temp.u(1403)), public.wholesale_undo_rate(:'A', pg_temp.u(1401));
+SELECT pg_temp.eq(pg_temp.prices(), '23000/15000 16250/8000 15000/7000 23000/- 18500/11005', 'and stays when the rates go');
+SELECT pg_temp.eq((SELECT usd_rate IS NULL AND price_rate IS NULL AND percent_rate IS NULL FROM public.wholesale_settings WHERE tenant_id = :'A') AND NOT EXISTS (SELECT 1 FROM public.wholesale_prices WHERE at_rate IS NOT NULL), true, 'as if no rate was ever written');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_rate(%L, gen_random_uuid(), 15, NULL)', :'A'), '22023', 'not a dollar');
+SELECT set_config('test.rights', 'system.financials.view,system.financials.edit', false);
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1405), 1500, NULL, true, false);
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_rate(%L, gen_random_uuid(), 1600, 1500, true, true)', :'A'), '42501', 'who may not see costs may not move them');
+SELECT set_config('test.rights', :'RIGHTS', false);
+-- A list gets the price of the day.
+SELECT pg_temp.eq((SELECT string_agg(public.wholesale_price_for(20000, 15000, x.special, x.level, x.pieces, r)::text, ',' ORDER BY x.n)
+    FROM public.wholesale_rules(:'A') r, (VALUES (1, NULL::int, 'small', 12), (2, NULL, 'small', 36), (3, NULL, 'big', 12), (4, NULL, 'big', 36), (5, 16000, 'big', 36)) x(n, special, level, pieces)), '20000,19500,19000,18500,16000', 'small, many, big, both, agreed');
+SELECT pg_temp.eq((SELECT public.wholesale_price_for(15250, 15000, NULL, 'big', 36, r) || ',' || public.wholesale_price_for(14000, 15000, NULL, 'big', 36, r) FROM public.wholesale_rules(:'A') r), '15000,14000', 'never under the cost by itself');
+
+-- The parts of round two stay closed to members.
+SET ROLE authenticated;
+SELECT pg_temp.fails(format('SELECT public.%s', x.call), '42501', x.call) FROM (VALUES
+    ('wholesale_adds(''list'', 1)'), ('wholesale_rules(NULL)'), ('wholesale_items(NULL)'), ('wholesale_plain_price(1, 1, 1, 1, NULL)'), ('wholesale_price_for(1, 1, 1, ''big'', 1, NULL)'),
+    ('wholesale_trial(NULL, NULL)'), ('wholesale_trial_since(NULL, NULL)'), ('wholesale_counted_after(NULL)'), ('wholesale_waiting_asks(NULL, NULL)'), ('wholesale_void_count(NULL, NULL, NULL, true)'),
+    ('wholesale_put_costs(NULL, ''[]'', true)'), ('wholesale_link_shop(NULL, NULL)'), ('wholesale_link_goods(NULL, NULL)'), ('wholesale_link_drop_ask(NULL, NULL, NULL)'), ('wholesale_tell(NULL, NULL, NULL, NULL, NULL)')) x(call);
+SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_asks', '42501', 'the table of what shops sent');
+SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_rates', '42501', 'and the rates');
 RESET ROLE;

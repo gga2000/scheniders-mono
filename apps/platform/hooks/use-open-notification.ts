@@ -39,6 +39,9 @@ export function notificationPath(n: Pick<FeedNotification, "type" | "entity_type
     if (n.type.startsWith("inventory.") && n.entity_type === "product" && n.entity_id) {
         return `/products/${n.entity_id}/edit`;
     }
+    // A wholesale shop, from its own page: the list it sent, or its account.
+    if (n.type === "wholesale.asked") return "/wholesale/lists";
+    if (n.type.startsWith("wholesale.") && n.entity_id) return `/wholesale/shops/${n.entity_id}`;
     // A Prime line about no single order (a delivered batch, a payment, the day) opens the Prime page.
     if (n.type.startsWith("prime.") && n.entity_type !== "order") {
         return n.type === "prime.payment" ? "/prime?tab=statements" : "/prime";

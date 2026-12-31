@@ -29,6 +29,10 @@ export interface ListToSave {
     note: string;
     due_days: number;
     carrier: Carrier;
+    /** Goods on trial: the shop pays only for what it sells. Said when the list is made. */
+    trial?: boolean;
+    /** The list the shop sent from its own link that this one answers. */
+    ask_id?: string;
     pay: { id: string; amount: number; method: PayMethod } | null;
 }
 
@@ -46,6 +50,26 @@ export interface PriceRulesToSave {
     bulk_dozens: number;
     bulk_off: number;
 }
+
+/** What was counted at the shop: how many it should have, and how many are still there. */
+export interface CountedGood {
+    item_ref: string;
+    had: number;
+    left: number;
+}
+
+/** A new dollar. `from` is the last one as it stood on the screen, so a change made elsewhere is not written over. */
+export interface RateToSave {
+    id: string;
+    from: number | null;
+    rate: number;
+    /** The wholesale prices move with it. */
+    follow: boolean;
+    /** The costs of the products too. */
+    costs: boolean;
+}
+
+export type LinkStep = "open" | "new" | "close" | "sent";
 
 export type ShopMark = "no_promise" | "reminded" | "greeted" | "settled" | "small" | "big" | "archive" | "bring_back";
 
@@ -73,10 +97,20 @@ export function wholesaleCalls(client: SupabaseClient<Database>, tenantId: strin
         unmovePayment: (newId: string) => answer(client.rpc("wholesale_unmove_payment", { p_tenant_id, p_new_id: newId })),
         saveReturn: (id: string, shopId: string, lines: { product_id: string; variant_id: string | null; qty: number }[]) =>
             answer(client.rpc("wholesale_save_return", { p_tenant_id, p_id: id, p_shop_id: shopId, p_lines: lines })),
-        /** Crosses a move out, or brings it back. */
+        /** What a visit counted. What is missing was sold and is billed; with `takeBack` the rest comes back to the shelf. */
+        saveCount: (id: string, shopId: string, items: CountedGood[], takeBack: boolean) =>
+            answer(client.rpc("wholesale_save_count", { p_tenant_id, p_id: id, p_shop_id: shopId, p_items: items.map((i) => ({ ...i })), p_take_back: takeBack })),
+        /** Crosses a move out, or brings it back. A count is crossed out whole, by either of its moves. */
         cross: (moveId: string, out: boolean) => answer(client.rpc("wholesale_void", { p_tenant_id, p_move_id: moveId, p_void: out })),
         savePrices: (rules: PriceRulesToSave | null, items: PriceToSave[]) =>
             answer(client.rpc("wholesale_save_prices", { p_tenant_id, p_settings: rules && { ...rules }, p_items: items.map((i) => ({ ...i })) })),
+        saveRate: (dollar: RateToSave) =>
+            answer(client.rpc("wholesale_save_rate", { p_tenant_id, p_id: dollar.id, p_rate: dollar.rate, p_from: dollar.from ?? undefined, p_follow: dollar.follow, p_costs: dollar.costs })),
+        /** Takes back the newest dollar, with the prices and the costs it moved. */
+        undoRate: (id: string) => answer(client.rpc("wholesale_undo_rate", { p_tenant_id, p_id: id })),
+        setLink: (shopId: string, what: LinkStep) => answer(client.rpc("wholesale_set_link", { p_tenant_id, p_shop_id: shopId, p_what: what })),
+        /** A list from a shop's link: refused, or waiting again. Accepting one is `saveList` with its `ask_id`. */
+        answerAsk: (askId: string, what: "decline" | "wait") => answer(client.rpc("wholesale_answer_ask", { p_tenant_id, p_ask_id: askId, p_what: what })),
         setSpecial: (shopId: string, good: { product_id: string; variant_id: string | null }, price: number | null) =>
             answer(client.rpc("wholesale_set_special", { p_tenant_id, p_shop_id: shopId, p_product_id: good.product_id, p_variant_id: good.variant_id ?? undefined, p_price: price ?? undefined })),
     };

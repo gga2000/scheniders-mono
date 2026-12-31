@@ -105,6 +105,7 @@ const NEVER_MADE: Record<string, string> = {
   "group-basket/order": "switched off in a preview shop (look-shop.ts)",
   "piece-check": "the page behind a sticker's code",
   "price-list/open": "the page behind a link the shop sends",
+  "shop-link": "the page behind a link a wholesaler sends to one shop",
   credit: "only for a browser that opened a shop's credit link",
   "my-order/products": "the order's own page, and a pretend order has none",
   "referral/code": "asks with the proof of a real order",

@@ -41,6 +41,8 @@ export const ATTENTION_TYPES: ReadonlySet<string> = new Set([
     "finance.wallet_low",
     "wallet.auto_refill_failed",
     "whatsapp.custom_rejected",
+    "wholesale.asked",
+    "wholesale.differs",
 ]);
 
 export function notificationKind(type: string, category: string): NotificationKind {

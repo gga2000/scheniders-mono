@@ -38,7 +38,7 @@ export function goneQuiet(home: Home): { shop: HomeShop; days: number }[] {
         .sort((a, b) => b.days - a.days);
 }
 
-export const SHOP_FILTERS = ["all", "ask", "over", "gone", "clean"] as const;
+export const SHOP_FILTERS = ["all", "ask", "trial", "over", "gone", "clean"] as const;
 export type ShopFilter = (typeof SHOP_FILTERS)[number];
 export const SHOP_SORTS = ["late", "most", "oldest", "name"] as const;
 export type ShopSort = (typeof SHOP_SORTS)[number];
@@ -48,6 +48,7 @@ export function shopsBy(home: Home): Record<ShopFilter, HomeShop[]> {
     return {
         all: home.shops,
         ask: asksOfToday(home).map((a) => a.shop),
+        trial: home.shops.filter((s) => s.trial_pieces > 0),
         over: home.shops.filter((s) => s.balance > s.debt_limit),
         gone: goneQuiet(home).map((g) => g.shop),
         clean: home.shops.filter((s) => s.balance <= 0),

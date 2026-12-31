@@ -95,6 +95,11 @@ CREATE TABLE public.notification_mutes (user_id uuid NOT NULL, entity_type text 
 ALTER TABLE public.prime_shipments ADD COLUMN problem_checked_at timestamptz;
 CREATE TABLE public.order_shopper_requests (order_id uuid, tenant_id uuid, status text);
 CREATE TABLE public.wallet (tenant_id uuid NOT NULL, balance_iqd numeric NOT NULL DEFAULT 0, threshold_iqd numeric);
+-- Wholesale: the stock rows count goods on trial that a count says were sold, and «يحتاجك» shows what a shop asked for.
+CREATE TABLE public.wholesale_moves (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, kind text NOT NULL, at timestamptz NOT NULL, voided_at timestamptz);
+CREATE TABLE public.wholesale_lines (move_id uuid NOT NULL, product_id uuid, variant_id uuid, qty integer NOT NULL);
+CREATE TABLE public.wholesale_asks (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, status text NOT NULL);
+CREATE TABLE public.wholesale_shops (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, differs_at timestamptz);
 CREATE FUNCTION public.get_current_tenant_id() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.member_of', true), '')::uuid $$;
 CREATE FUNCTION public.has_tenant_permission(p_tenant_id uuid, p_permission text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
 CREATE FUNCTION public.notification_hidden_categories(p_uid uuid, p_tenants uuid[]) RETURNS text[] LANGUAGE sql STABLE AS $$ SELECT '{}'::text[] $$;
