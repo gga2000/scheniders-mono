@@ -5,14 +5,14 @@
 // shop that is dark everywhere else.
 
 import { ORDERS_CSS } from "../orders.css";
-import { cardParcel } from "../parcel.css";
 import { ANSWERS_CSS } from "./answers.css";
 import { CART_CSS } from "./cart.css";
 import { FORM_CSS } from "./form.css";
-import { ON_PAPER, onSheet, PAPER, SHEET } from "./paper";
+import { PAPER } from "./paper";
 import { LapisStyle } from "./skin";
 import { STRIP, STRIP_HIGH, TABLE_CSS } from "./table";
-import { cloth, GOLD, LIT, SHADE, sweptWide, velvet } from "./velvet";
+import { TRACKER_CSS } from "./tracker.css";
+import { cloth, LIT, SHADE, sweptWide } from "./velvet";
 import { lead } from "../title-face";
 
 const ROOT = "[data-store-root]";
@@ -21,14 +21,6 @@ const page = (part: string) => `${ROOT}:has(>main>div>.schn-section>[data-dresse
 
 const GO = `${on("cart", "sum", "empty", "form", "thanks", "track")} .bg-bk-primary`;
 const SIDE = `${on("sum", "form", "thanks", "track")} :is([data-soft-whatsapp],[data-side])`;
-const IN_ROOM = on("track");
-const STAGE = `${IN_ROOM}>div>[data-order-stage]`;
-const PARCEL = `${STAGE}>[data-order-parcel]`;
-const TRACK_IN = `${on("track")}>div`;
-/** The tracker before it has an order to show. */
-const ASKING = `${TRACK_IN}:has(>form)`;
-const TRACK_BAR = `${on("track")} [data-track-bar]`;
-const ORDERS = `${TRACK_IN}>[data-track-orders]`;
 /** The cart of somebody whose pieces go into a basket shared with others. */
 const PART = `${on("group")} [data-group-part]`;
 const FEW = `${on("empty")} [data-empty-pieces]`;
@@ -37,12 +29,12 @@ const BESIDE_FEW = `${on("empty")}>div:has(>[data-empty-pieces])`;
 /** `--pill` is the gold button's height, `--foot` the room under it. */
 const BASE = `
 ${LIT}
-${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);${PAPER};--now:color-mix(in srgb,var(--bk-surface) 72%,var(--print))}
+${ROOT}{${SHADE};--o-top:3.5rem;--o-bar:4.25rem;--o-panel-w:clamp(23rem,33vw,44rem);--o-panel:transparent;--o-title:var(--bk-primary-display,var(--bk-primary));--o-tile-a:transparent;--o-tile-b:transparent;--o-field:var(--bk-surface-alt);--o-strip:var(--bk-surface);--o-side:color-mix(in srgb,var(--bk-ink) 16%,var(--bk-surface));--o-on-side:var(--bk-ink);--o-face:var(--bk-font-display);${PAPER}}
 ${ROOT} [data-dressed]{--t1-go:var(--bk-primary);--t1-on-go:var(--bk-on-primary);--t1-r:var(--bk-radius-input);--line:${lead(1.22)};--rib:.5rem;--deep:.4375rem;--pill:3.25rem;--foot:calc(.5rem + env(safe-area-inset-bottom,0px))}
 ${on("cart", "sum", "group", "form", "order", "thanks", "track")}{--bk-font-display:var(--bk-font-body)}
 ${ROOT} [data-dressed]:lang(en){--line:${lead(1)}}
 ${ROOT} [data-dressed] :is(h1,h2),${on("track")} :is(form>p,[data-track-says]>p:first-child){font-family:var(--o-face)}
-${ROOT} [data-dressed]:not([data-dressed=form],[data-dressed=cart]) h1 .fit>span>span{text-shadow:${sweptWide(.0425)}}
+${on("empty")} h1 .fit>span>span{text-shadow:${sweptWide(.0425)}}
 `;
 
 /** One rounded gold button, and beside it the way to write to the shop. */
@@ -57,47 +49,18 @@ ${SIDE}:focus-visible{outline:3px solid var(--o-on-side);outline-offset:3px}
 ${on("sum")}>div:last-child{gap:.5rem;padding:.5rem .75rem var(--foot);${STRIP}}
 ${PART} a{min-height:var(--pill);font-size:1.0625rem;font-weight:700}
 ${PART} [data-group-faces]>[style]{border-color:var(--bk-surface)}
-${TRACK_BAR}{gap:.5rem;padding:.5rem var(--edge) var(--foot);${STRIP}}
 ${on("empty")}>div>.bg-bk-primary{position:sticky;bottom:var(--foot);z-index:20;width:auto;margin:.5rem .75rem var(--foot);--bk-font-display:var(--bk-font-body)}
 ${BESIDE_FEW}>.bg-bk-primary{bottom:var(--foot)}
 ${on("empty")}>div::after{content:"";order:1;position:sticky;bottom:0;z-index:19;height:${STRIP_HIGH};margin-top:calc(${STRIP_HIGH} * -1);${STRIP}}
 `;
 
-/** The receipt. `--edge` is where it starts, `--pad` where its words do. */
-const RECEIPT = `
-${IN_ROOM}{--edge:.75rem;--pad:calc(var(--edge) + 1rem);--out:1rem}
-${IN_ROOM}>div{position:relative;isolation:isolate}
-${IN_ROOM}>div>:not([data-order-stage]){${ON_PAPER}}
-${IN_ROOM}>div::before{content:"";position:absolute;grid-area:2/1/-1/-1;z-index:-2;inset:-1.25rem var(--edge) calc(var(--bar) + .75rem);${SHEET}}
-${STAGE}{z-index:-3}
-${on("track")} [data-track-says]>p:first-child{font-size:1.625rem;font-weight:900;line-height:1.45}
-${on("track")} form>p{font-size:1.25rem;font-weight:900}
-${TRACK_IN}>[data-track-steps]>[aria-current],${ORDERS}>[aria-pressed=true]{background:var(--now)}
-${ORDERS}{gap:.25rem;margin-inline:var(--edge);background:none}
-${ORDERS}>[aria-pressed=false]{background:var(--o-field)}
-`;
-
-/** The parcel is a jeweller's box: the receipt's own paper, taped in gold. */
-const BOX = cardParcel(PARCEL, { light: "var(--paper)", dark: "var(--print)", tape: GOLD, flat: "var(--bk-primary)", deep: "#2a1600" });
-
 const PHONE = `
 @media (max-width:1023px){
 ${page("empty")}>main{${cloth("m", "72svh", { start: "3.5rem" })}}
 ${page("empty")}>main{display:block}
-${STAGE}{${cloth("m", "calc(var(--free) + var(--over))")}}
-${on("track")}:has(form){--free:clamp(14rem,100svh - var(--t1-promo,0px) - var(--o-top) - var(--bar) - 16rem - var(--more,0px),38rem)}
-${on("track")} form>label+:is(label,button){margin-bottom:1.75rem}
-${PARCEL}{margin-block:.5rem 2.75rem}
-}
-@media (max-width:1023px) and (max-height:740px){
-${PARCEL}{margin-block:0 2rem}
-${STAGE}>h1 .fit.fit{--fit-max:calc(var(--free) * .38 / var(--stack))}
 }
 `;
 
-/** A computer: the receipt lies on the side one reads from, and holds the gold
- *  button itself; the velvet and what lies on it stay while it is read. `--lip`
- *  is the room under the paper, `--in` the paper around the button. */
 const COMPUTER = `
 @media (min-width:1024px){
 ${ROOT}{--o-top:4.5rem;--o-bar:5.25rem}
@@ -105,25 +68,7 @@ ${ROOT} [data-dressed]{--rib:clamp(.75rem,1.05vw,1.5rem);--deep:clamp(.5rem,.95v
 ${on("empty")}{${cloth("d", "var(--h)", { start: "4rem" })}}
 ${on("sum")}>div:last-child{padding:0 var(--pad) 1.25rem;background:none;box-shadow:none}
 ${GO}{--o-say:clamp(1.0625rem,1.3vw,1.625rem);--o-cost:clamp(1.375rem,1.7vw,2.125rem)}
-${IN_ROOM}{--edge:clamp(1rem,1.5vw,1.75rem);--in:clamp(1rem,1.3vw,1.625rem);--lip:1rem;--pad:calc(var(--edge) + var(--in));--out:var(--in);--side:calc(var(--pill) + var(--pad))}
-${onSheet("track")}
-${IN_ROOM}>div::after{content:"";grid-area:-2/1/auto/-1;align-self:end;position:sticky;bottom:0;z-index:19;height:calc(var(--lip) + var(--in) * 2 + var(--pill));margin-bottom:var(--lip);border-radius:0 0 .25rem .25rem;background:linear-gradient(transparent,var(--paper) 1rem);box-shadow:none}
-${IN_ROOM}>div::after{grid-column:1/3;margin-inline:var(--edge);--paper:inherit}
-${TRACK_BAR}{bottom:calc(var(--lip) + var(--in));margin:0 var(--pad) calc(var(--lip) + var(--in));padding:0;background:none;box-shadow:none}
 ${on("form", "track")} :is([data-soft-whatsapp],[data-side]){background:var(--o-field);color:var(--bk-ink)}
-${STAGE}{overflow:visible;background:none}
-${STAGE}::before{content:"";position:absolute;z-index:-1;inset-block:0;inset-inline:calc(var(--o-panel-w) * -1) 0;${velvet("d")}}
-${STAGE}>h1 .fit.fit{--fit-max:calc(var(--free) * .4 / var(--stack))}
-${IN_ROOM}>div::before{grid-area:1/1/-1/3;inset:calc(var(--over) + .5rem) var(--edge) var(--lip)}
-${STAGE}+*{padding-top:calc(var(--over) + 2rem)}
-${STAGE}+[data-track-orders]{margin:calc(var(--over) + 2rem) var(--pad) 0}
-${ASKING}{grid-template-rows:repeat(25,auto) minmax(0,1fr)}
-${ASKING}::before{grid-area:1/1/-2/3;inset-block-end:0}
-${ASKING}::after{content:none}
-${on("track")} form>p{padding-top:calc(var(--over) + 2rem);font-size:clamp(1.375rem,1.9vw,2.25rem);line-height:1.35}
-${on("track")} form>p+*{align-self:auto}
-${on("track")} form>label+:is(label,button){margin-bottom:0}
-${on("track")} form>[data-track-bar]{grid-area:auto/1/auto/3;position:static;margin:1.25rem var(--pad) var(--in)}
 ${on("empty")}>div::after{content:none}
 ${on("empty")}>div>.bg-bk-primary{width:calc(var(--o-panel-w) - var(--pad) * 2);margin:0 var(--pad) var(--foot)}
 ${FEW}{gap:var(--rib);padding:.5rem 0 var(--rib);padding-inline-end:var(--rib);grid-auto-rows:minmax(calc((var(--h) - .5rem - var(--rib) * 2 - var(--t1-promo,0px)) / 2),auto)}
@@ -149,7 +94,7 @@ ${FEW} .t1l-well-price{font-size:min(1.25rem,(50vw - 6.25rem) / (var(--chars) * 
 }
 `;
 
-const CSS = `${ORDERS_CSS}${BASE}${TABLE_CSS}${BAR}${CART_CSS}${FORM_CSS}${ANSWERS_CSS}${RECEIPT}${BOX}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
+const CSS = `${ORDERS_CSS}${BASE}${TABLE_CSS}${BAR}${CART_CSS}${FORM_CSS}${ANSWERS_CSS}${TRACKER_CSS}${NONE}${PHONE}${COMPUTER}`.replace(/\n/g, "");
 
 export function LapisOrders({ cards }: { cards?: boolean }) {
   return (

@@ -14,7 +14,7 @@ export const SLIP =
 export const STRIP = "background:var(--o-strip);box-shadow:0 -1px 0 color-mix(in srgb,var(--o-on-side) 16%,transparent)";
 export const STRIP_HIGH = "calc(.5rem + var(--pill) + var(--foot))";
 
-const PARTS = ["cart", "form", "thanks"];
+const PARTS = ["cart", "form", "thanks", "track"];
 const TABLE = `${ROOT}:has(>main>div>.schn-section>:is(${PARTS.map((part) => `[data-dressed=${part}]`).join()}))`;
 
 /** The header lies clear on it until the page moves under it. In a shop with a

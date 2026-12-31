@@ -108,7 +108,8 @@ export function posterLines(text: string, perLine: number, most = 3): string[] {
 }
 
 /** The words cut into as many lines as let them stand largest in a box that
- *  is `shape` times as wide as it is high. */
+ *  is `shape` times as wide as it is high. One line more has to be worth it:
+ *  a sentence that stays together reads better than one a hair larger. */
 export function boxLines(text: string, shape: number, most = 3): string[] {
   const words = wordsOf(text);
   // A letter of the title faces is about half as wide as it is high, and a
@@ -117,7 +118,7 @@ export function boxLines(text: string, shape: number, most = 3): string[] {
   let best = cutInto(words, 1);
   for (let count = 2; count <= Math.min(words.length, most); count++) {
     const lines = cutInto(words, count);
-    if (size(lines) > size(best)) best = lines;
+    if (size(lines) > size(best) * 1.05) best = lines;
   }
   return best;
 }
