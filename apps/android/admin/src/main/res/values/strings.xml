@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The staff console this app opens. Not translated. -->
+<resources>
+    <string name="app_name" translatable="false">Fermi Admin</string>
+    <string name="launch_url" translatable="false">https://scheniders-mono-admin.vercel.app/signups</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {\"namespace\": \"web\", \"site\": \"https://scheniders-mono-admin.vercel.app\"}
+        }]
+    </string>
+    <string name="splash_files" translatable="false">com.usefermi.admin.splash</string>
+</resources>

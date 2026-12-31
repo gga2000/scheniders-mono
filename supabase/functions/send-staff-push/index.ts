@@ -1,6 +1,8 @@
 // supabase/functions/send-staff-push/index.ts
 //
-// Web-push sender for the staff console. Eight messages (worded in payload.ts):
+// Web-push sender for the staff console. Nine messages (worded in payload.ts):
+//   - a new shop signed up (kind "signup"): from `public.staff_signup_alert()`,
+//     a trigger on the owner's first membership, to super admins;
 //   - "a merchant wrote to support": from the `trg_support_notify_staff`
 //     trigger on `public.support_messages` (merchant messages only), to the
 //     shop's support person first; from `public.support_ring_team()` to the

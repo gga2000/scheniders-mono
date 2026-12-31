@@ -345,10 +345,12 @@ function checkFailedPage(retryUrl: string): string {
 }
 
 // The console serves no images of its own (public/ holds only the alerts
-// worker), so every other address, whatever it ends in, gets the access check
-// and the script policy: /merchants/x.png is still the console. Each skipped
-// address is matched whole (a folder with its slash, a file to its end):
-// "/favicon.icox" or "/_vercelx" is a console address like any other.
+// worker and the phone app's link file), so every other address, whatever it
+// ends in, gets the access check and the script policy: /merchants/x.png is
+// still the console. Each skipped address is matched whole (a folder with its
+// slash, a file to its end): "/favicon.icox" or "/_vercelx" is a console
+// address like any other. assetlinks.json names the Android app allowed to
+// show the console (apps/android/admin): Android reads it with no sign-in.
 export const config = {
-  matcher: ["/((?!_next/static/|_next/image$|_vercel/|favicon\\.ico$|support-sw\\.js$).*)"],
+  matcher: ["/((?!_next/static/|_next/image$|_vercel/|favicon\\.ico$|support-sw\\.js$|\\.well-known/assetlinks\\.json$).*)"],
 };

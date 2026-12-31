@@ -583,14 +583,14 @@ describe("which addresses the middleware sees", () => {
     }
   });
 
-  it("leaves out only built files, Vercel's own paths and the alerts worker", () => {
-    const skipped = ["/_next/static/chunks/app.js", "/_next/image?url=x", "/_vercel/insights/script.js", "/favicon.ico", "/support-sw.js"];
+  it("leaves out only built files, Vercel's own paths, the alerts worker and the phone app's link file", () => {
+    const skipped = ["/_next/static/chunks/app.js", "/_next/image?url=x", "/_vercel/insights/script.js", "/favicon.ico", "/support-sw.js", "/.well-known/assetlinks.json"];
     for (const url of skipped) expect(sees(url), url).toBe(false);
   });
 
   it("skips those by their whole name, not by how an address starts", () => {
     // Round 12: "/favicon.icox" got no script policy and a bare 404.
-    const seen = ["/favicon.icox", "/favicon.ico/x", "/faviconXico", "/_vercelx", "/_next/staticx", "/_next/imagex", "/support-sw.jsx", "/support-swXjs"];
+    const seen = ["/favicon.icox", "/favicon.ico/x", "/faviconXico", "/_vercelx", "/_next/staticx", "/_next/imagex", "/support-sw.jsx", "/support-swXjs", "/.well-known/assetlinks.jsonx", "/x.well-known/assetlinks.json", "/.well-known/other"];
     for (const url of seen) expect(sees(url), url).toBe(true);
     expect(sees("/_vercel/x"), "/_vercel/x").toBe(false);
   });
