@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     currentFermiVisit,
     FERMI_VISIT_COOKIE,
@@ -42,19 +42,26 @@ function visit(href: string, cookie = "", robot = false) {
         title: "Fermi",
         readyState: "loading",
         addEventListener: () => undefined,
+        createElement: () => ({}),
+        head: { appendChild: (el: { onload?: () => void }) => el.onload?.() },
     };
     const fetchStep = (to: string, init: { body: string }) => {
         expect(to).toBe(FERMI_VISIT_ENDPOINT);
         sent.push(JSON.parse(init.body));
         return Promise.resolve();
     };
-    const win: Record<string, unknown> = { crypto, fetch: fetchStep, URLSearchParams, innerWidth: 390, innerHeight: 800, addEventListener: () => undefined };
+    const init = vi.fn();
+    const loaded: (() => void)[] = [];
+    const win: Record<string, unknown> = {
+        crypto, fetch: fetchStep, URLSearchParams, innerWidth: 390, innerHeight: 800, posthog: { init },
+        addEventListener: (type: string, run: () => void) => { if (type === "load") loaded.push(run); },
+    };
     win.top = win;
     win.self = win;
     new Function("window", "document", "location", "navigator", "screen", "fetch", script)(
         win, page, url, { webdriver: robot, userAgent: "phone" }, { width: 390, height: 844 }, fetchStep,
     );
-    return { sent, cookie: jar };
+    return { sent, cookie: jar, init, load: () => loaded.forEach((run) => run()) };
 }
 
 describe("usefermi.com counts a visit", () => {
@@ -96,7 +103,46 @@ describe("usefermi.com counts a visit", () => {
     });
 });
 
+interface Captured {
+    event: string;
+    properties: Record<string, unknown>;
+}
+
 describe("the recording", () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** What PostHog's recorder is started with once the page has loaded. */
+    function options(href: string) {
+        vi.useFakeTimers();
+        const { init, load } = visit(href);
+        expect(init).not.toHaveBeenCalled();
+        load();
+        vi.runAllTimers();
+        expect(init).toHaveBeenCalledOnce();
+        return init.mock.calls[0]?.[1] as { capture_pageview: boolean; before_send: (e: Captured) => Captured | null };
+    }
+
+    it("puts visitors from ads on the same heat map as everyone else", () => {
+        const { before_send } = options("https://usefermi.com/?utm_source=tiktok");
+        const heat = {
+            "https://usefermi.com/?utm_source=tiktok": [{ x: 1 }],
+            "https://usefermi.com/#pricing": [{ x: 2 }],
+            "https://usefermi.com/features?fbclid=a": [{ x: 3 }],
+        };
+        expect(before_send({ event: "$$heatmap", properties: { $heatmap_data: heat } })?.properties.$heatmap_data).toEqual({
+            "https://usefermi.com/": [{ x: 1 }, { x: 2 }],
+            "https://usefermi.com/features": [{ x: 3 }],
+        });
+        const leave = { $current_url: "https://usefermi.com/?utm_source=tiktok", $prev_pageview_max_scroll: 900 };
+        expect(before_send({ event: "$pageleave", properties: leave })?.properties).toEqual({ $current_url: "https://usefermi.com/", $prev_pageview_max_scroll: 900 });
+    });
+
+    it("measures scrolling without counting the page view twice", () => {
+        const { capture_pageview, before_send } = options("https://usefermi.com/");
+        expect(capture_pageview).toBe(true);
+        expect(before_send({ event: "$pageview", properties: {} })).toBeNull();
+    });
+
     it("hides everything typed, and the shop name where the sheet repeats it", () => {
         expect(script).toContain("maskAllInputs: true");
         expect(script).toContain("maskTextSelector: '#lkN,#sAddr'");

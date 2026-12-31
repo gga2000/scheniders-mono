@@ -157,6 +157,22 @@
   var line = navigator.connection || {};
   if (line.saveData || /2g/.test(line.effectiveType || '')) return;
 
+  /* Heat maps (taps, taps that do nothing, how far people scroll) are kept per exact address, and only for the pages
+     chosen in PostHog. A visitor from an ad arrives at "/?utm_source=...", so the tail is cut and all land on one map. */
+  function plain(url) { return url.split(/[?#]/)[0]; }
+  function ours(e) {
+    if (!e || e.event === '$pageview') return null;
+    var p = e.properties;
+    if (e.event === '$$heatmap') {
+      var taps = {};
+      Object.keys(p.$heatmap_data).forEach(function (url) { taps[plain(url)] = (taps[plain(url)] || []).concat(p.$heatmap_data[url]); });
+      p.$heatmap_data = taps;
+    }
+    /* Leaving carries how far they scrolled, filed under its own address. */
+    if (e.event === '$pageleave') p.$current_url = plain(p.$current_url);
+    return e;
+  }
+
   function record() {
     var s = document.createElement('script');
     s.src = RECORDER;
@@ -169,8 +185,10 @@
         persistence: 'memory',
         bootstrap: { distinctID: visitor, sessionID: visit },
         person_profiles: 'never',
-        capture_pageview: false,
+        /* Its own page view tells it where to measure scrolling from. ours() drops it: the first step above is the page view. */
+        capture_pageview: true,
         capture_pageleave: true,
+        before_send: ours,
         disable_surveys: true,
         advanced_disable_feature_flags: true,
         session_recording: { maskAllInputs: true, maskTextSelector: '#lkN,#sAddr' },
