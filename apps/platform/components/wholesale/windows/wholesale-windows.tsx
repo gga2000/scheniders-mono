@@ -2,12 +2,19 @@
 
 import type { WholesaleWindow } from "../window-context";
 import { BackWindow } from "./back-window";
+import { BillWindow } from "./bill/bill-window";
+import { BilledWindow } from "./billed-window";
+import { CashWindow } from "./cash-window";
 import { CountWindow } from "./count-window";
 import { FixWindow } from "./fix-window";
 import { FreshWindow } from "./fresh/fresh-window";
+import { GoalWindow } from "./goal-window";
 import { ListWindow } from "./list/list-window";
 import { MessageWindow } from "./message-window";
+import { NeedWindow } from "./need/need-window";
+import { OweWindow } from "./owe-window";
 import { PaperWindow } from "./paper-window";
+import { PayBillWindow } from "./pay-bill-window";
 import { PayWindow } from "./pay-window";
 import { PlanWindow } from "./plan-window";
 import { PromiseWindow } from "./promise-window";
@@ -34,5 +41,12 @@ export function WholesaleWindows({ shown, onClose }: { shown: WholesaleWindow | 
         case "message": return <MessageWindow key={`${shown.shopId}:${shown.about}`} shopId={shown.shopId} about={shown.about} onClose={onClose} />;
         case "plan": return <PlanWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "promise": return <PromiseWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
+        case "bill": return <BillWindow key={shown.editId ?? "new"} editId={shown.editId} onClose={onClose} />;
+        case "billed": return <BilledWindow key={shown.billId} billId={shown.billId} fresh={shown.fresh} onClose={onClose} />;
+        case "payBill": return <PayBillWindow key={shown.billId} billId={shown.billId} onClose={onClose} />;
+        case "owe": return <OweWindow key={shown.editId ?? "new"} editId={shown.editId} onClose={onClose} />;
+        case "cash": return <CashWindow onClose={onClose} />;
+        case "need": return <NeedWindow key={`${shown.amount}:${shown.byOn}`} amount={shown.amount} byOn={shown.byOn} onClose={onClose} />;
+        case "goal": return <GoalWindow onClose={onClose} />;
     }
 }

@@ -79,6 +79,7 @@ const PHONE_PAGES: readonly { path: string; nameKey: string; inside?: string; co
     { path: "/wholesale/shops", nameKey: "nav.wholesaleShops", inside: "wholesale.account.title", computers: true },
     { path: "/wholesale/lists", nameKey: "nav.wholesaleLists", computers: true },
     { path: "/wholesale/money", nameKey: "nav.wholesaleMoney", computers: true },
+    { path: "/wholesale/sides", nameKey: "nav.wholesaleSides", computers: true },
     { path: "/wholesale/goods", nameKey: "nav.wholesaleGoods", computers: true },
     { path: "/team", nameKey: "nav.team", computers: true },
     { path: "/settings", nameKey: "nav.settings" },

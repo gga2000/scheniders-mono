@@ -103,7 +103,7 @@ describe("Sidebar wholesale", () => {
 
     it("lists the wholesale pages only for a store that sells to shops, and not for an employee", () => {
         expect(wholesaleLinks("admin", false)).toEqual([]);
-        expect(wholesaleLinks("admin", true)).toEqual(["/wholesale/shops", "/wholesale/lists", "/wholesale/money", "/wholesale/goods"]);
+        expect(wholesaleLinks("admin", true)).toEqual(["/wholesale/shops", "/wholesale/lists", "/wholesale/money", "/wholesale/sides", "/wholesale/goods"]);
         expect(wholesaleLinks("employee", true)).toEqual([]);
     });
 

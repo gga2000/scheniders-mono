@@ -10,7 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { wholesaleCalls, type WholesaleCalls } from "@/lib/wholesale/calls";
 import { refusalText } from "@/lib/wholesale/refusal-text";
-import { accountSchema, freshSchema, goodsSchema, homeSchema, listsSchema, meltSchema, moneySchema, paperSchema, reportSchema, type Answer, type Done } from "@/lib/wholesale/schemas";
+import { accountSchema, billSchema, freshSchema, goodsSchema, homeSchema, listsSchema, meltSchema, moneySchema, paperSchema, reportSchema, sidesSchema, type Answer, type Done } from "@/lib/wholesale/schemas";
 
 const keyOf = (tenantId: string | null | undefined, ...part: string[]) => ["wholesale", tenantId, ...part];
 
@@ -51,6 +51,13 @@ export const useWholesaleGoods = (withSales = false) =>
 
 /** Today's money from every side, and every open debt. */
 export const useWholesaleMoney = () => useWholesaleRead(["money"], moneySchema, (t) => supabase.rpc("wholesale_money", { p_tenant_id: t }));
+
+/** What the shops owe him, what he owes, his cash, and the money he is collecting now. */
+export const useWholesaleSides = () => useWholesaleRead(["sides"], sidesSchema, (t) => supabase.rpc("wholesale_sides", { p_tenant_id: t }));
+
+/** One bill of a supplier, with its goods and its payments. */
+export const useWholesaleBill = (billId: string | null) =>
+    useWholesaleRead(["bill", billId ?? ""], billSchema, (t) => supabase.rpc("wholesale_bill", { p_tenant_id: t, p_id: billId ?? "" }), !!billId);
 
 /** Every open debt with the dollar of its day. */
 export const useWholesaleMelt = () => useWholesaleRead(["melt"], meltSchema, (t) => supabase.rpc("wholesale_melt", { p_tenant_id: t }));

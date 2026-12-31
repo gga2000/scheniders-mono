@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DollarSign, DoorClosed, PackagePlus, Search } from "lucide-react";
+import { DollarSign, DoorClosed, PackagePlus, ReceiptText, Search } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import { useLanguage } from "@/hooks/use-language";
 import { useResting } from "@/hooks/use-resting";
@@ -27,6 +27,7 @@ export function GoodsPage() {
     return (
         <>
             <PageHead title={t("nav.wholesaleGoods")} sub={t("wholesale.goods.sub")}>
+                {mayWrite && read.data && <button type="button" onClick={() => open({ kind: "bill" })} className={LINE_BUTTON}><ReceiptText className="size-[18px]" aria-hidden="true" />{t("wholesale.bill.title")}</button>}
                 {mayWrite && read.data && read.data.items.length > 0 && (
                     <>
                         {home && !home.shut && <button type="button" onClick={() => open({ kind: "shutter" })} className={LINE_BUTTON}><DoorClosed className="size-[18px]" aria-hidden="true" />{t("wholesale.shut.drop")}</button>}

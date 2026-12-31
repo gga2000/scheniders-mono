@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@scheniders/supabase";
+import type { BillToSave } from "./bill-draft";
 import type { linesToSave } from "./list-draft";
 import { answerSchema, type Answer, type Carrier, type PayMethod, type ShopLevel, type Stage } from "./schemas";
 
@@ -80,6 +81,14 @@ export interface PlanToSave {
     agreed: boolean;
 }
 
+/** So much money by a day, and who will be asked for it. */
+export interface GoalToSave {
+    id: string;
+    amount: number;
+    byOn: string;
+    shops: { shop_id: string; amount: number }[];
+}
+
 export type PlanStepTaken = "agree" | "wait" | "close" | "open";
 
 export type LinkStep = "open" | "new" | "close" | "sent";
@@ -136,6 +145,19 @@ export function wholesaleCalls(client: SupabaseClient<Database>, tenantId: strin
         setLink: (shopId: string, what: LinkStep) => answer(client.rpc("wholesale_set_link", { p_tenant_id, p_shop_id: shopId, p_what: what })),
         /** A list from a shop's link: refused, or waiting again. Accepting one is `saveList` with its `ask_id`. */
         answerAsk: (askId: string, what: "decline" | "wait") => answer(client.rpc("wholesale_answer_ask", { p_tenant_id, p_ask_id: askId, p_what: what })),
+        saveBill: (bill: BillToSave) => answer(client.rpc("wholesale_save_bill", { p_tenant_id, p_bill: { ...bill } })),
+        /** Crosses a bill out with the goods it brought, or brings it back. */
+        crossBill: (id: string, out: boolean) => answer(client.rpc("wholesale_void_bill", { p_tenant_id, p_id: id, p_void: out })),
+        setBillDue: (id: string, dueOn: string | null) => answer(client.rpc("wholesale_set_bill_due", { p_tenant_id, p_id: id, p_due_on: dueOn ?? undefined })),
+        /** `amount` is in the bill's money; `rate` is what a dollar cost him that day. */
+        payBill: (pay: { id: string; billId: string; amount: number; rate: number | null }) =>
+            answer(client.rpc("wholesale_pay_bill", { p_tenant_id, p_id: pay.id, p_bill_id: pay.billId, p_amount: pay.amount, p_rate: pay.rate ?? undefined })),
+        crossBillPay: (id: string, out: boolean) => answer(client.rpc("wholesale_void_bill_pay", { p_tenant_id, p_id: id, p_void: out })),
+        /** What is in his hand now, and what the single sales leave there on a usual day. */
+        setCash: (now: number, daily: number) => answer(client.rpc("wholesale_set_cash", { p_tenant_id, p_amount: now, p_daily: daily })),
+        saveGoal: (goal: GoalToSave) => answer(client.rpc("wholesale_save_goal", { p_tenant_id, p_id: goal.id, p_amount: goal.amount, p_by_on: goal.byOn, p_shops: goal.shops.map((shop) => ({ ...shop })) })),
+        goalSent: (id: string, shopId: string) => answer(client.rpc("wholesale_mark_goal", { p_tenant_id, p_id: id, p_what: "sent", p_shop_id: shopId })),
+        markGoal: (id: string, what: "close" | "open") => answer(client.rpc("wholesale_mark_goal", { p_tenant_id, p_id: id, p_what: what })),
         setSpecial: (shopId: string, good: { product_id: string; variant_id: string | null }, price: number | null) =>
             answer(client.rpc("wholesale_set_special", { p_tenant_id, p_shop_id: shopId, p_product_id: good.product_id, p_variant_id: good.variant_id ?? undefined, p_price: price ?? undefined })),
     };

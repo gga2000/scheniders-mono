@@ -29,7 +29,7 @@ $$;
 CREATE TABLE public.products (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id), name text NOT NULL, short_name text, image_url text,
     price numeric, website_price numeric, cost numeric, stock_quantity integer DEFAULT 0, reserved_quantity integer DEFAULT 0,
-    is_supply boolean DEFAULT false, is_archived boolean DEFAULT false, made_to_order boolean DEFAULT false,
+    is_supply boolean DEFAULT false, is_archived boolean DEFAULT false, status text NOT NULL DEFAULT 'active', is_visible boolean NOT NULL DEFAULT true, made_to_order boolean DEFAULT false,
     product_type text DEFAULT 'physical', sell_unit text, category_id uuid, brand text, created_at timestamptz NOT NULL DEFAULT now() - interval '200 days'
 );
 CREATE TABLE public.product_variants (

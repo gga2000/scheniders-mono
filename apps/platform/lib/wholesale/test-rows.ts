@@ -1,4 +1,4 @@
-import type { Good, GoodsSettings, HomeShop, Move, Paper, ShopPlan } from "./schemas";
+import type { Good, GoodsSettings, HomeShop, Move, OwedBill, Paper, ShopPlan, Sides } from "./schemas";
 
 /** Rows for the tests beside this file: a plain one of each, with only what a test is about written over it. */
 
@@ -31,3 +31,9 @@ export const aPaper = (over: Partial<Paper> = {}): Paper => ({
     shop: { id: "s", name: "محل النور", city: "BGD", contact: "أبو علي", phone: "07700000101" },
     lines: [{ product_id: "a", variant_id: null, name: "ويفر", qty: 24, price: 18_750 }], ...over,
 });
+
+export const aBill = (id: string, over: Partial<OwedBill> = {}): OwedBill => ({
+    id, supplier: id, day: "2026-12-20", currency: "iqd", rate: null, total: 1_000_000, paid: 0, due_on: null, paid_on: null, pieces: 0, ...over,
+});
+
+export const someSides = (over: Partial<Sides> = {}): Sides => ({ today: "2026-12-31", rate: 1500, cash: null, debts: [], habits: [], suppliers: [], bills: [], goal: null, ...over });

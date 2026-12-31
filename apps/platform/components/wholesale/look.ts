@@ -19,6 +19,11 @@ export const SAVE_BUTTON = "inline-flex min-h-14 shrink-0 items-center justify-c
 /** Words that are pressed. */
 export const LINK_BUTTON = "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground";
 
+const ON_COLOR = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] px-4 text-sm font-bold disabled:opacity-45";
+/** On a red, green or burgundy card: the one thing to do, and another one. */
+export const LOUD_BUTTON = `${ON_COLOR} bg-white text-[#1d1715] hover:bg-[#fbeedd]`;
+export const QUIET_BUTTON = `${ON_COLOR} bg-[#1d1715]/35 text-white hover:bg-[#1d1715]/55`;
+
 /** One of a few choices that stand side by side. */
 export const CHOICE = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[13px] border border-(--card-border) bg-white px-3.5 text-sm font-bold text-foreground aria-pressed:border-transparent aria-pressed:bg-foreground aria-pressed:text-(--background) dark:bg-white/[0.05] dark:aria-pressed:bg-foreground";
 
@@ -35,3 +40,5 @@ export const RED_WORDS = "text-[#c9252f] dark:text-[#ff8a90]";
 export const GREEN_WORDS = "text-[#1a7440] dark:text-[#6fd39a]";
 /** Something to look at once, not an error. */
 export const NOTE = "bg-[#ffe9c9] text-[#6b4208] dark:bg-[#3d2d16] dark:text-[#ffd29a]";
+/** An answer inside a NOTE. */
+export const ANSWER_BUTTON = "inline-flex min-h-11 items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[15px] font-bold text-[#1d1715] hover:bg-white/80 dark:bg-white/15 dark:text-white dark:hover:bg-white/25";

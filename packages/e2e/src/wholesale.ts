@@ -107,3 +107,22 @@ export async function haveAsk(shop: Shop, code: string, lines: { good: Product; 
     if (!answer.ok) throw new Error(`wholesale_link_ask refused: ${answer.reason}`);
     return id;
 }
+
+/** What he owes a supplier, with or without the goods it was for. `due` is in days from today; `daysAgo` is the day on the paper. */
+export async function haveBill(shop: Shop, bill: { from: string; total: number; dollar?: number; due?: number | null; daysAgo?: number; paid?: number; lines?: { good: Product; qty: number; unit: number }[]; shipping?: number; customs?: number; work?: number }): Promise<string> {
+    const id = randomUUID();
+    const day = (ahead: number) => new Date(Date.now() + 3 * 3_600_000 + ahead * 86_400_000).toISOString().slice(0, 10);
+    await asOwner(shop, "wholesale_save_bill", {
+        p_bill: {
+            id, supplier: bill.from, day: day(-(bill.daysAgo ?? 0)), currency: bill.dollar ? "usd" : "iqd", rate: bill.dollar ?? null, total: bill.total, due_on: typeof bill.due === "number" ? day(bill.due) : null, note: "",
+            shipping: bill.shipping ?? 0, customs: bill.customs ?? 0, work: bill.work ?? 0, spread: "value", paid: bill.paid ? { id: randomUUID(), amount: bill.paid } : null,
+            lines: (bill.lines ?? []).map(({ good, qty, unit }) => ({ product_id: good.id, variant_id: null, name: good.name, qty, unit, made: false })),
+        },
+    });
+    return id;
+}
+
+/** The cash in his hand now, and what the single sales leave there a day. */
+export async function haveCash(shop: Shop, now: number, daily = 0): Promise<void> {
+    await asOwner(shop, "wholesale_set_cash", { p_amount: now, p_daily: daily });
+}

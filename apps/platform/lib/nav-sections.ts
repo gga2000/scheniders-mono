@@ -35,6 +35,7 @@ import {
     ClipboardList,
     NotebookText,
     PackageSearch,
+    Scale,
 } from "lucide-react";
 
 export type NavItem = {
@@ -103,6 +104,7 @@ export const NAV_SECTIONS: { titleKey: string; items: NavItem[] }[] = [
             { key: "nav.wholesaleShops", icon: Building2, href: "/wholesale/shops" },
             { key: "nav.wholesaleLists", icon: ClipboardList, href: "/wholesale/lists" },
             { key: "nav.wholesaleMoney", icon: NotebookText, href: "/wholesale/money" },
+            { key: "nav.wholesaleSides", icon: Scale, href: "/wholesale/sides" },
             { key: "nav.wholesaleGoods", icon: PackageSearch, href: "/wholesale/goods" },
         ],
     },

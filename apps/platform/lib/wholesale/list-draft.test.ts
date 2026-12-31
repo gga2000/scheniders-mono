@@ -135,6 +135,12 @@ describe("asked once before saving", () => {
     const priced = (price: number) => setHand(take({ a: 12 }), row(take({ a: 12 }), on()), price);
     const asks = (draft: ListDraft, answered: string[] = [], before = 0, editing = false) => doubtOf(viewList(draft, on()), before, answered, editing);
 
+    it("says when nobody gave a good its price yet, and does not hold a price by hand against a store price of nothing", () => {
+        const of = on({ goods: [good("a", { online: 0, price: null })] });
+        expect(row(take({ a: 2 }), of)).toMatchObject({ atCost: true, doubt: null });
+        expect(row({ ...take({ a: 2 }), hand: { a: 30_000 } }, of)).toMatchObject({ price: 30_000, atCost: false, doubt: null });
+    });
+
     it.each([[11_000, "cost"], [41_000, "online"], [11_999, "cost"]])("a price of %i by hand", (price, doubt) => {
         expect(asks(priced(price))).toMatchObject({ about: "price", row: { doubt } });
     });

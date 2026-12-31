@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useSentListsCount } from "@/hooks/use-sent-lists-count";
 import { cn } from "@/lib/utils";
 
-/** A phone has no side menu, so the four wholesale pages stand over each of them. */
+/** A phone has no side menu, so the five wholesale pages stand over each of them. */
 export function PhoneTabs() {
     const { t } = useLanguage();
     const pathname = usePathname();
@@ -21,6 +21,7 @@ export function PhoneTabs() {
         ["/wholesale/shops", t("nav.wholesaleShops")],
         ["/wholesale/lists", t("nav.wholesaleLists")],
         ["/wholesale/money", t("nav.wholesaleMoney")],
+        ["/wholesale/sides", t("nav.wholesaleSides")],
         ["/wholesale/goods", t("nav.wholesaleGoods")],
     ] as const;
     if (!tabs.some(([href]) => href === pathname)) return null;

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { db, rows } from "../src/backend";
 import { addProduct, hire, openPaidShop, type Product, type Shop } from "../src/shop";
 import { expect, test, type } from "../src/test";
-import { addBuyer, haveList, havePayment, haveRate, openLink, sellWholesale } from "../src/wholesale";
+import { addBuyer, haveBill, haveCash, haveList, havePayment, haveRate, openLink, sellWholesale } from "../src/wholesale";
 
 /** A shop that sells wholesale, with one good: 40,000 in its store, 12,000 to buy, 60 on the shelf. Half price is 20,000. */
 async function openWholesaler(): Promise<{ shop: Shop; good: Product }> {
@@ -398,6 +398,106 @@ test("the money page shows what the dollar took from the debts", async ({ people
     await expect(card.getByRole("link", { name: /محل النور/ })).toBeVisible();
 });
 
+test("the supplier's bill becomes stock, each piece at what it cost to bring it", async ({ people }) => {
+    const { shop, good } = await openWholesaler();
+    await haveRate(shop, 1_450);
+    const page = await people.merchant(shop.owner);
+    await page.goto("/wholesale/goods");
+    await page.getByRole("button", { name: "فاتورة مورد" }).click();
+    const search = window(page).getByRole("textbox", { name: "أو اكتب اسم البضاعة" });
+    await search.click();
+    await press(page, /عطر ويفر/);
+    await type(window(page).getByRole("textbox", { name: "عدد عطر ويفر" }), "60");
+    await type(window(page).getByRole("textbox", { name: "سعر القطعة من عطر ويفر" }), "10");
+    await type(search, "بخور دبي");
+    await press(page, "بضاعة جديدة: بخور دبي");
+    await type(window(page).getByRole("textbox", { name: "عدد بخور دبي" }), "20");
+    await type(window(page).getByRole("textbox", { name: "سعر القطعة من بخور دبي" }), "20");
+    await type(window(page).getByRole("textbox", { name: "من يا مورد؟" }), "شركة الروائح");
+    await type(window(page).getByRole("textbox", { name: "الشحن" }), "100");
+    await type(window(page).getByRole("textbox", { name: "الكمرك" }), "5");
+    // 600 + 400 dollars, 5% customs, 100 shipping by value: a dollar of goods costs 1.15 at the door.
+    await expect(window(page)).toContainText("16,675");
+    await expect(window(page)).toContainText("33,350");
+    await press(page, "دخّلها للمخزن");
+    await expect(window(page)).toContainText(/دخلت للمخزن/);
+
+    expect(await onShelf(good)).toBe(120);
+    // 60 stood there at 12,000 and 60 came at 16,675.
+    expect((await rows(db.from("products").select("cost").eq("id", good.id).single())).cost).toBe(14_338);
+    const made = await rows(db.from("products").select("status, is_visible, stock_quantity, cost").eq("tenant_id", shop.id).eq("name", "بخور دبي").single());
+    expect(made).toEqual({ status: "draft", is_visible: false, stock_quantity: 20, cost: 33_350 });
+
+    // Taken back whole: the shelf, the cost, and the product it made.
+    await press(page, "الغيها");
+    await expect(page.getByText("انلغت فاتورة شركة الروائح").first()).toBeVisible();
+    expect(await onShelf(good)).toBe(60);
+    expect((await rows(db.from("products").select("cost").eq("id", good.id).single())).cost).toBe(12_000);
+});
+
+test("what he owes stands on the day his money runs short, and a week later saves him", async ({ people }) => {
+    const { shop, good } = await openWholesaler();
+    const noor = await addBuyer(shop, { name: "محل النور" });
+    // 240,000 reach him in seven days.
+    await haveList(shop, noor, [{ good, qty: 12, price: 20_000 }], { due: 7 });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/wholesale/sides");
+    await page.getByRole("button", { name: "اكتبه" }).click();
+    await type(window(page).getByRole("textbox", { name: "كل الكاش اللي عندك" }), "100000");
+    await press(page, "احفظ");
+    await expect(page.locator("main")).toContainText("الشهر كله يكفّيك");
+
+    await haveBill(shop, { from: "شركة الروائح", total: 300_000, due: 3 });
+    await page.reload();
+    const main = page.locator("main");
+    await expect(main).toContainText(/راح تنقصك\s*200,000/);
+    await main.getByRole("button", { name: "أجّل شركة الروائح أسبوع" }).click();
+    await expect(main).toContainText("الشهر كله يكفّيك");
+    await main.getByRole("button", { name: /ثبّت موعده/ }).click();
+    await expect(page.getByText(/الموعد صار يوم/).first()).toBeVisible();
+    await page.reload();
+    await expect(main).toContainText("الشهر كله يكفّيك");
+
+    await main.getByRole("button", { name: "سدّد لـ شركة الروائح، الباقي 300,000" }).click();
+    await type(window(page).getByRole("textbox").first(), "40000");
+    await press(page, "احفظ الدفعة");
+    await expect(main).toContainText("260,000");
+    // It left his hand too: 100,000 less 40,000.
+    await expect(main).toContainText(/عندك هسه\s*60,000/);
+});
+
+test("he needs money by a day: the shops that can bring it are asked, and what they pay climbs", async ({ people }) => {
+    const { shop, good } = await openWholesaler();
+    await rows(db.from("products").update({ stock_quantity: 600 }).eq("id", good.id).select("id"));
+    const [noor, dijla] = [await addBuyer(shop, { name: "محل النور", phone: "07700000000" }), await addBuyer(shop, { name: "مركز دجلة" })];
+    await haveList(shop, noor, [{ good, qty: 48, price: 20_000 }], { daysAgo: 40 });
+    await haveList(shop, dijla, [{ good, qty: 12, price: 20_000 }], { daysAgo: 40 });
+    await havePayment(shop, noor, 400_000, { daysAgo: 20 });
+    await haveCash(shop, 0);
+
+    const page = await people.merchant(shop.owner);
+    await page.goto("/wholesale/sides");
+    await page.getByRole("button", { name: "أحتاج فلوس" }).click();
+    await window(page).getByRole("slider").fill("300000");
+    await expect(window(page)).toContainText("يجيبها محل واحد");
+    await press(page, "جهّز رسالة وحدة");
+    const told = await toldBy(page, () => press(page, "دزها"));
+    expect(told).toContain("560,000");
+    // It is asked for what it usually pays at once, which covers what he needs.
+    expect(told).toContain("أحتاج منك 400,000");
+    await expect(window(page)).toContainText("اندزت لكلهم");
+    await press(page, "إغلاق");
+
+    const main = page.locator("main");
+    await expect(main).toContainText(/وصلك لهسه\s*0/);
+    await havePayment(shop, noor, 300_000);
+    await page.reload();
+    await expect(main).toContainText("وصلت، المبلغ كامل");
+    await expect(main).toContainText("دفع 300,000");
+    await main.getByRole("button", { name: "خلصت منها" }).click();
+    await expect(main).not.toContainText("وصلت، المبلغ كامل");
+});
+
 test("a shop without wholesale never meets it, and an employee does not read the accounts", async ({ people }) => {
     const plain = await openPaidShop();
     const page = await people.merchant(plain.owner);
@@ -412,10 +512,11 @@ test("a shop without wholesale never meets it, and an employee does not read the
     const noor = await addBuyer(shop, { name: "محل النور" });
     await haveList(shop, noor, [{ good, qty: 12, price: 20_000 }]);
     const person = await hire(shop, "employee");
-    for (const table of ["wholesale_shops", "wholesale_moves", "wholesale_lines"]) {
+    for (const table of ["wholesale_shops", "wholesale_moves", "wholesale_lines", "wholesale_suppliers", "wholesale_bills", "wholesale_bill_pays", "wholesale_goals"]) {
         const seen = await person.api.from(table).select("*", { count: "exact", head: true }).eq("tenant_id", shop.id);
         expect(seen.count ?? 0, table).toBe(0);
     }
     expect((await person.api.rpc("wholesale_home", { p_tenant_id: shop.id })).error).not.toBeNull();
     expect((await plain.owner.api.rpc("wholesale_home", { p_tenant_id: shop.id })).error).not.toBeNull();
+    expect((await plain.owner.api.rpc("wholesale_sides", { p_tenant_id: shop.id })).error).not.toBeNull();
 });

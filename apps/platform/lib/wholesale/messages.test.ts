@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountText, askText, cancelledListText, correctedText, droppedText, greetText, listText, onTheRoadText, receiptText, whoOf, withLink } from "./messages";
+import { accountText, askText, cancelledListText, correctedText, droppedText, greetText, listText, needText, onTheRoadText, receiptText, whoOf, withLink } from "./messages";
 import { aPaper } from "./test-rows";
 
 const paper = aPaper();
@@ -8,6 +8,9 @@ describe("what a shop reads", () => {
     it("asks for a part, or for all of it", () => {
         expect(askText("أبو علي", 1_430_000, 500_000)).toBe("هلا أبو علي، شلونك؟ حسابك عدنا 1,430,000. تكدر تدز 500,000 اليوم؟");
         expect(askText("أبو علي", 500_000, 500_000)).toBe("هلا أبو علي، شلونك؟ حسابك عدنا 500,000. تكدر تدزه اليوم؟");
+        expect(needText("أبو علي", 1_430_000, 500_000, "2026-12-31", "2027-01-07")).toBe("هلا أبو علي، شلونك؟ حسابك عدنا 1,430,000. أحتاج منك 500,000 لحد يوم الخميس. تكدر؟");
+        expect(needText("أبو علي", 500_000, 500_000, "2026-12-31", "2027-01-01")).toContain("أحتاج منك الحساب كله لحد باجر");
+        expect(needText("أبو علي", 500_000, 500_000, "2026-12-31", "2027-01-14")).toContain("لحد يوم الخميس 14/1");
         expect([whoOf(paper.shop), whoOf({ name: "محل النور", contact: null })]).toEqual(["أبو علي", "محل النور"]);
         expect(greetText("أبو علي", 36)).toContain("صارلك 36 يوم ما مريت");
     });

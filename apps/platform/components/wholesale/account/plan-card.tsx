@@ -12,13 +12,9 @@ import { planText, whoOf } from "@/lib/wholesale/messages";
 import { stepsOf } from "@/lib/wholesale/plan-view";
 import type { Account, ShopPlan } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
-import { DISPLAY } from "../look";
+import { DISPLAY, LOUD_BUTTON, QUIET_BUTTON } from "../look";
 import { useTellShop } from "../use-tell-shop";
 import { useWholesaleWindow } from "../window-context";
-
-const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] px-4 text-sm font-bold disabled:opacity-45";
-const LOUD = `${BUTTON} bg-white text-[#1d1715] hover:bg-[#fbeedd]`;
-const QUIET = `${BUTTON} bg-[#1d1715]/35 text-white hover:bg-[#1d1715]/55`;
 
 /** The shop's debt in weekly steps: what comes next, the stairs down to nothing, and what can be done about it. */
 export function PlanCard({ account, plan }: { account: Account; plan: ShopPlan }) {
@@ -52,15 +48,15 @@ export function PlanCard({ account, plan }: { account: Account; plan: ShopPlan }
                 {mayWrite && !done && (
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
                         {plan.agreed_on
-                            ? <button type="button" onClick={() => open({ kind: "pay", shopId: shop.id })} className={LOUD}><Banknote className="size-[18px]" aria-hidden="true" />{t("wholesale.pay.take")}</button>
+                            ? <button type="button" onClick={() => open({ kind: "pay", shopId: shop.id })} className={LOUD_BUTTON}><Banknote className="size-[18px]" aria-hidden="true" />{t("wholesale.pay.take")}</button>
                             : (
                                 <>
-                                    <button type="button" onClick={() => tell(shop, planText(whoOf(shop), plan, ends, shop.link === "open" ? linkOf(shop.link_code) : null))} className={LOUD}><MessageCircle className="size-4" aria-hidden="true" />{t("wholesale.paper.send")}</button>
-                                    <button type="button" disabled={busy} onClick={() => void mark("agree", "wait", "wholesale.plan.didAgree")} className={QUIET}><Handshake className="size-[18px]" aria-hidden="true" />{t("wholesale.plan.agreedHere")}</button>
+                                    <button type="button" onClick={() => tell(shop, planText(whoOf(shop), plan, ends, shop.link === "open" ? linkOf(shop.link_code) : null))} className={LOUD_BUTTON}><MessageCircle className="size-4" aria-hidden="true" />{t("wholesale.paper.send")}</button>
+                                    <button type="button" disabled={busy} onClick={() => void mark("agree", "wait", "wholesale.plan.didAgree")} className={QUIET_BUTTON}><Handshake className="size-[18px]" aria-hidden="true" />{t("wholesale.plan.agreedHere")}</button>
                                 </>
                             )}
-                        <button type="button" onClick={() => open({ kind: "plan", shopId: shop.id })} className={QUIET}><Pencil className="size-4" aria-hidden="true" />{t("wholesale.plan.change")}</button>
-                        <button type="button" disabled={busy} onClick={() => void mark("close", "open", "wholesale.plan.didDrop")} className={QUIET}>{t("wholesale.plan.drop")}</button>
+                        <button type="button" onClick={() => open({ kind: "plan", shopId: shop.id })} className={QUIET_BUTTON}><Pencil className="size-4" aria-hidden="true" />{t("wholesale.plan.change")}</button>
+                        <button type="button" disabled={busy} onClick={() => void mark("close", "open", "wholesale.plan.didDrop")} className={QUIET_BUTTON}>{t("wholesale.plan.drop")}</button>
                     </div>
                 )}
             </div>

@@ -4,12 +4,11 @@ import { geminiRefusalResponse, spendGeminiCall } from "@/lib/gemini-budget";
 import { withFailureReport } from "@/lib/job-monitor";
 import { MAX_IMAGE_BYTES, validateImageUpload } from "@/lib/order-image-upload";
 import { voiceKind } from "@/lib/support/voice";
-import { createSupabaseServerClientWithToken } from "@/lib/supabase-server";
 import { declaresTooLarge } from "@/lib/voice/declared-size";
 import { recordingLength, tooLong } from "@/lib/voice/recording-length";
+import { goodsForCaller } from "@/lib/wholesale/goods-for-caller";
 import { LIST_MAX_AUDIO_BYTES, LIST_MAX_CHARS, LIST_MAX_SECONDS, LIST_READS_A_DAY } from "@/lib/wholesale/heard-list";
 import { listCatalogue, readList, type ListSource } from "@/lib/wholesale/read-list";
-import { goodsSchema, type Good } from "@/lib/wholesale/schemas";
 
 const DAY_SECONDS = 24 * 60 * 60;
 /** What a form adds around its one file. */
@@ -44,19 +43,6 @@ async function sourceOf(form: FormData): Promise<ListSource | NextResponse> {
 }
 
 /**
- * The goods the list is matched to, read as the caller: wholesale_goods itself
- * refuses who may not see the shop's money, and a shop without wholesale. Null
- * when it refused.
- */
-async function goodsOf(request: NextRequest, tenantId: string): Promise<Good[] | null> {
-    const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    const { data, error } = await createSupabaseServerClientWithToken(token).rpc("wholesale_goods", { p_tenant_id: tenantId });
-    if (error?.code === "42501") return null;
-    if (error) throw error;
-    return goodsSchema.parse(data).items;
-}
-
-/**
  * A wholesale list said out loud, photographed or pasted: its lines come back
  * matched to the shop's goods, each with what is not sure about it. Every read
  * is a paid Gemini call, so it is metered per store per day and counted in the
@@ -83,7 +69,7 @@ async function handlePOST(request: NextRequest) {
     try {
         const source = await sourceOf(form);
         if (source instanceof NextResponse) return source;
-        const goods = await goodsOf(request, caller.tenantId);
+        const goods = await goodsForCaller(request, caller.tenantId);
         if (!goods) return refuse("Wholesale is not open for this shop", 403);
 
         const spend = await spendGeminiCall(caller.tenantId, { newTrial: caller.newTrial });
