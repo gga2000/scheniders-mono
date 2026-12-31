@@ -1,7 +1,7 @@
 import type { Plan } from "@scheniders/shared/wholesale";
 import { WHOLESALE_WORDS } from "@scheniders/shared/wholesale-words";
 import { formatCount } from "@/lib/utils";
-import { fullDay, shortDay } from "./days";
+import { daysAgo, fullDay, shortDay, weekdayOf } from "./days";
 import { PAPER, paperCartons, paperDays, paperName, paperPieces } from "./paper-words";
 import type { Paper, PayMethod } from "./schemas";
 
@@ -26,6 +26,17 @@ export const withLink = (words: string, url: string | null): string => (url ? `$
 
 export const askText = (who: string, balance: number, amount: number): string =>
     amount < balance ? `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدز ${n(amount)} اليوم؟` : `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدزه اليوم؟`;
+
+/** «باجر», «الخميس», «الخميس 14/1» when it is more than a week away. */
+const byDay = (today: string, day: string): string => {
+    const days = daysAgo(day, today);
+    const name = `ال${WHOLESALE_WORDS.ar.weekday(weekdayOf(day))}`;
+    return days <= 0 ? "اليوم" : days === 1 ? "باجر" : days <= 7 ? `يوم ${name}` : `يوم ${name} ${shortDay(day)}`;
+};
+
+/** He needs it by a day, and asks before that. The reason is his own to say. */
+export const needText = (who: string, balance: number, amount: number, today: string, day: string): string =>
+    `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. أحتاج منك ${amount < balance ? n(amount) : "الحساب كله"} لحد ${byDay(today, day)}. تكدر؟`;
 
 /** New goods, at the shop's own prices. */
 export function freshText(who: string, lines: readonly { name: string; price: number }[], url: string | null): string {

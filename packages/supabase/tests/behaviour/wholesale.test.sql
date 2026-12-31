@@ -909,3 +909,169 @@ SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_plans', '42501', 'the plans
 SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_fresh', '42501', 'the new goods');
 SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_fresh_shops', '42501', 'and who was told');
 RESET ROLE;
+
+-- 19. A supplier's bill -------------------------------------------------------------------
+UPDATE public.products SET stock_quantity = 10, reserved_quantity = 0, cost = 10000 WHERE id = :'WEAVER';
+UPDATE public.products SET stock_quantity = 0, reserved_quantity = 0, cost = NULL WHERE id = :'VOLARIS';
+UPDATE public.products SET cost = 7000 WHERE id = :'SHIRT';
+UPDATE public.product_variants SET stock_quantity = 30, reserved_quantity = 0, cost = NULL WHERE id = :'M';
+\set NEWONE '10000000-0000-0000-0000-0000000000f1'
+CREATE FUNCTION pg_temp.bl(p uuid, name text, q int, unit numeric, v uuid DEFAULT NULL, made boolean DEFAULT false) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('product_id', p, 'variant_id', v, 'name', name, 'qty', q, 'unit', unit, 'made', made) $$;
+CREATE FUNCTION pg_temp.bill(n int, lines jsonb, total numeric, more jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.wholesale_save_bill('00000000-0000-0000-0000-0000000000a1', jsonb_build_object('id', pg_temp.u(n), 'supplier', 'Golden Souk', 'day', (now() AT TIME ZONE 'Asia/Baghdad')::date, 'currency', 'usd', 'rate', 1500,
+         'total', total, 'due_on', (now() AT TIME ZONE 'Asia/Baghdad')::date + 14, 'lines', lines) || more) $$;
+CREATE FUNCTION pg_temp.landed(n int) RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(l.name || ' ' || l.landed, ',' ORDER BY l.id) FROM public.wholesale_bill_lines l WHERE l.bill_id = pg_temp.u(n) $$;
+CREATE FUNCTION pg_temp.cost(p uuid) RETURNS int LANGUAGE sql AS $$
+  SELECT coalesce((SELECT cost FROM public.product_variants WHERE id = p), (SELECT cost FROM public.products WHERE id = p))::int $$;
+SET ROLE authenticated;
+-- $1,000 of goods at 1,500: 30 at $20 and 40 at $10. Customs 5%, $100 of shipping, 50,000 for the porters: 1,775,000 at his door.
+SELECT pg_temp.eq(pg_temp.bill(1901, jsonb_build_array(pg_temp.bl(:'WEAVER', 'Weaver', 30, 20), pg_temp.bl(:'VOLARIS', 'Volaris', 40, 10)), 1000, '{"shipping": 100, "customs": 5, "work": 50000}')->>'ok', 'true', 'a bill becomes stock');
+SELECT pg_temp.eq(pg_temp.bill(1901, '[]', 5)->>'ok', 'true', 'sent twice');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.landed(1901), 'Weaver 35500,Volaris 17750', 'each piece carries its part by what it is worth');
+SELECT pg_temp.eq(pg_temp.stock(:'WEAVER') || ' ' || pg_temp.stock(:'VOLARIS'), '40 40', 'on the shelf, once');
+SELECT pg_temp.eq(pg_temp.cost(:'WEAVER') || ' ' || pg_temp.cost(:'VOLARIS'), '29125 17750', 'the average with what was there; where nothing was written, the new one');
+SELECT pg_temp.eq((SELECT string_agg(change_type || ' ' || quantity_change, ',' ORDER BY quantity_change) FROM public.inventory_history WHERE reference_id = pg_temp.u(1901)::text), 'received 30,received 40', 'goods that came in');
+SET ROLE authenticated;
+SELECT pg_temp.eq((SELECT (b->>'supplier') || ' ' || (b->>'total') || ' ' || (b->>'paid') || ' ' || (b->>'pieces') FROM jsonb_array_elements(public.wholesale_sides(:'A')->'bills') b), 'Golden Souk 1000.00 0 70', 'and he owes for it, in dollars');
+SELECT pg_temp.eq((SELECT string_agg((l->>'name') || ' ' || (l->>'cost') || ' ' || (l->>'unpriced'), ',') FROM jsonb_array_elements(public.wholesale_bill(:'A', pg_temp.u(1901))->'lines') l), 'Weaver 29125 false,Volaris 17750 false', 'the bill, opened');
+-- Crossed out, and brought back.
+SELECT pg_temp.eq(public.wholesale_void_bill(:'A', pg_temp.u(1901), true)->>'ok', 'true', 'crossed out');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.stock(:'WEAVER') || ' ' || pg_temp.stock(:'VOLARIS') || ' ' || pg_temp.cost(:'WEAVER') || ' ' || coalesce(pg_temp.cost(:'VOLARIS')::text, 'none'), '10 0 10000 none', 'as if it never came');
+SELECT pg_temp.eq(public.wholesale_sides(:'A')->'bills', '[]'::jsonb, 'nor owed');
+SELECT pg_temp.eq((SELECT count(*)::int FROM public.stock_exit_rows(:'A', now() - interval '1 hour', now() + interval '1 hour') x WHERE x.product_id = :'VOLARIS' AND x.pieces IN (40, -40)), 0, 'pieces that leave with their bill were not sold');
+SELECT pg_temp.eq(public.wholesale_void_bill(:'A', pg_temp.u(1901), false)->>'ok', 'true', 'brought back');
+SELECT pg_temp.eq(pg_temp.stock(:'WEAVER') || ' ' || pg_temp.cost(:'WEAVER') || ' ' || pg_temp.cost(:'VOLARIS'), '40 29125 17750', 'as it was');
+-- Written again: he had read a line wrong. By the piece, with a discount on the bill, and a thing he does not sell.
+SELECT pg_temp.eq(pg_temp.bill(1902, jsonb_build_array(pg_temp.bl(:'WEAVER', 'Weaver', 20, 20), pg_temp.bl(:'SHIRT', 'Shirt M', 60, 5, :'M'), pg_temp.bl(NULL, 'Stands', 20, 5)), 720,
+    '{"shipping": 60, "work": 10000, "spread": "piece", "replaces": "50000000-0000-0000-0000-000000001901", "rev": 1}')->>'reason', 'changed', 'someone touched it meanwhile');
+SELECT pg_temp.eq(pg_temp.bill(1902, jsonb_build_array(pg_temp.bl(:'WEAVER', 'Weaver', 20, 20), pg_temp.bl(:'SHIRT', 'Shirt M', 60, 5, :'M'), pg_temp.bl(NULL, 'Stands', 20, 5)), 720,
+    '{"shipping": 60, "work": 10000, "spread": "piece", "replaces": "50000000-0000-0000-0000-000000001901", "rev": 3}')->>'ok', 'true', 'the right one in its place');
+SELECT pg_temp.eq(pg_temp.landed(1902), 'Weaver 28000,Shirt M 7750,Stands 7750', '$20 less a tenth is 27,000, and 1,000 on every piece');
+SELECT pg_temp.eq(pg_temp.stock(:'WEAVER') || ' ' || pg_temp.stock(:'VOLARIS') || ' ' || pg_temp.stock(:'M'), '30 0 90', 'only what the right one says');
+SELECT pg_temp.eq(pg_temp.cost(:'WEAVER') || ' ' || pg_temp.cost(:'M') || ' ' || pg_temp.cost(:'SHIRT'), '22000 7500 7000', 'the size got a cost of its own');
+SELECT pg_temp.eq(public.wholesale_void_bill(:'A', pg_temp.u(1901), false)->>'reason', 'changed', 'the old one stays away');
+-- A cost he wrote himself since then is his, and pieces that were sold cannot go back.
+UPDATE public.products SET cost = 21000, stock_quantity = 15 WHERE id = :'WEAVER';
+SELECT pg_temp.eq(public.wholesale_void_bill(:'A', pg_temp.u(1902), true)->>'reason', 'short', 'five of them are gone');
+UPDATE public.products SET stock_quantity = 30 WHERE id = :'WEAVER';
+SELECT pg_temp.eq(public.wholesale_void_bill(:'A', pg_temp.u(1902), true)->>'ok', 'true', 'now they are there');
+SELECT pg_temp.eq(pg_temp.cost(:'WEAVER') || ' ' || coalesce(pg_temp.cost(:'M')::text, 'none'), '21000 none', 'his own hand stays');
+-- A product the app did not have.
+SELECT pg_temp.eq(pg_temp.bill(1903, jsonb_build_array(pg_temp.bl(:'NEWONE', ' Oud Royal ', 24, 12000.5, NULL, true)), 288012, '{"currency": "iqd", "rate": null, "supplier": "golden souk "}')->>'ok', 'true', 'in dinars, and new');
+SELECT pg_temp.eq((SELECT name || ' ' || price || ' ' || status || ' ' || is_visible || ' ' || stock_quantity || ' ' || cost FROM public.products WHERE id = :'NEWONE'), 'Oud Royal 0 draft false 24 12001', 'waiting for its price, not in the store');
+SELECT pg_temp.eq((SELECT count(*)::int FROM public.wholesale_suppliers WHERE tenant_id = :'A'), 1, 'the same supplier, however it was written');
+SELECT pg_temp.eq((SELECT count(*)::int FROM public.wholesale_link_goods(:'A', :'SALAM') g WHERE g.product_id = :'NEWONE'), 0, 'no shop sees it before it has a price');
+SELECT public.wholesale_void_bill(:'A', pg_temp.u(1903), true);
+SELECT pg_temp.eq((SELECT status || ' ' || stock_quantity FROM public.products WHERE id = :'NEWONE'), 'archived 0', 'it goes away with its bill');
+SELECT public.wholesale_void_bill(:'A', pg_temp.u(1903), false);
+SELECT pg_temp.eq((SELECT status || ' ' || stock_quantity || ' ' || cost FROM public.products WHERE id = :'NEWONE'), 'draft 24 12001', 'and comes back with it');
+UPDATE public.products SET price = 30000, status = 'active' WHERE id = :'NEWONE';
+SELECT public.wholesale_void_bill(:'A', pg_temp.u(1903), true);
+SELECT pg_temp.eq((SELECT status FROM public.products WHERE id = :'NEWONE'), 'active', 'one he finished is his');
+SELECT public.wholesale_void_bill(:'A', pg_temp.u(1903), false);
+-- What is refused.
+SET ROLE authenticated;
+SELECT pg_temp.fails(format('SELECT pg_temp.bill(1990, %L, 100)', jsonb_build_array(pg_temp.bl(:'THEIRS', 'x', 1, 5))), '22023', 'another merchant''s goods');
+SELECT pg_temp.fails(format('SELECT pg_temp.bill(1990, %L, 100)', jsonb_build_array(pg_temp.bl(:'SHIRT', 'x', 1, 5))), '22023', 'which size?');
+SELECT pg_temp.fails(format('SELECT pg_temp.bill(1990, %L, 100)', jsonb_build_array(pg_temp.bl(gen_random_uuid(), 'x', 1, 5))), '22023', 'a product that is not there');
+SELECT pg_temp.fails(format('SELECT pg_temp.bill(1990, %L, 100)', jsonb_build_array(pg_temp.bl(:'WEAVER', 'x', 0, 5))), '22023', 'none of it');
+SELECT pg_temp.fails('SELECT pg_temp.bill(1990, ''[]'', 100, ''{"rate": null}'')', '22023', 'dollars without a dollar');
+SELECT pg_temp.fails('SELECT pg_temp.bill(1990, ''[]'', 100.5, ''{"currency": "iqd", "rate": null}'')', '22023', 'half a dinar');
+SELECT pg_temp.fails('SELECT pg_temp.bill(1990, ''[]'', 100, ''{"supplier": " "}'')', '22023', 'nobody''s bill');
+SELECT pg_temp.fails('SELECT pg_temp.bill(1990, ''[]'', 100, ''{"paid": {"id": "50000000-0000-0000-0000-000000001991", "amount": 101}}'')', '22023', 'paid more than it says');
+SELECT pg_temp.fails(format('SELECT public.wholesale_bill(%L, gen_random_uuid())', :'A'), 'P0002', 'no such bill');
+SELECT pg_temp.fails(format('SELECT public.wholesale_bill(%L, %L)', :'B', pg_temp.u(1901)), '42501', 'another merchant');
+SELECT set_config('test.rights', 'system.financials.view,system.financials.edit', false);
+SELECT pg_temp.fails(format('SELECT pg_temp.bill(1990, %L, 100)', jsonb_build_array(pg_temp.bl(:'WEAVER', 'x', 1, 5))), '42501', 'who may not see costs writes none');
+SELECT pg_temp.eq(pg_temp.bill(1904, '[]', 200, '{"supplier": "Importer"}')->>'ok', 'true', 'but writes a debt');
+SELECT pg_temp.eq(public.wholesale_void_bill(:'A', pg_temp.u(1904), true)->>'ok', 'true', 'and crosses it out');
+SELECT set_config('test.rights', :'RIGHTS', false);
+
+-- 20. What he owes, and what is in his hand ----------------------------------------------------
+RESET ROLE;
+DELETE FROM public.wholesale_bills;
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_sides(:'A')->'cash', 'null'::jsonb, 'nothing written yet');
+SELECT pg_temp.eq(pg_temp.bill(2001, '[]', 1000, jsonb_build_object('paid', jsonb_build_object('id', pg_temp.u(2002), 'amount', 100)))->>'ok', 'true', 'a hundred of it at once');
+SELECT pg_temp.eq(public.wholesale_set_cash(:'A', 5000000, 20000)->>'ok', 'true', 'five million in his hand');
+CREATE FUNCTION pg_temp.hand() RETURNS bigint LANGUAGE sql AS $$ SELECT (public.wholesale_sides('00000000-0000-0000-0000-0000000000a1')->'cash'->>'now')::bigint $$;
+SELECT pg_temp.eq(pg_temp.hand(), 5000000::bigint, 'what was paid before is not taken twice');
+SELECT pg_temp.eq(public.wholesale_pay_bill(:'A', pg_temp.u(2003), pg_temp.u(2001), 400, 1600)->>'ok', 'true', 'four hundred dollars, at today''s dollar');
+SELECT pg_temp.eq(public.wholesale_pay_bill(:'A', pg_temp.u(2003), pg_temp.u(2001), 400, 1600)->>'ok', 'true', 'pressed twice');
+SELECT pg_temp.eq(pg_temp.hand(), 4360000::bigint, '640,000 dinars left his hand, once');
+SELECT pg_temp.eq(public.wholesale_pay_bill(:'A', pg_temp.u(2004), pg_temp.u(2001), 501, 1600)->>'reason', 'changed', 'more than is left');
+SELECT pg_temp.pay(2005, :'SALAM', 300000);
+SELECT pg_temp.eq(pg_temp.hand(), 4660000::bigint, 'a shop paid');
+SELECT pg_temp.void(2005, true);
+SELECT pg_temp.eq(public.wholesale_void_bill_pay(:'A', pg_temp.u(2003), true)->>'ok', 'true', 'that payment was a mistake');
+SELECT pg_temp.eq(pg_temp.hand(), 5000000::bigint, 'back in his hand');
+SELECT pg_temp.eq(public.wholesale_pay_bill(:'A', pg_temp.u(2006), pg_temp.u(2001), 900)->>'ok', 'true', 'all of it, at the dollar of the bill');
+SELECT pg_temp.eq(public.wholesale_void_bill_pay(:'A', pg_temp.u(2003), false)->>'reason', 'changed', 'there is no room for the old one now');
+SELECT pg_temp.eq((SELECT (b->>'paid') || ' ' || ((b->>'paid_on')::date - :'TODAY'::date) FROM jsonb_array_elements(public.wholesale_sides(:'A')->'bills') b), '1000.00 0', 'paid, and still in sight');
+SELECT pg_temp.eq(public.wholesale_set_bill_due(:'A', pg_temp.u(2001), :'TODAY'::date + 21)->>'ok', 'true', 'the supplier waits a week');
+SELECT pg_temp.eq((public.wholesale_bill(:'A', pg_temp.u(2001))->>'due_on')::date - :'TODAY'::date, 21, 'the new day');
+SELECT pg_temp.eq(public.wholesale_set_bill_due(:'A', pg_temp.u(2001), :'TODAY'::date - 30)->>'reason', 'changed', 'not before it was written');
+SELECT pg_temp.eq(jsonb_array_length(public.wholesale_bill(:'A', pg_temp.u(2001))->'pays'), 2, 'what was paid on it');
+RESET ROLE;
+UPDATE public.wholesale_settings SET cash_day = cash_day - 3 WHERE tenant_id = :'A';
+SELECT pg_temp.eq(pg_temp.hand(), (5000000 - 900 * 1500 + 60000)::bigint, 'three days of the store on top');
+SELECT pg_temp.eq((SELECT sum((d->>'owed')::bigint)::bigint FROM jsonb_array_elements(public.wholesale_sides(:'A')->'debts') d), (SELECT sum(b.owed)::bigint FROM public.wholesale_book(:'A', NULL) b JOIN public.wholesale_shops s ON s.id = b.shop_id WHERE s.archived_at IS NULL), 'every open debt with its day');
+SELECT pg_temp.eq((SELECT bool_and((d->>'due_on') IS NOT NULL) FROM jsonb_array_elements(public.wholesale_sides(:'A')->'debts') d), true, 'each has one: thirty days where none was agreed');
+-- How it pays: 100, 200 and 600 thousand, ten days apart.
+DELETE FROM public.wholesale_moves WHERE shop_id = :'SALAM' AND kind = 'pay';
+SELECT pg_temp.pay(2010, :'SALAM', 100000), pg_temp.pay(2011, :'SALAM', 200000), pg_temp.pay(2012, :'SALAM', 600000);
+SELECT pg_temp.ago(2010, 25), pg_temp.ago(2011, 15), pg_temp.ago(2012, 5);
+SELECT pg_temp.eq((SELECT (h->>'pays') || ' ' || (h->>'usual') || ' ' || (h->>'most') || ' ' || (h->>'gap') FROM jsonb_array_elements(public.wholesale_sides(:'A')->'habits') h WHERE h->>'shop_id' = :'SALAM'), '3 200000 600000 10', 'how a shop pays');
+
+-- 21. «I need this much by that day» --------------------------------------------------------------
+SET ROLE authenticated;
+CREATE FUNCTION pg_temp.goal() RETURNS text LANGUAGE sql AS $$
+  SELECT (g->>'got') || ' of ' || (g->>'amount') || ': ' || (SELECT string_agg((s->>'got') || '/' || (s->>'amount') || CASE WHEN s->>'sent_on' IS NULL THEN '' ELSE ' sent' END, ', ' ORDER BY (s->>'amount')::bigint DESC) FROM jsonb_array_elements(g->'shops') s)
+    FROM (SELECT public.wholesale_sides('00000000-0000-0000-0000-0000000000a1')->'goal' AS g) x WHERE g <> 'null'::jsonb $$;
+SELECT pg_temp.eq(pg_temp.goal(), NULL, 'he needs nothing');
+SELECT pg_temp.eq(public.wholesale_save_goal(:'A', pg_temp.u(2101), 1000000, :'TODAY'::date + 4, jsonb_build_array(jsonb_build_object('shop_id', :'SALAM', 'amount', 700000), jsonb_build_object('shop_id', :'RAWAN', 'amount', 300000)))->>'ok', 'true', 'a million by Thursday, from two');
+SELECT pg_temp.eq(pg_temp.goal(), '0 of 1000000: 0/700000, 0/300000', 'what was paid before does not count');
+SELECT pg_temp.eq(public.wholesale_mark_goal(:'A', pg_temp.u(2101), 'sent', :'SALAM')->>'ok', 'true', 'one message went');
+SELECT pg_temp.pay(2102, :'SALAM', 500000), pg_temp.pay(2103, :'DUHOK', 100000);
+SELECT pg_temp.eq(pg_temp.goal(), '600000 of 1000000: 500000/700000 sent, 0/300000', 'money from anyone brings him closer');
+SELECT pg_temp.eq((SELECT (s->>'reminded_on')::date - :'TODAY'::date FROM jsonb_array_elements(public.wholesale_home(:'A')->'shops') s WHERE s->>'id' = :'SALAM'), 0, 'and the shop counts as asked today');
+CREATE FUNCTION pg_temp.goal_link(p_shop uuid) RETURNS boolean LANGUAGE sql AS $$
+  SELECT s->>'link_code' IS NOT NULL FROM jsonb_array_elements(public.wholesale_sides('00000000-0000-0000-0000-0000000000a1')->'goal'->'shops') s WHERE s->>'shop_id' = p_shop::text $$;
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'SALAM', 'open')->>'ok', 'true', 'the shop has its page');
+SELECT pg_temp.eq(pg_temp.goal_link(:'SALAM'), true, 'its address goes under the message');
+SELECT set_config('test.rights', 'system.financials.view', false);
+SELECT pg_temp.eq(pg_temp.goal_link(:'SALAM'), false, 'not for one who may only look');
+SELECT set_config('test.rights', :'RIGHTS', false);
+SELECT pg_temp.eq(public.wholesale_set_link(:'A', :'SALAM', 'close')->>'ok', 'true', 'the page is closed');
+SELECT pg_temp.eq(pg_temp.goal_link(:'SALAM'), false, 'and is not sent');
+SELECT pg_temp.eq(public.wholesale_mark_goal(:'A', pg_temp.u(2101), 'close')->>'ok', 'true', 'done with it');
+SELECT pg_temp.eq(pg_temp.goal(), NULL, 'off the page');
+SELECT pg_temp.eq(public.wholesale_mark_goal(:'A', pg_temp.u(2101), 'open')->>'ok', 'true', 'not yet');
+SELECT pg_temp.eq(public.wholesale_save_goal(:'A', pg_temp.u(2104), 5000, :'TODAY'::date, jsonb_build_array(jsonb_build_object('shop_id', :'SALAM', 'amount', 5000)))->>'ok', 'true', 'another one takes its place');
+SELECT pg_temp.eq(public.wholesale_mark_goal(:'A', pg_temp.u(2101), 'open')->>'reason', 'changed', 'one at a time');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_goal(%L, gen_random_uuid(), 5000, %L, %L)', :'A', :'TODAY'::date - 1, jsonb_build_array(jsonb_build_object('shop_id', :'SALAM', 'amount', 5000))), '22023', 'by yesterday');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_goal(%L, gen_random_uuid(), 5000, %L, %L)', :'A', :'TODAY', jsonb_build_array(jsonb_build_object('shop_id', gen_random_uuid(), 'amount', 5000))), '22023', 'a shop that is not his');
+SELECT pg_temp.fails(format('SELECT public.wholesale_mark_goal(%L, %L, ''sent'', gen_random_uuid())', :'A', pg_temp.u(2104)), 'P0002', 'nor asked');
+
+-- Another merchant, and who may only look.
+SELECT pg_temp.fails(format('SELECT public.%s', x.call), '42501', x.call) FROM (VALUES
+    (format('wholesale_sides(%L)', :'B')), (format('wholesale_bill(%L, %L)', :'B', pg_temp.u(2001))), (format('wholesale_save_bill(%L, ''{}'')', :'B')), (format('wholesale_void_bill(%L, %L, true)', :'B', pg_temp.u(2001))),
+    (format('wholesale_set_bill_due(%L, %L)', :'B', pg_temp.u(2001))), (format('wholesale_pay_bill(%L, %L, %L, 1)', :'B', pg_temp.u(2199), pg_temp.u(2001))),
+    (format('wholesale_void_bill_pay(%L, %L, true)', :'B', pg_temp.u(2003))), (format('wholesale_set_cash(%L, 1)', :'B')),
+    (format('wholesale_save_goal(%L, %L, 1, %L, ''[]'')', :'B', pg_temp.u(2199), :'TODAY')), (format('wholesale_mark_goal(%L, %L, ''close'')', :'B', pg_temp.u(2104)))) x(call);
+SELECT set_config('test.rights', 'system.financials.view', false);
+SELECT pg_temp.eq(jsonb_typeof(public.wholesale_sides(:'A')), 'object', 'he may look');
+SELECT pg_temp.fails(format('SELECT public.%s', x.call), '42501', x.call) FROM (VALUES
+    (format('wholesale_save_bill(%L, ''{}'')', :'A')), (format('wholesale_void_bill(%L, %L, true)', :'A', pg_temp.u(2001))), (format('wholesale_set_bill_due(%L, %L)', :'A', pg_temp.u(2001))),
+    (format('wholesale_pay_bill(%L, %L, %L, 1)', :'A', pg_temp.u(2199), pg_temp.u(2001))), (format('wholesale_void_bill_pay(%L, %L, true)', :'A', pg_temp.u(2003))), (format('wholesale_set_cash(%L, 1)', :'A')),
+    (format('wholesale_save_goal(%L, %L, 1, %L, ''[]'')', :'A', pg_temp.u(2199), :'TODAY')), (format('wholesale_mark_goal(%L, %L, ''close'')', :'A', pg_temp.u(2104)))) x(call);
+SELECT set_config('test.rights', :'RIGHTS', false);
+SELECT pg_temp.fails(format('SELECT public.%s', x.call), '42501', x.call) FROM (VALUES
+    ('wholesale_bill_goods(NULL, 1)'), ('wholesale_bill_in(NULL, NULL, NULL)'), ('wholesale_bill_out(NULL, NULL, NULL)'), ('wholesale_bill_made(NULL, NULL, true)'), ('wholesale_put_costs(NULL, ''[]'', false)')) x(call);
+SELECT pg_temp.fails(format('SELECT 1 FROM public.%s', x.name), '42501', x.name) FROM (VALUES
+    ('wholesale_suppliers'), ('wholesale_bills'), ('wholesale_bill_lines'), ('wholesale_bill_pays'), ('wholesale_goals'), ('wholesale_goal_shops')) x(name);
+RESET ROLE;

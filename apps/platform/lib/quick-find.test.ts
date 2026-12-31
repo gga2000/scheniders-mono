@@ -120,6 +120,7 @@ describe("quick find", () => {
             "/wholesale/shops": ["محلات", "ديون", "debts"],
             "/wholesale/lists": ["قوائم", "كراتين"],
             "/wholesale/money": ["حسابات المحلات", "دفعات"],
+            "/wholesale/sides": ["موردين", "فاتورة"],
             "/wholesale/goods": ["جملة", "اسعار الجملة", "سعر الجملة"],
         };
         for (const [href, words] of Object.entries(opens)) for (const word of words) expect(first(word), word).toBe(href);

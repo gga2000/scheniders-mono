@@ -27,7 +27,14 @@ export type WholesaleWindow =
     | { kind: "statement"; shopId: string }
     | { kind: "message"; shopId: string; about: "ask" | "greet" }
     | { kind: "promise"; shopId: string }
-    | { kind: "plan"; shopId: string };
+    | { kind: "plan"; shopId: string }
+    | { kind: "bill"; editId?: string }
+    | { kind: "billed"; billId: string; fresh?: "new" | "changed" }
+    | { kind: "payBill"; billId: string }
+    | { kind: "owe"; editId?: string }
+    | { kind: "cash" }
+    | { kind: "need"; amount?: number; byOn?: string }
+    | { kind: "goal" };
 
 export interface WindowControl {
     open: (window: WholesaleWindow) => void;

@@ -318,6 +318,97 @@ export const freshSchema = z.object({
     last: z.object({ id: z.string(), day: z.string(), goods: z.array(goodRef), shops: z.array(z.object({ id: z.string(), sent_on: z.string().nullable() })) }).nullable(),
 });
 
+const currency = z.enum(["usd", "iqd"]);
+
+/** One bill of a supplier, or only a debt when no pieces came with it. `total` and `paid` are in the bill's own money. */
+const owedBill = z.object({
+    id: z.string(),
+    supplier: z.string(),
+    day: z.string(),
+    currency,
+    /** The dollar it was counted at; null for a bill in dinars. */
+    rate: z.number().nullable(),
+    total: z.number(),
+    paid: z.number(),
+    due_on: z.string().nullable(),
+    /** The day it was all paid. */
+    paid_on: z.string().nullable(),
+    pieces: z.number(),
+});
+
+/** What the shops owe him, what he owes, what is in his hand, and the money he is collecting now. */
+export const sidesSchema = z.object({
+    today: z.string(),
+    /** The last dollar written. */
+    rate: z.number().nullable(),
+    /** Null until he writes what he has. `now` follows every payment since. */
+    cash: z.object({ day: z.string(), daily: z.number(), now: z.number() }).nullable(),
+    /** Every open debt of the shops, the oldest first. */
+    debts: z.array(z.object({ shop_id: z.string(), owed: z.number(), day: z.string(), due_on: z.string() })),
+    /** How a shop pays, from its last eight days with a payment. */
+    habits: z.array(z.object({
+        shop_id: z.string(),
+        pays: z.number(),
+        usual: z.number(),
+        most: z.number(),
+        /** Days between two payments; null until it paid three times. */
+        gap: z.number().nullable(),
+    })),
+    suppliers: z.array(z.string()),
+    /** Still owed, the nearest first; then the last twenty that were paid. */
+    bills: z.array(owedBill),
+    goal: z.object({
+        id: z.string(),
+        day: z.string(),
+        amount: z.number(),
+        by_on: z.string(),
+        /** Everything the shops paid since, the ones he did not ask too. */
+        got: z.number(),
+        shops: z.array(z.object({
+            shop_id: z.string(),
+            amount: z.number(),
+            sent_on: z.string().nullable(),
+            /** Of its own page, when it is open. */
+            link_code: z.string().nullable(),
+            got: z.number(),
+        })),
+    }).nullable(),
+});
+
+export const billSchema = z.object({
+    today: z.string(),
+    /** Today's dollar, for paying it. */
+    usd_rate: z.number().nullable(),
+    id: z.string(),
+    supplier: z.string(),
+    day: z.string(),
+    currency,
+    rate: z.number().nullable(),
+    total: z.number(),
+    due_on: z.string().nullable(),
+    note: z.string().nullable(),
+    shipping: z.number(),
+    customs: z.number(),
+    work: z.number(),
+    spread: z.enum(["value", "piece"]),
+    voided: z.boolean(),
+    /** Another bill was written in its place. */
+    replaced: z.boolean(),
+    rev: z.number(),
+    lines: z.array(pictureLine.omit({ price: true }).extend({
+        /** One piece, in the bill's money; and what it cost at his door, in dinars. */
+        unit: z.number(),
+        landed: z.number(),
+        /** The bill made the product. */
+        made: z.boolean(),
+        /** What the product is written at now: with what was on the shelf before it. */
+        cost: z.number().nullable(),
+        /** It has no price yet, so nobody can buy it. */
+        unpriced: z.boolean(),
+    })),
+    pays: z.array(z.object({ id: z.string(), day: z.string(), amount: z.number(), dinars: z.number() })),
+});
+
 export const reportSchema = z.object({
     lists: z.number(),
     sold: z.number(),
@@ -370,6 +461,10 @@ export type Money = z.infer<typeof moneySchema>;
 export type Report = z.infer<typeof reportSchema>;
 export type Melt = z.infer<typeof meltSchema>;
 export type Fresh = z.infer<typeof freshSchema>;
+export type Sides = z.infer<typeof sidesSchema>;
+export type OwedBill = z.infer<typeof owedBill>;
+export type Goal = NonNullable<Sides["goal"]>;
+export type Bill = z.infer<typeof billSchema>;
 export type Answer = z.infer<typeof answerSchema>;
 export type Refusal = Extract<Answer, { ok: false }>;
 export type Done = Extract<Answer, { ok: true }>;

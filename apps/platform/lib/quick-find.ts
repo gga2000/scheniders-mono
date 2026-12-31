@@ -58,6 +58,7 @@ const PAGE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     "/wholesale/shops": ["wholesale", "shops", "debts", "جملة", "محلات", "محل", "ديون", "دين"],
     "/wholesale/lists": ["wholesale lists", "cartons", "dozens", "قوائم", "قائمة", "كراتين", "درازن"],
     "/wholesale/money": ["shop accounts", "debts", "payments", "حسابات المحلات", "ديون", "دفعات"],
+    "/wholesale/sides": ["suppliers", "supplier bill", "what i owe", "cash", "موردين", "مورد", "فاتورة", "أحتاج فلوس", "كاش"],
     "/wholesale/goods": ["wholesale prices", "اسعار الجملة", "سعر الجملة", "نايم بالمخزن"],
     "/printing": ["printing", "printer", "labels", "stickers", "ship", "طباعة", "اطبع", "طابعة", "وصل", "وصولات", "ملصق", "لاصق", "ليبل", "ستيكر", "اشحن"],
     "/returns": ["returns", "refund", "replacement", "exchange", "راجع", "رواجع", "استبدال", "تبديل"],

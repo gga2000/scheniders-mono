@@ -15,6 +15,7 @@ import { PricePill } from "./price-pill";
 function hintOf(t: T, row: Row, bulkDozens: number): { words: string; tone: string } | null {
     if (row.left < 0) return { words: t("wholesale.write.only", { pieces: piecesText(t, row.most) }), tone: RED_WORDS };
     if (row.qty > 0 && row.underCost !== null) return { words: t("wholesale.write.underCost", { amount: formatCount(row.underCost) }), tone: RED_WORDS };
+    if (row.atCost) return { words: t("wholesale.goods.noOwnPrice"), tone: RED_WORDS };
     if (row.nearBulk !== null) return { words: t("wholesale.write.nearBulk", { dozens: t("wholesale.n.dozens", { count: bulkDozens }), amount: formatCount(row.nearBulk) }), tone: GREEN_WORDS };
     if (row.eatsOnline) return { words: t("wholesale.write.eatsOnline"), tone: "text-[#8a5a12] dark:text-[#ffd29a]" };
     return null;

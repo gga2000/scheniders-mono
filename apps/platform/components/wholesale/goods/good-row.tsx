@@ -44,7 +44,9 @@ export function GoodRow({ row, rules, onChange }: { row: PricedRow; rules: Goods
                     {row.cost === null
                         ? <QuietLink href={`/products/${row.product_id}/edit`} className={cn("underline underline-offset-4", RED_WORDS)}>{t("wholesale.goods.noCost")}</QuietLink>
                         : <span>{t("wholesale.goods.costIs", { amount: formatCount(row.cost) })}</span>}
-                    <span>{t("wholesale.goods.onlineIs", { amount: formatCount(row.online) })}</span>
+                    {row.online > 0
+                        ? <span>{t("wholesale.goods.onlineIs", { amount: formatCount(row.online) })}</span>
+                        : <QuietLink href={`/products/${row.product_id}/edit`} className={cn("text-right underline underline-offset-4", RED_WORDS)}>{t(row.price === null ? "wholesale.goods.noOwnPrice" : "wholesale.bill.noPrice")}</QuietLink>}
                 </div>
                 {(others.length > 0 || row.price !== null) && (
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-medium text-muted-foreground">

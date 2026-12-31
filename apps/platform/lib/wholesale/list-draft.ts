@@ -137,6 +137,8 @@ export interface ListRow {
     left: number;
     /** It takes from what is kept for the online store. */
     eatsOnline: boolean;
+    /** Nobody gave it a price yet: it stands at its cost. */
+    atCost: boolean;
     /** How much under the cost, for a price that is. */
     underCost: number | null;
     doubt: PriceDoubt | null;
@@ -179,9 +181,10 @@ function rowOf(draft: ListDraft, good: Good, on: ListFor): ListRow {
         most,
         left: most - qty,
         eatsOnline: qty > 0 && most - qty < good.keep_online,
+        atCost: automatic && special === null && good.price === null && good.online <= 0,
         underCost,
         heard: qty > 0 ? draft.heard[key] ?? null : null,
-        doubt: hand === undefined || qty === 0 ? null : underCost !== null ? "cost" : price > good.online ? "online" : low ? "low" : null,
+        doubt: hand === undefined || qty === 0 ? null : underCost !== null ? "cost" : good.online > 0 && price > good.online ? "online" : low ? "low" : null,
     };
 }
 
