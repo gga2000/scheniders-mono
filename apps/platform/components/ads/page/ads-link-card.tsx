@@ -1,29 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCopyText } from "@/hooks/use-copy-text";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { formatWhole } from "@/components/finances/summary/money";
 import { META_URL_PARAMETERS } from "@/lib/ads-report";
 import type { LinkHealth } from "@/lib/ads-insights";
 import { BUTTON, BUTTON_DARK, CARD, CARD_TITLE, PROFIT_BAR } from "./ads-ui";
-
-/** Copies `text` (the URL parameters, Fermi's business id); `copied` stays true for two seconds, for «انتسخ». */
-export function useCopyText(text: string): { copied: boolean; copy: () => void } {
-    const [copied, setCopied] = useState(false);
-    useEffect(() => {
-        if (!copied) return;
-        const id = setTimeout(() => setCopied(false), 2000);
-        return () => clearTimeout(id);
-    }, [copied]);
-    return {
-        copied,
-        copy: () => {
-            void navigator.clipboard.writeText(text).then(() => setCopied(true));
-        },
-    };
-}
 
 export function CopyParamsButton({ dark = false }: { dark?: boolean }) {
     const { t } = useLanguage();

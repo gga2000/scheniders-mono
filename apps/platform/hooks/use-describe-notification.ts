@@ -248,6 +248,12 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     const count = payloadNumber(n, "products");
                     return count > 1 ? t("notifications.photosReadyMany", { count }) : t("notifications.photosReady", { name: ref });
                 }
+                case "wholesale.asked":
+                    return t("notifications.wholesale.asked", { name: ref, amount: money(payloadNumber(n, "amount")) });
+                case "wholesale.agreed":
+                    return t("notifications.wholesale.agreed", { name: ref });
+                case "wholesale.differs":
+                    return t("notifications.wholesale.differs", { name: ref });
                 case "support.reply":
                     return t("notifications.support.reply", { preview: payloadText(n, "preview") ?? "" });
                 case "support.solved":

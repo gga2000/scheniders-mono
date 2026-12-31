@@ -4,10 +4,11 @@ import { useRef, useState } from "react";
 import { Handshake, MessageCircle, Printer, ReceiptText } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useMerchantName } from "@/hooks/use-merchant-name";
+import { useShopLink } from "@/hooks/use-shop-link";
 import { toast } from "@/hooks/use-toast";
 import { useWholesaleAccount, useWholesalePress } from "@/hooks/use-wholesale";
 import { openDebts } from "@/lib/wholesale/account-view";
-import { accountText, whoOf } from "@/lib/wholesale/messages";
+import { accountText, whoOf, withLink } from "@/lib/wholesale/messages";
 import { debtAges } from "@/lib/wholesale/night";
 import { PAPER } from "@/lib/wholesale/paper-words";
 import { printPaper } from "@/lib/wholesale/print-paper";
@@ -48,6 +49,7 @@ function Statement({ account }: { account: Account }) {
     const [span, setSpan] = useState<"all" | "month">("all");
     const sheet = useRef<HTMLDivElement>(null);
     const { shop, today } = account;
+    const link = useShopLink()(shop.link === "open" ? shop.link_code : null);
     const statement = statementOf(account, span === "all" ? null : LAST_DAYS);
     const { balance } = statement;
     const ages = debtAges({ today, debts: openDebts(account).map((m) => ({ shop_id: shop.id, shop: shop.name, day: m.day, owed: m.owed })) });
@@ -69,7 +71,7 @@ function Statement({ account }: { account: Account }) {
                     </ul>
                 </div>
             )}
-            <button type="button" onClick={() => tell(shop, accountText(whoOf(shop), balance, merchant, today))} className={cn(SAVE_BUTTON, "w-full px-4")}><MessageCircle className="size-5" aria-hidden="true" />{t("wholesale.statement.send")}</button>
+            <button type="button" onClick={() => tell(shop, withLink(accountText(whoOf(shop), balance, merchant, today), link))} className={cn(SAVE_BUTTON, "w-full px-4")}><MessageCircle className="size-5" aria-hidden="true" />{t("wholesale.statement.send")}</button>
             <button type="button" onClick={() => { if (sheet.current) printPaper(sheet.current, PAPER_CSS, `${PAPER.statement} ${shop.name}`); }} className={cn(LINE_BUTTON, "min-h-12 w-full")}><Printer className="size-4" aria-hidden="true" />{t("wholesale.statement.print")}</button>
             {mayWrite && <button type="button" disabled={busy || agreed} onClick={() => void agree()} className={cn(FILL_BUTTON, "min-h-12 w-full")}><Handshake className="size-4" aria-hidden="true" />{agreed ? t("wholesale.statement.agreedToday") : t("wholesale.statement.agree")}</button>}
         </PaperRoom>

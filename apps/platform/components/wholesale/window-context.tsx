@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Move } from "@/lib/wholesale/schemas";
+import type { Ask, Move } from "@/lib/wholesale/schemas";
 
 /** A payment to put right: enough of it to name it and to say which version was looked at. */
 export type WrongPayment = Pick<Move, "id" | "rev" | "amount" | "method" | "day">;
@@ -15,7 +15,7 @@ export interface AfterCount {
 /** The one window that is open over the wholesale pages. `fresh`: it was just saved or changed, and is shown so it can be sent. */
 export type WholesaleWindow =
     | { kind: "shop"; shopId?: string }
-    | { kind: "list"; shopId?: string; editId?: string; likeLast?: boolean }
+    | { kind: "list"; shopId?: string; editId?: string; asked?: Ask; likeLast?: boolean }
     | { kind: "pay"; shopId?: string }
     | { kind: "paper"; moveId: string; fresh?: "new" | "changed"; counted?: AfterCount }
     | { kind: "count"; shopId: string }

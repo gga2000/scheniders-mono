@@ -404,6 +404,9 @@ export function useNotificationFeed(
                     const row = payload.new as Record<string, unknown> | null;
                     if (!row) return;
 
+                    // A shop did something on its own page: the wholesale pages and the menu's number read it again.
+                    if (typeof row.type === "string" && row.type.startsWith("wholesale.")) void queryClient.invalidateQueries({ queryKey: ["wholesale", tenantId] });
+
                     // Don't announce someone's own action back at them.
                     const isOwnAction =
                         typeof row.actor_name === "string"

@@ -4,7 +4,6 @@ import { MessageCircle, PackageCheck, Truck } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useResting } from "@/hooks/use-resting";
 import { useWholesaleMoves } from "@/hooks/use-wholesale-moves";
-import { goodKey } from "@/lib/wholesale/goods";
 import { onTheRoadText, whoOf } from "@/lib/wholesale/messages";
 import { agoText, piecesText } from "@/lib/wholesale/words";
 import type { OnTheMove, Stage } from "@/lib/wholesale/schemas";
@@ -12,15 +11,14 @@ import { cn } from "@/lib/utils";
 import { Amount } from "../amount";
 import { CARRIER_ICON, carrierName, carriers } from "../carrier-words";
 import { Carton } from "../carton";
-import { GoodPhoto } from "../good-photo";
 import { DISPLAY, FILL_BUTTON, LINK_BUTTON, MAIN_BUTTON, NOTE } from "../look";
 import { Segments } from "../segments";
 import { ShopName } from "../shop-name";
 import { Stepper } from "../stepper";
 import { useTellShop } from "../use-tell-shop";
 import { useWholesaleWindow } from "../window-context";
+import { GoodPictures } from "./good-pictures";
 
-const PICTURES = 5;
 const CARTONS_DRAWN = 5;
 const MOST_CARTONS = 200;
 const WIDE = "w-full";
@@ -29,7 +27,6 @@ const WIDE = "w-full";
 export function ListCard({ today, list }: { today: string; list: OnTheMove }) {
     const { t } = useLanguage();
     const { open } = useWholesaleWindow();
-    const pictures = [...new Map(list.lines.map((l) => [goodKey(l), l])).values()];
     return (
         <article className="relative grid gap-3 rounded-[18px] border border-(--card-border) bg-[#faf7f0] dark:bg-white/[0.03] p-3.5">
             {/* The whole card opens the paper; the buttons lie over it. */}
@@ -42,15 +39,7 @@ export function ListCard({ today, list }: { today: string; list: OnTheMove }) {
                 <Amount value={list.amount} className={cn("text-[27px] font-bold leading-none text-foreground", DISPLAY)} />
                 <span className="text-sm font-semibold text-muted-foreground">{piecesText(t, list.lines.reduce((sum, l) => sum + l.qty, 0))}</span>
             </div>
-            <div className="pointer-events-none flex gap-1.5 pb-1.5">
-                {pictures.slice(0, PICTURES).map((line) => (
-                    <span key={goodKey(line)} title={line.name} className="relative">
-                        <GoodPhoto src={line.image} size={44} className="rounded-xl" />
-                        <span className="absolute -bottom-1.5 -right-1.5 rounded-lg bg-[#1d1715] px-1.5 text-xs font-bold leading-5 text-white">{line.qty}</span>
-                    </span>
-                ))}
-                {pictures.length > PICTURES && <span className="grid size-11 place-items-center text-sm font-bold text-muted-foreground">+{pictures.length - PICTURES}</span>}
-            </div>
+            <GoodPictures lines={list.lines} />
             {list.stage === "pack" ? <Packing list={list} /> : list.stage === "road" ? <OnTheRoad list={list} /> : (
                 <div className="pointer-events-none flex items-center justify-between text-sm font-medium text-muted-foreground">
                     <span>{agoText(t, today, list.day)}</span>

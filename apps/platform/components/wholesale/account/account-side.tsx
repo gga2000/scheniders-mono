@@ -1,6 +1,5 @@
 "use client";
 
-import type { ComponentType, ReactNode } from "react";
 import { HandCoins, Handshake, Repeat, Send, ShoppingBag, Tag } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useWholesaleGoods } from "@/hooks/use-wholesale";
@@ -12,29 +11,20 @@ import type { Account } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
 import { Amount } from "../amount";
 import { GoodPieces } from "../good-pieces";
-import { CARD, DISPLAY, FILL_BUTTON, GREEN_WORDS, NOTE, RED_WORDS } from "../look";
+import { FILL_BUTTON, GREEN_WORDS, NOTE, RED_WORDS } from "../look";
+import { SideCard } from "../side-card";
 import { useWholesaleWindow } from "../window-context";
+import { LinkCard } from "./link-card";
 
 export function AccountSide({ account }: { account: Account }) {
     return (
         <aside className="grid gap-4 md:max-xl:grid-cols-3">
             <LastAgreed account={account} />
+            <LinkCard account={account} />
             <OnTrial account={account} />
             <Usual account={account} />
             <Prices account={account} />
         </aside>
-    );
-}
-
-function SideCard({ title, icon: Icon, children }: { title: string; icon: ComponentType<{ className?: string }>; children: ReactNode }) {
-    return (
-        <section className={cn(CARD, "flex flex-col items-start gap-2.5 px-5 py-[18px]")}>
-            <div className="flex w-full items-center justify-between gap-2">
-                <h2 className={cn("text-[19px] font-bold text-foreground", DISPLAY)}>{title}</h2>
-                <Icon className="size-6 text-[#d91f36]" />
-            </div>
-            {children}
-        </section>
     );
 }
 

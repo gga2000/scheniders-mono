@@ -4,7 +4,7 @@ import { ArrowUpRight, Check, Copy, Loader2, SearchX, ShieldCheck } from "lucide
 import { cn } from "@/lib/utils";
 import { useLanguage, useTextDir } from "@/hooks/use-language";
 import { BUTTON, BUTTON_DARK, META_AD_ACCOUNTS_URL } from "@/components/ads/page/ads-ui";
-import { useCopyText } from "@/components/ads/page/ads-link-card";
+import { useCopyText } from "@/hooks/use-copy-text";
 import { useErrorText } from "@/hooks/use-error-text";
 
 interface SetupShareProps {

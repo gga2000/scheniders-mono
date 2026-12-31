@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { useWholesaleDrafts } from "@/hooks/use-wholesale-drafts";
 import { balanceOf, lastList } from "@/lib/wholesale/account-view";
+import { usualCarrier } from "@/lib/wholesale/asks";
 import { daysAgo } from "@/lib/wholesale/days";
 import { goodKey } from "@/lib/wholesale/goods";
-import { draftOfMove, emptyDraft, fitShelf, goodsWithHeld, likeLastTime, sameGoods, viewList, type ListDraft, type ListFor, type Missing } from "@/lib/wholesale/list-draft";
-import type { Account, Goods, Move } from "@/lib/wholesale/schemas";
+import { draftOfAsk, draftOfMove, emptyDraft, fitShelf, goodsWithHeld, likeLastTime, sameGoods, viewList, type ListDraft, type ListFor, type Missing } from "@/lib/wholesale/list-draft";
+import type { Account, Ask, Goods, Move } from "@/lib/wholesale/schemas";
 
 /** What the line over the goods says: how the list began, what is missing, and what it was before. */
 export interface ListNote {
@@ -21,12 +22,14 @@ interface Start {
     account: Account;
     goods: Goods;
     editId?: string;
+    /** A list the shop sent from its link: it starts as that list. */
+    asked?: Ask;
     likeLast?: boolean;
     carried?: Record<string, number>;
 }
 
 /** The list being written. A new one is kept on this device after every change, so nothing typed is lost. */
-export function useListDraft({ account, goods, editId, likeLast, carried }: Start) {
+export function useListDraft({ account, goods, editId, asked, likeLast, carried }: Start) {
     const { shop, moves, specials } = account;
     const { drafts, keepDraft, dropDraft } = useWholesaleDrafts();
     const editing: Move | null = moves.find((m) => m.id === editId) ?? null;
@@ -38,9 +41,13 @@ export function useListDraft({ account, goods, editId, likeLast, carried }: Star
         return { goods: goodsWithHeld(goods.items, editing?.lines ?? []), settings: goods.settings, level: shop.level, specials, held };
     }, [editing, goods, shop.level, specials]);
 
-    const clean = () => emptyDraft(last?.carrier ?? (shop.city === "BGD" ? "driver" : "garage"));
+    const clean = () => emptyDraft(last?.carrier ?? usualCarrier(shop.city));
     const [{ draft, note }, setWriting] = useState((): { draft: ListDraft; note: ListNote } => {
         if (editing) return { draft: draftOfMove(editing, editing.due_on ? daysAgo(editing.due_on, editing.day) : 0), note: NO_NOTE };
+        if (asked) {
+            const { draft: filled, missing } = fitShelf(draftOfAsk(clean(), asked), on, asked.lines);
+            return { draft: filled, note: { ...NO_NOTE, missing } };
+        }
         const saved = drafts[shop.id]?.draft ?? null;
         if (carried) return { draft: fitShelf(sameGoods(clean(), carried), on).draft, note: { ...NO_NOTE, before: saved, about: saved ? "like" : null } };
         if (likeLast && last) {
@@ -55,7 +62,8 @@ export function useListDraft({ account, goods, editId, likeLast, carried }: Star
 
     const write = (next: ListDraft, nextNote: ListNote = note) => {
         setWriting({ draft: next, note: nextNote });
-        if (editing) return;
+        // These two are not lost with the window: they are still on the lists page.
+        if (editing || asked) return;
         const { pieces, total } = viewList(next, on);
         if (pieces) keepDraft(shop.id, { draft: next, shopName: shop.name, pieces, total });
         else dropDraft(shop.id);
@@ -77,6 +85,6 @@ export function useListDraft({ account, goods, editId, likeLast, carried }: Star
         goBack: () => { if (note.before) write(fitShelf(note.before, on).draft, NO_NOTE); },
         todaysPrices: () => write({ ...draft, kept: {} }),
         /** It was saved: nothing is left to finish. */
-        finished: () => dropDraft(shop.id),
+        finished: () => { if (!editing && !asked) dropDraft(shop.id); },
     };
 }

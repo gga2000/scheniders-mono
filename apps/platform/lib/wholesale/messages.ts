@@ -16,6 +16,12 @@ export const whoOf = (shop: { name: string; contact: string | null }): string =>
 /** «الباقي عليك 250,000», «إلك عدنا 40,000», «حسابك صافي». */
 const standsAt = (balance: number): string => (balance > 0 ? `الباقي عليك ${n(balance)}` : balance < 0 ? `إلك عدنا ${n(-balance)}` : "حسابك صافي");
 
+/** The shop's own page. Whoever has it sees the shop's prices and account, so it goes to the shop alone. */
+export const linkText = (who: string, url: string): string => `هلا ${who}، هذا رابطك الخاص عدنا. بيه أسعارك وحسابك، وتطلب منه بأي وقت.\n${url}`;
+
+/** Under a message about the account, for a shop whose page is open. */
+export const withLink = (words: string, url: string | null): string => (url ? `${words}\n\nحسابك كامل برابطك:\n${url}` : words);
+
 export const askText = (who: string, balance: number, amount: number): string =>
     amount < balance ? `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدز ${n(amount)} اليوم؟` : `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدزه اليوم؟`;
 
