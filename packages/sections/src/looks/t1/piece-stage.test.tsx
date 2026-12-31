@@ -59,10 +59,12 @@ const firstPhoto = () => document.querySelector("[data-at='0'] img")?.getAttribu
 
 beforeEach(() => {
   screenOf(1440);
-  vi.stubGlobal("IntersectionObserver", class {
-    observe() {}
-    disconnect() {}
-  });
+  for (const observer of ["IntersectionObserver", "ResizeObserver"]) {
+    vi.stubGlobal(observer, class {
+      observe() {}
+      disconnect() {}
+    });
+  }
   HTMLElement.prototype.scrollIntoView = () => {};
   HTMLElement.prototype.scrollTo = () => {};
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -149,6 +151,23 @@ describe("piece_stage", () => {
     expect(sheet.textContent).toContain("نقداً من يوصلك الطلب.");
     fireEvent.click(within(sheet).getByRole("button"));
     expect(document.activeElement).toBe(row);
+  });
+
+  it("a jeweller's paper writes the shop's answers out, the other looks open them on a press", () => {
+    const items = [
+      { title_i18n: { ar: "الدفع", en: "Payment" }, body_i18n: { ar: "نقداً من يوصلك الطلب.", en: "Cash on delivery." } },
+      { title_i18n: { ar: "العناية", en: "Care" }, body_i18n: { ar: "امسحها بقطعة ناعمة. ".repeat(12), en: "Wipe it with a soft cloth." } },
+    ];
+    open(plain(), { scene: "lapis", items });
+    const terms = [...document.querySelectorAll(".t1s-words [data-term]")];
+    expect(terms.map((t) => t.querySelector("dt")?.textContent)).toEqual(["الدفع", "العناية"]);
+    expect(terms[0].querySelector("dd")?.textContent).toBe("نقداً من يوصلك الطلب.");
+    expect(terms.map((t) => t.hasAttribute("data-long"))).toEqual([false, true]);
+    expect(screen.queryByRole("button", { name: /الدفع/ })).toBeNull();
+    cleanup();
+    open(plain(), { scene: "boxes", items });
+    expect(document.querySelector("[data-term]")).toBeNull();
+    screen.getByRole("button", { name: /الدفع/ });
   });
 
   it("a piece without a photo is shown by its name, once for a screen reader", () => {

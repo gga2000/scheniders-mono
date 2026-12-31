@@ -25,11 +25,24 @@ export const drape = (file: "m" | "d", flat: string, ground = "var(--bk-surface)
 /** Each file's width for one of its height. */
 const SHAPE = { m: 760 / 1351, d: 1600 / 898 };
 
+interface Flat {
+  /** The cloth's colour. */
+  ground?: string;
+  /** Its colour at the very start, where it lies flat under a header with a
+   *  ground of its own, and falls into folds over the first `start` of it. */
+  top?: string;
+  start?: string;
+  /** Its shade where it lies flat, which leaves again at the end of the page,
+   *  over the last `last` of it. */
+  flat?: string;
+  last?: string;
+}
+
 /** Velvet over the top of a long page, `high` of it, that lies flat from there
- *  on; and flat at its very start too, under a header with a ground of its own. */
-export const cloth = (file: "m" | "d", high: string, { ground = "var(--bk-surface)", start = "0px" } = {}) => {
+ *  on. */
+export const cloth = (file: "m" | "d", high: string, { ground = "var(--bk-surface)", top = ground, start = "0px", flat = ground, last = "0px" }: Flat = {}) => {
   const place = `50% 0/max(100vw,calc(${high}*${SHAPE[file].toFixed(4)})) auto no-repeat`;
-  return `background:linear-gradient(${ground},transparent ${start},transparent calc(${high}*.62),${ground} ${high}),${VEIL},url(${LIGHT}/velvet-light-${file}.webp) ${place},url(${LIGHT}/velvet-shade-${file}.webp) ${place},${ground};background-blend-mode:normal,normal,color-dodge,multiply`;
+  return `background:linear-gradient(${top},transparent ${start},transparent calc(${high}*.62),${flat} ${high},${flat} calc(100% - ${last}),${ground}),${VEIL},url(${LIGHT}/velvet-light-${file}.webp) ${place},url(${LIGHT}/velvet-shade-${file}.webp) ${place},${ground};background-blend-mode:normal,normal,color-dodge,multiply`;
 };
 
 /** The shadow's own colour: the ground's, much deeper. */
@@ -62,3 +75,6 @@ export const CUT_OUT = ':is([src*="t1_lapis%2Fp"],[src*="t1_lapis/p"])';
 export const GOLD = `linear-gradient(135deg,color-mix(in srgb,var(--bk-primary) 45%,#fff),var(--bk-primary) 32%,color-mix(in srgb,var(--bk-primary) 58%,#2a1600) 72%,var(--bk-primary))`;
 /** The same on a plate as small as a word, which stays light enough to read. */
 export const PLATE = `linear-gradient(135deg,color-mix(in srgb,var(--bk-primary) 48%,#fff),var(--bk-primary) 42%,color-mix(in srgb,var(--bk-primary) 84%,#2a1600) 80%,var(--bk-primary))`;
+/** A name cut into the gold. */
+export const ENGRAVED =
+  "color:color-mix(in srgb,var(--bk-on-primary) 92%,var(--bk-primary));font-weight:900;text-shadow:var(--lit-cut,0 1px 0 color-mix(in srgb,var(--bk-primary) 60%,#fff))";

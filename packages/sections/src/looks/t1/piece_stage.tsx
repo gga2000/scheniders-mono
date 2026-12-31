@@ -20,7 +20,7 @@ import { speaker } from "@scheniders/shared/voice";
 import { i18nStringOptional, i18nStringSchema } from "../../_schema";
 import { registerSection } from "../../_registry";
 import type { SectionDefinition, SectionRenderContext } from "../../_types";
-import { shownPanels } from "../../helpers/faq-items";
+import { shownPanels, type ShownPanel } from "../../helpers/faq-items";
 import { attributeValueText } from "../../helpers/key-spec";
 import { pinsOwnBuyBar } from "../../helpers/own-buy-bar";
 import { PagePartsBlock } from "../../helpers/page-parts-block";
@@ -64,13 +64,16 @@ interface Room {
   sign?: number;
   /** The shop speaks to women. */
   her?: boolean;
+  /** Its terms (payment, delivery, returns) are written out under its words
+   *  about the piece, instead of each behind a press beside the price. */
+  told?: boolean;
 }
 
 /** The look whose room the piece stands in. */
 const ROOMS: Record<(typeof SCENES)[number], Room> = {
   outfit: { Style: OutfitStyle, poster: [5, 3], posed: false },
   boxes: { Style: BoxesStyle, poster: [14, 2], posed: true },
-  lapis: { Style: LapisStyle, poster: [8, 3, 16], posed: true, beside: ["karat", "metal", "weight", "stone"], glass: true, sign: 9 },
+  lapis: { Style: LapisStyle, poster: [8, 3, 16], posed: true, beside: ["karat", "metal", "weight", "stone"], glass: true, sign: 9, told: true },
   rail: { Style: RailStyle, poster: [10, 3, 22], posed: true, beside: ["material"], hangs: "rail", sign: 10, her: true },
   track: { Style: TrackStyle, poster: [7, 3, 16], posed: true, hangs: "goal", sign: 9 },
 };
@@ -137,25 +140,29 @@ function wordsFor(product: Product, beside: readonly string[], locale: LocaleCod
   return silent ? null : words;
 }
 
-function StageWords({ title, words, locale }: { title: string | null | undefined; words: ProductStory; locale: LocaleCode }) {
+/** An answer longer than this (letters) stands under its name, not beside it. */
+const LONG = 170;
+
+function StageWords({ title, words, terms, locale }: { title: string | null | undefined; words: ProductStory | null; terms: ShownPanel[]; locale: LocaleCode }) {
+  const { lead, paragraphs = [], features = [], facts = [], parts = [] } = words ?? {};
   return (
     <div className="t1s-words">
       <h2 className={title ? "font-bk-display" : "sr-only"}>{title || kitWord("about", locale)}</h2>
-      {words.lead && <p className="t1s-lead">{words.lead}</p>}
-      {words.paragraphs.map((text, i) => (
+      {lead && <p className="t1s-lead">{lead}</p>}
+      {paragraphs.map((text, i) => (
         <p key={i} className="t1s-text">
           {text}
         </p>
       ))}
-      {words.features.length + words.facts.length > 0 && (
+      {features.length + facts.length + terms.length > 0 && (
         <dl className="t1s-facts">
-          {words.features.map((f, i) => (
-            <div key={i} data-note>
+          {features.map((f, i) => (
+            <div key={i} data-note data-long={f.body.length > LONG || undefined}>
               <dt>{f.title}</dt>
               <dd>{f.body}</dd>
             </div>
           ))}
-          {words.facts.map((f) => (
+          {facts.map((f) => (
             <div key={f.name}>
               <dt>{f.name}</dt>
               <dd>
@@ -163,9 +170,15 @@ function StageWords({ title, words, locale }: { title: string | null | undefined
               </dd>
             </div>
           ))}
+          {terms.map((t) => (
+            <div key={t.i} data-note data-term data-long={t.body.text.length > LONG || undefined}>
+              <dt data-i18n-field={`items[${t.i}].title_i18n`}>{t.title}</dt>
+              <dd data-i18n-field={t.body.own ? `items[${t.i}].body_i18n` : undefined}>{t.body.text}</dd>
+            </div>
+          ))}
         </dl>
       )}
-      {words.parts.length > 0 && <PagePartsBlock parts={words.parts} locale={locale} look="express" />}
+      {parts.length > 0 && <PagePartsBlock parts={parts} locale={locale} look="express" />}
     </div>
   );
 }
@@ -179,8 +192,11 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
   const field = (key: string) => product.attributes?.find((a) => a.def.key === key);
   const wears = field(MODEL_WEARS);
   const wearsLine = wears ? attributeValueText(wears, locale) : "";
-  const { Style, poster, posed, beside = [], glass, hangs, sign, her } = ROOMS[props.scene];
+  const { Style, poster, posed, beside = [], glass, hangs, sign, her, told } = ROOMS[props.scene];
   const words = wordsFor(product, beside, locale);
+  const notes = shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale, speaker(ctx.voice));
+  const terms = told ? notes : [];
+  const hasWords = words !== null || terms.length > 0;
   return (
     <section
       data-piece-stage={props.scene}
@@ -195,8 +211,8 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
       </style>
       <Style />
       <div className="t1s-side">
-        <StagePhotos product={product} photos={photos} hasWords={words !== null} poster={poster} posed={posed} glass={glass} hangs={hangs} locale={locale} />
-        {words && <StageWords title={product.description_title} words={words} locale={locale} />}
+        <StagePhotos product={product} photos={photos} hasWords={hasWords} poster={poster} posed={posed} glass={glass} hangs={hangs} locale={locale} />
+        {hasWords && <StageWords title={product.description_title} words={words} terms={terms} locale={locale} />}
       </div>
       <StagePanel
         product={product}
@@ -207,7 +223,7 @@ function PieceStage({ props, ctx }: { props: Props; ctx: SectionRenderContext })
         addLabel={resolveI18n(props.add_label_i18n, locale) || kitWord("add_one", locale, undefined, her)}
         lowStockThreshold={props.low_stock_threshold}
         sizeGuide={sizeLines(field(SIZE_GUIDE), size?.values.map((v) => v.label) ?? [], locale)}
-        notes={shownPanels(props.items, promiseSettingsOf(ctx.tenant), locale, speaker(ctx.voice))}
+        notes={told ? [] : notes}
         wears={wears && wearsLine ? `${resolveI18n(wears.def.name_i18n, locale)}: ${wearsLine}` : ""}
         whatsapp={(props.show_whatsapp && resolveTenantWhatsapp(ctx.tenant)) || ""}
         pinned={pinsOwnBuyBar(ctx.runtime)}

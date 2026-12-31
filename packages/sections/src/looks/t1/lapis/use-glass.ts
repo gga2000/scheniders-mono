@@ -1,11 +1,11 @@
 "use client";
 
 // The magnifying glass on a product's page. A moment after the page opens it
-// goes to the finest part of the piece by itself, and lies there until the
-// shopper goes on; then it makes room, and lies at the lower corner of the
-// photos. A hand can take it anywhere: it shows, exactly and enlarged, what is
-// under it, and stays where it is laid. A tap sends it to the piece, the next
-// one sends it back. The photos can be swiped along under it.
+// goes to the finest part of the piece by itself and shows it, then leaves the
+// piece free again and lies at the lower corner of the photos. A hand can take
+// it anywhere: it shows, exactly and enlarged, what is under it, and stays
+// where it is laid. A tap sends it to the piece, the next one sends it back.
+// The photos can be swiped along under it.
 //
 // Its place at rest is the stylesheet's (skin.tsx); once it is moved, its
 // place is written here straight to the transforms, so moving it never renders
@@ -26,6 +26,8 @@ const NEAR = 1;
 /** Untouched, it goes to the piece after this long (ms): first the piece is seen
  *  whole. */
 const SHOW_AFTER = 1300;
+/** It shows it this long, the way there included. */
+const SHOWS = 2900;
 
 export interface GlassParts {
   /** The box over the photos the glass moves in. */
@@ -158,9 +160,11 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
     const { signal } = stop;
     // Nobody has touched the page yet: it goes to the piece, once its photos are
     // there. While it lies there a finger that goes up or down on it scrolls
-    // the page (`data-shows`), and whatever is done beside it sends it home.
+    // the page (`data-shows`). It goes home when it has shown it, or as soon as
+    // something is done beside it.
     let untouched = !calm.matches;
     let showing = false;
+    let wait = 0;
     const show = () => {
       if (!untouched) return;
       const late = inSight().find((photo) => photo && !photo.complete);
@@ -169,17 +173,22 @@ export function useGlass({ view, room, home, lens, copy, track }: GlassParts, { 
       l.dataset.shows = "";
       if (lineCarriesClips()) onLook();
       go(spot());
+      wait = window.setTimeout(leave, SHOWS);
     };
-    const wait = window.setTimeout(show, SHOW_AFTER);
+    wait = window.setTimeout(show, SHOW_AFTER);
     /** From now on it is where the shopper wants it. */
     const touched = () => {
+      window.clearTimeout(wait);
       untouched = showing = false;
       delete l.dataset.shows;
     };
+    const leave = () => {
+      if (showing && !grip) go();
+      touched();
+    };
     const beside = (e: Event) => {
       if (e.target instanceof Node && l.contains(e.target)) return;
-      if (showing) go();
-      touched();
+      leave();
     };
 
     tap.current = () => {

@@ -16,7 +16,7 @@ const ALIKE = 0.3;
  *  engraving, the crossing hoops, the watch's hands, the flower on the hook, the
  *  shine on the bangle, the gold flecks in the lapis. */
 const OURS: Record<string, Point> = {
-  p1: { x: 0.45, y: 0.24 },
+  p1: { x: 0.47, y: 0.19 },
   p2: { x: 0.5, y: 0.85 },
   p3: { x: 0.5, y: 0.64 },
   p4: { x: 0.47, y: 0.47 },
