@@ -67,6 +67,17 @@ export function pageNeedsFullCatalogue(
 }
 
 /**
+ * True when an enabled section on the page quotes buyers (`needsReviews`), so
+ * the route loads the reviews of the page's most reviewed product.
+ */
+export function pageNeedsReviews(
+  sections: readonly SectionInstance[] | null | undefined,
+): boolean {
+  if (!Array.isArray(sections)) return false;
+  return sections.some((s) => s.enabled && getSection(s.type)?.needsReviews === true);
+}
+
+/**
  * The products the page's enabled sections show by the merchant's own pick
  * (`SectionDefinition.picks`: ids or slugs), each once, in page order: in the
  * section as it is, and as each of its variants changes it. `shelves` for the

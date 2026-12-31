@@ -28,6 +28,28 @@ export interface LookExample extends Omit<ExampleProduct, "features" | "gallery_
   fits_i18n?: I18nString;
   /** The materials it works on, as a shop writes them on a product (works-on.ts). */
   works_on_i18n?: I18nString;
+  /** What a perfume shop writes on a product: its maker, its size, who it is for. */
+  brand?: string;
+  size_ml?: number;
+  gender?: "men" | "women" | "unisex";
+  /** How it smells, in one line, as a perfume shop writes it on a product
+   *  (the `scent_lead` detail a product question can answer from). */
+  scent_i18n?: I18nString;
+  /** Its place among the shop's most ordered (1 is first), for a look that numbers them. */
+  rank?: number;
+  /** Came in lately, for a look that marks what is new. */
+  fresh?: true;
+  /** What buyers of this very product wrote, for a look whose page is built
+   *  on their words. Real reviews only, word for word. A preview shop shows
+   *  them; an example on a live store never does. */
+  reviews?: LookExampleReview[];
+}
+
+export interface LookExampleReview {
+  author: string;
+  /** Whole stars, 1 to 5. */
+  rating: number;
+  body: string;
 }
 
 export const lookExampleImage = (templateId: string, name: string) =>

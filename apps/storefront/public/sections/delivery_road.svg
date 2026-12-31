@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Delivery road section preview">
+  <rect width="320" height="200" fill="#1d1715"/>
+  <rect x="178" y="14" width="126" height="16" rx="8" fill="#fff"/>
+  <path d="M282 44C282 58 294 56 294 70S270 88 270 104 294 122 294 138 282 150 282 160" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M282 160V188" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3.5" stroke-linecap="round"/>
+  <g fill="#fff" stroke="#1d1715" stroke-width="2.5"><circle cx="294" cy="70" r="6"/><circle cx="270" cy="104" r="6"/><circle cx="294" cy="138" r="6"/></g>
+  <rect x="176" y="62" width="80" height="9" rx="4.5" fill="#fff"/><rect x="196" y="77" width="60" height="5" rx="2.5" fill="#fff" opacity=".5"/>
+  <rect x="196" y="98" width="60" height="9" rx="4.5" fill="#fff"/><rect x="166" y="113" width="90" height="5" rx="2.5" fill="#fff" opacity=".5"/>
+  <rect x="186" y="131" width="70" height="9" rx="4.5" fill="#fff"/>
+  <rect x="180" y="147" width="76" height="16" rx="8" fill="none" stroke="#fff" stroke-opacity=".6"/><rect x="192" y="153" width="44" height="4" rx="2" fill="#fff"/><circle cx="246" cy="155" r="3" fill="#fff"/>
+  <circle cx="78" cy="106" r="52" fill="#ffd29a"/>
+  <path d="M52 72h52v14L78 138H60l24-50H52z" fill="#1d1715"/>
+</svg>

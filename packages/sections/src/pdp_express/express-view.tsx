@@ -127,17 +127,19 @@ export function PdpExpress({ model: m }: { model: ExpressModel }) {
       )}
 
       <div className={`mx-auto max-w-2xl space-y-bk-sm ${EXPRESS_GUTTER.pad} pt-bk-sm lg:px-0 ${showGallery ? `lg:max-w-none lg:pt-0${rtl ? " lg:col-start-1 lg:row-start-1" : ""}` : ""}`}>
-        <IdentityLabel
-          product={product}
-          locale={locale}
-          reviewCount={m.reviewCount}
-          avgRating={m.avgRating}
-          showRating={
-            props.identity_rating === "summary_link" || !!resolveI18n(props.rating_chip_i18n, locale)
-          }
-          ratingLink={props.identity_rating === "summary_link"}
-          tagline={resolveI18n(props.tagline_i18n, locale)}
-        />
+        {props.show_identity !== false && (
+          <IdentityLabel
+            product={product}
+            locale={locale}
+            reviewCount={m.reviewCount}
+            avgRating={m.avgRating}
+            showRating={
+              props.identity_rating === "summary_link" || !!resolveI18n(props.rating_chip_i18n, locale)
+            }
+            ratingLink={props.identity_rating === "summary_link"}
+            tagline={resolveI18n(props.tagline_i18n, locale)}
+          />
+        )}
 
         {props.show_price_row && (
           <div className="space-y-2">

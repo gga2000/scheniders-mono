@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Scent shelf section preview">
+  <rect width="320" height="200" fill="#f6eedf"/>
+  <rect x="204" y="14" width="100" height="14" rx="7" fill="#1d1715"/>
+  <rect x="16" y="19" width="28" height="6" rx="3" fill="#1d1715" opacity=".45"/>
+  <clipPath id="c19240"><rect x="192" y="40" width="112" height="146" rx="14"/></clipPath><g clip-path="url(#c19240)"><rect x="192" y="40" width="112" height="146" fill="#1c4ec8"/><rect x="192" y="136.4" width="112" height="49.6" fill="#2658d4"/><rect x="222.4" y="62.0" width="21.3" height="16.0" rx="3" fill="#b8765a"/><rect x="214.0" y="79.6" width="38.0" height="62.4" rx="5" fill="#f2a78c"/><rect x="223.9" y="98.8" width="18.2" height="20.8" rx="2" fill="#ffdccd"/><circle cx="208" cy="138" r="9" fill="#c9303c"/><circle cx="258" cy="138" r="9" fill="#f3cf45"/></g>
+  <clipPath id="c7240"><rect x="72" y="40" width="112" height="146" rx="14"/></clipPath><g clip-path="url(#c7240)"><rect x="72" y="40" width="112" height="146" fill="#f48332"/><rect x="72" y="136.4" width="112" height="49.6" fill="#f78a2f"/><rect x="102.4" y="62.0" width="21.3" height="16.0" rx="3" fill="#d9a45a"/><rect x="94.0" y="79.6" width="38.0" height="62.4" rx="5" fill="#12507a"/><rect x="103.9" y="98.8" width="18.2" height="20.8" rx="2" fill="#e8bd78"/><circle cx="88" cy="138" r="9" fill="#86b53a"/><circle cx="138" cy="138" r="9" fill="#f3cf45"/></g>
+  <clipPath id="c-4840"><rect x="-48" y="40" width="112" height="146" rx="14"/></clipPath><g clip-path="url(#c-4840)"><rect x="-48" y="40" width="112" height="146" fill="#2a9d72"/><rect x="-48" y="136.4" width="112" height="49.6" fill="#3ea478"/><rect x="-17.6" y="62.0" width="21.3" height="16.0" rx="3" fill="#e2be74"/><rect x="-26.0" y="79.6" width="38.0" height="62.4" rx="5" fill="#d8662c"/><rect x="-16.1" y="98.8" width="18.2" height="20.8" rx="2" fill="#c4531d"/><circle cx="18" cy="138" r="9" fill="#f0912c"/></g>
+  <path d="M282 56h10v40h-10V67l-8 4v-9z" fill="#fff8ea"/>
+  <path d="M151 70c0-9 6-15 14-15s14 5 14 13c0 11-12 14-16 20h16v9h-29v-7c0-14 19-15 19-22 0-3-2-4-4-4-3 0-5 2-5 6z" fill="#fff8ea"/>
+  <rect x="198" y="154" width="100" height="26" rx="11" fill="#1d1715"/>
+  <rect x="254" y="160" width="34" height="6" rx="3" fill="#fff"/><rect x="262" y="170" width="26" height="6" rx="3" fill="#f7db17"/>
+  <rect x="78" y="154" width="100" height="26" rx="11" fill="#1d1715"/>
+  <rect x="134" y="160" width="34" height="6" rx="3" fill="#fff"/><rect x="142" y="170" width="26" height="6" rx="3" fill="#f7db17"/>
+</svg>

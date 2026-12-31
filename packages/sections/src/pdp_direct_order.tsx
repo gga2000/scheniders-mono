@@ -165,6 +165,10 @@ const schema = z.object({
    *  default in express (express itself is the opt-in); `false` turns it
    *  off. Classic never renders it. */
   show_scroll_hint: z.boolean().optional().catch(undefined),
+  /** Express: the product's name row (name, brand, rating) over the form.
+   *  `false` drops it, for a page whose opening already shows the name
+   *  (the Rihla look's scroll journey). Absent = shown, as before. */
+  show_identity: z.boolean().optional().catch(undefined),
   /** Express: the scroll hint's text. Empty = the generic chrome line. */
   scroll_hint_i18n: i18nStringOptional.catch(undefined),
 

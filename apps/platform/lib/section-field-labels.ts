@@ -168,6 +168,7 @@ export const CATALOGUE_FIELD_LABELS: Record<string, EditorString> = {
     show_category_links: { en: "Show category links", ar: "إظهار روابط التصنيفات", ku: "بەستەری پۆل پیشان بدە" },
     show_discount_badge: { en: "Show discount badge", ar: "إظهار شارة الخصم", ku: "نیشانەی داشکاندن پیشان بدە" },
     show_price_row: { en: "Show price row", ar: "إظهار سطر السعر", ku: "دێڕی نرخ پیشان بدە" },
+    show_identity: { en: "Show the product's name", ar: "إظهار اسم المنتج", ku: "ناوی بەرهەم پیشان بدە" },
     show_whatsapp: { en: "Show WhatsApp", ar: "إظهار واتساب", ku: "واتساپ پیشان بدە" },
     show_description: { en: "Show description", ar: "إظهار الوصف", ku: "وەسف پیشان بدە" },
     show_gallery: { en: "Show photos", ar: "إظهار الصور", ku: "وێنەکان پیشان بدە" },

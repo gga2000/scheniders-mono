@@ -8,8 +8,8 @@
 // products beside it, and its thank-you page had no products at all.
 // =====================================================================
 
-import { withOfferPrice, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
-import { pageNeedsProductAttributes, pagePicks, type ShopShelves } from "@scheniders/sections";
+import { withOfferPrice, type ProductReview, type SectionInstance, type StoreConfigV2 } from "@scheniders/shared";
+import { pageNeedsProductAttributes, pageNeedsReviews, pagePicks, type ShopShelves } from "@scheniders/sections";
 import {
   getProductImages,
   getProductVariants,
@@ -111,6 +111,24 @@ export function loadPickedProducts(
   const have = new Set(loaded.flatMap((p) => [p.id, p.slug]));
   const missing = pagePicks(sections, commerce, shelves).filter((key) => !have.has(key));
   return listProductsByKeys(tenantId, missing, { withReviews: true, withAttributes: pageNeedsProductAttributes(sections) });
+}
+
+/**
+ * The buyers a page's sections quote (`SectionDefinition.needsReviews`): the
+ * approved reviews of the most reviewed product among `products`, carried on
+ * that product as its own page carries them. The list comes back as it was
+ * where no section asks, or none of the products has a review.
+ */
+export async function withQuotedReviews<P extends Pick<Product, "id" | "review_count">>(
+  tenantId: string,
+  sections: readonly SectionInstance[] | null | undefined,
+  products: P[],
+): Promise<(P & { reviews?: ProductReview[] })[]> {
+  if (!pageNeedsReviews(sections)) return products;
+  const most = products.reduce<P | null>((best, p) => ((p.review_count ?? 0) > (best?.review_count ?? 0) ? p : best), null);
+  if (!most) return products;
+  const reviews = await optionalPart(listApprovedReviews(tenantId, most.id), []);
+  return reviews.length > 0 ? products.map((p) => (p === most ? { ...p, reviews } : p)) : products;
 }
 
 /** The products under the thank-you message. */

@@ -67,7 +67,7 @@ describe.each(Object.keys(lookNames))("the preview shop of %s", (lookId) => {
   });
 
   it("answers every loader of the store without the database", async () => {
-    const { tenant, products, categories, productIdsByCategory } = await shopOf(lookId);
+    const { tenant, products, categories, productIdsByCategory, reviews } = await shopOf(lookId);
     const [first, second] = products;
     expect(await getTenantBySlug(lookShopSlug(lookId))).toBe(tenant);
     expect((await queries.listProducts(tenant.id, { limit: 2 })).map((p) => p.id)).toEqual(products.slice(0, 2).map((p) => p.id));
@@ -82,7 +82,8 @@ describe.each(Object.keys(lookNames))("the preview shop of %s", (lookId) => {
       image: expect.stringMatching(/^\/example-products\//),
     });
     expect(await queries.storeProductCount(tenant.id)).toBe(products.length);
-    expect(await queries.listApprovedReviews(tenant.id, first.id)).toEqual([]);
+    // A look's examples may bring what their buyers wrote; nothing else is ever read.
+    expect(await queries.listApprovedReviews(tenant.id, first.id)).toEqual(reviews.get(first.id) ?? []);
     expect(await queries.getTenantPublicStats(tenant.id)).toBeNull();
     // Its goods are chosen for it: no example fills it up further.
     expect(await liveStoreExamples(tenant)).toEqual([]);

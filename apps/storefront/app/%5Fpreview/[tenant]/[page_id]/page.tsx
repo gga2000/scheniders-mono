@@ -70,7 +70,7 @@ import {
   storeProductCount,
 } from "@/lib/queries";
 import { optionalPart } from "@/lib/catalog-lookup";
-import { loadCategoryProducts, loadPickedProducts, loadProductPage, loadThankYouProducts, menuCovers } from "@/lib/page-data";
+import { loadCategoryProducts, loadPickedProducts, loadProductPage, loadThankYouProducts, menuCovers, withQuotedReviews } from "@/lib/page-data";
 import { StoreBaseProvider } from "@/lib/store-context";
 import { pickV2Page } from "@/lib/storefront-runtime";
 // Import from the barrel (not RenderSection directly) so the section
@@ -421,6 +421,8 @@ export default async function PreviewPage({
       products = [...products, ...(shownId ? examples.filter((e) => e.category_id === shownId) : examples)];
     }
   }
+  // The buyers a home section quotes, as the live home loads them.
+  if (pageId === "home") products = await withQuotedReviews(tenant.id, pickV2Page(v2, "home")?.sections, products);
 
   // The preview has no shopper cart, so the cart and checkout pages would
   // only ever show their empty state, and a product page's sticky bar would

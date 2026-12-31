@@ -77,6 +77,8 @@ const schema = z.object({
    * `items` (kept in config) and every other layout. An `attribute`
    * answer reads a text/enum attribute; a `size_ml` answer reads
    * products.size_ml into «القنينة {value} مل». Empty = unanswered.
+   * On a page with no product (the home) the questions answered by a
+   * text show the same way, without the jump to an order form.
    */
   product_faq: z
     .object({
@@ -271,6 +273,7 @@ function FaqContactSplit({
         groupName={groupName}
         rows={resolveProductFaq(props.product_faq, product, locale)}
         locale={locale}
+        orderJump={Boolean(product)}
         contactRow={contactRow}
         whatsappCard={
           props.contact_style !== "row" && waHref && ctaLabel

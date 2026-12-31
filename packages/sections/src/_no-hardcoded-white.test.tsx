@@ -77,6 +77,10 @@ const SCRIM_FOREGROUNDS: Record<
   "group-basket/faces.tsx": { rule: "text-white", count: 1, scrim: "#b0552b" },
   // The words on a button in the light the shopper picked: black, and white on its deep blues.
   "looks/t2/nightdesk/light.ts": { rule: "white-literal", count: 1, scrim: "hsl(${hue.toFixed(1)}" },
+  // The words on a perfume's room, a photo of one deep colour: white, and the look's ink in a light room.
+  "looks/t10/room.ts": { rule: "white-literal", count: 1, scrim: "room.light" },
+  // The bar's words while it lies on that room; the same file turns them dark over a light one.
+  "looks/t10/chrome.client.tsx": { rule: "text-white", count: 1, scrim: "[data-rh-stage][data-light]" },
 };
 
 function sourceFiles(dir: string): string[] {

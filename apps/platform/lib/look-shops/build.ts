@@ -10,12 +10,13 @@
 
 import type { StoreConfigV2 } from "@scheniders/shared";
 import type { LookShopFile } from "@scheniders/shared/look-shop";
+import { emptyStoreConfigV2 } from "@scheniders/shared";
 import { buildStarterStoreConfigV2 } from "@/lib/starter-store";
-import { getStoreTemplate, packForTemplate } from "@/lib/store-templates";
+import { OWN_SHOP_TEMPLATES, applyStoreTemplate, getStoreTemplate, packForTemplate } from "@/lib/store-templates";
 import { resolveContentPack } from "@/lib/store-templates/content-packs";
 import { orderingOf } from "@/lib/look-switch/ordering";
 import { handColors } from "@/lib/store-dress";
-import { LOOK_GROUPS, LOOK_PLANS, type LookPlan } from "./plans";
+import { LOOK_GROUPS, LOOK_PLANS, type LookPlan, type OwnShopPlan } from "./plans";
 import type { ListedLook } from "./wall-looks";
 
 /** Shown on the shop's contact lines. Nobody is called or messaged: a
@@ -75,6 +76,39 @@ export function buildLookShopFile(lookId: string, plan: LookPlan): LookShopFile 
         ...(plan.category_photos ? { category_photos: true } : {}),
         ...(plan.booking ? { minutes: plan.booking.minutes } : {}),
         config,
+    };
+}
+
+/**
+ * The preview shop of a look drawn for one shop: the look's pages as they
+ * are written, in that shop's own words, on that shop's own shelves. No
+ * content pack is laid over them (a pack's words are for any shop of a
+ * trade), delivery is free everywhere (as its pages say), and it carries no
+ * stamp of a store look: it is not one a shop upgrades.
+ */
+export function buildOwnShopFile(lookId: string, plan: OwnShopPlan): LookShopFile {
+    const template = OWN_SHOP_TEMPLATES.find((t) => t.id === lookId);
+    if (!template) throw new Error(`No shop's own look is called ${lookId}`);
+
+    const draft = applyStoreTemplate(emptyStoreConfigV2(), template);
+    draft.brand_kit.identity.name = plan.shop_name;
+    draft.enabled_locales = ["ar"];
+    draft.default_locale = "ar";
+    draft.commerce = {
+        ...(draft.commerce ?? {}),
+        whatsapp_number: plan.whatsapp_number,
+        enable_whatsapp_order: true,
+        contact: { call_number: plan.call_number },
+        shipping: { default_rate: { fee_iqd: 0 } },
+    };
+
+    return {
+        look_id: lookId,
+        look_name_i18n: template.name_i18n,
+        shop_name: plan.shop_name,
+        categories: plan.shelves,
+        own_shop: true,
+        config: withSteadyIds(draft),
     };
 }
 
