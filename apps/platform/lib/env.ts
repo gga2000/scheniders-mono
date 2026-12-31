@@ -122,6 +122,11 @@ const serverSchema = z.object({
     // Fermi's helper for merchants (lib/helper): "true" opens it to the shops
     // switched on in helper_settings. Unset = off for everyone.
     FERMI_HELPER_ENABLED: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+    // PostHog, where the Claude connector's tool calls are counted
+    // (lib/mcp/analytics): the project's public key and the address of its
+    // region. Both or nothing is counted.
+    POSTHOG_PROJECT_TOKEN: z.string().startsWith("phc_").optional(),
+    POSTHOG_HOST: z.string().url().optional(),
     TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),
     // Tenants whose STOREFRONT orders get the instant WhatsApp confirmation
@@ -188,6 +193,8 @@ function validateEnv() {
             VERCEL_OIDC_TOKEN: orUndef(process.env.VERCEL_OIDC_TOKEN),
             ANTHROPIC_API_KEY: orUndef(process.env.ANTHROPIC_API_KEY),
             FERMI_HELPER_ENABLED: orUndef(process.env.FERMI_HELPER_ENABLED),
+            POSTHOG_PROJECT_TOKEN: orUndef(process.env.POSTHOG_PROJECT_TOKEN),
+            POSTHOG_HOST: orUndef(process.env.POSTHOG_HOST),
             TELEGRAM_BOT_TOKEN: orUndef(process.env.TELEGRAM_BOT_TOKEN),
             TELEGRAM_WEBHOOK_SECRET: orUndef(process.env.TELEGRAM_WEBHOOK_SECRET),
             STOREFRONT_WA_CONFIRM_TENANT_IDS: orUndef(process.env.STOREFRONT_WA_CONFIRM_TENANT_IDS),
