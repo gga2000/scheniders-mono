@@ -296,7 +296,7 @@ ${words} .t1l-well-price{font-size:min(1.25rem,(${room}) / (var(--chars) * .58 +
 /** The places that lie across a phone's tray: the large one, and a last one
  *  that would lie alone. */
 const PAIRED = ".t1l-case:has([data-catalog-rail]) .t1l-wells:has(>:nth-child(5))";
-const ACROSS = `:is(:first-child:not(${PAIRED}>*),${PAIRED}>:nth-child(5),:nth-child(even):not(:has(~.t1l-well)))`;
+const ACROSS = `:is(.t1l-wells>:first-child:not(${PAIRED}>*),${PAIRED}>:nth-child(5),.t1l-wells>:nth-child(even):not(:has(~.t1l-well)))`;
 const NARROW = `.t1l-well:not(${ACROSS})`;
 /** The departments are small places sunk into the velvet, like those of the
  *  pieces; in the open one lies a plate of gold. */
