@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useResting } from "@/hooks/use-resting";
 import { useWholesaleGoods, useWholesalePress } from "@/hooks/use-wholesale";
 import { goodName, idleGoods } from "@/lib/wholesale/goods";
-import { editItem, itemsToSave, NO_EDITS, withEdits, type PriceEdits } from "@/lib/wholesale/price-sheet";
+import { editItem, editRules, itemsToSave, NO_EDITS, withEdits, type PriceEdits } from "@/lib/wholesale/price-sheet";
 import type { Goods } from "@/lib/wholesale/schemas";
 import { cn } from "@/lib/utils";
 import { CARD, FIELD, FILL_BUTTON } from "../look";
@@ -47,7 +47,7 @@ function PriceSheet({ goods }: { goods: Goods }) {
         <>
             <div className="grid gap-4 xl:grid-cols-[minmax(0,12fr)_minmax(0,7fr)]">
                 <IdleHill goods={idleGoods(rows)} />
-                <PriceRulesCard rules={rules} byHand={rows.filter((row) => row.price !== null).length} onRules={(next) => change({ ...edits, rules: next })} />
+                <PriceRulesCard rules={rules} byHand={rows.filter((row) => row.price !== null).length} onRules={(next) => change(editRules(edits, rules, next))} />
             </div>
             <section className={cn(CARD, "px-5 pb-2 pt-4")}>
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--card-border) pb-3">

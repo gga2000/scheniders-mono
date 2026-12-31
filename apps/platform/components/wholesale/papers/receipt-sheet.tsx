@@ -20,7 +20,7 @@ export function ReceiptSheet({ ref, paper, merchant }: { ref?: Ref<HTMLDivElemen
                 <>
                     {paper.closed && paper.closed.length > 0 && (
                         <ul className="wsp-closed wsp-dim">
-                            {paper.closed.map((debt, i) => <li key={i} className="wsp-row"><span>{debt.list_no === null ? PAPER.oldAccount : `${PAPER.list} ${debt.list_no}`}{debt.left === 0 && ` ${PAPER.settled}`}</span><span>{money(debt.paid)}</span></li>)}
+                            {paper.closed.map((debt, i) => <li key={i} className="wsp-row"><span>{debt.kind === "sold" ? PAPER.sold : debt.list_no === null ? PAPER.oldAccount : `${PAPER.list} ${debt.list_no}`}{debt.left === 0 && ` ${PAPER.settled}`}</span><span>{money(debt.paid)}</span></li>)}
                         </ul>
                     )}
                     <div className="wsp-row wsp-cut"><span>{end.amount !== null && paper.after > 0 ? PAPER.leftOnYou : end.words}</span>{end.amount !== null && <b>{money(end.amount)}</b>}</div>

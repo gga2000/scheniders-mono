@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Move } from "./schemas";
 import { statementOf } from "./statement";
+import { aMove } from "./test-rows";
 
-let n = 0;
-const move = (over: Partial<Move>): Move => ({
-    id: `m${++n}`, kind: "list", day: "2026-12-01", at: "2026-12-01T09:00:00Z", amount: 0, off: 0, note: null, list_no: n, due_on: null, stage: "done", cartons: 1, carrier: "driver",
-    method: null, paid_with: null, was_amount: null, moved_to: null, moved_from: null, voided: false, rev: 1, balance: 0, owed: 0, late: false, returned: false, lines: [], ...over,
-});
+const move = aMove;
 
 describe("the statement a shop gets", () => {
     const moves = [
@@ -30,6 +26,11 @@ describe("the statement a shop gets", () => {
         expect(earlier).toBe(800);
         expect(lines).toHaveLength(2);
         expect((earlier ?? 0) + lines.reduce((sum, l) => sum + l.adds - l.takes, 0)).toBe(balance);
+    });
+
+    it("keeps goods on trial out of it, and what was sold of them in", () => {
+        const trial = [move({ kind: "trial", amount: 900, balance: 0 }), move({ kind: "sold", amount: 300, balance: 300 }), move({ kind: "tback", amount: 200, balance: 300 })];
+        expect(statementOf({ moves: trial, today }, null)).toMatchObject({ balance: 300, lines: [{ adds: 300, takes: 0, balance: 300 }] });
     });
 
     it("still says what is owed when nothing moved in those days", () => {

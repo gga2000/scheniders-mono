@@ -5,11 +5,18 @@ import type { T } from "@/lib/wholesale/words";
 import { formatCount } from "@/lib/utils";
 import { methodName } from "../pay-methods";
 
-/** «قائمة 1037», «دفعة», «رجّع بضاعة», «حساب سابق». */
-export function moveName(t: T, move: Pick<Move, "kind" | "list_no">): string {
-    if (move.kind === "list") return t("wholesale.move.list", { no: String(move.list_no ?? "") });
-    return t(move.kind === "pay" ? "wholesale.pay" : move.kind === "back" ? "wholesale.move.back" : "wholesale.move.open");
-}
+const NAME: Record<Move["kind"], string> = {
+    open: "wholesale.move.open",
+    list: "wholesale.move.list",
+    pay: "wholesale.pay",
+    back: "wholesale.move.back",
+    trial: "wholesale.move.trial",
+    sold: "wholesale.move.sold",
+    tback: "wholesale.move.tback",
+};
+
+/** «قائمة 1037», «دفعة», «رجّع بضاعة», «انباع من التصريف». */
+export const moveName = (t: T, move: Pick<Move, "kind" | "list_no">): string => t(NAME[move.kind], { no: String(move.list_no ?? "") });
 
 /** The small line under a move: what is in it, and what became of it. */
 export function moveDetail(t: T, move: Move): string {

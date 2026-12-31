@@ -52,7 +52,7 @@ export function ListEditor({ account, goods, editId, likeLast, carried, onChange
         if (doubt || !view.pieces) return;
         const id = editing?.id ?? ids.list;
         const done = await press((calls) => calls.saveList({
-            id, rev: editing?.rev, shop_id: shop.id, lines: linesToSave(draft, view, on), off: view.off, note: draft.note.trim(), due_days: draft.dueDays, carrier: draft.carrier,
+            id, rev: editing?.rev, shop_id: shop.id, lines: linesToSave(draft, view, on), off: view.off, note: draft.note.trim(), due_days: draft.trial ? 0 : draft.dueDays, carrier: draft.carrier, trial: draft.trial,
             pay: !editing && view.pay > 0 ? { id: ids.pay, amount: view.pay, method } : null,
         }));
         if (!done) return;

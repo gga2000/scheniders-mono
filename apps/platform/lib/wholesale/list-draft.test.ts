@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { doubtOf, draftOfMove, dropOddPrices, emptyDraft, fitShelf, goodsWithHeld, likeLastTime, linesToSave, setHand, setPieces, viewList, type ListDraft, type ListFor } from "./list-draft";
-import type { Good, Move } from "./schemas";
+import { doubtOf, draftOfAsk, draftOfMove, dropOddPrices, emptyDraft, fitShelf, goodsWithHeld, likeLastTime, linesToSave, setHand, setPieces, viewList, type ListDraft, type ListFor } from "./list-draft";
+import type { Move } from "./schemas";
+import { aGood as good, aMove, SETTINGS } from "./test-rows";
 
-const good = (id: string, over: Partial<Good> = {}): Good => ({ product_id: id, variant_id: null, name: id, short_name: null, variant_name: null, image: null, online: 40_000, cost: 12_000, free: 100, price: null, keep_online: 0, sold_60d: null, ...over });
-const on = (over: Partial<ListFor> = {}): ListFor => ({ goods: [good("a"), good("b", { cost: null })], settings: { price_percent: 50, big_off: 1000, bulk_dozens: 3, bulk_off: 500 }, level: "small", specials: [], held: {}, ...over });
+const on = (over: Partial<ListFor> = {}): ListFor => ({ goods: [good("a"), good("b", { cost: null })], settings: SETTINGS, level: "small", specials: [], held: {}, ...over });
 const start = emptyDraft("driver");
 const take = (qty: Record<string, number>, over: Partial<ListDraft> = {}): ListDraft => ({ ...start, qty, ...over });
 const row = (draft: ListDraft, of: ListFor, key = "a") => {
@@ -11,10 +11,8 @@ const row = (draft: ListDraft, of: ListFor, key = "a") => {
     if (!found) throw new Error(`no row ${key}`);
     return found;
 };
-const move = (lines: { id: string; qty: number; price: number }[], over: Partial<Move> = {}): Move => ({
-    id: "m", kind: "list", day: "2026-12-01", at: "2026-12-01T09:00:00Z", amount: 0, off: 0, note: null, list_no: 1, due_on: null, stage: "done", cartons: 1, carrier: "garage",
-    method: null, paid_with: null, was_amount: null, moved_to: null, moved_from: null, voided: false, rev: 1, balance: 0, owed: 0, late: false, returned: false,
-    lines: lines.map((l) => ({ product_id: l.id, variant_id: null, name: l.id, qty: l.qty, price: l.price, image: null, source_id: null })), ...over,
+const move = (lines: { id: string; qty: number; price: number }[], over: Partial<Move> = {}): Move => aMove({
+    stage: "done", carrier: "garage", list_no: 1, lines: lines.map((l) => ({ product_id: l.id, variant_id: null, name: l.id, qty: l.qty, price: l.price, image: null, source_id: null })), ...over,
 });
 
 describe("the price of a row", () => {
@@ -101,6 +99,35 @@ describe("the same as last time", () => {
 
     it("counts a shelf that is under zero as empty", () => {
         expect(fitShelf(take({ a: 3 }), on({ goods: [good("a", { free: -4 })] }))).toMatchObject({ draft: { qty: {} }, missing: [{ pieces: 3 }] });
+    });
+});
+
+describe("goods on trial", () => {
+    it("owe nothing, whatever was written before the switch was turned", () => {
+        const view = viewList(take({ a: 12 }, { trial: true, off: 5_000, pay: { mode: "all" } }), on());
+        expect(view).toMatchObject({ total: 240_000, off: 0, owed: 0, pay: 0 });
+        expect(viewList(take({ a: 12 }, { trial: true, pay: { mode: "typed", amount: 50_000 } }), on())).toMatchObject({ owed: 0, pay: 50_000 });
+        expect(viewList(take({ a: 12 }), on())).toMatchObject({ owed: 240_000 });
+    });
+
+    it("stay on trial when the list is opened again", () => {
+        expect(draftOfMove(move([{ id: "a", qty: 12, price: 20_000 }], { kind: "trial" }), 0).trial).toBe(true);
+    });
+});
+
+describe("a list the shop sent from its link", () => {
+    const line = { product_id: "a", variant_id: null, name: "a", image: null, qty: 24, price: 18_000 };
+
+    it("opens with what it asked for, at the prices it saw", () => {
+        const draft = draftOfAsk({ ...start, qty: { b: 9 }, carrier: "garage" }, { note: "بسرعة", lines: [line] });
+        expect(draft).toMatchObject({ qty: { a: 24 }, kept: { a: 18_000 }, note: "بسرعة", carrier: "garage" });
+        expect(row(draft, on())).toMatchObject({ price: 18_000 });
+        expect(viewList(draft, on())).toMatchObject({ total: 432_000, hasOldPrices: true });
+    });
+
+    it("says what the shelf cannot give", () => {
+        const fitted = fitShelf(draftOfAsk(start, { note: null, lines: [line] }), on({ goods: [good("a", { free: 10 })] }));
+        expect(fitted).toMatchObject({ draft: { qty: { a: 10 }, kept: { a: 18_000 } }, missing: [{ pieces: 14 }] });
     });
 });
 

@@ -1,5 +1,6 @@
 import { governorateLabel } from "@scheniders/shared";
 import { splitDozens } from "@scheniders/shared/wholesale";
+import type { Paper } from "./schemas";
 
 /**
  * The words on the papers a shop gets: the list, the receipt, its account. In
@@ -8,6 +9,12 @@ import { splitDozens } from "@scheniders/shared/wholesale";
  */
 export const PAPER = {
     list: "قائمة",
+    trialList: "قائمة تصريف",
+    sold: "انباع من التصريف",
+    totalSold: "مجموع اللي انباع",
+    trial: "تصريف",
+    trialRule: "تدفع على اللي ينباع",
+    onTrial: "بضاعة عندك تصريف، تدفع على اللي ينباع منها",
     to: "إلى",
     goods: "البضاعة",
     count: "العدد",
@@ -50,3 +57,5 @@ export function paperPieces(qty: number): string {
 export const paperCartons = (count: number): string => said(count, ["كارتون واحد", "كارتونين", "كراتين", "كارتون"]);
 export const paperDays = (days: number): string => said(days, ["يوم", "يومين", "أيام", "يوم"]);
 export const paperCity = (city: string | null): string => (city ? governorateLabel(city, "ar") : "");
+/** «قائمة 1027», «قائمة تصريف 1028», «انباع من التصريف». */
+export const paperName = (paper: Pick<Paper, "kind" | "list_no">): string => (paper.kind === "sold" ? PAPER.sold : `${paper.kind === "trial" ? PAPER.trialList : PAPER.list} ${paper.list_no}`);

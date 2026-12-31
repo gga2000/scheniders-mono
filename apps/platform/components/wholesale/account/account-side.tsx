@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import { Handshake, Repeat, Send, ShoppingBag, Tag } from "lucide-react";
+import { HandCoins, Handshake, Repeat, Send, ShoppingBag, Tag } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useWholesaleGoods } from "@/hooks/use-wholesale";
 import { useWholesaleMoves } from "@/hooks/use-wholesale-moves";
@@ -11,14 +11,15 @@ import { goodKey, goodShort } from "@/lib/wholesale/goods";
 import type { Account } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
 import { Amount } from "../amount";
-import { GoodPhoto } from "../good-photo";
-import { CARD, DISPLAY, FILL_BUTTON, NOTE } from "../look";
+import { GoodPieces } from "../good-pieces";
+import { CARD, DISPLAY, FILL_BUTTON, GREEN_WORDS, NOTE, RED_WORDS } from "../look";
 import { useWholesaleWindow } from "../window-context";
 
 export function AccountSide({ account }: { account: Account }) {
     return (
         <aside className="grid gap-4 md:max-xl:grid-cols-3">
             <LastAgreed account={account} />
+            <OnTrial account={account} />
             <Usual account={account} />
             <Prices account={account} />
         </aside>
@@ -41,13 +42,27 @@ function SideCard({ title, icon: Icon, children }: { title: string; icon: Compon
 function LastAgreed({ account }: { account: Account }) {
     const { t } = useLanguage();
     const { open } = useWholesaleWindow();
-    const { settled_on: day, settled_balance: balance, moves_after_settled: after, id } = account.shop;
+    const { settled_on: day, settled_balance: balance, moves_after_settled: after, settled_by: by, differs_on: differs, id, name } = account.shop;
     return (
         <SideCard title={t("wholesale.agreed.title")} icon={Handshake}>
+            {differs && <p className={cn("text-[15px] font-bold leading-relaxed [unicode-bidi:plaintext]", RED_WORDS)}>{t("wholesale.agreed.differs", { name, day: shortDay(differs) })}</p>}
+            {!differs && by === "shop" && day === account.today && <p className={cn("text-[15px] font-bold leading-relaxed [unicode-bidi:plaintext]", GREEN_WORDS)}>{t("wholesale.agreed.shopToday", { name })}</p>}
             <p className="text-[15px] font-medium leading-relaxed text-muted-foreground">
                 {!day ? t("wholesale.agreed.never") : [balance && balance < 0 ? t("wholesale.agreed.onHis", { amount: formatCount(-balance), day: shortDay(day) }) : balance ? t("wholesale.agreed.on", { amount: formatCount(balance), day: shortDay(day) }) : t("wholesale.agreed.clean", { day: shortDay(day) }), after ? t("wholesale.agreed.since", { count: after }) : ""].filter(Boolean).join(" ")}
             </p>
             <button type="button" onClick={() => open({ kind: "statement", shopId: id })} className={FILL_BUTTON}><Send className="size-4" aria-hidden="true" />{t("wholesale.agreed.send")}</button>
+        </SideCard>
+    );
+}
+
+/** What stands in the shop and is still the merchant's. */
+function OnTrial({ account }: { account: Account }) {
+    const { t } = useLanguage();
+    if (!account.trial.length) return null;
+    return (
+        <SideCard title={t("wholesale.trial.with")} icon={HandCoins}>
+            <GoodPieces goods={account.trial.map((good) => ({ ...good, key: good.item_ref }))} />
+            <p className="text-[15px] font-medium text-muted-foreground">{t("wholesale.trial.rule")}</p>
         </SideCard>
     );
 }
@@ -59,14 +74,7 @@ function Usual({ account }: { account: Account }) {
     if (!taken.length) return null;
     return (
         <SideCard title={t("wholesale.usual.title")} icon={ShoppingBag}>
-            <ul className="grid w-full grid-cols-4 gap-3">
-                {taken.map((good) => (
-                    <li key={good.key} title={good.name} className="grid justify-items-center gap-0.5">
-                        <GoodPhoto src={good.image} size={56} className="aspect-square h-auto! w-full!" />
-                        <Amount value={good.pieces} className={cn("text-xl font-bold text-foreground", DISPLAY)} />
-                    </li>
-                ))}
-            </ul>
+            <GoodPieces goods={taken} />
             {mayWrite && !account.shop.archived && lastList(account) && <button type="button" onClick={() => open({ kind: "list", shopId: account.shop.id, likeLast: true })} className={FILL_BUTTON}><Repeat className="size-4" aria-hidden="true" />{t("wholesale.usual.again")}</button>}
         </SideCard>
     );

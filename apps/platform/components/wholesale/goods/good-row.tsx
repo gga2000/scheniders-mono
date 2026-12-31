@@ -3,20 +3,21 @@
 import { DOZEN, levelPrice, priceFor } from "@scheniders/shared/wholesale";
 import { QuietLink } from "@/components/layout/quiet-link";
 import { useLanguage } from "@/hooks/use-language";
-import type { PriceRulesToSave, PriceToSave } from "@/lib/wholesale/calls";
+import type { PriceToSave } from "@/lib/wholesale/calls";
 import { goodName } from "@/lib/wholesale/goods";
 import type { PricedRow } from "@/lib/wholesale/price-sheet";
+import type { GoodsSettings } from "@/lib/wholesale/schemas";
 import { piecesText } from "@/lib/wholesale/words";
 import { cn, formatCount } from "@/lib/utils";
 import { Amount } from "../amount";
 import { GoodPhoto } from "../good-photo";
-import { DISPLAY, GREEN_WORDS, RED_WORDS } from "../look";
+import { DISPLAY, GREEN_WORDS, NOTE, RED_WORDS } from "../look";
 import { Stepper } from "../stepper";
 import { useWholesaleWindow } from "../window-context";
 import { PriceBar } from "./price-bar";
 
 /** One good: its price on the bar between his cost and the online price, and what that leaves each side. */
-export function GoodRow({ row, rules, onChange }: { row: PricedRow; rules: PriceRulesToSave; onChange: (change: Partial<Pick<PriceToSave, "price" | "keep_online">>) => void }) {
+export function GoodRow({ row, rules, onChange }: { row: PricedRow; rules: GoodsSettings; onChange: (change: Partial<Pick<PriceToSave, "price" | "keep_online">>) => void }) {
     const { t } = useLanguage();
     const { mayWrite } = useWholesaleWindow();
     const name = goodName(row);
@@ -34,6 +35,7 @@ export function GoodRow({ row, rules, onChange }: { row: PricedRow; rules: Price
                 <div className="min-w-0">
                     <p title={name} className="truncate text-[17px] font-bold text-foreground"><bdi>{name}</bdi></p>
                     <p className="text-sm font-medium text-muted-foreground">{row.free > 0 ? piecesText(t, row.free) : t("wholesale.goods.empty")}</p>
+                    {row.at_shops > 0 && <p className={cn(NOTE, "mt-1 w-fit rounded-full px-2.5 py-0.5 text-[13px] font-bold [unicode-bidi:plaintext]")}>{t("wholesale.goods.atShops", { count: row.at_shops })}</p>}
                 </div>
             </div>
             <div className="min-w-0 max-lg:col-span-2">

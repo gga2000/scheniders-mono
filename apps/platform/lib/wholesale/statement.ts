@@ -1,3 +1,4 @@
+import { effectOf, movesMoney } from "./account-view";
 import { daysAgo } from "./days";
 import type { Account, Move } from "./schemas";
 
@@ -9,11 +10,11 @@ export interface StatementLine {
     balance: number;
 }
 
-/** The account as the shop reads it: what stands, the oldest first. `lastDays` keeps the newest, and says what was owed before them. */
+/** The account as the shop reads it: what stands and moved money, the oldest first. `lastDays` keeps the newest, and says what was owed before them. */
 export function statementOf(account: Pick<Account, "moves" | "today">, lastDays: number | null): { earlier: number | null; lines: StatementLine[]; balance: number } {
-    const all = account.moves.filter((m) => !m.voided).map((move): StatementLine => {
-        const adds = move.kind === "list" || move.kind === "open";
-        return { move, adds: adds ? move.amount : 0, takes: adds ? 0 : move.amount, balance: move.balance ?? 0 };
+    const all = account.moves.filter((m) => !m.voided && movesMoney(m)).map((move): StatementLine => {
+        const effect = effectOf(move);
+        return { move, adds: Math.max(0, effect), takes: Math.max(0, -effect), balance: move.balance ?? 0 };
     });
     const first = lastDays === null ? 0 : all.findIndex((l) => daysAgo(account.today, l.move.day) <= lastDays);
     const from = first === -1 ? all.length : first;

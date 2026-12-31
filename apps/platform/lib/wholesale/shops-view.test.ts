@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Home, HomeShop } from "./schemas";
 import { asksOfToday, goneQuiet, matchesShop, owedInAll, shopsBy, sortShops } from "./shops-view";
+import { aShop } from "./test-rows";
 
-const shop = (name: string, over: Partial<HomeShop> = {}): HomeShop => ({
-    id: name, name, contact: null, city: "BGD", area: null, phone: null, level: "small", debt_limit: 1_000_000, balance: 0, late: 0, late_since: null, oldest: null,
-    last_pay: null, last_list: null, usual_days: null, promise_on: null, promise_amount: null, reminded_on: null, greeted_on: null, points: [], ...over,
-});
+const shop = aShop;
 const home = (...shops: HomeShop[]): Home => ({ today: "2026-12-30", shops, owed: [], away: [] });
 const names = (shops: readonly HomeShop[]) => shops.map((s) => s.name);
 
@@ -63,6 +61,10 @@ describe("filters, order and search", () => {
         expect(names(by.clean)).toEqual(["عطور سامراء", "شموع بابل"]);
         expect(names(by.ask)).toEqual(["محل النور", "أسواق الفرات"]);
         expect(by.all).toHaveLength(4);
+    });
+
+    it("finds the shops that hold goods on trial, whatever they owe", () => {
+        expect(names(shopsBy(home(shop("واحد", { trial_pieces: 4 }), shop("ثاني", { balance: 5 }))).trial)).toEqual(["واحد"]);
     });
 
     it("sorts without touching the list it was given", () => {

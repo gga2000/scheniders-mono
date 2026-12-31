@@ -690,17 +690,17 @@ UPDATE public.products SET cost = 11005 WHERE id = :'WEAVER';
 SELECT pg_temp.eq(pg_temp.prices(), '19250/14200 13500/8000 12500/7000 21500/- 18500/11005', 'before the first rate');
 CREATE TEMP TABLE debts AS SELECT pg_temp.bal(:'RAWAN') AS n;
 SET ROLE authenticated;
-SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1401), NULL, 1500)->>'ok', 'true', 'the first rate');
-SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1401), NULL, 1500)->>'ok', 'true', 'sent twice');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1401), 1500, NULL)->>'ok', 'true', 'the first rate');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1401), 1500, NULL)->>'ok', 'true', 'sent twice');
 RESET ROLE;
 SELECT pg_temp.eq(pg_temp.prices(), '19250/14200 13500/8000 12500/7000 21500/- 18500/11005', 'moves nothing');
-SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1402), 1490, 1530)->>'reason', 'changed', 'someone wrote another rate meanwhile');
-SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1402), 1500, 1530)->>'costs', '4', 'the dollar went up');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1402), 1530, 1490)->>'reason', 'changed', 'someone wrote another rate meanwhile');
+SELECT pg_temp.eq(public.wholesale_save_rate(:'A', pg_temp.u(1402), 1530, 1500)->>'costs', '4', 'the dollar went up');
 SELECT pg_temp.eq(pg_temp.prices(), '19750/14485 13750/8160 12750/7140 22000/- 18750/11225', 'the prices and the costs went with it');
 SELECT pg_temp.eq(pg_temp.bal(:'RAWAN'), (SELECT n FROM debts), 'no debt moved');
 SELECT pg_temp.eq(public.wholesale_undo_rate(:'A', pg_temp.u(1401))->>'reason', 'changed', 'the newest rate goes first');
 -- Small steps do not get lost in the rounding, and the way back is exact.
-SELECT public.wholesale_save_rate(:'A', pg_temp.u(1410 + g), 1530 + 2 * (g - 1), 1530 + 2 * g, true, false) FROM generate_series(1, 10) g;
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1410 + g), 1530 + 2 * g, 1530 + 2 * (g - 1), true, false) FROM generate_series(1, 10) g;
 SELECT pg_temp.eq(pg_temp.prices(), '20000/14485 14000/8160 13000/7140 22250/- 19000/11225', 'ten days of two dinars');
 SELECT public.wholesale_undo_rate(:'A', pg_temp.u(1410 + g)) FROM generate_series(10, 1, -1) g;
 SELECT pg_temp.eq(pg_temp.prices(), '19750/14485 13750/8160 12750/7140 22000/- 18750/11225', 'taken back one by one');
@@ -714,19 +714,19 @@ SELECT pg_temp.eq(public.wholesale_undo_rate(:'A', pg_temp.u(1402))->>'ok', 'tru
 RESET ROLE;
 SELECT pg_temp.eq(pg_temp.prices(), '19250/15000 13500/8000 12500/7000 23000/- 18500/11005', 'all as before, but the price and the cost written since are his');
 -- He watches the dollar but the prices stay; later they catch up with all of it.
-SELECT public.wholesale_save_rate(:'A', pg_temp.u(1403), 1500, 1600, false, true);
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1403), 1600, 1500, false, true);
 SELECT pg_temp.eq(pg_temp.prices(), '19250/15000 13500/8000 12500/7000 23000/- 18500/11005', 'not following');
-SELECT public.wholesale_save_rate(:'A', pg_temp.u(1404), 1600, 1650, true, false);
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1404), 1650, 1600, true, false);
 SELECT pg_temp.eq(pg_temp.prices(), '21250/15000 14750/8000 13750/7000 25250/- 20250/11005', 'ten percent in one step');
 SELECT public.wholesale_save_prices(:'A', '{"price_percent": 60, "big_off": 1000, "bulk_dozens": 3, "bulk_off": 500}', NULL);
 SELECT pg_temp.eq(pg_temp.prices(), '23000/15000 16250/8000 15000/7000 25250/- 20250/11005', 'a new percent is written at today''s dollar');
 SELECT public.wholesale_undo_rate(:'A', pg_temp.u(1404)), public.wholesale_undo_rate(:'A', pg_temp.u(1403)), public.wholesale_undo_rate(:'A', pg_temp.u(1401));
 SELECT pg_temp.eq(pg_temp.prices(), '23000/15000 16250/8000 15000/7000 23000/- 18500/11005', 'and stays when the rates go');
 SELECT pg_temp.eq((SELECT usd_rate IS NULL AND price_rate IS NULL AND percent_rate IS NULL FROM public.wholesale_settings WHERE tenant_id = :'A') AND NOT EXISTS (SELECT 1 FROM public.wholesale_prices WHERE at_rate IS NOT NULL), true, 'as if no rate was ever written');
-SELECT pg_temp.fails(format('SELECT public.wholesale_save_rate(%L, gen_random_uuid(), NULL, 15)', :'A'), '22023', 'not a dollar');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_rate(%L, gen_random_uuid(), 15, NULL)', :'A'), '22023', 'not a dollar');
 SELECT set_config('test.rights', 'system.financials.view,system.financials.edit', false);
-SELECT public.wholesale_save_rate(:'A', pg_temp.u(1405), NULL, 1500, true, false);
-SELECT pg_temp.fails(format('SELECT public.wholesale_save_rate(%L, gen_random_uuid(), 1500, 1600, true, true)', :'A'), '42501', 'who may not see costs may not move them');
+SELECT public.wholesale_save_rate(:'A', pg_temp.u(1405), 1500, NULL, true, false);
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_rate(%L, gen_random_uuid(), 1600, 1500, true, true)', :'A'), '42501', 'who may not see costs may not move them');
 SELECT set_config('test.rights', :'RIGHTS', false);
 -- A list gets the price of the day.
 SELECT pg_temp.eq((SELECT string_agg(public.wholesale_price_for(20000, 15000, x.special, x.level, x.pieces, r)::text, ',' ORDER BY x.n)

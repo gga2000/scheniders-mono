@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { closeOldestFirst, getsBulk, levelPrice, percentPrice, priceFor, shopPrice, splitDozens, worthOfReturn, type PriceRules } from "./wholesale";
+import { closeOldestFirst, costAtRate, getsBulk, levelPrice, priceFor, shopPrice, splitDozens, worthOfReturn, type PricedGood, type PriceRules } from "./wholesale";
 
-const rules: PriceRules = { price_percent: 50, big_off: 1_000, bulk_dozens: 3, bulk_off: 500 };
-const good = { online: 29_750, cost: 9_000, price: null };
+const rules: PriceRules = { price_percent: 50, big_off: 1_000, bulk_dozens: 3, bulk_off: 500, price_rate: null, percent_rate: null };
+const good: PricedGood = { online: 29_750, cost: 9_000, price: null, at_rate: null };
 
 describe("the price of a piece", () => {
     it("follows the percent, in steps of 250", () => {
         expect(shopPrice(good, rules)).toBe(15_000);
-        expect(percentPrice({ online: 10_100, cost: null }, 50)).toBe(5_000);
+        expect(shopPrice({ ...good, online: 10_100, cost: null }, rules)).toBe(5_000);
     });
 
     it("keeps a price written by hand when the percent moves", () => {
@@ -15,7 +15,7 @@ describe("the price of a piece", () => {
     });
 
     it("never goes under the cost by itself, only by hand", () => {
-        const dear = { online: 20_000, cost: 12_100, price: null };
+        const dear: PricedGood = { online: 20_000, cost: 12_100, price: null, at_rate: null };
         expect(shopPrice(dear, rules)).toBe(12_250);
         expect(levelPrice(dear, rules, "big")).toBe(12_100);
         expect(priceFor(dear, rules, "big", null, 36)).toBe(12_100);
@@ -37,8 +37,45 @@ describe("the price of a piece", () => {
     });
 
     it("has a floor of one step for goods with no cost", () => {
-        expect(shopPrice({ online: 250, cost: null, price: null }, rules)).toBe(250);
-        expect(levelPrice({ online: 1_000, cost: null, price: null }, rules, "big")).toBe(250);
+        expect(shopPrice({ online: 250, cost: null, price: null, at_rate: null }, rules)).toBe(250);
+        expect(levelPrice({ online: 1_000, cost: null, price: null, at_rate: null }, rules, "big")).toBe(250);
+    });
+});
+
+describe("a price that follows the dollar", () => {
+    // The goods and the numbers of wholesale.test.sql, part 14.
+    const IDENTITY = { online: 38_500, cost: 14_200, price: null, at_rate: null };
+    const SHIRT_L = { online: 27_000, cost: 8_000, price: null, at_rate: null };
+    const SHIRT_M = { online: 25_000, cost: 7_000, price: null, at_rate: null };
+    const VOLARIS = { online: 43_000, cost: null, price: null, at_rate: null };
+    const WEAVER = { online: 36_750, cost: 11_005, price: 18_500, at_rate: 1_500 };
+    const all: PricedGood[] = [IDENTITY, SHIRT_L, SHIRT_M, VOLARIS, WEAVER];
+    const pricesAt = (rate: number, withCosts = true) =>
+        all.map((g) => shopPrice({ ...g, cost: withCosts ? costAtRate(g.cost, 1_500, rate) : g.cost }, { ...rules, price_rate: rate, percent_rate: 1_500 }));
+
+    it("does not move on the day it is written", () => {
+        expect(pricesAt(1_500)).toEqual([19_250, 13_500, 12_500, 21_500, 18_500]);
+    });
+
+    it("goes up and down with it, and the costs too", () => {
+        expect(pricesAt(1_530)).toEqual([19_750, 13_750, 12_750, 22_000, 18_750]);
+        expect(all.map((g) => costAtRate(g.cost, 1_500, 1_530))).toEqual([14_485, 8_160, 7_140, null, 11_225]);
+    });
+
+    it("counts from what was written, so small steps are not lost", () => {
+        expect(pricesAt(1_550)).toEqual([20_000, 14_000, 13_000, 22_250, 19_000]);
+        expect(pricesAt(1_650)).toEqual([21_250, 14_750, 13_750, 23_750, 20_250]);
+    });
+
+    it("never goes over the online price by itself, nor under the cost", () => {
+        expect(shopPrice({ online: 20_000, cost: null, price: 19_500, at_rate: 1_500 }, { ...rules, price_rate: 1_600, percent_rate: 1_500 })).toBe(20_000);
+        expect(shopPrice({ online: 20_000, cost: 9_900, price: null, at_rate: null }, { ...rules, price_rate: 1_200, percent_rate: 1_500 })).toBe(10_000);
+    });
+
+    it("leaves a cost nobody wrote alone", () => {
+        expect(costAtRate(null, 1_500, 1_600)).toBeNull();
+        expect(costAtRate(7_000, null, 1_600)).toBe(7_000);
+        expect(costAtRate(2, 1_500, 1_600)).toBe(2);
     });
 });
 

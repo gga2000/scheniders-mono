@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/utils";
 import { fullDay } from "./days";
-import { paperCartons, paperDays, paperPieces } from "./paper-words";
+import { PAPER, paperCartons, paperDays, paperName, paperPieces } from "./paper-words";
 import type { Paper, PayMethod } from "./schemas";
 
 /**
@@ -24,18 +24,22 @@ export const greetText = (who: string, days: number): string =>
 
 export const METHOD_NAME: Record<PayMethod, string> = { cash: "كاش", zain: "زين كاش", transfer: "حوالة" };
 
+/** A list, goods left on trial, or what a count found sold of them. */
 export function listText(paper: Paper, merchant: string): string {
+    const trial = paper.kind === "trial";
+    const account = !trial || paper.paid > 0;
     return [
-        `قائمة ${paper.list_no} من ${merchant}`,
+        ...(paper.kind === "sold" ? ["هذا اللي انباع من بضاعة التصريف اللي عندك.", merchant] : [`${paperName(paper)} من ${merchant}`]),
         `إلى: ${paper.shop.name}، ${fullDay(paper.day)}`,
         "",
         ...paper.lines.map((l) => `${l.name}: ${paperPieces(l.qty)} × ${n(l.price)} = ${n(l.qty * l.price)}`),
         "",
         ...(paper.off ? [`خصم: ${n(paper.off)}`] : []),
-        `مجموع القائمة: ${n(paper.amount)}`,
-        ...(paper.before ? [paper.before > 0 ? `الحساب السابق: ${n(paper.before)}` : `إلك عدنا من قبل: ${n(-paper.before)}`] : []),
+        `${paper.kind === "sold" ? PAPER.totalSold : PAPER.total}: ${n(paper.amount)}`,
+        ...(trial ? [`${PAPER.trial}: ${PAPER.trialRule}`] : []),
+        ...(account && paper.before ? [paper.before > 0 ? `الحساب السابق: ${n(paper.before)}` : `إلك عدنا من قبل: ${n(-paper.before)}`] : []),
         ...(paper.paid ? [`الواصل: ${n(paper.paid)}`] : []),
-        `${standsAt(paper.after)}`,
+        ...(account ? [standsAt(paper.after)] : []),
         ...(paper.due_on ? [`موعد الدفع: ${fullDay(paper.due_on)}`] : []),
         ...(paper.note ? ["", paper.note] : []),
     ].join("\n");
@@ -45,7 +49,7 @@ export function receiptText(paper: Paper, merchant: string): string {
     return [
         `وصل من ${merchant}، ${fullDay(paper.day)}`,
         `وصلنا من ${paper.shop.name}: ${n(paper.amount)} د.ع${paper.method ? ` (${METHOD_NAME[paper.method]})` : ""}`,
-        ...(paper.closed ?? []).filter((c) => c.kind === "list" && c.left === 0).map((c) => `قائمة ${c.list_no} تسددت`),
+        ...(paper.closed ?? []).filter((c) => c.list_no !== null && c.left === 0).map((c) => `قائمة ${c.list_no} تسددت`),
         `${standsAt(paper.after)}`,
     ].join("\n");
 }

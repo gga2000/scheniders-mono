@@ -2,9 +2,8 @@
  * The money rules of wholesale («الجملة») that a screen needs before anything is
  * saved: the price of a piece for one shop, which debts a payment closes, and
  * what a return is worth. The database holds the same rules and has the last
- * word (packages/supabase/migrations/20261230232033_wholesale_round_one.sql);
- * its test, tests/behaviour/wholesale.test.sql, and this file's test share their
- * examples.
+ * word (packages/supabase/migrations/*_wholesale_round_*.sql); its test,
+ * tests/behaviour/wholesale.test.sql, and this file's test share their examples.
  *
  * Import it as "@scheniders/shared/wholesale", never through the barrel: only
  * the wholesale pages need it.
@@ -26,6 +25,10 @@ export interface PriceRules {
     bulk_dozens: number;
     /** How much cheaper. 0 = never. */
     bulk_off: number;
+    /** The dollar the prices stand at today; null = they never followed it. */
+    price_rate: number | null;
+    /** The dollar on the day the percent was written. */
+    percent_rate: number | null;
 }
 
 export interface PricedGood {
@@ -35,19 +38,38 @@ export interface PricedGood {
     cost: number | null;
     /** The wholesale price written by hand; null = it follows the percent. */
     price: number | null;
+    /** The dollar on the day it was written by hand. */
+    at_rate: number | null;
 }
 
 const toStep = (n: number) => Math.round(n / PRICE_STEP) * PRICE_STEP;
 const upToStep = (n: number) => Math.ceil(n / PRICE_STEP) * PRICE_STEP;
 
-/** What the percent alone gives: never under the cost, never under one step. */
-export function percentPrice(good: Pick<PricedGood, "online" | "cost">, percent: number): number {
-    return Math.max(toStep((good.online * percent) / 100), upToStep(good.cost ?? 0), PRICE_STEP);
+/**
+ * The price of a piece for a plain shop: the one written by hand, else the
+ * percent of the online price, never under the cost and never under one step.
+ *
+ * It moves with the dollar from the day it was written, always counted from what
+ * was written, so ten small steps end where one big step does. The dollar alone
+ * never takes it over the online price.
+ */
+export function shopPrice(good: PricedGood, rules: PriceRules): number {
+    const byHand = good.price !== null;
+    const raw = good.price ?? (good.online * rules.price_percent) / 100;
+    const from = byHand ? good.at_rate : rules.percent_rate;
+    const to = rules.price_rate;
+    let price = good.price ?? toStep(raw);
+    if (from !== null && to !== null && from !== to) price = Math.max(Math.min(Math.max(good.online, price), toStep((raw * to) / from)), PRICE_STEP);
+    return byHand ? price : Math.max(price, upToStep(good.cost ?? 0), PRICE_STEP);
 }
 
-/** The price of a piece for a plain shop. */
-export function shopPrice(good: PricedGood, rules: PriceRules): number {
-    return good.price ?? percentPrice(good, rules.price_percent);
+/** Costs are kept to the nearest five dinars. */
+const COST_STEP = 5;
+
+/** What a good costs once the dollar goes from one rate to another. */
+export function costAtRate(cost: number | null, from: number | null, to: number): number | null {
+    if (cost === null || cost <= 0 || from === null || from === to) return cost;
+    return Math.round((cost * to) / from / COST_STEP) * COST_STEP || cost;
 }
 
 /** Something the app takes off by itself never takes a price under the cost. Only the merchant's own hand does. */

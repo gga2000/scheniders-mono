@@ -207,6 +207,20 @@ SELECT pg_temp.eq(pg_temp.needs(), 'inventory.low_stock/7', 'the ad stopped');
 UPDATE public.ad_insights_daily SET spend_date = spend_date + 5;
 DELETE FROM public.notifications WHERE type = 'inventory.low_stock';
 
+-- «يحتاجك» for wholesale: a shop's order from its own link, and a shop that says its account is wrong. Each goes once it is answered.
+INSERT INTO public.wholesale_asks VALUES ('a5000000-0000-0000-0000-000000000001', :'A', 'waiting');
+INSERT INTO public.wholesale_shops VALUES ('a5000000-0000-0000-0000-000000000002', :'A', now());
+INSERT INTO public.notifications (tenant_id, type, category, audience, entity_type, entity_id, payload, created_at) VALUES
+    (:'A', 'wholesale.asked', 'finance', 'tenant', 'wholesale_ask', 'a5000000-0000-0000-0000-000000000001', '{}', now()),
+    (:'A', 'wholesale.differs', 'finance', 'tenant', 'wholesale_shop', 'a5000000-0000-0000-0000-000000000002', '{}', now());
+SELECT pg_temp.eq(pg_temp.needs(), 'inventory.ad_low_stock/6/false wholesale.asked wholesale.differs', 'both stand there, read or not');
+SELECT pg_temp.eq(public.notification_kind('wholesale.asked', 'finance') || ' ' || public.notification_kind('wholesale.differs', 'finance'), 'attention attention', 'they wait for a person');
+UPDATE public.wholesale_asks SET status = 'accepted';
+SELECT pg_temp.eq(pg_temp.needs(), 'inventory.ad_low_stock/6/false wholesale.differs', 'the order was answered');
+UPDATE public.wholesale_shops SET differs_at = NULL;
+SELECT pg_temp.eq(pg_temp.needs(), 'inventory.ad_low_stock/6/false', 'the account was agreed');
+DELETE FROM public.notifications WHERE type LIKE 'wholesale.%';
+
 UPDATE public.products SET stock_quantity = 1 WHERE id = :'P';
 SELECT pg_temp.eq(public.alert_ads_low_stock(), 0, 'a zero with nothing behind it: this shop does not count');
 INSERT INTO public.inventory_ledger (tenant_id, product_id, delta_stock, reason, created_at) VALUES (:'A', :'P', -6, 'manual:count', now() - interval '15 days');

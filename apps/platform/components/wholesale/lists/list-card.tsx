@@ -13,7 +13,7 @@ import { Amount } from "../amount";
 import { CARRIER_ICON, carrierName, carriers } from "../carrier-words";
 import { Carton } from "../carton";
 import { GoodPhoto } from "../good-photo";
-import { DISPLAY, FILL_BUTTON, LINK_BUTTON, MAIN_BUTTON } from "../look";
+import { DISPLAY, FILL_BUTTON, LINK_BUTTON, MAIN_BUTTON, NOTE } from "../look";
 import { Segments } from "../segments";
 import { ShopName } from "../shop-name";
 import { Stepper } from "../stepper";
@@ -36,7 +36,7 @@ export function ListCard({ today, list }: { today: string; list: OnTheMove }) {
             <button type="button" aria-label={t("wholesale.lists.open", { no: String(list.list_no) })} onClick={() => open({ kind: "paper", moveId: list.id })} className="absolute inset-0 rounded-[18px]" />
             <div className="pointer-events-none flex items-center justify-between gap-2">
                 <ShopName name={list.shop.name} />
-                <span className="shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">{list.list_no}</span>
+                <span className="flex shrink-0 items-center gap-2 text-sm font-semibold tabular-nums text-muted-foreground">{list.kind === "trial" && <TrialPill />}{list.list_no}</span>
             </div>
             <div className="pointer-events-none flex items-end justify-between gap-2">
                 <Amount value={list.amount} className={cn("text-[27px] font-bold leading-none text-foreground", DISPLAY)} />
@@ -59,6 +59,12 @@ export function ListCard({ today, list }: { today: string; list: OnTheMove }) {
             )}
         </article>
     );
+}
+
+/** Goods the shop pays for only once they are sold. */
+function TrialPill() {
+    const { t } = useLanguage();
+    return <span className={cn(NOTE, "rounded-full px-2.5 py-0.5 text-[13px] font-bold")}>{t("wholesale.trial")}</span>;
 }
 
 const boxes = (cartons: number) => Array.from({ length: Math.min(cartons, CARTONS_DRAWN) }, (_, i) => i + 1);

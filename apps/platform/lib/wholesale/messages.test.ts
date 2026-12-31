@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { accountText, askText, cancelledListText, correctedText, droppedText, greetText, listText, onTheRoadText, receiptText, whoOf } from "./messages";
-import type { Paper } from "./schemas";
+import { aPaper } from "./test-rows";
 
-const paper: Paper = {
-    id: "m", kind: "list", day: "2026-12-30", at: "2026-12-30T09:00:00Z", amount: 440_000, off: 10_000, note: null, voided: false, rev: 1, list_no: 1027, due_on: "2027-01-13", stage: "pack", cartons: 2,
-    carrier: "driver", method: null, before: 100_000, paid: 40_000, after: 500_000, closed: null, returned: false,
-    shop: { id: "s", name: "محل النور", city: "BGD", contact: "أبو علي", phone: "07700000101" },
-    lines: [{ product_id: "a", variant_id: null, name: "ويفر", qty: 24, price: 18_750 }],
-};
+const paper = aPaper();
 
 describe("what a shop reads", () => {
     it("asks for a part, or for all of it", () => {
@@ -30,6 +25,21 @@ describe("what a shop reads", () => {
         expect(text).toContain("إلك عدنا 60,000");
         expect(text).not.toMatch(/خصم|الواصل|موعد الدفع|عليك/);
         expect(text.endsWith("ويا السايق")).toBe(true);
+    });
+
+    it("says goods on trial are not owed, and leaves the account out of it unless money came with them", () => {
+        const text = listText({ ...paper, kind: "trial", off: 0, due_on: null, paid: 0, after: 100_000 }, "شنايدر");
+        expect(text).toContain("قائمة تصريف 1027 من شنايدر");
+        expect(text).toContain("تصريف: تدفع على اللي ينباع");
+        expect(text).not.toMatch(/الحساب السابق|الباقي عليك|موعد الدفع/);
+        expect(listText({ ...paper, kind: "trial", off: 0, due_on: null }, "شنايدر")).toContain("الباقي عليك 500,000");
+    });
+
+    it("says what a count found sold, without a list number", () => {
+        const text = listText({ ...paper, kind: "sold", list_no: null, off: 0, due_on: null, paid: 0, stage: null }, "شنايدر");
+        expect(text.startsWith("هذا اللي انباع من بضاعة التصريف اللي عندك.\nشنايدر\n")).toBe(true);
+        expect(text).toContain("مجموع اللي انباع: 440,000");
+        expect(text).not.toContain("null");
     });
 
     it("names the lists a payment closed, not the ones it only made smaller", () => {

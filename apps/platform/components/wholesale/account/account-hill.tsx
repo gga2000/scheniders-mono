@@ -1,16 +1,16 @@
 "use client";
 
-import { Banknote, CalendarClock } from "lucide-react";
+import { Banknote, CalendarClock, ClipboardCheck } from "lucide-react";
 import { HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
-import { accountDays, balanceOf, lateOf, openDebts } from "@/lib/wholesale/account-view";
+import { accountDays, balanceOf, lateOf, openDebts, trialOf } from "@/lib/wholesale/account-view";
 import { daysAgo, shortDay } from "@/lib/wholesale/days";
 import { SKY_OF, standingOf } from "@/lib/wholesale/standing";
 import { agoText } from "@/lib/wholesale/words";
 import type { Account } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
-import { DISPLAY, hillCard } from "../look";
+import { DISPLAY, FILL_BUTTON, hillCard } from "../look";
 import { useWholesaleWindow } from "../window-context";
 import { moveName } from "./move-words";
 
@@ -29,6 +29,7 @@ export function AccountHill({ account }: { account: Account }) {
     const over = balance - shop.debt_limit;
     const plain = tone === "sand" ? "bg-[#1d1715]/[0.08]" : "bg-white/[0.17]";
     const loud = "bg-[#ffd29a] text-[#1d1715]";
+    const trial = trialOf(account.trial);
     const promised = shop.promise_on && balance > 0 ? { late: daysAgo(today, shop.promise_on), amount: Math.min(shop.promise_amount ?? balance, balance), day: shop.promise_on } : null;
 
     return (
@@ -38,7 +39,7 @@ export function AccountHill({ account }: { account: Account }) {
                     <h2 className="text-base font-bold">{balance < 0 ? t("wholesale.hisWithYou") : balance ? t("wholesale.account.owes") : t("wholesale.account.his")}</h2>
                     <p className={cn("text-[clamp(46px,6vw,82px)] font-bold leading-[1.05]", DISPLAY)}>{balance ? <RollingNumber value={Math.abs(balance)} format={formatCount} /> : t("wholesale.clean")}</p>
                 </div>
-                <div className="flex flex-col items-end gap-1.5 max-md:w-full max-md:items-start">
+                <div className={cn("flex flex-col items-end gap-1.5 max-md:w-full max-md:items-start", trial.pieces > 0 && "order-last w-full flex-row flex-wrap items-center")}>
                     {promised ? (
                         <button type="button" disabled={!mayWrite} onClick={() => open({ kind: "promise", shopId: shop.id })} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold text-[#1d1715] hover:bg-[#ffe9c9]">
                             <Banknote className="size-[18px]" aria-hidden="true" />
@@ -52,6 +53,14 @@ export function AccountHill({ account }: { account: Account }) {
                         ? <span className={cn(PILL, loud)}>{t("wholesale.account.late", { amount: formatCount(late.amount), from: late.moves.slice(0, 2).map((m) => moveName(t, m)).join(t("wholesale.and")) })}</span>
                         : oldest && <span className={cn(PILL, plain)}>{t("wholesale.account.oldest", { ago: agoText(t, today, oldest.day) })}</span>}
                 </div>
+                {trial.pieces > 0 && (
+                    <div className="grid justify-items-end text-right max-md:w-full max-md:justify-items-start max-md:text-left">
+                        <h3 className="text-base font-bold">{t("wholesale.trial.title")}</h3>
+                        <p className={cn("text-[44px] font-bold leading-[1.1]", DISPLAY, tone !== "sand" && "text-[#ffd29a]")}><RollingNumber value={trial.value} format={formatCount} /></p>
+                        <p className="text-[15px] font-semibold">{account.trial_since ? t(account.trial_since.counted ? "wholesale.trial.counted" : "wholesale.trial.since", { pieces: t("wholesale.n.pieces", { count: trial.pieces }), ago: agoText(t, today, account.trial_since.day) }) : t("wholesale.n.pieces", { count: trial.pieces })}</p>
+                        {mayWrite && <button type="button" onClick={() => open({ kind: "count", shopId: shop.id })} className={cn(FILL_BUTTON, "mt-2.5", tone === "sand" ? "bg-[#1d1715] text-white hover:bg-[#1d1715]/85 dark:bg-[#1d1715] dark:hover:bg-[#1d1715]/85" : "bg-[#ffd29a] text-[#1d1715] hover:bg-[#ffc078] dark:bg-[#ffd29a] dark:hover:bg-[#ffc078]")}><ClipboardCheck className="size-[18px]" aria-hidden="true" />{t("wholesale.count.do")}</button>}
+                    </div>
+                )}
             </div>
             <HillChart
                 className="min-h-[190px] flex-1" label={shop.name} tone={tone} foot highlight={days.length - 1}

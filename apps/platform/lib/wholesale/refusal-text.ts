@@ -12,6 +12,10 @@ export function refusalText(refusal: Refusal, t: T, goods: Goods | undefined): s
             gone: t("wholesale.no.gone"),
             moved: t("wholesale.no.moved"),
             not_clean: t("wholesale.no.not_clean"),
+            counted: t("wholesale.no.counted"),
+            newer: t("wholesale.no.newer"),
+            answered: t("wholesale.no.answered"),
+            nothing: t("wholesale.no.nothing"),
         };
         return said[refusal.reason];
     }

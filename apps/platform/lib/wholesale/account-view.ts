@@ -16,8 +16,12 @@ export const lateOf = (account: Pick<Account, "moves">): { amount: number; moves
     return { amount: moves.reduce((sum, m) => sum + m.owed, 0), moves };
 };
 
-/** The last list it took and kept. */
-export const lastList = (account: Pick<Account, "moves">): Move | null => standing(account).findLast((m) => m.kind === "list") ?? null;
+/** The last list it took and kept; goods on trial only when it never bought. */
+export const lastList = (account: Pick<Account, "moves">): Move | null => standing(account).findLast((m) => m.kind === "list") ?? standing(account).findLast((m) => m.kind === "trial") ?? null;
+
+/** Goods that stand in the shop on trial: the pieces, and what they are worth at their price. */
+export const trialOf = (goods: Account["trial"]): { pieces: number; value: number } =>
+    goods.reduce((sum, g) => ({ pieces: sum.pieces + g.pieces, value: sum.value + g.pieces * g.price }), { pieces: 0, value: 0 });
 
 export interface AccountDay {
     day: string;
@@ -36,7 +40,7 @@ const FROM = 0.055, TO = 0.925;
 /** What was owed at the end of each of the last days something moved, always ending today. */
 export function accountDays(account: Pick<Account, "moves" | "today">): AccountDay[] {
     const byDay = new Map<string, number>();
-    for (const move of standing(account)) if (move.balance !== null) byDay.set(move.day, move.balance);
+    for (const move of standing(account)) if (move.balance !== null && movesMoney(move)) byDay.set(move.day, move.balance);
     const days: { day: string; balance: number; before?: true }[] = [...byDay].map(([day, balance]) => ({ day, balance })).slice(-DAYS_SHOWN);
     if (days.at(-1)?.day !== account.today) days.push({ day: account.today, balance: days.at(-1)?.balance ?? 0 });
     if (days.length < 2) days.unshift({ day: days[0].day, balance: 0, before: true });
@@ -59,15 +63,19 @@ export interface Favourite {
 export function favourites(account: Pick<Account, "moves">, most = 4): Favourite[] {
     const taken = new Map<string, Favourite>();
     for (const move of standing(account)) {
-        if (move.kind !== "list" && move.kind !== "back") continue;
+        if (move.kind !== "list" && move.kind !== "sold" && move.kind !== "back") continue;
         for (const line of move.lines) {
             const key = goodKey(line);
             const known = taken.get(key) ?? { key, name: line.name, image: line.image, pieces: 0 };
-            taken.set(key, { ...known, image: line.image ?? known.image, pieces: known.pieces + (move.kind === "list" ? line.qty : -line.qty) });
+            taken.set(key, { ...known, image: line.image ?? known.image, pieces: known.pieces + (move.kind === "back" ? -line.qty : line.qty) });
         }
     }
     return [...taken.values()].filter((f) => f.pieces > 0).sort((a, b) => b.pieces - a.pieces).slice(0, most);
 }
 
-/** What a move does to the account: a list adds, money and goods coming back take off. */
-export const effectOf = (move: Pick<Move, "kind" | "amount">): number => (move.kind === "list" || move.kind === "open" ? move.amount : -move.amount);
+/** Goods on trial go and come back without touching the account. */
+export const movesMoney = (move: Pick<Move, "kind">): boolean => SIGN[move.kind] !== 0;
+
+const SIGN: Record<Move["kind"], 1 | 0 | -1> = { open: 1, list: 1, sold: 1, pay: -1, back: -1, trial: 0, tback: 0 };
+/** What a move does to the account: a list and what was sold add, money and goods coming back take off, goods on trial do nothing. */
+export const effectOf = (move: Pick<Move, "kind" | "amount">): number => SIGN[move.kind] * move.amount;

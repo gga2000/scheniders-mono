@@ -2,6 +2,7 @@
 
 import type { WholesaleWindow } from "../window-context";
 import { BackWindow } from "./back-window";
+import { CountWindow } from "./count-window";
 import { FixWindow } from "./fix-window";
 import { ListWindow } from "./list/list-window";
 import { MessageWindow } from "./message-window";
@@ -18,8 +19,9 @@ export function WholesaleWindows({ shown, onClose }: { shown: WholesaleWindow | 
         case "shop": return <ShopWindow key={shown.shopId ?? "new"} shopId={shown.shopId} onClose={onClose} />;
         case "list": return <ListWindow key={`${shown.shopId}:${shown.editId}`} shopId={shown.shopId} editId={shown.editId} likeLast={shown.likeLast} onClose={onClose} />;
         case "pay": return <PayWindow key={shown.shopId ?? "any"} shopId={shown.shopId} onClose={onClose} />;
-        case "paper": return <PaperWindow key={shown.moveId} moveId={shown.moveId} fresh={shown.fresh} onClose={onClose} />;
+        case "paper": return <PaperWindow key={shown.moveId} moveId={shown.moveId} fresh={shown.fresh} counted={shown.counted} onClose={onClose} />;
         case "fix": return <FixWindow key={shown.move.id} shopId={shown.shopId} move={shown.move} onClose={onClose} />;
+        case "count": return <CountWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "back": return <BackWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "statement": return <StatementWindow key={shown.shopId} shopId={shown.shopId} onClose={onClose} />;
         case "message": return <MessageWindow key={`${shown.shopId}:${shown.about}`} shopId={shown.shopId} about={shown.about} onClose={onClose} />;

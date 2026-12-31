@@ -1139,7 +1139,7 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM public.wholesale_moves m WHERE m.count_id = p_id AND m.tenant_id = p_tenant_id AND m.shop_id = p_shop_id) THEN
             RAISE EXCEPTION 'count not found' USING ERRCODE = 'P0002';
         END IF;
-        RETURN jsonb_build_object('ok', true, 'id', (SELECT m.id FROM public.wholesale_moves m WHERE m.count_id = p_id AND m.kind = 'sold'));
+        RETURN (SELECT jsonb_build_object('ok', true, 'sold', max(m.id::text) FILTER (WHERE m.kind = 'sold'), 'back', max(m.id::text) FILTER (WHERE m.kind = 'tback')) FROM public.wholesale_moves m WHERE m.count_id = p_id);
     END IF;
     IF EXISTS (SELECT 1 FROM jsonb_to_recordset(p_items) i(item_ref uuid, had integer, "left" integer)
                 WHERE i.item_ref IS NULL OR i.had IS NULL OR i."left" IS NULL OR i."left" NOT BETWEEN 0 AND i.had) THEN
@@ -1188,7 +1188,7 @@ BEGIN
         PERFORM public.wholesale_stock_short(p_tenant_id, public.wholesale_goods_of(v_back, 1));
         PERFORM public.wholesale_stock_move(p_tenant_id, public.wholesale_goods_of(v_back, 1), 'wholesale_trial:back', v_back, s.name);
     END IF;
-    RETURN jsonb_build_object('ok', true, 'id', v_sold);
+    RETURN jsonb_build_object('ok', true, 'sold', v_sold, 'back', v_back);
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.wholesale_save_count(uuid, uuid, uuid, jsonb, boolean) FROM PUBLIC, anon;
@@ -1810,7 +1810,7 @@ GRANT EXECUTE ON FUNCTION public.wholesale_link_say(uuid, text, text, bigint) TO
 -- with p_costs what the pieces cost too: from then on an online sale counts its
 -- profit on the new cost. The first rate ever written moves nothing: the prices
 -- as they stand are the prices at that rate. p_from is the rate he saw.
-CREATE OR REPLACE FUNCTION public.wholesale_save_rate(p_tenant_id uuid, p_id uuid, p_from integer, p_rate integer, p_follow boolean DEFAULT true, p_costs boolean DEFAULT true)
+CREATE OR REPLACE FUNCTION public.wholesale_save_rate(p_tenant_id uuid, p_id uuid, p_rate integer, p_from integer DEFAULT NULL, p_follow boolean DEFAULT true, p_costs boolean DEFAULT true)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
