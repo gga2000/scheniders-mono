@@ -29,6 +29,8 @@ export const PLACEHOLDER_LABEL: Record<string, { en: string; ar: string; sample:
   balance: { en: "Wallet balance", ar: "رصيد المحفظة", sample: "11,000 د.ع" },
   alert_amount: { en: "Wallet alert amount", ar: "حد تنبيه المحفظة", sample: "25,000 د.ع" },
   due_day: { en: "The day the shop stops", ar: "يوم اللي يوكف بي المتجر", sample: "يوم 27 كانون الأول" },
+  shop_name: { en: "Shop name", ar: "اسم المتجر", sample: "ليالي" },
+  signup_link: { en: "Link that opens their sign-up", ar: "رابط يكمّل تسجيله", sample: "app.usefermi.com/signup?back=…" },
   store_link: { en: "Store link", ar: "رابط المتجر", sample: "rafidain.usefermi.com" },
 };
 
@@ -110,6 +112,15 @@ export const STAFF_TEXTS = [
     where: { en: "Trials, Ask to subscribe", ar: "التجارب، اطلب الاشتراك" },
     body: `{hello} اليوم آخر يوم بتجربتك. الاشتراك {plan_price} بالشهر، اشحن المحفظة من ${WALLET_PAGE_AR} حتى ما يوكف متجرك.`,
     placeholders: ["hello", "plan_price"],
+  },
+  // --- Someone who left the sign-up before the shop was made (lib/unfinished-signups).
+  {
+    key: "signup.unfinished",
+    group: "trial",
+    title: { en: "Left the sign-up halfway", ar: "ما كمّل التسجيل" },
+    where: { en: "Trials, Didn't finish sign-up", ar: "التجارب، ما كمّلوا التسجيل" },
+    body: "هلا، وياك فيرمي. محلك «{shop_name}» بعده محفوظ، باقيله خطوة وحدة ويفتح: {signup_link}\nإذا عطّلك شي، اكتبلنا هنا ونساعدك.",
+    placeholders: ["shop_name", "signup_link"],
   },
   // --- Set-up call desk (lib/shop-setup).
   {

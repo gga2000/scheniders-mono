@@ -11,6 +11,7 @@ import { reportOrderError } from '@/lib/order-telemetry';
 import { invalidSignup, shopMade, shopNotMade } from '@/lib/signup-answers';
 import { admitSignup, refuseSignupFlood, shopFields } from '@/lib/signup-gate';
 import { createShop, furnishShop, type ShopOwner } from '@/lib/signup-shop';
+import { finishSignupStartLater } from '@/lib/signup-start';
 import { agreedTerms } from '@/lib/signup-terms';
 import { newSignupWaitTicket } from '@/lib/signup-wait';
 import { sendWelcomeLater } from '@/lib/signup-welcome';
@@ -127,6 +128,7 @@ async function handlePOST(request: NextRequest) {
         const mail = mailSignupLink(adminClient, email, confirmMailReturn(request.nextUrl.origin));
         const setup = await furnishShop(adminClient, owner, shop, { businessTypes, password });
         sendWelcomeLater(request, adminClient, admitted, shop);
+        finishSignupStartLater(adminClient, parsed.data.start_id, shop.id);
 
         // ── 4. Into the shop ──
         const signedIn = await letOwnerIn(adminClient, owner, password, mail);

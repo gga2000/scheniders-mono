@@ -31,6 +31,7 @@ function table(name: string) {
     };
     chain.select = () => chain;
     chain.eq = () => chain;
+    chain.is = () => chain;
     chain.single = () =>
         Promise.resolve(
             (name === "tenants" && tenantResults.shift()) || { data: { id: "tenant-1", slug: "shop" }, error: null },
@@ -615,5 +616,19 @@ describe("POST /api/auth/signup", () => {
             expect(res.status).toBe(201);
             expect(tableUpserts.find((u) => u.table === "password_reminders")).toBeUndefined();
         });
+    });
+
+    it("marks the visit that gave a number as ended in this shop, after the answer, and does not fail over it", async () => {
+        const visit = "0b2d2f2e-7c1a-4d1e-9a55-0f6d5c1b2a3e";
+        expect((await POST(request(base))).status).toBe(201);
+        expect(phoneCode.later).toEqual([]);
+        tableErrors.set("signup_starts", { message: "busy" });
+        expect((await POST(request({ ...base, start_id: visit }))).status).toBe(201);
+        expect(tableUpdates.filter(({ table: name }) => name === "signup_starts")).toEqual([]);
+        for (const task of phoneCode.later) await task();
+        expect(tableUpdates.filter(({ table: name }) => name === "signup_starts")).toEqual([
+            { table: "signup_starts", row: { finished_at: expect.any(String), tenant_id: "tenant-1" } },
+        ]);
+        expect(reportOrderError).toHaveBeenCalledWith(new Error("Sign-up start not finished: busy"), { operation: "signup-start-finish" });
     });
 });

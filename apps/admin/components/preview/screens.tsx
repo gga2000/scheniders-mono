@@ -11,6 +11,7 @@ import { ReceiptReadsSample } from "@/components/payments/receipt-reads-sample";
 import { MyWorkSample } from "@/components/my-work/my-work-sample";
 import { WhoCanDoWhatSample } from "@/components/team/who-can-do-what-sample";
 import { StaffTextsSample, TrialToolsSample } from "./trial-tools-sample";
+import { UnfinishedSignupsSample } from "./unfinished-signups-sample";
 
 /**
  * A screen on the Previews page: drawn by its real view component with
@@ -84,6 +85,13 @@ export const PREVIEW_SCREENS: readonly PreviewScreen[] = [
     page: "/trials",
     note: "Trials page: the month in the dark band, every trial shop on its 7 days (stuck and ending first), why shops left, and the reminders, all off. Invented shops; do not press the save buttons.",
     render: () => <TrialToolsSample />,
+  },
+  {
+    key: "unfinished-signups",
+    title: "People who left the sign-up",
+    page: "/trials",
+    note: "Trials page, Didn't finish sign-up: who gave a WhatsApp number and left, the message that brings them back, and one who came back. Invented people; the numbers belong to nobody.",
+    render: () => <UnfinishedSignupsSample />,
   },
   {
     key: "whatsapp-texts",

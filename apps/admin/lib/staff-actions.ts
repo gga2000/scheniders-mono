@@ -85,6 +85,9 @@ export const TEAM_WORDS: Record<string, string> = {
   status_test_alert: "Sent a test status alert",
   support_view_end: "Stopped looking as the merchant",
   shop_exit_reason: "Wrote why a shop left",
+  signup_start_dismissed: "Took someone off the unfinished sign-ups",
+  signup_start_messaged: "Messaged someone who left the sign-up",
+  signup_start_restored: "Put someone back on the unfinished sign-ups",
   staff_text_change: "Changed a WhatsApp text",
   trial_reminder_switch: "Switched a trial reminder",
 };

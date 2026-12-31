@@ -35,12 +35,14 @@ const ShopInTheMakingBand = dynamic(() => import("@/components/auth/shop-in-the-
  * and nothing may move under the thumb), and the live one under the email card
  * (SignupForm).
  */
-export function SignupStage({ handover, google, looks }: {
+export function SignupStage({ handover, startId, google, looks }: {
     handover: SignupHandover;
+    /** The unfinished visit a come-back link opened. */
+    startId: string | null;
     google: GoogleAtSignup;
     looks: ShopLooks;
 }) {
-    const draft = useSignupDraft(handover);
+    const draft = useSignupDraft(handover, google.email !== null || google.failed);
     const [shop, setShop] = useState<NewShop | null>(null);
     const isDesktop = !useIsMobile(1024);
     // The server cannot measure the window, so its page carries both sides and CSS shows the right one until the browser has.
@@ -59,14 +61,14 @@ export function SignupStage({ handover, google, looks }: {
             )}
             {(!isDesktop || !measured) && (
                 <div className="lg:hidden">
-                    {look && !shop && draft.step !== "sells" ? <ShopInTheMakingBand look={look} name={name} named={draft.step === "account"} /> : <AuthHero variant="signup" />}
+                    {look && !shop && draft.step !== "sells" ? <ShopInTheMakingBand look={look} name={name} named={draft.step !== "shop"} /> : <AuthHero variant="signup" />}
                 </div>
             )}
         </>
     );
     return (
         <AuthCardShell showBack={false} aside={aside} bare>
-            <SignupForm handover={handover} googleAtSignup={google} draft={draft} onShopReady={setShop} />
+            <SignupForm handover={handover} startId={startId} googleAtSignup={google} draft={draft} onShopReady={setShop} />
         </AuthCardShell>
     );
 }

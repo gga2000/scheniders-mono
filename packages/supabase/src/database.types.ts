@@ -9440,6 +9440,65 @@ export type Database = {
           },
         ]
       }
+      signup_starts: {
+        Row: {
+          city: string | null
+          dismissed_at: string | null
+          finished_at: string | null
+          id: string
+          last_seen_at: string
+          messaged_at: string | null
+          messaged_by: string | null
+          messaged_by_email: string | null
+          phone: string
+          sells: string[]
+          shop_name: string
+          slug: string | null
+          started_at: string
+          tenant_id: string | null
+        }
+        Insert: {
+          city?: string | null
+          dismissed_at?: string | null
+          finished_at?: string | null
+          id: string
+          last_seen_at?: string
+          messaged_at?: string | null
+          messaged_by?: string | null
+          messaged_by_email?: string | null
+          phone: string
+          sells?: string[]
+          shop_name?: string
+          slug?: string | null
+          started_at?: string
+          tenant_id?: string | null
+        }
+        Update: {
+          city?: string | null
+          dismissed_at?: string | null
+          finished_at?: string | null
+          id?: string
+          last_seen_at?: string
+          messaged_at?: string | null
+          messaged_by?: string | null
+          messaged_by_email?: string | null
+          phone?: string
+          sells?: string[]
+          shop_name?: string
+          slug?: string | null
+          started_at?: string
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signup_starts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       smart_collections: {
         Row: {
           created_at: string | null
@@ -12722,6 +12781,11 @@ export type Database = {
       admin_given_away_months: { Args: { _now?: string }; Returns: Json }
       admin_money_in_day: { Args: { _day?: string }; Returns: Json }
       admin_shops_needing_money: { Args: { _now?: string }; Returns: Json }
+      admin_signup_start_mark: {
+        Args: { _admin_user_id: string; _id: string; _mark: string }
+        Returns: Json
+      }
+      admin_signup_starts: { Args: never; Returns: Json }
       admin_topup_add_note: {
         Args: {
           _admin_id: string
@@ -14403,6 +14467,17 @@ export type Database = {
           proof: string | null
           result: string
         }[]
+      }
+      signup_start_save: {
+        Args: {
+          _city: string
+          _id: string
+          _phone: string
+          _sells: string[]
+          _shop_name: string
+          _slug: string
+        }
+        Returns: undefined
       }
       shipping_export_history: {
         Args: { p_order_ids: string[]; p_tenant_id: string }
