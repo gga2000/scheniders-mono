@@ -16,7 +16,9 @@ import { FIT_CSS } from "../../../helpers/fit";
 import { PROMO_CSS } from "../page-parts";
 import { catalogCss } from "../catalog.css";
 import { pagesOpeningWith, shopCss } from "../shop.css";
-import { cloth, CUT_OUT, drape, GOLD, LIT, PLATE, SHADE, sunk, swept, sweptWide, velvet, WALL, WELL } from "./velvet";
+import { cloth, CUT_OUT, GOLD, LIT, PLATE, SHADE, sunk, swept, sweptWide, velvet, WALL, WELL } from "./velvet";
+import { ENDING_CSS } from "./ending.css";
+import { MENU_CSS } from "./menu.css";
 import { LAPIS_PAGES } from "./pages.css";
 import { DOTS, lead, titleFace } from "../title-face";
 
@@ -528,53 +530,16 @@ ${P} .t1s-bar .t1s-wa{width:clamp(3.5rem,4.2vw,5rem)}
 `;
 
 /** The shop around the velvet. */
-const ROOMS = ".t1-head .t1-menu-rooms";
-/** Four departments or more lie two to a row on a phone; an odd one out is
- *  the first, and has a row to itself. */
-const PAIRS = `${ROOMS}:has(>:nth-child(4))`;
-const HALF = `${PAIRS}>li:not(:first-child:nth-last-child(odd))`;
 const CHROME = `
 .t1-head,.t1-foot{--head-weight:800;${SHADE}}
 .t1-head{--count:var(--bk-primary);--on-count:var(--bk-on-primary);--menu:var(--bk-surface);--on-menu:var(--bk-ink)}
 .t1-head-word{color:var(--bk-ink)}
-.t1-foot{--on-foot:var(--bk-ink);--foot-go:var(--bk-primary);--on-foot-go:var(--bk-on-primary);--foot-r:var(--bk-radius-input)}
 ${shopCss(OPEN)}
 ${OPEN} :is(.t1l-tray,.t1l-dept){--top:0px;--lay:3.5rem}
-.t1-head .t1-menu{--rib:.5rem;--deep:.4375rem}
-.t1-head .t1-menu-scrim{background:color-mix(in srgb,var(--shade) 60%,transparent)}
-${ROOMS}{gap:var(--rib);padding:.25rem var(--rib) 0}
-${ROOMS} a{position:relative;isolation:isolate;overflow:hidden;${WELL}}
-${ROOMS} a::after{${WALL}}
-.t1-head .t1-menu-word{color:var(--bk-primary-display,var(--bk-primary));font-weight:900}
-.t1-head .t1-menu-photo{background:none}
-.t1-head .t1-menu-photo img${CUT_OUT}{inset:8% 4% 4%!important;width:92%!important;height:88%!important;object-fit:contain}
-.t1-foot{display:grid;${drape("m", "38%")}}
-:is(.t1-foot-main,.t1-foot-id){display:contents}
-.t1-foot-reach{padding:2.5rem 1rem 1.5rem}
-.t1-foot-cols{padding:0 1rem 1.5rem}
-.t1-foot-word{--fit-max:44vw;order:1;padding:1rem 1rem 0;color:var(--bk-primary-display,var(--bk-primary));font-weight:900;line-height:${lead(1.2)}}
-.t1-foot-word .fit>span>span{text-shadow:${sweptWide(.0475)}}
-.t1-foot-end{order:2;padding-top:1.5rem}
-@media (max-width:1023px){
-${PAIRS}{flex-basis:calc((var(--n) + 1) * 5.75rem);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(7.25rem,1fr)}
-${PAIRS}>li:first-child:nth-last-child(odd){grid-column:1/-1}
-${HALF}>a{flex-direction:column-reverse;align-items:stretch}
-${HALF} .t1-menu-photo{flex:1;width:auto;height:auto;min-height:0}
-${HALF} .t1-menu-word{--fit-max:min(1.875rem,3.25rem/var(--stack)/1.16);flex:none;padding:.25rem 1rem .375rem}
-.t1-head .t1-menu-rooms:not([data-few])+.t1-menu-links{display:flex;flex-wrap:wrap;gap:0 1.625rem;padding:.5rem 1rem 0}
-.t1-head .t1-menu-rooms:not([data-few])+.t1-menu-links a{min-height:2.75rem;padding:0;font-size:1.125rem}
-}
+${MENU_CSS}
+${ENDING_CSS}
 @media (min-width:1024px){
 ${OPEN} :is(.t1l-tray,.t1l-dept){--lay:4.5rem}
-.t1-head .t1-menu{--rib:clamp(.75rem,1.05vw,1.5rem);--deep:clamp(.5rem,.95vw,1.375rem)}
-${ROOMS}{padding:0;padding-block-end:var(--rib);padding-inline-start:var(--rib)}
-${ROOMS} .t1-menu-photo{height:min(40svh,24rem)}
-.t1-head .t1-menu-word{--fit-max:min(3rem,5rem/var(--stack)/1.16);height:auto;padding:.5rem 1.5rem 1rem}
-.t1-foot{grid-template-columns:minmax(0,5fr) minmax(0,7fr);${drape("d", "24%")}}
-.t1-foot-reach{padding:4rem 2rem 2rem}
-.t1-foot-cols{padding:4rem 2rem 2rem;align-content:start}
-:is(.t1-foot-news,.t1-foot-word,.t1-foot-end){grid-column:1/-1}
-.t1-foot-word{--fit-max:min(25vw,54svh);padding:0 2rem}
 }
 `;
 
