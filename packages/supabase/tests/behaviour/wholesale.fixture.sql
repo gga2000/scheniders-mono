@@ -62,6 +62,13 @@ CREATE TABLE public.till_testers (
 CREATE TABLE public.order_status_history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid, to_status text, changed_by text, notes text, changed_at timestamptz
 );
+-- Where a shop's own page tells the merchant.
+CREATE TABLE public.notifications (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, type text NOT NULL, category text NOT NULL,
+    audience text NOT NULL CHECK (audience IN ('tenant', 'user')), recipient_id uuid, actor_name text, entity_type text, entity_id uuid, entity_label text,
+    payload jsonb NOT NULL DEFAULT '{}'::jsonb, priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high', 'urgent')),
+    group_key text, created_at timestamptz NOT NULL DEFAULT now()
+);
 
 -- Shop A sells wholesale: three perfumes (one without a cost), a shirt in two
 -- sizes, packaging, one put away, one made to order. Shop B does not sell
