@@ -7,8 +7,7 @@ import localFont from "next/font/local";
 // so it wears Fermi's look and not the store's. @scheniders/ui/hill-chart
 // reads the same two variables.
 const arabic = localFont({
-  src: "./baloo/arabic.woff2",
-  weight: "400 800",
+  src: [{ path: "./baloo/arabic.woff2", weight: "400 800" }],
   display: "swap",
   variable: "--font-fermi-display",
   adjustFontFallback: false,
@@ -21,8 +20,7 @@ const arabic = localFont({
 });
 
 const digits = localFont({
-  src: "./baloo/digits.woff2",
-  weight: "400 800",
+  src: [{ path: "./baloo/digits.woff2", weight: "400 800" }],
   display: "swap",
   variable: "--font-fermi-digits",
   adjustFontFallback: false,

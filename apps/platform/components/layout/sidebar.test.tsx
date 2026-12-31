@@ -18,6 +18,7 @@ const auth = vi.hoisted(() => ({
 }));
 const booking = vi.hoisted(() => ({ store: false }));
 const wholesale = vi.hoisted(() => ({ store: false }));
+const sentLists = vi.hoisted(() => ({ waiting: 0 }));
 const prime = vi.hoisted(() => ({ current: { connected: false, branchName: null, checked: true } }));
 
 vi.mock("next/navigation", () => ({
@@ -29,6 +30,7 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => auth.current }));
 vi.mock("@/hooks/use-products-query", () => ({ usePrefetchProducts: () => () => {} }));
 vi.mock("@/hooks/use-bookings", () => ({ useIsBookingStore: () => booking.store }));
 vi.mock("@/hooks/use-tenant", () => ({ useSellsWholesale: () => wholesale.store }));
+vi.mock("@/hooks/use-sent-lists-count", () => ({ useSentListsCount: () => sentLists.waiting }));
 vi.mock("@/hooks/use-prime-link", () => ({ usePrimeConnection: () => prime.current }));
 vi.mock("@/hooks/use-language", () => ({ useLanguage: () => ({ t: (k: string, v?: { place?: string }) => (v?.place ? `${k} ${v.place}` : k) }) }));
 vi.mock("@/components/ui/notification-center", () => ({ NotificationCenter: () => null }));
@@ -103,6 +105,20 @@ describe("Sidebar wholesale", () => {
         expect(wholesaleLinks("admin", false)).toEqual([]);
         expect(wholesaleLinks("admin", true)).toEqual(["/wholesale/shops", "/wholesale/lists", "/wholesale/money", "/wholesale/goods"]);
         expect(wholesaleLinks("employee", true)).toEqual([]);
+    });
+
+    it("counts the lists that shops sent from their own pages, and is quiet when none waits", () => {
+        const badge = (waiting: number) => {
+            auth.current = { ...auth.current, role: "admin", profileLoaded: true };
+            [wholesale.store, sentLists.waiting] = [true, waiting];
+            const { container } = render(<Sidebar collapsed={false} setCollapsed={() => {}} />);
+            const found = container.querySelector('a[href="/wholesale/lists"] [data-testid="nav-sent-lists"] [aria-hidden]')?.textContent ?? null;
+            cleanup();
+            [wholesale.store, sentLists.waiting] = [false, 0];
+            return found;
+        };
+        expect(badge(0)).toBeNull();
+        expect(badge(2)).toBe("2");
     });
 });
 

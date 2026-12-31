@@ -32,6 +32,8 @@ vi.mock("next/font/local", () => ({
 }));
 
 import RootLayout from "./layout";
+// Not in the document: the page a wholesale shop opens asks for it by itself.
+import "./fonts/fermi-display";
 
 const appRoot = join(__dirname, "..");
 const fontsDir = join(__dirname, "fonts");
