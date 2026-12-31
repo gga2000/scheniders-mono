@@ -84,6 +84,7 @@ import {
     weakPasswordReason,
 } from "@/lib/password-policy";
 import { trackSignupComplete } from "@/lib/fermi-pixel";
+import { countSignupStep } from "@/lib/fermi-visit";
 import { reportError } from "@/lib/report-error";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { latinDigitsValue } from "@/lib/latin-digits-input";
@@ -316,6 +317,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
     // so one far up the form is never missed below the button.
     useEffect(() => {
         if (!fieldError) return;
+        countSignupStep({ event: "Sign-up mistake", field: fieldError.field });
         const target = document.getElementById(FIELD_IDS[fieldError.field]);
         if (!target) return;
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -692,6 +694,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
                     pointAt(onField);
                     return;
                 }
+                countSignupStep({ event: "Sign-up failed", reason: typeof data.code === "string" ? data.code : String(res.status) });
                 setError(
                     data.code === "captcha_failed"
                         ? t("signup.captchaRejected")
@@ -707,6 +710,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
             }
 
             forgetAnswers();
+            countSignupStep({ event: "Shop made" });
             // An image request to Meta, no script on this page (lib/fermi-pixel.ts).
             trackSignupComplete({ email: google.email ?? email.trim(), phone: contactPhone, sells }).catch((pixelError: unknown) =>
                 reportError(pixelError, { tags: { feature: "fermi-pixel" } }),

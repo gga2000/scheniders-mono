@@ -95,7 +95,7 @@ describe("trackSignupComplete", () => {
 });
 
 describe("no outside script in the app (audit A-04)", () => {
-    it("never loads Meta's pixel script: the sign-up page is where the password is typed", () => {
+    it("never loads Meta's pixel script or PostHog's recorder: the sign-up page is where the password is typed", () => {
         const root = path.resolve(__dirname, "..");
         const offenders: string[] = [];
         const walk = (dir: string) => {
@@ -107,7 +107,7 @@ describe("no outside script in the app (audit A-04)", () => {
                     continue;
                 }
                 if (!/\.(ts|tsx)$/.test(name) || /\.test\.(ts|tsx)$/.test(name)) continue;
-                if (/connect\.facebook\.net|fbevents\.js/.test(readFileSync(full, "utf8"))) offenders.push(path.relative(root, full));
+                if (/connect\.facebook\.net|fbevents\.js|posthog-js|assets\.i\.posthog\.com/.test(readFileSync(full, "utf8"))) offenders.push(path.relative(root, full));
             }
         };
         for (const dir of ["app", "components", "hooks", "lib"]) walk(path.join(root, dir));
