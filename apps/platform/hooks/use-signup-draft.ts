@@ -20,8 +20,8 @@ export interface SignupDraft {
 }
 
 /** The shop as answered so far: the form asks for it, and the page draws it beside the form. */
-export function useSignupDraft(handover: SignupHandover): SignupDraft {
-    const [step, goTo] = useState<SignupStep>(() => firstSignupStep(handover));
+export function useSignupDraft(handover: SignupHandover, backFromGoogle: boolean): SignupDraft {
+    const [step, goTo] = useState<SignupStep>(() => firstSignupStep(handover, backFromGoogle));
     const [sells, setSells] = useState<BusinessTypeId[]>(handover.sells);
     const [name, setName] = useState(handover.name);
     const address = useStoreAddress(name, handover.slug);

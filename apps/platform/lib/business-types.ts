@@ -14,12 +14,15 @@
 // =====================================================================
 
 import { CAR_FIT_KEY, resolveI18n, type I18nString, type LocaleCode } from "@scheniders/shared";
+import { BUSINESS_TYPE_LABELS } from "@scheniders/shared/business-type-labels";
 import type { PackAttribute } from "@/lib/store-templates/content-packs";
 import { fashionPack } from "@/lib/store-templates/content-packs/fashion";
 import { electronicsPack } from "@/lib/store-templates/content-packs/electronics";
 import type { VariantOptionType } from "@/types/product";
 
-/** The same list as the tenants_business_types_known CHECK in the database. */
+export type BusinessTypeId = keyof typeof BUSINESS_TYPE_LABELS;
+
+/** In the order the sign-up asks. */
 export const BUSINESS_TYPE_IDS = [
     "clothing",
     "perfume",
@@ -34,9 +37,7 @@ export const BUSINESS_TYPE_IDS = [
     "gifts",
     "booking",
     "other",
-] as const;
-
-export type BusinessTypeId = (typeof BUSINESS_TYPE_IDS)[number];
+] as const satisfies readonly BusinessTypeId[];
 
 /** One option group the variant builder can add in a click. */
 export interface VariantPreset {
@@ -282,7 +283,7 @@ const examples = (
 export const BUSINESS_TYPES: BusinessType[] = [
     {
         id: "clothing",
-        label_i18n: { ar: "ملابس وأحذية وجنط", en: "Clothes, shoes & bags" },
+        label_i18n: BUSINESS_TYPE_LABELS.clothing,
         icon: "Shirt",
         pack_id: "fashion",
         industry: /fashion|cloth|أزياء/i,
@@ -292,7 +293,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "perfume",
-        label_i18n: { ar: "عطور", en: "Perfume" },
+        label_i18n: BUSINESS_TYPE_LABELS.perfume,
         icon: "SprayCan",
         pack_id: "perfume",
         industry: /beauty|cosmetic|جمال/i,
@@ -301,7 +302,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "beauty",
-        label_i18n: { ar: "مكياج وعناية", en: "Makeup & skincare" },
+        label_i18n: BUSINESS_TYPE_LABELS.beauty,
         icon: "Sparkles",
         pack_id: "beauty",
         industry: /beauty|cosmetic|جمال/i,
@@ -310,7 +311,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "electronics",
-        label_i18n: { ar: "موبايلات وإلكترونيات", en: "Phones & electronics" },
+        label_i18n: BUSINESS_TYPE_LABELS.electronics,
         icon: "Smartphone",
         pack_id: "electronics",
         industry: /electronic|إلكترون/i,
@@ -320,7 +321,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "home",
-        label_i18n: { ar: "أثاث وأدوات منزلية", en: "Furniture & home" },
+        label_i18n: BUSINESS_TYPE_LABELS.home,
         icon: "Sofa",
         pack_id: "general",
         industry: /home|furniture|أثاث/i,
@@ -330,7 +331,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "car",
-        label_i18n: { ar: "إكسسوارات سيارات", en: "Car accessories" },
+        label_i18n: BUSINESS_TYPE_LABELS.car,
         icon: "Car",
         pack_id: "general",
         industry: /automotive|car|سيارات/i,
@@ -340,7 +341,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "toys",
-        label_i18n: { ar: "ألعاب وأطفال", en: "Toys & kids" },
+        label_i18n: BUSINESS_TYPE_LABELS.toys,
         icon: "Baby",
         pack_id: "kids",
         industry: /kid|baby|toy|أطفال|ألعاب|بيبي/i,
@@ -350,7 +351,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "books",
-        label_i18n: { ar: "كتب وقرطاسية", en: "Books & stationery" },
+        label_i18n: BUSINESS_TYPE_LABELS.books,
         icon: "BookOpen",
         pack_id: "general",
         industry: /book|كتب/i,
@@ -360,7 +361,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "accessories",
-        label_i18n: { ar: "ساعات وإكسسوارات", en: "Watches & accessories" },
+        label_i18n: BUSINESS_TYPE_LABELS.accessories,
         icon: "Watch",
         pack_id: "general",
         industry: /jewel|accessor|مجوهرات/i,
@@ -369,7 +370,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "food",
-        label_i18n: { ar: "أكل وقهوة وحلويات", en: "Food, coffee & sweets" },
+        label_i18n: BUSINESS_TYPE_LABELS.food,
         icon: "UtensilsCrossed",
         pack_id: "food",
         industry: /food|beverage|طعام/i,
@@ -378,7 +379,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "gifts",
-        label_i18n: { ar: "ورد وهدايا", en: "Flowers & gifts" },
+        label_i18n: BUSINESS_TYPE_LABELS.gifts,
         icon: "Gift",
         pack_id: "gifts",
         industry: /flower|gift|ورد|هدايا/i,
@@ -387,7 +388,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "booking",
-        label_i18n: { ar: "صالون أو عيادة (مواعيد)", en: "Salon or clinic (appointments)" },
+        label_i18n: BUSINESS_TYPE_LABELS.booking,
         icon: "Scissors",
         pack_id: "booking",
         industry: /salon|clinic|barber|صالون|عيادة|حلاق/i,
@@ -396,7 +397,7 @@ export const BUSINESS_TYPES: BusinessType[] = [
     },
     {
         id: "other",
-        label_i18n: { ar: "شي ثاني", en: "Something else" },
+        label_i18n: BUSINESS_TYPE_LABELS.other,
         icon: "Package",
         pack_id: "general",
         industry: /^other$|أخرى/i,

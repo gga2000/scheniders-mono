@@ -43,6 +43,7 @@ import { rememberMethod } from "@/lib/last-login-method";
 import { SIGNUP_STEPS, type SignupStep } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
 import { forgetAnswers } from "@/lib/signup-kept-answers";
+import { forgetSignupVisit, resumeSignupVisit, saveSignupVisit, signupVisitId } from "@/lib/signup-visit";
 import { forgetWaitingSignup, keepWaitingSignup, readWaitingSignup } from "@/lib/signup-waiting";
 import { useSecondsUntil } from "@/hooks/use-seconds-until";
 import type { SignupDraft } from "@/hooks/use-signup-draft";
@@ -144,7 +145,7 @@ const FIELD_STEP: Record<SignupField, SignupStep> = {
     storeAddress: "shop",
     email: "account",
     password: "account",
-    phone: "account",
+    phone: "phone",
 };
 
 const FIELD_IDS: Record<SignupField, string> = {
@@ -209,8 +210,10 @@ function FieldError({ id, message, dir }: { id: string; message: string | null; 
  * (`handover`, read by the page on the server), so the server HTML carries the
  * whole form, ready before the page's code has loaded.
  */
-export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
+export function SignupForm({ handover, startId, googleAtSignup, draft, onShopReady }: {
     handover: SignupHandover;
+    /** The unfinished visit a come-back link opened. */
+    startId: string | null;
     googleAtSignup: GoogleAtSignup;
     /** The shop as answered so far; the page draws it beside the form. */
     draft: SignupDraft;
@@ -291,6 +294,13 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
         if (early.phone !== null) setContactPhone(toLatinDigits(early.phone));
         if (early.city !== null) setCity(early.city);
     }, [setBusinessName]);
+
+    // Opened past the number, because usefermi.com or a come-back link had it: kept from here, as after pressing Next on it.
+    const [openedWith] = useState({ handover, startId, step });
+    useEffect(() => {
+        if (openedWith.startId) resumeSignupVisit(openedWith.startId);
+        if (openedWith.step === "account" && openedWith.handover.phone !== "") saveSignupVisit(openedWith.handover);
+    }, [openedWith]);
 
     // Refreshed while the new shop was opening: its owner is signed in already.
     useEffect(() => {
@@ -491,9 +501,9 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
 
     // A question that came by a press takes the cursor, so its answer can be typed at once.
     // Not the email on a phone while Google is offered: the keyboard would push that button off the screen.
-    const firstOfAccount = google.email !== null ? FIELD_IDS.phone : google.offered && !isDesktop ? null : FIELD_IDS.email;
+    const firstOfAccount = google.email !== null || (google.offered && !isDesktop) ? null : FIELD_IDS.email;
     useEffect(() => {
-        const field = step === "shop" ? FIELD_IDS.businessName : step === "account" ? firstOfAccount : null;
+        const field = { sells: null, shop: FIELD_IDS.businessName, phone: FIELD_IDS.phone, account: firstOfAccount }[step];
         if (moved && field) document.getElementById(field)?.focus();
     }, [moved, step, firstOfAccount]);
 
@@ -577,6 +587,11 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
         if (businessName.trim().length === 0) return { field: "businessName", message: t("signup.err.businessName") };
         // The address field says itself why it cannot be used yet.
         if (!storeAddressSendable(storeAddress.state)) return { field: "storeAddress", message: null };
+        // Can be skipped, but a number that is there must be an Iraqi mobile: it is the store's WhatsApp.
+        if (contactPhone.trim().length > 0 && !isValidIraqiMobile(contactPhone)) {
+            return { field: "phone", message: t("signup.err.phoneInvalid") };
+        }
+        if (phoneCode.on === true && phoneProof === null) return { field: "phone", message: t("signup.code.again") };
         // Google has answered for the email, and needs no password.
         if (google.email === null) {
             const typedEmail = email.trim();
@@ -586,11 +601,6 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
             // The leak note under the field says why, and how to fix it.
             if (leaked) return { field: "password", message: null };
         }
-        // Optional, but a number that is there must be an Iraqi mobile: it is the store's WhatsApp.
-        if (contactPhone.trim().length > 0 && !isValidIraqiMobile(contactPhone)) {
-            return { field: "phone", message: t("signup.err.phoneInvalid") };
-        }
-        if (phoneCode.on === true && phoneProof === null) return { field: "phone", message: t("signup.code.again") };
         return null;
     };
 
@@ -602,9 +612,28 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
             pointAt(mistake);
             return;
         }
+        // Next without a number is most often a miss: the button under it goes on without one.
+        if (step === "phone" && contactPhone.trim() === "") {
+            pointAt({ field: "phone", message: t("signup.err.phoneMissing") });
+            return;
+        }
         setFieldError(null);
-        openStep(step === "sells" ? "shop" : "account");
+        if (step === "phone") saveSignupVisit(answers());
+        openStep(neighbour(1));
     };
+
+    /** The question before this one, or after it. */
+    const neighbour = (by: 1 | -1): SignupStep => SIGNUP_STEPS[SIGNUP_STEPS.indexOf(step) + by] ?? step;
+
+    const skipPhone = () => {
+        setContactPhone("");
+        clearError("phone");
+        setError(null);
+        openStep("account");
+    };
+
+    /** Everything answered so far. */
+    const answers = (): SignupHandover => ({ name: businessName, phone: contactPhone, slug: storeAddress.slug, sells, city });
 
     /** The server's refusals that belong to one field: the password, or an email already used. */
     const serverFieldError = (data: { code?: unknown; reasons?: unknown; field?: unknown }) => {
@@ -657,6 +686,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
                     captcha_token: captcha.token,
                     phone_proof: phoneCode.on === true ? (phoneProof ?? undefined) : undefined,
                     terms_version: TERMS_VERSION,
+                    start_id: signupVisitId() ?? undefined,
                 }),
             });
 
@@ -685,7 +715,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
                     // The proof ran out or the switch was turned on while the page was open.
                     setPhoneProof(null);
                     phoneCode.markOn();
-                    setFieldError({ field: "phone", message: t("signup.code.again") });
+                    pointAt({ field: "phone", message: t("signup.code.again") });
                     return;
                 }
                 const onField = serverFieldError(data);
@@ -710,6 +740,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
             }
 
             forgetAnswers();
+            forgetSignupVisit();
             countSignupStep({ event: "Shop made" });
             // An image request to Meta, no script on this page (lib/fermi-pixel.ts).
             trackSignupComplete({ email: google.email ?? email.trim(), phone: contactPhone, sells }).catch((pixelError: unknown) =>
@@ -799,7 +830,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
     );
 
     /** Everything answered so far goes along, so that the way back from Google ends on the last question. */
-    const goToGoogle = () => void google.go({ name: businessName, phone: contactPhone, slug: storeAddress.slug, sells, city });
+    const goToGoogle = () => void google.go(answers());
 
     /** The questions are on screen: not "check your email", and not the way back to fix one answer. */
     const asking = !sentTo && !fixing;
@@ -810,7 +841,7 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
         // On a wide screen the questions share one height, so the bar over them does not jump from one to the next.
         <div className={asking ? "lg:min-h-[min(720px,calc(100vh-6rem))]" : undefined}>
             {opening !== null && <EnterNewShop shopName={opening} />}
-            {asking && <StepBar step={step} onBack={() => openStep(step === "account" ? "shop" : "sells")} />}
+            {asking && <StepBar step={step} onBack={() => openStep(neighbour(-1))} />}
             <h1 dir={dir} className={`${asking ? "mt-5 " : ""}text-left font-[family-name:var(--font-fermi-display),var(--font-geist-sans)] text-[34px] sm:text-[40px] font-bold leading-[1.15] tracking-tight text-[#1E1E1E]`}>
                 {t(asking ? `signup.step.${step}` : "signup.title")}
             </h1>
@@ -1005,6 +1036,50 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
                         )}
                     </div>
 
+                    {/* The owner's WhatsApp; back here to fix it, it stands over the email. */}
+                    <div hidden={step !== "phone" && !fixing} className={stepClass}>
+                        {phoneCode.on === true ? (
+                            <div>
+                                <SignupPhoneCheck
+                                    phone={contactPhone}
+                                    onPhoneChange={setContactPhone}
+                                    proof={phoneProof}
+                                    onProof={setPhoneProof}
+                                    captcha={captcha}
+                                    t={t}
+                                    dir={dir}
+                                />
+                                <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
+                            </div>
+                        ) : (
+                            <div>
+                                <label htmlFor="signup-phone" className={fixing ? "block text-[13px] font-semibold text-[#1E1E1E] mb-2" : "sr-only"}>{t("signup.phone")}</label>
+                                <div className="relative group">
+                                    <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                                        <Phone className="w-[18px] h-[18px] text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
+                                    </div>
+                                    <input
+                                        id="signup-phone"
+                                        type="tel"
+                                        dir="ltr"
+                                        inputMode="tel"
+                                        autoComplete="tel"
+                                        value={contactPhone}
+                                        onChange={(e) => {
+                                            clearError("phone");
+                                            setContactPhone(latinDigitsValue(e));
+                                        }}
+                                        placeholder="07XXXXXXXXX"
+                                        aria-invalid={errorFor("phone") ? true : undefined}
+                                        aria-describedby={errorFor("phone") ? "signup-phone-error" : undefined}
+                                        className={`w-full h-[52px] pl-11 pr-4 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] tabular-nums text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
+                                    />
+                                </div>
+                                <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
+                            </div>
+                        )}
+                    </div>
+
                     <div hidden={step !== "account"} className={stepClass}>
                     {google.offered && !fixing && <SignupGoogleDoor google={google} onPress={goToGoogle} />}
                     {google.email === null ? (
@@ -1099,54 +1174,12 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
                         <SignupGoogleAccount email={google.email} onLetGo={() => void google.letGo()} />
                     )}
 
-                    {/* Phone + City row */}
-                    {phoneCode.on === true ? (
-                        <div className="space-y-4">
-                            <SignupPhoneCheck
-                                phone={contactPhone}
-                                onPhoneChange={setContactPhone}
-                                proof={phoneProof}
-                                onProof={setPhoneProof}
-                                captcha={captcha}
-                                t={t}
-                                dir={dir}
-                            />
-                            <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
-                            {cityField}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label htmlFor="signup-phone" className="block text-[13px] font-semibold text-[#1E1E1E] mb-2">{t("signup.phone")}</label>
-                                <div className="relative group">
-                                    <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                        <Phone className="w-4 h-4 text-[#A8A196] group-focus-within:text-[#1E1E1E] transition-colors" />
-                                    </div>
-                                    <input
-                                        id="signup-phone"
-                                        type="tel"
-                                        dir="ltr"
-                                        inputMode="tel"
-                                        autoComplete="tel"
-                                        value={contactPhone}
-                                        onChange={(e) => {
-                                            clearError("phone");
-                                            setContactPhone(latinDigitsValue(e));
-                                        }}
-                                        placeholder="07XXXXXXXXX"
-                                        aria-invalid={errorFor("phone") ? true : undefined}
-                                        aria-describedby={errorFor("phone") ? "signup-phone-error" : "signup-phone-note"}
-                                        className={`w-full h-[52px] pl-10 pr-3 rounded-2xl bg-white border ${borderFor("phone")} text-[15.5px] text-[#1E1E1E] placeholder:text-[#C2BCB0] shadow-[0_1px_2px_rgba(30,30,30,0.04)] focus:outline-none focus:ring-4 focus:ring-[#E5243B]/50 transition`}
-                                    />
-                                </div>
-                                {!errorFor("phone") && <p id="signup-phone-note" dir={dir} className="mt-1.5 text-left text-xs text-[#6B665C]">{t("signup.phoneNote")}</p>}
-                                <FieldError id="signup-phone-error" message={errorFor("phone")} dir={dir} />
-                            </div>
-                            {cityField}
-                        </div>
-                    )}
+                    {cityField}
+                    </div>
 
-                    <AuthCaptcha captcha={captcha} />
+                    {/* Under the question that needs it: the last one, or the number while its owner proves it with a code. */}
+                    <div hidden={step !== "account" && !(step === "phone" && phoneCode.on === true)}>
+                        <AuthCaptcha captcha={captcha} />
                     </div>
 
                     {/* A problem no field owns, where the owner is looking: by the button they pressed. */}
@@ -1195,6 +1228,16 @@ export function SignupForm({ handover, googleAtSignup, draft, onShopReady }: {
                                 </span>
                             )}
                         </button>
+                        {step === "phone" && phoneCode.on !== true && (
+                            <button
+                                type="button"
+                                onClick={skipPhone}
+                                data-testid="signup-phone-skip"
+                                className="mt-2 h-11 w-full rounded-2xl text-[14px] font-semibold text-[#6B665C] transition-colors hover:text-[#1E1E1E]"
+                            >
+                                {t("signup.phone.skip")}
+                            </button>
+                        )}
                         {step === "account" && !fixing && <TermsLine dir={dir} />}
                         {fixing && (
                             <button

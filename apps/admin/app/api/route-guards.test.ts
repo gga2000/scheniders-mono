@@ -113,6 +113,7 @@ const GUARDS: Record<string, AdminAction | typeof ANY_ADMIN> = {
   "team/commissions/route.ts POST": "manage_commissions",
   "trial-checks/[id]/route.ts POST": "review_trials",
   "trials/exit-reason/route.ts POST": "handle_support",
+  "trials/unfinished/mark/route.ts POST": "handle_support",
   "trials/extend/route.ts POST": "extend_trial",
   "trials/reminders/route.ts PUT": "manage_trial_reminders",
   "wallet-topup-requests/[id]/claim/route.ts POST": "check_payments",

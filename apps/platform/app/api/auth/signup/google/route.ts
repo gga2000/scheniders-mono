@@ -8,6 +8,7 @@ import { reportOrderError } from "@/lib/order-telemetry";
 import { hasShop, invalidSignup, shopMade, shopNotMade } from "@/lib/signup-answers";
 import { admitSignup, refuseSignupFlood, shopFields } from "@/lib/signup-gate";
 import { createShop, furnishShop, type ShopCreation } from "@/lib/signup-shop";
+import { finishSignupStartLater } from "@/lib/signup-start";
 import { agreedTerms } from "@/lib/signup-terms";
 import { sendWelcomeLater } from "@/lib/signup-welcome";
 import { createSupabaseServiceClient } from "@/lib/supabase-server";
@@ -82,6 +83,7 @@ async function handlePOST(request: NextRequest) {
         const setup = await furnishShop(db, owner, shop, { businessTypes: parsed.data.business_types, password: null });
         await closeAccessRequest(db, owner.userId);
         sendWelcomeLater(request, db, admitted, shop);
+        finishSignupStartLater(db, parsed.data.start_id, shop.id);
         return shopMade(owner.userId, shop, setup, { signed_in: true });
     } catch (cause) {
         reportOrderError(cause, { operation: "signup-google" });

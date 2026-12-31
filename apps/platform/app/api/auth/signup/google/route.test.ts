@@ -28,6 +28,8 @@ const recordPasswordStrength = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/password-reminder", () => ({ recordPasswordStrength }));
 const reportOrderError = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/order-telemetry", () => ({ reportOrderError }));
+const later = vi.hoisted(() => [] as (() => unknown)[]);
+vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: (task: () => unknown) => later.push(task) }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN: "usefermi.com" } }));
 
 import { NextRequest } from "next/server";
@@ -189,5 +191,13 @@ describe("POST /api/auth/signup/google", () => {
         database((call) => (call.table === "access_requests" ? { error: { message: "busy" } } : undefined));
         expect((await post()).status).toBe(201);
         expect(reportOrderError).toHaveBeenCalledWith(expect.any(Error), { operation: "signup-access-request" });
+    });
+
+    it("marks the visit that gave a number as ended in this shop", async () => {
+        await post({ ...shop, start_id: PROOF });
+        for (const task of later.splice(0)) await task();
+        const [ended] = writes("signup_starts");
+        expect(ended?.payload).toEqual({ finished_at: expect.any(String), tenant_id: "tenant-1" });
+        expect(ended?.filters).toContainEqual({ method: "eq", args: ["id", PROOF] });
     });
 });

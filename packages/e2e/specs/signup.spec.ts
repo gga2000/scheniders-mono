@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PLATFORM_URL, anonymous, db, rows, storeUrl } from "../src/backend";
 import { googleAccount, googleSaysItIs } from "../src/google";
-import { PASSWORD, addProduct, balanceOf, changeStore, openShop, personFor, signUp, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
+import { CONSOLE_OWNER, PASSWORD, addProduct, balanceOf, changeStore, openShop, personFor, signUp, uniqueAddress, uniquePhone, uniqueSlug } from "../src/shop";
 import { expect, test, type } from "../src/test";
 
 const DAY = 86_400_000;
@@ -28,6 +28,13 @@ async function nameTheShop(page: Page, name: string, slug: string): Promise<void
     await goOn(page);
 }
 
+/** Then their WhatsApp number, or none. */
+async function giveNumber(page: Page, phone: string | null): Promise<void> {
+    if (phone === null) return page.getByTestId("signup-phone-skip").click();
+    await type(page.locator("#signup-phone"), phone);
+    await goOn(page);
+}
+
 /** The shop opens on film, then for real. */
 async function throughTheFilm(page: Page): Promise<void> {
     await page.getByTestId("signup-shop-opens-skip").click();
@@ -49,9 +56,9 @@ test("a merchant signs up and is in a shop on a 7-day trial at once; the link in
     const page = await fromItsOwnAddress(await people.visitor());
     await page.goto("/signup");
     await nameTheShop(page, "عطور دجلة", slug);
+    await giveNumber(page, uniquePhone());
     await type(page.locator("#signup-email"), email);
     await type(page.locator("#signup-password"), PASSWORD);
-    await type(page.locator("#signup-phone"), uniquePhone());
     await goOn(page);
 
     // Signed in, on the guide, with one line about the e-mail.
@@ -90,12 +97,11 @@ test("a merchant signs up with Google on a phone: there and back with every answ
     await googleSaysItIs(page, account);
     await page.goto(`${PLATFORM_URL}/signup`);
     await nameTheShop(page, "عطور الفرات", slug);
-    await type(page.locator("#signup-phone"), phone);
+    await giveNumber(page, phone);
     await page.getByTestId("signup-google").click();
 
     // Back on the same question, which asks for no e-mail and no password now.
     await expect(page.getByTestId("signup-google-account")).toContainText(account.email);
-    await expect(page.locator("#signup-phone")).toHaveValue(phone);
     await expect(page.locator("#signup-email, #signup-password")).toHaveCount(0);
     // Checked by the page's own code: from here on a press makes the shop.
     await expect(page.getByTestId("signup-store-address-line")).toHaveAttribute("data-state", "available");
@@ -123,6 +129,7 @@ test("someone who came in with Google and has no shop opens one from there, and 
     await page.getByRole("button", { name: "كوكل" }).click();
     await page.getByTestId("open-shop-with-google").click();
     await nameTheShop(page, "عطور الرافدين", slug);
+    await giveNumber(page, null);
     await expect(page.getByTestId("signup-google-account")).toContainText(account.email);
     await goOn(page);
     await throughTheFilm(page);
@@ -133,9 +140,54 @@ test("someone who came in with Google and has no shop opens one from there, and 
     const phone = await people.shopper();
     await googleSaysItIs(phone, account);
     await phone.goto(`${PLATFORM_URL}/signup?name=${encodeURIComponent("محل ثاني")}&sells=perfume&slug=${uniqueSlug()}`);
+    await giveNumber(phone, null);
     await phone.getByTestId("signup-google").click();
     await expect(phone).toHaveURL(/\/orders$/);
     expect(await rows(db.from("tenant_members").select("tenants(slug)").eq("user_id", account.userId))).toEqual([{ tenants: { slug } }]);
+});
+
+test("someone who gave their number and left is on the staff's list, and the link staff send opens the sign-up where they stopped", async ({ people }) => {
+    const slug = uniqueSlug();
+    const phone = uniquePhone();
+    const left = await fromItsOwnAddress(await people.visitor());
+    await left.goto("/signup");
+    await nameTheShop(left, `ليالي ${slug}`, slug);
+    await giveNumber(left, phone);
+    await expect(left.locator("#signup-email")).toBeVisible();
+    const visit = async () => rows(db.from("signup_starts").select("id, shop_name, slug, sells, tenant_id").eq("phone", phone));
+    await expect.poll(visit).toEqual([expect.objectContaining({ shop_name: `ليالي ${slug}`, slug, sells: ["perfume"], tenant_id: null })]);
+    const [{ id }] = await visit();
+    await left.close();
+
+    // The list leaves out who is still typing: ten minutes later they are on it.
+    await rows(db.from("signup_starts").update({ last_seen_at: new Date(Date.now() - 20 * 60_000).toISOString() }).eq("id", id).select("id"));
+    const staff = await people.staff(await personFor(CONSOLE_OWNER));
+    await staff.goto("/trials");
+    await staff.getByRole("button", { name: /ما كمّلوا التسجيل/ }).click();
+    const line = staff.getByRole("listitem").filter({ hasText: `ليالي ${slug}` });
+    await expect(line).toContainText("بعد ما راسلناه");
+    const send = line.getByRole("link", { name: "دزله واتساب" });
+    const chat = new URL((await send.getAttribute("href")) ?? "");
+    expect(chat.pathname).toBe(`/964${phone.slice(1)}`);
+    const back = chat.searchParams.get("text")?.match(/https:\/\/app\.usefermi\.com(\/signup\?back=[\w-]+)/)?.[1] ?? "";
+    expect(back).toBe(`/signup?back=${id}`);
+    await send.click();
+    await expect(line).toContainText("راسلناه");
+    await expect(line.getByRole("link", { name: "دزله مرة ثانية" })).toBeVisible();
+
+    // On their phone: straight to the last question, every answer kept.
+    const page = await fromItsOwnAddress(await people.shopper());
+    await page.goto(`${PLATFORM_URL}${back}`);
+    await type(page.locator("#signup-email"), `${slug}@fermi.test`);
+    await type(page.locator("#signup-password"), PASSWORD);
+    await goOn(page);
+    await throughTheFilm(page);
+    const shop = await rows(db.from("tenants").select("id, business_name, contact_phone").eq("slug", slug).single());
+    expect(shop).toMatchObject({ business_name: `ليالي ${slug}`, contact_phone: phone });
+
+    await staff.reload();
+    await expect(line).toContainText("رجع وفتح محله");
+    await expect(line.getByRole("link", { name: "افتح صفحة المتجر" })).toHaveAttribute("href", `/merchants/${shop.id}`);
 });
 
 test("the merchant signs in with e-mail and password, and a wrong password is refused", async ({ people }) => {
