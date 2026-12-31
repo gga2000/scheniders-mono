@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { accountDays, balanceOf, lateOf, openDebts, trialOf } from "@/lib/wholesale/account-view";
 import { daysAgo, shortDay } from "@/lib/wholesale/days";
 import { SKY_OF, standingOf } from "@/lib/wholesale/standing";
-import { agoText } from "@/lib/wholesale/words";
+import { agoInside, agoText } from "@/lib/wholesale/words";
 import type { Account } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
 import { DISPLAY, FILL_BUTTON, hillCard } from "../look";
@@ -57,7 +57,7 @@ export function AccountHill({ account }: { account: Account }) {
                     <div className="grid justify-items-end text-right max-md:w-full max-md:justify-items-start max-md:text-left">
                         <h3 className="text-base font-bold">{t("wholesale.trial.title")}</h3>
                         <p className={cn("text-[44px] font-bold leading-[1.1]", DISPLAY, tone !== "sand" && "text-[#ffd29a]")}><RollingNumber value={trial.value} format={formatCount} /></p>
-                        <p className="text-[15px] font-semibold">{account.trial_since ? t(account.trial_since.counted ? "wholesale.trial.counted" : "wholesale.trial.since", { pieces: t("wholesale.n.pieces", { count: trial.pieces }), ago: agoText(t, today, account.trial_since.day) }) : t("wholesale.n.pieces", { count: trial.pieces })}</p>
+                        <p className="text-[15px] font-semibold">{account.trial_since ? t(account.trial_since.counted ? "wholesale.trial.counted" : "wholesale.trial.since", { pieces: t("wholesale.n.pieces", { count: trial.pieces }), ago: agoInside(t, today, account.trial_since.day) }) : t("wholesale.n.pieces", { count: trial.pieces })}</p>
                         {mayWrite && <button type="button" onClick={() => open({ kind: "count", shopId: shop.id })} className={cn(FILL_BUTTON, "mt-2.5", tone === "sand" ? "bg-[#1d1715] text-white hover:bg-[#1d1715]/85 dark:bg-[#1d1715] dark:hover:bg-[#1d1715]/85" : "bg-[#ffd29a] text-[#1d1715] hover:bg-[#ffc078] dark:bg-[#ffd29a] dark:hover:bg-[#ffc078]")}><ClipboardCheck className="size-[18px]" aria-hidden="true" />{t("wholesale.count.do")}</button>}
                     </div>
                 )}

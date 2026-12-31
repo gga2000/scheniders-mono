@@ -10,7 +10,7 @@ import { baghdadDayKey } from "@/lib/order-window";
 import type { LinkStep } from "@/lib/wholesale/calls";
 import { linkText, whoOf } from "@/lib/wholesale/messages";
 import type { Account } from "@/lib/wholesale/schemas";
-import { agoText } from "@/lib/wholesale/words";
+import { agoInside } from "@/lib/wholesale/words";
 import { cn } from "@/lib/utils";
 import { FILL_BUTTON, LINK_BUTTON, MAIN_BUTTON, NOTE } from "../look";
 import { SideCard } from "../side-card";
@@ -65,8 +65,8 @@ function OpenLink({ account: { today, shop } }: { account: Account }) {
         setAsking(false);
     };
     const story = [
-        shop.link_sent_on ? t("wholesale.link.sent", { ago: agoText(t, today, shop.link_sent_on) }) : t("wholesale.link.notSent"),
-        shop.link_seen_at ? t("wholesale.link.seen", { ago: agoText(t, today, baghdadDayKey(new Date(shop.link_seen_at))) }) : shop.link_sent_on ? t("wholesale.link.notSeen") : "",
+        shop.link_sent_on ? t("wholesale.link.sent", { ago: agoInside(t, today, shop.link_sent_on) }) : t("wholesale.link.notSent"),
+        shop.link_seen_at ? t("wholesale.link.seen", { ago: agoInside(t, today, baghdadDayKey(new Date(shop.link_seen_at))) }) : shop.link_sent_on ? t("wholesale.link.notSeen") : "",
     ].filter(Boolean).join(" ");
 
     return (

@@ -106,7 +106,7 @@ export function ShopPage({ page, store, tenantId, code, locale, whatsapp, first 
     <ShopProvider value={desk}>
       <div className={cn("min-h-dvh bg-[#f5f0e8] text-[#1d1715] [color-scheme:light]", TEXT)}>
         <ShopHead store={store} />
-        <main className="mx-auto max-w-[560px] px-3 pb-[190px]">
+        <main className={cn("mx-auto max-w-[560px] px-3", tab === "goods" ? "pb-[190px]" : "pb-[110px]")}>
           {news && tab !== "goods" && <p role="status" className={cn(news.good ? GOOD_NOTE : NOTE, "mt-3")}>{news.text}</p>}
           <div hidden={tab !== "goods"}><GoodsTab /></div>
           {tab === "account" && <AccountTab />}

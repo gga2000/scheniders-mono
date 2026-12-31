@@ -28,7 +28,7 @@ export function ListCard({ today, list }: { today: string; list: OnTheMove }) {
     const { t } = useLanguage();
     const { open } = useWholesaleWindow();
     return (
-        <article className="relative grid gap-3 rounded-[18px] border border-(--card-border) bg-[#faf7f0] dark:bg-white/[0.03] p-3.5">
+        <article className="relative grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[18px] border border-(--card-border) bg-[#faf7f0] dark:bg-white/[0.03] p-3.5">
             {/* The whole card opens the paper; the buttons lie over it. */}
             <button type="button" aria-label={t("wholesale.lists.open", { no: String(list.list_no) })} onClick={() => open({ kind: "paper", moveId: list.id })} className="absolute inset-0 rounded-[18px]" />
             <div className="pointer-events-none flex items-center justify-between gap-2">

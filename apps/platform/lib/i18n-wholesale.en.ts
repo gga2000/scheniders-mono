@@ -56,9 +56,9 @@ export const en: Record<string, string> = {
     "wholesale.method.zain": "Zain Cash",
     "wholesale.method.transfer": "Transfer",
     "wholesale.by": "Who takes it",
-    "wholesale.by.driver": "Your driver",
+    "wholesale.by.driver": "Driver",
     "wholesale.by.garage": "Garage",
-    "wholesale.by.self": "They collect",
+    "wholesale.by.self": "Pickup",
 
     "wholesale.no.short": "There is not enough stock for this list. Check the quantities",
     "wholesale.no.shortOf": "Only {count} pieces of {name} are left.",
@@ -448,7 +448,7 @@ export const en: Record<string, string> = {
     // Goods on trial: the shop pays only for what it sold.
     "wholesale.trial": "On trial",
     "wholesale.trial.title": "Your goods there on trial",
-    "wholesale.trial.since": "{pieces}, there since {ago}",
+    "wholesale.trial.since": "{pieces}, left there {ago}",
     "wholesale.trial.counted": "{pieces}, last counted {ago}",
     "wholesale.trial.with": "Your goods there",
     "wholesale.trial.rule": "It pays only for what sells.",

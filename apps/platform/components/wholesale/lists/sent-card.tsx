@@ -27,7 +27,7 @@ export function SentCard({ today, ask, goods, shop }: { today: string; ask: Ask;
     const look = () => open({ kind: "list", shopId: ask.shop.id, asked: ask });
 
     return (
-        <article className="relative grid gap-3 rounded-[18px] border-2 border-[#1d1715] bg-white p-3.5 dark:border-[#ffd29a] dark:bg-white/[0.05]">
+        <article className="relative grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[18px] border-2 border-[#1d1715] bg-white p-3.5 dark:border-[#ffd29a] dark:bg-white/[0.05]">
             {/* The whole card opens the list; the buttons lie over it. */}
             {mayWrite && <button type="button" aria-label={t("wholesale.sent.open", { name: ask.shop.name })} onClick={look} className="absolute inset-0 rounded-[16px]" />}
             <div className="pointer-events-none flex items-center justify-between gap-2">
@@ -43,10 +43,10 @@ export function SentCard({ today, ask, goods, shop }: { today: string; ask: Ask;
             {warnings.map((words) => <p key={words} className={cn(NOTE, "pointer-events-none flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-bold")}><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="[unicode-bidi:plaintext]">{words}</span></p>)}
             {mayWrite && (
                 <div className="relative flex flex-wrap gap-2">
-                    <button type="button" disabled={busy || !goods} onClick={() => { if (goods) void accept(goods); }} className={cn(MAIN_BUTTON, "min-w-0 flex-auto bg-[#1f7a4a] text-white hover:bg-[#186239]")}>
+                    <button type="button" disabled={busy || !goods} onClick={() => { if (goods) void accept(goods); }} className={cn(MAIN_BUTTON, "min-w-0 flex-auto px-2.5 bg-[#1f7a4a] text-white hover:bg-[#186239]")}>
                         <Check className="size-[18px] shrink-0" aria-hidden="true" />{fits?.missing.length && fits.total ? t("wholesale.sent.acceptPart", { amount: formatCount(fits.total) }) : t("wholesale.sent.accept")}
                     </button>
-                    <button type="button" onClick={look} className={cn(FILL_BUTTON, "flex-1")}>{t("wholesale.tool.edit")}</button>
+                    <button type="button" onClick={look} className={cn(FILL_BUTTON, "flex-1 px-2.5")}>{t("wholesale.tool.edit")}</button>
                     <button type="button" disabled={busy} title={t("wholesale.sent.decline")} aria-label={t("wholesale.sent.decline")} onClick={() => void decline()} className={cn(FILL_BUTTON, "w-11 px-0")}><X className="size-[18px]" aria-hidden="true" /></button>
                 </div>
             )}

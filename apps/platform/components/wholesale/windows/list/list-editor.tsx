@@ -41,6 +41,8 @@ export function ListEditor({ account, goods, editId, asked: sent, likeLast, carr
     const [ids] = useState(() => ({ list: crypto.randomUUID(), pay: crypto.randomUUID() }));
     const [method, setMethod] = useState<PayMethod>("cash");
     const [search, setSearch] = useState("");
+    /** What the list opens with stands on top; after that nothing moves under the finger. */
+    const [onTop] = useState(() => new Set(Object.keys(draft.qty).filter((key) => draft.qty[key] > 0)));
     const [answered, setAnswered] = useState<readonly string[]>([]);
     const [asking, setAsking] = useState<SaveDoubt | null>(null);
     const rail = useRef<HTMLDivElement>(null);
@@ -80,7 +82,8 @@ export function ListEditor({ account, goods, editId, asked: sent, likeLast, carr
     };
 
     const asked = normalizeArabic(search).trim().split(/\s+/);
-    const rows = view.rows.filter((row) => (row.most > 0 || row.qty > 0) && asked.every((word) => normalizeArabic(`${row.name} ${row.short}`).includes(word)));
+    const rows = view.rows.filter((row) => (row.most > 0 || row.qty > 0) && asked.every((word) => normalizeArabic(`${row.name} ${row.short}`).includes(word)))
+        .sort((a, b) => Number(onTop.has(b.key)) - Number(onTop.has(a.key)));
     return (
         <Frame
             title={editing ? t("wholesale.write.editNo", { no: String(editing.list_no) }) : sent ? t("wholesale.sent.window") : t("wholesale.list.new")} icon={ClipboardList} size="l" onClose={close} bodyClassName="lg:overflow-hidden lg:p-0"

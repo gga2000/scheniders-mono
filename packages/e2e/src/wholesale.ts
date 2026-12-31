@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { db, rows } from "./backend";
+import { db, rows, storeUrl } from "./backend";
 import type { Product, Shop } from "./shop";
 
 /** Opens «الجملة» for a shop, as Fermi does by hand. */
@@ -46,10 +46,10 @@ async function happened(moveId: string, daysAgo: number): Promise<void> {
     await rows(db.from("wholesale_moves").update({ day, at: `${day}T11:00:00Z`, due_on: move.due_on && earlier(move.due_on) }).eq("id", moveId).select("id"));
 }
 
-export async function haveList(shop: Shop, buyer: Buyer, lines: { good: Product; qty: number; price: number }[], { daysAgo = 0, due = 14, off = 0, stage = "pack" } = {}): Promise<string> {
+export async function haveList(shop: Shop, buyer: Buyer, lines: { good: Product; qty: number; price: number }[], { daysAgo = 0, due = 14, off = 0, stage = "pack", trial = false } = {}): Promise<string> {
     const id = randomUUID();
     await asOwner(shop, "wholesale_save_list", {
-        p_list: { id, shop_id: buyer.id, lines: lines.map(({ good, qty, price }) => ({ product_id: good.id, variant_id: null, qty, price, keep: null })), off, note: "", due_days: due, carrier: "driver", pay: null },
+        p_list: { id, shop_id: buyer.id, lines: lines.map(({ good, qty, price }) => ({ product_id: good.id, variant_id: null, qty, price, keep: null })), off, note: "", due_days: trial ? 0 : due, carrier: "driver", pay: null, trial },
     });
     await happened(id, daysAgo);
     if (stage !== "pack") await asOwner(shop, "wholesale_set_stage", { p_move_id: id, p_stage: stage });
@@ -67,5 +67,41 @@ export async function haveReturn(shop: Shop, buyer: Buyer, good: Product, qty: n
     const id = randomUUID();
     await asOwner(shop, "wholesale_save_return", { p_id: id, p_shop_id: buyer.id, p_lines: [{ product_id: good.id, variant_id: null, qty }] });
     await happened(id, daysAgo);
+    return id;
+}
+
+/** Counts the goods on trial at a shop: `left` pieces of each still stand there, the rest were sold. */
+export async function haveCount(shop: Shop, buyer: Buyer, left: number): Promise<string> {
+    const id = randomUUID();
+    const { trial }: { trial: { item_ref: string; pieces: number }[] } = await rows(shop.owner.api.rpc("wholesale_account", { p_tenant_id: shop.id, p_shop_id: buyer.id }));
+    await asOwner(shop, "wholesale_save_count", { p_id: id, p_shop_id: buyer.id, p_items: trial.map(({ item_ref, pieces }) => ({ item_ref, had: pieces, left: Math.min(left, pieces) })) });
+    return id;
+}
+
+/** Writes the day's dollar. */
+export async function haveRate(shop: Shop, rate: number, from: number | null = null): Promise<void> {
+    await asOwner(shop, "wholesale_save_rate", { p_id: randomUUID(), p_rate: rate, p_from: from });
+}
+
+/** Opens a shop's own page in the store and gives its address. */
+export async function openLink(shop: Shop, buyer: Buyer, sent = false): Promise<{ url: string; code: string }> {
+    await asOwner(shop, "wholesale_set_link", { p_shop_id: buyer.id, p_what: "open" });
+    if (sent) await asOwner(shop, "wholesale_set_link", { p_shop_id: buyer.id, p_what: "sent" });
+    const { link_code: code }: { link_code: string } = await rows(db.from("wholesale_shops").select("link_code").eq("id", buyer.id).single());
+    return { url: storeUrl(shop.slug, `/w/${code}`), code };
+}
+
+/** A list the shop sends from its own page, at the prices that stand there. */
+export async function haveAsk(shop: Shop, code: string, lines: { good: Product; qty: number }[], note = ""): Promise<string> {
+    const id = randomUUID();
+    const link = { p_tenant_id: shop.id, p_code: code };
+    const page: { bulk_dozens: number; goods: { product_id: string; price: number; bulk_price: number }[] } = await rows(db.rpc("wholesale_link_open", link));
+    const items = lines.map(({ good, qty }) => {
+        const shown = page.goods.find((g) => g.product_id === good.id);
+        if (!shown) throw new Error(`${good.name} is not on the shop's page`);
+        return { product_id: good.id, variant_id: null, qty, price: qty >= page.bulk_dozens * 12 ? shown.bulk_price : shown.price };
+    });
+    const answer: Answer = await rows(db.rpc("wholesale_link_ask", { ...link, p_id: id, p_items: items, p_note: note }));
+    if (!answer.ok) throw new Error(`wholesale_link_ask refused: ${answer.reason}`);
     return id;
 }
