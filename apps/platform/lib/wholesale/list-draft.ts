@@ -10,6 +10,16 @@ import type { Account, Ask, Carrier, Good, GoodsSettings, Move, ShopLevel } from
 
 export const DUE_DAYS = [0, 7, 14, 30] as const;
 
+/** What a row still asks after a list was said, photographed or pasted: the words heard, and what is not sure in them. */
+const heardMark = z.object({
+    said: z.string(),
+    /** Another good may be meant; no unit came with the number; a carton of how many; no number at all. */
+    why: z.enum(["good", "unit", "carton", "count"]),
+    /** The number that came without a unit. */
+    count: z.number().nullable(),
+});
+export type HeardMark = z.infer<typeof heardMark>;
+
 export const listDraftSchema = z.object({
     /** Pieces of each good, by goodKey. */
     qty: z.record(z.string(), z.number()),
@@ -25,11 +35,13 @@ export const listDraftSchema = z.object({
     carrier: z.enum(["driver", "garage", "self"]),
     /** Goods on trial: nothing is owed until they are sold. */
     trial: z.boolean().default(false),
+    /** Rows a reader filled and is not sure of, by goodKey. Touching the row answers it. */
+    heard: z.record(z.string(), heardMark).default({}),
     pay: z.discriminatedUnion("mode", [z.object({ mode: z.enum(["half", "all"]) }), z.object({ mode: z.literal("typed"), amount: z.number() })]),
 });
 export type ListDraft = z.infer<typeof listDraftSchema>;
 
-export const emptyDraft = (carrier: Carrier): ListDraft => ({ qty: {}, hand: {}, released: {}, kept: {}, off: 0, note: "", dueDays: 0, carrier, trial: false, pay: { mode: "typed", amount: 0 } });
+export const emptyDraft = (carrier: Carrier): ListDraft => ({ qty: {}, hand: {}, released: {}, kept: {}, off: 0, note: "", dueDays: 0, carrier, trial: false, heard: {}, pay: { mode: "typed", amount: 0 } });
 
 /** A saved list opened again to be changed. */
 export function draftOfMove(move: Move, dueDays: number): ListDraft {
@@ -44,7 +56,7 @@ export function draftOfMove(move: Move, dueDays: number): ListDraft {
 
 /** A list the shop sent from its link: its goods, at the prices it saw. */
 export function draftOfAsk(draft: ListDraft, ask: Pick<Ask, "lines" | "note">): ListDraft {
-    const next: ListDraft = { ...draft, qty: {}, kept: {}, note: ask.note ?? "" };
+    const next: ListDraft = { ...draft, qty: {}, heard: {}, kept: {}, note: ask.note ?? "" };
     for (const line of ask.lines) {
         const key = goodKey(line);
         next.qty[key] = (next.qty[key] ?? 0) + line.qty;
@@ -57,11 +69,11 @@ export function draftOfAsk(draft: ListDraft, ask: Pick<Ask, "lines" | "note">): 
 export function likeLastTime(draft: ListDraft, last: Move): ListDraft {
     const qty: Record<string, number> = {};
     for (const line of last.lines) if (line.product_id) qty[goodKey(line)] = (qty[goodKey(line)] ?? 0) + line.qty;
-    return { ...draft, qty };
+    return { ...draft, qty, heard: {} };
 }
 
 /** The start of another list for the same goods, for a shop with its own prices. */
-export const sameGoods = (draft: ListDraft, qty: Record<string, number>): ListDraft => ({ ...draft, qty });
+export const sameGoods = (draft: ListDraft, qty: Record<string, number>): ListDraft => ({ ...draft, qty, heard: {} });
 
 /** Goods a saved list holds that are not among today's goods any more (put away since): they stay on it at their price. */
 export function goodsWithHeld(goods: readonly Good[], lines: Move["lines"]): Good[] {
@@ -128,6 +140,8 @@ export interface ListRow {
     /** How much under the cost, for a price that is. */
     underCost: number | null;
     doubt: PriceDoubt | null;
+    /** The reader filled it and is not sure. */
+    heard: HeardMark | null;
 }
 
 /** A price as typed, below which it is asked about: 60% of the usual one. */
@@ -166,6 +180,7 @@ function rowOf(draft: ListDraft, good: Good, on: ListFor): ListRow {
         left: most - qty,
         eatsOnline: qty > 0 && most - qty < good.keep_online,
         underCost,
+        heard: qty > 0 ? draft.heard[key] ?? null : null,
         doubt: hand === undefined || qty === 0 ? null : underCost !== null ? "cost" : price > good.online ? "online" : low ? "low" : null,
     };
 }
@@ -217,7 +232,15 @@ export function setPieces(draft: ListDraft, row: Pick<ListRow, "key" | "most">, 
     const pieces = Math.max(0, Math.min(row.most, qty));
     if (pieces) next[row.key] = pieces;
     else delete next[row.key];
-    return { ...draft, qty: next };
+    return { ...answerHeard(draft, row.key), qty: next };
+}
+
+/** The merchant looked at a row the reader was not sure of. */
+export function answerHeard(draft: ListDraft, key: string): ListDraft {
+    if (!draft.heard[key]) return draft;
+    const heard = { ...draft.heard };
+    delete heard[key];
+    return { ...draft, heard };
 }
 
 /** A price written by hand. The usual price written back means there is no price of its own any more. */
@@ -244,6 +267,7 @@ export function linesToSave(draft: ListDraft, view: ListView, on: ListFor) {
 
 /** Something worth one question before saving. It never blocks: a yes is remembered by its key. */
 export type SaveDoubt =
+    | { about: "heard"; key: string; rows: ListRow[] }
     | { about: "price"; key: string; row: ListRow; more: number }
     | { about: "off"; key: string }
     | { about: "pay"; key: string; over: number };
@@ -257,7 +281,9 @@ export const payOver = (amount: number, balance: number): number => amount - Mat
 
 export function doubtOf(view: ListView, balanceBefore: number, answered: readonly string[], editing: boolean): SaveDoubt | null {
     const odd = view.taken.filter((r) => r.doubt);
+    const heard = view.taken.filter((r) => r.heard);
     const doubts: SaveDoubt[] = [];
+    if (heard.length) doubts.push({ about: "heard", key: `heard:${heard.map((r) => `${r.key}=${r.qty}`).join()}`, rows: heard });
     if (odd.length) doubts.push({ about: "price", key: `price:${odd.map((r) => `${r.key}=${r.price}`).join()}`, row: odd[0], more: odd.length - 1 });
     if (view.gross > 0 && view.off >= view.gross * BIG_OFF) doubts.push({ about: "off", key: `off:${view.off}/${view.gross}` });
     const over = editing ? 0 : payOver(view.pay, balanceBefore + view.owed);

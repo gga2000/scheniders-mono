@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { db, rows } from "../src/backend";
 import { addProduct, hire, openPaidShop, type Product, type Shop } from "../src/shop";
 import { expect, test, type } from "../src/test";
-import { addBuyer, haveList, havePayment, haveRate, sellWholesale } from "../src/wholesale";
+import { addBuyer, haveList, havePayment, haveRate, openLink, sellWholesale } from "../src/wholesale";
 
 /** A shop that sells wholesale, with one good: 40,000 in its store, 12,000 to buy, 60 on the shelf. Half price is 20,000. */
 async function openWholesaler(): Promise<{ shop: Shop; good: Product }> {
@@ -143,6 +143,40 @@ test("a price under its cost is asked about once, and a list left open waits", a
     await expect(window(page).getByRole("button", { name: "غيّر سعر عطر ويفر" })).toContainText("11,000");
 });
 
+test("a pasted message fills the list, and what was not clear is asked before it is saved", async ({ people }) => {
+    const { shop, good } = await openWholesaler();
+    const oud = await addProduct(shop, { name: "عود ملكي", price: 50_000, stock: 5 });
+    const noor = await addBuyer(shop, { name: "محل النور" });
+    const page = await people.merchant(shop.owner);
+    // What Gemini makes of the message: no Gemini answers here.
+    await page.route("**/api/wholesale/read-list", (route) => route.fulfill({ json: { success: true, data: { shop: "", lines: [
+        { key: good.id, said: "4 ويفر", count: 4, unit: null, sure: true },
+        { key: oud.id, said: "درزن عود", count: 1, unit: "dozen", sure: true },
+        { key: null, said: "درزن مسك", count: 1, unit: "dozen", sure: false },
+    ] } } }));
+    await page.goto(`/wholesale/shops/${noor.id}`);
+    await page.getByRole("button", { name: "قائمة جديدة" }).click();
+    await press(page, "الصق رسالته");
+    await type(window(page).getByRole("textbox", { name: "الصق رسالة المحل هنا" }), "هلا، اريد 4 ويفر ودرزن عود ودرزن مسك");
+    await press(page, "اقراها");
+    const read = window(page).getByRole("region", { name: "شنو انقرا من القائمة" });
+    await expect(read).toContainText("انكتبت صنفين");
+    await expect(read).toContainText("درزن عود: عندك بس 5 قطع");
+    await expect(read).toContainText("ما لكينا عندك: درزن مسك");
+    // Four of what? Dozens until the merchant says pieces.
+    await expect(window(page)).toContainText("«4 ويفر». درازن لو قطع؟");
+    await press(page, "احفظ القائمة");
+    await expect(window(page)).toContainText("نحفظه هيج؟");
+    await press(page, "خل أشوفها");
+    await press(page, "4 قطع");
+    await expect(window(page)).not.toContainText("درازن لو قطع؟");
+    // 4 x 20,000 and 5 x 25,000.
+    await expect(window(page)).toContainText("205,000");
+    await press(page, "احفظ القائمة");
+    await expect(window(page)).toContainText("انحفظت القائمة");
+    expect([await onShelf(good), await onShelf(oud)]).toEqual([56, 0]);
+});
+
 test("money is taken on a phone", async ({ people }) => {
     const { shop, good } = await openWholesaler();
     const noor = await addBuyer(shop, { name: "محل النور" });
@@ -259,6 +293,109 @@ test("a shop orders by itself from its own link, until the link is closed", asyn
     await phone.goto(address);
     await expect(phone.locator("body")).toContainText("هذا الرابط ما يفتح");
     await expect(phone.locator("body")).not.toContainText("480,000");
+});
+
+/** What the merchant's WhatsApp is opened with. */
+async function toldBy(page: Page, act: () => Promise<unknown>): Promise<string> {
+    const chat = page.context().waitForEvent("request", (request) => request.url().startsWith("https://wa.me/"));
+    await act();
+    return new URL((await chat).url()).searchParams.get("text") ?? "";
+}
+
+test("the shutter covers the prices on a shop's page until the merchant lifts it", async ({ people }) => {
+    const { shop } = await openWholesaler();
+    const link = await openLink(shop, await addBuyer(shop, { name: "محل النور" }));
+    const phone = await people.shopper();
+    await phone.goto(link.url);
+    await expect(phone.getByRole("heading", { name: "عطر ويفر" })).toBeVisible();
+
+    const page = await people.merchant(shop.owner);
+    await page.goto("/wholesale/goods");
+    await page.getByRole("button", { name: "نزّل الكبنك" }).click();
+    await press(page, "ساعتين");
+    await press(page, "نزّل الكبنك");
+    await expect(page.locator("main")).toContainText("الكبنك نازل");
+    await phone.reload();
+    await expect(phone.getByRole("heading", { name: "نعدّل الأسعار" })).toBeVisible();
+    expect(await phone.content()).not.toMatch(/\b20,?000\b/);
+
+    await page.getByRole("button", { name: "ارفع الكبنك" }).click();
+    await expect(page.locator("main")).not.toContainText("الكبنك نازل");
+    await phone.reload();
+    await expect(phone.getByRole("heading", { name: "عطر ويفر" })).toBeVisible();
+});
+
+test("a debt is split over some weeks, and the shop says yes from its own page", async ({ people }) => {
+    const { shop } = await openWholesaler();
+    const noor = await addBuyer(shop, { name: "محل النور", phone: "07700000000", owes: 800_000, since: 60 });
+    const link = await openLink(shop, noor);
+    const page = await people.merchant(shop.owner);
+    await page.goto(`/wholesale/shops/${noor.id}`);
+    await page.getByRole("button", { name: "قسّم الدين" }).click();
+    await expect(window(page)).toContainText("8 أسابيع");
+    const told = await toldBy(page, () => press(page, "احفظه ودزه إله"));
+    expect(told).toContain("100,000");
+    expect(told).toContain(link.code);
+    await expect(page.locator("main")).toContainText("بعده ما وافق");
+
+    const phone = await people.shopper();
+    await phone.goto(`${link.url}?see=account`);
+    await phone.getByRole("button", { name: "إي، موافق" }).click();
+    await expect(phone.locator("body")).toContainText("اتفقنا على هالأقساط");
+
+    await page.reload();
+    await expect(page.locator("main")).toContainText("وافق من رابطه");
+    await expect(owes(page)).toContainText("800,000");
+    // One step is what he is asked to write down.
+    await page.getByRole("button", { name: "استلم دفعة" }).first().click();
+    await expect(window(page).getByRole("textbox").first()).toHaveValue("100,000");
+    await press(page, "استلمت الفلوس");
+    await window(page).getByRole("link", { name: "افتح حساب المحل" }).click();
+    await expect(owes(page)).toContainText("700,000");
+});
+
+test("new goods go to the shops that buy that kind, each at its own price", async ({ people }) => {
+    const { shop, good } = await openWholesaler();
+    await addProduct(shop, { name: "عود ملكي", price: 50_000, stock: 5 });
+    const [noor, dijla] = [await addBuyer(shop, { name: "محل النور", phone: "07700000000", big: true }), await addBuyer(shop, { name: "مركز دجلة" })];
+    await haveList(shop, noor, [{ good, qty: 12, price: 19_000 }], { daysAgo: 30 });
+
+    const page = await people.merchant(shop.owner);
+    await page.goto("/wholesale/goods");
+    await page.getByRole("button", { name: "وصلت بضاعة" }).click();
+    await press(page, /عطر ويفر/);
+    await expect(window(page).getByRole("checkbox", { name: /محل النور/ })).toBeChecked();
+    await expect(window(page).getByRole("checkbox", { name: /مركز دجلة/ })).not.toBeChecked();
+    await press(page, "جهّز الرسائل");
+    const told = await toldBy(page, () => press(page, "دزها"));
+    expect(told).toContain("عطر ويفر: 19,000");
+    await expect(window(page)).toContainText("اندزت لكلهم");
+
+    const phone = await people.shopper();
+    const address = told.match(/https?:\/\/\S+/)?.[0];
+    if (!address) throw new Error("the message has no link");
+    await phone.goto(address);
+    await expect(phone.getByRole("heading", { name: "وصل جديد" })).toBeVisible();
+    expect((await shop.owner.api.rpc("wholesale_account", { p_tenant_id: shop.id, p_shop_id: dijla.id })).data.shop.link).toBe("none");
+});
+
+test("the money page shows what the dollar took from the debts", async ({ people }) => {
+    const { shop, good } = await openWholesaler();
+    await haveRate(shop, 1_450, { daysAgo: 60 });
+    const noor = await addBuyer(shop, { name: "محل النور" });
+    await haveList(shop, noor, [{ good, qty: 36, price: 20_000 }], { daysAgo: 30 });
+    const page = await people.merchant(shop.owner);
+    await page.goto("/wholesale/money");
+    await expect(page.locator("main")).toContainText("الدولار ما تغير");
+
+    await haveRate(shop, 1_595, { from: 1_450 });
+    await page.reload();
+    // The cost went up with the dollar, so a carton of it is 475,200 now: 720,000 buys 1.5 of them.
+    const card = page.locator("main section").filter({ hasText: "إلك برّه" });
+    await expect(card).toContainText(/إلك برّه\s*720,000/);
+    await expect(card).toContainText(/تشتريلك\s*1\.5 كارتون/);
+    await expect(card).toContainText("72,000");
+    await expect(card.getByRole("link", { name: /محل النور/ })).toBeVisible();
 });
 
 test("a shop without wholesale never meets it, and an employee does not read the accounts", async ({ people }) => {

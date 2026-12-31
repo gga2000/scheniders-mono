@@ -7,7 +7,7 @@ import { HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
 import { useWholesaleAccount, useWholesalePress } from "@/hooks/use-wholesale";
-import { accountDays, balanceOf, openDebts } from "@/lib/wholesale/account-view";
+import { accountDays, balanceOf, lateSteps, openDebts } from "@/lib/wholesale/account-view";
 import { PAY_OVER, payOver } from "@/lib/wholesale/list-draft";
 import { SKY_OF, standingOf } from "@/lib/wholesale/standing";
 import type { Account, PayMethod } from "@/lib/wholesale/schemas";
@@ -42,14 +42,16 @@ function PayFor({ account, onChange, onClose }: { account: Account; onChange: ()
     const { shop } = account;
     const balance = balanceOf(account);
     const promised = balance > 0 && shop.promise_on ? Math.min(shop.promise_amount ?? balance, balance) : 0;
+    /** The next step of an agreed plan. */
+    const step = account.plan?.agreed_on ? account.plan.next_amount ?? 0 : 0;
     const [id] = useState(() => crypto.randomUUID());
-    const [amount, setAmount] = useState(promised);
+    const [amount, setAmount] = useState(promised || step);
     const [method, setMethod] = useState<PayMethod>("cash");
     const [asked, setAsked] = useState(false);
     const over = payOver(amount, balance);
 
     const half = Math.round(balance / 2 / PRICE_STEP) * PRICE_STEP;
-    const quick: [number, string][] = [[promised, t("wholesale.pay.promised")], [balance, t("wholesale.pay.all")], [half, t("wholesale.pay.half")], ...ROUND.map((n): [number, string] => [n, formatCount(n)])];
+    const quick: [number, string][] = [[promised, t("wholesale.pay.promised")], [step, t("wholesale.pay.step")], [balance, t("wholesale.pay.all")], [half, t("wholesale.pay.half")], ...ROUND.map((n): [number, string] => [n, formatCount(n)])];
     const choices = quick.filter(([n], i) => n > 0 && quick.findIndex(([other]) => other === n) === i);
     const write = (next: number) => { setAmount(next); setAsked(false); };
 
@@ -90,7 +92,7 @@ function AfterPaying({ account, amount }: { account: Account; amount: number }) 
     const { t } = useLanguage();
     const after = balanceOf(account) - amount;
     const { debts } = closeOldestFirst(openDebts(account).map((move) => ({ ...move, left: move.owed })), amount);
-    const tone = SKY_OF[standingOf({ balance: after, late: debts.reduce((sum, d) => sum + (d.late ? d.after : 0), 0), debt_limit: account.shop.debt_limit })];
+    const tone = SKY_OF[standingOf({ balance: after, late: debts.reduce((sum, d) => sum + (d.late ? d.after : 0), Math.max(0, lateSteps(account.plan) - amount)), debt_limit: account.shop.debt_limit })];
     const days = accountDays(account).slice(-5).map((d) => Math.max(0, d.balance));
     const points = [...days, Math.max(0, after)];
     return (

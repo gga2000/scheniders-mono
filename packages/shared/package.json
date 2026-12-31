@@ -60,7 +60,8 @@
     "./rolling-digits": "./src/rolling-digits.ts",
     "./supabase-fetch": "./src/supabase-fetch.ts",
     "./look-shop": "./src/look-shop.ts",
-    "./wholesale": "./src/wholesale.ts"
+    "./wholesale": "./src/wholesale.ts",
+    "./wholesale-words": "./src/wholesale-words.ts"
   },
   "scripts": {
     "test": "vitest run"

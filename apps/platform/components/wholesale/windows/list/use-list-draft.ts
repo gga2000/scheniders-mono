@@ -11,7 +11,7 @@ import type { Account, Ask, Goods, Move } from "@/lib/wholesale/schemas";
 
 /** What the line over the goods says: how the list began, what is missing, and what it was before. */
 export interface ListNote {
-    about: "resumed" | "like" | "cleared" | null;
+    about: "resumed" | "like" | "cleared" | "heard" | null;
     missing: Missing[];
     before: ListDraft | null;
 }
@@ -81,6 +81,8 @@ export function useListDraft({ account, goods, editId, asked, likeLast, carried 
             const { draft: filled, missing } = fitShelf(likeLastTime(draft, last), on, last.lines);
             write(filled, { about: "like", missing, before: isEmpty(draft) ? null : draft });
         },
+        /** The lines of a list that was said, photographed or pasted. */
+        fillHeard: (filled: ListDraft) => write(filled, { about: "heard", missing: [], before: draft }),
         startOver: () => write(clean(), { about: "cleared", missing: [], before: draft }),
         goBack: () => { if (note.before) write(fitShelf(note.before, on).draft, NO_NOTE); },
         todaysPrices: () => write({ ...draft, kept: {} }),

@@ -78,9 +78,11 @@ export async function haveCount(shop: Shop, buyer: Buyer, left: number): Promise
     return id;
 }
 
-/** Writes the day's dollar. */
-export async function haveRate(shop: Shop, rate: number, from: number | null = null): Promise<void> {
-    await asOwner(shop, "wholesale_save_rate", { p_id: randomUUID(), p_rate: rate, p_from: from });
+/** Writes the day's dollar, or the one of an earlier day. `from` is the one before it. */
+export async function haveRate(shop: Shop, rate: number, { from = null, daysAgo = 0 }: { from?: number | null; daysAgo?: number } = {}): Promise<void> {
+    const id = randomUUID();
+    await asOwner(shop, "wholesale_save_rate", { p_id: id, p_rate: rate, p_from: from });
+    if (daysAgo) await rows(db.from("wholesale_rates").update({ at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() }).eq("id", id).select("id"));
 }
 
 /** Opens a shop's own page in the store and gives its address. */

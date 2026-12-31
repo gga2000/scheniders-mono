@@ -1,4 +1,5 @@
 import { daysAgo, shortDay, splitDozens } from "@scheniders/shared/wholesale";
+import { WHOLESALE_WORDS } from "@scheniders/shared/wholesale-words";
 import type { ShopRefusal } from "./answers";
 import type { ShopMove } from "./page-data";
 
@@ -19,6 +20,12 @@ interface Words {
   closedWhat: string;
   message: string;
   tabs: { goods: string; account: string; lists: string };
+
+  /** On the shutter, while the merchant changes his prices. */
+  shut: string;
+  back: (until: string | null, today: string) => string;
+  shutRest: string;
+  fresh: string;
 
   search: string;
   had: string;
@@ -69,6 +76,18 @@ interface Words {
   noMoves: string;
   move: (move: Pick<ShopMove, "kind" | "list_no">) => string;
   method: Record<NonNullable<ShopMove["method"]>, string>;
+  plan: string;
+  planEvery: (firstOn: string) => string;
+  planWeeks: (weeks: number) => string;
+  planYes: string;
+  planTalk: string;
+  sayPlan: (shop: string) => string;
+  planAgreed: string;
+  planNext: (amount: number, day: string) => string;
+  planLate: (amount: number, day: string) => string;
+  planEnds: (day: string) => string;
+  planDone: string;
+
   notOwed: string;
   trial: string;
   trialRule: string;
@@ -102,6 +121,11 @@ const ar: Words = {
   closedWhat: "يمكن صارلك رابط جديد. راسلنا حتى ندزه إلك.",
   message: "راسلنا واتساب",
   tabs: { goods: "البضاعة", account: "حسابي", lists: "قوائمي" },
+
+  shut: WHOLESALE_WORDS.ar.shut,
+  back: WHOLESALE_WORDS.ar.back,
+  shutRest: "حسابك وقوائمك مفتوحة، واللي اخترته محفوظ إلك.",
+  fresh: "وصل جديد",
 
   search: "دوّر بالبضاعة",
   had: "أخذتها قبل",
@@ -139,6 +163,7 @@ const ar: Words = {
     many: "عدنا 5 قوائم منك تنتظر. ارجع وحدة منهن وغيّرها، أو راسلنا.",
     gone: "اكو بضاعة خلصت هسه. شوف القائمة ودزها مرة ثانية.",
     price: "تغيرت أسعار قبل شوية. شوف القائمة ودزها مرة ثانية.",
+    shut: "نزّلنا الكبنك هسه حتى نعدّل الأسعار. قائمتك محفوظة إلك.",
     answered: "بدينا نجهز هاي القائمة. راسلنا إذا تريد تغيّر شي.",
     changed: "تغير حسابك قبل شوية. شوف الرقم الجديد.",
   },
@@ -162,6 +187,18 @@ const ar: Words = {
   move: ({ kind, list_no }) =>
     ({ list: `قائمة ${list_no}`, trial: `قائمة تصريف ${list_no}`, pay: "وصلنا منك", back: "رجعت بضاعة", open: "حساب سابق", sold: "انباع من التصريف", tback: "رجع من التصريف" })[kind],
   method: { cash: "كاش", zain: "زين كاش", transfer: "حوالة" },
+  plan: "دينك على أقساط",
+  planEvery: WHOLESALE_WORDS.ar.every,
+  planWeeks: (weeks) => `على ${said(weeks, ["أسبوع واحد", "أسبوعين", "أسابيع", "أسبوع"])}`,
+  planYes: "إي، موافق",
+  planTalk: "نحجي بيه",
+  sayPlan: (shop) => `هلا، وياكم ${shop}. خلي نحجي على الأقساط.`,
+  planAgreed: "اتفقنا على هالأقساط",
+  planNext: (amount, day) => `الجاي ${grouped(amount)} يوم ${shortDay(day)}`,
+  planLate: (amount, day) => `متأخر ${grouped(amount)} من يوم ${shortDay(day)}`,
+  planEnds: (day) => `يخلص ${shortDay(day)}`,
+  planDone: "خلص الدين",
+
   notOwed: "تصريف",
   trial: "بضاعة تصريف عندك",
   trialRule: "تدفع بس على اللي ينباع منها.",
@@ -192,6 +229,11 @@ const en: Words = {
   closedWhat: "You may have a new one. Message us and we will send it.",
   message: "Message us on WhatsApp",
   tabs: { goods: "Goods", account: "My account", lists: "My lists" },
+
+  shut: WHOLESALE_WORDS.en.shut,
+  back: WHOLESALE_WORDS.en.back,
+  shutRest: "Your account and your lists are open, and what you picked is kept.",
+  fresh: "Just arrived",
 
   search: "Search the goods",
   had: "Bought before",
@@ -229,6 +271,7 @@ const en: Words = {
     many: "Five of your lists are waiting. Take one back and change it, or message us.",
     gone: "Some goods just ran out. Look at the list and send it again.",
     price: "Some prices just changed. Look at the list and send it again.",
+    shut: "We just closed the goods to change our prices. Your list is kept.",
     answered: "We already started on this list. Message us to change it.",
     changed: "Your account just changed. Look at the new number.",
   },
@@ -251,6 +294,18 @@ const en: Words = {
   noMoves: "Nothing between us yet",
   move: ({ kind, list_no }) => ({ list: `List ${list_no}`, trial: `Trial list ${list_no}`, pay: "We received", back: "Goods returned", open: "Earlier account", sold: "Sold from trial", tback: "Trial goods returned" })[kind],
   method: { cash: "Cash", zain: "Zain Cash", transfer: "Transfer" },
+  plan: "Your debt in steps",
+  planEvery: WHOLESALE_WORDS.en.every,
+  planWeeks: (weeks) => `over ${plural(weeks, "week", "weeks")}`,
+  planYes: "Yes, I agree",
+  planTalk: "Talk it over",
+  sayPlan: (shop) => `Hi, this is ${shop}. Can we talk about the steps?`,
+  planAgreed: "We agreed on these steps",
+  planNext: (amount, day) => `Next ${grouped(amount)} on ${shortDay(day)}`,
+  planLate: (amount, day) => `${grouped(amount)} late since ${shortDay(day)}`,
+  planEnds: (day) => `Ends ${shortDay(day)}`,
+  planDone: "All paid",
+
   notOwed: "On trial",
   trial: "Goods on trial with you",
   trialRule: "You pay only for what sells.",

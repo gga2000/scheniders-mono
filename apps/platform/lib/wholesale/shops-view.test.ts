@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
 import type { Home, HomeShop } from "./schemas";
 import { asksOfToday, goneQuiet, matchesShop, owedInAll, shopsBy, sortShops } from "./shops-view";
-import { aShop } from "./test-rows";
+import { aPlan, aShop } from "./test-rows";
 
 const shop = aShop;
-const home = (...shops: HomeShop[]): Home => ({ today: "2026-12-30", shops, owed: [], away: [] });
+const home = (...shops: HomeShop[]): Home => ({ today: "2026-12-30", shops, owed: [], away: [], shut: null });
 const names = (shops: readonly HomeShop[]) => shops.map((s) => s.name);
 
 describe("who to ask today", () => {
+    it("asks for the step of today, with what is late before it", () => {
+        const plan = aPlan({ agreed_on: "2026-12-20", first_on: "2026-12-30", next_on: "2026-12-30" });
+        const asks = asksOfToday(home(
+            shop("late", { balance: 900, late: 800 }),
+            shop("today", { balance: 4_000_000, plan }),
+            shop("both", { balance: 4_000_000, late: 500_000, plan: { ...plan, first_on: "2026-12-23", late: 500_000, next_on: "2026-12-23" } }),
+            shop("next week", { balance: 4_000_000, plan: { ...plan, first_on: "2027-01-06", next_on: "2027-01-06" } }),
+            shop("not agreed", { balance: 4_000_000, plan: { ...plan, agreed_on: null } }),
+        ));
+        expect(asks.map((a) => [a.shop.name, a.amount, a.why])).toEqual([["today", 500_000, "step"], ["both", 1_000_000, "late"], ["late", 800, "late"]]);
+    });
+
     it("puts a due promise first, then the most late money, and the ones reminded today last", () => {
         const asks = asksOfToday(home(
             shop("late small", { balance: 300, late: 100 }),

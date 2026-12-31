@@ -4,7 +4,7 @@ import { Banknote, CalendarClock, ClipboardCheck } from "lucide-react";
 import { HillChart } from "@scheniders/ui/hill-chart";
 import { RollingNumber } from "@scheniders/ui/rolling-number";
 import { useLanguage } from "@/hooks/use-language";
-import { accountDays, balanceOf, lateOf, openDebts, trialOf } from "@/lib/wholesale/account-view";
+import { accountDays, balanceOf, lateOf, lateSteps, openDebts, trialOf } from "@/lib/wholesale/account-view";
 import { daysAgo, shortDay } from "@/lib/wholesale/days";
 import { SKY_OF, standingOf } from "@/lib/wholesale/standing";
 import { agoInside, agoText } from "@/lib/wholesale/words";
@@ -23,6 +23,7 @@ export function AccountHill({ account }: { account: Account }) {
     const { shop, today } = account;
     const balance = balanceOf(account);
     const late = lateOf(account);
+    const steps = lateSteps(account.plan);
     const oldest = openDebts(account)[0];
     const tone = SKY_OF[standingOf({ balance, late: late.amount, debt_limit: shop.debt_limit })];
     const days = accountDays(account);
@@ -50,7 +51,7 @@ export function AccountHill({ account }: { account: Account }) {
                     )}
                     <span className={cn(PILL, over > 0 ? loud : plain)}>{over > 0 ? t("wholesale.account.over", { over: formatCount(over) }) : t("wholesale.limit", { limit: formatCount(shop.debt_limit) })}</span>
                     {late.amount > 0
-                        ? <span className={cn(PILL, loud)}>{t("wholesale.account.late", { amount: formatCount(late.amount), from: late.moves.slice(0, 2).map((m) => moveName(t, m)).join(t("wholesale.and")) })}</span>
+                        ? <span className={cn(PILL, loud)}>{late.moves.length ? t("wholesale.account.late", { amount: formatCount(late.amount - steps), from: late.moves.slice(0, 2).map((m) => moveName(t, m)).join(t("wholesale.and")) }) : t("wholesale.plan.lateSteps", { amount: formatCount(steps) })}</span>
                         : oldest && <span className={cn(PILL, plain)}>{t("wholesale.account.oldest", { ago: agoText(t, today, oldest.day) })}</span>}
                 </div>
                 {trial.pieces > 0 && (

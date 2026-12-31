@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountHill, closeOldestFirst, costAtRate, getsBulk, levelPrice, priceFor, shopPrice, splitDozens, worthOfReturn, type PricedGood, type PriceRules } from "./wholesale";
+import { accountHill, clockOf, closeOldestFirst, costAtRate, getsBulk, levelPrice, priceFor, planSteps, shopPrice, splitDozens, weeklyStep, worthOfReturn, type PricedGood, type PriceRules } from "./wholesale";
 
 const rules: PriceRules = { price_percent: 50, big_off: 1_000, bulk_dozens: 3, bulk_off: 500, price_rate: null, percent_rate: null };
 const good: PricedGood = { online: 29_750, cost: 9_000, price: null, at_rate: null };
@@ -145,5 +145,42 @@ describe("an account as a hill", () => {
     it("shows the last seven days something moved", () => {
         const moves = Array.from({ length: 12 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, "0")}`, balance: i }));
         expect(accountHill(moves, today).map((d) => d.balance)).toEqual([5, 6, 7, 8, 9, 10, 11, 11]);
+    });
+});
+
+describe("a debt in steps", () => {
+    // The same shop as part 16 of tests/behaviour/wholesale.test.sql: 4,000,000 in steps of 500,000.
+    const plan = (still: number, first_on: string) => planSteps({ total: 4_000_000, step: 500_000, first_on, still }, "2026-12-31");
+
+    it("is eight steps, a week between them", () => {
+        const steps = plan(4_000_000, "2027-01-02");
+        expect(steps.map((s) => s.day)).toEqual(["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30", "2027-02-06", "2027-02-13", "2027-02-20"]);
+        expect(steps.every((s) => s.amount === 500_000 && s.paid === 0 && !s.late)).toBe(true);
+    });
+
+    it("closes the first ones first, and the rest of one stays late", () => {
+        const steps = plan(3_400_000, "2026-12-19");
+        expect(steps.map((s) => s.paid)).toEqual([500_000, 100_000, 0, 0, 0, 0, 0, 0]);
+        expect(steps.map((s) => s.late)).toEqual([false, true, false, false, false, false, false, false]);
+    });
+
+    it("is not late on its own day", () => {
+        expect(plan(4_000_000, "2026-12-31")[0].late).toBe(false);
+    });
+
+    it("ends with what is left over, in whole notes", () => {
+        expect(weeklyStep(4_000_000, 8)).toBe(500_000);
+        expect(weeklyStep(1_430_000, 6)).toBe(240_000);
+        expect(planSteps({ total: 1_430_000, step: 240_000, first_on: "2027-01-07", still: 1_430_000 }, "2026-12-31").map((s) => s.amount)).toEqual([240_000, 240_000, 240_000, 240_000, 240_000, 230_000]);
+        expect(weeklyStep(3_000, 8)).toBe(3_000);
+    });
+});
+
+describe("the clock on the shutter", () => {
+    it("says the time in Baghdad, on its day", () => {
+        expect(clockOf("2026-12-31T07:30:00Z")).toEqual({ day: "2026-12-31", time: "10:30", part: "morning", half: "am" });
+        expect(clockOf("2026-12-31T09:05:00Z")).toEqual({ day: "2026-12-31", time: "12:05", part: "noon", half: "pm" });
+        expect(clockOf("2026-12-31T14:59:00Z").part).toBe("afternoon");
+        expect(clockOf("2026-12-31T21:15:00Z")).toEqual({ day: "2027-01-01", time: "12:15", part: "night", half: "am" });
     });
 });

@@ -10,6 +10,7 @@ import { PageHead } from "../page-head";
 import { useWholesaleWindow } from "../window-context";
 import { CameIn } from "./came-in";
 import { DebtAges } from "./debt-ages";
+import { MeltCard } from "./melt-card";
 import { NightCard } from "./night-card";
 
 /** What came in tonight from every side, and what is still out with the shops. */
@@ -32,6 +33,7 @@ export function MoneyPage() {
                             <CameIn pays={money.pays} home={home} onAll={() => router.push("/wholesale/shops")} />
                             <DebtAges money={money} />
                         </div>
+                        <MeltCard />
                     </>
                 )}
             </LoadState>

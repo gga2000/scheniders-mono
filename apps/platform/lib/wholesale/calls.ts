@@ -69,6 +69,19 @@ export interface RateToSave {
     costs: boolean;
 }
 
+/** A debt in steps: all of what the shop owes, as it stood on the screen. */
+export interface PlanToSave {
+    id: string;
+    shopId: string;
+    total: number;
+    step: number;
+    firstOn: string;
+    /** The shop said yes to his face. */
+    agreed: boolean;
+}
+
+export type PlanStepTaken = "agree" | "wait" | "close" | "open";
+
 export type LinkStep = "open" | "new" | "close" | "sent";
 
 export type ShopMark = "no_promise" | "reminded" | "greeted" | "settled" | "small" | "big" | "archive" | "bring_back";
@@ -108,6 +121,18 @@ export function wholesaleCalls(client: SupabaseClient<Database>, tenantId: strin
             answer(client.rpc("wholesale_save_rate", { p_tenant_id, p_id: dollar.id, p_rate: dollar.rate, p_from: dollar.from ?? undefined, p_follow: dollar.follow, p_costs: dollar.costs })),
         /** Takes back the newest dollar, with the prices and the costs it moved. */
         undoRate: (id: string) => answer(client.rpc("wholesale_undo_rate", { p_tenant_id, p_id: id })),
+        /** Down until this moment, or up again. */
+        setShutter: (until: Date | null) => answer(client.rpc("wholesale_set_shutter", { p_tenant_id, p_until: until?.toISOString() })),
+        savePlan: (plan: PlanToSave) =>
+            answer(client.rpc("wholesale_save_plan", { p_tenant_id, p_id: plan.id, p_shop_id: plan.shopId, p_total: plan.total, p_step: plan.step, p_first_on: plan.firstOn, p_agreed: plan.agreed })),
+        /** The shop said yes to his face, or the plan is dropped; each has its way back. The debt never moves. */
+        markPlan: (planId: string, what: PlanStepTaken) => answer(client.rpc("wholesale_mark_plan", { p_tenant_id, p_id: planId, p_what: what })),
+        /** From now on these goods stand first on the pages of these shops. */
+        saveFresh: (id: string, goods: { product_id: string; variant_id: string | null }[], shopIds: string[]) =>
+            answer(client.rpc("wholesale_save_fresh", { p_tenant_id, p_id: id, p_goods: goods.map(({ product_id, variant_id }) => ({ product_id, variant_id })), p_shops: shopIds })),
+        freshSent: (id: string, shopId: string) => answer(client.rpc("wholesale_mark_fresh", { p_tenant_id, p_id: id, p_what: "sent", p_shop_id: shopId })),
+        /** Takes the new goods off the shops' pages, or puts them there again. */
+        markFresh: (id: string, what: "back" | "again") => answer(client.rpc("wholesale_mark_fresh", { p_tenant_id, p_id: id, p_what: what })),
         setLink: (shopId: string, what: LinkStep) => answer(client.rpc("wholesale_set_link", { p_tenant_id, p_shop_id: shopId, p_what: what })),
         /** A list from a shop's link: refused, or waiting again. Accepting one is `saveList` with its `ask_id`. */
         answerAsk: (askId: string, what: "decline" | "wait") => answer(client.rpc("wholesale_answer_ask", { p_tenant_id, p_ask_id: askId, p_what: what })),

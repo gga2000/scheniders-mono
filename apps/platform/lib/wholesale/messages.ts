@@ -1,5 +1,7 @@
+import type { Plan } from "@scheniders/shared/wholesale";
+import { WHOLESALE_WORDS } from "@scheniders/shared/wholesale-words";
 import { formatCount } from "@/lib/utils";
-import { fullDay } from "./days";
+import { fullDay, shortDay } from "./days";
 import { PAPER, paperCartons, paperDays, paperName, paperPieces } from "./paper-words";
 import type { Paper, PayMethod } from "./schemas";
 
@@ -24,6 +26,24 @@ export const withLink = (words: string, url: string | null): string => (url ? `$
 
 export const askText = (who: string, balance: number, amount: number): string =>
     amount < balance ? `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدز ${n(amount)} اليوم؟` : `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدزه اليوم؟`;
+
+/** New goods, at the shop's own prices. */
+export function freshText(who: string, lines: readonly { name: string; price: number }[], url: string | null): string {
+    return [`هلا ${who}، وصلتنا بضاعة جديدة:`, "", ...lines.map((line) => `${line.name}: ${n(line.price)}`), "", ...(url ? ["شوفها واطلبها من رابطك:", url] : ["كم درزن أجهزلك؟"])].join("\n");
+}
+
+/** The day one step of an agreed plan falls. */
+export const stepText = (who: string, amount: number, balance: number): string =>
+    `هلا ${who}، شلونك؟ اليوم قسطك ${n(amount)}.${balance > amount ? ` يبقى بعده ${n(balance - amount)}.` : " وبيه يخلص الحساب."}`;
+
+/** A debt in weekly steps, for the shop to agree to. */
+export function planText(who: string, plan: Pick<Plan, "total" | "step" | "first_on">, ends: string, url: string | null): string {
+    return [
+        `هلا ${who}، حسابك عدنا ${n(plan.total)}. حتى ما يثكل عليك، قسمناه إلك:`,
+        `${n(plan.step)} ${WHOLESALE_WORDS.ar.every(plan.first_on)}، أول قسط يوم ${shortDay(plan.first_on)} وآخر قسط يوم ${shortDay(ends)}.`,
+        ...(url ? ["", "إذا يناسبك وافق عليه من رابطك:", `${url}?see=account`] : ["يناسبك؟"]),
+    ].join("\n");
+}
 
 export const greetText = (who: string, days: number): string =>
     `هلا ${who}، شلونك؟ صارلك ${paperDays(days)} ما مريت علينا. تحتاج شي من عندنا؟`;

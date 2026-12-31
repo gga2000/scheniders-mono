@@ -23,6 +23,8 @@ export const shopCallSchema = z.discriminatedUnion("say", [
   }),
   /** It takes a waiting list back. */
   z.object({ say: z.literal("drop"), ...link, id: uuid }),
+  /** It says yes to the plan it is looking at. */
+  z.object({ say: z.literal("plan"), ...link, id: uuid }),
 ]);
 
 type WithoutLink<C> = C extends unknown ? Omit<C, "tenant_id" | "code"> : never;

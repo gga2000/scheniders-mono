@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { DollarSign, Search } from "lucide-react";
+import { DollarSign, DoorClosed, PackagePlus, Search } from "lucide-react";
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import { useLanguage } from "@/hooks/use-language";
 import { useResting } from "@/hooks/use-resting";
-import { useWholesaleGoods, useWholesalePress } from "@/hooks/use-wholesale";
+import { useWholesaleGoods, useWholesaleHome, useWholesalePress } from "@/hooks/use-wholesale";
 import { goodName, idleGoods } from "@/lib/wholesale/goods";
 import { editItem, editRules, itemsToSave, NO_EDITS, withEdits, type PriceEdits } from "@/lib/wholesale/price-sheet";
 import type { Goods } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
-import { CARD, FIELD, FILL_BUTTON, LINE_BUTTON } from "../look";
+import { CARD, FIELD, FILL_BUTTON, LINE_BUTTON, MAIN_BUTTON } from "../look";
 import { LoadState, Waiting } from "../load-state";
 import { PageHead } from "../page-head";
 import { useWholesaleWindow } from "../window-context";
@@ -23,14 +23,19 @@ export function GoodsPage() {
     const { t } = useLanguage();
     const { open, mayWrite } = useWholesaleWindow();
     const read = useWholesaleGoods(true);
+    const home = useWholesaleHome().data;
     return (
         <>
             <PageHead title={t("nav.wholesaleGoods")} sub={t("wholesale.goods.sub")}>
                 {mayWrite && read.data && read.data.items.length > 0 && (
-                    <button type="button" onClick={() => open({ kind: "rate" })} className={cn(LINE_BUTTON, "[unicode-bidi:plaintext]")}>
-                        <DollarSign className="size-[18px]" aria-hidden="true" />
-                        {read.data.settings.usd_rate === null ? t("wholesale.rate.title") : t("wholesale.rate.today", { rate: formatCount(read.data.settings.usd_rate) })}
-                    </button>
+                    <>
+                        {home && !home.shut && <button type="button" onClick={() => open({ kind: "shutter" })} className={LINE_BUTTON}><DoorClosed className="size-[18px]" aria-hidden="true" />{t("wholesale.shut.drop")}</button>}
+                        <button type="button" onClick={() => open({ kind: "rate" })} className={cn(LINE_BUTTON, "[unicode-bidi:plaintext]")}>
+                            <DollarSign className="size-[18px]" aria-hidden="true" />
+                            {read.data.settings.usd_rate === null ? t("wholesale.rate.title") : t("wholesale.rate.today", { rate: formatCount(read.data.settings.usd_rate) })}
+                        </button>
+                        <button type="button" onClick={() => open({ kind: "fresh" })} className={cn(MAIN_BUTTON, "max-md:basis-full")}><PackagePlus className="size-[18px]" aria-hidden="true" />{t("wholesale.fresh.title")}</button>
+                    </>
                 )}
             </PageHead>
             <LoadState read={read} waiting={<Waiting heights={[390, 600]} />}>{(goods) => <PriceSheet goods={goods} />}</LoadState>

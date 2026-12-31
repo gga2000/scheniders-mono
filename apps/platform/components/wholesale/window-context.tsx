@@ -21,10 +21,13 @@ export type WholesaleWindow =
     | { kind: "count"; shopId: string }
     | { kind: "fix"; shopId: string; move: WrongPayment }
     | { kind: "rate" }
+    | { kind: "shutter" }
+    | { kind: "fresh" }
     | { kind: "back"; shopId: string }
     | { kind: "statement"; shopId: string }
     | { kind: "message"; shopId: string; about: "ask" | "greet" }
-    | { kind: "promise"; shopId: string };
+    | { kind: "promise"; shopId: string }
+    | { kind: "plan"; shopId: string };
 
 export interface WindowControl {
     open: (window: WholesaleWindow) => void;

@@ -11,10 +11,12 @@ const standing = (account: Pick<Account, "moves">) => account.moves.filter((m) =
 /** Debts still open, the oldest first, as a payment closes them. */
 export const openDebts = (account: Pick<Account, "moves">): Move[] => standing(account).filter((m) => m.owed > 0);
 
-export const lateOf = (account: Pick<Account, "moves">): { amount: number; moves: Move[] } => {
+/** Money past its day: whole lists, and the steps of an agreed plan (a list inside the plan is not late by itself). */
+export const lateOf = (account: Pick<Account, "moves" | "plan">): { amount: number; moves: Move[] } => {
     const moves = openDebts(account).filter((m) => m.late);
-    return { amount: moves.reduce((sum, m) => sum + m.owed, 0), moves };
+    return { amount: moves.reduce((sum, m) => sum + m.owed, lateSteps(account.plan)), moves };
 };
+export const lateSteps = (plan: Account["plan"]): number => (plan?.agreed_on ? plan.late : 0);
 
 /** The last list it took and kept; goods on trial only when it never bought. */
 export const lastList = (account: Pick<Account, "moves">): Move | null => standing(account).findLast((m) => m.kind === "list") ?? standing(account).findLast((m) => m.kind === "trial") ?? null;

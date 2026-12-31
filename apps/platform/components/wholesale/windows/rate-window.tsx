@@ -6,6 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useWholesaleGoods } from "@/hooks/use-wholesale";
 import { useWholesaleMoves } from "@/hooks/use-wholesale-moves";
 import { goodName } from "@/lib/wholesale/goods";
+import { shutAgain } from "@/lib/wholesale/shutter";
 import { isFar, RATE, ratePreview, readRate, type RateRow } from "@/lib/wholesale/price-sheet";
 import type { Goods } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
@@ -15,6 +16,7 @@ import { GoodPhoto } from "../good-photo";
 import { CARD, DISPLAY, FILL_BUTTON, GREEN_WORDS, NOTE, RED_WORDS, SAVE_BUTTON } from "../look";
 import { LoadState } from "../load-state";
 import { ToggleCard } from "../toggle-card";
+import { useShutter } from "../use-shutter";
 import { FootTotal, Frame } from "./frame";
 import { WindowWaiting } from "./pick-shop";
 
@@ -35,6 +37,7 @@ const HAND = "grid h-full w-[60px] shrink-0 place-items-center rounded-[18px] te
 function Rate({ goods, onClose }: { goods: Goods; onClose: () => void }) {
     const { t } = useLanguage();
     const { press, said, busy } = useWholesaleMoves();
+    const { shut, lift, busy: lifting } = useShutter();
     const { usd_rate: last, usd_follow, usd_costs } = goods.settings;
     const [id] = useState(() => crypto.randomUUID());
     const [typed, setTyped] = useState(last ?? 0);
@@ -55,6 +58,19 @@ function Rate({ goods, onClose }: { goods: Goods; onClose: () => void }) {
         onClose();
         said(t(changed.length ? "wholesale.rate.moved" : "wholesale.rate.saved", { rate: formatCount(rate) }), () => void press((calls) => calls.undoRate(id)));
     };
+    /** The new prices are in place before the shops see any. */
+    const saveAndLift = async () => {
+        if (rate === null || !shut || !(await press((calls) => calls.saveRate({ id, from: last, rate, follow, costs })))) return;
+        onClose();
+        if (!(await press((calls) => calls.setShutter(null)))) return;
+        said(t("wholesale.shut.didLiftNew"), () => void (async () => {
+            if (await press((calls) => calls.setShutter(shutAgain(shut.until, new Date())))) await press((calls) => calls.undoRate(id));
+        })());
+    };
+    const liftOnly = async () => {
+        onClose();
+        await lift();
+    };
     const does = !changed.length ? t(last === null ? "wholesale.rate.first" : !ready ? "wholesale.rate.try" : follow ? "wholesale.rate.tooSmall" : "wholesale.rate.stay")
         : t(changed.every((r) => r.after > r.before) ? "wholesale.rate.up" : changed.every((r) => r.after < r.before) ? "wholesale.rate.down" : "wholesale.rate.move", { count: changed.length, average: formatCount(average) });
 
@@ -64,7 +80,14 @@ function Rate({ goods, onClose }: { goods: Goods; onClose: () => void }) {
             footer={(
                 <>
                     <FootTotal words={does} />
-                    <button type="button" disabled={!ready || busy} onClick={() => void save()} className={cn(SAVE_BUTTON, "max-md:w-full")}><Check className="size-5" aria-hidden="true" />{changed.length ? t("wholesale.rate.save", { count: changed.length }) : t("wholesale.save")}</button>
+                    {!shut ? (
+                        <button type="button" disabled={!ready || busy} onClick={() => void save()} className={cn(SAVE_BUTTON, "max-md:w-full")}><Check className="size-5" aria-hidden="true" />{changed.length ? t("wholesale.rate.save", { count: changed.length }) : t("wholesale.save")}</button>
+                    ) : ready ? (
+                        <>
+                            <button type="button" disabled={busy} onClick={() => void save()} className={cn(FILL_BUTTON, "min-h-14 px-5 max-md:w-full")}>{t("wholesale.shut.keepDown")}</button>
+                            <button type="button" disabled={busy} onClick={() => void saveAndLift()} className={cn(SAVE_BUTTON, "max-md:w-full")}><Check className="size-5" aria-hidden="true" />{t("wholesale.shut.liftNew")}</button>
+                        </>
+                    ) : <button type="button" disabled={bad || lifting} onClick={() => void liftOnly()} className={cn(SAVE_BUTTON, "max-md:w-full")}>{t("wholesale.shut.lift")}</button>}
                 </>
             )}
         >

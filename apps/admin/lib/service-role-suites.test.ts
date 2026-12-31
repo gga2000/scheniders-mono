@@ -40,16 +40,18 @@ const MERCHANT_APP = new Set([
   "stock_pulse", "stock_exit_months", "stock_exit_lines", "create_purchase_order",
   // Called by a signed-in admin, as the authenticated role in ad-products.test.sql.
   "link_ads", "product_ad_limits", "ads_low_stock",
-  // Wholesale: called by a signed-in member, all of them as the authenticated role in wholesale.test.sql (parts 11 to 14).
+  // Wholesale: called by a signed-in member, all of them as the authenticated role in wholesale.test.sql (parts 11 to 18).
   "wholesale_home", "wholesale_account", "wholesale_lists", "wholesale_paper", "wholesale_goods", "wholesale_money", "wholesale_report",
   "wholesale_save_shop", "wholesale_mark_shop", "wholesale_save_list", "wholesale_set_stage", "wholesale_save_payment", "wholesale_correct_payment",
   "wholesale_move_payment", "wholesale_unmove_payment", "wholesale_save_return", "wholesale_void", "wholesale_save_prices", "wholesale_set_special",
   "wholesale_save_count", "wholesale_set_link", "wholesale_asks_waiting", "wholesale_answer_ask", "wholesale_save_rate", "wholesale_undo_rate",
+  "wholesale_set_shutter", "wholesale_save_plan", "wholesale_mark_plan", "wholesale_melt", "wholesale_fresh_open", "wholesale_save_fresh", "wholesale_mark_fresh",
   // Their parts, closed to every member: only the functions above call them.
   "wholesale_is_open", "wholesale_today", "wholesale_book", "wholesale_lots", "wholesale_discount_share", "wholesale_specials",
   "wholesale_stock_short", "wholesale_stock_move", "wholesale_goods_of", "wholesale_adds", "wholesale_counted_after", "wholesale_items",
   "wholesale_link_goods", "wholesale_link_shop", "wholesale_plain_price", "wholesale_price_for", "wholesale_put_costs", "wholesale_rules",
   "wholesale_tell", "wholesale_trial", "wholesale_trial_since", "wholesale_void_count", "wholesale_waiting_asks",
+  "wholesale_plan_card", "wholesale_plan_state",
   // Called by a signed-in admin, as the authenticated role in store-looks.test.sql.
   "change_store_look",
   // Called by the signed-in shop at the till (use-till.ts), never by a server. till_overview is tried in till-sale.test.sql.

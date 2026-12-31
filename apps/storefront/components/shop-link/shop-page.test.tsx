@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopPageData } from "@/lib/shop-link/page-data";
-import { aGood, aList, aMove, anAsk, aPage, idOf } from "@/lib/testing/shop-page-rows";
+import { aGood, aList, aMove, anAsk, aPage, aPlan, idOf } from "@/lib/testing/shop-page-rows";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -194,5 +194,96 @@ describe("a shop's own page", () => {
     expect(texts()).toContain("قائمة 12");
     expect(document.querySelector("[aria-current=step]")?.textContent).toBe("بالطريق");
     expect(texts()).toContain("عطر 2 (درزن واحد وقطعتين)");
+  });
+});
+
+describe("while the merchant changes his prices", () => {
+  const down = { goods: [], shut: { until: "2026-12-31T07:30:00+00:00" } };
+
+  it("shows the shutter and when he is back, and nothing to send", async () => {
+    await show();
+    await press("ضيف درزن عطر 1");
+    await show(down);
+    expect(texts()).toContain("دنعدّل الأسعار");
+    expect(status()).toBe("نرجعلك 10:30 الصبح");
+    expect(button("دز القائمة")).toBeUndefined();
+    await show();
+    expect(box("كم درزن عطر 1")?.value).toBe("1");
+  });
+
+  it("looks by itself whether the shutter went up", async () => {
+    vi.useFakeTimers();
+    try {
+      await show(down);
+      await act(async () => vi.advanceTimersByTime(60_000));
+      expect(refresh).toHaveBeenCalledTimes(1);
+      await show();
+      await act(async () => vi.advanceTimersByTime(180_000));
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not offer to take a list back that could not be sent again", async () => {
+    await show({ ...down, asks: [anAsk(5)] }, "lists");
+    expect(texts()).toContain("تنتظر جوابنا");
+    expect(button("ارجعها وغيّرها")).toBeUndefined();
+  });
+
+  it("says why a list did not go when the shutter came down under it", async () => {
+    await show();
+    await press("ضيف درزن عطر 1");
+    await press("دز القائمة");
+    answer = { status: 200, body: { ok: false, reason: "shut" } };
+    await press("دزها هسه");
+    expect(trouble()).toContain("نزّلنا الكبنك");
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a debt in steps", () => {
+  it("is agreed with one press, by the plan it is looking at", async () => {
+    await show({ plan: aPlan() }, "account");
+    expect(texts()).toContain("500,000");
+    expect(texts()).toContain("كل خميس");
+    expect(texts()).toContain("يخلص 25/2");
+    await press("إي، موافق");
+    expect(calls()).toEqual([{ say: "plan", tenant_id: TENANT, code: CODE, id: idOf(900) }]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the next step, what is late, and that it is over", async () => {
+    await show({ plan: aPlan({ agreed_on: "2026-12-31" }) }, "account");
+    expect(texts()).toContain("الجاي 500,000 يوم 7/1");
+    expect(texts()).toContain("اتفقنا على هالأقساط");
+    expect(button("إي، موافق")).toBeUndefined();
+    await show({ plan: aPlan({ agreed_on: "2026-12-01", first_on: "2026-12-26", late: 500_000, next_on: "2026-12-26" }) }, "account");
+    expect(texts()).toContain("متأخر 500,000 من يوم 26/12");
+    await show({ plan: aPlan({ agreed_on: "2026-12-01", still: 0, next_on: null, next_amount: null }) }, "account");
+    expect(texts()).toContain("خلص الدين");
+  });
+
+  it("calls nothing late before the shop said yes", async () => {
+    await show({ plan: aPlan({ first_on: "2026-12-26", late: 500_000, next_on: "2026-12-26" }) }, "account");
+    expect(texts()).not.toContain("متأخر");
+  });
+});
+
+describe("goods that just came", () => {
+  const goods = [aGood(1), aGood(2, { fresh: true }), aGood(3, { had: true })];
+  const names = () => [...host.querySelectorAll("li h2")].map((h) => h.textContent);
+
+  it("stand first, apart from the rest", async () => {
+    await show({ goods });
+    expect(texts()).toContain("وصل جديد");
+    expect(names()).toEqual(["عطر 2", "عطر 1", "عطر 3"]);
+  });
+
+  it("are looked through with everything else in a search", async () => {
+    await show({ goods });
+    await type(box("دوّر بالبضاعة"), "عطر");
+    expect(texts()).not.toContain("وصل جديد");
+    expect(names()).toEqual(["عطر 1", "عطر 2", "عطر 3"]);
   });
 });

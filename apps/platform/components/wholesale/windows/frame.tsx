@@ -73,7 +73,7 @@ export function Asked({ question, yes, back, onYes, onBack, busy }: { question: 
     }, []);
     return (
         <>
-            <p role="alert" className={cn(NOTE, "flex min-w-0 flex-1 basis-72 items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-[15px] font-semibold leading-relaxed")}><TriangleAlert className="size-5 shrink-0" aria-hidden="true" /><span>{question}</span></p>
+            <p role="alert" className={cn(NOTE, "flex min-w-0 flex-1 basis-72 items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-[15px] font-semibold leading-relaxed")}><TriangleAlert className="size-5 shrink-0" aria-hidden="true" /><span className="[unicode-bidi:plaintext]">{question}</span></p>
             <div className="flex flex-wrap gap-2.5 max-md:w-full max-md:*:flex-1">
                 <button type="button" disabled={!ready || busy} onClick={onYes} className={cn(FILL_BUTTON, "min-h-14 px-5")}>{yes}</button>
                 <button type="button" onClick={onBack} className={cn(MAIN_BUTTON, "min-h-14 px-6 text-base")}>{back}</button>
