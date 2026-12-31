@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useErrorText } from "@/hooks/use-error-text";
@@ -10,17 +10,18 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { wholesaleCalls, type WholesaleCalls } from "@/lib/wholesale/calls";
 import { refusalText } from "@/lib/wholesale/refusal-text";
-import { accountSchema, goodsSchema, homeSchema, listsSchema, moneySchema, paperSchema, reportSchema, type Answer, type Done } from "@/lib/wholesale/schemas";
+import { accountSchema, freshSchema, goodsSchema, homeSchema, listsSchema, meltSchema, moneySchema, paperSchema, reportSchema, type Answer, type Done } from "@/lib/wholesale/schemas";
 
 const keyOf = (tenantId: string | null | undefined, ...part: string[]) => ["wholesale", tenantId, ...part];
 
 /** One wholesale read, for the shop in use. `part` names it in the cache; every write reads all of them again. */
-function useWholesaleRead<S extends z.ZodTypeAny>(part: string[], schema: S, read: (tenantId: string) => PromiseLike<{ data: unknown; error: Error | null }>, enabled = true) {
+function useWholesaleRead<S extends z.ZodTypeAny>(part: string[], schema: S, read: (tenantId: string) => PromiseLike<{ data: unknown; error: Error | null }>, enabled = true, keep = false) {
     const { session, clientReady, tenantId } = useAuth();
     return useQuery({
         queryKey: keyOf(tenantId, ...part),
         enabled: enabled && !!session && clientReady && !!tenantId,
         staleTime: 30_000,
+        placeholderData: keep ? keepPreviousData : undefined,
         queryFn: async (): Promise<z.output<S>> => {
             if (!tenantId) throw new Error("No active tenant");
             const { data, error } = await read(tenantId);
@@ -50,6 +51,13 @@ export const useWholesaleGoods = (withSales = false) =>
 
 /** Today's money from every side, and every open debt. */
 export const useWholesaleMoney = () => useWholesaleRead(["money"], moneySchema, (t) => supabase.rpc("wholesale_money", { p_tenant_id: t }));
+
+/** Every open debt with the dollar of its day. */
+export const useWholesaleMelt = () => useWholesaleRead(["melt"], meltSchema, (t) => supabase.rpc("wholesale_melt", { p_tenant_id: t }));
+
+/** For new goods: which shops buy that kind, and the last ones that were told. While other goods are read it still holds the ones before (`isPlaceholderData`). */
+export const useWholesaleFresh = (productIds: string[]) =>
+    useWholesaleRead(["fresh", ...[...productIds].sort()], freshSchema, (t) => supabase.rpc("wholesale_fresh_open", { p_tenant_id: t, p_products: productIds }), true, true);
 
 /** Wholesale between two days, for the Finances page. */
 export const useWholesaleReport = (from: string, to: string) =>

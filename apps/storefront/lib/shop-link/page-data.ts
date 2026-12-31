@@ -25,6 +25,8 @@ const good = z.object({
   in_stock: z.boolean(),
   /** The shop bought it before. */
   had: z.boolean(),
+  /** The merchant told it these goods just came. */
+  fresh: z.boolean(),
 });
 
 const move = z.object({
@@ -62,7 +64,21 @@ const ask = z.object({
   /** False once the merchant turned it down or crossed it out. */
   waiting: z.boolean(),
   note: z.string().nullable(),
-  lines: z.array(z.object({ product_id: z.guid(), variant_id: z.guid().nullable(), name: z.string(), qty: count, price: count })),
+  lines: z.array(z.object({ product_id: z.guid(), variant_id: z.guid().nullable(), name: z.string(), image: z.string().nullable(), qty: count, price: count })),
+});
+
+/** Its debt in weekly steps. It stands from the day the shop says yes. */
+const plan = z.object({
+  id: z.guid(),
+  total: count,
+  step: count,
+  first_on: day,
+  agreed_on: day.nullable(),
+  still: count,
+  /** Steps whose day passed and that are not all paid. */
+  late: count,
+  next_on: day.nullable(),
+  next_amount: count.nullable(),
 });
 
 export const shopPageSchema = z.object({
@@ -78,6 +94,9 @@ export const shopPageSchema = z.object({
   moves: z.array(move),
   lists: z.array(list),
   asks: z.array(ask),
+  plan: plan.nullable(),
+  /** The merchant is changing his prices: no goods until he is done. `until` is null once the time he said has passed. */
+  shut: z.object({ until: z.string().nullable() }).nullable(),
   trial: z.array(z.object({ name: z.string(), image: z.string().nullable(), price: count, pieces: count })),
   bulk_dozens: count,
   goods: z.array(good),
@@ -88,6 +107,7 @@ export type ShopGood = z.infer<typeof good>;
 export type ShopMove = z.infer<typeof move>;
 export type ShopList = z.infer<typeof list>;
 export type ShopAsk = z.infer<typeof ask>;
+export type ShopPlan = z.infer<typeof plan>;
 
 /** The key in the link. */
 export const shopCodeSchema = z.string().regex(/^[0-9a-f]{24}$/);

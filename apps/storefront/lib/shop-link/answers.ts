@@ -3,9 +3,10 @@
 /**
  * Why nothing was written. closed: the link opens nothing any more; many: five
  * lists wait already; gone, price: goods or prices changed since the page was
- * opened; answered: the merchant was faster; changed: the account moved.
+ * opened; shut: the merchant is changing his prices; answered: he was faster;
+ * changed: the account or the plan moved.
  */
-export const SHOP_REFUSALS = ["closed", "many", "gone", "price", "answered", "changed"] as const;
+export const SHOP_REFUSALS = ["closed", "many", "gone", "price", "shut", "answered", "changed"] as const;
 export type ShopRefusal = (typeof SHOP_REFUSALS)[number];
 
 /** busy: too many in an hour. failed: no internet, too slow, or trouble in the store. */

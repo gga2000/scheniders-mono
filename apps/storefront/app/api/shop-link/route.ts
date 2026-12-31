@@ -16,7 +16,8 @@ const reply = (body: object, status = 200, headers: Record<string, string> = {})
 
 /**
  * POST /api/shop-link: a wholesale shop on its own page opened it, sends a list
- * or takes one back, or answers for its account. 200 { ok: true } or { ok:
+ * or takes one back, or answers
+ * for its account or for a plan. 200 { ok: true } or { ok:
  * false, reason }; the database checks the code, the prices and the balance on
  * every call.
  */
@@ -47,6 +48,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         return db.rpc("wholesale_link_ask", { ...link, p_id: call.id, p_items: call.items, p_note: call.note });
       case "drop":
         return db.rpc("wholesale_link_drop_ask", { ...link, p_ask_id: call.id });
+      case "plan":
+        return db.rpc("wholesale_link_plan", { ...link, p_id: call.id });
     }
   };
   const { data, error } = await send();

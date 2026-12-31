@@ -6,7 +6,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { useShopLink } from "@/hooks/use-shop-link";
 import { useWholesaleAccount, useWholesaleHome, useWholesalePress } from "@/hooks/use-wholesale";
 import { daysAgo } from "@/lib/wholesale/days";
-import { askText, greetText, whoOf, withLink } from "@/lib/wholesale/messages";
+import { askText, greetText, stepText, whoOf, withLink } from "@/lib/wholesale/messages";
 import { asksOfToday } from "@/lib/wholesale/shops-view";
 import type { Home, HomeShop } from "@/lib/wholesale/schemas";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,9 @@ export function MessageWindow({ shopId, about, onClose }: { shopId: string; abou
 
 function firstWords(home: Home, shop: HomeShop, about: MessageAbout): string {
     if (about === "greet") return greetText(whoOf(shop), shop.last_list ? daysAgo(home.today, shop.last_list) : 0);
-    return askText(whoOf(shop), shop.balance, asksOfToday(home).find((ask) => ask.shop.id === shop.id)?.amount ?? shop.balance);
+    const ask = asksOfToday(home).find((one) => one.shop.id === shop.id);
+    if (ask?.why === "step") return stepText(whoOf(shop), ask.amount, shop.balance);
+    return askText(whoOf(shop), shop.balance, ask?.amount ?? shop.balance);
 }
 
 function Write({ home, shop, link, about, onClose }: { home: Home; shop: HomeShop; link: string | null; about: MessageAbout; onClose: () => void }) {

@@ -1,12 +1,13 @@
 "use client";
 
-import { HandCoins, Handshake, Repeat, Send, ShoppingBag, Tag } from "lucide-react";
+import { HandCoins, Handshake, Repeat, Send, ShoppingBag, Tag, TrendingDown } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 import { useWholesaleGoods } from "@/hooks/use-wholesale";
 import { useWholesaleMoves } from "@/hooks/use-wholesale-moves";
-import { favourites, lastList } from "@/lib/wholesale/account-view";
+import { balanceOf, favourites, lastList } from "@/lib/wholesale/account-view";
 import { shortDay } from "@/lib/wholesale/days";
 import { goodKey, goodShort } from "@/lib/wholesale/goods";
+import { WORTH_STEPS } from "@/lib/wholesale/plan-view";
 import type { Account } from "@/lib/wholesale/schemas";
 import { cn, formatCount } from "@/lib/utils";
 import { Amount } from "../amount";
@@ -19,12 +20,26 @@ import { LinkCard } from "./link-card";
 export function AccountSide({ account }: { account: Account }) {
     return (
         <aside className="grid gap-4 md:max-xl:grid-cols-3">
+            <OfferSteps account={account} />
             <LastAgreed account={account} />
             <LinkCard account={account} />
             <OnTrial account={account} />
             <Usual account={account} />
             <Prices account={account} />
         </aside>
+    );
+}
+
+/** A debt too big to pay at once can come down a little every week. */
+function OfferSteps({ account: { shop, plan, moves } }: { account: Account }) {
+    const { t } = useLanguage();
+    const { open, mayWrite } = useWholesaleWindow();
+    if (!mayWrite || shop.archived || (plan && plan.still > 0) || balanceOf({ moves }) < WORTH_STEPS) return null;
+    return (
+        <SideCard title={t("wholesale.plan.offer")} icon={TrendingDown}>
+            <p className="text-[15px] font-medium leading-relaxed text-muted-foreground">{t("wholesale.plan.offerWhat")}</p>
+            <button type="button" onClick={() => open({ kind: "plan", shopId: shop.id })} className={FILL_BUTTON}>{t("wholesale.plan.split")}</button>
+        </SideCard>
     );
 }
 

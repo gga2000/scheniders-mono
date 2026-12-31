@@ -30,7 +30,7 @@ CREATE TABLE public.products (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id), name text NOT NULL, short_name text, image_url text,
     price numeric, website_price numeric, cost numeric, stock_quantity integer DEFAULT 0, reserved_quantity integer DEFAULT 0,
     is_supply boolean DEFAULT false, is_archived boolean DEFAULT false, made_to_order boolean DEFAULT false,
-    product_type text DEFAULT 'physical', sell_unit text, created_at timestamptz NOT NULL DEFAULT now() - interval '200 days'
+    product_type text DEFAULT 'physical', sell_unit text, category_id uuid, brand text, created_at timestamptz NOT NULL DEFAULT now() - interval '200 days'
 );
 CREATE TABLE public.product_variants (
     id uuid PRIMARY KEY, product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE, tenant_id uuid NOT NULL, name text NOT NULL,

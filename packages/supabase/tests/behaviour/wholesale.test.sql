@@ -14,7 +14,10 @@
 -- the rules worked out again the slow way. Then goods on trial (they owe
 -- nothing until they are counted, and a count goes and comes back whole), each
 -- shop's own page (never a cost, never another shop, nothing in the book until
--- the merchant accepts), and prices that follow the dollar there and back.
+-- the merchant accepts), and prices that follow the dollar there and back. Then
+-- the shutter (no price and no list from a shop while it is down), a debt in
+-- steps (it moves no money, and is late only by its own steps), what a debt lost
+-- to the dollar, and new goods on the pages of the shops that were told.
 
 \set ON_ERROR_STOP 1
 
@@ -746,4 +749,163 @@ SELECT pg_temp.fails(format('SELECT public.%s', x.call), '42501', x.call) FROM (
     ('wholesale_put_costs(NULL, ''[]'', true)'), ('wholesale_link_shop(NULL, NULL)'), ('wholesale_link_goods(NULL, NULL)'), ('wholesale_link_drop_ask(NULL, NULL, NULL)'), ('wholesale_tell(NULL, NULL, NULL, NULL, NULL)')) x(call);
 SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_asks', '42501', 'the table of what shops sent');
 SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_rates', '42501', 'and the rates');
+RESET ROLE;
+
+-- 15. The shutter ---------------------------------------------------------------------
+CREATE FUNCTION pg_temp.page() RETURNS jsonb LANGUAGE sql AS $$ SELECT public.wholesale_link_open('00000000-0000-0000-0000-0000000000a1', (SELECT code FROM key)) $$;
+SELECT pg_temp.eq(pg_temp.page()->'shut', 'null'::jsonb, 'up');
+SELECT pg_temp.eq(public.wholesale_home(:'A')->'shut', 'null'::jsonb, 'and his pages say nothing');
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_set_shutter(:'A', now() + interval '1 hour')->>'ok', 'true', 'pulled down');
+RESET ROLE;
+SELECT pg_temp.eq(jsonb_array_length(pg_temp.page()->'goods'), 0, 'no goods and no prices');
+SELECT pg_temp.eq((pg_temp.page()->'shut'->>'until')::timestamptz > now() + interval '59 minutes', true, 'the time it reads');
+SELECT pg_temp.eq((pg_temp.page()->>'balance')::bigint, pg_temp.bal(:'RAWAN'), 'its account is still there');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1501), jsonb_build_array(pg_temp.li(:'WEAVER', 12, 18500)))->>'reason', 'shut', 'no list slips out at yesterday''s price');
+SELECT pg_temp.eq(public.wholesale_link_ask(:'A', (SELECT code FROM key), pg_temp.u(1301), jsonb_build_array(pg_temp.li(:'WEAVER', 36, 18000)))->>'ok', 'true', 'one that was written before is still written');
+CREATE TEMP TABLE down AS SELECT shut_at FROM public.wholesale_settings WHERE tenant_id = :'A';
+SELECT public.wholesale_set_shutter(:'A', now() + interval '2 hours');
+SELECT pg_temp.eq((SELECT c.shut_at = d.shut_at AND c.shut_until > now() + interval '1 hour 59 minutes' FROM public.wholesale_settings c, down d WHERE c.tenant_id = :'A'), true, 'one more hour, down since the same moment');
+UPDATE public.wholesale_settings SET shut_until = now() - interval '1 minute' WHERE tenant_id = :'A';
+SELECT pg_temp.eq(pg_temp.page()->'shut', '{"until": null}'::jsonb, 'past its time it says soon');
+SELECT pg_temp.eq(jsonb_array_length(pg_temp.page()->'goods'), 0, 'and still shows no price: only he lifts it');
+SELECT pg_temp.fails(format('SELECT public.wholesale_set_shutter(%L, now() - interval ''1 minute'')', :'A'), '22023', 'until yesterday');
+SELECT pg_temp.fails(format('SELECT public.wholesale_set_shutter(%L, now() + interval ''4 days'')', :'A'), '22023', 'nor for a week');
+SELECT pg_temp.fails(format('SELECT public.wholesale_set_shutter(%L, NULL)', :'B'), '42501', 'another merchant''s');
+SELECT set_config('test.rights', 'system.financials.view', false);
+SELECT pg_temp.fails(format('SELECT public.wholesale_set_shutter(%L, NULL)', :'A'), '42501', 'who only looks');
+SELECT set_config('test.rights', :'RIGHTS', false);
+SELECT pg_temp.eq(public.wholesale_set_shutter(:'A')->>'ok', 'true', 'lifted');
+SELECT pg_temp.eq(jsonb_array_length(pg_temp.page()->'goods') > 0 AND pg_temp.page()->'shut' = 'null'::jsonb, true, 'the goods are back');
+
+-- 16. A debt in steps ------------------------------------------------------------------
+\set SALAM '40000000-0000-0000-0000-000000000016'
+CREATE FUNCTION pg_temp.plan() RETURNS text LANGUAGE sql AS $$
+  SELECT s.still || ' late ' || s.late || coalesce(' next ' || s.next_amount || ' in ' || s.next_on - public.wholesale_today(), ' done') FROM public.wholesale_plan_state('00000000-0000-0000-0000-0000000000a1', '40000000-0000-0000-0000-000000000016') s $$;
+CREATE FUNCTION pg_temp.weeks_later(n int) RETURNS void LANGUAGE sql AS $$ UPDATE public.wholesale_plans SET first_on = first_on - 7 * n $$;
+CREATE FUNCTION pg_temp.home_of(what text) RETURNS text LANGUAGE sql AS $$
+  SELECT x->>what FROM jsonb_array_elements(public.wholesale_home('00000000-0000-0000-0000-0000000000a1')->'shops') x WHERE x->>'id' = '40000000-0000-0000-0000-000000000016' $$;
+SELECT public.wholesale_today() AS "TODAY" \gset
+SELECT public.wholesale_save_shop(:'A', jsonb_build_object('id', :'SALAM', 'name', 'محل السلام', 'debt_limit', 9000000, 'open_amount', 4000000, 'open_days', 90));
+SELECT pg_temp.eq(pg_temp.home_of('late'), '4000000', 'ninety days old, all of it late');
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_save_plan(:'A', pg_temp.u(1601), :'SALAM', 3900000, 500000, :'TODAY'::date + 2)->>'reason', 'changed', 'not the number that stands there');
+SELECT pg_temp.eq(public.wholesale_save_plan(:'A', pg_temp.u(1601), :'SALAM', 4000000, 500000, :'TODAY'::date + 2)->>'ok', 'true', 'eight steps');
+SELECT pg_temp.eq(public.wholesale_save_plan(:'A', pg_temp.u(1601), :'SALAM', 4000000, 500000, :'TODAY'::date + 2)->>'ok', 'true', 'sent twice');
+RESET ROLE;
+SELECT pg_temp.eq((SELECT count(*)::int FROM public.wholesale_plans), 1, 'written once');
+SELECT pg_temp.eq(pg_temp.plan(), '4000000 late 0 next 500000 in 2', 'the first step in two days');
+SELECT pg_temp.eq(pg_temp.home_of('late'), '4000000', 'nobody said yes yet: still late');
+CREATE TEMP TABLE salam AS SELECT public.wholesale_set_link(:'A', :'SALAM', 'open')->>'code' AS code;
+GRANT SELECT ON salam TO service_role, authenticated;
+BEGIN;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.eq((SELECT p->>'step' || ' ' || coalesce(p->>'agreed_on', 'waits') FROM (SELECT public.wholesale_link_open(:'A', (SELECT code FROM salam))->'plan' AS p) x), '500000 waits', 'the shop reads it on its page');
+SELECT pg_temp.eq(public.wholesale_link_plan(:'A', (SELECT code FROM key), pg_temp.u(1601))->>'reason', 'changed', 'another shop cannot say yes for it');
+SELECT pg_temp.eq(public.wholesale_link_plan(:'A', 'ffffffffffffffffffffffff', pg_temp.u(1601))->>'reason', 'closed', 'nor a wrong key');
+SELECT pg_temp.eq(public.wholesale_link_plan(:'A', (SELECT code FROM salam), pg_temp.u(1601))->>'ok', 'true', 'it says yes');
+SELECT pg_temp.eq(public.wholesale_link_plan(:'A', (SELECT code FROM salam), pg_temp.u(1601))->>'ok', 'true', 'pressed twice');
+COMMIT;
+SELECT pg_temp.eq((SELECT string_agg(entity_label || ' ' || (payload->>'amount') || ' ' || priority, ';') FROM public.notifications WHERE type = 'wholesale.plan'), 'محل السلام 500000 normal', 'the merchant hears it once');
+SELECT pg_temp.eq((SELECT agreed_by FROM public.wholesale_plans), 'shop', 'by the shop');
+SELECT pg_temp.eq(pg_temp.home_of('late') || (pg_temp.home_of('plan')::jsonb->>'still'), '04000000', 'nothing is late while it is kept');
+SELECT pg_temp.eq((SELECT bool_or((m->>'late')::boolean) FROM jsonb_array_elements(public.wholesale_account(:'A', :'SALAM')->'moves') m), false, 'nor in its book');
+-- The first step is paid on its day, a bit more than asked.
+SELECT pg_temp.pay(1602, :'SALAM', 600000);
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 0 next 400000 in 9', 'the second step is already begun');
+SELECT pg_temp.weeks_later(2);
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 400000 next 400000 in -5', 'two steps have passed, one was paid');
+SELECT pg_temp.eq(pg_temp.home_of('late') || ' ' || (:'TODAY'::date - pg_temp.home_of('late_since')::date), '400000 5', 'late by the rest of one step, not by the whole debt');
+-- A new list with its money in the hand is not a step. A new debt of its own is.
+UPDATE public.products SET stock_quantity = 500 WHERE id = :'WEAVER';
+SELECT pg_temp.list(1603, :'SALAM', jsonb_build_array(pg_temp.li(:'WEAVER', 12, 20000)), jsonb_build_object('pay', jsonb_build_object('id', pg_temp.u(1604), 'amount', 240000, 'method', 'cash')));
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 400000 next 400000 in -5', 'cash for new goods pays the new goods');
+SELECT pg_temp.pay(1605, :'SALAM', 3000000);
+SELECT pg_temp.eq(pg_temp.plan(), '400000 late 0 next 400000 in 37', 'far ahead: only the last step is left');
+SELECT pg_temp.void(1605, true);
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 400000 next 400000 in -5', 'the payment was a mistake');
+-- Goods that come back lower the debt, so they lower the stairs too.
+UPDATE public.wholesale_moves SET amount = 1000000 WHERE shop_id = :'SALAM' AND kind = 'open';
+SELECT pg_temp.eq(pg_temp.plan(), '400000 late 0 next 400000 in 37', 'never more than it owes');
+UPDATE public.wholesale_moves SET amount = 4000000 WHERE shop_id = :'SALAM' AND kind = 'open';
+SELECT pg_temp.pay(1606, :'SALAM', 3400000);
+SELECT pg_temp.eq(pg_temp.plan(), '0 late 0 done', 'paid');
+SELECT pg_temp.eq(pg_temp.home_of('plan'), NULL, 'off the shops page');
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'SALAM')->'plan'->>'still', '0', 'a week longer on the shop''s own');
+UPDATE public.wholesale_moves SET day = day - 7 WHERE shop_id = :'SALAM' AND seq > (SELECT seq FROM public.wholesale_plans);
+SELECT pg_temp.eq(public.wholesale_account(:'A', :'SALAM')->'plan', 'null'::jsonb, 'and then it is gone');
+SELECT pg_temp.void(1606, true);
+-- He drops it, brings it back, or makes another.
+SET ROLE authenticated;
+SELECT pg_temp.eq(public.wholesale_mark_plan(:'A', pg_temp.u(1601), 'close')->>'ok', 'true', 'dropped');
+SELECT pg_temp.eq(pg_temp.home_of('late'), '3160000', 'the old debt is late again, as the book closes it: the oldest first');
+SELECT pg_temp.eq(public.wholesale_mark_plan(:'A', pg_temp.u(1601), 'open')->>'ok', 'true', 'and back');
+SELECT pg_temp.eq(pg_temp.home_of('late'), '400000', 'with what was paid on it');
+SELECT pg_temp.eq(public.wholesale_save_plan(:'A', pg_temp.u(1607), :'SALAM', 3400000, 1000000, :'TODAY'::date, true)->>'ok', 'true', 'a shorter one, agreed face to face');
+SELECT pg_temp.eq(public.wholesale_mark_plan(:'A', pg_temp.u(1601), 'open')->>'reason', 'changed', 'one plan at a time');
+SELECT pg_temp.eq(public.wholesale_mark_plan(:'A', pg_temp.u(1607), 'wait')->>'ok', 'true', 'it did not say yes after all');
+SELECT pg_temp.eq(pg_temp.home_of('plan')::jsonb->>'agreed_on', NULL, 'so it waits');
+SELECT pg_temp.eq(public.wholesale_mark_plan(:'A', pg_temp.u(1607), 'agree')->>'ok', 'true', 'now it did');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_plan(%L, gen_random_uuid(), %L, 3400000, 4000000, %L)', :'A', :'SALAM', :'TODAY'), '22023', 'one step over the whole debt');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_plan(%L, gen_random_uuid(), %L, 3400000, 10000, %L)', :'A', :'SALAM', :'TODAY'), '22023', 'nor for six years');
+SELECT pg_temp.fails(format('SELECT public.wholesale_mark_plan(%L, %L, ''close'')', :'B', pg_temp.u(1607)), '42501', 'another merchant');
+RESET ROLE;
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 0 next 1000000 in 0', 'today is the first day, so not late');
+SELECT pg_temp.weeks_later(3);
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 3000000 next 1000000 in -21', 'three weeks and nothing paid');
+SELECT pg_temp.weeks_later(9);
+SELECT pg_temp.eq(pg_temp.plan(), '3400000 late 3400000 next 1000000 in -84', 'never more than the debt, and nothing on top');
+
+-- 17. What a debt lost ------------------------------------------------------------------
+UPDATE public.wholesale_rates SET undone_at = now() WHERE undone_at IS NULL;
+INSERT INTO public.wholesale_rates (id, tenant_id, at, rate, before, undone_at) VALUES
+  (pg_temp.u(1701), :'A', now() - interval '60 days', 1500, '{}', NULL), (pg_temp.u(1702), :'A', now() - interval '20 days', 1600, '{}', NULL), (pg_temp.u(1703), :'A', now() - interval '10 days', 9999, '{}', now());
+UPDATE public.wholesale_settings SET usd_rate = 1600 WHERE tenant_id = :'A';
+SET ROLE authenticated;
+CREATE TEMP TABLE melt AS SELECT public.wholesale_melt(:'A') AS j;
+SELECT pg_temp.eq((SELECT (j->>'rate') || ' ' || (:'TODAY'::date - (j->>'rates_since')::date) FROM melt), '1600 60', 'today''s dollar, and since when he writes it');
+SELECT pg_temp.eq((SELECT string_agg(DISTINCT (d->>'rate'), ',') FROM melt, jsonb_array_elements(j->'debts') d WHERE d->>'shop_id' = :'SALAM' AND (d->>'day')::date < :'TODAY'::date - 60), '1500', 'older than all of them: the first one');
+SELECT pg_temp.eq((SELECT bool_and((d->>'rate')::int = 1600) FROM melt, jsonb_array_elements(j->'debts') d WHERE (d->>'day')::date > :'TODAY'::date - 20), true, 'a new debt has the dollar of now, and never one taken back');
+SELECT pg_temp.eq((SELECT sum((d->>'owed')::bigint)::bigint FROM melt, jsonb_array_elements(j->'debts') d), (SELECT sum(b.owed)::bigint FROM public.wholesale_home(:'A') h, LATERAL (SELECT greatest((x->>'balance')::bigint, 0) AS owed FROM jsonb_array_elements(h->'shops') x) b), 'all that is owed, once');
+SELECT pg_temp.eq((SELECT (j->>'piece_cost')::int BETWEEN 7000 AND 15000 FROM melt), true, 'what a piece costs, from what the shops took');
+SELECT pg_temp.fails(format('SELECT public.wholesale_melt(%L)', :'B'), '42501', 'another merchant''s');
+RESET ROLE;
+
+-- 18. New goods -------------------------------------------------------------------------
+UPDATE public.products SET category_id = '30000000-0000-0000-0000-000000000001' WHERE id IN (:'WEAVER', :'IDENTITY');
+UPDATE public.products SET brand = ' Oud ' WHERE id = :'VOLARIS';
+UPDATE public.products SET stock_quantity = 60 WHERE id IN (:'WEAVER', :'IDENTITY', :'VOLARIS');
+SET ROLE authenticated;
+CREATE TEMP TABLE told AS SELECT public.wholesale_fresh_open(:'A', ARRAY[:'IDENTITY'::uuid]) AS j;
+SELECT pg_temp.eq((SELECT (s->>'pieces')::int > 0 FROM told, jsonb_array_elements(j->'shops') s WHERE s->>'id' = :'SALAM'), true, 'it bought another one of that kind');
+SELECT pg_temp.eq((SELECT s->>'link_code' FROM told, jsonb_array_elements(j->'shops') s WHERE s->>'id' = :'SALAM'), (SELECT code FROM salam), 'with its key, for the message');
+SELECT pg_temp.eq((SELECT string_agg(s->>'link', ',' ORDER BY s->>'link' DESC) FROM told, jsonb_array_elements(j->'shops') s WHERE s->>'id' IN (:'SALAM', :'DUHOK')), 'open,none', 'and who has no page yet');
+SELECT pg_temp.eq((SELECT sum((s->>'pieces')::int)::int FROM jsonb_array_elements(public.wholesale_fresh_open(:'A', '{}')->'shops') s), 0, 'nothing picked, nobody named');
+SELECT pg_temp.eq((SELECT j->'last' FROM told), 'null'::jsonb, 'nothing was told yet');
+SELECT pg_temp.eq(public.wholesale_save_fresh(:'A', pg_temp.u(1801), jsonb_build_array(jsonb_build_object('product_id', :'IDENTITY'), jsonb_build_object('product_id', :'VOLARIS', 'variant_id', NULL)), ARRAY[:'RAWAN', :'SALAM']::uuid[])->>'ok', 'true', 'two perfumes for two shops');
+SELECT pg_temp.eq(public.wholesale_save_fresh(:'A', pg_temp.u(1801), jsonb_build_array(jsonb_build_object('product_id', :'IDENTITY')), ARRAY[:'RAWAN']::uuid[])->>'ok', 'true', 'sent twice');
+SELECT pg_temp.eq(public.wholesale_mark_fresh(:'A', pg_temp.u(1801), 'sent', :'SALAM')->>'ok', 'true', 'the message went to one');
+SELECT pg_temp.eq((SELECT string_agg(coalesce(((s->>'sent_on')::date - :'TODAY'::date)::text, 'waits'), ',' ORDER BY s->>'sent_on') FROM jsonb_array_elements(public.wholesale_fresh_open(:'A')->'last'->'shops') s), '0,waits', 'one sent, one waits');
+RESET ROLE;
+CREATE FUNCTION pg_temp.fresh_on(code text) RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(g->>'name', ',' ORDER BY g->>'name') FROM jsonb_array_elements(public.wholesale_link_open('00000000-0000-0000-0000-0000000000a1', code)->'goods') g WHERE (g->>'fresh')::boolean $$;
+SELECT pg_temp.eq(pg_temp.fresh_on((SELECT code FROM salam)) || ';' || pg_temp.fresh_on((SELECT code FROM key)), 'Identity,Volaris;Identity,Volaris', 'new on both pages');
+SELECT pg_temp.eq(pg_temp.fresh_on(public.wholesale_set_link(:'A', :'DUHOK', 'open')->>'code'), NULL, 'not on the page of a shop he did not pick');
+SELECT pg_temp.eq(public.wholesale_mark_fresh(:'A', pg_temp.u(1801), 'back')->>'ok', 'true', 'he takes it back');
+SELECT pg_temp.eq(pg_temp.fresh_on((SELECT code FROM salam)), NULL, 'and it is off the page');
+SELECT public.wholesale_mark_fresh(:'A', pg_temp.u(1801), 'again');
+SELECT pg_temp.eq(pg_temp.fresh_on((SELECT code FROM salam)), 'Identity,Volaris', 'and on it');
+UPDATE public.wholesale_fresh SET at = at - interval '15 days';
+SELECT pg_temp.eq(pg_temp.fresh_on((SELECT code FROM salam)), NULL, 'two weeks later nothing is new any more');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_fresh(%L, gen_random_uuid(), %L, %L)', :'A', jsonb_build_array(jsonb_build_object('product_id', :'THEIRS')), ARRAY[:'SALAM']::uuid[]), '22023', 'another merchant''s goods');
+SELECT pg_temp.fails(format('SELECT public.wholesale_save_fresh(%L, gen_random_uuid(), %L, %L)', :'A', jsonb_build_array(jsonb_build_object('product_id', :'WEAVER')), ARRAY[gen_random_uuid()]), '22023', 'a shop that is not his');
+SELECT pg_temp.fails(format('SELECT public.wholesale_fresh_open(%L)', :'B'), '42501', 'another merchant''s');
+
+-- The parts of round three stay closed to members.
+SET ROLE authenticated;
+SELECT pg_temp.fails(format('SELECT public.%s', x.call), '42501', x.call) FROM (VALUES
+    ('wholesale_plan_state(NULL, NULL)'), ('wholesale_plan_card(NULL, NULL)'), ('wholesale_link_plan(NULL, NULL, NULL)')) x(call);
+SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_plans', '42501', 'the plans');
+SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_fresh', '42501', 'the new goods');
+SELECT pg_temp.fails('SELECT 1 FROM public.wholesale_fresh_shops', '42501', 'and who was told');
 RESET ROLE;

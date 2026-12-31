@@ -103,7 +103,7 @@ function OnTheRoad({ list }: { list: OnTheMove }) {
             </div>
             <div className="flex items-center justify-between gap-2">
                 <span className="pointer-events-none flex items-center gap-2 text-sm font-semibold text-muted-foreground"><By className="size-[18px]" aria-hidden="true" />{carrierName(t, list.carrier)}</span>
-                <button type="button" onClick={() => tell(list.shop, onTheRoadText(whoOf(list.shop), list.list_no, cartons))} className={cn(FILL_BUTTON, "relative")}><MessageCircle className="size-4" aria-hidden="true" />{t("wholesale.lists.tell")}</button>
+                <button type="button" onClick={() => tell(list.shop, onTheRoadText(whoOf(list.shop), list.list_no, cartons))} className={cn(FILL_BUTTON, "relative px-3.5")}><MessageCircle className="size-4" aria-hidden="true" />{t("wholesale.lists.tell")}</button>
             </div>
             {mayWrite && <button type="button" disabled={busy} onClick={() => void moveOn("done", t("wholesale.did.done", { no: String(list.list_no) }))} className={cn(MAIN_BUTTON, WIDE, "relative bg-[#1f7a4a] text-white hover:bg-[#186239]")}><PackageCheck className="size-[18px]" aria-hidden="true" />{t("wholesale.stage.toDone")}</button>}
         </>

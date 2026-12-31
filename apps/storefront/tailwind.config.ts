@@ -85,6 +85,10 @@ const config: Config = {
     // section-only utility classes (e.g. `sm:flex`) are generated, not just
     // the ones that happen to also appear in app/components/templates.
     "../../packages/sections/src/**/*.{js,ts,jsx,tsx}",
+    // The parts of @scheniders/ui that a shop's own page (/w/[code]) draws with,
+    // by name: the rest of that package is the merchant app's and would only
+    // make the store's stylesheet heavier.
+    "../../packages/ui/src/{hill-chart,hill-rider,shutter,stairs-chart}.tsx",
   ],
   safelist: [
     // Brand-kit color utilities — used dynamically by section render code,

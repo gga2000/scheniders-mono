@@ -1,5 +1,6 @@
 import { normalizeArabic } from "@scheniders/shared/arabic-search";
 import { daysAgo } from "./days";
+import { dueToday } from "./plan-view";
 import type { Home, HomeShop } from "./schemas";
 
 /** Who to ask today, who stopped coming, and the shops as filtered and sorted on the page. */
@@ -7,24 +8,26 @@ import type { Home, HomeShop } from "./schemas";
 export interface Ask {
     shop: HomeShop;
     amount: number;
-    /** Promised for today or before; else late. */
-    promised: boolean;
+    /** Promised for today or before, a step of its plan falls today, or late. */
+    why: "promise" | "step" | "late";
     /** Already reminded today: stays in sight, last. */
     asked: boolean;
 }
 
-/** A promise that is due comes first, then the most late money; reminded today goes last. */
+/** A promise or a step that is due comes first, then the most late money; reminded today goes last. */
 export function asksOfToday(home: Home): Ask[] {
     return home.shops
         .flatMap((shop): Ask[] => {
             if (shop.balance <= 0) return [];
             const asked = shop.reminded_on === home.today;
-            if (shop.promise_on && shop.promise_on <= home.today) return [{ shop, amount: Math.min(shop.promise_amount ?? shop.balance, shop.balance), promised: true, asked }];
+            if (shop.promise_on && shop.promise_on <= home.today) return [{ shop, amount: Math.min(shop.promise_amount ?? shop.balance, shop.balance), why: "promise", asked }];
             // A promise for a later day: it is not asked before that day.
-            if (shop.late > 0 && !shop.promise_on) return [{ shop, amount: shop.late, promised: false, asked }];
-            return [];
+            if (shop.promise_on) return [];
+            const step = dueToday(shop.plan, home.today);
+            if (step > 0) return [{ shop, amount: shop.late + step, why: shop.late > 0 ? "late" : "step", asked }];
+            return shop.late > 0 ? [{ shop, amount: shop.late, why: "late", asked }] : [];
         })
-        .sort((a, b) => Number(a.asked) - Number(b.asked) || Number(b.promised) - Number(a.promised) || b.amount - a.amount);
+        .sort((a, b) => Number(a.asked) - Number(b.asked) || Number(a.why === "late") - Number(b.why === "late") || b.amount - a.amount);
 }
 
 /** Shops that came regularly and have now let twice their usual time pass; a shop greeted today is left out. */

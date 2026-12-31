@@ -1,4 +1,4 @@
-import type { Good, GoodsSettings, HomeShop, Move, Paper } from "./schemas";
+import type { Good, GoodsSettings, HomeShop, Move, Paper, ShopPlan } from "./schemas";
 
 /** Rows for the tests beside this file: a plain one of each, with only what a test is about written over it. */
 
@@ -17,7 +17,12 @@ export const aGood = (id: string, over: Partial<Good> = {}): Good => ({
 export const aShop = (name: string, over: Partial<HomeShop> = {}): HomeShop => ({
     id: name, name, contact: null, city: "BGD", area: null, phone: null, level: "small", debt_limit: 1_000_000, balance: 0, late: 0, late_since: null, oldest: null,
     last_pay: null, last_list: null, usual_days: null, promise_on: null, promise_amount: null, reminded_on: null, greeted_on: null, points: [],
-    trial_pieces: 0, trial_value: 0, trial_since: null, asks: 0, differs_on: null, link: false, link_sent_on: null, ...over,
+    trial_pieces: 0, trial_value: 0, trial_since: null, asks: 0, differs_on: null, link: false, link_sent_on: null, plan: null, ...over,
+});
+
+/** 4,000,000 in eight steps, waiting for the shop's yes. */
+export const aPlan = (over: Partial<ShopPlan> = {}): ShopPlan => ({
+    id: "plan", total: 4_000_000, step: 500_000, first_on: "2027-01-07", agreed_on: null, agreed_by: null, still: 4_000_000, late: 0, next_on: "2027-01-07", next_amount: 500_000, paid_on: null, ...over,
 });
 
 export const aPaper = (over: Partial<Paper> = {}): Paper => ({

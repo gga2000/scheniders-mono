@@ -22,6 +22,8 @@ import { useKeptCart } from "./use-kept-cart";
 
 /** Away longer than this, and coming back reads the page again. */
 const STALE_MS = 60_000;
+/** While the shutter is down, an open page looks this often whether it went up. */
+const SHUT_LOOK_MS = 60_000;
 
 /** What came of the last thing it pressed. */
 interface News {
@@ -84,6 +86,15 @@ export function ShopPage({ page, store, tenantId, code, locale, whatsapp, first 
     return () => document.removeEventListener("visibilitychange", onChange);
   }, [refresh]);
 
+  const shut = page.shut !== null;
+  useEffect(() => {
+    if (!shut) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, SHUT_LOOK_MS);
+    return () => clearInterval(timer);
+  }, [shut, refresh]);
+
   const say = useCallback((answer: Exclude<ShopAnswer, "ok">) => (answer === "busy" ? words.busy : answer === "failed" ? words.failed : words.refused[answer]), [words]);
   const tell = useCallback(
     async (call: ShopCall) => {
@@ -113,7 +124,7 @@ export function ShopPage({ page, store, tenantId, code, locale, whatsapp, first 
           {tab === "lists" && <ListsTab />}
         </main>
         <div className="fixed inset-x-0 bottom-0 z-20 bg-white">
-          {tab === "goods" && <SendBar id={cart.id} view={view} trouble={news && !news.good ? news.text : null} onOpen={() => setNews(null)} />}
+          {tab === "goods" && !shut && <SendBar id={cart.id} view={view} trouble={news && !news.good ? news.text : null} onOpen={() => setNews(null)} />}
           <ShopTabs tab={tab} onTab={(next) => { setNews(null); go(next); }} />
         </div>
       </div>

@@ -22,6 +22,19 @@ describe("the words on a shop's page", () => {
     expect(ar.ago("2026-12-31", "2026-11-05")).toBe("يوم 5/11");
   });
 
+  it("says when the merchant is back, and soon once that time has passed", () => {
+    expect(ar.back("2026-12-31T07:30:00+00:00", "2026-12-31")).toBe("نرجعلك 10:30 الصبح");
+    expect(ar.back("2027-01-01T06:00:00+00:00", "2026-12-31")).toBe("نرجعلك باجر 9:00 الصبح");
+    expect(ar.back(null, "2026-12-31")).toBe("راجعين بعد شوية");
+    expect(en.back("2026-12-31T14:00:00+00:00", "2026-12-31")).toBe("Back at 5:00 pm");
+    expect(en.back("2027-01-01T06:00:00+00:00", "2026-12-31")).toBe("Back tomorrow at 9:00 am");
+  });
+
+  it("names the day a debt comes down", () => {
+    expect([ar.planEvery("2027-01-07"), en.planEvery("2027-01-07")]).toEqual(["كل خميس", "every Thursday"]);
+    expect([1, 2, 8, 16].map(ar.planWeeks)).toEqual(["على أسبوع واحد", "على أسبوعين", "على 8 أسابيع", "على 16 أسبوع"]);
+  });
+
   it("has something to say for every no", () => {
     for (const words of [ar, en]) for (const reason of SHOP_REFUSALS) expect(words.refused[reason]).toMatch(/\.$/);
   });

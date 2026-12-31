@@ -14,7 +14,7 @@ const DONE = () => ({ data: { ok: true }, error: null });
 const room = (allowed: boolean) => () => ({ data: [{ allowed, remaining: 0, reset_at: new Date(Date.now() + 60_000).toISOString() }], error: null });
 
 function install(rpc: FakeSupabaseOptions["rpc"] = {}) {
-  const fake = createFakeSupabase({}, { rpc: { consume_rate_limit: room(true), wholesale_link_say: DONE, wholesale_link_ask: DONE, wholesale_link_drop_ask: DONE, ...rpc } });
+  const fake = createFakeSupabase({}, { rpc: { consume_rate_limit: room(true), wholesale_link_say: DONE, wholesale_link_ask: DONE, wholesale_link_drop_ask: DONE, wholesale_link_plan: DONE, ...rpc } });
   vi.mocked(createSupabaseServiceClient).mockReturnValue(fake.client);
   return () => fake.rpcCalls.filter((call) => call.fn !== "consume_rate_limit");
 }
@@ -32,6 +32,7 @@ describe("/api/shop-link", () => {
     [{ ...LINK, say: "differ", balance: 5 }, "wholesale_link_say", { ...link, p_what: "differ", p_balance: 5 }],
     [ASK, "wholesale_link_ask", { ...link, p_id: ASK.id, p_items: [ITEM], p_note: ASK.note }],
     [{ ...LINK, say: "drop", id: idOf(7) }, "wholesale_link_drop_ask", { ...link, p_ask_id: idOf(7) }],
+    [{ ...LINK, say: "plan", id: idOf(9) }, "wholesale_link_plan", { ...link, p_id: idOf(9) }],
   ])("hands %j on with the link it came from", async (body, fn, args) => {
     const calls = install();
     const res = await say(body);

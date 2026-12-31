@@ -12,6 +12,23 @@ const stage = z.enum(["pack", "road", "done"]);
 const carrier = z.enum(["driver", "garage", "self"]);
 const method = z.enum(["cash", "zain", "transfer"]);
 
+/** A debt that comes down a step every week. It stands once the shop said yes; from then on only its steps can be late. */
+const plan = z.object({
+    id: z.string(),
+    total: z.number(),
+    step: z.number(),
+    first_on: z.string(),
+    agreed_on: z.string().nullable(),
+    agreed_by: z.enum(["me", "shop"]).nullable(),
+    /** What is left of it, never more than the shop owes. */
+    still: z.number(),
+    /** Of the steps whose day has passed. */
+    late: z.number(),
+    next_on: z.string().nullable(),
+    next_amount: z.number().nullable(),
+    paid_on: z.string().nullable(),
+});
+
 const homeShop = z.object({
     id: z.string(),
     name: z.string(),
@@ -49,6 +66,8 @@ const homeShop = z.object({
     /** Its own link is open. */
     link: z.boolean(),
     link_sent_on: z.string().nullable(),
+    /** Its debt in steps, until it is paid. */
+    plan: plan.nullable(),
 });
 
 export const homeSchema = z.object({
@@ -58,6 +77,8 @@ export const homeSchema = z.object({
     owed: z.array(z.object({ day: z.string(), owed: z.number() })),
     /** Put away by the merchant, the last one first. */
     away: z.array(z.object({ id: z.string(), name: z.string() })),
+    /** The shutter is down over the goods of every shop's page, since when, and until when they were told. */
+    shut: z.object({ at: z.string(), until: z.string() }).nullable(),
 });
 
 const goodsLine = z.object({
@@ -153,6 +174,8 @@ export const accountSchema = z.object({
     /** The day of the last count, or of the first goods when nobody counted yet. */
     trial_since: z.object({ day: z.string(), counted: z.boolean() }).nullable(),
     asks: z.array(ask),
+    /** Its debt in steps; a paid one stays for a week. */
+    plan: plan.nullable(),
     /** Oldest first. */
     moves: z.array(move),
     moves_in_all: z.number(),
@@ -268,6 +291,33 @@ export const moneySchema = z.object({
     debts: z.array(z.object({ shop_id: z.string(), shop: z.string(), day: z.string(), owed: z.number() })),
 });
 
+/** Every open debt with the dollar of its day. */
+export const meltSchema = z.object({
+    today: z.string(),
+    /** The last dollar written. */
+    rate: z.number().nullable(),
+    /** The day of the first one. */
+    rates_since: z.string().nullable(),
+    /** What a piece costs today, on average over what the shops took. */
+    piece_cost: z.number().nullable(),
+    debts: z.array(z.object({ shop_id: z.string(), shop: z.string(), day: z.string(), owed: z.number(), rate: z.number().nullable() })),
+});
+
+const goodRef = z.object({ product_id: z.string(), variant_id: z.string().nullable() });
+/** Before new goods are told: who buys that kind, and the last ones that were told. */
+export const freshSchema = z.object({
+    shops: z.array(z.object({
+        id: z.string(),
+        /** Pieces of that kind it took in half a year. */
+        pieces: z.number(),
+        /** Whether it has a page of its own. One he closed is not opened again by itself. */
+        link: z.enum(["none", "open", "closed"]),
+        link_code: z.string().nullable(),
+        specials: z.array(goodRef.extend({ price: z.number() })),
+    })),
+    last: z.object({ id: z.string(), day: z.string(), goods: z.array(goodRef), shops: z.array(z.object({ id: z.string(), sent_on: z.string().nullable() })) }).nullable(),
+});
+
 export const reportSchema = z.object({
     lists: z.number(),
     sold: z.number(),
@@ -304,6 +354,7 @@ export const answerSchema = z.discriminatedUnion("ok", [
 
 export type Home = z.infer<typeof homeSchema>;
 export type HomeShop = Home["shops"][number];
+export type ShopPlan = z.infer<typeof plan>;
 export type Account = z.infer<typeof accountSchema>;
 export type AccountShop = Account["shop"];
 export type Move = Account["moves"][number];
@@ -317,6 +368,8 @@ export type Good = Goods["items"][number];
 export type GoodsSettings = Goods["settings"];
 export type Money = z.infer<typeof moneySchema>;
 export type Report = z.infer<typeof reportSchema>;
+export type Melt = z.infer<typeof meltSchema>;
+export type Fresh = z.infer<typeof freshSchema>;
 export type Answer = z.infer<typeof answerSchema>;
 export type Refusal = Extract<Answer, { ok: false }>;
 export type Done = Extract<Answer, { ok: true }>;

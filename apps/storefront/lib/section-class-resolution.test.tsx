@@ -21,7 +21,7 @@
  * would have caught all 45 on the day they were written.
  */
 
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { execFileSync } from "node:child_process";
@@ -32,6 +32,13 @@ import { createRequire } from "node:module";
 import { listSections } from "@scheniders/sections";
 import { StoreBaseProvider } from "@scheniders/sections/helpers/store-context";
 import type { SectionRenderContext } from "@scheniders/sections/_types";
+import { ShopPage } from "@/components/shop-link/shop-page";
+import { aList, anAsk, aPage, aPlan } from "@/lib/testing/shop-page-rows";
+
+vi.mock("next/navigation", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("next/navigation")>()),
+    useRouter: () => ({ refresh: () => undefined }),
+}));
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -101,6 +108,23 @@ function ctxFor(page: string, locale: string): SectionRenderContext {
     } as unknown as SectionRenderContext;
 }
 
+/** The classes in a piece of HTML, as the browser reads them. */
+function classesIn(html: string): string[] {
+    return [...html.matchAll(/class="([^"]*)"/g)].flatMap((m) =>
+        // React escapes `&` in attributes, so an arbitrary variant like
+        // `[&::-webkit-scrollbar]:hidden` arrives as `&amp;`. The class
+        // the browser sees is the unescaped one.
+        m[1]
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+            .replace(/&#x27;/g, "'")
+            .split(/\s+/)
+            .filter(Boolean),
+    );
+}
+
 /** Every class the section puts in the HTML, across the pages it is valid on. */
 function emittedClasses(
     section: ReturnType<typeof listSections>[number],
@@ -125,18 +149,7 @@ function emittedClasses(
             for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
                 for (const r of m[1].matchAll(/\.([A-Za-z][\w-]*)/g)) ownRules.add(r[1]);
             }
-            for (const m of html.matchAll(/class="([^"]*)"/g)) {
-                // React escapes `&` in attributes, so an arbitrary variant like
-                // `[&::-webkit-scrollbar]:hidden` arrives as `&amp;`. The class
-                // the browser sees is the unescaped one.
-                const attr = m[1]
-                    .replace(/&amp;/g, "&")
-                    .replace(/&lt;/g, "<")
-                    .replace(/&gt;/g, ">")
-                    .replace(/&quot;/g, '"')
-                    .replace(/&#x27;/g, "'");
-                for (const c of attr.split(/\s+/)) if (c) found.add(c);
-            }
+            for (const c of classesIn(html)) found.add(c);
         }
     }
     return found;
@@ -176,6 +189,21 @@ describe("every emitted class resolves to a rule", () => {
             .sort();
         // A class here is in the shipped HTML and matches nothing in the
         // stylesheet — it does exactly nothing, silently.
+        expect(missing).toEqual([]);
+    });
+});
+
+describe("a wholesale shop's own page (/w/[code])", () => {
+    // It draws with shared parts of @scheniders/ui. Their file has to be named
+    // in tailwind.config.ts, or their classes match nothing in the store.
+    const pages = [
+        { name: "open", page: aPage({ lists: [aList(1)], asks: [anAsk(2)], plan: aPlan() }) },
+        { name: "with the shutter down", page: aPage({ shut: { until: null }, goods: [] }) },
+    ];
+    it.each(pages)("$name", ({ page }) => {
+        // All its tabs are in the HTML; the first one is only the one in sight.
+        const html = renderToStaticMarkup(<ShopPage page={page} store="متجر" tenantId="t" code="c" locale="ar" whatsapp="07700000000" first="goods" />);
+        const missing = [...new Set(classesIn(html))].filter((c) => !c.startsWith("lucide") && !NO_RULE_BY_DESIGN.test(c) && !cssClasses.has(c)).sort();
         expect(missing).toEqual([]);
     });
 });

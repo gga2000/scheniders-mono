@@ -43,7 +43,7 @@ describe("what the page says about an account", () => {
     it("counts only what stands", () => {
         expect(balanceOf({ moves })).toBe(700);
         expect(openDebts({ moves }).map((m) => m.kind)).toEqual(["open", "list"]);
-        expect(lateOf({ moves })).toMatchObject({ amount: 100 });
+        expect(lateOf({ moves, plan: null })).toMatchObject({ amount: 100 });
         expect(lastList({ moves })?.amount).toBe(500);
     });
 

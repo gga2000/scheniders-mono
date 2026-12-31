@@ -41,7 +41,8 @@ function AskRow({ today, ask }: { today: string; ask: Ask }) {
     const waited = shop.promise_on ? daysAgo(today, shop.promise_on) : 0;
     const why = ask.asked
         ? t("wholesale.ask.done")
-        : !ask.promised ? t("wholesale.ask.late", { count: since })
+        : ask.why === "step" ? t("wholesale.ask.step")
+        : ask.why === "late" ? t("wholesale.ask.late", { count: since })
         : waited > 0 ? t("wholesale.ask.brokePromise", { count: waited }) : t("wholesale.ask.promisedToday");
     return (
         <li className="flex min-h-[67px] items-center gap-3 py-2.5">

@@ -172,10 +172,35 @@ export function daysAgo(today: string, day: string): number {
     return Math.round((at(today) - at(day)) / DAY_MS);
 }
 
+/** The day `days` after this one. */
+export function dayAfter(day: string, days: number): string {
+    return new Date(at(day) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** 0 = Sunday. */
+export const weekdayOf = (day: string): number => new Date(at(day)).getUTCDay();
+
 /** "30/12" */
 export function shortDay(day: string): string {
     const [, month, date] = day.split("-");
     return `${Number(date)}/${Number(month)}`;
+}
+
+/** Iraq keeps the same hour all year. */
+const BAGHDAD_MS = 3 * 3_600_000;
+
+export type PartOfDay = "morning" | "noon" | "afternoon" | "night";
+
+/** A moment as people in Baghdad say it: its day, "10:30", and the part of the day it falls in; English says am or pm. */
+export function clockOf(moment: string | number): { day: string; time: string; part: PartOfDay; half: "am" | "pm" } {
+    const here = new Date(new Date(moment).getTime() + BAGHDAD_MS);
+    const hour = here.getUTCHours();
+    return {
+        day: here.toISOString().slice(0, 10),
+        time: `${hour % 12 || 12}:${String(here.getUTCMinutes()).padStart(2, "0")}`,
+        part: hour < 5 || hour >= 18 ? "night" : hour < 12 ? "morning" : hour < 15 ? "noon" : "afternoon",
+        half: hour < 12 ? "am" : "pm",
+    };
 }
 
 export interface AccountDay {
@@ -209,3 +234,37 @@ export function accountHill(moves: readonly { day: string; balance: number }[], 
     const width = places[places.length - 1] || 1;
     return days.map((d, i) => ({ ...d, at: FROM + (places[i] / width) * (TO - FROM) }));
 }
+
+/** A debt that comes down a step every week. `still` is what is left of it. */
+export interface Plan {
+    total: number;
+    step: number;
+    first_on: string;
+    still: number;
+}
+
+export interface PlanStep {
+    day: string;
+    amount: number;
+    /** How much of it is already paid. */
+    paid: number;
+    /** Its day has passed and it is not all paid. */
+    late: boolean;
+}
+
+/** What is paid closes the first steps, as in the database (wholesale_plan_state). The last step is what is left over. */
+export function planSteps(plan: Plan, today: string): PlanStep[] {
+    const done = plan.total - plan.still;
+    return Array.from({ length: Math.ceil(plan.total / plan.step) }, (_, i) => {
+        const day = dayAfter(plan.first_on, i * 7);
+        const amount = Math.min(plan.step, plan.total - i * plan.step);
+        const paid = Math.min(Math.max(done - i * plan.step, 0), amount);
+        return { day, amount, paid, late: paid < amount && day < today };
+    });
+}
+
+/** The notes a step is paid in. */
+const STEP_NOTE = 5_000;
+
+/** One step of a debt over this many weeks: the same every week, in whole notes. */
+export const weeklyStep = (total: number, weeks: number): number => Math.min(total, Math.ceil(total / weeks / STEP_NOTE) * STEP_NOTE);

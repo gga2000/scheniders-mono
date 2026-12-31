@@ -10,6 +10,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { Waiting } from "./load-state";
 import { PhoneTabs } from "./phone-tabs";
+import { ShutBand } from "./shut-band";
 import { WindowContext, type WholesaleWindow } from "./window-context";
 
 const loadWindows = () => import("./windows/wholesale-windows").then((m) => m.WholesaleWindows);
@@ -26,7 +27,7 @@ export function WholesaleFrame({ children }: { children: ReactNode }) {
         <WindowContext value={control}>
             <div onPointerEnter={() => warmPart(loadWindows)} className={cn(balooArabic.variable, balooDigits.variable, "wholesale bidi-text mx-auto flex w-full max-w-[1520px] flex-col gap-5 p-6 max-md:gap-4 max-md:px-4 max-md:pb-6 max-md:pt-1 md:p-8")}>
                 <PhoneTabs />
-                {isPending ? <Waiting heights={[90, 420]} /> : children}
+                {isPending ? <Waiting heights={[90, 420]} /> : <><ShutBand />{children}</>}
             </div>
             <LazyPart load={loadWindows} when={shown !== null} onFail={control.close} props={{ shown, onClose: control.close }} />
         </WindowContext>

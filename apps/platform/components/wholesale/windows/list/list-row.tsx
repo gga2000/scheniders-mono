@@ -8,6 +8,7 @@ import { Amount } from "../../amount";
 import { GoodPhoto } from "../../good-photo";
 import { DISPLAY, GREEN_WORDS, RED_WORDS } from "../../look";
 import { PiecesStepper } from "../../pieces-stepper";
+import { HeardMarkLine } from "./heard-mark-line";
 import { PricePill } from "./price-pill";
 
 /** The one thing worth knowing about this row, if any. */
@@ -19,12 +20,15 @@ function hintOf(t: T, row: Row, bulkDozens: number): { words: string; tone: stri
     return null;
 }
 
+/** Where a row stands, to bring it into view. */
+export const rowId = (key: string) => `wholesale-row-${key}`;
+
 /** One good on the list: its price for this shop, what stays on the shelf, and how many go. */
-export function ListRow({ row, bulkDozens, onPieces, onPrice }: { row: Row; bulkDozens: number; onPieces: (pieces: number) => void; onPrice: (price: number) => void }) {
+export function ListRow({ row, bulkDozens, onPieces, onPrice, onRight }: { row: Row; bulkDozens: number; onPieces: (pieces: number) => void; onPrice: (price: number) => void; onRight: () => void }) {
     const { t } = useLanguage();
     const hint = hintOf(t, row, bulkDozens);
     return (
-        <li className={cn("flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-2.5 px-4 py-3 [contain-intrinsic-size:auto_78px] [content-visibility:auto]", row.qty > 0 && "bg-[#ffd29a]/18 dark:bg-white/[0.05]")}>
+        <li id={rowId(row.key)} className={cn("flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-2.5 px-4 py-3 [contain-intrinsic-size:auto_78px] [content-visibility:auto]", row.qty > 0 && "bg-[#ffd29a]/18 dark:bg-white/[0.05]")}>
             <GoodPhoto src={row.good.image} size={54} />
             <div className="min-w-0 flex-1 basis-52">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -38,6 +42,7 @@ export function ListRow({ row, bulkDozens, onPieces, onPrice }: { row: Row; bulk
             </div>
             <PiecesStepper name={row.short} value={row.qty} most={row.most} onChange={onPieces} />
             <span className={cn("w-[92px] text-right text-lg font-bold text-foreground max-md:w-auto max-md:flex-1", DISPLAY)}>{row.qty > 0 && <Amount value={row.qty * row.price} />}</span>
+            {row.heard && <HeardMarkLine mark={row.heard} name={row.short} qty={row.qty} most={row.most} onPieces={onPieces} onRight={onRight} />}
         </li>
     );
 }

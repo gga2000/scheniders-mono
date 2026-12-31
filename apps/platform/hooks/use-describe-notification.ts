@@ -252,6 +252,8 @@ export function useDescribeNotification(): (n: DescribableNotification) => strin
                     return t("notifications.wholesale.asked", { name: ref, amount: money(payloadNumber(n, "amount")) });
                 case "wholesale.agreed":
                     return t("notifications.wholesale.agreed", { name: ref });
+                case "wholesale.plan":
+                    return t("notifications.wholesale.plan", { name: ref, amount: money(payloadNumber(n, "amount")) });
                 case "wholesale.differs":
                     return t("notifications.wholesale.differs", { name: ref });
                 case "support.reply":
