@@ -19,8 +19,8 @@ const standsAt = (balance: number): string => (balance > 0 ? `الباقي عل�
 /** The shop's own page. Whoever has it sees the shop's prices and account, so it goes to the shop alone. */
 export const linkText = (who: string, url: string): string => `هلا ${who}، هذا رابطك الخاص عدنا. بيه أسعارك وحسابك، وتطلب منه بأي وقت.\n${url}`;
 
-/** Under a message about the account, for a shop whose page is open. */
-export const withLink = (words: string, url: string | null): string => (url ? `${words}\n\nحسابك كامل برابطك:\n${url}` : words);
+/** Under a message about the account, for a shop whose page is open: it opens on the account (app/s/[tenant]/w/[code] in the store). */
+export const withLink = (words: string, url: string | null): string => (url ? `${words}\n\nحسابك كامل برابطك:\n${url}?see=account` : words);
 
 export const askText = (who: string, balance: number, amount: number): string =>
     amount < balance ? `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدز ${n(amount)} اليوم؟` : `هلا ${who}، شلونك؟ حسابك عدنا ${n(balance)}. تكدر تدزه اليوم؟`;

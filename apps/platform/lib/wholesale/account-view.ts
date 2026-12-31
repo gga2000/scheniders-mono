@@ -1,4 +1,4 @@
-import { daysAgo } from "./days";
+import { accountHill, type AccountDay } from "@scheniders/shared/wholesale";
 import { goodKey } from "./goods";
 import type { Account, Move } from "./schemas";
 
@@ -23,34 +23,9 @@ export const lastList = (account: Pick<Account, "moves">): Move | null => standi
 export const trialOf = (goods: Account["trial"]): { pieces: number; value: number } =>
     goods.reduce((sum, g) => ({ pieces: sum.pieces + g.pieces, value: sum.value + g.pieces * g.price }), { pieces: 0, value: 0 });
 
-export interface AccountDay {
-    day: string;
-    balance: number;
-    /** Where it stands across the hill, 0 to 1: every day has the same width. */
-    at: number;
-    /** The day before the first move, there only so that one move has something to climb from. */
-    before?: true;
-}
-
-const DAYS_SHOWN = 7;
-/** Two days close together still get room for their dots. */
-const LEAST_GAP = 0.05;
-const FROM = 0.055, TO = 0.925;
-
-/** What was owed at the end of each of the last days something moved, always ending today. */
-export function accountDays(account: Pick<Account, "moves" | "today">): AccountDay[] {
-    const byDay = new Map<string, number>();
-    for (const move of standing(account)) if (move.balance !== null && movesMoney(move)) byDay.set(move.day, move.balance);
-    const days: { day: string; balance: number; before?: true }[] = [...byDay].map(([day, balance]) => ({ day, balance })).slice(-DAYS_SHOWN);
-    if (days.at(-1)?.day !== account.today) days.push({ day: account.today, balance: days.at(-1)?.balance ?? 0 });
-    if (days.length < 2) days.unshift({ day: days[0].day, balance: 0, before: true });
-    const gaps = days.map((d, i) => (i ? Math.max(0, daysAgo(d.day, days[i - 1].day)) : 0));
-    const all = gaps.reduce((sum, gap) => sum + gap, 0) || 1;
-    let along = 0;
-    const places = gaps.map((gap, i) => (along += i ? Math.max(gap, all * LEAST_GAP) : 0));
-    const width = places[places.length - 1] || 1;
-    return days.map((d, i) => ({ ...d, at: FROM + (places[i] / width) * (TO - FROM) }));
-}
+/** What was owed at the end of each of the last days something moved. */
+export const accountDays = (account: Pick<Account, "moves" | "today">): AccountDay[] =>
+    accountHill(standing(account).flatMap((move) => (move.balance !== null && movesMoney(move) ? [{ day: move.day, balance: move.balance }] : [])), account.today);
 
 export interface Favourite {
     key: string;

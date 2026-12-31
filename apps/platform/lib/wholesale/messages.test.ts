@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountText, askText, cancelledListText, correctedText, droppedText, greetText, listText, onTheRoadText, receiptText, whoOf } from "./messages";
+import { accountText, askText, cancelledListText, correctedText, droppedText, greetText, listText, onTheRoadText, receiptText, whoOf, withLink } from "./messages";
 import { aPaper } from "./test-rows";
 
 const paper = aPaper();
@@ -54,5 +54,10 @@ describe("what a shop reads", () => {
         expect(onTheRoadText("أبو علي", 1027, 2)).toContain("كارتونين");
         expect(accountText("أبو علي", 0, "شنايدر", "2026-12-30")).toContain("حسابك عدنا صافي لحد يوم 30/12/2026");
         expect(accountText("أبو علي", -500, "شنايدر", "2026-12-30")).toContain("إلك عدنا 500 لحد");
+    });
+
+    it("puts the shop's page under a message about its account, open on the account", () => {
+        expect(withLink("الباقي عليك 500", "https://x.usefermi.com/w/abc")).toBe("الباقي عليك 500\n\nحسابك كامل برابطك:\nhttps://x.usefermi.com/w/abc?see=account");
+        expect(withLink("الباقي عليك 500", null)).toBe("الباقي عليك 500");
     });
 });

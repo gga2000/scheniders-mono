@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeOldestFirst, costAtRate, getsBulk, levelPrice, priceFor, shopPrice, splitDozens, worthOfReturn, type PricedGood, type PriceRules } from "./wholesale";
+import { accountHill, closeOldestFirst, costAtRate, getsBulk, levelPrice, priceFor, shopPrice, splitDozens, worthOfReturn, type PricedGood, type PriceRules } from "./wholesale";
 
 const rules: PriceRules = { price_percent: 50, big_off: 1_000, bulk_dozens: 3, bulk_off: 500, price_rate: null, percent_rate: null };
 const good: PricedGood = { online: 29_750, cost: 9_000, price: null, at_rate: null };
@@ -123,5 +123,27 @@ describe("worthOfReturn", () => {
 
     it("never takes more than the shop holds", () => {
         expect(worthOfReturn(lots, [], pick(100)).pieces).toBe(36);
+    });
+});
+
+describe("an account as a hill", () => {
+    const today = "2026-12-31";
+
+    it("keeps the last word of each day, and ends today", () => {
+        const days = accountHill([{ day: "2026-12-01", balance: 100 }, { day: "2026-12-01", balance: 300 }, { day: "2026-12-16", balance: 200 }], today);
+        expect(days.map((d) => [d.day, d.balance])).toEqual([["2026-12-01", 300], ["2026-12-16", 200], [today, 200]]);
+        expect(days[0].at).toBeCloseTo(0.055);
+        expect(days[1].at).toBeCloseTo(0.49);
+        expect(days[2].at).toBeCloseTo(0.925);
+    });
+
+    it("gives the first move something to climb from", () => {
+        expect(accountHill([{ day: today, balance: 500 }], today)).toMatchObject([{ balance: 0, before: true }, { day: today, balance: 500 }]);
+        expect(accountHill([], today)).toMatchObject([{ balance: 0, before: true }, { day: today, balance: 0 }]);
+    });
+
+    it("shows the last seven days something moved", () => {
+        const moves = Array.from({ length: 12 }, (_, i) => ({ day: `2026-12-${String(i + 1).padStart(2, "0")}`, balance: i }));
+        expect(accountHill(moves, today).map((d) => d.balance)).toEqual([5, 6, 7, 8, 9, 10, 11, 11]);
     });
 });

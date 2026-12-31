@@ -1614,7 +1614,6 @@ BEGIN
         'settled', CASE WHEN s.settled_on IS NOT NULL THEN jsonb_build_object('on', s.settled_on, 'balance', s.settled_balance,
                         'since', (SELECT count(*) FROM book b WHERE b.seq > s.settled_seq AND b.adds <> 0)) END,
         'differs', s.differs_at IS NOT NULL,
-        'points', (SELECT coalesce(jsonb_agg(h.balance ORDER BY h.day, h.seq), '[]'::jsonb) FROM (SELECT b.* FROM book b WHERE b.adds <> 0 ORDER BY b.day DESC, b.seq DESC LIMIT 7) h),
         'moves', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'kind', n.kind, 'day', n.day, 'amount', n.amount, 'adds', n.adds, 'balance', n.balance,
                                 'list_no', n.list_no, 'method', n.method, 'lines', coalesce(g.lines, '[]'::jsonb)) ORDER BY n.day DESC, n.seq DESC), '[]'::jsonb)
                     FROM newest n LEFT JOIN goods g ON g.move_id = n.id AND n.kind IN ('sold', 'back', 'tback')),

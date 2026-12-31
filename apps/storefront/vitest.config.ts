@@ -15,6 +15,7 @@ export default defineConfig({
       { find: "@/templates", replacement: path.resolve(__dirname, "./templates") },
       { find: "@scheniders/sections", replacement: path.resolve(__dirname, "../../packages/sections/src") },
       { find: "@scheniders/shared", replacement: path.resolve(__dirname, "../../packages/shared/src") },
+      { find: "@scheniders/ui", replacement: path.resolve(__dirname, "../../packages/ui/src") },
     ],
   },
   test: {

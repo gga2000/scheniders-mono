@@ -163,3 +163,49 @@ export function worthOfReturn(lots: readonly HeldLot[], discounts: readonly List
     }
     return { value, off, amount: value - off, pieces };
 }
+
+const DAY_MS = 86_400_000;
+const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+/** How many days `day` is before `today`, both "2026-12-30"; under zero when it is still to come. */
+export function daysAgo(today: string, day: string): number {
+    return Math.round((at(today) - at(day)) / DAY_MS);
+}
+
+/** "30/12" */
+export function shortDay(day: string): string {
+    const [, month, date] = day.split("-");
+    return `${Number(date)}/${Number(month)}`;
+}
+
+export interface AccountDay {
+    day: string;
+    balance: number;
+    /** Where it stands across the hill, 0 to 1: every day has the same width. */
+    at: number;
+    /** The day before the first move, there only so that one move has something to climb from. */
+    before?: true;
+}
+
+const DAYS_SHOWN = 7;
+/** Two days close together still get room for their dots. */
+const LEAST_GAP = 0.05;
+const FROM = 0.055, TO = 0.925;
+
+/**
+ * An account as a hill: what was owed at the end of each of the last days
+ * something moved, always ending today. `moves` are the ones that change the
+ * account, the oldest first.
+ */
+export function accountHill(moves: readonly { day: string; balance: number }[], today: string): AccountDay[] {
+    const byDay = new Map(moves.map((move) => [move.day, move.balance]));
+    const days: { day: string; balance: number; before?: true }[] = [...byDay].map(([day, balance]) => ({ day, balance })).slice(-DAYS_SHOWN);
+    if (days.at(-1)?.day !== today) days.push({ day: today, balance: days.at(-1)?.balance ?? 0 });
+    if (days.length < 2) days.unshift({ day: days[0].day, balance: 0, before: true });
+    const gaps = days.map((d, i) => (i ? Math.max(0, daysAgo(d.day, days[i - 1].day)) : 0));
+    const all = gaps.reduce((sum, gap) => sum + gap, 0) || 1;
+    let along = 0;
+    const places = gaps.map((gap, i) => (along += i ? Math.max(gap, all * LEAST_GAP) : 0));
+    const width = places[places.length - 1] || 1;
+    return days.map((d, i) => ({ ...d, at: FROM + (places[i] / width) * (TO - FROM) }));
+}
