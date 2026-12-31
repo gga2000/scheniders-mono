@@ -14,8 +14,16 @@ const monthGoalOf = async (shop: Shop): Promise<{ kind: string; amount: number }
     (await rows(db.from("store_month_goals").select("kind, amount").eq("tenant_id", shop.id)))[0] ?? null;
 const DAY_MS = 86_400_000;
 const baghdadDay = (at: number) => new Date(at + 3 * 3_600_000).toISOString().slice(0, 10);
-/** A shop in its first days has a Home of its own, with one step to do. */
-const pastItsFirstDays = (shop: Shop) => rows(db.from("tenants").update({ created_at: new Date(Date.now() - 30 * DAY_MS).toISOString() }).eq("id", shop.id).select("id"));
+/**
+ * A shop in its first days has a Home of its own, with one step to do. After
+ * them it gets the morning card from 5 AM, which lies over Home once a day:
+ * its owner has had today's, so a test reads the same Home at any hour.
+ */
+const pastItsFirstDays = async (shop: Shop): Promise<void> => {
+    await rows(db.from("tenants").update({ created_at: new Date(Date.now() - 30 * DAY_MS).toISOString() }).eq("id", shop.id).select("id"));
+    const { error } = await shop.owner.api.rpc("mark_day_brief_seen", { p_tenant_id: shop.id });
+    if (error) throw error;
+};
 /** There is no live connection on the throwaway backend: a new order is seen on the next visit. */
 const home = async (page: Page) => {
     await page.goto("/dashboard");
