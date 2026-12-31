@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStoreAddress, type StoreAddress } from "@/components/auth/store-address-field";
 import type { BusinessTypeId } from "@/lib/business-types";
+import { countSignupStep } from "@/lib/fermi-visit";
 import { firstSignupStep, type SignupStep } from "@/lib/signup-draft";
 import type { SignupHandover } from "@/lib/signup-handover";
 
@@ -24,6 +25,7 @@ export function useSignupDraft(handover: SignupHandover, backFromGoogle: boolean
     const [sells, setSells] = useState<BusinessTypeId[]>(handover.sells);
     const [name, setName] = useState(handover.name);
     const address = useStoreAddress(name, handover.slug);
+    useEffect(() => countSignupStep({ event: "Sign-up question", question: step }), [step]);
     return {
         step,
         goTo,

@@ -42,6 +42,7 @@
     "./signup-door": "./src/signup-door.ts",
     "./business-type-labels": "./src/business-type-labels.ts",
     "./signup-back-link": "./src/signup-back-link.ts",
+    "./fermi-visit": "./src/fermi-visit.ts",
     "./support-hours": "./src/support-hours.ts",
     "./signup-whatsapp": "./src/signup-whatsapp.ts",
     "./prime-merchant-key": "./src/prime-merchant-key.ts",
