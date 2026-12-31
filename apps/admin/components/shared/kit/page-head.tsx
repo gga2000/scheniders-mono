@@ -11,7 +11,7 @@ export function PageHead({ title, note, children }: { title: string; note?: Reac
         <h1 className="text-[26px] font-bold tracking-tight text-foreground">{title}</h1>
         {note && <p className="text-[13px] text-foreground/70">{note}</p>}
       </div>
-      {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }

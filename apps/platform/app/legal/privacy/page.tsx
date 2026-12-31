@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { LegalPage, type LegalCopy } from "@/components/legal/legal-page";
-import { LEGAL_CONTACT_EMAIL, TERMS_UPDATED_AR, TERMS_UPDATED_EN } from "@/lib/legal-contact";
+import { LEGAL_CONTACT_EMAIL, PRIVACY_UPDATED_AR, PRIVACY_UPDATED_EN } from "@/lib/legal-contact";
 
 export const metadata: Metadata = { title: "Privacy policy · Fermi" };
 
 const en: LegalCopy = {
     title: "Privacy policy",
-    updated: TERMS_UPDATED_EN,
+    updated: PRIVACY_UPDATED_EN,
     sections: [
         {
             heading: "Who we are",
@@ -19,6 +19,7 @@ const en: LegalCopy = {
             body: [
                 [
                     "Seller accounts: name, phone number, email, shop name and settings. Passwords are kept only as a secure hash by our sign-in provider.",
+                    "A sign-up that was started and not finished: the WhatsApp number, the shop name, its link, what it sells and its governorate, so we can offer help on WhatsApp. We delete them within about 90 days.",
                     "What a shop runs on Fermi: products, orders, payments, expenses, and the shoppers’ names, phone numbers and delivery addresses that the seller enters or that shoppers type at checkout.",
                     "Meta ads, only when a seller links their own ad account: spend, impressions, clicks, purchases, and campaign, ad set and ad names. We only read. We never create, change, pause or start ads, never spend money, and never see payment cards.",
                     "Error reports and basic logs that keep the app working.",
@@ -84,7 +85,7 @@ const en: LegalCopy = {
 
 const ar: LegalCopy = {
     title: "سياسة الخصوصية",
-    updated: TERMS_UPDATED_AR,
+    updated: PRIVACY_UPDATED_AR,
     sections: [
         {
             heading: "منو احنا",
@@ -97,6 +98,7 @@ const ar: LegalCopy = {
             body: [
                 [
                     "حساب البياع: الاسم، رقم الموبايل، الإيميل، اسم المتجر وإعداداته. الرمز السري ينحفظ مشفّر بس عند مزوّد تسجيل الدخول.",
+                    "تسجيل بدأ وما كمل: رقم الواتساب، اسم المتجر ورابطه، شنو يبيع ومحافظته، حتى نكدر نساعد صاحبه على واتساب. نمسحها خلال 90 يوم تقريباً.",
                     "شغل المتجر على Fermi: المنتجات، الطلبات، الدفعات، المصاريف، وأسماء الزباين وأرقامهم وعناوين التوصيل اللي يدخلها البياع أو يكتبها الزبون وقت الطلب.",
                     "إعلانات ميتا، بس إذا البياع ربط حسابه الإعلاني: الصرف، الظهور، النقرات، المشتريات، وأسماء الحملات والمجموعات والإعلانات. نقرا بس. ما نسوي ولا نغيّر ولا نوقف ولا نشغّل أي إعلان، وما نصرف فلوس، وما نشوف البطاقات.",
                     "تقارير الأخطاء والسجلات البسيطة اللي تخلي التطبيق يشتغل.",

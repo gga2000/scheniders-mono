@@ -49,7 +49,8 @@ export const ACTIVITY_KINDS: readonly KindRule[] = [
     value: "leads",
     label: "Leads",
     actions: ["convert_lead", "build_store_for_lead", "edit_lead", "delete_lead", "reassign_lead", "import_leads", "bulk_leads"],
-    prefixes: [],
+    // People who left the sign-up before they had a shop.
+    prefixes: ["signup_start_"],
   },
   {
     value: "staff",

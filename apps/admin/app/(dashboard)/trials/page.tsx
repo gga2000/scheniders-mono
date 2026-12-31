@@ -14,10 +14,13 @@ import { okOrLoadFailure } from "@/lib/load-failure";
 import { useCan } from "@/hooks/use-admin-auth";
 import { TrialChecksPanel } from "@/components/trials/trial-checks-panel";
 import { TrialToolsSection } from "@/components/trials/trial-tools-section";
+import { UnfinishedSignupsSection } from "@/components/trials/unfinished-signups-section";
 import { TrialsViewSwitch, useTrialsView } from "@/components/trials/trials-view-switch";
 import { TrialFilterChips } from "@/components/trials/trial-filter-chips";
 import { TrialFollowUpLine } from "@/components/trials/trial-follow-up-line";
 import { useLiveTick } from "@/hooks/use-live-tick";
+import { useUnfinishedSignups } from "@/hooks/use-unfinished-signups";
+import { unfinishedCounts } from "@/lib/unfinished-signups";
 import {
   TRIAL_FOLLOW_UP_KEY,
   inTrialFilter,
@@ -250,7 +253,11 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
   const canLift = can("reactivate_tenant");
   const canLogCall = can("handle_support");
   // Build plan package 2: the 7-day track is the first view; the list stays as it was.
-  const [view, setView] = useTrialsView();
+  const [savedView, setView] = useTrialsView();
+  // People who left the sign-up: for logins that message them; the count is of those who still wait.
+  const canMessage = can("handle_support");
+  const unfinished = useUnfinishedSignups(canMessage).data;
+  const view = savedView === "unfinished" && !canMessage ? "track" : savedView;
 
   const trials = data?.trials ?? [];
   const summary = data?.summary ?? { total: 0, expiringSoon: 0, expired: 0, healthy: 0 };
@@ -279,7 +286,7 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
         }
       >
         {langSwitch}
-        <TrialsViewSwitch view={view} onChange={setView} />
+        <TrialsViewSwitch view={view} onChange={setView} unfinished={canMessage ? unfinished && unfinishedCounts(unfinished).waiting : null} />
       </PageHead>
       <StaleLine read={pageRead} what={t("the trials", "التجارب")} />
 
@@ -288,6 +295,8 @@ function TrialsView({ langSwitch }: { langSwitch: ReactNode }) {
 
       {view === "track" ? (
         <TrialToolsSection />
+      ) : view === "unfinished" ? (
+        <UnfinishedSignupsSection />
       ) : isError && !data ? (
         <LoadError what={t("the trials", "التجارب")} shows="list" error={error} onRetry={() => refetch()} retrying={isFetching} />
       ) : (

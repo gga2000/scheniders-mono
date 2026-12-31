@@ -11,6 +11,8 @@ vi.mock("next/headers", () => ({
 const readGoogleOwner = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/google-owner", () => ({ readGoogleOwner }));
 vi.mock("@/components/auth/fermi-signup-pixel", () => ({ FermiSignupPixel: () => null }));
+const openSignupStart = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/signup-start", () => ({ openSignupStart }));
 const stage = vi.hoisted(() => vi.fn());
 vi.mock("@/app/(auth)/signup/signup-stage", () => ({
     SignupStage: (props: unknown) => {
@@ -32,6 +34,7 @@ beforeEach(() => {
     jar.clear();
     stage.mockClear();
     browser.userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    openSignupStart.mockReset().mockResolvedValue(null);
     readGoogleOwner.mockReset().mockResolvedValue({ userId: "u1", email: "owner@gmail.com" });
 });
 afterEach(cleanup);
@@ -49,6 +52,15 @@ describe("the sign-up page", () => {
         const { handover, google } = await opened({ google: "account" });
         expect(handover).toEqual({ name: "Noon", sells: ["clothing"], slug: "noon", phone: "", city: "بغداد" });
         expect(google).toEqual({ offered: true, email: "owner@gmail.com", failed: false });
+    });
+
+    it("opens a come-back link with the answers of that visit, and an old one like any other page", async () => {
+        const answers = { name: "Noon", sells: ["clothing"], slug: "noon", phone: "07701234567", city: "" };
+        openSignupStart.mockResolvedValue({ id: "visit", answers });
+        expect(await opened({ back: "visit" })).toMatchObject({ startId: "visit", handover: answers });
+        expect(openSignupStart).toHaveBeenCalledWith("visit");
+        openSignupStart.mockResolvedValue(null);
+        expect(await opened({ back: "old" })).toMatchObject({ startId: null, handover: { name: "", phone: "" } });
     });
 
     it("asks for an email again when no Google account is held any more", async () => {

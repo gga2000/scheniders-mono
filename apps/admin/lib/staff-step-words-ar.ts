@@ -60,6 +60,9 @@ export const TEAM_WORDS_AR: Readonly<Record<string, string>> = {
   status_test_alert: "دز تنبيه تجربة",
   support_view_end: "خلّص مشاهدة المتجر مثل التاجر",
   shop_exit_reason: "كتب ليش طلع متجر",
+  signup_start_dismissed: "شال شخص من قائمة اللي ما كمّلوا التسجيل",
+  signup_start_messaged: "راسل شخص ما كمّل التسجيل",
+  signup_start_restored: "رجّع شخص لقائمة اللي ما كمّلوا التسجيل",
   staff_text_change: "غيّر نص واتساب",
   trial_reminder_switch: "شغّل أو طفى تذكير تجربة",
 };
@@ -124,6 +127,7 @@ const YOU_DID: Readonly<Record<string, string>> = {
   خلّى: "خلّيت",
   دز: "دزيت",
   راجع: "راجعت",
+  راسل: "راسلت",
   ربط: "ربطت",
   رجّع: "رجّعت",
   رد: "رديت",

@@ -84,6 +84,8 @@ export const shopFields = {
      * line existed sends none, and that account is not marked as having agreed.
      */
     terms_version: z.string().max(20).optional(),
+    /** This visit's saved number and answers (lib/signup-start.ts); none when the owner gave no number. */
+    start_id: z.uuid().optional(),
 };
 const shopFieldsSchema = z.object(shopFields);
 type ShopFields = z.infer<typeof shopFieldsSchema>;
